@@ -20,6 +20,7 @@ import {
   isTableLimitExceeded,
   isTableVariableMarker,
 } from '@/helpers/compute-parameters'
+import { getLdFlagValue } from '@/helpers/launch-darkly'
 import logger from '@/helpers/logger'
 import type Step from '@/models/step'
 
@@ -34,6 +35,7 @@ import {
 } from '../../common/email-helper'
 import {
   SEND_MODE_KEY,
+  SendMode,
   transactionalEmailFields,
   transactionalEmailSchema,
   validateTransactionalEmailStepParameters,
@@ -285,6 +287,19 @@ const sendEmail = async (
     })
   }
 
+  // Kill switch for combined mode. Serving the flag as false routes every
+  // combined step back to one email per recipient without touching stored
+  // steps. The fallback keeps combined on if LaunchDarkly is unreachable.
+  const combinedEnabled = await getLdFlagValue(
+    'ses_combined_send_enabled',
+    $.user.email,
+    true,
+  )
+  const effectiveSendMode: SendMode =
+    result.data[SEND_MODE_KEY] === 'combined' && !combinedEnabled
+      ? 'individual'
+      : result.data[SEND_MODE_KEY]
+
   let recipientsToSend = result.data.destinationEmail
 
   /**
@@ -404,7 +419,7 @@ const sendEmail = async (
         replyTo: result.data.replyTo,
         senderName: result.data.senderName,
         attachments: attachmentFiles,
-        sendMode: result.data[SEND_MODE_KEY],
+        sendMode: effectiveSendMode,
       },
       useSes,
     )
