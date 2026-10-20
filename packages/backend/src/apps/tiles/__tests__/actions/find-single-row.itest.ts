@@ -272,8 +272,24 @@ describe.each([['ddb'], ['pg']] as const)(
           filters: $.step.parameters.filters,
           scanLimit: TILE_SCAN_LIMIT,
           order,
+          orderByCreatedAt: false,
         })
       },
     )
+
+    it('should order by createdAt for tiles migrated from DynamoDB', async () => {
+      await TableMetadata.query()
+        .patch({ config: { migratedFromDdb: true } })
+        .where({ id: $.step.parameters.tableId })
+      const findFirstSpy = vi.spyOn(
+        databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
+        'findFirstMatchingRow',
+      )
+      $.step.parameters.returnLastRow = true
+      await findSingleRowAction.run!($)
+      expect(findFirstSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ order: 'desc', orderByCreatedAt: true }),
+      )
+    })
   },
 )
