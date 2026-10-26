@@ -73,6 +73,33 @@ describe('prepareStepParameters', () => {
     ).toEqual({ parameters, version: 4 })
   })
 
+  it('skips migrations but returns the latest version when the event changed', () => {
+    expect(
+      prepareStepParameters({
+        appKey: 'appWithTransformer',
+        key: 'migratedAction',
+        parameters: { old: 'value' },
+        version: 1,
+        storedEvent: { appKey: 'appWithTransformer', key: null },
+      }),
+    ).toEqual({ parameters: { old: 'value' }, version: 3 })
+  })
+
+  it('runs migrations when the stored event matches', () => {
+    expect(
+      prepareStepParameters({
+        appKey: 'appWithTransformer',
+        key: 'migratedAction',
+        parameters: { old: 'value' },
+        version: 2,
+        storedEvent: { appKey: 'appWithTransformer', key: 'migratedAction' },
+      }),
+    ).toEqual({
+      parameters: { old: 'value', renamed: 'value' },
+      version: 3,
+    })
+  })
+
   it('returns the input unchanged when the step has no key', () => {
     expect(
       prepareStepParameters({
