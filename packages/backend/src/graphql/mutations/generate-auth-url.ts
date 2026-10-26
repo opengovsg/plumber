@@ -24,7 +24,7 @@ const generateAuthUrl: NonNullable<
     .throwIfNotFound({ message: 'You do not have access to this flow' })
 
   const connection = await getConnection({
-    context,
+    user: context.currentUser,
     connectionId: input.id,
     flowId: input.flowId,
     includeOwnConnections: flow.role === 'owner',
