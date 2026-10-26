@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { transformLookupConditionsToFilters } from '@/apps/m365-excel/common/transform-step-parameters'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import updateStep from '@/graphql/mutations/update-step'
+import logger from '@/helpers/logger'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
@@ -200,6 +201,52 @@ describe('updateStep mutation', () => {
     await expect(run({ appKey: 'invalidAppKey' })).rejects.toThrow(
       BadUserInputError,
     )
+  })
+
+  describe('step definition checks', () => {
+    it.each([
+      ['an unknown app', 'no-such-app', 'sendTransactionalEmail'],
+      ['an unknown key', 'postman', 'noSuchKey'],
+    ])(
+      'rejects %s and logs the lookup failure',
+      async (_name, appKey, key) => {
+        const loggerSpy = vi.spyOn(logger, 'error')
+        const before = await reloadStep()
+
+        const rejection = expect(
+          run({ appKey, key, connection: { id: null } }),
+        ).rejects
+        await rejection.toThrow(BadUserInputError)
+        await rejection.toThrow(/^No such trigger or action$/)
+        expect(loggerSpy).toHaveBeenCalledWith({
+          event: 'updateStep: no such trigger or action',
+          appKey,
+          key,
+        })
+        expect(await reloadStep()).toMatchObject({
+          key: before.key,
+          appKey: before.appKey,
+        })
+      },
+    )
+
+    it('rejects a hidden action on an action step', async () => {
+      const before = await reloadStep()
+
+      const rejection = expect(
+        run({
+          appKey: 'formsg',
+          key: 'mrfSubmission',
+          connection: { id: null },
+        }),
+      ).rejects
+      await rejection.toThrow(BadUserInputError)
+      await rejection.toThrow(/^Action can only be updated by system$/)
+      expect(await reloadStep()).toMatchObject({
+        key: before.key,
+        appKey: before.appKey,
+      })
+    })
   })
 
   it('should set status to incomplete when explicitly requested', async () => {
