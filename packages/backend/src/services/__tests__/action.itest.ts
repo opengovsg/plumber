@@ -226,6 +226,7 @@ describe('processAction - tile frozen for migration', () => {
       tableId,
       rowData: [],
     })
+    spyOnLogger()
 
     flow = await Flow.query().insertGraphAndFetch({
       userId: user!.id,
