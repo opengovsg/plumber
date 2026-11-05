@@ -1,8 +1,4 @@
-import {
-  parsePipeId,
-  readLastPipeSubject,
-  type PipeId,
-} from '@plumber/shared'
+import { parsePipeId, readLastPipeSubject, type PipeId } from '@plumber/shared'
 import { z } from 'zod'
 
 import type Flow from '@/models/flow'
@@ -224,9 +220,7 @@ export async function establishPipeSubject(
   const subject = readLastPipeSubject(
     messages.flatMap((message) =>
       message.parts.flatMap((part) =>
-        part.type === 'text'
-          ? [{ author: message.role, text: part.text }]
-          : [],
+        part.type === 'text' ? [{ author: message.role, text: part.text }] : [],
       ),
     ),
   )
