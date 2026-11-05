@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
     steps: [] as unknown[],
     totalUsage: { inputTokens: 0, cachedInputTokens: 0 },
   },
+  findAccessibleFlow: vi.fn(),
 }))
 
 vi.mock('@ai-sdk/mcp', () => ({
@@ -151,7 +152,6 @@ import { getAllLdFlags } from '@/helpers/launch-darkly'
 import logger from '@/helpers/logger'
 import { pipeWebResponseToExpress } from '@/helpers/stream'
 import Connection from '@/models/connection'
-import Flow from '@/models/flow'
 
 // @ts-expect-error top-level await is supported by Vitest's ESM runner
 const { default: router } = await import('./index')
@@ -163,7 +163,13 @@ function makeReq(body = {}) {
       ...body,
     },
     context: {
-      currentUser: { id: 'user-1', email: 'test@example.com' },
+      currentUser: {
+        id: 'user-1',
+        email: 'test@example.com',
+        withAccessibleFlows: () => ({
+          findOne: mocks.findAccessibleFlow,
+        }),
+      },
     },
   }
 }
@@ -654,17 +660,14 @@ FIELD: columns
 })
 
 describe('chat handler — data-pipeState connectionLabel resolution', () => {
+  const PIPE_ID = '123e4567-e89b-12d3-a456-426614174000'
+
   function mockFlowSteps(steps: unknown[]) {
-    vi.mocked(Flow.query).mockReturnValue({
-      findById: vi.fn().mockReturnValue({
-        where: vi.fn().mockResolvedValue({
-          $relatedQuery: vi.fn().mockReturnValue({
-            orderBy: vi.fn().mockResolvedValue(steps),
-          }),
-        }),
+    mocks.findAccessibleFlow.mockResolvedValue({
+      $relatedQuery: vi.fn().mockReturnValue({
+        orderBy: vi.fn().mockResolvedValue(steps),
       }),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any)
+    })
   }
 
   function mockConnections(connections: unknown[]) {
@@ -696,7 +699,7 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
     // active pipe, the same way onPipeChange is invoked in real usage.
     vi.mocked(createMcpBridgeTools).mockImplementation(
       (_user, _traceId, onPipeChange) => {
-        onPipeChange?.('pipe-1')
+        onPipeChange?.(PIPE_ID)
         return { plumber_tool: vi.fn() } as unknown as ReturnType<
           typeof createMcpBridgeTools
         >
@@ -728,7 +731,7 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
 
     expect(getWrittenPipeState()).toEqual(
       expect.objectContaining({
-        pipeId: 'pipe-1',
+        pipeId: PIPE_ID,
         steps: [
           expect.objectContaining({
             id: 'step-1',
