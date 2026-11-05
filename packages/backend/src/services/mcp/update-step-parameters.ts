@@ -18,6 +18,7 @@ import type User from '@/models/user'
 import { loadAccessibleStep } from '@/services/access'
 import { lookupStepDefinition } from '@/services/step-definition'
 
+import { assignStepConnection, markPipeEdited } from './pipe-edits'
 import { registerConnectionService } from './register-connection'
 import { appendStepAiBuilderEvent } from './step-ai-builder-config'
 import { verifyConnectionRegistrationService } from './verify-connection-registration'
@@ -237,6 +238,8 @@ export const updateStepParametersService = async ({
       }),
     })
 
+    await markPipeEdited({ user, pipeId, trx })
+
     return { step: updatedStep, rawApp, role: accessible.flow.role }
   })
 
@@ -254,9 +257,7 @@ export const updateStepParametersService = async ({
         )
 
         if (verification.status === 'VERIFIED') {
-          await Step.query()
-            .patchAndFetchById(stepId, { connectionId })
-            .throwIfNotFound()
+          await assignStepConnection({ user, pipeId, stepId, connectionId })
           result.step.connectionId = connectionId
           result.connectionRegistered = true
         } else if (verification.status === 'UNREGISTERED') {
@@ -312,9 +313,7 @@ export const updateStepParametersService = async ({
         )
 
         if (verification.status === 'VERIFIED') {
-          await Step.query()
-            .patchAndFetchById(stepId, { connectionId })
-            .throwIfNotFound()
+          await assignStepConnection({ user, pipeId, stepId, connectionId })
         } else {
           await registerConnectionService(user, stepId, connectionId)
         }
@@ -326,9 +325,7 @@ export const updateStepParametersService = async ({
           error instanceof Error ? error.message : String(error)
       }
     } else {
-      await Step.query()
-        .patchAndFetchById(stepId, { connectionId })
-        .throwIfNotFound()
+      await assignStepConnection({ user, pipeId, stepId, connectionId })
       result.step.connectionId = connectionId
     }
   }
