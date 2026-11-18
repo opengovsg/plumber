@@ -10,6 +10,7 @@ import logger from '@/helpers/logger'
 import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
 import App from '@/models/app'
 import Step from '@/models/step'
+import { loadAccessibleStep } from '@/services/access'
 import { getConnection } from '@/services/connection'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
@@ -69,12 +70,13 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
   }
 
   const step = await Step.transaction(async (trx) => {
-    const step = await context.currentUser
-      .withAccessibleSteps({ requiredRole: 'editor', trx })
-      .findOne({
-        'steps.id': id,
-        'steps.flow_id': flowId,
-      })
+    const step = await loadAccessibleStep({
+      user: context.currentUser,
+      stepId: id,
+      flowId,
+      role: 'editor',
+      trx,
+    })
 
     if (!step) {
       throw new BadUserInputError('Step not found')
