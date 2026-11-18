@@ -63,6 +63,7 @@ const AiBuilderContent = () => {
     cancelStream,
     resetChat,
     hasReachedLimit,
+    hasExceededSizeLimit,
     canRetryLastTurn,
     retryLastTurn,
     hasHitStepLimit,
@@ -410,6 +411,7 @@ const AiBuilderContent = () => {
               cancelStream={cancelStream}
               resetChat={resetChat}
               hasReachedLimit={hasReachedLimit}
+              hasExceededSizeLimit={hasExceededSizeLimit}
               onRetryLastTurn={canRetryLastTurn ? retryLastTurn : undefined}
               hasHitStepLimit={hasHitStepLimit}
               onAddConnection={flowId ? handleAddConnection : undefined}
