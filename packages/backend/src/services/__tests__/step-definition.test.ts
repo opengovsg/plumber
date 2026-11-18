@@ -53,7 +53,6 @@ describe(lookupStepDefinition, () => {
       kind: 'unknown',
     })
   })
-
 })
 
 describe(isUserVisible, () => {
