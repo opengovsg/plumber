@@ -69,6 +69,7 @@ export const executeStepService = async (
   } = await runStepTest({
     step: requestedStep,
     testRunMetadata: { preferMock: true },
+    loggedInUser: user,
   })
 
   let resultStep = step
