@@ -160,6 +160,37 @@ const updateFlowTransferStatus: NonNullable<
       )
       .map((step) => step.id)
 
+    // IMPORTANT: Run these reads before the flow lock. They use their own pool
+    // connections, which step writers queued on the lock may be holding.
+    // get the connections and tables to be shared
+    // intentionally exclude m365-excel as the connection will be nullified
+    // and it should retain the user_id in the connections table
+    const connectionDetails = await getConnectionDetails(
+      flow?.steps.filter((step) => step.appKey !== 'm365-excel'),
+    )
+    const sharedConnections = connectionDetails.connection
+    const sharedTables = connectionDetails.table
+    await Promise.all(
+      sharedTables.map(async (tableId) => {
+        try {
+          // the old owner should have the permissions to add the new owner as an editor of the table
+          await TableCollaborator.hasAccess(
+            flowTransfer.oldOwnerId,
+            tableId,
+            'editor',
+          )
+        } catch (error) {
+          if (error instanceof ForbiddenError) {
+            throw new TypeError(
+              'Previous owner does not have sufficient permissions to add you as an Editor of the Tile.',
+              { cause: error },
+            )
+          }
+          throw new Error(String(error), { cause: error })
+        }
+      }),
+    )
+
     await Step.lockFlow(flow.id, trx)
     const numExcelNullified = await Step.query(trx)
       .patch({ connectionId: null, status: 'incomplete' })
@@ -180,16 +211,6 @@ const updateFlowTransferStatus: NonNullable<
     }
 
     // HANDLE CONNECTIONS
-    // get the connections and tables to be shared
-    // intentionally exclude m365-excel as the connection has been nullified
-    // and it should retain the user_id in the connections table
-    const connectionDetails = await getConnectionDetails(
-      flow?.steps.filter((step) => step.appKey !== 'm365-excel'),
-    )
-
-    const sharedConnections = connectionDetails.connection
-    const sharedTables = connectionDetails.table
-
     if (Object.keys(sharedConnections).length > 0) {
       // duplicate the connections in the connections table and nullify the IDs
       await Promise.all(
@@ -259,13 +280,6 @@ const updateFlowTransferStatus: NonNullable<
       const tableInserts = await Promise.all(
         sharedTables.map(async (tableId) => {
           try {
-            // the old owner should have the permissions to add the new owner as an editor of the table
-            await TableCollaborator.hasAccess(
-              flowTransfer.oldOwnerId,
-              tableId,
-              'editor',
-            )
-
             // there may be instances where the new pipe owner is already the owner of the table
             // we catch the error but do nothing`
             await TableCollaborator.upgradeOrInsertCollaborator({
@@ -275,13 +289,6 @@ const updateFlowTransferStatus: NonNullable<
               trx,
             })
           } catch (error) {
-            if (error instanceof ForbiddenError) {
-              throw new TypeError(
-                'Previous owner does not have sufficient permissions to add you as an Editor of the Tile.',
-                { cause: error },
-              )
-            }
-
             // do nothing if the new owner of the pipe is already the owner of the tile
             if (
               !(error instanceof BadUserInputError) &&
