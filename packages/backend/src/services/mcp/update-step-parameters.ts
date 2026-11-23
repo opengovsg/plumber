@@ -110,7 +110,7 @@ export const updateStepParametersService = async ({
 
     // IMPORTANT: Lock the flow before the step row. The Step hooks lock the
     // flow on every step write, so the reverse order can deadlock.
-    await Flow.query(trx).findById(pipeId).forUpdate()
+    await Step.lockFlow(pipeId, trx)
 
     // Re-fetch with a row lock to serialise concurrent tool calls for the same
     // step. PostgreSQL rejects FOR UPDATE on loadAccessibleStep's LEFT JOIN.

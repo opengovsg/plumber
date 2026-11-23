@@ -160,6 +160,7 @@ const updateFlowTransferStatus: NonNullable<
       )
       .map((step) => step.id)
 
+    await Step.lockFlow(flow.id, trx)
     const numExcelNullified = await Step.query(trx)
       .patch({ connectionId: null, status: 'incomplete' })
       .where('flow_id', flow.id)
