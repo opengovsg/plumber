@@ -3,6 +3,7 @@ import { URL } from 'node:url'
 import { raw, ref, ValidationError } from 'objection'
 import type {
   RelatedQueryBuilder,
+  QueryBuilder,
   Transaction,
   JSONSchema,
   ModelOptions,
@@ -28,6 +29,28 @@ const CLOCK_SKEW_MARGIN_MS = 60_000
 
 export interface StepContext {
   shouldBypassBeforeUpdateHook?: boolean
+}
+
+/**
+ * Serializes step writes with publishing, which locks the same flow rows.
+ *
+ * IMPORTANT: Do not filter by `active` in the locking query. Postgres does not
+ * lock rows that the filter excludes.
+ */
+async function lockFlowsAndAssertNotActive(
+  flowsQuery: QueryBuilder<Flow, Flow[]>,
+): Promise<void> {
+  const flows = await flowsQuery
+    .select('flows.active')
+    .orderBy('flows.id')
+    .forUpdate()
+
+  if (flows.some((flow) => flow.active === true)) {
+    throw new ValidationError({
+      message: 'Cannot edit published pipe.',
+      type: 'editingPublishedPipeError',
+    })
+  }
 }
 
 class Step extends BaseStep {
@@ -352,18 +375,12 @@ class Step extends BaseStep {
     // means we exclude the ...byId() functions like patchAndFetchById; those
     // don't count as starting from the root because they filter first) unless
     // we want to update _all_ steps.
-    const numNonDistinctActivePipes = await args
-      .asFindQuery()
-      .joinRelated({ flow: true })
-      .where('flow.active', true)
-      .resultSize()
-
-    if (numNonDistinctActivePipes > 0) {
-      throw new ValidationError({
-        message: 'Cannot edit published pipe.',
-        type: 'editingPublishedPipeError',
-      })
-    }
+    await lockFlowsAndAssertNotActive(
+      Flow.query(args.transaction).whereIn(
+        'flows.id',
+        args.asFindQuery().select('steps.flow_id'),
+      ),
+    )
   }
 
   static async beforeInsert(args: StaticHookArguments<Step>): Promise<void> {
@@ -372,17 +389,11 @@ class Step extends BaseStep {
     // Footgun: we avoid asFindQuery because some valid inserts start from the
     // root (e.g. Step.query().insert(...)), which results in asFindQuery
     // returning _all_ steps in the DB.
-    const numActivePipes = await Flow.query(args.transaction)
-      .findByIds(args.inputItems.map((step) => step.flowId))
-      .where('active', true)
-      .resultSize()
-
-    if (numActivePipes > 0) {
-      throw new ValidationError({
-        message: 'Cannot edit published pipe.',
-        type: 'editingPublishedPipeError',
-      })
-    }
+    await lockFlowsAndAssertNotActive(
+      Flow.query(args.transaction).findByIds(
+        args.inputItems.map((step) => step.flowId),
+      ),
+    )
   }
 
   /**
