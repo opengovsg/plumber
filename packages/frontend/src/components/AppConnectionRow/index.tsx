@@ -52,7 +52,7 @@ const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
   const [deleteConnection, { loading: isDeletingConnection }] =
     useMutation(DELETE_CONNECTION)
 
-  const { id, key, formattedData, createdAt, updatedAt, flowCount } =
+  const { id, key, formattedData, createdAt, updatedAt, flowCount, hasPublishedFlows } =
     props.connection
 
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -233,6 +233,7 @@ const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
               appKey={key}
               connectionId={id}
               supportsConnectionEdit={props.supportsConnectionEdit}
+              hasPublishedFlows={hasPublishedFlows}
               onMenuItemClick={onContextMenuAction}
             />
           </Box>
