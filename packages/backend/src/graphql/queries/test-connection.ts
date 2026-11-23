@@ -76,6 +76,7 @@ const testConnection: NonNullable<QueryResolvers['testConnection']> = async (
     app,
     $,
     connection,
+    connectionId,
     flowId,
   })
 
