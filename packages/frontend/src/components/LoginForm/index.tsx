@@ -1,4 +1,4 @@
-import { useMutation } from '@apollo/client'
+import { ApolloError, useMutation } from '@apollo/client'
 import { AbsoluteCenter, Box, Divider, Flex, Text } from '@chakra-ui/react'
 import { useContext, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -35,24 +35,32 @@ export const LoginForm = (): JSX.Element => {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
-    if (isOtpSent) {
-      await verifyOtp({
-        variables: {
-          input: {
-            email,
-            otp,
+    try {
+      if (isOtpSent) {
+        await verifyOtp({
+          variables: {
+            input: {
+              email,
+              otp,
+            },
           },
-        },
-      })
-    } else {
-      await requestOtp({
-        variables: {
-          input: {
-            email,
+        })
+      } else {
+        await requestOtp({
+          variables: {
+            input: {
+              email,
+            },
           },
-        },
-      })
-      setIsOtpSent(true)
+        })
+        setIsOtpSent(true)
+      }
+    } catch (error) {
+      // The Apollo error link already shows a toast. React ignores this
+      // handler's promise, so an uncaught rejection reaches error tracking.
+      if (!(error instanceof ApolloError)) {
+        throw error
+      }
     }
   }
 
