@@ -45,7 +45,7 @@ function stubNewEnv(overrides: Partial<Record<string, string>> = {}) {
 
 async function loadResolver() {
   vi.resetModules()
-  const loaded = await import('../../auth/resolve-credentials')
+  const loaded = await import('../../auth/resolve-credentials.js')
   return loaded.resolveDatabricksCredentials
 }
 
