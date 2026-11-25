@@ -5,19 +5,19 @@
   "globalPassThroughEnv": ["DD_*"],
   "tasks": {
     "lint": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.oxlintrc.json"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxlint.blocking.json"],
       "outputs": []
     },
     "lint:fix": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.oxlintrc.json"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxlint.blocking.json"],
       "outputs": []
     },
     "format": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.oxfmtrc.json"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxfmt.config.mts"],
       "outputs": []
     },
     "format:fix": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.oxfmtrc.json"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxfmt.config.mts"],
       "outputs": []
     },
     "typecheck": {

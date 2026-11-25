@@ -51,6 +51,21 @@ jobs:
       - run: pnpm run lint
       - run: echo "✅ Lint check passed."
 
+  ultracite:
+    name: Ultracite (non-blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Existing code has many Ultracite errors, so report them without failing the workflow.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          npm-taskforcesh-token: ${{ secrets.NPM_TASKFORCESH_TOKEN }}
+      - run: pnpm run lint:ultracite
+
   format:
     name: Format
     runs-on: ubuntu-latest

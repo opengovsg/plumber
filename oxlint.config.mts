@@ -1,0 +1,198 @@
+import { defineConfig } from "oxlint";
+import core from "ultracite/oxlint/core";
+import react from "ultracite/oxlint/react";
+import vitest from "ultracite/oxlint/vitest";
+import playwright from "ultracite/oxlint/playwright";
+import { jsPluginSettings, selectJsPlugins } from "ultracite/oxlint/js-plugins";
+import shadcn from "ultracite/oxlint/shadcn";
+import landmines from "ultracite/oxlint/landmines";
+import antiSlop from "ultracite/oxlint/anti-slop";
+
+const jsPlugins = selectJsPlugins(["github", "react-doctor"]);
+
+export default defineConfig({
+  env: {
+    ...core.env,
+    builtin: true,
+    es2020: true,
+    node: true,
+  },
+  extends: [
+    core,
+    react,
+    vitest,
+    playwright,
+    jsPlugins,
+    shadcn,
+    landmines,
+    antiSlop,
+  ],
+  ignorePatterns: [
+    ...core.ignorePatterns,
+    "**/.build",
+    "**/build",
+    "**/dist",
+    "**/node_modules",
+    "**/*.d.ts",
+    "**/coverage",
+    "**/graphql/__generated__",
+  ],
+  jsPlugins: [
+    ...jsPlugins.jsPlugins,
+    ...shadcn.jsPlugins,
+    ...landmines.jsPlugins,
+  ],
+  options: { typeAware: true },
+  settings: jsPluginSettings,
+  plugins: [
+    "import",
+    "typescript"
+  ],
+  rules: {
+    "curly": "error",
+    "no-console": [
+      "warn",
+      {
+        "allow": [
+          "warn",
+          "error"
+        ]
+      }
+    ],
+    "no-unused-vars": [
+      "warn",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ],
+    "import/newline-after-import": "error",
+    "import/no-duplicates": "error",
+    "typescript/ban-ts-comment": "error",
+    "no-array-constructor": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "prefer-rest-params": "error",
+    "prefer-spread": "error",
+    "no-case-declarations": "error",
+    "no-empty": "error",
+    "no-fallthrough": "error",
+    "no-inner-declarations": "error",
+    "no-prototype-builtins": "error",
+    "no-regex-spaces": "error",
+    "typescript/no-duplicate-enum-values": "error",
+    "typescript/no-extra-non-null-assertion": "error",
+    "typescript/no-misused-new": "error",
+    "typescript/no-non-null-asserted-optional-chain": "error",
+    "typescript/no-this-alias": "error",
+    "typescript/no-unsafe-declaration-merging": "error",
+    "no-unused-expressions": "error",
+    "typescript/no-wrapper-object-types": "error",
+    "typescript/prefer-as-const": "error",
+    "typescript/prefer-namespace-keyword": "error",
+    "typescript/triple-slash-reference": "error",
+    "for-direction": "error",
+    "no-async-promise-executor": "error",
+    "no-compare-neg-zero": "error",
+    "no-cond-assign": "error",
+    "no-constant-condition": "error",
+    "no-control-regex": "error",
+    "no-debugger": "error",
+    "no-delete-var": "error",
+    "no-dupe-else-if": "error",
+    "no-duplicate-case": "error",
+    "no-empty-character-class": "error",
+    "no-empty-pattern": "error",
+    "no-ex-assign": "error",
+    "no-extra-boolean-cast": "error",
+    "no-global-assign": "error",
+    "no-invalid-regexp": "error",
+    "no-irregular-whitespace": "error",
+    "no-loss-of-precision": "error",
+    "no-misleading-character-class": "error",
+    "no-nonoctal-decimal-escape": "error",
+    "no-self-assign": "error",
+    "no-shadow-restricted-names": "error",
+    "no-sparse-arrays": "error",
+    "no-unsafe-finally": "error",
+    "no-unsafe-optional-chaining": "error",
+    "no-unused-labels": "error",
+    "no-useless-backreference": "error",
+    "no-useless-catch": "error",
+    "no-useless-escape": "error",
+    "require-yield": "error",
+    "use-isnan": "error",
+    "valid-typeof": "error"
+  },
+  overrides: [
+    {
+      "files": [
+        "**/*.ts",
+        "**/*.tsx"
+      ],
+      "rules": {
+        "no-unused-vars": [
+          "error",
+          {
+            "argsIgnorePattern": "^_",
+            "varsIgnorePattern": "^_"
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/backend/src/reconciler.ts",
+        "packages/backend/src/services/reconciler/**/*.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              "@/worker",
+              "@/server",
+              "@/app",
+              "@/helpers/check-worker-readiness"
+            ],
+            "patterns": [
+              "@/workers/**",
+              "**/workers/**"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/backend-analytics/src/**/*.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "luxon",
+                "message": "Use the Singapore day helpers in sgt-day.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/backend-analytics/src/sgt-day.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ],
+});
