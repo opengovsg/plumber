@@ -1,4 +1,4 @@
-import { IJSONObject, IStepError, StepErrorKind } from '@plumber/types'
+import type { IJSONObject, IStepError, StepErrorKind } from '@plumber/types'
 import { z } from 'zod'
 
 import RetriableError from './retriable-error'
@@ -41,6 +41,7 @@ export default class StepError extends Error {
         : undefined) as IJSONObject,
       ...extraProperties,
     }
+
     const computedMessage = JSON.stringify(stepError)
     super(computedMessage, { cause })
     this.name = this.constructor.name
@@ -52,6 +53,7 @@ export function getStepErrorKind(error: unknown): StepErrorKind {
   if (error instanceof StepError || error instanceof RetriableError) {
     return error.kind
   }
+
   return 'internal'
 }
 
@@ -60,6 +62,7 @@ export function getStepErrorKind(error: unknown): StepErrorKind {
  */
 export function getErrorDetailsKind(errorDetails: unknown): StepErrorKind {
   const result = savedKindSchema.safeParse(errorDetails)
+
   return result.success ? result.data.kind : 'internal'
 }
 
@@ -71,9 +74,11 @@ export function getErrorDetailsKind(errorDetails: unknown): StepErrorKind {
 export function keepErrorKindViaCause(target: Error, error: unknown): void {
   const carriesKind =
     error instanceof StepError || error instanceof RetriableError
+
   if (!carriesKind || Object.hasOwn(target, 'cause')) {
     return
   }
+
   Object.defineProperty(target, 'cause', {
     value: error,
     enumerable: false,

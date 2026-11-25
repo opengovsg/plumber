@@ -19,11 +19,13 @@ function deepFreeze<T>(object: T): T {
     // Freeze each property if it is an object
     Object.getOwnPropertyNames(object).forEach((name) => {
       const value = (object as any)[name]
+
       if (value && typeof value === 'object') {
         deepFreeze(value)
       }
     })
   }
+
   return Object.freeze(object)
 }
 

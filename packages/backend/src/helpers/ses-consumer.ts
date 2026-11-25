@@ -1,4 +1,5 @@
-import { Message, SQSClient } from '@aws-sdk/client-sqs'
+import type { Message } from '@aws-sdk/client-sqs'
+import { SQSClient } from '@aws-sdk/client-sqs'
 import { Consumer } from 'sqs-consumer'
 
 import appConfig from '@/config/app'
@@ -14,17 +15,21 @@ function extractMessageIds(
   if (!message) {
     return undefined
   }
+
   const ids = (Array.isArray(message) ? message : [message])
     .map((m) => m.MessageId)
     .filter((id): id is string => Boolean(id))
+
   return ids.length > 0 ? ids : undefined
 }
 
 export function startSesConsumer(): void {
   const queueUrl = appConfig.ses.sqsQueueUrl
+
   // Local dev does not need SES consumer if not testing for email suppressions, and we want to avoid noisy logs about missing SQS_QUEUE_URL, so short-circuit if not set.
   if (!queueUrl) {
     logger.info('SQS_QUEUE_URL not set — SES consumer will not start.')
+
     return
   }
 
@@ -61,6 +66,7 @@ export function startSesConsumer(): void {
       // the message to the DLQ for inspection. (MaxReceiveCount / redrive policy
       // are owned by SQS queue config in infra, like visibilityTimeout above.)
       let sesEvent
+
       try {
         sesEvent = parseSqsMessage(message.Body ?? '')
       } catch (parseError) {
@@ -75,6 +81,7 @@ export function startSesConsumer(): void {
       }
 
       await processSesEvent({ sesEvent, sqsMessageId: messageId })
+
       return message
     },
   })
@@ -110,10 +117,13 @@ export async function stopSesConsumer(): Promise<void> {
   if (!sesConsumer) {
     return
   }
+
   const consumer = sesConsumer
+
   const stopped = new Promise<void>((resolve) => {
     consumer.once('stopped', () => resolve())
   })
+
   consumer.stop()
   // pollingCompleteWaitTimeMs (set at Consumer.create) caps this wait
   // internally, so we do not need an external timeout race here.

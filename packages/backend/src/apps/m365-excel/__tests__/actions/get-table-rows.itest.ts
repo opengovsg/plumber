@@ -1,10 +1,10 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
 import StepError from '@/errors/step'
 import { generateMockContext } from '@/graphql/__tests__/mutations/tiles/table.mock'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import m365Excel from '../..'
 import getTableRowsAction from '../../actions/get-table-rows'
@@ -32,7 +32,7 @@ const getColumnObject = (columnName: string) => ({
 
 const getTopNTableRows = vi.fn()
 
-describe('getTableRowsAction', () => {
+describe(getTableRowsAction, () => {
   // Test globals
   let context: Context
   let $: IGlobalVariable
@@ -320,6 +320,7 @@ describe('getTableRowsAction', () => {
       `test-value`,
       `data${i + 1}`,
     ])
+
     getTopNTableRows.mockResolvedValue({
       columns: ['Column1', 'Column2'],
       rows: matchingRows,
@@ -410,6 +411,7 @@ describe('getTableRowsAction', () => {
 
       const call = ($.setActionItem as ReturnType<typeof vi.fn>).mock
         .calls[0][0]
+
       const rowData = call.raw.data.rows
       expect(rowData).toHaveLength(2)
     })

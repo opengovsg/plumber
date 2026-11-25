@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parseParameterValue } from './parseParameterValue'
 
-describe('parseParameterValue', () => {
+describe(parseParameterValue, () => {
   it('returns a single text segment for a plain string', () => {
     expect(parseParameterValue('#general')).toEqual([
       { type: 'text', text: '#general' },

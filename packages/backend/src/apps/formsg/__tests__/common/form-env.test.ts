@@ -4,12 +4,12 @@ import type { IGlobalVariable } from '@/../../types'
 
 import { getSdk, parseFormEnv, parseFormIdAsUrl } from '../../common/form-env'
 
-vi.mock('@opengovsg/formsg-sdk', () => ({
+vi.mock(import('@opengovsg/formsg-sdk'), () => ({
   default: vi.fn((opts) => opts.mode),
 }))
 
 describe('Form environment handling', () => {
-  describe('parseFormIdAsUrl', () => {
+  describe(parseFormIdAsUrl, () => {
     it.each([
       'https://form.gov.sg/topkek',
       'http://stg.form.gov.sg/hmmm',
@@ -30,7 +30,7 @@ describe('Form environment handling', () => {
     )
   })
 
-  describe('parseFormEnv', () => {
+  describe(parseFormEnv, () => {
     let $: IGlobalVariable
 
     beforeEach(() => {
@@ -100,7 +100,7 @@ describe('Form environment handling', () => {
     )
   })
 
-  describe('getSdk', () => {
+  describe(getSdk, () => {
     // We mock formsgSdk constructor to return the mode, so we just check that.
 
     it('returns prod sdk if the input environment is prod', () => {

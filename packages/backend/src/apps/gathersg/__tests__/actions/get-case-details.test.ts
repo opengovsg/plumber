@@ -11,8 +11,9 @@ const mocks = vi.hoisted(() => ({
   putObject: vi.fn(),
 }))
 
-vi.mock('@/helpers/s3', async (importOriginal) => {
+vi.mock(import('@/helpers/s3'), async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/helpers/s3')>()
+
   return {
     ...actual,
     COMMON_S3_BUCKET: 'common-bucket',
@@ -254,6 +255,7 @@ describe('get case details', () => {
 
       if (path === '/cases/:caseUuid/attachments/:attachmentUuid') {
         const uuid = options?.urlPathParams?.attachmentUuid
+
         return { data: Buffer.from(`content-${uuid}`) }
       }
 
@@ -288,7 +290,7 @@ describe('get case details', () => {
     )
 
     const call = ($.setActionItem as ReturnType<typeof vi.fn>).mock.calls[0][0]
-    const attachments = call.raw.data.attachments
+    const { attachments } = call.raw.data
     expect(attachments).toHaveLength(2)
     expect(
       attachments.find((a: any) => a.attachmentUuid === MOCK_ATTACHMENT_UUID),
@@ -322,6 +324,7 @@ describe('get case details', () => {
         data: [{ uuid: MOCK_CASE_UUID }],
       },
     }))
+
     $.http.post = httpPost as unknown as typeof $.http.post
     $.step.parameters.caseUuid = MOCK_CASE_REF
 
@@ -378,6 +381,7 @@ describe('get case details', () => {
         status: 404,
         data: { error: { code: 'RESOURCE_NOT_FOUND', message: 'Not found' } },
       })
+
       httpGet.mockRejectedValueOnce(error)
 
       await expect(getCaseDetailsAction.run!($)).rejects.toMatchObject({
@@ -423,6 +427,7 @@ describe('get case details', () => {
         status: 504,
         data: '<html>Gateway Timeout</html>',
       })
+
       httpGet.mockRejectedValueOnce(error)
 
       await expect(getCaseDetailsAction.run!($)).rejects.toMatchObject({
@@ -473,6 +478,7 @@ describe('get case details', () => {
         caseUuid: MOCK_CASE_UUID,
         stepId: $.step.id,
       }
+
       expect(logError).toHaveBeenCalledWith(
         `Failed to get case details for case ${MOCK_CASE_UUID}`,
         { event: 'gathersg-get-case-request-failed', ...fields },

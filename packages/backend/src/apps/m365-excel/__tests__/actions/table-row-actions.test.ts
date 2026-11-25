@@ -14,15 +14,15 @@ const mocks = vi.hoisted(() => ({
   getTopNTableRows: vi.fn(),
 }))
 
-vi.mock('../../common/workbook-session', () => ({
+vi.mock(import('../../common/workbook-session'), () => ({
   default: { acquire: mocks.acquire },
 }))
 
-vi.mock('../../common/get-top-n-table-rows', () => ({
+vi.mock(import('../../common/get-top-n-table-rows'), () => ({
   default: mocks.getTopNTableRows,
 }))
 
-vi.mock('../../FOR_RELEASE_PERIOD_ONLY', () => ({
+vi.mock(import('../../FOR_RELEASE_PERIOD_ONLY'), () => ({
   RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024: vi.fn(),
 }))
 
@@ -50,9 +50,11 @@ const lookupParameters = {
 async function catchStepError(promise: Promise<unknown>): Promise<StepError> {
   const error = await promise.then(
     (): unknown => undefined,
-    (err: unknown): unknown => err,
+    (error_: unknown): unknown => error_,
   )
+
   expect(error).toBeInstanceOf(StepError)
+
   return error as StepError
 }
 
@@ -73,6 +75,7 @@ describe('getTableRows', () => {
         makeGlobalVariable({ ...lookupParameters, filters: [] }),
       ),
     )
+
     expect(error.kind).toBe('config')
   })
 
@@ -85,9 +88,11 @@ describe('getTableRows', () => {
       rows: [],
       headerSheetRowIndex: 0,
     })
+
     const error = await catchStepError(
       getTableRowsAction.run!(makeGlobalVariable(lookupParameters, true)),
     )
+
     expect(error.kind).toBe('config')
   })
 
@@ -100,6 +105,7 @@ describe('getTableRows', () => {
         }),
       ),
     )
+
     expect(error.kind).toBe('config')
   })
 })
@@ -111,6 +117,7 @@ describe('getTableRow', () => {
         makeGlobalVariable({ ...lookupParameters, tableId: 'bad' }),
       ),
     )
+
     expect(error.kind).toBe('config')
   })
 })
@@ -127,6 +134,7 @@ describe('updateTableRow', () => {
         makeGlobalVariable({ ...updateParameters, columnsToUpdate: [] }),
       ),
     )
+
     expect(error.kind).toBe('config')
   })
 
@@ -139,15 +147,18 @@ describe('updateTableRow', () => {
         }),
       ),
     )
+
     expect(error.kind).toBe('config')
     expect(mocks.request).not.toHaveBeenCalled()
   })
 
   it('throws an internal StepError when Graph returns an unexpected row after the update', async () => {
     mocks.request.mockResolvedValue({ data: { values: [] } })
+
     const error = await catchStepError(
       updateTableRowAction.run!(makeGlobalVariable(updateParameters)),
     )
+
     expect(error.kind).toBe('internal')
   })
 })

@@ -1,15 +1,10 @@
 import { parquetMetadata, parquetReadObjects } from 'hyparquet'
 import { describe, expect, it } from 'vitest'
 
-import {
-  buildSilverKey,
-  encodeSilverTable,
-  type SilverTable,
-} from '../silver-table'
-import {
-  type FlowTransferRow,
-  flowTransferTable,
-} from '../tables/flow-transfer'
+import { buildSilverKey, encodeSilverTable } from '../silver-table'
+import type { SilverTable } from '../silver-table'
+import { flowTransferTable } from '../tables/flow-transfer'
+import type { FlowTransferRow } from '../tables/flow-transfer'
 
 function toArrayBuffer(buffer: Buffer): ArrayBuffer {
   return buffer.buffer.slice(
@@ -39,7 +34,7 @@ const rows: FlowTransferRow[] = [
   },
 ]
 
-describe('encodeSilverTable', () => {
+describe(encodeSilverTable, () => {
   it('reads back the same rows it wrote', async () => {
     const file = toArrayBuffer(encodeSilverTable(flowTransferTable, rows))
 
@@ -78,12 +73,18 @@ describe('encodeSilverTable', () => {
   })
 
   it('writes integers, booleans and nulls', async () => {
-    type MixedRow = { id: string; count: number | null; flag: boolean | null }
+    interface MixedRow {
+      id: string
+      count: number | null
+      flag: boolean | null
+    }
+
     const mixedTable: SilverTable<MixedRow> = {
       name: 'mixed',
       columns: { id: 'STRING', count: 'INT64', flag: 'BOOLEAN' },
       fetchRows: async () => [],
     }
+
     const mixedRows: MixedRow[] = [
       { id: 'a', count: 3, flag: true },
       { id: 'b', count: null, flag: null },
@@ -100,7 +101,7 @@ describe('encodeSilverTable', () => {
   })
 })
 
-describe('buildSilverKey', () => {
+describe(buildSilverKey, () => {
   it('writes one fixed file per table under silver/', () => {
     expect(buildSilverKey('flow_transfer')).toBe(
       'silver/flow_transfer/current.parquet',

@@ -35,32 +35,32 @@ const STUB_CONTEXT = {
   },
 } as unknown as Context
 
-vi.mock('@/helpers/launch-darkly', () => ({
+vi.mock(import('@/helpers/launch-darkly'), () => ({
   getLdFlagValue: mocks.getLdFlagValue,
 }))
 
-vi.mock('@/helpers/sso-client', () => ({
+vi.mock(import('@/helpers/sso-client'), () => ({
   ssoClient: {
     callback: mocks.ssoCallback,
   },
 }))
 
-vi.mock('@/helpers/sso-login', () => ({
+vi.mock(import('@/helpers/sso-login'), () => ({
   consumeSsoLoginCookie: mocks.consumeSsoLoginCookie,
 }))
 
-vi.mock('@/helpers/email-validator', () => ({
+vi.mock(import('@/helpers/email-validator'), () => ({
   validateAndParseEmail: mocks.validateAndParseEmail,
 }))
 
-vi.mock('@/helpers/auth', () => ({
+vi.mock(import('@/helpers/auth'), () => ({
   setAuthCookie: mocks.setAuthCookie,
   getOrCreateUser: mocks.getOrCreateUser,
   sendOnboardingEmail: mocks.sendOnboardingEmail,
   updateLastLogin: mocks.updateLastLogin,
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
   },

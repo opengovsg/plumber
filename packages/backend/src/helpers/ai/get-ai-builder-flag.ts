@@ -4,8 +4,8 @@ import {
   AI_BUILDER_FEATURE_FLAG,
   AI_BUILDER_FEATURE_FLAG_FALLBACK,
   MCP_SERVER_NAMES,
-  type McpServerName,
 } from '@/config/flags'
+import type { McpServerName } from '@/config/flags'
 import logger from '@/helpers/logger'
 
 export type AiBuilderLdFlagValue = typeof AI_BUILDER_FEATURE_FLAG_FALLBACK
@@ -17,26 +17,33 @@ function readDisabledMcpServers(value: unknown): McpServerName[] {
   if (value === undefined) {
     return []
   }
+
   if (!Array.isArray(value)) {
     logger.warn('Rejected disabledMcpServers value', {
       disabledMcpServers: value,
     })
+
     return []
   }
 
   const accepted: McpServerName[] = []
   const rejected: unknown[] = []
+
   for (const entry of value) {
     const parsed = mcpServerNameSchema.safeParse(entry)
+
     if (!parsed.success) {
       rejected.push(entry)
       continue
     }
+
     accepted.push(parsed.data)
   }
+
   if (rejected.length > 0) {
     logger.warn('Rejected disabledMcpServers entries', { rejected })
   }
+
   return [...new Set(accepted)].sort()
 }
 
@@ -52,6 +59,7 @@ export function getAiBuilderFlag(
   allLdFlags: Record<string, unknown>,
 ): AiBuilderLdFlagValue {
   const flagValue = allLdFlags[AI_BUILDER_FEATURE_FLAG]
+
   if (!isRecord(flagValue) || !isRecord(flagValue.config)) {
     return AI_BUILDER_FEATURE_FLAG_FALLBACK
   }

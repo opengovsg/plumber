@@ -1,14 +1,12 @@
 import type { IHttpClient } from '@plumber/types'
 import z from 'zod'
 
-import {
-  getM365TenantInfo,
-  type M365TenantInfo,
-} from '@/config/app-env-vars/m365'
+import { getM365TenantInfo } from '@/config/app-env-vars/m365'
+import type { M365TenantInfo } from '@/config/app-env-vars/m365'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
 
-import { AuthData } from './auth-data'
+import type { AuthData } from './auth-data'
 import { rethrowHttpErrorAsStepError } from './graph-api-http-error'
 
 // https://learn.microsoft.com/en-us/graph/api/resources/permission?view=graph-rest-1.0#roles-property-values
@@ -28,6 +26,7 @@ const SWDA_LEGACY_DOMAINS = new Set([
   'ssg.gov.sg',
   'ssg-wsg.gov.sg',
 ])
+
 const SWDA_DOMAIN = 'swda.gov.sg'
 
 /**
@@ -43,6 +42,7 @@ export function getWriteAccessEmailCandidates(
   if (localPart && SWDA_LEGACY_DOMAINS.has(domain)) {
     return [emailLowerCase, `${localPart}@${SWDA_DOMAIN}`]
   }
+
   // TODO (ogp-weeloong): artisanal late night code cleanup later thx claude.
   if (localPart && domain === 'mti.gov.sg') {
     return [emailLowerCase, `${localPart}@meti.gov.sg`]
@@ -119,6 +119,7 @@ async function userHasWriteAccessAccordingToSharePointFilePermissionsFORBACKUPON
       },
     )
     .catch(rethrowHttpErrorAsStepError)
+
   const permissions = sharepointFilePermissionsSchema.parse(
     sharePointFilePermissionsResponse.data,
   )
@@ -132,10 +133,12 @@ async function userHasWriteAccessAccordingToSharePointFilePermissionsFORBACKUPON
     // M365. Thus we should not need to worry about false positives like:
     //   User's email: |b@domain.com
     //   Owner's email: a|b@domain.com
-    const loginName = permission.grantedToV2.siteUser.loginName
+    const { loginName } = permission.grantedToV2.siteUser
+
     const isRelevantPermission = emailCandidatesLowerCase.some((candidate) =>
       loginName.endsWith(`|${candidate}`),
     )
+
     if (!isRelevantPermission) {
       return false
     }
@@ -157,6 +160,7 @@ const permissionUserSchema = z.object({
     })
     .optional(),
 })
+
 const permissionSchema = z
   .object({
     roles: sharePointRolesSchema,
@@ -205,6 +209,7 @@ const fileInfoResponseSchema = z
     const canUseEmailField = response.permissions.some((p) => !!p.email)
 
     let usersWithWriteAccess: Set<string> | null = null
+
     if (canUseEmailField) {
       usersWithWriteAccess = new Set<string>()
 
@@ -221,7 +226,7 @@ const fileInfoResponseSchema = z
 
     return {
       sensitivityLabelGuid: response.sensitivityLabel.id ?? null,
-      usersWithWriteAccess: usersWithWriteAccess,
+      usersWithWriteAccess,
       parentDriveType: response.parentReference.driveType,
       parentDirectoryId: response.parentReference.id,
       siteId: response.parentReference.siteId ?? null,
@@ -244,6 +249,7 @@ async function queryFilePrivacyInfo(
       },
     )
     .catch(rethrowHttpErrorAsStepError)
+
   return fileInfoResponseSchema.parse(response.data)
 }
 
@@ -287,6 +293,7 @@ export async function validateCanAccessFile(
   }
 
   const emailCandidates = getWriteAccessEmailCandidates(userEmail.toLowerCase())
+
   const userCanWriteToFile = usersWithWriteAccess
     ? emailCandidates.some((candidate) => usersWithWriteAccess.has(candidate))
     : await userHasWriteAccessAccordingToSharePointFilePermissionsFORBACKUPONLY(
@@ -295,6 +302,7 @@ export async function validateCanAccessFile(
         emailCandidates,
         http,
       )
+
   if (!userCanWriteToFile) {
     throw new StepError({
       name: 'You need write access to use this file in your pipe.',
@@ -314,6 +322,7 @@ export async function validateCanAccessFile(
 
   const isAllowedSensitivity =
     tenant.allowedSensitivityLabelGuids.has(sensitivityLabelGuid)
+
   if (!isAllowedSensitivity) {
     throw new StepError({
       name: 'File sensitivity should be up to Restricted and Sensitive-Normal.',

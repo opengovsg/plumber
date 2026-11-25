@@ -20,10 +20,12 @@ router.get(
     const user = getAuthenticatedContext(req).currentUser
 
     const parsed = querySchema.safeParse(req.query)
+
     if (!parsed.success) {
       res
         .status(400)
         .json({ error: 'Invalid request', details: parsed.error.issues })
+
       return
     }
 
@@ -34,6 +36,7 @@ router.get(
         appKey === DATABRICKS_APP_KEY
           ? await listDatabricksConnectionsForNewStep(user)
           : await listConnectionsService(user, appKey)
+
       res.json({
         data: connections.map((c) => ({ name: c.label, value: c.id })),
       })

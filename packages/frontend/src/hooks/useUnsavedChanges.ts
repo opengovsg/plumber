@@ -20,6 +20,7 @@ export function useUnsavedChanges({
   onProceed,
 }: UseUnsavedChangesProps): UseUnsavedChangesReturn {
   const cancelRef = useRef<HTMLButtonElement>(null)
+
   const {
     isOpen: isWarningOpen,
     onOpen: onWarningOpen,

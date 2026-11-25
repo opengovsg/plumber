@@ -1,4 +1,8 @@
-import { IStep, IStepApprovalBranch, IStepApprovalConfig } from '@plumber/types'
+import type {
+  IStep,
+  IStepApprovalBranch,
+  IStepApprovalConfig,
+} from '@plumber/types'
 import get from 'lodash/get'
 
 import { getItem, setItem } from '@/helpers/storage'
@@ -61,6 +65,7 @@ export function filterStepsByApprovalBranch<T extends IStep>(
   approvalBranches: Record<string, IStepApprovalBranch>,
 ): T[] {
   let firstRejectBranchStepId: string | null = null
+
   return steps.filter((step) => {
     if (
       firstRejectBranchStepId != null &&
@@ -71,6 +76,7 @@ export function filterStepsByApprovalBranch<T extends IStep>(
 
     if (!firstRejectBranchStepId && approvalBranches[step.id] === 'reject') {
       firstRejectBranchStepId = step.id
+
       return true
     }
 

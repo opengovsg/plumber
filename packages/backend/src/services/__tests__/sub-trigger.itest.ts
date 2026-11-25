@@ -12,10 +12,8 @@ import ExecutionStep from '@/models/execution-step'
 import { spyOnLogger } from '@/test/spy-on-logger'
 import type Context from '@/types/express/context'
 
-import {
-  processSubTrigger,
-  type ProcessSubTriggerOptions,
-} from '../sub-trigger'
+import { processSubTrigger } from '../sub-trigger'
+import type { ProcessSubTriggerOptions } from '../sub-trigger'
 
 const FLOW_ID = '00000000-0000-0000-0000-000000000001'
 
@@ -84,6 +82,7 @@ describe('processSubTrigger integration', () => {
 
     it('should return null when internalId is missing', async () => {
       const options = createOptions()
+
       ;(
         options.triggerItem as unknown as { meta: { internalId: undefined } }
       ).meta.internalId = undefined
@@ -177,12 +176,14 @@ describe('processSubTrigger integration', () => {
         position: 2,
         formWorkflowStepId: 'wf-step-001',
       })
+
       const targetStep = await createMrfActionStep({
         context,
         flowId: FLOW_ID,
         position: 3,
         formWorkflowStepId: 'wf-step-002',
       })
+
       await createMrfActionStep({
         context,
         flowId: FLOW_ID,
@@ -226,6 +227,7 @@ describe('processSubTrigger integration', () => {
   describe('execution step creation', () => {
     it('should create execution step with correct fields', async () => {
       const execution = await createExecution('internal-123')
+
       const mrfStep = await createMrfActionStep({
         context,
         flowId: FLOW_ID,
@@ -249,6 +251,7 @@ describe('processSubTrigger integration', () => {
 
     it('should return full result object with shouldExecute true', async () => {
       const execution = await createExecution('internal-123')
+
       const mrfStep = await createMrfActionStep({
         context,
         flowId: FLOW_ID,
@@ -272,6 +275,7 @@ describe('processSubTrigger integration', () => {
 
     it('should return null executionStep when execution step already exists (dedupe)', async () => {
       const execution = await createExecution('internal-123')
+
       const mrfStep = await createMrfActionStep({
         context,
         flowId: FLOW_ID,
@@ -298,6 +302,7 @@ describe('processSubTrigger integration', () => {
         execution_id: execution.id,
         step_id: mrfStep.id,
       })
+
       expect(allExecSteps).toHaveLength(1)
     })
   })

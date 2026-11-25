@@ -1,10 +1,11 @@
 import type { IJSONObject, IStepConfig } from '@plumber/types'
-import { raw, type Transaction } from 'objection'
+import { raw } from 'objection'
+import type { Transaction } from 'objection'
 
 import { getStepVersion } from '@/helpers/get-step-version'
 import { validateApprovalConfig } from '@/helpers/validate-approval-config'
 import type Flow from '@/models/flow'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 
 export interface CreateActionStepCoreInput {
   trx: Transaction
@@ -42,6 +43,7 @@ export async function createActionStepCore({
     previousStep,
     trx,
   )
+
   if (!validationResult.isApprovalConfigValid) {
     throw new InvalidApprovalConfigError('Invalid approval config')
   }

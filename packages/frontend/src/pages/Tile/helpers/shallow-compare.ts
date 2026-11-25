@@ -7,6 +7,7 @@ export function shallowCompare(obj1: any, obj2: any): boolean {
   // Check if both objects have the same keys
   const obj1Keys = Object.keys(obj1)
   const obj2Keys = Object.keys(obj2)
+
   if (obj1Keys.length !== obj2Keys.length) {
     return false
   }

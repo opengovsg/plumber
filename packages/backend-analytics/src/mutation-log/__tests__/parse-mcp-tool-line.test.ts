@@ -31,10 +31,11 @@ const CATALOG_ACTIONS = new Set(['tiles.createTileRow'])
 
 function toRow(input: { timestamp: string; event: string | null }) {
   const call = parseMcpToolLine(input)
+
   return call && toMcpToolRow(call, USERS, CATALOG_ACTIONS)
 }
 
-describe('toMcpToolRow', () => {
+describe(toMcpToolRow, () => {
   it('records an edit to an existing step', () => {
     expect(
       toRow(
@@ -140,6 +141,7 @@ describe('toMcpToolRow', () => {
     const call = parseMcpToolLine(
       callLine('delete_step', { pipe_id: 'f1', step_id: 's1' }),
     )
+
     expect(
       call && toMcpToolRow(call, new Map(), CATALOG_ACTIONS)?.user_id,
     ).toBeNull()

@@ -18,13 +18,16 @@ export function isRowComplete(row: IJSONObject, subFields: IField[]): boolean {
     if (subField.required === false) {
       continue
     }
+
     if (isFieldHidden(subField.hiddenIf, row)) {
       continue
     }
+
     if (!isValidArgValue(row[subField.key])) {
       return false
     }
   }
+
   return true
 }
 
@@ -39,6 +42,7 @@ export function areRowsComplete(
   if (rows.length === 0) {
     return false
   }
+
   return rows.every((row) => isRowComplete(row, subFields))
 }
 
@@ -55,6 +59,7 @@ export function isGroupedMultiRowComplete(
   if (!Array.isArray(groups) || groups.length === 0) {
     return false
   }
+
   return groups.every((group) =>
     areRowsComplete((group?.rows ?? []) as IJSONObject[], subFields),
   )

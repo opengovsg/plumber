@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -21,36 +21,45 @@ const mocks = vi.hoisted(() => ({
   parseFormIdFormat: vi.fn().mockReturnValue('abc123'),
 }))
 
-vi.mock('@/helpers/launch-darkly', () => ({
+vi.mock(import('@/helpers/launch-darkly'), () => ({
   getAllLdFlags: mocks.getAllLdFlags,
   getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
-vi.mock('../verify-connection-registration', () => ({
+vi.mock(import('../verify-connection-registration'), () => ({
   verifyConnectionRegistrationService:
     mocks.verifyConnectionRegistrationService,
 }))
 
-vi.mock('../register-connection', () => ({
+vi.mock(import('../register-connection'), () => ({
   registerConnectionService: mocks.registerConnectionService,
 }))
 
-vi.mock('@/helpers/global-variable', () => ({ default: mocks.globalVariable }))
-
-vi.mock('@/apps/formsg/triggers/new-submission/fetch-form-schema', () => ({
-  fetchFormSchema: mocks.fetchFormSchema,
+vi.mock(import('@/helpers/global-variable'), () => ({
+  default: mocks.globalVariable,
 }))
 
-vi.mock('@/apps/formsg/auth/verify-credentials', async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import('@/apps/formsg/auth/verify-credentials')
-    >()
-  return {
-    ...actual,
-    parseFormIdFormat: mocks.parseFormIdFormat,
-  }
-})
+vi.mock(
+  import('@/apps/formsg/triggers/new-submission/fetch-form-schema'),
+  () => ({
+    fetchFormSchema: mocks.fetchFormSchema,
+  }),
+)
+
+vi.mock(
+  import('@/apps/formsg/auth/verify-credentials'),
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('@/apps/formsg/auth/verify-credentials')
+      >()
+
+    return {
+      ...actual,
+      parseFormIdFormat: mocks.parseFormIdFormat,
+    }
+  },
+)
 
 beforeEach(() => {
   mocks.verifyConnectionRegistrationService.mockReset()
@@ -58,7 +67,7 @@ beforeEach(() => {
   mocks.fetchFormSchema.mockReset()
 })
 
-describe('updateStepParametersService', () => {
+describe(updateStepParametersService, () => {
   beforeEach(() => {
     // Return no LD flags so no apps are restricted
     mocks.getAllLdFlags.mockResolvedValue({})
@@ -158,6 +167,7 @@ describe('updateStepParametersService', () => {
       id: randomUUID(),
       email: `owner-${randomUUID()}@example.com`,
     })
+
     const intruder = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `intruder-${randomUUID()}@example.com`,
@@ -235,6 +245,7 @@ describe('updateStepParametersService', () => {
         id: randomUUID(),
         email: `update-params-definition-${randomUUID()}@example.com`,
       })
+
       const flow = await createFlowWithStepsService({
         user,
         name: 'Definition Pipe',
@@ -248,6 +259,7 @@ describe('updateStepParametersService', () => {
         ],
         traceId: 'trace-definition',
       })
+
       const step = await Step.query().insertAndFetch({
         flowId: flow.id,
         type: 'action',
@@ -256,6 +268,7 @@ describe('updateStepParametersService', () => {
         position: 2,
         parameters: { original: true },
       })
+
       return { user, flow, step }
     }
 
@@ -483,6 +496,7 @@ describe('updateStepParametersService', () => {
     })
 
     const actionStep = flow.steps.find((s) => s.type === 'action')
+
     const result = await updateStepParametersService({
       user,
       pipeId: flow.id,
@@ -503,6 +517,7 @@ describe('updateStepParametersService', () => {
       id: randomUUID(),
       email: `conn-assign-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user,
       name: 'Connection Assign Pipe',
@@ -522,6 +537,7 @@ describe('updateStepParametersService', () => {
       ],
       traceId: 'trace-conn-assign',
     })
+
     const actionStep = flow.steps.find((s) => s.type === 'action')
     expect(actionStep).toBeDefined()
 
@@ -550,10 +566,12 @@ describe('updateStepParametersService', () => {
       id: randomUUID(),
       email: `owner-conn-${randomUUID()}@example.com`,
     })
+
     const intruder = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `intruder-conn-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user: owner,
       name: 'Owned Pipe Conn',
@@ -573,6 +591,7 @@ describe('updateStepParametersService', () => {
       ],
       traceId: 'trace-intruder-conn',
     })
+
     const actionStep = flow.steps.find((s) => s.type === 'action')
     expect(actionStep).toBeDefined()
 
@@ -602,6 +621,7 @@ describe('updateStepParametersService', () => {
       id: randomUUID(),
       email: `app-mismatch-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user,
       name: 'App Mismatch Pipe',
@@ -621,6 +641,7 @@ describe('updateStepParametersService', () => {
       ],
       traceId: 'trace-app-mismatch',
     })
+
     const actionStep = flow.steps.find((s) => s.type === 'action')
     expect(actionStep).toBeDefined()
 
@@ -652,6 +673,7 @@ describe('updateStepParametersService', () => {
       id: randomUUID(),
       email: `conn-notfound-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user,
       name: 'Conn Not Found Pipe',
@@ -671,6 +693,7 @@ describe('updateStepParametersService', () => {
       ],
       traceId: 'trace-conn-notfound',
     })
+
     const actionStep = flow.steps.find((s) => s.type === 'action')
     expect(actionStep).toBeDefined()
 
@@ -690,10 +713,12 @@ describe('updateStepParametersService', () => {
       id: randomUUID(),
       email: `collab-owner-${randomUUID()}@example.com`,
     })
+
     const collaborator = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `collab-editor-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user: owner,
       name: 'Collab Conn IDOR Pipe',
@@ -713,6 +738,7 @@ describe('updateStepParametersService', () => {
       ],
       traceId: 'trace-collab-idor',
     })
+
     await FlowCollaborator.query().insert({
       flowId: flow.id,
       userId: collaborator.id,
@@ -791,6 +817,7 @@ describe('connection registration for FormSG (per-step)', () => {
       draft: false,
       formattedData: { formId: 'https://form.gov.sg/abc123abc123abc123abc123' },
     })
+
     connectionId = connection.id
   })
 
@@ -844,6 +871,7 @@ describe('connection registration for FormSG (per-step)', () => {
   it('ANOTHER_ENDPOINT: sets connectionConflict, does NOT persist connectionId, returns formFields', async () => {
     const conflictMsg =
       'The form is currently connected to a different endpoint.'
+
     mocks.verifyConnectionRegistrationService.mockResolvedValue({
       status: 'ANOTHER_ENDPOINT',
       message: conflictMsg,
@@ -948,6 +976,7 @@ describe('connection registration for M365-Excel (global)', () => {
       draft: false,
       formattedData: {},
     })
+
     connectionId = connection.id
 
     const flow = await createFlowWithStepsService({

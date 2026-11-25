@@ -17,6 +17,7 @@ export function getExtension(
   if (!appKey || !stepKey) {
     return null
   }
+
   return APP_EXTENSIONS[`${appKey}-${stepKey}`] ?? null
 }
 

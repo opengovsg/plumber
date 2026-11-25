@@ -17,16 +17,15 @@ export async function flushQueue(
 // So we save the original worker state and restore it later on for other
 // integration tests.
 export interface WorkerState {
-  listeners: Array<
-    [
-      ReturnType<WorkerPro['eventNames']>[number],
-      ReturnType<WorkerPro['listeners']>,
-    ]
-  >
+  listeners: [
+    ReturnType<WorkerPro['eventNames']>[number],
+    ReturnType<WorkerPro['listeners']>,
+  ][]
 }
 
 export async function backupWorker(worker: WorkerPro): Promise<WorkerState> {
   const listeners: WorkerState['listeners'] = []
+
   for (const eventName of worker.eventNames()) {
     listeners.push([eventName, worker.listeners(eventName)])
   }
@@ -41,6 +40,7 @@ export async function restoreWorker(
   originalWorkerState: WorkerState,
 ): Promise<void> {
   worker.removeAllListeners()
+
   for (const [eventName, eventListeners] of originalWorkerState.listeners) {
     for (const listener of eventListeners) {
       worker.addListener(

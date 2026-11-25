@@ -1,4 +1,4 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 
 import HttpError from '@/errors/http'
 import StepError from '@/errors/step'
@@ -64,11 +64,13 @@ const action: IRawAction = {
     if (key === 'text' && typeof value === 'string') {
       return escapeMarkdown(value)
     }
+
     return value
   },
 
   async run($) {
     const messageText = ($.step.parameters.text as string).trim()
+
     if (!messageText) {
       throw new StepError({
         name: 'Empty message text',
@@ -79,6 +81,7 @@ const action: IRawAction = {
     }
 
     const sanitizedMarkdown = sanitizeMarkdown(messageText)
+
     const payload = {
       chat_id: $.step.parameters.chatId,
       text: sanitizedMarkdown,
@@ -88,6 +91,7 @@ const action: IRawAction = {
       }),
       parse_mode: 'markdown', // legacy markdown to allow only a small set of modifiers
     }
+
     try {
       const response = await $.http.post('/sendMessage', payload)
       // logging for debugging
@@ -97,11 +101,12 @@ const action: IRawAction = {
       $.setActionItem({
         raw: response.data,
       })
-    } catch (err) {
-      if (!(err instanceof HttpError)) {
-        throw err
+    } catch (error) {
+      if (!(error instanceof HttpError)) {
+        throw error
       }
-      await throwSendMessageError(err, $.step, $.execution.testRun)
+
+      await throwSendMessageError(error, $.step, $.execution.testRun)
     }
   },
 }

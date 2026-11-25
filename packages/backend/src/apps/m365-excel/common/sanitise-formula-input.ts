@@ -1,4 +1,12 @@
-const DISALLOWED_STARTING_CHARACTERS = ['=', '+', '-', '@', '0x09', '0x0D']
+const DISALLOWED_STARTING_CHARACTERS = new Set([
+  '=',
+  '+',
+  '-',
+  '@',
+  '0x09',
+  '0x0D',
+])
+
 const DATA_EXFILTRATION_FORMULAS = ['HYPERLINK', 'WEBSERVICE', 'IMPORTDATA']
 // Either deprecated or have to be used in external scripts
 // const SYSTEM_COMMAND_EXECUTION_FORMULAS = ['CMD', 'EXEC', 'DDE', 'SHELL']
@@ -25,7 +33,7 @@ export function sanitiseInputValue(value: string): string {
   }
 
   const shouldSanitiseInput =
-    DISALLOWED_STARTING_CHARACTERS.includes(value.trimStart().charAt(0)) &&
+    DISALLOWED_STARTING_CHARACTERS.has(value.trimStart().charAt(0)) &&
     BLACKLISTED_FORMULAS_REGEX.test(value)
 
   return shouldSanitiseInput ? `'${value}` : value

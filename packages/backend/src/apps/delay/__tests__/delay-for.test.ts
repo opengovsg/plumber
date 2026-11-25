@@ -1,4 +1,4 @@
-import { type IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'

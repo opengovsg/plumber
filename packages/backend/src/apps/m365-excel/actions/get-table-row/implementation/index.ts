@@ -1,7 +1,7 @@
 import type { IGlobalVariable } from '@plumber/types'
 import type { z } from 'zod'
 
-import { filtersSchema } from '@/apps/m365-excel/common/schema'
+import type { filtersSchema } from '@/apps/m365-excel/common/schema'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
 
@@ -14,7 +14,7 @@ import type WorkbookSession from '../../../common/workbook-session'
 //
 // Also note that MS (currently) has no data fetch limit, and pagination is not
 // required. So safe to fetch all these rows in a single go.
-export const MAX_ROWS = 50000
+export const MAX_ROWS = 50_000
 
 interface GetTableRowImplParams {
   $: IGlobalVariable
@@ -110,6 +110,7 @@ export default async function getTableRowImpl(
 
   const columnIndices = filters.map(({ lookupColumn }) => {
     const idx = columns.indexOf(lookupColumn)
+
     if (idx === -1) {
       throw new StepError({
         name: `Column "${lookupColumn}" does not exist in your table.`,
@@ -117,6 +118,7 @@ export default async function getTableRowImpl(
         kind: 'config',
       })
     }
+
     return idx
   })
 

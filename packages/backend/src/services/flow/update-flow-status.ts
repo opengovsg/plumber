@@ -13,10 +13,8 @@ import Flow from '@/models/flow'
 import type Step from '@/models/step'
 import flowQueue from '@/queues/flow'
 
-import {
-  captureFlowStatusChange,
-  type FlowStatusSource,
-} from './flow-status-event'
+import { captureFlowStatusChange } from './flow-status-event'
+import type { FlowStatusSource } from './flow-status-event'
 
 const JOB_NAME = 'flow'
 const EVERY_15_MINUTES_CRON = '*/15 * * * *'
@@ -67,15 +65,19 @@ export async function updateFlowStatusService({
     validateFlowSteps(flow.steps)
     validateFlowBlocks(flow.steps, flow.id)
   }
+
   const jobName = `${JOB_NAME}-${flow.id}`
   const previousPublishedAt = flow.publishedAt
 
   const triggerStep = await flow.getTriggerStep()
   const trigger = await triggerStep.getTriggerCommand()
+
   if (!trigger) {
     throw new Error(`Trigger command not found for step: ${triggerStep.id}`)
   }
+
   const interval = trigger.getInterval?.(triggerStep.parameters)
+
   const repeatOptions = {
     pattern: interval || EVERY_15_MINUTES_CRON,
     /**
@@ -134,15 +136,8 @@ export async function updateFlowStatusService({
          */
         const repeatableJobs = await flowQueue.getRepeatableJobs()
         const job = repeatableJobs.find((job) => job.key.startsWith(jobName))
-        if (!job) {
-          // No matching repeatable job: log a warning but allow the flow to be
-          // unpublished (there is nothing left that could fire).
-          logger.warn({
-            message: `Bug: No repeatable job found for flow ${flow.id} when trying to remove repeatable job upon unpublishing.`,
-            flowId: flow.id,
-            jobName,
-          })
-        } else {
+
+        if (job) {
           /**
            * Removing a repeatable job takes three steps, not one, because
            * neither bullmq version cleans up everything the other one wrote:
@@ -169,6 +164,7 @@ export async function updateFlowStatusService({
            * an upgrade or a rollback leaves these keys behind forever.
            */
           await flowQueue.removeRepeatableByKey(job.key)
+
           // Steps 2 and 3 are leftover-key cleanup. If they throw after
           // removeRepeatableByKey succeeded, rolling back the DB patch
           // would leave a published pipe with no cron. Swallow and log
@@ -176,6 +172,7 @@ export async function updateFlowStatusService({
           // leftover delayed jobs when the pipe is inactive.
           try {
             await flowQueue.remove(`repeat:${job.key}`)
+
             if (job.next) {
               const delayedJobIds = getRepeatDelayedJobIds({
                 name: jobName,
@@ -183,6 +180,7 @@ export async function updateFlowStatusService({
                 next: job.next,
                 jobId: flow.id,
               })
+
               for (const delayedJobId of delayedJobIds) {
                 await flowQueue.remove(delayedJobId)
               }
@@ -196,6 +194,14 @@ export async function updateFlowStatusService({
               error,
             })
           }
+        } else {
+          // No matching repeatable job: log a warning but allow the flow to be
+          // unpublished (there is nothing left that could fire).
+          logger.warn({
+            message: `Bug: No repeatable job found for flow ${flow.id} when trying to remove repeatable job upon unpublishing.`,
+            flowId: flow.id,
+            jobName,
+          })
         }
       }
     }

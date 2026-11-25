@@ -6,7 +6,7 @@ export type LangfuseProject = 'aiBuilder' | 'pairAction'
 
 // Base configuration shared by all clients
 const BASE_CONFIG = {
-  timeout: 10000,
+  timeout: 10_000,
   baseUrl: appConfig.pair.rome.baseUrl,
   additionalHeaders: {
     'CF-Access-Client-Id': appConfig.pair.rome.cloudflare.zeroTrustClientKey,
@@ -23,6 +23,7 @@ const clients = new Map<LangfuseProject, LangfuseClient>()
  */
 export function getLangfuseClient(project: LangfuseProject): LangfuseClient {
   const existing = clients.get(project)
+
   if (existing) {
     return existing
   }
@@ -39,5 +40,6 @@ export function getLangfuseClient(project: LangfuseProject): LangfuseClient {
   })
 
   clients.set(project, client)
+
   return client
 }

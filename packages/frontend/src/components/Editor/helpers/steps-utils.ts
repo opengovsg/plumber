@@ -53,7 +53,8 @@ export interface ForEachBlock {
  * blocks, so this is inert defense.
  */
 function parseDepth(step: IStep): number {
-  const depth = parseInt(step.parameters?.depth as string)
+  const depth = Number.parseInt(step.parameters?.depth as string)
+
   return isNaN(depth) ? 0 : depth
 }
 
@@ -90,12 +91,15 @@ export function deriveIfThenV1EndStep(
     (step, index) =>
       index > startIndex && isIfThenStep(step) && parseDepth(step) <= currDepth,
   )
+
   const lastIndex =
     nextBoundaryIndex === -1 ? actionSteps.length - 1 : nextBoundaryIndex - 1
 
   const blockRejectionBranchId = getRejectionBranchId(ifThenStep)
+
   for (let index = startIndex + 1; index <= lastIndex; index++) {
     const step = actionSteps[index]
+
     if (
       isMrfSubmissionStep(step) ||
       getRejectionBranchId(step) !== blockRejectionBranchId
@@ -103,6 +107,7 @@ export function deriveIfThenV1EndStep(
       return actionSteps[index - 1]
     }
   }
+
   return actionSteps[lastIndex]
 }
 
@@ -116,12 +121,15 @@ function resolveBlockEndStep(
   startIndex: number,
 ): IStep {
   const markerId = ifThenStep.config?.endStepId
+
   if (markerId != null) {
     const markerIndex = flowSteps.findIndex((step) => step.id === markerId)
+
     if (markerIndex !== -1 && markerIndex >= startIndex) {
       return flowSteps[markerIndex]
     }
   }
+
   return deriveIfThenV1EndStep(flowSteps, ifThenStep)
 }
 
@@ -139,6 +147,7 @@ export function isIfThenBlockRegionConfined(
   ifThenStep: IStep,
 ): boolean {
   const startIndex = flowSteps.findIndex((step) => step.id === ifThenStep.id)
+
   if (startIndex === -1) {
     return false
   }
@@ -149,6 +158,7 @@ export function isIfThenBlockRegionConfined(
 
   for (let index = startIndex + 1; index <= endIndex; index++) {
     const step = flowSteps[index]
+
     if (
       isMrfSubmissionStep(step) ||
       getRejectionBranchId(step) !== blockRejectionBranchId
@@ -156,6 +166,7 @@ export function isIfThenBlockRegionConfined(
       return false
     }
   }
+
   return true
 }
 
@@ -223,6 +234,7 @@ function buildIfThenBlock(
   if (hasExplicitMarker) {
     const markerId = ifThenStep.config?.endStepId
     const markerIndex = actionSteps.findIndex((step) => step.id === markerId)
+
     if (markerIndex === -1 || markerIndex < startIndex) {
       // A missing or behind-self marker is corrupt: degrade gracefully to the
       // derived extent and flag it rather than rendering a broken block.
@@ -261,6 +273,7 @@ function buildIfThenBlock(
 
 function getIfThenV1EndIndex(actionSteps: IStep[], ifThenStep: IStep): number {
   const endStep = deriveIfThenV1EndStep(actionSteps, ifThenStep)
+
   return actionSteps.findIndex((step) => step.id === endStep.id)
 }
 
@@ -279,9 +292,11 @@ export function isStepInsideIfThenBlock(
       if (item.type === 'ifThenBlock') {
         return item.children.some((child) => child.id === step.id)
       }
+
       if (item.type === 'forEachBlock') {
         return isInIfThenBlock(item.children)
       }
+
       return false
     })
 
@@ -316,12 +331,14 @@ export function isStepInsideForEachBody(
       if (item.type === 'step') {
         return item.step.id === step.id
       }
+
       if (item.type === 'ifThenBlock') {
         return (
           item.ifThenStep.id === step.id ||
           item.children.some((child) => child.id === step.id)
         )
       }
+
       return item.forEachStep.id === step.id || bodyContainsStep(item.children)
     })
 
@@ -369,6 +386,7 @@ export function getEligibleVariableStepIds(
       if (item.step.id === targetStepId) {
         break
       }
+
       result.push(item.step.id)
       continue
     }
@@ -377,15 +395,18 @@ export function getEligibleVariableStepIds(
       if (item.ifThenStep.id === targetStepId) {
         break
       }
+
       const childIndex = item.children.findIndex(
         (child) => child.id === targetStepId,
       )
+
       if (childIndex !== -1) {
         result.push(
           ...item.children.slice(0, childIndex).map((child) => child.id),
         )
         break
       }
+
       continue
     }
 
@@ -408,9 +429,11 @@ function flattenStepIds(items: StepsListItem[]): string[] {
     if (item.type === 'step') {
       return [item.step.id]
     }
+
     if (item.type === 'ifThenBlock') {
       return item.children.map((child) => child.id)
     }
+
     return [item.forEachStep.id, ...flattenStepIds(item.children)]
   })
 }

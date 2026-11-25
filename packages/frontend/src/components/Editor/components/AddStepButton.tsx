@@ -1,6 +1,6 @@
 import { Box, Divider, useDisclosure } from '@chakra-ui/react'
 import { IconButton, TouchableTooltip } from '@opengovsg/design-system-react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { BiPlus } from 'react-icons/bi'
 

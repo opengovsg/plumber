@@ -81,26 +81,38 @@ const CONFIG_403_CODES: ReadonlyMap<string, GraphStepErrorInfo> = new Map([
 ])
 
 function getGraphStepErrorInfo(error: HttpError): GraphStepErrorInfo {
-  const status = error.response.status
+  const { status } = error.response
 
   if (status === undefined) {
     return isNetworkError(error) ? UNAVAILABLE : UNEXPECTED
   }
 
   const code = tryParseGraphApiError(error)?.code ?? ''
+
   switch (status) {
-    case 400:
+    case 400: {
       return CONFIG_400_CODES.get(code) ?? UNEXPECTED
-    case 403:
+    }
+
+    case 403: {
       return CONFIG_403_CODES.get(code) ?? ACCESS_DENIED
-    case 404:
+    }
+
+    case 404: {
       return NOT_FOUND
-    case 409:
+    }
+
+    case 409: {
       return CONFLICT
-    case 413:
+    }
+
+    case 413: {
       return REQUEST_TOO_LARGE
-    case 501:
+    }
+
+    case 501: {
       return UNSUPPORTED_FILE
+    }
   }
 
   return status >= 500 ? UNAVAILABLE : UNEXPECTED
@@ -121,5 +133,6 @@ export function rethrowHttpErrorAsStepError(error: unknown): never {
   if (error instanceof HttpError) {
     throw toStepError(error)
   }
+
   throw error
 }

@@ -16,9 +16,11 @@ import { field, fieldSchema } from './fields'
 function getParams($: IGlobalVariable) /* inferred return type */ {
   try {
     const { dateTimeFormat } = dateTimeFormatSchema.parse($.step.parameters)
+
     const { formatDateTimeToFormat: formatString } = fieldSchema.parse(
       $.step.parameters,
     )
+
     return { dateTimeFormat, formatString }
   } catch (error) {
     if (!(error instanceof ZodError)) {
@@ -77,6 +79,7 @@ export const spec = {
 
       const errorMessage =
         error instanceof Error ? error.message : String(error)
+
       throw new StepError({
         name: `Error with the original value: '${errorMessage}'`,
         solution:

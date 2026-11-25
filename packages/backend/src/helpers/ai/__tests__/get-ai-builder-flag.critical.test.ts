@@ -41,7 +41,7 @@ const availableFlag = {
 
 describe('getAiBuilderFlag disabledMcpServers', () => {
   beforeEach(() => {
-    vi.spyOn(logger, 'warn').mockImplementation(() => logger)
+    vi.spyOn(logger, 'warn').mockReturnValue(logger)
   })
 
   afterEach(() => {
@@ -64,7 +64,7 @@ describe('getAiBuilderFlag disabledMcpServers', () => {
         disabledMcpServers: disabled,
       },
     })
-    expect(logger.warn).toHaveBeenCalledTimes(1)
+    expect(logger.warn).toHaveBeenCalledOnce()
     expect(logger.warn).toHaveBeenCalledWith(
       'Rejected disabledMcpServers entries',
       { rejected },

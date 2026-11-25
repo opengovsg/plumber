@@ -16,7 +16,7 @@ function rejectBranchStep(id: string, position: number, mrfStepId: string) {
   }
 }
 
-describe('findPreviousExecutableStep', () => {
+describe(findPreviousExecutableStep, () => {
   it('returns the nearest preceding step', () => {
     const nearest = plainStep('nearest', 3)
     const flowSteps = [trigger, plainStep('earlier', 2), nearest]
@@ -26,6 +26,7 @@ describe('findPreviousExecutableStep', () => {
 
   it('skips rejection-branch steps', () => {
     const mrfStep = plainStep('mrf-2', 2)
+
     const flowSteps = [
       trigger,
       mrfStep,

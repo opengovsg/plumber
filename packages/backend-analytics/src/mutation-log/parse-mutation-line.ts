@@ -54,7 +54,9 @@ export function parseRootField(query: string | null): string | null {
   if (!query) {
     return null
   }
+
   const match = /^\s*mutation\b[^{]*\{\s*(?:\w+\s*:\s*)?(\w+)/.exec(query)
+
   return match?.[1] ?? null
 }
 
@@ -66,25 +68,32 @@ export function parseRootField(query: string | null): string | null {
  */
 export function restoreLoggedJson(logged: string): string {
   let out = ''
+
   for (let i = 0; i < logged.length; i++) {
     const ch = logged[i]
+
     if (ch === '\\') {
       const next = logged[i + 1] ?? ''
       out += next === "'" ? '\\"' : `\\${next}`
       i++
       continue
     }
+
     if (ch !== "'") {
       out += ch
       continue
     }
+
     const prev = logged[i - 1]
     const next = logged[i + 1]
+
     const isDelimiter =
       (prev !== undefined && '{[,:'.includes(prev)) ||
       (next !== undefined && ',}]:'.includes(next))
+
     out += isDelimiter ? '"' : "'"
   }
+
   return out
 }
 
@@ -94,8 +103,10 @@ export function parseVariables(
   if (!logged || logged === '-' || logged === '[redacted]') {
     return null
   }
+
   try {
     const parsed: unknown = JSON.parse(restoreLoggedJson(logged))
+
     return isRecord(parsed) ? parsed : null
   } catch {
     return null
@@ -121,8 +132,10 @@ export function recoverVariables(
   if (!logged || logged === '-' || logged === '[redacted]') {
     return null
   }
+
   const capture = (pattern: string) => matchAll(logged, pattern).at(-1)
   const nested = (id: string | undefined) => (id ? { id } : undefined)
+
   // `id` and `key` open the input. `connection`, `flow`, `config` and `appKey` follow `parameters`, in that order.
   const input = Object.fromEntries(
     Object.entries({
@@ -139,6 +152,7 @@ export function recoverVariables(
       appKey: capture(`'appKey':'(${KEY})'\\}\\}$`),
     }).filter(([, value]) => value !== undefined),
   )
+
   return { input }
 }
 
@@ -164,10 +178,13 @@ export function extractIds(
 ): Pick<MutationLogRow, 'flow_id' | 'step_id' | 'table_id' | 'connection_id'> {
   const input = isRecord(variables?.input) ? variables.input : {}
   const entity = rootField ? INPUT_ID_ENTITY[rootField] : undefined
+
   const inputId = (target: Entity) =>
     entity === target ? asId(input.id) : null
+
   const firstOf = (value: unknown) =>
     Array.isArray(value) ? asId(value[0]) : null
+
   // The editor sends a reorder without its pipe. The server checks all steps share one, so the first step's pipe is the pipe.
   const firstStepPosition = (value: unknown) =>
     Array.isArray(value) ? nestedId(value[0]) : null
@@ -203,15 +220,20 @@ export function extractStepChoice(
   parameterByAction: Record<string, string>,
 ): Pick<MutationLogRow, 'app_key' | 'action_key' | 'resource_id'> {
   const input = isRecord(variables?.input) ? variables.input : {}
+
   if (rootField !== 'updateStep') {
     return { app_key: null, action_key: null, resource_id: null }
   }
+
   const appKey = asId(input.appKey)
   const actionKey = asId(input.key)
+
   const parameter =
     appKey && actionKey ? parameterByAction[`${appKey}.${actionKey}`] : null
+
   const value =
     parameter && isRecord(input.parameters) ? input.parameters[parameter] : null
+
   return {
     app_key: appKey,
     action_key: actionKey,
@@ -222,11 +244,13 @@ export function extractStepChoice(
 // Logs Insights returns @timestamp as `YYYY-MM-DD HH:mm:ss.SSS` in UTC.
 export function parseInsightsTimestamp(timestamp: string): Date | null {
   const date = new Date(`${timestamp.trim().replace(' ', 'T')}Z`)
+
   return Number.isNaN(date.getTime()) ? null : date
 }
 
 function parseStatus(status: string | null): number | null {
   const value = Number(status)
+
   return Number.isInteger(value) && value > 0 ? value : null
 }
 
@@ -238,12 +262,16 @@ export function toMutationLogRow(
   parameterByAction: Record<string, string>,
 ): MutationLogRow | null {
   const ts = parseInsightsTimestamp(line.timestamp)
+
   if (!ts) {
     return null
   }
+
   const operation = parseRootField(line.query)
+
   const variables =
     parseVariables(line.variables) ?? recoverVariables(line.variables)
+
   return {
     ts,
     user_id: line.userId && line.userId !== '-' ? line.userId : null,

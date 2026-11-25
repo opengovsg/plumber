@@ -1,4 +1,4 @@
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
 import { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
@@ -64,6 +64,7 @@ describe('getTableRows getDataOutMetadata', () => {
         },
       },
     } as unknown as IExecutionStep
+
     const result = await getDataOutMetadata(executionStep)
 
     expect(result).toEqual({

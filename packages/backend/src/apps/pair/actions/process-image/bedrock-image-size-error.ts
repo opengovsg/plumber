@@ -25,6 +25,7 @@ export function isBedrockImageTooLargeError(error: unknown): boolean {
   }
 
   const parsedData = errorDataSchema.safeParse(error.data)
+
   const message = parsedData.success
     ? parsedData.data.error.message
     : error.message

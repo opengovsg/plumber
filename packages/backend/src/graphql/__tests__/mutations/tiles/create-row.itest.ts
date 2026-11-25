@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ForbiddenError } from '@/errors/graphql-errors'
 import createRow from '@/graphql/mutations/tiles/create-row'
 import * as launchDarkly from '@/helpers/launch-darkly'
-import TableMetadata from '@/models/table-metadata'
+import type TableMetadata from '@/models/table-metadata'
 import * as ddbTableRowFunctions from '@/models/tiles/dynamodb/table-row/functions'
 import * as pgTableRowFunctions from '@/models/tiles/pg/table-row-functions'
-import { DatabaseType } from '@/models/tiles/types'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type { DatabaseType } from '@/models/tiles/types'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import {
   generateMockContext,
@@ -43,6 +43,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         userId: context.currentUser.id,
         databaseType,
       })
+
       dummyTable = mockTable.table
       editor = mockTable.editor
       viewer = mockTable.viewer
@@ -75,6 +76,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       expect(row).toBeDefined()
 
       if (databaseType === 'pg') {
@@ -98,6 +100,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
       const validData = generateMockTableRowData({
         columnIds: dummyColumnIds,
       })
+
       const row = await createRow(
         {},
         {
@@ -108,6 +111,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       expect(row).toBeDefined()
 
       if (databaseType === 'pg') {
@@ -129,6 +133,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
       const invalidData = generateMockTableRowData({
         columnIds: [...dummyColumnIds, 'invalid_column_id'],
       })
+
       await expect(
         createRow(
           {},

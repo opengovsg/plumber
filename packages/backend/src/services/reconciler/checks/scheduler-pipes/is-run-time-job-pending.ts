@@ -32,6 +32,7 @@ export async function isRunTimeJobPending({
       'timestamp',
       'processedOn',
     )
+
     if (timestamp !== null) {
       return processedOn === null
     }

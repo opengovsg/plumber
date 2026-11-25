@@ -16,7 +16,7 @@ import {
 const FLOW_ID = '00000000-0000-0000-0000-000000000001'
 const OTHER_FLOW_ID = '00000000-0000-0000-0000-000000000002'
 
-describe('removeMrfSteps', () => {
+describe(removeMrfSteps, () => {
   let context: Context
 
   beforeEach(async () => {
@@ -56,11 +56,13 @@ describe('removeMrfSteps', () => {
 
   it('should delete reject branch steps', async () => {
     await createMrfTriggerStep({ context, flowId: FLOW_ID })
+
     const mrfStep = await createMrfActionStep({
       context,
       flowId: FLOW_ID,
       position: 2,
     })
+
     await createRejectBranchStep({
       context,
       flowId: FLOW_ID,
@@ -79,16 +81,19 @@ describe('removeMrfSteps', () => {
   it('should preserve non-MRF, non-reject action steps', async () => {
     await createMrfTriggerStep({ context, flowId: FLOW_ID })
     await createMrfActionStep({ context, flowId: FLOW_ID, position: 2 })
+
     const normalStep = await createNormalActionStep({
       context,
       flowId: FLOW_ID,
       position: 3,
     })
+
     const mrfStep2 = await createMrfActionStep({
       context,
       flowId: FLOW_ID,
       position: 4,
     })
+
     await createRejectBranchStep({
       context,
       flowId: FLOW_ID,
@@ -123,6 +128,7 @@ describe('removeMrfSteps', () => {
   it('should work when trx is provided', async () => {
     await createMrfTriggerStep({ context, flowId: FLOW_ID })
     await createMrfActionStep({ context, flowId: FLOW_ID, position: 2 })
+
     const normalStep = await createNormalActionStep({
       context,
       flowId: FLOW_ID,

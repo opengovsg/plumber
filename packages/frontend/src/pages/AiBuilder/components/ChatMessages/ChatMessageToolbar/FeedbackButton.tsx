@@ -45,6 +45,7 @@ export const FeedbackButton = ({
   const toast = useToast()
   const icon = feedbackType === 'positive' ? FaRegThumbsUp : FaRegThumbsDown
   const [updateChatFeedback] = useMutation(UPDATE_CHAT_FEEDBACK)
+
   const {
     dropdownLabel,
     dropdownOptions,

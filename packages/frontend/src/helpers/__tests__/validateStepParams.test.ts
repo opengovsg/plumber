@@ -7,6 +7,7 @@ const TRIGGER_STEP_ID = '11111111-1111-4111-8111-111111111111'
 const ACTION_STEP_ID = '22222222-2222-4222-8222-222222222222'
 const EXISTING_FIELD_ID = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const DELETED_FIELD_ID = 'bbbbbbbbbbbbbbbbbbbbbbbb'
+
 // MyInfo children answers are keyed by a composite ID derived from the parent
 // question. Mirrors what get-mock-data.ts and decrypt-form-response.ts produce.
 const CHILD_FIELD_KEY = `childrenbirthrecords_${EXISTING_FIELD_ID}_childname_0`
@@ -42,7 +43,7 @@ const SUBSTEPS = [
   },
 ] as ISubstep[]
 
-describe('validateStepParams', () => {
+describe(validateStepParams, () => {
   it('does not flag a reference to an existing FormSG question', () => {
     const { shouldTestStepAgain } = validateStepParams(
       buildActionStep({
@@ -262,6 +263,7 @@ describe('validateStepParams', () => {
       const executionStep = buildExecutionStep(TRIGGER_STEP_ID, 1, {
         formFieldIds: [EXISTING_FIELD_ID],
       })
+
       executionStep.dataOut = {
         fields: { [EXISTING_FIELD_ID]: { answer } },
       } as IExecutionStep['dataOut']
@@ -282,6 +284,7 @@ describe('validateStepParams', () => {
     const executionStep = buildExecutionStep(TRIGGER_STEP_ID, 1, {
       formFieldIds: [EXISTING_FIELD_ID],
     })
+
     executionStep.dataOut = { fields: {} } as IExecutionStep['dataOut']
 
     const { shouldTestStepAgain } = validateStepParams(

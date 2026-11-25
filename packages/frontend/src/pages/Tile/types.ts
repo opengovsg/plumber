@@ -1,5 +1,5 @@
-import { Cell, RowData } from '@tanstack/react-table'
-import { MutableRefObject } from 'react'
+import type { Cell, RowData } from '@tanstack/react-table'
+import type { MutableRefObject } from 'react'
 
 declare module '@tanstack/react-table' {
   // oxlint-disable-next-line no-unused-vars

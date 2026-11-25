@@ -10,9 +10,12 @@ const mocks = vi.hoisted(() => {
 
   return {
     // BullMQ worker mocks
-    workerConstructor: vi.fn(function () {
-      return { on: workerOn, close: vi.fn() }
-    }),
+    workerConstructor: vi.fn(
+      class {
+        on = workerOn
+        close = vi.fn()
+      },
+    ),
     workerOn,
 
     // Misc mocks
@@ -26,34 +29,35 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: { query: () => ({ findById: mocks.findStepById }) },
 }))
 
-vi.mock('@/services/action', () => ({
+vi.mock(import('@/services/action'), () => ({
   processAction: mocks.processAction,
 }))
 
-vi.mock('@/workers/helpers/advance-after-step', () => ({
+vi.mock(import('@/workers/helpers/advance-after-step'), () => ({
   advanceAfterStep: mocks.advanceAfterStep,
 }))
 
-vi.mock('@/workers/helpers/record-late-scheduled-start', () => ({
+vi.mock(import('@/workers/helpers/record-late-scheduled-start'), () => ({
   recordLateScheduledStart: mocks.recordLateScheduledStart,
 }))
 
-vi.mock('@/queues/action', () => ({
+vi.mock(import('@/queues/action'), () => ({
   enqueueActionJob: vi.fn(),
   makeActionJobId: vi.fn(),
 }))
 
-vi.mock('@taskforcesh/bullmq-pro', async (importActual) => ({
+vi.mock(import('@taskforcesh/bullmq-pro'), async (importActual) => ({
   ...(await importActual<typeof import('@taskforcesh/bullmq-pro')>()),
   WorkerPro: mocks.workerConstructor,
 }))
 
-vi.mock('process', async () => {
+vi.mock(import('node:process'), async () => {
   const process = await vi.importActual<typeof import('process')>('process')
+
   return {
     default: {
       ...process,
@@ -62,28 +66,28 @@ vi.mock('process', async () => {
   }
 })
 
-vi.mock('@/config/redis', async (importActual) => ({
+vi.mock(import('@/config/redis'), async (importActual) => ({
   ...(await importActual<typeof import('@/config/redis')>()),
   createRedisClient: vi.fn(() => 'mock redis client'),
 }))
 
-vi.mock('@/helpers/tracer', () => ({
+vi.mock(import('@/helpers/tracer'), () => ({
   default: {
     wrap: vi.fn((_name, processor) => processor),
     scope: () => ({ active: () => ({ addTags: vi.fn() }) }),
   },
 }))
 
-vi.mock('@/apps', () => ({
+vi.mock(import('@/apps'), () => ({
   default: {},
 }))
 
-vi.mock('@/helpers/generate-error-email', () => ({
+vi.mock(import('@/helpers/generate-error-email'), () => ({
   isErrorEmailAlreadySent: vi.fn(),
   sendErrorEmail: vi.fn(),
 }))
 
-describe('makeActionWorker', () => {
+describe(makeActionWorker, () => {
   afterEach(() => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
@@ -232,6 +236,7 @@ describe('makeActionWorker', () => {
         string,
         (job: unknown) => Promise<void>,
       ][]
+
       return calls.at(-1)![1]
     }
 
@@ -301,11 +306,13 @@ describe('makeActionWorker', () => {
         queueName: '{test-app-queue}',
         queueConfig: { isQueueDelayable: false, workerType: 'action' },
       })
+
       const stepError = new StepError({
         name: 'n',
         solution: 's',
         kind: 'config',
       })
+
       mocks.processAction.mockRejectedValueOnce(stepError)
 
       const thrown = (await getProcessor()(baseJob).catch(

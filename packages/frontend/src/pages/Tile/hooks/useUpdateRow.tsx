@@ -1,10 +1,11 @@
 import { useMutation } from '@apollo/client'
-import { Dispatch, SetStateAction, useCallback, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
+import { useCallback, useState } from 'react'
 
 import { UPDATE_ROW } from '@/graphql/mutations/tiles/update-row'
 
 import { useTableContext } from '../contexts/TableContext'
-import { GenericRowData } from '../types'
+import type { GenericRowData } from '../types'
 
 interface UpdateRowInput {
   input: {
@@ -30,11 +31,13 @@ export function useUpdateRow(
       onCompleted: ({ updateRow: updatedRowId }) => {
         setRowsUpdating((state) => {
           state[updatedRowId] = false
+
           return { ...state }
         })
         setTimeout(() => {
           setRowsUpdating((state) => {
             delete state[updatedRowId]
+
             return { ...state }
           })
         }, 1000)
@@ -53,11 +56,13 @@ export function useUpdateRow(
       })
       setRowsUpdating((oldState) => {
         oldState[rowId] = true
+
         return { ...oldState }
       })
       setData((oldData) => {
         const rowIndex = oldData.findIndex((row) => row.rowId === rowId)
         oldData[rowIndex] = updatedRow
+
         return [...oldData]
       })
       await updateRowMutation({
@@ -72,6 +77,7 @@ export function useUpdateRow(
     },
     [setData, tableId, tableColumns, updateRowMutation],
   )
+
   return {
     rowsUpdating,
     updateRow,

@@ -6,22 +6,22 @@ import {
   AccordionPanel,
   Box,
   Flex,
-  type SystemStyleObject,
   Tag,
   Text,
   Tooltip,
 } from '@chakra-ui/react'
+import type { SystemStyleObject } from '@chakra-ui/react'
 import { Button } from '@opengovsg/design-system-react'
-import { TDataOutMetadatumType } from '@plumber/types'
+import type { TDataOutMetadatumType } from '@plumber/types'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { type Variable } from '@/helpers/variables'
+import type { Variable } from '@/helpers/variables'
 import { POPOVER_MOTION_PROPS } from '@/theme/constants'
 
 import VariableItemWithModal from './VariableItemWithModal'
 
-const VARIABLES_WITH_MODALS = ['table', 'html', 'email']
+const VARIABLES_WITH_MODALS = new Set(['table', 'html', 'email'])
 const VARIABLE_ITEM_HEIGHT = 77
 const SUGGESTION_VARIABLE_ITEM_HEIGHT = 61
 
@@ -33,38 +33,49 @@ function VariableTag({
   const { label, tooltip } = useMemo(() => {
     switch (type) {
       case 'array':
-      case 'table':
+      case 'table': {
         return {
           label: 'List',
           tooltip:
             'This variable can be used in the For-each action or the body field in Email by Postman action.',
         }
-      case 'file':
+      }
+
+      case 'file': {
         return {
           label: 'File',
           tooltip:
             'This variable can be used as an attachment in Email by Postman action.',
         }
-      case 'tile_row_id':
+      }
+
+      case 'tile_row_id': {
         return {
           label: 'Tile Row ID',
           tooltip: `This variable can be used in Tile's Update Single Row action`,
         }
-      case 'approval':
+      }
+
+      case 'approval': {
         return {
           label: 'Approval',
           tooltip: 'This variable determines the approval status of this step',
         }
-      case 'ai_response':
+      }
+
+      case 'ai_response': {
         return {
           label: 'AI response',
           tooltip: 'This is AI-generated. Check for errors before using it.',
         }
-      default:
+      }
+
+      default: {
         return {
           label: null,
           tooltip: null,
         }
+      }
     }
   }, [type])
 
@@ -115,9 +126,11 @@ export function VariableItem({
   useEffect(() => {
     if (variable.type === 'ai_response' && textRef.current && !isExpanded) {
       const element = textRef.current
+
       const isTextOverflowing =
         element.scrollHeight > element.clientHeight ||
         element.scrollWidth > element.clientWidth
+
       setIsOverflowing(isTextOverflowing)
     }
   }, [variable.type, isExpanded])
@@ -259,17 +272,20 @@ export default function VariablesList(props: VariablesListProps) {
 
     const defaultVariables: Variable[] = []
     const collapsedVariables: Variable[] = []
+
     for (const variable of variables) {
       // virtualized list reserving height for items that render null --> add isHidden check also
       if (variable.isHiddenFromList || variable.isHidden) {
         continue
       }
+
       if (variable.isCollapsedByDefault) {
         collapsedVariables.push(variable)
       } else {
         defaultVariables.push(variable)
       }
     }
+
     return { defaultVariables, collapsedVariables }
   }, [variables])
 
@@ -301,7 +317,8 @@ export default function VariablesList(props: VariablesListProps) {
         {virtualizer.getVirtualItems().map((virtualItem) => {
           const variable = defaultVariables[virtualItem.index]
           const isLast = virtualItem.index === defaultVariables.length - 1
-          const isVariableWithModal = VARIABLES_WITH_MODALS.includes(
+
+          const isVariableWithModal = VARIABLES_WITH_MODALS.has(
             variable.type ?? 'text',
           )
 

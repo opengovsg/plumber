@@ -1,6 +1,7 @@
-import { readFileSync } from 'fs'
+import { readFileSync } from 'node:fs'
 
-import { type Locator, expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import Cryptr from 'cryptr'
 
 import {
@@ -25,6 +26,7 @@ const SUBJECT_PREFIX = 'End to End GatherSG Trigger Submission '
 
 let page: Page
 let sideDrawer: Locator
+
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage({
     baseURL: BASE_URL,
@@ -125,6 +127,7 @@ test.describe.serial('Trigger GatherSG', () => {
     const subjectFormField = sideDrawer.locator(
       'div[data-test="text-input-group"]:has-text("Subject")',
     )
+
     await richTextType(
       subjectFormField.locator(
         'div.editor__content div[contenteditable="true"]',
@@ -135,6 +138,7 @@ test.describe.serial('Trigger GatherSG', () => {
     const bodyFormField = sideDrawer.locator(
       'div[data-test="text-input-group"]:has-text("Body")',
     )
+
     await richTextType(
       bodyFormField.locator('div.editor__content div[contenteditable="true"]'),
       'Short Answer',
@@ -164,7 +168,7 @@ test.describe.serial('Trigger GatherSG', () => {
         'div[data-test="variable-suggestion-item"]:has-text("Body")',
       ),
     ).toBeVisible({
-      timeout: 10000,
+      timeout: 10_000,
     })
     await page.getByRole('button', { name: 'Publish' }).click()
     await expect(
@@ -188,14 +192,18 @@ test.describe.serial('Trigger GatherSG', () => {
     await expect(
       formPage.locator('a:has-text("Submit another response")'),
     ).toBeVisible({
-      timeout: 15000,
+      timeout: 15_000,
     })
+
     const responseIdContainer = await formPage
       .locator('p:has-text("Response ID")')
+      // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- Playwright innerText returns rendered text and never null
       .innerText()
+
     const responseIdMatches = responseIdContainer.match(
       /Response ID: ([a-z0-9]+)/,
     )
+
     if (!responseIdMatches || !responseIdMatches[1]) {
       throw new Error('Cannot find Response ID on FormSG post-submission page')
     }
@@ -207,17 +215,23 @@ test.describe.serial('Trigger GatherSG', () => {
     await wait(1000)
 
     await page.goto(`/execution-pipe/${TRIGGER_PIPE_ID}`)
+
     const firstExecution = page
       .locator(`a[data-test="execution-row"]:has-text("${TRIGGER_PIPE_NAME}")`)
       .first()
+
     const nextPageHref = await firstExecution.getAttribute('href')
+
     if (!nextPageHref) {
       throw new Error('Unable to find link for latest execution')
     }
+
     await page.goto(nextPageHref)
+
     const sendStepCard = page.locator(
       '.chakra-card:has-text("1. Ownself Gather")',
     )
+
     await expect(sendStepCard).toBeVisible()
     await sendStepCard.locator('button:has-text("DATA OUT")').click()
     const dataOutTab = sendStepCard.locator('div[role="tabpanel"]').nth(1)
@@ -242,11 +256,13 @@ test.describe.serial('Trigger GatherSG', () => {
         .locator('+span')
         .textContent(),
     ).toBeDefined()
+
     const shortAnswer = await dataOutTab
       .locator(`label:has-text("Short answer")`)
       .first()
       .locator('+span')
       .textContent()
+
     expect(shortAnswer).toBe(`"${TEST_SHORT_ANSWER}"`)
 
     const emails = await checkGmail({
@@ -256,12 +272,15 @@ test.describe.serial('Trigger GatherSG', () => {
     })
 
     const emailsWithSubmission = emails.filter((email) =>
-      email.subject.match(/End to End GatherSG Trigger Submission/),
+      /End to End GatherSG Trigger Submission/.exec(email.subject),
     )
+
     const firstEmail = emailsWithSubmission[0]
+
     if (!firstEmail) {
       throw new Error('Couldnt find email from GatherSG Trigger Submission')
     }
+
     const emailFrom = firstEmail.from
     const emailSubject = firstEmail.subject
     // NOTE: it seems like the email content somehow adds \r\n at the end of the string

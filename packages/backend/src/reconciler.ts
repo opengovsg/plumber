@@ -14,10 +14,12 @@ import { runChecksOnce } from '@/services/reconciler/run-checks'
 
 // A normal run takes seconds, so this ends a hung run long before the next scheduled start.
 const RUN_DEADLINE_SECONDS = 300
+
 // Below the container's 30 s stopTimeout, so ECS never kills it mid-cleanup.
 const SHUTDOWN_WAIT_SECONDS = 20
 
 const jobsRedis = createReconcilerRedisClient()
+
 logReconcilerRedisErrors(redisAppDataClient)
 
 let exitCode = 0
@@ -32,6 +34,7 @@ async function closeConnections(): Promise<void> {
 
 async function closeConnectionsWithinWait(): Promise<void> {
   let waitTimer: NodeJS.Timeout | undefined
+
   try {
     // A hung Redis command can block quit() forever.
     await Promise.race([
@@ -55,6 +58,7 @@ async function closeConnectionsWithinWait(): Promise<void> {
 // A missed-run line lost at exit loses its count for good.
 function flushLogger(): Promise<void> {
   isLoggerEnded = true
+
   return new Promise((resolve) => {
     logger.once('finish', () => resolve())
     logger.end()
@@ -65,6 +69,7 @@ async function exitAfterCleanup(): Promise<void> {
   if (isExiting) {
     return
   }
+
   isExiting = true
   await closeConnectionsWithinWait()
   await flushLogger()
@@ -73,26 +78,32 @@ async function exitAfterCleanup(): Promise<void> {
 
 function failRun(message: string, meta: Record<string, unknown>): void {
   exitCode = 1
+
   // The ended logger rejects new lines, and a hung flush must not hold the exit.
   if (isLoggerEnded) {
     process.exit(1)
+
     return
   }
+
   logger.error(message, meta)
   void exitAfterCleanup()
 }
 
 async function run(): Promise<void> {
   logger.info('Reconciler started', { event: 'reconciler-started' })
+
   const allSucceeded = await runChecksOnce({
     checks: createReconcilerChecks({
       jobsRedis,
       markerRedis: redisAppDataClient,
     }),
   })
+
   if (!allSucceeded) {
     exitCode = 1
   }
+
   await exitAfterCleanup()
 }
 
@@ -106,7 +117,9 @@ function exitOnFatalError(source: string) {
 }
 
 process.on('uncaughtException', exitOnFatalError('uncaught exception'))
+
 process.on('unhandledRejection', exitOnFatalError('unhandled rejection'))
+
 // The run did not finish its checks, e.g. a human stopped the task.
 process.on('SIGTERM', () =>
   failRun('Reconciler stopped before finishing', {

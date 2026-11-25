@@ -1,5 +1,5 @@
-import { readFileSync } from 'fs'
-import { resolve } from 'path'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -19,33 +19,33 @@ const mocks = vi.hoisted(() => ({
     | undefined,
 }))
 
-vi.mock('@aws-sdk/client-sqs', () => ({
+vi.mock(import('@aws-sdk/client-sqs'), () => ({
   SQSClient: mocks.sqsClient,
 }))
 
-vi.mock('sqs-consumer', () => ({
+vi.mock(import('sqs-consumer'), () => ({
   Consumer: {
-    create: mocks.consumerCreate.mockImplementation(() => ({
+    create: mocks.consumerCreate.mockReturnValue({
       start: mocks.consumerStart,
       stop: mocks.consumerStop,
       on: mocks.consumerOn,
       once: mocks.consumerOnce,
-    })),
+    }),
   },
 }))
 
-vi.mock('@/helpers/process-ses-event', () => ({
+vi.mock(import('@/helpers/process-ses-event'), () => ({
   processSesEvent: mocks.processSesEvent,
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     info: mocks.loggerInfo,
     error: mocks.loggerError,
   },
 }))
 
-vi.mock('@/config/app', () => ({
+vi.mock(import('@/config/app'), () => ({
   default: {
     ses: {
       get sqsQueueUrl() {
@@ -67,6 +67,7 @@ function loadFixture(name: string): string {
 
 async function importFresh() {
   vi.resetModules()
+
   return import('../ses-consumer')
 }
 
@@ -103,14 +104,14 @@ describe('SES consumer wiring', () => {
     const { startSesConsumer } = await importFresh()
     startSesConsumer()
 
-    expect(mocks.consumerCreate).toHaveBeenCalledTimes(1)
-    expect(mocks.consumerStart).toHaveBeenCalledTimes(1)
+    expect(mocks.consumerCreate).toHaveBeenCalledOnce()
+    expect(mocks.consumerStart).toHaveBeenCalledOnce()
 
     const createOptions = mocks.consumerCreate.mock.calls[0][0]
     expect(createOptions.queueUrl).toBe(mocks.sqsQueueUrl)
     expect(createOptions.batchSize).toBe(10)
     expect(createOptions.waitTimeSeconds).toBe(20)
-    expect(typeof createOptions.handleMessage).toBe('function')
+    expect(createOptions.handleMessage).toBeTypeOf('function')
   })
 
   it('polls with the explicit credentials when they are configured', async () => {
@@ -147,8 +148,8 @@ describe('SES consumer wiring', () => {
     startSesConsumer()
     startSesConsumer()
 
-    expect(mocks.consumerCreate).toHaveBeenCalledTimes(1)
-    expect(mocks.consumerStart).toHaveBeenCalledTimes(1)
+    expect(mocks.consumerCreate).toHaveBeenCalledOnce()
+    expect(mocks.consumerStart).toHaveBeenCalledOnce()
   })
 
   it('handleMessage parses the body and dispatches to processSesEvent', async () => {
@@ -156,6 +157,7 @@ describe('SES consumer wiring', () => {
     startSesConsumer()
 
     const { handleMessage } = mocks.consumerCreate.mock.calls[0][0]
+
     const message = {
       MessageId: 'sqs-msg-1',
       Body: loadFixture('ses-bounce-permanent.json'),
@@ -163,7 +165,7 @@ describe('SES consumer wiring', () => {
 
     const result = await handleMessage(message)
 
-    expect(mocks.processSesEvent).toHaveBeenCalledTimes(1)
+    expect(mocks.processSesEvent).toHaveBeenCalledOnce()
     const call = mocks.processSesEvent.mock.calls[0][0]
     expect(call.sqsMessageId).toBe('sqs-msg-1')
     expect(call.sesEvent.eventType).toBe('Bounce')
@@ -176,6 +178,7 @@ describe('SES consumer wiring', () => {
     startSesConsumer()
 
     const { handleMessage } = mocks.consumerCreate.mock.calls[0][0]
+
     const message = {
       MessageId: 'sqs-msg-poison',
       Body: 'not valid json {{{',
@@ -202,6 +205,7 @@ describe('SES consumer wiring', () => {
     startSesConsumer()
 
     const { handleMessage } = mocks.consumerCreate.mock.calls[0][0]
+
     // SNS only subscribes Bounce/Complaint, but if anything else slips through
     // it fails the strict union and is treated as poison.
     const message = {
@@ -227,6 +231,7 @@ describe('SES consumer wiring', () => {
     startSesConsumer()
 
     const { handleMessage } = mocks.consumerCreate.mock.calls[0][0]
+
     const message = {
       MessageId: 'sqs-msg-retry',
       Body: loadFixture('ses-bounce-permanent.json'),
@@ -259,17 +264,20 @@ describe('SES consumer wiring', () => {
     startSesConsumer()
 
     let isResolved = false
+
     const stopping = stopSesConsumer().then(() => {
       isResolved = true
     })
+
     await new Promise((resolve) => setImmediate(resolve))
 
-    expect(mocks.consumerStop).toHaveBeenCalledTimes(1)
+    expect(mocks.consumerStop).toHaveBeenCalledOnce()
     expect(isResolved).toBe(false)
 
     const stoppedCall = mocks.consumerOnce.mock.calls.find(
       ([eventName]) => eventName === 'stopped',
     )
+
     ;(stoppedCall![1] as () => void)()
     await stopping
 

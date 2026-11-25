@@ -20,9 +20,9 @@ const trailingVar = (id: string, label: string): ConditionPreviewPart => ({
   position: 'trailing',
 })
 
-const never = () => undefined
+const never = () => {}
 
-describe('buildConditionSentence', () => {
+describe(buildConditionSentence, () => {
   it('resolves a variable to its real label, not its path segment', () => {
     const resolve = vi.fn().mockReturnValue('2. What is your full name?')
 

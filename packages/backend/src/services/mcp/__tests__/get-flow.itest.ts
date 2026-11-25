@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -20,12 +20,12 @@ const mocks = vi.hoisted(() => ({
   getRestrictedAppKeys: vi.fn(),
 }))
 
-vi.mock('@/helpers/launch-darkly', () => ({
+vi.mock(import('@/helpers/launch-darkly'), () => ({
   getAllLdFlags: mocks.getAllLdFlags,
   getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
-describe('getFlowService', () => {
+describe(getFlowService, () => {
   beforeEach(() => {
     mocks.getAllLdFlags.mockResolvedValue({})
     mocks.getRestrictedAppKeys.mockReturnValue([])
@@ -71,10 +71,12 @@ describe('getFlowService', () => {
       id: randomUUID(),
       email: `get-flow-owner-${randomUUID()}@example.com`,
     })
+
     const intruder = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `get-flow-intruder-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user: owner,
       name: 'Owned Pipe',
@@ -99,6 +101,7 @@ describe('getFlowService', () => {
     const flowId = randomUUID()
     await generateMockFlow(context, flowId)
     await createMrfTriggerStep({ context, flowId })
+
     const approvalStep = await createMrfActionStep({
       context,
       flowId,
@@ -106,6 +109,7 @@ describe('getFlowService', () => {
       approvalField: 'approval_field',
       defaultStepName: 'Manager Approval',
     })
+
     await createRejectBranchStep({
       context,
       flowId,
@@ -129,6 +133,7 @@ describe('getFlowService', () => {
     const returnedApprovalStep = result.steps.find(
       (s) => s.id === approvalStep.id,
     )
+
     expect(returnedApprovalStep?.appKey).toBe('formsg')
     expect(returnedApprovalStep?.key).toBe('mrfSubmission')
     expect(returnedApprovalStep?.config).toEqual({
@@ -136,9 +141,11 @@ describe('getFlowService', () => {
     })
     expect(JSON.stringify(result)).not.toContain('not-for-chat')
     expect(JSON.stringify(result)).not.toContain('internal-trace')
+
     const mrfParams = returnedApprovalStep?.parameters as {
       mrf?: { defaultStepName?: string; approvalField?: string }
     }
+
     expect(mrfParams?.mrf?.defaultStepName).toBe('Manager Approval')
     expect(mrfParams?.mrf?.approvalField).toBe('approval_field')
 
@@ -154,6 +161,7 @@ describe('getFlowService', () => {
       id: randomUUID(),
       email: `get-flow-redact-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user,
       name: 'Custom API Pipe',
@@ -173,11 +181,14 @@ describe('getFlowService', () => {
       ],
       traceId: 'trace-get-flow-redact',
     })
+
     const stepVariable =
       'Bearer {{step.6e2bb8a2-2c4c-4b8e-9f0a-3f5d2c1b7a90.token}}'
+
     const actionStep = await Step.query()
       .findOne({ flow_id: flow.id, position: 2 })
       .throwIfNotFound()
+
     await actionStep.$query().patch({
       parameters: {
         method: 'GET',

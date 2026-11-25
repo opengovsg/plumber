@@ -26,7 +26,7 @@ function makeRetryError(lastError: unknown): RetryError {
   })
 }
 
-describe('getModelErrorKind', () => {
+describe(getModelErrorKind, () => {
   it.each([400, 401, 403, 404, 429])(
     'returns internal for an API call error with status %i',
     (statusCode) => {

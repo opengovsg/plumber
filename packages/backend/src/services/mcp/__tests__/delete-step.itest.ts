@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -15,12 +15,12 @@ const mocks = vi.hoisted(() => ({
   getRestrictedAppKeys: vi.fn(),
 }))
 
-vi.mock('@/helpers/launch-darkly', () => ({
+vi.mock(import('@/helpers/launch-darkly'), () => ({
   getAllLdFlags: mocks.getAllLdFlags,
   getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
-describe('deleteStepService', () => {
+describe(deleteStepService, () => {
   beforeEach(() => {
     mocks.getAllLdFlags.mockResolvedValue({})
     mocks.getRestrictedAppKeys.mockReturnValue([])
@@ -31,6 +31,7 @@ describe('deleteStepService', () => {
       id: randomUUID(),
       email: `delete-step-published-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user,
       name: 'Published Pipe',
@@ -50,6 +51,7 @@ describe('deleteStepService', () => {
       ],
       traceId: 'trace-delete-published',
     })
+
     await Flow.knex().table('flows').where('id', flow.id).update({
       active: true,
     })
@@ -99,9 +101,11 @@ describe('deleteStepService', () => {
     })
 
     const loadedFlow = await flow.$fetchGraph('steps')
+
     const actionStep = loadedFlow.steps.find(
       (s) => s.type === 'action' && s.appKey === 'postman',
     )
+
     expect(actionStep).toBeDefined()
 
     const result = await deleteStepService({
@@ -165,6 +169,7 @@ describe('deleteStepService', () => {
       id: randomUUID(),
       email: `owner-delete-step-${randomUUID()}@example.com`,
     })
+
     const intruder = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `intruder-delete-step-${randomUUID()}@example.com`,
@@ -317,6 +322,7 @@ describe('deleteStepService', () => {
 
     const loadedFlow = await flow.$fetchGraph('steps')
     const trigger = loadedFlow.steps[0]
+
     const userStep = await createStepService({
       user,
       pipeId: flow.id,
@@ -413,6 +419,7 @@ describe('deleteStepService', () => {
 
     const loadedFlow = await flow.$fetchGraph('steps')
     const trigger = loadedFlow.steps[0]
+
     const mrfStep = await flow.$relatedQuery('steps').insertAndFetch({
       type: 'action',
       appKey: 'formsg',
@@ -423,6 +430,7 @@ describe('deleteStepService', () => {
         aiBuilderConfig: [{ traceId: 'trace-create', tool: 'create_pipe' }],
       },
     })
+
     const rejectStep = await flow.$relatedQuery('steps').insertAndFetch({
       type: 'action',
       appKey: 'postman',
@@ -444,7 +452,9 @@ describe('deleteStepService', () => {
     const storedTrigger = await Step.query()
       .withSoftDeleted()
       .findById(trigger.id)
+
     const storedMrf = await Step.query().withSoftDeleted().findById(mrfStep.id)
+
     const storedReject = await Step.query()
       .withSoftDeleted()
       .findById(rejectStep.id)
@@ -475,6 +485,7 @@ describe('deleteStepService', () => {
         id: randomUUID(),
         email: `delete-step-block-${label}-${randomUUID()}@example.com`,
       })
+
       // Pipe creation does not pin markers yet on this branch.
       const flow = await createFlowWithStepsService({
         user,
@@ -513,6 +524,7 @@ describe('deleteStepService', () => {
         ],
         traceId: `trace-delete-block-${label}`,
       })
+
       const [, ifThen, slack, sms, email] = flow.steps
       // If [ slack, sms ], with email outside the block.
       await Step.query()
@@ -520,6 +532,7 @@ describe('deleteStepService', () => {
         .patch({
           config: { endStepId: sms.id },
         })
+
       return { user, flow, ifThen, slack, sms, email }
     }
 
@@ -572,6 +585,7 @@ describe('deleteStepService', () => {
       const storedIfThen = await Step.query()
         .withSoftDeleted()
         .findById(ifThen.id)
+
       expect(storedIfThen?.deletedAt).toBeTruthy()
       expect(storedIfThen?.config).toEqual({
         endStepId: sms.id,

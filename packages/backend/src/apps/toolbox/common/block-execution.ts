@@ -34,13 +34,16 @@ export function findEnclosingIfThenV2Block(
     if (!isIfThenV2(candidate) || candidate.position >= step.position) {
       continue
     }
+
     const endStep = flowSteps.find(
       (flowStep) => flowStep.id === candidate.config?.[BLOCK_END_STEP_ID],
     )
+
     if (endStep && step.position <= endStep.position) {
       return { ifThenStep: candidate, endStep }
     }
   }
+
   return null
 }
 
@@ -54,6 +57,7 @@ export function getParentConditionalSteps(
   step: BlockScopedStep,
 ): BlockScopedStep[] {
   const block = findEnclosingIfThenV2Block(allFlowSteps, step)
+
   if (!block) {
     return []
   }
@@ -81,11 +85,14 @@ export function didConditionalStepSkip(
   if (!executionStep || executionStep.isFailed) {
     return false
   }
+
   if (isIfThenStep(step)) {
     return executionStep.dataOut?.isConditionMet === false
   }
+
   if (isOnlyContinueIfStep(step)) {
     return executionStep.dataOut?.result === false
   }
+
   return false
 }

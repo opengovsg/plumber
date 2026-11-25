@@ -6,7 +6,7 @@ import type { MutationResolvers } from '../../__generated__/types.generated'
 const deleteShareableTableLink: NonNullable<
   MutationResolvers['deleteShareableTableLink']
 > = async (_parent, params, context) => {
-  const tableId = params.tableId
+  const { tableId } = params
 
   await TableCollaborator.hasAccess(context.currentUser.id, tableId, 'editor')
 

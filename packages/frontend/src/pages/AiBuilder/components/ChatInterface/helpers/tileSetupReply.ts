@@ -7,13 +7,17 @@ export function buildTileSetupReply(
 ): string {
   const trimmedColumns = columns.map((column) => column.trim()).filter(Boolean)
   const lines = [`Q: ${question}`, 'A:']
+
   if (name !== null) {
     lines.push(`NAME: ${name.trim()}`)
   }
+
   lines.push('COLUMNS:')
+
   for (const column of trimmedColumns) {
     lines.push(`- ${column}`)
   }
+
   return lines.join('\n')
 }
 

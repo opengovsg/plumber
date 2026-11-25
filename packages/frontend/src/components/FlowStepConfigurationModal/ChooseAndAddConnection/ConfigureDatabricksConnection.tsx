@@ -136,6 +136,7 @@ export default function ConfigureDatabricksConnection(
   }, [connectionId, testConnection])
 
   const isLoading = connectionsLoading || testResultLoading
+
   const isConnectionVerified =
     !isLoading && testResult?.connectionVerified === true
 
@@ -150,6 +151,7 @@ export default function ConfigureDatabricksConnection(
         </Flex>
       )
     }
+
     if (isConnectionVerified) {
       return (
         <OnboardedContent
@@ -157,6 +159,7 @@ export default function ConfigureDatabricksConnection(
         />
       )
     }
+
     return (
       <NotOnboardedContent
         onRecheck={async () => {

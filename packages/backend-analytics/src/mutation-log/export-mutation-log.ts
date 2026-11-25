@@ -9,27 +9,22 @@ import {
   s3CompletionStore,
 } from '../completion-stores'
 import {
-  type CompletionSource,
-  type JobState,
   markDayComplete,
   planDays,
   runWithCoverage,
   writeEachDay,
 } from '../day-completion'
-import {
-  EXPORT_APP_ENVS,
-  localDirSink,
-  s3Sink,
-  type SilverSink,
-} from '../export-silver-tables'
+import type { CompletionSource, JobState } from '../day-completion'
+import { EXPORT_APP_ENVS, localDirSink, s3Sink } from '../export-silver-tables'
+import type { SilverSink } from '../export-silver-tables'
 import logger from '../logger'
 import { previousSgtDay, sgtDayWindow } from '../sgt-day'
 import {
   buildBronzeDayKey,
   buildSilverDayKey,
   encodeParquet,
-  type ParquetColumns,
 } from '../silver-table'
+import type { ParquetColumns } from '../silver-table'
 import {
   catalogActionKeys,
   readActionCatalog,
@@ -39,25 +34,21 @@ import {
   addScans,
   fetchMcpToolLines,
   fetchMutationLines,
-  type ScanStats,
 } from './fetch-mutation-lines'
+import type { ScanStats } from './fetch-mutation-lines'
 import {
   FLOW_EDIT_DAILY_COLUMNS,
   FLOW_EDIT_DAILY_TABLE,
   summarizeFlowEdits,
 } from './flow-edit-daily'
+import { parseMcpToolLine, toMcpToolRow } from './parse-mcp-tool-line'
+import type { McpToolLine } from './parse-mcp-tool-line'
 import {
-  type McpToolLine,
-  parseMcpToolLine,
-  toMcpToolRow,
-} from './parse-mcp-tool-line'
-import {
-  type MutationLogLine,
-  type MutationLogRow,
   parseVariables,
   recoverVariables,
   toMutationLogRow,
 } from './parse-mutation-line'
+import type { MutationLogLine, MutationLogRow } from './parse-mutation-line'
 
 export const MUTATION_LOG_TABLE = 'mutation_log'
 
@@ -76,7 +67,7 @@ export const MUTATION_LOG_COLUMNS: ParquetColumns<MutationLogRow> = {
 }
 
 // About 7 groups on a busy day, so a search by flow_id reads one or two of them.
-export const MUTATION_LOG_ROW_GROUP_SIZE = 2_000
+export const MUTATION_LOG_ROW_GROUP_SIZE = 2000
 
 // Rows of one pipe sit together, so each row group covers a narrow flow_id range.
 export function sortForFlowSearch(rows: MutationLogRow[]): MutationLogRow[] {
@@ -85,11 +76,14 @@ export function sortForFlowSearch(rows: MutationLogRow[]): MutationLogRow[] {
       if (a.flow_id === null) {
         return 1
       }
+
       if (b.flow_id === null) {
         return -1
       }
+
       return a.flow_id < b.flow_id ? -1 : 1
     }
+
     return a.ts.getTime() - b.ts.getTime()
   })
 }
@@ -120,12 +114,14 @@ export function logsInsightsFetcher(
       signal,
       ...window,
     })
+
     const mcpTools = await fetchMcpToolLines({
       client,
       logGroup,
       signal,
       ...window,
     })
+
     return {
       mutationLines: mutations.lines,
       mcpToolLines: mcpTools.lines,
@@ -142,10 +138,12 @@ export function dbUserIdResolver(db: Knex): ResolveUserIds {
     if (emails.length === 0) {
       return new Map()
     }
+
     const users = await BaseUser.query(db)
       .withSoftDeleted()
       .whereIn(db.raw('lower(email)'), emails)
       .select('id', 'email')
+
     return new Map(users.map((user) => [user.email.toLowerCase(), user.id]))
   }
 }
@@ -161,14 +159,17 @@ export function dbFlowIdResolver(db: Knex): ResolveFlowIds {
     const stepIds = candidateIds.filter(
       (id) => stepIdSchema.safeParse(id).success,
     )
+
     if (stepIds.length === 0) {
       return new Map()
     }
+
     // A deleted step is soft-deleted, so it keeps its pipe.
     const steps = await BaseStep.query(db)
       .withSoftDeleted()
       .whereIn('id', stepIds)
       .select('id', 'flow_id')
+
     return new Map(steps.map((step) => [step.id, step.flowId]))
   }
 }
@@ -185,7 +186,9 @@ async function fillFlowIds(
       ),
     ),
   ]
+
   const flowIdByStep = await resolveFlowIds(stepIds)
+
   return rows.map((row) =>
     !row.flow_id && row.step_id
       ? {
@@ -227,6 +230,7 @@ export async function writeMutationLogDays({
     dayOf: (day) => day,
     write: async (day) => {
       const { start, end } = sgtDayWindow(day)
+
       const {
         mutationLines: lines,
         mcpToolLines,
@@ -236,6 +240,7 @@ export async function writeMutationLogDays({
         startMs: start.getTime(),
         endMs: end.getTime(),
       })
+
       // Logged before any lookup or upload, since a later failure does not refund the scan.
       logger.info({
         event: 'analytics.mutation_log.day.scanned',
@@ -243,9 +248,11 @@ export async function writeMutationLogDays({
         queries,
         bytesScanned,
       })
+
       const mcpToolCalls = mcpToolLines
         .map(parseMcpToolLine)
         .filter((call) => call !== null)
+
       const userIdByEmail = await resolveUserIds([
         ...new Set(
           mcpToolCalls.flatMap((call) =>
@@ -253,18 +260,22 @@ export async function writeMutationLogDays({
           ),
         ),
       ])
+
       const mcpToolRows = mcpToolCalls.map((call) =>
         toMcpToolRow(call, userIdByEmail, catalogActions),
       )
+
       const parsedRows = [
         ...lines
           .map((line) => toMutationLogRow(line, parameterByAction))
           .filter((row): row is MutationLogRow => row !== null),
         ...mcpToolRows,
       ]
+
       const rows = sortForFlowSearch(
         await fillFlowIds(parsedRows, resolveFlowIds),
       )
+
       const key = buildBronzeDayKey(MUTATION_LOG_TABLE, day)
       await sink(
         key,
@@ -340,16 +351,20 @@ export async function exportMutationLog({
 }: ExportMutationLogParams): Promise<void> {
   if (!EXPORT_APP_ENVS.has(appEnv)) {
     logger.info({ event: 'analytics.mutation_log.skipped', appEnv })
+
     return
   }
+
   if (!bucket || !logGroup) {
     throw new Error(
       `ANALYTICS_BUCKET and ANALYTICS_REQUEST_LOG_GROUP must be set in ${appEnv}`,
     )
   }
+
   const yesterday = Array.isArray(days)
     ? previousSgtDay(new Date())
     : days.through
+
   const sink = s3Sink(s3Client, bucket)
   await runWithCoverage(
     {

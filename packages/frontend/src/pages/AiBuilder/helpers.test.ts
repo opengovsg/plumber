@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CustomUIMessage, Message } from '@/hooks/useChatStream'
+import type { CustomUIMessage, Message } from '@/hooks/useChatStream'
 
 import { MAX_MESSAGES } from './constants'
 import {
@@ -16,7 +16,7 @@ const buildMessage = (parts: CustomUIMessage['parts']): CustomUIMessage =>
     parts,
   }) as CustomUIMessage
 
-describe('extractTextContent', () => {
+describe(extractTextContent, () => {
   it('joins text parts split by a tool call with a blank line', () => {
     const message = buildMessage([
       { type: 'text', text: 'A' },
@@ -47,7 +47,7 @@ describe('extractTextContent', () => {
   })
 })
 
-describe('isSilentStreamPhase', () => {
+describe(isSilentStreamPhase, () => {
   it('is silent before the assistant message exists', () => {
     expect(isSilentStreamPhase(undefined)).toBe(true)
   })
@@ -138,7 +138,7 @@ describe('isSilentStreamPhase', () => {
   })
 })
 
-describe('buildRequestMessages', () => {
+describe(buildRequestMessages, () => {
   const buildInitialMessages = (count: number): Message[] =>
     Array.from({ length: count }, (_, i) => ({
       id: `initial-${i}`,
@@ -171,6 +171,7 @@ describe('buildRequestMessages', () => {
 
   it('skips initial messages the AI SDK already tracks', () => {
     const [first, second] = buildInitialMessages(2)
+
     const result = buildRequestMessages({
       initialMessages: [first, second],
       messages: [{ ...userMessage(second.id) }],
@@ -194,6 +195,7 @@ describe('buildRequestMessages', () => {
 
   it('places pipe context between initial and live messages', () => {
     const [initial] = buildInitialMessages(1)
+
     const pipeContext: CustomUIMessage = {
       id: 'pipe-context-resync',
       role: 'assistant',

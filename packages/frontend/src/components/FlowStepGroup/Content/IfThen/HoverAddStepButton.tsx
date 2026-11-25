@@ -1,5 +1,5 @@
 import { Divider, Flex, IconButton, useDisclosure } from '@chakra-ui/react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { useContext, useState } from 'react'
 import { BiPlus } from 'react-icons/bi'
 
@@ -47,6 +47,7 @@ export function HoverAddStepButton(
     previousBlockId,
     anchorPlacement,
   } = props
+
   const { isOpen, onOpen, onClose } = useDisclosure()
   const [isHovered, setIsHovered] = useState(false)
 

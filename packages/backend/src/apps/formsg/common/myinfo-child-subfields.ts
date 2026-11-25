@@ -73,7 +73,7 @@ export const MYINFO_CHILD_SUBFIELD_MAP: Record<
 }
 
 export function isChildSubfield(attr: string): attr is ChildSubfield {
-  return Object.prototype.hasOwnProperty.call(MYINFO_CHILD_SUBFIELD_MAP, attr)
+  return Object.hasOwn(MYINFO_CHILD_SUBFIELD_MAP, attr)
 }
 
 export type ChildSubfieldKey =
@@ -104,6 +104,7 @@ export function buildChildSubfieldQuestion(
   const details = isChildSubfield(attr)
     ? MYINFO_CHILD_SUBFIELD_MAP[attr]
     : undefined
+
   const displayLabel = details?.displayLabel ?? attr
   const myInfoPrefix = details?.isMyInfoFieldLabel ? '[MyInfo]' : ''
 

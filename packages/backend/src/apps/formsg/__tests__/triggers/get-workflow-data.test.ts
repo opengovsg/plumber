@@ -1,7 +1,7 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
-import { FormSchema } from '../../common/types'
+import type { FormSchema } from '../../common/types'
 import { parseWorkflowData } from '../../triggers/new-submission/get-workflow-data'
 
 function createMockGlobalVariable(
@@ -32,7 +32,7 @@ function createFormSchema(
   }
 }
 
-describe('parseWorkflowData', () => {
+describe(parseWorkflowData, () => {
   const $ = createMockGlobalVariable()
 
   describe('valid workflow data', () => {

@@ -44,7 +44,7 @@ function plainStep(id: string, position: number) {
   }
 }
 
-describe('getParentConditionalSteps', () => {
+describe(getParentConditionalSteps, () => {
   it('returns the block if-then for a step inside its block', () => {
     const ifThen = ifThenV2('if-then', 2, 'child')
     const child = plainStep('child', 3)
@@ -59,6 +59,7 @@ describe('getParentConditionalSteps', () => {
     const middleChild = plainStep('child', 4)
     const secondOci = onlyContinueIf('oci-2', 5)
     const lastChild = plainStep('last-child', 6)
+
     const flowSteps = [
       trigger,
       ifThen,
@@ -98,6 +99,7 @@ describe('getParentConditionalSteps', () => {
     const firstChild = plainStep('child-1', 3)
     const secondIfThen = ifThenV2('if-then-2', 4, 'child-2')
     const secondChild = plainStep('child-2', 5)
+
     const flowSteps = [
       trigger,
       firstIfThen,
@@ -116,6 +118,7 @@ describe('getParentConditionalSteps', () => {
       label: 'a step before every block',
       flowSteps: () => {
         const before = plainStep('before', 2)
+
         return {
           flowSteps: [trigger, before, ifThenV2('if-then', 3, 'child')],
           step: before,
@@ -126,6 +129,7 @@ describe('getParentConditionalSteps', () => {
       label: 'a step after the block endStep',
       flowSteps: () => {
         const after = plainStep('after', 4)
+
         return {
           flowSteps: [
             trigger,
@@ -141,6 +145,7 @@ describe('getParentConditionalSteps', () => {
       label: 'the block if-then itself',
       flowSteps: () => {
         const ifThen = ifThenV2('if-then', 2, 'child')
+
         return {
           flowSteps: [trigger, ifThen, plainStep('child', 3)],
           step: ifThen,
@@ -151,6 +156,7 @@ describe('getParentConditionalSteps', () => {
       label: 'an empty (self-referencing) block',
       flowSteps: () => {
         const ifThen = ifThenV2('if-then', 2, 'if-then')
+
         return { flowSteps: [trigger, ifThen], step: ifThen }
       },
     },
@@ -158,6 +164,7 @@ describe('getParentConditionalSteps', () => {
       label: 'a step inside an if-then V1 extent (no marker)',
       flowSteps: () => {
         const child = plainStep('child', 3)
+
         return {
           flowSteps: [trigger, ifThenV1('if-then', 2), child],
           step: child,
@@ -168,6 +175,7 @@ describe('getParentConditionalSteps', () => {
       label: 'a dangling marker',
       flowSteps: () => {
         const child = plainStep('child', 3)
+
         return {
           flowSteps: [trigger, ifThenV2('if-then', 2, 'deleted'), child],
           step: child,
@@ -178,6 +186,7 @@ describe('getParentConditionalSteps', () => {
       label: 'a marker pointing before the if-then',
       flowSteps: () => {
         const later = plainStep('later', 4)
+
         return {
           flowSteps: [
             trigger,
@@ -195,7 +204,7 @@ describe('getParentConditionalSteps', () => {
   })
 })
 
-describe('didConditionalStepSkip', () => {
+describe(didConditionalStepSkip, () => {
   it.each<SkipCase>([
     {
       label: 'an if-then whose condition was not met',

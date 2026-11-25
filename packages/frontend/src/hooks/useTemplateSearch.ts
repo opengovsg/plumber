@@ -23,6 +23,7 @@ async function fetchTemplateSearch(
   }
 
   const result = await response.json()
+
   return result.data.templateIds as string[]
 }
 
@@ -36,10 +37,12 @@ export function useTemplateSearch(query: string): UseTemplateSearchResult {
 
   useEffect(() => {
     const trimmed = query.trim()
+
     if (!trimmed) {
       setTemplateIds([])
       setLoading(false)
       setError(null)
+
       return
     }
 
@@ -53,12 +56,13 @@ export function useTemplateSearch(query: string): UseTemplateSearchResult {
         setTemplateIds(ids)
         setLoading(false)
       })
-      .catch((err) => {
+      .catch((error_) => {
         if (controller.signal.aborted) {
           return
         }
+
         setTemplateIds([])
-        setError(err instanceof Error ? err : new Error(String(err)))
+        setError(error_ instanceof Error ? error_ : new Error(String(error_)))
         setLoading(false)
       })
 

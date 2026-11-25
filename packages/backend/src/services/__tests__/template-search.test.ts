@@ -9,7 +9,7 @@ const templates: ITemplate[] = [
   { id: 'tiles', name: 'Tiles', description: 'Track in Tiles', steps: [] },
 ]
 
-describe('searchTemplates', () => {
+describe(searchTemplates, () => {
   it('orders matches by probability and drops those below the floor', async () => {
     const evaluateTemplates = vi.fn().mockResolvedValue({
       slack: 0.4,

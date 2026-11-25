@@ -26,7 +26,7 @@ const DOMAINS_CSV = [
 
 const mapping = buildAgencyMapping(AGENCIES_CSV, DOMAINS_CSV)
 
-describe('parseCsv', () => {
+describe(parseCsv, () => {
   it('reads quoted fields with commas and escaped quotes', () => {
     expect(parseCsv('a,"b, c","say ""hi"""\r\nd,e,f\n')).toEqual([
       ['a', 'b, c', 'say "hi"'],
@@ -35,7 +35,7 @@ describe('parseCsv', () => {
   })
 })
 
-describe('buildAgencyMapping', () => {
+describe(buildAgencyMapping, () => {
   it('reads both files', () => {
     expect(mapping.agencies.get('mccy.gov.sg')?.agency_name).toBe(
       'Ministry of Culture, Community and Youth',
@@ -73,7 +73,7 @@ describe('buildAgencyMapping', () => {
   })
 })
 
-describe('resolveAgency', () => {
+describe(resolveAgency, () => {
   it.each([
     ['tech.gov.sg', 'tech.gov.sg', 'tech.gov.sg'],
     ['hive.gov.sg', 'tech.gov.sg', 'hive.gov.sg'],
@@ -95,7 +95,7 @@ describe('resolveAgency', () => {
   )
 })
 
-describe('emailDomain', () => {
+describe(emailDomain, () => {
   it.each([
     ['Officer@Tech.Gov.SG', 'tech.gov.sg'],
     ['a@b@tech.gov.sg ', 'tech.gov.sg'],
@@ -111,6 +111,7 @@ describe('the committed mapping files', () => {
 
   it('load without errors and map every domain to a known agency', () => {
     expect(committed.domains.size).toBeGreaterThan(0)
+
     for (const canonical of committed.domains.values()) {
       expect(committed.agencies.has(canonical)).toBe(true)
     }

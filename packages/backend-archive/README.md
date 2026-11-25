@@ -75,11 +75,11 @@ There is no `.env` file. Variables come from three places, in descending priorit
 
 Those placeholders already point at the dev Docker stack, so a local run needs three overrides:
 
-| Variable          | Local value      | Why                                                                        |
-| ----------------- | ---------------- | -------------------------------------------------------------------------- |
-| `S3_ACCESS_KEY`   | `minio-username` | `.env-example` ships `...`, which MinIO rejects with `InvalidAccessKeyId`. |
-| `S3_SECRET_KEY`   | `minio-password` | Same.                                                                      |
-| `ARCHIVE_ENABLED` | `true`           | Defaults to `false`, which exits at once and logs `archival.run.disabled`. |
+| Variable | Local value | Why |
+| --- | --- | --- |
+| `S3_ACCESS_KEY` | `minio-username` | `.env-example` ships `...`, which MinIO rejects with `InvalidAccessKeyId`. |
+| `S3_SECRET_KEY` | `minio-password` | Same. |
+| `ARCHIVE_ENABLED` | `true` | Defaults to `false`, which exits at once and logs `archival.run.disabled`. |
 
 Keep them in the `archival` 1Password environment, or pass them inline as below.
 
@@ -94,17 +94,17 @@ S3_ACCESS_KEY=minio-username S3_SECRET_KEY=minio-password ARCHIVE_ENABLED=true \
 
 The script logs structured JSON to stdout. Key events to look for:
 
-| Event                              | Meaning                                                                                                                                                                            |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `archival.run.start`               | Startup — confirms `dryRun`, `retentionDays`, `batchSize`, etc.                                                                                                                    |
-| `archival.analytics_floor`         | The day archival holds runs from, as `keepFrom`. Null outside prod and staging. See [Holding runs for analytics](#holding-runs-for-analytics).                                     |
-| `archival.batch.complete`          | One batch processed — shows `batchArchived`, `batchSkipped`, `batchHeld`, `cursor`.                                                                                                |
-| `archival.flow.archived`           | All executions for a flow have been processed — shows `executionsCount`, `testExecutionsCount`. Individual IDs are in the S3 keys.                                                 |
-| `archival.run.complete`            | Final summary — `executions_archived` (real + test), `real_executions_archived`, `test_executions_archived`, `executions_skipped`, `executions_held_for_analytics`, `durationMs`.  |
-| `archival.run.meta_write_failed`   | The `_meta/runs` write failed after archiving. Carries the same counts as `run.complete`.                                                                                          |
-| `archival.execution.error`         | One execution failed to archive. Carries `executionId`. The row stays in Postgres and the next run retries it.                                                                     |
-| `archival.execution.changed`       | The writer had more steps than the reader showed, so the run was not deleted. Carries `executionId`, `archivedSteps` and `currentSteps`. The next run overwrites its archive file. |
-| `archival.execution.verify_failed` | The S3 check after upload failed. Carries `executionId`, `key` and `reason`. The row stays in Postgres and the next run retries it.                                                |
+| Event | Meaning |
+| --- | --- |
+| `archival.run.start` | Startup — confirms `dryRun`, `retentionDays`, `batchSize`, etc. |
+| `archival.analytics_floor` | The day archival holds runs from, as `keepFrom`. Null outside prod and staging. See [Holding runs for analytics](#holding-runs-for-analytics). |
+| `archival.batch.complete` | One batch processed — shows `batchArchived`, `batchSkipped`, `batchHeld`, `cursor`. |
+| `archival.flow.archived` | All executions for a flow have been processed — shows `executionsCount`, `testExecutionsCount`. Individual IDs are in the S3 keys. |
+| `archival.run.complete` | Final summary — `executions_archived` (real + test), `real_executions_archived`, `test_executions_archived`, `executions_skipped`, `executions_held_for_analytics`, `durationMs`. |
+| `archival.run.meta_write_failed` | The `_meta/runs` write failed after archiving. Carries the same counts as `run.complete`. |
+| `archival.execution.error` | One execution failed to archive. Carries `executionId`. The row stays in Postgres and the next run retries it. |
+| `archival.execution.changed` | The writer had more steps than the reader showed, so the run was not deleted. Carries `executionId`, `archivedSteps` and `currentSteps`. The next run overwrites its archive file. |
+| `archival.execution.verify_failed` | The S3 check after upload failed. Carries `executionId`, `key` and `reason`. The row stays in Postgres and the next run retries it. |
 
 Error events carry the error under `err`. [Logs](../backend-analytics/README.md#logs) lists the fields it keeps.
 
@@ -187,12 +187,12 @@ A failed run logs `rehydration.run.error` and exits with code 1.
 
 ### Rehydration subcommands
 
-| Goal                                                 | Command                                               |
-| ---------------------------------------------------- | ----------------------------------------------------- |
-| List all archived execution IDs for a flow           | `-- --flow-id <uuid>`                                 |
-| Inspect a single archived execution (JSON to stdout) | `-- --flow-id <uuid> --execution-id <uuid>`           |
-| Restore all executions for a flow to Postgres        | `-- --flow-id <uuid> --restore`                       |
-| Restore a single execution to Postgres               | `-- --flow-id <uuid> --execution-id <uuid> --restore` |
+| Goal | Command |
+| --- | --- |
+| List all archived execution IDs for a flow | `-- --flow-id <uuid>` |
+| Inspect a single archived execution (JSON to stdout) | `-- --flow-id <uuid> --execution-id <uuid>` |
+| Restore all executions for a flow to Postgres | `-- --flow-id <uuid> --restore` |
+| Restore a single execution to Postgres | `-- --flow-id <uuid> --execution-id <uuid> --restore` |
 
 ### What `--restore` does
 
@@ -215,12 +215,12 @@ The archival task runs the analytics export each night, before it archives. Arch
 
 `analytics:export` runs the same code by hand. It reads through the reader endpoint, `ARCHIVE_POSTGRES_READER_HOST`. For the execution tables it writes final days only, and it refuses `execution_inflight`. A provisional file shares its final file's key, and a manual snapshot would file daytime runs under yesterday.
 
-| Flag           | Meaning                                                                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--tables a,b` | Silver tables to write. Default: all. [`backend-analytics`](../backend-analytics/README.md#what-the-export-writes) lists them.             |
-| `--full`       | Write `flow_step` as a full copy for yesterday. Run it after a migration or script writes `steps` directly, since those skip `updated_at`. |
-| `--out <dir>`  | Write the files under a local folder, at the same keys as S3. Runs in any `APP_ENV`.                                                       |
-| `--s3`         | Write to `ANALYTICS_BUCKET`, exactly as the nightly job does. Runs only when `APP_ENV` is `prod` or `staging`.                             |
+| Flag | Meaning |
+| --- | --- |
+| `--tables a,b` | Silver tables to write. Default: all. [`backend-analytics`](../backend-analytics/README.md#what-the-export-writes) lists them. |
+| `--full` | Write `flow_step` as a full copy for yesterday. Run it after a migration or script writes `steps` directly, since those skip `updated_at`. |
+| `--out <dir>` | Write the files under a local folder, at the same keys as S3. Runs in any `APP_ENV`. |
+| `--s3` | Write to `ANALYTICS_BUCKET`, exactly as the nightly job does. Runs only when `APP_ENV` is `prod` or `staging`. |
 
 Pass exactly one of `--out` and `--s3`.
 
@@ -264,13 +264,13 @@ The same run also writes `flow_edit_daily`, described in [`backend-analytics`](.
 
 `analytics:mutation-log` runs the same code for a range of days, for example to extract history:
 
-| Flag                 | Meaning                                                                                                                                                                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--from YYYY-MM-DD`  | First Singapore day.                                                                                                                                                                                                                                                |
-| `--to YYYY-MM-DD`    | Last Singapore day, inclusive. Default: `--from`.                                                                                                                                                                                                                   |
-| `--log-group <name>` | Server log group, with `--out` only. Default: `ANALYTICS_REQUEST_LOG_GROUP`. Skips the step and user lookups, since the database reader may belong to another environment.                                                                                          |
-| `--out <dir>`        | Write the files under a local folder, at the same keys as S3. Runs in any `APP_ENV`.                                                                                                                                                                                |
-| `--s3`               | Write to `ANALYTICS_BUCKET`, exactly as the nightly job does. Runs only when `APP_ENV` is `prod` or `staging`. Finished days only, since a completion file marks the day done. Reads `ANALYTICS_REQUEST_LOG_GROUP`, so the source matches the bucket's environment. |
+| Flag | Meaning |
+| --- | --- |
+| `--from YYYY-MM-DD` | First Singapore day. |
+| `--to YYYY-MM-DD` | Last Singapore day, inclusive. Default: `--from`. |
+| `--log-group <name>` | Server log group, with `--out` only. Default: `ANALYTICS_REQUEST_LOG_GROUP`. Skips the step and user lookups, since the database reader may belong to another environment. |
+| `--out <dir>` | Write the files under a local folder, at the same keys as S3. Runs in any `APP_ENV`. |
+| `--s3` | Write to `ANALYTICS_BUCKET`, exactly as the nightly job does. Runs only when `APP_ENV` is `prod` or `staging`. Finished days only, since a completion file marks the day done. Reads `ANALYTICS_REQUEST_LOG_GROUP`, so the source matches the bucket's environment. |
 
 A local folder also records its log group in `bronze/_completion/source.json`. A later run with another log group stops before writing.
 
@@ -367,31 +367,31 @@ aws s3 ls s3://<bucket>/_meta/runs/ \
 
 ## Configuration reference
 
-| Variable                           | Required       | Default                  | Description                                                                                                                                  |
-| ---------------------------------- | -------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_ENV`                          | no             | `development`            | Any value other than `development` skips the `.env-example` fallback and the dev defaults below.                                             |
-| `POSTGRES_HOST` / `RDS_PROXY_HOST` | yes (dev/prod) | —                        | Postgres writer host. `RDS_PROXY_HOST` takes precedence.                                                                                     |
-| `POSTGRES_PORT`                    | no             | `5432`                   | Postgres port.                                                                                                                               |
-| `POSTGRES_DATABASE`                | yes            | `plumber_dev` (dev only) | Database name.                                                                                                                               |
-| `POSTGRES_USERNAME`                | yes            | `postgres` (dev only)    | Database user.                                                                                                                               |
-| `POSTGRES_PASSWORD`                | no             | —                        | Database password.                                                                                                                           |
-| `POSTGRES_ENABLE_SSL`              | no             | `false`                  | Set to `true` for SSL connections (required in prod).                                                                                        |
-| `ARCHIVE_POSTGRES_READER_HOST`     | **yes**        | —                        | Postgres reader host for eligibility scans. Use `localhost` for local dev.                                                                   |
-| `S3_ENDPOINT`                      | yes (dev)      | —                        | S3-compatible endpoint URL (MinIO in dev). Not required in AWS — uses IAM.                                                                   |
-| `S3_ACCESS_KEY`                    | yes (dev)      | —                        | S3 access key (MinIO in dev).                                                                                                                |
-| `S3_SECRET_KEY`                    | yes (dev)      | —                        | S3 secret key (MinIO in dev).                                                                                                                |
-| `ARCHIVE_BUCKET`                   | **yes**        | —                        | S3 bucket name for archived objects.                                                                                                         |
-| `ARCHIVE_ENABLED`                  | no             | `false`                  | Must be `true` for the archival script to do anything.                                                                                       |
-| `ARCHIVE_DRY_RUN`                  | no             | `false`                  | When `true`, writes to S3 but skips Postgres deletes.                                                                                        |
-| `ARCHIVE_RETENTION_DAYS`           | no             | `365`                    | Executions older than this are eligible for archival.                                                                                        |
-| `ARCHIVE_BATCH_SIZE`               | no             | `500`                    | Executions fetched per batch.                                                                                                                |
-| `ARCHIVE_BATCH_SLEEP_MS`           | no             | `2000`                   | Sleep between batches to reduce DB load.                                                                                                     |
-| `ARCHIVE_INTRA_BATCH_CONCURRENCY`  | no             | `10`                     | Concurrent S3 uploads within a batch.                                                                                                        |
-| `ARCHIVE_MAX_RUNTIME_MS`           | **yes**        | —                        | Wall-clock limit for a single run (ms). Set to `0` to disable.                                                                               |
-| `ARCHIVE_DELETED_FLOWS_ONLY`       | no             | `false`                  | Restrict archival to executions belonging to soft-deleted flows.                                                                             |
-| `ARCHIVE_TEST_RUNS`                | no             | `false`                  | When `ARCHIVE_DELETED_FLOWS_ONLY=true`, also archive test executions on active flows. Has no effect when `ARCHIVE_DELETED_FLOWS_ONLY=false`. |
-| `ANALYTICS_BUCKET`                 | yes (prod)     | —                        | S3 bucket for the analytics `bronze/` and `silver/` files.                                                                                   |
-| `ANALYTICS_REQUEST_LOG_GROUP`      | yes (prod)     | —                        | Server log group the mutation log is extracted from.                                                                                         |
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `APP_ENV` | no | `development` | Any value other than `development` skips the `.env-example` fallback and the dev defaults below. |
+| `POSTGRES_HOST` / `RDS_PROXY_HOST` | yes (dev/prod) | — | Postgres writer host. `RDS_PROXY_HOST` takes precedence. |
+| `POSTGRES_PORT` | no | `5432` | Postgres port. |
+| `POSTGRES_DATABASE` | yes | `plumber_dev` (dev only) | Database name. |
+| `POSTGRES_USERNAME` | yes | `postgres` (dev only) | Database user. |
+| `POSTGRES_PASSWORD` | no | — | Database password. |
+| `POSTGRES_ENABLE_SSL` | no | `false` | Set to `true` for SSL connections (required in prod). |
+| `ARCHIVE_POSTGRES_READER_HOST` | **yes** | — | Postgres reader host for eligibility scans. Use `localhost` for local dev. |
+| `S3_ENDPOINT` | yes (dev) | — | S3-compatible endpoint URL (MinIO in dev). Not required in AWS — uses IAM. |
+| `S3_ACCESS_KEY` | yes (dev) | — | S3 access key (MinIO in dev). |
+| `S3_SECRET_KEY` | yes (dev) | — | S3 secret key (MinIO in dev). |
+| `ARCHIVE_BUCKET` | **yes** | — | S3 bucket name for archived objects. |
+| `ARCHIVE_ENABLED` | no | `false` | Must be `true` for the archival script to do anything. |
+| `ARCHIVE_DRY_RUN` | no | `false` | When `true`, writes to S3 but skips Postgres deletes. |
+| `ARCHIVE_RETENTION_DAYS` | no | `365` | Executions older than this are eligible for archival. |
+| `ARCHIVE_BATCH_SIZE` | no | `500` | Executions fetched per batch. |
+| `ARCHIVE_BATCH_SLEEP_MS` | no | `2000` | Sleep between batches to reduce DB load. |
+| `ARCHIVE_INTRA_BATCH_CONCURRENCY` | no | `10` | Concurrent S3 uploads within a batch. |
+| `ARCHIVE_MAX_RUNTIME_MS` | **yes** | — | Wall-clock limit for a single run (ms). Set to `0` to disable. |
+| `ARCHIVE_DELETED_FLOWS_ONLY` | no | `false` | Restrict archival to executions belonging to soft-deleted flows. |
+| `ARCHIVE_TEST_RUNS` | no | `false` | When `ARCHIVE_DELETED_FLOWS_ONLY=true`, also archive test executions on active flows. Has no effect when `ARCHIVE_DELETED_FLOWS_ONLY=false`. |
+| `ANALYTICS_BUCKET` | yes (prod) | — | S3 bucket for the analytics `bronze/` and `silver/` files. |
+| `ANALYTICS_REQUEST_LOG_GROUP` | yes (prod) | — | Server log group the mutation log is extracted from. |
 
 ---
 

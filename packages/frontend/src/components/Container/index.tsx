@@ -1,7 +1,5 @@
-import {
-  Container as ChakraContainer,
-  ContainerProps as ChakraContainerProps,
-} from '@chakra-ui/react'
+import type { ContainerProps as ChakraContainerProps } from '@chakra-ui/react'
+import { Container as ChakraContainer } from '@chakra-ui/react'
 import * as React from 'react'
 
 export type { ChakraContainerProps as ContainerProps }

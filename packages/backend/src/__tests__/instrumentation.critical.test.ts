@@ -30,18 +30,21 @@ const mocks = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: { error: mocks.error, warn: mocks.warn },
 }))
-vi.mock('@/config/app', () => ({ default: mocks.config }))
-vi.mock('@langfuse/otel', () => ({
+
+vi.mock(import('@/config/app'), () => ({ default: mocks.config }))
+
+vi.mock(import('@langfuse/otel'), () => ({
   LangfuseSpanProcessor: class {
     constructor(options: unknown) {
       mocks.langfuse(options)
     }
   },
 }))
-vi.mock('@opentelemetry/sdk-node', () => ({
+
+vi.mock(import('@opentelemetry/sdk-node'), () => ({
   NodeSDK: class {
     constructor(options: unknown) {
       mocks.sdk(options)
@@ -50,14 +53,16 @@ vi.mock('@opentelemetry/sdk-node', () => ({
     shutdown = mocks.shutdown
   },
 }))
-vi.mock('@posthog/ai/otel', () => ({
+
+vi.mock(import('@posthog/ai/otel'), () => ({
   PostHogSpanProcessor: class {
     constructor(options: unknown) {
       mocks.posthogProcessor(options)
     }
   },
 }))
-vi.mock('posthog-node', () => ({
+
+vi.mock(import('posthog-node'), () => ({
   PostHog: class {
     constructor(...args: unknown[]) {
       mocks.posthogClient(this, ...args)
@@ -132,8 +137,10 @@ describe('Rome and PostHog instrumentation', () => {
       expect.objectContaining({ publicKey: 'pk-pair', secretKey: 'sk-pair' }),
     )
     expect(mocks.posthogClient).toHaveBeenCalledOnce()
+
     const [client, clientToken, clientOptions] =
       mocks.posthogClient.mock.calls[0]
+
     expect(clientToken).toBe('phc-test')
     expect(clientOptions).toEqual({ host: 'https://eu.i.posthog.com/' })
     // The processor must read identity from the same client the request context is entered on.

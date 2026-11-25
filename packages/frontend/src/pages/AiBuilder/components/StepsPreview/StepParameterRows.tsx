@@ -1,14 +1,8 @@
 import { useQuery } from '@apollo/client'
 import { Box, Flex, Table, Tbody, Td, Text, Tr } from '@chakra-ui/react'
 import type { IFieldDropdownOption, IJSONObject } from '@plumber/types'
-import {
-  Fragment,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 
 import {
   buildVariableInfoMapFromPaths,
@@ -17,16 +11,12 @@ import {
 import { GET_DYNAMIC_DATA } from '@/graphql/queries/get-dynamic-data'
 import { isFieldHidden } from '@/helpers/isFieldHidden'
 import { useAiBuilderContext } from '@/pages/AiBuilder/AiBuilderContext'
-import {
-  parseParameterValue,
-  type Segment,
-} from '@/pages/AiBuilder/helpers/parseParameterValue'
+import { parseParameterValue } from '@/pages/AiBuilder/helpers/parseParameterValue'
+import type { Segment } from '@/pages/AiBuilder/helpers/parseParameterValue'
 import { useStepConfigContext } from '@/pages/AiBuilder/StepConfigContext'
 
-import {
-  type ColumnValueRow,
-  resolveColumnValueRows,
-} from './helpers/columnValueTable'
+import { resolveColumnValueRows } from './helpers/columnValueTable'
+import type { ColumnValueRow } from './helpers/columnValueTable'
 import {
   collectDynamicFields,
   resolveDynamicSourceVariables,
@@ -66,8 +56,9 @@ function DynamicFieldOptionsFetcher({
   })
 
   const rawOptions = data?.getDynamicData as
-    | Array<{ name: string; value: string | number }>
+    | { name: string; value: string | number }[]
     | undefined
+
   // Compare by content, not array identity: the JSONObject scalar Apollo
   // hands back on each render isn't guaranteed to be reference-stable even
   // when the underlying cached data hasn't changed, so gate the effect on a
@@ -78,10 +69,12 @@ function DynamicFieldOptionsFetcher({
     if (!serializedOptions) {
       return
     }
-    const parsed = JSON.parse(serializedOptions) as Array<{
+
+    const parsed = JSON.parse(serializedOptions) as {
       name: string
       value: string | number
-    }>
+    }[]
+
     onLoaded(
       fieldKey,
       parsed.map(({ name, value }) => ({ label: name, value })),
@@ -130,7 +123,9 @@ function ParameterValueLine({
         if (seg.type === 'text') {
           return <Fragment key={i}>{seg.text}</Fragment>
         }
+
         const variableKey = `step.${seg.stepId}.${seg.path}`
+
         return (
           <VariablePill
             key={i}
@@ -228,10 +223,12 @@ export default function StepParameterRows({
 }: StepParameterRowsProps) {
   const { allApps, variableLabelsByPath, variableValuesByPath } =
     useAiBuilderContext()
+
   const { parameterLabelsByStepId } = useStepConfigContext()
   const parameterLabels = parameterLabelsByStepId[stepId] ?? {}
 
   const staticStepFields = getStepFields(allApps, appKey, stepKey)
+
   const dynamicFields = useMemo(
     () => collectDynamicFields(staticStepFields),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -241,14 +238,17 @@ export default function StepParameterRows({
   const [dynamicOptionsByKey, setDynamicOptionsByKey] = useState<
     Map<string, IFieldDropdownOption[]>
   >(new Map())
+
   const handleDynamicOptionsLoaded = useCallback(
     (fieldKey: string, options: IFieldDropdownOption[]) => {
       setDynamicOptionsByKey((prev) => {
         if (prev.get(fieldKey) === options) {
           return prev
         }
+
         const next = new Map(prev)
         next.set(fieldKey, options)
+
         return next
       })
     },
@@ -265,6 +265,7 @@ export default function StepParameterRows({
       dynamicFields
         .map(({ fieldKey, source }) => {
           const resolved = resolveDynamicSourceVariables(source, parameters)
+
           return resolved ? { fieldKey, ...resolved } : null
         })
         .filter(
@@ -286,6 +287,7 @@ export default function StepParameterRows({
   )
 
   const fieldIndexMap = new Map(stepFields.map((f, i) => [f.key, i]))
+
   const rows = Object.entries(parameters)
     .filter(
       ([key, value]) =>
@@ -297,6 +299,7 @@ export default function StepParameterRows({
       // Rich-text fields always show the read-only preview, even over an
       // AI-provided label — raw HTML rendered as text would be unreadable.
       const isPreview = isRichTextField(field)
+
       return {
         key,
         label: resolveFieldLabel(stepFields, key),
@@ -327,6 +330,7 @@ export default function StepParameterRows({
     .sort((a, b) => {
       const posA = fieldIndexMap.get(a.key) ?? Infinity
       const posB = fieldIndexMap.get(b.key) ?? Infinity
+
       return posA - posB
     })
 

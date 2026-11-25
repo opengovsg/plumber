@@ -7,13 +7,13 @@ const mocks = vi.hoisted(() => ({
   warn: vi.fn(),
 }))
 
-vi.mock('@/helpers/launch-darkly', () => ({
+vi.mock(import('@/helpers/launch-darkly'), () => ({
   getLdFlagValue: mocks.getLdFlagValue,
 }))
 
 vi.mock('@/helpers/logger', () => ({ default: { warn: mocks.warn } }))
 
-describe('isCheckStepBlocked', () => {
+describe(isCheckStepBlocked, () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })

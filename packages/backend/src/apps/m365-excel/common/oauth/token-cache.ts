@@ -1,16 +1,11 @@
 import { Mutex } from 'async-mutex'
 
-import {
-  isM365TenantKey,
-  M365TenantKey,
-  m365TenantKeys,
-} from '@/config/app-env-vars/m365'
-import { type IHttpClient } from '@/helpers/http-client'
+import type { M365TenantKey } from '@/config/app-env-vars/m365'
+import { isM365TenantKey, m365TenantKeys } from '@/config/app-env-vars/m365'
+import type { IHttpClient } from '@/helpers/http-client'
 
-import {
-  makeAccessTokenRequest,
-  type MsGraphAccessToken,
-} from './token-request'
+import { makeAccessTokenRequest } from './token-request'
+import type { MsGraphAccessToken } from './token-request'
 
 interface CachedToken {
   mutex: Mutex // Non-blocking async mutex
@@ -18,6 +13,7 @@ interface CachedToken {
 }
 
 const cachedTokens: Record<M365TenantKey, CachedToken> = Object.create(null)
+
 for (const key of m365TenantKeys) {
   cachedTokens[key] = {
     mutex: new Mutex(),
@@ -32,6 +28,7 @@ export async function getAccessToken(
   if (!isM365TenantKey(tenantKey)) {
     throw new Error(`${tenantKey} is an invalid M365 tenant`)
   }
+
   const cachedToken = cachedTokens[tenantKey]
 
   if (cachedToken.token && Date.now() < cachedToken.token.expiryTimestamp) {
@@ -51,9 +48,11 @@ export async function getAccessToken(
     cachedToken.token = await makeAccessTokenRequest(tenantKey, httpClient)
   })
 
-  const token = cachedTokens[tenantKey].token
+  const { token } = cachedTokens[tenantKey]
+
   if (!token) {
     throw new Error(`Failed to obtain M365 access token for ${tenantKey}`)
   }
+
   return token.value
 }

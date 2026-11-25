@@ -45,13 +45,14 @@ function classify({
       triggerParameters: {},
     })),
   })
+
   return {
     missingFlowIds: missingPipes.map((pipe) => pipe.flowId),
     overdueFlowIds: overduePipes.map(({ pipe }) => pipe.flowId),
   }
 }
 
-describe('classifySchedules', () => {
+describe(classifySchedules, () => {
   it('marks a published pipe with no schedule entry as missing', () => {
     const result = classify({
       publishedFlowIds: [FLOW_A],
@@ -159,7 +160,7 @@ describe('classifySchedules', () => {
   })
 })
 
-describe('parseScheduleEntries', () => {
+describe(parseScheduleEntries, () => {
   it('reads the flow ID and run time from each entry', () => {
     const entries = parseScheduleEntries([
       `flow-${FLOW_A}`,
@@ -202,7 +203,7 @@ describe('parseScheduleEntries', () => {
   })
 })
 
-describe('parseSchedulerPipesCheckConfig', () => {
+describe(parseSchedulerPipesCheckConfig, () => {
   it('defaults G to 15 minutes', () => {
     expect(parseSchedulerPipesCheckConfig({}).missedRunGraceSeconds).toBe(900)
   })

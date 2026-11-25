@@ -14,16 +14,20 @@ export function transformIfThenConditions(
   parameters: IJSONObject,
 ): IJSONObject {
   const { conditions, ...rest } = parameters
+
   if (!Array.isArray(conditions)) {
     return parameters
   }
+
   const alreadyMigrated = conditions.every(
     (condition) =>
       !!condition && typeof condition === 'object' && 'rows' in condition,
   )
+
   if (alreadyMigrated) {
     return parameters
   }
+
   return {
     ...rest,
     conditions: wrapRowsIntoSingleGroup(conditions) as unknown as IJSONValue,
@@ -43,10 +47,13 @@ export function transformOnlyContinueIfConditions(
   if (Array.isArray(parameters.conditions)) {
     return parameters
   }
+
   const { field, is, condition, text, ...rest } = parameters
+
   if (field === undefined && condition === undefined) {
     return parameters
   }
+
   return {
     ...rest,
     conditions: wrapRowsIntoSingleGroup([

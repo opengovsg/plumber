@@ -1,9 +1,6 @@
 import type { IActionJobData, IActionRunResult } from '@plumber/types'
-import {
-  UnrecoverableError,
-  WorkerPro,
-  WorkerProOptions,
-} from '@taskforcesh/bullmq-pro'
+import type { WorkerProOptions } from '@taskforcesh/bullmq-pro'
+import { UnrecoverableError, WorkerPro } from '@taskforcesh/bullmq-pro'
 
 import appConfig from '@/config/app'
 import { createRedisClient } from '@/config/redis'
@@ -55,6 +52,7 @@ export function makeSubTriggerWorker(
   params: MakeSubTriggerWorkerParams,
 ): WorkerPro<IActionJobData> {
   const { queueName } = params
+
   const worker: WorkerPro<IActionJobData> = new WorkerPro<IActionJobData>(
     queueName,
     tracer.wrap('workers.subtrigger', async (job) => {
@@ -63,11 +61,13 @@ export function makeSubTriggerWorker(
       const { flowId, executionId, stepId, metadata } = jobData
 
       const step = await Step.query().findById(stepId).throwIfNotFound()
+
       const flow = await Flow.query()
         .findById(flowId)
         .withGraphJoined('user')
         .withGraphFetched('steps')
         .throwIfNotFound()
+
       const execution = await Execution.query()
         .findById(executionId)
         .throwIfNotFound()
@@ -86,9 +86,11 @@ export function makeSubTriggerWorker(
       await recordLateScheduledStart({ job, queueName, rateLimited: false })
 
       const app = await step.getApp()
+
       if (!app) {
         throw new UnrecoverableError(`App not found for step: ${stepId}`)
       }
+
       const $ = await globalVariable({
         flow,
         app,
@@ -100,6 +102,7 @@ export function makeSubTriggerWorker(
       })
 
       const actionCommand = await step.getActionCommand()
+
       if (!actionCommand?.run) {
         throw new UnrecoverableError(
           `Action command has no run() for step: ${stepId}`,
@@ -125,20 +128,27 @@ export function makeSubTriggerWorker(
 
         let nextStep: Step | null = null
         const nextStepResult = runResult?.nextStep
+
         switch (nextStepResult?.command) {
-          case 'jump-to-step':
+          case 'jump-to-step': {
             nextStep = await flow
               .$relatedQuery('steps')
               .findById(nextStepResult.stepId)
               .throwIfNotFound()
             break
-          case 'pause-execution':
+          }
+
+          case 'pause-execution': {
             // we do nothing here
             return
-          case 'stop-execution':
+          }
+
+          case 'stop-execution': {
             // nextStep is already null
             break
-          case 'start-for-each':
+          }
+
+          case 'start-for-each': {
             logger.error({
               event: 'invalid-subtrigger-command',
               command: nextStepResult.command,
@@ -149,13 +159,17 @@ export function makeSubTriggerWorker(
             throw new UnrecoverableError(
               `start-for-each command not allowed for sub-triggers`,
             )
-          default:
+          }
+
+          default: {
             nextStep = (await step.getNextStep()) ?? null
+          }
         }
 
         if (!nextStep) {
           const ended = await Execution.setStatus(executionId, 'success')
           countExecutionEnd(ended, 'success')
+
           return
         }
 
@@ -183,6 +197,7 @@ export function makeSubTriggerWorker(
                 step_id: $.step.id,
               })
               .forUpdate()
+
             if (!executionStep) {
               // this should never happen! but we can safely return here
               logger.warn('bug: Execution step not found', {
@@ -190,6 +205,7 @@ export function makeSubTriggerWorker(
                 executionId: $.execution.id,
                 stepId: $.step.id,
               })
+
               return false
             }
 
@@ -200,10 +216,12 @@ export function makeSubTriggerWorker(
                 stepId: $.step.id,
                 executionStepId: executionStep.id,
               })
+
               return false
             }
 
             await executionStep.$query(trx).patch({ status: 'success' })
+
             return true
           },
         )
@@ -248,6 +266,7 @@ export function makeSubTriggerWorker(
             status: error.response.status ?? null,
             statusText: error.response.statusText ?? null,
           }
+
           $.actionOutput.error = errorDetails
           logger.error('[sub-trigger] error', errorDetails)
         } else {
@@ -260,6 +279,7 @@ export function makeSubTriggerWorker(
             logger.error('[sub-trigger] error', { error: errorMessage })
           }
         }
+
         const unrecoverableError = new UnrecoverableError(errorMessage)
         keepErrorKindViaCause(unrecoverableError, error)
         throw unrecoverableError

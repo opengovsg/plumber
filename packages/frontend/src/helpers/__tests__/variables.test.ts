@@ -1,14 +1,11 @@
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import {
-  extractVariables,
-  filterVariables,
-  StepWithVariables,
-} from '@/helpers/variables'
+import type { StepWithVariables } from '@/helpers/variables'
+import { extractVariables, filterVariables } from '@/helpers/variables'
 
 describe('variables', () => {
-  describe('extractVariables', () => {
+  describe(extractVariables, () => {
     let executionSteps: IExecutionStep[]
 
     beforeEach(() => {
@@ -325,6 +322,7 @@ describe('variables', () => {
           'step1-id': 3,
           'step2-id': 5,
         }
+
         const result = extractVariables(executionSteps, stepIdToOrder)
         expect(result[0].name).toBe('3. App1')
         expect(result[1].name).toBe('5. App2')
@@ -369,6 +367,7 @@ describe('variables', () => {
           'step1-id': 7,
           // step2-id not provided
         }
+
         const result = extractVariables(executionSteps, stepIdToOrder)
         expect(result[0].name).toBe('7. App1')
         // falls back to index + 1 (step2 is at index 1, so 2)
@@ -462,7 +461,7 @@ describe('variables', () => {
     })
   })
 
-  describe('filterVariables', () => {
+  describe(filterVariables, () => {
     let stepsWithVariables: StepWithVariables[]
 
     beforeEach(() => {
@@ -511,6 +510,7 @@ describe('variables', () => {
         stepsWithVariables,
         (v) => v.type === 'text',
       )
+
       expect(result).toEqual([
         {
           id: 'step1-id',
@@ -548,6 +548,7 @@ describe('variables', () => {
         stepsWithVariables,
         (v) => v.type === 'file',
       )
+
       expect(result).toEqual([
         {
           id: 'step1-id',

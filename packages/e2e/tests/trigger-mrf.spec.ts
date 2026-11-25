@@ -1,7 +1,8 @@
-import { randomUUID } from 'crypto'
-import { readFileSync } from 'fs'
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
-import { type Locator, expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import Cryptr from 'cryptr'
 
 import {
@@ -18,6 +19,7 @@ const UNIQUE_ID = randomUUID()
 
 let page: Page
 let sideDrawer: Locator
+
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage({
     baseURL: BASE_URL,
@@ -63,7 +65,7 @@ const FIELDS_TO_CHECK = [
 ]
 
 const escapeRegExp = (text: string) =>
-  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // getByText matches substrings, so a field whose name is a prefix of another
 // (e.g. attachment vs attachment filename) would match both. Labels can carry
@@ -73,9 +75,11 @@ const fieldText = (container: Locator, field: string) => {
   const siblingSuffixes = FIELDS_TO_CHECK.filter(
     (f) => f !== field && f.startsWith(field),
   ).map((f) => escapeRegExp(f.slice(field.length)))
+
   if (!siblingSuffixes.length) {
     return container.getByText(field)
   }
+
   return container.getByText(
     new RegExp(`^${escapeRegExp(field)}(?!${siblingSuffixes.join('|')})`),
   )
@@ -134,6 +138,7 @@ test.describe.serial('MRF Pipe Setup', () => {
     for (const field of FIELDS_TO_CHECK.slice(0, 6)) {
       await expect(fieldText(sideDrawer, field)).toBeVisible()
     }
+
     for (const field of FIELDS_TO_CHECK.slice(6)) {
       await expect(fieldText(sideDrawer, field)).not.toBeVisible()
     }
@@ -151,14 +156,18 @@ test.describe.serial('MRF Pipe Setup', () => {
     const mockDataHeader = sideDrawer.getByText('Step was set up successfully!')
     await expect(mockDataHeader).toBeVisible()
     await mockDataHeader.click()
+
     const mockDataList = sideDrawer.locator(
       'div[data-test="variable-suggestion-group"]',
     )
+
     await expect(mockDataList).toBeVisible()
     await expect(sideDrawer.getByText('mock responses')).toBeVisible()
+
     for (const field of FIELDS_TO_CHECK.slice(0, 19)) {
       await expect(fieldText(mockDataList, field)).toBeVisible()
     }
+
     for (const field of FIELDS_TO_CHECK.slice(19)) {
       await expect(fieldText(mockDataList, field)).not.toBeVisible()
     }
@@ -169,11 +178,14 @@ test.describe.serial('MRF Pipe Setup', () => {
     const mockDataHeader = sideDrawer.getByText('Step was set up successfully!')
     await expect(mockDataHeader).toBeVisible()
     await mockDataHeader.click()
+
     const mockDataList = sideDrawer.locator(
       'div[data-test="variable-suggestion-group"]',
     )
+
     await expect(mockDataList).toBeVisible()
     await expect(sideDrawer.getByText('mock responses')).toBeVisible()
+
     for (const field of FIELDS_TO_CHECK) {
       await expect(fieldText(mockDataList, field)).toBeVisible()
     }
@@ -181,19 +193,25 @@ test.describe.serial('MRF Pipe Setup', () => {
 
   test('Can toggle between approval and rejection branches', async () => {
     const approvalStep = page.locator('div[data-test="flow-step"]').nth(1)
+
     const finalStep = page.locator('div[data-test="flow-step"]', {
       hasText: '3. Last Step',
     })
+
     await expect(finalStep).toBeVisible()
+
     const rejectButton = approvalStep.locator('button', {
       hasText: 'If rejected',
     })
+
     await expect(rejectButton).toBeVisible()
     await rejectButton.click()
     await expect(finalStep).not.toBeVisible()
+
     const approveButton = approvalStep.locator('button', {
       hasText: 'If approved',
     })
+
     await expect(approveButton).toBeVisible()
     await approveButton.click()
     await expect(finalStep).toBeVisible()

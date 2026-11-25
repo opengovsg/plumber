@@ -13,6 +13,7 @@ const generateAuthUrl: NonNullable<
   MutationResolvers['generateAuthUrl']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
@@ -51,9 +52,11 @@ const generateAuthUrl: NonNullable<
   // ref: https://github.com/justkey007/tsc-alias/issues/156
   const authInstance = (await import(`../../apps/${connection.key}/auth`))
     .default
+
   const app = await App.findOneByKey(connection.key)
 
   const $ = await globalVariable({ connection, app, user: context.currentUser })
+
   try {
     await authInstance.generateAuthUrl($)
     await axios.get(connection.formattedData.url as string)

@@ -1,5 +1,5 @@
-import https from 'https'
-import { Writable } from 'stream'
+import https from 'node:https'
+import { Writable } from 'node:stream'
 
 import { afterEach, describe, expect, it } from 'vitest'
 import * as winston from 'winston'
@@ -10,6 +10,7 @@ async function captureLog(
   emit: (logger: winston.Logger) => void,
 ): Promise<string> {
   const chunks: string[] = []
+
   const stream = new Writable({
     write(chunk, _encoding, callback) {
       chunks.push(String(chunk))
@@ -44,8 +45,7 @@ async function captureRecord(
 const sanitize = (value: unknown): unknown =>
   sanitizeLogValue(value, 0, new WeakSet())
 
-const hasOwn = (obj: object, prop: PropertyKey) =>
-  Object.prototype.hasOwnProperty.call(obj, prop)
+const hasOwn = (obj: object, prop: PropertyKey) => Object.hasOwn(obj, prop)
 
 const shouldOverride = (target: object, p: PropertyKey) =>
   p === 'dd' && !Reflect.has(target, p) && Reflect.isExtensible(target)
@@ -63,10 +63,12 @@ function injectTraceContext<T extends object>(
       if (shouldOverride(target, p)) {
         return holder.dd
       }
+
       return Reflect.get(target, p, receiver)
     },
     ownKeys(target) {
       const ownKeys = Reflect.ownKeys(target)
+
       return hasOwn(target, 'dd') || !Reflect.isExtensible(target)
         ? ownKeys
         : ['dd', ...ownKeys]
@@ -80,7 +82,7 @@ function injectTraceContext<T extends object>(
   })
 }
 
-describe('redactSecrets', () => {
+describe(redactSecrets, () => {
   const globalAgent = https.globalAgent as unknown as Record<string, unknown>
   const originalSockets = globalAgent.sockets
 
@@ -152,7 +154,7 @@ describe('redactSecrets', () => {
     expect(record.error.request).toBe('[ClientRequest]')
     expect(record.error.message).toBe('Request failed with status 500')
     expect(record.error.code).toBe('ERR_BAD_RESPONSE')
-    expect(typeof record.error.stack).toBe('string')
+    expect(record.error.stack).toBeTypeOf('string')
   })
 
   it('redacts secret-bearing keys in nested plain objects', async () => {
@@ -268,6 +270,7 @@ describe('redactSecrets', () => {
         env: 'prod',
       },
     }
+
     const record = injectTraceContext(
       { level: 'info', message: 'flow executed', apiKey: 'real-secret' },
       holder,
@@ -297,7 +300,7 @@ describe('redactSecrets', () => {
   })
 })
 
-describe('sanitizeLogValue', () => {
+describe(sanitizeLogValue, () => {
   it('passes primitives through and drops functions', () => {
     expect(sanitize('Bearer eyJhbGciOiJIUzI1NiJ9')).toBe(
       'Bearer eyJhbGciOiJIUzI1NiJ9',
@@ -314,6 +317,7 @@ describe('sanitizeLogValue', () => {
 
   it('stops at the maximum depth', () => {
     let deep: Record<string, unknown> = { end: 'reached' }
+
     for (let i = 0; i < 12; i++) {
       deep = { nested: deep }
     }

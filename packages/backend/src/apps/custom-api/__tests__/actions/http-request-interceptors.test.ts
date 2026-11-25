@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import createHttpClient from '@/helpers/http-client'
@@ -13,7 +13,7 @@ import {
 const CF_REDIRECTION_WORKER_FOR_UNIT_TESTS =
   'https://http-request-unit-tester.plumber-wrench.workers.dev'
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: () => ({
       findById: () => ({
@@ -59,6 +59,7 @@ describe('http request interceptors', () => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
+
   it.each([
     'http://staging.plumber.gov.sg/webhooks/abc-def-123',
     'https://www.plumber.gov.sg/webhooks/abc-def-123',
@@ -107,6 +108,7 @@ describe('http request interceptors', () => {
       vi.clearAllMocks()
       vi.restoreAllMocks()
     })
+
     it.each([
       'http://staging.plumber.gov.sg/webhooks/abc-def-123',
       'https://www.plumber.gov.sg/webhooks/abc-def-123',

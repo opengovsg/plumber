@@ -51,23 +51,25 @@ export async function testRemainingMrfSteps(
     .orderBy('position', 'asc')
 
   const results: MrfStageTestResult[] = []
+
   for (const remainingStep of remainingSteps) {
     const { executionStep } = await testStep({
       stepId: remainingStep.id,
       testRunMetadata,
       loggedInUser,
     })
+
     results.push({ step: remainingStep, executionStep })
 
-    if (!executionStep.isFailed) {
+    if (executionStep.isFailed) {
+      break
+    } else {
       await remainingStep.$query().patch({
         // Update step status
         status: 'completed',
         // clear templateConfig in config when step is tested successfully
         config: raw(`config - 'templateConfig'`),
       })
-    } else {
-      break
     }
   }
 

@@ -1,5 +1,5 @@
 import type { IActionJobData } from '@plumber/types'
-import { type JobPro, type WorkerPro } from '@taskforcesh/bullmq-pro'
+import type { JobPro, WorkerPro } from '@taskforcesh/bullmq-pro'
 
 import appConfig from '@/config/app'
 import logger from '@/helpers/logger'
@@ -18,9 +18,11 @@ import { handleFailedJob } from './handle-failed-job'
  */
 function resolveFlowId(job: JobPro<IActionJobData>): string | undefined {
   const batch = job.getBatch?.()
+
   if (!batch?.length) {
     return job.data.flowId
   }
+
   return [...new Set(batch.map((member) => member.data.flowId))].join(',')
 }
 
@@ -55,6 +57,7 @@ export function registerWorkerEventHandlers(
     // single job has no batch (`getBatch()` undefined) and a real batch is
     // non-empty, so both still log normally.
     const batch = job.getBatch?.()
+
     if (Array.isArray(batch) && batch.length === 0) {
       return
     }
@@ -82,6 +85,7 @@ export function registerWorkerEventHandlers(
         queueName,
         workerVersion: appConfig.version,
       })
+
       return
     }
 
@@ -116,8 +120,10 @@ export function registerWorkerEventHandlers(
   worker.on('error', (err) => {
     if (!err) {
       logger.error(`[${queueName}] Worker had undefined error`)
+
       return
     }
+
     // catch-all just in case any errors bubble up and potentially crash the worker task
     logger.error(`[${queueName}] Worker errored with ${err.message}`, {
       err: err.stack,

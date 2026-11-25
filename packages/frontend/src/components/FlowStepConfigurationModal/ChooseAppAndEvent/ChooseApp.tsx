@@ -50,6 +50,7 @@ interface ChooseAppProps {
 export default function ChooseApp(props: ChooseAppProps) {
   const { apps, onSelectAppEvent } = props
   const { getFlagValue } = useContext(LaunchDarklyContext)
+
   const {
     modalState,
     patchModalState,
@@ -92,11 +93,13 @@ export default function ChooseApp(props: ChooseAppProps) {
 
   const toolboxActionsToDisplay = useMemo(() => {
     const ldToolboxAppFlag = getAppFlag(TOOLBOX_APP_KEY)
+
     if (!getFlagValue(ldToolboxAppFlag, false)) {
       return []
     }
 
     const toolboxApp = apps?.find((app) => app.key === TOOLBOX_APP_KEY)
+
     const filteredToolboxActions = toolboxApp
       ? getSelectableActions(toolboxApp, getFlagValue)
       : []
@@ -118,12 +121,15 @@ export default function ChooseApp(props: ChooseAppProps) {
       if (!app?.key) {
         return true
       }
+
       const ldAppFlag = getAppFlag(app.key)
+
       return getFlagValue(ldAppFlag, true)
     })
 
     // Note: Separate toolbox app from other apps because we filter toolbox actions separately
     const toolboxApp = filteredApps.find((app) => app.key === TOOLBOX_APP_KEY)
+
     const nonToolboxApps = filteredApps.filter(
       (app) => app.key !== TOOLBOX_APP_KEY,
     )
@@ -146,6 +152,7 @@ export default function ChooseApp(props: ChooseAppProps) {
     TOOLBOX_ACTION_TO_ICON_MAP[
       toolboxActionsToDisplay[0]?.key as keyof typeof TOOLBOX_ACTION_TO_ICON_MAP
     ]
+
   const returningAppKey = modalState.returnFocusAppKey
   // autoFocus runs on every mount, so a row remounted by search or a card
   // toggle would steal focus. Clear the key once the first mount used it.
@@ -156,6 +163,7 @@ export default function ChooseApp(props: ChooseAppProps) {
   }, [returningAppKey, patchModalState])
 
   const showIntents = !isTrigger && !searchQuery
+
   const intentGroups = useMemo(
     () => (showIntents ? groupAppsByIntent(visibleApps) : []),
     [showIntents, visibleApps],
@@ -190,6 +198,7 @@ export default function ChooseApp(props: ChooseAppProps) {
     const triggersOrActions = isTrigger
       ? app.triggers
       : getSelectableActions(app, getFlagValue)
+
     if (!triggersOrActions?.length) {
       return null
     }
@@ -230,7 +239,7 @@ export default function ChooseApp(props: ChooseAppProps) {
                 <Icon as={BiSearch} color="base.content.medium" />
               </InputLeftElement>
               <Input
-                placeholder={'Search actions or apps, e.g. "send email"'}
+                placeholder='Search actions or apps, e.g. "send email"'
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 _focus={{

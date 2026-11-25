@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getFormSchemaService } from '../get-form-schema'
 
-vi.mock('axios')
+vi.mock(import('axios'))
 
 const FORM_ID = '654ab1234abc1a012345f1e0'
 
@@ -22,7 +22,7 @@ function mockForm(overrides: Record<string, unknown> = {}) {
   }
 }
 
-describe('getFormSchemaService', () => {
+describe(getFormSchemaService, () => {
   beforeEach(() => {
     vi.mocked(axios.get).mockReset()
   })

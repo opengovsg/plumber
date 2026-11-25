@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -14,15 +14,16 @@ const mocks = vi.hoisted(() => ({
   runDynamicData: vi.fn(),
 }))
 
-vi.mock('@/helpers/launch-darkly', () => ({
+vi.mock(import('@/helpers/launch-darkly'), () => ({
   getAllLdFlags: mocks.getAllLdFlags,
   getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
 // Extend real apps registry with a test app that has local dynamic data —
 // no HTTP calls, no external dependencies.
-vi.mock('@/apps', async (importOriginal) => {
+vi.mock(import('@/apps'), async (importOriginal) => {
   const real = await importOriginal<typeof import('@/apps')>()
+
   return {
     default: {
       ...(real as any).default,
@@ -44,7 +45,7 @@ vi.mock('@/apps', async (importOriginal) => {
   }
 })
 
-describe('getDynamicDataService', () => {
+describe(getDynamicDataService, () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.getAllLdFlags.mockResolvedValue({})
@@ -61,6 +62,7 @@ describe('getDynamicDataService', () => {
       name: 'Test Dynamic Flow',
       active: false,
     })
+
     // Insert a placeholder trigger so the flow has a valid trigger at position 1
     await Step.query().insertAndFetch({
       id: randomUUID(),
@@ -72,6 +74,7 @@ describe('getDynamicDataService', () => {
       parameters: {},
       status: 'incomplete',
     })
+
     // The step we actually test dynamic data on is an action (avoids
     // getTriggerCommand() in globalVariable, which accesses apps[appKey].triggers)
     const step = await Step.query().insertAndFetch({
@@ -84,6 +87,7 @@ describe('getDynamicDataService', () => {
       parameters: { existingParam: 'existing-value' },
       status: 'incomplete',
     })
+
     return { flow, step }
   }
 
@@ -92,6 +96,7 @@ describe('getDynamicDataService', () => {
       id: randomUUID(),
       email: `get-dynamic-data-basic-${randomUUID()}@example.com`,
     })
+
     const { step } = await setupFlowAndStep(user.id)
 
     const result = await getDynamicDataService({
@@ -109,6 +114,7 @@ describe('getDynamicDataService', () => {
       id: randomUUID(),
       email: `get-dynamic-data-params-${randomUUID()}@example.com`,
     })
+
     const { step } = await setupFlowAndStep(user.id)
 
     await getDynamicDataService({
@@ -128,6 +134,7 @@ describe('getDynamicDataService', () => {
       id: randomUUID(),
       email: `get-dynamic-data-bad-key-${randomUUID()}@example.com`,
     })
+
     const { step } = await setupFlowAndStep(user.id)
 
     await expect(
@@ -146,6 +153,7 @@ describe('getDynamicDataService', () => {
       id: randomUUID(),
       email: `get-dynamic-data-error-${randomUUID()}@example.com`,
     })
+
     const { step } = await setupFlowAndStep(user.id)
     mocks.runDynamicData.mockResolvedValue({
       data: [],
@@ -166,10 +174,12 @@ describe('getDynamicDataService', () => {
       id: randomUUID(),
       email: `get-dynamic-data-owner-${randomUUID()}@example.com`,
     })
+
     const intruder = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `get-dynamic-data-intruder-${randomUUID()}@example.com`,
     })
+
     const { step } = await setupFlowAndStep(owner.id)
 
     await expect(

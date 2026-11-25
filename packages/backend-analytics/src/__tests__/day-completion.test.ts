@@ -3,9 +3,6 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   checkCoverage,
   completionKey,
-  type CompletionStore,
-  type DayCompletion,
-  type JobState,
   loadJobState,
   parseCompletionKey,
   planDays,
@@ -13,24 +10,32 @@ import {
   runWithCoverage,
   writeEachDay,
 } from '../day-completion'
+import type {
+  CompletionStore,
+  DayCompletion,
+  JobState,
+} from '../day-completion'
 import logger from '../logger'
 
-vi.mock('../logger')
+vi.mock(import('../logger'))
 
 const done = (day: string, version = 1): DayCompletion => ({
   day,
   version,
   full: false,
 })
+
 const fullCopy = (day: string): DayCompletion => ({
   day,
   version: 1,
   full: true,
 })
+
 const state = (
   completions: DayCompletion[],
   startDay: string | null = null,
 ): JobState => readStateOf(completions, startDay)
+
 const readStateOf = (
   completions: DayCompletion[],
   startDay: string | null,
@@ -49,9 +54,11 @@ const memoryStore = (
       .map(([key, { at }]) => ({ key, lastModified: new Date(at) })),
   read: async (key) => {
     const body = objects[key]?.body
+
     if (body === undefined) {
       return null
     }
+
     return {
       body: Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)),
       lastModified: new Date(objects[key].at),
@@ -91,9 +98,10 @@ describe('completion keys', () => {
   })
 })
 
-describe('loadJobState', () => {
+describe(loadJobState, () => {
   const marker = (day: string, version: number) =>
     completionKey('mutation_log', { day, version, full: false })
+
   const output = (day: string) => `bronze/mutation_log/day=${day}.parquet`
 
   it('drops a completion whose outputs changed after it was written', async () => {
@@ -122,6 +130,7 @@ describe('loadJobState', () => {
 
   it('redoes a day an older checkout overwrote', async () => {
     const day = '2026-11-10'
+
     const store = memoryStore({
       [marker(day, 3)]: {
         at: '2026-11-11T01:00:05Z',
@@ -159,6 +168,7 @@ describe('loadJobState', () => {
     const store = memoryStore({
       [marker('2026-09-01', 1)]: { at: '2026-09-02T01:00:00Z' },
     })
+
     const read = vi.spyOn(store, 'read')
 
     expect(
@@ -169,6 +179,7 @@ describe('loadJobState', () => {
 
   it('checks a completion replaced after the listing against its own time', async () => {
     const day = '2026-11-10'
+
     const store = memoryStore({
       [output(day)]: { at: '2026-11-11T05:00:00Z' },
       [marker(day, 1)]: {
@@ -176,7 +187,9 @@ describe('loadJobState', () => {
         body: { outputs: [output(day)] },
       },
     })
+
     const listed = await store.list('')
+
     const stale = {
       ...store,
       // The listing ran before the backfill replaced this day's completion file.
@@ -213,7 +226,7 @@ describe('loadJobState', () => {
   })
 })
 
-describe('planDays', () => {
+describe(planDays, () => {
   it.each([
     ['no completion file yet', [], ['2026-11-10'], true],
     ['an up-to-date job', [done('2026-11-09'), done('2026-11-10')], [], false],
@@ -275,7 +288,7 @@ describe('planDays', () => {
   })
 })
 
-describe('checkCoverage', () => {
+describe(checkCoverage, () => {
   it('reports missing and stale days from the first completion', () => {
     expect(
       checkCoverage(
@@ -327,7 +340,7 @@ describe('checkCoverage', () => {
   })
 })
 
-describe('runWithCoverage', () => {
+describe(runWithCoverage, () => {
   const coverageLog = () =>
     vi
       .mocked(logger.info)
@@ -347,6 +360,7 @@ describe('runWithCoverage', () => {
 
   it('logs coverage and keeps the error when the export fails', async () => {
     vi.mocked(logger.info).mockClear()
+
     // Older than the coverage window, so its outputs are not checked.
     const list = vi
       .fn()
@@ -385,6 +399,7 @@ describe('runWithCoverage', () => {
       version: 1,
       full: false,
     })
+
     const store = {
       ...memoryStore({ [key]: { at: '2026-11-10T00:00:00Z' } }),
       read: vi
@@ -446,7 +461,7 @@ describe('runWithCoverage', () => {
   })
 })
 
-describe('writeEachDay', () => {
+describe(writeEachDay, () => {
   it('writes later days after one fails, then fails the run', async () => {
     const written: string[] = []
 
@@ -461,6 +476,7 @@ describe('writeEachDay', () => {
           if (day === '2026-11-08') {
             throw new Error('Logs Insights query timed out')
           }
+
           written.push(day)
         },
       }),

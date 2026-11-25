@@ -10,8 +10,10 @@ export function applyDynamicPlaceholder(
   rowValues: Record<string, unknown> | undefined,
 ): IFieldMultiRowMultiColSubField {
   const hint = rowValues?.[`${subF.key}Hint`]
+
   if (typeof hint === 'string' && hint) {
     return { ...subF, placeholder: hint }
   }
+
   return subF
 }

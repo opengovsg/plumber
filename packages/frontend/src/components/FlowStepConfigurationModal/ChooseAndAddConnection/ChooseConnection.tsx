@@ -12,7 +12,7 @@ import { getSelectableActions } from '../helpers/selectable-actions'
 import InvalidModalScreen from '../InvalidModalScreen'
 import ChooseConnectionDropdown from './ChooseConnectionDropdown'
 import ConnectionHeader from './ConnectionHeader'
-import { ConnectionDropdownOption } from './option-generator'
+import type { ConnectionDropdownOption } from './option-generator'
 import SetConnectionButton from './SetConnectionButton'
 
 interface ChooseConnectionProps {
@@ -34,12 +34,14 @@ export default function ChooseConnection(
     handleConnectionChange,
     onCreateOrUpdateStep,
   } = props
+
   const { readOnly } = useContext(EditorContext)
   const { getFlagValue } = useContext(LaunchDarklyContext)
 
   const { modalState, patchModalState, step } = useContext(
     FlowStepConfigurationContext,
   )
+
   const { selectedApp, selectedConnectionId } = modalState
   const connectionModalLabel = selectedApp?.auth?.connectionModalLabel
 
@@ -53,6 +55,7 @@ export default function ChooseConnection(
     const triggersOrActions = selectedApp.triggers
       ? selectedApp.triggers
       : getSelectableActions(selectedApp, getFlagValue)
+
     if (triggersOrActions.length === 1) {
       patchModalState({
         currentScreen: 'choose-app',

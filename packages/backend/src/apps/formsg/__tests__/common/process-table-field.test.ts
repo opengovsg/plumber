@@ -11,7 +11,7 @@ function columnsOf(tableObject: string) {
   )
 }
 
-describe('convertTableAnswerArrayToTableObject', () => {
+describe(convertTableAnswerArrayToTableObject, () => {
   it.each([
     ['an empty', []],
     ['a filled', [['a', '1']]],

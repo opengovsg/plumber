@@ -1,5 +1,5 @@
-import fs from 'fs'
-import { join } from 'path'
+import fs from 'node:fs'
+import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
@@ -17,8 +17,9 @@ describe('index.ts', () => {
       .readdirSync(folderPath, { withFileTypes: true })
       .filter((dirent) => dirent.isDirectory() && dirent.name !== '__tests__')
       .map((dirent) => dirent.name)
+
     // Set comparison
-    expect(exportedAppNames.length).toEqual(appFolderNames.length)
+    expect(exportedAppNames).toHaveLength(appFolderNames.length)
     expect(exportedAppNames.sort()).toEqual(appFolderNames.sort())
   })
 })
@@ -26,10 +27,12 @@ describe('index.ts', () => {
 describe('get-apps query', () => {
   it('number of apps in ranking maps should match with the number of apps we have', () => {
     const exportedAppNamesSet = new Set(Object.keys(exportedApps))
+
     const rankingMapAppsSet = new Set([
       ...TRIGGER_APPS_RANKING,
       ...ACTION_APPS_RANKING,
     ])
+
     expect(exportedAppNamesSet).toEqual(rankingMapAppsSet)
   })
 })
@@ -39,6 +42,7 @@ describe('action catalog', () => {
     __dirname,
     '../../../../backend-analytics/data/action-catalog.csv',
   )
+
   const header = [
     'app_key',
     'action_key',
@@ -56,8 +60,10 @@ describe('action catalog', () => {
     const cells: string[] = []
     let cell = ''
     let quoted = false
+
     for (let i = 0; i < line.length; i++) {
       const ch = line[i]
+
       if (quoted && ch === '"' && line[i + 1] === '"') {
         cell += '"'
         i++
@@ -70,6 +76,7 @@ describe('action catalog', () => {
         cell += ch
       }
     }
+
     return [...cells, cell]
   }
 
@@ -82,20 +89,26 @@ describe('action catalog', () => {
   // Removed app-actions stay as inactive, because past steps and executions still name them.
   function readCommitted(): Map<string, CatalogRow> {
     const committed = new Map<string, CatalogRow>()
+
     if (!fs.existsSync(catalogPath)) {
       return committed
     }
+
     const [, ...lines] = fs
-      .readFileSync(catalogPath, 'utf8')
+      .readFileSync(catalogPath, 'utf-8')
       .split('\n')
       .filter(Boolean)
+
     for (const line of lines) {
       const cells = splitCsvLine(line)
+
       const row = Object.fromEntries(
         header.map((name, i) => [name, cells[i] ?? '']),
       ) as CatalogRow
+
       committed.set(catalogKey(row), row)
     }
+
     return committed
   }
 
@@ -118,13 +131,17 @@ describe('action catalog', () => {
           committed.get(`${app.key}.${event.key}`)?.launched_at ?? '',
       })),
     )
+
     const activeKeys = new Set(active.map(catalogKey))
+
     const retired = [...committed.values()]
       .filter((row) => !activeKeys.has(catalogKey(row)))
       .map((row) => ({ ...row, is_active: 'false' }))
+
     const rows = [...active, ...retired].sort((a, b) =>
       catalogKey(a).localeCompare(catalogKey(b)),
     )
+
     const csv = [header, ...rows.map((row) => header.map((name) => row[name]))]
       .map((cells) => cells.map(toCsvCell).join(','))
       .join('\n')
@@ -134,6 +151,7 @@ describe('action catalog', () => {
       'action-catalog.csv is stale. Run `pnpm --filter backend exec vitest run src/apps/__tests__/index.test.ts -u` and commit the file.',
     ).toMatchFileSnapshot(catalogPath)
   })
+
   // flow_step reads each step's resource from this argument. A blank cell is an undecided new app-action.
   it('names a real argument as each active resource parameter', () => {
     const argumentKeys = new Map(
@@ -149,6 +167,7 @@ describe('action catalog', () => {
         ]),
       ),
     )
+
     const invalid = [...readCommitted().values()]
       .filter((row) => row.is_active === 'true')
       .filter(

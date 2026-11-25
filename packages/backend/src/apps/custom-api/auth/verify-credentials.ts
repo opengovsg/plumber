@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { ZodError } from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
@@ -25,12 +25,14 @@ const verifyCredentials = async ($: IGlobalVariable) => {
           (acc, [key, ...value]) => {
             const trimmedKey = key.trim()
             const trimmedValue = value.join('=').trim()
+
             if (trimmedKey && trimmedValue) {
               acc[trimmedKey] = trimmedValue
+
               return acc
-            } else {
-              throw new Error('Malformed headers')
             }
+
+            throw new Error('Malformed headers')
           },
           {} as Record<string, string>,
         )
@@ -52,8 +54,11 @@ const verifyCredentials = async ($: IGlobalVariable) => {
   } catch (error) {
     if (error instanceof ZodError) {
       // Auth data validation failed: throws message from first error
-      throw new Error(fromZodError(error).details[0].message)
+      throw new TypeError(fromZodError(error).details[0].message, {
+        cause: error,
+      })
     }
+
     throw error
   }
 }

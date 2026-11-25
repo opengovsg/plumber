@@ -14,13 +14,14 @@ function makeSession(data: unknown): WorkbookSession {
 
 const $ = {} as IGlobalVariable
 
-describe('getTopNTableRows', () => {
+describe(getTopNTableRows, () => {
   it('returns the header and data rows', async () => {
     const session = makeSession({
       rowCount: 2,
       rowIndex: 4,
       values: [['Name'], ['Alice']],
     })
+
     await expect(getTopNTableRows($, session, 'table-id', 10)).resolves.toEqual(
       { columns: ['Name'], rows: [['Alice']], headerSheetRowIndex: 4 },
     )
@@ -28,9 +29,11 @@ describe('getTopNTableRows', () => {
 
   it('throws a config StepError when the range response is malformed', async () => {
     const session = makeSession({ rowCount: 1, rowIndex: 0 })
+
     const error = await getTopNTableRows($, session, 'table-id', 10).catch(
-      (err: unknown) => err,
+      (error_: unknown) => error_,
     )
+
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({ kind: 'config' })
   })
@@ -41,9 +44,11 @@ describe('getTopNTableRows', () => {
       rowIndex: 0,
       values: [['Name'], ['Alice'], ['Bob']],
     })
+
     const error = await getTopNTableRows($, session, 'table-id', 1).catch(
-      (err: unknown) => err,
+      (error_: unknown) => error_,
     )
+
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({ kind: 'config' })
   })

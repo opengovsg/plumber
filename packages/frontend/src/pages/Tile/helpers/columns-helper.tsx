@@ -1,5 +1,6 @@
-import { ITableColumnMetadata } from '@plumber/types'
-import { ColumnDef, createColumnHelper } from '@tanstack/react-table'
+import type { ITableColumnMetadata } from '@plumber/types'
+import type { ColumnDef } from '@tanstack/react-table'
+import { createColumnHelper } from '@tanstack/react-table'
 
 import CheckboxHeaderCell from '../components/TableHeader/CheckboxHeaderCell'
 import ColumnHeaderCell from '../components/TableHeader/ColumnHeaderCell'
@@ -8,7 +9,7 @@ import CheckboxCell from '../components/TableRow/CheckboxCell'
 import NoopCell from '../components/TableRow/NoopCell'
 import TableCell from '../components/TableRow/TableCell'
 import { NEW_COLUMN_ID, SELECT_COLUMN_ID } from '../constants'
-import { GenericRowData } from '../types'
+import type { GenericRowData } from '../types'
 
 const columnHelper = createColumnHelper<GenericRowData>()
 
@@ -38,6 +39,7 @@ export function generateColumns(
       filterFn: 'includesString',
     }),
   )
+
   const selectColumn = columnHelper.display({
     id: SELECT_COLUMN_ID,
     header: CheckboxHeaderCell,
@@ -54,6 +56,7 @@ export function generateColumns(
       cell: NoopCell,
       size: 50,
     })
+
     generatedColumns.push(addNewColumn)
   }
 

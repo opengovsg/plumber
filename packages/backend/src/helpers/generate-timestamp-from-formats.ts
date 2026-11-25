@@ -10,6 +10,7 @@ export function generateTimestampFromFormats(
     let datetime = DateTime.fromFormat(datetimeString, datetimeFormat, {
       locale: 'en-SG',
     })
+
     if (datetime.isValid) {
       return datetime.toMillis()
     }
@@ -17,9 +18,11 @@ export function generateTimestampFromFormats(
     datetime = DateTime.fromFormat(datetimeString, datetimeFormat, {
       locale: 'en-US',
     })
+
     if (datetime.isValid) {
       return datetime.toMillis()
     }
   }
-  return NaN
+
+  return Number.NaN
 }

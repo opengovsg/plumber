@@ -12,6 +12,7 @@ const MOCK_RESPONSE = {
 
 const MOCK_CASE_UUID = '1234567890abcdefghijkl' // have to be 22 characters long
 const MOCK_CASE_STATUS = 'PENDING'
+
 const MOCK_CASE_FIELDS = [
   { field: 'name', fieldType: 'string', value: 'Peter Parker' },
   { field: 'age', fieldType: 'number', value: '30' },
@@ -168,6 +169,7 @@ describe('update case', () => {
         data: [{ uuid: MOCK_CASE_UUID }],
       },
     }))
+
     $.http.post = httpPost as unknown as typeof $.http.post
     $.step.parameters.caseUuid = '261007-00001'
 
@@ -243,6 +245,7 @@ describe('update case', () => {
       status: 400,
       statusText: 'Bad Request',
     })
+
     mocks.httpPatch.mockRejectedValueOnce(httpError)
 
     await expect(updateCaseAction.run!($)).rejects.toThrow(
@@ -264,6 +267,7 @@ describe('update case', () => {
       status: 422,
       statusText: 'Unprocessable Entity',
     })
+
     mocks.httpPatch.mockRejectedValueOnce(httpError)
 
     await expect(updateCaseAction.run!($)).rejects.toThrow(
@@ -282,6 +286,7 @@ describe('update case', () => {
       status: 403,
       statusText: 'Forbidden',
     })
+
     mocks.httpPatch.mockRejectedValueOnce(httpError)
 
     await expect(updateCaseAction.run!($)).rejects.toThrow(
@@ -297,6 +302,7 @@ describe('update case', () => {
       status: 500,
       statusText: 'Internal Server Error',
     })
+
     mocks.httpPatch.mockRejectedValueOnce(httpError)
 
     await expect(updateCaseAction.run!($)).rejects.toThrow(
@@ -605,7 +611,7 @@ describe('update case', () => {
 
     // A single snapshot keeps the read-modify-write window as narrow as
     // possible, instead of reading once per field between uploads.
-    expect(mocks.httpGet).toHaveBeenCalledTimes(1)
+    expect(mocks.httpGet).toHaveBeenCalledOnce()
     expect(mocks.httpPatch).toHaveBeenCalledWith(
       '/cases/:caseUuid',
       {
@@ -787,7 +793,7 @@ describe('update case', () => {
 
     await updateCaseAction.run!($)
 
-    expect(uploadSpy).toHaveBeenCalledTimes(1)
+    expect(uploadSpy).toHaveBeenCalledOnce()
     expect(uploadSpy).toHaveBeenCalledWith({
       $,
       caseUuid: MOCK_CASE_UUID,
@@ -937,6 +943,7 @@ describe('update case', () => {
         status: 504,
         data: '<html>Gateway Timeout</html>',
       })
+
       mocks.httpPatch.mockRejectedValueOnce(error as never)
 
       await expect(updateCaseAction.run!($)).rejects.toMatchObject({

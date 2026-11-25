@@ -13,15 +13,13 @@ export function getGenericAppQueue(app: keyof typeof QUEUE_CONCURRENCY) {
 
   const getGroupConfigForJob: NonNullable<
     IAppQueue['getGroupConfigForJob']
-  > = async () => {
-    return { id: app }
-  }
+  > = async () => ({ id: app })
 
   return {
     getGroupConfigForJob,
     groupLimits: {
       type: 'concurrency',
-      concurrency: concurrency,
+      concurrency,
     },
     isQueueDelayable: false,
     workerType: 'action',

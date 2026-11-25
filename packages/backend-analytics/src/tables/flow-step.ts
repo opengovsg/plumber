@@ -50,13 +50,17 @@ export function toResourceId(
   if (!value) {
     return null
   }
+
   if (appKey !== 'custom-api') {
     return value.includes('{{') ? null : value
   }
+
   // A templated path is common, so only a templated host makes the URL per-run data.
   try {
-    const host = new URL(value.replace(/\{\{[^}]*\}\}/g, TEMPLATE_PLACEHOLDER))
-      .hostname
+    const host = new URL(
+      value.replaceAll(/\{\{[^}]*\}\}/g, TEMPLATE_PLACEHOLDER),
+    ).hostname
+
     return host && !host.includes(TEMPLATE_PLACEHOLDER) ? host : null
   } catch {
     return null
@@ -159,11 +163,13 @@ function fetchStepPage(
     ])
     .orderBy(['steps.flow_id', 'steps.id'])
     .limit(pageSize)
+
   if (window) {
     query
       .where('steps.updated_at', '>=', window.start)
       .where('steps.updated_at', '<', window.end)
   }
+
   return query.castTo<StepWithFacts[]>()
 }
 
@@ -205,6 +211,7 @@ export async function* fetchFlowStepPages(
   ),
 ): AsyncGenerator<FlowStepRow[]> {
   const parameterJson = JSON.stringify(parameterByAction)
+
   for await (const page of pageAfter(
     (after, size) => fetchStepPage(db, window, after, size, parameterJson),
     (step) => ({ flowId: step.flowId, stepId: step.id }),

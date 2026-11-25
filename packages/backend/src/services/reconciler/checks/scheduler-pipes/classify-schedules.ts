@@ -20,6 +20,7 @@ export function parseScheduleEntries(
   for (let i = 0; i + 1 < zrangeWithScores.length; i += 2) {
     const member = zrangeWithScores[i]
     const match = SCHEDULE_ENTRY_MEMBER_REGEX.exec(member)
+
     if (!match) {
       continue
     }
@@ -61,8 +62,10 @@ export function classifySchedules({
   const missingPipes = publishedPipes.filter(
     (pipe) => !scheduleEntryByFlowId.has(pipe.flowId),
   )
+
   const overduePipes = publishedPipes.flatMap((pipe) => {
     const scheduleEntry = scheduleEntryByFlowId.get(pipe.flowId)
+
     return scheduleEntry && scheduleEntry.runTimeMillis < overdueBeforeMillis
       ? [{ pipe, scheduleEntry }]
       : []

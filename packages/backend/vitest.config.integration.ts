@@ -3,9 +3,9 @@
 // Configure Vitest (https://vitest.dev/config/)
 // This is for tests that require a database connection.
 
-import { globSync, readFileSync } from 'fs'
-import { cpus } from 'os'
-import { join, resolve } from 'path'
+import { globSync, readFileSync } from 'node:fs'
+import { cpus } from 'node:os'
+import { join, resolve } from 'node:path'
 
 import { config } from 'dotenv'
 import { defineConfig } from 'vitest/config'
@@ -32,7 +32,7 @@ const MODULE_STATE_CALL =
   /\bvi\.(mock|doMock|unmock|resetModules|stubGlobal|stubEnv|useFakeTimers|setSystemTime)\s*\(/
 
 function changesModuleState(file: string): boolean {
-  return MODULE_STATE_CALL.test(readFileSync(join(__dirname, file), 'utf8'))
+  return MODULE_STATE_CALL.test(readFileSync(join(__dirname, file), 'utf-8'))
 }
 
 // IMPORTANT: Isolation is decided per test file. A helper making these calls
@@ -40,6 +40,7 @@ function changesModuleState(file: string): boolean {
 const helpersChangingModuleState = globSync(TEST_HELPERS, { cwd: __dirname })
   .filter((file) => !/\.(test|itest)\.ts$/.test(file))
   .filter(changesModuleState)
+
 if (helpersChangingModuleState.length > 0) {
   throw new Error(
     `Move these vi calls into the test files: ${helpersChangingModuleState.join(', ')}`,

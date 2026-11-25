@@ -1,6 +1,7 @@
 import type { IStep } from '@plumber/types'
 
 export const FOR_EACH_ITERATION_KEY = '__ITERATION__'
+
 export enum FOR_EACH_INPUT_SOURCE {
   M365_EXCEL = 'm365-excel',
   TILES = 'tiles',
@@ -11,6 +12,7 @@ export enum FOR_EACH_INPUT_SOURCE {
 export const FOR_EACH_ITERATION_DELAY = 2000 // in ms
 export const FOR_EACH_MAX_ITERATIONS = 500
 export const TOOLBOX_APP_KEY = 'toolbox'
+
 export enum TOOLBOX_ACTIONS {
   FOR_EACH = 'forEach',
   IF_THEN = 'ifThen',

@@ -1,9 +1,9 @@
-import { FormField } from '@opengovsg/formsg-sdk'
-import { DecryptedAttachments } from '@opengovsg/formsg-sdk/dist/types'
+import type { FormField } from '@opengovsg/formsg-sdk'
+import type { DecryptedAttachments } from '@opengovsg/formsg-sdk/dist/types'
 
 import logger from '@/helpers/logger'
 
-import { getSdk } from '../common/form-env'
+import type { getSdk } from '../common/form-env'
 import { downloadEncryptedAttachment } from './download-encrypted-attachment'
 
 /**
@@ -38,6 +38,7 @@ export async function decryptFormAttachmentsV3OrV4(
       if (field.fieldType === 'attachment' && field.answer) {
         acc[field._id] = field.answer
       }
+
       return acc
     },
     {} as Record<string, string>,
@@ -71,13 +72,15 @@ export async function decryptFormAttachmentsV3OrV4(
           filename: filenames[fieldId] ?? fieldId,
           content: decryptedBinary,
         }
-      } catch (err) {
+      } catch (error) {
         logger.error({
           event: 'formsg-v3-attachment-error',
           fieldId,
-          error: err,
+          error,
         })
-        throw new Error('Error downloading or decrypting V3 attachment')
+        throw new Error('Error downloading or decrypting V3 attachment', {
+          cause: error,
+        })
       }
     }),
   )

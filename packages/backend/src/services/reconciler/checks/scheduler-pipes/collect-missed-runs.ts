@@ -11,8 +11,8 @@ import {
   findOverduePipeMissedRuns,
   getLookBackStartMillis,
   getSchedulePattern,
-  type MissedRun,
 } from './missed-runs'
+import type { MissedRun } from './missed-runs'
 
 interface CollectMissedRunsInput {
   jobsRedis: Pick<Redis, 'hmget'>
@@ -40,6 +40,7 @@ function listPipeMissedRuns(
       errorName: error instanceof Error ? error.name : undefined,
       errorMessage: error instanceof Error ? error.message : String(error),
     })
+
     return []
   }
 }
@@ -62,6 +63,7 @@ export async function collectMissedRuns({
       scheduleEntryMember: scheduleEntry.member,
       runTimeMillis: scheduleEntry.runTimeMillis,
     })
+
     overdueMissedRuns.push(
       ...listPipeMissedRuns(pipe, (pattern) =>
         findOverduePipeMissedRuns({
@@ -84,6 +86,7 @@ export async function collectMissedRuns({
     missingPipes.map((pipe) => pipe.flowId),
     getLookBackStartMillis(nowMillis),
   )
+
   const missingMissedRuns = missingPipes.flatMap((pipe) =>
     listPipeMissedRuns(pipe, (pattern) =>
       findMissingPipeMissedRuns({

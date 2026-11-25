@@ -4,18 +4,15 @@ import type {
   IJSONObject,
   StepErrorKind,
 } from '@plumber/types'
-import {
-  type JobPro,
-  UnrecoverableError,
-  WorkerPro,
-} from '@taskforcesh/bullmq-pro'
-import { type Span } from 'dd-trace'
+import { UnrecoverableError, WorkerPro } from '@taskforcesh/bullmq-pro'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
+import type { Span } from 'dd-trace'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
 import StepError, { getStepErrorKind } from '@/errors/step'
 import { MAXIMUM_JOB_ATTEMPTS } from '@/helpers/default-job-configuration'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 
 import { makeHttpError } from '../../../test/utils/make-http-error'
 import { doesActionProcessFiles, handleFailedStepAndThrow } from '../actions'
@@ -41,9 +38,10 @@ const MOCK_CONTEXT = {
   } as unknown as JobPro<IActionJobData>,
 } satisfies Parameters<typeof handleFailedStepAndThrow>[0]['context']
 
+// oxlint-disable-next-line unicorn/throw-new-error -- BullMQ exposes RateLimitError as a factory function, not a class
 const BULLMQ_RATE_LIMIT_ERROR = WorkerPro.RateLimitError()
 
-vi.mock('@/apps', () => ({
+vi.mock(import('@/apps'), () => ({
   default: {
     'test-app': {
       key: 'test-app',
@@ -59,7 +57,7 @@ vi.mock('@/apps', () => ({
   },
 }))
 
-vi.mock('@/models/execution', () => ({
+vi.mock(import('@/models/execution'), () => ({
   default: {
     setStatus: mocks.setExecutionStatus,
   },
@@ -71,12 +69,13 @@ describe('action helper functions', () => {
     vi.restoreAllMocks()
   })
 
-  describe('doesActionProcessFiles', () => {
+  describe(doesActionProcessFiles, () => {
     it('returns true for actions that process files', () => {
       const result = doesActionProcessFiles({
         appKey: 'test-app',
         key: 'action1',
       } as Step)
+
       expect(result).toEqual(true)
     })
 
@@ -85,6 +84,7 @@ describe('action helper functions', () => {
         appKey: 'test-app',
         key: 'action2',
       } as Step)
+
       expect(result).toEqual(false)
     })
 
@@ -93,6 +93,7 @@ describe('action helper functions', () => {
         appKey: 'legacy-app',
         key: 'action1',
       } as Step)
+
       expect(result).toEqual(false)
     })
 
@@ -101,6 +102,7 @@ describe('action helper functions', () => {
         appKey: 'test-app',
         key: 'herp',
       } as Step)
+
       expect(result).toEqual(false)
     })
 
@@ -109,11 +111,12 @@ describe('action helper functions', () => {
         appKey: 'topkek',
         key: 'action1',
       } as Step)
+
       expect(result).toEqual(false)
     })
   })
 
-  describe('handleFailedStepAndThrow', () => {
+  describe(handleFailedStepAndThrow, () => {
     const EMPTY_HTTP_ERROR = makeHttpError()
 
     beforeEach(() => {
@@ -126,8 +129,8 @@ describe('action helper functions', () => {
 
     describe('HTTPError handling', () => {
       it.each([
-        { retryAfter: '31 Oct 2023 00:01:00 GMT', expectedResult: 60000 },
-        { retryAfter: '15', expectedResult: 15000 },
+        { retryAfter: '31 Oct 2023 00:01:00 GMT', expectedResult: 60_000 },
+        { retryAfter: '15', expectedResult: 15_000 },
       ])(
         'retries if valid Retry-After ($retryAfter) is in headers',
         ({ retryAfter, expectedResult }) => {
@@ -145,11 +148,12 @@ describe('action helper functions', () => {
               executionError: error,
               context: MOCK_CONTEXT,
             })
-          } catch (e) {
-            if (!(e instanceof RetriableError)) {
+          } catch (error_) {
+            if (!(error_ instanceof RetriableError)) {
               expect.unreachable()
             }
-            expect(e.delayInMs).toEqual(expectedResult)
+
+            expect(error_.delayInMs).toEqual(expectedResult)
           }
         },
       )
@@ -161,6 +165,7 @@ describe('action helper functions', () => {
         'does not retry Retry-After ($retryAfter) if wait is too long',
         ({ retryAfter }) => {
           vi.setSystemTime(new Date('31 Oct 2023 00:00:00 GMT'))
+
           const error = makeHttpError({
             headers: {
               'retry-after': retryAfter,
@@ -173,11 +178,12 @@ describe('action helper functions', () => {
               executionError: error,
               context: MOCK_CONTEXT,
             })
-          } catch (e) {
-            if (!(e instanceof UnrecoverableError)) {
+          } catch (error_) {
+            if (!(error_ instanceof UnrecoverableError)) {
               expect.unreachable()
             }
-            expect(e.message.endsWith('is too long!')).toEqual(true)
+
+            expect(error_.message.endsWith('is too long!')).toEqual(true)
           }
         },
       )
@@ -190,6 +196,7 @@ describe('action helper functions', () => {
         'does not retry Retry-After if value ("$retryAfter") is invalid',
         ({ retryAfter }) => {
           vi.setSystemTime(new Date('31 Oct 2023 00:00:00 GMT'))
+
           const error = makeHttpError({
             headers: {
               'retry-after': retryAfter,
@@ -210,6 +217,7 @@ describe('action helper functions', () => {
         const error = makeHttpError({
           status: code,
         })
+
         expect(() =>
           handleFailedStepAndThrow({
             errorDetails: {},
@@ -250,12 +258,13 @@ describe('action helper functions', () => {
               isQueueDelayable: true,
             },
           })
-        } catch (e) {
-          if (!(e instanceof Error)) {
+        } catch (error) {
+          if (!(error instanceof Error)) {
             expect.unreachable()
           }
-          expect(e.name).toEqual(BULLMQ_RATE_LIMIT_ERROR.name)
-          expect(e.message).toEqual(BULLMQ_RATE_LIMIT_ERROR.message)
+
+          expect(error.name).toEqual(BULLMQ_RATE_LIMIT_ERROR.name)
+          expect(error.message).toEqual(BULLMQ_RATE_LIMIT_ERROR.message)
 
           expect(mocks.workerRateLimit).toHaveBeenCalledWith(100)
           expect(mocks.workerRateLimitGroup).not.toHaveBeenCalled()
@@ -303,12 +312,13 @@ describe('action helper functions', () => {
               job,
             },
           })
-        } catch (e) {
-          if (!(e instanceof Error)) {
+        } catch (error) {
+          if (!(error instanceof Error)) {
             expect.unreachable()
           }
-          expect(e.name).toEqual(BULLMQ_RATE_LIMIT_ERROR.name)
-          expect(e.message).toEqual(BULLMQ_RATE_LIMIT_ERROR.message)
+
+          expect(error.name).toEqual(BULLMQ_RATE_LIMIT_ERROR.name)
+          expect(error.message).toEqual(BULLMQ_RATE_LIMIT_ERROR.message)
 
           expect(mocks.workerRateLimitGroup).toHaveBeenCalledWith(job, 100)
           expect(mocks.workerRateLimit).not.toHaveBeenCalled()
@@ -384,6 +394,7 @@ describe('action helper functions', () => {
           })
 
           let thrown: unknown
+
           try {
             handleFailedStepAndThrow({
               errorDetails: {},
@@ -396,8 +407,8 @@ describe('action helper functions', () => {
                 } as unknown as JobPro<IActionJobData>,
               },
             })
-          } catch (e) {
-            thrown = e
+          } catch (error_) {
+            thrown = error_
           }
 
           expect(thrown).toBeInstanceOf(UnrecoverableError)
@@ -437,6 +448,7 @@ describe('action helper functions', () => {
           const expectedErrorType = isRetried
             ? RetriableError
             : UnrecoverableError
+
           expect(() =>
             handleFailedStepAndThrow({
               errorDetails: {},
@@ -460,14 +472,15 @@ describe('action helper functions', () => {
         'attaches the StepError as a non-enumerable cause of the UnrecoverableError',
         (stepError) => {
           let thrown: unknown
+
           try {
             handleFailedStepAndThrow({
               errorDetails: {},
               executionError: stepError,
               context: MOCK_CONTEXT,
             })
-          } catch (e) {
-            thrown = e
+          } catch (error) {
+            thrown = error
           }
 
           expect(thrown).toBeInstanceOf(UnrecoverableError)
@@ -485,14 +498,15 @@ describe('action helper functions', () => {
         })
 
         let thrown: unknown
+
         try {
           handleFailedStepAndThrow({
             errorDetails: {},
             executionError: stepError,
             context: MOCK_CONTEXT,
           })
-        } catch (e) {
-          thrown = e
+        } catch (error) {
+          thrown = error
         }
 
         expect(thrown).toBeInstanceOf(RetriableError)
@@ -524,14 +538,15 @@ describe('action helper functions', () => {
         'gives the RetriableError for a retriable HTTP error the kind $kind',
         ({ executionError, kind }) => {
           let thrown: unknown
+
           try {
             handleFailedStepAndThrow({
               errorDetails: {},
               executionError,
               context: MOCK_CONTEXT,
             })
-          } catch (e) {
-            thrown = e
+          } catch (error) {
+            thrown = error
           }
 
           expect(thrown).toBeInstanceOf(RetriableError)

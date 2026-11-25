@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { makeHttpError } from '../../../../../test/utils/make-http-error'

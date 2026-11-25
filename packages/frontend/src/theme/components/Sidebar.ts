@@ -16,14 +16,12 @@ const parts = anatomy('sidebar').parts(
 const { definePartsStyle, defineMultiStyleConfig } =
   createMultiStyleConfigHelpers(parts.keys)
 
-const baseStyle = definePartsStyle(({ theme }) => {
-  return {
-    ...theme.components.Sidebar.baseStyle,
-    section: {
-      py: 4,
-    },
-  }
-})
+const baseStyle = definePartsStyle(({ theme }) => ({
+  ...theme.components.Sidebar.baseStyle,
+  section: {
+    py: 4,
+  },
+}))
 
 export const Sidebar = defineMultiStyleConfig({
   baseStyle,

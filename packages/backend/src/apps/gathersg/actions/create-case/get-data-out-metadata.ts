@@ -1,4 +1,4 @@
-import { IDataOutMetadata, IExecutionStep } from '@plumber/types'
+import type { IDataOutMetadata, IExecutionStep } from '@plumber/types'
 
 import { responseSchema } from './schema'
 
@@ -6,6 +6,7 @@ async function getDataOutMetadata(
   step: IExecutionStep,
 ): Promise<IDataOutMetadata | null> {
   const { dataOut: rawDataOut } = step
+
   if (!rawDataOut) {
     return null
   }

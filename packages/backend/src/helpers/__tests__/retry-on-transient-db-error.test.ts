@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   logWarn: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     warn: mocks.logWarn,
     error: vi.fn(),
@@ -20,6 +20,7 @@ vi.mock('@/helpers/logger', () => ({
 function makePgError(code: string): Error & { code: string } {
   const err = new Error(`pg error ${code}`) as Error & { code: string }
   err.code = code
+
   return err
 }
 
@@ -29,11 +30,13 @@ function makeObjectionWrappedError(
   const err = new Error('DBError') as Error & {
     nativeError: { code: string }
   }
+
   err.nativeError = { code }
+
   return err
 }
 
-describe('isTransientDbError', () => {
+describe(isTransientDbError, () => {
   it.each([
     '08000',
     '08001',
@@ -93,6 +96,7 @@ describe('isTransientDbError', () => {
     const err = new Error('DBError') as Error & {
       nativeError: { message: string }
     }
+
     err.nativeError = { message: 'Connection terminated unexpectedly' }
     expect(isTransientDbError(err)).toBe(true)
   })
@@ -108,7 +112,7 @@ describe('isTransientDbError', () => {
   })
 })
 
-describe('retryOnTransientDbError', () => {
+describe(retryOnTransientDbError, () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
@@ -120,7 +124,7 @@ describe('retryOnTransientDbError', () => {
 
     await expect(retryOnTransientDbError(fn)).resolves.toBe('ok')
 
-    expect(fn).toHaveBeenCalledTimes(1)
+    expect(fn).toHaveBeenCalledOnce()
     expect(mocks.logWarn).not.toHaveBeenCalled()
   })
 
@@ -145,7 +149,7 @@ describe('retryOnTransientDbError', () => {
 
     await expect(promise).resolves.toBe('ok')
     expect(fn).toHaveBeenCalledTimes(2)
-    expect(mocks.logWarn).toHaveBeenCalledTimes(1)
+    expect(mocks.logWarn).toHaveBeenCalledOnce()
     expect(mocks.logWarn).toHaveBeenCalledWith(
       'Retrying DB operation after transient error',
       expect.objectContaining({
@@ -170,6 +174,7 @@ describe('retryOnTransientDbError', () => {
     const promise = retryOnTransientDbError(fn, {
       initialDelayMs: 100,
     })
+
     // Swallow unhandled rejection while we advance timers.
     promise.catch((): undefined => undefined)
 
@@ -187,7 +192,7 @@ describe('retryOnTransientDbError', () => {
     const fn = vi.fn().mockRejectedValue(err)
 
     await expect(retryOnTransientDbError(fn)).rejects.toBe(err)
-    expect(fn).toHaveBeenCalledTimes(1)
+    expect(fn).toHaveBeenCalledOnce()
     expect(mocks.logWarn).not.toHaveBeenCalled()
   })
 
@@ -202,6 +207,7 @@ describe('retryOnTransientDbError', () => {
       maxAttempts: 2,
       initialDelayMs: 100,
     })
+
     promise.catch((): undefined => undefined)
 
     await vi.advanceTimersByTimeAsync(0)
@@ -209,7 +215,7 @@ describe('retryOnTransientDbError', () => {
 
     await expect(promise).rejects.toBe(err)
     expect(fn).toHaveBeenCalledTimes(2)
-    expect(mocks.logWarn).toHaveBeenCalledTimes(1)
+    expect(mocks.logWarn).toHaveBeenCalledOnce()
   })
 
   it('adds up to attempt * initialDelayMs of jitter on top of the exponential delay', async () => {
@@ -223,6 +229,7 @@ describe('retryOnTransientDbError', () => {
       maxAttempts: 4,
       initialDelayMs: 100,
     })
+
     promise.catch((): undefined => undefined)
 
     await vi.advanceTimersByTimeAsync(0)
@@ -239,6 +246,7 @@ describe('retryOnTransientDbError', () => {
     const loggedDelays = mocks.logWarn.mock.calls.map(
       ([, payload]) => (payload as { delayMs: number }).delayMs,
     )
+
     expect(loggedDelays).toEqual([300, 600, 1100])
   })
 

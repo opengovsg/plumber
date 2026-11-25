@@ -1,5 +1,5 @@
 import type { IRawAction } from '@plumber/types'
-import z from 'zod'
+import type z from 'zod'
 
 import { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
 import StepError from '@/errors/step'
@@ -18,7 +18,7 @@ import { convertRowToHexKeyedObject } from '../../common/workbook-helpers/tables
 import WorkbookSession from '../../common/workbook-session'
 import { MAX_ROWS } from '../get-table-row/implementation'
 import getDataOutMetadata from './get-data-out-metadata'
-import { dataOutSchema } from './schemas'
+import type { dataOutSchema } from './schemas'
 
 type DataOut = z.infer<typeof dataOutSchema>
 
@@ -107,6 +107,7 @@ const action: IRawAction = {
     const { fileId, tableId, filters } = parametersParseResult.data
 
     const session = await WorkbookSession.acquire($, fileId)
+
     const { columns: rawColumns, rows } = await getTopNTableRows(
       $,
       session,
@@ -140,6 +141,7 @@ const action: IRawAction = {
 
     const columnIndices = filters.map(({ lookupColumn }) => {
       const idx = rawColumns.indexOf(lookupColumn)
+
       if (idx === -1) {
         throw new StepError({
           name: `Column "${lookupColumn}" does not exist in your table.`,
@@ -147,6 +149,7 @@ const action: IRawAction = {
           kind: 'config',
         })
       }
+
       return idx
     })
 
@@ -174,6 +177,7 @@ const action: IRawAction = {
           rows: slicedRows,
           columns: rawColumns.map((c) => {
             const hexEncodedColumnName = Buffer.from(c).toString('hex')
+
             return {
               id: hexEncodedColumnName,
               name: c,

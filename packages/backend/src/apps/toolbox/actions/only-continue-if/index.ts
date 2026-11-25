@@ -33,6 +33,7 @@ const action: IRawAction = {
     // Strict v2 shape: Step.$afterFind has already migrated legacy params.
     const groups = ($.step.parameters.conditions ??
       []) as unknown as IMultiRowGroup<IConditionRow>[]
+
     const result = evaluateConditionGroups(groups)
     $.setActionItem({
       raw: { result },
@@ -41,6 +42,7 @@ const action: IRawAction = {
     // only check for next branch step to jump to if result is false
     if (!result) {
       const nextBranchStepId = await getStepIdToSkipTo($)
+
       return nextBranchStepId
         ? {
             nextStep: {

@@ -21,13 +21,16 @@ function isForEach(step: McpStepInput): boolean {
 /** Groups the actions into units: one action, or an If step with its block. */
 function toUnits(actions: McpStepInput[]): McpStepInput[][] {
   const units: McpStepInput[][] = []
+
   for (let index = 0; index < actions.length; index++) {
     const blockSize = isIfThen(actions[index])
       ? getIfThenChildCount(actions, index)
       : 0
+
     units.push(actions.slice(index, index + 1 + blockSize))
     index += blockSize
   }
+
   return units
 }
 
@@ -47,6 +50,7 @@ export function validateMrfPlacements(
         'mrf_stage and mrf_branch only apply to an MRF form. Pass form_url for an MRF form.',
       )
     }
+
     return
   }
 
@@ -59,11 +63,13 @@ export function validateMrfPlacements(
         `Every action of an MRF pipe needs mrf_stage, a stage number from 1 to ${stageCount}.`,
       )
     }
+
     if (step.mrfStage < 1 || step.mrfStage > stageCount) {
       throw new UserFacingError(
         `mrf_stage ${step.mrfStage} does not exist. This form has stages 1 to ${stageCount}.`,
       )
     }
+
     if (
       step.mrfBranch === 'reject' &&
       (step.mrfStage === 1 ||
@@ -94,6 +100,7 @@ export function validateMrfPlacements(
  */
 export function orderMrfPipeSteps(steps: McpStepInput[]): McpStepInput[] {
   const [trigger, ...actions] = steps
+
   const rank = (step: McpStepInput) =>
     (step.mrfStage ?? 0) * 2 + (branchOf(step) === 'reject' ? 1 : 0)
 
@@ -118,6 +125,7 @@ export function getMrfExecutionPaths(
 ): McpStepInput[][] {
   const units = toUnits(actions)
   const approveUnits = units.filter(([step]) => branchOf(step) === 'approve')
+
   const rejectStages = new Set(
     units
       .filter(([step]) => branchOf(step) === 'reject')

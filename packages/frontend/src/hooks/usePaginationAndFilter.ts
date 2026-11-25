@@ -9,7 +9,7 @@ interface SearchParams {
 
 export function usePaginationAndFilter() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const page = parseInt(searchParams.get('page') || '', 10) || 1
+  const page = Number.parseInt(searchParams.get('page') || '', 10) || 1
   const input = searchParams.get('input') || ''
   const status = searchParams.get('status') || ''
 
@@ -18,6 +18,7 @@ export function usePaginationAndFilter() {
     (params: Partial<SearchParams>) => {
       setSearchParams((currentSearchParams) => {
         const { page, input, status } = params
+
         if (page) {
           currentSearchParams.set('page', page.toString())
         }
@@ -36,6 +37,7 @@ export function usePaginationAndFilter() {
           if (key === 'page' && value === '1') {
             currentSearchParams.delete(key)
           }
+
           if (value === '') {
             currentSearchParams.delete(key)
           }

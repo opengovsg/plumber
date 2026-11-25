@@ -1,4 +1,4 @@
-import {
+import type {
   IDataOutMetadata,
   IDataOutMetadatum,
   IExecutionStep,
@@ -13,7 +13,7 @@ import Step from '@/models/step'
 
 import { ADDRESS_LABELS } from './constants'
 import { CHILDREN_KEY_PREFIX } from './myinfo-child-subfields'
-import { ParsedMrfWorkflowStep } from './types'
+import type { ParsedMrfWorkflowStep } from './types'
 
 // Added to a field's order to place its variables below the question.
 // IMPORTANT: Each variable of a field needs its own offset.
@@ -42,6 +42,7 @@ function getChildrenFieldKey(
   }
 
   const [prefix, formFieldId] = fieldId.split('_')
+
   if (prefix !== CHILDREN_KEY_PREFIX || !formFieldId) {
     return null
   }
@@ -83,7 +84,7 @@ function buildAnswerMetadatum(
   }
 
   switch (fieldData.fieldType) {
-    case 'attachment':
+    case 'attachment': {
       answer['type'] = 'file'
       // We encode the question as the label because we hide the actual question
       // as a variable.
@@ -97,15 +98,20 @@ function buildAnswerMetadatum(
         parseS3Id(fieldData.answer as string)?.objectName ??
         (fieldData.answer as string)
       break
+    }
+
     // Headers will only have empty answers
-    case 'section':
+    case 'section': {
       answer.isHidden = true
       break
-    default:
+    }
+
+    default: {
       answer['type'] = 'text'
       answer['label'] = displayOrder
         ? `${displayOrder}. ${fieldData.question}`
         : undefined
+    }
   }
 
   return answer
@@ -115,8 +121,10 @@ function isAnswerArrayValid(fieldData: IJSONObject): boolean {
   if (!fieldData.answerArray) {
     return false
   }
+
   // strict check for only table, checkbox, address and signature variables
   const answerArrayFields = ['table', 'checkbox', 'address', 'signature']
+
   return answerArrayFields.includes(fieldData.fieldType as string)
 }
 
@@ -138,6 +146,7 @@ function buildAnswerArrayForSignature(
 ): IDataOutMetadata {
   const { order, question } = fieldData
   const answerArray = fieldData.answerArray as IJSONArray
+
   return answerArray.map((_: IJSONValue, index: number) => ({
     type: 'text',
     label: `${order}.${index + 1}. ${question}`,
@@ -150,6 +159,7 @@ function buildAnswerArrayForCheckbox(
   fieldData: IJSONObject,
 ): IDataOutMetadatum {
   const { order, question } = fieldData
+
   // NOTE: checkbox answerArray will not be further splitted,
   // handled specifically in variables.ts and compute-parameters.ts
   return {
@@ -174,9 +184,11 @@ export function extractLastTopLevelBracketContent(questionText: string): {
         start = i
         prefix = questionText.slice(0, i).trim()
       }
+
       depth++
     } else if (questionText[i] === ')') {
       depth--
+
       if (depth === 0 && start !== -1) {
         lastValid = questionText.slice(start + 1, i)
         start = -1 // reset
@@ -196,28 +208,33 @@ function buildAnswerArrayForTable(
   const answerArray = [] as IDataOutMetadatum[][]
   const array = fieldData.answerArray as IJSONArray
   const { order, question } = fieldData
+
   // questions are give in this format:
   // Table Question (Column 1, Column 2, Column 3)
   // step 1: find the match open bracket for the last pair of brackets
   const { prefix: topLevelQuestion, content: columnNames } =
     extractLastTopLevelBracketContent(question as string)
+
   const columnNamesArray = columnNames.split(',').map((name) => name.trim())
 
   for (let i = 0; i < array.length; i++) {
     const option = array[i]
     const nestedAnswerArray = [] as IDataOutMetadatum[]
     const optionArray = option as IJSONArray
+
     for (let j = 0; j < optionArray.length; j++) {
       // If the column names contain commas, we can't simply split by comma
       // so we gotta just display the entire question name
       // Also, making an API call to forms to retrieve the column names takes too long
       // and won't work if the form is closed
       let label = `${order}. ${question} Row ${i + 1} Col ${j + 1}`
+
       if (columnNamesArray.length === optionArray.length) {
         label = `${order}. Row ${i + 1} ${
           columnNamesArray[j]
         } - ${topLevelQuestion}`
       }
+
       nestedAnswerArray.push({
         type: 'text',
         label,
@@ -228,8 +245,10 @@ function buildAnswerArrayForTable(
         isHidden: optionArray[j] === '',
       })
     }
+
     answerArray.push(nestedAnswerArray)
   }
+
   return answerArray
 }
 
@@ -256,7 +275,7 @@ function buildTableMetadatum(fieldData: IJSONObject): IDataOutMetadata {
       ? (fieldData.order as number) + FIELD_OFFSET.answer
       : undefined,
     type: 'table',
-    displayedValue: `${rowsFound} row${rowsFound != 1 ? 's' : ''}`,
+    displayedValue: `${rowsFound} row${rowsFound == 1 ? '' : 's'}`,
     value: tableObject,
   }
 }
@@ -267,23 +286,34 @@ function buildAnswerArrayMetadatum(
   submissionId: IJSONValue,
 ): IDataOutMetadatum | IDataOutMetadatum[][] {
   // there should only be checkbox and table fieldtypes that contain answer array
-  const fieldType = fieldData.fieldType
+  const { fieldType } = fieldData
+
   switch (fieldType) {
-    case 'checkbox':
+    case 'checkbox': {
       return buildAnswerArrayForCheckbox(fieldData)
-    case 'table':
+    }
+
+    case 'table': {
       return buildAnswerArrayForTable(fieldData)
-    case 'address':
+    }
+
+    case 'address': {
       return buildAnswerArrayForAddress(fieldData)
-    case 'signature':
+    }
+
+    case 'signature': {
       return buildAnswerArrayForSignature(fieldData)
-    default:
+    }
+
+    default: {
       logger.warn(`Answer array unknown fieldtype: ${fieldType}`, {
         fieldType,
         stepId,
         submissionId,
       })
+
       return []
+    }
   }
 }
 
@@ -301,21 +331,28 @@ function buildVerifiedSubmitterInfoMetadata(
 
   for (const key of Object.keys(data.verifiedSubmitterInfo)) {
     switch (key) {
-      case 'uinFin':
+      case 'uinFin': {
         metadata.uinFin = { label: 'NRIC/FIN (Verified)' }
         break
-      case 'sgidUinFin':
+      }
+
+      case 'sgidUinFin': {
         metadata.sgidUinFin = {
           label: 'NRIC/FIN (Verified)',
           isHiddenFromList: 'uinFin' in data.verifiedSubmitterInfo,
         }
         break
-      case 'cpUid':
+      }
+
+      case 'cpUid': {
         metadata.cpUid = { label: 'CorpPass UID (Verified)' }
         break
-      case 'cpUen':
+      }
+
+      case 'cpUen': {
         metadata.cpUen = { label: 'CorpPass UEN (Verified)' }
         break
+      }
     }
   }
 
@@ -381,6 +418,7 @@ async function getDataOutMetadata(
   let questionIdsToShowForMrf: Set<string> | undefined
 
   let approvalField: string | null = null
+
   if (parameters.mrf) {
     questionIdsToShowForMrf = new Set(
       (parameters.mrf as ParsedMrfWorkflowStep).fields,
@@ -400,9 +438,11 @@ async function getDataOutMetadata(
   const fields = Object.entries(data.fields as IJSONObject).sort((a, b) => {
     const orderA = (a[1] as IJSONObject).order as number | null
     const orderB = (b[1] as IJSONObject).order as number | null
+
     if (orderA === null) {
       return 1
     }
+
     return orderA - (orderB ?? 0)
   })
 
@@ -430,8 +470,10 @@ async function getDataOutMetadata(
   let headerOrderBetweenQuestions = 0
   // Every subfield of a children field reuses that field's question number.
   const childrenGroups = new Map<string, { order: number; count: number }>()
+
   for (const [fieldId, fieldValue] of fields) {
     const fieldData = fieldValue as IJSONObject
+
     // ignore image fields, dont even increment question order
     if (fieldData.fieldType === 'image') {
       fieldMetadata[fieldId] = { isHidden: true }
@@ -458,6 +500,7 @@ async function getDataOutMetadata(
       headerOrderBetweenQuestions = 0
 
       const childrenFieldKey = getChildrenFieldKey(fieldId, fieldData)
+
       if (childrenFieldKey === null) {
         // increment question order for each field
         questionOrder++
@@ -465,11 +508,13 @@ async function getDataOutMetadata(
         displayOrder = fieldData.order
       } else {
         let group = childrenGroups.get(childrenFieldKey)
+
         if (!group) {
           questionOrder++
           group = { order: questionOrder, count: 0 }
           childrenGroups.set(childrenFieldKey, group)
         }
+
         fieldData.order = group.order + group.count * CHILD_ORDER_STEP
         // Labelled N.1, N.2, like the subfields of an address.
         displayOrder = `${group.order}.${group.count + 1}`
@@ -520,6 +565,7 @@ async function getDataOutMetadata(
       if (fieldData.fieldType === 'table') {
         fieldMetadata[fieldId].answer = buildTableMetadatum(fieldData)
       }
+
       fieldMetadata[fieldId].answerArray = buildAnswerArrayMetadatum(
         fieldData,
         executionStep.stepId,
@@ -549,9 +595,11 @@ async function getDataOutMetadata(
       isHidden: true,
     },
   }
+
   if (verifiedSubmitterInfo) {
     result.verifiedSubmitterInfo = verifiedSubmitterInfo
   }
+
   if (paymentContent) {
     result.paymentContent = paymentContent
   }

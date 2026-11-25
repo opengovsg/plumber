@@ -1,5 +1,5 @@
 import type { IRawAction } from '@plumber/types'
-import z from 'zod'
+import type z from 'zod'
 
 import StepError from '@/errors/step'
 
@@ -14,11 +14,8 @@ import { RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024 } from '../../FOR_RE
 import getTableRowAction from '../get-table-row'
 import getTableRowImpl from '../get-table-row/implementation'
 import getDataOutMetadata from './get-data-out-metadata'
-import {
-  dataOutSchema,
-  parametersSchema,
-  updateRowValuesResponseSchema,
-} from './schemas'
+import type { dataOutSchema } from './schemas'
+import { parametersSchema, updateRowValuesResponseSchema } from './schemas'
 
 type DataOut = Required<z.infer<typeof dataOutSchema>>
 
@@ -121,6 +118,7 @@ const action: IRawAction = {
     //
 
     const session = await WorkbookSession.acquire($, fileId)
+
     const findRowResults = await getTableRowImpl({
       $,
       session,
@@ -170,6 +168,7 @@ const action: IRawAction = {
         },
       },
     )
+
     const updateRowValuesParseResult = updateRowValuesResponseSchema.safeParse(
       updateRowValuesResponse.data,
     )
@@ -182,6 +181,7 @@ const action: IRawAction = {
         kind: 'internal',
       })
     }
+
     const updatedRow = updateRowValuesParseResult.data
 
     $.setActionItem({

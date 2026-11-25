@@ -1,4 +1,4 @@
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
 import getDataOutMetadata from '../../actions/get-case-details/get-data-out-metadata'
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock('@/helpers/s3', () => ({
+vi.mock(import('@/helpers/s3'), () => ({
   parseS3Id: mocks.parseS3Id,
 }))
 
@@ -36,7 +36,7 @@ const minimalValidDataOut = {
 
 describe('get-case-details getDataOutMetadata', () => {
   it('returns null when dataOut is missing', async () => {
-    expect(await getDataOutMetadata({} as IExecutionStep)).toBeNull()
+    await expect(getDataOutMetadata({} as IExecutionStep)).resolves.toBeNull()
   })
 
   it('exposes attachment s3Id as file metadata like LetterSG', async () => {

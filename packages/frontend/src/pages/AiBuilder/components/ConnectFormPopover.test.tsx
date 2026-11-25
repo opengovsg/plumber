@@ -1,15 +1,8 @@
 // @vitest-environment jsdom
 import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  type Mock,
-  vi,
-} from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Mock } from 'vitest'
 
 import ThemeProvider from '@/components/ThemeProvider'
 
@@ -38,6 +31,7 @@ async function waitFor(predicate: () => boolean, attempts = 80): Promise<void> {
   for (let i = 0; i < attempts && !predicate(); i++) {
     await flushMacrotask()
   }
+
   expect(predicate()).toBe(true)
 }
 
@@ -46,10 +40,10 @@ function stubMatchMedia(): void {
     matches: false,
     media: query,
     onchange: null,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia
 }
@@ -72,6 +66,7 @@ async function openPopover(): Promise<void> {
   const trigger = document.body.querySelector(
     'button',
   ) as HTMLButtonElement | null
+
   expect(trigger?.textContent).toContain('Connect your form')
   await act(async () => {
     trigger?.click()
@@ -90,6 +85,7 @@ async function typeSearch(value: string): Promise<void> {
       window.HTMLInputElement.prototype,
       'value',
     )?.set
+
     setter?.call(input, value)
     input.dispatchEvent(new Event('input', { bubbles: true }))
     input.dispatchEvent(new Event('change', { bubbles: true }))
@@ -120,7 +116,7 @@ describe('ConnectFormPopover search', () => {
       }),
     )
     container = document.createElement('div')
-    document.body.appendChild(container)
+    document.body.append(container)
     root = createRoot(container)
   })
 
@@ -160,16 +156,18 @@ describe('ConnectFormPopover search', () => {
     await openPopover()
 
     await typeSearch('workshop')
+
     const matching = [...document.body.querySelectorAll('button')].find(
       (el) => el.textContent?.trim() === 'Workshop Registration',
     )
+
     expect(matching).toBeTruthy()
 
     await act(async () => {
       matching?.click()
     })
 
-    expect(onSelectExisting).toHaveBeenCalledTimes(1)
+    expect(onSelectExisting).toHaveBeenCalledOnce()
     expect(onSelectExisting).toHaveBeenCalledWith(WORKSHOP_LABEL, WORKSHOP_ID)
   })
 
@@ -190,6 +188,7 @@ describe('ConnectFormPopover search', () => {
     const addNew = [...document.body.querySelectorAll('button')].find(
       (el) => el.textContent?.trim() === 'Add a new form',
     )
+
     expect(addNew).toBeTruthy()
     await act(async () => {
       addNew?.click()

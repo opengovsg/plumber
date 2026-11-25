@@ -1,17 +1,16 @@
-import { MAX_TABLE_VARIABLE_COLUMNS, type TableRenderer } from '@plumber/shared'
+import { MAX_TABLE_VARIABLE_COLUMNS } from '@plumber/shared'
+import type { TableRenderer } from '@plumber/shared'
 import type { IAction } from '@plumber/types'
 import get from 'lodash.get'
 
-import {
-  computeForEachParameters,
-  ForEachContext,
-} from '@/helpers/compute-for-each-parameters'
+import type { ForEachContext } from '@/helpers/compute-for-each-parameters'
+import { computeForEachParameters } from '@/helpers/compute-for-each-parameters'
 import { createTableRenderer } from '@/helpers/format-table-variable'
 import { hexDecode, hexEncode } from '@/helpers/hex-encoding'
 import logger from '@/helpers/logger'
-import ExecutionStep from '@/models/execution-step'
+import type ExecutionStep from '@/models/execution-step'
 
-import Step from '../models/step'
+import type Step from '../models/step'
 
 /**
  * Regex to match step variables with optional hex-encoded modifier
@@ -26,9 +25,11 @@ const variableRegExp =
   /({{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z-_ ]+)+(?:\|[a-fA-F0-9]+)?}})/g
 
 const TABLE_MODIFIER_HEX_PREFIX = hexEncode('table:')
+
 // M365 Excel column ids hex-encode header names of up to 255 characters, at
 // most 4 UTF-8 bytes each. They are the longest column ids.
 const MAX_COLUMN_ID_LENGTH = 255 * 4 * 2
+
 // Derived from the column limit, so raising it never rejects valid modifiers.
 // Each id and its comma are hex-encoded again inside the modifier.
 export const MAX_MODIFIER_HEX_LENGTH =
@@ -136,16 +137,19 @@ function findAndSubstituteVariables(
   }
 
   const parts = rawValue.split(variableRegExp)
+
   const { forEachStepPosition, stepPositions, isForEachStep } =
     forEachContext || {}
 
   const substitutedParts = parts.map((part: string) => {
     const isVariable = part.match(variableRegExp)
+
     if (isVariable) {
-      const stepIdAndKeyPath = part.replace(/{{step.|}}/g, '') as string
+      const stepIdAndKeyPath = part.replaceAll(/{{step.|}}/g, '') as string
 
       // Check for hex-encoded modifier (e.g., "|7461626c653a636f6c31")
       const modifierMatch = stepIdAndKeyPath.match(/\|([a-fA-F0-9]+)$/)
+
       const cleanStepIdAndKeyPath = modifierMatch
         ? stepIdAndKeyPath.replace(/\|[a-fA-F0-9]+$/, '')
         : stepIdAndKeyPath
@@ -155,6 +159,7 @@ function findAndSubstituteVariables(
           event: 'variable-modifier-too-long',
           length: modifierMatch[1].length,
         })
+
         if (
           modifierMatch[1]
             .slice(0, TABLE_MODIFIER_HEX_PREFIX.length)
@@ -162,14 +167,18 @@ function findAndSubstituteVariables(
         ) {
           tableRenderContext.renderer.markLimitExceeded()
         }
+
         return part
       }
 
       const [stepId, ...keyPaths] = cleanStepIdAndKeyPath.split('.')
-      const executionStep = executionSteps.find((executionStep) => {
-        return executionStep.stepId === stepId
-      })
+
+      const executionStep = executionSteps.find(
+        (executionStep) => executionStep.stepId === stepId,
+      )
+
       const data = executionStep?.dataOut
+
       const stepIsInForEach =
         forEachStepPosition !== undefined &&
         stepPositions?.[stepId] !== undefined &&
@@ -177,6 +186,7 @@ function findAndSubstituteVariables(
 
       const keyPath = keyPaths.join('.') // for lodash get to work
       let dataValue = get(data, keyPath)
+
       if (stepIsInForEach && executionStep && data && forEachContext) {
         dataValue = computeForEachParameters({
           data,
@@ -202,8 +212,10 @@ function findAndSubstituteVariables(
           // Handle FormSG tables where dataValue is a stringified JSON
           let tableData = dataValue
           const { renderer } = tableRenderContext
+
           if (typeof dataValue === 'string' && renderer.hasBudget) {
             const { parsedSources } = tableRenderContext
+
             if (!parsedSources.has(dataValue)) {
               try {
                 parsedSources.set(dataValue, JSON.parse(dataValue))
@@ -212,6 +224,7 @@ function findAndSubstituteVariables(
                 parsedSources.set(dataValue, dataValue)
               }
             }
+
             tableData = parsedSources.get(dataValue)
           }
 
@@ -237,12 +250,14 @@ function findAndSubstituteVariables(
           event: 'unsupported-variable-modifier-type',
           modifierType,
         })
+
         return part
       }
 
       // NOTE: dataValue could be an array if it is not processed on variables.ts
       // which is the case for formSG checkbox only, this is to deal with forEach next time
       let resolvedValue = dataValue
+
       if (Array.isArray(dataValue)) {
         // Default: join to a string so scalar actions stay unchanged.
         // Opt-in preserveArrayVariables keeps string[] for GatherSG Checkbox.
@@ -271,12 +286,14 @@ function findAndSubstituteVariables(
     // filter out empty parts as the regex matching creates an array like this:
     // ['', '{{step-variable}}', '']
     const filteredParts = substitutedParts.filter((part) => part !== '')
+
     return filteredParts[0]
   }
 
   // Only preserve a lone checkbox array when the action opted in.
   // Otherwise join so Telegram / Postman / Tiles-style string fields stay safe.
   const nonEmptyParts = substitutedParts.filter((part) => part !== '')
+
   if (
     preserveArrayVariables &&
     nonEmptyParts.length === 1 &&
@@ -298,6 +315,7 @@ export default function computeParameters(
   preserveArrayVariables = false,
 ): Step['parameters'] {
   const renderer = createTableRenderer()
+
   const computed = findAndSubstituteVariables(
     '', // Dummy initial value; will never be used.
     parameters,
@@ -307,8 +325,10 @@ export default function computeParameters(
     forEachContext,
     preserveArrayVariables,
   ) as Step['parameters']
+
   if (renderer.isLimitExceeded) {
     Object.defineProperty(computed, TABLE_LIMIT_EXCEEDED, { value: true })
   }
+
   return computed
 }

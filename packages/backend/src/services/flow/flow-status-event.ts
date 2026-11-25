@@ -1,4 +1,5 @@
-import { captureFlowEvent, type FlowStatusSource } from '@/helpers/flow-events'
+import { captureFlowEvent } from '@/helpers/flow-events'
+import type { FlowStatusSource } from '@/helpers/flow-events'
 import type Flow from '@/models/flow'
 
 export type { FlowStatusSource }
@@ -28,19 +29,23 @@ export function captureFlowStatusChange({
     actorUserId: userId,
     flowId: flow.id,
   }
+
   const properties = {
     owner_user_id: flow.userId,
     flow_created_at: flow.createdAt,
     source,
   }
+
   if (active) {
     captureFlowEvent({
       ...common,
       event: 'flow_publish_succeeded',
       properties,
     })
+
     return
   }
+
   captureFlowEvent({
     ...common,
     event: 'flow_unpublish_succeeded',

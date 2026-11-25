@@ -23,7 +23,7 @@ import { getStepVersion } from '@/helpers/get-step-version'
 import { assertStepParametersWithinLimits } from '@/helpers/step-parameter-limits'
 import Flow from '@/models/flow'
 import Template from '@/models/template'
-import User from '@/models/user'
+import type User from '@/models/user'
 
 import logger from './logger'
 import { getTemplateDataHandler } from './template-data'
@@ -32,18 +32,22 @@ import { remapTemplateStepConfig } from './template-step-config'
 // e.g. <<user_email>>, <<tile_col_data_2.Email>> to avoid clashes with {{step.}}
 const PLACEHOLDER_REGEX = /<<([a-zA-Z0-9_.? ]+)>>/g
 const FORM_ID_LENGTH = 24
+
 const CREATE_APP_EVENT_KEY = (appKey?: string, eventKey?: string) => {
   if (!appKey && !eventKey) {
     return '' // for empty step
   }
+
   return `${appKey}_${eventKey}`
 }
 
 function validateAppAndEventKey(step: ITemplateStep, templateName: string) {
   let app: IApp | undefined
   const { position, appKey, eventKey } = step
+
   if (appKey) {
     app = apps[appKey]
+
     if (!app) {
       throw new Error(
         `Invalid app key for ${templateName} template at step ${position}`,
@@ -53,6 +57,7 @@ function validateAppAndEventKey(step: ITemplateStep, templateName: string) {
 
   if (step.templateData) {
     const handler = getTemplateDataHandler(appKey, eventKey)
+
     if (!handler?.schema.safeParse(step.templateData).success) {
       throw new Error(
         `Invalid template data for ${templateName} template at step ${position}`,
@@ -64,6 +69,7 @@ function validateAppAndEventKey(step: ITemplateStep, templateName: string) {
     // Matches createFlowFromTemplate, which makes position 1 the trigger.
     const events = position === 1 ? app?.triggers : app?.actions
     const event = events?.find((event) => event.key === eventKey)
+
     if (!event) {
       throw new Error(
         `Invalid event key for ${templateName} template at step ${position}`,
@@ -88,6 +94,7 @@ export function validateTemplateTopology(
       STEP_ID_PLACEHOLDER(position),
     ]),
   )
+
   const flowSteps = steps
     .map(({ position, appKey, eventKey, config }) => ({
       id: STEP_ID_PLACEHOLDER(position),
@@ -100,14 +107,17 @@ export function validateTemplateTopology(
 
   for (const step of flowSteps) {
     const { approval } = step.config
+
     if (approval) {
       const owner = flowSteps.find(
         (candidate) => candidate.id === approval.stepId,
       )
+
       if (!isMrfSubmissionStep(owner)) {
         throw new Error('Template rejection branch must reference an MRF step')
       }
     }
+
     if (step.config.endStepId !== undefined) {
       validateEndStepWrite({
         flowSteps,
@@ -164,6 +174,7 @@ function replacePlaceholdersInParameters(
       )
     }
   }
+
   return parameters
 }
 
@@ -172,7 +183,7 @@ function replaceAllPlaceholdersInValue(
   placeholderReplacementMap: IJSONObject,
 ): string {
   // Remove the '<<' and '>>' using the captured group directly
-  return value.replace(
+  return value.replaceAll(
     PLACEHOLDER_REGEX,
     (match: string, capturedGroup: string) => {
       const placeholderId = capturedGroup.trim() // Remove any accidental spaces
@@ -184,7 +195,8 @@ function replaceAllPlaceholdersInValue(
         placeholderId,
         null,
       )
-      return replacementValue !== null ? String(replacementValue) : match
+
+      return replacementValue === null ? match : String(replacementValue)
     },
   )
 }
@@ -218,16 +230,19 @@ export async function createFlowFromTemplate(
   const template =
     TEMPLATES.find((template) => template.id === templateId) ??
     (await Template.findOneById(templateId))
+
   // prevents user from creating any new template
   if (!template) {
     throw new Error('Invalid template id input')
   }
 
   const { name: flowName, steps } = template
+
   // IMPORTANT: validate before handling template data, whose writes may be outside trx.
   for (const templateStep of steps) {
     validateAppAndEventKey(templateStep, flowName)
   }
+
   validateTemplateTopology(steps, templateId)
 
   // transaction will insert flow and steps
@@ -244,21 +259,26 @@ export async function createFlowFromTemplate(
     }
 
     let dataTemplateConfig: Partial<IFlowTemplateConfig> = {}
+
     for (const { position, appKey, eventKey, templateData } of steps) {
       if (!templateData) {
         continue
       }
+
       const handler = getTemplateDataHandler(appKey, eventKey)
+
       // validateAppAndEventKey already rejects this, before any handler runs.
       if (!handler) {
         throw new Error(`Invalid template data at step ${position}`)
       }
+
       const { placeholders, templateConfig } = await handler.create({
         user,
         templateData,
         position,
         trx,
       })
+
       Object.assign(placeholderReplacementMap, placeholders)
       // The first step to set a key wins.
       dataTemplateConfig = { ...templateConfig, ...dataTemplateConfig }
@@ -266,6 +286,7 @@ export async function createFlowFromTemplate(
 
     const formUrl = steps[0]?.sampleUrl ?? ''
     const formId = formUrl.slice(-FORM_ID_LENGTH)
+
     const flow = await user.$relatedQuery('flows', trx).insert({
       name: flowName,
       config: {
@@ -318,8 +339,10 @@ export async function createFlowFromTemplate(
     const flowSteps = await flow
       .$relatedQuery('steps', trx)
       .orderBy('position', 'asc')
+
     for (const step of flowSteps) {
       step.config = remapTemplateStepConfig(step.config, templateStepIdMap)
+
       if (step.config.endStepId !== undefined || step.config.approval) {
         await step.$query(trx).patch({ config: step.config })
       }

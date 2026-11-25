@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { canAddGroup, canAddRow, normalizeGroupsValue } from './helpers'
 
-describe('normalizeGroupsValue', () => {
+describe(normalizeGroupsValue, () => {
   it('returns a single empty group for missing/empty/non-array values', () => {
     expect(normalizeGroupsValue(undefined)).toEqual([{ rows: [] }])
     expect(normalizeGroupsValue(null)).toEqual([{ rows: [] }])

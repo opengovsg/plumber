@@ -32,10 +32,10 @@ export default function () {
   db.exec(`
     SELECT * FROM "public"."load_test_table_${
       exec.vu.idInInstance
-    }" ORDER BY "rowId" LIMIT 10000 OFFSET ${i * 10000};
+    }" ORDER BY "rowId" LIMIT 10000 OFFSET ${i * 10_000};
   `)
   console.log(
-    `read ${i * 10000} rows in load_test_table_${exec.vu.idInInstance}`,
+    `read ${i * 10_000} rows in load_test_table_${exec.vu.idInInstance}`,
   )
 
   db.close()

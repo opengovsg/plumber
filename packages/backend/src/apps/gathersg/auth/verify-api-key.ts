@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 
 import HttpError from '@/errors/http'
 
@@ -8,17 +8,19 @@ export async function verifyApiKey($: IGlobalVariable): Promise<void> {
       page: 1,
       size: 0,
     })
-  } catch (err) {
-    if (err instanceof HttpError && err.response?.status === 401) {
+  } catch (error) {
+    if (error instanceof HttpError && error.response?.status === 401) {
       throw new Error(
         'API key is invalid, please ensure you have copied the correct API key',
+        { cause: error },
       )
-    } else if (err instanceof HttpError && err.response?.status === 403) {
+    } else if (error instanceof HttpError && error.response?.status === 403) {
       throw new Error(
         'Please check that you have the correct permissions to access the Ownself Gather API e.g. view, update or tag cases',
+        { cause: error },
       )
     }
 
-    throw err
+    throw error
   }
 }

@@ -17,11 +17,14 @@ export function buildS3Key(execution: {
       ? execution.createdAt
       : new Date(execution.createdAt),
   )
+
   const year = sgt.toPlumberFormat('yyyy')
   const month = sgt.toPlumberFormat('MM')
+
   const prefix = execution.testRun
     ? S3_PREFIX_TEST_EXECUTIONS
     : S3_PREFIX_EXECUTIONS
+
   return [
     prefix,
     `flow_id=${execution.flowId}`,

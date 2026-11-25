@@ -7,6 +7,7 @@ const resetConnection: NonNullable<
   MutationResolvers['resetConnection']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }

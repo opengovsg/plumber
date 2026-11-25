@@ -1,7 +1,7 @@
-import { createHash } from 'crypto'
+import { createHash } from 'node:crypto'
 
 import axios from 'axios'
-import { Request, Response } from 'express'
+import type { Request, Response } from 'express'
 import jwt from 'jsonwebtoken'
 import { z } from 'zod'
 
@@ -15,6 +15,7 @@ import { getLdFlagValue } from './launch-darkly'
 import logger from './logger'
 
 const AUTH_COOKIE_NAME = 'plumber.sid'
+
 // 3 days expiry
 const TOKEN_EXPIRES_IN_SEC = 3 * 24 * 60 * 60
 const ONBOARDING_EMAIL_RELEASE_DATE = new Date('2025-03-10')
@@ -29,7 +30,8 @@ const ONBOARDING_EMAIL_RELEASE_DATE = new Date('2025-03-10')
 // on the request path (every authenticated request checks it), so a Redis
 // outage must fail fast into the catch blocks below rather than hang
 // requests forever (the default client config waits indefinitely).
-const AUTH_DENYLIST_COMMAND_TIMEOUT_MS = 3_000
+const AUTH_DENYLIST_COMMAND_TIMEOUT_MS = 3000
+
 const authTokenDenylistClient = createRedisClient(
   REDIS_DB_INDEX.AUTH_TOKEN_DENYLIST,
   { commandTimeout: AUTH_DENYLIST_COMMAND_TIMEOUT_MS },
@@ -67,6 +69,7 @@ export function setAuthCookie(res: Response, payload: AuthCookiePayload): void {
     secure: !appConfig.isDev,
     maxAge: 1000 * TOKEN_EXPIRES_IN_SEC, // 3 days expressed in milliseconds
   })
+
   return
 }
 
@@ -76,9 +79,11 @@ function getAuthCookie(req: Request) {
 
 export function getParsedAuthCookie(req: Request) {
   const token = getAuthCookie(req)
+
   if (!token) {
     return null
   }
+
   return jwt.verify(token, appConfig.sessionSecretKey) as {
     userId: string
     isSso?: boolean
@@ -87,18 +92,23 @@ export function getParsedAuthCookie(req: Request) {
 
 export async function getLoggedInUser(req: Request): Promise<User | null> {
   const token = getAuthCookie(req)
+
   if (!token) {
     return null
   }
 
   let userId: string
+
   try {
     const payload = jwt.verify(token, appConfig.sessionSecretKey)
     const parsedPayload = sessionTokenUserIdSchema.safeParse(payload)
+
     if (!parsedPayload.success) {
       return null
     }
+
     userId = parsedPayload.data.userId
+
     if (await isAuthCookieRevoked(token)) {
       return null
     }
@@ -112,6 +122,7 @@ export async function getLoggedInUser(req: Request): Promise<User | null> {
 async function isAuthCookieRevoked(token: string): Promise<boolean> {
   try {
     const denylisted = await authTokenDenylistClient.exists(denylistKey(token))
+
     return denylisted === 1
   } catch (error) {
     // ACCEPTED RISK: fails open. During a Redis outage, a token denylisted by
@@ -124,6 +135,7 @@ async function isAuthCookieRevoked(token: string): Promise<boolean> {
       event: 'auth-token-denylist-check-error',
       error: error instanceof Error ? error.message : String(error),
     })
+
     return false
   }
 }
@@ -147,11 +159,13 @@ export function deleteAuthCookie(res: Response) {
  */
 export async function invalidateAuthCookie(req: Request): Promise<void> {
   const token = getAuthCookie(req)
+
   if (!token) {
     return
   }
 
   let decoded: { exp?: number }
+
   try {
     // Verify (not just decode) so an expired or tampered token can't be used
     // to compute a bogus TTL; jwt.verify throws for both.
@@ -169,6 +183,7 @@ export async function invalidateAuthCookie(req: Request): Promise<void> {
         TOKEN_EXPIRES_IN_SEC,
       )
     : 0
+
   if (remainingTtlSec <= 0) {
     return
   }
@@ -213,6 +228,7 @@ export async function getOrCreateUser(email: string): Promise<User> {
   email = email.trim().toLowerCase()
 
   let user = await User.query().findOne({ email })
+
   if (!user) {
     await assertLoginNotBlocked(email)
     user = await User.query().insertAndFetch({ email })
@@ -230,6 +246,7 @@ export async function sendOnboardingEmail(user: User) {
   ) {
     return
   }
+
   // call plumber webhook to send onboarding email only in prod
   try {
     if (appConfig.isProd && appConfig.onboardingEmailWebhookUrl) {

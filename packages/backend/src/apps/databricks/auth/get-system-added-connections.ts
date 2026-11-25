@@ -20,9 +20,9 @@ export async function loadDatabricksConnections(user: User) {
 
 const getSystemAddedConnections: NonNullable<
   ISystemAddedConnectionAuth['getSystemAddedConnections']
-> = async function (user) {
+> = async function getSystemAddedConnections(user) {
   if (!(user instanceof User)) {
-    throw new Error(
+    throw new TypeError(
       'Invalid user object received by Databricks getSystemAddedConnections',
     )
   }

@@ -3,11 +3,11 @@
  * - "Every failure of the user's own endpoint is `config`, including 429."
  */
 import type { IActionJobData, IGlobalVariable } from '@plumber/types'
-import { type JobPro } from '@taskforcesh/bullmq-pro'
-import { type Span } from 'dd-trace'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
+import type { Span } from 'dd-trace'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import HttpError from '@/errors/http'
+import type HttpError from '@/errors/http'
 import RetriableError from '@/errors/retriable-error'
 import StepError, { getStepErrorKind } from '@/errors/step'
 import { handleFailedStepAndThrow } from '@/helpers/actions'
@@ -21,15 +21,15 @@ const mocks = vi.hoisted(() => ({
   httpRequest: vi.fn(),
 }))
 
-vi.mock('../../common/ip-resolver', () => ({
+vi.mock(import('../../common/ip-resolver'), () => ({
   safeAxiosLookup: vi.fn(),
 }))
 
-vi.mock('../../common/add-interceptors', () => ({
+vi.mock(import('../../common/add-interceptors'), () => ({
   default: vi.fn(),
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: () => ({
       findById: () => ({
@@ -117,8 +117,12 @@ describe('custom-api http request: user endpoint failures', () => {
   })
 
   async function runAndCatch(): Promise<StepError> {
-    const error = await makeRequestAction.run!($).catch((e: unknown) => e)
+    const error = await makeRequestAction.run!($).catch(
+      (error_: unknown) => error_,
+    )
+
     expect(error).toBeInstanceOf(StepError)
+
     return error as StepError
   }
 
@@ -165,6 +169,7 @@ describe('custom-api http request: user endpoint failures', () => {
       } catch (error) {
         return error
       }
+
       return expect.unreachable()
     }
 

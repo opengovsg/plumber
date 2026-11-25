@@ -14,31 +14,31 @@ const mocks = vi.hoisted(() => ({
   countExecutionEnd: vi.fn(),
 }))
 
-vi.mock('@/helpers/actions', () => ({
+vi.mock(import('@/helpers/actions'), () => ({
   handleFailedStepAndThrow: mocks.handleFailedStepAndThrow,
 }))
 
-vi.mock('@/models/execution-step', () => ({
+vi.mock(import('@/models/execution-step'), () => ({
   default: {
     patchIterationStatus: mocks.patchIterationStatus,
   },
 }))
 
-vi.mock('@/models/execution', () => ({
+vi.mock(import('@/models/execution'), () => ({
   default: {
     setStatus: mocks.setStatus,
   },
 }))
 
-vi.mock('@/workers/helpers/for-each-status-manager', () => ({
+vi.mock(import('@/workers/helpers/for-each-status-manager'), () => ({
   default: mocks.processForEachStatus,
 }))
 
-vi.mock('@/queues/action', () => ({
+vi.mock(import('@/queues/action'), () => ({
   enqueueActionJob: mocks.enqueueActionJob,
 }))
 
-vi.mock('@/helpers/delay-as-milliseconds', () => ({
+vi.mock(import('@/helpers/delay-as-milliseconds'), () => ({
   default: mocks.delayAsMilliseconds,
 }))
 
@@ -77,7 +77,7 @@ function makeExecutionStep(overrides: Record<string, unknown> = {}) {
   } as never
 }
 
-describe('advanceAfterStep', () => {
+describe(advanceAfterStep, () => {
   beforeEach(() => {
     mocks.processForEachStatus.mockResolvedValue(false)
   })

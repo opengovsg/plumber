@@ -1,6 +1,7 @@
 import type { IGlobalVariable } from '@plumber/types'
-import { DateTime, type DurationLikeObject } from 'luxon'
-import z, { ZodError } from 'zod'
+import type { DateTime, DurationLikeObject } from 'luxon'
+import type z from 'zod'
+import { ZodError } from 'zod'
 
 import StepError, { GenericSolution } from '@/errors/step'
 import { firstZodParseError } from '@/helpers/zod-utils'
@@ -31,12 +32,15 @@ function performDateMath(
     } satisfies DurationLikeObject
 
     switch (op.opType) {
-      case 'add':
+      case 'add': {
         result = result.plus(duration)
         break
-      case 'subtract':
+      }
+
+      case 'subtract': {
         result = result.minus(duration)
         break
+      }
     }
   }
 
@@ -48,6 +52,7 @@ function getParams($: IGlobalVariable) /* inferred return type */ {
   try {
     const { dateTimeFormat } = dateTimeFormatSchema.parse($.step.parameters)
     const { ops } = fieldSchema.parse($.step.parameters)
+
     return { dateTimeFormat, ops }
   } catch (error) {
     if (!(error instanceof ZodError)) {

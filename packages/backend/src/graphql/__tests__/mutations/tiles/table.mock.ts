@@ -1,16 +1,16 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import { Request, Response } from 'express'
+import type { Request, Response } from 'express'
 
 import Step from '@/models/step'
 import TableCollaborator from '@/models/table-collaborators'
 import TableColumnMetadata from '@/models/table-column-metadata'
-import TableMetadata from '@/models/table-metadata'
+import type TableMetadata from '@/models/table-metadata'
 import { createTableColumns } from '@/models/tiles/pg/table-column-functions'
 import { createTable } from '@/models/tiles/pg/table-functions'
-import { DatabaseType } from '@/models/tiles/types'
+import type { DatabaseType } from '@/models/tiles/types'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 export async function generateMockContext(): Promise<Context> {
   return {
@@ -38,11 +38,13 @@ export async function generateMockTable({
   const currentUser = (await User.query().findById(userId))!
   const editor = (await User.query().findOne({ email: 'editor@open.gov.sg' }))!
   const viewer = (await User.query().findOne({ email: 'viewer@open.gov.sg' }))!
+
   const table = await currentUser.$relatedQuery('tables').insert({
     name: 'Test Table',
     role: 'owner',
     db: databaseType,
   })
+
   await TableCollaborator.query().insert([
     {
       userId: editor.id,
@@ -81,9 +83,11 @@ export async function generateMockFlow({
   const currentUser = (await User.query().findById(userId))!
 
   const tableName = `test-flow-${tableId}`
+
   const flowRes = await currentUser.$relatedQuery('flows').insert({
     name: tableName,
   })
+
   const flowId = flowRes.id
 
   for (let i = 0; i < numSteps; i++) {
@@ -110,11 +114,11 @@ export async function generateMockStep({
     type: 'action',
     parameters: {
       rowData: [],
-      tableId: tableId,
+      tableId,
     },
-    flowId: flowId,
+    flowId,
     status: 'incomplete',
-    position: position,
+    position,
   })
 }
 
@@ -128,6 +132,7 @@ export async function generateMockTableColumns({
   databaseType: DatabaseType
 }): Promise<string[]> {
   const promises = []
+
   for (let i = 0; i < numColumns; i++) {
     promises.push(
       TableColumnMetadata.query().insert({
@@ -140,10 +145,13 @@ export async function generateMockTableColumns({
       }),
     )
   }
+
   const columnIds = (await Promise.all(promises)).map((column) => column.id)
+
   if (databaseType === 'pg') {
     await createTableColumns(tableId, columnIds)
   }
+
   return columnIds
 }
 
@@ -155,6 +163,7 @@ export function generateMockTableRowData({
   return columnIds.reduce(
     (acc, id) => {
       acc[id] = `test_${randomUUID()}`
+
       return acc
     },
     {} as Record<string, string>,

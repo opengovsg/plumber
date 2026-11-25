@@ -14,6 +14,7 @@ describe('call-pair schema', () => {
           },
         ],
       })
+
       assert(result.success === true)
       assert(result.data.prompt === 'Analyze this document')
     })
@@ -22,6 +23,7 @@ describe('call-pair schema', () => {
       const result = schema.safeParse({
         prompt: '',
       })
+
       assert(result.success === false)
     })
 
@@ -29,6 +31,7 @@ describe('call-pair schema', () => {
       const result = schema.safeParse({
         prompt: '   ',
       })
+
       assert(result.success === false)
     })
 
@@ -37,16 +40,19 @@ describe('call-pair schema', () => {
         prompt: '  Analyze this document  ',
         responseFields: [{ fieldName: 'summary', fieldType: 'text' }],
       })
+
       assert(result.success === true)
       assert(result.data.prompt === 'Analyze this document')
     })
 
     it('should reject prompts longer than 10,000 characters', () => {
       const result = schema.safeParse({
-        prompt: 'a'.repeat(10001),
+        prompt: 'a'.repeat(10_001),
         responseFields: [{ fieldName: 'summary', fieldType: 'text' }],
       })
+
       assert(result.success === false)
+
       if (!result.success) {
         expect(result.error.issues[0].message).toBe(
           'Prompt cannot exceed 10,000 characters',
@@ -56,9 +62,10 @@ describe('call-pair schema', () => {
 
     it('should accept prompts exactly 10,000 characters long', () => {
       const result = schema.safeParse({
-        prompt: 'a'.repeat(10000),
+        prompt: 'a'.repeat(10_000),
         responseFields: [{ fieldName: 'summary', fieldType: 'text' }],
       })
+
       assert(result.success === true)
     })
 
@@ -89,9 +96,10 @@ describe('call-pair schema', () => {
               },
             ],
           })
+
           assert(result.success === true)
           const parsedField = result.data.responseFields[0]
-          assert(parsedField.fieldName === fieldName.replace(/\s/g, '_'))
+          assert(parsedField.fieldName === fieldName.replaceAll(/\s/g, '_'))
           assert(parsedField.originalFieldName === fieldName)
         },
       )
@@ -111,6 +119,7 @@ describe('call-pair schema', () => {
             prompt: 'test prompt',
             responseFields: [{ fieldName, fieldType: 'text' }],
           })
+
           assert(result.success === false)
         },
       )
@@ -125,6 +134,7 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
       })
 
@@ -133,6 +143,7 @@ describe('call-pair schema', () => {
           prompt: 'test prompt',
           responseFields: [{ fieldName: '   ', fieldType: 'text' }],
         })
+
         assert(result.success === false)
       })
 
@@ -141,6 +152,7 @@ describe('call-pair schema', () => {
           prompt: 'test prompt',
           responseFields: [{ fieldName: '  summary  ', fieldType: 'text' }],
         })
+
         assert(result.success === true)
         assert(result.data.responseFields[0].fieldName === 'summary')
         assert(result.data.responseFields[0].originalFieldName === 'summary')
@@ -148,6 +160,7 @@ describe('call-pair schema', () => {
 
       it('should reject field names longer than 64 characters', () => {
         const longName = 'a'.repeat(65)
+
         const result = schema.safeParse({
           prompt: 'test prompt',
           responseFields: [
@@ -157,11 +170,13 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
       })
 
       it('should accept field names exactly 64 characters long', () => {
         const maxName = 'a'.repeat(64)
+
         const result = schema.safeParse({
           prompt: 'test prompt',
           responseFields: [
@@ -171,6 +186,7 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
       })
 
@@ -197,6 +213,7 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
       })
     })
@@ -212,6 +229,7 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
         assert(result.data.responseFields[0].fieldType === 'text')
       })
@@ -226,6 +244,7 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
         assert(result.data.responseFields[0].fieldType === 'number')
       })
@@ -241,6 +260,7 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
         assert(result.data.responseFields[0].fieldType === 'category')
       })
@@ -255,6 +275,7 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
       })
 
@@ -263,6 +284,7 @@ describe('call-pair schema', () => {
           prompt: 'test prompt',
           responseFields: [],
         })
+
         assert(result.success === false)
       })
 
@@ -271,6 +293,7 @@ describe('call-pair schema', () => {
           promptType: 'analyse',
           prompt: 'test prompt',
         })
+
         assert(result.success === false)
       })
     })
@@ -286,7 +309,9 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
+
         if (!result.success) {
           expect(result.error.issues[0].message).toBe(
             'Enter categories as comma-separated values with no empty or duplicate entries.',
@@ -305,6 +330,7 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
       })
 
@@ -319,6 +345,7 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
       })
 
@@ -333,6 +360,7 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
       })
 
@@ -356,6 +384,7 @@ describe('call-pair schema', () => {
               },
             ],
           })
+
           assert(result.success === false)
         },
       )
@@ -380,7 +409,9 @@ describe('call-pair schema', () => {
               },
             ],
           })
+
           assert(result.success === false)
+
           if (!result.success) {
             expect(result.error.issues[0].message).toBe(
               'Enter categories as comma-separated values with no empty or duplicate entries.',
@@ -399,6 +430,7 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
         expect(result.data.responseFields[0].fieldCategories).toBeUndefined()
       })
@@ -424,6 +456,7 @@ describe('call-pair schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
         assert(result.data.responseFields.length === 3)
       })
@@ -451,6 +484,7 @@ describe('call-pair schema', () => {
           },
         ],
       })
+
       assert(result.success === true)
       assert(result.data.responseFields.length === 3)
     })

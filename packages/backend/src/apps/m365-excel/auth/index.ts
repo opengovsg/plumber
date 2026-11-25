@@ -1,4 +1,4 @@
-import { ISystemAddedConnectionAuth } from '@plumber/types'
+import type { ISystemAddedConnectionAuth } from '@plumber/types'
 
 import getConnectionEnvironment from './get-connection-environment'
 import getSystemAddedConnections from './get-system-added-connections'

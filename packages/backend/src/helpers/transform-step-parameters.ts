@@ -48,12 +48,14 @@ function createVersionedStepTransformer(
     stepVersion: number,
   ): IJSONObject {
     const fns = transformers[stepKey]
+
     if (!fns) {
       return stepParameters
     }
 
     // startIndex < 0 guards against invalid version values (e.g. 0)
     const startIndex = stepVersion - 1
+
     if (startIndex < 0) {
       return stepParameters
     }

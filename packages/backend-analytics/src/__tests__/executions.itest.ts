@@ -34,6 +34,7 @@ interface RunFixture {
 }
 
 let runNumber = 0
+
 const runId = () =>
   `00000000-0000-0000-0000-${String(++runNumber).padStart(12, '0')}`
 
@@ -348,6 +349,7 @@ describe('execution tables against the migrated schema', () => {
       window: sgtDayWindow(DAY),
       asOf: sgt('2026-11-11T01:00:00'),
     })
+
     expect(events(beforeRetry).filter((row) => row.event === 'failed')).toEqual(
       [
         {
@@ -363,6 +365,7 @@ describe('execution tables against the migrated schema', () => {
 
   it('counts each step attempt on the day it ran, marking retried attempts', async () => {
     const rows = await fetchExecutionStepDaily(db, final(DAY))
+
     const summary = sorted(
       rows.map(({ step_id, status, error_kind, retried, test_run, count }) => ({
         step_id,
@@ -373,6 +376,7 @@ describe('execution tables against the migrated schema', () => {
         count,
       })),
     )
+
     expect(summary).toEqual(
       sorted([
         // The auto-retried run, and the run retried the next day, before as_of.
@@ -458,6 +462,7 @@ describe('execution tables against the migrated schema', () => {
       last_step_status: 'success',
       count: 1,
     }
+
     expect(
       sorted(await fetchExecutionInflight(db, sgt('2026-11-16T00:00:00'))),
     ).toEqual(
@@ -567,6 +572,7 @@ describe('execution owner across a pipe transfer', () => {
 
     const owners = (rows: { owner_user_id: string | null }[]) =>
       rows.map((row) => row.owner_user_id).sort()
+
     expect(started.every((row) => row.event === 'started')).toBe(true)
     expect(owners(started)).toEqual([OLD_OWNER, NEW_OWNER])
     expect(owners(finished)).toEqual([OLD_OWNER, NEW_OWNER])
@@ -603,7 +609,7 @@ describe('execution_inflight snapshot time', () => {
       created_at: db.fn.now(),
     })
 
-    expect(await fetchExecutionInflight(db)).toEqual([
+    await expect(fetchExecutionInflight(db)).resolves.toEqual([
       expect.objectContaining({
         flow_id: SNAPSHOT_FLOW,
         owner_user_id: SNAPSHOT_OWNER,

@@ -72,8 +72,10 @@ export default function DynamicPicker({
   const [isError, setIsError] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
   const [query, setQuery] = useState('')
+
   const [selectedOption, setSelectedOption] =
     useState<DynamicPickerOption | null>(null)
+
   const abortRef = useRef<AbortController | null>(null)
 
   const isAppKeyMode = Boolean(appKey)
@@ -87,6 +89,7 @@ export default function DynamicPicker({
   useEffect(() => {
     if (isKnownFormMode) {
       setIsLoading(false)
+
       return
     }
 
@@ -121,6 +124,7 @@ export default function DynamicPicker({
             body?.code,
           )
         }
+
         return res.json()
       })
       .then((json) => {
@@ -138,19 +142,21 @@ export default function DynamicPicker({
           onNoOptionsFound?.()
         }
       })
-      .catch((err) => {
-        if ((err as Error).name === 'AbortError') {
+      .catch((error) => {
+        if ((error as Error).name === 'AbortError') {
           return
         }
+
         setOptions([])
 
         // Step isn't configured yet — forward the reason to the LLM.
         if (
           !isAppKeyMode &&
-          err instanceof DynamicDataFetchError &&
-          err.code === 'prerequisite_missing'
+          error instanceof DynamicDataFetchError &&
+          error.code === 'prerequisite_missing'
         ) {
-          onNoOptionsFound?.(err.message || undefined)
+          onNoOptionsFound?.(error.message || undefined)
+
           return
         }
 
@@ -188,6 +194,7 @@ export default function DynamicPicker({
     if (!selectedOption || isStreaming) {
       return
     }
+
     capture('submit_clicked')
     onSelect(selectedOption.name, selectedOption.value)
   }

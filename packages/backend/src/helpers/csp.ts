@@ -1,9 +1,11 @@
 import { confettiApiBaseUrl } from '@plumber/shared'
-import helmet, { HelmetOptions } from 'helmet'
+import type { HelmetOptions } from 'helmet'
+import helmet from 'helmet'
 
 import appConfig from '@/config/app'
 
 const posthogHost = 'https://a.plumber.gov.sg'
+
 const posthogAssetsHost = posthogHost
   ? `https://*.${new URL(posthogHost).hostname.split('.').slice(-3).join('.')}`
   : undefined

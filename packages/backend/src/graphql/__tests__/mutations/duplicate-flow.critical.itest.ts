@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 /**
  * Collaborator duplicate rules:
@@ -10,7 +10,7 @@ import { randomUUID } from 'crypto'
  * - The original pipe changes only duplicateCount.
  * - Its updated_at stays the same.
  */
-import { IFlowCollabRole } from '@plumber/types'
+import type { IFlowCollabRole } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import duplicateFlow from '@/graphql/mutations/duplicate-flow'
@@ -19,7 +19,7 @@ import Flow from '@/models/flow'
 import FlowCollaborator from '@/models/flow-collaborators'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 describe.each<IFlowCollabRole>(['editor', 'viewer'])(
   'duplicateFlow by a %s',
@@ -46,11 +46,13 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       collaborator = await User.query().insert({
         email: `${randomUUID()}@open.gov.sg`,
       })
+
       const collaboratorConnection = await Connection.query().insert({
         key: 'slack',
         formattedData: { token: 'collaborator-secret' },
         userId: collaborator.id,
       })
+
       const ownerConnection = await Connection.query().insert({
         key: 'formsg',
         formattedData: { token: 'owner-secret' },
@@ -83,7 +85,9 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
         parameters: { nricFilter: 'mask' },
         config: { stepName: 'Form trigger' },
       })
+
       const triggerVariable = `{{step.${trigger.id}.fields.abc.answer}}`
+
       const actions = (await flow.$relatedQuery('steps').insertAndFetch([
         {
           key: 'sendMessageToChannel',
@@ -138,6 +142,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
           },
         },
       ])) as unknown as Step[]
+
       steps = [trigger, ...actions]
     })
 
@@ -147,10 +152,13 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
         { input: { id: flow.id } },
         contextFor(collaborator),
       )
+
       const copy = await Flow.query().findById(duplicated!.id!)
+
       const copiedSteps = await copy!
         .$relatedQuery('steps')
         .orderBy('position', 'asc')
+
       return { copy, copiedSteps }
     }
 
@@ -165,6 +173,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       const { copiedSteps } = await duplicate()
 
       expect(copiedSteps).toHaveLength(steps.length)
+
       for (const step of copiedSteps) {
         expect(step.connectionId).toBeNull()
       }
@@ -178,9 +187,11 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
 
     it('records the copy, not the original, when a copy is duplicated again', async () => {
       const { copy } = await duplicate()
+
       const nextUser = await User.query().insert({
         email: `${randomUUID()}@open.gov.sg`,
       })
+
       await FlowCollaborator.query().insert({
         flowId: copy!.id,
         userId: nextUser.id,
@@ -241,9 +252,11 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       await duplicate()
 
       const original = await Flow.query().findById(flow.id)
+
       const originalSteps = await original!
         .$relatedQuery('steps')
         .orderBy('position', 'asc')
+
       expect(original!.config!.duplicateCount).toBe(1)
       expect(new Date(original!.updatedAt).getTime()).toBe(
         new Date(flow.updatedAt).getTime(),
@@ -259,6 +272,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
 
     it('does not replace owner config that changed after the pipe was read', async () => {
       const transaction = Flow.transaction.bind(Flow)
+
       const spy = vi.spyOn(Flow, 'transaction').mockImplementation(((
         callback: (trx: unknown) => Promise<unknown>,
       ) =>

@@ -1,7 +1,7 @@
 import { SECRET_KEY_REGEXP, SENSITIVE_HEADER_NAMES } from '@plumber/shared'
 import { describe, expect, it } from 'vitest'
 
-describe('SECRET_KEY_REGEXP', () => {
+describe(SECRET_KEY_REGEXP, () => {
   it.each([...SENSITIVE_HEADER_NAMES])(
     'matches the sensitive header name %s',
     (name) => {

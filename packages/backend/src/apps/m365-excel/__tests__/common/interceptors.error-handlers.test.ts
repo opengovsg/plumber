@@ -1,18 +1,19 @@
 // Avoid cyclic imports when importing m365ExcelApp
 import '@/apps'
 import type { IGlobalVariable } from '@plumber/types'
-import {
-  AxiosError,
-  type AxiosPromise,
-  type AxiosResponse,
-  type InternalAxiosRequestConfig,
+import { AxiosError } from 'axios'
+import type {
+  AxiosPromise,
+  AxiosResponse,
+  InternalAxiosRequestConfig,
 } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HttpError from '@/errors/http'
 import RetriableError, { DEFAULT_DELAY_MS } from '@/errors/retriable-error'
 import StepError from '@/errors/step'
-import createHttpClient, { type IHttpClient } from '@/helpers/http-client'
+import createHttpClient from '@/helpers/http-client'
+import type { IHttpClient } from '@/helpers/http-client'
 
 import m365ExcelApp from '../..'
 import { EXCEL_504_MAX_ATTEMPTS } from '../../common/interceptors/request-error-handler'
@@ -58,8 +59,9 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }))
 
-vi.mock('axios', async (importOriginal) => {
+vi.mock(import('axios'), async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
+
   const mockCreate: typeof actualAxios.default.create = (createConfig) =>
     actualAxios.default.create({
       ...createConfig,
@@ -75,7 +77,7 @@ vi.mock('axios', async (importOriginal) => {
   }
 })
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     warn: mocks.logWarning,
     error: mocks.logError,
@@ -99,6 +101,7 @@ describe('M365 request error handlers', () => {
         name: 'M365 Excel',
       },
     } as unknown as IGlobalVariable
+
     http = createHttpClient({
       $,
       baseURL: 'http://localhost/mock-m365-graph-api',
@@ -197,7 +200,7 @@ describe('M365 request error handlers', () => {
       .catch((error): void => {
         expect(error).toBeInstanceOf(RetriableError)
         expect(error.delayType).toEqual('step')
-        expect(error.delayInMs).toEqual(123000)
+        expect(error.delayInMs).toEqual(123_000)
       })
     expect(mocks.logWarning).toHaveBeenCalledWith(
       expect.stringContaining('HTTP 503'),
@@ -253,7 +256,7 @@ describe('M365 request error handlers', () => {
       })
       .catch((error): void => {
         expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayInMs).toEqual(123000)
+        expect(error.delayInMs).toEqual(123_000)
         expect(error.delayType).toEqual('group')
         expect(JSON.parse(error.message).error).toEqual(
           'Retrying HTTP 429 from Excel endpoint',
@@ -347,6 +350,7 @@ describe('M365 request error handlers', () => {
           testRun: true,
         },
       } as unknown as IGlobalVariable
+
       const httpTestRun = createHttpClient({
         $: $testRun,
         baseURL: 'http://localhost/mock-m365-graph-api',

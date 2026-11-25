@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   setGraphQLContext: vi.fn(),
 }))
 
-vi.mock('@/helpers/authentication', () => ({
+vi.mock(import('@/helpers/authentication'), () => ({
   setCurrentUserContext: mocks.setGraphQLContext,
 }))
 
@@ -42,7 +42,7 @@ describe('API Authentication Middleware', () => {
     vi.restoreAllMocks()
   })
 
-  describe('setCurrentUserContext', () => {
+  describe(setCurrentUserContext, () => {
     it('should call GraphQL context function and attach context to request', async () => {
       const mockContext: UnauthenticatedContext = {
         req: mockReq as Request,
@@ -129,7 +129,7 @@ describe('API Authentication Middleware', () => {
     })
   })
 
-  describe('requireAuthentication', () => {
+  describe(requireAuthentication, () => {
     it('should call next() when user is authenticated', () => {
       mockReq.context = {
         req: mockReq as Request,
@@ -195,7 +195,7 @@ describe('API Authentication Middleware', () => {
     })
   })
 
-  describe('getAuthenticatedContext', () => {
+  describe(getAuthenticatedContext, () => {
     it('should return context when user is authenticated', () => {
       const mockContext = {
         req: mockReq as Request,
@@ -257,7 +257,7 @@ describe('API Authentication Middleware', () => {
     })
   })
 
-  describe('blockAdminOperations', () => {
+  describe(blockAdminOperations, () => {
     it('should block admin operations with 403', () => {
       mockReq.context = {
         req: mockReq as Request,

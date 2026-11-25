@@ -3,11 +3,12 @@
  * - "`config` never retries, unless its cause is an `HttpError` that `handleHttpError` retries."
  */
 import type { IActionJobData, StepErrorKind } from '@plumber/types'
-import { type JobPro, UnrecoverableError } from '@taskforcesh/bullmq-pro'
-import { type Span } from 'dd-trace'
+import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
+import type { Span } from 'dd-trace'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import HttpError from '@/errors/http'
+import type HttpError from '@/errors/http'
 import RetriableError from '@/errors/retriable-error'
 import StepError, { getStepErrorKind } from '@/errors/step'
 
@@ -38,6 +39,7 @@ function runWith(executionError: unknown, attemptsMade = 0): unknown {
   } catch (error) {
     return error
   }
+
   return expect.unreachable()
 }
 
@@ -94,6 +96,7 @@ describe('handleFailedStepAndThrow retry rules', () => {
         const expected = httpError.getRetryInfo().retriable
           ? RetriableError
           : UnrecoverableError
+
         const errors = [
           httpError,
           ...(['config', 'third-party', 'internal'] as const).map(

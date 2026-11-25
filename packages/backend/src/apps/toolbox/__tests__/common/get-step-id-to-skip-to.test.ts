@@ -1,12 +1,5 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  MockInstance,
-  vi,
-} from 'vitest'
+import type { MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import logger from '@/helpers/logger'
 
@@ -53,7 +46,7 @@ const mocks = vi.hoisted(() => ({
   ]),
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn().mockReturnThis(),
     where: vi.fn().mockReturnThis(),
@@ -62,10 +55,10 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-describe('getIfThenV1StepIdToSkipTo', () => {
+describe(getIfThenV1StepIdToSkipTo, () => {
   let consoleErrorSpy: MockInstance
   beforeEach(() => {
-    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => null)
+    consoleErrorSpy = vi.spyOn(console, 'error').mockReturnValue(null)
     consoleErrorSpy.mockClear()
   })
 
@@ -182,7 +175,7 @@ describe('getIfThenV1StepIdToSkipTo', () => {
         id: 'step4',
         appKey: 'toolbox',
         key: 'ifThen',
-        parameters: { depth: NaN },
+        parameters: { depth: Number.NaN },
         position: 4,
       },
       {
@@ -200,6 +193,7 @@ describe('getIfThenV1StepIdToSkipTo', () => {
         position: 2,
       },
     }
+
     const result = await getIfThenV1StepIdToSkipTo($ as any)
     expect(result).toBe('step4')
     expect(consoleErrorSpy).not.toHaveBeenCalled()
@@ -375,6 +369,7 @@ describe('getIfThenV1StepIdToSkipTo', () => {
       expect(result).toBe('step5')
       expect(consoleErrorSpy).not.toHaveBeenCalled()
     })
+
     it('should return undefined if only continue if step is not in an if-then branch', async () => {
       mocks.stepQueryResult.mockResolvedValueOnce([
         {
@@ -580,6 +575,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         config: {},
         getNextStep: vi.fn().mockResolvedValue({ id: 'after-block' }),
       }
+
       mocks.stepQueryResult.mockResolvedValue([
         {
           id: 'trigger',
@@ -628,6 +624,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         config: { endStepId: 'blk' },
         getNextStep: vi.fn().mockResolvedValue({ id: 'next-step' }),
       }
+
       mocks.stepQueryResult.mockResolvedValue([
         {
           id: 'trigger',
@@ -661,6 +658,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         config: {},
         getNextStep: vi.fn().mockResolvedValue(undefined),
       }
+
       mocks.stepQueryResult.mockResolvedValue([
         {
           id: 'trigger',
@@ -741,6 +739,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
 
     it('resumes after the block when it lives in an MRF rejection branch', async () => {
       const rejection = { approval: { branch: 'reject', stepId: 'mrf1' } }
+
       const endStep = {
         id: 'blk-last',
         appKey: 'postman',
@@ -750,6 +749,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         // Still inside the branch, so getNextStep hands back the next member.
         getNextStep: vi.fn().mockResolvedValue({ id: 'after-block' }),
       }
+
       mocks.stepQueryResult.mockResolvedValue([
         {
           id: 'trigger',
@@ -787,6 +787,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
       // rejection branch, so it returns nothing and execution stops rather than
       // jumping back into the main flow.
       const rejection = { approval: { branch: 'reject', stepId: 'mrf1' } }
+
       const endStep = {
         id: 'blk-last',
         appKey: 'postman',
@@ -795,6 +796,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         config: rejection,
         getNextStep: vi.fn().mockResolvedValue(undefined),
       }
+
       mocks.stepQueryResult.mockResolvedValue([
         {
           id: 'trigger',
@@ -889,6 +891,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         config: {},
         getNextStep: vi.fn().mockResolvedValue({ id: 'body-after' }),
       }
+
       mocks.stepQueryResult.mockResolvedValue([
         {
           id: 'trigger',
@@ -1020,6 +1023,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         config: {},
         getNextStep: vi.fn().mockResolvedValue({ id: 'after-block' }),
       }
+
       mocks.stepQueryResult.mockResolvedValue([
         {
           id: 'trigger',
@@ -1067,6 +1071,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         config: {},
         getNextStep: vi.fn(),
       }
+
       mocks.stepQueryResult.mockResolvedValue([
         {
           id: 'trigger',
@@ -1114,6 +1119,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         config: {},
         getNextStep: vi.fn().mockResolvedValue(undefined),
       }
+
       mocks.stepQueryResult.mockResolvedValue([
         {
           id: 'trigger',
@@ -1146,6 +1152,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
 
     it('aborts to after the block when the governing block is in a rejection branch', async () => {
       const rejection = { approval: { branch: 'reject', stepId: 'mrf1' } }
+
       const endStep = {
         id: 'blk-last',
         appKey: 'postman',
@@ -1154,6 +1161,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         config: rejection,
         getNextStep: vi.fn().mockResolvedValue({ id: 'after-block' }),
       }
+
       mocks.stepQueryResult.mockResolvedValue([
         {
           id: 'trigger',

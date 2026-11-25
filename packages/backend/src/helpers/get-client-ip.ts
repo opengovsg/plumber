@@ -4,7 +4,7 @@ import ipaddr from 'ipaddr.js'
 /**
  * Cloudflare's published edge IP ranges (https://www.cloudflare.com/ips/).
  */
-const CLOUDFLARE_CIDRS: ReadonlyArray<[ipaddr.IPv4 | ipaddr.IPv6, number]> = [
+const CLOUDFLARE_CIDRS: readonly [ipaddr.IPv4 | ipaddr.IPv6, number][] = [
   // IPv4 — https://www.cloudflare.com/ips-v4/
   '173.245.48.0/20',
   '103.21.244.0/22',
@@ -44,10 +44,13 @@ function parseIp(value: string | undefined): ipaddr.IPv4 | ipaddr.IPv6 | null {
   if (!value) {
     return null
   }
+
   const trimmed = value.trim()
+
   if (!ipaddr.isValid(trimmed)) {
     return null
   }
+
   return ipaddr.process(trimmed)
 }
 
@@ -65,13 +68,16 @@ function isCloudflareIp(addr: ipaddr.IPv4 | ipaddr.IPv6): boolean {
  */
 function getForwardedPeer(req: Request): ipaddr.IPv4 | ipaddr.IPv6 | null {
   const forwardedFor = req.headers['x-forwarded-for']
+
   const chain = Array.isArray(forwardedFor)
     ? forwardedFor.join(',')
     : (forwardedFor ?? '')
+
   const entries = chain
     .split(',')
     .map((entry) => entry.trim())
     .filter(Boolean)
+
   return parseIp(entries.at(-1))
 }
 
@@ -122,8 +128,10 @@ export function getClientIp(req: Request): string {
       // peer only in the anomalous case where it is missing or invalid.
       const cfHeader = req.headers['cf-connecting-ip']
       const cfIp = parseIp(typeof cfHeader === 'string' ? cfHeader : undefined)
+
       return (cfIp ?? peer).toString()
     }
+
     // Grey cloud: the ALB-appended peer is the real client.
     return peer.toString()
   }
@@ -131,5 +139,6 @@ export function getClientIp(req: Request): string {
   // No X-Forwarded-For (e.g. a direct internal call). Fall back to the transport
   // peer, then give up.
   const socketIp = parseIp(req.socket?.remoteAddress)
+
   return socketIp ? socketIp.toString() : 'unknown'
 }

@@ -15,22 +15,27 @@ export function isSafeInternalPath(
   if (typeof path !== 'string' || path.length === 0) {
     return false
   }
+
   if (path.length > MAX_INTERNAL_PATH_LENGTH) {
     return false
   }
+
   if (path.includes('\\') || /[\0\r\n\t]/.test(path)) {
     return false
   }
+
   if (!path.startsWith('/') || path.startsWith('//')) {
     return false
   }
+
   if (typeof window === 'undefined') {
     return true
   }
 
   try {
-    const origin = window.location.origin
+    const { origin } = window.location
     const resolved = new URL(path, origin)
+
     return (
       resolved.origin === origin &&
       resolved.protocol === new URL(origin).protocol &&
@@ -45,6 +50,7 @@ export function isSafeInternalPath(
 export function storePostLoginRedirect(path: string | null | undefined): void {
   if (isSafeInternalPath(path)) {
     sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, path)
+
     return
   }
 
@@ -54,10 +60,13 @@ export function storePostLoginRedirect(path: string | null | undefined): void {
 
   try {
     const url = new URL(path, window.location.origin)
+
     if (url.origin !== window.location.origin) {
       return
     }
+
     const internalPath = `${url.pathname}${url.search}${url.hash}`
+
     if (isSafeInternalPath(internalPath)) {
       sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, internalPath)
     }
@@ -69,6 +78,7 @@ export function storePostLoginRedirect(path: string | null | undefined): void {
 export function consumePostLoginRedirect(): string | null {
   const stored = sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY)
   sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY)
+
   return isSafeInternalPath(stored) ? stored : null
 }
 

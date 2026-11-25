@@ -1,6 +1,7 @@
 import { createPrivateKey } from 'node:crypto'
 
-import { Client, generators, Issuer, type TokenSet } from 'openid-client'
+import { generators, Issuer } from 'openid-client'
+import type { Client, TokenSet } from 'openid-client'
 
 import appConfig from '@/config/app'
 
@@ -25,6 +26,7 @@ const redirectUri = `${appConfig.webAppUrl}/login/sso/redirect`
 
 function assertVerifiedIdentity(claims: ReturnType<TokenSet['claims']>): void {
   const requiredClaims = ['iss', 'sub', 'aud', 'exp', 'iat', 'nonce'] as const
+
   for (const claim of requiredClaims) {
     if (claims[claim] === undefined || claims[claim] === null) {
       throw new Error(`SSO id_token missing ${claim}`)
@@ -36,6 +38,7 @@ function assertVerifiedIdentity(claims: ReturnType<TokenSet['claims']>): void {
   }
 
   const audience = claims.aud
+
   if (Array.isArray(audience)) {
     if (audience.length !== 1 || audience[0] !== appConfig.sso.clientId) {
       throw new Error('SSO audience mismatch')
@@ -51,14 +54,17 @@ export class SsoClient {
   private async getClient(): Promise<Client> {
     if (!this.client) {
       const issuer = await Issuer.discover(appConfig.sso.issuer)
+
       // OIDC Discovery §4.3: a document naming another issuer is not one.gov.sg.
       if (issuer.metadata.issuer !== appConfig.sso.issuer) {
         throw new Error('SSO discovery issuer mismatch')
       }
+
       const jwk = createPrivateKey({
         key: appConfig.sso.privateKeyPem,
         format: 'pem',
       }).export({ format: 'jwk' })
+
       // one.gov.sg has no client secrets. openid-client signs a fresh
       // client assertion (unique jti, 60s exp) per token call.
       this.client = new issuer.Client(
@@ -73,6 +79,7 @@ export class SsoClient {
         { keys: [jwk] },
       )
     }
+
     return this.client
   }
 
@@ -142,6 +149,7 @@ export class SsoClient {
         typeof claims.email === 'string'
           ? claims.email.toLowerCase().trim()
           : ''
+
       if (!email) {
         throw new Error('SSO id_token missing email')
       }

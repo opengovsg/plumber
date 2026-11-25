@@ -1,13 +1,13 @@
 import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { StepEnumType } from '@/graphql/__generated__/types.generated'
+import type { StepEnumType } from '@/graphql/__generated__/types.generated'
 import createFlowWithSteps from '@/graphql/mutations/ai/create-flow-with-steps'
 import * as launchDarkly from '@/helpers/launch-darkly'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 const getAllLdFlags = vi.fn()
 const getRestrictedAppKeys = vi.fn()
@@ -220,6 +220,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       }
 
       const result = await createFlowWithSteps({}, params, context)
+
       const steps = await Step.query()
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
@@ -283,6 +284,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       }
 
       const result = await createFlowWithSteps({}, params, context)
+
       const steps = await Step.query()
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
@@ -752,6 +754,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       const steps = await Step.query()
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
+
       expect(steps[1].parameters).toEqual({ depth: 0, branchName: 'If' })
     })
 
@@ -798,6 +801,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       const steps = await Step.query()
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
+
       expect(steps[1].parameters).toEqual({ depth: 0, branchName: 'Branch' })
     })
 
@@ -914,6 +918,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       const steps = await Step.query()
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
+
       expect(steps[1].parameters).toEqual({ depth: 0, branchName: 'Branch' })
     })
   })

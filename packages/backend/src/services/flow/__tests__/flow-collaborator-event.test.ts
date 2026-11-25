@@ -7,9 +7,9 @@ import {
   classifyCollaboratorUpsert,
 } from '../flow-collaborator-event'
 
-vi.mock('@/helpers/flow-events', () => ({ captureFlowEvent: vi.fn() }))
+vi.mock(import('@/helpers/flow-events'), () => ({ captureFlowEvent: vi.fn() }))
 
-describe('classifyCollaboratorUpsert', () => {
+describe(classifyCollaboratorUpsert, () => {
   it('adds a user with no collaborator row', () => {
     expect(classifyCollaboratorUpsert(undefined, 'viewer')).toEqual({
       type: 'added',
@@ -39,7 +39,7 @@ describe('classifyCollaboratorUpsert', () => {
   })
 })
 
-describe('captureCollaboratorChange', () => {
+describe(captureCollaboratorChange, () => {
   const ids = {
     actorUserId: 'owner-1',
     flowId: 'flow-1',

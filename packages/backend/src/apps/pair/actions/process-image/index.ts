@@ -1,4 +1,4 @@
-import { IJSONObject, IRawAction } from '@plumber/types'
+import type { IJSONObject, IRawAction } from '@plumber/types'
 import { generateObject } from 'ai'
 import z from 'zod'
 import { fromZodError } from 'zod-validation-error'
@@ -7,7 +7,7 @@ import StepError, { GenericSolution } from '@/errors/step'
 import { withAiTelemetryContext } from '@/helpers/ai/posthog-client'
 import logger from '@/helpers/logger'
 import { imageModel, structuredOutputProviderOptions } from '@/helpers/pair'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 
 import getDataOutMetadata from '../../common/get-data-out-metadata'
 import { getImageContent } from '../../common/get-image-content'
@@ -84,16 +84,14 @@ const action: IRawAction = {
     },
   ],
 
-  doesFileProcessing: (step: Step) => {
-    return (
-      Array.isArray(step.parameters.image) && step.parameters.image.length > 0
-    )
-  },
+  doesFileProcessing: (step: Step) =>
+    Array.isArray(step.parameters.image) && step.parameters.image.length > 0,
 
   getDataOutMetadata,
 
   async run($) {
-    const user = $.user
+    const { user } = $
+
     if (!user) {
       throw new StepError({
         name: 'Flow is missing an owner',
@@ -104,6 +102,7 @@ const action: IRawAction = {
     }
 
     const validatedParameters = schema.safeParse($.step.parameters)
+
     if (!validatedParameters.success) {
       const firstError = fromZodError(validatedParameters.error).details[0]
       throw new StepError({
@@ -112,6 +111,7 @@ const action: IRawAction = {
         kind: 'config',
       })
     }
+
     const { image, responseFields, continueIfNoFile } = validatedParameters.data
 
     if (!hasProvidedImage(image) && continueIfNoFile) {
@@ -120,14 +120,17 @@ const action: IRawAction = {
           responseFields.map((field) => [field.fieldName, '']),
         ) as IJSONObject,
       })
+
       return
     }
 
     try {
       const schemaShape: Record<string, z.ZodTypeAny> = {}
+
       for (const field of responseFields) {
         schemaShape[field.fieldName] = z.string().describe(field.description)
       }
+
       const responseSchema = z.object(schemaShape).strict()
 
       const content = await getImageContent(image[0], $.flow.id)

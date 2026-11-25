@@ -51,6 +51,7 @@ function NotifyLoaded({ onLoaded }: { onLoaded: () => void }) {
   useLayoutEffect(() => {
     onLoaded()
   }, [onLoaded])
+
   return null
 }
 
@@ -78,9 +79,11 @@ const ConfettiEmbeddedSurvey = forwardRef<
       if (isLoaded) {
         return
       }
+
       const timer = window.setTimeout(() => {
         setHasLoadTimedOut(true)
       }, SURVEY_LOAD_TIMEOUT_MS)
+
       return () => window.clearTimeout(timer)
     }, [isLoaded])
 
@@ -115,6 +118,7 @@ const ConfettiEmbeddedSurvey = forwardRef<
             <ConfettiController>
               {({ questions, update, errors, submit }) => {
                 submitRef.current = submit
+
                 return (
                   <>
                     <NotifyLoaded onLoaded={() => setIsLoaded(true)} />
@@ -140,6 +144,7 @@ const ConfettiEmbeddedSurvey = forwardRef<
     )
   },
 )
+
 ConfettiEmbeddedSurvey.displayName = 'ConfettiEmbeddedSurvey'
 
 export default ConfettiEmbeddedSurvey

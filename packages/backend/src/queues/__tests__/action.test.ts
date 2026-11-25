@@ -19,17 +19,17 @@ const mocks = vi.hoisted(() => ({
     getJob: vi.fn(async () => ({ id: 'stub-found-job' })),
     // Needed so the module's SIGTERM handler (which calls q?.close()) doesn't
     // throw on teardown now that the mock returns a real object.
-    close: vi.fn(async () => undefined),
+    close: vi.fn(async () => {}),
   })),
   appGetGroupConfig: vi.fn(async () => ({ id: 'file-1' })),
   batchGetGroupConfig: vi.fn(async () => ({ id: 'file-1::table-1' })),
 }))
 
-vi.mock('@/queues/helpers/make-action-queue', () => ({
+vi.mock(import('@/queues/helpers/make-action-queue'), () => ({
   makeActionQueue: mocks.makeActionQueue,
 }))
 
-vi.mock('@/apps', () => ({
+vi.mock(import('@/apps'), () => ({
   default: {
     'app-without-queue-1': {},
     'app-without-queue-2': {},
@@ -157,6 +157,7 @@ describe('enqueueActionJob routing', () => {
     executionId: 'exec-1',
     stepId: 'step-1',
   }
+
   const jobOptions = { attempts: 1 }
 
   beforeEach(() => {

@@ -2,7 +2,7 @@ import type { AxiosError, AxiosResponse } from 'axios'
 
 import HttpError from '@/errors/http'
 
-type HttpErrorOptions = {
+interface HttpErrorOptions {
   status?: number
   statusText?: string
   data?: unknown

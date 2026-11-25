@@ -1,4 +1,5 @@
-import z, { ZodError } from 'zod'
+import type { ZodError } from 'zod'
+import type z from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
 /**
@@ -30,9 +31,7 @@ export function firstZodParseError(error: ZodError): string {
 
   if (firstError.path.length === 0) {
     return firstError.message
-  } else {
-    return `${firstError.message} in the ${String(
-      firstError.path[firstError.path.length - 1],
-    )} field`
   }
+
+  return `${firstError.message} in the ${String(firstError.path.at(-1))} field`
 }

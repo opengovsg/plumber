@@ -2,12 +2,13 @@
 
 // Configure Vitest (https://vitest.dev/config/)
 
-import { existsSync, globSync, readFileSync } from 'fs'
-import { cpus } from 'os'
-import path from 'path'
+import { existsSync, globSync, readFileSync } from 'node:fs'
+import { cpus } from 'node:os'
+import path from 'node:path'
 
 import { config } from 'dotenv'
-import { defineConfig, type Plugin } from 'vitest/config'
+import { defineConfig } from 'vitest/config'
+import type { Plugin } from 'vitest/config'
 
 config({
   // .env-example should be in the same directory as our config.
@@ -20,7 +21,7 @@ const MODULE_STATE_CALL =
   /\bvi\.(mock|doMock|unmock|resetModules|stubGlobal|stubEnv|useFakeTimers|setSystemTime)\s*\(/
 
 function hasModuleMock(absolutePath: string): boolean {
-  return MODULE_STATE_CALL.test(readFileSync(absolutePath, 'utf8'))
+  return MODULE_STATE_CALL.test(readFileSync(absolutePath, 'utf-8'))
 }
 
 // With isolate: false, these calls leak module or global state into later
@@ -29,11 +30,12 @@ function hasModuleMock(absolutePath: string): boolean {
 const isolatedTests = globSync(UNIT_INCLUDE, { cwd: __dirname }).filter(
   (file) => hasModuleMock(path.join(__dirname, file)),
 )
+
 const isolatedTestPaths = new Set(
   isolatedTests.map((file) => path.join(__dirname, file)),
 )
 
-const watchedServers = new WeakSet<object>()
+const watchedServers = new WeakSet()
 
 // Project include/exclude lists are fixed at config load. Restarting reloads
 // this config, so a watch-mode edit that adds or removes these calls moves the
@@ -42,12 +44,15 @@ const reclassifyMockedTestsOnChange: Plugin = {
   name: 'plumber:reclassify-mocked-tests',
   configureVitest({ vitest }) {
     const server = vitest.vite
+
     if (!vitest.config.watch || watchedServers.has(server)) {
       return
     }
+
     watchedServers.add(server)
 
     let restarting = false
+
     const onTestFileWritten = (file: string): void => {
       if (
         restarting ||
@@ -56,11 +61,13 @@ const reclassifyMockedTestsOnChange: Plugin = {
       ) {
         return
       }
+
       if (hasModuleMock(file) !== isolatedTestPaths.has(file)) {
         restarting = true
         void server.restart()
       }
     }
+
     server.watcher.on('add', onTestFileWritten)
     server.watcher.on('change', onTestFileWritten)
   },

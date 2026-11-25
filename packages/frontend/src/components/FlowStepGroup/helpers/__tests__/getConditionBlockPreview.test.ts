@@ -2,17 +2,17 @@ import type { IJSONObject } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import {
-  type ConditionPreviewPart,
   getConditionBlockPreviewParts,
   getForEachBlockPreviewParts,
 } from '../getConditionBlockPreview'
+import type { ConditionPreviewPart } from '../getConditionBlockPreview'
 
 const STEP_ID = '0191b4ee-1a2b-4c3d-8e9f-a1b2c3d4e5f6'
 const OTHER_STEP_ID = '0191b4ee-1a2b-4c3d-8e9f-000000000000'
 
 const variable = (path: string) => `{{step.${STEP_ID}.${path}}}`
 
-const conditions = (rows: Array<Record<string, unknown>>[]): IJSONObject =>
+const conditions = (rows: Record<string, unknown>[][]): IJSONObject =>
   ({
     conditions: rows.map((groupRows) => ({ rows: groupRows })),
   }) as unknown as IJSONObject
@@ -25,7 +25,7 @@ const asText = (parts: ConditionPreviewPart[]): string =>
 const typesOf = (parts: ConditionPreviewPart[]): string[] =>
   parts.map((part) => part.type)
 
-describe('getConditionBlockPreviewParts', () => {
+describe(getConditionBlockPreviewParts, () => {
   it('falls back to a prompt when there are no conditions', () => {
     expect(getConditionBlockPreviewParts(undefined)).toEqual([
       { type: 'text', text: 'Specify condition' },
@@ -437,7 +437,7 @@ describe('getConditionBlockPreviewParts', () => {
   })
 })
 
-describe('getForEachBlockPreviewParts', () => {
+describe(getForEachBlockPreviewParts, () => {
   it('falls back to a prompt when no list is set', () => {
     const prompt = [{ type: 'text', text: 'Specify list' }]
 

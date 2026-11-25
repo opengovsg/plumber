@@ -27,6 +27,7 @@ export default function ChooseAndAddConnection(
   props: ChooseAndAddConnectionProps,
 ) {
   const { onClose } = props
+
   const {
     flow,
     flowId,
@@ -36,6 +37,7 @@ export default function ChooseAndAddConnection(
     setCurrentStepId,
     executeTestStep,
   } = useContext(EditorContext)
+
   const { modalState, patchModalState, step, prevStep, previousBlockId } =
     useContext(FlowStepConfigurationContext)
 
@@ -61,6 +63,7 @@ export default function ChooseAndAddConnection(
     const appWithConnections = data?.getApp as IApp
     const storedConnectionId = step?.connection?.id
     const listedConnections = appWithConnections?.connections
+
     const connections =
       appWithConnections?.key === DATABRICKS_APP_KEY
         ? databricksReconnectDropdownConnections(
@@ -68,6 +71,7 @@ export default function ChooseAndAddConnection(
             storedConnectionId,
           )
         : listedConnections
+
     const options =
       connections?.map((connection) =>
         optionGenerator(connection, appWithConnections.key),
@@ -85,6 +89,7 @@ export default function ChooseAndAddConnection(
       if (shouldRefetch) {
         await refetch()
       }
+
       patchModalState({ selectedConnectionId: connectionId })
     },
     [selectedApp, selectedEvent, refetch, patchModalState],
@@ -99,12 +104,14 @@ export default function ChooseAndAddConnection(
 
       patchModalState({ isLoading: true })
       let newStepId = null
+
       try {
         if (prevStep) {
           const approvalConfig = getMrfApprovalConfig({
             previousStep: prevStep,
-            approvalBranches: approvalBranches,
+            approvalBranches,
           })
+
           const createdStep = await onCreateStep(
             prevStep.id,
             selectedApp.key,
@@ -113,9 +120,11 @@ export default function ChooseAndAddConnection(
             approvalConfig && { approval: approvalConfig },
             { previousBlockId },
           )
+
           newStepId = createdStep.id
         } else if (step) {
           const connectionChanged = connectionId !== step.connection?.id
+
           const updatedStep = await onUpdateStep({
             ...step,
             appKey: selectedApp.key,
@@ -124,15 +133,19 @@ export default function ChooseAndAddConnection(
               id: connectionId,
             },
           })
+
           newStepId = updatedStep.id
+
           // The table list is cached by step id. The connection id is not part of that query.
           if (connectionChanged) {
             await client.refetchQueries({ include: [GET_DYNAMIC_DATA] })
           }
         }
+
         onClose()
         onDrawerOpen()
         setCurrentStepId(newStepId)
+
         if (selectedApp?.auth?.autoCheckStep && newStepId) {
           // need to deliberately set the step id because
           // closure of executeTestStep may still hold reference to old step id
@@ -175,6 +188,7 @@ export default function ChooseAndAddConnection(
       />
     )
   }
+
   if (selectedApp && currentScreen === 'add-connection') {
     return (
       <AddConnection

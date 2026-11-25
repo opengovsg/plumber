@@ -1,4 +1,4 @@
-import { RefObject } from 'react'
+import type { RefObject } from 'react'
 
 import { DELAY } from '../constants'
 
@@ -7,6 +7,7 @@ export function scrollToBottom(parentRef: RefObject<HTMLDivElement>) {
     if (!parentRef.current) {
       return
     }
+
     parentRef.current.scrollTo({
       top: parentRef.current.scrollHeight,
       behavior: 'auto',
@@ -19,6 +20,7 @@ export function scrollToTop(parentRef: RefObject<HTMLDivElement>) {
     if (!parentRef.current) {
       return
     }
+
     parentRef.current?.scrollTo({
       top: 0,
       behavior: 'auto',

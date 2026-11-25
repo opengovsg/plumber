@@ -1,5 +1,5 @@
-import { IGlobalVariable, IHttpClient } from '@plumber/types'
-import { AxiosError } from 'axios'
+import type { IGlobalVariable, IHttpClient } from '@plumber/types'
+import type { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
@@ -33,8 +33,8 @@ describe('formsg webhook registration', () => {
       user: {
         id: 'abc-def',
         email: 'tester@open.gov.sg',
-        createdAt: `${new Date().getTime()}`,
-        updatedAt: `${new Date().getTime()}`,
+        createdAt: `${Date.now()}`,
+        updatedAt: `${Date.now()}`,
       },
       app: apps.formsg,
     } as unknown as IGlobalVariable
@@ -109,6 +109,7 @@ describe('formsg webhook registration', () => {
           status: 500,
         },
       } as AxiosError
+
       $.http.post = vi.fn().mockRejectedValueOnce(new HttpError(error))
       await expect(verifyWebhookUrl($)).resolves.toEqual({
         registrationVerified: false,
@@ -122,6 +123,7 @@ describe('formsg webhook registration', () => {
           status: 403,
         },
       } as AxiosError
+
       $.http.post = vi.fn().mockRejectedValueOnce(new HttpError(error403))
       await expect(verifyWebhookUrl($)).resolves.toEqual({
         registrationVerified: false,
@@ -135,6 +137,7 @@ describe('formsg webhook registration', () => {
           status: 422,
         },
       } as AxiosError
+
       $.http.post = vi.fn().mockRejectedValueOnce(new HttpError(error422))
       await expect(verifyWebhookUrl($)).resolves.toEqual({
         registrationVerified: false,
@@ -171,17 +174,20 @@ describe('formsg webhook registration', () => {
           status: 403,
         },
       } as AxiosError
+
       $.http.patch = vi.fn().mockRejectedValueOnce(new HttpError(error403))
       await expect(registerWebhookUrl($)).rejects.toThrow(
         FORMSG_WEBHOOK_REGISTRATION_MESSAGE.UNAUTHORIZED,
       )
     })
+
     it('should reject if user is not a registered formsg user', async () => {
       const error422 = {
         response: {
           status: 422,
         },
       } as AxiosError
+
       $.http.patch = vi.fn().mockRejectedValueOnce(new HttpError(error422))
       await expect(registerWebhookUrl($)).rejects.toThrow(
         FORMSG_WEBHOOK_REGISTRATION_MESSAGE.USER_NOT_FOUND,

@@ -1,4 +1,4 @@
-import { IGlobalVariable, IRequest } from '@plumber/types'
+import type { IGlobalVariable, IRequest } from '@plumber/types'
 import { Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,6 +11,7 @@ import { NricFilter } from '../../triggers/new-submission'
 // TZ formatting replicated here (see appConfig) as tests don't load the app
 // config module.
 LuxonSettings.defaultZone = 'Asia/Singapore'
+
 LuxonSettings.defaultLocale = 'en-SG'
 
 const SUCCESS_DECRYPT_RESPONSE = {
@@ -28,6 +29,7 @@ const mocks = vi.hoisted(() => {
   const webhooksAuthenticate = vi.fn()
   const cryptoDecrypt = vi.fn()
   const cryptoDecryptWithAttachments = vi.fn()
+
   const mockSdk = {
     webhooks: {
       authenticate: webhooksAuthenticate,
@@ -53,7 +55,7 @@ const mocks = vi.hoisted(() => {
 })
 
 // mock logger
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.consoleError,
     warn: mocks.consoleWarn,
@@ -62,17 +64,17 @@ vi.mock('@/helpers/logger', () => ({
 }))
 
 // mock email suppression model
-vi.mock('@/models/email-suppression-entry', () => ({
+vi.mock(import('@/models/email-suppression-entry'), () => ({
   default: {
     whitelistEmails: mocks.whitelistEmails,
   },
 }))
 
-vi.mock('../../auth/helpers/store-attachment-in-s3', () => ({
+vi.mock(import('../../auth/helpers/store-attachment-in-s3'), () => ({
   default: mocks.storeAttachmentInS3,
 }))
 
-vi.mock('../../common/form-env', () => ({
+vi.mock(import('../../common/form-env'), () => ({
   getSdk: mocks.getSdk,
   parseFormEnv: mocks.parseFormEnv,
 }))
@@ -124,8 +126,8 @@ describe('decrypt form response', () => {
       user: {
         id: 'userid',
         email: 'test-email@open.gov.sg',
-        createdAt: `${new Date().getTime()}`,
-        updatedAt: `${new Date().getTime()}`,
+        createdAt: `${Date.now()}`,
+        updatedAt: `${Date.now()}`,
       },
       app: apps.formsg,
     } as unknown as IGlobalVariable
@@ -144,6 +146,7 @@ describe('decrypt form response', () => {
     const decryptMock = hasFileProcessingActions
       ? mocks.cryptoDecryptWithAttachments
       : mocks.cryptoDecrypt
+
     const mockDecryptedSubmission = (submission: any) =>
       hasFileProcessingActions
         ? mocks.cryptoDecryptWithAttachments.mockResolvedValueOnce({
@@ -173,7 +176,7 @@ describe('decrypt form response', () => {
       await expect(decryptFormResponse($)).resolves.toEqual(
         FAILED_DECRYPT_RESPONSE,
       )
-      expect(mocks.webhooksAuthenticate).toHaveBeenCalledTimes(1)
+      expect(mocks.webhooksAuthenticate).toHaveBeenCalledOnce()
       expect(mocks.consoleError).toHaveBeenCalledWith(
         'Unable to verify formsg signature',
       )
@@ -200,7 +203,7 @@ describe('decrypt form response', () => {
       await expect(decryptFormResponse($)).resolves.toEqual(
         FAILED_DECRYPT_RESPONSE,
       )
-      expect(decryptMock).toHaveBeenCalledTimes(1)
+      expect(decryptMock).toHaveBeenCalledOnce()
       expect(mocks.consoleWarn).toHaveBeenCalledWith(
         'Unable to decrypt formsg response',
       )
@@ -633,7 +636,7 @@ describe('decrypt form response', () => {
 
       await decryptFormResponse($)
 
-      expect(mocks.storeAttachmentInS3).not.toBeCalled()
+      expect(mocks.storeAttachmentInS3).not.toHaveBeenCalled()
       expect($.request!.body).toEqual(
         expect.objectContaining({
           fields: {
@@ -1168,7 +1171,7 @@ describe('decrypt form response', () => {
       await expect(decryptFormResponse($)).resolves.toEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect(mocks.whitelistEmails).toHaveBeenCalledTimes(1)
+      expect(mocks.whitelistEmails).toHaveBeenCalledOnce()
       expect(mocks.whitelistEmails).toHaveBeenCalledWith([
         'personal@open.gov.sg',
         'work@open.gov.sg',

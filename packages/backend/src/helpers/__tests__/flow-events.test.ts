@@ -5,7 +5,9 @@ import { captureServerEvent } from '@/helpers/server-events'
 
 import { captureFlowEvent } from '../flow-events'
 
-vi.mock('@/helpers/server-events', () => ({ captureServerEvent: vi.fn() }))
+vi.mock(import('@/helpers/server-events'), () => ({
+  captureServerEvent: vi.fn(),
+}))
 
 const input = {
   event: 'flow_collaborator_added',
@@ -26,7 +28,7 @@ beforeEach(() => {
   vi.mocked(captureServerEvent).mockClear()
 })
 
-describe('captureFlowEvent', () => {
+describe(captureFlowEvent, () => {
   it('sends at once without a transaction, with flow_id and the acting user', () => {
     captureFlowEvent(input)
 
@@ -44,6 +46,7 @@ describe('captureFlowEvent', () => {
 
   it('waits for the transaction to commit', async () => {
     let commit!: () => void
+
     const trx = fakeTransaction(
       new Promise<void>((resolve) => (commit = resolve)),
     )

@@ -1,5 +1,5 @@
-import { IGlobalVariable } from '@plumber/types'
-import { InternalAxiosRequestConfig } from 'axios'
+import type { IGlobalVariable } from '@plumber/types'
+import type { InternalAxiosRequestConfig } from 'axios'
 import { describe, expect, it, vi } from 'vitest'
 
 import addHeaders from '../../common/add-headers'
@@ -28,7 +28,7 @@ function buildRequestConfig(baseURL: string): InternalAxiosRequestConfig {
   } as unknown as InternalAxiosRequestConfig
 }
 
-describe('addHeaders', () => {
+describe(addHeaders, () => {
   it('forwards the connection auth header when the redirect stays on the configured origin', async () => {
     const $ = buildGlobalVariable('https://api.example.com/original-path')
     // Same origin, different path: mirrors the second, redirect-following

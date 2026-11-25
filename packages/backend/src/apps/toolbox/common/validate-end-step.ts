@@ -1,5 +1,6 @@
 import type { IStep, IStepConfig } from '@plumber/types'
-import { raw, Transaction } from 'objection'
+import type { Transaction } from 'objection'
+import { raw } from 'objection'
 
 import {
   deriveIfThenV1EndStep,
@@ -11,7 +12,7 @@ import {
   remapIfThenEndStepIdsOnDuplicateBranch,
 } from '@/apps/toolbox/actions/if-then/infra/end-step-utils'
 import logger from '@/helpers/logger'
-import Flow from '@/models/flow'
+import type Flow from '@/models/flow'
 import Step from '@/models/step'
 
 import {
@@ -20,8 +21,8 @@ import {
   isIfThenStep,
   isIfThenV2,
   isMrfSubmissionStep,
-  type StepLike,
 } from './constants'
+import type { StepLike } from './constants'
 
 // Loose enough for unit tests to pass partial objects instead of full Step
 // rows.
@@ -47,10 +48,12 @@ const SERVER_OWNED_CONFIG_KEYS = [BLOCK_END_STEP_ID] as const
 export function sanitizeServerSideConfig(
   config: IStepConfig | null | undefined,
 ): IStepConfig {
-  const sanitized = { ...(config ?? {}) }
+  const sanitized = { ...config }
+
   for (const key of SERVER_OWNED_CONFIG_KEYS) {
     delete sanitized[key]
   }
+
   return sanitized
 }
 
@@ -111,6 +114,7 @@ function checkEndStepWrite({
 
   // endStep must exist in the same flow.
   const endStep = flowSteps.find((step) => step.id === endStepId)
+
   if (!endStep) {
     return {
       reason: 'end-step-not-in-flow',
@@ -135,6 +139,7 @@ function checkEndStepWrite({
   // IMPORTANT: a block that crosses this boundary would jump execution into
   // or out of a branch on FALSE.
   const blockRejectionBranchId = getRejectionBranchId(ifThenStep)
+
   for (const step of flowSteps) {
     if (
       step.position <= ifThenStep.position ||
@@ -142,12 +147,14 @@ function checkEndStepWrite({
     ) {
       continue
     }
+
     if (isMrfSubmissionStep(step)) {
       return {
         reason: 'mrf-step-in-region',
         details: { ifThenStepId, endStepId, offendingStepId: step.id, flowId },
       }
     }
+
     if (getRejectionBranchId(step) !== blockRejectionBranchId) {
       return {
         reason: 'approval-branch-crossed',
@@ -168,14 +175,18 @@ function checkEndStepWrite({
     if (other.id === ifThenStepId || !isIfThenV2(other)) {
       continue
     }
+
     const otherEnd = getIfThenEndStep(flowSteps, other)
+
     // Skip pre-existing dangling markers — out of scope for this write.
     if (!otherEnd) {
       continue
     }
+
     const overlaps =
       ifThenStep.position <= otherEnd.position &&
       other.position <= endStep.position
+
     if (overlaps) {
       return {
         reason: 'overlapping-blocks',
@@ -201,6 +212,7 @@ function checkEndStepWrite({
  */
 export function validateEndStepWrite(args: EndStepWriteValidationArgs): void {
   const violation = checkEndStepWrite(args)
+
   if (violation) {
     rejectEndStepWrite(violation.reason, violation.details)
   }
@@ -224,6 +236,7 @@ export function validateFlowBlocks(
     if (!isIfThenV2(step)) {
       continue
     }
+
     const endStepId = step.config?.[BLOCK_END_STEP_ID] ?? ''
 
     if (endStepId === step.id) {
@@ -236,6 +249,7 @@ export function validateFlowBlocks(
       endStepId,
       flowId,
     })
+
     if (violation) {
       rejectPublishEndStep(violation.reason, violation.details)
     }
@@ -258,16 +272,19 @@ export function extractSelfEndStepIntent(
   config: IStepConfig
   wantsSelfEndStep: boolean
 } {
-  const sanitized = { ...(config ?? {}) }
+  const sanitized = { ...config }
+
   if (!Object.hasOwn(sanitized, BLOCK_END_STEP_ID)) {
     return { config: sanitized, wantsSelfEndStep: false }
   }
 
   const value = sanitized[BLOCK_END_STEP_ID]
   delete sanitized[BLOCK_END_STEP_ID]
+
   if (value !== SELF_END_STEP_SENTINEL) {
     rejectEndStepWrite('invalid-end-step-sentinel', { value })
   }
+
   return { config: sanitized, wantsSelfEndStep: true }
 }
 
@@ -358,12 +375,15 @@ export async function deriveV1EndStepDroppingBlankMembers(
   const refetchedSteps = (
     await flow.$relatedQuery('steps', trx).orderBy('position', 'asc')
   ).filter((step) => !excludeStepIds.has(step.id))
+
   const refetchedIfThenStep = refetchedSteps.find(
     (step) => step.id === ifThenStep.id,
   )
+
   if (!refetchedIfThenStep) {
     throw new Error(`If-then step ${ifThenStep.id} not found after refetch`)
   }
+
   return {
     endStep: deriveIfThenV1EndStep(refetchedSteps, refetchedIfThenStep),
     cleaned: true,
@@ -382,7 +402,7 @@ export async function upgradeIfThenV1Blocks(
   trx: Transaction,
   flow: Flow,
   flowSteps: ValidationStep[],
-  excludeStepIds: Set<string> = new Set(),
+  excludeStepIds = new Set<string>(),
 ): Promise<void> {
   const v1IfThens = flowSteps.filter(
     (step) =>
@@ -395,9 +415,11 @@ export async function upgradeIfThenV1Blocks(
     const liveIfThenStep = currentSteps.find(
       (step) => step.id === ifThenStep.id,
     )
+
     if (!liveIfThenStep) {
       throw new Error(`If-then step ${ifThenStep.id} not found in flow steps`)
     }
+
     const { endStep, cleaned } = await deriveV1EndStepDroppingBlankMembers(
       trx,
       flow,
@@ -405,6 +427,7 @@ export async function upgradeIfThenV1Blocks(
       liveIfThenStep,
       excludeStepIds,
     )
+
     if (cleaned) {
       currentSteps = await flow
         .$relatedQuery('steps', trx)
@@ -440,11 +463,13 @@ export async function repairEndStepsOnDeleteStep({
 }): Promise<void> {
   const survivingSteps = await flow.$relatedQuery('steps', trx)
   const survivingIds = new Set(survivingSteps.map((step) => step.id))
+
   const deletedIds = stepsBeforeDelete
     .map((step) => step.id)
     .filter((id) => !survivingIds.has(id))
 
   const patches = reassignIfThenEndStepsOnDelete(stepsBeforeDelete, deletedIds)
+
   for (const { ifThenStepId, endStepId } of patches) {
     await pinEndStep(trx, ifThenStepId, endStepId)
     logger.info({
@@ -476,6 +501,7 @@ export async function repairEndStepsOnReorder({
   newPositions: { id: string; position: number }[]
 }): Promise<void> {
   const patches = reassignIfThenEndStepsOnReorder(preSteps, newPositions)
+
   for (const { ifThenStepId, endStepId } of patches) {
     await pinEndStep(trx, ifThenStepId, endStepId)
     logger.info({
@@ -553,6 +579,7 @@ export async function remapEndStepIdsOnDuplicateBranch({
     .$relatedQuery('steps', trx)
     .findOne({ id: previousStepId })
     .throwIfNotFound()
+
   const sourceSelection = await flow
     .$relatedQuery('steps', trx)
     .where('position', '>=', previousStep.position - newSteps.length + 1)
@@ -570,6 +597,7 @@ export async function remapEndStepIdsOnDuplicateBranch({
       sourceCount: sourceSelection.length,
       copyCount: newSteps.length,
     })
+
     return
   }
 

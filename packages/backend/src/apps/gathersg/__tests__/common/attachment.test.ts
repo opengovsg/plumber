@@ -9,12 +9,13 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: { error: mocks.logError, warn: vi.fn(), info: vi.fn() },
 }))
 
-vi.mock('@/helpers/s3', async (importOriginal) => {
+vi.mock(import('@/helpers/s3'), async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/helpers/s3')>()
+
   return {
     ...actual,
     COMMON_S3_BUCKET: 'common-bucket',
@@ -24,6 +25,7 @@ vi.mock('@/helpers/s3', async (importOriginal) => {
 })
 
 const MOCK_CASE_UUID = 'Aa1Bb2Cc3Dd4Ee5Ff6Gg7H'
+
 const MOCK_ATTACHMENTS = {
   'attach-uuid-1': {
     name: 'invoice.pdf',
@@ -32,7 +34,7 @@ const MOCK_ATTACHMENTS = {
   },
 }
 
-describe('processAttachments', () => {
+describe(processAttachments, () => {
   let $: IGlobalVariable
   let httpGet: ReturnType<typeof vi.fn>
 

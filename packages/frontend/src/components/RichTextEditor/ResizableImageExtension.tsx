@@ -1,10 +1,9 @@
-import TipTapImage, { type ImageOptions } from '@tiptap/extension-image'
-import {
-  type NodeViewProps,
-  NodeViewWrapper,
-  ReactNodeViewRenderer,
-} from '@tiptap/react'
-import { type CSSProperties, useCallback, useRef, useState } from 'react'
+import TipTapImage from '@tiptap/extension-image'
+import type { ImageOptions } from '@tiptap/extension-image'
+import { NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react'
+import type { NodeViewProps } from '@tiptap/react'
+import { useCallback, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { RiSendToBack } from 'react-icons/ri'
 
 const MIN_WIDTH = 60
@@ -24,6 +23,7 @@ const ResizableImageTemplate = ({
 }: NodeViewProps) => {
   const resizable = extension.options.resizable ?? true // default true
   const imgRef = useRef<HTMLImageElement>(null)
+
   const [resizingStyle, setResizingStyle] = useState<
     Pick<CSSProperties, 'width'> | undefined
   >()
@@ -33,6 +33,7 @@ const ResizableImageTemplate = ({
       if (!imgRef.current) {
         return
       }
+
       event.preventDefault()
 
       const initialXPosition = event.clientX

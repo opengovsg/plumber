@@ -37,8 +37,9 @@ function fail(message) {
 
 function readAccountName() {
   let raw
+
   try {
-    raw = readFileSync(configPath, 'utf8')
+    raw = readFileSync(configPath, 'utf-8')
   } catch {
     fail(
       `no ${CONFIG_FILE} at ${configPath}.\n` +
@@ -47,6 +48,7 @@ function readAccountName() {
   }
 
   let config
+
   try {
     config = JSON.parse(raw)
   } catch (error) {
@@ -82,6 +84,7 @@ async function createOpClient(accountName) {
 async function fetchEnvironmentVariables(client, environmentId) {
   try {
     const { variables } = await client.environments.getVariables(environmentId)
+
     return Object.fromEntries(variables.map(({ name, value }) => [name, value]))
   } catch (error) {
     fail(
@@ -102,6 +105,7 @@ async function promptForEnvironment(rl) {
 
   const answer = (await rl.question('Enter a number: ')).trim()
   const environment = ENVIRONMENTS[Number(answer) - 1]
+
   if (!environment) {
     fail(`"${answer}" is not one of the choices above.`)
   }
@@ -114,6 +118,7 @@ async function confirmDatabase(rl, environment, database, host) {
     `\nAbout to migrate database "${database}" on host "${host}" (${environment.name}).\n` +
       'Continue? [y/N] ',
   )
+
   if (!/^y(es)?$/i.test(answer.trim())) {
     fail('aborted.')
   }
@@ -129,6 +134,7 @@ async function loadVariables(rl) {
       '.env-example (local Docker Postgres)',
       'localhost',
     )
+
     // APP_ENV must win over any stray shell value so db.ts's own dotenv
     // fallback (guarded on APP_ENV) definitely loads .env-example.
     return { APP_ENV: 'development' }
@@ -148,6 +154,7 @@ async function loadVariables(rl) {
       variables.POSTGRES_HOST ||
       'localhost (no host set in this 1Password environment)',
   )
+
   return variables
 }
 
@@ -163,32 +170,40 @@ function run(command, env) {
   process.on('SIGINT', relay)
   process.on('SIGTERM', relay)
 
-  child.on('error', (error) =>
-    fail(`cannot run ${command[0]}. ${error.message}`),
-  )
+  child.on('error', (error) => {
+    fail(`cannot run ${command[0]}. ${error.message}`)
+  })
 
   child.on('exit', (code, signal) => {
     if (signal) {
       process.removeListener('SIGINT', relay)
       process.removeListener('SIGTERM', relay)
       process.kill(process.pid, signal)
+
       return
     }
+
     process.exit(code ?? 1)
   })
 }
 
 async function main() {
   const command = process.argv.slice(2)
+
   if (command.length === 0) {
     fail(USAGE)
   }
 
   const rl = createInterface({ input: process.stdin, output: process.stdout })
+
   // Ctrl+C or EOF closes rl and strands the pending question, so Node would exit 0.
-  const abortOnClose = () => fail('aborted.')
+  const abortOnClose = () => {
+    fail('aborted.')
+  }
+
   rl.on('close', abortOnClose)
   let variables
+
   try {
     variables = await loadVariables(rl)
   } finally {

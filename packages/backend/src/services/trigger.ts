@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import type { IJSONObject, ITriggerItem } from '@plumber/types'
 import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
@@ -8,12 +8,12 @@ import { getErrorDetailsKind } from '@/errors/step'
 import { countExecutionEnd } from '@/helpers/execution-end'
 import { retryOnTransientDbError } from '@/helpers/retry-on-transient-db-error'
 import Execution from '@/models/execution'
-import ExecutionStep from '@/models/execution-step'
+import type ExecutionStep from '@/models/execution-step'
 import Step from '@/models/step'
 
 import { shouldTriggerProceed } from './helpers/should-trigger-proceed'
 
-export type ProcessTriggerOptions = {
+export interface ProcessTriggerOptions {
   flowId: string
   stepId: string
   triggerItem?: ITriggerItem
@@ -28,7 +28,7 @@ const customWebhookResponseSchema = z.object({
 
 export type CustomWebhookResponse = z.infer<typeof customWebhookResponseSchema>
 
-type ProcessTriggerResult = {
+interface ProcessTriggerResult {
   flowId: string
   stepId: string
   executionId: string | null
@@ -42,13 +42,17 @@ function getCustomWebhookResponse(
 ): CustomWebhookResponse | undefined {
   const customWebhookResponse =
     step.config?.adminOverride?.customWebhookResponse
+
   if (step.appKey !== 'webhook' || !customWebhookResponse) {
     return undefined
   }
+
   const parsed = customWebhookResponseSchema.safeParse(customWebhookResponse)
+
   if (parsed.success) {
     return parsed.data
   }
+
   return undefined
 }
 
@@ -75,6 +79,7 @@ export const processTrigger = async (
       ...options,
       stepAppKey: step.appKey,
     })
+
     if (!result?.shouldExecute) {
       return result
     }
@@ -89,6 +94,7 @@ export const processTrigger = async (
   // we generate an execution id and execution step id here instead of relying on the db generation to prevent possibility of duplicate entry during retries
   const executionId = randomUUID()
   const executionStepId = randomUUID()
+
   const { execution, executionStep } = await retryOnTransientDbError(
     () =>
       Execution.transaction(async (trx) => {
@@ -110,7 +116,7 @@ export const processTrigger = async (
             stepId: step.id,
             status: error ? 'failure' : 'success',
             dataIn: step.parameters,
-            dataOut: !error ? triggerItem?.raw : null,
+            dataOut: error ? null : triggerItem?.raw,
             errorDetails: error,
             appKey: step.appKey,
             metadata: metadataToStore ?? {},

@@ -1,7 +1,7 @@
+import type { DragEndEvent } from '@dnd-kit/core'
 import {
   closestCenter,
   DndContext,
-  DragEndEvent,
   PointerSensor,
   useSensor,
   useSensors,
@@ -12,12 +12,13 @@ import {
   horizontalListSortingStrategy,
   SortableContext,
 } from '@dnd-kit/sortable'
-import { flexRender, Header, TableState } from '@tanstack/react-table'
+import type { Header, TableState } from '@tanstack/react-table'
+import { flexRender } from '@tanstack/react-table'
 import { Fragment, memo, useCallback } from 'react'
 
 import { NEW_COLUMN_ID, SELECT_COLUMN_ID } from '../../constants'
 import { useUpdateTable } from '../../hooks/useUpdateTable'
-import { GenericRowData } from '../../types'
+import type { GenericRowData } from '../../types'
 
 interface TableHeaderProps {
   tableState: TableState
@@ -31,6 +32,7 @@ function TableHeader({
   headers,
 }: TableHeaderProps) {
   const { columnOrder } = tableState
+
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -93,16 +95,16 @@ function TableHeader({
   )
 }
 
-export default memo(TableHeader, (prev, next) => {
-  // Manually tell React to re-render TableHeader when the following properties change
-  // passing tableState or table alone will cause headers to re-render on each cell change
-  return (
+export default memo(
+  TableHeader,
+  (prev, next) =>
+    // Manually tell React to re-render TableHeader when the following properties change
+    // passing tableState or table alone will cause headers to re-render on each cell change
     prev.tableState.columnOrder === next.tableState.columnOrder &&
     prev.tableState.columnSizing === next.tableState.columnSizing &&
     prev.tableState.columnFilters === next.tableState.columnFilters &&
     prev.tableState.sorting === next.tableState.sorting &&
     prev.tableState.rowSelection === next.tableState.rowSelection &&
     prev.headers === next.headers &&
-    prev.setColumnOrder === next.setColumnOrder
-  )
-})
+    prev.setColumnOrder === next.setColumnOrder,
+)

@@ -46,8 +46,7 @@ S3_SECRET_KEY=minio-password
 docker compose -f packages/backend/docker-compose.dev.yml up -d
 ```
 
-> Use `docker compose` (no hyphen) — newer Docker Desktop dropped the standalone `docker-compose` command.
-> If port 6379 (Redis) is blocked, make sure the WSL2 backend is enabled in Docker Desktop settings.
+> Use `docker compose` (no hyphen) — newer Docker Desktop dropped the standalone `docker-compose` command. If port 6379 (Redis) is blocked, make sure the WSL2 backend is enabled in Docker Desktop settings.
 
 ### 4. Run DB migrations (first time only)
 
@@ -166,18 +165,18 @@ A `200 OK` response means the flow was accepted and is now running.
 
 ### Troubleshooting
 
-| Problem                                                             | Cause                                      | Fix                                                                             |
-| ------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------- |
-| Telegram message contains variable name (e.g. `Hello Worldminutes`) | Wrong variable referenced in message field | Open the step, remove the incorrect variable badge, re-add the correct one      |
-| `200 OK` but nothing happens                                        | Flow is not published                      | Click **Publish** in the editor                                                 |
-| Scheduler trigger fires too slowly for testing                      | Minimum interval is 1 hour                 | Swap to Webhook trigger during development; restore scheduler before going live |
+| Problem | Cause | Fix |
+| --- | --- | --- |
+| Telegram message contains variable name (e.g. `Hello Worldminutes`) | Wrong variable referenced in message field | Open the step, remove the incorrect variable badge, re-add the correct one |
+| `200 OK` but nothing happens | Flow is not published | Click **Publish** in the editor |
+| Scheduler trigger fires too slowly for testing | Minimum interval is 1 hour | Swap to Webhook trigger during development; restore scheduler before going live |
 
 ## Known Windows issues
 
-| Issue                                    | Fix                                                                              |
-| ---------------------------------------- | -------------------------------------------------------------------------------- |
+| Issue | Fix |
+| --- | --- |
 | `'DOTENV_CONFIG_PATH' is not recognized` | Use `$env:VAR=value; command` syntax in PowerShell instead of `pnpm run migrate` |
-| `401 Unauthorized` from taskforce.sh     | Set `NPM_TASKFORCESH_TOKEN` as in step 1, then open a new terminal               |
-| Port 6379 bind error                     | Enable WSL2 backend in Docker Desktop settings                                   |
-| `docker-compose` not found               | Use `docker compose` (space, no hyphen)                                          |
-| LaunchDarkly 401 warnings in logs        | Harmless in local dev — feature flags just won't work                            |
+| `401 Unauthorized` from taskforce.sh | Set `NPM_TASKFORCESH_TOKEN` as in step 1, then open a new terminal |
+| Port 6379 bind error | Enable WSL2 backend in Docker Desktop settings |
+| `docker-compose` not found | Use `docker compose` (space, no hyphen) |
+| LaunchDarkly 401 warnings in logs | Harmless in local dev — feature flags just won't work |

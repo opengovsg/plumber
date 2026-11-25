@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { type ReconcilerCheck, runChecksOnce } from '../run-checks'
+import { runChecksOnce } from '../run-checks'
+import type { ReconcilerCheck } from '../run-checks'
 
 const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
     warn: vi.fn(),
@@ -16,12 +17,12 @@ vi.mock('@/helpers/logger', () => ({
 
 function makeCheck(
   name: string,
-  run: () => Promise<void> = async () => undefined,
+  run: () => Promise<void> = async () => {},
 ): ReconcilerCheck & { run: ReturnType<typeof vi.fn> } {
   return { name, run: vi.fn(run) }
 }
 
-describe('runChecksOnce', () => {
+describe(runChecksOnce, () => {
   afterEach(() => {
     vi.clearAllMocks()
   })
@@ -32,8 +33,8 @@ describe('runChecksOnce', () => {
 
     await expect(runChecksOnce({ checks: [first, second] })).resolves.toBe(true)
 
-    expect(first.run).toHaveBeenCalledTimes(1)
-    expect(second.run).toHaveBeenCalledTimes(1)
+    expect(first.run).toHaveBeenCalledOnce()
+    expect(second.run).toHaveBeenCalledOnce()
     expect(mocks.logError).not.toHaveBeenCalled()
   })
 
@@ -43,16 +44,18 @@ describe('runChecksOnce', () => {
 
   it('runs the other checks and returns false when a check rejects', async () => {
     const error = new Error('boom')
+
     const failing = makeCheck('failing', async () => {
       throw error
     })
+
     const other = makeCheck('other')
 
     await expect(runChecksOnce({ checks: [failing, other] })).resolves.toBe(
       false,
     )
 
-    expect(other.run).toHaveBeenCalledTimes(1)
+    expect(other.run).toHaveBeenCalledOnce()
     expect(mocks.logError).toHaveBeenCalledWith(
       'Reconciler check failed',
       expect.objectContaining({
@@ -72,13 +75,14 @@ describe('runChecksOnce', () => {
         throw new Error('sync boom')
       },
     }
+
     const other = makeCheck('other')
 
     await expect(runChecksOnce({ checks: [throwing, other] })).resolves.toBe(
       false,
     )
 
-    expect(other.run).toHaveBeenCalledTimes(1)
+    expect(other.run).toHaveBeenCalledOnce()
     expect(mocks.logError).toHaveBeenCalledWith(
       'Reconciler check failed',
       expect.objectContaining({ checkName: 'throwing' }),
@@ -87,7 +91,8 @@ describe('runChecksOnce', () => {
 
   it('does not delay the other checks while a check hangs', async () => {
     let otherFinished = false
-    const hung = makeCheck('hung', () => new Promise<void>(() => undefined))
+    const hung = makeCheck('hung', () => new Promise<void>(() => {}))
+
     const other = makeCheck('other', async () => {
       otherFinished = true
     })

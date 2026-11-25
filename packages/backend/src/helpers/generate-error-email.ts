@@ -3,7 +3,7 @@ import { DateTime } from 'luxon'
 import appConfig from '@/config/app'
 import { createRedisClient, REDIS_DB_INDEX } from '@/config/redis'
 import { sendEmail } from '@/helpers/send-email'
-import Flow from '@/models/flow'
+import type Flow from '@/models/flow'
 
 import { getNotificationCcRecipients } from './get-notification-cc-recipients'
 import { safeHtml } from './html-utils'
@@ -13,7 +13,7 @@ export const redisClient = createRedisClient(REDIS_DB_INDEX.PIPE_ERRORS)
 
 export function truncateFlowName(flowName: string) {
   return flowName.length > MAX_LENGTH
-    ? flowName.slice(0, MAX_LENGTH) + '...'
+    ? `${flowName.slice(0, MAX_LENGTH)}...`
     : flowName
 }
 
@@ -55,6 +55,7 @@ export function createBodyErrorMessage(
     <br>
     Plumber Team
   `
+
   return bodyMessage
 }
 
@@ -62,6 +63,7 @@ export async function isErrorEmailAlreadySent(
   flowId: string,
 ): Promise<boolean> {
   const errorKey = `error-alert:${flowId}`
+
   return !!(await redisClient.exists(errorKey))
 }
 
@@ -95,5 +97,6 @@ export async function sendErrorEmail(flow: Flow) {
     .hset(errorKey, errorDetails)
     .pexpireat(errorKey, currDatetime.endOf('day').toMillis())
     .exec()
+
   return errorDetails
 }

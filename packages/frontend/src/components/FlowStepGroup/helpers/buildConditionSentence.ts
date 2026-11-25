@@ -30,6 +30,7 @@ export function buildConditionSentence(
   const parts = previewParts.map((part): ConditionSentencePart => {
     if (part.type === 'text' || part.type === 'emphasis') {
       plain.push(part.text)
+
       return { ...part, display: part.text }
     }
 
@@ -45,9 +46,11 @@ export function buildConditionSentence(
     }
 
     const display = truncateConditionLabel(full)
+
     if (display !== full) {
       isLeadingTruncated = true
     }
+
     return { ...part, display }
   })
 

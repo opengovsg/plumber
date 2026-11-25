@@ -1,4 +1,4 @@
-import { Knex } from 'knex'
+import type { Knex } from 'knex'
 
 const INDEX_NAME = 'execution_steps_app_key_key_index'
 
@@ -13,6 +13,7 @@ export async function up(knex: Knex): Promise<void> {
      WHERE c.relname = ? AND n.nspname = current_schema()`,
     [INDEX_NAME],
   )
+
   if (rows.length > 0 && !rows[0].indisvalid) {
     await knex.raw(`DROP INDEX CONCURRENTLY IF EXISTS ${INDEX_NAME}`)
   }

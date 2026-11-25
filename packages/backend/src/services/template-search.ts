@@ -34,6 +34,7 @@ function describeTemplate(template: ITemplate): string {
       ),
     ),
   ]
+
   return `Template "${template.name}": ${
     template.description
   }. Apps used: ${appKeys.join(', ')}.`
@@ -45,7 +46,8 @@ function describeTemplate(template: ITemplate): string {
  * The backend pins `ai@5`, which predates `experimental_evaluate`.
  */
 const evaluateWithJev: EvaluateTemplates = async ({ query, templates }) => {
-  const apiKey = appConfig.aiGateway.apiKey
+  const { apiKey } = appConfig.aiGateway
+
   if (!apiKey) {
     throw new TemplateSearchNotConfiguredError()
   }
@@ -91,6 +93,7 @@ const evaluateWithJev: EvaluateTemplates = async ({ query, templates }) => {
   }
 
   const { answers } = evaluationResponseSchema.parse(await response.json())
+
   return Object.fromEntries(
     Object.entries(answers).map(([id, answer]) => [
       id,
@@ -114,6 +117,7 @@ export async function searchTemplates({
   evaluateTemplates?: EvaluateTemplates
 }): Promise<string[]> {
   const trimmed = query.trim()
+
   if (!trimmed || templates.length === 0) {
     return []
   }

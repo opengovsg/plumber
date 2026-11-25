@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -18,21 +18,23 @@ const mocks = vi.hoisted(() => ({
   getLdFlagValue: vi.fn().mockResolvedValue('pg'),
 }))
 
-vi.mock('@/helpers/launch-darkly', () => ({
+vi.mock(import('@/helpers/launch-darkly'), () => ({
   getLdFlagValue: mocks.getLdFlagValue,
 }))
 
-describe('addTileColumnsService', () => {
+describe(addTileColumnsService, () => {
   beforeEach(() => {
     mocks.getLdFlagValue.mockResolvedValue('pg')
   })
 
   it('adds new columns and skips names that already exist', async () => {
     const context = await generateMockContext()
+
     const { table } = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
     })
+
     await generateMockTableColumns({
       tableId: table.id,
       numColumns: 1,
@@ -57,10 +59,12 @@ describe('addTileColumnsService', () => {
 
   it('stamps each added column without updating the tile config', async () => {
     const context = await generateMockContext()
+
     const { table } = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
     })
+
     await generateMockTableColumns({
       tableId: table.id,
       numColumns: 1,
@@ -84,7 +88,9 @@ describe('addTileColumnsService', () => {
     const stored = await TableMetadata.query()
       .findById(table.id)
       .withGraphFetched('columns')
+
     const notes = stored?.columns.find((column) => column.name === 'Notes')
+
     const priority = stored?.columns.find(
       (column) => column.name === 'Priority',
     )
@@ -106,10 +112,12 @@ describe('addTileColumnsService', () => {
 
   it('does not stamp config when every column name is skipped', async () => {
     const context = await generateMockContext()
+
     const { table } = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
     })
+
     await generateMockTableColumns({
       tableId: table.id,
       numColumns: 1,
@@ -129,6 +137,7 @@ describe('addTileColumnsService', () => {
 
   it('keeps the tile trace when add_tile_columns runs', async () => {
     const context = await generateMockContext()
+
     const created = await createTileService({
       user: context.currentUser,
       name: 'AI Tile',
@@ -146,6 +155,7 @@ describe('addTileColumnsService', () => {
     const stored = await TableMetadata.query()
       .findById(created.id)
       .withGraphFetched('columns')
+
     const status = stored?.columns.find((column) => column.name === 'Status')
     const extra = stored?.columns.find((column) => column.name === 'Extra')
 
@@ -170,10 +180,12 @@ describe('addTileColumnsService', () => {
 
   it('stamps columns from parallel add_tile_columns calls', async () => {
     const context = await generateMockContext()
+
     const { table } = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
     })
+
     await generateMockTableColumns({
       tableId: table.id,
       numColumns: 1,
@@ -198,7 +210,9 @@ describe('addTileColumnsService', () => {
     const stored = await TableMetadata.query()
       .findById(table.id)
       .withGraphFetched('columns')
+
     const notes = stored?.columns.find((column) => column.name === 'Notes')
+
     const priority = stored?.columns.find(
       (column) => column.name === 'Priority',
     )
@@ -216,6 +230,7 @@ describe('addTileColumnsService', () => {
 
   it('rejects viewers', async () => {
     const context = await generateMockContext()
+
     const { table, viewer } = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
@@ -232,10 +247,12 @@ describe('addTileColumnsService', () => {
 
   it('rejects users with no access', async () => {
     const context = await generateMockContext()
+
     const { table } = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
     })
+
     const stranger = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `stranger-${randomUUID()}@open.gov.sg`,

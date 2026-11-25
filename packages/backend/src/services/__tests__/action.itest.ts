@@ -222,7 +222,7 @@ describe('processAction - priorExecutionSteps filtering', () => {
       testRun: true,
     })
 
-    expect(computeParameters).toHaveBeenCalledTimes(1)
+    expect(computeParameters).toHaveBeenCalledOnce()
 
     const capturedSteps: ExecutionStep[] = computeParameters.mock.calls[0][1]
     const capturedIds = capturedSteps.map((s) => s.id).sort()

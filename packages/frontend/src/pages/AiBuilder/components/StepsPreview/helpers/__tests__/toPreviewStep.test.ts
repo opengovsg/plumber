@@ -15,7 +15,7 @@ const baseStep: PipeStateStep = {
   connectionId: null,
 }
 
-describe('toPreviewStep', () => {
+describe(toPreviewStep, () => {
   it('exposes the stage name as config.stepName', () => {
     const step = toPreviewStep({ ...baseStep, stepName: 'Approval' })
 

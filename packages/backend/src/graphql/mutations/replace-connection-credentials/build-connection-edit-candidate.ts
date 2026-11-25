@@ -56,6 +56,7 @@ export default function buildConnectionEditCandidate({
       string,
       string | undefined
     >
+
     const candidate: IJSONObject = {}
 
     for (const field of auth.fields ?? []) {
@@ -82,6 +83,7 @@ export default function buildConnectionEditCandidate({
         fromZodError(error).details[0]?.message ?? 'Invalid connection data',
       )
     }
+
     throw error
   }
 }

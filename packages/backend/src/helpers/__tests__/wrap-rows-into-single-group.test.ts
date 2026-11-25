@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { wrapRowsIntoSingleGroup } from '../wrap-rows-into-single-group'
 
-describe('wrapRowsIntoSingleGroup', () => {
+describe(wrapRowsIntoSingleGroup, () => {
   it('collapses a multi-row AND-list into exactly ONE group', () => {
     const rows = [
       { field: 'a', is: 'is', condition: 'equals', text: 'a' },

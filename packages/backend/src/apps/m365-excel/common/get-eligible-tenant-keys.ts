@@ -1,5 +1,6 @@
 import appConfig from '@/config/app'
-import { type M365TenantKey, m365TenantKeys } from '@/config/app-env-vars/m365'
+import { m365TenantKeys } from '@/config/app-env-vars/m365'
+import type { M365TenantKey } from '@/config/app-env-vars/m365'
 import { getLdFlagValue } from '@/helpers/launch-darkly'
 
 export default async function getEligibleTenantKeys(
@@ -18,10 +19,12 @@ export default async function getEligibleTenantKeys(
       ),
     })),
   )
+
   for (const tenant of potentialTenants) {
     if (!tenant.isEligible) {
       continue
     }
+
     result.add(tenant.key)
   }
 

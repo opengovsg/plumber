@@ -1,24 +1,24 @@
 import {
   CloudWatchLogsClient,
   GetQueryResultsCommand,
-  type ResultField,
   StartQueryCommand,
   StopQueryCommand,
 } from '@aws-sdk/client-cloudwatch-logs'
+import type { ResultField } from '@aws-sdk/client-cloudwatch-logs'
 
 import logger from '../logger'
-import { MCP_EDIT_TOOLS, type McpToolLine } from './parse-mcp-tool-line'
-import {
-  type MutationLogLine,
-  parseInsightsTimestamp,
-} from './parse-mutation-line'
+import { MCP_EDIT_TOOLS } from './parse-mcp-tool-line'
+import type { McpToolLine } from './parse-mcp-tool-line'
+import { parseInsightsTimestamp } from './parse-mutation-line'
+import type { MutationLogLine } from './parse-mutation-line'
 
 // Logs Insights returns at most this many rows per query.
 export const MAX_QUERY_RESULTS = 10_000
 
-const POLL_INTERVAL_MS = 1_000
-const QUERY_TIMEOUT_MS = 15 * 60 * 1_000
-const STOP_QUERY_TIMEOUT_MS = 5_000
+const POLL_INTERVAL_MS = 1000
+const QUERY_TIMEOUT_MS = 15 * 60 * 1000
+const STOP_QUERY_TIMEOUT_MS = 5000
+
 // The SDK sets no request timeout by default, so one stalled call would hang the archival task.
 const REQUEST_TIMEOUT_MS = 60_000
 
@@ -82,6 +82,7 @@ function fieldValue(fields: ResultField[], name: string): string | null {
 
 function toLine(fields: ResultField[]): MutationLogLine {
   const value = (name: string) => fieldValue(fields, name)
+
   return {
     timestamp: value('@timestamp') ?? '',
     query: value('query'),
@@ -103,32 +104,37 @@ async function runQuery(
   }: FetchMutationLinesParams,
 ): Promise<{ rows: ResultField[][]; truncated: boolean } & ScanStats> {
   signal?.throwIfAborted()
+
   const { queryId } = await client.send(
     new StartQueryCommand({
       logGroupName: logGroup,
       // Whole seconds, inclusive at both ends. Rows outside the window are dropped later.
-      startTime: Math.floor(startMs / 1_000),
-      endTime: Math.ceil(endMs / 1_000),
+      startTime: Math.floor(startMs / 1000),
+      endTime: Math.ceil(endMs / 1000),
       queryString,
       limit: MAX_QUERY_RESULTS,
     }),
     { abortSignal: signal },
   )
+
   if (!queryId) {
     throw new Error('Logs Insights returned no query id')
   }
 
   const deadline = Date.now() + QUERY_TIMEOUT_MS
   let running = true
+
   try {
     for (;;) {
       const result = await client.send(
         new GetQueryResultsCommand({ queryId }),
         { abortSignal: signal },
       )
+
       if (result.status === 'Complete') {
         running = false
         const rows = result.results ?? []
+
         return {
           rows,
           truncated: rows.length >= MAX_QUERY_RESULTS,
@@ -136,16 +142,19 @@ async function runQuery(
           bytesScanned: result.statistics?.bytesScanned ?? null,
         }
       }
+
       if (result.status !== 'Running' && result.status !== 'Scheduled') {
         running = false
         throw new Error(`Logs Insights query ended as ${result.status}`)
       }
+
       if (Date.now() > deadline) {
         // The "mutation log hit a time limit" monitor matches this name.
         throw Object.assign(new Error('Logs Insights query timed out'), {
           name: 'TimeoutError',
         })
       }
+
       await sleep(POLL_INTERVAL_MS, signal)
     }
   } finally {
@@ -162,8 +171,11 @@ async function stopQuery(client: LogsClient, queryId: string): Promise<void> {
       // Not the caller's signal, which may already be aborted.
       abortSignal: AbortSignal.timeout(STOP_QUERY_TIMEOUT_MS),
     })
-  } catch (err) {
-    logger.warn({ event: 'analytics.mutation_log.stop_query_failed', err })
+  } catch (error) {
+    logger.warn({
+      event: 'analytics.mutation_log.stop_query_failed',
+      err: error,
+    })
   }
 }
 
@@ -197,6 +209,7 @@ async function fetchRows(
 ): Promise<FetchedLines<ResultField[]>> {
   const { startMs, endMs } = params
   const { rows, truncated, ...scan } = await runQuery(queryString, params)
+
   if (!truncated) {
     // Each window keeps only its own rows, so a line on a split boundary is not read twice.
     return {
@@ -208,14 +221,18 @@ async function fetchRows(
       ...scan,
     }
   }
-  const mid = Math.floor((startMs + (endMs - startMs) / 2) / 1_000) * 1_000
+
+  const mid = Math.floor((startMs + (endMs - startMs) / 2) / 1000) * 1000
+
   if (mid <= startMs || mid >= endMs) {
     throw new Error(
       `More than ${MAX_QUERY_RESULTS} log lines in one second at ${new Date(startMs).toISOString()}`,
     )
   }
+
   const first = await fetchRows(queryString, { ...params, endMs: mid })
   const second = await fetchRows(queryString, { ...params, startMs: mid })
+
   return {
     lines: [...first.lines, ...second.lines],
     ...addScans(scan, first, second),
@@ -227,6 +244,7 @@ function inWindow(
 ): (line: { timestamp: string }) => boolean {
   return (line) => {
     const ms = parseInsightsTimestamp(line.timestamp)?.getTime()
+
     return ms !== undefined && ms >= params.startMs && ms < params.endMs
   }
 }
@@ -240,6 +258,7 @@ export async function fetchMutationLines(
   params: FetchMutationLinesParams,
 ): Promise<FetchedLines<MutationLogLine>> {
   const { lines, ...scan } = await fetchRows(MUTATION_LOG_QUERY, params)
+
   return { lines: lines.map(toLine), ...scan }
 }
 
@@ -250,6 +269,7 @@ export async function fetchMcpToolLines(
   params: FetchMutationLinesParams,
 ): Promise<FetchedLines<McpToolLine>> {
   const { lines, ...scan } = await fetchRows(MCP_TOOL_LOG_QUERY, params)
+
   return {
     lines: lines.map((fields) => ({
       timestamp: fieldValue(fields, '@timestamp') ?? '',

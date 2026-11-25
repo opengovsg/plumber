@@ -1,5 +1,6 @@
 import type { IActionJobData } from '@plumber/types'
-import { type JobPro, UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
 import {
   afterAll,
   afterEach,
@@ -20,12 +21,8 @@ import {
 } from '@/queues/action'
 import { appActionWorkers, mainActionWorker } from '@/workers/action'
 
-import {
-  backupWorker,
-  flushQueue,
-  restoreWorker,
-  type WorkerState,
-} from './test-helpers'
+import { backupWorker, flushQueue, restoreWorker } from './test-helpers'
+import type { WorkerState } from './test-helpers'
 
 const mocks = vi.hoisted(() => ({
   processAction: vi.fn(async () => ({})),
@@ -36,14 +33,14 @@ const mocks = vi.hoisted(() => ({
   addSpanTags: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     info: mocks.logInfo,
     error: mocks.logError,
   },
 }))
 
-vi.mock('@/helpers/tracer', () => ({
+vi.mock(import('@/helpers/tracer'), () => ({
   default: {
     scope: vi.fn(() => ({
       active: vi.fn(() => ({
@@ -54,7 +51,7 @@ vi.mock('@/helpers/tracer', () => ({
   },
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(),
@@ -62,21 +59,21 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-vi.mock('@/models/execution', () => ({
+vi.mock(import('@/models/execution'), () => ({
   default: {
     setStatus: vi.fn(),
   },
 }))
 
-vi.mock('@/services/action', () => ({
+vi.mock(import('@/services/action'), () => ({
   processAction: mocks.processAction,
 }))
 
-vi.mock('@/helpers/actions', () => ({
+vi.mock(import('@/helpers/actions'), () => ({
   handleFailedStepAndThrow: mocks.handleFailedStepAndThrow,
 }))
 
-vi.mock('@/helpers/backoff', () => ({
+vi.mock(import('@/helpers/backoff'), () => ({
   exponentialBackoffWithJitter: mocks.exponentialBackoffWithJitter,
 }))
 
@@ -134,6 +131,7 @@ describe('Action worker', () => {
           resolve()
         })
       })
+
       await enqueueActionJob({
         appKey: null,
         actionKey: null,
@@ -174,6 +172,7 @@ describe('Action worker', () => {
           }
         })
       })
+
       await enqueueActionJob({
         appKey: null,
         actionKey: null,
@@ -191,7 +190,7 @@ describe('Action worker', () => {
       await jobProcessed
 
       expect(mocks.exponentialBackoffWithJitter).toHaveBeenCalled()
-    }, 20000)
+    }, 20_000)
 
     it('does not retry non-executable executions', async () => {
       mocks.processAction.mockResolvedValueOnce({
@@ -208,6 +207,7 @@ describe('Action worker', () => {
           }
         })
       })
+
       await enqueueActionJob({
         appKey: null,
         actionKey: null,
@@ -237,6 +237,7 @@ describe('Action worker', () => {
           resolve()
         })
       })
+
       const job = await mainActionQueue.add(
         'test-job',
         {
@@ -246,6 +247,7 @@ describe('Action worker', () => {
         },
         DEFAULT_JOB_OPTIONS,
       )
+
       await jobProcessed
 
       expect(mocks.logInfo).toHaveBeenCalledWith(
@@ -271,6 +273,7 @@ describe('Action worker', () => {
           resolve()
         })
       })
+
       const job = await mainActionQueue.add(
         'test-job',
         {
@@ -280,6 +283,7 @@ describe('Action worker', () => {
         },
         DEFAULT_JOB_OPTIONS,
       )
+
       await jobProcessed
 
       // The log waits on the appKey lookup, so it lands after the `failed` event.
@@ -299,11 +303,13 @@ describe('Action worker', () => {
       mocks.processAction.mockResolvedValueOnce({
         executionStep: { isFailed: false, nextStep: null },
       })
+
       const jobProcessed = new Promise<void>((resolve) => {
         mainActionWorker.on('error', async (_) => {
           resolve()
         })
       })
+
       await enqueueActionJob({
         appKey: null,
         actionKey: null,
@@ -446,6 +452,7 @@ describe('Action worker', () => {
       // JobPro) since WorkerPro doesn't override it, but the job instance is
       // actually a JobPro at runtime - we need JobPro's updateData/retry below.
       let failedJob!: JobPro<IActionJobData>
+
       const jobFailed = new Promise<void>((resolve) => {
         mainActionWorker.on('failed', async (job) => {
           failedJob = job as unknown as JobPro<IActionJobData>
@@ -483,6 +490,7 @@ describe('Action worker', () => {
           resolve()
         })
       })
+
       mainActionWorker.on('active', async (_) => {
         // Advance clock by the mocked wait between the manual retry stamp and
         // the worker actually picking the job back up.

@@ -7,7 +7,7 @@ const STEP_ID = '123e4567-e89b-12d3-a456-426614174000'
 
 const makeBlock = (inner: string) => `<!-- COLUMN_TABLE_DATA\n${inner}\n-->`
 
-describe('parseColumnTableBlock', () => {
+describe(parseColumnTableBlock, () => {
   it('returns correct data for a valid block with multiple rows', () => {
     const text = makeBlock(
       [
@@ -111,6 +111,7 @@ describe('parseColumnTableBlock', () => {
         '- ID: col-a, NAME: Name, DRAFT: value, INCLUDE: true',
       ].join('\n'),
     )
+
     expect(parseColumnTableBlock(text)).toBeNull()
   })
 
@@ -123,6 +124,7 @@ describe('parseColumnTableBlock', () => {
         '- ID: col-a, NAME: Name, DRAFT: value, INCLUDE: true',
       ].join('\n'),
     )
+
     expect(parseColumnTableBlock(text)).toBeNull()
   })
 
@@ -136,6 +138,7 @@ describe('parseColumnTableBlock', () => {
         '- ID: col-a, NAME: Name, DRAFT: value, INCLUDE: true',
       ].join('\n'),
     )
+
     expect(parseColumnTableBlock(text)).toBeNull()
   })
 
@@ -148,6 +151,7 @@ describe('parseColumnTableBlock', () => {
         '- ID: col-a, NAME: Name, DRAFT: value, INCLUDE: true',
       ].join('\n'),
     )
+
     expect(parseColumnTableBlock(text)).toBeNull()
   })
 
@@ -157,6 +161,7 @@ describe('parseColumnTableBlock', () => {
         '\n',
       ),
     )
+
     expect(parseColumnTableBlock(text)).toBeNull()
   })
 
@@ -171,6 +176,7 @@ describe('parseColumnTableBlock', () => {
         '- ID: col-a, NAME: Name, DRAFT: value, INCLUDE: true',
       ].join('\n'),
     )
+
     expect(parseColumnTableBlock(text)?.rows).toEqual([
       { id: 'col-a', name: 'Name', draft: 'value', include: true },
     ])

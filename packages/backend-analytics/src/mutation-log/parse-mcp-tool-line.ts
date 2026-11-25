@@ -1,9 +1,7 @@
 import { z } from 'zod'
 
-import {
-  type MutationLogRow,
-  parseInsightsTimestamp,
-} from './parse-mutation-line'
+import { parseInsightsTimestamp } from './parse-mutation-line'
+import type { MutationLogRow } from './parse-mutation-line'
 
 // AI builder tools that change a pipe. Reads, test runs and Tiles tools are left out.
 export const MCP_EDIT_TOOLS = [
@@ -53,20 +51,27 @@ export interface McpToolCall {
 
 export function parseMcpToolLine(line: McpToolLine): McpToolCall | null {
   const ts = parseInsightsTimestamp(line.timestamp)
+
   if (!ts || !line.event) {
     return null
   }
+
   let raw: unknown
+
   try {
     raw = JSON.parse(line.event)
   } catch {
     return null
   }
+
   const parsed = mcpToolEventSchema.safeParse(raw)
+
   if (!parsed.success) {
     return null
   }
+
   const { tool, userId, status, args = {} } = parsed.data.message
+
   return {
     ts,
     tool,
@@ -97,10 +102,12 @@ export function toMcpToolRow(
   catalogActions: ReadonlySet<string>,
 ): MutationLogRow {
   const { ts, tool, userEmail, status, args } = call
+
   // The usage log keeps the model's raw arguments, rejected calls included, so only a catalog pair is a real app-action.
   const isCatalogAction =
     tool === 'create_step' &&
     catalogActions.has(`${args.app_key}.${args.action_key}`)
+
   return {
     ts,
     user_id: userEmail ? (userIdByEmail.get(userEmail) ?? null) : null,

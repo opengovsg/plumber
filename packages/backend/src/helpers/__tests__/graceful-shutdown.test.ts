@@ -8,13 +8,15 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
 }))
 
-vi.mock('@/instrumentation', () => ({
+vi.mock(import('@/instrumentation'), () => ({
   shutdownTelemetry: mocks.shutdownTelemetry,
 }))
-vi.mock('@/helpers/server-events', () => ({
+
+vi.mock(import('@/helpers/server-events'), () => ({
   flushServerEvents: mocks.flushServerEvents,
 }))
-vi.mock('@/helpers/logger', () => ({
+
+vi.mock(import('@/helpers/logger'), () => ({
   default: { info: mocks.info, warn: mocks.warn, error: mocks.error },
 }))
 
@@ -39,15 +41,17 @@ afterEach(() => {
   }
 })
 
-describe('registerGracefulShutdown', () => {
+describe(registerGracefulShutdown, () => {
   it('flushes telemetry only after every drain settles', async () => {
     let finishSlowDrain = () => {}
+
     const slowDrain = vi.fn(
       () =>
         new Promise<void>((resolve) => {
           finishSlowDrain = resolve
         }),
     )
+
     const fastDrain = vi.fn().mockResolvedValue(undefined)
     registerGracefulShutdown(SIGNALS, [slowDrain, fastDrain])
 
@@ -101,9 +105,11 @@ describe('registerGracefulShutdown', () => {
     mocks.shutdownTelemetry.mockImplementation(async () => {
       order.push('telemetry')
     })
+
     const drain = vi.fn(async () => {
       order.push('drain')
     })
+
     registerGracefulShutdown(SIGNALS, [drain])
 
     process.emit('SIGUSR2')

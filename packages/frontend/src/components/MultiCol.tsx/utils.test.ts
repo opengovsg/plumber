@@ -9,11 +9,12 @@ const baseSubField = {
   placeholder: 'E.g., Summary',
 }
 
-describe('applyDynamicPlaceholder', () => {
+describe(applyDynamicPlaceholder, () => {
   it('overrides placeholder with the `${key}Hint` value when present and non-empty', () => {
     const result = applyDynamicPlaceholder(baseSubField, {
       fieldNameHint: 'summary',
     })
+
     expect(result.placeholder).toBe('summary')
   })
 
@@ -21,6 +22,7 @@ describe('applyDynamicPlaceholder', () => {
     const result = applyDynamicPlaceholder(baseSubField, {
       fieldNameHint: 'summary',
     })
+
     expect(result.key).toBe(baseSubField.key)
     expect(result.label).toBe(baseSubField.label)
     expect(result.type).toBe(baseSubField.type)

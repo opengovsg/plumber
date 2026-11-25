@@ -1,5 +1,6 @@
-import { IGlobalVariable, IJSONValue, StepErrorKind } from '@plumber/types'
-import axios, { AxiosError } from 'axios'
+import type { IGlobalVariable, IJSONValue, StepErrorKind } from '@plumber/types'
+import type { AxiosError } from 'axios'
+import axios from 'axios'
 import FormData from 'form-data'
 import { z } from 'zod'
 
@@ -24,11 +25,14 @@ export const attachmentsSchema = z.record(
     s3Id: z.string().min(1).optional(),
   }),
 )
+
 // GatherSG's file-api rejects uploads past this count per field.
 export const MAX_ATTACHMENTS_PER_FIELD = 10
 
 type ParsedAttachment = z.infer<typeof attachmentsSchema>[string]
+
 type EnrichedAttachment = ParsedAttachment & { s3Id: string }
+
 export type ProcessedAttachment = EnrichedAttachment & {
   attachmentUuid: string
 }
@@ -37,13 +41,17 @@ function getAttachmentDownloadFailureKind(error: unknown): StepErrorKind {
   if (!(error instanceof HttpError)) {
     return 'internal'
   }
+
   const status = error.response?.status
+
   if (status === undefined) {
     return isNetworkError(error) ? 'third-party' : 'internal'
   }
+
   if (status === 401 || status === 403) {
     return 'config'
   }
+
   return status >= 500 ? 'third-party' : 'internal'
 }
 
@@ -189,6 +197,7 @@ export async function generateUploadToken(
   )
 
   const token = data?.data?.token
+
   if (!token) {
     // internal: only an Ownself Gather API change breaks this, and Plumber owns keeping up with it.
     throw new StepError({
@@ -198,6 +207,7 @@ export async function generateUploadToken(
       kind: 'internal',
     })
   }
+
   return token
 }
 
@@ -228,6 +238,7 @@ export async function uploadFileToGather(
         maxContentLength: Infinity,
       },
     )
+
     return data.data
   } catch (error) {
     // Normalize to HttpError so the action's catch can map it consistently.
@@ -269,6 +280,7 @@ export async function uploadCaseAttachments({
   const files = await Promise.all(
     s3Ids.map(async (s3Id) => {
       const obj = await getObjectFromS3Id(s3Id, { flowId: $.flow.id })
+
       if (obj.data.byteLength > MAX_FILE_SIZE) {
         const sizeText = MAX_FILE_SIZE / (1024 * 1024)
         throw new StepError({
@@ -277,6 +289,7 @@ export async function uploadCaseAttachments({
           kind: 'config',
         })
       }
+
       return obj
     }),
   )
@@ -291,10 +304,12 @@ export async function uploadCaseAttachments({
   })
 
   const uuids: string[] = []
+
   // Upload sequentially to avoid concurrent uploads racing on the same token.
   for (const file of files) {
     const uploaded = await uploadFileToGather(token, file)
     uuids.push(uploaded.uuid)
   }
+
   return uuids
 }

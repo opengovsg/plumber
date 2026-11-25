@@ -1,4 +1,4 @@
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import getDataOutMetadata from '../../triggers/get-data-out-metadata'
@@ -10,6 +10,7 @@ describe('Test getDataOutMetadata', () => {
         pretty_date: {},
       },
     } as unknown as IExecutionStep
+
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata!.pretty_date.label).toEqual('Date')
   })
@@ -20,6 +21,7 @@ describe('Test getDataOutMetadata', () => {
         pretty_time: {},
       },
     } as unknown as IExecutionStep
+
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata!.pretty_time.label).toEqual('Time')
   })
@@ -30,6 +32,7 @@ describe('Test getDataOutMetadata', () => {
         ISO_date_time: {},
       },
     } as unknown as IExecutionStep
+
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata!.ISO_date_time.label).toEqual('Standard date and time')
   })
@@ -40,6 +43,7 @@ describe('Test getDataOutMetadata', () => {
         pretty_day_of_week: {},
       },
     } as unknown as IExecutionStep
+
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata!.pretty_day_of_week.label).toEqual('Day of the week')
   })
@@ -50,6 +54,7 @@ describe('Test getDataOutMetadata', () => {
         someDefaultKey: {},
       },
     } as unknown as IExecutionStep
+
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata!.someDefaultKey.label).toEqual('someDefaultKey')
   })

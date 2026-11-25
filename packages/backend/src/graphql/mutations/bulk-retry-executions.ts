@@ -6,7 +6,7 @@ import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
 import logger from '@/helpers/logger'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
-import ExtendedQueryBuilder from '@/models/query-builder'
+import type ExtendedQueryBuilder from '@/models/query-builder'
 import { enqueueActionJob, getActionJob } from '@/queues/action'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
@@ -35,6 +35,7 @@ async function getAllFailedExecutionSteps(
       new Date(Date.now() - SEVEN_DAYS_IN_MS).toISOString(),
     )
     .select('executions.id')
+
   return await ExecutionStep.query()
     .whereIn(
       'execution_id',
@@ -52,6 +53,7 @@ const bulkRetryExecutions: NonNullable<
   MutationResolvers['bulkRetryExecutions']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
@@ -69,24 +71,28 @@ const bulkRetryExecutions: NonNullable<
   latestFailedExecutionSteps = latestFailedExecutionSteps.filter(
     (executionStep) => {
       const { id: executionStepId, executionId, status, jobId } = executionStep
+
       if (status !== 'failure') {
         logger.error(
           'Latest execution step is not failed for a failed execution',
           {
             event: 'bulk-retry-step-status-mismatch',
-            executionId: executionId,
-            executionStepId: executionStepId,
+            executionId,
+            executionStepId,
           },
         )
+
         return false
       }
+
       if (jobId === null || jobId === undefined) {
         // For fresh per-app queues, job ID can be 0.
         logger.error('Latest execution step does not have a job ID', {
           event: 'bulk-retry-step-no-job-id',
-          executionId: executionId,
-          executionStepId: executionStepId,
+          executionId,
+          executionStepId,
         })
+
         return false
       }
 
@@ -109,6 +115,7 @@ const bulkRetryExecutions: NonNullable<
   // For each failed execution, retry the latest step.
   const retryAttempts: PromiseSettledResult<void>[] = []
   const chunkedSteps = chunk(latestFailedExecutionSteps, CHUNK_SIZE)
+
   for (const currChunk of chunkedSteps) {
     const promises = currChunk.map(async (executionStep) => {
       const {
@@ -118,12 +125,14 @@ const bulkRetryExecutions: NonNullable<
         appKey,
         key,
       } = executionStep
+
       // Steps without a job ID were filtered out above.
       if (jobId == null) {
         throw new Error(`Execution step ${executionStepId} has no job ID`)
       }
 
       const job = await getActionJob(jobId)
+
       if (!job) {
         // if job cannot be found anymore, remove the job id from the execution step so it cannot be retried again
         await executionStep.$query().patch({ jobId: null })
@@ -138,12 +147,13 @@ const bulkRetryExecutions: NonNullable<
 
       try {
         const jobState = await job.getState()
+
         if (jobState !== 'failed') {
           logger.warn('Bulk retrying execution step - job not failed', {
             event: 'bulk-retry-step-job-not-failed',
-            executionId: executionId,
-            executionStepId: executionStepId,
-            jobId: jobId,
+            executionId,
+            executionStepId,
+            jobId,
             jobState,
           })
           throw new Error(
@@ -169,14 +179,16 @@ const bulkRetryExecutions: NonNullable<
 
       try {
         await job.remove()
+
         const newJob = await enqueueActionJob({
-          appKey: appKey,
+          appKey,
           actionKey: key,
           jobName: job.name,
           // Omit scheduledAt on manual retry, otherwise this is counted towards SLO. (manual retries are out of scope for SLO)
           jobData: omit(job.data, 'scheduledAt'),
           jobOptions: DEFAULT_JOB_OPTIONS,
         })
+
         await Execution.query().findById(executionId).patch({ status: null })
         await executionStep.$query().patch({ jobId: newJob.id })
 
@@ -197,6 +209,7 @@ const bulkRetryExecutions: NonNullable<
         throw error
       }
     })
+
     const currRetryAttempts = await Promise.allSettled(promises)
     retryAttempts.push(...currRetryAttempts)
   }
@@ -205,17 +218,17 @@ const bulkRetryExecutions: NonNullable<
     (attempt) => attempt.status === 'rejected',
   )
 
-  if (!allSuccessfullyRetried) {
-    // Actually we can do some more processing to see which IDs failed but nvm.
-    logger.warn('Some attempts in bulk execution retry failed', {
-      event: 'bulk-retry-some-attempts-failed',
-      flowId: input.flowId,
-    })
-  } else {
+  if (allSuccessfullyRetried) {
     logger.info('Bulk execution retry succeeded', {
       event: 'bulk-retry-success',
       flowId: input.flowId,
       numRetried: latestFailedExecutionSteps.length,
+    })
+  } else {
+    // Actually we can do some more processing to see which IDs failed but nvm.
+    logger.warn('Some attempts in bulk execution retry failed', {
+      event: 'bulk-retry-some-attempts-failed',
+      flowId: input.flowId,
     })
   }
 

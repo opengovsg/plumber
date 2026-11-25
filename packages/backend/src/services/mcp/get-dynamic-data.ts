@@ -46,18 +46,23 @@ function getDependencyParamNames(
   key: string,
 ): string[] {
   const fields = flattenFields(rawTriggerOrAction?.arguments ?? [])
+
   for (const field of fields) {
     if (field.type !== 'dropdown' || !field.source?.arguments) {
       continue
     }
+
     const keyArg = field.source.arguments.find((a) => a.name === 'key')
+
     if (keyArg?.value !== key) {
       continue
     }
+
     return field.source.arguments
       .filter((a) => a.name.startsWith('parameters.'))
       .map((a) => a.name.slice('parameters.'.length))
   }
+
   return []
 }
 
@@ -65,6 +70,7 @@ function getDependencyParamNames(
 // of resolvers silently returning an empty (and ambiguous) list.
 function assertDependenciesSaved(step: Step, key: string): void {
   const app = apps[step.appKey ?? '']
+
   const rawTriggerOrAction = (
     step.type === 'trigger'
       ? app?.triggers?.find((t) => t.key === step.key)
@@ -72,8 +78,10 @@ function assertDependenciesSaved(step: Step, key: string): void {
   ) as IRawAction | IRawTrigger | undefined
 
   const dependencyParamNames = getDependencyParamNames(rawTriggerOrAction, key)
+
   const missing = dependencyParamNames.filter((name) => {
     const value = (step.parameters as IJSONObject | undefined)?.[name]
+
     return value === undefined || value === null || value === ''
   })
 
@@ -96,7 +104,7 @@ export async function getDynamicDataService({
   stepId,
   key,
   parameters,
-}: GetDynamicDataInput): Promise<Array<{ name: string; value: string }>> {
+}: GetDynamicDataInput): Promise<{ name: string; value: string }[]> {
   const step = await user
     .withAccessibleSteps({ requiredRole: 'viewer' })
     .withGraphFetched({
@@ -112,7 +120,7 @@ export async function getDynamicDataService({
   }
 
   const app = apps[step.appKey]
-  const connection = step.connection
+  const { connection } = step
 
   if (app.auth && !connection) {
     throw new DynamicDataPrerequisiteError('Step has no verified connection')
@@ -170,10 +178,12 @@ export async function getDynamicDataService({
               connection_type: 'table',
               'flow_connections.flow_id': step.flowId,
             })
+
           return fetchedData.data.filter((data) =>
             flowConnections.some((fc) => fc.connectionId === data.value),
           )
         }
+
         return fetchedData.data
       }
 
@@ -184,18 +194,20 @@ export async function getDynamicDataService({
             connection_id: step.connectionId,
             'flow_connections.flow_id': step.flowId,
           })
-        const allowedValues = flowConnections
-          .map(
-            (fc) =>
-              fc.metadata[
-                APP_CONNECTION_FIELDS[step.appKey!].parameterKey ?? ''
-              ],
-          )
-          .filter((v) => v !== undefined)
-          .flat()
-        return fetchedData.data.filter((data) =>
-          allowedValues.includes(data.value),
+
+        const allowedValues = new Set(
+          flowConnections
+            .map(
+              (fc) =>
+                fc.metadata[
+                  APP_CONNECTION_FIELDS[step.appKey!].parameterKey ?? ''
+                ],
+            )
+            .filter((v) => v !== undefined)
+            .flat(),
         )
+
+        return fetchedData.data.filter((data) => allowedValues.has(data.value))
       }
     }
   }

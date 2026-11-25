@@ -22,7 +22,7 @@ function mutation(
   }
 }
 
-describe('summarizeFlowEdits', () => {
+describe(summarizeFlowEdits, () => {
   it('counts edits per pipe, user and operation, dated at Singapore midnight', () => {
     const rows = summarizeFlowEdits('2026-11-05', [
       mutation({ ts: '2026-11-05T03:00:00.000Z' }),

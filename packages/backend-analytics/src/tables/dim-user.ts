@@ -3,12 +3,12 @@ import type { Knex } from 'knex'
 import { z } from 'zod'
 
 import {
-  type AgencyMapping,
   emailDomain,
   loadAgencyMapping,
   resolveAgency,
   UNCLASSIFIED,
 } from '../agency/agency-mapping'
+import type { AgencyMapping } from '../agency/agency-mapping'
 import logger from '../logger'
 import type { SgtDayWindow } from '../sgt-day'
 import type { SilverChangeTable } from '../silver-change-tables'
@@ -81,6 +81,7 @@ export function addAgency(
   const result = rows.map((row) => {
     const domain = emailDomain(row.email)
     const resolved = domain ? resolveAgency(mapping, domain) : null
+
     if (domain && row.is_verified) {
       if (!resolved) {
         countDomain(unclassified, domain)
@@ -88,6 +89,7 @@ export function addAgency(
         countDomain(fallback, `${domain} -> ${resolved.matchedDomain}`)
       }
     }
+
     return {
       ...row,
       agency: resolved?.agency.canonical ?? null,
@@ -106,6 +108,7 @@ export function addAgency(
     event: 'analytics.agency.fallback',
     domains: sortedCounts(fallback),
   })
+
   return result
 }
 
@@ -144,6 +147,7 @@ function fetchUserPage(
     .where('users.id', '>', afterId)
     .orderBy('users.id')
     .limit(pageSize)
+
   // IMPORTANT: a nested where callback starts a builder without withSoftDeleted, which hides deleted users.
   if (window) {
     query.whereRaw(
@@ -151,6 +155,7 @@ function fetchUserPage(
       [window.start, window.end, window.start, window.end],
     )
   }
+
   return query.castTo<UserWithVerification[]>()
 }
 

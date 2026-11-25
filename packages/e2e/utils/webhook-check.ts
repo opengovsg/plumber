@@ -8,14 +8,17 @@ export async function checkWebhook(
   await wait(1000)
   const res = await fetch(`${WEBHOOK_TESTER_HOSTNAME}/${path}`)
   const json = await res.json()
+
   if (!json) {
     return false
   }
+
   for (const key in data) {
     if (json[key] !== data[key]) {
       return false
     }
   }
+
   return true
 }
 
@@ -25,8 +28,10 @@ export async function fetchKeyValue(
   await wait(1000)
   const res = await fetch(`${WEBHOOK_TESTER_HOSTNAME}/${path}`)
   const json = await res.json()
+
   if (!json) {
     return null
   }
+
   return json
 }

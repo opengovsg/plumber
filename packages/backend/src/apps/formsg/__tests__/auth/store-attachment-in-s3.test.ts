@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   putObject: vi.fn(),
 }))
 
-vi.mock('@/helpers/s3', () => ({
+vi.mock(import('@/helpers/s3'), () => ({
   ATTACHMENT_TYPE: { TRANSITIVE: 'transitive', TEST: 'test' },
   buildAttachmentTypeTagging: vi.fn(),
   COMMON_S3_BUCKET: 'bucket',
@@ -22,7 +22,7 @@ const formField = {
   answer: '',
 } as FormField
 
-describe('storeAttachmentInS3', () => {
+describe(storeAttachmentInS3, () => {
   it('throws when the attachment map is missing', async () => {
     await expect(
       storeAttachmentInS3({} as IGlobalVariable, 'submission', formField, null),

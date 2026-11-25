@@ -5,7 +5,7 @@ import appConfig from '@/config/app'
 import cache from './cache'
 import createLink from './link'
 
-type CreateClientOptions = {
+interface CreateClientOptions {
   onError?: (message: string) => void
   token?: string | null
 }

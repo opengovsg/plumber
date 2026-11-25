@@ -15,6 +15,7 @@ const useDefaultZoom = () => {
     if (!isGovtBrowser) {
       return
     }
+
     // Set html font size to 14px
     document.documentElement.style.fontSize = '14px'
   }, [])

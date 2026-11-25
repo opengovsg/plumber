@@ -54,12 +54,15 @@ function serializeField(
       base.options = mapOptions(field.options)
     } else if (field.source?.arguments?.length) {
       const keyArg = field.source.arguments.find((a) => a.name === 'key')
+
       if (keyArg) {
         base.isDynamic = true
         base.dynamicDataKey = keyArg.value
+
         const paramArgs = field.source.arguments.filter((a) =>
           a.name.startsWith('parameters.'),
         )
+
         if (paramArgs.length > 0) {
           base.dynamicDataParameters = Object.fromEntries(
             paramArgs.map((a) => [a.name.slice('parameters.'.length), a.value]),
@@ -86,6 +89,7 @@ function serializeField(
     if (field.maxGroups !== undefined) {
       base.maxGroups = field.maxGroups
     }
+
     if (field.maxRowsPerGroup !== undefined) {
       base.maxRowsPerGroup = field.maxRowsPerGroup
     }
@@ -103,10 +107,12 @@ export async function listAppsService(user: IUser): Promise<IMcpApp[]> {
       if (restrictedApps.includes(app.key)) {
         return false
       }
+
       // Toolbox is hidden by default; only show if explicitly enabled
       if (app.key === TOOLBOX_APP_KEY) {
         return allLdFlags[`app_${app.key}`] === true
       }
+
       return true
     })
     .map((app) => ({
@@ -117,6 +123,7 @@ export async function listAppsService(user: IUser): Promise<IMcpApp[]> {
         .filter((t) => allLdFlags[`app_${app.key}_trigger_${t.key}`] !== false)
         .map((t) => {
           const raw = t as unknown as IRawTrigger
+
           return {
             key: t.key,
             name: t.name,
@@ -134,6 +141,7 @@ export async function listAppsService(user: IUser): Promise<IMcpApp[]> {
         .filter((a) => allLdFlags[`app_${app.key}_action_${a.key}`] !== false)
         .map((a) => {
           const raw = a as unknown as IRawAction
+
           return {
             key: a.key,
             name: a.name,

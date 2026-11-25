@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   stepQueryResult: vi.fn(),
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -32,11 +32,13 @@ describe('Queue config', () => {
       key: 'findSingleRow',
       appKey: 'tiles',
     })
+
     const groupConfig = await tilesApp.queue!.getGroupConfigForJob!({
       flowId: 'test-flow-id',
       stepId: 'test-step-id',
       executionId: 'test-step-id',
     })
+
     expect(groupConfig).toEqual({
       id: 'mock-table-id-findSingleRow',
     })
@@ -50,11 +52,13 @@ describe('Queue config', () => {
       key: 'createRow',
       appKey: 'tiles',
     })
+
     const groupConfig = await tilesApp.queue!.getGroupConfigForJob!({
       flowId: 'test-flow-id',
       stepId: 'test-step-id',
       executionId: 'test-step-id',
     })
+
     expect(groupConfig).toEqual(undefined)
   })
 

@@ -1,6 +1,6 @@
-import { AttributeValue } from '@opentelemetry/api'
+import type { AttributeValue } from '@opentelemetry/api'
 import { generateObject as AiSdkGenerateObject } from 'ai'
-import z from 'zod'
+import type z from 'zod'
 
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'

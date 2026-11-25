@@ -20,15 +20,18 @@ export type AuthDataResult =
  */
 export function parseAuthData($: IGlobalVariable): AuthDataResult {
   const authData = $.auth?.data
+
   // The user deleted the connection or never set one.
   if (authData == null) {
     return { status: 'missing' }
   }
 
   const result = authDataSchema.safeParse(authData)
+
   if (result.success === false) {
     return { status: 'malformed', error: result.error }
   }
+
   return { status: 'ok', data: result.data }
 }
 

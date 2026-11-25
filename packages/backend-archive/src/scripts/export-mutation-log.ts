@@ -38,6 +38,7 @@ async function main(): Promise<void> {
       s3: { type: 'boolean', default: false },
     },
   })
+
   if (!values.from || Boolean(values.out) === values.s3) {
     throw new Error(USAGE)
   }
@@ -47,9 +48,10 @@ async function main(): Promise<void> {
     s3: values.s3,
     appEnv: archivalConfig.appEnv,
     logGroupOverride: values['log-group'],
-    lastDay: days[days.length - 1],
+    lastDay: days.at(-1),
     yesterday: previousSgtDay(new Date()),
   })
+
   const logGroup =
     values['log-group'] ?? archivalConfig.analyticsRequestLogGroup
 
@@ -57,12 +59,15 @@ async function main(): Promise<void> {
     if (!logGroup) {
       throw new Error(USAGE)
     }
+
     const dir = path.resolve(values.out)
     // An overridden log group may belong to another environment than the database reader, so its ids would not match.
     const lookUpIds = !values['log-group']
+
     if (!lookUpIds) {
       logger.warn({ event: 'analytics.mutation_log.local.lookups_skipped' })
     }
+
     await claimLocalExportDir(dir, {
       appEnv: archivalConfig.appEnv,
       host: archivalConfig.postgresReaderHost,
@@ -81,6 +86,7 @@ async function main(): Promise<void> {
       days,
     })
     logger.info({ event: 'analytics.mutation_log.local.done', dir, days })
+
     return
   }
 
@@ -100,8 +106,8 @@ main()
     await archivalDbReader.destroy()
     process.exit(0)
   })
-  .catch(async (err) => {
-    logger.error({ event: 'analytics.mutation_log.error', err })
+  .catch(async (error) => {
+    logger.error({ event: 'analytics.mutation_log.error', err: error })
     await archivalDbReader.destroy()
     process.exit(1)
   })

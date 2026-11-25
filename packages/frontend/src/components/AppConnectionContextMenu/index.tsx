@@ -6,11 +6,11 @@ import { Link } from 'react-router-dom'
 
 import * as URLS from '@/config/urls'
 
-type Action = {
+interface Action {
   type: 'test' | 'edit' | 'delete' | 'viewFlows'
 }
 
-type ContextMenuProps = {
+interface ContextMenuProps {
   appKey: string
   connectionId: string
   // Whether the app's auth opted into credential editing.
@@ -26,11 +26,10 @@ export default function ContextMenu(
     props
 
   const createActionHandler = React.useCallback(
-    (action: Action) => {
-      return function clickHandler(event: React.MouseEvent) {
+    (action: Action) =>
+      function clickHandler(event: React.MouseEvent) {
         onMenuItemClick(event, action)
-      }
-    },
+      },
     [onMenuItemClick],
   )
 

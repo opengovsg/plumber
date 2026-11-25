@@ -19,10 +19,12 @@ export function registerGracefulShutdown(
     if (isShuttingDown) {
       return
     }
+
     isShuttingDown = true
     logger.info(`${signal}: draining before shutdown`)
 
     const results = await Promise.allSettled(drains.map((drain) => drain()))
+
     for (const result of results) {
       if (result.status === 'rejected') {
         logger.error('Failed to drain during shutdown', {
@@ -38,6 +40,7 @@ export function registerGracefulShutdown(
         error: errorMessage(error),
       })
     }
+
     try {
       await shutdownTelemetry()
     } catch (error) {
@@ -45,6 +48,7 @@ export function registerGracefulShutdown(
         error: errorMessage(error),
       })
     }
+
     logger.info(`${signal}: shutdown complete`)
   }
 

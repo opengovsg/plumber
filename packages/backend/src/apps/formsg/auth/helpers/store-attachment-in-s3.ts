@@ -1,8 +1,8 @@
-import {
+import type {
   DecryptedAttachments,
   FormField,
 } from '@opengovsg/formsg-sdk/dist/types'
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 
 import {
   ATTACHMENT_TYPE,
@@ -34,7 +34,9 @@ async function storeAttachmentInS3(
   if (!attachments) {
     throw new Error('FormSG attachment map is missing')
   }
+
   const attachment = attachments[formField._id]
+
   if (!attachment) {
     return ''
   }

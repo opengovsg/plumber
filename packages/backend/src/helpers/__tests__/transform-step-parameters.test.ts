@@ -13,7 +13,7 @@ const { transformStepParameters: transform, getLatestStepVersion } =
     myAction: [transformerA, transformerB, transformerC],
   })
 
-describe('createVersionedStepTransformer', () => {
+describe(createVersionedStepTransformer, () => {
   it('version 1: runs all transformers (A → B → C)', () => {
     const result = transform('myAction', { x: 1 }, 1)
     expect(result).toEqual({ x: 1, a: true, b: true, c: true })

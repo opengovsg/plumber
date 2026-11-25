@@ -1,12 +1,14 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import get from 'lodash.get'
 import { raw } from 'objection'
 
-import HttpError, { isNetworkError } from '@/errors/http'
+import type HttpError from '@/errors/http'
+import { isNetworkError } from '@/errors/http'
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
-import Step, { StepContext } from '@/models/step'
+import type { StepContext } from '@/models/step'
+import Step from '@/models/step'
 
 export async function throwSendMessageError(
   err: HttpError,
@@ -41,10 +43,11 @@ export async function throwSendMessageError(
 
   // catch telegram errors with proper http error format
   switch (err.response.status) {
-    case 400:
+    case 400: {
       // many sub errors caught by telegram for this status
       // oxlint-disable-next-line no-case-declarations
       const errorString = JSON.stringify(get(err, 'details.description', ''))
+
       if (errorString.includes('not enough rights')) {
         throw new StepError({
           name: 'No permission for bot',
@@ -57,8 +60,10 @@ export async function throwSendMessageError(
         // SPECIAL CASE: fix chat id for user if pipe is published
         if (!testRun) {
           const oldChatId: string = step.parameters.chatId as string
+
           const newChatId: string =
             err.response.data.parameters['migrate_to_chat_id']
+
           if (!newChatId) {
             throw err // uncaught error
           }
@@ -88,6 +93,7 @@ export async function throwSendMessageError(
             kind: 'internal',
           })
         }
+
         // for test runs, still throw back stepError
         throw new StepError({
           name: 'Supergroup chat upgrade',
@@ -123,7 +129,9 @@ export async function throwSendMessageError(
         // return original error since uncaught
         throw err
       }
-    case 403:
+    }
+
+    case 403: {
       throw new StepError({
         name: 'Forbidden',
         solution:
@@ -131,7 +139,9 @@ export async function throwSendMessageError(
         kind: 'config',
         cause: err,
       })
-    case 429:
+    }
+
+    case 429: {
       throw new StepError({
         name: 'Rate limit exceeded',
         solution:
@@ -139,14 +149,18 @@ export async function throwSendMessageError(
         kind: 'internal',
         cause: err,
       })
-    case 504:
+    }
+
+    case 504: {
       throw new RetriableError({
         error: 'Timeout error. Telegram may be experiencing issues.',
         delayInMs: 'default',
         delayType: 'step',
         kind: 'third-party',
       })
-    case 401:
+    }
+
+    case 401: {
       throw new StepError({
         name: 'Invalid bot token',
         solution:
@@ -154,7 +168,9 @@ export async function throwSendMessageError(
         kind: 'config',
         cause: err,
       })
-    default:
+    }
+
+    default: {
       if ((err.response.status ?? 0) >= 500 || isNetworkError(err)) {
         throw new StepError({
           name: 'Telegram unavailable',
@@ -164,7 +180,9 @@ export async function throwSendMessageError(
           cause: err,
         })
       }
+
       // return original error since uncaught
       throw err
+    }
   }
 }

@@ -23,6 +23,7 @@ const plain = (id: string): IStep =>
 // carries one. A marker pointing at the if-then itself is an empty block.
 const ifThen = (id: string, endStepId: string): IStep => {
   const marker: Partial<IStep> = { config: { endStepId } }
+
   return {
     id,
     appKey: 'toolbox',
@@ -37,7 +38,7 @@ const forEach = (id: string): IStep =>
 
 const GROUPING_ACTIONS = new Set(['toolbox-ifThen', 'toolbox-forEach'])
 
-describe('getIfThenV2Selectability', () => {
+describe(getIfThenV2Selectability, () => {
   describe('inside an if-then block', () => {
     it('rejects both grouping actions when the launcher states the placement', () => {
       // The empty-block placeholder's anchor is the if-then step itself, which

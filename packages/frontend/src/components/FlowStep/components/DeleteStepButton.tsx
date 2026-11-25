@@ -1,9 +1,10 @@
 import { useMutation } from '@apollo/client'
 import { Flex, useDisclosure } from '@chakra-ui/react'
 import { IconButton } from '@opengovsg/design-system-react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
-import { MouseEventHandler, useCallback, useContext, useRef } from 'react'
+import type { MouseEventHandler } from 'react'
+import { useCallback, useContext, useRef } from 'react'
 import { BiTrash } from 'react-icons/bi'
 
 import UnsavedChangesAlert from '@/components/Editor/components/UnsavedChangesAlert'
@@ -34,6 +35,7 @@ interface DeleteStepButtonProps {
 
 export default function DeleteStepButton(props: DeleteStepButtonProps) {
   const posthog = usePostHog()
+
   const {
     isNested,
     step,
@@ -41,12 +43,15 @@ export default function DeleteStepButton(props: DeleteStepButtonProps) {
     displayPosition,
     alwaysVisible = false,
   } = props
+
   const cancelRef = useRef<HTMLButtonElement>(null)
+
   const customBody = stepName
     ? `Are you sure you want to delete step **${
         displayPosition ? `${displayPosition}. ` : ''
       }${stepName}**? You can't undo this action afterwards.`
     : undefined
+
   const {
     isOpen: isDialogOpen,
     onOpen: onDialogOpen,
@@ -78,6 +83,7 @@ export default function DeleteStepButton(props: DeleteStepButtonProps) {
   const [deleteStep, { loading: isDeletingStep }] = useMutation(DELETE_STEP, {
     fetchPolicy: 'no-cache',
   })
+
   const [createStep, { loading: isCreatingStep }] = useMutation(CREATE_STEP, {
     fetchPolicy: 'no-cache',
   })
@@ -91,7 +97,9 @@ export default function DeleteStepButton(props: DeleteStepButtonProps) {
           input: { ids: [step.id], flow: { updatedAt: flow.updatedAt } },
         },
       })
+
       const updatedFlow = deletedStep.data?.deleteStep
+
       const { previousStep, nextStep } = findAdjacentSteps(
         flow?.steps,
         step.position,

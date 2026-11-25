@@ -1,4 +1,4 @@
-import {
+import type {
   IApp,
   IAuthenticationStep,
   IAuthenticationStepField,
@@ -31,12 +31,10 @@ function addConnectionId(step: IAuthenticationStep) {
     }
 
     if (argument.properties) {
-      argument.properties = argument.properties.map((property) => {
-        return {
-          name: property.name,
-          value: replaceCreateConnection(property.value),
-        }
-      })
+      argument.properties = argument.properties.map((property) => ({
+        name: property.name,
+        value: replaceCreateConnection(property.value),
+      }))
     }
 
     return argument
@@ -47,6 +45,7 @@ function addConnectionId(step: IAuthenticationStep) {
 
 function replaceCreateConnectionsWithUpdate(steps: IAuthenticationStep[]) {
   const updatedSteps = cloneDeep(steps)
+
   return updatedSteps.map((step) => {
     const updatedStep = addConnectionId(step)
 
@@ -63,7 +62,8 @@ function replaceCreateConnectionsWithUpdate(steps: IAuthenticationStep[]) {
 }
 
 function addReconnectionSteps(app: IApp): IApp {
-  const auth = app.auth
+  const { auth } = app
+
   if (!auth) {
     throw new Error(`Cannot add reconnection steps for app '${app.key}'`)
   }
@@ -72,7 +72,8 @@ function addReconnectionSteps(app: IApp): IApp {
     return app
   }
 
-  const authenticationSteps = auth.authenticationSteps
+  const { authenticationSteps } = auth
+
   if (!authenticationSteps) {
     throw new Error(
       `Cannot add reconnection steps for app '${app.key}': authenticationSteps is not set`,

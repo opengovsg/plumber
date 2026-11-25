@@ -5,7 +5,7 @@ import z from 'zod'
 
 import { structuredOutputProviderOptions } from '../pair'
 
-describe('structuredOutputProviderOptions', () => {
+describe(structuredOutputProviderOptions, () => {
   it('requests structured output without forcing tool_choice', async () => {
     const fetchMock = vi.fn(
       async () =>
@@ -22,6 +22,7 @@ describe('structuredOutputProviderOptions', () => {
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),
     )
+
     const bedrock = createBedrockAnthropic({
       region: 'ap-southeast-1',
       apiKey: 'test-key',

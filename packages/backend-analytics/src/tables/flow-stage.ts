@@ -107,12 +107,14 @@ function fetchFlowPage(
     .where('flows.id', '>', afterId)
     .orderBy('flows.id')
     .limit(pageSize)
+
   // Approving a transfer patches the pipe's owner, so updated_at also covers a creator change.
   if (window) {
     query
       .where('flows.updated_at', '>=', window.start)
       .where('flows.updated_at', '<', window.end)
   }
+
   return query.castTo<FlowWithStage[]>()
 }
 

@@ -50,10 +50,11 @@ describe('m365-excel parseAuthData', () => {
 describe('m365-excel extractAuthDataWithPlumberFolder', () => {
   it('throws a non-StepError for missing auth data, because callers outside a step use it', () => {
     let error: unknown
+
     try {
       extractAuthDataWithPlumberFolder(makeGlobalVariable(undefined))
-    } catch (e) {
-      error = e
+    } catch (error_) {
+      error = error_
     }
 
     expect(error).toBeInstanceOf(z.ZodError)

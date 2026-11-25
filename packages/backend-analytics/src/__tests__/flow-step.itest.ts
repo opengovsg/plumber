@@ -2,7 +2,8 @@ import type { Knex } from 'knex'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { sgtDayWindow } from '../sgt-day'
-import { fetchFlowStepPages, type FlowStepRow } from '../tables/flow-step'
+import { fetchFlowStepPages } from '../tables/flow-step'
+import type { FlowStepRow } from '../tables/flow-step'
 import { connectTestDb } from './helpers/test-db'
 
 const OWNER = '00000000-0000-0000-0000-00000000000a'
@@ -17,9 +18,11 @@ async function collect(
   pages: AsyncIterable<FlowStepRow[]>,
 ): Promise<FlowStepRow[][]> {
   const result: FlowStepRow[][] = []
+
   for await (const page of pages) {
     result.push(page)
   }
+
   return result
 }
 
@@ -40,6 +43,7 @@ describe('flow_step against the migrated schema', () => {
       },
       { id: FLOW_B, name: 'b', user_id: OWNER },
     ])
+
     const step = (id: string, flowId: string, updatedAt: string) => ({
       id,
       flow_id: flowId,
@@ -51,6 +55,7 @@ describe('flow_step against the migrated schema', () => {
       parameters: { tableId: `table-${id.slice(-1)}` },
       updated_at: new Date(updatedAt),
     })
+
     // 10 Nov in Singapore runs from 9 Nov 16:00 to 10 Nov 16:00 UTC.
     await db('steps').insert([
       {
@@ -135,6 +140,7 @@ describe('flow_step against the migrated schema', () => {
   it('reads the resource from the argument the catalog names', async () => {
     const window = sgtDayWindow('2026-11-10')
     const [unmapped] = await collect(fetchFlowStepPages(db, window, 50, {}))
+
     const [renamed] = await collect(
       fetchFlowStepPages(db, window, 50, { 'tiles.createTileRow': 'rowData' }),
     )

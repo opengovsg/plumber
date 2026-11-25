@@ -13,6 +13,7 @@ async function getDataOutMetadata(
   executionStep: IExecutionStep,
 ): Promise<IDataOutMetadata | null> {
   const { dataOut } = executionStep
+
   if (!dataOut) {
     return null
   }

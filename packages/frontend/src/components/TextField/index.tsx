@@ -18,7 +18,7 @@ const FIELD_MAX_LENGTH = {
   screenName: 128,
 }
 
-type TextFieldProps = {
+interface TextFieldProps {
   shouldUnregister?: boolean
   name: string
   label?: string
@@ -41,6 +41,7 @@ function getFieldMaxLength(name: string): number | undefined {
 
 export default function TextField(props: TextFieldProps): React.ReactElement {
   const { control } = useFormContext()
+
   const {
     required,
     name,
@@ -61,7 +62,7 @@ export default function TextField(props: TextFieldProps): React.ReactElement {
 
   return (
     <Controller
-      rules={{ required: required }}
+      rules={{ required }}
       name={name}
       defaultValue={defaultValue || ''}
       control={control}
@@ -94,6 +95,7 @@ export default function TextField(props: TextFieldProps): React.ReactElement {
                 const sanitised = removeProblematicWhitespace(
                   event.target.value,
                 )
+
                 controllerOnChange(sanitised)
                 onChange?.(sanitised)
               }}
@@ -110,7 +112,7 @@ export default function TextField(props: TextFieldProps): React.ReactElement {
                   icon={<BiCopy />}
                   colorScheme="primary"
                   variant="clear"
-                  aria-label={'Copy'}
+                  aria-label="Copy"
                   minHeight="42px"
                   mr="2px"
                   borderRadius="base"

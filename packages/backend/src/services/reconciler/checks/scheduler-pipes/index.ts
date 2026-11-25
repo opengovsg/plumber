@@ -28,6 +28,7 @@ export function createSchedulerPipesCheck({
     run: async () => {
       // Postgres first: publishing writes the schedule entry before its transaction commits.
       const publishedPipes = await fetchPublishedScheduledPipes()
+
       const zrangeWithScores = await jobsRedis.zrange(
         SCHEDULE_ENTRIES_KEY,
         0,
@@ -52,6 +53,7 @@ export function createSchedulerPipesCheck({
         nowMillis,
         graceSeconds: config.missedRunGraceSeconds,
       })
+
       const newlyCountedMissedRunCount = await countMissedRuns({
         markerRedis,
         missedRuns,
@@ -66,6 +68,7 @@ export function createSchedulerPipesCheck({
         overdueCount: overduePipes.length,
         newlyCountedMissedRunCount,
       }
+
       if (missingPipes.length > 0 || overduePipes.length > 0) {
         logger.warn('Scheduler pipes check found problem pipes', logDetails)
       } else {

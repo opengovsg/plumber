@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { parseTileCsv } from '../parse-csv'
 
-describe('parseTileCsv', () => {
+describe(parseTileCsv, () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -18,7 +18,7 @@ describe('parseTileCsv', () => {
   })
 
   it('renames repeated quoted headers so each column stays unique', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.spyOn(console, 'warn').mockReturnValue(undefined)
 
     const parsed = parseTileCsv(
       '"Member (Name, Email)","Member (Name, Email)","Member (Name, Email)"\na,b,c\n',

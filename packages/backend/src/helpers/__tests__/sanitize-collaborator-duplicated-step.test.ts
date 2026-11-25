@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { sanitizeCollaboratorDuplicatedParameters } from '@/helpers/sanitize-collaborator-duplicated-step'
 
-describe('sanitizeCollaboratorDuplicatedParameters', () => {
+describe(sanitizeCollaboratorDuplicatedParameters, () => {
   it('drops the Excel file, worksheet and table but keeps column mappings', () => {
     const result = sanitizeCollaboratorDuplicatedParameters('m365-excel', {
       fileId: 'file-1',

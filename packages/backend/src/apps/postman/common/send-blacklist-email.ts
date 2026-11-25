@@ -6,6 +6,7 @@ import { escapeHtml, safeHtml, trustedHtml } from '@/helpers/html-utils'
 import { sendEmail } from '@/helpers/send-email'
 
 const MAX_LENGTH = 80
+
 const BLACKLIST_REQUEST_FORM_URL =
   'https://form.gov.sg/6661900c502545e6788fa3c4'
 
@@ -31,7 +32,7 @@ const blacklistRedisKey = (flowId: string, email: string) =>
 
 function truncateFlowName(flowName: string) {
   return flowName.length > MAX_LENGTH
-    ? flowName.slice(0, MAX_LENGTH) + '...'
+    ? `${flowName.slice(0, MAX_LENGTH)}...`
     : flowName
 }
 
@@ -45,7 +46,8 @@ export function createRequestBlacklistFormLink({
     '666190371ace7810ab47cf65': executionId,
     '666191476a8b859f7f792a63': userEmail,
   })
-  return BLACKLIST_REQUEST_FORM_URL + '?' + queryParams.toString()
+
+  return `${BLACKLIST_REQUEST_FORM_URL}?${queryParams.toString()}`
 }
 
 function createBodyErrorMessage(props: BlacklistEmailProps): string {
@@ -81,6 +83,7 @@ function createBodyErrorMessage(props: BlacklistEmailProps): string {
     <br>
     Plumber team
   `
+
   return bodyMessage
 }
 
@@ -89,6 +92,7 @@ async function filterNotifiedEmails(
   emails: string[],
 ): Promise<string[]> {
   const blacklistKeys = emails.map((email) => blacklistRedisKey(flowId, email))
+
   /**
    * We cant use mget here to fetch multiple keys because our redis client has cluster mode enabled.
    * That means we cannot fetch keys from different slots in a single command. We can use braces to
@@ -98,6 +102,7 @@ async function filterNotifiedEmails(
   const isNotified = await Promise.all(
     blacklistKeys.map((key) => pipeErrorRedisClient.exists(key)),
   )
+
   return emails.filter((_, i) => !isNotified[i])
 }
 
@@ -115,6 +120,7 @@ async function addBlacklistedEmailToRedis(
         .exec()
     }),
   )
+
   return
 }
 
@@ -126,6 +132,7 @@ export async function sendBlacklistEmail({
   blacklistedRecipients,
 }: SendBlacklistEmailProps) {
   const truncatedFlowName = truncateFlowName(flowName)
+
   const filteredBlacklist = await filterNotifiedEmails(
     flowId,
     blacklistedRecipients,

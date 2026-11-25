@@ -21,6 +21,7 @@ function BreadCrumb() {
     hasEditPermission,
     databaseType,
   } = useTableContext()
+
   const { updateTableName } = useUpdateTable()
 
   const onSave = useCallback(

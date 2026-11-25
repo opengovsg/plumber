@@ -1,4 +1,4 @@
-import { IApp, IStep } from '@plumber/types'
+import type { IApp, IStep } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import getStepName from '@/helpers/getStepName'
@@ -33,7 +33,7 @@ function createMockApp(overrides: Partial<IApp> = {}): IApp {
   } as IApp
 }
 
-describe('getStepName', () => {
+describe(getStepName, () => {
   it('returns empty strings for undefined step', () => {
     const result = getStepName([], undefined)
     expect(result).toEqual({ stepName: '', defaultStepName: '' })
@@ -50,6 +50,7 @@ describe('getStepName', () => {
         ...ifThenStep,
         config: { stepName: 'My Condition' },
       })
+
       const result = getStepName([], step)
       expect(result).toEqual({
         stepName: 'My Condition',
@@ -70,6 +71,7 @@ describe('getStepName', () => {
         ...ifThenStep,
         parameters: { branchName: 'Branch 1' },
       })
+
       const result = getStepName([], step)
       expect(result).toEqual({
         stepName: 'If',
@@ -83,6 +85,7 @@ describe('getStepName', () => {
         parameters: { branchName: 'Branch 1' },
         config: { stepName: 'My Condition' },
       })
+
       const result = getStepName([], step, false)
       expect(result).toEqual({
         stepName: 'My Condition',
@@ -96,6 +99,7 @@ describe('getStepName', () => {
         parameters: { branchName: 'Branch 1' },
         config: { endStepId: 'step-2' },
       })
+
       const result = getStepName([], step, true)
       expect(result).toEqual({
         stepName: 'If',
@@ -109,6 +113,7 @@ describe('getStepName', () => {
         parameters: { branchName: 'Branch 1' },
         config: { stepName: 'My Condition' },
       })
+
       const result = getStepName([], step, true)
       expect(result).toEqual({
         stepName: 'Branch 1 (My Condition)',
@@ -121,6 +126,7 @@ describe('getStepName', () => {
         ...ifThenStep,
         parameters: { branchName: 'Branch 1' },
       })
+
       const result = getStepName([], step, true)
       expect(result).toEqual({
         stepName: 'Branch 1',
@@ -141,6 +147,7 @@ describe('getStepName', () => {
         ...ifThenStep,
         config: { stepName: '' },
       })
+
       const result = getStepName([], step)
       expect(result).toEqual({
         stepName: 'If',
@@ -160,6 +167,7 @@ describe('getStepName', () => {
         ...forEachStep,
         config: { stepName: 'Loop Items' },
       })
+
       const result = getStepName([], step)
       expect(result).toEqual({
         stepName: 'Loop Items',
@@ -172,6 +180,7 @@ describe('getStepName', () => {
         ...forEachStep,
         config: { stepName: '' },
       })
+
       const result = getStepName([], step)
       expect(result).toEqual({
         stepName: 'Repeat',
@@ -197,6 +206,7 @@ describe('getStepName', () => {
         key: 'testAction',
         config: { stepName: 'Send notification' },
       })
+
       const result = getStepName([app], step)
       expect(result.stepName).toBe('Send notification')
       expect(result.defaultStepName).toBe('Test Action')
@@ -207,6 +217,7 @@ describe('getStepName', () => {
         appKey: 'testApp',
         key: 'testAction',
       })
+
       const result = getStepName([app], step)
       expect(result.stepName).toBe('Test Action')
       expect(result.defaultStepName).toBe('Test Action')
@@ -217,6 +228,7 @@ describe('getStepName', () => {
         appKey: 'testApp',
         key: 'unknownAction',
       })
+
       const result = getStepName([app], step)
       expect(result.stepName).toBe('Test App')
       expect(result.defaultStepName).toBeUndefined()
@@ -226,11 +238,13 @@ describe('getStepName', () => {
   describe('trigger steps', () => {
     it('returns trigger name when matched', () => {
       const app = createMockApp()
+
       const step = createMockStep({
         type: 'trigger',
         appKey: 'testApp',
         key: 'testTrigger',
       })
+
       const result = getStepName([app], step)
       expect(result.stepName).toBe('Test Trigger')
       expect(result.defaultStepName).toBe('Test Trigger')
@@ -242,6 +256,7 @@ describe('getStepName', () => {
         appKey: 'unknownApp',
         key: 'unknownTrigger',
       })
+
       const result = getStepName([], step)
       expect(result.stepName).toBe('This step starts your pipe')
     })
@@ -253,6 +268,7 @@ describe('getStepName', () => {
         appKey: 'myapp',
         key: 'unknownAction',
       })
+
       const result = getStepName([], step)
       expect(result.stepName).toBe('Myapp')
     })
@@ -262,6 +278,7 @@ describe('getStepName', () => {
         appKey: undefined,
         key: undefined,
       })
+
       const result = getStepName([], step)
       expect(result.stepName).toBe('')
     })

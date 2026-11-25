@@ -1,4 +1,4 @@
-import { IJSONObject, IJSONValue } from '@plumber/types'
+import type { IJSONObject, IJSONValue } from '@plumber/types'
 import { omit } from 'lodash'
 
 import { isSensitiveHeaderName } from '@/apps/custom-api/common/sensitive-headers'
@@ -13,7 +13,9 @@ function clearColumnIds(rows: IJSONValue): ClearedColumnRow[] | undefined {
   if (!Array.isArray(rows)) {
     return undefined
   }
+
   const items: unknown[] = rows
+
   return items
     .filter(
       (row): row is IJSONObject =>
@@ -28,12 +30,15 @@ function clearColumnIds(rows: IJSONValue): ClearedColumnRow[] | undefined {
  */
 export function sanitizeTilesParameters(parameters: IJSONObject): IJSONObject {
   const sanitized: IJSONObject = omit(parameters ?? {}, ['tableId'])
+
   for (const key of ['rowData', 'filters']) {
     const cleared = clearColumnIds(sanitized[key])
+
     if (cleared) {
       sanitized[key] = cleared
     }
   }
+
   return sanitized
 }
 
@@ -49,13 +54,16 @@ const COLLABORATOR_DUPLICATE_SANITIZERS: Record<string, ParameterSanitizer> = {
   gathersg: (parameters) => omit(parameters, ['encryptionKey']),
   'custom-api': (parameters) => {
     const { customHeaders } = parameters
+
     if (!Array.isArray(customHeaders)) {
       return parameters
     }
+
     return {
       ...parameters,
       customHeaders: customHeaders.filter((row) => {
         const key = (row as IJSONObject | null)?.key
+
         return !(typeof key === 'string' && isSensitiveHeaderName(key))
       }),
     }
@@ -67,5 +75,6 @@ export function sanitizeCollaboratorDuplicatedParameters(
   parameters: IJSONObject,
 ): IJSONObject {
   const sanitize = appKey ? COLLABORATOR_DUPLICATE_SANITIZERS[appKey] : null
+
   return sanitize ? sanitize(parameters ?? {}) : parameters
 }

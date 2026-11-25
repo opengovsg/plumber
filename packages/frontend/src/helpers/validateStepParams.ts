@@ -1,4 +1,9 @@
-import { IExecutionStep, IJSONObject, IStep, ISubstep } from '@plumber/types'
+import type {
+  IExecutionStep,
+  IJSONObject,
+  IStep,
+  ISubstep,
+} from '@plumber/types'
 
 import { GLOBAL_VARIABLE_REGEX } from '@/components/RichTextEditor/utils'
 
@@ -32,8 +37,10 @@ const CHILDREN_KEY_PREFIX = 'childrenbirthrecords'
  */
 function isCurrentFormsgField(formFieldIds: string[], fieldKey: string) {
   const [prefix, parentFieldId] = fieldKey.split('_')
+
   const questionId =
     prefix === CHILDREN_KEY_PREFIX && parentFieldId ? parentFieldId : fieldKey
+
   return formFieldIds.includes(questionId)
 }
 
@@ -80,16 +87,19 @@ export function hasMissingStepReference(
 
       while ((match = regex.exec(value)) !== null) {
         const reference = parseVariableReference(match[1])
+
         if (!reference) {
           continue
         }
 
         const executionStep = priorExecutionSteps.get(reference.stepId)
+
         if (
           !executionStep ||
           isDeletedFormsgField(executionStep, reference.path)
         ) {
           hasMissing = true
+
           return
         }
       }
@@ -101,6 +111,7 @@ export function hasMissingStepReference(
   }
 
   traverse(obj)
+
   return hasMissing
 }
 
@@ -110,6 +121,7 @@ export const validateStepParams = (
   substeps: ISubstep[],
 ) => {
   const testResult = testExecutionSteps.find((ts) => ts.stepId === step.id)
+
   if (!testResult) {
     return {
       shouldTestStepAgain: false,
@@ -125,6 +137,7 @@ export const validateStepParams = (
    */
   const stepArgs = substeps.find((s) => s.key === 'setUpAction')?.arguments
   const stepParamKeys = stepArgs?.map((arg) => arg.key) || []
+
   const filteredParams = Object.fromEntries(
     Object.entries(step.parameters).filter(([key]) =>
       stepParamKeys.includes(key),

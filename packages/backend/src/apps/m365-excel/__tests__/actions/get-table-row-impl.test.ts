@@ -7,9 +7,9 @@ import { TEST_STEP_MAX_COLUMNS } from '../../common/constants'
 import getTopNTableRows from '../../common/get-top-n-table-rows'
 
 // Mock the getTopNTableRows function
-vi.mock('../../common/get-top-n-table-rows')
+vi.mock(import('../../common/get-top-n-table-rows'))
 
-describe('getTableRowImpl', () => {
+describe(getTableRowImpl, () => {
   const mockSession = {} as any
   const mockGlobalVariable = {} as any
   const tableId = '{test-table-id}'
@@ -182,6 +182,7 @@ describe('getTableRowImpl', () => {
         { length: TEST_STEP_MAX_COLUMNS + 1 },
         (_, i) => `Column ${i}`,
       )
+
       vi.mocked(getTopNTableRows).mockResolvedValue({
         columns,
         rows: [],
@@ -193,7 +194,8 @@ describe('getTableRowImpl', () => {
         session: mockSession,
         tableId,
         filters: [{ lookupColumn: 'Column 0', lookupValue: 'value' }],
-      }).catch((err: unknown) => err)
+      }).catch((error_: unknown) => error_)
+
       expect(error).toBeInstanceOf(StepError)
       expect(error).toMatchObject({ kind: 'config' })
     })

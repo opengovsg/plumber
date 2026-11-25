@@ -8,19 +8,20 @@
  *   only the env vars it uses."
  * - "Add a datetime.ts, in case later reconciler code calls into Luxon."
  */
-import path from 'path'
+import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 import { collectReachableFiles, SRC_DIR } from './import-graph'
 
-const FORBIDDEN_FILES = ['worker.ts', 'server.ts', 'app.ts'].map((file) =>
-  path.join(SRC_DIR, file),
+const FORBIDDEN_FILES = new Set(
+  ['worker.ts', 'server.ts', 'app.ts'].map((file) => path.join(SRC_DIR, file)),
 )
+
 const FORBIDDEN_DIR = path.join(SRC_DIR, 'workers') + path.sep
 
 function isForbidden(file: string): boolean {
-  return FORBIDDEN_FILES.includes(file) || file.startsWith(FORBIDDEN_DIR)
+  return FORBIDDEN_FILES.has(file) || file.startsWith(FORBIDDEN_DIR)
 }
 
 describe('reconciler entry imports', () => {

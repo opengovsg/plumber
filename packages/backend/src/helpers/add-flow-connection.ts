@@ -1,5 +1,5 @@
-import { IStep } from '@plumber/types'
-import { Transaction } from 'objection'
+import type { IStep } from '@plumber/types'
+import type { Transaction } from 'objection'
 
 import FlowCollaborator from '@/models/flow-collaborators'
 import FlowConnections from '@/models/flow-connections'
@@ -35,6 +35,7 @@ async function addFlowConnection({
   const parameterKey = appKey
     ? APP_CONNECTION_FIELDS[appKey]?.parameterKey
     : undefined
+
   const parameterValue = parameterKey
     ? step.parameters?.[parameterKey]
     : undefined

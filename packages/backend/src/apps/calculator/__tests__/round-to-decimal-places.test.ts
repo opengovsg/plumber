@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
   },
@@ -137,17 +137,18 @@ describe('perform calculation', () => {
     'rejects bad parameters (value = $value, op = $op, toDecimalPlaces = $toDecimalPlaces)',
     async (params) => {
       $.step.parameters = params
+
       try {
         await roundtoDecimalPlacesAction.run($)
         expect.unreachable()
-      } catch (err) {
-        if (!(err instanceof StepError)) {
-          expect.unreachable()
-        } else {
-          expect(err.message).toEqual(
+      } catch (error) {
+        if (error instanceof StepError) {
+          expect(error.message).toEqual(
             expect.stringContaining('Configuration problem: '),
           )
-          expect(err.kind).toBe('config')
+          expect(error.kind).toBe('config')
+        } else {
+          expect.unreachable()
         }
       }
     },

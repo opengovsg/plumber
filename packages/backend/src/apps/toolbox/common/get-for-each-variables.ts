@@ -31,6 +31,7 @@ function processColumns(
   data: MultipleRowObject,
 ): Record<string, ProcessedColumn> {
   const { columns, inputSource } = data
+
   if (columns.length === 0) {
     return {}
   }
@@ -56,6 +57,7 @@ function processColumns(
     if (processedColumns[String(index)]) {
       return
     }
+
     processedColumns[String(index)] = {
       id: column.id,
       name: column.name,
@@ -78,11 +80,13 @@ function processColumns(
 
 export function processItems(items: MultipleRowObject): any {
   const processedColumns = processColumns(items)
+
   const processedItems = {
     rows: items.rows,
     columns: processedColumns,
     inputSource: items.inputSource,
   }
+
   return processedItems
 }
 

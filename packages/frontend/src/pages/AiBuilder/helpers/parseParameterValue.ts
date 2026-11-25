@@ -11,16 +11,20 @@ export function parseParameterValue(value: string): Segment[] {
 
   VARIABLE_REGEX.lastIndex = 0
   let match: RegExpExecArray | null
+
   while ((match = VARIABLE_REGEX.exec(value)) !== null) {
     if (match.index > lastIndex) {
       segments.push({ type: 'text', text: value.slice(lastIndex, match.index) })
     }
+
     const stepId = match[1]
     const rawPath = match[2].replace(HEX_MODIFIER_SUFFIX_REGEX, '')
     const lastSegment = rawPath.split('.').pop() ?? rawPath
-    const withSpaces = lastSegment.replace(/_/g, ' ')
+    const withSpaces = lastSegment.replaceAll('_', ' ')
+
     const label =
       withSpaces.charAt(0).toUpperCase() + withSpaces.slice(1).toLowerCase()
+
     segments.push({ type: 'variable', label, stepId, path: rawPath })
     lastIndex = match.index + match[0].length
   }

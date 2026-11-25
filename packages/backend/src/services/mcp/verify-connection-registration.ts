@@ -47,16 +47,19 @@ export async function verifyConnectionRegistrationService(
   }
 
   const app = apps[step.appKey ?? '']
+
   if (!app?.auth?.verifyConnectionRegistration) {
     throw new Error('App does not support connection registration verification')
   }
 
   const flow = await Flow.query().findById(step.flowId)
+
   if (!flow) {
     throw new Error('Flow not found')
   }
 
   const $ = await globalVariable({ connection, app, flow, user })
+
   const output: IVerifyConnectionRegistrationOutput =
     await app.auth.verifyConnectionRegistration($)
 

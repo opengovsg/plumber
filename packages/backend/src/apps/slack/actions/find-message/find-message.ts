@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { z } from 'zod'
 
 import StepError from '@/errors/step'
@@ -15,10 +15,11 @@ const missingScopeSchema = z.object({
  */
 function isMissingSearchScope(data: unknown): boolean {
   const parsed = missingScopeSchema.safeParse(data)
+
   return parsed.success && parsed.data.needed.split(',').includes('search:read')
 }
 
-type FindMessageOptions = {
+interface FindMessageOptions {
   query: string
   sortBy: string
   sortDirection: string
@@ -37,7 +38,7 @@ const findMessage = async ($: IGlobalVariable, options: FindMessageOptions) => {
     params,
   })
 
-  const data = response.data
+  const { data } = response
 
   if (!data.ok && data) {
     if (isMissingSearchScope(data)) {
@@ -48,6 +49,7 @@ const findMessage = async ($: IGlobalVariable, options: FindMessageOptions) => {
         kind: 'config',
       })
     }
+
     throwSlackApiError(data)
   }
 

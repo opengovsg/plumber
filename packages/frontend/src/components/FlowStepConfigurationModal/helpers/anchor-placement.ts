@@ -32,9 +32,11 @@ export function isAnchorInsideIfThenBlock({
   if (anchorPlacement) {
     return anchorPlacement === 'inside-if-then-block'
   }
+
   if (!anchorStep) {
     return false
   }
+
   return isStepInsideIfThenBlock(anchorStep, actionSteps, groupingActions)
 }
 
@@ -56,6 +58,7 @@ export function isAnchorInsideForEachBody({
   if (!anchorStep) {
     return false
   }
+
   return (
     isForEachStep(anchorStep) ||
     isStepInsideForEachBody(anchorStep, actionSteps, groupingActions)

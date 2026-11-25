@@ -1,5 +1,5 @@
 import type { IRawAction } from '@plumber/types'
-import { ZodError } from 'zod'
+import type { ZodError } from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
 import StepError, { GenericSolution } from '@/errors/step'
@@ -137,6 +137,7 @@ const action: IRawAction = {
       $.setActionItem({
         raw: response,
       })
+
       return
     }
 
@@ -144,11 +145,13 @@ const action: IRawAction = {
 
     // Note: s3 won't allow for template names with .., we only need to replace / with _ because of how we denote a S3 ID
     const templateName = templateData.name.replaceAll('/', '_')
+
     const attachmentS3Key = await downloadAndStoreAttachmentInS3(
       $,
       response.publicId,
       templateName,
     )
+
     $.setActionItem({
       raw: {
         ...response,

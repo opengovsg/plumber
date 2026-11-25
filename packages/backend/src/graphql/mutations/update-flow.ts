@@ -8,6 +8,7 @@ const updateFlow: NonNullable<MutationResolvers['updateFlow']> = async (
   context,
 ) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }

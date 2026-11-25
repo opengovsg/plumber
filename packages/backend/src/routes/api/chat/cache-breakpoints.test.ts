@@ -16,12 +16,14 @@ function cachedIndexes(messages: ModelMessage[]): number[] {
 
 const system: ModelMessage = { role: 'system', content: 'prompt' }
 const user: ModelMessage = { role: 'user', content: 'hello' }
+
 const assistant: ModelMessage = {
   role: 'assistant',
   content: [
     { type: 'tool-call', toolCallId: 'a', toolName: 'list_apps', input: {} },
   ],
 }
+
 const tool: ModelMessage = {
   role: 'tool',
   content: [
@@ -34,7 +36,7 @@ const tool: ModelMessage = {
   ],
 }
 
-describe('createCacheBreakpointPreparer', () => {
+describe(createCacheBreakpointPreparer, () => {
   it("marks the previous turn's user message on a turn's first step", () => {
     const prepare = createCacheBreakpointPreparer()
     const nextUser: ModelMessage = { role: 'user', content: 'thanks' }
@@ -48,6 +50,7 @@ describe('createCacheBreakpointPreparer', () => {
 
   it('moves the conversation breakpoint each step and keeps only the previous one', () => {
     const prepare = createCacheBreakpointPreparer()
+
     const history: ModelMessage[] = [
       { ...system, providerOptions: { anthropic: CACHE_CONTROL } },
       user,
@@ -77,6 +80,7 @@ describe('createCacheBreakpointPreparer', () => {
 
   it('keeps other anthropic provider options on the message', () => {
     const prepare = createCacheBreakpointPreparer()
+
     const message: ModelMessage = {
       ...user,
       providerOptions: { anthropic: { foo: 'bar' }, other: { baz: 1 } },
@@ -91,7 +95,7 @@ describe('createCacheBreakpointPreparer', () => {
   })
 })
 
-describe('sumCacheWriteInputTokens', () => {
+describe(sumCacheWriteInputTokens, () => {
   it('sums cache writes across steps and skips steps without them', () => {
     expect(
       sumCacheWriteInputTokens([

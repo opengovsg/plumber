@@ -1,14 +1,14 @@
-import { ITableRow } from '@plumber/types'
+import type { ITableRow } from '@plumber/types'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { NotFoundError } from '@/errors/graphql-errors/not-found'
 import getAllRows from '@/graphql/queries/tiles/get-all-rows'
 import TableCollaborator from '@/models/table-collaborators'
-import TableMetadata from '@/models/table-metadata'
+import type TableMetadata from '@/models/table-metadata'
 import { getTableOperations } from '@/models/tiles/factory'
-import { DatabaseType } from '@/models/tiles/types'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type { DatabaseType } from '@/models/tiles/types'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import {
   generateMockContext,
@@ -34,6 +34,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         userId: context.currentUser.id,
         databaseType,
       })
+
       dummyTable = mockTable.table
       editor = mockTable.editor
       viewer = mockTable.viewer
@@ -61,6 +62,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       expect(rows).toHaveLength(numRowsToInsert)
     })
 
@@ -71,11 +73,13 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
       // inserting 1 by 1 so createdAt is different
 
       const tableOperations = getTableOperations(databaseType)
+
       for (let i = 0; i < numRowsToInsert; i++) {
         const { rowId } = await tableOperations.createTableRow({
           tableId: dummyTable.id,
           data: {},
         })
+
         await new Promise((resolve) => setTimeout(resolve, 10))
         rowIdsInserted.push(rowId)
       }
@@ -87,13 +91,14 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       expect(rows.map((r: ITableRow) => r.rowId)).toEqual(rowIdsInserted)
     })
 
     it('should fetch all rows even if more than 1MB by pagination', async () => {
       // 1 randomly generated row is about 470 bytes
       // 10000 rows will be about 4.7MB
-      const numRowsToInsert = 10000
+      const numRowsToInsert = 10_000
       await insertMockTableRows(
         dummyTable.id,
         numRowsToInsert,
@@ -103,6 +108,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
 
       let cursor: string | null = null
       let rows: ITableRow[] = []
+
       do {
         const { rows: pageRows, stringifiedCursor } = await getAllRows(
           {},
@@ -112,11 +118,13 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           },
           context,
         )
+
         cursor = stringifiedCursor!
         rows = rows.concat(pageRows)
       } while (cursor)
-      expect(rows.length).toBe(numRowsToInsert)
-    }, 100000)
+
+      expect(rows).toHaveLength(numRowsToInsert)
+    }, 100_000)
 
     it('should return empty array if no rows', async () => {
       const { rows } = await getAllRows(
@@ -149,9 +157,10 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       const rows = await Promise.all(returnedRows)
 
-      expect(JSON.parse(rows[0].data).length).toBe(dummyColumnIds.length - 1)
+      expect(JSON.parse(rows[0].data)).toHaveLength(dummyColumnIds.length - 1)
     })
 
     it('should handle values with commas in them', async () => {
@@ -172,9 +181,10 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       const rows = await Promise.all(returnedRows)
 
-      expect(JSON.parse(rows[0].data).length).toBe(dummyColumnIds.length)
+      expect(JSON.parse(rows[0].data)).toHaveLength(dummyColumnIds.length)
     })
 
     it('should allow all collaborators to call this function', async () => {
@@ -228,10 +238,12 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           .where('table_id', dummyTable.id)
           .andWhere('user_id', context.currentUser.id)
         await getAllRows({}, { tableId: dummyTable.id }, context)
+
         const { lastAccessedAt } = (await TableCollaborator.query().findOne({
           table_id: dummyTable.id,
           user_id: context.currentUser.id,
         }))!
+
         expect(new Date(lastAccessedAt!).getTime()).toBeGreaterThan(
           new Date(oldLastAccessedAt).getTime(),
         )
@@ -247,10 +259,12 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           .where('table_id', dummyTable.id)
           .andWhere('user_id', context.currentUser.id)
         await getAllRows({}, { tableId: dummyTable.id }, context)
+
         const { lastAccessedAt } = (await TableCollaborator.query().findOne({
           table_id: dummyTable.id,
           user_id: context.currentUser.id,
         }))!
+
         expect(new Date(lastAccessedAt!).getTime()).toEqual(
           new Date(oldLastAccessedAt).getTime(),
         )

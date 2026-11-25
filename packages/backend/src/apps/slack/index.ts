@@ -1,4 +1,4 @@
-import { IApp } from '@plumber/types'
+import type { IApp } from '@plumber/types'
 
 import { getGenericAppQueue } from '@/queues/helpers/get-generic-app-queue'
 

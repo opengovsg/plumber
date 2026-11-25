@@ -14,7 +14,7 @@ const loaded = { isLoaded: true, hasLoadTimedOut: false }
 const loading = { isLoaded: false, hasLoadTimedOut: false }
 const timedOut = { isLoaded: false, hasLoadTimedOut: true }
 
-describe('resolveSubmit', () => {
+describe(resolveSubmit, () => {
   it('keeps the user when Confetti refuses an unanswered required question', () => {
     expect(resolveSubmit({ ...loaded, submit: () => false })).toBe(false)
   })
@@ -32,7 +32,7 @@ describe('resolveSubmit', () => {
   })
 })
 
-describe('isReadyToSubmit', () => {
+describe(isReadyToSubmit, () => {
   it.each([
     ['loading', loading, false],
     ['loaded', loaded, true],

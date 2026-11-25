@@ -16,14 +16,17 @@ import {
 
 import ChooseConnectionSubstep from './index'
 
-vi.mock('@/contexts/Editor', async () => {
+vi.mock(import('@/contexts/Editor'), async () => {
   const { createContext } = await import('react')
+
   return { EditorContext: createContext({}) }
 })
-vi.mock('@/hooks/useAuthentication', () => ({
+
+vi.mock(import('@/hooks/useAuthentication'), () => ({
   default: () => ({ currentUser: { email: 'owner@example.com' } }),
 }))
-vi.mock('@apollo/client', async (importOriginal) => ({
+
+vi.mock(import('@apollo/client'), async (importOriginal) => ({
   ...(await importOriginal<typeof import('@apollo/client')>()),
   useQuery: () => ({
     loading: false,
@@ -47,7 +50,7 @@ beforeEach(() => {
     removeListener: vi.fn(),
   })
   container = document.createElement('div')
-  document.body.appendChild(container)
+  document.body.append(container)
   root = createRoot(container)
 })
 
@@ -75,6 +78,7 @@ describe('MRF connection editing', () => {
     },
   ] as const)('$label', async ({ key, type, position, disabled }) => {
     const onReconnect = vi.fn()
+
     const step: IStep = {
       id: `step-${position}`,
       appKey: FORMSG_APP_KEY,
@@ -132,6 +136,7 @@ describe('MRF connection editing', () => {
       await new Promise((resolve) => setTimeout(resolve, 50))
     })
     const tooltip = document.querySelector('[role="tooltip"]')
+
     if (disabled) {
       expect(tooltip?.textContent).toContain(
         'Reconnect or change the form at step 1',

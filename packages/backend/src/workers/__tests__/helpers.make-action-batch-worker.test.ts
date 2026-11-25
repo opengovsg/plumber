@@ -1,3 +1,4 @@
+/* oxlint-disable max-classes-per-file -- this test mocks two classes: WorkerPro and UnrecoverableError */
 import type { IActionBatchQueue } from '@plumber/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,12 +12,12 @@ const mocks = vi.hoisted(() => {
 
   return {
     // BullMQ worker mocks
-    workerConstructor: vi.fn(function WorkerPro() {
-      return {
-        on: workerOn,
-        close: vi.fn(),
-      }
-    }),
+    workerConstructor: vi.fn(
+      class WorkerPro {
+        on = workerOn
+        close = vi.fn()
+      },
+    ),
     workerOn,
 
     // Misc mocks
@@ -27,21 +28,22 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/workers/helpers/record-late-scheduled-start', () => ({
+vi.mock(import('@/workers/helpers/record-late-scheduled-start'), () => ({
   recordLateScheduledStart: mocks.recordLateScheduledStart,
 }))
 
-vi.mock('@/queues/action', () => ({
+vi.mock(import('@/queues/action'), () => ({
   makeActionJobId: vi.fn(),
 }))
 
-vi.mock('@taskforcesh/bullmq-pro', () => ({
+vi.mock(import('@taskforcesh/bullmq-pro'), () => ({
   WorkerPro: mocks.workerConstructor,
   UnrecoverableError: class UnrecoverableError extends Error {},
 }))
 
-vi.mock('process', async () => {
+vi.mock(import('node:process'), async () => {
   const process = await vi.importActual<typeof import('process')>('process')
+
   return {
     default: {
       ...process,
@@ -50,32 +52,32 @@ vi.mock('process', async () => {
   }
 })
 
-vi.mock('@/config/redis', async (importActual) => ({
+vi.mock(import('@/config/redis'), async (importActual) => ({
   ...(await importActual<typeof import('@/config/redis')>()),
   createRedisClient: vi.fn(() => 'mock redis client'),
 }))
 
-vi.mock('@/helpers/tracer', () => ({
+vi.mock(import('@/helpers/tracer'), () => ({
   default: {
     wrap: vi.fn((_name: string, processor: unknown) => processor),
     scope: () => ({ active: () => ({ addTags: vi.fn() }) }),
   },
 }))
 
-vi.mock('@/services/action', async (importActual) => ({
+vi.mock(import('@/services/action'), async (importActual) => ({
   ...(await importActual<typeof import('@/services/action')>()),
   prepareActionExecution: mocks.prepareActionExecution,
 }))
 
-vi.mock('@/workers/helpers/handle-failed-job', () => ({
+vi.mock(import('@/workers/helpers/handle-failed-job'), () => ({
   handleFailedJob: mocks.handleFailedJob,
 }))
 
-vi.mock('@/apps', () => ({
+vi.mock(import('@/apps'), () => ({
   default: {},
 }))
 
-vi.mock('@/helpers/generate-error-email', () => ({
+vi.mock(import('@/helpers/generate-error-email'), () => ({
   isErrorEmailAlreadySent: vi.fn(),
   sendErrorEmail: vi.fn(),
 }))
@@ -94,7 +96,7 @@ const workerParams = {
   batchConfig,
 }
 
-describe('makeActionBatchWorker', () => {
+describe(makeActionBatchWorker, () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -161,7 +163,9 @@ describe('makeActionBatchWorker', () => {
       solution: 's',
       kind: 'config',
     })
+
     mocks.prepareActionExecution.mockRejectedValue(stepError)
+
     const batchJob = {
       id: 'job-1',
       data: { flowId: 'flow-1', executionId: 'execution-1', stepId: 'step-1' },
@@ -170,12 +174,14 @@ describe('makeActionBatchWorker', () => {
     }
 
     makeActionBatchWorker(workerParams)
+
     const processor = (
       mocks.workerConstructor.mock.calls.at(-1) as unknown as [
         string,
         (job: unknown) => Promise<void>,
       ]
     )[1]
+
     await processor({ getBatch: () => [batchJob] })
 
     const [failedJob, failedJobError] = mocks.handleFailedJob.mock.calls[0]
@@ -211,8 +217,10 @@ describe('makeActionBatchWorker', () => {
           opts: group ? { group } : {},
           setAsFailed: vi.fn(),
         }))
+
         mocks.prepareActionExecution.mockRejectedValue(new Error('no step'))
         makeActionBatchWorker({ ...workerParams, batchConfig: config })
+
         const calls = mocks.workerConstructor.mock.calls as unknown as [
           string,
           (job: unknown) => Promise<void>,
@@ -229,6 +237,7 @@ describe('makeActionBatchWorker', () => {
               member.opts.group !== undefined,
           })
         }
+
         expect(mocks.recordLateScheduledStart).toHaveBeenCalledBefore(
           mocks.prepareActionExecution,
         )

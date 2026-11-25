@@ -1,5 +1,5 @@
 import type { IActionJobData } from '@plumber/types'
-import { type JobPro } from '@taskforcesh/bullmq-pro'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { getJobQueueTimingTags } from '../job-queue-timing'
@@ -15,7 +15,7 @@ function makeJob(
   } as unknown as JobPro<IActionJobData>
 }
 
-describe('getJobQueueTimingTags', () => {
+describe(getJobQueueTimingTags, () => {
   afterEach(() => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
@@ -23,6 +23,7 @@ describe('getJobQueueTimingTags', () => {
 
   it('measures from job.timestamp when retryTimestamp is absent', () => {
     vi.spyOn(Date, 'now').mockReturnValue(5000)
+
     const job = makeJob({
       timestamp: 1000,
       opts: { delay: 500 },
@@ -40,6 +41,7 @@ describe('getJobQueueTimingTags', () => {
 
   it('defaults jobDelay to 0 when opts.delay is absent and retryTimestamp is absent', () => {
     vi.spyOn(Date, 'now').mockReturnValue(5000)
+
     const job = makeJob({
       timestamp: 1000,
       opts: {},
@@ -55,7 +57,8 @@ describe('getJobQueueTimingTags', () => {
   })
 
   it('measures from retryTimestamp and ignores opts.delay once a retry has been stamped', () => {
-    vi.spyOn(Date, 'now').mockReturnValue(10000)
+    vi.spyOn(Date, 'now').mockReturnValue(10_000)
+
     const job = makeJob({
       timestamp: 1000, // stale original enqueue time
       opts: { delay: 500 }, // stale original delay - retries requeue to wait, not delayed
@@ -72,7 +75,7 @@ describe('getJobQueueTimingTags', () => {
       jobEnqueueTime: 8000,
       jobDelay: 0,
       attempts: 3,
-      timeInJobQueue: 10000 - 8000,
+      timeInJobQueue: 10_000 - 8000,
     })
   })
 })

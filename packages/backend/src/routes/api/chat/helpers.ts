@@ -9,7 +9,7 @@ import type { ChatRequest } from './schema'
  */
 export function serializeMessagesForLangfuse(
   messages: ChatRequest['messages'],
-): Array<{ role: string; content: string }> {
+): { role: string; content: string }[] {
   return messages.map((m) => ({
     role: m.role,
     content: m.parts
@@ -17,6 +17,7 @@ export function serializeMessagesForLangfuse(
         if (p.type === 'text') {
           return p.text
         }
+
         return ''
       })
       .join('\n'),
@@ -77,11 +78,14 @@ export function extractCandidateFormConnection(
     if (message.role !== 'user') {
       continue
     }
+
     for (const part of message.parts) {
       if (part.type !== 'text') {
         continue
       }
+
       const match = part.text.match(CONNECTED_FORM_MESSAGE_REGEX)
+
       if (match) {
         latest = { connectionId: match[1], formId: match[2] }
       }
@@ -108,14 +112,17 @@ export async function resolveEstablishedFormConnection(
   messages: ChatRequest['messages'],
 ): Promise<EstablishedFormConnection | null> {
   const candidate = extractCandidateFormConnection(messages)
+
   if (!candidate) {
     return null
   }
 
   const connections = await listConnectionsService(user, 'formsg')
+
   const verified = connections.find(
     (c) => c.id === candidate.connectionId && c.verified,
   )
+
   if (!verified) {
     return null
   }

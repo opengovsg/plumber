@@ -4,11 +4,12 @@ import { parseDynamicPickerBlock } from './parse-dynamic-picker-block'
 
 const makeBlock = (inner: string) => `<!-- DYNAMIC_PICKER_DATA\n${inner}\n-->`
 
-describe('parseDynamicPickerBlock', () => {
+describe(parseDynamicPickerBlock, () => {
   it('returns correct data for a valid block', () => {
     const text = makeBlock(
       'Q: Which channel?\nSTEP_ID: step-uuid-123\nKEY: listChannels',
     )
+
     expect(parseDynamicPickerBlock(text)).toEqual({
       question: 'Which channel?',
       stepId: 'step-uuid-123',
@@ -20,6 +21,7 @@ describe('parseDynamicPickerBlock', () => {
     const text = makeBlock(
       'Q: Which channel: main or secondary?\nSTEP_ID: step-uuid-123\nKEY: listChannels',
     )
+
     expect(parseDynamicPickerBlock(text)).toEqual({
       question: 'Which channel: main or secondary?',
       stepId: 'step-uuid-123',
@@ -86,6 +88,7 @@ describe('APP_KEY mode', () => {
     const text = makeBlock(
       'Q: Which connection?\nAPP_KEY: formsg\nSTEP_ID: step-uuid\nKEY: listChannels',
     )
+
     expect(parseDynamicPickerBlock(text)).toBeNull()
   })
 

@@ -8,7 +8,10 @@ import DebouncedSearchInput from '@/components/DebouncedSearchInput'
 import PageTitle from '@/components/PageTitle'
 import PrimarySpinner from '@/components/PrimarySpinner'
 import SearchEmptyState from '@/components/SearchEmptyState'
-import { PaginatedTables, TableMetadata } from '@/graphql/__generated__/graphql'
+import type {
+  PaginatedTables,
+  TableMetadata,
+} from '@/graphql/__generated__/graphql'
 import { GET_TABLE_CONNECTIONS } from '@/graphql/queries/tiles/get-table-connections'
 import { GET_TABLES } from '@/graphql/queries/tiles/get-tables'
 import { usePaginationAndFilter } from '@/hooks/usePaginationAndFilter'
@@ -24,6 +27,7 @@ const TILES_PER_PAGE = 10
 export interface TileConnections {
   [key: string]: number
 }
+
 interface TilesContentProps {
   isLoading: boolean
   isSearching: boolean
@@ -52,9 +56,11 @@ function TilesContent({
       </Center>
     )
   }
+
   if (hasNoUserTiles) {
     return <EmptyTileList />
   }
+
   if (isEmptySearchResults) {
     return (
       <SearchEmptyState
@@ -63,6 +69,7 @@ function TilesContent({
       />
     )
   }
+
   return (
     <TileList
       isConnectionsLoading={isConnectionsLoading}
@@ -96,6 +103,7 @@ export default function Tiles(): JSX.Element {
     (acc, { node }) => {
       acc.tilesToDisplay.push(node)
       acc.tableIds.push(node.id)
+
       return acc
     },
     { tilesToDisplay: [], tableIds: [] },
@@ -111,6 +119,7 @@ export default function Tiles(): JSX.Element {
     variables: { tableIds },
     skip: hasNoUserTiles,
   })
+
   const tileConnections = connectionsData?.getTableConnections ?? {}
 
   // ensure invalid pages won't be accessed even after deleting tiles

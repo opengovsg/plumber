@@ -20,12 +20,14 @@ function gatherError(
 function catchStepError(error: ReturnType<typeof makeHttpError>): StepError {
   try {
     throwGatherSGStepError(error)
-  } catch (thrown) {
-    if (thrown instanceof StepError) {
-      return thrown
+  } catch (error_) {
+    if (error_ instanceof StepError) {
+      return error_
     }
-    throw thrown
+
+    throw error_
   }
+
   throw new Error('throwGatherSGStepError did not throw')
 }
 
@@ -33,7 +35,7 @@ function readName(error: StepError): string {
   return JSON.parse(error.message).name
 }
 
-describe('throwGatherSGStepError', () => {
+describe(throwGatherSGStepError, () => {
   it.each([
     [
       '400 RESOURCE_NOT_FOUND (bad case status)',

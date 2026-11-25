@@ -60,9 +60,10 @@ interface PreviewPaneProps {
 // above the transformForClient() call (inside buildPreviewDocument), which is
 // what can actually throw.
 function PreviewPane({ html, clientId }: PreviewPaneProps) {
-  const transformed = useMemo(() => {
-    return buildPreviewDocument(html, clientId)
-  }, [html, clientId])
+  const transformed = useMemo(
+    () => buildPreviewDocument(html, clientId),
+    [html, clientId],
+  )
 
   return (
     <iframe
@@ -94,6 +95,7 @@ function PreviewErrorFallback() {
     </Flex>
   )
 }
+
 interface ClientOptionsListProps {
   selectedClientId: string
   onSelect: (id: string) => void
@@ -107,6 +109,7 @@ function ClientOptionsList({
     <List spacing={1}>
       {CLIENT_OPTIONS.map((option) => {
         const isSelected = option.id === selectedClientId
+
         return (
           <ListItem key={option.id}>
             <Box

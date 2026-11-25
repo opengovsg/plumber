@@ -13,6 +13,7 @@ const SEARCH_RESULTS_COUNT = 5
 
 const ROUTE_SUPPORT_ENQUIRIES_TEMPLATE_ID =
   '2a84e2f6-4806-46a2-890a-0dba1411b12f'
+
 const ROUTE_SUPPORT_ENQUIRIES_WITH_PAIR_TEMPLATE_ID =
   '8f0a3052-db94-45de-b984-29647f2b09c9'
 
@@ -26,6 +27,7 @@ export function useTemplateBrowser() {
   // we do this to avoid adding extra flags or parameters into the query
   const { getFlagValue } = useContext(LaunchDarklyContext)
   const isPairEnabled = getFlagValue('app_pair') as boolean
+
   const templates: ITemplate[] =
     data?.getTemplates?.filter((template: ITemplate) =>
       isPairEnabled
@@ -35,6 +37,7 @@ export function useTemplateBrowser() {
 
   const [searchQuery, setSearchQuery] = useState('')
   const isSearching = searchQuery.trim() !== ''
+
   const {
     templateIds: matchedTemplateIds,
     loading: searchLoading,

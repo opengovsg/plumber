@@ -11,10 +11,8 @@ import { FORMSG_APP_KEY, MRF_ACTION_KEY } from '@/helpers/formsg'
 import useAuthentication from '@/hooks/useAuthentication'
 
 import { NON_EDITABLE_APP_CONNECTIONS } from '../Editor/constants'
-import {
-  type ConnectionDropdownOption,
-  optionGenerator,
-} from '../FlowStepConfigurationModal/ChooseAndAddConnection/option-generator'
+import { optionGenerator } from '../FlowStepConfigurationModal/ChooseAndAddConnection/option-generator'
+import type { ConnectionDropdownOption } from '../FlowStepConfigurationModal/ChooseAndAddConnection/option-generator'
 import {
   APP_ALLOWING_EMPTY_CONNECTION,
   DATABRICKS_APP_KEY,
@@ -22,13 +20,13 @@ import {
 } from '../FlowStepConfigurationModal/constants'
 import { databricksExploreUrl } from './databricks-explore-url'
 
-type ChooseConnectionSubstepProps = {
+interface ChooseConnectionSubstepProps {
   step: IStep
   application: IApp
   onReconnect: () => void
 }
 
-type ConnectionLink = {
+interface ConnectionLink {
   url: string
   text: string
 }
@@ -44,6 +42,7 @@ const formLinkGenerator = (connectionOption: ConnectionDropdownOption) => {
   const { description, env } = connectionOption
   // get the last 24 characters of the description which is the form id
   const formId = description?.slice(-24)
+
   return `https://${env === 'prod' ? '' : `${env}.`}form.gov.sg/${formId}`
 }
 
@@ -62,10 +61,13 @@ const excelFolderLinkGenerator = (
   userEmail: string,
 ): string | null => {
   const site = tenantKey ? M365_TENANT_SHAREPOINT_SITES[tenantKey] : undefined
+
   if (!site) {
     return null
   }
+
   const { tenantName, encodedSiteName } = site
+
   return `https://${tenantName}-my.sharepoint.com/shared?id=%2Fsites%2F${encodedSiteName}%2FShared%20Documents%2F${userEmail}&listurl=https%3A%2F%2F${tenantName}%2Esharepoint%2Ecom%2Fsites%2F${encodedSiteName}%2FShared%20Documents`
 }
 
@@ -82,11 +84,13 @@ function ChooseConnectionSubstep(
 
   const isMrfSubtrigger =
     step.appKey === FORMSG_APP_KEY && step.key === MRF_ACTION_KEY
+
   const isEditConnectionDisabled =
     readOnly ||
     isMrfSubtrigger ||
     (flow.role !== 'owner' &&
       NON_EDITABLE_APP_CONNECTIONS.includes(application.key))
+
   const shouldShowReconnectTooltip =
     isMrfSubtrigger ||
     (flow.role === 'editor' &&
@@ -108,12 +112,14 @@ function ChooseConnectionSubstep(
     if (testResultLoading || !testConnectionData?.testConnection) {
       return null
     }
+
     if (
       testConnectionData?.testConnection?.connectionVerified === false ||
       testConnectionData.testConnection.registrationVerified === false
     ) {
       return false
     }
+
     return true
   }, [testConnectionData, testResultLoading])
 
@@ -124,28 +130,22 @@ function ChooseConnectionSubstep(
           text: 'No connection',
           color: 'green.500',
         }
-      } else {
-        return {
-          text: 'Not connected',
-          color: 'yellow.200',
-        }
+      }
+
+      return {
+        text: 'Not connected',
+        color: 'yellow.200',
       }
     } else if (testResultLoading) {
       return {
         text: 'Testing connection...',
         color: 'yellow.200',
       }
-    } else if (!isTestStepValid) {
-      return {
-        text: 'Connection not verified',
-        color: 'yellow.200',
-        connectionError:
-          testConnectionData?.testConnection?.message ?? undefined,
-      }
-    } else {
+    } else if (isTestStepValid) {
       const connectionOption = optionGenerator(connection, application.key)
 
       let connectionLink: ConnectionLink | undefined
+
       if (application.key === FORMSG_APP_KEY) {
         connectionLink = {
           url: formLinkGenerator(connectionOption),
@@ -162,10 +162,12 @@ function ChooseConnectionSubstep(
         }
       } else if (application.key === DATABRICKS_APP_KEY) {
         const screenName = connection.formattedData?.screenName
+
         const exploreUrl =
           typeof screenName === 'string'
             ? databricksExploreUrl(screenName, connectionOption.env)
             : null
+
         connectionLink = {
           url: exploreUrl ?? '',
           text: '(View workspace)',
@@ -178,6 +180,11 @@ function ChooseConnectionSubstep(
         color: 'green.500',
         connectionLink,
       }
+    }
+    return {
+      text: 'Connection not verified',
+      color: 'yellow.200',
+      connectionError: testConnectionData?.testConnection?.message ?? undefined,
     }
   }, [
     connection,

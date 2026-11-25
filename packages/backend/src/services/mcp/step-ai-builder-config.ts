@@ -19,6 +19,7 @@ export function appendStepAiBuilderEvent(
   options: { skipIfRecorded?: boolean } = {},
 ): IStepConfig {
   const events = config?.aiBuilderConfig ?? []
+
   if (
     options.skipIfRecorded &&
     events.some(

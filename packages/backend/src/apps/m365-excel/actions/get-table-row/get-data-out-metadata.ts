@@ -6,11 +6,13 @@ async function getDataOutMetadata(
   executionStep: IExecutionStep,
 ): Promise<IDataOutMetadata | null> {
   const { dataOut: rawDataOut } = executionStep
+
   if (!rawDataOut) {
     return null
   }
 
   const dataOut = dataOutSchema.parse(rawDataOut)
+
   const metadata: IDataOutMetadata = {
     foundRow: {
       label: 'Is row found?',
@@ -30,6 +32,7 @@ async function getDataOutMetadata(
     })) || []
 
   metadata.rowData = Object.create(null)
+
   for (const [key, datum] of Object.entries(dataOut.rowData)) {
     metadata.rowData[key] = {
       value: {

@@ -14,7 +14,7 @@ import {
   parseTileName,
 } from '../tile-column-names'
 
-describe('parseTileName', () => {
+describe(parseTileName, () => {
   it('trims and returns the name', () => {
     expect(parseTileName('  Leave applications  ')).toBe('Leave applications')
   })
@@ -30,7 +30,7 @@ describe('parseTileName', () => {
   })
 })
 
-describe('parseColumnNames', () => {
+describe(parseColumnNames, () => {
   it('trims names and preserves order', () => {
     expect(parseColumnNames([' Name ', 'Start date'])).toEqual([
       'Name',
@@ -69,7 +69,7 @@ describe('parseColumnNames', () => {
   })
 })
 
-describe('parseCreateTileInput', () => {
+describe(parseCreateTileInput, () => {
   it('accepts an optional UUID pipeId', () => {
     expect(
       parseCreateTileInput({
@@ -93,7 +93,7 @@ describe('parseCreateTileInput', () => {
   })
 })
 
-describe('parseAddTileColumnsInput', () => {
+describe(parseAddTileColumnsInput, () => {
   const SAMPLE_ULID = '01ARZ3NDEKTSV4RRFFQ69G5FAV'
 
   it('accepts a UUID tableId', () => {

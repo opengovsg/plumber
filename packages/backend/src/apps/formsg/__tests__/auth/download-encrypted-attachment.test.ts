@@ -2,22 +2,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { downloadEncryptedAttachment } from '../../auth/download-encrypted-attachment'
 
-const mocks = vi.hoisted(() => {
-  return {
-    axiosGet: vi.fn(),
-    consoleError: vi.fn(),
-    consoleWarn: vi.fn(),
-  }
-})
+const mocks = vi.hoisted(() => ({
+  axiosGet: vi.fn(),
+  consoleError: vi.fn(),
+  consoleWarn: vi.fn(),
+}))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.consoleError,
     warn: mocks.consoleWarn,
   },
 }))
 
-vi.mock('axios', () => ({
+vi.mock(import('axios'), () => ({
   default: {
     get: mocks.axiosGet,
     isAxiosError: (error: unknown) =>
@@ -44,12 +42,13 @@ const URL = 'https://s3.ap-southeast-1.amazonaws.com/attachments.form.gov.sg/a'
 function useSimulatedClock() {
   let now = 1_000_000
   vi.spyOn(Date, 'now').mockImplementation(() => now)
+
   return (ms: number) => {
     now += ms
   }
 }
 
-describe('downloadEncryptedAttachment', () => {
+describe(downloadEncryptedAttachment, () => {
   afterEach(() => {
     vi.resetAllMocks()
     vi.restoreAllMocks()
@@ -76,7 +75,7 @@ describe('downloadEncryptedAttachment', () => {
       `Attachment download failed with status ${status}`,
     )
 
-    expect(mocks.axiosGet).toHaveBeenCalledTimes(1)
+    expect(mocks.axiosGet).toHaveBeenCalledOnce()
   })
 
   it('does not retry an error that did not come from axios', async () => {
@@ -86,7 +85,7 @@ describe('downloadEncryptedAttachment', () => {
       'Attachment download failed with TypeError: Download failed',
     )
 
-    expect(mocks.axiosGet).toHaveBeenCalledTimes(1)
+    expect(mocks.axiosGet).toHaveBeenCalledOnce()
   })
 
   it('gives up after 3 attempts when the 503 persists', async () => {
@@ -110,7 +109,9 @@ describe('downloadEncryptedAttachment', () => {
       response: { status: 404, headers: { 'x-amz-id-2': 'secretid' } },
     })
 
-    const error = await downloadEncryptedAttachment(URL).catch((err) => err)
+    const error = await downloadEncryptedAttachment(URL).catch(
+      (error_) => error_,
+    )
 
     expect(error).toBeInstanceOf(Error)
     expect(error.message).toBe(
@@ -166,6 +167,7 @@ describe('downloadEncryptedAttachment', () => {
     const timeouts = mocks.axiosGet.mock.calls.map(
       ([, config]) => config.timeout,
     )
+
     expect(timeouts).toEqual([2000, 2000, 1000])
   })
 

@@ -45,6 +45,7 @@ export function validateConditionGroupParameters(
   parameters: IJSONObject,
 ): void {
   const result = conditionGroupsSchema.safeParse(parameters)
+
   if (!result.success) {
     throw new BadUserInputError(result.error.issues[0].message)
   }

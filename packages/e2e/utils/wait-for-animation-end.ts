@@ -5,7 +5,12 @@ import type { Locator } from '@playwright/test'
 export async function waitForAnimationEnd(
   locator: Locator,
 ) /* inferred return */ {
-  return locator.evaluate((element) =>
-    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  return await locator.evaluate(
+    async (element) =>
+      await Promise.all(
+        element
+          .getAnimations()
+          .map(async (animation) => await animation.finished),
+      ),
   )
 }

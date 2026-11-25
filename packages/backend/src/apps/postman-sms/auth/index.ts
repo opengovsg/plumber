@@ -1,4 +1,4 @@
-import { IUserAddedConnectionAuth } from '@plumber/types'
+import type { IUserAddedConnectionAuth } from '@plumber/types'
 
 import getEditableConnectionLabel from './get-editable-connection-label'
 import isStillVerified from './is-still-verified'

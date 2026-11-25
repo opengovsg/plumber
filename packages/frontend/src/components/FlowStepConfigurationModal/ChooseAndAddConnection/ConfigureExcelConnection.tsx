@@ -74,7 +74,7 @@ function SuccessfulConnectionContent({
         {` folder we just created under 'Shared'`}
       </Text>
       <Text fontSize="sm" ml={4}>
-        {`2. Place your Excel files in this folder to start using them`}
+        2. Place your Excel files in this folder to start using them
       </Text>
 
       <Button isFullWidth onClick={handleSubmit} mt={4}>
@@ -103,7 +103,7 @@ function ConfigurationConnectionContent({
         </Text>
       </Text>
       <Text fontSize="sm" ml={4}>
-        {`2. You can use any Excel file in this folder in your workflow`}
+        2. You can use any Excel file in this folder in your workflow
       </Text>
 
       <Button
@@ -153,12 +153,14 @@ export default function ConfigureExcelConnection(
     if (testResultLoading || !testResult) {
       return false
     }
+
     if (
       testResult?.connectionVerified === false ||
       testResult?.registrationVerified === false
     ) {
       return false
     }
+
     return true
   }, [testResult, testResultLoading])
 

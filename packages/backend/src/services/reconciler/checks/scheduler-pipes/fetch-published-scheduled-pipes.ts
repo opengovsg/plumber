@@ -51,6 +51,7 @@ export async function fetchPublishedScheduledPipes(): Promise<
   PublishedScheduledPipe[]
 > {
   const steps = await buildPublishedScheduledPipesQuery()
+
   // The query's `steps.key IN (...)` never matches a NULL key.
   return steps
     .filter((step): step is BaseStep & { key: string } => !!step.key)

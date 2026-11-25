@@ -17,6 +17,7 @@ export function normalizeGroupsValue(
   if (!Array.isArray(value) || value.length === 0) {
     return [{ rows: [] }]
   }
+
   return value as IMultiRowGroup<IJSONObject>[]
 }
 
@@ -27,6 +28,7 @@ export function canAddGroup(numGroups: number, maxGroups?: number): boolean {
   if (maxGroups == null) {
     return true
   }
+
   return numGroups < maxGroups
 }
 
@@ -39,5 +41,6 @@ export function canAddRow(numRows: number, maxRowsPerGroup?: number): boolean {
   if (maxRowsPerGroup == null) {
     return true
   }
+
   return numRows < maxRowsPerGroup
 }

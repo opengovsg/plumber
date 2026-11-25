@@ -18,7 +18,7 @@ export const outputFieldNameSchema = z
 
 /** Spaces in UI-validated output names become underscores for storage / API keys. */
 export function sanitizeOutputFieldName(name: string): string {
-  return name.replace(/ /g, '_')
+  return name.replaceAll(' ', '_')
 }
 
 /** After `outputFieldNameSchema` parses, map to sanitized key + user-entered original. */

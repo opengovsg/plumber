@@ -1,6 +1,6 @@
-import { isIP } from 'net'
+import { isIP } from 'node:net'
 
-import { TBeforeRequest } from '@plumber/types'
+import type { TBeforeRequest } from '@plumber/types'
 
 import logger from '@/helpers/logger'
 
@@ -29,6 +29,7 @@ const checkUrls: TBeforeRequest = async ($, requestConfig) => {
   }
 
   let url
+
   try {
     url = new URL(requestConfig.baseURL)
   } catch {
@@ -58,6 +59,7 @@ const checkUrls: TBeforeRequest = async ($, requestConfig) => {
   if (isIP(hostname) > 0 && !isIpAllowed(hostname)) {
     throw new Error(DISALLOWED_IP_RESOLVED_ERROR)
   }
+
   return requestConfig
 }
 

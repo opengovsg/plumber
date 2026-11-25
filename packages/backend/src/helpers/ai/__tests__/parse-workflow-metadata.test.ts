@@ -75,7 +75,7 @@ ${rejectedStageLine}
 -->
 `
 
-describe('parseWorkflowMetadata', () => {
+describe(parseWorkflowMetadata, () => {
   describe('MRF approval stages', () => {
     it('passes the approval flag and the rejected path to the preview', () => {
       const result = parseWorkflowMetadata(
@@ -124,6 +124,7 @@ steps:
     approvalBranch: reject
 -->
 `
+
       const result = parseWorkflowMetadata(text)
 
       expect(
@@ -166,6 +167,7 @@ steps:
         stepName: SMS urgent rejection
 -->
 `
+
       const result = parseWorkflowMetadata(text)
 
       expect(result.actions[2]).toMatchObject({
@@ -199,6 +201,7 @@ steps:
     approvalBranch: reject
 -->
 `
+
       expect(parseWorkflowMetadata(text).actions).toHaveLength(4)
     })
 
@@ -219,6 +222,7 @@ steps:
     approvalBranch: reject
 -->
 `
+
       expect(() => parseWorkflowMetadata(text)).toThrow(
         'Delay action cannot be added after a for-each step',
       )
@@ -297,6 +301,7 @@ steps:
     description: Action
 -->
 `
+
       expect(parseWorkflowMetadata(text).name).toBe('Build with AI')
     })
 
@@ -320,6 +325,7 @@ steps:
     description: Action
 -->
 `
+
       expect(parseWorkflowMetadata(text).actions[0].config.stepName).toBe(
         'sendTransactionalEmail',
       )
@@ -347,6 +353,7 @@ steps:
     description: Send high-priority email
 -->
 `
+
       const result = parseWorkflowMetadata(text)
       expect(result.actions[0].parameters).toStrictEqual({
         depth: 0,
@@ -387,6 +394,7 @@ steps:
     description: Always email the requester
 -->
 `
+
       const result = parseWorkflowMetadata(text)
       expect(result.actions.map((action) => action.key)).toStrictEqual([
         'ifThen',
@@ -422,12 +430,14 @@ steps:
     description: Action
 -->
 `
+
       const result = parseWorkflowMetadata(text)
       expect(result.actions[0].ifThenChildCount).toBeUndefined()
     })
 
     it('adds templateConfig to each action', () => {
       const result = parseWorkflowMetadata(VALID_WORKFLOW)
+
       for (const action of result.actions) {
         expect(action.config.templateConfig).toStrictEqual({})
       }

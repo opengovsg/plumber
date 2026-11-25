@@ -4,7 +4,7 @@ import { isAllowedHref } from './RichTextPreview'
 
 const BASE = 'https://example.com'
 
-describe('isAllowedHref', () => {
+describe(isAllowedHref, () => {
   it('allows http(s), mailto, and tel', () => {
     expect(isAllowedHref('https://example.com/x', BASE)).toBe(true)
     expect(isAllowedHref('http://example.com/x', BASE)).toBe(true)

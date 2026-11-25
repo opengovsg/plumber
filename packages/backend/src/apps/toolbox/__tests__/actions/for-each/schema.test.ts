@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
-import { MultipleRowObject } from '@/apps/toolbox/common/get-for-each-variables'
+import type { MultipleRowObject } from '@/apps/toolbox/common/get-for-each-variables'
 
 import { inputSchema, parameterSchema } from '../../../actions/for-each/schema'
 
-describe('inputSchema', () => {
+describe(inputSchema, () => {
   describe('table input format', () => {
     it.each([true, false])(
       'should handle valid table input for testRun: %s',
@@ -30,6 +30,7 @@ describe('inputSchema', () => {
         const result = inputSchema.safeParse({ data: validTableInput, testRun })
 
         expect(result.success).toBe(true)
+
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.TILES)
@@ -49,7 +50,7 @@ describe('inputSchema', () => {
       'should only keep the first 500 rows of table input with more than 500 rows for testRun: %s',
       (testRun) => {
         const largeTableInput = {
-          rows: Array.from({ length: 10000 }, (_, i) => ({
+          rows: Array.from({ length: 10_000 }, (_, i) => ({
             data: { name: `Row ${i}` },
             rowId: `row${i}`,
           })),
@@ -63,6 +64,7 @@ describe('inputSchema', () => {
         })
 
         expect(result.success).toBe(true)
+
         if (result.success) {
           expect(result.data.items.rows).toHaveLength(500)
           expect(result.data.items.rows[0].data.name).toBe('Row 0')
@@ -94,9 +96,11 @@ describe('inputSchema', () => {
         const result = inputSchema.safeParse({ data: validTableInput, testRun })
 
         expect(result.success).toBe(true)
+
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.M365_EXCEL)
+
           if (inputSource === FOR_EACH_INPUT_SOURCE.M365_EXCEL) {
             expect((items as MultipleRowObject).rows[0].data.score).toBe(95.5)
           }
@@ -117,6 +121,7 @@ describe('inputSchema', () => {
         })
 
         expect(result.success).toBe(false)
+
         if (result.success === false) {
           expect(result.error.issues[0].message).toBe('Invalid input')
         }
@@ -140,6 +145,7 @@ describe('inputSchema', () => {
         })
 
         expect(result.success).toBe(false)
+
         if (result.success === false) {
           expect(result.error.issues[0].message).toBe('Invalid input')
         }
@@ -164,6 +170,7 @@ describe('inputSchema', () => {
         })
 
         expect(result.success).toBe(false)
+
         if (result.success === false) {
           expect(result.error.issues[0].message).toBe('Invalid input')
         }
@@ -190,6 +197,7 @@ describe('inputSchema', () => {
         })
 
         expect(result.success).toBe(false)
+
         if (result.success === false) {
           expect(result.error.issues[0].message).toBe('Invalid input')
         }
@@ -213,6 +221,7 @@ describe('inputSchema', () => {
       const resTestRun = inputSchema.safeParse({ data: input, testRun: true })
 
       expect(resTestRun.success).toBe(false)
+
       if (resTestRun.success === false) {
         expect(resTestRun.error.issues[0].message).toBe(error)
       }
@@ -223,6 +232,7 @@ describe('inputSchema', () => {
       })
 
       expect(resActual.success).toBe(false)
+
       if (resActual.success === false) {
         expect(resActual.error.issues[0].message).toBe(error)
       }
@@ -241,6 +251,7 @@ describe('inputSchema', () => {
       const result = inputSchema.safeParse(invalidTableInput)
 
       expect(result.success).toBe(false)
+
       if (result.success === false) {
         expect(result.error.issues[0].message).toBe('Invalid input')
       }
@@ -254,6 +265,7 @@ describe('inputSchema', () => {
         const result = inputSchema.safeParse({ data: ['item1'], testRun })
 
         expect(result.success).toBe(true)
+
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
@@ -271,6 +283,7 @@ describe('inputSchema', () => {
         })
 
         expect(result.success).toBe(true)
+
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
@@ -283,11 +296,12 @@ describe('inputSchema', () => {
       'should only keep the first 500 items of checkbox input with more than 500 items for testRun: %s',
       (testRun) => {
         const result = inputSchema.safeParse({
-          data: Array.from({ length: 10000 }, (_, i) => `item${i}`),
+          data: Array.from({ length: 10_000 }, (_, i) => `item${i}`),
           testRun,
         })
 
         expect(result.success).toBe(true)
+
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
@@ -305,6 +319,7 @@ describe('inputSchema', () => {
         })
 
         expect(result.success).toBe(true)
+
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
@@ -322,6 +337,7 @@ describe('inputSchema', () => {
         })
 
         expect(result.success).toBe(true)
+
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
@@ -339,6 +355,7 @@ describe('inputSchema', () => {
         })
 
         expect(result.success).toBe(true)
+
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
@@ -353,6 +370,7 @@ describe('inputSchema', () => {
         const result = inputSchema.safeParse({ data: ',', testRun })
 
         expect(result.success).toBe(false)
+
         if (result.success == false) {
           expect(result.error.issues[0].message).toBe('Invalid input')
         }
@@ -363,6 +381,7 @@ describe('inputSchema', () => {
       const result = inputSchema.safeParse({ data: [], testRun: true })
 
       expect(result.success).toBe(false)
+
       if (result.success == false) {
         expect(result.error.issues[0].message).toBe('Input cannot be empty')
       }
@@ -372,6 +391,7 @@ describe('inputSchema', () => {
       const result = inputSchema.safeParse({ data: [], testRun: false })
 
       expect(result.success).toBe(true)
+
       if (result.success) {
         const { inputSource, items } = result.data
         expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
@@ -385,6 +405,7 @@ describe('inputSchema', () => {
       Buffer.from('Column 1').toString('hex'),
       Buffer.from('Column 2').toString('hex'),
     ]
+
     const mockTableFieldData = {
       rows: [
         {
@@ -417,6 +438,7 @@ describe('inputSchema', () => {
         })
 
         expect(result.success).toBe(true)
+
         if (result.success) {
           expect(result.data.inputSource).toBe(
             FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
@@ -459,9 +481,11 @@ describe('inputSchema', () => {
           ],
           columns: mockTableFieldData.columns,
         })
+
         const result = inputSchema.safeParse({ data: emptyTableData, testRun })
 
         expect(result.success).toBe(true)
+
         if (result.success) {
           expect(result.data.inputSource).toBe(
             FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
@@ -479,7 +503,7 @@ describe('inputSchema', () => {
     it('should only keep the first 500 rows of FormSG Table field with more than 500 rows', () => {
       const largeTableData = JSON.stringify({
         columns: mockTableFieldData.columns,
-        rows: Array.from({ length: 10000 }, (_, i) => ({
+        rows: Array.from({ length: 10_000 }, (_, i) => ({
           data: {
             [hexEncodedColumns[0]]: `Column 1 Row ${i}`,
             [hexEncodedColumns[1]]: `Column 2 Row ${i}`,
@@ -493,6 +517,7 @@ describe('inputSchema', () => {
       })
 
       expect(result.success).toBe(true)
+
       if (result.success) {
         expect(result.data.inputSource).toBe(FOR_EACH_INPUT_SOURCE.FORMSG_TABLE)
         expect(result.data.items.rows).toHaveLength(500)
@@ -522,6 +547,7 @@ describe('inputSchema', () => {
         const result = inputSchema.safeParse({ data: '', testRun })
 
         expect(result.success).toBe(false)
+
         if (result.success === false) {
           expect(result.error.issues[0].message).toBe('Input cannot be empty')
         }
@@ -534,6 +560,7 @@ describe('inputSchema', () => {
         const result = inputSchema.safeParse({ data: '   ', testRun })
 
         expect(result.success).toBe(false)
+
         if (result.success === false) {
           expect(result.error.issues[0].message).toBe('Input cannot be empty')
         }
@@ -542,7 +569,7 @@ describe('inputSchema', () => {
   })
 })
 
-describe('parameterSchema', () => {
+describe(parameterSchema, () => {
   it.each([
     { parameters: { items: 'not a variable' }, shouldThrow: true },
     { parameters: { items: 123 }, shouldThrow: true },
@@ -571,8 +598,10 @@ describe('parameterSchema', () => {
     'should throw an error if the parameters are invalid',
     ({ parameters, shouldThrow }) => {
       const result = parameterSchema.safeParse(parameters)
+
       if (shouldThrow) {
         expect(result.success).toBe(false)
+
         if (result.success === false) {
           expect(result.error.issues[0].message).toBe(
             'For each input must be a variable',
@@ -580,6 +609,7 @@ describe('parameterSchema', () => {
         }
       } else {
         expect(result.success).toBe(true)
+
         if (result.success) {
           expect(result.data.items).toBe(
             '{{step.00000000-0000-0000-0000-000000000000.data}}',
@@ -593,6 +623,7 @@ describe('parameterSchema', () => {
     const result = parameterSchema.safeParse({
       items: '{{step.00000000-0000-0000-0000-000000000000.data}}',
     })
+
     expect(result.success).toBe(true)
   })
 })

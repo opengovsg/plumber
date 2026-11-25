@@ -1,4 +1,4 @@
-import { StepErrorKind } from '@plumber/types'
+import type { StepErrorKind } from '@plumber/types'
 import { z } from 'zod'
 
 import StepError from '@/errors/step'
@@ -87,6 +87,7 @@ export function throwSlackApiError(responseData: unknown): never {
   const code =
     slackErrorResponseSchema.safeParse(responseData).data?.error ??
     'unknown_error'
+
   const group =
     SLACK_ERROR_GROUPS.find(({ codes }) => codes.includes(code)) ??
     UNKNOWN_ERROR_GROUP

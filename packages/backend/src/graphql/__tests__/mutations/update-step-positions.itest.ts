@@ -1,20 +1,13 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  MockInstance,
-  vi,
-} from 'vitest'
+import type { MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BadUserInputError } from '@/errors/graphql-errors'
 import updateStepPositions from '@/graphql/mutations/update-step-positions'
 import logger from '@/helpers/logger'
-import Flow from '@/models/flow'
+import type Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 const mockFlowId = '8c2a70d1-e78b-431e-9069-a4d8f97883f6'
 
@@ -118,6 +111,7 @@ describe('updateStepPositions mutation', () => {
       const trx = {
         raw: vi.fn().mockResolvedValue({}),
       } as any
+
       return callback!(trx)
     })
 
@@ -365,13 +359,13 @@ describe('updateStepPositions endStepId repair', () => {
   })
 
   async function seedSteps(
-    specs: Array<{
+    specs: {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
       config?: Record<string, any>
       parameters?: Record<string, any>
-    }>,
+    }[],
   ): Promise<Step[]> {
     return testFlow.$relatedQuery('steps').insertAndFetch(
       specs.map((spec, index) => ({
@@ -411,7 +405,7 @@ describe('updateStepPositions endStepId repair', () => {
       updatedBy: owner.id,
     })
 
-    loggerInfoSpy = vi.spyOn(logger, 'info').mockImplementation(() => logger)
+    loggerInfoSpy = vi.spyOn(logger, 'info').mockReturnValue(logger)
   })
 
   it('moves the endStep marker to the new highest member after an interior reorder', async () => {
@@ -422,6 +416,7 @@ describe('updateStepPositions endStepId repair', () => {
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     await ifThen.$query().patch({ config: { endStepId: s5.id } })
 
     // Reorder the block interior [s3, s4, s5] -> [s5, s3, s4].
@@ -452,6 +447,7 @@ describe('updateStepPositions endStepId repair', () => {
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     await ifThen.$query().patch({ config: { endStepId: s3.id } })
 
     // Reorder two later steps that sit outside the block.

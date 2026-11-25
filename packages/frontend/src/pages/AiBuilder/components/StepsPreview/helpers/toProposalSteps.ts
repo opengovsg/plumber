@@ -19,6 +19,7 @@ export function toProposalSteps(
 
     if (isApproval) {
       approvalStageId = `proposal-step-${position}`
+
       return { ...step, id: approvalStageId, position } as PreviewStep
     }
 

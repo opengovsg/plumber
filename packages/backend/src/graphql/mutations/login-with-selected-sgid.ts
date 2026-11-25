@@ -1,4 +1,4 @@
-import { type Request } from 'express'
+import type { Request } from 'express'
 import { verify as verifyJwt } from 'jsonwebtoken'
 
 import appConfig from '@/config/app'
@@ -9,10 +9,8 @@ import {
   updateLastLogin,
 } from '@/helpers/auth'
 import logger from '@/helpers/logger'
-import {
-  type PublicOfficerEmployment,
-  SGID_MULTI_HAT_COOKIE_NAME,
-} from '@/helpers/sgid'
+import { SGID_MULTI_HAT_COOKIE_NAME } from '@/helpers/sgid'
+import type { PublicOfficerEmployment } from '@/helpers/sgid'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
@@ -23,6 +21,7 @@ function readEmploymentsFromCookie(req: Request): PublicOfficerEmployment[] {
     const data = verifyJwt(token, appConfig.sessionSecretKey) as {
       publicOfficerEmployments: PublicOfficerEmployment[]
     }
+
     return data.publicOfficerEmployments
   } catch (error) {
     logger.error('Could not validate sgid multi-hat cookie', {
@@ -39,7 +38,7 @@ const loginWithSelectedSgid: NonNullable<
   const employments = readEmploymentsFromCookie(context.req)
   context.res.clearCookie(SGID_MULTI_HAT_COOKIE_NAME)
 
-  const workEmail = params.input.workEmail
+  const { workEmail } = params.input
 
   const employment = employments.find(
     (employment) => employment.workEmail === workEmail,

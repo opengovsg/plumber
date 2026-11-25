@@ -1,5 +1,5 @@
 export function escapeMarkdown(text: string): string {
-  return text.replaceAll(/[_*`[]/g, (match) => '\\' + match)
+  return text.replaceAll(/[_*`[]/g, (match) => `\\${match}`)
 }
 
 interface MarkdownModifier {
@@ -8,7 +8,7 @@ interface MarkdownModifier {
 }
 
 export function sanitizeMarkdown(text: string): string {
-  const markdownModifierList = ['_', '*', '`']
+  const markdownModifierList = new Set(['_', '*', '`'])
   let currentModifier: MarkdownModifier | null = null
   let isEscaping = false
   const toEscapeOrUnescape: (MarkdownModifier & { toEscape: boolean })[] = []
@@ -18,6 +18,7 @@ export function sanitizeMarkdown(text: string): string {
   // to ensure the special chars in between are escaped
   function undoUnescapesSinceCurrentModifier(modifier: MarkdownModifier) {
     let j = toEscapeOrUnescape.length - 1
+
     while (j >= 0 && toEscapeOrUnescape[j].index > modifier.index) {
       toEscapeOrUnescape.pop()
       j--
@@ -32,16 +33,9 @@ export function sanitizeMarkdown(text: string): string {
       isEscaping = true
       continue
     }
-    if (markdownModifierList.includes(char)) {
-      if (!currentModifier) {
-        if (!isEscaping) {
-          // set current modifier to current character if it is not escaped
-          currentModifier = {
-            char,
-            index: i,
-          }
-        }
-      } else {
+
+    if (markdownModifierList.has(char)) {
+      if (currentModifier) {
         if (currentModifier.char === char) {
           if (isEscaping) {
             // Telegram markdown v1 does not support escaping the same modifier character
@@ -51,6 +45,7 @@ export function sanitizeMarkdown(text: string): string {
             undoUnescapesSinceCurrentModifier(currentModifier)
             toEscapeOrUnescape.push({ ...currentModifier, toEscape: true })
           }
+
           currentModifier = null
         } else {
           // Until we find a matching closing character, we remove all unescapes since they will
@@ -67,6 +62,14 @@ export function sanitizeMarkdown(text: string): string {
             }
           }
         }
+      } else {
+        if (!isEscaping) {
+          // set current modifier to current character if it is not escaped
+          currentModifier = {
+            char,
+            index: i,
+          }
+        }
       }
     }
 
@@ -74,6 +77,7 @@ export function sanitizeMarkdown(text: string): string {
       isEscaping = false
     }
   }
+
   if (currentModifier) {
     undoUnescapesSinceCurrentModifier(currentModifier)
     toEscapeOrUnescape.push({ ...currentModifier, toEscape: true })
@@ -83,14 +87,18 @@ export function sanitizeMarkdown(text: string): string {
   // IMPORTANT: this needs entries sorted by index. Undoing unescapes before each escape keeps them sorted.
   const parts: string[] = []
   let start = 0
+
   for (const modifier of toEscapeOrUnescape) {
     if (modifier.toEscape) {
       parts.push(text.substring(start, modifier.index), '\\')
     } else {
       parts.push(text.substring(start, modifier.index - 1))
     }
+
     start = modifier.index
   }
+
   parts.push(text.substring(start))
+
   return parts.join('')
 }

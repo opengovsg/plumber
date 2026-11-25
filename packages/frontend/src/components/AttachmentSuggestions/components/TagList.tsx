@@ -30,6 +30,7 @@ function TagList(props: TagsProps) {
     <>
       {tags?.map((tag, index) => {
         const { label, value } = tag
+
         return (
           <Tag
             key={`${index}-${label}-${value}`}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parseClarificationBlock } from '../../chat/parse-clarification-block'
 
-describe('parseClarificationBlock', () => {
+describe(parseClarificationBlock, () => {
   it('returns null when no block is present', () => {
     expect(parseClarificationBlock('Just some conversational text.')).toBeNull()
   })
@@ -24,6 +24,7 @@ Q: What trigger?
 - Form submission
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       { question: 'What trigger?', options: ['Form submission'] },
     ])
@@ -35,6 +36,7 @@ Q: What trigger?
 Q: What is the row ID to update?
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       { question: 'What is the row ID to update?', options: [] },
     ])
@@ -49,6 +51,7 @@ Q: Which trigger?
 Q: What is your table ID?
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       { question: 'Which trigger?', options: ['FormSG', 'Webhook'] },
       { question: 'What is your table ID?', options: [] },
@@ -65,6 +68,7 @@ Q: What kind of notifications do you want to send?
 - Slack messages
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       {
         question: 'What kind of notifications do you want to send?',
@@ -82,6 +86,7 @@ Q: Where should data be stored?
 - Both
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       {
         question: 'Where should data be stored?',
@@ -101,6 +106,7 @@ Q: Where to store?
 - M365 Excel
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       { question: 'What trigger?', options: ['Form submission', 'Scheduled'] },
       { question: 'Where to store?', options: ['Tiles', 'M365 Excel'] },
@@ -117,6 +123,7 @@ that runs to the next line
 - Webhook
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       {
         question: 'What trigger?',
@@ -138,6 +145,7 @@ Q: What trigger?
 continuation of scheduled
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       {
         question: 'What trigger?',
@@ -155,6 +163,7 @@ continuation of the question
 - Webhook
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       {
         question: 'What trigger? For example, the continuation of the question',
@@ -172,6 +181,7 @@ Q: What trigger? For example, the postman
 - Webhook
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       {
         question:
@@ -193,6 +203,7 @@ Q: Where to store?
 - M365 Excel
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       {
         question: 'What trigger?',
@@ -212,6 +223,7 @@ Q:  What trigger?
 
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       { question: 'What trigger?', options: ['Form submission', 'Scheduled'] },
     ])
@@ -224,6 +236,7 @@ Q: What trigger?
 - Form submission
 -->
     `.trim()
+
     expect(parseClarificationBlock(text)).toEqual([
       { question: 'What trigger?', options: ['Form submission'] },
     ])

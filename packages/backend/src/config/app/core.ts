@@ -10,7 +10,7 @@ import { requireEnv } from './require-env'
 // Set from the latest release tag at image build. package.json versions are not bumped.
 const getVersion = (): string => process.env.APP_VERSION || 'dev'
 
-export type CoreConfig = {
+export interface CoreConfig {
   port: string
   webAppUrl: string
   webhookUrl: string
@@ -111,11 +111,13 @@ const port = process.env.PORT || '3000'
 let webAppUrl = new URL(
   requireEnv('WEB_APP_URL', process.env.WEB_APP_URL),
 ).toString()
+
 webAppUrl = webAppUrl.substring(0, webAppUrl.length - 1) // remove trailing slash
 
 let webhookUrl = new URL(
   requireEnv('WEBHOOK_URL', process.env.WEBHOOK_URL),
 ).toString()
+
 webhookUrl = webhookUrl.substring(0, webhookUrl.length - 1) // remove trailing slash
 
 const coreConfig: CoreConfig = {
@@ -137,7 +139,7 @@ const coreConfig: CoreConfig = {
     host: posthogHost,
   },
   isWorker: /worker\.(ts|js)$/.test(require.main?.filename ?? ''),
-  workerActionConcurrency: parseInt(
+  workerActionConcurrency: Number.parseInt(
     process.env.WORKER_ACTION_CONCURRENCY || '10',
   ),
   sgid: {
@@ -151,7 +153,7 @@ const coreConfig: CoreConfig = {
   postman: {
     apiKey: requireEnv('POSTMAN_API_KEY', process.env.POSTMAN_API_KEY),
     fromAddress: process.env.POSTMAN_FROM_ADDRESS || 'info@plumber.gov.sg',
-    rateLimit: parseInt(process.env.POSTMAN_RATE_LIMIT ?? '') || 169,
+    rateLimit: Number.parseInt(process.env.POSTMAN_RATE_LIMIT ?? '') || 169,
   },
   launchDarklySdkKey: requireEnv(
     'LAUNCH_DARKLY_SDK_KEY',
@@ -165,7 +167,7 @@ const coreConfig: CoreConfig = {
   onboardingEmailWebhookUrl: process.env.ONBOARDING_EMAIL_WEBHOOK_URL || '',
   tilesPostgres: {
     host: process.env.TILES_POSTGRES_HOST || 'localhost',
-    port: parseInt(process.env.TILES_POSTGRES_PORT || '5431'),
+    port: Number.parseInt(process.env.TILES_POSTGRES_PORT || '5431'),
     username: requireEnv(
       'TILES_POSTGRES_USERNAME',
       process.env.TILES_POSTGRES_USERNAME,
@@ -183,7 +185,7 @@ const coreConfig: CoreConfig = {
     privateKeyPem: requireEnv(
       'SSO_PRIVATE_KEY_PEM',
       process.env.SSO_PRIVATE_KEY_PEM,
-    ).replace(/\\n/g, '\n'),
+    ).replaceAll('\\n', '\n'),
     issuer: requireEnv('SSO_ISSUER', process.env.SSO_ISSUER).replace(/\/$/, ''),
   },
   gathersg: {
@@ -279,7 +281,7 @@ if (
   isNaN(coreConfig.maxJobAttempts) ||
   !Number.isInteger(coreConfig.maxJobAttempts)
 ) {
-  throw new Error(
+  throw new TypeError(
     'MAX_JOB_ATTEMPTS environment variable is not a valid integer!',
   )
 }

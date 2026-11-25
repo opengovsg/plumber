@@ -15,7 +15,7 @@ function makeGlobal(post: ReturnType<typeof vi.fn>): IGlobalVariable {
   } as unknown as IGlobalVariable
 }
 
-describe('caseIdentifierSchema', () => {
+describe(caseIdentifierSchema, () => {
   it('accepts a case uuid', () => {
     expect(caseIdentifierSchema.parse(MOCK_CASE_UUID)).toBe(MOCK_CASE_UUID)
   })
@@ -39,7 +39,7 @@ describe('caseIdentifierSchema', () => {
   })
 })
 
-describe('resolveCaseIdentifier', () => {
+describe(resolveCaseIdentifier, () => {
   it('returns a case uuid without searching', async () => {
     const post = vi.fn()
 

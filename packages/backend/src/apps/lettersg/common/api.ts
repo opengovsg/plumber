@@ -27,9 +27,12 @@ export function getApiBaseUrl(apiKey: string): string {
   const env = getEnvironmentFromApiKey(apiKey)
 
   switch (env) {
-    case LetterSgEnvironment.Prod:
+    case LetterSgEnvironment.Prod: {
       return PROD_ENV_BASE_URL
-    case LetterSgEnvironment.Staging:
+    }
+
+    case LetterSgEnvironment.Staging: {
       return STAGING_ENV_BASE_URL
+    }
   }
 }

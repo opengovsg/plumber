@@ -1,11 +1,11 @@
-import { TBeforeRequest } from '@plumber/types'
+import type { TBeforeRequest } from '@plumber/types'
 
 import logger from '@/helpers/logger'
 
 import app from '..'
 
 const addAuthHeader: TBeforeRequest = async ($, requestConfig) => {
-  const apiKey = $.auth.data.apiKey
+  const { apiKey } = $.auth.data
 
   if (typeof apiKey !== 'string') {
     logger.error({
@@ -19,6 +19,7 @@ const addAuthHeader: TBeforeRequest = async ($, requestConfig) => {
   // request config has headers by default already
   requestConfig.headers.set('x-api-key', apiKey)
   requestConfig.baseURL = app.apiBaseUrl as string
+
   return requestConfig
 }
 

@@ -7,7 +7,7 @@ interface RichTextPreviewProps {
   stepNameById: Map<string, string>
 }
 
-const ALLOWED_HREF_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:']
+const ALLOWED_HREF_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:'])
 
 // Goes through the URL API rather than a hand-rolled scheme regex, so it
 // inherits the same tab/newline stripping browsers apply before navigating
@@ -16,7 +16,7 @@ const ALLOWED_HREF_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:']
 // matching the original "no scheme = safe" intent.
 export function isAllowedHref(href: string, base: string): boolean {
   try {
-    return ALLOWED_HREF_PROTOCOLS.includes(new URL(href, base).protocol)
+    return ALLOWED_HREF_PROTOCOLS.has(new URL(href, base).protocol)
   } catch {
     return false
   }
@@ -29,10 +29,12 @@ export function sanitizeRichTextHtml(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html')
   doc.querySelectorAll('a[href]').forEach((anchor) => {
     const href = anchor.getAttribute('href') ?? ''
+
     if (!isAllowedHref(href, window.location.origin)) {
       anchor.setAttribute('href', '#')
     }
   })
+
   return doc.body.innerHTML
 }
 
@@ -44,6 +46,7 @@ function getVariableStepName(
   if (!variableId.startsWith('step.')) {
     return undefined
   }
+
   return stepNameById.get(variableId.split('.')[1])
 }
 

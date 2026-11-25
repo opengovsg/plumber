@@ -1,8 +1,8 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { hashTilePassword } from '@/helpers/auth-tiles'
-import TableMetadata from '@/models/table-metadata'
-import Context from '@/types/express/context'
+import type TableMetadata from '@/models/table-metadata'
+import type Context from '@/types/express/context'
 
 export const VIEW_PASSWORD = 'correct-horse-battery'
 
@@ -38,5 +38,6 @@ export async function enableViewPassword(
       tokenNonce: randomUUID(),
     },
   })
+
   return viewOnlyKey
 }

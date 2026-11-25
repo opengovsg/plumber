@@ -25,16 +25,20 @@ const mocks = vi.hoisted(() => {
           ? (resolve: (v: unknown) => void) => resolve(value)
           : (): unknown => query,
     })
+
     return query
   }
 
   // Mimics Redis SET with NX, the only Redis behavior the rule depends on.
   const redisStore = new Map<string, string>()
+
   const redisSet = vi.fn(async (key: string, value: string, ...args) => {
     if (args.includes('NX') && redisStore.has(key)) {
       return null
     }
+
     redisStore.set(key, value)
+
     return 'OK'
   })
 
@@ -50,31 +54,31 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/queues/action', () => ({
+vi.mock(import('@/queues/action'), () => ({
   enqueueActionJob: mocks.enqueueActionJob,
   getActionJob: mocks.getActionJob,
   makeActionJobId: (queueName: string, jobId: string) =>
     `${queueName}:${jobId}`,
 }))
 
-vi.mock('@/helpers/redis-app-data', () => ({
+vi.mock(import('@/helpers/redis-app-data'), () => ({
   redisAppDataClient: { set: mocks.redisSet },
   makeRedisAppDataKey: (app: string, key: string) => `${app}:${key}`,
 }))
 
-vi.mock('@/helpers/metrics', () => ({
+vi.mock(import('@/helpers/metrics'), () => ({
   incrementMetric: mocks.incrementMetric,
 }))
 
-vi.mock('@/models/execution', () => ({
+vi.mock(import('@/models/execution'), () => ({
   default: { query: () => mocks.queryResolving([{ id: 'execution-1' }]) },
 }))
 
-vi.mock('@/models/execution-step', () => ({
+vi.mock(import('@/models/execution-step'), () => ({
   default: { query: mocks.executionStepQuery },
 }))
 
-vi.mock('@/helpers/delay-as-milliseconds', () => ({
+vi.mock(import('@/helpers/delay-as-milliseconds'), () => ({
   default: mocks.delayAsMilliseconds,
 }))
 
@@ -96,8 +100,10 @@ describe('recordLateScheduledStart', () => {
   async function loadRecordLateScheduledStart(graceSeconds?: string) {
     vi.stubEnv('DELAY_STEP_GRACE_SECONDS', graceSeconds)
     vi.resetModules()
+
     const { recordLateScheduledStart } =
       await import('../helpers/record-late-scheduled-start')
+
     return recordLateScheduledStart
   }
 
@@ -194,7 +200,7 @@ describe('recordLateScheduledStart', () => {
     const recordLateScheduledStart = await loadRecordLateScheduledStart()
 
     await recordLateScheduledStart({
-      job: makeJob({ latenessMs: 3_600_000, retryTimestamp: NOW - 1_000 }),
+      job: makeJob({ latenessMs: 3_600_000, retryTimestamp: NOW - 1000 }),
       queueName: QUEUE_NAME,
       rateLimited: false,
     })
@@ -223,7 +229,7 @@ describe('recordLateScheduledStart', () => {
 
   it('does not count a late re-run of a job whose first start was on time', async () => {
     const recordLateScheduledStart = await loadRecordLateScheduledStart()
-    const job = makeJob({ latenessMs: 1_000 })
+    const job = makeJob({ latenessMs: 1000 })
 
     await recordLateScheduledStart({
       job,
@@ -293,7 +299,7 @@ describe('recordLateScheduledStart', () => {
   })
 })
 
-describe('advanceAfterStep', () => {
+describe(advanceAfterStep, () => {
   async function advanceFrom(currStep: { appKey: string; key: string }) {
     await advanceAfterStep({
       processResult: {
@@ -312,6 +318,7 @@ describe('advanceAfterStep', () => {
         job: {} as never,
       },
     })
+
     return mocks.enqueueActionJob.mock.calls[0][0].jobData
   }
 
@@ -327,7 +334,7 @@ describe('advanceAfterStep', () => {
   )
 
   it('sets scheduledAt to now when a past delayUntil target gives a negative delay', async () => {
-    mocks.delayAsMilliseconds.mockReturnValueOnce(-1_500)
+    mocks.delayAsMilliseconds.mockReturnValueOnce(-1500)
 
     const jobData = await advanceFrom({ appKey: 'delay', key: 'delayUntil' })
 

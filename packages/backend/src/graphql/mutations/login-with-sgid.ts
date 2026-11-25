@@ -1,5 +1,5 @@
-import { type UserInfoReturn as SgidUserInfoReturn } from '@opengovsg/sgid-client'
-import { type Response } from 'express'
+import type { UserInfoReturn as SgidUserInfoReturn } from '@opengovsg/sgid-client'
+import type { Response } from 'express'
 import { sign as signJwt } from 'jsonwebtoken'
 
 import appConfig from '@/config/app'
@@ -12,11 +12,11 @@ import {
 import { validateAndParseEmail } from '@/helpers/email-validator'
 import logger from '@/helpers/logger'
 import {
-  type PublicOfficerEmployment,
   SGID_MULTI_HAT_COOKIE_NAME,
   SGID_MULTI_HAT_COOKIE_TTL_SECONDS,
   sgidClient,
 } from '@/helpers/sgid'
+import type { PublicOfficerEmployment } from '@/helpers/sgid'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
@@ -77,6 +77,7 @@ async function parsePocdexData(
         (await validateAndParseEmail(employment.workEmail)),
     ),
   )
+
   return result.filter((_, index) => validResults[index])
 }
 
@@ -96,12 +97,14 @@ const loginWithSgid: NonNullable<MutationResolvers['loginWithSgid']> = async (
   const { authCode, nonce, verifier } = params.input
 
   let userInfo: SgidUserInfoReturn | null = null
+
   try {
     const { accessToken, sub } = await sgidClient.callback({
       code: authCode,
       nonce,
       codeVerifier: verifier,
     })
+
     userInfo = await sgidClient.userinfo({ accessToken, sub })
 
     if (!userInfo) {
@@ -134,10 +137,12 @@ const loginWithSgid: NonNullable<MutationResolvers['loginWithSgid']> = async (
   // Log user in directly if there is only 1 employment.
   if (publicOfficerEmployments.length === 1) {
     const { workEmail } = publicOfficerEmployments[0]
+
     // parsePocdexData drops employments without a valid work email.
     if (!workEmail) {
       throw new Error('POCDEX employment is missing work email')
     }
+
     const user = await getOrCreateUser(workEmail)
     await sendOnboardingEmail(user)
     await updateLastLogin(user.id)
@@ -150,6 +155,7 @@ const loginWithSgid: NonNullable<MutationResolvers['loginWithSgid']> = async (
 
   // Remaining are all multi-hat users.
   setSignedCookie(context.res, { publicOfficerEmployments })
+
   return {
     publicOfficerEmployments,
   }

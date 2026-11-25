@@ -18,6 +18,7 @@ function safeHtml(
 
     if (i < values.length) {
       const value = values[i]
+
       if (value && typeof value === 'object' && value.__trusted) {
         result += value.__html
       } else if (value) {

@@ -78,11 +78,13 @@ export async function downloadEncryptedAttachment(
         responseType: 'json',
         timeout,
       })
+
       return data
     } catch (error) {
       const status = axios.isAxiosError(error)
         ? error.response?.status
         : undefined
+
       const isRetryable = status != null && RETRYABLE_STATUSES.has(status)
 
       if (attempt >= MAX_ATTEMPTS || !isRetryable) {

@@ -1,4 +1,4 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 import { ZodError } from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
@@ -12,7 +12,7 @@ import {
   resolveCaseIdentifier,
 } from '../../common/case-identifier'
 import throwGatherSGStepError from '../../common/throw-errors'
-import { GatherSGError } from '../../common/types'
+import type { GatherSGError } from '../../common/types'
 import { processFields } from '../../common/utils'
 import getDataOutMetadata from './get-data-out-metadata'
 
@@ -43,13 +43,16 @@ const action: IRawAction = {
       const caseIdentifier = caseIdentifierSchema.parse(
         $.step.parameters.caseUuid,
       )
+
       const caseUuid = await resolveCaseIdentifier($, caseIdentifier)
 
       let rawData
+
       try {
         const { data } = await $.http.get(`/cases/:caseUuid`, {
           urlPathParams: { caseUuid },
         })
+
         rawData = data
       } catch (error) {
         logger.error(`Failed to get case details for case ${caseUuid}`, {
@@ -59,6 +62,7 @@ const action: IRawAction = {
           caseUuid,
           stepId: $.step.id,
         })
+
         if (
           error instanceof HttpError &&
           error.response?.status === 404 &&
@@ -73,10 +77,12 @@ const action: IRawAction = {
             cause: error,
           })
         }
+
         throw error
       }
 
       const fields = rawData.data?.fields
+
       if (!fields) {
         // internal: only an Ownself Gather API change breaks this, and Plumber owns keeping up with it.
         throw new StepError({
@@ -134,8 +140,10 @@ const action: IRawAction = {
           stepId: $.step.id,
         },
       )
+
       const errorMessage =
         error instanceof Error ? error.message : String(error)
+
       throw new StepError({
         name: `An error occurred: '${errorMessage}'`,
         solution: 'Please check that you have configured your step correctly',

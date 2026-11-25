@@ -1,4 +1,4 @@
-import { IGlobalVariable, IRequest } from '@plumber/types'
+import type { IGlobalVariable, IRequest } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
@@ -14,6 +14,7 @@ import { NricFilter } from '../../triggers/new-submission'
 const mocks = vi.hoisted(() => {
   const webhooksAuthenticate = vi.fn()
   const cryptoV3Decrypt = vi.fn()
+
   const mockSdk = {
     webhooks: {
       authenticate: webhooksAuthenticate,
@@ -40,27 +41,27 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.consoleError,
     warn: mocks.consoleWarn,
   },
 }))
 
-vi.mock('../../common/form-env', () => ({
+vi.mock(import('../../common/form-env'), () => ({
   getSdk: mocks.getSdk,
   parseFormEnv: mocks.parseFormEnv,
 }))
 
-vi.mock('../../auth/helpers/store-attachment-in-s3', () => ({
+vi.mock(import('../../auth/helpers/store-attachment-in-s3'), () => ({
   default: mocks.storeAttachmentInS3,
 }))
 
-vi.mock('../../triggers/new-submission/fetch-form-schema', () => ({
+vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
-vi.mock('../../auth/decrypt-form-attachments-v3-or-v4', () => ({
+vi.mock(import('../../auth/decrypt-form-attachments-v3-or-v4'), () => ({
   decryptFormAttachmentsV3OrV4: mocks.decryptFormAttachmentsV3OrV4,
 }))
 
@@ -149,8 +150,8 @@ function makeGlobalVariable(): GlobalVariableWithRequest {
     user: {
       id: 'userid',
       email: 'test-email@open.gov.sg',
-      createdAt: `${new Date().getTime()}`,
-      updatedAt: `${new Date().getTime()}`,
+      createdAt: `${Date.now()}`,
+      updatedAt: `${Date.now()}`,
     },
     app: apps.formsg,
   } as unknown as GlobalVariableWithRequest
@@ -225,6 +226,7 @@ describe('decrypt form response - MRF specific', () => {
           answer: 'hello',
         },
       }
+
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
         responses: v3Responses,
         verified: undefined,
@@ -732,6 +734,7 @@ describe('decrypt form response - MRF specific', () => {
         sgidUinFin: 'S1234567A',
       })
     })
+
     describe('attachment storage ID suffix for MRF', () => {
       it('should suffix storageId with workflowStep for MRF attachments', async () => {
         $.flow.hasFileProcessingActions = true

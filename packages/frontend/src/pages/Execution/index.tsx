@@ -13,7 +13,7 @@ import { GET_EXECUTION } from '@/graphql/queries/get-execution'
 import { GET_EXECUTION_STEPS } from '@/graphql/queries/get-execution-steps'
 import processExecutionSteps from '@/helpers/processExecutionSteps'
 
-type ExecutionParams = {
+interface ExecutionParams {
   executionId: string
 }
 
@@ -27,20 +27,24 @@ export const getLimitAndOffset = (page: number) => ({
 export default function Execution() {
   const { executionId } = useParams() as ExecutionParams
   const [searchParams, setSearchParams] = useSearchParams()
-  const page = parseInt(searchParams.get('page') || '', 10) || 1
+  const page = Number.parseInt(searchParams.get('page') || '', 10) || 1
+
   const { data: executionData } = useQuery(GET_EXECUTION, {
     variables: { executionId },
   })
+
   const { data, loading } = useQuery(GET_EXECUTION_STEPS, {
     variables: { executionId, ...getLimitAndOffset(page) },
   })
 
   const { pageInfo, edges } = data?.getExecutionSteps || {}
+
   const executionSteps: IExecutionStep[] = edges?.map(
     (edge: { node: IExecutionStep }) => edge.node,
   )
 
   const execution = executionData?.getExecution
+
   const {
     groupingStep,
     groupStats,

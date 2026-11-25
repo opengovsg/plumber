@@ -1,5 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
-import { InternalAxiosRequestConfig } from 'axios'
+import type { InternalAxiosRequestConfig } from 'axios'
 import { describe, expect, it, vi } from 'vitest'
 
 import addAuthHeader from '../../common/add-auth-header'
@@ -19,6 +19,7 @@ describe('Add auth headers', async () => {
         id: 'hihi',
       },
     } as unknown as IGlobalVariable
+
     const requestConfig = {
       headers: {
         set: vi.fn(),

@@ -45,6 +45,7 @@ function redactCredentials(value: IJSONValue): IJSONValue {
   if (Array.isArray(value)) {
     return value.map(redactCredentials)
   }
+
   if (value === null || typeof value !== 'object') {
     return value
   }

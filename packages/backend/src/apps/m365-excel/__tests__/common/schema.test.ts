@@ -84,7 +84,7 @@ describe('validate dynamic fields', () => {
   })
 })
 
-describe('filtersSchema', () => {
+describe(filtersSchema, () => {
   describe('invalid filters', () => {
     it('rejects empty array', () => {
       expect(filtersSchema.safeParse([])).toHaveProperty('success', false)
@@ -132,6 +132,7 @@ describe('filtersSchema', () => {
     it('defaults lookupValue to empty string when omitted', () => {
       const result = filtersSchema.safeParse([{ lookupColumn: 'Name' }])
       expect(result).toHaveProperty('success', true)
+
       if (result.success) {
         expect(result.data[0].lookupValue).toBe('')
       }
@@ -139,7 +140,7 @@ describe('filtersSchema', () => {
   })
 })
 
-describe('lookupParametersSchema', () => {
+describe(lookupParametersSchema, () => {
   describe('accepts new format', () => {
     it('with filters array', () => {
       expect(

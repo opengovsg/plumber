@@ -1,8 +1,5 @@
-import Papa, {
-  type ParseError,
-  type ParseMeta,
-  type ParseResult,
-} from 'papaparse'
+import Papa from 'papaparse'
+import type { ParseError, ParseMeta, ParseResult } from 'papaparse'
 
 // A blank header would create a column with no name.
 export function transformTileCsvHeader(header: string): string {
@@ -52,9 +49,11 @@ export function csvParseError(
   const quoteError = parseResult.errors.find((error) =>
     QUOTE_ERROR_CODES.has(error.code),
   )
+
   if (quoteError) {
     return quoteError.message
   }
+
   return 'This CSV has no columns.'
 }
 
@@ -63,9 +62,11 @@ export function parseTileCsv(input: string): TileCsvParse {
     input,
     tileCsvParseConfig,
   )
+
   if (!isValidParseResult(parseResult)) {
     return { ok: false, error: csvParseError(parseResult) }
   }
+
   return {
     ok: true,
     rows: parseResult.data,

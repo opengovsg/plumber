@@ -34,6 +34,7 @@ async function main(): Promise<void> {
       full: { type: 'boolean', default: false },
     },
   })
+
   if (Boolean(values.out) === values.s3) {
     throw new Error(USAGE)
   }
@@ -66,6 +67,7 @@ async function main(): Promise<void> {
       store: localDirCompletionStore(dir),
     })
     logger.info({ event: 'analytics.export.local.done', dir })
+
     return
   }
 
@@ -85,8 +87,8 @@ main()
     await archivalDbReader.destroy()
     process.exit(0)
   })
-  .catch(async (err) => {
-    logger.error({ event: 'analytics.export.error', err })
+  .catch(async (error) => {
+    logger.error({ event: 'analytics.export.error', err: error })
     await archivalDbReader.destroy()
     process.exit(1)
   })

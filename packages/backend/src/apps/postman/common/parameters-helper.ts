@@ -1,12 +1,13 @@
 import { MAX_TOTAL_ATTACHMENT_SIZE_BYTES } from '@plumber/shared'
-import { IExecutionStep, IGlobalVariable, IJSONObject } from '@plumber/types'
+import type {
+  IExecutionStep,
+  IGlobalVariable,
+  IJSONObject,
+} from '@plumber/types'
 import { uniq } from 'lodash'
 
-import {
-  COMMON_S3_BUCKET,
-  headObjectFromS3Id,
-  S3ObjectHead,
-} from '@/helpers/s3'
+import type { S3ObjectHead } from '@/helpers/s3'
+import { COMMON_S3_BUCKET, headObjectFromS3Id } from '@/helpers/s3'
 import Flow from '@/models/flow'
 
 export type AttachmentExtensionPolicy =
@@ -27,6 +28,7 @@ function isExtensionAllowed(
     // No extension: allowed under a block-list (SES), rejected under an allow-list.
     return policy.mode === 'block'
   }
+
   return policy.mode === 'allow'
     ? policy.extensions.includes(fileType)
     : !policy.extensions.includes(fileType)
@@ -37,6 +39,7 @@ export async function getDefaultReplyTo(flowId: string): Promise<string> {
     .findById(flowId)
     .withGraphFetched({ user: true })
     .throwIfNotFound()
+
   return flow.user.email
 }
 
@@ -68,6 +71,7 @@ export async function filterAttachments({
   const attachmentFiles: { fileName: string; data: Uint8Array }[] = []
 
   const errorName = lastExecutionStep?.errorDetails?.name
+
   const partialRetryButtonMessage = (
     lastExecutionStep?.errorDetails?.partialRetry as IJSONObject
   )?.buttonMessage
@@ -113,6 +117,7 @@ export async function filterAttachments({
   )
 
   const toRead: S3ObjectHead[] = []
+
   for (const { attachment, obj } of heads) {
     const fileName = obj.name
     const fileType = obj.name.split('.').pop()?.toLowerCase()
@@ -122,7 +127,9 @@ export async function filterAttachments({
       continue
     }
 
-    if (!isExtensionAllowed(fileType, extensionPolicy)) {
+    if (isExtensionAllowed(fileType, extensionPolicy)) {
+      toRead.push(obj)
+    } else {
       invalidAttachments.push(fileName)
 
       if (submissionId === null) {
@@ -131,8 +138,6 @@ export async function filterAttachments({
           attachment.indexOf('/', `s3:${COMMON_S3_BUCKET}:`.length),
         )
       }
-    } else {
-      toRead.push(obj)
     }
   }
 
@@ -153,6 +158,7 @@ export async function filterAttachments({
     (sum, obj) => sum + (obj.sizeInBytes ?? Infinity),
     0,
   )
+
   if (totalSizeInBytes > MAX_TOTAL_ATTACHMENT_SIZE_BYTES) {
     return {
       attachmentFiles: [],

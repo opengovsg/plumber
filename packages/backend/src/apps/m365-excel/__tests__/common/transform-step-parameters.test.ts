@@ -1,4 +1,4 @@
-import { IJSONObject } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import { stepTransformer } from '../../common/transform-step-parameters'
@@ -164,11 +164,13 @@ describe('transformStepParameters', () => {
       }
 
       const firstTransform = transformStepParameters('getTableRow', input, 1)
+
       const secondTransform = transformStepParameters(
         'getTableRow',
         firstTransform,
         1,
       )
+
       const thirdTransform = transformStepParameters(
         'getTableRow',
         secondTransform,

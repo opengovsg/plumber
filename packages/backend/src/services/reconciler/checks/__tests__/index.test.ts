@@ -2,15 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createReconcilerChecks } from '..'
 
-vi.mock('../scheduler-pipes/fetch-published-scheduled-pipes', () => ({
+vi.mock(import('../scheduler-pipes/fetch-published-scheduled-pipes'), () => ({
   fetchPublishedScheduledPipes: vi.fn(),
 }))
 
-vi.mock('../scheduler-pipes/fetch-latest-execution-times', () => ({
+vi.mock(import('../scheduler-pipes/fetch-latest-execution-times'), () => ({
   fetchLatestExecutionTimes: vi.fn(),
 }))
 
-vi.mock('@/helpers/redis-app-data', () => ({
+vi.mock(import('@/helpers/redis-app-data'), () => ({
   makeRedisAppDataKey: vi.fn(),
 }))
 
@@ -19,7 +19,7 @@ const REDIS_CLIENTS = {
   markerRedis: { pipeline: vi.fn() },
 }
 
-describe('createReconcilerChecks', () => {
+describe(createReconcilerChecks, () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })

@@ -9,9 +9,9 @@ import {
 } from '../parse-mutation-line'
 
 // morgan logs the query and variables with every `"` turned into `'`.
-const logged = (value: unknown) => JSON.stringify(value).replace(/"/g, "'")
+const logged = (value: unknown) => JSON.stringify(value).replaceAll('"', "'")
 
-describe('parseRootField', () => {
+describe(parseRootField, () => {
   it.each([
     [
       'mutation UpdateFlow($input: UpdateFlowInput!) { updateFlow(input: $input) { id } }',
@@ -36,7 +36,7 @@ describe('parseRootField', () => {
   )
 })
 
-describe('parseVariables', () => {
+describe(parseVariables, () => {
   it('reads ids from logged variables', () => {
     expect(parseVariables(logged({ input: { id: 'flow-1' } }))).toEqual({
       input: { id: 'flow-1' },
@@ -52,6 +52,7 @@ describe('parseVariables', () => {
     const variables = {
       input: { id: 'flow-1', name: 'say "hi"', path: 'C:\\' },
     }
+
     expect(parseVariables(logged(variables))).toEqual(variables)
   })
 
@@ -63,7 +64,7 @@ describe('parseVariables', () => {
   )
 })
 
-describe('extractIds', () => {
+describe(extractIds, () => {
   it.each([
     ['updateFlow', { input: { id: 'f1' } }, { flow_id: 'f1' }],
     ['deleteFlow', { input: { id: 'f1' } }, { flow_id: 'f1' }],
@@ -127,7 +128,7 @@ describe('extractIds', () => {
 
 const PARAMETERS = { 'tiles.createTileRow': 'tableId' }
 
-describe('toMutationLogRow', () => {
+describe(toMutationLogRow, () => {
   const line = {
     timestamp: '2026-11-05 03:12:45.123',
     query:
@@ -215,6 +216,7 @@ describe('toMutationLogRow', () => {
       { ...line, variables: '[redacted]' },
       PARAMETERS,
     )
+
     expect(row?.operation).toBe('updateFlowStatus')
     expect(row?.flow_id).toBeNull()
   })
@@ -226,7 +228,7 @@ describe('toMutationLogRow', () => {
   })
 })
 
-describe('recoverVariables', () => {
+describe(recoverVariables, () => {
   const STEP = '11111111-1111-4111-8111-111111111111'
   const FLOW = '22222222-2222-4222-8222-222222222222'
   const CONNECTION = '33333333-3333-4333-8333-333333333333'

@@ -1,5 +1,5 @@
 import type { IActionJobData } from '@plumber/types'
-import { type JobPro } from '@taskforcesh/bullmq-pro'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError, { DEFAULT_DELAY_MS } from '@/errors/retriable-error'
@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
     info: vi.fn(),
@@ -39,6 +39,7 @@ describe('Backoff', () => {
         delayType: 'step',
         kind: 'internal',
       })
+
       vi.spyOn(Math, 'random').mockReturnValue(0.5)
 
       await expect(
@@ -79,6 +80,7 @@ describe('Backoff', () => {
         delayType: 'step',
         kind: 'internal',
       })
+
       vi.spyOn(Math, 'random').mockReturnValue(0)
 
       await expect(
@@ -116,6 +118,7 @@ describe('Backoff', () => {
       delayType: 'queue',
       kind: 'internal',
     })
+
     vi.spyOn(Math, 'random').mockReturnValue(0)
 
     await expect(
@@ -138,9 +141,11 @@ describe('Backoff', () => {
         delayType: 'step',
         kind: 'internal',
       })
+
       vi.spyOn(Math, 'random').mockReturnValue(0)
-      vi.spyOn(Date, 'now').mockReturnValue(123456789)
+      vi.spyOn(Date, 'now').mockReturnValue(123_456_789)
       const updateData = vi.fn().mockResolvedValue(undefined)
+
       const job = {
         data: { flowId: 'flow-id', executionId: 'exec-id', stepId: 'step-id' },
         updateData,
@@ -154,7 +159,7 @@ describe('Backoff', () => {
         flowId: 'flow-id',
         executionId: 'exec-id',
         stepId: 'step-id',
-        retryTimestamp: 123456789 + 1000,
+        retryTimestamp: 123_456_789 + 1000,
       })
     })
 
@@ -165,6 +170,7 @@ describe('Backoff', () => {
         delayType: 'step',
         kind: 'internal',
       })
+
       vi.spyOn(Math, 'random').mockReturnValue(0)
 
       await expect(
@@ -179,9 +185,11 @@ describe('Backoff', () => {
         delayType: 'step',
         kind: 'internal',
       })
+
       vi.spyOn(Math, 'random').mockReturnValue(0)
       const updateErr = new Error('redis down')
       const updateData = vi.fn().mockRejectedValue(updateErr)
+
       const job = {
         data: { flowId: 'flow-id', executionId: 'exec-id', stepId: 'step-id' },
         updateData,

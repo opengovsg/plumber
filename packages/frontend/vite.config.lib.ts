@@ -1,4 +1,4 @@
-import { resolve } from 'path'
+import { resolve } from 'node:path'
 
 // @ts-check
 import react from '@vitejs/plugin-react-swc'

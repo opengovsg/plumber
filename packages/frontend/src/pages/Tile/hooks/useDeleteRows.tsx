@@ -44,6 +44,7 @@ export function useDeleteRows() {
     },
     [deleteRowsMutation, tableId],
   )
+
   return {
     rowsDeleting,
     deleteRows,

@@ -2,7 +2,7 @@ import { NotFoundError } from 'objection'
 import { vi } from 'vitest'
 
 import Connection from '@/models/connection'
-import User from '@/models/user'
+import type User from '@/models/user'
 
 interface MockConnectionsRelatedQueryOptions {
   connectionId: string

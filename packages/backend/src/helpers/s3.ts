@@ -12,7 +12,8 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3'
-import { createPresignedPost, PresignedPost } from '@aws-sdk/s3-presigned-post'
+import type { PresignedPost } from '@aws-sdk/s3-presigned-post'
+import { createPresignedPost } from '@aws-sdk/s3-presigned-post'
 import { MAX_ATTACHMENT_FILE_SIZE_BYTES } from '@plumber/shared'
 
 import appConfig from '@/config/app'
@@ -23,6 +24,7 @@ export const COMMON_S3_MOCK_FOLDER_PREFIX = `s3:${COMMON_S3_BUCKET}:mock/`
 
 const MALWARE_SCAN_TAG_KEY = 'GuardDutyMalwareScanStatus'
 const ATTACHMENT_TYPE_TAG_KEY = 'AttachmentType'
+
 export const ATTACHMENT_TYPE = {
   TRANSITIVE: 'transitive',
   TEST: 'test',
@@ -49,6 +51,7 @@ export const MALWARE_SCAN_STATUS = {
 }
 
 export const MALWARE_SCAN_SUCCESS = MALWARE_SCAN_STATUS.NO_THREATS_FOUND
+
 export const MALWARE_SCAN_FAILURE = [
   MALWARE_SCAN_STATUS.THREATS_FOUND,
   MALWARE_SCAN_STATUS.UNSUPPORTED,
@@ -64,37 +67,46 @@ function throwAttachmentError(
   metadata: Record<string, string>,
 ): never {
   switch (errorType) {
-    case MALWARE_SCAN_STATUS.THREATS_FOUND:
+    case MALWARE_SCAN_STATUS.THREATS_FOUND: {
       throw new StepError({
         name: `Attachment malware scan found threats in: ${metadata.filename}`,
         solution: 'Please delete the attachment and try again.',
         kind: 'config',
       })
-    case MALWARE_SCAN_STATUS.UNSUPPORTED:
+    }
+
+    case MALWARE_SCAN_STATUS.UNSUPPORTED: {
       throw new StepError({
         name: `Unsupported attachment: ${metadata.filename}`,
         solution: 'Please delete the attachment and try again.',
         kind: 'config',
       })
-    case MALWARE_SCAN_STATUS.PENDING:
+    }
+
+    case MALWARE_SCAN_STATUS.PENDING: {
       throw new StepError({
         name: `Attachment malware scan in progress`,
         solution: 'Please try again in a few minutes.',
         kind: 'internal',
       })
-    case MALWARE_SCAN_STATUS.FAILED:
+    }
+
+    case MALWARE_SCAN_STATUS.FAILED: {
       throw new StepError({
         name: `Attachment malware scan failed`,
         solution: 'Please try again in a few minutes.',
         kind: 'third-party',
       })
+    }
+
     // A missing scan tag lands here. It usually means GuardDuty has not scanned the file yet.
-    default:
+    default: {
       throw new StepError({
         name: `Attachment malware scan failed`,
         solution: 'Please try again in a few minutes.',
         kind: 'internal',
       })
+    }
   }
 }
 
@@ -102,6 +114,7 @@ function requireDevEnv(name: string, value: string | undefined): string {
   if (!value) {
     throw new Error(`${name} environment variable needs to be set for dev!`)
   }
+
   return value
 }
 
@@ -190,6 +203,7 @@ export async function getPresignedPost(
   const devMalwareTag = appConfig.isDev
     ? `<Tag><Key>${MALWARE_SCAN_TAG_KEY}</Key><Value>${MALWARE_SCAN_STATUS.NO_THREATS_FOUND}</Value></Tag>`
     : ''
+
   const tagging = `<Tagging><TagSet><Tag><Key>${ATTACHMENT_TYPE_TAG_KEY}</Key><Value>${ATTACHMENT_TYPE.MANUAL}</Value></Tag>${devMalwareTag}</TagSet></Tagging>`
 
   const presignedPost = await createPresignedPost(s3Client, {
@@ -244,12 +258,12 @@ export async function deleteObjects(
 
     if (res.$metadata.httpStatusCode === 200) {
       return true
-    } else {
-      throw new Error('Error deleting object')
     }
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
-    throw new Error(`Error deleting object: ${message}`)
+
+    throw new Error('Error deleting object')
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    throw new Error(`Error deleting object: ${message}`, { cause: error })
   }
 }
 
@@ -288,6 +302,7 @@ export async function putObject({
       Tagging: tagging,
     }),
   )
+
   return `s3:${bucket}:${objectKey}`
 }
 
@@ -304,6 +319,7 @@ function assertMetadataMatches(
   for (const [key, expectedValue] of Object.entries(metadataToCheck)) {
     // s3 converts metadata keys to lowercase
     const storedValue = metadata?.[key.toLocaleLowerCase()]
+
     if (storedValue !== expectedValue) {
       throw new Error(
         `S3 metadata mismatch for ${idData.objectKey}: expected ${key}=${expectedValue}, got ${storedValue}`,
@@ -319,10 +335,12 @@ async function assertManualUploadScanned(
   if (!metadata?.manualupload || !JSON.parse(metadata.manualupload)) {
     return
   }
+
   const { isValid, scanStatus } = await checkObjectScanStatus(
     idData.bucket,
     idData.objectKey,
   )
+
   if (!isValid) {
     throwAttachmentError(scanStatus, metadata)
   }
@@ -342,15 +360,18 @@ async function assertObjectAccessible(
   ) {
     return
   }
+
   assertMetadataMatches(idData, metadata, metadataToCheck)
   await assertManualUploadScanned(idData, metadata)
 }
 
 function parseS3IdOrThrow(id: string): S3IdData {
   const idData = parseS3Id(id)
+
   if (!idData) {
     throw new Error(`Invalid S3 ID: ${id}`)
   }
+
   return idData
 }
 
@@ -378,18 +399,22 @@ async function readBodyWithinLimit(
     typeof (body as AsyncIterable<Uint8Array>)?.[Symbol.asyncIterator] !==
     'function'
   ) {
-    throw new Error(`Object body for ${id} is not a stream`)
+    throw new TypeError(`Object body for ${id} is not a stream`)
   }
+
   const buffer = new Uint8Array(maxBytes)
   let length = 0
+
   for await (const chunk of body as AsyncIterable<Uint8Array>) {
     if (length + chunk.byteLength > maxBytes) {
       ;(body as { destroy?: () => void }).destroy?.()
       throw new ObjectSizeExceededError(id, maxBytes)
     }
+
     buffer.set(chunk, length)
     length += chunk.byteLength
   }
+
   return buffer.subarray(0, length)
 }
 
@@ -438,12 +463,15 @@ export async function headObjectFromS3Id(
           IfMatch: etag,
         }),
       )
+
       if (!objectData) {
         throw new Error(`No object body for ${id}`)
       }
+
       if (contentLength === undefined) {
         throw new Error(`No object size for ${id}`)
       }
+
       return readBodyWithinLimit(id, objectData, contentLength)
     },
   }
@@ -472,10 +500,10 @@ export async function getObjectFromS3Id(
 
   try {
     await assertObjectAccessible(id, idData, metadata, metadataToCheck)
-  } catch (e) {
+  } catch (error) {
     // An unread body holds its pooled connection open.
     ;(objectData as { destroy?: () => void }).destroy?.()
-    throw e
+    throw error
   }
 
   return {
@@ -492,6 +520,7 @@ export async function checkObjectScanStatus(bucket: string, objectKey: string) {
   if (!TagSet || !TagSet.length) {
     return { isValid: false, scanStatus: MALWARE_SCAN_STATUS.PENDING }
   }
+
   const scanStatus = TagSet.find(
     (obj) => obj.Key === MALWARE_SCAN_TAG_KEY,
   )?.Value
@@ -500,18 +529,20 @@ export async function checkObjectScanStatus(bucket: string, objectKey: string) {
     return { isValid: true }
   }
 
-  return { isValid: false, scanStatus: scanStatus }
+  return { isValid: false, scanStatus }
 }
 
 export const validateObjectKey = (objectKey: string) => {
   // validate characters in object key
   const invalidCharacters = /[\\{}^`%~#<>|[\]]/
+
   if (invalidCharacters.test(objectKey)) {
     return false
   }
 
   // validate length of object key
   const byteLength = Buffer.byteLength(objectKey, 'utf-8')
+
   return byteLength <= 1024
 }
 
@@ -521,8 +552,10 @@ export const validateObjectKey = (objectKey: string) => {
 export const validateManualUploadId = (id: string): boolean => {
   const UUID_PATTERN =
     '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+
   const s3IdPattern = new RegExp(
     `^s3:[^:]+:${UUID_PATTERN}\\/${UUID_PATTERN}\\/.+$`,
   )
+
   return s3IdPattern.test(id)
 }

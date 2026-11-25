@@ -9,7 +9,7 @@ import {
 } from '@chakra-ui/react'
 import { Button, IconButton, Menu } from '@opengovsg/design-system-react'
 import { useCallback, useMemo } from 'react'
-import { IconType } from 'react-icons'
+import type { IconType } from 'react-icons'
 import { BiChevronDown } from 'react-icons/bi'
 import { PiRobot, PiUser } from 'react-icons/pi'
 
@@ -63,6 +63,7 @@ export default function FormSGCheckAgainButton({
     if (!lastTestSubmissionDate) {
       return <Text>Check step again</Text>
     }
+
     if (isMock) {
       return (
         <>
@@ -71,6 +72,7 @@ export default function FormSGCheckAgainButton({
         </>
       )
     }
+
     return (
       <>
         <Icon as={PiUser} fontSize={20} mb={0.5} />
@@ -83,9 +85,11 @@ export default function FormSGCheckAgainButton({
     if (!lastTestSubmissionDate) {
       return onClick()
     }
+
     if (isMock) {
       return onClick({ preferMock: true })
     }
+
     return onClick({ preferMock: false })
   }, [lastTestSubmissionDate, isMock, onClick])
 

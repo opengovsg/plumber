@@ -313,6 +313,7 @@ describe('Condition is true', () => {
         },
         1,
       )
+
       expect(result).toEqual(expectedResult)
     },
   )
@@ -321,12 +322,14 @@ describe('Condition is true', () => {
     function catchStepError(fn: () => unknown): StepError {
       try {
         fn()
-      } catch (err) {
-        if (err instanceof StepError) {
-          return err
+      } catch (error) {
+        if (error instanceof StepError) {
+          return error
         }
-        throw err
+
+        throw error
       }
+
       throw new Error('Expected a StepError')
     }
 

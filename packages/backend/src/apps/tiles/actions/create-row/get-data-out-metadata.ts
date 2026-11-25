@@ -1,7 +1,7 @@
-import { IDataOutMetadata, IExecutionStep } from '@plumber/types'
+import type { IDataOutMetadata, IExecutionStep } from '@plumber/types'
 
 import { generateColumnNameMetadata } from '../../common/column-name-metadata'
-import { CreateRowOutput } from '../../types'
+import type { CreateRowOutput } from '../../types'
 
 /**
  * Maps column ids to column names since there is a possibility that column names could be the same
@@ -11,6 +11,7 @@ async function getDataOutMetadata(
   executionStep: IExecutionStep,
 ): Promise<IDataOutMetadata | null> {
   const { dataOut } = executionStep
+
   if (!dataOut?.row || typeof dataOut.row !== 'object') {
     return null
   }
@@ -22,6 +23,7 @@ async function getDataOutMetadata(
       order: 0,
     },
   }
+
   const rowData = (dataOut as CreateRowOutput).row
   const columnNameMetadata = await generateColumnNameMetadata(rowData)
 

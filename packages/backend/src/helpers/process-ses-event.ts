@@ -1,6 +1,7 @@
 import logger from '@/helpers/logger'
 import { incrementMetric } from '@/helpers/metrics'
-import { SesEvent, SesEventType } from '@/helpers/ses-event-parser'
+import type { SesEvent } from '@/helpers/ses-event-parser'
+import { SesEventType } from '@/helpers/ses-event-parser'
 import EmailSuppressionEntry from '@/models/email-suppression-entry'
 
 export interface SesEventInput {
@@ -25,9 +26,11 @@ function isSesSimulatorAddress(
   scenario: 'bounce' | 'complaint',
 ): boolean {
   const [localPart, domain] = email.toLowerCase().split('@')
+
   if (domain !== SES_SIMULATOR_DOMAIN) {
     return false
   }
+
   // Strip optional +label subaddressing before matching the scenario.
   return localPart.split('+')[0] === scenario
 }
@@ -61,6 +64,7 @@ export async function processSesEvent(data: SesEventInput): Promise<void> {
       const meteredRecipients = bouncedRecipients.filter(
         (r) => !isSesSimulatorAddress(r.emailAddress, 'bounce'),
       )
+
       if (meteredRecipients.length > 0) {
         incrementMetric(
           'ses.email.bounce',
@@ -101,6 +105,7 @@ export async function processSesEvent(data: SesEventInput): Promise<void> {
         sqsMessageId,
       })
     }
+
     return
   }
 
@@ -129,6 +134,7 @@ export async function processSesEvent(data: SesEventInput): Promise<void> {
       const meteredRecipients = complainedRecipients.filter(
         (r) => !isSesSimulatorAddress(r.emailAddress, 'complaint'),
       )
+
       if (meteredRecipients.length > 0) {
         incrementMetric(
           'ses.email.complaint',
@@ -156,6 +162,7 @@ export async function processSesEvent(data: SesEventInput): Promise<void> {
         })
       }
     }
+
     return
   }
 }

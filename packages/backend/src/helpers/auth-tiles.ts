@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'crypto'
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 
 import jwt, { JsonWebTokenError } from 'jsonwebtoken'
 
@@ -32,9 +32,11 @@ export function verifyTilePassword(
 ): boolean {
   const inputHashBuffer = scryptSync(password, viewOnlyKey, SCRYPT_KEY_LENGTH)
   const storedHashBuffer = Buffer.from(storedHash, 'base64')
+
   if (inputHashBuffer.length !== storedHashBuffer.length) {
     return false
   }
+
   return timingSafeEqual(inputHashBuffer, storedHashBuffer)
 }
 
@@ -67,15 +69,17 @@ export function verifyViewToken(
 ): boolean {
   try {
     const payload = jwt.verify(token, sessionSecretKey) as TileViewTokenPayload
+
     return (
       payload.tileId === tileId &&
       payload.viewOnlyKey === viewOnlyKey &&
       payload.tokenNonce === tokenNonce
     )
-  } catch (err) {
-    if (err instanceof JsonWebTokenError) {
+  } catch (error) {
+    if (error instanceof JsonWebTokenError) {
       return false // expired, malformed, or invalid signature
     }
-    throw err
+
+    throw error
   }
 }

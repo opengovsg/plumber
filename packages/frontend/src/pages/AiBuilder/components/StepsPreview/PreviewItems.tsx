@@ -11,9 +11,8 @@ import {
 import {
   flattenPreviewItem,
   isTestedPreviewBlock,
-  type PreviewItem,
-  type PreviewStep,
 } from './helpers/previewItems'
+import type { PreviewItem, PreviewStep } from './helpers/previewItems'
 import PreviewConditionBlock from './PreviewConditionBlock'
 import Step from './Step'
 
@@ -25,12 +24,17 @@ interface PreviewItemsProps {
 
 function itemKey(item: PreviewItem): string {
   switch (item.type) {
-    case 'step':
+    case 'step': {
       return `step-${item.step.id ?? item.step.position}`
-    case 'ifThenBlock':
+    }
+
+    case 'ifThenBlock': {
       return `if-${item.ifThenStep.id ?? item.ifThenStep.position}`
-    case 'forEachBlock':
+    }
+
+    case 'forEachBlock': {
       return `for-each-${item.forEachStep.id ?? item.forEachStep.position}`
+    }
   }
 }
 

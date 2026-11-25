@@ -1,4 +1,4 @@
-import type { EventEmitter } from 'events'
+import type { EventEmitter } from 'node:events'
 
 import { createRedisClient, REDIS_DB_INDEX } from '@/config/redis'
 import logger from '@/helpers/logger'
@@ -22,5 +22,6 @@ export function createReconcilerRedisClient(): ReturnType<
 > {
   const client = createRedisClient(REDIS_DB_INDEX.JOBS)
   logReconcilerRedisErrors(client)
+
   return client
 }

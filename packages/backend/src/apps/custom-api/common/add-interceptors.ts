@@ -1,4 +1,4 @@
-import { AxiosInstance, AxiosResponse } from 'axios'
+import type { AxiosInstance, AxiosResponse } from 'axios'
 
 import HttpError from '@/errors/http'
 import logger from '@/helpers/logger'
@@ -29,10 +29,13 @@ const addInterceptors = (httpClient: AxiosInstance): void => {
         if (isFollowedRedirect(response)) {
           response.data.destroy()
           response.data = undefined
+
           return response
         }
+
         return await streamResponse(response)
       }
+
       return response
     },
     async (error) => {
@@ -48,6 +51,7 @@ const addInterceptors = (httpClient: AxiosInstance): void => {
           error.response.data = undefined
         }
       }
+
       throw new HttpError(error)
     },
   )

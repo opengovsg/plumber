@@ -6,18 +6,19 @@ import BaseStep from '@/models/step/base'
 
 import {
   buildPublishedScheduledPipesQuery,
-  type ScheduledTriggerStep,
   toPublishedScheduledPipe,
 } from '../fetch-published-scheduled-pipes'
+import type { ScheduledTriggerStep } from '../fetch-published-scheduled-pipes'
 
 function buildSql() {
   // withGraphJoined reads each table's columns from Postgres before it runs.
   vi.spyOn(BaseStep, 'tableMetadata').mockReturnValue({ columns: ['id'] })
   vi.spyOn(BaseFlow, 'tableMetadata').mockReturnValue({ columns: ['id'] })
+
   return buildPublishedScheduledPipesQuery().toKnexQuery().toSQL()
 }
 
-describe('buildPublishedScheduledPipesQuery', () => {
+describe(buildPublishedScheduledPipesQuery, () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -48,7 +49,7 @@ describe('buildPublishedScheduledPipesQuery', () => {
   })
 })
 
-describe('toPublishedScheduledPipe', () => {
+describe(toPublishedScheduledPipe, () => {
   const step: ScheduledTriggerStep = {
     flowId: 'flow-1',
     key: 'everyDay',

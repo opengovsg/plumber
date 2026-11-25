@@ -1,12 +1,12 @@
 import { FormControl } from '@chakra-ui/react'
 import { FormLabel } from '@opengovsg/design-system-react'
-import { type IApp } from '@plumber/types'
+import type { IApp } from '@plumber/types'
 import { useCallback } from 'react'
 
 import { SingleSelect } from '@/components/SingleSelect'
 
 import { DEFAULT_ADD_CONNECTION_LABEL } from '../constants'
-import { ConnectionDropdownOption } from './option-generator'
+import type { ConnectionDropdownOption } from './option-generator'
 
 interface ChooseConnectionDropdownProps {
   isDisabled: boolean

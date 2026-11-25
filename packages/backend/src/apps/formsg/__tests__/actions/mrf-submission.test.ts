@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   getDataOutMetadata: vi.fn(),
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: () => ({
       findOne: mocks.stepQueryFindOne,
@@ -18,7 +18,7 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-vi.mock('@/models/execution-step', () => ({
+vi.mock(import('@/models/execution-step'), () => ({
   default: {
     query: () => ({
       findOne: mocks.executionStepQueryFindOne,
@@ -27,11 +27,11 @@ vi.mock('@/models/execution-step', () => ({
   },
 }))
 
-vi.mock('../../common/get-data-out-metadata', () => ({
+vi.mock(import('../../common/get-data-out-metadata'), () => ({
   default: mocks.getDataOutMetadata,
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     info: vi.fn(),
     error: vi.fn(),
@@ -134,6 +134,7 @@ describe('mrf-submission action', () => {
     it('should return mock data directly when testing with mock data', async () => {
       const $ = createMockGlobalVariable()
       const mockDataOut = { field1: 'value1' }
+
       const mockMetadata = {
         isMock: true,
         lastTestSubmissionDate: '2024-01-01',
@@ -197,6 +198,7 @@ describe('mrf-submission action', () => {
 
     it('should return data when current workflow step is completed', async () => {
       const $ = createMockGlobalVariable()
+
       const mockDataOut = {
         workflowContent: {
           workflow: [
@@ -242,12 +244,14 @@ describe('mrf-submission action', () => {
       const flowStepsChain = {
         orderBy: vi.fn().mockResolvedValue(flowSteps),
       }
+
       mocks.stepQueryWhere.mockReturnValue(flowStepsChain)
 
       const executionStepChain = {
         whereIn: vi.fn().mockReturnThis(),
         orderBy: vi.fn().mockResolvedValue(executionSteps),
       }
+
       mocks.executionStepQueryWhere.mockReturnValue(executionStepChain)
 
       // Chain mock for the rejection-branch lookup, which is still one query.
@@ -445,9 +449,11 @@ describe('mrf-submission action', () => {
 
     it('should jump to rejection branch step when rejected', async () => {
       const $ = createMockGlobalVariable()
+
       const { flowStepsChain, rejectStepChain } = setupRunMocks({
         executionSteps: [ranSuccessfully(PREVIOUS_STEP.id)],
       })
+
       ;($.getLastExecutionStep as ReturnType<typeof vi.fn>).mockResolvedValue({
         dataOut: {
           workflowContent: {
@@ -480,9 +486,11 @@ describe('mrf-submission action', () => {
 
     it('should stop execution when rejected but no rejection branch exists', async () => {
       const $ = createMockGlobalVariable()
+
       const { flowStepsChain, rejectStepChain } = setupRunMocks({
         executionSteps: [ranSuccessfully(PREVIOUS_STEP.id)],
       })
+
       ;($.getLastExecutionStep as ReturnType<typeof vi.fn>).mockResolvedValue({
         dataOut: {
           workflowContent: {
@@ -511,6 +519,7 @@ describe('mrf-submission action', () => {
 
     it('should continue when the previous executable step was skipped by a FALSE if-then V2 block', async () => {
       const $ = createMockGlobalVariable()
+
       const ifThenStep = {
         id: 'if-then-id',
         position: 1,
@@ -518,6 +527,7 @@ describe('mrf-submission action', () => {
         key: 'ifThen',
         config: { endStepId: 'prev-step-id' },
       }
+
       // The block's only child is the previous executable step, so it has no
       // execution step of its own — the if-then's FALSE result is the proof.
       setupRunMocks({
@@ -545,6 +555,7 @@ describe('mrf-submission action', () => {
 
     it('should pause execution while a TRUE if-then V2 block is still running', async () => {
       const $ = createMockGlobalVariable()
+
       const ifThenStep = {
         id: 'if-then-id',
         position: 1,
@@ -552,6 +563,7 @@ describe('mrf-submission action', () => {
         key: 'ifThen',
         config: { endStepId: 'prev-step-id' },
       }
+
       // Condition met, so the block is running and its last step has not
       // finished — the workflow must not move past this MRF step yet.
       setupRunMocks({

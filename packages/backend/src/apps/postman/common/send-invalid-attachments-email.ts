@@ -38,6 +38,7 @@ export function createInvalidAttachmentsMessage(props: CreateMessageProps) {
     </ul>
 
   `
+
   return bodyMessage
 }
 
@@ -64,5 +65,6 @@ export async function sendInvalidAttachmentsEmail(
     recipient: userEmail,
     replyTo: 'support@plumber.gov.sg',
   })
+
   return
 }

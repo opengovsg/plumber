@@ -4,12 +4,14 @@ import { areAttachmentUrlsTrusted } from '../../auth/trusted-attachment-urls'
 
 const TRUSTED_PROD_URL =
   'https://s3.ap-southeast-1.amazonaws.com/attachments.form.gov.sg/6878bfa1f4c0afec0b00d66c/3717b2ffb126e8d78c78acd3c0742939f03ea0e3/123'
+
 const TRUSTED_STAGING_URL =
   'https://s3.ap-southeast-1.amazonaws.com/attachments.stg.form.gov.sg/6878bfa1f4c0afec0b00d66c/3717b2ffb126e8d78c78acd3c0742939f03ea0e3/123'
+
 const TRUSTED_UAT_URL =
   'https://s3.ap-southeast-1.amazonaws.com/attachments.uat.form.gov.sg/6878bfa1f4c0afec0b00d66c/3717b2ffb126e8d78c78acd3c0742939f03ea0e3/123'
 
-describe('areAttachmentUrlsTrusted', () => {
+describe(areAttachmentUrlsTrusted, () => {
   it('accepts an empty map', () => {
     expect(areAttachmentUrlsTrusted({}, 'prod')).toBe(true)
   })

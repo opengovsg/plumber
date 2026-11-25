@@ -2,7 +2,8 @@ import { useQuery } from '@apollo/client'
 import { Box, Center, Flex, useDisclosure } from '@chakra-ui/react'
 import { Pagination } from '@opengovsg/design-system-react'
 import type { IFlow } from '@plumber/types'
-import { ReactElement, useCallback, useEffect, useState } from 'react'
+import type { ReactElement } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import AnnouncementModal from '@/components/AnnouncementModal'
@@ -22,10 +23,8 @@ import ApproveTransfersInfobox from './components/ApproveTransfersInfobox'
 import CreateFlowModal from './components/CreateFlowModal'
 import CreatePipeButton from './components/CreatePipeButton'
 import EmptyFlows from './components/EmptyFlows'
-import {
-  CreateFlowContextProvider,
-  FLOW_CREATE_MODE,
-} from './contexts/CreateFlowContext'
+import type { FLOW_CREATE_MODE } from './contexts/CreateFlowContext'
+import { CreateFlowContextProvider } from './contexts/CreateFlowContext'
 
 const FLOWS_PER_PAGE = 10
 const FLOWS_TITLE = 'Pipes'
@@ -67,6 +66,7 @@ function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
       />
     )
   }
+
   return (
     <Box>
       {flows.map((flow) => (
@@ -84,6 +84,7 @@ export default function Flows(): ReactElement {
 
   const { hasSeenLatestAnnouncement, dismiss: dismissAnnouncement } =
     useAnnouncementModal()
+
   const shouldShowAnnouncement = !hasSeenLatestAnnouncement
 
   const handleTryAiBuilder = useCallback(() => {

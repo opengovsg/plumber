@@ -50,6 +50,7 @@ function earlierOf(a: string | null, b: string | null): string | null {
   if (a === null || b === null) {
     return a ?? b
   }
+
   return new Date(a).getTime() <= new Date(b).getTime() ? a : b
 }
 
@@ -92,11 +93,13 @@ function fetchOwnerPage(
     .select('id', 'user_id', 'created_at', 'updated_at', 'deleted_at')
     .orderBy('flows.id')
     .limit(pageSize)
+
   if (window) {
     query
       .where('flows.updated_at', '>=', window.start)
       .where('flows.updated_at', '<', window.end)
   }
+
   return query
 }
 
@@ -124,6 +127,7 @@ function fetchCollaboratorPage(
     )
     .orderBy(['flow_collaborators.flow_id', 'flow_collaborators.user_id'])
     .limit(pageSize)
+
   // IMPORTANT: a nested where callback starts a builder without withSoftDeleted, which hides removed collaborators.
   // Only a pipe's deletion changes its collaborator rows, so an ordinary edit re-sends none.
   if (window) {
@@ -133,6 +137,7 @@ function fetchCollaboratorPage(
       [window.start, window.end, window.start, window.end],
     )
   }
+
   return query.castTo<CollaboratorOnFlow[]>()
 }
 
@@ -152,6 +157,7 @@ export async function* fetchFlowAccessPages(
   )) {
     yield z.array(flowAccessRowSchema).parse(page.map(toOwnerAccessRow))
   }
+
   for await (const page of pageAfter(
     (after, size) => fetchCollaboratorPage(db, window, after, size),
     (row: CollaboratorOnFlow) => ({ flowId: row.flowId, userId: row.userId }),

@@ -1,10 +1,10 @@
 import { Box, Flex, Text } from '@chakra-ui/react'
 import { Input } from '@opengovsg/design-system-react'
-import { Column } from '@tanstack/react-table'
+import type { Column } from '@tanstack/react-table'
 import { debounce } from 'lodash'
 import { useCallback, useMemo, useState } from 'react'
 
-import { GenericRowData } from '../../types'
+import type { GenericRowData } from '../../types'
 
 interface ColumnFilterProps {
   column: Column<GenericRowData, unknown>

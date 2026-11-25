@@ -8,10 +8,8 @@ import {
   createColumnAiBuilderConfig,
   createTileAiBuilderConfig,
 } from './tile-ai-builder-config'
-import {
-  parseCreateTileInput,
-  type TileColumnResult,
-} from './tile-column-names'
+import { parseCreateTileInput } from './tile-column-names'
+import type { TileColumnResult } from './tile-column-names'
 
 export interface CreateTileInput {
   user: User
@@ -41,6 +39,7 @@ export async function createTileService({
   } = parseCreateTileInput({ name, columns, pipeId })
 
   let flow
+
   if (parsedPipeId) {
     flow = await user
       .withAccessibleFlows({ requiredRole: 'editor' })

@@ -10,7 +10,7 @@ const base = {
   yesterday: '2026-11-18',
 }
 
-describe('checkMutationLogBackfill', () => {
+describe(checkMutationLogBackfill, () => {
   it('allows an S3 backfill through yesterday', () => {
     expect(() => checkMutationLogBackfill(base)).not.toThrow()
   })

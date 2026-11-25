@@ -17,23 +17,28 @@ export function toPrettyDateString(
 
   // Locale en-US is used to maintain consistency with FormSG
   switch (from) {
-    case 'iso':
+    case 'iso': {
       return DateTime.fromISO(date as string).toFormat('dd MMM yyyy h:mm a', {
         locale: 'en-US',
       })
-    case 'ms':
+    }
+
+    case 'ms': {
       return DateTime.fromMillis(date as number).toFormat(
         'dd MMM yyyy h:mm a',
         {
           locale: 'en-US',
         },
       )
-    default:
+    }
+
+    default: {
       return DateTime.fromMillis(date as number).toFormat(
         'dd MMM yyyy h:mm a',
         {
           locale: 'en-US',
         },
       )
+    }
   }
 }

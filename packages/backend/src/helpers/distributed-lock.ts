@@ -3,7 +3,7 @@ import {
   Redlock,
   ResourceLockedError,
 } from '@sesamecare-oss/redlock'
-import { type Span } from 'dd-trace'
+import type { Span } from 'dd-trace'
 
 import { REDIS_DB_INDEX } from '@/config/redis'
 
@@ -76,6 +76,7 @@ redlock.on('error', (err) => {
   if (err instanceof ResourceLockedError) {
     return
   }
+
   logger.error('Redlock background error', { event: 'redlock-error', err })
 })
 
@@ -134,6 +135,7 @@ export async function withLock<T>(
           'lock.wait_ms': Date.now() - start,
           'lock.contended': false,
         })
+
         try {
           outcome = { ok: true, value: await fn() }
         } catch (error) {
@@ -141,33 +143,39 @@ export async function withLock<T>(
         }
       },
     )
-  } catch (err) {
+  } catch (error) {
     if (outcome === null) {
       // The routine never ran, so this is an acquisition failure. redlock
       // surfaces "could not acquire after the up-front retry" as ExecutionError.
-      if (err instanceof ExecutionError) {
+      if (error instanceof ExecutionError) {
         opts.span?.addTags({
           'lock.wait_ms': Date.now() - start,
           'lock.contended': true,
         })
+
         return opts.onContention(lockKey)
       }
-      throw err
+
+      throw error
     }
+
     logger.error('Failed to release distributed lock', {
       event: 'lock-release-failed',
       lockKey,
-      err,
+      err: error,
     })
   }
 
   // Cast: TS does not track assignments made inside the `using` callback.
   const settled = outcome as Outcome<T> | null
+
   if (settled === null) {
     throw new Error('withLock: routine did not run')
   }
+
   if (settled.ok === false) {
     throw settled.error
   }
+
   return settled.value
 }

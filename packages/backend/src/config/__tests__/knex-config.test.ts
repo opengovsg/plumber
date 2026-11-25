@@ -9,10 +9,11 @@ const { dotenvConfig, coreLoads } = vi.hoisted(() => ({
 }))
 
 // Otherwise dotenv would refill the secrets these tests unset from .env-example.
-vi.mock('dotenv', () => ({ config: dotenvConfig }))
+vi.mock(import('dotenv'), () => ({ config: dotenvConfig }))
 
-vi.mock('@/config/app/core', async (importOriginal) => {
+vi.mock(import('@/config/app/core'), async (importOriginal) => {
   coreLoads.count++
+
   return importOriginal()
 })
 
@@ -42,6 +43,7 @@ describe('knex-config', () => {
     for (const key of CORE_ONLY_ENV_KEYS) {
       vi.stubEnv(key, undefined)
     }
+
     vi.stubEnv('POSTGRES_DATABASE', 'migration_target')
     vi.resetModules()
 

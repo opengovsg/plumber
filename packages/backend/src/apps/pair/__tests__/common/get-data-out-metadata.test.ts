@@ -1,9 +1,9 @@
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 import { assert, describe, expect, it } from 'vitest'
 
 import getDataOutMetadata from '@/apps/pair/common/get-data-out-metadata'
 
-describe('getDataOutMetadata', () => {
+describe(getDataOutMetadata, () => {
   it('should return null when dataOut is null', async () => {
     const executionStep = {
       dataOut: null,

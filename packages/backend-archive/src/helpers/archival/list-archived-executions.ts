@@ -1,8 +1,9 @@
-import { ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3'
+import type { S3Client } from '@aws-sdk/client-s3'
+import { ListObjectsV2Command } from '@aws-sdk/client-s3'
 
 import { S3_PREFIX_EXECUTIONS } from './build-s3-key'
 
-type ListOpts = {
+interface ListOpts {
   bucket: string
   s3Client: S3Client
 }
@@ -28,6 +29,7 @@ export async function listArchivedExecutions(
 
     for (const obj of response.Contents ?? []) {
       const match = obj.Key?.match(/execution_id=([^/]+)\.json\.gz$/)
+
       if (match) {
         executionIds.push(match[1])
       }

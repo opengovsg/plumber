@@ -13,6 +13,7 @@ const processMutation = async (
   variables: IJSONObject,
 ) => {
   const mutation = MUTATIONS[step.name]
+
   const mutationResponse = await apolloClient.mutate({
     mutation,
     variables: { input: variables },
@@ -20,6 +21,7 @@ const processMutation = async (
       autoSnackbar: false,
     },
   })
+
   const responseData = mutationResponse.data[step.name]
 
   return responseData
@@ -44,17 +46,19 @@ function getObjectOfEntries(iterator: any) {
 const processOpenWithPopup = (
   step: IAuthenticationStep,
   variables: IJSONObject,
-) => {
-  return new Promise((resolve, reject) => {
+) =>
+  new Promise((resolve, reject) => {
     const windowFeatures =
       'toolbar=no, titlebar=no, menubar=no, width=500, height=700, top=100, left=100'
-    const url = variables.url
+
+    const { url } = variables
 
     const popup = window.open(
       url as string,
       '_blank',
       windowFeatures,
     ) as WindowProxy
+
     popup?.focus()
 
     const closeCheckIntervalId = setInterval(() => {
@@ -87,7 +91,6 @@ const processOpenWithPopup = (
 
     window.addEventListener('message', messageHandler, false)
   })
-}
 
 export const processStep = async (
   step: IAuthenticationStep,

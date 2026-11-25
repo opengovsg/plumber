@@ -13,6 +13,7 @@ function requireNonNullItems<T>(
     if (item == null) {
       throw new BadUserInputError(`Invalid ${fieldName}`)
     }
+
     return item
   })
 }
@@ -21,6 +22,7 @@ const updateFlowConfig: NonNullable<
   MutationResolvers['updateFlowConfig']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
@@ -43,17 +45,20 @@ const updateFlowConfig: NonNullable<
     const notificationFrequency =
       input.notificationFrequency ??
       flow.config?.errorConfig?.notificationFrequency
+
     const notificationRecipients = input.notificationRecipients
       ? requireNonNullItems(
           input.notificationRecipients,
           'notificationRecipients',
         )
       : flow.config?.errorConfig?.notificationRecipients
+
     if (!notificationFrequency || !notificationRecipients) {
       throw new BadUserInputError(
         'Missing notificationFrequency or notificationRecipients',
       )
     }
+
     changes.errorConfig = {
       ...flow.config?.errorConfig,
       notificationFrequency,
@@ -70,15 +75,18 @@ const updateFlowConfig: NonNullable<
 
   // A raw merge skips the model's JSON schema, so validate the changed keys first.
   Flow.fromJson({ config: changes }, { patch: true })
+
   // One statement, so a config write made since the read above is kept, such as an MRF pipe's suggestion step ids.
   const current = removeAttachments
     ? `COALESCE(config, '{}'::jsonb) - 'attachments'`
     : `COALESCE(config, '{}'::jsonb)`
+
   await flow.$query().patch({
     config: Flow.raw(`${current} || ?::jsonb`, [JSON.stringify(changes)]),
     updatedAt: new Date().toISOString(),
     updatedBy: context.currentUser.id,
   })
+
   return await flow.$query()
 }
 

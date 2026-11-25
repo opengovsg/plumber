@@ -1,4 +1,4 @@
-import { Request, Response } from 'express'
+import type { Request, Response } from 'express'
 import { createRateLimitRule, RedisStore } from 'graphql-rate-limit'
 import { allow, and, not, or, rule, shield } from 'graphql-shield'
 
@@ -12,7 +12,7 @@ import {
 } from '@/helpers/auth'
 import { getClientIp } from '@/helpers/get-client-ip'
 import { setRequestLogUserId } from '@/helpers/morgan'
-import { UnauthenticatedContext } from '@/types/express/context'
+import type { UnauthenticatedContext } from '@/types/express/context'
 
 export const setCurrentUserContext = async ({
   req,
@@ -36,6 +36,7 @@ export const setCurrentUserContext = async ({
 
   if (typeof req.headers['x-plumber-admin-token'] === 'string') {
     const adminToken = parseAdminToken(req.headers['x-plumber-admin-token'])
+
     if (!adminToken) {
       // If admin token is specified but it's invalid, something's really wrong
       // so we abort immediately instead of falling back to getLoggedInUser.
@@ -63,35 +64,25 @@ const isAuthenticated = rule()(async (
   if (ctx.currentUser == null) {
     throw new UnauthorisedError()
   }
+
   return ctx.currentUser != null
 })
 
-const isViewKey = rule()(async (
-  _parent,
-  _args,
-  ctx: UnauthenticatedContext,
-) => {
-  return ctx.tilesViewKey != null
-})
+const isViewKey = rule()(
+  async (_parent, _args, ctx: UnauthenticatedContext) =>
+    ctx.tilesViewKey != null,
+)
 
-const isAdminOperation = rule()(async (
-  _parent,
-  _args,
-  ctx: UnauthenticatedContext,
-) => {
-  return ctx.isAdminOperation
-})
+const isAdminOperation = rule()(
+  async (_parent, _args, ctx: UnauthenticatedContext) => ctx.isAdminOperation,
+)
 
 const rateLimitRule = createRateLimitRule({
-  identifyContext: (ctx: UnauthenticatedContext) => {
-    return getClientIp(ctx.req)
-  },
+  identifyContext: (ctx: UnauthenticatedContext) => getClientIp(ctx.req),
   // recommended flag: https://github.com/teamplanes/graphql-rate-limit#enablebatchrequestcache
   enableBatchRequestCache: true,
   store: new RedisStore(createRedisClient(REDIS_DB_INDEX.RATE_LIMIT)),
-  createError: (message) => {
-    return new RateLimitedError(message)
-  },
+  createError: (message) => new RateLimitedError(message),
 })
 
 const authentication = shield(

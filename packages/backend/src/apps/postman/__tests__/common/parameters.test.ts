@@ -248,6 +248,7 @@ describe('postman transactional email schema zod validation', () => {
     ['invalid-cc-recipient'],
     ['invalid-cc-recipient2', 'valid@email.com'],
   ]
+
   it.each(invalidCcRecipients)(
     'should fail if invalid CC recipient',
     (...ccRecipients: string[]) => {

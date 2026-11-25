@@ -6,11 +6,13 @@ import { FORM_ID_LENGTH } from './constants'
 const STAGING_SDK = formsgSdk({
   mode: 'staging',
 })
+
 const PRODUCTION_SDK = formsgSdk({
   mode: 'production',
 })
 
 export const SUPPORTED_FORM_ENVS = ['prod', 'stg', 'uat'] as const
+
 export type FormEnv = (typeof SUPPORTED_FORM_ENVS)[number]
 
 export function parseFormIdAsUrl(rawUrl: string): URL | null {
@@ -31,6 +33,7 @@ export function parseFormIdAsUrl(rawUrl: string): URL | null {
 function isSupportedFormEnv(rawEnv: string): rawEnv is FormEnv {
   // Widen type to satisfy typescript
   const envs: readonly string[] = SUPPORTED_FORM_ENVS
+
   return envs.includes(rawEnv)
 }
 
@@ -45,6 +48,7 @@ export function parseFormEnvFromInput(formId: unknown): FormEnv {
 
   if (formId.length > FORM_ID_LENGTH) {
     const url = parseFormIdAsUrl(formId)
+
     if (!url) {
       throw new Error('The FormSG URL is invalid')
     }
@@ -54,9 +58,11 @@ export function parseFormEnvFromInput(formId: unknown): FormEnv {
     }
 
     const env = url.hostname.split('.')[0]
+
     if (isSupportedFormEnv(env)) {
       return env
     }
+
     throw new Error(`The ${env} FormSG environment is not supported yet.`)
   }
 
@@ -73,6 +79,7 @@ export function getSdk(env: FormEnv): ReturnType<typeof formsgSdk> {
   if (env === 'prod') {
     return PRODUCTION_SDK
   }
+
   return STAGING_SDK
 }
 
@@ -80,5 +87,6 @@ export function getApiBaseUrl(env: FormEnv): string {
   if (env === 'prod') {
     return `https://form.gov.sg/api`
   }
+
   return `https://${env}.form.gov.sg/api`
 }

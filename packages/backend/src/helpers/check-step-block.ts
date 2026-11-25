@@ -22,6 +22,7 @@ export async function isCheckStepBlocked(
       event: 'block-check-step-flag-error',
       error: error instanceof Error ? error.message : String(error),
     })
+
     return false
   }
 }

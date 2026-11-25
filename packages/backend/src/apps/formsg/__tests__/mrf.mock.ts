@@ -3,7 +3,7 @@ import {
   generateMockStep,
 } from '@/graphql/__tests__/mutations/flow.mock'
 import { generateMockContext } from '@/graphql/__tests__/mutations/tiles/table.mock'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 import type Context from '@/types/express/context'
 
 export { generateMockContext, generateMockFlow, generateMockStep }
@@ -81,7 +81,7 @@ export async function createMrfActionStep(
         formWorkflowStepId,
         type,
         fields,
-        ...(approvalField !== undefined ? { approvalField } : {}),
+        ...(approvalField === undefined ? {} : { approvalField }),
       },
       ...extraParameters,
     },

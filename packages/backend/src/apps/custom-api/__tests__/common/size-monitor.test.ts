@@ -1,4 +1,5 @@
-import { Readable, Transform, Writable } from 'stream'
+import type { Transform } from 'node:stream'
+import { Readable, Writable } from 'node:stream'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   warn: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     warn: mocks.warn,
   },
@@ -20,6 +21,7 @@ const writeBuffers = (monitor: Transform, buffers: Buffer[]) =>
     const chunks: Buffer[] = []
 
     const source = Readable.from(buffers)
+
     const sink = new Writable({
       write(chunk, _enc, cb) {
         chunks.push(Buffer.from(chunk))
@@ -35,7 +37,7 @@ const writeBuffers = (monitor: Transform, buffers: Buffer[]) =>
     source.pipe(monitor).pipe(sink)
   })
 
-describe('createSizeMonitor', () => {
+describe(createSizeMonitor, () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -48,7 +50,7 @@ describe('createSizeMonitor', () => {
     const monitor = createSizeMonitor()
     const input = [Buffer.alloc(1024), Buffer.from('hello')]
     const output = await writeBuffers(monitor, input)
-    expect(output.length).toBe(input[0].length + input[1].length)
+    expect(output).toHaveLength(input[0].length + input[1].length)
     expect(mocks.warn).not.toHaveBeenCalled()
   })
 

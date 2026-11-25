@@ -3,17 +3,17 @@ import type { IJSONObject } from '@plumber/types'
 import type { ResolveVariableLabel } from '@/components/FlowStepGroup/helpers/buildConditionSentence'
 import { buildConditionSentence } from '@/components/FlowStepGroup/helpers/buildConditionSentence'
 import {
-  type ConditionPreviewPart,
   getConditionBlockPreviewParts,
   getForEachBlockPreviewParts,
 } from '@/components/FlowStepGroup/helpers/getConditionBlockPreview'
+import type { ConditionPreviewPart } from '@/components/FlowStepGroup/helpers/getConditionBlockPreview'
 
 import type { PreviewStep } from './previewItems'
 
 const SPECIFY_CONDITION = 'Specify condition'
 const SPECIFY_LIST = 'Specify list'
 
-const NO_LABEL: ResolveVariableLabel = () => undefined
+const NO_LABEL: ResolveVariableLabel = () => {}
 
 function sentence(
   parts: ConditionPreviewPart[],
@@ -27,6 +27,7 @@ function sentence(
 
 function branchName(step: PreviewStep): string {
   const name = step.parameters?.branchName
+
   return typeof name === 'string' ? name.trim() : ''
 }
 
@@ -42,9 +43,11 @@ export function getIfBlockPreviewTitle(
     getConditionBlockPreviewParts(step.parameters as IJSONObject),
     resolveVariableLabel,
   )
+
   if (text && text !== SPECIFY_CONDITION) {
     return text
   }
+
   return branchName(step) || step.description?.trim() || SPECIFY_CONDITION
 }
 
@@ -60,8 +63,10 @@ export function getRepeatBlockPreviewTitle(
     getForEachBlockPreviewParts(step.parameters as IJSONObject),
     resolveVariableLabel,
   )
+
   if (text && text !== SPECIFY_LIST) {
     return text
   }
+
   return step.description?.trim() || SPECIFY_LIST
 }

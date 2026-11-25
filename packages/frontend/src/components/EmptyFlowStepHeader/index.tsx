@@ -17,6 +17,7 @@ export default function EmptyFlowStepHeader(
   props: EmptyFlowStepHeaderProps,
 ): JSX.Element {
   const { isTrigger, onModalOpen, isNested } = props
+
   const { isDrawerOpen, isMobile, isEmptyPipe, readOnly } =
     useContext(EditorContext)
 

@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -10,11 +10,11 @@ import FlowCollaborator from '@/models/flow-collaborators'
 import FlowConnections from '@/models/flow-connections'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockContext } from '../mutations/tiles/table.mock'
 
-describe('getFlowConnections', () => {
+describe(getFlowConnections, () => {
   let context: Context
   let owner: User
   let flow: Flow
@@ -35,6 +35,7 @@ describe('getFlowConnections', () => {
       id: randomUUID(),
       email: 'stranger@plumber.gov.sg',
     })
+
     context.currentUser = stranger
 
     await expect(

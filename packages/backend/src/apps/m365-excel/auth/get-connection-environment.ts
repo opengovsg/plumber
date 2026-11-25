@@ -6,6 +6,7 @@ export default function getConnectionEnvironment(
   formattedData?: IJSONObject,
 ): IConnectionEnvironment | null {
   const tenantKey = formattedData?.tenantKey
+
   if (typeof tenantKey !== 'string' || !isM365TenantKey(tenantKey)) {
     return null
   }

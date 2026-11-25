@@ -7,7 +7,7 @@ import morganMiddleware, { setRequestLogUserId } from '../morgan'
 
 const mocks = vi.hoisted(() => ({ http: vi.fn() }))
 
-vi.mock('../logger', () => ({ default: { http: mocks.http } }))
+vi.mock(import('../logger'), () => ({ default: { http: mocks.http } }))
 
 function deeplyNested(depth: number) {
   return '['.repeat(depth) + ']'.repeat(depth)
@@ -29,17 +29,22 @@ async function sendRequest({
     if (userId) {
       setRequestLogUserId(res, userId)
     }
+
     res.json({ data: null })
   })
   const server = app.listen(0)
+
   try {
     const { port } = server.address() as AddressInfo
+
     const response = await fetch(`http://127.0.0.1:${port}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
     })
+
     await vi.waitFor(() => expect(mocks.http).toHaveBeenCalled())
+
     return { status: response.status, line: mocks.http.mock.calls[0][0] }
   } finally {
     server.close()

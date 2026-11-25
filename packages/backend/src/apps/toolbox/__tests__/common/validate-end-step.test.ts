@@ -1,14 +1,8 @@
 import type { IStepConfig } from '@plumber/types'
-import { raw, Transaction } from 'objection'
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  MockInstance,
-  vi,
-} from 'vitest'
+import type { Transaction } from 'objection'
+import { raw } from 'objection'
+import type { MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import logger from '@/helpers/logger'
 import type Flow from '@/models/flow'
@@ -26,16 +20,18 @@ const stepPatchMocks = vi.hoisted(() => ({
   deleteCalls: [] as string[],
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: () => ({
       findById: (id: string) => ({
         patch: (patch: unknown) => {
           stepPatchMocks.patchCalls.push({ id, patch })
+
           return Promise.resolve()
         },
         delete: () => {
           stepPatchMocks.deleteCalls.push(id)
+
           return Promise.resolve()
         },
       }),
@@ -43,7 +39,7 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-type Fixture = {
+interface Fixture {
   id: string
   appKey?: string
   key?: string
@@ -95,11 +91,11 @@ const FLOW_ID = 'flow1'
 
 const REJECTION_BRANCH = { branch: 'reject', stepId: 'mrf' } as const
 
-describe('validateEndStepWrite', () => {
+describe(validateEndStepWrite, () => {
   let loggerErrorSpy: MockInstance
 
   beforeEach(() => {
-    loggerErrorSpy = vi.spyOn(logger, 'error').mockImplementation(() => logger)
+    loggerErrorSpy = vi.spyOn(logger, 'error').mockReturnValue(logger)
     loggerErrorSpy.mockClear()
   })
 
@@ -143,6 +139,7 @@ describe('validateEndStepWrite', () => {
   it('accepts adjacent (non-overlapping) blocks', () => {
     const blockB = ifThen('blockB', 2)
     const blockC = ifThen('blockC', 4, { endStepId: 's5' })
+
     const flowSteps = [
       trigger(1),
       blockB,
@@ -202,6 +199,7 @@ describe('validateEndStepWrite', () => {
   it('accepts a block confined to one MRF rejection branch', () => {
     const rejection = { approval: REJECTION_BRANCH }
     const block = ifThen('block', 3, rejection)
+
     const flowSteps = [
       trigger(1),
       mrfSubmission('mrf', 2),
@@ -222,6 +220,7 @@ describe('validateEndStepWrite', () => {
 
   it('rejects a rejection-branch block reaching out of its branch', () => {
     const block = ifThen('block', 3, { approval: REJECTION_BRANCH })
+
     const flowSteps = [
       trigger(1),
       mrfSubmission('mrf', 2),
@@ -248,6 +247,7 @@ describe('validateEndStepWrite', () => {
 
   it('rejects a block spanning two different rejection branches', () => {
     const block = ifThen('block', 3, { approval: REJECTION_BRANCH })
+
     const flowSteps = [
       trigger(1),
       mrfSubmission('mrf', 2),
@@ -330,6 +330,7 @@ describe('validateEndStepWrite', () => {
 
   it('rejects an mrfSubmission step inside the block region', () => {
     const block = ifThen('block', 2)
+
     const flowSteps = [
       trigger(1),
       block,
@@ -355,6 +356,7 @@ describe('validateEndStepWrite', () => {
 
   it('rejects a top-level block reaching into a rejection branch', () => {
     const block = ifThen('block', 2)
+
     const flowSteps = [
       trigger(1),
       block,
@@ -383,6 +385,7 @@ describe('validateEndStepWrite', () => {
   it('rejects overlapping (nested) new-style blocks', () => {
     const blockB = ifThen('blockB', 2)
     const blockC = ifThen('blockC', 3, { endStepId: 's5' })
+
     const flowSteps = [
       trigger(1),
       blockB,
@@ -408,11 +411,11 @@ describe('validateEndStepWrite', () => {
   })
 })
 
-describe('extractSelfEndStepIntent', () => {
+describe(extractSelfEndStepIntent, () => {
   let loggerErrorSpy: MockInstance
 
   beforeEach(() => {
-    loggerErrorSpy = vi.spyOn(logger, 'error').mockImplementation(() => logger)
+    loggerErrorSpy = vi.spyOn(logger, 'error').mockReturnValue(logger)
     loggerErrorSpy.mockClear()
   })
 
@@ -464,11 +467,11 @@ describe('extractSelfEndStepIntent', () => {
   })
 })
 
-describe('validateFlowBlocks', () => {
+describe(validateFlowBlocks, () => {
   let loggerWarnSpy: MockInstance
 
   beforeEach(() => {
-    loggerWarnSpy = vi.spyOn(logger, 'warn').mockImplementation(() => logger)
+    loggerWarnSpy = vi.spyOn(logger, 'warn').mockReturnValue(logger)
     loggerWarnSpy.mockClear()
   })
 
@@ -483,6 +486,7 @@ describe('validateFlowBlocks', () => {
   it('passes a flow whose blocks are all valid and non-empty', () => {
     const blockB = ifThen('blockB', 2, { endStepId: 's3' })
     const blockC = ifThen('blockC', 4, { endStepId: 's5' })
+
     const flowSteps = [
       trigger(1),
       blockB,
@@ -544,6 +548,7 @@ describe('validateFlowBlocks', () => {
   it('accepts a block confined to one MRF rejection branch', () => {
     const rejection = { approval: REJECTION_BRANCH }
     const block = ifThen('block', 3, { ...rejection, endStepId: 's4' })
+
     const flowSteps = [
       trigger(1),
       mrfSubmission('mrf', 2),
@@ -560,6 +565,7 @@ describe('validateFlowBlocks', () => {
       approval: REJECTION_BRANCH,
       endStepId: 's4',
     })
+
     const flowSteps = [
       trigger(1),
       mrfSubmission('mrf', 2),
@@ -578,6 +584,7 @@ describe('validateFlowBlocks', () => {
 
   it('rejects a block whose region contains an mrfSubmission step', () => {
     const block = ifThen('block', 2, { endStepId: 's4' })
+
     const flowSteps = [
       trigger(1),
       block,
@@ -596,6 +603,7 @@ describe('validateFlowBlocks', () => {
 
   it('rejects a top-level block whose region reaches into a rejection branch', () => {
     const block = ifThen('block', 2, { endStepId: 's4' })
+
     const flowSteps = [
       trigger(1),
       block,
@@ -617,6 +625,7 @@ describe('validateFlowBlocks', () => {
   it('rejects overlapping (nested) new-style blocks', () => {
     const blockB = ifThen('blockB', 2, { endStepId: 's4' })
     const blockC = ifThen('blockC', 3, { endStepId: 's5' })
+
     const flowSteps = [
       trigger(1),
       blockB,
@@ -635,7 +644,7 @@ describe('validateFlowBlocks', () => {
   })
 })
 
-describe('upgradeIfThenV1Blocks', () => {
+describe(upgradeIfThenV1Blocks, () => {
   const trx = {} as Transaction
 
   const flowPositionPatchMocks = {
@@ -648,20 +657,19 @@ describe('upgradeIfThenV1Blocks', () => {
   function fakeFlow(stepsAfterBlankRemoval: Fixture[] = []): Flow {
     return {
       id: FLOW_ID,
-      $relatedQuery: vi.fn(() => {
-        return {
-          orderBy: vi.fn().mockResolvedValue(stepsAfterBlankRemoval),
-          where: vi.fn((_column: string, _operator: string, value: number) => ({
-            patch: vi.fn((patch: unknown) => {
-              flowPositionPatchMocks.patchCalls.push({
-                threshold: value,
-                patch,
-              })
-              return Promise.resolve()
-            }),
-          })),
-        }
-      }),
+      $relatedQuery: vi.fn(() => ({
+        orderBy: vi.fn().mockResolvedValue(stepsAfterBlankRemoval),
+        where: vi.fn((_column: string, _operator: string, value: number) => ({
+          patch: vi.fn((patch: unknown) => {
+            flowPositionPatchMocks.patchCalls.push({
+              threshold: value,
+              patch,
+            })
+
+            return Promise.resolve()
+          }),
+        })),
+      })),
     } as unknown as Flow
   }
 
@@ -726,6 +734,7 @@ describe('upgradeIfThenV1Blocks', () => {
   it('pins a rejection-branch block to its last member inside the branch', async () => {
     const rejection = { approval: REJECTION_BRANCH }
     const block = ifThen('block', 3, rejection)
+
     const flowSteps = [
       trigger(1),
       mrfSubmission('mrf', 2),
@@ -744,6 +753,7 @@ describe('upgradeIfThenV1Blocks', () => {
 
   it('pins a block whose region ends immediately after it to itself', async () => {
     const block = ifThen('block', 3, { approval: REJECTION_BRANCH })
+
     const flowSteps = [
       trigger(1),
       mrfSubmission('mrf', 2),
@@ -830,6 +840,7 @@ describe('upgradeIfThenV1Blocks', () => {
     const ifThenB = ifThen('ifThenB', 4)
     const childB = plain('childB', 5)
     const flowSteps = [trigger(1), ifThenA, blankA, ifThenB, childB]
+
     const flow = fakeFlow([
       trigger(1),
       ifThenA,

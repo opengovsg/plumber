@@ -5,7 +5,7 @@ import { RateLimitedError } from '@/errors/graphql-errors/rate-limited'
 import verifyTableViewPassword from '@/graphql/mutations/tiles/verify-table-view-password'
 import { MAX_FAILED_ATTEMPTS } from '@/helpers/tiles-password-lockout'
 import TableMetadata from '@/models/table-metadata'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockContext, generateMockTable } from './table.mock'
 import {
@@ -36,10 +36,12 @@ describe('verify table view password mutation', () => {
 
   beforeEach(async () => {
     const ownerContext = await generateMockContext()
+
     const mockTable = await generateMockTable({
       userId: ownerContext.currentUser.id,
       databaseType: 'pg',
     })
+
     table = mockTable.table
     viewOnlyKey = await enableViewPassword(table)
     table = (await TableMetadata.query().findById(table.id))!
@@ -50,6 +52,7 @@ describe('verify table view password mutation', () => {
       viewOnlyKey,
       clientIp: '10.0.0.1',
     })
+
     await expect(verify(table, context, VIEW_PASSWORD)).resolves.toEqual(
       expect.any(String),
     )
@@ -79,6 +82,7 @@ describe('verify table view password mutation', () => {
         ForbiddenError,
       )
     }
+
     await expect(verify(table, context, VIEW_PASSWORD)).resolves.toEqual(
       expect.any(String),
     )
@@ -92,6 +96,7 @@ describe('verify table view password mutation', () => {
       viewOnlyKey,
       clientIp: '10.0.0.4',
     })
+
     const other = generateViewOnlyContext({
       viewOnlyKey,
       clientIp: '10.0.0.5',
@@ -109,12 +114,14 @@ describe('verify table view password mutation', () => {
 
   it('locks out only the offending table', async () => {
     const ownerContext = await generateMockContext()
+
     const otherTable = (
       await generateMockTable({
         userId: ownerContext.currentUser.id,
         databaseType: 'pg',
       })
     ).table
+
     const otherViewOnlyKey = await enableViewPassword(otherTable)
 
     const clientIp = '10.0.0.6'

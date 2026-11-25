@@ -1,7 +1,7 @@
 import { Box, Text } from '@chakra-ui/react'
 import * as React from 'react'
 
-type IntermediateStepCountProps = {
+interface IntermediateStepCountProps {
   count: number
 }
 

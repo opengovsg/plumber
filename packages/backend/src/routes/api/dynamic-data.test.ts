@@ -8,12 +8,12 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }))
 
-vi.mock('@/services/mcp/get-dynamic-data', async (importOriginal) => ({
+vi.mock(import('@/services/mcp/get-dynamic-data'), async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/mcp/get-dynamic-data')>()),
   getDynamicDataService: mocks.getDynamicDataService,
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
   },
@@ -124,6 +124,7 @@ describe('POST /api/dynamic-data', () => {
     const error = new DynamicDataPrerequisiteError(
       "Missing required value for 'tableId'",
     )
+
     vi.mocked(getDynamicDataService).mockRejectedValue(error)
     const res = makeRes()
     const handler = getHandler()
@@ -198,6 +199,7 @@ describe('POST /api/dynamic-data', () => {
         data: { access_token: 'leaked-token' },
       },
     )
+
     vi.mocked(getDynamicDataService).mockRejectedValue(axiosError)
     const res = makeRes()
     const handler = getHandler()

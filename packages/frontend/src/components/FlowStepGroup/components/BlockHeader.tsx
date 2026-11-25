@@ -82,6 +82,7 @@ export default function BlockHeader({
     if (isDrawerOpen && currentStepId === step.id) {
       setCurrentStepId(null)
       onDrawerClose()
+
       return
     }
 
@@ -121,6 +122,7 @@ export default function BlockHeader({
 
   useEffect(() => {
     const element = clampedTextRef.current
+
     if (!element) {
       return
     }
@@ -131,6 +133,7 @@ export default function BlockHeader({
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)
+
     return () => observer.disconnect()
   }, [conditionSentence, customStepName])
 

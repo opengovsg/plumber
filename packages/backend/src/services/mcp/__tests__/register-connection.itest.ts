@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -18,14 +18,16 @@ const mocks = vi.hoisted(() => ({
   globalVariable: vi.fn().mockResolvedValue({}),
 }))
 
-vi.mock('@/helpers/global-variable', () => ({ default: mocks.globalVariable }))
+vi.mock(import('@/helpers/global-variable'), () => ({
+  default: mocks.globalVariable,
+}))
 
-vi.mock('@/helpers/launch-darkly', () => ({
+vi.mock(import('@/helpers/launch-darkly'), () => ({
   getAllLdFlags: mocks.getAllLdFlags,
   getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
-vi.mock('@/apps', () => ({
+vi.mock(import('@/apps'), () => ({
   default: {
     formsg: {
       key: 'formsg',
@@ -39,7 +41,7 @@ vi.mock('@/apps', () => ({
   },
 }))
 
-describe('registerConnectionService', () => {
+describe(registerConnectionService, () => {
   let user: User
   let triggerStepId: string
   let connection: Connection

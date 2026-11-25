@@ -10,12 +10,12 @@ import logger from '../logger'
 import {
   addAgency,
   createDimUserTable,
-  type DimUserRow,
   dimUserTable,
   toDimUserSqlRow,
 } from '../tables/dim-user'
+import type { DimUserRow } from '../tables/dim-user'
 
-vi.mock('../logger')
+vi.mock(import('../logger'))
 
 const mapping = buildAgencyMapping(
   [
@@ -56,7 +56,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('addAgency', () => {
+describe(addAgency, () => {
   it('returns one row per user with every declared column', () => {
     const rows = addAgency([sqlRow('officer@tech.gov.sg')], mapping)
 
@@ -119,7 +119,7 @@ describe('addAgency', () => {
   })
 })
 
-describe('toDimUserSqlRow', () => {
+describe(toDimUserSqlRow, () => {
   it('reads the model columns and leaves a missing login time null', () => {
     // Built from database columns, so the snake case mappers run as in a query.
     const user = BaseUser.fromDatabaseJson({
@@ -152,6 +152,7 @@ const AGENCY_FILES_HASH_BY_VERSION: Record<number, string> = {
 describe('dimUserTable.version', () => {
   it('changes whenever the agency files change', () => {
     const hash = createHash('sha256')
+
     for (const file of ['agencies.csv', 'agency-domains.csv']) {
       hash.update(readFileSync(path.join(AGENCY_DATA_DIR, file)))
     }

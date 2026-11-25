@@ -12,11 +12,11 @@ import {
 import { useIsMobile } from '@opengovsg/design-system-react'
 import { useEffect, useRef, useState } from 'react'
 
-import ConfettiEmbeddedSurvey, {
-  ConfettiEmbeddedSurveyRef,
-} from '@/components/ConfettiEmbeddedSurvey'
+import type { ConfettiEmbeddedSurveyRef } from '@/components/ConfettiEmbeddedSurvey'
+import ConfettiEmbeddedSurvey from '@/components/ConfettiEmbeddedSurvey'
 import { SURVEY_CONFIG } from '@/components/Survey/config'
-import { ActiveSurvey, evaluate, historyGate } from '@/components/Survey/engine'
+import type { ActiveSurvey } from '@/components/Survey/engine'
+import { evaluate, historyGate } from '@/components/Survey/engine'
 import {
   getSession,
   loadUserState,
@@ -82,10 +82,12 @@ export default function ExitAlert({
     if (!isOpen || history !== 'pending') {
       return
     }
+
     const timer = window.setTimeout(
       () => setHasWaitedOut(true),
       HISTORY_WAIT_MS,
     )
+
     return () => window.clearTimeout(timer)
   }, [isOpen, history])
 
@@ -93,6 +95,7 @@ export default function ExitAlert({
     if (!userId) {
       return null
     }
+
     const decision = evaluate({
       trigger: {
         isPausePoint: false,
@@ -103,27 +106,34 @@ export default function ExitAlert({
       config: SURVEY_CONFIG,
       now: new Date(),
     })
+
     return decision.type === 'NONE' ? null : decision
   }
+
   const gate = historyGate(history, hasWaitedOut)
+
   if (isOpen && survey === undefined && gate !== 'wait') {
     setSurvey(gate === 'hide' ? null : decideLocally())
   }
+
   const isDeciding = isOpen && survey === undefined
   const shouldShowSurvey = !!survey
 
   const handleExit = () => {
     if (survey && userId) {
       const hasSubmitted = confettiRef.current?.submitIfComplete() ?? false
+
       if (!hasSubmitted) {
         return
       }
+
       // A survey that timed out unseen must not start cooldowns.
       if (confettiRef.current?.hasLoaded()) {
         recordActedOn(userId, survey, new Date())
         markSessionPromptShown(userId)
       }
     }
+
     // Fire-and-forget: exiting must never block on the survey network call.
     onExit?.()
     onClose()

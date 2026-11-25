@@ -1,4 +1,4 @@
-import { IDataOutMetadata } from '@plumber/types'
+import type { IDataOutMetadata } from '@plumber/types'
 
 import TableColumnMetadata from '@/models/table-column-metadata'
 
@@ -26,5 +26,6 @@ export async function generateColumnNameMetadata(
       order: column.position + 2,
     }
   })
+
   return { [parentKey]: columnMetadata }
 }

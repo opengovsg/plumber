@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -52,7 +52,7 @@ describe('find message', () => {
     async (code) => {
       mocks.httpGet.mockResolvedValueOnce({ data: { ok: false, error: code } })
 
-      const error = await findMessageAction.run!($).catch((e) => e)
+      const error = await findMessageAction.run!($).catch((error_) => error_)
 
       expect(error).toBeInstanceOf(StepError)
       expect(error).toMatchObject({ kind: 'config' })
@@ -80,7 +80,7 @@ describe('find message', () => {
       },
     })
 
-    const error = await findMessageAction.run!($).catch((e) => e)
+    const error = await findMessageAction.run!($).catch((error_) => error_)
 
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({ kind: 'config' })

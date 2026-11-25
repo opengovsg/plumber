@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parseSchedulerPipesCheckConfig } from '../config'
 
-describe('parseSchedulerPipesCheckConfig', () => {
+describe(parseSchedulerPipesCheckConfig, () => {
   it('defaults the grace period to 900 seconds', () => {
     expect(parseSchedulerPipesCheckConfig({})).toEqual({
       missedRunGraceSeconds: 900,

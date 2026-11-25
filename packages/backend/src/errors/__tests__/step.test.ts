@@ -1,4 +1,4 @@
-import { Writable } from 'stream'
+import { Writable } from 'node:stream'
 
 import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import type { AxiosError } from 'axios'
@@ -22,7 +22,7 @@ const HTTP_ERROR = new HttpError({
   response: { status: 400, data: { reason: 'bad input' } },
 } as unknown as AxiosError)
 
-describe('StepError', () => {
+describe(StepError, () => {
   describe('options constructor', () => {
     it('serializes name, solution, kind and cause details into the message', () => {
       const error = new StepError({
@@ -59,7 +59,7 @@ describe('StepError', () => {
   })
 })
 
-describe('getStepErrorKind', () => {
+describe(getStepErrorKind, () => {
   it.each(['config', 'third-party', 'internal'] as const)(
     'returns the kind of a StepError with kind %s',
     (kind) => {
@@ -106,7 +106,7 @@ describe('getStepErrorKind', () => {
   })
 })
 
-describe('getErrorDetailsKind', () => {
+describe(getErrorDetailsKind, () => {
   it.each(['config', 'third-party', 'internal'] as const)(
     'returns the saved kind %s',
     (kind) => {
@@ -130,7 +130,7 @@ describe('getErrorDetailsKind', () => {
   })
 })
 
-describe('keepErrorKindViaCause', () => {
+describe(keepErrorKindViaCause, () => {
   const makeStepError = () =>
     new StepError({
       name: 'n',
@@ -157,6 +157,7 @@ describe('keepErrorKindViaCause', () => {
       delayType: 'step',
       kind: 'third-party',
     })
+
     const target = new UnrecoverableError('step failed')
 
     keepErrorKindViaCause(target, retriableError)
@@ -185,6 +186,7 @@ describe('keepErrorKindViaCause', () => {
 
   it('keeps the cause out of a redacted log record', async () => {
     const chunks: string[] = []
+
     const logger = winston.createLogger({
       format: winston.format.combine(
         winston.format.timestamp(),
@@ -203,6 +205,7 @@ describe('keepErrorKindViaCause', () => {
         }),
       ],
     })
+
     const target = new UnrecoverableError('step failed')
     keepErrorKindViaCause(target, makeStepError())
 

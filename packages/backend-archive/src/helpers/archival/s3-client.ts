@@ -14,7 +14,7 @@ export const archiveS3Client = new S3Client({
   }),
 })
 
-type PutArchiveObjectParams = {
+interface PutArchiveObjectParams {
   s3Client: S3Client
   bucket: string
   key: string

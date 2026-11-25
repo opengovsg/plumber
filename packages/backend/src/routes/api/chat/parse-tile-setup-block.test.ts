@@ -4,7 +4,7 @@ import { parseTileSetupBlock } from './parse-tile-setup-block'
 
 const makeBlock = (inner: string) => `<!-- TILE_SETUP_DATA\n${inner}\n-->`
 
-describe('parseTileSetupBlock', () => {
+describe(parseTileSetupBlock, () => {
   it('parses a create-tile block with name and columns', () => {
     const text = makeBlock(
       [

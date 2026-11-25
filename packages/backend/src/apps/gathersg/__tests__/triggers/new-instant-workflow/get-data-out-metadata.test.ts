@@ -6,7 +6,7 @@ import getDataOutMetadata from '../../../triggers/new-instant-workflow/get-data-
 const DEFAULT_CASE_DATA = {
   app: 'plumber-test',
   signature: 'sig123',
-  timestamp: new Date().getTime(),
+  timestamp: Date.now(),
 }
 
 const createMockExecutionStep = (dataOut: any) => ({
@@ -28,7 +28,7 @@ const createMockExecutionStep = (dataOut: any) => ({
   metadata: {},
 })
 
-describe('getDataOutMetadata', () => {
+describe(getDataOutMetadata, () => {
   it('should return null if dataOut is missing', async () => {
     const result = await getDataOutMetadata({} as any)
     expect(result).toBeNull()
@@ -68,6 +68,7 @@ describe('getDataOutMetadata', () => {
       const executionStep = createMockExecutionStep({
         data: { caseRef: 'CASE-001' },
       })
+
       const result = await getDataOutMetadata(executionStep)
       expect(result?.data.formsg).toEqual({ isHidden: true })
     })
@@ -144,6 +145,7 @@ describe('getDataOutMetadata', () => {
       const executionStep = createMockExecutionStep({
         data: { caseRef: 'CASE-001' },
       })
+
       const result = await getDataOutMetadata(executionStep)
       expect(result?.data.updatedBy).toEqual({ isHidden: true })
     })
@@ -158,6 +160,7 @@ describe('getDataOutMetadata', () => {
           },
         },
       })
+
       const result = await getDataOutMetadata(executionStep)
       expect(result?.data.updatedBy).toEqual({
         email: { label: 'Updated by (email)' },
@@ -169,6 +172,7 @@ describe('getDataOutMetadata', () => {
       const executionStep = createMockExecutionStep({
         data: { caseRef: 'CASE-001' },
       })
+
       const result = await getDataOutMetadata(executionStep)
       expect(result?.data.finalisedBy).toEqual({ isHidden: true })
     })
@@ -232,6 +236,7 @@ describe('getDataOutMetadata', () => {
   describe('Fields - Hex encoding', () => {
     it('should decode hex-encoded field names', async () => {
       const fieldName = 'field.with/special@chars'
+
       const hexEncodedKey = `${HEX_ENCODED_FIELD_PREFIX}${Buffer.from(
         fieldName,
       ).toString('hex')}`

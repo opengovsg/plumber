@@ -25,6 +25,7 @@ const httpErrorBodySchema = z.object({
  */
 export function getChatToastMessage(error: Error): string {
   const raw = error.message.trim()
+
   if (!raw) {
     return ''
   }
@@ -32,12 +33,14 @@ export function getChatToastMessage(error: Error): string {
   if (raw.startsWith('{')) {
     try {
       const parsed = httpErrorBodySchema.safeParse(JSON.parse(raw))
+
       if (parsed.success) {
         return parsed.data.error
       }
     } catch {
       // Not valid JSON — treat as an opaque dump below.
     }
+
     return AI_CHAT_GENERIC_TOAST_MESSAGE
   }
 

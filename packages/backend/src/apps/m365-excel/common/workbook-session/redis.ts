@@ -1,4 +1,4 @@
-import { type M365TenantInfo } from '@/config/app-env-vars/m365'
+import type { M365TenantInfo } from '@/config/app-env-vars/m365'
 import {
   makeRedisAppDataKey,
   redisAppDataClient,
@@ -44,11 +44,13 @@ export async function getSessionIdFromRedis(
   if (!results) {
     throw new Error('Redis transaction was aborted')
   }
+
   const [[getErr, sessionId], [expireErr]] = results
 
   if (getErr) {
     throw getErr
   }
+
   if (expireErr) {
     throw expireErr
   }

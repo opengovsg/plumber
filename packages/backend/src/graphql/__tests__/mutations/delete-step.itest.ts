@@ -1,20 +1,13 @@
 import { NotFoundError } from 'objection'
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  MockInstance,
-  vi,
-} from 'vitest'
+import type { MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import deleteStep from '@/graphql/mutations/delete-step'
 import logger from '@/helpers/logger'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import {
   generateMockCollaborator,
@@ -114,6 +107,7 @@ describe('deleteStep mutation', () => {
         name: 'Test Flow 2',
         // additional flow properties as needed
       })
+
     const otherStep = await generateMockStep(
       context,
       'sendTransactionalEmail',
@@ -146,6 +140,7 @@ describe('deleteStep mutation', () => {
     const steps = await testFlow
       .$relatedQuery('steps')
       .orderBy('position', 'asc')
+
     expect(steps).toHaveLength(3) // Original 3 steps
     expect(steps[0].type).toBe('trigger')
     expect(steps[0].key).toBeNull()
@@ -166,6 +161,7 @@ describe('deleteStep mutation', () => {
     const steps = await testFlow
       .$relatedQuery('steps')
       .orderBy('position', 'asc')
+
     expect(steps).toHaveLength(1) // Only trigger step remains
     expect(steps[0].type).toBe('trigger')
     expect(steps[0].position).toBe(1)
@@ -223,7 +219,7 @@ describe('deleteStep mutation', () => {
       { input: { ids: [testSteps[0].id], ...defaultFlowInput } },
       context,
     )
-    expect(patchLastUpdatedSpy).toHaveBeenCalledTimes(1)
+    expect(patchLastUpdatedSpy).toHaveBeenCalledOnce()
   })
 
   it('should call patchLastUpdated when deleting action steps', async () => {
@@ -234,7 +230,7 @@ describe('deleteStep mutation', () => {
       },
       context,
     )
-    expect(patchLastUpdatedSpy).toHaveBeenCalledTimes(1)
+    expect(patchLastUpdatedSpy).toHaveBeenCalledOnce()
   })
 
   it('should allow owner to delete steps', async () => {
@@ -243,6 +239,7 @@ describe('deleteStep mutation', () => {
       { input: { ids: [testSteps[1].id], ...defaultFlowInput } },
       context,
     )
+
     const steps = await testFlow
       .$relatedQuery('steps')
       .orderBy('position', 'asc')
@@ -259,6 +256,7 @@ describe('deleteStep mutation', () => {
       { input: { ids: [testSteps[1].id], ...defaultFlowInput } },
       context,
     )
+
     const steps = await testFlow
       .$relatedQuery('steps')
       .orderBy('position', 'asc')
@@ -335,9 +333,7 @@ describe('deleteStep mutation', () => {
       blockFlow.$relatedQuery('steps').orderBy('position', 'asc')
 
     beforeEach(async () => {
-      loggerErrorSpy = vi
-        .spyOn(logger, 'error')
-        .mockImplementation(() => logger)
+      loggerErrorSpy = vi.spyOn(logger, 'error').mockReturnValue(logger)
       blockFlow = await owner.$relatedQuery('flows').insertAndFetch({
         name: 'Block Flow',
       })

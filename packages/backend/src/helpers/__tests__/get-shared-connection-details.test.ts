@@ -1,4 +1,4 @@
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '@/models/app'
@@ -7,11 +7,13 @@ import TableMetadata from '@/models/table-metadata'
 
 import { getConnectionDetails } from '../get-shared-connection-details'
 
-vi.mock('@/models/app')
-vi.mock('@/models/connection')
-vi.mock('@/models/table-metadata')
+vi.mock(import('@/models/app'))
 
-describe('getConnectionDetails', () => {
+vi.mock(import('@/models/connection'))
+
+vi.mock(import('@/models/table-metadata'))
+
+describe(getConnectionDetails, () => {
   beforeEach(() => {
     vi.clearAllMocks()
 
@@ -32,19 +34,19 @@ describe('getConnectionDetails', () => {
     // Default mock: all connections exist (optimistic path)
     vi.mocked(Connection.query).mockReturnValue({
       select: vi.fn().mockReturnThis(),
-      whereIn: vi.fn().mockImplementation((_, ids) => {
+      whereIn: vi.fn().mockImplementation((_, ids) =>
         // Return all requested IDs as existing
-        return Promise.resolve(ids.map((id: string) => ({ id })))
-      }),
+        Promise.resolve(ids.map((id: string) => ({ id }))),
+      ),
     } as any)
 
     // Default mock: all tables exist (optimistic path)
     vi.mocked(TableMetadata.query).mockReturnValue({
       select: vi.fn().mockReturnThis(),
-      whereIn: vi.fn().mockImplementation((_, ids) => {
+      whereIn: vi.fn().mockImplementation((_, ids) =>
         // Return all requested IDs as existing
-        return Promise.resolve(ids.map((id: string) => ({ id })))
-      }),
+        Promise.resolve(ids.map((id: string) => ({ id }))),
+      ),
     } as any)
   })
 

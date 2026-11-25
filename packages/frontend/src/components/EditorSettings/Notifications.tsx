@@ -1,7 +1,7 @@
 import { useMutation } from '@apollo/client'
 import { Flex, FormControl, Skeleton, Stack, Text } from '@chakra-ui/react'
 import { Button, Checkbox, useToast } from '@opengovsg/design-system-react'
-import { NotificationRecipients } from '@plumber/types'
+import type { NotificationRecipients } from '@plumber/types'
 import { useCallback, useContext, useMemo } from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 
@@ -111,6 +111,7 @@ export default function Notifications() {
 
   const frequency =
     flow?.config?.errorConfig?.notificationFrequency ?? DEFAULT_FREQUENCY
+
   const notificationRecipients =
     flow?.config?.errorConfig?.notificationRecipients ?? DEFAULT_RECIPIENTS
 

@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   codeChallenge: vi.fn(() => 'generated-challenge'),
 }))
 
-vi.mock('openid-client', () => {
+vi.mock(import('openid-client'), () => {
   class Client {
     authorizationUrl = mocks.authorizationUrl
     callback = mocks.callback
@@ -40,16 +40,18 @@ vi.mock('openid-client', () => {
 const { privateKey: TEST_PRIVATE_KEY } = generateKeyPairSync('rsa', {
   modulusLength: 2048,
 })
+
 const TEST_PRIVATE_KEY_PEM = TEST_PRIVATE_KEY.export({
   type: 'pkcs8',
   format: 'pem',
 }) as string
+
 const TEST_PRIVATE_JWK = createPrivateKey({
   key: TEST_PRIVATE_KEY_PEM,
   format: 'pem',
 }).export({ format: 'jwk' })
 
-vi.mock('@/config/app', () => ({
+vi.mock(import('@/config/app'), () => ({
   default: {
     webAppUrl: 'http://localhost:3001',
     isDev: true,
@@ -71,6 +73,7 @@ describe('SsoClient', () => {
         callback: typeof mocks.callback
       } {
         mocks.clientConstructor(...args)
+
         return {
           authorizationUrl: mocks.authorizationUrl,
           callback: mocks.callback,
@@ -124,6 +127,7 @@ describe('SsoClient', () => {
       metadata: { issuer: 'https://one.gov.sg' },
       Client: function Client() {
         mocks.clientConstructor()
+
         return {}
       },
     })

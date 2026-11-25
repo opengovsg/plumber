@@ -20,6 +20,7 @@ function getParams($: Parameters<NonNullable<IRawAction['run']>>[0]) {
     if (!(error instanceof ZodError)) {
       throw error
     }
+
     throw new StepError({
       name: `Configuration problem: '${firstZodParseError(error)}'`,
       solution: GenericSolution.ReconfigureInvalidField,
@@ -30,6 +31,7 @@ function getParams($: Parameters<NonNullable<IRawAction['run']>>[0]) {
 
 function parseAmount(raw: string | undefined): number {
   const amount = Number(raw?.toString().trim())
+
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new StepError({
       name: `'${raw}' is not a valid amount of time`,
@@ -37,6 +39,7 @@ function parseAmount(raw: string | undefined): number {
       kind: 'config',
     })
   }
+
   return amount
 }
 
@@ -70,6 +73,7 @@ const action: IRawAction = {
 
     try {
       const firstDate = parseDate(params.firstDateFormat, params.firstDateValue)
+
       const secondDate = parseDate(
         params.secondDateFormat,
         params.secondDateValue,
@@ -84,6 +88,7 @@ const action: IRawAction = {
               kind: 'config',
             })
           }
+
           $.setActionItem({
             raw: computeComparison(
               firstDate,
@@ -91,6 +96,7 @@ const action: IRawAction = {
               secondDate,
             ),
           })
+
           return
         }
 
@@ -98,6 +104,7 @@ const action: IRawAction = {
           // Only the first row is used (the field is a multirow-multicol, but
           // a time gap is a single threshold — see fields.ts).
           const period = params.gapPeriod?.[0]
+
           if (!params.gapOperator || !period?.gapUnit) {
             throw new StepError({
               name: 'Incomplete time-gap configuration',
@@ -105,6 +112,7 @@ const action: IRawAction = {
               kind: 'config',
             })
           }
+
           const amount = parseAmount(period.gapAmount)
           $.setActionItem({
             raw: computeGap(
@@ -115,6 +123,7 @@ const action: IRawAction = {
               secondDate,
             ),
           })
+
           return
         }
 
@@ -126,9 +135,11 @@ const action: IRawAction = {
               kind: 'config',
             })
           }
+
           $.setActionItem({
             raw: computeDifference(firstDate, secondDate, params.diffUnit),
           })
+
           return
         }
       }
@@ -136,6 +147,7 @@ const action: IRawAction = {
       if (error instanceof StepError) {
         throw error
       }
+
       throw new StepError({
         name: `Error processing dates: '${error instanceof Error ? error.message : String(error)}'`,
         solution:

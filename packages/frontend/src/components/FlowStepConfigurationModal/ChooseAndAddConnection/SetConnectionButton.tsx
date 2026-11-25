@@ -18,6 +18,7 @@ const SetConnectionButton = ({
 }: SetConnectionButtonProps) => {
   const { modalState } = useContext(FlowStepConfigurationContext)
   const { selectedApp, selectedConnectionId } = modalState
+
   const supportsConnectionRegistration =
     !!selectedApp?.auth?.connectionRegistrationType
 
@@ -36,6 +37,7 @@ const SetConnectionButton = ({
     async function testInitialConnection() {
       await testConnection(selectedConnectionId)
     }
+
     if (selectedConnectionId) {
       testInitialConnection()
     }

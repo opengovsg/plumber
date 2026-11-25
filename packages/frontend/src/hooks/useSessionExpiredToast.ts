@@ -16,6 +16,7 @@ export function useSessionExpiredToast(): () => void {
     if (toast.isActive(SESSION_EXPIRED_TOAST_ID)) {
       return
     }
+
     toast({
       id: SESSION_EXPIRED_TOAST_ID,
       duration: null,

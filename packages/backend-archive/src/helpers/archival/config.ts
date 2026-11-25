@@ -14,42 +14,53 @@ const isDev = (process.env.APP_ENV ?? 'development') === 'development'
 
 function requireInt(name: string, defaultValue: number): number {
   const raw = process.env[name]
-  const value = parseInt(raw ?? String(defaultValue), 10)
+  const value = Number.parseInt(raw ?? String(defaultValue), 10)
+
   if (isNaN(value)) {
-    throw new Error(`${name} must be a valid integer, got: "${raw}"`)
+    throw new TypeError(`${name} must be a valid integer, got: "${raw}"`)
   }
+
   return value
 }
 
 function requireString(name: string): string {
   const value = process.env[name]
+
   if (!value) {
     throw new Error(`${name} must be set`)
   }
+
   return value
 }
 
 function requireIntStrict(name: string): number {
   const raw = process.env[name]
+
   if (raw === undefined || raw === '') {
     throw new Error(`${name} must be set`)
   }
-  const value = parseInt(raw, 10)
+
+  const value = Number.parseInt(raw, 10)
+
   if (isNaN(value)) {
-    throw new Error(`${name} must be a valid integer, got: "${raw}"`)
+    throw new TypeError(`${name} must be a valid integer, got: "${raw}"`)
   }
+
   return value
 }
 
 // Falls back to devDefault in dev; throws in non-dev envs.
 function devString(name: string, devDefault: string): string {
   const value = process.env[name]
+
   if (value) {
     return value
   }
+
   if (isDev) {
     return devDefault
   }
+
   throw new Error(`${name} must be set`)
 }
 

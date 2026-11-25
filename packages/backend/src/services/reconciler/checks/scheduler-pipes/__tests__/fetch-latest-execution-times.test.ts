@@ -10,7 +10,7 @@ const FLOW_A = '0b9f9a8e-5c1e-4c55-9a39-0f6f3f0a1a11'
 const FLOW_B = '1c8e8b7d-4b0d-4b44-8a28-1e5e2e1b2b22'
 const SINCE_MILLIS = Date.UTC(2026, 9, 25)
 
-describe('buildLatestExecutionTimesQuery', () => {
+describe(buildLatestExecutionTimesQuery, () => {
   const { sql, bindings } = buildLatestExecutionTimesQuery(
     [FLOW_A, FLOW_B],
     SINCE_MILLIS,
@@ -35,7 +35,7 @@ describe('buildLatestExecutionTimesQuery', () => {
   })
 })
 
-describe('fetchLatestExecutionTimes', () => {
+describe(fetchLatestExecutionTimes, () => {
   it('skips the query when no pipe is missing', async () => {
     await expect(fetchLatestExecutionTimes([], SINCE_MILLIS)).resolves.toEqual(
       new Map(),

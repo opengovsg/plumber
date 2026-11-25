@@ -16,9 +16,11 @@ export function getSelectableActions(
     if (action.hiddenFromUser) {
       return false
     }
+
     if (!app.key) {
       return true
     }
+
     return Boolean(getFlagValue(getAppActionFlag(app.key, action.key), true))
   })
 }

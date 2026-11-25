@@ -25,6 +25,7 @@ describe('analytics history', () => {
          AND confdeltype NOT IN ('a', 'r')
        ORDER BY 2, 1`,
     )
+
     expect(rows).toEqual([])
   })
 })

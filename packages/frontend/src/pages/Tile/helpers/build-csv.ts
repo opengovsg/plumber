@@ -45,6 +45,7 @@ export function buildCsv(
         row[columnIdToNameMap[key]] = value
       }
     })
+
     return row
   })
 

@@ -33,7 +33,7 @@ const approvalProposal = [
   action('rejectedEmail', { approvalBranch: 'reject' }),
 ]
 
-describe('toProposalSteps', () => {
+describe(toProposalSteps, () => {
   it('numbers the trigger and actions in order', () => {
     const steps = toProposalSteps(trigger, approvalProposal)
 
@@ -80,7 +80,9 @@ describe('toProposalSteps', () => {
       action('urgentEmail', { approvalBranch: 'reject' }),
       action('urgentSms', { approvalBranch: 'reject' }),
     ])
+
     const approvalId = steps[1].id as string
+
     const items = (branch: 'approve' | 'reject') =>
       buildPreviewItems(
         filterStepsByApprovalBranch(steps, { [approvalId]: branch }).slice(1),
@@ -116,6 +118,7 @@ describe('toProposalSteps', () => {
   it('shows the approved path first and the rejected path on request', () => {
     const steps = toProposalSteps(trigger, approvalProposal)
     const approvalId = steps[1].id as string
+
     const keys = (branch: 'approve' | 'reject') =>
       filterStepsByApprovalBranch(steps, { [approvalId]: branch }).map(
         (step) => step.key,

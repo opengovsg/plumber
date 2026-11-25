@@ -1,9 +1,9 @@
-import { type IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import z from 'zod'
 
 import StepError from '@/errors/step'
 
-import WorkbookSession from './workbook-session'
+import type WorkbookSession from './workbook-session'
 
 // Can get more info e.g. formulas, numberFormat, text for possible date manipulation but too complex for now
 const msGraphRangeResponseSchema = z
@@ -16,6 +16,7 @@ const msGraphRangeResponseSchema = z
     if (response.values.length === 0) {
       throw new Error('Excel table is missing the header row')
     }
+
     return {
       rowCount: response.rowCount,
       headerSheetRowIndex: response.rowIndex,

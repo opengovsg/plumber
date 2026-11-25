@@ -1,4 +1,4 @@
-import { NotificationRecipients } from '@plumber/types'
+import type { NotificationRecipients } from '@plumber/types'
 
 import Flow from '@/models/flow'
 
@@ -40,6 +40,7 @@ export async function getNotificationCcRecipients(
         ),
       )
       .map((collaborator) => collaborator.user.email)
+
     ccList.push(...collaboratorsToCC)
   }
 

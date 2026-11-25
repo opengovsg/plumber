@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   flowFindById: vi.fn(),
 }))
 
-vi.mock('@/apps', () => ({
+vi.mock(import('@/apps'), () => ({
   default: {
     formsg: {
       key: 'formsg',
@@ -21,11 +21,11 @@ vi.mock('@/apps', () => ({
   },
 }))
 
-vi.mock('@/helpers/global-variable', () => ({
+vi.mock(import('@/helpers/global-variable'), () => ({
   default: vi.fn().mockResolvedValue({}),
 }))
 
-vi.mock('@/models/flow', () => ({
+vi.mock(import('@/models/flow'), () => ({
   default: {
     query: vi.fn().mockReturnValue({
       findById: mocks.flowFindById,
@@ -51,7 +51,7 @@ const makeUser = () =>
     }),
   }) as any
 
-describe('verifyConnectionRegistrationService', () => {
+describe(verifyConnectionRegistrationService, () => {
   let user: ReturnType<typeof makeUser>
 
   beforeEach(() => {

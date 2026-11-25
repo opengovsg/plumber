@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -6,9 +6,9 @@ import { ForbiddenError } from '@/errors/graphql-errors'
 import deleteTable from '@/graphql/mutations/tiles/delete-table'
 import TableCollaborator from '@/models/table-collaborators'
 import TableMetadata from '@/models/table-metadata'
-import { DatabaseType } from '@/models/tiles/types'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type { DatabaseType } from '@/models/tiles/types'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import {
   generateMockContext,
@@ -31,6 +31,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         userId: context.currentUser.id,
         databaseType: databaseType as 'ddb' | 'pg',
       })
+
       dummyTable = mockTable.table
       editor = mockTable.editor
       viewer = mockTable.viewer
@@ -48,18 +49,21 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         { input: { id: dummyTable.id } },
         context,
       )
+
       const tableColumnCount = await dummyTable
         .$relatedQuery('columns')
         .resultSize()
 
       const deletedTable = await TableMetadata.query().findById(dummyTable.id)
+
       const tableCollaborators = await TableCollaborator.query().where({
         table_id: dummyTable.id,
       })
+
       expect(success).toBe(true)
       expect(deletedTable).toBeUndefined()
       expect(tableColumnCount).toBe(0)
-      expect(tableCollaborators.length).toBe(0)
+      expect(tableCollaborators).toHaveLength(0)
     })
 
     it('should throw an error if user is not the owner', async () => {

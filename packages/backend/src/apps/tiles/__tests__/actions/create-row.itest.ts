@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -9,9 +9,9 @@ import {
   generateMockTableRowData,
 } from '@/graphql/__tests__/mutations/tiles/table.mock'
 import TableMetadata from '@/models/table-metadata'
-import { DatabaseType } from '@/models/tiles/types'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type { DatabaseType } from '@/models/tiles/types'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import tiles from '../..'
 import createRowAction from '../../actions/create-row'
@@ -33,6 +33,7 @@ describe.each([['ddb'], ['pg']] as const)(
         userId: context.currentUser.id,
         databaseType,
       })
+
       dummyTable = mockTable.table
       editor = mockTable.editor
       viewer = mockTable.viewer
@@ -44,6 +45,7 @@ describe.each([['ddb'], ['pg']] as const)(
       })
 
       const validData = generateMockTableRowData({ columnIds: dummyColumnIds })
+
       const rowData = Object.keys(validData).map((columnId) => ({
         columnId,
         cellValue: validData[columnId],

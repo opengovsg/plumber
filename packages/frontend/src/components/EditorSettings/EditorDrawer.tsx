@@ -10,7 +10,7 @@ import {
 import { IconButton } from '@opengovsg/design-system-react'
 import { BiMenuAltLeft } from 'react-icons/bi'
 
-import { GroupedDrawerLinks } from '.'
+import type { GroupedDrawerLinks } from '.'
 import EditorSidebar from './EditorSidebar'
 
 interface EditorDrawerProps {

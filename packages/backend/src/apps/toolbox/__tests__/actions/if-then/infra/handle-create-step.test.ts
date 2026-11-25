@@ -1,5 +1,6 @@
 import type { IStepConfig } from '@plumber/types'
-import { raw, Transaction } from 'objection'
+import type { Transaction } from 'objection'
+import { raw } from 'objection'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fixupEndStepOnCreateStep } from '@/apps/toolbox/actions/if-then/infra/handle-create-step'
@@ -12,16 +13,18 @@ const stepPatchMocks = vi.hoisted(() => ({
   deleteCalls: [] as string[],
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: () => ({
       findById: (id: string) => ({
         patch: (patch: unknown) => {
           stepPatchMocks.patchCalls.push({ id, patch })
+
           return Promise.resolve()
         },
         delete: () => {
           stepPatchMocks.deleteCalls.push(id)
+
           return Promise.resolve()
         },
       }),
@@ -29,7 +32,7 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-type Fixture = {
+interface Fixture {
   id: string
   appKey?: string
   key?: string
@@ -71,7 +74,7 @@ const ifThen = (
 
 const FLOW_ID = 'flow1'
 
-describe('fixupEndStepOnCreateStep', () => {
+describe(fixupEndStepOnCreateStep, () => {
   const trx = {} as Transaction
 
   const flowPositionPatchMocks = {
@@ -90,6 +93,7 @@ describe('fixupEndStepOnCreateStep', () => {
       .fn()
       .mockResolvedValueOnce(initialSteps)
       .mockResolvedValue(stepsAfterBlankRemoval)
+
     return {
       id: FLOW_ID,
       $relatedQuery: vi.fn(() => ({
@@ -100,6 +104,7 @@ describe('fixupEndStepOnCreateStep', () => {
               threshold: value,
               patch,
             })
+
             return Promise.resolve()
           }),
         })),
@@ -132,6 +137,7 @@ describe('fixupEndStepOnCreateStep', () => {
     const block = ifThen('block', 2)
     const blankChild = blank('blankChild', 3)
     const newStep = plain('newStep', 4)
+
     const flow = fakeFlow(
       [trigger(1), block, blankChild, newStep],
       [trigger(1), block, { ...newStep, position: 3 }],

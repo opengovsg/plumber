@@ -247,25 +247,23 @@ This stack adds a warning on the merge button when users are bypassing GitHub ru
 
 ## Why?
 
-Users who can bypass rulesets (via org admin or team membership) currently see no indication
-they're circumventing branch protection. This PR threads the bypass data from the server to
-enable the frontend warning (PR 2) to display it.
+Users who can bypass rulesets (via org admin or team membership) currently see no indication they're circumventing branch protection. This PR threads the bypass data from the server to enable the frontend warning (PR 2) to display it.
 ```
 
 ---
 
 ## Troubleshooting
 
-| Problem                                             | Solution                                                                           |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| "Cannot perform this operation on untracked branch" | Run `gt track -p main` first                                                       |
-| Stack parented on wrong branch                      | Use `gt track -p main` then `gt restack`                                           |
-| Need to reorder PRs                                 | Use `gt move`                                                                      |
-| Conflicts during restack                            | Resolve conflicts, then `git rebase --continue`                                    |
-| Want to split a PR                                  | Reset commits (`git reset HEAD^`), re-stage selectively, create new branches       |
-| Need to delete a branch (non-interactive)           | `gt delete <branch> -f -q`                                                         |
-| `gt restack` hitting unrelated conflicts            | Use targeted `git rebase <target>` instead (see below)                             |
-| Rebase interrupted mid-conflict                     | Check if files are resolved but unstaged, then `git add` + `git rebase --continue` |
+| Problem | Solution |
+| --- | --- |
+| "Cannot perform this operation on untracked branch" | Run `gt track -p main` first |
+| Stack parented on wrong branch | Use `gt track -p main` then `gt restack` |
+| Need to reorder PRs | Use `gt move` |
+| Conflicts during restack | Resolve conflicts, then `git rebase --continue` |
+| Want to split a PR | Reset commits (`git reset HEAD^`), re-stage selectively, create new branches |
+| Need to delete a branch (non-interactive) | `gt delete <branch> -f -q` |
+| `gt restack` hitting unrelated conflicts | Use targeted `git rebase <target>` instead (see below) |
+| Rebase interrupted mid-conflict | Check if files are resolved but unstaged, then `git add` + `git rebase --continue` |
 
 ---
 

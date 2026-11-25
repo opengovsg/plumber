@@ -6,10 +6,10 @@ import {
   MAX_TOTAL_ATTACHMENT_SIZE_MB,
   SES_BLOCKED_EXTENSIONS,
 } from '@plumber/shared'
-import { IFlow, TDataOutMetadatumType } from '@plumber/types'
-import { FieldValues } from 'react-hook-form'
+import type { IFlow, TDataOutMetadatumType } from '@plumber/types'
+import type { FieldValues } from 'react-hook-form'
 
-import { type CheckboxVariable } from './components/Checkbox'
+import type { CheckboxVariable } from './components/Checkbox'
 
 const KB = 1024
 const MB = KB * KB
@@ -22,7 +22,7 @@ export interface AttachmentConfigInput {
   updatedAt?: string | number
 }
 
-type FileSizeValidationResult = {
+interface FileSizeValidationResult {
   isValid: boolean
   error?: string
 }
@@ -32,11 +32,13 @@ export function formatFileSizeToStr(sizeInBytes: number): string {
     return `${sizeInBytes} B` // Bytes
   } else if (sizeInBytes < MB) {
     const sizeInKB = (sizeInBytes / KB).toFixed(2) // Kilobytes with 2 decimal places
+
     return `${sizeInKB} KB`
-  } else {
-    const sizeInMB = (sizeInBytes / MB).toFixed(2) // Megabytes with 2 decimal places
-    return `${sizeInMB} MB`
   }
+
+  const sizeInMB = (sizeInBytes / MB).toFixed(2) // Megabytes with 2 decimal places
+
+  return `${sizeInMB} MB`
 }
 
 function sortAttachmentsByUpdatedAt(options: CheckboxVariable[]) {
@@ -44,6 +46,7 @@ function sortAttachmentsByUpdatedAt(options: CheckboxVariable[]) {
     if (!a.updatedAt || !b.updatedAt) {
       return 0
     }
+
     return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
   })
 }
@@ -68,6 +71,7 @@ export function createUpdateStep(
   updatedAttachments: string[],
 ) {
   const { appKey, id, key, parameters, connection } = formValues
+
   const mutationInput: Record<string, unknown> = {
     id,
     key,
@@ -87,6 +91,7 @@ export function createUpdateStep(
   if (appKey) {
     mutationInput.appKey = appKey
   }
+
   return mutationInput
 }
 
@@ -99,6 +104,7 @@ export function reformatToCheckboxVariables(
 
   return sortAttachmentsByUpdatedAt(options).map((a, index) => {
     const { name, displayedValue, value, size, updatedAt } = a
+
     return {
       /**
        * NOTE: we store the value as name because variables are stored
@@ -128,6 +134,7 @@ export function reformatToAttachmentConfig(
 
   return sortAttachmentsByUpdatedAt(options).map((o) => {
     const { displayedValue, name, value, size, updatedAt } = o
+
     return {
       name,
       displayedValue,
@@ -145,13 +152,16 @@ export function validateFiles(
   maxFiles: number = MAX_ATTACHMENT_COUNT,
 ): FileSizeValidationResult {
   const fileSize = file.size ?? 0
+
   const selectedOptions = options.filter((o) =>
     currentSelection.includes(o.name),
   )
+
   const currentTotalSize = selectedOptions.reduce(
     (acc, curr) => acc + (curr?.size ?? 0),
     0,
   )
+
   const totalSize = currentTotalSize + fileSize
   const currentFileCount = currentSelection.length + 1
 
@@ -164,6 +174,7 @@ export function validateFiles(
 
   const { isValid: isValidFileSize, error: fileSizeError } =
     validateFileSize(file)
+
   if (!isValidFileSize) {
     return { isValid: false, error: fileSizeError }
   }
@@ -174,6 +185,7 @@ export function validateFiles(
       error: `Total size of attachments exceeds ${MAX_TOTAL_ATTACHMENT_SIZE_MB}MB`,
     }
   }
+
   return { isValid: true }
 }
 
@@ -181,23 +193,27 @@ export function validateFileSize(
   file: File | CheckboxVariable,
 ): FileSizeValidationResult {
   const fileSize = file.size ?? 0
+
   if (fileSize > MAX_ATTACHMENT_FILE_SIZE_BYTES) {
     return {
       isValid: false,
       error: `Size of attachment exceeds ${MAX_ATTACHMENT_FILE_SIZE_MB}MB`,
     }
   }
+
   return { isValid: true }
 }
 
 export function validateFileExtension(file: File): FileSizeValidationResult {
   const parts = file.name.split('.')
   const extension = parts.length > 1 ? parts.pop()?.toLowerCase() : undefined
+
   if (extension && SES_BLOCKED_EXTENSIONS.includes(extension)) {
     return {
       isValid: false,
       error: `Files with a .${extension} extension are not supported`,
     }
   }
+
   return { isValid: true }
 }

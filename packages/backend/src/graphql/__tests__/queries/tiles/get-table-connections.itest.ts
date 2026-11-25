@@ -1,12 +1,12 @@
-import crypto from 'crypto'
+import crypto from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import getTableConnections from '@/graphql/queries/tiles/get-table-connections'
 import getTables from '@/graphql/queries/tiles/get-tables'
 import Flow from '@/models/flow'
-import { DatabaseType } from '@/models/tiles/types'
-import Context from '@/types/express/context'
+import type { DatabaseType } from '@/models/tiles/types'
+import type Context from '@/types/express/context'
 
 import {
   generateMockContext,
@@ -39,10 +39,11 @@ describe('get table connections query', () => {
       { tableIds: [] },
       context,
     )
+
     const flowQuerySpy = vi.spyOn(Flow, 'query')
     expect(flowQuerySpy).not.toHaveBeenCalled()
     expect(tableConnections).toEqual({})
-    expect(Object.keys(tableConnections!).length).toBe(0)
+    expect(Object.keys(tableConnections!)).toHaveLength(0)
   })
 
   it('should return empty object if user has no access to any tables', async () => {
@@ -54,8 +55,9 @@ describe('get table connections query', () => {
       { tableIds: testIds },
       context,
     )
+
     expect(tableConnections).toEqual({})
-    expect(Object.keys(tableConnections!).length).toBe(0)
+    expect(Object.keys(tableConnections!)).toHaveLength(0)
   })
 
   it.each<[DatabaseType]>([['ddb'], ['pg']])(
@@ -63,11 +65,13 @@ describe('get table connections query', () => {
     async (databaseType: DatabaseType) => {
       const numTables = 5
       const tablePipeCount: TablePipeCountObj = {}
+
       for (let i = 0; i < numTables; i++) {
         const res = await generateMockTable({
           userId: context.currentUser.id,
           databaseType,
         })
+
         const { id: tableId } = res.table
 
         const [numFlows, numSteps] = [getRandNum(), getRandNum()]
@@ -84,8 +88,10 @@ describe('get table connections query', () => {
 
       // tests each page
       const limit = 2
+
       for (let i = 0; i < Math.ceil(numTables / 2); i++) {
         const offset = limit * i
+
         const { edges, pageInfo } = await getTables(
           {},
           { limit, offset },
@@ -105,7 +111,8 @@ describe('get table connections query', () => {
           { tableIds: pageTableIds },
           context,
         )
-        expect(Object.keys(tableConnections!).length).toBe(expectedLength)
+
+        expect(Object.keys(tableConnections!)).toHaveLength(expectedLength)
         expect(Object.keys(tableConnections!).sort()).toEqual(
           pageTableIds.sort(),
         )
@@ -122,11 +129,13 @@ describe('get table connections query', () => {
     async (databaseType: DatabaseType) => {
       const numTables = 5
       const tablePipeCount: TablePipeCountObj = {}
+
       for (let i = 0; i < numTables; i++) {
         const res = await generateMockTable({
           userId: context.currentUser.id,
           databaseType,
         })
+
         const { id: tableId } = res.table
         const { id: editorId } = res.editor
 
@@ -134,6 +143,7 @@ describe('get table connections query', () => {
         const [editorFlows, editorSteps] = [getRandNum(), getRandNum()]
 
         tablePipeCount[tableId] = numFlows + editorFlows
+
         for (let i = 0; i < numFlows; i++) {
           await generateMockFlow({
             userId: context.currentUser.id,
@@ -141,6 +151,7 @@ describe('get table connections query', () => {
             numSteps,
           })
         }
+
         for (let i = 0; i < editorFlows; i++) {
           await generateMockFlow({
             userId: editorId,
@@ -152,8 +163,10 @@ describe('get table connections query', () => {
 
       // tests each page
       const limit = 2
+
       for (let i = 0; i < Math.ceil(numTables / 2); i++) {
         const offset = limit * i
+
         const { edges, pageInfo } = await getTables(
           {},
           { limit, offset },
@@ -173,7 +186,8 @@ describe('get table connections query', () => {
           { tableIds: pageTableIds },
           context,
         )
-        expect(Object.keys(tableConnections!).length).toBe(expectedLength)
+
+        expect(Object.keys(tableConnections!)).toHaveLength(expectedLength)
         expect(Object.keys(tableConnections!).sort()).toEqual(
           pageTableIds.sort(),
         )
@@ -190,11 +204,13 @@ describe('get table connections query', () => {
     async (databaseType: DatabaseType) => {
       const numTables = 5
       const tablePipeCount: TablePipeCountObj = {}
+
       for (let i = 0; i < numTables; i++) {
         const res = await generateMockTable({
           userId: context.currentUser.id,
           databaseType,
         })
+
         const { id: tableId } = res.table
         const { id: editorId } = res.editor
 
@@ -202,6 +218,7 @@ describe('get table connections query', () => {
         const [editorFlows, editorSteps] = [getRandNum(), getRandNum()]
 
         tablePipeCount[tableId] = numFlows + editorFlows
+
         for (let i = 0; i < numFlows; i++) {
           await generateMockFlow({
             userId: context.currentUser.id,
@@ -209,6 +226,7 @@ describe('get table connections query', () => {
             numSteps,
           })
         }
+
         for (let i = 0; i < editorFlows; i++) {
           await generateMockFlow({
             userId: editorId,
@@ -233,12 +251,14 @@ describe('get table connections query', () => {
       const pageTableIds = edges.map((edge) => edge.node.id)
       const testIds = [...pageTableIds, crypto.randomUUID()] // add a random table id
       expect(testIds).toHaveLength(numTables + 1)
+
       const tableConnections = await getTableConnections(
         {},
         { tableIds: testIds },
         context,
       )
-      expect(Object.keys(tableConnections!).length).toBe(numTables)
+
+      expect(Object.keys(tableConnections!)).toHaveLength(numTables)
       expect(Object.keys(tableConnections!).sort()).toEqual(pageTableIds.sort())
 
       Object.entries(tableConnections!).forEach(([key, value]) => {

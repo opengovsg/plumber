@@ -1,4 +1,4 @@
-import { Transaction } from 'objection'
+import type { Transaction } from 'objection'
 
 import {
   BLOCK_END_STEP_ID,
@@ -12,7 +12,7 @@ import {
   rejectEndStepWrite,
   validateEndStepWrite,
 } from '@/apps/toolbox/common/validate-end-step'
-import Flow from '@/models/flow'
+import type Flow from '@/models/flow'
 import type Step from '@/models/step'
 
 import { deriveIfThenV1EndStep } from './end-step-utils'
@@ -39,6 +39,7 @@ export async function fixupEndStepOnCreateStep({
   wantsSelfEndStep: boolean
 }): Promise<void> {
   const flowId = flow.id
+
   const flowSteps = await flow
     .$relatedQuery('steps', trx)
     .orderBy('position', 'asc')
@@ -52,6 +53,7 @@ export async function fixupEndStepOnCreateStep({
         flowId,
       })
     }
+
     validateEndStepWrite({
       flowSteps,
       ifThenStepId: newStep.id,
@@ -63,6 +65,7 @@ export async function fixupEndStepOnCreateStep({
 
   if (previousBlockId != null) {
     const blockStep = flowSteps.find((step) => step.id === previousBlockId)
+
     if (!blockStep || !isIfThenStep(blockStep)) {
       rejectEndStepWrite('previous-block-not-if-then', {
         previousBlockId,
@@ -73,6 +76,7 @@ export async function fixupEndStepOnCreateStep({
     // Already marked: nothing to pin here, this check is just a bug tripwire.
     if (isIfThenV2(blockStep)) {
       const explicitEndStepId = blockStep.config[BLOCK_END_STEP_ID]
+
       if (previousStep.id !== explicitEndStepId) {
         rejectEndStepWrite('previous-step-not-block-end', {
           previousBlockId,
@@ -81,22 +85,27 @@ export async function fixupEndStepOnCreateStep({
           flowId,
         })
       }
+
       return
     }
 
     // Excludes the new step from the extent scan so a plain add-after isn't
     // absorbed into the block.
     const preInsertSteps = flowSteps.filter((step) => step.id !== newStep.id)
+
     const preBlockStep = preInsertSteps.find(
       (step) => step.id === previousBlockId,
     )
+
     if (!preBlockStep) {
       rejectEndStepWrite('previous-block-not-found', {
         previousBlockId,
         flowId,
       })
     }
+
     const derivedEndStep = deriveIfThenV1EndStep(preInsertSteps, preBlockStep)
+
     if (previousStep.id !== derivedEndStep.id) {
       rejectEndStepWrite('previous-step-not-block-end', {
         previousBlockId,
@@ -117,6 +126,7 @@ export async function fixupEndStepOnCreateStep({
         preBlockStep,
         new Set([newStep.id]),
       )
+
     const finalFlowSteps = cleaned
       ? await flow.$relatedQuery('steps', trx).orderBy('position', 'asc')
       : flowSteps
@@ -128,6 +138,7 @@ export async function fixupEndStepOnCreateStep({
       flowId,
     })
     await pinEndStep(trx, blockStep.id, finalEndStep.id)
+
     return
   }
 
@@ -136,6 +147,7 @@ export async function fixupEndStepOnCreateStep({
       (step) =>
         isIfThenV2(step) && step.config[BLOCK_END_STEP_ID] === previousStep.id,
     )
+
     if (blockToExtend) {
       validateEndStepWrite({
         flowSteps,

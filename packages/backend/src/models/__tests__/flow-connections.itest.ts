@@ -1,9 +1,9 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { generateMockContext } from '@/graphql/__tests__/mutations/tiles/table.mock'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import Flow from '../flow'
 import FlowConnections from '../flow-connections'
@@ -54,7 +54,9 @@ describe('FlowConnections model', () => {
       const hasCollaboratorsSpy = vi
         .spyOn(Flow, 'hasCollaborators')
         .mockResolvedValue(true)
+
       const mockConnectionId = randomUUID()
+
       const result = await FlowConnections.addFlowConnection({
         flowId: mockFlowId,
         connectionId: mockConnectionId,

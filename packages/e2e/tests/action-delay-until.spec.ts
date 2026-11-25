@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import test, { expect } from '@playwright/test'
 
@@ -9,7 +9,7 @@ import { fetchKeyValue } from '../utils/webhook-check'
 
 const ACTION_WEBHOOK_URL = `${BASE_URL}/webhooks/${PIPE_IDS.delayUntil}`
 
-test.setTimeout(65000)
+test.setTimeout(65_000)
 
 test.describe.serial('Action Delay Until', () => {
   const timestamp = dayjs().add(1, 'minute')
@@ -18,6 +18,7 @@ test.describe.serial('Action Delay Until', () => {
   let uuid: string
   test('Can be triggered successfully', async ({ request }) => {
     uuid = randomUUID()
+
     const res = await request.post(ACTION_WEBHOOK_URL, {
       data: {
         uuid,
@@ -25,10 +26,11 @@ test.describe.serial('Action Delay Until', () => {
         time,
       },
     })
+
     expect(res.status()).toBe(200)
   })
   test('Will send a webhook within the right timeframe', async () => {
-    await wait(60000)
+    await wait(60_000)
     const storedValue = await fetchKeyValue(uuid)
     expect(storedValue?.timestamp).toBeGreaterThan(
       dayjs(`${date} ${time}`).unix(),

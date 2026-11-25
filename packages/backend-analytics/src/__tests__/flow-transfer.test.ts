@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 
 import { flowTransferTable, toFlowTransferRow } from '../tables/flow-transfer'
 
-describe('toFlowTransferRow', () => {
+describe(toFlowTransferRow, () => {
   it('maps owner ids to user id columns and leaves no other column', () => {
     const createdAt = new Date('2026-10-01T00:00:00.000Z')
+
     const transfer = BaseFlowTransfer.fromDatabaseJson({
       id: 'transfer-1',
       flow_id: 'flow-1',

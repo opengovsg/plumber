@@ -26,8 +26,9 @@ export const requestSchema = z
       })
       .transform((value) => {
         if (!value || value.length === 0) {
-          return undefined
+          return
         }
+
         return normalizeSpecialChars(value)
       })
       .nullish(),
@@ -39,8 +40,9 @@ export const requestSchema = z
       })
       .transform((value) => {
         if (!value || value.length === 0) {
-          return undefined
+          return
         }
+
         return value
       })
       .nullish(),
@@ -50,13 +52,15 @@ export const requestSchema = z
       .max(255, { message: 'Payer email cannot be more than 255 characters' })
       .transform((value, context) => {
         if (!value || value.length === 0) {
-          return undefined
+          return
         }
+
         if (!emailValidator.validate(value)) {
           context.addIssue({
             code: z.ZodIssueCode.custom,
             message: 'Invalid payer email',
           })
+
           return z.NEVER
         }
 
@@ -77,7 +81,7 @@ export const requestSchema = z
           .number<string>()
           .int('Payment amount must be round number')
           .min(50, { message: 'Payment amount must be larger than 50 cents' })
-          .max(99999999, {
+          .max(99_999_999, {
             message: 'Payment amount cannot be larger than $999999.99',
           }),
       ),
@@ -121,6 +125,7 @@ export const requestSchema = z
         }
 
         const result: Record<string, string> = Object.create(null)
+
         for (const metadatum of metadata) {
           if (!metadatum.value) {
             // Null values are not allowed. This isn't needed once FIXME above
@@ -129,6 +134,7 @@ export const requestSchema = z
               code: z.ZodIssueCode.custom,
               message: 'Metadata value cannot be empty',
             })
+
             return z.NEVER
           }
 

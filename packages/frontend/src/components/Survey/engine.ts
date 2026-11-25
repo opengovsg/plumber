@@ -1,6 +1,7 @@
 import type { SurveyConfig } from './config'
 
 export type SeqFlow = 'pipe' | 'regular' | 'aiBuilder'
+
 export type SeqTriggerType = 'completion' | 'abandon'
 
 export type SuppressReason =
@@ -45,6 +46,7 @@ function daysSince(date: Date | null, now: Date): number {
   if (!date) {
     return Infinity
   }
+
   return (now.getTime() - date.getTime()) / MS_PER_DAY
 }
 
@@ -72,9 +74,11 @@ export interface ConfettiHistory {
 
 export function lastActedAt(history: ConfettiHistory): Date | null {
   const { lastRespondedAt: responded, lastDismissedAt: dismissed } = history
+
   if (!responded || !dismissed) {
     return responded ?? dismissed
   }
+
   return responded > dismissed ? responded : dismissed
 }
 
@@ -94,16 +98,20 @@ export function checkHistory(
   if (history === undefined) {
     return 'pending'
   }
+
   if (history === null) {
     return 'unavailable'
   }
+
   if (isAlwaysShown(survey, config)) {
     return 'show'
   }
+
   const cooldownDays =
     survey.type === 'CSAT'
       ? config.csatCooldownDays
       : config.seqCooldownDaysPerFlow
+
   return daysSince(lastActedAt(history), now) >= cooldownDays
     ? 'show'
     : 'cooldown'
@@ -120,9 +128,11 @@ export function historyGate(
   if (check === 'unavailable' || check === 'cooldown') {
     return 'hide'
   }
+
   if (check === 'pending' && !hasWaitedOut) {
     return 'wait'
   }
+
   return 'use_local'
 }
 
@@ -140,12 +150,14 @@ export function evaluate({
   now: Date
 }): SurveyDecision {
   const candidate = trigger.seqCandidate
+
   const seq: ActiveSurvey | undefined = candidate && {
     type: 'SEQ',
     flow: candidate.flow,
     trigger: candidate.type,
     ...(candidate.pipeId && { pipeId: candidate.pipeId }),
   }
+
   if (seq && isAlwaysShown(seq, config)) {
     return seq
   }
@@ -153,13 +165,16 @@ export function evaluate({
   if (sessionPromptShown) {
     return { type: 'NONE', reason: 'session_gate' }
   }
+
   if (daysSince(user.lastPromptAt, now) < config.globalCooldownDays) {
     return { type: 'NONE', reason: 'global_gate' }
   }
 
   const isNewUser =
     daysSince(user.signupAt, now) < config.csatNewUserSuppressDays
+
   const csatAgeDays = daysSince(user.lastCsatAt, now)
+
   const csatDue =
     trigger.isPausePoint && !isNewUser && csatAgeDays >= config.csatCooldownDays
 
@@ -168,6 +183,7 @@ export function evaluate({
   }
 
   let seqSuppressReason: SuppressReason | undefined
+
   if (candidate) {
     if (candidate.expiresAt && candidate.expiresAt.getTime() <= now.getTime()) {
       seqSuppressReason = 'expired'
@@ -184,11 +200,14 @@ export function evaluate({
   if (csatDue) {
     return { type: 'CSAT' }
   }
+
   if (seqSuppressReason) {
     return { type: 'NONE', reason: seqSuppressReason }
   }
+
   if (trigger.isPausePoint) {
     return { type: 'NONE', reason: isNewUser ? 'new_user' : 'csat_cooldown' }
   }
+
   return { type: 'NONE' }
 }

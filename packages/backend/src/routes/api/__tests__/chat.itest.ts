@@ -18,24 +18,25 @@ const mocks = vi.hoisted(() => ({
   convertToModelMessages: vi.fn((msgs) => msgs),
 }))
 
-vi.mock('@/helpers/launch-darkly', () => ({
+vi.mock(import('@/helpers/launch-darkly'), () => ({
   getAllLdFlags: mocks.getAllLdFlags,
   getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
-vi.mock('@/helpers/ai/get-prompt', () => ({
+vi.mock(import('@/helpers/ai/get-prompt'), () => ({
   getPrompt: mocks.getPrompt,
 }))
 
-vi.mock('@langfuse/tracing', () => ({
+vi.mock(import('@langfuse/tracing'), () => ({
   observe: mocks.observe,
   getActiveTraceId: mocks.getActiveTraceId,
   updateActiveObservation: mocks.updateActiveObservation,
   updateActiveTrace: mocks.updateActiveTrace,
 }))
 
-vi.mock('ai', async (importOriginal) => {
+vi.mock(import('ai'), async (importOriginal) => {
   const actual = await importOriginal<typeof import('ai')>()
+
   return {
     ...actual,
     convertToModelMessages: mocks.convertToModelMessages,
@@ -47,39 +48,40 @@ vi.mock('ai', async (importOriginal) => {
   }
 })
 
-vi.mock('@ai-sdk/mcp', () => ({
+vi.mock(import('@ai-sdk/mcp'), () => ({
   experimental_createMCPClient: vi.fn().mockResolvedValue({
     tools: vi.fn().mockResolvedValue({}),
     close: vi.fn().mockResolvedValue(undefined),
   }),
 }))
 
-vi.mock('jsonwebtoken', () => ({
+vi.mock(import('jsonwebtoken'), () => ({
   default: { sign: vi.fn().mockReturnValue('mock-internal-token') },
 }))
 
-vi.mock('@/helpers/stream', () => ({
+vi.mock(import('@/helpers/stream'), () => ({
   pipeWebResponseToExpress: mocks.pipeWebResponseToExpress,
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     info: vi.fn(),
     error: mocks.loggerError,
   },
 }))
 
-vi.mock('@/helpers/pair', () => ({
+vi.mock(import('@/helpers/pair'), () => ({
   model: { modelId: 'test-model' },
 }))
 
-vi.mock('@/helpers/mcp-bridge-tools', () => ({
+vi.mock(import('@/helpers/mcp-bridge-tools'), () => ({
   createMcpBridgeTools: mocks.createMcpBridgeTools,
 }))
 
 describe('Chat Route Handler', () => {
   let mockReq: Partial<Request>
   let mockRes: Partial<Response>
+
   let postHandler: (
     req: Partial<Request>,
     res: Partial<Response>,
@@ -89,6 +91,7 @@ describe('Chat Route Handler', () => {
   // first import of this graph slow enough to flake in CI.
   beforeAll(async () => {
     const chatModule = await import('../chat')
+
     const handler = (chatModule.default as any).stack.find(
       (layer: any) => layer.route?.methods?.post,
     )?.route?.stack[0]?.handle
@@ -109,11 +112,13 @@ describe('Chat Route Handler', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+
     for (const mock of Object.values(mocks)) {
       if (typeof mock === 'function' && 'mockReset' in mock) {
         mock.mockReset()
       }
     }
+
     mocks.observe.mockImplementation((fn) => fn)
 
     mockReq = {
@@ -159,6 +164,7 @@ describe('Chat Route Handler', () => {
         }),
       }),
     }
+
     mocks.streamText.mockReturnValue(mockStreamResult)
 
     // Mock createUIMessageStream to execute the callback and return a stream
@@ -168,8 +174,10 @@ describe('Chat Route Handler', () => {
         write: vi.fn(),
         merge: vi.fn(),
       }
+
       // Execute the callback (fire and forget for test purposes)
       execute({ writer: mockWriter })
+
       // Return a mock stream
       return {
         getReader: vi.fn().mockReturnValue({
@@ -408,6 +416,7 @@ describe('Chat Route Handler', () => {
       // Capture the messages passed to streamText
       mocks.streamText.mockImplementation((options) => {
         capturedMessages = options.messages
+
         return {
           toUIMessageStream: vi.fn().mockReturnValue({
             getReader: vi.fn().mockReturnValue({
@@ -453,6 +462,7 @@ describe('Chat Route Handler', () => {
       // Capture the messages passed to streamText
       mocks.streamText.mockImplementation((options) => {
         capturedMessages = options.messages
+
         return {
           toUIMessageStream: vi.fn().mockReturnValue({
             getReader: vi.fn().mockReturnValue({
@@ -496,6 +506,7 @@ describe('Chat Route Handler', () => {
       // Capture the messages passed to streamText
       mocks.streamText.mockImplementation((options) => {
         capturedMessages = options.messages
+
         return {
           toUIMessageStream: vi.fn().mockReturnValue({
             getReader: vi.fn().mockReturnValue({

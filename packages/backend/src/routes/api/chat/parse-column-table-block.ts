@@ -25,6 +25,7 @@ const ROW_LINE_REGEX =
 
 export function parseColumnTableBlock(text: string): ColumnTableData | null {
   const match = text.match(/<!--\s*COLUMN_TABLE_DATA\s*([\s\S]*?)\s*-->/)
+
   if (!match) {
     return null
   }
@@ -48,9 +49,11 @@ export function parseColumnTableBlock(text: string): ColumnTableData | null {
       field = line.slice('FIELD:'.length).trim()
     } else if (line.startsWith('-')) {
       const rowMatch = line.match(ROW_LINE_REGEX)
+
       if (!rowMatch) {
         continue
       }
+
       const [, id, name, draft, include] = rowMatch
       rows.push({
         id: id.trim(),

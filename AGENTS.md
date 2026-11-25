@@ -10,8 +10,7 @@ This uses a pnpm workspaces monorepo:
 
 ## Language and phrasing
 
-These rules apply to all output, including code comments and commit
-messages. Follow them to maintain maximum clarity and eliminate filler:
+These rules apply to all output, including code comments and commit messages. Follow them to maintain maximum clarity and eliminate filler:
 
 - ONE CONCEPT PER SENTENCE: Write short, direct sentences.
   - Max 20 words for instructions/procedures.
@@ -40,9 +39,7 @@ messages. Follow them to maintain maximum clarity and eliminate filler:
 
 Do **not** run these yourself unless the user asks — the human runs the dev server in their own terminal.
 
-**Node version:** run `nvm use` (repo `.nvmrc`) before any `pnpm`, `npm`, `npx`, or `node`
-command. Claude Code does this automatically via a hook. Other agents must do it
-explicitly, e.g. `nvm use && pnpm --filter backend run lint`.
+**Node version:** run `nvm use` (repo `.nvmrc`) before any `pnpm`, `npm`, `npx`, or `node` command. Claude Code does this automatically via a hook. Other agents must do it explicitly, e.g. `nvm use && pnpm --filter backend run lint`.
 
 **Human dev loop** (for context, so you understand what state the human's environment is in):
 
@@ -50,20 +47,12 @@ explicitly, e.g. `nvm use && pnpm --filter backend run lint`.
 - `pnpm run dev` — runs backend + frontend + worker. The human re-runs / restarts this on backend changes; the frontend hot-reloads on its own.
 - `pnpm run teardown` — tears the Docker services back down when the human is done.
 
-**Secrets:** there is no `packages/backend/.env`. Never create or read one. Never run
-`pnpm run dev` or `pnpm run setup` either. Both fetch secrets from 1Password behind a
-biometric prompt that an agent cannot answer.
+**Secrets:** there is no `packages/backend/.env`. Never create or read one. Never run `pnpm run dev` or `pnpm run setup` either. Both fetch secrets from 1Password behind a biometric prompt that an agent cannot answer.
 
-- `pnpm run dev:sample-env` — run this instead. It boots backend, worker and frontend on
-  `.env-example` placeholders. Each linked worktree gets its own ports. The backend's LaunchDarkly client runs offline.
-- **`dev:sample-env` cannot reach real FormSG, M365, Postman, Databricks, sgID or SSO.**
-  Those calls fail with third-party authentication errors. That is expected, not a bug to
-  fix.
+- `pnpm run dev:sample-env` — run this instead. It boots backend, worker and frontend on `.env-example` placeholders. Each linked worktree gets its own ports. The backend's LaunchDarkly client runs offline.
+- **`dev:sample-env` cannot reach real FormSG, M365, Postman, Databricks, sgID or SSO.** Those calls fail with third-party authentication errors. That is expected, not a bug to fix.
 - `lint`, `typecheck` and `migrate` need nothing. They already read `.env-example`.
-- **`test:unit` needs Docker running** (`pnpm run setup`), even though it reads
-  `.env-example` and touches no schema. Backend unit tests create real Redis clients at
-  import time. Without Redis reachable, they retry the connection forever instead of
-  failing fast, and the run hangs with no test output.
+- **`test:unit` needs Docker running** (`pnpm run setup`), even though it reads `.env-example` and touches no schema. Backend unit tests create real Redis clients at import time. Without Redis reachable, they retry the connection forever instead of failing fast, and the run hangs with no test output.
 
 **Testing:**
 
@@ -105,13 +94,9 @@ Comments state WHY, never WHAT.
 
 Example:
 
-WRONG (traces the mechanism):
-/** * Whether execution has reached this MRF step. Normally the previous step * ran, but it may sit inside an if-then V2 block that a FALSE condition * skipped, so absence of an execution step proves nothing on its own...
-*/
+WRONG (traces the mechanism): /** * Whether execution has reached this MRF step. Normally the previous step * ran, but it may sit inside an if-then V2 block that a FALSE condition * skipped, so absence of an execution step proves nothing on its own... */
 
-RIGHT (states only the motivating problem):
-/** * Checks whether execution reached this sub-trigger. * * Handles MRF submissions arriving before earlier steps finish running.
-*/
+RIGHT (states only the motivating problem): /** * Checks whether execution reached this sub-trigger. * * Handles MRF submissions arriving before earlier steps finish running. */
 
 ## Skills
 

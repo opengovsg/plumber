@@ -36,6 +36,7 @@ function getAppConfig(): AppConfig {
   // use it as it is not available in development mode
   const env = import.meta.env.MODE
   const version = import.meta.env.APP_VERSION
+
   const commonEnv = {
     env,
     version,
@@ -46,7 +47,7 @@ function getAppConfig(): AppConfig {
   }
 
   switch (env) {
-    case 'prod':
+    case 'prod': {
       return {
         launchDarklyClientId: '64bf4b539077f112ef24e4ae',
         sgidClientId: 'PLUMBER-c24255a5',
@@ -58,7 +59,9 @@ function getAppConfig(): AppConfig {
         },
         ...commonEnv,
       }
-    case 'uat':
+    }
+
+    case 'uat': {
       return {
         launchDarklyClientId: '65016ca0b45b7712e6c95703',
         sgidClientId: 'PLUMBERSTAGING-776896b1',
@@ -66,7 +69,9 @@ function getAppConfig(): AppConfig {
         confettiSurveyIds: TEST_SURVEY_IDS,
         ...commonEnv,
       }
-    case 'staging':
+    }
+
+    case 'staging': {
       return {
         launchDarklyClientId: '65016ca0b45b7712e6c95703',
         sgidClientId: 'PLUMBERSTAGING-776896b1',
@@ -74,7 +79,9 @@ function getAppConfig(): AppConfig {
         confettiSurveyIds: TEST_SURVEY_IDS,
         ...commonEnv,
       }
-    default:
+    }
+
+    default: {
       return {
         launchDarklyClientId: '64bf4b539077f112ef24e4ad',
         sgidClientId: 'PLUMBERLOCALDEV-dc1a72f7',
@@ -82,6 +89,7 @@ function getAppConfig(): AppConfig {
         confettiSurveyIds: TEST_SURVEY_IDS,
         ...commonEnv,
       }
+    }
   }
 }
 

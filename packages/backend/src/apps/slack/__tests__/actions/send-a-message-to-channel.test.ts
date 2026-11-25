@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -61,7 +61,9 @@ describe('send a message to channel', () => {
   ])('throws a config StepError for %s', async (code) => {
     mocks.httpPost.mockResolvedValueOnce({ data: { ok: false, error: code } })
 
-    const error = await sendMessageToChannelAction.run!($).catch((e) => e)
+    const error = await sendMessageToChannelAction.run!($).catch(
+      (error_) => error_,
+    )
 
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({ kind: 'config' })
@@ -73,7 +75,9 @@ describe('send a message to channel', () => {
       data: { ok: false, error: 'account_inactive' },
     })
 
-    const error = await sendMessageToChannelAction.run!($).catch((e) => e)
+    const error = await sendMessageToChannelAction.run!($).catch(
+      (error_) => error_,
+    )
 
     expect(error).toMatchObject({ kind: 'config' })
     expect(error.message).toContain(
@@ -107,7 +111,9 @@ describe('send a message to channel', () => {
   ])('throws an internal StepError for %s', async (code) => {
     mocks.httpPost.mockResolvedValueOnce({ data: { ok: false, error: code } })
 
-    const error = await sendMessageToChannelAction.run!($).catch((e) => e)
+    const error = await sendMessageToChannelAction.run!($).catch(
+      (error_) => error_,
+    )
 
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({ kind: 'internal' })
@@ -117,7 +123,9 @@ describe('send a message to channel', () => {
   it('throws an internal StepError when Slack omits the error code', async () => {
     mocks.httpPost.mockResolvedValueOnce({ data: { ok: false } })
 
-    const error = await sendMessageToChannelAction.run!($).catch((e) => e)
+    const error = await sendMessageToChannelAction.run!($).catch(
+      (error_) => error_,
+    )
 
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({ kind: 'internal' })

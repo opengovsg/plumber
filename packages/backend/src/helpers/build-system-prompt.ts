@@ -24,7 +24,7 @@ const APP_DISPLAY_NAMES: Record<string, string> = Object.fromEntries(
  * Escapes special regex characters in a string
  */
 function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return str.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 /**
@@ -45,6 +45,7 @@ export function buildSystemPrompt(
   // Pre-compile regex patterns once (efficiency)
   const patterns = restrictedApps.map((appKey) => {
     const displayName = APP_DISPLAY_NAMES[appKey] || appKey
+
     return {
       appKey,
       displayName,
@@ -112,5 +113,6 @@ export function buildSystemPrompt(
   const safetyNote = `\n\nNote: this user does not have access to the following apps: ${restrictedApps.join(
     ', ',
   )}.`
+
   return filteredLines.join('\n') + safetyNote
 }

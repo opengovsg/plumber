@@ -1,11 +1,11 @@
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import { TOOLBOX_ACTIONS, TOOLBOX_APP_KEY } from '@/helpers/toolbox'
 
 import processExecutionSteps from '../processExecutionSteps'
 
-describe('processExecutionSteps', () => {
+describe(processExecutionSteps, () => {
   const createMockStep = (
     appKey: string,
     key: string,
@@ -55,6 +55,7 @@ describe('processExecutionSteps', () => {
       createMockStep('app1', 'action1'),
       createMockStep('app2', 'action2'),
     ]
+
     const result = processExecutionSteps(steps)
     expect(result).toEqual({
       groupingStep: {},
@@ -80,6 +81,7 @@ describe('processExecutionSteps', () => {
         isLastStep: true,
       }),
     ]
+
     const result = processExecutionSteps(steps)
     expect(result.hasGrouping).toBe(true)
     expect(result.stepsBeforeGroup).toHaveLength(1)
@@ -116,6 +118,7 @@ describe('processExecutionSteps', () => {
         isLastStep: true,
       }),
     ]
+
     const result = processExecutionSteps(steps)
     expect(result.hasGrouping).toBe(true)
     expect(result.iterationMap.size).toBe(2)
@@ -139,6 +142,7 @@ describe('processExecutionSteps', () => {
       createMockStep('app2', 'action2', 'success', { iteration: 1 }),
       // No isLastStep flag, so iteration is incomplete
     ]
+
     const result = processExecutionSteps(steps)
     expect(result.hasGrouping).toBe(true)
     expect(result.iterationMap.size).toBe(1)

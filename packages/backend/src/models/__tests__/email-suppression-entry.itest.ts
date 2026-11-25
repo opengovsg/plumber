@@ -17,6 +17,7 @@ describe('EmailSuppressionEntry model', () => {
       const row = (await EmailSuppressionEntry.query().findOne({
         email: testEmail,
       }))!
+
       expect(row).toBeDefined()
       expect(row.reason).toBe('BOUNCE')
       expect(row.reasonDetail).toBe('NoEmail')
@@ -41,6 +42,7 @@ describe('EmailSuppressionEntry model', () => {
       const rows = await EmailSuppressionEntry.query().where({
         email: testEmail,
       })
+
       expect(rows).toHaveLength(1)
       expect(rows[0].reasonDetail).toBe('General')
       expect(rows[0].sesMessageId).toBe('msg-002')
@@ -65,6 +67,7 @@ describe('EmailSuppressionEntry model', () => {
       const row = (await EmailSuppressionEntry.query().findOne({
         email: testEmail,
       }))!
+
       expect(row.whitelistCount).toBe(1)
       expect(row.lastWhitelistedAt).toBeNull()
     })
@@ -86,6 +89,7 @@ describe('EmailSuppressionEntry model', () => {
       const row = (await EmailSuppressionEntry.query().findOne({
         email: testEmail,
       }))!
+
       expect(row.reason).toBe('BOUNCE')
       expect(row.reasonDetail).toBe('NoEmail')
     })
@@ -103,6 +107,7 @@ describe('EmailSuppressionEntry model', () => {
       const hiddenBefore = await EmailSuppressionEntry.query().findOne({
         email: testEmail,
       })
+
       expect(hiddenBefore).toBeUndefined()
 
       // Re-suppression event for the same email should undelete + update it.
@@ -115,6 +120,7 @@ describe('EmailSuppressionEntry model', () => {
       const row = (await EmailSuppressionEntry.query().findOne({
         email: testEmail,
       }))!
+
       expect(row).toBeDefined()
       expect(row.deletedAt).toBeNull()
       expect(row.reason).toBe('COMPLAINT')
@@ -139,6 +145,7 @@ describe('EmailSuppressionEntry model', () => {
       const row = (await EmailSuppressionEntry.query().findOne({
         email: 'mixedcase@example.com',
       }))!
+
       expect(row).toBeDefined()
       expect(row.email).toBe('mixedcase@example.com')
     })
@@ -158,6 +165,7 @@ describe('EmailSuppressionEntry model', () => {
       const rows = await EmailSuppressionEntry.query().where({
         email: 'dupe@example.com',
       })
+
       expect(rows).toHaveLength(1)
       expect(rows[0].reason).toBe('COMPLAINT')
     })
@@ -182,6 +190,7 @@ describe('EmailSuppressionEntry model', () => {
         'whitelisted@example.com',
         'unknown@example.com',
       ])
+
       expect(result).toEqual(['suppressed@example.com'])
     })
 
@@ -190,6 +199,7 @@ describe('EmailSuppressionEntry model', () => {
         'whitelisted@example.com',
         'unknown@example.com',
       ])
+
       expect(result).toEqual([])
     })
 
@@ -202,6 +212,7 @@ describe('EmailSuppressionEntry model', () => {
       const result = await EmailSuppressionEntry.getSuppressedEmails([
         'SUPPRESSED@Example.com',
       ])
+
       expect(result).toEqual(['suppressed@example.com'])
     })
   })
@@ -218,11 +229,13 @@ describe('EmailSuppressionEntry model', () => {
       const result = await EmailSuppressionEntry.whitelistEmails([
         'suppressed@example.com',
       ])
+
       expect(result).toEqual(['suppressed@example.com'])
 
       const row = (await EmailSuppressionEntry.query().findOne({
         email: 'suppressed@example.com',
       }))!
+
       expect(row.lastWhitelistedAt).not.toBeNull()
     })
 
@@ -233,20 +246,24 @@ describe('EmailSuppressionEntry model', () => {
       const row = (await EmailSuppressionEntry.query().findOne({
         email: 'suppressed@example.com',
       }))!
+
       expect(row.whitelistCount).toBe(1)
     })
 
     it('should not increment whitelist_count for an already-whitelisted email', async () => {
       await EmailSuppressionEntry.whitelistEmails(['suppressed@example.com'])
+
       // Second call is a no-op (email is no longer suppressed).
       const result = await EmailSuppressionEntry.whitelistEmails([
         'suppressed@example.com',
       ])
+
       expect(result).toEqual([])
 
       const row = (await EmailSuppressionEntry.query().findOne({
         email: 'suppressed@example.com',
       }))!
+
       expect(row.whitelistCount).toBe(1)
     })
 
@@ -254,6 +271,7 @@ describe('EmailSuppressionEntry model', () => {
       const result = await EmailSuppressionEntry.whitelistEmails([
         'unknown@example.com',
       ])
+
       expect(result).toEqual([])
     })
 
@@ -271,6 +289,7 @@ describe('EmailSuppressionEntry model', () => {
       const row = (await EmailSuppressionEntry.query().findOne({
         email: 'suppressed@example.com',
       }))!
+
       expect(row.whitelistCount).toBe(2)
       expect(row.lastWhitelistedAt).not.toBeNull()
     })
@@ -284,11 +303,13 @@ describe('EmailSuppressionEntry model', () => {
       const result = await EmailSuppressionEntry.whitelistEmails([
         'SUPPRESSED@Example.com',
       ])
+
       expect(result).toEqual(['suppressed@example.com'])
 
       const row = (await EmailSuppressionEntry.query().findOne({
         email: 'suppressed@example.com',
       }))!
+
       expect(row.lastWhitelistedAt).not.toBeNull()
     })
   })

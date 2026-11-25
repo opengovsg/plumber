@@ -1,4 +1,4 @@
-import { IFieldText } from '@plumber/types'
+import type { IFieldText } from '@plumber/types'
 import { cloneDeep } from 'lodash'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,7 +9,7 @@ import {
   VALUE_TO_TRANSFORM_FIELD_KEY,
 } from '../common/fixed-fields'
 import { setUpActionFields } from '../common/set-up-action-fields'
-import { type TransformSpec } from '../common/transform-spec'
+import type { TransformSpec } from '../common/transform-spec'
 
 const SAMPLE_COMMON_FIELD = {
   label: 'Sample Common field',
@@ -102,6 +102,7 @@ describe('Common utility functions', () => {
 
     it("result has fixed fields, common fields and each transform's fields in the input order", () => {
       const actionFields = setUpActionFields(sampleArgs)
+
       const expectedSelectTransformDropdown = createSelectTransformDropdown(
         sampleArgs.transforms,
       )

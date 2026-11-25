@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { describe, expect, it } from 'vitest'
 
@@ -13,7 +13,7 @@ const validInput = (stepName: string) => ({
   stepName,
 })
 
-describe('renameStepSchema', () => {
+describe(renameStepSchema, () => {
   it('accepts a name at the length limit', () => {
     const name = 'a'.repeat(MAX_STEP_NAME_LENGTH)
     expect(renameStepSchema.parse(validInput(name)).stepName).toBe(name)

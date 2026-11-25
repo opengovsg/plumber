@@ -14,19 +14,19 @@ diag.setLogger(
       logger.error(`OpenTelemetry: ${message}`, { args }),
     warn: (message, ...args) =>
       logger.warn(`OpenTelemetry: ${message}`, { args }),
-    info: () => undefined,
-    debug: () => undefined,
-    verbose: () => undefined,
+    info: () => {},
+    debug: () => {},
+    verbose: () => {},
   },
   DiagLogLevel.WARN,
 )
 
-const AI_BUILDER_RESOURCE_NAMES = ['ai-chat-stream']
+const AI_BUILDER_RESOURCE_NAMES = new Set(['ai-chat-stream'])
 
-const PAIR_ACTION_RESOURCE_NAMES = [
+const PAIR_ACTION_RESOURCE_NAMES = new Set([
   'pair-action-generate-object',
   'pair-action-process-image',
-]
+])
 
 const BASE_CONFIG = {
   baseUrl: appConfig.pair.rome.baseUrl,
@@ -46,7 +46,7 @@ const aiBuilderSpanProcessor = new LangfuseSpanProcessor({
     const resourceName = span.otelSpan.attributes['resource.name'] as string
 
     // Include spans with matching resource names
-    if (AI_BUILDER_RESOURCE_NAMES.includes(resourceName)) {
+    if (AI_BUILDER_RESOURCE_NAMES.has(resourceName)) {
       return true
     }
 
@@ -56,7 +56,7 @@ const aiBuilderSpanProcessor = new LangfuseSpanProcessor({
     }
 
     // Exclude pair-action spans
-    if (PAIR_ACTION_RESOURCE_NAMES.includes(resourceName)) {
+    if (PAIR_ACTION_RESOURCE_NAMES.has(resourceName)) {
       return false
     }
 
@@ -69,22 +69,22 @@ const pairActionSpanProcessor = new LangfuseSpanProcessor({
   ...BASE_CONFIG,
   publicKey: appConfig.pair.rome.pairAction.publicKey,
   secretKey: appConfig.pair.rome.pairAction.secretKey,
-  shouldExportSpan: (span) => {
+  shouldExportSpan: (span) =>
     // NOTE: we don't need to include spans without resource.name as we are not manually
     // creating spans for Pair actions
-    return PAIR_ACTION_RESOURCE_NAMES.includes(
+    PAIR_ACTION_RESOURCE_NAMES.has(
       span.otelSpan.attributes['resource.name'] as string,
-    )
-  },
+    ),
 })
 
 const { projectToken: posthogProjectToken, host: posthogHost } =
   appConfig.posthog
-const missingPostHogConfig = !posthogProjectToken
-  ? 'POSTHOG_PROJECT_TOKEN'
-  : !posthogHost
-    ? 'POSTHOG_HOST'
-    : undefined
+
+const missingPostHogConfig = posthogProjectToken
+  ? posthogHost
+    ? undefined
+    : 'POSTHOG_HOST'
+  : 'POSTHOG_PROJECT_TOKEN'
 
 if (missingPostHogConfig && appConfig.isDev) {
   console.warn(

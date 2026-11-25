@@ -1,16 +1,14 @@
-import { URL } from 'url'
+import { URL } from 'node:url'
 
-import {
-  type JSONSchema,
-  type ModelOptions,
-  type Pojo,
-  type QueryContext,
-  raw,
-  ref,
+import { raw, ref, ValidationError } from 'objection'
+import type {
   RelatedQueryBuilder,
-  type StaticHookArguments,
   Transaction,
-  ValidationError,
+  JSONSchema,
+  ModelOptions,
+  Pojo,
+  QueryContext,
+  StaticHookArguments,
 } from 'objection'
 
 import apps from '@/apps'
@@ -86,6 +84,7 @@ class Step extends BaseStep {
     }
 
     const url = new URL(`/webhooks/${this.flowId}`, appConfig.webhookUrl)
+
     return url.toString()
   }
 
@@ -126,27 +125,34 @@ class Step extends BaseStep {
       .limit(1)
       .where(true)
       .first()
+
     if (testRunOnly) {
       query.withGraphJoined('execution').andWhere('test_run', true)
     }
+
     if (executionId) {
       query.andWhere('execution_id', executionId)
     }
+
     if (additionalFilter) {
       // Objection's query builder generics can't express the exact shape of
       // `query` after chaining orderBy/limit/where/first(), so this is a
       // trusted-caller escape hatch rather than a real null/undefined case.
       additionalFilter(query as unknown as RelatedQueryBuilder<ExecutionStep>)
     }
+
     if (iteration) {
       query.andWhere(
         raw(`(execution_steps.metadata ->> 'iteration')::int = ?`, [iteration]),
       )
     }
+
     const lastExecutionStep = await query
+
     if (lastExecutionStep?.appKey !== this.appKey) {
-      return undefined
+      return
     }
+
     return lastExecutionStep
   }
 
@@ -162,6 +168,7 @@ class Step extends BaseStep {
       .whereRaw('execution_steps.step_id::text = ?', [this.id])
       .orderByRaw(NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX)
       .limit(1)
+
     if (additionalFilter) {
       additionalFilter(
         lastInExecution as unknown as RelatedQueryBuilder<ExecutionStep>,
@@ -188,9 +195,11 @@ class Step extends BaseStep {
       .orderBy('executions.created_at', 'desc')
       .limit(1)
       .first()
+
     if (lastExecutionStep?.appKey !== this.appKey) {
-      return undefined
+      return
     }
+
     return lastExecutionStep
   }
 
@@ -202,13 +211,15 @@ class Step extends BaseStep {
       .findOne({ position: this.position + 1 })
 
     if (!nextImmediateStep) {
-      return undefined
+      return
     }
 
     const isCurrentStepInMrfRejectionBranch =
       this.config.approval?.branch === 'reject'
+
     const isNextStepInMrfRejectionBranch =
       nextImmediateStep.config.approval?.branch === 'reject'
+
     if (isCurrentStepInMrfRejectionBranch) {
       /**
        * If the current step is in the rejection branch, return the next step in the rejection branch
@@ -220,34 +231,37 @@ class Step extends BaseStep {
       ) {
         return nextImmediateStep
       }
+
       /**
        * If the next step is not in the rejection branch, return undefined
        */
-      return undefined
-    } else {
-      /**
-       * If the current step and next step are not in the rejection branch, return the next step
-       */
-      if (!isNextStepInMrfRejectionBranch) {
-        return nextImmediateStep
-      }
-
-      /**
-       * If the next step is in a rejection branch, skip to the next mrf action step
-       */
-      const nextMrfStep = await Step.query()
-        .where('flow_id', flow.id)
-        .andWhere('type', 'action')
-        .andWhere('key', 'mrfSubmission')
-        .andWhere('position', '>', nextImmediateStep.position)
-        .orderBy('position', 'asc')
-        .first()
-      return nextMrfStep
+      return
     }
+
+    /**
+     * If the current step and next step are not in the rejection branch, return the next step
+     */
+    if (!isNextStepInMrfRejectionBranch) {
+      return nextImmediateStep
+    }
+
+    /**
+     * If the next step is in a rejection branch, skip to the next mrf action step
+     */
+    const nextMrfStep = await Step.query()
+      .where('flow_id', flow.id)
+      .andWhere('type', 'action')
+      .andWhere('key', 'mrfSubmission')
+      .andWhere('position', '>', nextImmediateStep.position)
+      .orderBy('position', 'asc')
+      .first()
+
+    return nextMrfStep
   }
 
   async getTriggerCommand() {
     const { appKey, key, isTrigger } = this
+
     if (!isTrigger || !appKey || !key) {
       return null
     }
@@ -261,6 +275,7 @@ class Step extends BaseStep {
 
   async getActionCommand() {
     const { appKey, key, isAction } = this
+
     if (!isAction || !appKey || !key) {
       return null
     }
@@ -279,6 +294,7 @@ class Step extends BaseStep {
 
     for (let i = 0; i < allSteps.length; i++) {
       const currStep = allSteps[i]
+
       if (currStep.position !== i + 2) {
         await Step.query(trx)
           .findById(currStep.id)
@@ -297,6 +313,7 @@ class Step extends BaseStep {
     opt: ModelOptions,
   ): JSONSchema {
     assertStepParametersWithinLimits(json.parameters)
+
     return super.$beforeValidate(jsonSchema, json, opt)
   }
 
@@ -320,6 +337,7 @@ class Step extends BaseStep {
 
     // bypass check when step error can be rectified by just updating the step parameters
     const queryContext = args.context as StepContext
+
     if (queryContext.shouldBypassBeforeUpdateHook) {
       return
     }
@@ -378,7 +396,9 @@ class Step extends BaseStep {
     if (!this.appKey) {
       return
     }
+
     const app = apps[this.appKey]
+
     if (app?.stepTransformer && this.key && this.parameters) {
       this.parameters = app.stepTransformer.transformStepParameters(
         this.key,

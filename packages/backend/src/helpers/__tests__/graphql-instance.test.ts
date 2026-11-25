@@ -57,6 +57,7 @@ describe('GraphQL instance', () => {
       const result = await server.executeOperation({
         query: `query HealthCheck { healthcheck { version \n nodeVersion } }`,
       })
+
       assert(result.body.kind === 'single')
       expect(result.body.singleResult.errors).toBeUndefined()
     })
@@ -65,6 +66,7 @@ describe('GraphQL instance', () => {
       const result = await server.executeOperation({
         query: `query TwoHealthChecks { h1: healthcheck { version } h2: healthcheck { version } }`,
       })
+
       assert(result.body.kind === 'single')
       expect(result.body.singleResult.errors![0]).toHaveProperty(
         'code',

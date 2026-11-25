@@ -10,23 +10,23 @@ const mocks = vi.hoisted(() => ({
   loggerError: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.loggerError,
   },
 }))
 
-vi.mock('../../triggers/new-submission/fetch-form-schema', () => ({
+vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
 function makeFormSchema(
-  fields: Array<{
+  fields: {
     _id: string
     title: string
     fieldType: string
-    columns?: Array<{ title: string; _id: string }>
-  }>,
+    columns?: { title: string; _id: string }[]
+  }[],
 ) {
   return {
     form: {
@@ -35,7 +35,7 @@ function makeFormSchema(
   }
 }
 
-describe('processResponsesV3', () => {
+describe(processResponsesV3, () => {
   const $ = {} as IGlobalVariable
 
   describe('field type mapping', () => {

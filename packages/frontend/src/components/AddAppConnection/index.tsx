@@ -16,7 +16,7 @@ import { Button, Infobox, Link } from '@opengovsg/design-system-react'
 import type { IApp, IField, IJSONObject } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import * as React from 'react'
-import { FieldValues, SubmitHandler } from 'react-hook-form'
+import type { FieldValues, SubmitHandler } from 'react-hook-form'
 
 import ConnectionHeader from '@/components/FlowStepConfigurationModal/ChooseAndAddConnection/ConnectionHeader'
 import { DEFAULT_ADD_CONNECTION_LABEL } from '@/components/FlowStepConfigurationModal/constants'
@@ -29,14 +29,14 @@ import { getOpenerOrigin } from '@/helpers/window'
 
 import Form from '../Form'
 
-type AddAppConnectionProps = {
+interface AddAppConnectionProps {
   onClose: (response: Record<string, unknown>) => void
   application: IApp
   connectionId?: string
   flowId?: string
 }
 
-type Response = {
+interface Response {
   [key: string]: any
 }
 
@@ -66,9 +66,11 @@ export default function AddAppConnection(
   const { name, authDocUrl, key, auth } = application
   const [error, setError] = React.useState<IJSONObject | null>(null)
   const [inProgress, setInProgress] = React.useState(false)
+
   const [replaceConnectionCredentials] = useMutation(
     REPLACE_CONNECTION_CREDENTIALS,
   )
+
   const hasConnection = Boolean(connectionId)
   const steps = auth?.authenticationSteps
 
@@ -87,12 +89,13 @@ export default function AddAppConnection(
       environment?: { label: string } | null
     }) => connection.id === connectionId,
   )
+
   const labelDefault = editingConnection?.editableLabel ?? ''
   const envLabel = editingConnection?.environment?.label
 
   const defaultValues = React.useMemo(() => {
     if (!hasConnection || !labelDefault) {
-      return undefined
+      return
     }
 
     return {
@@ -140,8 +143,8 @@ export default function AddAppConnection(
             replaceConnectionCredentials:
               result.data?.replaceConnectionCredentials,
           })
-        } catch (err) {
-          const mutationError = err as IJSONObject
+        } catch (error_) {
+          const mutationError = error_ as IJSONObject
           setError((mutationError.graphQLErrors as IJSONObject[])?.[0])
         } finally {
           setInProgress(false)
@@ -167,6 +170,7 @@ export default function AddAppConnection(
       }
 
       let stepIndex = 0
+
       while (stepIndex < steps.length) {
         const step = steps[stepIndex]
         const variables = computeAuthStepVariables(step.arguments, response)
@@ -175,8 +179,8 @@ export default function AddAppConnection(
           const stepResponse = await processStep(step, variables)
 
           response[step.name] = stepResponse
-        } catch (err) {
-          const error = err as IJSONObject
+        } catch (error_) {
+          const error = error_ as IJSONObject
           setError((error.graphQLErrors as IJSONObject[])?.[0])
           setInProgress(false)
 

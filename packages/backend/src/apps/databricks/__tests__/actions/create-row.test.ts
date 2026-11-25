@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   endSession: vi.fn(),
 }))
 
-vi.mock('../../auth/create-client', () => ({
+vi.mock(import('../../auth/create-client'), () => ({
   createSession: mocks.createSession,
 }))
 
@@ -73,7 +73,7 @@ describe('create row', () => {
       new Error('Failed to connect to Databricks'),
     )
 
-    const error = await createRowAction.run!($).catch((e) => e)
+    const error = await createRowAction.run!($).catch((error_) => error_)
 
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({
@@ -88,7 +88,7 @@ describe('create row', () => {
       new Error('[UNRESOLVED_COLUMN] column `name` cannot be resolved'),
     )
 
-    const error = await createRowAction.run!($).catch((e) => e)
+    const error = await createRowAction.run!($).catch((error_) => error_)
 
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({

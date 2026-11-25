@@ -18,6 +18,7 @@ const MOCK_RESPONSE = {
 }
 
 const MOCK_TEMPLATE_NAME = 'Basic template'
+
 const MOCK_TEMPLATE_DATA = {
   templateId: 456,
   name: MOCK_TEMPLATE_NAME,
@@ -29,7 +30,7 @@ const mocks = vi.hoisted(() => ({
   downloadAndStoreAttachmentInS3: vi.fn(() => MOCK_S3_ATTACHMENT_KEY),
 }))
 
-vi.mock('../../helpers/attachment', () => ({
+vi.mock(import('../../helpers/attachment'), () => ({
   downloadAndStoreAttachmentInS3: mocks.downloadAndStoreAttachmentInS3,
 }))
 
@@ -182,6 +183,7 @@ describe('create letter from template', () => {
       kind: 'internal',
       delayInMs: 'default',
     })
+
     mocks.downloadAndStoreAttachmentInS3.mockRejectedValueOnce(retriableError)
 
     $.auth.data.apiKey = 'test_v1_123456'

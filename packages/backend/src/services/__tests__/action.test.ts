@@ -1,4 +1,4 @@
-import { IFlowConfig, IGlobalVariable } from '@plumber/types'
+import type { IFlowConfig, IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => {
     isFailed: false,
     status: 'success',
   }
+
   const execution = {
     id: 'execution-id',
     $relatedQuery: vi.fn(() => ({
@@ -28,6 +29,7 @@ const mocks = vi.hoisted(() => {
       })),
     })),
   }
+
   const step = {
     id: 'step-id',
     appKey: 'webhook',
@@ -42,6 +44,7 @@ const mocks = vi.hoisted(() => {
     getNextStep: vi.fn(() => null),
     $relatedQuery: vi.fn(() => null),
   }
+
   const flow = {
     id: 'flow-id',
     active: true,
@@ -64,7 +67,7 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -74,7 +77,7 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-vi.mock('@/models/flow', () => ({
+vi.mock(import('@/models/flow'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -88,7 +91,7 @@ vi.mock('@/models/flow', () => ({
   },
 }))
 
-vi.mock('@/models/execution', () => ({
+vi.mock(import('@/models/execution'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -98,11 +101,12 @@ vi.mock('@/models/execution', () => ({
   },
 }))
 
-vi.mock('@/models/execution-step', () => {
+vi.mock(import('@/models/execution-step'), () => {
   const chainable: Record<string, unknown> = {}
   chainable.where = vi.fn(() => chainable)
   chainable.then = (onFulfilled: (value: unknown[]) => unknown) =>
     onFulfilled([])
+
   return {
     default: {
       query: vi.fn(() => chainable),
@@ -110,7 +114,7 @@ vi.mock('@/models/execution-step', () => {
   }
 })
 
-vi.mock('@/helpers/compute-for-each-parameters', () => ({
+vi.mock(import('@/helpers/compute-for-each-parameters'), () => ({
   getStepContext: vi.fn(() => ({
     forEachStepPosition: -1,
     stepPositions: [],
@@ -119,27 +123,27 @@ vi.mock('@/helpers/compute-for-each-parameters', () => ({
   })),
 }))
 
-vi.mock('@/helpers/compute-parameters', () => ({
+vi.mock(import('@/helpers/compute-parameters'), () => ({
   default: vi.fn(() => ({})),
 }))
 
-vi.mock('@/helpers/global-variable', () => ({
+vi.mock(import('@/helpers/global-variable'), () => ({
   default: mocks.globalVariable,
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }))
 
-vi.mock('@/services/helpers/get-for-each-metadata', () => ({
+vi.mock(import('@/services/helpers/get-for-each-metadata'), () => ({
   default: vi.fn(),
 }))
 
-vi.mock('@/queues/action', () => ({
+vi.mock(import('@/queues/action'), () => ({
   enqueueActionJob: vi.fn(),
 }))
 
-vi.mock('@/helpers/distributed-lock', () => ({
+vi.mock(import('@/helpers/distributed-lock'), () => ({
   withLock: vi.fn(
     (
       lockKey: string,
@@ -155,7 +159,7 @@ const OPTIONS = {
   executionId: 'execution-id',
 }
 
-describe('processAction', () => {
+describe(processAction, () => {
   beforeEach(() => {
     vi.mocked(logger.warn).mockClear()
     mocks.flow.active = true
@@ -191,13 +195,14 @@ describe('processAction', () => {
   describe('Action run', () => {
     it('runs the action as a method of its action command', async () => {
       const actionCommand = {
-        run: vi.fn(function (this: unknown) {
+        run: vi.fn(function run(this: unknown) {
           if (this !== actionCommand) {
             throw new Error('run was called without its action command')
           }
         }),
         preprocessVariable: undefined as undefined,
       }
+
       mocks.step.getActionCommand.mockReturnValueOnce(actionCommand)
 
       const result = await processAction(OPTIONS)
@@ -282,7 +287,7 @@ describe('processAction', () => {
   })
 })
 
-describe('setActionOutputError', () => {
+describe(setActionOutputError, () => {
   function makeGlobalVariable(): IGlobalVariable {
     return {
       actionOutput: { data: null, error: null },
@@ -307,6 +312,7 @@ describe('setActionOutputError', () => {
 
   it('stores the parsed object when the message is a JSON object', () => {
     const $ = makeGlobalVariable()
+
     const error = new StepError({
       name: 'Bad input',
       solution: 'Fix it',

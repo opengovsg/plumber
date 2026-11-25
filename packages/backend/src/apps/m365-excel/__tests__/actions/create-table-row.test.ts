@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -22,17 +22,17 @@ const mocks = vi.hoisted(() => ({
     undefined as unknown as (typeof import('../../common/workbook-helpers/tables'))['constructMsGraphValuesArrayForRowWrite'],
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: { error: mocks.loggerError, info: vi.fn(), warn: vi.fn() },
 }))
 
-vi.mock('../../common/workbook-session', () => ({
+vi.mock(import('../../common/workbook-session'), () => ({
   default: {
     acquire: mocks.acquire,
   },
 }))
 
-vi.mock('../../common/file-privacy', () => ({
+vi.mock(import('../../common/file-privacy'), () => ({
   validateCanAccessFile: mocks.validateCanAccessFile,
 }))
 
@@ -42,25 +42,30 @@ vi.mock('../../common/flow-shared-files', () => ({
 
 // runBatch passes auth data (via parseAuthData) to validateCanAccessFile.
 // Both are mocked here, so the stub `$`'s auth need not be real.
-vi.mock('../../common/auth-data', () => ({
+vi.mock(import('../../common/auth-data'), () => ({
   parseAuthData: mocks.parseAuthData,
 }))
 
-vi.mock('../../common/workbook-helpers/tables', async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import('../../common/workbook-helpers/tables')
-    >()
-  mocks.realConstructRow = actual.constructMsGraphValuesArrayForRowWrite
-  return {
-    ...actual,
-    constructMsGraphValuesArrayForRowWrite: mocks.constructRow,
-  }
-})
+vi.mock(
+  import('../../common/workbook-helpers/tables'),
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../common/workbook-helpers/tables')
+      >()
+
+    mocks.realConstructRow = actual.constructMsGraphValuesArrayForRowWrite
+
+    return {
+      ...actual,
+      constructMsGraphValuesArrayForRowWrite: mocks.constructRow,
+    }
+  },
+)
 
 // Keep this a true unit test: the test-run rate-limit guard constructs a real
 // Redis-backed rate limiter at import time, so stub the whole module out.
-vi.mock('../../FOR_RELEASE_PERIOD_ONLY', () => ({
+vi.mock(import('../../FOR_RELEASE_PERIOD_ONLY'), () => ({
   RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024: vi.fn(),
 }))
 
@@ -134,6 +139,7 @@ function mockGraph(firstRowIndex: number) {
       if (method === 'get') {
         return { data: { rowIndex: HEADER_ROW_INDEX, values: [TABLE_COLUMNS] } }
       }
+
       return { data: { index: firstRowIndex } }
     },
   )
@@ -222,6 +228,7 @@ describe('createTableRow runBatch', () => {
             data: { rowIndex: HEADER_ROW_INDEX, values: [TABLE_COLUMNS] },
           }
         }
+
         throw new Error('Graph POST failed')
       },
     )
@@ -352,18 +359,20 @@ describe('createTableRow runBatch', () => {
 
     // One access check authorizes the entire batch (every job shares one
     // connection), and all three rows land in the single POST.
-    expect(mocks.validateCanAccessFile).toHaveBeenCalledTimes(1)
+    expect(mocks.validateCanAccessFile).toHaveBeenCalledOnce()
     expect(postCalls()).toHaveLength(1)
     expect(postCalls()[0][2].data.values).toHaveLength(3)
   })
 
   it('fails the whole batch when the shared file-access check is denied', async () => {
     mocks.validateCanAccessFile.mockReset()
+
     const denial = new StepError({
       name: 'You need write access to use this file in your pipe.',
       solution: 'Ask the file owner to give you edit access, then try again.',
       kind: 'config',
     })
+
     mocks.validateCanAccessFile.mockRejectedValue(denial)
 
     const jobs = [
@@ -375,7 +384,7 @@ describe('createTableRow runBatch', () => {
 
     // The batch shares one connection, so access is checked once and a denial
     // isolates every job - no session, no POST, no outputs.
-    expect(mocks.validateCanAccessFile).toHaveBeenCalledTimes(1)
+    expect(mocks.validateCanAccessFile).toHaveBeenCalledOnce()
     expect(results.every((r) => r.status === 'failed')).toBe(true)
     results.forEach((r) => expect((r as { error: unknown }).error).toBe(denial))
     expect(mocks.acquire).not.toHaveBeenCalled()
@@ -481,6 +490,7 @@ describe('createTableRow runBatch', () => {
     'wraps %s in an internal StepError for every job',
     async (_, arrange, expectedMessage) => {
       arrange()
+
       const jobs = [
         { $: makeGlobalVariable(rowParameters('Alice', '30')) },
         { $: makeGlobalVariable(rowParameters('Bob', '40')) },
@@ -505,6 +515,7 @@ describe('createTableRow runBatch', () => {
 
   it('fails every job with a config StepError when the connection is missing', async () => {
     mocks.parseAuthData.mockReturnValue({ status: 'missing' })
+
     const jobs = [
       { $: makeGlobalVariable(rowParameters('Alice', '30')) },
       { $: makeGlobalVariable(rowParameters('Bob', '40')) },
@@ -542,6 +553,7 @@ describe('createTableRow runBatch', () => {
 
   it('logs one diagnostic for an unexpected access-check error shared by the batch', async () => {
     mocks.validateCanAccessFile.mockRejectedValue(new Error('boom'))
+
     const jobs = [
       { $: makeGlobalVariable(rowParameters('Alice', '30')) },
       { $: makeGlobalVariable(rowParameters('Bob', '40')) },
@@ -580,6 +592,7 @@ describe('createTableRow runBatch', () => {
       .mockImplementationOnce(() => {
         throw buildError
       })
+
     const jobs = [
       { $: makeGlobalVariable(rowParameters('Alice', '30')) },
       { $: makeGlobalVariable(rowParameters('Bob', '40')) },
@@ -676,8 +689,9 @@ describe('createTableRow runBatch', () => {
     const jobs = [{ $: makeGlobalVariable(rowParameters('Alice', '30')) }]
 
     const error = await createTableRowAction.runBatch!(jobs).catch(
-      (err: unknown) => err,
+      (error_: unknown) => error_,
     )
+
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({ kind: 'config' })
     expect(postCalls()).toHaveLength(0)

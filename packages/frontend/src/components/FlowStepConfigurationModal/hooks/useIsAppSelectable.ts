@@ -1,14 +1,14 @@
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { useContext } from 'react'
 
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
 import { isForEachStep, TOOLBOX_ACTIONS } from '@/helpers/toolbox'
 
 import {
-  type AnchorPlacement,
   isAnchorInsideForEachBody,
   isAnchorInsideIfThenBlock,
 } from '../helpers/anchor-placement'
+import type { AnchorPlacement } from '../helpers/anchor-placement'
 
 /**
  * The reason every unselectable action has carried since the toolbox shipped:
@@ -64,6 +64,7 @@ export function getIfThenV2Selectability({
     actionSteps,
     groupingActions,
   })
+
   const hasForEach = actionSteps.some(isForEachStep)
 
   return {

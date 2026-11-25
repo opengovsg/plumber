@@ -1,7 +1,7 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import { IRequest, ITriggerItem, SubtriggerData } from '@plumber/types'
-import { Response } from 'express'
+import type { IRequest, ITriggerItem, SubtriggerData } from '@plumber/types'
+import type { Response } from 'express'
 import { isEmpty, memoize } from 'lodash'
 import { RateLimiterRedis, RateLimiterRes } from 'rate-limiter-flexible'
 import { z } from 'zod'
@@ -16,7 +16,8 @@ import tracer from '@/helpers/tracer'
 import Flow from '@/models/flow'
 import { enqueueActionJob } from '@/queues/action'
 import { processSubTrigger } from '@/services/sub-trigger'
-import { type CustomWebhookResponse, processTrigger } from '@/services/trigger'
+import { processTrigger } from '@/services/trigger'
+import type { CustomWebhookResponse } from '@/services/trigger'
 
 const DEFAULT_MAX_QPS = 10
 
@@ -24,15 +25,16 @@ const redisRateLimitClient = createRedisClient(REDIS_DB_INDEX.RATE_LIMIT)
 
 // Memoize to prevent high QPS flows with different limits from creating a hot
 // path.
-const getRateLimiter = memoize((maxQps: number): RateLimiterRedis => {
-  return new RateLimiterRedis({
-    points: maxQps,
-    duration: 1,
+const getRateLimiter = memoize(
+  (maxQps: number): RateLimiterRedis =>
+    new RateLimiterRedis({
+      points: maxQps,
+      duration: 1,
 
-    keyPrefix: 'webhook-rate',
-    storeClient: redisRateLimitClient,
-  })
-})
+      keyPrefix: 'webhook-rate',
+      storeClient: redisRateLimitClient,
+    }),
+)
 
 async function sendWebhookResponse(
   response: Response,
@@ -40,8 +42,10 @@ async function sendWebhookResponse(
 ) {
   if (customWebhookResponse) {
     response.setHeader('Content-Type', customWebhookResponse.contentType)
+
     return response.status(200).send(customWebhookResponse.body)
   }
+
   return response.sendStatus(200)
 }
 
@@ -50,10 +54,12 @@ export default async (request: IRequest, response: Response) => {
   span?.setOperationName('webhooks.handler')
 
   let flowId: string
+
   try {
     flowId = z.string().uuid().parse(request.params.flowId)
   } catch {
     logger.info(`Invalid webhook flow id ${request.params.flowId}, not uuid`)
+
     return response.sendStatus(404)
   }
 
@@ -75,6 +81,7 @@ export default async (request: IRequest, response: Response) => {
 
   if (!flow) {
     logger.info(`Flow not found for webhook id ${flowId}`)
+
     return response.sendStatus(404)
   }
 
@@ -86,6 +93,7 @@ export default async (request: IRequest, response: Response) => {
     flow.config ?? {}
 
   const rateLimiter = getRateLimiter(maxQps)
+
   try {
     await rateLimiter.consume(flowId)
   } catch (error) {
@@ -110,6 +118,7 @@ export default async (request: IRequest, response: Response) => {
 
   let internalId: string = randomUUID()
   const testRun = !flow.active
+
   const triggerStep = await retryOnTransientDbError(
     () => flow.getTriggerStep(),
     { context: { flowId } },
@@ -119,6 +128,7 @@ export default async (request: IRequest, response: Response) => {
 
   if (!triggerApp) {
     logger.info(`Trigger app not set up for flow ${flowId}`)
+
     return response.sendStatus(404)
   }
 
@@ -128,15 +138,18 @@ export default async (request: IRequest, response: Response) => {
 
   if (!isWebhookApp) {
     logger.info(`Invalid trigger app for flow${flowId}`)
+
     return response.sendStatus(404)
   }
 
   const triggerCommand = await triggerStep?.getTriggerCommand()
+
   // If trigger event is not selected, this should also return 404
   if (triggerCommand?.type !== 'webhook') {
     logger.info(
       `Trigger command not found or is not webhook type for flow${flowId}`,
     )
+
     return response.sendStatus(404)
   }
 
@@ -163,6 +176,7 @@ export default async (request: IRequest, response: Response) => {
     if (!verifyResult.verified || !verifyResult.internalId) {
       return response.sendStatus(401)
     }
+
     internalId = verifyResult.internalId
     isSubtrigger = verifyResult.isSubtrigger ?? false
     subtriggerData = verifyResult.subtriggerData
@@ -174,7 +188,7 @@ export default async (request: IRequest, response: Response) => {
   // in case it's our built-in generic webhook trigger
   if (isWebhookApp) {
     payload = {
-      ...(!isEmpty(request.query) ? { _query: request.query } : {}),
+      ...(isEmpty(request.query) ? {} : { _query: request.query }),
       ...request.body,
     }
   }
@@ -212,6 +226,7 @@ export default async (request: IRequest, response: Response) => {
     // Enqueue the next step after the MRF action step
     if (nextStep) {
       const jobName = `${executionId}-${nextStep.id}`
+
       const jobData = {
         flowId,
         executionId,
@@ -260,6 +275,7 @@ export default async (request: IRequest, response: Response) => {
       flowId,
       stepId: triggerStep.id,
     })
+
     return response.sendStatus(500)
   }
 
@@ -274,6 +290,7 @@ export default async (request: IRequest, response: Response) => {
       stepId: triggerStep.id,
       executionId,
     })
+
     return response.sendStatus(500)
   }
 

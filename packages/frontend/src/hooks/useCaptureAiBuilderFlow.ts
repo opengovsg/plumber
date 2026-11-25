@@ -23,8 +23,10 @@ export function useCaptureAiBuilderFlow(flow: IFlow | undefined): void {
     if (!aiBuilderTraceId) {
       return
     }
+
     setAiBuilderEventFlow(isFromAiBuilder)
     posthog.capture('ai_builder:editing_flow')
+
     return clearAiBuilderEventFlow
   }, [aiBuilderTraceId, isFromAiBuilder, posthog])
 }

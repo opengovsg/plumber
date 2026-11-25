@@ -28,6 +28,7 @@ const setGroupConcurrency: NonNullable<
   }
 
   const result = await queue.getGroupConcurrency(groupId)
+
   return result
 }
 

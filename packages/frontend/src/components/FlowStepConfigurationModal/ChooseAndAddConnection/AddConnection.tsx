@@ -6,7 +6,7 @@ import {
 } from '@opengovsg/design-system-react'
 import type { IField, IJSONObject } from '@plumber/types'
 import { useCallback, useContext, useEffect, useState } from 'react'
-import { FieldValues, SubmitHandler } from 'react-hook-form'
+import type { FieldValues, SubmitHandler } from 'react-hook-form'
 
 import InputCreator from '@/components/InputCreator'
 import MarkdownRenderer from '@/components/MarkdownRenderer'
@@ -24,7 +24,7 @@ import { useConnectionVerification } from '../hooks/useConnectionRegistration'
 import InvalidModalScreen from '../InvalidModalScreen'
 import ConnectionHeader from './ConnectionHeader'
 
-type AddConnectionProps = {
+interface AddConnectionProps {
   handleConnectionChange: (
     connectionId: string,
     shouldRefetch: boolean,
@@ -32,15 +32,17 @@ type AddConnectionProps = {
   onCreateOrUpdateStep: (connectionId: string) => Promise<void>
 }
 
-type Response = {
+interface Response {
   [key: string]: any
 }
 
 export default function AddConnection(props: AddConnectionProps): JSX.Element {
   const { handleConnectionChange, onCreateOrUpdateStep } = props
+
   const { modalState, patchModalState } = useContext(
     FlowStepConfigurationContext,
   )
+
   const { flowId } = useContext(EditorContext)
   const { selectedApp } = modalState
   const { name, authDocUrl, key, auth } = selectedApp || {}
@@ -88,8 +90,10 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
 
       if (newConnectionId) {
         patchModalState({ isLoading: true })
+
         if (supportsConnectionRegistration) {
           const testResult = await testConnection(newConnectionId)
+
           // If connection is not verified and has an error message
           if (!testResult?.registrationVerified && !!testResult?.message) {
             await handleConnectionChange(newConnectionId, true)
@@ -98,11 +102,13 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
               currentScreen: 'choose-connection',
               isLoading: false,
             })
+
             return
-          } else {
-            await onRegisterConnection(newConnectionId)
           }
+
+          await onRegisterConnection(newConnectionId)
         }
+
         // Create or update step at the end
         await onCreateOrUpdateStep(newConnectionId)
       }
@@ -133,6 +139,7 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
       }
 
       let stepIndex = 0
+
       while (stepIndex < steps.length) {
         const step = steps[stepIndex]
         const variables = computeAuthStepVariables(step.arguments, response)
@@ -141,8 +148,8 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
           const stepResponse = await processStep(step, variables)
 
           response[step.name] = stepResponse
-        } catch (err) {
-          const error = err as IJSONObject
+        } catch (error_) {
+          const error = error_ as IJSONObject
           setError((error.graphQLErrors as IJSONObject[])?.[0])
           setInProgress(false)
 
@@ -182,12 +189,7 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
       <ModalCloseButton mt={2} size="xs" colorScheme="secondary" />
 
       <ModalBody mt={2}>
-        {auth?.connectionType !== 'user-added' ? (
-          <>
-            <Text textStyle="h4">Error</Text>
-            <Infobox variant="error">Connections are not supported</Infobox>
-          </>
-        ) : (
+        {auth?.connectionType === 'user-added' ? (
           <Flex flexDir="column" gap={2}>
             {authDocUrl && (
               <Infobox>
@@ -227,6 +229,11 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
               </Flex>
             </Form>
           </Flex>
+        ) : (
+          <>
+            <Text textStyle="h4">Error</Text>
+            <Infobox variant="error">Connections are not supported</Infobox>
+          </>
         )}
       </ModalBody>
     </>

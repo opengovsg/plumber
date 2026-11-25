@@ -24,7 +24,8 @@ import {
   useIsMobile,
   useToast,
 } from '@opengovsg/design-system-react'
-import { MouseEvent, useCallback, useRef } from 'react'
+import type { MouseEvent } from 'react'
+import { useCallback, useRef } from 'react'
 import { BiTrash } from 'react-icons/bi'
 import { BsDot } from 'react-icons/bs'
 import { MdOutlineRemoveRedEye } from 'react-icons/md'
@@ -36,7 +37,7 @@ import { DELETE_TABLE } from '@/graphql/mutations/tiles/delete-table'
 import { GET_TABLES } from '@/graphql/queries/tiles/get-tables'
 import { toPrettyDateString } from '@/helpers/dateTime'
 
-import { TileConnections } from '..'
+import type { TileConnections } from '..'
 import {
   flexStyles,
   linkStyles,
@@ -56,6 +57,7 @@ const TileListItem = ({
 }): JSX.Element => {
   const isMobile = useIsMobile()
   const toast = useToast()
+
   const [deleteTable, { loading: isDeletingTable }] = useMutation(
     DELETE_TABLE,
     {
@@ -67,7 +69,9 @@ const TileListItem = ({
       refetchQueries: [GET_TABLES],
     },
   )
+
   const cancelRef = useRef(null)
+
   const {
     isOpen: isDialogOpen,
     onOpen: onDialogOpen,
@@ -190,24 +194,22 @@ const TileList = ({
   isConnectionsLoading,
   tileConnections,
   tiles,
-}: TileListProps): JSX.Element => {
-  return (
-    <VStack
-      alignItems="stretch"
-      flexWrap="wrap"
-      divider={<Divider />}
-      spacing={0}
-    >
-      {tiles.map((tile) => (
-        <TileListItem
-          key={tile.id}
-          isConnectionsLoading={isConnectionsLoading}
-          numConnections={tileConnections[tile.id]}
-          table={tile}
-        />
-      ))}
-    </VStack>
-  )
-}
+}: TileListProps): JSX.Element => (
+  <VStack
+    alignItems="stretch"
+    flexWrap="wrap"
+    divider={<Divider />}
+    spacing={0}
+  >
+    {tiles.map((tile) => (
+      <TileListItem
+        key={tile.id}
+        isConnectionsLoading={isConnectionsLoading}
+        numConnections={tileConnections[tile.id]}
+        table={tile}
+      />
+    ))}
+  </VStack>
+)
 
 export default TileList

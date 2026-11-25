@@ -26,13 +26,13 @@ describe('dbUserIdResolver against the migrated schema', () => {
   it('maps lowercase emails to ids, deleted users included', async () => {
     const resolve = dbUserIdResolver(db)
 
-    expect(
-      await resolve([
+    await expect(
+      resolve([
         'officer@agency.gov.sg',
         'left@agency.gov.sg',
         'nobody@agency.gov.sg',
       ]),
-    ).toEqual(
+    ).resolves.toEqual(
       new Map([
         ['officer@agency.gov.sg', ACTIVE],
         ['left@agency.gov.sg', DELETED],
@@ -41,6 +41,6 @@ describe('dbUserIdResolver against the migrated schema', () => {
   })
 
   it('skips the query for no emails', async () => {
-    expect(await dbUserIdResolver({} as never)([])).toEqual(new Map())
+    await expect(dbUserIdResolver({} as never)([])).resolves.toEqual(new Map())
   })
 })

@@ -1,4 +1,4 @@
-import { Transform } from 'stream'
+import { Transform } from 'node:stream'
 
 import logger from '@/helpers/logger'
 
@@ -34,19 +34,23 @@ export const createSizeMonitor = (compressedSize?: number) => {
         // Check if we've exceeded the maximum size
         if (totalSize > MAX_CONTENT_LENGTH) {
           hasThrown = true
+
           const error = new Error(
             `Response body size exceeds maximum allowed size (${MAX_SIZE_IN_MB}MB)`,
           ) as any
+
           error.response = ERROR_RESPONSE
           error.isAxiosError = true
           error.toJSON = () => ({})
           error.name = 'AxiosError'
+
           return callback(error)
         }
 
         // Check compression ratio if we have compressed size
         if (compressedSize && compressedSize > 0) {
           const compressionRatio = totalSize / compressedSize
+
           if (compressionRatio > MAX_COMPRESSION_RATIO) {
             hasThrown = true
             logger.warn(
@@ -54,15 +58,18 @@ export const createSizeMonitor = (compressedSize?: number) => {
                 1,
               )}:1) exceeds maximum allowed ratio (${MAX_COMPRESSION_RATIO}:1). Possible gzip bomb detected.`,
             )
+
             const error = new Error(
               `Response compression ratio (${compressionRatio.toFixed(
                 1,
               )}:1) exceeds maximum allowed ratio (${MAX_COMPRESSION_RATIO}:1). Possible gzip bomb detected.`,
             ) as any
+
             error.response = ERROR_RESPONSE
             error.isAxiosError = true
             error.toJSON = () => ({})
             error.name = 'AxiosError'
+
             return callback(error)
           }
         }

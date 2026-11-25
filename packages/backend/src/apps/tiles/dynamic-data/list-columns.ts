@@ -1,4 +1,4 @@
-import {
+import type {
   DynamicDataOutput,
   IDynamicData,
   IGlobalVariable,
@@ -24,6 +24,7 @@ const dynamicData: IDynamicData = {
       const currentUser = await User.query()
         .findById($.user.id)
         .throwIfNotFound()
+
       const tile = await currentUser
         .$relatedQuery('tables')
         .findById($.step.parameters.tableId as string)
@@ -31,6 +32,7 @@ const dynamicData: IDynamicData = {
         .throwIfNotFound({
           message: 'Tile may have been deleted. Please check your tile.',
         })
+
       const columns = await tile
         .$relatedQuery('columns')
         .orderBy('position', 'asc')
@@ -39,18 +41,20 @@ const dynamicData: IDynamicData = {
         data: columns.map(({ id, name }) => ({
           value: id,
           // + 1 since zero-indexed
-          name: name,
+          name,
         })),
       }
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : undefined
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : undefined
       logger.error(errorMessage ?? 'Tiles dynamic data: list columns error', {
         userId: $.user?.id,
         tableId: $.step.parameters.tableId,
         flowId: $.flow?.id,
         stepId: $.step?.id,
       })
-      throw new Error(errorMessage ?? 'Unable to fetch columns')
+      throw new Error(errorMessage ?? 'Unable to fetch columns', {
+        cause: error,
+      })
     }
   },
 }

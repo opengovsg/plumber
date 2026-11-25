@@ -6,11 +6,12 @@ import type { DynamicPickerData } from '@/hooks/useChatStream'
  */
 export function isTilesListTablesPicker(
   picker: DynamicPickerData,
-  steps: Array<{ id: string; appKey?: string | null }>,
+  steps: { id: string; appKey?: string | null }[],
 ): boolean {
   if ('appKey' in picker || picker.key !== 'listTables') {
     return false
   }
+
   return steps.some(
     (step) => step.id === picker.stepId && step.appKey === 'tiles',
   )

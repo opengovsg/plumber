@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import appConfig from '@/config/app'
 import { BLOCK_NEW_LOGINS_FLAG } from '@/config/flags'
-import User from '@/models/user'
+import type User from '@/models/user'
 
 import {
   getAdminTokenUser,
@@ -37,7 +37,7 @@ const mocks = vi.hoisted(() => ({
   loggerError: vi.fn(),
 }))
 
-vi.mock('@/models/user', () => ({
+vi.mock(import('@/models/user'), () => ({
   default: {
     query: vi.fn(() => ({
       where: mocks.whereUser,
@@ -49,12 +49,13 @@ vi.mock('@/models/user', () => ({
   },
 }))
 
-vi.mock('axios', () => ({
+vi.mock(import('axios'), () => ({
   default: {
     post: vi.fn(),
   },
 }))
-vi.mock('@/config/app', () => ({
+
+vi.mock(import('@/config/app'), () => ({
   default: {
     isProd: false,
     onboardingEmailWebhookUrl: 'https://test-webhook.com',
@@ -62,7 +63,8 @@ vi.mock('@/config/app', () => ({
     sessionSecretKey: 'test-session-secret',
   },
 }))
-vi.mock('@/config/redis', () => ({
+
+vi.mock(import('@/config/redis'), () => ({
   createRedisClient: mocks.createRedisClient.mockReturnValue({
     exists: mocks.redisExists,
     set: mocks.redisSet,
@@ -71,13 +73,15 @@ vi.mock('@/config/redis', () => ({
     AUTH_TOKEN_DENYLIST: 'auth-token-denylist',
   },
 }))
-vi.mock('../logger', () => ({
+
+vi.mock(import('../logger'), () => ({
   default: {
     info: vi.fn(),
     error: mocks.loggerError,
   },
 }))
-vi.mock('../launch-darkly', () => ({
+
+vi.mock(import('../launch-darkly'), () => ({
   getLdFlagValue: vi.fn(),
 }))
 
@@ -87,7 +91,7 @@ describe('Auth helpers', () => {
     vi.restoreAllMocks()
   })
 
-  describe('parseAdminToken', () => {
+  describe(parseAdminToken, () => {
     beforeEach(() => {
       vi.useFakeTimers()
       vi.setSystemTime(new Date('01 June 2024 00:00:00 GMT+8'))
@@ -101,6 +105,7 @@ describe('Auth helpers', () => {
       const header = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString(
         'base64url',
       )
+
       const payload = Buffer.from('not-json').toString('base64url')
       const token = `${header}.${payload}.signature`
 
@@ -125,6 +130,7 @@ describe('Auth helpers', () => {
           expiresIn: 60,
         },
       )
+
       const result = parseAdminToken(token)
       expect(result!.userEmail).toEqual('coffee@plumber.local')
     })
@@ -140,7 +146,7 @@ describe('Auth helpers', () => {
     })
   })
 
-  describe('getAdminTokenUser', () => {
+  describe(getAdminTokenUser, () => {
     it('queries for the user with the email in the token', async () => {
       const result = await getAdminTokenUser({
         userEmail: 'coffee@plumber.local',
@@ -154,7 +160,7 @@ describe('Auth helpers', () => {
     })
   })
 
-  describe('getOrCreateUser', () => {
+  describe(getOrCreateUser, () => {
     beforeEach(() => {
       vi.mocked(getLdFlagValue).mockResolvedValue('')
     })
@@ -250,7 +256,7 @@ describe('Auth helpers', () => {
         'Logins are paused while we migrate your agency.',
       )
 
-      await expect(getOrCreateUser('chef@kitchen.com')).rejects.toThrowError(
+      await expect(getOrCreateUser('chef@kitchen.com')).rejects.toThrow(
         'Logins are paused while we migrate your agency.',
       )
 
@@ -282,7 +288,7 @@ describe('Auth helpers', () => {
     })
   })
 
-  describe('updateLastLogin', () => {
+  describe(updateLastLogin, () => {
     afterEach(() => {
       vi.clearAllMocks() // Clear mocks after each test
     })
@@ -304,14 +310,14 @@ describe('Auth helpers', () => {
     })
 
     it('throws error with non-existent user id', async () => {
-      mocks.patch().where.mockReturnValueOnce(Promise.resolve(0))
+      mocks.patch().where.mockResolvedValueOnce(0)
       await expect(updateLastLogin('non-existent-id')).rejects.toThrow(
         'No user found',
       )
     })
   })
 
-  describe('sendOnboardingEmail', () => {
+  describe(sendOnboardingEmail, () => {
     beforeEach(() => {
       vi.clearAllMocks()
     })
@@ -320,6 +326,7 @@ describe('Auth helpers', () => {
       vi.clearAllMocks()
       vi.restoreAllMocks()
     })
+
     it('does not send email if user has logged in before', async () => {
       const mockUser = {
         id: 'test-id',
@@ -401,8 +408,9 @@ describe('Auth helpers', () => {
     })
   })
 
-  describe('getLoggedInUser', () => {
+  describe(getLoggedInUser, () => {
     const USER_ID = '9b2f4c1e-3a5d-4e7f-8b6a-1c2d3e4f5a6b'
+
     const signToken = (payload: object, options?: jwt.SignOptions) =>
       jwt.sign(payload, appConfig.sessionSecretKey, options)
 
@@ -503,7 +511,7 @@ describe('Auth helpers', () => {
     })
   })
 
-  describe('invalidateAuthCookie', () => {
+  describe(invalidateAuthCookie, () => {
     const signToken = (payload: object, options?: jwt.SignOptions) =>
       jwt.sign(payload, appConfig.sessionSecretKey, options)
 
@@ -544,6 +552,7 @@ describe('Auth helpers', () => {
       const token = jwt.sign({ userId: 'user-1' }, 'a-different-secret', {
         expiresIn: 120,
       })
+
       const req = { cookies: { 'plumber.sid': token } } as any
 
       await invalidateAuthCookie(req)

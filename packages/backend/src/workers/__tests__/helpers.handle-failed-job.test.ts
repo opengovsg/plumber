@@ -1,5 +1,6 @@
 import type { IActionJobData, StepErrorKind } from '@plumber/types'
-import { type JobPro, UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
@@ -16,18 +17,18 @@ const mocks = vi.hoisted(() => ({
   findFlowById: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     info: mocks.loggerInfo,
     error: mocks.loggerError,
   },
 }))
 
-vi.mock('@/models/execution', () => ({
+vi.mock(import('@/models/execution'), () => ({
   default: { setStatus: mocks.setStatus },
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: () => ({
       findById: mocks.findStepById,
@@ -36,11 +37,11 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-vi.mock('@/models/flow', () => ({
+vi.mock(import('@/models/flow'), () => ({
   default: { query: () => ({ findById: mocks.findFlowById }) },
 }))
 
-vi.mock('@/helpers/generate-error-email', () => ({
+vi.mock(import('@/helpers/generate-error-email'), () => ({
   isErrorEmailAlreadySent: vi.fn(),
   sendErrorEmail: vi.fn(),
 }))
@@ -55,6 +56,7 @@ const JOB = {
 function makeFailedJobError(cause?: unknown): UnrecoverableError {
   const err = new UnrecoverableError('step failed')
   keepErrorKindViaCause(err, cause)
+
   return err
 }
 
@@ -145,6 +147,7 @@ describe('handleFailedJob failure log', () => {
       delayType: 'step',
       kind: 'third-party',
     })
+
     const lastAttemptJob = { ...JOB, attemptsMade: MAXIMUM_JOB_ATTEMPTS }
 
     await handleFailedJob(

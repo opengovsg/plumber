@@ -7,8 +7,8 @@ import {
   isIfThenStep,
   isIfThenV2,
   isMrfSubmissionStep,
-  type StepLike,
 } from '../../../common/constants'
+import type { StepLike } from '../../../common/constants'
 
 // Loose enough that unit tests can pass partial plain objects instead of full
 // Step rows.
@@ -29,7 +29,8 @@ export interface EndStepPatch {
 // Mirrors getIfThenV1StepIdToSkipTo's depth defaulting; nesting never shipped,
 // so this is dead-code defense.
 function parseDepth(step: ExtentStep): number {
-  const depth = parseInt(step.parameters?.depth as string)
+  const depth = Number.parseInt(step.parameters?.depth as string)
+
   return isNaN(depth) ? 0 : depth
 }
 
@@ -55,12 +56,15 @@ export function deriveIfThenV1EndStep<T extends ExtentStep>(
     (step, index) =>
       index > startIndex && isIfThenStep(step) && parseDepth(step) <= currDepth,
   )
+
   const lastIndex =
     nextBoundaryIndex === -1 ? flowSteps.length - 1 : nextBoundaryIndex - 1
 
   const blockRejectionBranchId = getRejectionBranchId(ifThenStep)
+
   for (let index = startIndex + 1; index <= lastIndex; index++) {
     const step = flowSteps[index]
+
     if (
       isMrfSubmissionStep(step) ||
       getRejectionBranchId(step) !== blockRejectionBranchId
@@ -68,6 +72,7 @@ export function deriveIfThenV1EndStep<T extends ExtentStep>(
       return flowSteps[index - 1]
     }
   }
+
   return flowSteps[lastIndex]
 }
 
@@ -90,11 +95,14 @@ export function findIfThenBlockEndingAt<T extends ExtentStep>(
     if (!isIfThenStep(ifThenStep)) {
       continue
     }
+
     const endStep = getIfThenEndStep(flowSteps, ifThenStep)
+
     if (endStep && (ifThenStep.id === step.id || endStep.id === step.id)) {
       return { ifThenStep, endStep }
     }
   }
+
   return null
 }
 
@@ -134,18 +142,23 @@ export function reassignIfThenEndStepsOnDelete<T extends RepairStep>(
     if (!isIfThenV2(step) || deleted.has(step.id)) {
       continue
     }
+
     const oldEndStepId = step.config?.[BLOCK_END_STEP_ID]
+
     // endStep survived, or the marker was already dangling — nothing to repair.
     if (oldEndStepId === undefined || !deleted.has(oldEndStepId)) {
       continue
     }
+
     const oldEnd = stepsBeforeDelete.find((s) => s.id === oldEndStepId)
+
     if (!oldEnd) {
       continue
     }
 
     let endStepId = step.id
     let endPosition = step.position
+
     for (const candidate of stepsBeforeDelete) {
       if (
         !deleted.has(candidate.id) &&
@@ -157,6 +170,7 @@ export function reassignIfThenEndStepsOnDelete<T extends RepairStep>(
         endPosition = candidate.position
       }
     }
+
     patches.push({ ifThenStepId: step.id, endStepId })
   }
 
@@ -182,12 +196,15 @@ export function expandIfThenBlockDeletions<T extends RepairStep>(
     if (!requested.has(step.id) || !isIfThenV2(step)) {
       continue
     }
+
     const endStepId = step.config?.[BLOCK_END_STEP_ID]
     const endStep = flowSteps.find((s) => s.id === endStepId)
+
     if (!endStep || endStep.position < step.position) {
       danglingIfThenIds.push(step.id)
       continue
     }
+
     for (const member of flowSteps) {
       if (
         member.position >= step.position &&
@@ -215,6 +232,7 @@ export function reassignIfThenEndStepsOnReorder<T extends RepairStep>(
   const newPositionById = new Map(
     newPositions.map(({ id, position }) => [id, position]),
   )
+
   const positionOf = (step: T): number =>
     newPositionById.get(step.id) ?? step.position
 
@@ -224,26 +242,32 @@ export function reassignIfThenEndStepsOnReorder<T extends RepairStep>(
     if (!isIfThenV2(step)) {
       continue
     }
+
     const oldEndStepId = step.config?.[BLOCK_END_STEP_ID]
     const oldEnd = preSteps.find((s) => s.id === oldEndStepId)
+
     // A dangling marker is out of scope for reorder repair.
     if (!oldEnd) {
       continue
     }
+
     const members = preSteps.filter(
       (s) => s.position > step.position && s.position <= oldEnd.position,
     )
+
     // An empty (self-referencing) block has nothing to reassign.
     if (members.length === 0) {
       continue
     }
 
     let newEnd = members[0]
+
     for (const member of members) {
       if (positionOf(member) > positionOf(newEnd)) {
         newEnd = member
       }
     }
+
     if (newEnd.id !== oldEndStepId) {
       patches.push({ ifThenStepId: step.id, endStepId: newEnd.id })
     }
@@ -271,15 +295,19 @@ export function remapIfThenEndStepIdsOnDuplicate<T extends RepairStep>(
     if (!isIfThenV2(step)) {
       continue
     }
+
     const newIfThenId = oldToNewStepIds[step.id]
     const newEndStepId = oldToNewStepIds[step.config?.[BLOCK_END_STEP_ID] ?? '']
+
     if (newIfThenId === undefined) {
       continue
     }
+
     if (newEndStepId === undefined) {
       danglingSourceStepIds.push(step.id)
       continue
     }
+
     patches.push({ ifThenStepId: newIfThenId, endStepId: newEndStepId })
   }
 
@@ -302,15 +330,19 @@ export function remapIfThenEndStepIdsOnDuplicateBranch<T extends RepairStep>(
 
   for (let i = 0; i < sourceSelection.length; i++) {
     const sourceStep = sourceSelection[i]
+
     if (!isIfThenV2(sourceStep)) {
       continue
     }
+
     const oldEndStepId = sourceStep.config?.[BLOCK_END_STEP_ID]
     const endIndex = sourceSelection.findIndex((s) => s.id === oldEndStepId)
+
     if (endIndex === -1) {
       strippedSourceStepIds.push(sourceStep.id)
       continue
     }
+
     patches.push({
       ifThenStepId: newStepIds[i],
       endStepId: newStepIds[endIndex],

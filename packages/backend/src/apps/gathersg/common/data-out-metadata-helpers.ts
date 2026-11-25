@@ -1,4 +1,4 @@
-import { IJSONArray } from '@plumber/types'
+import type { IJSONArray } from '@plumber/types'
 
 import { parseS3Id } from '@/helpers/s3'
 
@@ -11,6 +11,7 @@ export function buildAttachmentMetadata(attachment: {
   s3Id?: string | null
 }) {
   const name = attachment.name ?? ''
+
   const s3Id =
     typeof attachment.s3Id === 'string' && attachment.s3Id.length > 0
       ? attachment.s3Id
@@ -48,6 +49,7 @@ export function decodeFieldKey(key: string): string {
 
       return decodedLabel
     }
+
     return key
   } catch {
     return key
@@ -63,6 +65,7 @@ export function isAttachmentKeyArray(
   if (array.length === 0) {
     return false
   }
+
   return array.every(
     (item) => typeof item === 'string' && attachmentKeys.includes(item),
   )
@@ -166,9 +169,11 @@ export function createOptionalNestedMetadata<T extends Record<string, any>>(
   }
 
   const metadata: Record<string, { label: string }> = {}
+
   for (const [key, label] of Object.entries(fieldLabels)) {
     metadata[key] = { label }
   }
+
   return metadata
 }
 
@@ -206,6 +211,7 @@ export function createPrimitiveArrayMetadata(
   //   existing Pipes (although the variable will appear as missing in subsequent steps)
   // - Show the array elements in the variable list, this is the intended behaviour
   const arrayElements: Record<string, any> = {}
+
   for (let i = 0; i < array.length; i++) {
     arrayElements[i] = {
       type: 'text',

@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { SURVEY_CONFIG } from '../config'
-import {
-  checkHistory,
-  evaluate,
-  historyGate,
-  lastActedAt,
-  SurveyTrigger,
-  SurveyUserState,
-} from '../engine'
+import type { SurveyTrigger, SurveyUserState } from '../engine'
+import { checkHistory, evaluate, historyGate, lastActedAt } from '../engine'
 
 // Interval rules live in engine.critical.test.ts. This file covers priority,
 // expiry and edge cases.
@@ -36,6 +30,7 @@ const completion: SurveyTrigger = {
   isPausePoint: false,
   seqCandidate: { flow: 'pipe', type: 'completion' },
 }
+
 const pause: SurveyTrigger = { isPausePoint: true }
 const pipeSeq = { type: 'SEQ', flow: 'pipe', trigger: 'completion' } as const
 
@@ -47,7 +42,7 @@ function run(
   return evaluate({ trigger, user, sessionPromptShown, config, now: NOW })
 }
 
-describe('evaluate', () => {
+describe(evaluate, () => {
   it('prefers SEQ over a CSAT that is due but not overdue', () => {
     const user = makeUser({ lastCsatAt: daysAgo(35) })
     expect(run({ ...completion, isPausePoint: true }, user)).toEqual(pipeSeq)
@@ -97,6 +92,7 @@ describe('evaluate', () => {
     const user = makeUser({
       lastSeqAt: { pipe: daysAgo(10), regular: null, aiBuilder: null },
     })
+
     expect(run(completion, user)).toEqual({
       type: 'NONE',
       reason: 'flow_cooldown',
@@ -117,6 +113,7 @@ describe('evaluate', () => {
     const user = makeUser({
       lastSeqAt: { pipe: daysAgo(20), regular: daysAgo(20), aiBuilder: null },
     })
+
     expect(run(pause, user)).toEqual({ type: 'CSAT' })
   })
 
@@ -155,7 +152,7 @@ describe('after a publish SEQ, which does not start the global gate', () => {
   })
 })
 
-describe('checkHistory', () => {
+describe(checkHistory, () => {
   const csat = { type: 'CSAT' } as const
   const never = { lastRespondedAt: null, lastDismissedAt: null }
 
@@ -183,7 +180,7 @@ describe('checkHistory', () => {
   })
 })
 
-describe('lastActedAt', () => {
+describe(lastActedAt, () => {
   it('returns the later of the response and the dismissal', () => {
     expect(
       lastActedAt({ lastRespondedAt: daysAgo(1), lastDismissedAt: daysAgo(3) }),
@@ -194,7 +191,7 @@ describe('lastActedAt', () => {
   })
 })
 
-describe('historyGate', () => {
+describe(historyGate, () => {
   it.each([
     ['pending', false, 'wait'],
     ['pending', true, 'use_local'],

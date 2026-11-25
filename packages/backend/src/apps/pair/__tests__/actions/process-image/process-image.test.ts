@@ -1,4 +1,4 @@
-import { type IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { APICallError } from 'ai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,21 +11,21 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: { error: mocks.logError },
 }))
 
-vi.mock('@/helpers/pair', () => ({
+vi.mock(import('@/helpers/pair'), () => ({
   imageModel: {},
   structuredOutputProviderOptions: {},
 }))
 
-vi.mock('ai', async (importOriginal) => ({
+vi.mock(import('ai'), async (importOriginal) => ({
   ...(await importOriginal<typeof import('ai')>()),
   generateObject: mocks.generateObject,
 }))
 
-vi.mock('@/apps/pair/common/get-image-content', () => ({
+vi.mock(import('@/apps/pair/common/get-image-content'), () => ({
   getImageContent: mocks.getImageContent,
 }))
 
@@ -200,6 +200,7 @@ describe('Process image action', () => {
         expect(error.message).not.toMatch(/Too many requests/)
         expect(error.message).toMatch(/Failed to process image/)
         expect(error.kind).toBe('internal')
+
         return true
       },
     )
@@ -280,6 +281,7 @@ describe('Process image action', () => {
       solution: 'Use another file.',
       kind: 'config',
     })
+
     mocks.getImageContent.mockRejectedValue(stepError)
 
     $.step.parameters = {

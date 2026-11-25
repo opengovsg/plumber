@@ -12,12 +12,12 @@ const mocks = vi.hoisted(() => ({
   warn: vi.fn(),
 }))
 
-vi.mock('node:fs/promises', () => ({
+vi.mock(import('node:fs/promises'), () => ({
   readdir: mocks.readdir,
   readFile: mocks.readFile,
 }))
 
-vi.mock('@/config/app', () => ({
+vi.mock(import('@/config/app'), () => ({
   default: {
     get isDev() {
       return mocks.isDev
@@ -25,11 +25,11 @@ vi.mock('@/config/app', () => ({
   },
 }))
 
-vi.mock('@/helpers/langfuse', () => ({
+vi.mock(import('@/helpers/langfuse'), () => ({
   getLangfuseClient: () => ({ prompt: { get: mocks.promptGet } }),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: { warn: mocks.warn },
 }))
 
@@ -39,7 +39,7 @@ function enoent() {
   return Object.assign(new Error('missing'), { code: 'ENOENT' })
 }
 
-describe('getPrompt', () => {
+describe(getPrompt, () => {
   beforeEach(() => {
     mocks.isDev = true
     mocks.promptGet.mockResolvedValue(langfusePrompt)
@@ -125,6 +125,7 @@ describe('getPrompt', () => {
       'AI_BUILDER_PROMPT_SOURCE is langfuse',
       () => {
         process.env.AI_BUILDER_PROMPT_SOURCE = 'langfuse'
+
         return 'chat'
       },
     ],
@@ -132,6 +133,7 @@ describe('getPrompt', () => {
       'the app is not in dev',
       () => {
         mocks.isDev = false
+
         return 'chat'
       },
     ],

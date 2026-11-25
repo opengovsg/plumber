@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { NotFoundError } from 'objection'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,7 +17,7 @@ import {
 import logger from '@/helpers/logger'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
-import User from '@/models/user'
+import type User from '@/models/user'
 import flowQueue from '@/queues/flow'
 
 import { generateMockCollaborator, generateMockUser } from './flow.mock'
@@ -34,7 +34,7 @@ const realFlowQueue = {
 
 // In these tests we simulate the chaining of queries on currentUser.$relatedQuery('flows')
 // and the additional methods on the flow: $query, getTriggerStep etc.
-describe('updateFlowStatus', () => {
+describe(updateFlowStatus, () => {
   let fakeFlow: any
   let fakeQuery: any
   let context: any
@@ -404,6 +404,7 @@ describe('updateFlowStatus', () => {
         { input: defaultInput },
         context,
       )
+
       expect(result).toEqual(fakeFlow)
       expect(patchSpy).toHaveBeenCalledWith({
         active: true,
@@ -418,11 +419,13 @@ describe('updateFlowStatus', () => {
       context.currentUser.withAccessibleFlows = vi
         .fn()
         .mockReturnValue(fakeQuery)
+
       const result = await updateFlowStatus(
         {},
         { input: defaultInput },
         context,
       )
+
       expect(result).toEqual(fakeFlow)
       expect(patchSpy).toHaveBeenCalledWith({
         active: true,
@@ -572,7 +575,7 @@ describe('updateFlowStatus', () => {
         .mockResolvedValue([{ id: 'someone-else', key: 'flow-someone-else' }])
       flowQueue.removeRepeatableByKey = vi.fn().mockResolvedValue(undefined)
 
-      const warnSpy = vi.spyOn(logger, 'warn').mockImplementation(() => logger)
+      const warnSpy = vi.spyOn(logger, 'warn').mockReturnValue(logger)
 
       const result = await updateFlowStatus(
         {},

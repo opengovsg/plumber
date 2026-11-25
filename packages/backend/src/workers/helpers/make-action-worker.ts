@@ -1,9 +1,6 @@
 import type { IActionJobData, IAppQueue } from '@plumber/types'
-import {
-  UnrecoverableError,
-  WorkerPro,
-  type WorkerProOptions,
-} from '@taskforcesh/bullmq-pro'
+import { UnrecoverableError, WorkerPro } from '@taskforcesh/bullmq-pro'
+import type { WorkerProOptions } from '@taskforcesh/bullmq-pro'
 
 import appConfig from '@/config/app'
 import { createRedisClient } from '@/config/redis'
@@ -49,18 +46,23 @@ function convertParamsToBullMqOptions(
   }
 
   let groupSettings: WorkerProOptions['group'] | null = null
+
   if (queueConfig.groupLimits) {
     const { groupLimits } = queueConfig
 
     switch (groupLimits.type) {
-      case 'concurrency':
+      case 'concurrency': {
         groupSettings = { concurrency: groupLimits.concurrency }
         break
-      case 'rate-limit':
+      }
+
+      case 'rate-limit': {
         groupSettings = { limit: groupLimits.limit }
         break
+      }
     }
   }
+
   if (groupSettings) {
     workerOptions.group = groupSettings
   }
@@ -90,8 +92,10 @@ export function makeActionWorker(
 ): WorkerPro<IActionJobData> {
   const { queueName, workerOptions, isQueueDelayable } =
     convertParamsToBullMqOptions(params)
+
   const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
   const queueHasGroupLimits = Boolean(params.queueConfig.groupLimits)
+
   const worker: WorkerPro<IActionJobData> = new WorkerPro<IActionJobData>(
     queueName,
     tracer.wrap(
@@ -102,11 +106,13 @@ export function makeActionWorker(
         const span = tracer.scope().active()
 
         const jobData = job.data
+
         if (!job.id) {
           throw new UnrecoverableError(
             `Job in ${queueName} is missing its BullMQ ID`,
           )
         }
+
         const jobId = makeActionJobId(queueName, job.id)
 
         // The reason why we dont add .throwIfNotFound() here is to prevent job
@@ -136,23 +142,25 @@ export function makeActionWorker(
         })
 
         const processResult = await processAction({ ...jobData, jobId }).catch(
-          async (err) => {
+          async (error) => {
             // Lost the per-file lock race (see file-lock.ts). Re-queue onto the
             // group with a short delay WITHOUT consuming an attempt - no failed
             // step was recorded, so this contention stays invisible.
-            if (err instanceof FileLockContentionError) {
+            if (error instanceof FileLockContentionError) {
               return requeueOnFileLockContention(worker, job)
             }
+
             // This happens when the prerequisite steps for the action fails
             // (e.g. db error, missing execution, flow, step, etc...) in such
             // cases, we do not want to retry
             const unrecoverableError = new UnrecoverableError(
-              err.message || 'Action failed to execute',
+              error.message || 'Action failed to execute',
             )
+
             // handleFailedJob logs each failure's kind for SLI computation, and
             // reads the kind from this error's `cause`. Without the StepError
             // as cause, every failure here would count as internal.
-            keepErrorKindViaCause(unrecoverableError, err)
+            keepErrorKindViaCause(unrecoverableError, error)
             throw unrecoverableError
           },
         )

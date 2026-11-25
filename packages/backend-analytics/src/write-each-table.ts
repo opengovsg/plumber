@@ -10,18 +10,20 @@ export async function writeEachTable<Table extends { name: string }>(
   write: (table: Table) => Promise<void>,
 ): Promise<void> {
   const failed: string[] = []
+
   for (const table of tables) {
     try {
       await write(table)
-    } catch (err) {
+    } catch (error) {
       failed.push(table.name)
       logger.error({
         event: 'analytics.export.table.error',
         table: table.name,
-        err,
+        err: error,
       })
     }
   }
+
   if (failed.length > 0) {
     throw new Error(`Analytics tables failed: ${failed.join(', ')}`)
   }

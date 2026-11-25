@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type CheckboxVariable } from './components/Checkbox'
+import type { CheckboxVariable } from './components/Checkbox'
 import { validateFileExtension, validateFiles } from './utils'
 
 const makeFile = (name: string): CheckboxVariable => ({
@@ -14,7 +14,7 @@ const makeFile = (name: string): CheckboxVariable => ({
   size: 100,
 })
 
-describe('validateFiles', () => {
+describe(validateFiles, () => {
   const newFile = makeFile('step.newStep.attachment')
   const availableOptions = [newFile]
 
@@ -25,12 +25,14 @@ describe('validateFiles', () => {
 
   it('blocks selecting a file when maxFiles is already reached with valid current selections', () => {
     const existing = makeFile('step.existingStep.attachment')
+
     const result = validateFiles(
       newFile,
       [existing, newFile],
       [`{{${existing.name}}}`],
       1,
     )
+
     expect(result.isValid).toBe(false)
     expect(result.error).toContain('1')
   })
@@ -47,13 +49,15 @@ describe('validateFiles', () => {
   })
 })
 
-describe('validateFileExtension', () => {
+describe(validateFileExtension, () => {
   it('blocks a file that pushes the selection past the 20MB total', () => {
     const MB = 1024 * 1024
+
     const selected = Array.from({ length: 10 }, (_, i) => ({
       ...makeFile(`s3:bucket:flow/${i}.pdf`),
       size: 2 * MB,
     }))
+
     const upload = { ...makeFile('s3:bucket:flow/new.pdf'), size: 1 * MB }
 
     const result = validateFiles(

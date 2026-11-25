@@ -9,13 +9,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { SURVEY_CONFIG } from '../config'
-import {
-  ActiveSurvey,
-  checkHistory,
-  evaluate,
-  SurveyTrigger,
-  SurveyUserState,
-} from '../engine'
+import type { ActiveSurvey, SurveyTrigger, SurveyUserState } from '../engine'
+import { checkHistory, evaluate } from '../engine'
 
 const NOW = new Date('2026-06-01T00:00:00Z')
 
@@ -103,6 +98,7 @@ describe.each([
       lastRespondedAt: daysAgo(days),
       lastDismissedAt: null,
     })
+
     expect(checkHistory(shown, responded(14), SURVEY_CONFIG, NOW)).toBe('show')
     expect(checkHistory(shown, responded(13), SURVEY_CONFIG, NOW)).toBe(
       'cooldown',

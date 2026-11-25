@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { escapeMarkdown, sanitizeMarkdown } from '../../common/markdown-v1'
 
 describe('telegram markdown handler', () => {
-  describe('escapeMarkdown', () => {
+  describe(escapeMarkdown, () => {
     it('should escape special characters for markdownv1', () => {
       expect(escapeMarkdown('_')).toEqual('\\_')
       expect(escapeMarkdown('mew_mew_mew@mine.com')).toEqual(
@@ -17,7 +17,7 @@ describe('telegram markdown handler', () => {
     })
   })
 
-  describe('sanitizeMarkdown', () => {
+  describe(sanitizeMarkdown, () => {
     it('should allow for matching special characters', () => {
       expect(sanitizeMarkdown('*hello*')).toEqual('*hello*')
       expect(sanitizeMarkdown('_hello_')).toEqual('_hello_')

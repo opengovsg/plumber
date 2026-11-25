@@ -4,7 +4,7 @@ import StepError from '@/errors/step'
 
 import { constructMsGraphValuesArrayForRowWrite } from '../../common/workbook-helpers/tables'
 
-describe('constructMsGraphValuesArrayForRowWrite', () => {
+describe(constructMsGraphValuesArrayForRowWrite, () => {
   it('orders values by table column and leaves other columns null', () => {
     expect(
       constructMsGraphValuesArrayForRowWrite(
@@ -19,14 +19,16 @@ describe('constructMsGraphValuesArrayForRowWrite', () => {
 
   it('throws a config StepError when a column does not exist', () => {
     let error: unknown
+
     try {
       constructMsGraphValuesArrayForRowWrite(
         ['Name'],
         [{ columnName: 'Missing', value: 'x' }],
       )
-    } catch (err) {
-      error = err
+    } catch (error_) {
+      error = error_
     }
+
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({ kind: 'config' })
     expect(JSON.parse((error as StepError).message)).toMatchObject({

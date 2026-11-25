@@ -1,4 +1,5 @@
-import { parquetWriteBuffer, type SchemaElement } from 'hyparquet-writer'
+import { parquetWriteBuffer } from 'hyparquet-writer'
+import type { SchemaElement } from 'hyparquet-writer'
 import type { Knex } from 'knex'
 
 export type SilverColumnType = 'STRING' | 'TIMESTAMP' | 'INT64' | 'BOOLEAN'
@@ -20,6 +21,7 @@ export const SILVER_PREFIX = 'silver/'
 export const BRONZE_PREFIX = 'bronze/'
 
 const COLUMN_SCHEMA: Record<SilverColumnType, Omit<SchemaElement, 'name'>> = {
+  // oxlint-disable-next-line unicorn/text-encoding-identifier-case -- 'UTF8' is a Parquet ConvertedType value, not a text encoding name
   STRING: { type: 'BYTE_ARRAY', converted_type: 'UTF8' },
   // The UTC flag makes every engine read an instant. DuckDB reads a bare TIMESTAMP_MILLIS as local time.
   TIMESTAMP: {
@@ -43,6 +45,7 @@ export function buildSilverDayKey(
   part?: number,
 ): string {
   const suffix = part === undefined ? '' : `.part-${part}`
+
   return `${SILVER_PREFIX}${tableName}/day=${day}${suffix}.parquet`
 }
 
@@ -58,6 +61,7 @@ function toParquetValue(
   if (type === 'INT64' && typeof value === 'number') {
     return BigInt(value)
   }
+
   return value
 }
 
@@ -81,6 +85,7 @@ export function encodeParquet<Row extends SilverRow>(
   { rowGroupSize, bloomFilterColumns = [] }: EncodeParquetOptions<Row> = {},
 ): Buffer {
   const columns = Object.entries(parquetColumns) as [string, SilverColumnType][]
+
   const schema: SchemaElement[] = [
     { name: 'root', num_children: columns.length },
     ...columns.map(([name, type]) => ({
@@ -89,12 +94,15 @@ export function encodeParquet<Row extends SilverRow>(
       ...COLUMN_SCHEMA[type],
     })),
   ]
+
   const bloomColumns = new Set<string>(bloomFilterColumns)
+
   const columnData = columns.map(([name, type]) => ({
     name,
     data: rows.map((row) => toParquetValue(type, row[name])),
     ...(bloomColumns.has(name) && { bloomFilter: true }),
   }))
+
   return Buffer.from(
     parquetWriteBuffer({
       columnData,

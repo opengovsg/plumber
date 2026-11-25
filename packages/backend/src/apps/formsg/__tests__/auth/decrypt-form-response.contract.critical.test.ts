@@ -15,7 +15,7 @@
  * IMPORTANT: adding a key is backward compatible. Changing or removing an
  * existing one is not. Confirm with the user before such a snapshot update.
  */
-import { IGlobalVariable, IRequest } from '@plumber/types'
+import type { IGlobalVariable, IRequest } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
 import { decryptFormResponse } from '../../auth/decrypt-form-response'
@@ -30,11 +30,11 @@ const mocks = vi.hoisted(() => ({
   fetchFormSchema: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }))
 
-vi.mock('../../common/form-env', () => ({
+vi.mock(import('../../common/form-env'), () => ({
   getSdk: () => ({
     webhooks: { authenticate: vi.fn() },
     cryptoV3: { decrypt: mocks.cryptoV3Decrypt },
@@ -42,7 +42,7 @@ vi.mock('../../common/form-env', () => ({
   parseFormEnv: () => 'prod',
 }))
 
-vi.mock('../../triggers/new-submission/fetch-form-schema', () => ({
+vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
@@ -87,10 +87,12 @@ function makeSchema() {
     // Last, so the fields above keep their order.
     { _id: 'head1', fieldType: 'section', title: 'Header title' },
   ]
+
   const formFields: FormSchemaField[] = [
     ...makeExampleV4FormSchema().form.form_fields,
     ...extraFields,
   ]
+
   return { form: { form_fields: formFields } }
 }
 

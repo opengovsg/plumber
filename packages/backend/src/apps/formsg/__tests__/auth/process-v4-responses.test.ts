@@ -25,25 +25,25 @@ const mocks = vi.hoisted(() => ({
   loggerWarn: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.loggerError,
     warn: mocks.loggerWarn,
   },
 }))
 
-vi.mock('../../triggers/new-submission/fetch-form-schema', () => ({
+vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
 function makeFormSchema(
-  fields: Array<{
+  fields: {
     _id: string
     title: string
     fieldType: string
-    columns?: Array<{ title: string; _id: string }>
+    columns?: { title: string; _id: string }[]
     childrenSubFields?: string[]
-  }>,
+  }[],
 ) {
   return {
     form: {
@@ -63,7 +63,7 @@ function v4Response(fieldType: FieldType, answer: unknown): FieldResponseV4 {
   }
 }
 
-describe('processResponsesV4', () => {
+describe(processResponsesV4, () => {
   const $ = {} as IGlobalVariable
 
   describe('field type mapping', () => {
@@ -144,6 +144,7 @@ describe('processResponsesV4', () => {
         const logged = mocks.loggerWarn.mock.calls.filter(
           ([, meta]) => meta?.event === 'formsg-unsupported-payload',
         )
+
         expect(logged.map(([, meta]) => meta)).toEqual(
           reason
             ? [
@@ -753,6 +754,7 @@ describe('processResponsesV4', () => {
       const formSchema = makeFormSchema([
         { ...childrenSchemaField, childrenSubFields: ['childname'] },
       ])
+
       mocks.fetchFormSchema
         .mockResolvedValueOnce(formSchema)
         .mockResolvedValueOnce(formSchema)
@@ -763,6 +765,7 @@ describe('processResponsesV4', () => {
           childFields: ['childname', 'childrace'],
         }),
       })
+
       const keyed = await processResponsesV4($, 'formId', {
         ch1: v4Response('children', {
           child0: childEntry({ childname: 'ALI LEE', childrace: 'CHINESE' }),
@@ -1166,6 +1169,7 @@ describe('processResponsesV4', () => {
         { _id: 'f14', title: 'Pick one (others)', fieldType: 'radiobutton' },
         { _id: 'f15', title: 'Hobbies (others)', fieldType: 'checkbox' },
       ])
+
       mocks.fetchFormSchema
         .mockResolvedValueOnce(schema)
         .mockResolvedValueOnce(schema)
@@ -1175,6 +1179,7 @@ describe('processResponsesV4', () => {
       const v4Responses = adaptV3ToV4(v3Responses, {
         provenance: { submittedAt: '2026-03-29T00:00:00.000Z' },
       })
+
       const actual = await processResponsesV4($, 'formId', v4Responses)
 
       // Only v4 carries the schema column titles.
@@ -1194,6 +1199,7 @@ describe('processResponsesV4', () => {
       )
 
       expect(result).toHaveLength(54)
+
       // every question is resolved from the schema — no "[Myinfo] " prefixes
       // from the inline questions and no "Question N" fallbacks
       for (const field of result) {
@@ -1497,6 +1503,7 @@ describe('processResponsesV4', () => {
           workflow_type: 'static' as const,
         },
       ]
+
       mocks.fetchFormSchema.mockResolvedValueOnce({
         form: {
           responseMode: 'multirespondent',

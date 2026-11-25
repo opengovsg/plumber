@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 
 import { authDataSchema } from '../auth/schema'
 import {
@@ -13,6 +13,7 @@ export default function getPostmanEnv($: IGlobalVariable): PostmanEnv {
   if (apiKey.startsWith(PROD_ENV_KEY_PREFIX)) {
     return PostmanEnv.Prod
   }
+
   if (apiKey.startsWith(TEST_ENV_KEY_PREFIX)) {
     return PostmanEnv.Test
   }

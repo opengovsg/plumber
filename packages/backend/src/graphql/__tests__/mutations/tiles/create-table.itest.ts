@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,8 +9,8 @@ import FlowConnections from '@/models/flow-connections'
 import TableCollaborator from '@/models/table-collaborators'
 import * as pgTableFunctions from '@/models/tiles/pg/table-functions'
 import * as pgTableRowFunctions from '@/models/tiles/pg/table-row-functions'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import { generateMockCollaborator, generateMockUser } from '../flow.mock'
 import { generateMockContext } from './table.mock'
@@ -56,6 +56,7 @@ describe('create table mutation', () => {
       { input: { name: 'Test Table', isBlank: true } },
       context,
     )
+
     const tableColumnCount = await table.$relatedQuery('columns').resultSize()
     expect(table.name).toBe('Test Table')
     expect(table.db).toBe('pg')
@@ -63,7 +64,7 @@ describe('create table mutation', () => {
     expect(pgCreateTableRowsSpy).not.toHaveBeenCalled()
     expect(pgCreateTableSpy).toHaveBeenCalledWith(table.id, [])
     // we check if the table is actually created here
-    expect(await checkIfTableExists(table.id)).toBe(true)
+    await expect(checkIfTableExists(table.id)).resolves.toBe(true)
   })
 
   it('should create a table and with placeholder rows and columns', async () => {
@@ -72,6 +73,7 @@ describe('create table mutation', () => {
       { input: { name: 'Test Table', isBlank: false } },
       context,
     )
+
     const tableColumnCount = await table.$relatedQuery('columns').resultSize()
     expect(table.name).toBe('Test Table')
     expect(table.db).toBe('pg')
@@ -95,6 +97,7 @@ describe('create table mutation', () => {
       { input: { name: 'Test Table', isBlank: false } },
       context,
     )
+
     expect(table.name).toBe('Test Table')
     expect(table2.name).toBe('Test Table')
   })
@@ -114,6 +117,7 @@ describe('create table mutation', () => {
       const flowData = await generateFlowWithCollaborators(
         context.currentUser.id,
       )
+
       testFlow = flowData.flow
       flowEditor = flowData.editor
       flowViewer = flowData.viewer
@@ -137,6 +141,7 @@ describe('create table mutation', () => {
         user_id: testFlow.userId,
         table_id: table.id,
       })
+
       expect(ownerCollab).toBeDefined()
       expect(ownerCollab!.role).toBe('owner')
 
@@ -145,6 +150,7 @@ describe('create table mutation', () => {
         user_id: flowEditor.id,
         table_id: table.id,
       })
+
       expect(editorCollab).toBeDefined()
       expect(editorCollab!.role).toBe('editor')
 
@@ -153,6 +159,7 @@ describe('create table mutation', () => {
         user_id: flowViewer.id,
         table_id: table.id,
       })
+
       expect(viewerCollab).toBeDefined()
       expect(viewerCollab!.role).toBe('viewer')
 
@@ -161,6 +168,7 @@ describe('create table mutation', () => {
         flow_id: testFlow.id,
         connection_id: table.id,
       })
+
       expect(flowConnection).toBeDefined()
       expect(flowConnection!.connectionType).toBe('table')
     })

@@ -26,12 +26,13 @@ import {
 import { MUTATION_LOG_QUERY } from '../fetch-mutation-lines'
 import type { MutationLogRow } from '../parse-mutation-line'
 
-vi.mock('../../logger')
+vi.mock(import('../../logger'))
 
 let dir: string | undefined
 
 afterEach(async () => {
   vi.clearAllMocks()
+
   if (dir) {
     await rm(dir, { recursive: true, force: true })
     dir = undefined
@@ -42,7 +43,7 @@ const noUsers = async () => new Map<string, string>()
 const noFlows = async () => new Map<string, string>()
 const state = readJobState([])
 
-describe('writeMutationLogDays', () => {
+describe(writeMutationLogDays, () => {
   it("fills a deleted step's pipe from its step id", async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'mutation-log-'))
     const STEP = 'aaaaaaaa-0000-4000-8000-000000000001'
@@ -74,10 +75,14 @@ describe('writeMutationLogDays', () => {
 
     // An uppercase id is looked up in Postgres's lowercase form and logged as sent.
     expect(resolveFlowIds).toHaveBeenCalledWith([STEP])
+
     const file = await readFile(
       path.join(dir, 'bronze/mutation_log/day=2026-11-05/current.parquet'),
     )
-    expect(await parquetReadObjects({ file: toArrayBuffer(file) })).toEqual([
+
+    await expect(
+      parquetReadObjects({ file: toArrayBuffer(file) }),
+    ).resolves.toEqual([
       expect.objectContaining({
         operation: 'deleteStep',
         step_id: STEP.toUpperCase(),
@@ -88,6 +93,7 @@ describe('writeMutationLogDays', () => {
 
   it('writes AI builder edits beside the GraphQL mutations', async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'mutation-log-'))
+
     const event = JSON.stringify({
       level: 'http',
       message: {
@@ -99,6 +105,7 @@ describe('writeMutationLogDays', () => {
         args: { pipe_id: 'f1', step_id: 's1' },
       },
     })
+
     const resolveUserIds = vi.fn(
       async () => new Map([['officer@agency.gov.sg', 'user-1']]),
     )
@@ -120,7 +127,10 @@ describe('writeMutationLogDays', () => {
     const file = await readFile(
       path.join(dir, 'bronze/mutation_log/day=2026-11-05/current.parquet'),
     )
-    expect(await parquetReadObjects({ file: toArrayBuffer(file) })).toEqual([
+
+    await expect(
+      parquetReadObjects({ file: toArrayBuffer(file) }),
+    ).resolves.toEqual([
       expect.objectContaining({
         operation: 'mcp:delete_step',
         flow_id: 'f1',
@@ -134,6 +144,7 @@ describe('writeMutationLogDays', () => {
 
   it('writes one file per day with the logged mutations', async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'mutation-log-'))
+
     const fetchDayLines = vi.fn(async () => ({
       mutationLines: [
         {
@@ -169,15 +180,18 @@ describe('writeMutationLogDays', () => {
       startMs: Date.parse('2026-11-04T16:00:00.000Z'),
       endMs: Date.parse('2026-11-05T16:00:00.000Z'),
     })
+
     const file = await readFile(
       path.join(dir, 'bronze/mutation_log/day=2026-11-05/current.parquet'),
     )
+
     const rows = await parquetReadObjects({
       file: file.buffer.slice(
         file.byteOffset,
         file.byteOffset + file.byteLength,
       ) as ArrayBuffer,
     })
+
     expect(rows).toEqual([
       {
         ts: new Date('2026-11-04T16:00:01.000Z'),
@@ -201,6 +215,7 @@ describe('writeMutationLogDays', () => {
         ),
       ),
     })
+
     expect(edits).toEqual([
       {
         day: new Date('2026-11-04T16:00:00.000Z'),
@@ -311,6 +326,7 @@ describe('writeMutationLogDays', () => {
 
   it('marks a day done only after both files are written', async () => {
     const written: string[] = []
+
     const write = (failOn: string | null) =>
       writeMutationLogDays({
         fetchDayLines: async () => ({
@@ -325,6 +341,7 @@ describe('writeMutationLogDays', () => {
           if (failOn && key.startsWith(failOn)) {
             throw new Error('upload failed')
           }
+
           written.push(key)
         },
         days: ['2026-11-05'],
@@ -372,7 +389,7 @@ function row(flowId: string | null, ms: number): MutationLogRow {
   }
 }
 
-describe('sortForFlowSearch', () => {
+describe(sortForFlowSearch, () => {
   it('orders by flow_id, then time, with rows without a pipe last', () => {
     const rows = [row(null, 1), row('b', 2), row('a', 3), row('a', 1)]
 
@@ -391,6 +408,7 @@ describe('the mutation log file layout', () => {
   it('writes sorted row groups with flow_id statistics and a bloom filter', async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'mutation-log-'))
     const lineCount = MUTATION_LOG_ROW_GROUP_SIZE * 2 + 500
+
     const lines = Array.from({ length: lineCount }, (_, i) => ({
       timestamp: '2026-11-04 16:00:01.000',
       query: 'mutation U($input: X!) { updateFlow(input: $input) { id } }',
@@ -417,10 +435,13 @@ describe('the mutation log file layout', () => {
     const file = await readFile(
       path.join(dir, 'bronze/mutation_log/day=2026-11-05/current.parquet'),
     )
+
     const metadata = parquetMetadata(toArrayBuffer(file))
+
     const flowColumn = metadata.schema
       .slice(1)
       .findIndex((element) => element.name === 'flow_id')
+
     const groups = metadata.row_groups.map(
       (group) => group.columns[flowColumn].meta_data,
     )
@@ -429,17 +450,19 @@ describe('the mutation log file layout', () => {
     expect(
       groups.every((meta) => meta?.bloom_filter_offset !== undefined),
     ).toBe(true)
+
     const ranges = groups.map((meta) => [
       String(meta?.statistics?.min_value),
       String(meta?.statistics?.max_value),
     ])
+
     for (let i = 1; i < ranges.length; i++) {
-      expect(ranges[i - 1][1] < ranges[i][0]).toBe(true)
+      expect(ranges[i - 1][1].localeCompare(ranges[i][0])).toBeLessThan(0)
     }
   })
 })
 
-describe('exportMutationLog', () => {
+describe(exportMutationLog, () => {
   const logsClient = { send: vi.fn() }
   const s3Client = { send: vi.fn() } as unknown as S3Client
 
@@ -475,7 +498,7 @@ describe('exportMutationLog', () => {
   })
 })
 
-describe('exportMutationLogToDir', () => {
+describe(exportMutationLogToDir, () => {
   it('marks each written day complete in the folder', async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'mutation-log-'))
 
@@ -497,6 +520,7 @@ describe('exportMutationLogToDir', () => {
       MUTATION_LOG_TABLE,
       '2026-11-05',
     )
+
     expect(startDay).toBe('2026-11-04')
     expect(completions.map(({ day }) => day).sort()).toEqual([
       '2026-11-04',

@@ -59,16 +59,21 @@ export function getIfThenChildCount(
   index: number,
 ): number {
   const explicit = steps[index]?.ifThenChildCount
+
   if (explicit !== undefined) {
     return explicit
   }
+
   let count = 0
+
   for (let i = index + 1; i < steps.length; i++) {
     if (isIfThenLayoutStep(steps[i])) {
       break
     }
+
     count++
   }
+
   return count
 }
 
@@ -109,11 +114,13 @@ export function validateActionParameters(data: any): boolean {
   // IF-THEN special case: parameters are required to specify depth: 0 and branchName
   if (data.appKey === TOOLBOX_APP_KEY && data.key === TOOLBOX_ACTIONS.IF_THEN) {
     const result = ifThenParametersSchema.safeParse(data.parameters)
+
     return result.success
   }
 
   // For other keys, remove parameters
   delete data.parameters
+
   return data.parameters === undefined
 }
 
@@ -135,6 +142,7 @@ export function validateActionStepsRules(
   ctx: z.RefinementCtx,
 ) {
   validateBlockRules(steps, ctx)
+
   for (const path of getApprovalPaths(steps)) {
     validateExecutionPathRules(path, ctx)
   }
@@ -156,10 +164,13 @@ function getApprovalPaths(steps: LayoutStep[]): LayoutStep[][] {
         rejectPath = [...stagePath]
         rejectPaths.push(rejectPath)
       }
+
       rejectPath.push(step)
       continue
     }
+
     approvePath.push(step)
+
     if (step.isApproval) {
       stagePath = [...approvePath]
       rejectPath = undefined
@@ -207,6 +218,7 @@ export function validateBlockRules(steps: LayoutStep[], ctx: z.RefinementCtx) {
       }
 
       const childCount = getIfThenChildCount(steps, i)
+
       if (childCount === 0) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -252,6 +264,7 @@ export function validateExecutionPathRules(
 
     if (isForEachLayoutStep(step)) {
       forEachCount++
+
       if (forEachCount > 1) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

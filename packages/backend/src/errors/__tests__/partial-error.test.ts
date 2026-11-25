@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import PartialStepError from '../partial-error'
 import StepError from '../step'
 
-describe('PartialStepError', () => {
+describe(PartialStepError, () => {
   it('serializes kind and partialRetry into the message', () => {
     const error = new PartialStepError({
       name: 'n',

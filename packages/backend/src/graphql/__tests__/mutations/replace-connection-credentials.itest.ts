@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import replaceConnectionCredentials from '@/graphql/mutations/replace-connection-credentials'
 import globalVariable from '@/helpers/global-variable'
 import Connection from '@/models/connection'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import { generateMockUser } from './flow.mock'
 import { generateMockContext } from './tiles/table.mock'
@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   verifyCredentials: vi.fn(),
 }))
 
-vi.mock('@/helpers/global-variable', () => ({
+vi.mock(import('@/helpers/global-variable'), () => ({
   default: vi.fn(async (): Promise<IGlobalVariable> => {
     const $ = {
       auth: {
@@ -24,6 +24,7 @@ vi.mock('@/helpers/global-variable', () => ({
             ...$.auth.data,
             ...updates,
           }
+
           return null
         },
       },
@@ -33,7 +34,7 @@ vi.mock('@/helpers/global-variable', () => ({
   }),
 }))
 
-vi.mock('@/models/app', () => ({
+vi.mock(import('@/models/app'), () => ({
   default: {
     findOneByKey: vi.fn().mockResolvedValue({
       key: 'telegram-bot',
@@ -54,7 +55,7 @@ vi.mock('@/models/app', () => ({
   },
 }))
 
-describe('replaceConnectionCredentials', () => {
+describe(replaceConnectionCredentials, () => {
   let context: Context
   let owner: User
   let otherUser: User

@@ -1,3 +1,4 @@
+import type { TabProps } from '@chakra-ui/react'
 import {
   Box,
   Flex,
@@ -8,7 +9,6 @@ import {
   PopoverContent,
   Tab,
   TabList,
-  TabProps,
   Tabs,
   Text,
 } from '@chakra-ui/react'
@@ -22,29 +22,27 @@ import {
   hasSeenMrfApprovalHint,
 } from '@/helpers/formsg'
 
-const tabStyle = (primaryColor: string): TabProps => {
-  return {
-    _selected: {
-      color: 'white',
-      bg: primaryColor,
-      _hover: {
-        color: 'white',
-      },
-    },
+const tabStyle = (primaryColor: string): TabProps => ({
+  _selected: {
+    color: 'white',
+    bg: primaryColor,
     _hover: {
-      color: primaryColor,
+      color: 'white',
     },
-    bg: 'transparent',
-    letterSpacing: '0',
-    fontWeight: 'medium',
-    textTransform: 'none',
-    borderRadius: 'md',
-    w: '50%',
-    px: 4,
-    py: 1.5,
-    fontSize: 'medium',
-  }
-}
+  },
+  _hover: {
+    color: primaryColor,
+  },
+  bg: 'transparent',
+  letterSpacing: '0',
+  fontWeight: 'medium',
+  textTransform: 'none',
+  borderRadius: 'md',
+  w: '50%',
+  px: 4,
+  py: 1.5,
+  fontSize: 'medium',
+})
 
 interface ApproveRejectProps {
   stepId: string
@@ -73,11 +71,15 @@ export function ApproveReject({ stepId, control }: ApproveRejectProps) {
   const onChange = useCallback(
     (index: number) => {
       const branch = index === 0 ? 'approve' : 'reject'
+
       if (control) {
         control.onChange(branch)
+
         return
       }
+
       mrf.setApprovalBranch(stepId, branch)
+
       // Show the one-way reminder the first time a user reaches for "If rejected",
       // the clearest signal they may think they're configuring the form itself.
       if (branch === 'reject' && !hasSeenMrfApprovalHint()) {

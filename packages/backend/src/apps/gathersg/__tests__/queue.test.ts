@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   stepQueryResult: vi.fn(),
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -30,11 +30,13 @@ describe('Queue config', () => {
     mocks.stepQueryResult.mockResolvedValueOnce({
       connectionId: 'mock-connection-id',
     })
+
     const groupConfig = await queue.getGroupConfigForJob!({
       flowId: 'test-flow-id',
       stepId: 'test-step-id',
       executionId: 'test-execution-id',
     })
+
     expect(groupConfig).toEqual({
       id: 'mock-connection-id',
     })

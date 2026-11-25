@@ -2,7 +2,7 @@ import { DateTime } from 'luxon'
 
 import appConfig from '@/config/app'
 import paginate from '@/helpers/pagination'
-import Execution from '@/models/execution'
+import type Execution from '@/models/execution'
 import Flow from '@/models/flow'
 import type ExtendedQueryBuilder from '@/models/query-builder'
 
@@ -64,4 +64,5 @@ const getExecutions: NonNullable<QueryResolvers['getExecutions']> = async (
 
   return paginate(executionsQuery, params.limit, params.offset)
 }
+
 export default getExecutions

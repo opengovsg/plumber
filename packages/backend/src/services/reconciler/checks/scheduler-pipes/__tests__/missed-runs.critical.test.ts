@@ -32,7 +32,7 @@ const GRACE_SECONDS = 900
 // Tuesday 2026-10-20 12:00 in Singapore.
 const NOW = Date.UTC(2026, 9, 20, 4, 0, 0)
 
-describe('findOverduePipeMissedRuns', () => {
+describe(findOverduePipeMissedRuns, () => {
   it('counts run times after T that are more than G in the past', () => {
     const missedRuns = findOverduePipeMissedRuns({
       flowId: FLOW_ID,
@@ -111,6 +111,7 @@ describe('findOverduePipeMissedRuns', () => {
 
   it('does not count run times older than the look-back cap', () => {
     const capMillis = MISSED_RUN_MARKER_TTL_SECONDS * 1000
+
     const missedRuns = findOverduePipeMissedRuns({
       flowId: FLOW_ID,
       pattern: HOURLY,
@@ -130,11 +131,11 @@ describe('findOverduePipeMissedRuns', () => {
   })
 
   it('sets the look-back cap to 7 days', () => {
-    expect(MISSED_RUN_MARKER_TTL_SECONDS).toBe(604800)
+    expect(MISSED_RUN_MARKER_TTL_SECONDS).toBe(604_800)
   })
 })
 
-describe('findMissingPipeMissedRuns', () => {
+describe(findMissingPipeMissedRuns, () => {
   it('counts run times after the publish time that are more than G in the past', () => {
     const missedRuns = findMissingPipeMissedRuns({
       flowId: FLOW_ID,
@@ -160,7 +161,7 @@ describe('findMissingPipeMissedRuns', () => {
       flowId: FLOW_ID,
       pattern: HOURLY,
       publishedAtMillis: NOW - 30 * 24 * HOUR,
-      latestExecutionMillis: NOW - 2 * HOUR + 5_000,
+      latestExecutionMillis: NOW - 2 * HOUR + 5000,
       nowMillis: NOW,
       graceSeconds: GRACE_SECONDS,
     })
@@ -257,7 +258,7 @@ describe('findMissingPipeMissedRuns', () => {
   })
 })
 
-describe('getSchedulePattern', () => {
+describe(getSchedulePattern, () => {
   it('uses the trigger interval that publishing uses', () => {
     expect(getSchedulePattern('everyHour', { triggersOnWeekend: false })).toBe(
       '0 * * * 1-5',

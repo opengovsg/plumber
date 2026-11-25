@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon'
 
-import { FormsgPayloadWorkflowContent } from '../../common/types'
+import type { FormsgPayloadWorkflowContent } from '../../common/types'
 
 // Forms gives us submission time as ISO 8601 UTC TZ, but our users
 // expect SGT time, so convert it to ISO 8601 SGT TZ (our Luxon is
@@ -19,7 +19,7 @@ interface FormsgPayload {
  * This funciton returns the submission time based on whether it's an MRF or SRF form.
  */
 export function computeSubmissionTime(data: FormsgPayload): string {
-  const workflowContent = data.workflowContent
+  const { workflowContent } = data
 
   // If not MRF, just return submission creation time
   if (
@@ -28,8 +28,9 @@ export function computeSubmissionTime(data: FormsgPayload): string {
   ) {
     return convertToSGT(data.created)
   }
+
   // if MRF, return the last submitted step's submission time
-  const lastSubmittedStep =
-    workflowContent.submittedSteps[workflowContent.submittedSteps.length - 1]
+  const lastSubmittedStep = workflowContent.submittedSteps.at(-1)
+
   return convertToSGT(lastSubmittedStep.submittedAt)
 }

@@ -4,10 +4,8 @@ import { SUPPORT_FORM_URL_PLACEHOLDER } from '@/helpers/ai/build-support-form-ur
 import { buildSystemPrompt } from '@/helpers/build-system-prompt'
 
 import { CACHE_CONTROL_PROVIDER_OPTIONS } from './cache-breakpoints'
-import {
-  buildEstablishedConnectionReminder,
-  type EstablishedFormConnection,
-} from './helpers'
+import { buildEstablishedConnectionReminder } from './helpers'
+import type { EstablishedFormConnection } from './helpers'
 
 // IMPORTANT: must not vary by chat, or chats stop sharing the system prompt cache.
 const SUPPORT_FORM_URL_INSTRUCTION = `When you link the support form, write ${SUPPORT_FORM_URL_PLACEHOLDER} exactly as the URL. The server replaces it with this chat's link.`

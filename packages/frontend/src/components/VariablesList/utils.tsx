@@ -1,4 +1,4 @@
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 
 import { createExecutionStepDataOutSchema } from './schema'
 
@@ -18,6 +18,7 @@ export interface ProcessedColumn {
   label: string
   order?: number | null
 }
+
 export interface ProcessedRow extends RawRow {
   id?: string
 }
@@ -50,6 +51,7 @@ export const processData = (
     const dataOut = createExecutionStepDataOutSchema(variableId).parse(
       executionStep.dataOut,
     )
+
     const rowsFound = String(dataOut.rowsFound)
 
     return {
@@ -59,6 +61,7 @@ export const processData = (
     }
   } catch (error) {
     console.error('Failed to validate execution step data:', error)
+
     return {
       rowsFound: '0',
       dataRows: [],

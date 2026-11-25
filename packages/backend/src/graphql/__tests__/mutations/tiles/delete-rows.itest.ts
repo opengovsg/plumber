@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import deleteRows from '@/graphql/mutations/tiles/delete-rows'
-import TableMetadata from '@/models/table-metadata'
+import type TableMetadata from '@/models/table-metadata'
 import * as ddbTableRowFunctions from '@/models/tiles/dynamodb/table-row/functions'
 import * as pgTableRowFunctions from '@/models/tiles/pg/table-row-functions'
-import { DatabaseType } from '@/models/tiles/types'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type { DatabaseType } from '@/models/tiles/types'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import {
   generateMockContext,
@@ -20,6 +20,7 @@ const pgDeleteTableRowsSpy = vi.spyOn(pgTableRowFunctions, 'deleteTableRows')
 const ddbDeleteTableRowsSpy = vi.spyOn(ddbTableRowFunctions, 'deleteTableRows')
 
 const NUM_ROWS_TO_GENERATE = 35
+
 describe.each<[DatabaseType]>([['pg'], ['ddb']])(
   'delete rows mutation: %s',
   (databaseType: DatabaseType) => {
@@ -36,6 +37,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
         userId: context.currentUser.id,
         databaseType: databaseType as 'ddb' | 'pg',
       })
+
       dummyTable = mockTable.table
       editor = mockTable.editor
       viewer = mockTable.viewer
@@ -75,6 +77,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
         { input: { tableId: dummyTable.id, rowIds: slicedRows } },
         context,
       )
+
       expect(success).toEqual(slicedRows)
 
       if (databaseType === 'pg') {
@@ -87,6 +90,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
         const count = await pgTableRowFunctions.getTableRowCount({
           tableId: dummyTable.id,
         })
+
         expect(count).toEqual(NUM_ROWS_TO_GENERATE - 5)
       } else {
         expect(ddbDeleteTableRowsSpy).toHaveBeenCalledWith({
@@ -98,6 +102,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
         const count = await ddbTableRowFunctions.getTableRowCount({
           tableId: dummyTable.id,
         })
+
         expect(count).toEqual(NUM_ROWS_TO_GENERATE - 5)
       }
     })
@@ -108,6 +113,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
         { input: { tableId: dummyTable.id, rowIds } },
         context,
       )
+
       expect(success).toEqual(rowIds)
 
       if (databaseType === 'pg') {
@@ -120,6 +126,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
         const count = await pgTableRowFunctions.getTableRowCount({
           tableId: dummyTable.id,
         })
+
         expect(count).toEqual(0)
       } else {
         expect(ddbDeleteTableRowsSpy).toHaveBeenCalledWith({
@@ -131,6 +138,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
         const count = await ddbTableRowFunctions.getTableRowCount({
           tableId: dummyTable.id,
         })
+
         expect(count).toEqual(0)
       }
     })

@@ -18,10 +18,8 @@ import { FaCircleStop } from 'react-icons/fa6'
 
 import type { ColumnTableData } from '@/hooks/useChatStream'
 
-import {
-  buildEditableRows,
-  type EditableColumnRow,
-} from './helpers/columnTableReply'
+import { buildEditableRows } from './helpers/columnTableReply'
+import type { EditableColumnRow } from './helpers/columnTableReply'
 
 interface ColumnTablePickerProps {
   data: ColumnTableData

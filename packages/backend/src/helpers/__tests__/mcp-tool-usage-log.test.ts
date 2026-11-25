@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   warn: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     http: mocks.http,
     warn: mocks.warn,
@@ -18,7 +18,7 @@ import {
   wrapMcpToolsWithUsageLogs,
 } from '../mcp-tool-usage-log'
 
-describe('wrapMcpToolsWithUsageLogs', () => {
+describe(wrapMcpToolsWithUsageLogs, () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -141,6 +141,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
 
   it('skips later gitbook calls in the same chat message after one fails', async () => {
     const getPage = vi.fn()
+
     const tools = wrapMcpToolsWithUsageLogs(
       {
         search_documentation: {
@@ -164,6 +165,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
 
   it('keeps calling plumber tools after one fails', async () => {
     const listApps = vi.fn().mockResolvedValue([])
+
     const tools = wrapMcpToolsWithUsageLogs(
       {
         create_pipe: {
@@ -177,7 +179,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
     await expect(tools.create_pipe.execute({} as never)).rejects.toThrow()
     await tools.list_apps.execute({} as never)
 
-    expect(listApps).toHaveBeenCalledTimes(1)
+    expect(listApps).toHaveBeenCalledOnce()
   })
 
   describe('gitbook timeout', () => {
@@ -193,7 +195,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
       const tools = wrapMcpToolsWithUsageLogs(
         {
           search_documentation: {
-            execute: vi.fn().mockReturnValue(new Promise(() => undefined)),
+            execute: vi.fn().mockReturnValue(new Promise(() => {})),
           },
         },
         { source: 'gitbook', traceId: 'trace-8' },
@@ -213,7 +215,8 @@ describe('wrapMcpToolsWithUsageLogs', () => {
     })
 
     it('does not time out plumber tool calls', async () => {
-      let resolve: (value: unknown) => void = () => undefined
+      let resolve: (value: unknown) => void = () => {}
+
       const tools = wrapMcpToolsWithUsageLogs(
         {
           create_pipe: {
@@ -326,6 +329,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
 
   it('leaves tools without execute unchanged', () => {
     const passthrough = vi.fn()
+
     const tools = wrapMcpToolsWithUsageLogs(
       { search_documentation: passthrough },
       { source: 'gitbook', traceId: 'trace-4' },

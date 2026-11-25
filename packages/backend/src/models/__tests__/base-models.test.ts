@@ -36,6 +36,7 @@ describe.each([
         !['length', 'name', 'prototype'].includes(name) &&
         !name.startsWith('$$'),
     )
+
     expect(ALLOWED_STATICS).toEqual(expect.arrayContaining(statics))
   })
 })

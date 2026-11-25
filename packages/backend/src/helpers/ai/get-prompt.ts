@@ -4,7 +4,8 @@ import path from 'node:path'
 import { TextPromptClient } from '@langfuse/client'
 
 import appConfig from '@/config/app'
-import { getLangfuseClient, LangfuseProject } from '@/helpers/langfuse'
+import type { LangfuseProject } from '@/helpers/langfuse'
+import { getLangfuseClient } from '@/helpers/langfuse'
 import logger from '@/helpers/logger'
 
 // The clone of the plumber-prompts repo, not the PROMPTS.md doc next to it.
@@ -32,6 +33,7 @@ function getLocalPromptDir(
   const promptDir = path.resolve(projectDir, promptName)
   // path.resolve follows "..", so a crafted name can still leave the folder.
   const fromProject = path.relative(projectDir, promptDir)
+
   if (
     fromProject === '' ||
     fromProject === '..' ||
@@ -40,23 +42,29 @@ function getLocalPromptDir(
   ) {
     return null
   }
+
   return promptDir
 }
 
 async function findNewestVersion(promptDir: string): Promise<number | null> {
   let files: string[]
+
   try {
     files = await readdir(promptDir)
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
       throw error
     }
+
     return null
   }
+
   const versions = files.flatMap((file) => {
     const match = VERSION_FILE.exec(file)
+
     return match ? [Number(match[1])] : []
   })
+
   return versions.length > 0 ? Math.max(...versions) : null
 }
 
@@ -71,21 +79,26 @@ async function getLocalPrompt(
   project: LangfuseProject,
 ): Promise<TextPromptClient | null> {
   const promptDir = getLocalPromptDir(promptName, project)
+
   if (!promptDir) {
     return null
   }
 
   const version = await findNewestVersion(promptDir)
+
   if (version === null) {
     const key = `${project}/${promptName}`
+
     if (warnedMissingPrompts.has(key)) {
       return null
     }
+
     warnedMissingPrompts.add(key)
     logger.warn(
       `No local prompt versions in ${promptDir}. Falling back to Langfuse. Run "pnpm run prompts:clone" to read prompts from the prompts repo.`,
       { promptName, project },
     )
+
     return null
   }
 
@@ -116,6 +129,7 @@ export const getPrompt = async (
 ) => {
   if (shouldUseLocalPrompt()) {
     const localPrompt = await getLocalPrompt(promptName, project)
+
     if (localPrompt) {
       return localPrompt
     }
@@ -127,5 +141,6 @@ export const getPrompt = async (
     promptName,
     version ? { label: version } : undefined,
   )
+
   return prompt
 }

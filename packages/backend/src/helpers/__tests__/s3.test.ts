@@ -1,7 +1,8 @@
-import { randomUUID } from 'crypto'
-import { Readable } from 'stream'
+import { randomUUID } from 'node:crypto'
+import { Readable } from 'node:stream'
 
-import { GetObjectCommand, ObjectIdentifier } from '@aws-sdk/client-s3'
+import type { ObjectIdentifier } from '@aws-sdk/client-s3'
+import { GetObjectCommand } from '@aws-sdk/client-s3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -29,10 +30,10 @@ const mocks = vi.hoisted(() => ({
   GetObjectTaggingCommand: vi.fn(),
 }))
 
-vi.mock('@aws-sdk/client-s3', () => ({
+vi.mock(import('@aws-sdk/client-s3'), () => ({
   // Mocking constructor; cannot use arrow functions
-  S3Client: function () {
-    return mocks.s3Client
+  S3Client: class {
+    send = mocks.s3Client.send
   },
   PutObjectCommand: mocks.PutObjectCommand,
   GetObjectCommand: vi.fn(),
@@ -42,7 +43,7 @@ vi.mock('@aws-sdk/client-s3', () => ({
   GetObjectTaggingCommand: mocks.GetObjectTaggingCommand,
 }))
 
-vi.mock('@aws-sdk/s3-presigned-post', () => ({
+vi.mock(import('@aws-sdk/s3-presigned-post'), () => ({
   createPresignedPost: mocks.createPresignedPost,
 }))
 
@@ -51,7 +52,7 @@ describe('s3', () => {
     vi.resetAllMocks()
   })
 
-  describe('parseS3Id', () => {
+  describe(parseS3Id, () => {
     it('parses valid S3 IDs', () => {
       const result = parseS3Id(`s3:${COMMON_S3_BUCKET}:abcd/def/my file.txt`)
       expect(result).toEqual({
@@ -69,6 +70,7 @@ describe('s3', () => {
       const result = parseS3Id(
         `s3:${COMMON_S3_BUCKET}:abcd/def/my-complicated filename.txt`,
       )
+
       expect(result).toEqual({
         bucket: COMMON_S3_BUCKET,
         objectKey: 'abcd/def/my-complicated filename.txt',
@@ -83,7 +85,7 @@ describe('s3', () => {
     })
   })
 
-  describe('putObject', () => {
+  describe(putObject, () => {
     it("invokes AWS's s3-client's send", async () => {
       await putObject({
         bucket: COMMON_S3_BUCKET,
@@ -99,11 +101,12 @@ describe('s3', () => {
         objectKey: 'abcd/my file.txt',
         body: '',
       })
+
       expect(result).toEqual(`s3:${COMMON_S3_BUCKET}:abcd/my file.txt`)
     })
   })
 
-  describe('getObjectFromS3Id', () => {
+  describe(getObjectFromS3Id, () => {
     beforeEach(() => {
       mocks.s3Client.send.mockResolvedValueOnce({
         Body: {
@@ -129,6 +132,7 @@ describe('s3', () => {
           flowId: 'flow-id',
         },
       )
+
       expect(result).toEqual({
         name: 'my file.txt',
         data: 'file data bytes',
@@ -157,7 +161,7 @@ describe('s3', () => {
     })
   })
 
-  describe('headObjectFromS3Id', () => {
+  describe(headObjectFromS3Id, () => {
     beforeEach(() => {
       mocks.s3Client.send.mockResolvedValueOnce({
         ContentLength: 123,
@@ -171,6 +175,7 @@ describe('s3', () => {
         `s3:${COMMON_S3_BUCKET}:abcd/my file.txt`,
         { flowId: 'flow-id' },
       )
+
       expect(obj.name).toBe('my file.txt')
       expect(obj.sizeInBytes).toBe(123)
       expect(mocks.s3Client.send).toHaveBeenCalledOnce()
@@ -180,6 +185,7 @@ describe('s3', () => {
       const obj = await headObjectFromS3Id(
         `s3:${COMMON_S3_BUCKET}:abcd/my file.txt`,
       )
+
       mocks.s3Client.send.mockResolvedValueOnce({
         Body: Readable.from([Buffer.alloc(100, 1), Buffer.alloc(23, 2)]),
       })
@@ -199,6 +205,7 @@ describe('s3', () => {
       const obj = await headObjectFromS3Id(
         `s3:${COMMON_S3_BUCKET}:abcd/my file.txt`,
       )
+
       const body = Readable.from([Buffer.alloc(100), Buffer.alloc(100)])
       mocks.s3Client.send.mockResolvedValueOnce({ Body: body })
 
@@ -291,7 +298,7 @@ describe('s3', () => {
     })
   })
 
-  describe('getPresignedPost', () => {
+  describe(getPresignedPost, () => {
     beforeEach(() => {
       vi.clearAllMocks()
     })
@@ -338,7 +345,7 @@ describe('s3', () => {
     })
   })
 
-  describe('deleteObjects', () => {
+  describe(deleteObjects, () => {
     afterEach(() => {
       vi.resetAllMocks()
     })
@@ -351,6 +358,7 @@ describe('s3', () => {
       const result = await deleteObjects(COMMON_S3_BUCKET, [
         { Key: 'abcd/my file.txt' },
       ])
+
       expect(result).toBe(true)
     })
 
@@ -392,7 +400,7 @@ describe('s3', () => {
     })
   })
 
-  describe('checkObjectScanStatus', () => {
+  describe(checkObjectScanStatus, () => {
     it('should return true when attachment scan result is NO_THREATS_FOUND', async () => {
       mocks.s3Client.send.mockResolvedValueOnce({
         TagSet: [
@@ -435,6 +443,7 @@ describe('s3', () => {
       MALWARE_SCAN_STATUS.ACCESS_DENIED,
       MALWARE_SCAN_STATUS.FAILED,
     ]
+
     testTagValues.forEach((status) => {
       it(`should return false and throw error when attachment scan result is ${status}`, async () => {
         mocks.s3Client.send.mockResolvedValueOnce({
@@ -460,7 +469,7 @@ describe('s3', () => {
     })
   })
 
-  describe('validateObjectKey', () => {
+  describe(validateObjectKey, () => {
     it('should return true for an object key with byte length less than or equal to 1024', () => {
       const validKey = 'a'.repeat(1024)
       expect(validateObjectKey(validKey)).toBe(true)
@@ -499,6 +508,7 @@ describe('s3', () => {
         'key[with[square',
         'key]with]square',
       ]
+
       invalidKeys.forEach((key) => {
         expect(validateObjectKey(key)).toBe(false)
       })
@@ -522,6 +532,7 @@ describe('s3', () => {
         's3:bucket-name:uuid/uuid/filename',
         '{{step.12345678.fields.987654321abc.answer}}',
       ]
+
       invalidIds.forEach((id) => {
         expect(validateManualUploadId(id)).toBe(false)
       })

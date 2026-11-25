@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -10,7 +10,7 @@ import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 const DEFAULT_LIMIT = 10
 const DEFAULT_OFFSET = 0
@@ -49,8 +49,8 @@ const createExecutionsWithStatuses = async (
     status: 'success' | 'failure' | null
     testRun: boolean
   }[],
-) => {
-  return await flow.$relatedQuery('executions').insertAndFetch(
+) =>
+  await flow.$relatedQuery('executions').insertAndFetch(
     executionMetadata.map((metadata, index) =>
       createExecutionData({
         testRun: metadata.testRun,
@@ -59,19 +59,18 @@ const createExecutionsWithStatuses = async (
       }),
     ),
   )
-}
 
 const createExecutionSteps = async (
   executionId: string,
-  steps: Array<{
+  steps: {
     stepId: string
-    attempts: Array<{
+    attempts: {
       dataIn: any
       dataOut: any
       status: 'success' | 'failure'
       createdAt?: string
-    }>
-  }>,
+    }[]
+  }[],
 ) => {
   const allSteps = []
 
@@ -100,15 +99,14 @@ const callGetExecutions = async (
   flowId: string,
   context: Context,
   params = {},
-) => {
-  return await getExecutions(
+) =>
+  await getExecutions(
     {},
     { flowId, ...DEFAULT_LIMIT_OFFSET, ...params },
     context,
   )
-}
 
-describe('getExecutions', () => {
+describe(getExecutions, () => {
   let context: Context
   let testUser: User
   let testFlow: Flow
@@ -315,6 +313,7 @@ describe('getExecutions', () => {
       const executions = Array.from({ length: 15 }, (_, i) =>
         createExecutionData({ internalId: `exec-${i}`, status: null }),
       )
+
       await testFlow.$relatedQuery('executions').insert(executions)
     })
 
@@ -407,6 +406,7 @@ describe('getExecutions', () => {
       const step1ExecutionStep = executionNode!.executionSteps!.find(
         (es) => es!.stepId === testSteps[0].id,
       )
+
       expect(step1ExecutionStep).toBeDefined()
       expect(step1ExecutionStep!.status).toBe('success') // Latest one should be success
       expect(step1ExecutionStep!.dataOut).toEqual({ output: 'retry-result' })
@@ -519,6 +519,7 @@ describe('getExecutions', () => {
         const executionStep = executionNode!.executionSteps!.find(
           (es) => es!.stepId === testSteps[stepIndex].id,
         )
+
         expect(executionStep).toBeDefined()
         expect(executionStep!.status).toBe('success')
         expect(executionStep!.dataOut).toEqual({ output: expectedOutput })
@@ -549,12 +550,15 @@ describe('getExecutions', () => {
         .insertAndFetch(
           createExecutionData({ internalId: `exec-${createdAt}` }),
         )
+
       await execution.$query().patch({ createdAt })
+
       return execution
     }
 
     it('excludes executions older than 3 months for non-admin requests when archival is enabled', async () => {
       await createExecutionAt(testFlow, OLD_DATE)
+
       const recentExecution = await testFlow
         .$relatedQuery('executions')
         .insertAndFetch(createExecutionData({ internalId: 'exec-recent' }))
@@ -596,6 +600,7 @@ describe('getExecutions', () => {
       const otherUser = await User.query().findOne({
         email: 'viewer@open.gov.sg',
       })
+
       const otherFlow = await otherUser!.$relatedQuery('flows').insertAndFetch({
         name: 'Other User Flow',
       })

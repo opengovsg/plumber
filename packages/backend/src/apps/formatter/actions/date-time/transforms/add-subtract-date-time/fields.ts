@@ -1,6 +1,6 @@
 import z from 'zod'
 
-import { type TransformSpec } from '@/apps/formatter/common/transform-spec'
+import type { TransformSpec } from '@/apps/formatter/common/transform-spec'
 import { ensureZodObjectKey } from '@/helpers/zod-utils'
 
 import { timeUnitEnum, timeUnitOptions } from '../../common/time-units'

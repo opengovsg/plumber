@@ -1,5 +1,6 @@
-import { IRequest } from '@plumber/types'
-import { Response } from 'express'
+/* oxlint-disable max-classes-per-file -- this test mocks two classes: RateLimiterRes and RateLimiterRedis */
+import type { IRequest } from '@plumber/types'
+import type { Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import logger from '@/helpers/logger'
@@ -43,47 +44,54 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/helpers/tracer', () => ({
+vi.mock(import('@/helpers/tracer'), () => ({
   default: {
     scope: vi.fn(() => ({
       active: vi.fn(),
     })),
   },
 }))
-vi.mock('@/helpers/logger', () => ({
+
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     info: vi.fn(),
     warn: vi.fn(),
     error: vi.fn(),
   },
 }))
-vi.mock('@/models/flow', () => ({
+
+vi.mock(import('@/models/flow'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({ withGraphJoined: () => mocks.flow })),
     })),
   },
 }))
-vi.mock('@/services/trigger', () => ({
+
+vi.mock(import('@/services/trigger'), () => ({
   processTrigger: mocks.processTrigger,
 }))
-vi.mock('@/queues/action', () => ({
+
+vi.mock(import('@/queues/action'), () => ({
   enqueueActionJob: mocks.enqueueActionJob,
 }))
-vi.mock('rate-limiter-flexible', async () => ({
+
+vi.mock(import('rate-limiter-flexible'), async () => ({
   RateLimiterRes: mocks.rateLimiterRes,
   // Mocking constructor; cannot use arrow functions
-  RateLimiterRedis: function () {
-    return mocks.rateLimiterRedis
+  RateLimiterRedis: class {
+    consume = mocks.rateLimiterRedis.consume
   },
 }))
 
 const FLOW_ID = 'fad50966-f810-43d0-a2c2-20759c611a82'
+
 const QUERY_PARAMS = {
   hello: 'world',
   fish: '123',
   array: ['a', 'b'],
 }
+
 const BODY = {
   fish: 'paste',
 }
@@ -117,6 +125,7 @@ describe('webhook handler', () => {
         }),
       )
     })
+
     it('should support query param variables', async () => {
       request.query = QUERY_PARAMS
       delete request.body
@@ -215,6 +224,7 @@ describe('webhook handler', () => {
           executionId,
           shouldExecute: true,
         })
+
         if (missingNextStep) {
           mocks.getNextStep.mockReturnValueOnce(undefined)
         }
@@ -241,9 +251,11 @@ describe('webhook handler', () => {
         mocks.flow.active = isActiveFlow
         await webhookHandler(request, mocks.response)
         expect(mocks.processTrigger).toHaveBeenCalledOnce()
+
         if (isActiveFlow) {
           expect(mocks.enqueueActionJob).toHaveBeenCalledOnce()
         }
+
         expect(mocks.response.sendStatus).toHaveReturnedWith(200)
       },
     )
@@ -304,9 +316,11 @@ describe('webhook handler', () => {
         })
         await webhookHandler(request, mocks.response)
         expect(mocks.processTrigger).toHaveBeenCalledOnce()
+
         if (isActiveFlow) {
           expect(mocks.enqueueActionJob).toHaveBeenCalledOnce()
         }
+
         expect(mocks.response.sendStatus).toHaveReturnedWith(200)
       },
     )

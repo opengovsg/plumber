@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
   globalVariable: vi.fn(),
 }))
 
-vi.mock('@/models/flow', () => {
+vi.mock(import('@/models/flow'), () => {
   const query = {
     findById: () => query,
     withGraphJoined: () => query,
@@ -28,14 +28,15 @@ vi.mock('@/models/flow', () => {
       getTriggerStep: async () => mocks.triggerStep,
     }),
   }
+
   return { default: { query: () => query } }
 })
 
-vi.mock('@/helpers/global-variable', () => ({
+vi.mock(import('@/helpers/global-variable'), () => ({
   default: mocks.globalVariable,
 }))
 
-describe('processFlow', () => {
+describe(processFlow, () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })

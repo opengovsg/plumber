@@ -6,7 +6,7 @@ import {
 } from '../../common/graph-api-type'
 
 describe('Graph API type', () => {
-  describe('getLastHitGraphApiType', () => {
+  describe(getLastHitGraphApiType, () => {
     it.each([
       '/v1.0/sites/SITE123/drive/items/FILE123/workbook/tables/headerRowRange/$select=count',
       '/v1.0/sites/SITE123/drive/items/FILE123/workbook/sheets',

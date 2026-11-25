@@ -36,6 +36,7 @@ export function sumCacheWriteInputTokens(
 ): number {
   return steps.reduce((total, step) => {
     const tokens = step.providerMetadata?.anthropic?.cacheCreationInputTokens
+
     return total + (typeof tokens === 'number' ? tokens : 0)
   }, 0)
 }
@@ -46,6 +47,7 @@ function findPreviousUserMessageIndex(messages: ModelMessage[]): number {
       return index
     }
   }
+
   return -1
 }
 
@@ -63,14 +65,17 @@ export function createCacheBreakpointPreparer() {
 
   return ({ messages }: { messages: ModelMessage[] }) => {
     const breakpointIndexes = new Set([messages.length - 1])
+
     if (previousStepLength > 0) {
       breakpointIndexes.add(previousStepLength - 1)
     } else {
       const previousUserIndex = findPreviousUserMessageIndex(messages)
+
       if (previousUserIndex >= 0) {
         breakpointIndexes.add(previousUserIndex)
       }
     }
+
     previousStepLength = messages.length
 
     return {

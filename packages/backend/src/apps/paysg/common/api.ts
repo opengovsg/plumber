@@ -25,9 +25,12 @@ export function getApiBaseUrl(apiKey: string): string {
   const env = getEnvironmentFromApiKey(apiKey)
 
   switch (env) {
-    case PaySgEnvironment.Live:
+    case PaySgEnvironment.Live: {
       return LIVE_ENV_BASE_URL
-    case PaySgEnvironment.Staging:
+    }
+
+    case PaySgEnvironment.Staging: {
       return STAGING_ENV_BASE_URL
+    }
   }
 }

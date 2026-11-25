@@ -1,4 +1,4 @@
-import { IDataOutMetadata, IExecutionStep } from '@plumber/types'
+import type { IDataOutMetadata, IExecutionStep } from '@plumber/types'
 
 import {
   createEmailMetadata,
@@ -17,6 +17,7 @@ async function getDataOutMetadata(
   }
 
   const parsedDataOut = dataOutSchema.safeParse(rawDataOut)
+
   if (parsedDataOut.success === false) {
     return null
   }
@@ -68,6 +69,7 @@ async function getDataOutMetadata(
 
   const attachmentsMetadata: Record<string, any> = {}
   const attachmentKeys: string[] = []
+
   if (dataOut?.attachments) {
     for (const key of Object.keys(dataOut.attachments)) {
       attachmentsMetadata[key] = {
@@ -82,6 +84,7 @@ async function getDataOutMetadata(
 
   // handle hex-encoded field names from dataOut
   const fieldsMetadata: Record<string, any> = {}
+
   if (dataOut?.fields) {
     for (const key of Object.keys(dataOut.fields)) {
       try {

@@ -1,12 +1,12 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import deleteUploadedFile from '@/graphql/mutations/delete-uploaded-file'
-import Flow from '@/models/flow'
+import type Flow from '@/models/flow'
 import Step from '@/models/step'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import {
   generateMockCollaborator,
@@ -38,9 +38,9 @@ const mocks = vi.hoisted(() => ({
   PutObjectCommand: vi.fn().mockImplementation((input) => ({ input })),
 }))
 
-vi.mock('@aws-sdk/client-s3', () => ({
-  S3Client: function () {
-    return mocks.s3Client
+vi.mock(import('@aws-sdk/client-s3'), () => ({
+  S3Client: class {
+    send = mocks.s3Client.send
   },
   PutObjectCommand: mocks.PutObjectCommand,
   GetObjectCommand: vi.fn(),

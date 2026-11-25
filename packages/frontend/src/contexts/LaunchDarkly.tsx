@@ -84,11 +84,13 @@ function getLDContext(
 
 function LaunchDarklySetup({ children }: { children: ReactNode }) {
   const Result = withLDProvider(INITIAL_SETTINGS)(() => <>{children}</>)
+
   return <Result />
 }
 
 function LaunchDarklyLDContextManager({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
+
   const [reactContextData, setReactContextData] =
     useState<LaunchDarklyContextData>({
       error: null,
@@ -111,13 +113,15 @@ function LaunchDarklyLDContextManager({ children }: { children: ReactNode }) {
           if (!ldClient || error) {
             return defaultValue
           }
+
           try {
             // Use variation so that evaluation is tracked on LD dashboard
             // we choose this over variationDetail as its slightly faster
             // and we do not need the additiona evaluation information on the client
             return ldClient.variation(flagKey, defaultValue)
-          } catch (e) {
-            console.warn(`Failed to get variation for flag ${flagKey}:`, e)
+          } catch (error_) {
+            console.warn(`Failed to get variation for flag ${flagKey}:`, error_)
+
             return defaultValue
           }
         },

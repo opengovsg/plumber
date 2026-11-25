@@ -1,5 +1,5 @@
 import { isFieldResponsesV4 } from '@opengovsg/formsg-sdk/adapters'
-import {
+import type {
   DecryptedAttachments,
   DecryptedContent,
 } from '@opengovsg/formsg-sdk/dist/types'
@@ -18,15 +18,14 @@ import { decryptFormAttachmentsV3OrV4 } from './decrypt-form-attachments-v3-or-v
 import { computeSubmissionTime } from './helpers/compute-submission-time'
 import { logUnsupportedPayload } from './helpers/log-unsupported-payload'
 import { processResponsesV3 } from './helpers/process-v3-responses'
-import {
-  type MappedFormField,
-  processResponsesV4,
-} from './helpers/process-v4-responses'
+import { processResponsesV4 } from './helpers/process-v4-responses'
+import type { MappedFormField } from './helpers/process-v4-responses'
 import storeAttachmentInS3 from './helpers/store-attachment-in-s3'
 import { areAttachmentUrlsTrusted } from './trusted-attachment-urls'
 
 const NRIC_VERIFIED_FIELDS = new Set(['sgidUinFin', 'uinFin'])
 const KNOWN_VERIFIED_KEYS = new Set(['uinFin', 'sgidUinFin', 'cpUen', 'cpUid'])
+
 // V4 and MRF payloads suffix verified keys with the step, e.g. "cpUen (Step 1)".
 // Brackets break the variable regex, so we map them back to the legacy keys.
 const VERIFIED_KEY_STEP_SUFFIX = / \(Step (\d+)\)$/
@@ -60,11 +59,13 @@ export function filterNric($: IGlobalVariable, value: string): string | null {
   if (filterSetting === NricFilter.Remove) {
     return null
   }
+
   if (filterSetting === NricFilter.Hash) {
     return sha256Hash(value + $.flow.id)
   }
+
   if (filterSetting === NricFilter.Mask) {
-    return 'xxxxx' + value.substring(5)
+    return `xxxxx${value.slice(5)}`
   }
 
   return value
@@ -85,9 +86,11 @@ function isVerifiedEmailField(
   if (formField.fieldType !== 'email') {
     return false
   }
+
   if ('isUserVerified' in formField) {
     return formField.isUserVerified === true
   }
+
   return !!formField.signature
 }
 
@@ -96,6 +99,7 @@ export async function decryptFormResponse(
 ): ReturnType<NonNullable<IAuth['verifyWebhook']>> {
   if (!$.request) {
     logger.error('No trigger item provided')
+
     return { verified: false, internalId: null }
   }
 
@@ -107,6 +111,7 @@ export async function decryptFormResponse(
       stepId: $.step.id,
       userId: $.user?.id,
     })
+
     return { verified: false, internalId: null }
   }
 
@@ -128,18 +133,21 @@ export async function decryptFormResponse(
     )
   } catch {
     logger.error('Unable to verify formsg signature')
+
     return { verified: false, internalId: null }
   }
 
   const formSecretKey = $.auth.data.privateKey as string
-  const version = data.version
+  const { version } = data
 
   const shouldStoreAttachments = $.flow.hasFileProcessingActions
+
   let submission:
     | (Omit<DecryptedContent, 'responses'> & {
         responses: MappedFormField[]
       })
     | null = null
+
   let attachments: DecryptedAttachments | null = null
 
   if (version >= 3) {
@@ -148,11 +156,13 @@ export async function decryptFormResponse(
     // If decryption fails (aka invalid form secret key), return false
     if (decryptedSubmission == null) {
       logger.warn('Unable to decrypt MRF formsg response')
+
       return { verified: false, internalId: null }
     }
 
     const rawResponses = decryptedSubmission.responses
     let mappedResponses: MappedFormField[]
+
     if (isFieldResponsesV4(rawResponses)) {
       mappedResponses = await processResponsesV4($, data.formId, rawResponses)
     } else if (version >= 4 && Object.keys(rawResponses).length === 0) {
@@ -182,6 +192,7 @@ export async function decryptFormResponse(
           submissionId: data.submissionId,
           attachmentDownloadUrls: data.attachmentDownloadUrls,
         })
+
         return { verified: false, internalId: null }
       }
 
@@ -198,6 +209,7 @@ export async function decryptFormResponse(
         formSecretKey,
         data,
       )
+
       submission = decryptedResponse?.content ?? null
       attachments = decryptedResponse?.attachments ?? null
     } else {
@@ -214,6 +226,7 @@ export async function decryptFormResponse(
 
     for (const [index, formField] of submission.responses.entries()) {
       const { _id, tableColumnTitles, ...rest } = formField
+
       // perform null character sanitisation for all answer fields so that it can be inserted into the DB
       if (rest.answer && typeof rest.answer === 'string') {
         rest.answer = rest.answer.replaceAll('\u0000', '')
@@ -268,13 +281,16 @@ export async function decryptFormResponse(
 
       if (rest.fieldType === 'nric' && !!rest.answer) {
         const filteredAnswer = filterNric($, rest.answer)
+
         if (!filteredAnswer) {
           continue
         }
+
         rest.answer = filteredAnswer
       }
 
       let attachmentFilename: string | undefined
+
       if (rest.fieldType === 'attachment') {
         // IMPORTANT: Capture before storeAttachmentInS3 replaces answer with an
         // opaque S3 ID.
@@ -283,11 +299,13 @@ export async function decryptFormResponse(
         // A blank optional attachment has no file. A filename still needs its map.
         if (shouldStoreAttachments && (attachments || rest.answer)) {
           let s3FolderId = data.submissionId
+
           if (data.workflowContent) {
             // we add a suffix if it's an mrf step to prevent
             // overwriting attachments from previous steps
             s3FolderId += `-${workflowContent.workflowStep}`
           }
+
           rest.answer = await storeAttachmentInS3(
             $,
             s3FolderId,
@@ -327,6 +345,7 @@ export async function decryptFormResponse(
           () => EmailSuppressionEntry.whitelistEmails(verifiedEmails),
           { context: { flowId: $.flow.id, stepId: $.step.id } },
         )
+
         if (whitelisted.length > 0) {
           logger.info(
             'Removed verified FormSG email(s) from suppression list',
@@ -353,29 +372,35 @@ export async function decryptFormResponse(
 
     // Transform NRIC verified fields according to NRIC filter as well.
     const verifiedSubmitterInfo: Record<string, string> = {}
+
     if (submission.verified) {
       for (const key of Object.keys(submission.verified)) {
         const baseKey = key.replace(VERIFIED_KEY_STEP_SUFFIX, '')
+
         if (!KNOWN_VERIFIED_KEYS.has(baseKey)) {
           logUnsupportedPayload('unknown_verified_key', {
             formId: data.formId,
             key,
           })
         }
+
         // FormSG writes verified keys for Step 1's login only. A later step's
         // key would collide with Step 1's under the same base key.
         const stepNumber = Number(key.match(VERIFIED_KEY_STEP_SUFFIX)?.[1] ?? 1)
+
         if (stepNumber > 1) {
           logUnsupportedPayload('later_step_verified_key', {
             formId: data.formId,
             key,
           })
         }
+
         let value = submission.verified[key]
 
         // @deprecated: filterNrics not supported new pipes
         if (NRIC_VERIFIED_FIELDS.has(baseKey)) {
           value = filterNric($, value)
+
           if (!value) {
             continue
           }
@@ -434,9 +459,10 @@ export async function decryptFormResponse(
         mrfStepId: workflowContent.workflow[workflowContent.workflowStep]?._id,
       },
     }
-  } else {
-    // Could not decrypt the submission
-    logger.warn('Unable to decrypt formsg response')
-    return { verified: false, internalId: null }
   }
+
+  // Could not decrypt the submission
+  logger.warn('Unable to decrypt formsg response')
+
+  return { verified: false, internalId: null }
 }

@@ -13,12 +13,8 @@ import {
 import triggerQueue from '@/queues/trigger'
 import { worker as triggerWorker } from '@/workers/trigger'
 
-import {
-  backupWorker,
-  flushQueue,
-  restoreWorker,
-  type WorkerState,
-} from './test-helpers'
+import { backupWorker, flushQueue, restoreWorker } from './test-helpers'
+import type { WorkerState } from './test-helpers'
 
 const mocks = vi.hoisted(() => ({
   processTrigger: vi.fn(async () => ({})),
@@ -31,7 +27,7 @@ const mocks = vi.hoisted(() => ({
   getNextStep: vi.fn(),
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -43,18 +39,18 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-vi.mock('@/queues/action', () => ({
+vi.mock(import('@/queues/action'), () => ({
   enqueueActionJob: mocks.enqueueActionJob,
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     info: mocks.logInfo,
     error: mocks.logError,
   },
 }))
 
-vi.mock('@/services/trigger', () => ({
+vi.mock(import('@/services/trigger'), () => ({
   processTrigger: mocks.processTrigger,
 }))
 
@@ -101,14 +97,17 @@ describe('Trigger worker', () => {
           isFailed: true,
         },
       })
+
       const jobProcessed = new Promise<void>((resolve) => {
         triggerWorker.on('completed', async (_) => {
           resolve()
         })
       })
+
       const job = await triggerQueue.add('test-job', {
         flowId: 'test-flow-id',
       })
+
       await jobProcessed
 
       expect(mocks.logInfo).toHaveBeenCalledWith(
@@ -126,9 +125,11 @@ describe('Trigger worker', () => {
           resolve()
         })
       })
+
       const job = await triggerQueue.add('test-job', {
         flowId: 'test-flow-id',
       })
+
       await jobProcessed
 
       expect(mocks.logError).toHaveBeenCalledWith(
@@ -148,11 +149,13 @@ describe('Trigger worker', () => {
           isFailed: true,
         },
       })
+
       const jobProcessed = new Promise<void>((resolve) => {
         triggerWorker.on('error', async (_) => {
           resolve()
         })
       })
+
       await triggerQueue.add('test-job', {
         flowId: 'test-flow-id',
       })
@@ -181,6 +184,7 @@ describe('Trigger worker', () => {
           resolve()
         })
       })
+
       await triggerQueue.add('test-job', {
         flowId: 'test-flow-id',
       })
@@ -214,6 +218,7 @@ describe('Trigger worker', () => {
           }
         })
       })
+
       await triggerQueue.add('test-job', {
         flowId: 'test-flow-id',
       })

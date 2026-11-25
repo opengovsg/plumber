@@ -10,7 +10,7 @@ import { fromZodError } from 'zod-validation-error'
 import HttpError from '@/errors/http'
 import StepError, { GenericSolution } from '@/errors/step'
 import { ensureZodEnumValue } from '@/helpers/zod-utils'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 
 import { uploadCaseAttachments } from '../../common/attachment'
 import { resolveCaseIdentifier } from '../../common/case-identifier'
@@ -20,7 +20,7 @@ import {
   UNEXPECTED_RESPONSE_SOLUTION,
 } from '../../common/constants'
 import throwGatherSGStepError from '../../common/throw-errors'
-import { GatherSGCase } from '../../common/types'
+import type { GatherSGCase } from '../../common/types'
 import { requestSchema, responseSchema } from './schema'
 
 /**
@@ -49,6 +49,7 @@ async function getExistingAttachmentUuids(
   return new Map(
     fields.map((field) => {
       const existing = data.data.fields?.[field]
+
       return [
         field,
         Array.isArray(existing)
@@ -265,9 +266,11 @@ const action: IRawAction = {
     if (parameterKey === 'value' && Array.isArray(variableValue)) {
       return variableValue
     }
+
     if (Array.isArray(variableValue)) {
       return variableValue.join(', ')
     }
+
     return variableValue
   },
   doesFileProcessing: (step: Step) =>
@@ -312,6 +315,7 @@ const action: IRawAction = {
         const fieldsToAppend = uploaded
           .filter(({ replaceExisting }) => !replaceExisting)
           .map(({ field }) => field)
+
         const existingUuids = fieldsToAppend.length
           ? await getExistingAttachmentUuids($, caseUuid, fieldsToAppend)
           : new Map<string, string[]>()
@@ -322,7 +326,7 @@ const action: IRawAction = {
             : [...new Set([...(existingUuids.get(field) ?? []), ...uuids])]
 
           patchBody.fields = {
-            ...(patchBody.fields ?? {}),
+            ...patchBody.fields,
             [field]: finalUuids,
           } as Record<string, string | number | null>
         }
@@ -333,7 +337,9 @@ const action: IRawAction = {
           caseUuid,
         },
       })
+
       const response = responseSchema.safeParse(rawResponse.data)
+
       if (!response.success) {
         // internal: only an Ownself Gather API change breaks this, and Plumber owns keeping up with it.
         throw new StepError({
@@ -368,6 +374,7 @@ const action: IRawAction = {
 
       const errorMessage =
         error instanceof Error ? error.message : String(error)
+
       throw new StepError({
         name: `An error occurred: '${errorMessage}'`,
         solution: 'Please check that you have configured your step correctly',

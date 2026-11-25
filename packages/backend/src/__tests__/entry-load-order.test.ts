@@ -11,7 +11,8 @@ const TRACER = '@/helpers/tracer'
 const INSTRUMENTATION = '@/instrumentation'
 
 function importSpecifiers(entry: string): string[] {
-  const source = readFileSync(path.join(BACKEND_ROOT, 'src', entry), 'utf8')
+  const source = readFileSync(path.join(BACKEND_ROOT, 'src', entry), 'utf-8')
+
   return [
     ...source.matchAll(/^import\s(?:[^'"]*\sfrom\s)?['"]([^'"]+)['"]/gm),
   ].map((match) => match[1])
@@ -26,6 +27,7 @@ describe.each(ENTRY_POINTS)('%s', (entry) => {
     const preamble = importSpecifiers(entry).filter((specifier) =>
       [TRACER, INSTRUMENTATION].includes(specifier),
     )
+
     const { stdout } = await promisify(execFile)(
       process.execPath,
       [
@@ -62,6 +64,7 @@ describe.each(ENTRY_POINTS)('%s', (entry) => {
       .filter((text) => text.startsWith('{'))
       .map((text) => JSON.parse(text))
       .find((log) => log.message === 'log-in-span')
+
     expect(line?.dd).toMatchObject({
       service: 'plumber',
       env: 'staging',

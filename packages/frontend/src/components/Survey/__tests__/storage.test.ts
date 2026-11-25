@@ -16,6 +16,7 @@ const STATE_KEY = `plumber:survey:v1:${USER_ID}`
 
 function memoryStorage() {
   const data = new Map<string, string>()
+
   return {
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => data.set(key, value),
@@ -28,7 +29,7 @@ beforeEach(() => {
   vi.stubGlobal('sessionStorage', memoryStorage())
 })
 
-describe('recordPrompt', () => {
+describe(recordPrompt, () => {
   it('starts the global gate by default', () => {
     recordPrompt(USER_ID, { type: 'csat' }, NOW)
 
@@ -62,7 +63,7 @@ describe('recordPrompt with an older date', () => {
   })
 })
 
-describe('loadUserState', () => {
+describe(loadUserState, () => {
   it('reads corrupt fields as never and keeps valid ones', () => {
     localStorage.setItem(
       STATE_KEY,

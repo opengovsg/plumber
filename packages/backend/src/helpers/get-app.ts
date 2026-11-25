@@ -1,4 +1,4 @@
-import {
+import type {
   IAction,
   IApp,
   IRawAction,
@@ -24,13 +24,15 @@ const getApp = (appKey: string, stripFuncs = true) => {
     appData = addReconnectionSteps(appData)
   }
 
-  appData.triggers = appData?.triggers?.map((trigger: IRawTrigger) => {
-    return addStaticSubsteps('trigger', appData, trigger) as ITrigger
-  })
+  appData.triggers = appData?.triggers?.map(
+    (trigger: IRawTrigger) =>
+      addStaticSubsteps('trigger', appData, trigger) as ITrigger,
+  )
 
-  appData.actions = appData?.actions?.map((action: IRawAction) => {
-    return addStaticSubsteps('action', appData, action) as IAction
-  })
+  appData.actions = appData?.actions?.map(
+    (action: IRawAction) =>
+      addStaticSubsteps('action', appData, action) as IAction,
+  )
 
   if (stripFuncs) {
     return stripFunctions(appData)
@@ -81,6 +83,7 @@ function addStaticSubsteps(
   } else {
     computedStep.substeps.push(testStep)
   }
+
   return computedStep
 }
 

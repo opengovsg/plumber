@@ -1,6 +1,6 @@
 import type { IAuthenticationStepField } from '@plumber/types'
 
-type AuthenticationStep = {
+interface AuthenticationStep {
   step: number
   type: string
   name: string

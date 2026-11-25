@@ -16,7 +16,8 @@ import {
   Input,
 } from '@opengovsg/design-system-react'
 import type { DropdownAddNewId, ITableColumnMetadata } from '@plumber/types'
-import { type FormEvent, useCallback, useContext, useState } from 'react'
+import { useCallback, useContext, useState } from 'react'
+import type { FormEvent } from 'react'
 
 import { removeProblematicWhitespace } from '@/components/RichTextEditor/utils'
 import { EditorContext } from '@/contexts/Editor'
@@ -40,28 +41,35 @@ function validateMaxLength(value: string): string | null {
   if (value.length > MAX_NAME_LENGTH) {
     return `Must be ${MAX_NAME_LENGTH} characters or fewer`
   }
+
   return null
 }
 
 function validateDatabricksTableName(value: string): string | null {
   const lengthError = validateMaxLength(value)
+
   if (lengthError) {
     return lengthError
   }
+
   if (!/^[a-zA-Z0-9_]+$/.test(value)) {
     return 'Only alphanumeric characters and underscores are allowed'
   }
+
   return null
 }
 
 function validateColumnName(value: string): string | null {
   const lengthError = validateMaxLength(value)
+
   if (lengthError) {
     return lengthError
   }
+
   if (!/^[a-zA-Z0-9 _\-!@#$%^&*()+=[\]{};:'",.<>/?|~]+$/.test(value)) {
     return 'Only alphanumeric characters, spaces, and common special characters are allowed'
   }
+
   return null
 }
 
@@ -110,6 +118,7 @@ export function useCreateNewOption(setValue: (newValue: string) => void) {
   const [updateTable] = useMutation(UPDATE_TABLE)
   const [dynamicAction] = useMutation(DYNAMIC_ACTION)
   const [isCreatingNewOption, setIsCreatingNewOption] = useState(false)
+
   const createNewOption = useCallback(
     async ({
       inputValue,
@@ -120,8 +129,10 @@ export function useCreateNewOption(setValue: (newValue: string) => void) {
       if (!inputValue.trim() || !addNewId) {
         return
       }
+
       let newValue: string | undefined
       setIsCreatingNewOption(true)
+
       try {
         switch (addNewId) {
           case 'tiles-createTileRow-tableId': {
@@ -134,14 +145,18 @@ export function useCreateNewOption(setValue: (newValue: string) => void) {
                 },
               },
             })
+
             newValue = data?.createTable.id
             break
           }
+
           case 'tiles-createTileRow-columnId': {
             const tableId = parameters?.tableId
+
             if (!tableId || typeof tableId !== 'string') {
               return
             }
+
             const { data } = await updateTable({
               variables: {
                 input: {
@@ -150,8 +165,10 @@ export function useCreateNewOption(setValue: (newValue: string) => void) {
                 },
               },
             })
+
             const newColumns = (data?.updateTable?.columns ??
               []) as ITableColumnMetadata[]
+
             newValue = newColumns.find(
               (column) => column.name === inputValue,
             )?.id
@@ -162,6 +179,7 @@ export function useCreateNewOption(setValue: (newValue: string) => void) {
             if (!currentStepId) {
               return
             }
+
             const { data } = await dynamicAction({
               variables: {
                 input: {
@@ -173,14 +191,18 @@ export function useCreateNewOption(setValue: (newValue: string) => void) {
                 },
               },
             })
+
             newValue = data?.dynamicAction?.newValue as string
             break
           }
+
           case 'databricks-createTableColumn': {
             const tableName = parameters?.tableName as string
+
             if (!tableName || !currentStepId) {
               return
             }
+
             const { data } = await dynamicAction({
               variables: {
                 input: {
@@ -193,13 +215,18 @@ export function useCreateNewOption(setValue: (newValue: string) => void) {
                 },
               },
             })
+
             newValue = data?.dynamicAction?.newValue as string
             break
           }
-          default:
+
+          default: {
             break
+          }
         }
+
         await client.refetchQueries({ include: [GET_DYNAMIC_DATA] })
+
         if (newValue) {
           setValue(newValue)
         }
@@ -209,6 +236,7 @@ export function useCreateNewOption(setValue: (newValue: string) => void) {
     },
     [createTable, setValue, updateTable, dynamicAction, currentStepId],
   )
+
   return { createNewOption, isCreatingNewOption }
 }
 
@@ -228,12 +256,15 @@ function AddNewOptionalModal({
   const onFormSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault()
+
       if (!trimmedInputValue) {
         return
       }
+
       if (config?.validate?.(trimmedInputValue)) {
         return
       }
+
       onSubmit(trimmedInputValue)
     },
     [onSubmit, trimmedInputValue, config],

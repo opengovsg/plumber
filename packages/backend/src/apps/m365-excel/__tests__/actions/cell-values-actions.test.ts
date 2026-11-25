@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   acquire: vi.fn(),
 }))
 
-vi.mock('../../common/workbook-session', () => ({
+vi.mock(import('../../common/workbook-session'), () => ({
   default: { acquire: mocks.acquire },
 }))
 
@@ -25,9 +25,11 @@ function makeGlobalVariable(parameters: Record<string, unknown>) {
 async function catchStepError(promise: Promise<unknown>): Promise<StepError> {
   const error = await promise.then(
     (): unknown => undefined,
-    (err: unknown): unknown => err,
+    (error_: unknown): unknown => error_,
   )
+
   expect(error).toBeInstanceOf(StepError)
+
   return error as StepError
 }
 
@@ -46,6 +48,7 @@ describe('getCellValues', () => {
         }),
       ),
     )
+
     expect(error.kind).toBe('config')
     expect(mocks.acquire).not.toHaveBeenCalled()
   })
@@ -60,6 +63,7 @@ describe('getCellValues', () => {
         }),
       ),
     )
+
     expect(error.kind).toBe('config')
     expect(mocks.acquire).not.toHaveBeenCalled()
   })
@@ -76,6 +80,7 @@ describe('writeCellValues', () => {
         }),
       ),
     )
+
     expect(error.kind).toBe('config')
     expect(mocks.acquire).not.toHaveBeenCalled()
   })

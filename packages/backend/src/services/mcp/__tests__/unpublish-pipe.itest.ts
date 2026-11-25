@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -62,7 +62,7 @@ async function createPipe(
   })
 }
 
-describe('unpublishPipeService', () => {
+describe(unpublishPipeService, () => {
   beforeEach(() => {
     vi.restoreAllMocks()
   })
@@ -70,7 +70,7 @@ describe('unpublishPipeService', () => {
   it('unpublishes a scheduled pipe when no repeatable job remains', async () => {
     const owner = await createUser('scheduler-owner')
     const flow = await createPipe(owner, 'scheduler')
-    vi.spyOn(logger, 'warn').mockImplementation(() => logger)
+    vi.spyOn(logger, 'warn').mockReturnValue(logger)
     vi.spyOn(flowQueue, 'getRepeatableJobs').mockResolvedValue([])
 
     const result = await unpublishPipeService(owner, flow.id)

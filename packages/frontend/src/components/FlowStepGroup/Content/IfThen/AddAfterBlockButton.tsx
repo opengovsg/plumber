@@ -4,10 +4,8 @@ import { useContext } from 'react'
 import { BiPlus } from 'react-icons/bi'
 
 import UnsavedChangesAlert from '@/components/Editor/components/UnsavedChangesAlert'
-import {
-  type IfThenBlock,
-  isIfThenBlockRegionConfined,
-} from '@/components/Editor/helpers/steps-utils'
+import { isIfThenBlockRegionConfined } from '@/components/Editor/helpers/steps-utils'
+import type { IfThenBlock } from '@/components/Editor/helpers/steps-utils'
 import FlowStepConfigurationModal from '@/components/FlowStepConfigurationModal'
 import { EditorContext } from '@/contexts/Editor'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
@@ -48,6 +46,7 @@ export function AddAfterBlockButton({
   })
 
   const { ifThenStep, endStep } = block
+
   const previousBlockId = isIfThenBlockRegionConfined(flow.steps, ifThenStep)
     ? ifThenStep.id
     : undefined

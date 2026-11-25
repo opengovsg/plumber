@@ -83,5 +83,6 @@ export type SesEvent = z.infer<typeof sesEventSchema>
  */
 export function parseSqsMessage(sqsBody: string): SesEvent {
   const { Message } = snsEnvelopeSchema.parse(JSON.parse(sqsBody))
+
   return sesEventSchema.parse(JSON.parse(Message))
 }

@@ -1,4 +1,4 @@
-import { IFlowConfig } from '@plumber/types'
+import type { IFlowConfig } from '@plumber/types'
 import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,6 +6,7 @@ import { processTrigger } from '../trigger'
 
 const mocks = vi.hoisted(() => {
   const executionStep = { id: 'exec-step-id', isFailed: false }
+
   const execution = {
     id: 'execution-id',
     $relatedQuery: vi.fn(() => ({
@@ -38,11 +39,11 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/helpers/metrics', () => ({
+vi.mock(import('@/helpers/metrics'), () => ({
   incrementMetric: mocks.incrementMetric,
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -54,11 +55,11 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-vi.mock('@/services/helpers/should-trigger-proceed', () => ({
+vi.mock(import('@/services/helpers/should-trigger-proceed'), () => ({
   shouldTriggerProceed: mocks.shouldTriggerProceed,
 }))
 
-vi.mock('@/models/execution', () => ({
+vi.mock(import('@/models/execution'), () => ({
   default: {
     query: vi.fn(() => ({
       insert: vi.fn(() => ({
@@ -71,7 +72,7 @@ vi.mock('@/models/execution', () => ({
   },
 }))
 
-describe('processTrigger', () => {
+describe(processTrigger, () => {
   beforeEach(() => {
     mocks.flow.config = null
     mocks.incrementMetric.mockClear()

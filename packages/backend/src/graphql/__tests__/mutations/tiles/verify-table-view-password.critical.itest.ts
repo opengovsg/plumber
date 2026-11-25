@@ -31,10 +31,12 @@ describe('verify table view password lockout', () => {
 
   beforeEach(async () => {
     const ownerContext = await generateMockContext()
+
     const mockTable = await generateMockTable({
       userId: ownerContext.currentUser.id,
       databaseType: 'pg',
     })
+
     table = mockTable.table
     viewOnlyKey = await enableViewPassword(table)
     table = (await TableMetadata.query().findById(table.id))!

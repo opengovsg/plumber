@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,11 +11,11 @@ import FlowCollaborator from '@/models/flow-collaborators'
 import FlowTransfer from '@/models/flow-transfers'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockContext } from './tiles/table.mock'
 
-vi.mock('@/helpers/server-events', () => ({
+vi.mock(import('@/helpers/server-events'), () => ({
   captureServerEvent: vi.fn(),
 }))
 
@@ -34,11 +34,14 @@ async function waitForLockWait(): Promise<void> {
     const { rows } = await Flow.knex().raw(
       "select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
     )
+
     if (rows[0].n > 0) {
       return
     }
+
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
+
   throw new Error('No query waited on the lock')
 }
 
@@ -148,6 +151,7 @@ describe('flow collaborator events', () => {
       parameters: {},
       status: 'completed',
     })
+
     const transfer = await FlowTransfer.query().insert({
       id: randomUUID(),
       flowId: flow.id,
@@ -155,6 +159,7 @@ describe('flow collaborator events', () => {
       newOwnerId: collaborator.id,
       status: 'pending',
     })
+
     const oldOwner = context.currentUser
     capture.mockClear()
 
@@ -209,6 +214,7 @@ describe('flow collaborator events', () => {
 
   it('sends the role a transfer removed when an edit commits during the transfer', async () => {
     await upsert('viewer')
+
     const transfer = await FlowTransfer.query().insert({
       id: randomUUID(),
       flowId: flow.id,
@@ -216,6 +222,7 @@ describe('flow collaborator events', () => {
       newOwnerId: collaborator.id,
       status: 'pending',
     })
+
     capture.mockClear()
 
     const edit = await Flow.knex().transaction()
@@ -223,11 +230,13 @@ describe('flow collaborator events', () => {
       .patch({ role: 'editor' })
       .where({ flow_id: flow.id, user_id: collaborator.id })
     context.currentUser = collaborator
+
     const approval = updateFlowTransferStatus(
       {},
       { input: { id: transfer.id, status: 'approved' } },
       context,
     )
+
     await waitForLockWait()
     await edit.commit()
     await approval
@@ -246,6 +255,7 @@ describe('flow collaborator events', () => {
       id: randomUUID(),
       email: `outsider-${randomUUID()}@plumber.gov.sg`,
     })
+
     context.currentUser = outsider
 
     await expect(upsert('viewer')).rejects.toThrow()

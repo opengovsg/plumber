@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,8 +8,8 @@ import App from '@/models/app'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import {
   generateMockCollaborator,
@@ -21,7 +21,7 @@ import { generateMockContext } from './tiles/table.mock'
 const globalVariable = vi.fn().mockResolvedValue({})
 const verifyCredentials = vi.fn().mockResolvedValue(undefined)
 
-describe('verifyConnection', () => {
+describe(verifyConnection, () => {
   let context: Context
   let owner: User
   let editor: User
@@ -240,6 +240,7 @@ describe('verifyConnection', () => {
         formattedData: { screenName: 'Other Flow Slack' },
         verified: false,
       })
+
       await FlowConnections.query().insert({
         flowId: otherFlow.id,
         connectionId: otherFlowConnection.id,

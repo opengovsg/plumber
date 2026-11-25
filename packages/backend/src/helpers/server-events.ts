@@ -22,6 +22,7 @@ export function captureServerEvent({
   if (!posthogClient || appConfig.isDev) {
     return
   }
+
   try {
     posthogClient.capture({
       distinctId,

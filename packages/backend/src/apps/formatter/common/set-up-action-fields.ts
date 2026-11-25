@@ -9,8 +9,8 @@ import {
 import type { TransformSpec } from './transform-spec'
 
 function validateFieldKeys(
-  commonFields: ReadonlyArray<IField>,
-  transforms: ReadonlyArray<TransformSpec>,
+  commonFields: readonly IField[],
+  transforms: readonly TransformSpec[],
 ): void {
   const seenTransformIds = new Set<string>()
 
@@ -29,6 +29,7 @@ function validateFieldKeys(
         `Found non-unique field key for common field: ${field.key}`,
       )
     }
+
     seenFieldKeys.add(field.key)
   }
 
@@ -45,11 +46,13 @@ function validateFieldKeys(
           `Found non-unique field key in transform ${transform.id}: ${field.key}`,
         )
       }
+
       seenFieldKeys.add(field.key)
 
       if (seenTransformIds.has(transform.id)) {
         throw new Error(`Found non-unique transform ${transform.id}`)
       }
+
       seenTransformIds.add(transform.id)
     }
   }

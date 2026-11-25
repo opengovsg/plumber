@@ -1,5 +1,6 @@
-import { Alert, AlertProps, Box } from '@chakra-ui/react'
-import { ITriggerInstructions } from '@plumber/types'
+import type { AlertProps } from '@chakra-ui/react'
+import { Alert, Box } from '@chakra-ui/react'
+import type { ITriggerInstructions } from '@plumber/types'
 import * as React from 'react'
 import ReactMarkdown from 'react-markdown'
 

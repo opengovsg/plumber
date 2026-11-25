@@ -19,20 +19,21 @@ const mocks = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@ai-sdk/amazon-bedrock/anthropic', () => ({
+vi.mock(import('@ai-sdk/amazon-bedrock/anthropic'), () => ({
   createBedrockAnthropic: mocks.createBedrockAnthropic,
 }))
 
-vi.mock('@aws-sdk/credential-providers', () => ({
+vi.mock(import('@aws-sdk/credential-providers'), () => ({
   fromNodeProviderChain: mocks.fromNodeProviderChain,
 }))
 
-vi.mock('@/config/app', () => ({ default: mocks.appConfig }))
+vi.mock(import('@/config/app'), () => ({ default: mocks.appConfig }))
 
 async function loadProviderSettings(isDev: boolean): Promise<unknown> {
   mocks.appConfig.isDev = isDev
   vi.resetModules()
   await import('../pair')
+
   return mocks.createBedrockAnthropic.mock.calls[0][0]
 }
 
@@ -42,7 +43,7 @@ describe('Bedrock auth', () => {
   })
 
   it('signs requests with the ECS task role in non-dev environments', async () => {
-    expect(await loadProviderSettings(false)).toEqual({
+    await expect(loadProviderSettings(false)).resolves.toEqual({
       region: 'ap-southeast-1',
       apiKey: '',
       credentialProvider: 'task-role-credential-provider',
@@ -50,7 +51,7 @@ describe('Bedrock auth', () => {
   })
 
   it('uses the BEDROCK_API_KEY from 1Password in local dev', async () => {
-    expect(await loadProviderSettings(true)).toEqual({
+    await expect(loadProviderSettings(true)).resolves.toEqual({
       region: 'ap-southeast-1',
       apiKey: 'dev-api-key-from-1password',
     })

@@ -1,5 +1,6 @@
 import { createBedrockAnthropic } from '@ai-sdk/amazon-bedrock/anthropic'
-import { generateText, type ModelMessage, stepCountIs, tool } from 'ai'
+import { generateText, stepCountIs, tool } from 'ai'
+import type { ModelMessage } from 'ai'
 import { describe, expect, it, vi } from 'vitest'
 import z from 'zod'
 
@@ -9,14 +10,14 @@ import {
   sortToolsByName,
 } from './cache-breakpoints'
 
-vi.mock('@/apps', () => ({
+vi.mock(import('@/apps'), () => ({
   default: {
     'm365-excel': { key: 'm365-excel', name: 'M365 Excel' },
     slack: { key: 'slack', name: 'Slack' },
   },
 }))
 
-vi.mock('@/services/mcp/list-connections', () => ({
+vi.mock(import('@/services/mcp/list-connections'), () => ({
   listConnectionsService: vi.fn(),
 }))
 
@@ -29,6 +30,7 @@ const BASE_PROMPT = [
 ].join('\n')
 
 type AnthropicBlock = Record<string, unknown> & { type: string }
+
 interface AnthropicRequestBody {
   system: AnthropicBlock[]
   tools: AnthropicBlock[]
@@ -77,6 +79,7 @@ async function runTwoSteps({
     .mockResolvedValueOnce(
       anthropicResponse([{ type: 'text', text: 'Done.' }], 'end_turn'),
     )
+
   const bedrock = createBedrockAnthropic({
     region: 'ap-southeast-1',
     apiKey: 'test-key',
@@ -130,6 +133,7 @@ function cachedBlockPaths(body: AnthropicRequestBody): string[] {
       (block, j) => block.cache_control && paths.push(`messages.${i}.${j}`),
     ),
   )
+
   return paths
 }
 
@@ -156,6 +160,7 @@ describe('Bedrock request cache boundaries', () => {
       history,
       withConnection: true,
     })
+
     const [b] = await runTwoSteps({
       restrictedApps: [],
       history: [{ role: 'user', content: 'Hi' }],
@@ -225,6 +230,7 @@ describe('Bedrock request cache boundaries', () => {
         ],
       },
     ]).flat()
+
     const [step1] = await runTwoSteps({
       restrictedApps: [],
       history: [

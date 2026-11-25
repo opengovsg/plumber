@@ -1,17 +1,20 @@
-import { DateTime } from 'luxon'
+import type { DateTime } from 'luxon'
 import type z from 'zod'
 
 import { commonDateFormats } from '../date-time/common/date-format-options'
 import {
   parseDateTime,
   SG_TIMEZONE,
-  type supportedFormats,
 } from '../date-time/common/date-time-format'
+import type { supportedFormats } from '../date-time/common/date-time-format'
 import type { compareOpEnum, gapOpEnum, unitEnum } from './fields'
 
 type SupportedFormat = z.infer<typeof supportedFormats>
+
 type CompareOp = z.infer<typeof compareOpEnum>
+
 type GapOp = z.infer<typeof gapOpEnum>
+
 type Unit = z.infer<typeof unitEnum>
 
 // Formats that carry no timezone information. We re-interpret their wall-clock
@@ -51,7 +54,7 @@ export function parseOperand(format: SupportedFormat, value: string): DateTime {
 
 // NOTE: `type` (not `interface`) so these satisfy `IJSONObject`'s index
 // signature when passed to `$.setActionItem({ raw })`.
-export type CompareResult = {
+export interface CompareResult {
   result: 'true' | 'false'
 }
 
@@ -63,27 +66,36 @@ export function computeComparison(
   let result: boolean
 
   switch (operator) {
-    case 'before':
+    case 'before': {
       result = first < second
       break
-    case 'after':
+    }
+
+    case 'after': {
       result = first > second
       break
-    case 'onOrBefore':
+    }
+
+    case 'onOrBefore': {
       result = first <= second
       break
-    case 'onOrAfter':
+    }
+
+    case 'onOrAfter': {
       result = first >= second
       break
-    case 'sameDay':
+    }
+
+    case 'sameDay': {
       result = first.hasSame(second, 'day')
       break
+    }
   }
 
   return { result: result ? 'true' : 'false' }
 }
 
-export type GapResult = {
+export interface GapResult {
   result: 'true' | 'false'
 }
 
@@ -106,21 +118,26 @@ export function computeGap(
   let result: boolean
 
   switch (operator) {
-    case 'within':
+    case 'within': {
       result = Math.abs(aMinusB) <= amount
       break
-    case 'moreBefore':
+    }
+
+    case 'moreBefore': {
       result = bMinusA > amount
       break
-    case 'moreAfter':
+    }
+
+    case 'moreAfter': {
       result = aMinusB > amount
       break
+    }
   }
 
   return { result: result ? 'true' : 'false' }
 }
 
-export type DifferenceResult = {
+export interface DifferenceResult {
   // Signed whole number, measured from the first date to the second (B − A).
   // Positive means the second date is later.
   result: number

@@ -18,13 +18,13 @@ const STUB_CONTEXT = {
   },
 } as unknown as Context
 
-vi.mock('@/helpers/auth', () => ({
+vi.mock(import('@/helpers/auth'), () => ({
   getParsedAuthCookie: mocks.getParsedAuthCookie,
   invalidateAuthCookie: mocks.invalidateAuthCookie,
   deleteAuthCookie: mocks.deleteAuthCookie,
 }))
 
-describe('logout', () => {
+describe(logout, () => {
   afterEach(() => {
     vi.clearAllMocks()
   })

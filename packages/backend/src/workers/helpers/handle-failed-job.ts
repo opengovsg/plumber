@@ -1,5 +1,6 @@
 import type { IActionJobData, StepErrorKind } from '@plumber/types'
-import { type JobPro, UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
 
 import appConfig from '@/config/app'
 import RetriableError from '@/errors/retriable-error'
@@ -18,6 +19,7 @@ import Step from '@/models/step'
 // An UnrecoverableError that replaced the original error carries it as cause.
 function getFailedJobKind(err: Error): StepErrorKind {
   const hasOwnKind = err instanceof StepError || err instanceof RetriableError
+
   return getStepErrorKind(hasOwnKind ? err : err.cause)
 }
 
@@ -122,12 +124,12 @@ export async function handleFailedJob(
     logger.info(`Sent error email for execution ID: ${executionId}`, {
       errorDetails: { ...emailErrorDetails, ...failedJob.data },
     })
-  } catch (err) {
+  } catch (error) {
     logger.error(
       `Error while running onFailed callback for execution ID ${executionId}`,
       {
         event: 'onfailed-callback-failed',
-        err,
+        err: error,
         jobData: failedJob.data,
       },
     )

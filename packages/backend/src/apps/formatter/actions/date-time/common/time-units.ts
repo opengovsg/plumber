@@ -1,4 +1,4 @@
-import { type DurationLikeObject } from 'luxon'
+import type { DurationLikeObject } from 'luxon'
 import z from 'zod'
 
 /**
@@ -15,7 +15,7 @@ export const timeUnitEnum = z.enum([
   'weeks',
   'months',
   'years',
-] as const satisfies ReadonlyArray<keyof DurationLikeObject>)
+] as const satisfies readonly (keyof DurationLikeObject)[])
 
 function sentenceCase(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)

@@ -1,10 +1,10 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import Flow from '@/models/flow'
 import FlowCollaborator from '@/models/flow-collaborators'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 export async function generateMockFlow(
   context: Context,
@@ -78,23 +78,21 @@ export async function generateMockStep(
 
 export const generateMockUser = async (
   type: 'owner' | 'editor' | 'viewer' | 'nonCollaborator',
-): Promise<User> => {
-  return await User.query().insert({
+): Promise<User> =>
+  await User.query().insert({
     id: randomUUID(),
     email: `${type}@plumber.gov.sg`,
   })
-}
 
 export const generateMockCollaborator = async (
   flowId: string,
   userId: string,
   updatedBy: string,
   type: 'editor' | 'viewer',
-): Promise<FlowCollaborator> => {
-  return await FlowCollaborator.query().insert({
+): Promise<FlowCollaborator> =>
+  await FlowCollaborator.query().insert({
     flowId,
     userId,
     role: type,
     updatedBy,
   })
-}

@@ -1,8 +1,8 @@
 import {
-  type LogRedactionOptions,
   redactLogRecord,
   sanitizeLogValue as sanitizeSharedLogValue,
 } from '@plumber/shared'
+import type { LogRedactionOptions } from '@plumber/shared'
 import * as winston from 'winston'
 
 // Every enumerable error field stays, since app errors carry the context support reads. Lists stop at 100.

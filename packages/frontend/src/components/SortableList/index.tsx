@@ -39,10 +39,12 @@ export function SortableList<T extends BaseItem>({
   renderItem,
 }: Props<T>) {
   const [active, setActive] = useState<Active | null>(null)
+
   const activeItem = useMemo(
     () => items.find((item) => item.id === active?.id),
     [active, items],
   )
+
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, {
@@ -64,6 +66,7 @@ export function SortableList<T extends BaseItem>({
 
           onChange(arrayMove(items, activeIndex, overIndex))
         }
+
         setActive(null)
         document?.body?.classList?.remove('is-dragging')
       }}
@@ -94,4 +97,5 @@ export function SortableList<T extends BaseItem>({
 }
 
 SortableList.Item = SortableItem
+
 SortableList.DragHandle = DragHandle

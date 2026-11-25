@@ -1,14 +1,7 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  MockInstance,
-  vi,
-} from 'vitest'
+import type { MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import { NotFoundError } from '@/errors/graphql-errors/not-found'
@@ -17,9 +10,9 @@ import Execution from '@/models/execution'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
-import { TestStepOptions, TestStepResult } from '@/services/test-step'
+import type { TestStepOptions, TestStepResult } from '@/services/test-step'
 import * as testStepModule from '@/services/test-step'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockUser } from './flow.mock'
 import { generateMockContext } from './tiles/table.mock'
@@ -27,35 +20,33 @@ import { generateMockContext } from './tiles/table.mock'
 const mockFlowId = '8c2a70d1-e78b-431e-9069-a4d8f97883f6'
 const mockStepId = '8c2a70d1-e78b-431e-9069-a4d8f97883f7'
 
-const getMockResolvedValue = (userId: string) => {
-  return {
-    id: mockStepId,
-    key: 'sendTransactionalEmail',
-    appKey: 'postman',
-    status: 'completed',
-    flowId: mockFlowId,
-    parameters: {},
-    flow: {
-      id: mockFlowId,
-      userId,
-      testExecutionId: null as string | null,
-      $query: vi.fn().mockReturnValue({
-        patch: vi.fn().mockResolvedValue({}),
-      }),
-    },
+const getMockResolvedValue = (userId: string) => ({
+  id: mockStepId,
+  key: 'sendTransactionalEmail',
+  appKey: 'postman',
+  status: 'completed',
+  flowId: mockFlowId,
+  parameters: {},
+  flow: {
+    id: mockFlowId,
+    userId,
+    testExecutionId: null as string | null,
     $query: vi.fn().mockReturnValue({
       patch: vi.fn().mockResolvedValue({}),
-      patchAndFetch: vi.fn().mockResolvedValue({
-        id: mockStepId,
-        key: 'sendTransactionalEmail',
-        appKey: 'postman',
-        status: 'completed',
-        flowId: mockFlowId,
-        parameters: {},
-      }),
     }),
-  }
-}
+  },
+  $query: vi.fn().mockReturnValue({
+    patch: vi.fn().mockResolvedValue({}),
+    patchAndFetch: vi.fn().mockResolvedValue({
+      id: mockStepId,
+      key: 'sendTransactionalEmail',
+      appKey: 'postman',
+      status: 'completed',
+      flowId: mockFlowId,
+      parameters: {},
+    }),
+  }),
+})
 
 describe('executeStep mutation - access control', () => {
   let context: Context
@@ -63,9 +54,11 @@ describe('executeStep mutation - access control', () => {
   let editor: User
   let viewer: User
   let nonCollaborator: User
+
   let testStepSpy: MockInstance<
     (options: TestStepOptions) => Promise<TestStepResult>
   >
+
   beforeEach(async () => {
     testStepSpy = vi
       .spyOn(testStepModule, 'default')
@@ -93,17 +86,15 @@ describe('executeStep mutation - access control', () => {
     it('should allow owner to execute step successfully', async () => {
       context.currentUser.withAccessibleSteps = vi
         .fn()
-        .mockImplementation(({ _type, _requiredRole }) => {
-          return {
-            withGraphFetched: vi.fn().mockReturnValue({
-              findById: vi.fn().mockReturnValue({
-                throwIfNotFound: vi
-                  .fn()
-                  .mockReturnValue(getMockResolvedValue(owner.id)),
-              }),
+        .mockImplementation(({ _type, _requiredRole }) => ({
+          withGraphFetched: vi.fn().mockReturnValue({
+            findById: vi.fn().mockReturnValue({
+              throwIfNotFound: vi
+                .fn()
+                .mockReturnValue(getMockResolvedValue(owner.id)),
             }),
-          }
-        })
+          }),
+        }))
 
       const input = {
         stepId: mockStepId,
@@ -126,22 +117,21 @@ describe('executeStep mutation - access control', () => {
       context.currentUser = editor
       context.currentUser.withAccessibleSteps = vi
         .fn()
-        .mockImplementation(({ _type, _requiredRole }) => {
-          return {
-            withGraphFetched: vi.fn().mockReturnValue({
-              findById: vi.fn().mockReturnValue({
-                throwIfNotFound: vi
-                  .fn()
-                  .mockReturnValue(getMockResolvedValue(editor.id)),
-              }),
+        .mockImplementation(({ _type, _requiredRole }) => ({
+          withGraphFetched: vi.fn().mockReturnValue({
+            findById: vi.fn().mockReturnValue({
+              throwIfNotFound: vi
+                .fn()
+                .mockReturnValue(getMockResolvedValue(editor.id)),
             }),
-          }
-        })
+          }),
+        }))
 
       const input = {
         stepId: mockStepId,
         testRunMetadata: { testKey: 'testValue' },
       }
+
       const result = await executeStep({}, { input }, context)
 
       expect(testStepSpy).toHaveBeenCalledWith({
@@ -228,6 +218,7 @@ describe('executeStep mutation - access control', () => {
             }),
           }
         }
+
         return {
           withGraphFetched: vi.fn().mockReturnValue({
             findById: vi.fn().mockReturnValue({
@@ -243,40 +234,38 @@ describe('executeStep mutation - access control', () => {
   it('should call testStep service with correct parameters', async () => {
     context.currentUser.withAccessibleSteps = vi
       .fn()
-      .mockImplementation(({ _type, _requiredRole }) => {
-        return {
-          withGraphFetched: vi.fn().mockReturnValue({
-            findById: vi.fn().mockReturnValue({
-              throwIfNotFound: vi.fn().mockReturnValue({
-                id: mockStepId,
-                key: 'sendTransactionalEmail',
-                appKey: 'postman',
-                status: 'completed',
-                flowId: mockFlowId,
-                flow: {
-                  id: mockFlowId,
-                  userId: 'owner-user-id',
-                  testExecutionId: null,
-                  $query: vi.fn().mockReturnValue({
-                    patch: vi.fn().mockResolvedValue({}),
-                  }),
-                },
+      .mockImplementation(({ _type, _requiredRole }) => ({
+        withGraphFetched: vi.fn().mockReturnValue({
+          findById: vi.fn().mockReturnValue({
+            throwIfNotFound: vi.fn().mockReturnValue({
+              id: mockStepId,
+              key: 'sendTransactionalEmail',
+              appKey: 'postman',
+              status: 'completed',
+              flowId: mockFlowId,
+              flow: {
+                id: mockFlowId,
+                userId: 'owner-user-id',
+                testExecutionId: null,
                 $query: vi.fn().mockReturnValue({
                   patch: vi.fn().mockResolvedValue({}),
-                  patchAndFetch: vi.fn().mockResolvedValue({
-                    id: mockStepId,
-                    key: 'sendTransactionalEmail',
-                    appKey: 'postman',
-                    status: 'completed',
-                    flowId: mockFlowId,
-                    parameters: {},
-                  }),
+                }),
+              },
+              $query: vi.fn().mockReturnValue({
+                patch: vi.fn().mockResolvedValue({}),
+                patchAndFetch: vi.fn().mockResolvedValue({
+                  id: mockStepId,
+                  key: 'sendTransactionalEmail',
+                  appKey: 'postman',
+                  status: 'completed',
+                  flowId: mockFlowId,
+                  parameters: {},
                 }),
               }),
             }),
           }),
-        }
-      })
+        }),
+      }))
 
     const input = {
       stepId: mockStepId,
@@ -300,17 +289,15 @@ describe('executeStep mutation - access control', () => {
 
     context.currentUser.withAccessibleSteps = vi
       .fn()
-      .mockImplementation(({ _type, _requiredRole }) => {
-        return {
-          withGraphFetched: vi.fn().mockReturnValue({
-            findById: vi.fn().mockReturnValue({
-              throwIfNotFound: vi.fn(() => {
-                throw new NotFoundError('Step not found')
-              }),
+      .mockImplementation(({ _type, _requiredRole }) => ({
+        withGraphFetched: vi.fn().mockReturnValue({
+          findById: vi.fn().mockReturnValue({
+            throwIfNotFound: vi.fn(() => {
+              throw new NotFoundError('Step not found')
             }),
           }),
-        }
-      })
+        }),
+      }))
 
     await expect(executeStep({}, { input }, context)).rejects.toThrow(
       NotFoundError,
@@ -355,6 +342,7 @@ describe('executeStep mutation - testRunMetadata propagation to actions', () => 
       flowId: flow.id,
       testRun: true,
     })
+
     await flow.$query().patch({ testExecutionId: execution.id })
 
     testRunSpy = vi.fn().mockResolvedValue({})
@@ -390,7 +378,7 @@ describe('executeStep mutation - testRunMetadata propagation to actions', () => 
       testRunMetadata,
     })
 
-    expect(testRunSpy).toHaveBeenCalledTimes(1)
+    expect(testRunSpy).toHaveBeenCalledOnce()
     expect(testRunSpy.mock.calls[0][1]).toEqual(testRunMetadata)
   })
 
@@ -398,6 +386,7 @@ describe('executeStep mutation - testRunMetadata propagation to actions', () => 
     const { default: realTestStep } = await vi.importActual<
       typeof import('@/services/test-step')
     >('@/services/test-step')
+
     const collaborator = await User.query().insert({
       id: randomUUID(),
       email: `collaborator-${randomUUID()}@plumber.gov.sg`,
@@ -408,7 +397,7 @@ describe('executeStep mutation - testRunMetadata propagation to actions', () => 
       loggedInUser: collaborator,
     })
 
-    expect(testRunSpy).toHaveBeenCalledTimes(1)
+    expect(testRunSpy).toHaveBeenCalledOnce()
     const $ = testRunSpy.mock.calls[0][0]
     expect($.loggedInUser.id).toBe(collaborator.id)
     expect($.user.id).toBe(context.currentUser.id)

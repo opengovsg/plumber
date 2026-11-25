@@ -1,7 +1,8 @@
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
 
-import { ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3'
+import type { S3Client } from '@aws-sdk/client-s3'
+import { ListObjectsV2Command } from '@aws-sdk/client-s3'
 import { describe, expect, it, vi } from 'vitest'
 
 import { S3_PREFIX_EXECUTIONS } from '../build-s3-key'
@@ -49,6 +50,7 @@ async function makeMockS3(
   const compressed = await gzipAsync(
     typeof payload === 'string' ? payload : JSON.stringify(payload),
   )
+
   return {
     send: vi.fn().mockImplementation((cmd: unknown) => {
       if (cmd instanceof ListObjectsV2Command) {
@@ -57,6 +59,7 @@ async function makeMockS3(
           NextContinuationToken: undefined,
         })
       }
+
       // GetObjectCommand
       return Promise.resolve({
         Body: {
@@ -69,13 +72,15 @@ async function makeMockS3(
 
 const baseOpts = { bucket: 'plumber-archive-executions-test' }
 
-describe('fetchArchivedExecution', () => {
+describe(fetchArchivedExecution, () => {
   it('fetches, decompresses and parses the S3 payload', async () => {
     const s3 = await makeMockS3(mockPayload)
+
     const result = await fetchArchivedExecution('flow-1', 'exec-1', {
       ...baseOpts,
       s3Client: s3,
     })
+
     expect(result.execution.id).toBe('exec-1')
     expect(result.steps).toHaveLength(1)
     expect(result.steps[0].id).toBe('step-1')
@@ -83,10 +88,11 @@ describe('fetchArchivedExecution', () => {
 
   it('keeps archived data out of the error for invalid JSON', async () => {
     const s3 = await makeMockS3('{"execution":{"note":"private user text"')
+
     const error = await fetchArchivedExecution('flow-1', 'exec-1', {
       ...baseOpts,
       s3Client: s3,
-    }).catch((err: Error) => err)
+    }).catch((error_: Error) => error_)
 
     expect(error).toBeInstanceOf(Error)
     expect((error as Error).message).toBe(
@@ -100,10 +106,11 @@ describe('fetchArchivedExecution', () => {
     const s3 = await makeMockS3(
       JSON.stringify({ ...mockPayload, execution: 'private user text' }),
     )
+
     const error = await fetchArchivedExecution('flow-1', 'exec-1', {
       ...baseOpts,
       s3Client: s3,
-    }).catch((err: Error) => err)
+    }).catch((error_: Error) => error_)
 
     expect((error as Error).message).toBe(
       `Archived payload does not match the schema at execution: ${HIVE_KEY}`,
@@ -134,9 +141,11 @@ describe('fetchArchivedExecution', () => {
             NextContinuationToken: undefined,
           })
         }
+
         return Promise.resolve({ Body: null })
       }),
     } as unknown as S3Client
+
     await expect(
       fetchArchivedExecution('flow-1', 'exec-1', { ...baseOpts, s3Client: s3 }),
     ).rejects.toThrow('S3 object has no body')
@@ -151,9 +160,11 @@ describe('fetchArchivedExecution', () => {
             NextContinuationToken: undefined,
           })
         }
+
         return Promise.resolve({})
       }),
     } as unknown as S3Client
+
     await expect(
       fetchArchivedExecution('flow-1', 'exec-1', { ...baseOpts, s3Client: s3 }),
     ).rejects.toThrow(

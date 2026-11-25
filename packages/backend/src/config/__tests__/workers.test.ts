@@ -4,6 +4,7 @@ async function loadGraceSeconds(value: string | undefined) {
   vi.stubEnv('DELAY_STEP_GRACE_SECONDS', value)
   vi.resetModules()
   const { DELAY_STEP_GRACE_SECONDS } = await import('@/config/workers')
+
   return DELAY_STEP_GRACE_SECONDS
 }
 

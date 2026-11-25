@@ -51,27 +51,32 @@ async function fetchFormSchemaForStep(
   connectionId: string,
 ): Promise<FormSchema> {
   const step = await Step.query().findById(stepId)
+
   if (!step) {
     throw new Error('Step not found')
   }
 
   const connection = await Connection.query().findById(connectionId)
+
   if (!connection) {
     throw new Error('Connection not found')
   }
 
   const app = apps[step.appKey ?? '']
+
   if (!app) {
     throw new Error('App not found')
   }
 
   const flow = await Flow.query().findById(step.flowId)
+
   if (!flow) {
     throw new Error('Flow not found')
   }
 
   const $ = await globalVariable({ connection, app, flow, user })
   const formId = parseFormIdFormat($)
+
   if (!formId) {
     throw new Error('Form ID not found in connection auth data')
   }
@@ -103,9 +108,11 @@ export async function updateStepParametersService({
     // step. forUpdate() cannot be used on the withAccessibleSteps query
     // directly because it has a LEFT JOIN, which PostgreSQL prohibits locking.
     const step = await Step.query(trx).forUpdate().findById(stepId)
+
     if (!step) {
       throw new Error('Step cannot be updated')
     }
+
     if (!step.appKey || !step.key) {
       throw new Error('No such trigger or action')
     }
@@ -129,14 +136,16 @@ export async function updateStepParametersService({
 
     // Silently drop any keys not in this action/trigger's declared argument schema
     const allowedKeys = new Set((definition.arguments ?? []).map((f) => f.key))
+
     const filteredParameters = Object.fromEntries(
       Object.entries(parameters).filter(([k]) => allowedKeys.has(k)),
     ) as IJSONObject
 
     let patchedParameters = filteredParameters
-    let version = step.version
+    let { version } = step
 
     const transformer = rawApp?.stepTransformer
+
     if (transformer) {
       patchedParameters = transformer.transformStepParameters(
         step.key,
@@ -148,7 +157,7 @@ export async function updateStepParametersService({
 
     // Merge so repeated tool calls (one param at a time) accumulate rather than overwrite.
     const mergedParameters = {
-      ...(step.parameters ?? {}),
+      ...step.parameters,
       ...patchedParameters,
     } as IJSONObject
 
@@ -179,7 +188,7 @@ export async function updateStepParametersService({
       // they touch, which would let them attach another flow's connection here.
       const connection = await Connection.query(trx)
         .findById(connectionId)
-        .where(function () {
+        .where(function connection() {
           this.where('connections.user_id', user.id).orWhereExists(
             FlowConnections.query(trx)
               .whereColumn('flow_connections.connection_id', 'connections.id')
@@ -255,12 +264,14 @@ export async function updateStepParametersService({
         } else {
           result.connectionConflict = true
           result.connectionConflictMessage = verification.message
+
           try {
             const schema = await fetchFormSchemaForStep(
               user,
               stepId,
               connectionId,
             )
+
             result.formFields = schema.form.form_fields.map((f) => ({
               id: f._id,
               title: f.title,
@@ -270,15 +281,17 @@ export async function updateStepParametersService({
             // formFields is best-effort
           }
         }
-      } catch (err) {
+      } catch (error) {
         result.connectionError =
-          err instanceof Error ? err.message : String(err)
+          error instanceof Error ? error.message : String(error)
+
         try {
           const schema = await fetchFormSchemaForStep(
             user,
             stepId,
             connectionId,
           )
+
           result.formFields = schema.form.form_fields.map((f) => ({
             id: f._id,
             title: f.title,
@@ -295,18 +308,20 @@ export async function updateStepParametersService({
           stepId,
           connectionId,
         )
-        if (verification.status !== 'VERIFIED') {
-          await registerConnectionService(user, stepId, connectionId)
-        } else {
+
+        if (verification.status === 'VERIFIED') {
           await Step.query()
             .patchAndFetchById(stepId, { connectionId })
             .throwIfNotFound()
+        } else {
+          await registerConnectionService(user, stepId, connectionId)
         }
+
         result.step.connectionId = connectionId
         result.connectionRegistered = true
-      } catch (err) {
+      } catch (error) {
         result.connectionError =
-          err instanceof Error ? err.message : String(err)
+          error instanceof Error ? error.message : String(error)
       }
     } else {
       await Step.query()

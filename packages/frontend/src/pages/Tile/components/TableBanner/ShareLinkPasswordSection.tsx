@@ -31,6 +31,7 @@ import { useTableContext } from '../../contexts/TableContext'
 const ShareLinkPasswordSection = () => {
   const { tableId, viewOnlyKey, isPasswordProtected, hasEditPermission } =
     useTableContext()
+
   const [isEditing, setIsEditing] = useState(false)
   const [passwordInput, setPasswordInput] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -48,15 +49,19 @@ const ShareLinkPasswordSection = () => {
       update(cache, _result, { variables }) {
         // optimistically update cache to prevent flicker
         const tableId = variables?.input?.tableId
+
         if (!tableId) {
           return
         }
+
         const existing = cache.readQuery<{
           getTable: { isPasswordProtected?: boolean; [key: string]: unknown }
         }>({ query: GET_TABLE, variables: { tableId } })
+
         if (!existing?.getTable) {
           return
         }
+
         cache.writeQuery({
           query: GET_TABLE,
           variables: { tableId },
@@ -87,6 +92,7 @@ const ShareLinkPasswordSection = () => {
     if (!passwordInput) {
       return
     }
+
     await setPassword({
       variables: { input: { tableId, password: passwordInput } },
     })
@@ -104,7 +110,8 @@ const ShareLinkPasswordSection = () => {
 
   const onCheckboxChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const checked = e.target.checked
+      const { checked } = e.target
+
       if (checked) {
         setIsEditing(true)
       } else {
@@ -112,6 +119,7 @@ const ShareLinkPasswordSection = () => {
           deletePassword()
           setSuccessMessage(null)
         }
+
         setIsEditing(false)
         setPasswordInput('')
       }
@@ -172,7 +180,7 @@ const ShareLinkPasswordSection = () => {
               <InputGroup flex={1}>
                 <Input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder={'At least 8 characters required'}
+                  placeholder="At least 8 characters required"
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
                   onKeyDown={(e) => {

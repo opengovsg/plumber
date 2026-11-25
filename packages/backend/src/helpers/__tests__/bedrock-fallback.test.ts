@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { fallbackMiddleware } from '../bedrock-fallback'
 
-vi.mock('@/helpers/logger', () => ({ default: { warn: vi.fn() } }))
+vi.mock(import('@/helpers/logger'), () => ({ default: { warn: vi.fn() } }))
 
 const usage = { inputTokens: 1, outputTokens: 1, totalTokens: 2 }
 
@@ -58,6 +58,7 @@ function setup(primary: { generate?: Call; stream?: Call }) {
     async () => generated('fallback', 'stop'),
     async () => streamed('fallback'),
   )
+
   const model = wrapLanguageModel({
     model: mockModel(
       primary.generate ?? fail(500),
@@ -65,10 +66,11 @@ function setup(primary: { generate?: Call; stream?: Call }) {
     ),
     middleware: fallbackMiddleware(fallback),
   })
+
   return { fallback, model }
 }
 
-describe('fallbackMiddleware', () => {
+describe(fallbackMiddleware, () => {
   it.each([
     ['succeeds', async () => generated('primary', 'stop'), 'primary'],
     ['fails with 429', fail(429), 'fallback'],
@@ -99,6 +101,6 @@ describe('fallbackMiddleware', () => {
 
     const result = streamText({ model, prompt: 'hi', maxRetries: 0 })
 
-    expect(await result.text).toBe(expected)
+    await expect(result.text).resolves.toBe(expected)
   })
 })

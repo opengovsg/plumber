@@ -1,10 +1,6 @@
 import type { Knex } from 'knex'
 
 import {
-  type CompletionSource,
-  type CompletionStore,
-  type DayCompletion,
-  type JobState,
   latestFullCopy,
   MAX_CATCH_UP_DAYS,
   markDayComplete,
@@ -12,21 +8,22 @@ import {
   runWithCoverage,
   writeEachDay,
 } from './day-completion'
+import type {
+  CompletionSource,
+  CompletionStore,
+  DayCompletion,
+  JobState,
+} from './day-completion'
 import type { SilverSink } from './export-silver-tables'
 import logger from './logger'
-import {
-  addSgtDays,
-  type SgtDayWindow,
-  sgtDayWindow,
-  sgtDaysAfter,
-} from './sgt-day'
+import { addSgtDays, sgtDayWindow, sgtDaysAfter } from './sgt-day'
+import type { SgtDayWindow } from './sgt-day'
 import {
   buildSilverDayKey,
   encodeSilverTable,
   SILVER_PREFIX,
-  type SilverRow,
-  type SilverTable,
 } from './silver-table'
+import type { SilverRow, SilverTable } from './silver-table'
 import { writeEachTable } from './write-each-table'
 
 /**
@@ -56,12 +53,14 @@ function hasOutdatedDay(
   version: number,
 ): boolean {
   const current = new Map<string, number>()
+
   for (const completion of state.completions) {
     current.set(
       completion.day,
       Math.max(completion.version, current.get(completion.day) ?? 0),
     )
   }
+
   return [...state.newestVersion].some(
     ([day, newest]) =>
       day > baseline.day && (current.get(day) ?? 0) < Math.max(newest, version),
@@ -76,6 +75,7 @@ function hasGapBeforeCatchUp(
 ): boolean {
   const windowStart = addSgtDays(yesterday, -(MAX_CATCH_UP_DAYS - 1))
   const finished = new Set(state.completions.map(({ day }) => day))
+
   return sgtDaysAfter(baseline.day, addSgtDays(windowStart, -1)).some(
     (day) => !finished.has(day),
   )
@@ -94,6 +94,7 @@ export function planChangeFiles(
   version: number,
 ): ChangeFilePlan[] {
   const baseline = latestFullCopy(state.completions)
+
   if (
     full ||
     !baseline ||
@@ -103,10 +104,12 @@ export function planChangeFiles(
   ) {
     return [{ day: yesterday, full: true }]
   }
+
   // IMPORTANT: a finished day is never rewritten. A rerun reads rows' current updated_at, so it would drop rows edited since.
   const finished = new Set(
     state.completions.map((completion) => completion.day),
   )
+
   return planDays(state, yesterday, version)
     .days.filter((day) => !finished.has(day))
     .map((day) => ({ day, full: false }))
@@ -132,6 +135,7 @@ async function writeChangeFile({
     { columns: { day: 'STRING', ...table.columns } },
     rows.map((row) => ({ day, ...row })),
   )
+
   const key = buildSilverDayKey(table.name, day, part)
   await sink(key, body)
   logger.info({
@@ -142,6 +146,7 @@ async function writeChangeFile({
     rows: rows.length,
     bytes: body.length,
   })
+
   return key
 }
 
@@ -163,8 +168,10 @@ async function emptyLeftoverParts({
   write: (rows: SilverRow[], part: number) => Promise<string>
 }): Promise<void> {
   const written = new Set(outputs)
+
   for (const { key } of await store.list(`${SILVER_PREFIX}${table.name}/`)) {
     const match = PART_KEY.exec(key)
+
     if (match && match[1] === day && !written.has(key)) {
       outputs.push(await write([], Number(match[2])))
     }
@@ -187,19 +194,24 @@ async function writeChangeDay({
   source: CompletionSource
 }): Promise<void> {
   const window = file.full ? null : sgtDayWindow(file.day)
+
   const write = (rows: SilverRow[], part?: number) =>
     writeChangeFile({ sink, table, day: file.day, part, rows, full: file.full })
+
   // The last page takes the unnumbered key, so a one-page day is a single file.
   const outputs: string[] = []
   let held: SilverRow[] = []
   let part = 0
+
   for await (const rows of table.fetchPages(db, window)) {
     if (part > 0) {
       outputs.push(await write(held, part))
     }
+
     held = rows
     part++
   }
+
   outputs.push(await write(held))
   await emptyLeftoverParts({ store, table, day: file.day, outputs, write })
   await markDayComplete({

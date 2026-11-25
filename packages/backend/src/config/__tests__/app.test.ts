@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // Each test re-imports app.ts, which would otherwise re-run dotenv and restore
 // the .env-example placeholders on top of the stubbed values.
-vi.mock('dotenv', () => ({ config: () => ({}) }))
+vi.mock(import('dotenv'), () => ({ config: () => ({}) }))
 
 const SES_ENV_KEYS = [
   'SES_FROM_ADDRESS',
@@ -17,8 +17,10 @@ async function loadSesConfig(env: SesEnv) {
   for (const key of SES_ENV_KEYS) {
     vi.stubEnv(key, env[key])
   }
+
   vi.resetModules()
   const { default: appConfig } = await import('@/config/app')
+
   return appConfig.ses
 }
 

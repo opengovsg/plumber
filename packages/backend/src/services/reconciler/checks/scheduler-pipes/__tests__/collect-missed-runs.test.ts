@@ -8,11 +8,11 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }))
 
-vi.mock('../fetch-latest-execution-times', () => ({
+vi.mock(import('../fetch-latest-execution-times'), () => ({
   fetchLatestExecutionTimes: mocks.fetchLatestExecutionTimes,
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: mocks.logError },
 }))
 
@@ -33,7 +33,7 @@ function pipe(flowId: string, overrides = {}) {
   }
 }
 
-describe('collectMissedRuns', () => {
+describe(collectMissedRuns, () => {
   const hmget = vi.fn()
 
   afterEach(() => {

@@ -1,4 +1,4 @@
-import Flow from '@/models/flow'
+import type Flow from '@/models/flow'
 import Step from '@/models/step'
 import type User from '@/models/user'
 import { deleteStepsInTransaction } from '@/services/delete-steps'
@@ -30,7 +30,7 @@ export async function deleteStepService({
       throw new Error('Step not found')
     }
 
-    const flow = step.flow
+    const { flow } = step
 
     if (flow.active) {
       throw new PublishedPipeError()

@@ -1,17 +1,19 @@
-import { IApp } from '@/../../types'
+import type { IApp } from '@/../../types'
 import { ForbiddenError } from '@/errors/graphql-errors'
 import App from '@/models/app'
 import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
 import TableMetadata from '@/models/table-metadata'
 
-import { QueryResolvers } from '../__generated__/types.generated'
+import type { QueryResolvers } from '../__generated__/types.generated'
 
 function findApp(appKey: string, apps: IApp[]): IApp {
   const app = apps.find((a: IApp) => a.key === appKey)
+
   if (!app) {
     throw new Error(`App not found for key: ${appKey}`)
   }
+
   return app
 }
 
@@ -59,19 +61,24 @@ const getFlowConnections: NonNullable<
 
     // Regular app connections: deduplicate by connectionId
     const seenConnectionIds = new Set<string>()
+
     const connectionResults = steps
       .filter((step) => {
         if (!step.connectionId || !step.connection) {
           return false
         }
+
         if (seenConnectionIds.has(step.connectionId)) {
           return false
         }
+
         seenConnectionIds.add(step.connectionId)
+
         return true
       })
       .map((step) => {
         const app = findApp(step.connection!.key, apps)
+
         return {
           flowId: params.flowId,
           connectionId: step.connectionId!,
@@ -87,15 +94,20 @@ const getFlowConnections: NonNullable<
 
     // Tiles table connections: identified by appKey === 'tiles' + parameters.tableId
     const seenTableIds = new Set<string>()
+
     const tableSteps = steps.filter((step) => {
       const tableId = step.parameters?.tableId as string | undefined
+
       if (step.appKey !== 'tiles' || !tableId) {
         return false
       }
+
       if (seenTableIds.has(tableId)) {
         return false
       }
+
       seenTableIds.add(tableId)
+
       return true
     })
 
@@ -106,6 +118,7 @@ const getFlowConnections: NonNullable<
 
     const tableResults = tableSteps.map((step) => {
       const tableId = step.parameters.tableId as string
+
       return {
         flowId: params.flowId,
         connectionId: tableId,
@@ -126,6 +139,7 @@ const getFlowConnections: NonNullable<
       if (flowConnection.connectionType === 'table') {
         return !!flowConnection.table
       }
+
       return !!flowConnection.connection
     },
   )
@@ -133,9 +147,11 @@ const getFlowConnections: NonNullable<
   return filteredFlowConnections.map((flowConnection) => {
     const isTable = flowConnection.connectionType === 'table'
     const appKey = isTable ? 'tiles' : flowConnection.connection?.key
+
     const connectionName = isTable
       ? (flowConnection.table?.name ?? '')
       : ((flowConnection.connection?.formattedData?.screenName as string) ?? '')
+
     const app = findApp(appKey!, apps)
 
     return {

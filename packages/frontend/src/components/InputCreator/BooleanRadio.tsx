@@ -24,6 +24,7 @@ function convertBooleanToString(value: boolean | null): string {
   if (value === null) {
     return ''
   }
+
   return value ? 'yes' : 'no'
 }
 
@@ -31,6 +32,7 @@ function convertStringToBoolean(value: string): boolean | null {
   if (value === '') {
     return null
   }
+
   return value === 'yes'
 }
 
@@ -55,6 +57,7 @@ export default function BooleanRadio(props: BooleanRadioProps) {
     description,
     options,
   } = props
+
   const { control } = useFormContext()
   const [firstOption, secondOption] = options ?? defaultLabelOptions
   const { readOnly } = useContext(EditorContext)

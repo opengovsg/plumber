@@ -46,6 +46,7 @@ export const filtersSchema = z
   .refine(
     (filters) => {
       const columns = filters.map((f) => f.lookupColumn)
+
       return new Set(columns).size === columns.length
     },
     {

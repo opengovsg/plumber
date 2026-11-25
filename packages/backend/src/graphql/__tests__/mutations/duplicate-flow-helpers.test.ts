@@ -6,7 +6,7 @@ import {
 } from '@/helpers/update-duplicated-steps'
 
 describe('duplicate flow helper functions', () => {
-  describe('updateStepIdForKey', () => {
+  describe(updateStepIdForKey, () => {
     const stepIdMap = {
       'old-step-1': 'new-step-1',
       'old-step-2': 'new-step-2',
@@ -22,6 +22,7 @@ describe('duplicate flow helper functions', () => {
     it('should replace multiple step IDs in the same string', () => {
       const input =
         'Hello {{step.old-step-1.output.name}} and {{step.old-step-2.fields.email}}'
+
       const result = updateStepIdForKey(input, stepIdMap)
       expect(result).toBe(
         'Hello {{step.new-step-1.output.name}} and {{step.new-step-2.fields.email}}',
@@ -49,6 +50,7 @@ describe('duplicate flow helper functions', () => {
     it('should handle mixed content with variables and plain text', () => {
       const input =
         'Subject: {{step.old-step-1.fields.subject}} - Reply to {{step.old-step-2.email}}'
+
       const result = updateStepIdForKey(input, stepIdMap)
       expect(result).toBe(
         'Subject: {{step.new-step-1.fields.subject}} - Reply to {{step.new-step-2.email}}',
@@ -108,7 +110,7 @@ describe('duplicate flow helper functions', () => {
     })
   })
 
-  describe('updateStepVariables', () => {
+  describe(updateStepVariables, () => {
     const stepIdMap = {
       'old-step-1': 'new-step-1',
       'old-step-2': 'new-step-2',

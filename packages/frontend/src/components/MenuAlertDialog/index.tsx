@@ -7,7 +7,7 @@ import {
   AlertDialogOverlay,
 } from '@chakra-ui/react'
 import { Button } from '@opengovsg/design-system-react'
-import { type MouseEventHandler } from 'react'
+import type { MouseEventHandler } from 'react'
 
 import MarkdownRenderer from '../MarkdownRenderer'
 
@@ -55,7 +55,7 @@ function getAlertDialogContent(
   customBody?: string,
 ): AlertDialogContent {
   switch (dialogType) {
-    case 'delete':
+    case 'delete': {
       return {
         header: `Delete ${dialogHeader}`,
         body:
@@ -64,7 +64,9 @@ function getAlertDialogContent(
         buttonText: 'Delete',
         buttonColorScheme: 'critical',
       }
-    case 'duplicate':
+    }
+
+    case 'duplicate': {
       return {
         header: 'Duplicate Pipe',
         body:
@@ -73,14 +75,18 @@ function getAlertDialogContent(
         buttonText: 'Duplicate',
         buttonColorScheme: 'critical',
       }
-    case 'duplicate-branch':
+    }
+
+    case 'duplicate-branch': {
       return {
         header: `Duplicate ${dialogHeader}`,
         body: `Every step in this ${dialogHeader} will be duplicated. You will need to check each step again.`,
         buttonText: 'Duplicate',
         buttonColorScheme: 'critical',
       }
-    case 'share-connections':
+    }
+
+    case 'share-connections': {
       return {
         header: 'Access to your connections',
         body:
@@ -89,7 +95,9 @@ function getAlertDialogContent(
         buttonText: 'Yes, add editor',
         buttonColorScheme: 'critical',
       }
-    case 'leave':
+    }
+
+    case 'leave': {
       return {
         header: 'Leave pipe',
         body:
@@ -98,7 +106,9 @@ function getAlertDialogContent(
         buttonText: 'Leave',
         buttonColorScheme: 'critical',
       }
-    case 'edit-connection':
+    }
+
+    case 'edit-connection': {
       return {
         header: 'Edit connection',
         body:
@@ -107,6 +117,7 @@ function getAlertDialogContent(
         buttonText: 'Continue',
         buttonColorScheme: 'primary',
       }
+    }
   }
 }
 
@@ -122,6 +133,7 @@ export default function MenuAlertDialog(props: MenuAlertDialogProps) {
     customBody,
     captureAttributes,
   } = props
+
   const { header, body, buttonText, buttonColorScheme } = getAlertDialogContent(
     dialogHeader,
     dialogType,

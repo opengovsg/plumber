@@ -1,4 +1,4 @@
-import { type IGlobalVariable, type IJSONObject } from '@plumber/types'
+import type { IGlobalVariable, IJSONObject } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import toolboxApp from '../..'
@@ -203,7 +203,7 @@ const mocks = vi.hoisted(() => ({
   setActionItem: vi.fn(),
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({
       where: vi.fn(() => ({

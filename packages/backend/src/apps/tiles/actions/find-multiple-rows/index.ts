@@ -1,4 +1,4 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 
 import { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
 import StepError from '@/errors/step'
@@ -6,7 +6,7 @@ import logger from '@/helpers/logger'
 import Step from '@/models/step'
 import TableMetadata from '@/models/table-metadata'
 import { getTableOperations } from '@/models/tiles/factory'
-import { TableRowFilter } from '@/models/tiles/types'
+import type { TableRowFilter } from '@/models/tiles/types'
 
 import { assertTileAccess } from '../../common/assert-tile-access'
 import {
@@ -18,7 +18,7 @@ import {
   validateFilterOperators,
   validateFilters,
 } from '../../common/validate-filters'
-import { FindMultipleRowsOutput, TileColumnMetadata } from '../../types'
+import type { FindMultipleRowsOutput, TileColumnMetadata } from '../../types'
 import getDataOutMetadata from './get-data-out-metadata'
 
 const action: IRawAction = {
@@ -93,6 +93,7 @@ const action: IRawAction = {
     }
 
     const step = await Step.query().findById($.step.id).throwIfNotFound()
+
     /**
      * Check for columns first, there will not be any columns if the tile has been deleted.
      */
@@ -113,19 +114,20 @@ const action: IRawAction = {
     // Check that filters are valid
     try {
       validateFilters(filters, table.columns)
+
       if (table.db === 'pg') {
         validateFilterOperators(filters)
       } else {
         validateDynamoDbFilterOperators(filters)
       }
-    } catch (e) {
+    } catch (error) {
       logger.error({
         message: 'Invalid filters',
         executionId: $.execution.id,
         stepId: $.step.id,
         app: $.app.name,
         action: 'find-multiple-rows',
-        error: e,
+        error,
       })
       throw new StepError({
         name: 'Invalid filters',
@@ -134,9 +136,12 @@ const action: IRawAction = {
         kind: 'config',
       })
     }
+
     // Retrieve the manual scan limit override, converting it to a number.
     // If the conversion results in NaN, we set scanLimit to undefined.
-    const scanLimitRaw = +(step.config?.adminOverride?.tileScanLimit ?? NaN)
+    const scanLimitRaw = +(
+      step.config?.adminOverride?.tileScanLimit ?? Number.NaN
+    )
     const scanLimit = isNaN(scanLimitRaw) ? undefined : scanLimitRaw
 
     const tableOperations = getTableOperations(table.db)

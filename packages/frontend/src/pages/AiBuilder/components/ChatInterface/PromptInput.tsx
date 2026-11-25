@@ -1,21 +1,15 @@
 import { Box, Flex, Icon, Image, Text, Textarea } from '@chakra-ui/react'
 import { usePostHog } from 'posthog-js/react'
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  type SyntheticEvent,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent, SyntheticEvent } from 'react'
 import { FaArrowCircleUp } from 'react-icons/fa'
 import { FaCircleStop } from 'react-icons/fa6'
 
-import {
-  type ClarificationQuestion,
-  type ColumnTablePart,
-  type DynamicPickerPart,
-  type TileSetupPart,
+import type {
+  ClarificationQuestion,
+  ColumnTablePart,
+  DynamicPickerPart,
+  TileSetupPart,
 } from '@/hooks/useChatStream'
 import { useAiBuilderContext } from '@/pages/AiBuilder/AiBuilderContext'
 import ChoicePicker from '@/pages/AiBuilder/components/ChatInterface/ChoicePicker'
@@ -25,7 +19,8 @@ import SecretKeyWarningDialog from '@/pages/AiBuilder/components/ChatInterface/S
 import TileSetupPicker from '@/pages/AiBuilder/components/ChatInterface/TileSetupPicker'
 import ConnectFormPopover from '@/pages/AiBuilder/components/ConnectFormPopover'
 import IdeaButtons from '@/pages/AiBuilder/components/IdeaButtons'
-import { AI_CHAT_IDEAS, type AiChatIdea } from '@/pages/AiBuilder/constants'
+import { AI_CHAT_IDEAS } from '@/pages/AiBuilder/constants'
+import type { AiChatIdea } from '@/pages/AiBuilder/constants'
 import {
   buildNoOptionsFoundMessage,
   containsSecretKey,
@@ -120,9 +115,11 @@ export default function PromptInput({
   const { steps } = useAiBuilderContext()
   const [input, setInput] = useState<string>(initialValue)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+
   const [selectedAnswers, setSelectedAnswers] = useState<
     Record<number, string>
   >({})
+
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0)
   const [showSecretKeyWarning, setShowSecretKeyWarning] = useState(false)
   const secretKeyDialogCancelRef = useRef<HTMLButtonElement>(null)
@@ -138,6 +135,7 @@ export default function PromptInput({
     sendMessage(input)
     setInput('')
     setSelectedAnswers({})
+
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto'
     }
@@ -145,13 +143,17 @@ export default function PromptInput({
 
   const handleSubmit = (e: SyntheticEvent) => {
     e.preventDefault()
+
     if (!input?.trim() || isStreaming) {
       return
     }
+
     if (containsSecretKey(input)) {
       setShowSecretKeyWarning(true)
+
       return
     }
+
     doSend()
   }
 
@@ -169,12 +171,14 @@ export default function PromptInput({
 
   const handleResize = (e?: FormEvent<HTMLTextAreaElement>) => {
     const target = e?.currentTarget || textareaRef.current
+
     if (!target) {
       return
     }
+
     const maxHeight = window.innerHeight * 0.4 - 100
     target.style.height = 'auto'
-    target.style.height = Math.min(target.scrollHeight, maxHeight) + 'px'
+    target.style.height = `${Math.min(target.scrollHeight, maxHeight)}px`
   }
 
   // Trigger resize on mount if initialValue is pre-filled
@@ -192,9 +196,11 @@ export default function PromptInput({
   // just for the measurement) whenever the box is empty.
   useEffect(() => {
     const el = textareaRef.current
+
     if (!el || input) {
       return
     }
+
     const original = el.value
     el.value = placeholder
     handleResize({ currentTarget: el } as FormEvent<HTMLTextAreaElement>)
@@ -208,9 +214,11 @@ export default function PromptInput({
     if (!clarification) {
       return
     }
+
     const combined = clarification
       .map((q, i) => `Q: ${q.question}\nA: ${answers[i]}`)
       .join('\n\n')
+
     sendMessage(combined)
     setSelectedAnswers({})
     setCurrentQuestionIdx(0)
@@ -227,6 +235,7 @@ export default function PromptInput({
     const newAnswers = { ...selectedAnswers, [currentQuestionIdx]: answer }
 
     const isLast = currentQuestionIdx === clarification.length - 1
+
     if (isLast) {
       sendAnswers(newAnswers)
     } else {
@@ -245,6 +254,7 @@ export default function PromptInput({
     if (!clarification) {
       return
     }
+
     setCurrentQuestionIdx((prev) =>
       Math.min(clarification.length - 1, prev + 1),
     )
@@ -254,6 +264,7 @@ export default function PromptInput({
     if (!clarification) {
       return
     }
+
     handleAnswer(clarification[currentQuestionIdx].options[optionIdx])
   }
 
@@ -288,6 +299,7 @@ export default function PromptInput({
 
   if (dynamicPicker) {
     const isAppKeyMode = 'appKey' in dynamicPicker
+
     return (
       <DynamicPicker
         question={dynamicPicker.question}

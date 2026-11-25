@@ -1,5 +1,5 @@
-import { readFileSync } from 'fs'
-import { resolve } from 'path'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
@@ -22,18 +22,20 @@ function makeJobData(fixtureName: string) {
   }
 }
 
-describe('processSesEvent', () => {
+describe(processSesEvent, () => {
   it('should suppress email on permanent bounce', async () => {
     await processSesEvent(makeJobData('ses-bounce-permanent.json'))
 
     const suppressed = await EmailSuppressionEntry.getSuppressedEmails([
       'bounce@example.com',
     ])
+
     expect(suppressed).toEqual(['bounce@example.com'])
 
     const row = await EmailSuppressionEntry.query().findOne({
       email: 'bounce@example.com',
     })
+
     expect(row!.reason).toBe('BOUNCE')
     expect(row!.reasonDetail).toBe('NoEmail')
     expect(row!.sesMessageId).toBe('ses-msg-001')
@@ -45,6 +47,7 @@ describe('processSesEvent', () => {
     const suppressed = await EmailSuppressionEntry.getSuppressedEmails([
       'full@example.com',
     ])
+
     expect(suppressed).toEqual([])
   })
 
@@ -54,11 +57,13 @@ describe('processSesEvent', () => {
     const suppressed = await EmailSuppressionEntry.getSuppressedEmails([
       'complainer@example.com',
     ])
+
     expect(suppressed).toEqual(['complainer@example.com'])
 
     const row = await EmailSuppressionEntry.query().findOne({
       email: 'complainer@example.com',
     })
+
     expect(row!.reason).toBe('COMPLAINT')
     expect(row!.reasonDetail).toBe('abuse')
   })
@@ -77,11 +82,13 @@ describe('processSesEvent', () => {
     const suppressed = await EmailSuppressionEntry.getSuppressedEmails([
       'notspam@example.com',
     ])
+
     expect(suppressed).toEqual([])
 
     const row = await EmailSuppressionEntry.query().findOne({
       email: 'notspam@example.com',
     })
+
     expect(row!.lastWhitelistedAt).not.toBeNull()
   })
 
@@ -91,6 +98,7 @@ describe('processSesEvent', () => {
     const rows = await EmailSuppressionEntry.query().where({
       email: 'notspam@example.com',
     })
+
     expect(rows).toHaveLength(0)
   })
 
@@ -101,6 +109,7 @@ describe('processSesEvent', () => {
     const rows = await EmailSuppressionEntry.query().where({
       email: 'bounce@example.com',
     })
+
     expect(rows).toHaveLength(1)
   })
 })

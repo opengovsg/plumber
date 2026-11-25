@@ -40,6 +40,7 @@ import StepConfigContext from './StepConfigContext'
 
 function AiBuilderContent() {
   const navigate = useNavigate()
+
   const {
     flowName,
     chatMessages,
@@ -78,9 +79,11 @@ function AiBuilderContent() {
   // it's the freshest within this session, ahead of the next draft commit).
   const mergedParameterLabelsByStepId = useMemo(() => {
     const merged = { ...persistedParameterLabelsByStepId }
+
     for (const [stepId, labels] of Object.entries(parameterLabelsByStepId)) {
       merged[stepId] = { ...merged[stepId], ...labels }
     }
+
     return merged
   }, [persistedParameterLabelsByStepId, parameterLabelsByStepId])
 
@@ -91,14 +94,17 @@ function AiBuilderContent() {
   // per-step; live (this turn's freshest tool result) wins when present.
   const mergedStepParametersByStepId = useMemo(() => {
     const merged: Record<string, IJSONObject> = {}
+
     for (const step of steps) {
       if (step.id && step.parameters) {
         merged[step.id] = step.parameters
       }
     }
+
     for (const [stepId, parameters] of Object.entries(stepParametersByStepId)) {
       merged[stepId] = parameters
     }
+
     return merged
   }, [steps, stepParametersByStepId])
 
@@ -108,11 +114,13 @@ function AiBuilderContent() {
   // across refresh, so fold it in rather than relying on the live scan alone.
   const mergedCompletedStepIds = useMemo(() => {
     const merged = new Set(completedStepIds)
+
     for (const step of steps) {
       if (step.id && step.status === 'completed') {
         merged.add(step.id)
       }
     }
+
     return merged
   }, [steps, completedStepIds])
 
@@ -168,17 +176,21 @@ function AiBuilderContent() {
     if (attachedForm) {
       return { ...attachedForm, isConnected: true }
     }
+
     if (prefillFormUrl) {
       const urlFormId = extractFormIdFromLabel(prefillFormUrl)
+
       const title =
         knownFormSchema && knownFormSchema.formId === urlFormId
           ? knownFormSchema.title
           : null
+
       return {
         label: title ?? formatFormUrlLabel(prefillFormUrl),
         isConnected: false,
       }
     }
+
     return null
   }, [attachedForm, prefillFormUrl, knownFormSchema])
 
@@ -186,8 +198,10 @@ function AiBuilderContent() {
     (context: { question: string; appKey: string }) => {
       if (context.appKey === 'formsg') {
         setAddFormContext({ kind: 'picker', question: context.question })
+
         return
       }
+
       setAddConnectionContext(context)
     },
     [],
@@ -231,6 +245,7 @@ function AiBuilderContent() {
           `Q: ${addFormContext.question}\nA: ${connectionLabel} (id: ${connectionId})`,
         )
       }
+
       setAddFormContext(null)
     },
     [addFormContext, sendMessage],
@@ -246,7 +261,9 @@ function AiBuilderContent() {
       if (!addConnectionContext) {
         return
       }
+
       const result = extractConnectionResult(response, fallbackLabel)
+
       if (result) {
         sendMessage(
           buildPickerAnswerMessage(
@@ -256,6 +273,7 @@ function AiBuilderContent() {
           ),
         )
       }
+
       setAddConnectionContext(null)
     },
     [addConnectionContext, sendMessage],
@@ -449,6 +467,7 @@ function AiBuilderDraftProvider() {
     if (!from) {
       return
     }
+
     posthog.capture('ai_builder:opened', { from })
   }, [from, posthog])
 
@@ -510,5 +529,6 @@ export default function AiBuilder(): React.ReactElement {
   if (!currentUser) {
     return <RedirectToLogin />
   }
+
   return <AiBuilderDraftProvider />
 }

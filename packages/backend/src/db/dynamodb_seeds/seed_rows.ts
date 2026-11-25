@@ -1,7 +1,7 @@
 /* oxlint-disable no-console */
 import '@/config/orm'
 import '@/config/dynamodb'
-import { argv } from 'process'
+import { argv } from 'node:process'
 
 import TableColumnMetadata from '@/models/table-column-metadata'
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/models/tiles/dynamodb/table-row'
 
 const TABLE_ID = argv[2]
+
 if (!TABLE_ID) {
   console.log(
     'Please provide a table ID e.g. pnpm --filter backend dynamodb:seed <YOUR_TABLE_ID>',
@@ -21,7 +22,8 @@ if (!TABLE_ID) {
 
 const COUNT_ONLY = argv[3]
 
-const ROW_COUNT = 10000
+const ROW_COUNT = 10_000
+
 async function seedRows(tableId: string) {
   // delete existing rows
   const { rows: existingRows } = await getTableRows({ tableId })
@@ -52,14 +54,18 @@ async function seedRows(tableId: string) {
   const columnIds = columns.map((column) => column.id)
 
   const dataArray = []
+
   // rows added sequentially to preserve row order
   for (let i = 0; i < ROW_COUNT; i++) {
     const data = {} as Record<string, string>
+
     for (const columnId of columnIds) {
       data[columnId] = `${i}_${columnId}`
     }
+
     dataArray.push(data)
   }
+
   console.time('createTableRows')
   await createTableRows({ tableId, dataArray })
   console.timeEnd('createTableRows')

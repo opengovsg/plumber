@@ -54,8 +54,10 @@ export function buildRawEmail(input: RawEmailInput): Promise<Buffer> {
     composer.compile().build((err, message) => {
       if (err) {
         reject(err)
+
         return
       }
+
       resolve(message)
     })
   })

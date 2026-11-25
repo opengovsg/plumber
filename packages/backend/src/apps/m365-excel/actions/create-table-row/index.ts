@@ -7,7 +7,8 @@ import type {
 import RetriableError from '@/errors/retriable-error'
 import StepError, { GenericSolution } from '@/errors/step'
 
-import { type AuthData, parseAuthData } from '../../common/auth-data'
+import { parseAuthData } from '../../common/auth-data'
+import type { AuthData } from '../../common/auth-data'
 import {
   NO_TABLES_MESSAGE,
   TEST_STEP_MAX_COLUMNS,
@@ -30,7 +31,7 @@ interface TableHeaderInfo {
 
 // A job whose params parsed cleanly. Collected per job (so a single bad-input
 // job is isolated) before the batch's shared access check + write.
-type ParsedJob = {
+interface ParsedJob {
   index: number
   $: IGlobalVariable
   params: ReturnType<typeof parseRowParams>
@@ -39,6 +40,7 @@ type ParsedJob = {
 // Parse + validate one job's params, throwing a StepError on bad input.
 function parseRowParams($: IGlobalVariable) {
   const parametersParseResult = parametersSchema.safeParse($.step.parameters)
+
   if (parametersParseResult.success === false) {
     throw new StepError({
       name: 'There was a problem with the input.',
@@ -46,6 +48,7 @@ function parseRowParams($: IGlobalVariable) {
       kind: 'config',
     })
   }
+
   return parametersParseResult.data
 }
 
@@ -56,6 +59,7 @@ function wrapUnexpectedJobError($: IGlobalVariable, error: unknown): StepError {
   if (error instanceof StepError) {
     return error
   }
+
   return toInternalStepError($, error, {
     name: 'Could not add a row to your Excel table.',
     event: 'm365-excel-create-table-row-unexpected-error',
@@ -64,20 +68,26 @@ function wrapUnexpectedJobError($: IGlobalVariable, error: unknown): StepError {
 
 function getAuthDataOrThrow($: IGlobalVariable): AuthData {
   const result = parseAuthData($)
+
   switch (result.status) {
-    case 'missing':
+    case 'missing': {
       throw new StepError({
         name: 'M365 connection is missing',
         solution: GenericSolution.MalformedConnectionData,
         kind: 'config',
       })
-    case 'malformed':
+    }
+
+    case 'malformed': {
       throw toInternalStepError($, result.error, {
         name: 'M365 connection data is invalid',
         event: 'm365-excel-malformed-auth-data',
       })
-    case 'ok':
+    }
+
+    case 'ok': {
       return result.data
+    }
   }
 }
 
@@ -102,7 +112,7 @@ function getAuthDataOrThrow($: IGlobalVariable): AuthData {
 // of one and re-throws a `failed` result, so the insert logic lives in one
 // place and the single-job contract (throw on failure) is preserved.
 async function runBatch(
-  jobs: Array<{ $: IGlobalVariable }>,
+  jobs: { $: IGlobalVariable }[],
 ): Promise<RunBatchJobResult[]> {
   // results[i] is the outcome for jobs[i]. Valid jobs are collected for the
   // single shared write; invalid jobs stay `failed` and are never written.
@@ -145,6 +155,7 @@ async function runBatch(
   // by the access check below, not thrown out of the assertion.
   const { fileId, tableId } = parsed[0].params
   const { $: firstJob } = parsed[0]
+
   const identityOf = ($: IGlobalVariable) =>
     [
       $.user?.email ?? null,
@@ -152,7 +163,9 @@ async function runBatch(
       $.auth?.data?.tenantKey ?? null,
       $.auth?.data?.folderId ?? null,
     ].join('\0')
+
   const firstIdentity = identityOf(firstJob)
+
   for (const { $, params } of parsed) {
     if (params.fileId !== fileId || params.tableId !== tableId) {
       throw new Error(
@@ -160,6 +173,7 @@ async function runBatch(
           `expected ${String(fileId)}::${String(tableId)}.`,
       )
     }
+
     if (identityOf($) !== firstIdentity) {
       throw new Error(
         'createTableRow batch contains jobs with different access identities ' +
@@ -173,11 +187,14 @@ async function runBatch(
   // shared-file list.
   const sharedFileChecks = new Map<string | undefined, Promise<void>>()
   const authorized: ParsedJob[] = []
+
   for (const job of parsed) {
     const flowId = job.$.flow?.id
+
     if (!sharedFileChecks.has(flowId)) {
       sharedFileChecks.set(flowId, validateFileSharedWithFlow(job.$, fileId))
     }
+
     try {
       await sharedFileChecks.get(flowId)
       authorized.push(job)
@@ -185,6 +202,7 @@ async function runBatch(
       if (!(error instanceof StepError)) {
         throw error
       }
+
       results[job.index] = { status: 'failed', error }
     }
   }
@@ -192,6 +210,7 @@ async function runBatch(
   if (authorized.length === 0) {
     return results
   }
+
   const { $: sessionJob } = authorized[0]
 
   // ONE file-access check for the whole batch. validateCanAccessFile's verdict
@@ -210,9 +229,11 @@ async function runBatch(
   //   since retrying cannot help.
   try {
     const ownerEmail = sessionJob.user?.email
+
     if (!ownerEmail) {
       throw new Error('createTableRow batch has no pipe owner')
     }
+
     await validateCanAccessFile(
       ownerEmail,
       getAuthDataOrThrow(sessionJob),
@@ -223,10 +244,13 @@ async function runBatch(
     if (error instanceof RetriableError) {
       throw error
     }
+
     const stepError = wrapUnexpectedJobError(sessionJob, error)
+
     for (const { index } of authorized) {
       results[index] = { status: 'failed', error: stepError }
     }
+
     return results
   }
 
@@ -277,10 +301,10 @@ async function runBatch(
   // above can't catch this: a non-existent column is still a valid non-empty
   // string, so it only fails here, against the table's real columns. We disallow
   // blacklisted formulas and sanitise when necessary.
-  const writable: Array<{ index: number; $: IGlobalVariable }> = []
-  const values: Array<
-    ReturnType<typeof constructMsGraphValuesArrayForRowWrite>
-  > = []
+  const writable: { index: number; $: IGlobalVariable }[] = []
+
+  const values: ReturnType<typeof constructMsGraphValuesArrayForRowWrite>[] = []
+
   authorized.forEach(({ index, $, params }) => {
     try {
       values.push(
@@ -482,6 +506,7 @@ const action: IRawAction = {
     // `failed` result (bad params / revoked access) is re-thrown to preserve the
     // single-job contract (run throws on failure, processAction records it).
     const [result] = await runBatch([{ $ }])
+
     if (result.status === 'failed') {
       throw result.error
     }

@@ -2,8 +2,8 @@ import type { IApp, IUserAddedConnectionAuth } from '@plumber/types'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import App from '@/models/app'
-import Connection from '@/models/connection'
-import Context from '@/types/express/context'
+import type Connection from '@/models/connection'
+import type Context from '@/types/express/context'
 
 type EditableConnectionApp = IApp & {
   auth: IUserAddedConnectionAuth

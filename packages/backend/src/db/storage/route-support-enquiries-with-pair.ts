@@ -125,6 +125,7 @@ export const ROUTE_SUPPORT_ENQUIRIES_WITH_PAIR_TEMPLATE: ITemplate = {
     },
     ...DIVISIONS.flatMap((division, index): ITemplateStep[] => {
       const branchPosition = 3 + index * 2
+
       return [
         createDivisionBranch(division, branchPosition),
         createDivisionEmail(division, branchPosition + 1),

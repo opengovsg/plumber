@@ -60,7 +60,7 @@ const blank = (id: string): IStep => ({ id }) as IStep
 // for-each today.
 const GROUPING_ACTIONS = new Set(['toolbox-ifThen', 'toolbox-forEach'])
 
-describe('deriveIfThenV1EndStep', () => {
+describe(deriveIfThenV1EndStep, () => {
   it('derives a 2-branch block up to the step before the next if-then', () => {
     const ifThenA = ifThen('ifThenA')
     const ifThenB = ifThen('ifThenB')
@@ -74,6 +74,7 @@ describe('deriveIfThenV1EndStep', () => {
     const ifThenA = ifThen('ifThenA')
     const ifThenB = ifThen('ifThenB')
     const ifThenC = ifThen('ifThenC')
+
     const steps = [
       ifThenA,
       plain('stepA'),
@@ -104,9 +105,11 @@ describe('deriveIfThenV1EndStep', () => {
 
   it('clamps a main-flow block to the step before an MRF submission step', () => {
     const ifThenA = ifThen('ifThenA')
+
     const rejectIfThen = ifThen('rejectIfThen', {
       config: { approval: { branch: 'reject', stepId: 'ifThenA' } },
     })
+
     const steps = [
       ifThenA,
       plain('stepA'),
@@ -120,9 +123,11 @@ describe('deriveIfThenV1EndStep', () => {
 
   it('clamps a main-flow block to the step before a rejection branch starts', () => {
     const ifThenA = ifThen('ifThenA')
+
     const rejectIfThen = ifThen('rejectIfThen', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const steps = [
       ifThenA,
       plain('stepA'),
@@ -137,6 +142,7 @@ describe('deriveIfThenV1EndStep', () => {
     const rejectIfThen = ifThen('rejectIfThen', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const steps = [
       rejectIfThen,
       approvalStep('rejectChild'),
@@ -151,6 +157,7 @@ describe('deriveIfThenV1EndStep', () => {
     const rejectIfThen = ifThen('rejectIfThen', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const steps = [rejectIfThen, mrfSubmission('mrfNext'), plain('mainAfter')]
 
     expect(deriveIfThenV1EndStep(steps, rejectIfThen).id).toBe('rejectIfThen')
@@ -160,6 +167,7 @@ describe('deriveIfThenV1EndStep', () => {
     const ifThenA = ifThen('ifThenA')
     const nested = ifThen('nested', { parameters: { depth: '1' } })
     const ifThenB = ifThen('ifThenB')
+
     const steps = [
       ifThenA,
       plain('stepA'),
@@ -173,7 +181,7 @@ describe('deriveIfThenV1EndStep', () => {
   })
 })
 
-describe('buildStepsList', () => {
+describe(buildStepsList, () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -209,7 +217,7 @@ describe('buildStepsList', () => {
   })
 
   it('treats a null marker as marker-less: GraphQL always sends the key', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
     // A null marker means if-then V1, not a corrupt if-then V2, so no
     // warning is expected.
     const ifThenA = nullMarkerIfThen('ifThenA')
@@ -261,7 +269,7 @@ describe('buildStepsList', () => {
   })
 
   it('flags a marker pointing at a missing step as dangling and falls back to the derived extent', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
     const block = markedIfThen('block', 'ghost')
     const s2 = plain('s2')
     const s3 = plain('s3')
@@ -282,7 +290,7 @@ describe('buildStepsList', () => {
   })
 
   it('flags a marker pointing before the if-then as dangling and falls back to the derived extent', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
     const s1 = plain('s1')
     const block = markedIfThen('block', 's1')
 
@@ -398,7 +406,8 @@ describe('buildStepsList', () => {
   })
 
   it('honours the marker on an if-then inside an MRF rejection branch', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
+
     // A block inside a rejection branch is an ordinary if-then V2 block,
     // with no special-casing.
     const approvalIf = ifThen('approvalIf', {
@@ -407,6 +416,7 @@ describe('buildStepsList', () => {
         endStepId: 's2',
       },
     })
+
     const s2 = approvalStep('s2')
     const s3 = approvalStep('s3')
 
@@ -430,6 +440,7 @@ describe('buildStepsList', () => {
     const approvalIf = ifThen('approvalIf', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const s2 = approvalStep('s2')
     const s3 = approvalStep('s3')
 
@@ -493,7 +504,7 @@ describe('buildStepsList', () => {
   })
 })
 
-describe('isIfThenBlockRegionConfined', () => {
+describe(isIfThenBlockRegionConfined, () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -518,6 +529,7 @@ describe('isIfThenBlockRegionConfined', () => {
     // follows the next if-then stays outside this block.
     const ifThenA = nullMarkerIfThen('ifThenA')
     const ifThenB = nullMarkerIfThen('ifThenB')
+
     const steps = [
       ifThenA,
       plain('a1'),
@@ -533,9 +545,11 @@ describe('isIfThenBlockRegionConfined', () => {
 
   it('is true for a main-flow block whose next if-then sits in a rejection branch', () => {
     const ifThenA = ifThen('ifThenA')
+
     const rejectIfThen = ifThen('rejectIfThen', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const steps = [
       ifThenA,
       plain('a1'),
@@ -570,6 +584,7 @@ describe('isIfThenBlockRegionConfined', () => {
 
   it('is false when an explicit top-level block reaches into a rejection branch', () => {
     const ifThenA = markedIfThen('ifThenA', 'a3')
+
     const steps = [
       ifThenA,
       plain('a1'),
@@ -585,9 +600,11 @@ describe('isIfThenBlockRegionConfined', () => {
     const approvalIfThen = ifThen('approvalIf', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const nextApprovalIfThen = ifThen('nextApprovalIf', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const steps = [
       approvalIfThen,
       approvalStep('a1'),
@@ -605,6 +622,7 @@ describe('isIfThenBlockRegionConfined', () => {
         endStepId: 'topLevel',
       },
     })
+
     const steps = [approvalIfThen, approvalStep('a1'), plain('topLevel')]
 
     expect(isIfThenBlockRegionConfined(steps, approvalIfThen)).toBe(false)
@@ -617,10 +635,12 @@ describe('isIfThenBlockRegionConfined', () => {
         endStepId: 'otherBranch',
       },
     })
+
     const otherBranchStep = {
       ...plain('otherBranch'),
       config: { approval: { branch: 'reject', stepId: 'otherApprovalStep' } },
     } as IStep
+
     const steps = [approvalIfThen, otherBranchStep]
 
     expect(isIfThenBlockRegionConfined(steps, approvalIfThen)).toBe(false)
@@ -633,6 +653,7 @@ describe('isIfThenBlockRegionConfined', () => {
         endStepId: 'approvalIf',
       },
     })
+
     const steps = [approvalIfThen, approvalStep('a1')]
 
     expect(isIfThenBlockRegionConfined(steps, approvalIfThen)).toBe(true)
@@ -646,7 +667,7 @@ describe('isIfThenBlockRegionConfined', () => {
   })
 })
 
-describe('isStepInsideIfThenBlock', () => {
+describe(isStepInsideIfThenBlock, () => {
   it('is true for a member of an if-then block, including its endStep', () => {
     const p0 = plain('p0')
     const block = markedIfThen('block', 'b2')
@@ -686,7 +707,7 @@ describe('isStepInsideIfThenBlock', () => {
   })
 })
 
-describe('isStepInsideForEachBody', () => {
+describe(isStepInsideForEachBody, () => {
   it('is true for any step within a for-each body, at any depth', () => {
     const forEachStep = forEach('forEach')
     const s1 = plain('s1')
@@ -720,7 +741,7 @@ describe('isStepInsideForEachBody', () => {
   })
 })
 
-describe('hasEmptyIfThenV2Block', () => {
+describe(hasEmptyIfThenV2Block, () => {
   it('is true for an if-then whose marker self-references (an empty block)', () => {
     const block = markedIfThen('block', 'block')
 
@@ -756,7 +777,7 @@ describe('hasEmptyIfThenV2Block', () => {
   })
 })
 
-describe('isBlankPlaceholderStep', () => {
+describe(isBlankPlaceholderStep, () => {
   it('is true for a step with neither appKey nor key', () => {
     expect(isBlankPlaceholderStep(blank('child'))).toBe(true)
   })
@@ -770,7 +791,7 @@ describe('isBlankPlaceholderStep', () => {
   })
 })
 
-describe('getEligibleVariableStepIds', () => {
+describe(getEligibleVariableStepIds, () => {
   it('mirrors the live repro: 3 sibling if-then blocks + plain steps, none of the blocks leak their children or their own condition id', () => {
     const p1 = plain('p1')
     const blockA = markedIfThen('blockA', 'a2')

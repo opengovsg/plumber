@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   stepParameters: {} as Record<string, unknown>,
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -15,7 +15,7 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-vi.mock('@/helpers/s3', () => ({
+vi.mock(import('@/helpers/s3'), () => ({
   parseS3Id: vi.fn(() => null),
 }))
 

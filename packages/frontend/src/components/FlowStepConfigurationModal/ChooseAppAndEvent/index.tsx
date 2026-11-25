@@ -1,5 +1,5 @@
 import { useLazyQuery } from '@apollo/client'
-import { type IAction, IApp, ITrigger } from '@plumber/types'
+import { type IApp, type ITrigger, type IAction } from '@plumber/types'
 import { useCallback, useContext } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
@@ -20,10 +20,8 @@ import {
   DATABRICKS_APP_KEY,
   EXCEL_APP_KEY,
 } from '../constants'
-import {
-  FlowStepConfigurationContext,
-  ModalScreen,
-} from '../FlowStepConfigurationContext'
+import type { ModalScreen } from '../FlowStepConfigurationContext'
+import { FlowStepConfigurationContext } from '../FlowStepConfigurationContext'
 import InvalidModalScreen from '../InvalidModalScreen'
 import ChooseApp from './ChooseApp'
 import ChooseEvent from './ChooseEvent'
@@ -33,7 +31,7 @@ const SYSTEM_ADDED_CONFIGURE_SCREEN: Record<string, ModalScreen> = {
   [DATABRICKS_APP_KEY]: 'configure-databricks-connection',
 }
 
-type ChooseAppAndEventProps = {
+interface ChooseAppAndEventProps {
   onClose: () => void
 }
 
@@ -57,6 +55,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
     step,
     previousBlockId,
   } = useContext(FlowStepConfigurationContext)
+
   const { approvalBranches } = useContext(MrfContext)
 
   const { currentScreen, selectedApp } = modalState
@@ -79,8 +78,10 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
     async (app: IApp, triggerOrAction: ITrigger | IAction) => {
       const configureScreen = SYSTEM_ADDED_CONFIGURE_SCREEN[app.key]
       let systemConnection: { id?: string; verified?: boolean } | null = null
+
       if (configureScreen) {
         patchModalState({ isLoading: true })
+
         const { data: appConnectionsData } = await fetchAppConnections({
           variables: {
             key: app.key,
@@ -88,6 +89,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
             ensureDatabricksNew: app.key === DATABRICKS_APP_KEY,
           },
         }).finally(() => patchModalState({ isLoading: false }))
+
         const connections = appConnectionsData?.getApp?.connections ?? []
         systemConnection =
           app.key === DATABRICKS_APP_KEY
@@ -111,6 +113,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
             selectedConnectionId: systemConnection?.id,
             currentScreen: configureScreen,
           })
+
           return
         }
       } else if (
@@ -123,6 +126,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
           selectedEvent: triggerOrAction,
           currentScreen: 'choose-connection',
         })
+
         return
       }
 
@@ -130,12 +134,14 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
       // Exception: M365 will auto connect if verified once...
       patchModalState({ isLoading: true })
       let newStepId = null
+
       try {
         if (prevStep) {
           const approvalConfig = getMrfApprovalConfig({
             previousStep: prevStep,
-            approvalBranches: approvalBranches,
+            approvalBranches,
           })
+
           const createdStep = await onCreateStep(
             prevStep.id,
             app.key,
@@ -144,6 +150,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
             approvalConfig && { approval: approvalConfig },
             { previousBlockId },
           )
+
           newStepId = createdStep.id
         } else if (step) {
           // This part of the code happens when updating an empty step
@@ -163,11 +170,14 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
                 id: systemConnection?.id || undefined,
               },
             })
+
             newStepId = updatedStep.id
           }
+
           // we refetch GET_FLOW after everything is completed
           await client.refetchQueries({ include: [GET_FLOW] })
         }
+
         onClose()
         onDrawerOpen()
         setCurrentStepId(newStepId)
@@ -198,7 +208,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
     return <ChooseApp apps={apps} onSelectAppEvent={onSelectAppEvent} />
   } else if (selectedApp && currentScreen === 'choose-event') {
     return <ChooseEvent onSelectAppEvent={onSelectAppEvent} />
-  } else {
-    return <InvalidModalScreen />
   }
+
+  return <InvalidModalScreen />
 }

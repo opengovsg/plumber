@@ -10,11 +10,13 @@ const pipes = JSON.parse(open('./pipes.json'))
 
 export function pipePaths(key, label) {
   const value = pipes[key]
+
   if (!value) {
     throw new Error(
       `pipes.json is missing "${key}", needed for the ${label} pipe(s). Edit tools/load-tests/m365-batch/pipes.json with real webhook URLs before running.`,
     )
   }
+
   return Array.isArray(value) ? value : [value]
 }
 

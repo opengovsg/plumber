@@ -1,7 +1,8 @@
-import { join } from 'path'
+import { join } from 'node:path'
 
 import { getWorkerDatabaseIndex } from '@opengovsg/testcontainers/vitest'
-import knex, { type Knex } from 'knex'
+import knex from 'knex'
+import type { Knex } from 'knex'
 
 import {
   MAX_WORKER_SLOTS,
@@ -13,7 +14,7 @@ import { runKnexMigrations } from './run-knex-migrations'
 const MIGRATIONS_DIRECTORY = join(__dirname, '../../src/db/migrations')
 const WORKER_ISOLATION_KEY = Symbol.for('plumber.integration.workerIsolation')
 
-type WorkerIsolationState = {
+interface WorkerIsolationState {
   ready: true
   postgresDatabase: string
   tilesDatabase: string
@@ -67,6 +68,7 @@ async function createDatabaseIfMissing(
   }
 
   await adminClient.raw('CREATE DATABASE ??', [databaseName])
+
   return true
 }
 
@@ -80,13 +82,16 @@ function applyWorkerEnv(state: WorkerIsolationState): void {
 
 function getIsolationSlot(): number {
   const poolId = Number(process.env.VITEST_POOL_ID ?? 0)
+
   // IMPORTANT: Higher pool IDs wrap onto another worker's databases.
   if (poolId > MAX_WORKER_SLOTS) {
     throw new Error(
       `VITEST_POOL_ID ${poolId} exceeds ${MAX_WORKER_SLOTS} isolation slots. Lower maxWorkers.`,
     )
   }
+
   const projectIndex = process.env.PLUMBER_ITEST_PROJECT === 'isolated' ? 1 : 0
+
   return (
     projectIndex * MAX_WORKER_SLOTS + getWorkerDatabaseIndex(MAX_WORKER_SLOTS)
   )
@@ -104,7 +109,9 @@ async function initializeWorkerIsolation(
   const postgresAdmin = knex(
     postgresAdminConfig(process.env.POSTGRES_DATABASE as string),
   )
+
   let createdPostgresDatabase = false
+
   try {
     createdPostgresDatabase = await createDatabaseIfMissing(
       postgresAdmin,
@@ -121,6 +128,7 @@ async function initializeWorkerIsolation(
         directory: MIGRATIONS_DIRECTORY,
       },
     })
+
     try {
       await runKnexMigrations(postgresClient)
     } finally {
@@ -131,6 +139,7 @@ async function initializeWorkerIsolation(
   const tilesAdmin = knex(
     tilesPostgresAdminConfig(process.env.TILES_POSTGRES_DATABASE as string),
   )
+
   try {
     await createDatabaseIfMissing(tilesAdmin, tilesDatabase)
   } finally {
@@ -145,6 +154,7 @@ async function initializeWorkerIsolation(
     redisAppDataDb,
     dynamodbSuffix,
   }
+
   // App config snapshots env on first import, so apply isolation before DynamoDB.
   applyWorkerEnv(state)
   const { createDynamoDBTable } = await import('../../src/config/dynamodb')
@@ -159,6 +169,7 @@ export async function ensureWorkerIsolation(): Promise<void> {
 
   if (existing?.ready) {
     applyWorkerEnv(existing)
+
     return
   }
 

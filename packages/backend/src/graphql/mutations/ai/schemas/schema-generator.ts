@@ -31,6 +31,7 @@ export function generateSchema(
   const schemas = Object.entries(activeApps)
     .flatMap(([appKey, app]) => {
       const isVisible = includeHidden ? () => true : isUserVisible
+
       const keys =
         schemaType === 'action'
           ? app?.actions?.filter(isVisible).map((action) => action.key) || []

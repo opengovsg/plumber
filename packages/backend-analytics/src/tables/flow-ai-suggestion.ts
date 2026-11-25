@@ -55,11 +55,13 @@ function fetchSuggestedFlowPage(
     .where('flows.id', '>', afterId)
     .orderBy('flows.id')
     .limit(pageSize)
+
   if (window) {
     query
       .where('flows.updated_at', '>=', window.start)
       .where('flows.updated_at', '<', window.end)
   }
+
   return query
 }
 
@@ -75,6 +77,7 @@ export async function* fetchFlowAiSuggestionPages(
     const result = await db.raw(FLOW_AI_SUGGESTION_SQL, [
       flows.map((flow) => flow.id),
     ])
+
     yield z.array(flowAiSuggestionRowSchema).parse(result.rows)
   }
 }

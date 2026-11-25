@@ -9,8 +9,10 @@ function getMimeType(extension: string): string {
     webp: 'image/webp',
     pdf: 'application/pdf',
   }
+
   const normalizedExtension = extension.toLowerCase()
   const mimeType = mimeTypes[normalizedExtension]
+
   if (!mimeType) {
     throw new StepError({
       name: `${extension} files are not supported`,
@@ -18,6 +20,7 @@ function getMimeType(extension: string): string {
       kind: 'config',
     })
   }
+
   return mimeType
 }
 

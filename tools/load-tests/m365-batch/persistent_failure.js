@@ -25,6 +25,7 @@ import {
 // whether its throughput degrades once the failing job id backs up the batch
 // queue.
 const [FAILING_PATH] = pipePaths('failurePath', 'persistent-failure')
+
 const [HEALTHY_PATH] = pipePaths(
   'webhookPaths',
   'persistent-failure control group',
@@ -60,6 +61,7 @@ export function triggerFailingJob() {
     triggerPayload(FAILING_PATH, `${__VU}-${__ITER}`),
     JSON_HEADERS,
   )
+
   check(res, { 'trigger accepted': (r) => r.status === 200 })
 }
 
@@ -69,5 +71,6 @@ export function triggerHealthyJob() {
     triggerPayload(HEALTHY_PATH, `${__VU}-${__ITER}`),
     JSON_HEADERS,
   )
+
   check(res, { 'trigger accepted': (r) => r.status === 200 })
 }

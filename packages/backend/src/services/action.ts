@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import type {
   IActionRunResult,
@@ -15,11 +15,10 @@ import {
 import FileLockContentionError from '@/errors/file-lock-contention'
 import HttpError from '@/errors/http'
 import PartialStepError from '@/errors/partial-error'
-import StepError, { type StepErrorOptions } from '@/errors/step'
-import {
-  ForEachContext,
-  getStepContext,
-} from '@/helpers/compute-for-each-parameters'
+import StepError from '@/errors/step'
+import type { StepErrorOptions } from '@/errors/step'
+import type { ForEachContext } from '@/helpers/compute-for-each-parameters'
+import { getStepContext } from '@/helpers/compute-for-each-parameters'
 import computeParameters from '@/helpers/compute-parameters'
 import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
 import { withLock } from '@/helpers/distributed-lock'
@@ -36,7 +35,7 @@ import { enqueueActionJob } from '@/queues/action'
 
 import getForEachMetadata from './helpers/get-for-each-metadata'
 
-type ProcessActionOptions = {
+interface ProcessActionOptions {
   flowId: string
   executionId: string
   stepId: string
@@ -71,8 +70,8 @@ async function enqueueFirstForEachStep({
         actionKey: firstStepInForEach.key ?? null,
         jobName: `${executionId}-${firstStepInForEach.id}-${i + 1}`,
         jobData: {
-          flowId: flowId,
-          executionId: executionId,
+          flowId,
+          executionId,
           stepId: firstStepInForEach.id,
           metadata: {
             ...filteredMetadata,
@@ -89,6 +88,7 @@ async function enqueueFirstForEachStep({
   )
 
   const failures = results.filter((r) => r.status === 'rejected')
+
   if (failures.length > 0) {
     logger.error(`Failed to enqueue ${failures.length} for-each jobs`, {
       failures,
@@ -107,8 +107,10 @@ function getErrorDetails(error: unknown): IJSONObject {
       : error === null || error === undefined
         ? 'Unknown error'
         : String(error)
+
   try {
     const parsed: unknown = JSON.parse(message)
+
     if (
       typeof parsed === 'object' &&
       parsed !== null &&
@@ -117,6 +119,7 @@ function getErrorDetails(error: unknown): IJSONObject {
       // Winston interpolates a top-level message into the log text, so an object logs only "[object Object]" or throws.
       // IMPORTANT: String() also throws for JSON like {"toString":1}, whose own toString hides Object.prototype.toString.
       const { message: parsedMessage, ...rest } = parsed as IJSONObject
+
       return typeof parsedMessage === 'object' && parsedMessage !== null
         ? rest
         : (parsed as IJSONObject)
@@ -124,6 +127,7 @@ function getErrorDetails(error: unknown): IJSONObject {
   } catch {
     // A non-JSON message falls through to the default below.
   }
+
   return { error: message }
 }
 
@@ -160,7 +164,7 @@ export function setActionOutputError($: IGlobalVariable, error: unknown): void {
  * record → resolve so in-place mutations (`isLastStep`, for-each bookkeeping)
  * are visible everywhere, exactly as the original monolithic `processAction`.
  */
-export type PreparedActionExecution = {
+export interface PreparedActionExecution {
   step: Step
   flow: Flow
   execution: Execution
@@ -209,11 +213,13 @@ function getReasonIfBlocked({
   if (testRun) {
     return null
   }
+
   // IMPORTANT: a position of -1 on a for-each step means its branch holds another for-each.
   const isNestedForEach =
     forEachContext.isForEachStep &&
     (metadata.iteration !== undefined ||
       forEachContext.forEachStepPosition === -1)
+
   return isNestedForEach ? 'nested-for-each' : null
 }
 
@@ -236,6 +242,7 @@ export async function prepareActionExecution(
   } = options
 
   const step = await Step.query().findById(stepId).throwIfNotFound()
+
   const flow = await Flow.query()
     .findById(flowId)
     .withGraphJoined('user')
@@ -259,6 +266,7 @@ export async function prepareActionExecution(
   }
 
   const app = await step.getApp()
+
   if (!app) {
     throw new Error(`App not found for step: ${step.id}`)
   }
@@ -266,9 +274,9 @@ export async function prepareActionExecution(
   const $ = await globalVariable({
     flow,
     app,
-    step: step,
+    step,
     connection: await step.$relatedQuery('connection'),
-    execution: execution,
+    execution,
     testRun,
     metadata,
     loggedInUser,
@@ -293,12 +301,15 @@ export async function prepareActionExecution(
     })
 
   const actionCommand = await step.getActionCommand()
+
   if (!actionCommand) {
     throw new Error(`Action command not found for step: ${step.id}`)
   }
+
   if (!actionCommand.run) {
     throw new Error(`Action command has no run() for step: ${step.id}`)
   }
+
   const forEachContext: ForEachContext = {
     executionStepMetadata: metadata,
     forEachStepPosition,
@@ -393,6 +404,7 @@ export async function recordExecutionStep({
 
   // we generate an execution step id here instead of relying on the db generation to prevent possibility of duplicate entry during retries
   const executionStepId = randomUUID()
+
   const executionStep = await retryOnTransientDbError(
     () =>
       execution
@@ -436,13 +448,15 @@ export async function resolveNextStep({
   const executionId = execution.id
 
   let nextStep: Step | null = null
+
   switch (runResult.nextStep?.command) {
-    case 'jump-to-step':
+    case 'jump-to-step': {
       nextStep = await flow
         .$relatedQuery('steps')
         .findById(runResult.nextStep.stepId)
         .throwIfNotFound()
       break
+    }
 
     case 'start-for-each': {
       /**
@@ -454,6 +468,7 @@ export async function resolveNextStep({
        */
       nextStep = null
       const dataOut = $.actionOutput.data?.raw ?? null
+
       const iterations = Math.min(
         FOR_EACH_MAX_ITERATIONS,
         Number(dataOut?.iterations ?? 0),
@@ -479,10 +494,13 @@ export async function resolveNextStep({
 
       break
     }
-    case 'stop-execution':
+
+    case 'stop-execution': {
       // Nothing to do, nextStep is already null.
       break
-    case 'pause-execution':
+    }
+
+    case 'pause-execution': {
       logger.error({
         event: 'invalid-action-command',
         command: 'pause-execution',
@@ -493,8 +511,11 @@ export async function resolveNextStep({
       throw new UnrecoverableError(
         'pause-execution command not allowed for actions',
       )
-    default:
+    }
+
+    default: {
       nextStep = (await step.getNextStep()) ?? null
+    }
   }
 
   return nextStep
@@ -577,12 +598,14 @@ export const processAction = async (options: ProcessActionOptions) => {
   if (prepared.blockedRunReason) {
     const blockedRunError = makeBlockedRunError(prepared.blockedRunReason)
     setActionOutputError($, blockedRunError)
+
     return recordAndResolve({}, blockedRunError)
   }
 
   const runAction = async () => {
     let runResult: IActionRunResult = {}
     let executionError: unknown = null
+
     try {
       // Cannot assign directly to runResult due to void return type.
       // IMPORTANT: Call through actionCommand so run keeps its this.
@@ -590,6 +613,7 @@ export const processAction = async (options: ProcessActionOptions) => {
         testRun && actionCommand.testRun
           ? await actionCommand.testRun($, metadata)
           : await actionCommand.run?.($, metadata)
+
       if (result) {
         runResult = result
       }
@@ -619,9 +643,12 @@ export const processAction = async (options: ProcessActionOptions) => {
           solution: 'Please try again in a moment.',
           kind: 'internal',
         })
+
         setActionOutputError($, executionError)
+
         return recordAndResolve({}, executionError)
       }
+
       span?.addTags({ 'lock.requeued': true })
       throw new FileLockContentionError(key)
     },

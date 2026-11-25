@@ -89,6 +89,7 @@ export async function createStepInTransaction(
   }: CreateStepInput,
 ): Promise<Step> {
   const isIfThen = appKey === TOOLBOX_APP_KEY && key === TOOLBOX_ACTIONS.IF_THEN
+
   const isForEach =
     appKey === TOOLBOX_APP_KEY && key === TOOLBOX_ACTIONS.FOR_EACH
 
@@ -116,18 +117,22 @@ export async function createStepInTransaction(
     .orderBy('position', 'asc')
 
   let previousStep = flowSteps.find((step) => step.id === previousStepId)
+
   if (!previousStep) {
     throw new Error('Previous step not found')
   }
 
   let previousBlockId: string | undefined
+
   if (afterIfThenBlock) {
     const block = findIfThenBlockEndingAt(flowSteps, previousStep)
+
     if (!block) {
       throw new UserFacingError(
         'after_if_then_block needs previous_step_id to be an If step or the last step inside its If block.',
       )
     }
+
     previousBlockId = block.ifThenStep.id
     previousStep = block.endStep
   } else if (isInsertInsideIfThenBlock(flowSteps, previousStep)) {
@@ -136,6 +141,7 @@ export async function createStepInTransaction(
         'An If block cannot contain another If. Pass after_if_then_block: true to add it after the current block instead.',
       )
     }
+
     if (isForEach) {
       throw new UserFacingError(
         'An If block cannot contain a For-each. Pass after_if_then_block: true to add it after the current block instead.',

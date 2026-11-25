@@ -17,7 +17,7 @@ function makeApiCallError(
   })
 }
 
-describe('isBedrockImageTooLargeError', () => {
+describe(isBedrockImageTooLargeError, () => {
   it('returns true when the parsed error data contains the Bedrock image size message', () => {
     const error = makeApiCallError('unused top-level message', {
       data: {
@@ -38,6 +38,7 @@ describe('isBedrockImageTooLargeError', () => {
       'Error doing the fallback: litellm.BadRequestError: BedrockException - ' +
         '{"message":"image exceeds 5 MB maximum: 5899164 bytes > 5242880 bytes"}',
     ].join('\n')
+
     const error = makeApiCallError(message)
 
     expect(isBedrockImageTooLargeError(error)).toBe(true)

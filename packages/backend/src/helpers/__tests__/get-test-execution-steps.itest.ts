@@ -89,6 +89,7 @@ describe('get test execution steps', () => {
           },
         ],
       })
+
       const testExecutionSteps = await getTestExecutionSteps(flow.id)
       expect(testExecutionSteps).to.toHaveLength(3)
       expect(testExecutionSteps.map((step) => step.id)).toEqual([
@@ -146,6 +147,7 @@ describe('get test execution steps', () => {
           },
         ],
       })
+
       const latestExecutionStep = await testExecution2
         .$relatedQuery('executionSteps')
         .insertAndFetch({
@@ -153,6 +155,7 @@ describe('get test execution steps', () => {
           status: 'success',
           dataOut: { someData: 'data' },
         })
+
       const testExecutionSteps = await getTestExecutionSteps(flow.id)
       expect(testExecutionSteps).to.toHaveLength(3)
       expect(testExecutionSteps.map((step) => step.id)).toEqual([
@@ -179,6 +182,7 @@ describe('get test execution steps', () => {
           },
         ],
       })
+
       const latestExecutionStep = await testExecution2
         .$relatedQuery('executionSteps')
         .insertAndFetch({
@@ -186,6 +190,7 @@ describe('get test execution steps', () => {
           status: 'failure',
           dataOut: { someData: 'data' },
         })
+
       const testExecutionSteps = await getTestExecutionSteps(flow.id)
       expect(testExecutionSteps).to.toHaveLength(3)
       expect(testExecutionSteps.map((step) => step.id)).toEqual([
@@ -214,6 +219,7 @@ describe('get test execution steps', () => {
           },
         ],
       })
+
       // If set to test execution 1, it will return 3 exec steps
       await flow.$query().patch({ testExecutionId: testExecution1.id })
       const testExecutionSteps = await getTestExecutionSteps(flow.id)

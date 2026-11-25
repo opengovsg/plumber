@@ -1,4 +1,5 @@
-import { Avatar, AvatarProps, Icon } from '@chakra-ui/react'
+import type { AvatarProps } from '@chakra-ui/react'
+import { Avatar, Icon } from '@chakra-ui/react'
 import { useState } from 'react'
 import { BiPlus, BiSolidBolt } from 'react-icons/bi'
 

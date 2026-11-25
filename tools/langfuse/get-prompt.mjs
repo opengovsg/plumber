@@ -17,10 +17,11 @@ import { fileURLToPath } from 'node:url'
  */
 import { buildLangfuseClient } from './lib/client.mjs'
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
+const __dirname = import.meta.dirname
 
 function parseArgs(argv) {
   const [promptName, ...rest] = argv
+
   if (!promptName) {
     throw new Error(
       'Usage: pnpm run get-prompt <promptName> [--project=aiBuilder|pairAction] [--label=<label>] [--version=<number>]',
@@ -28,8 +29,10 @@ function parseArgs(argv) {
   }
 
   const flags = {}
+
   for (const arg of rest) {
     const match = /^--([^=]+)=(.*)$/.exec(arg)
+
     if (match) {
       flags[match[1]] = match[2]
     }
@@ -54,12 +57,12 @@ async function main() {
   )
 
   const query = version ? { version } : { label: label ?? 'latest' }
-  console.log('fetching prompt: ', promptName, query, project)
+  console.log('fetching prompt:', promptName, query, project)
 
   const client = buildLangfuseClient(project, process.env)
   const prompt = await client.prompt.get(promptName, query)
 
-  console.log('fetched prompt version: ', prompt.version)
+  console.log('fetched prompt version:', prompt.version)
 
   const content =
     typeof prompt.prompt === 'string'

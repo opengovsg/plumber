@@ -1,4 +1,4 @@
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -36,7 +36,7 @@ function makeIfThenV2Step(id: string, endStepId: string = id): IStep {
   })
 }
 
-describe('isOnlyContinueIfStep', () => {
+describe(isOnlyContinueIfStep, () => {
   it('is true for a toolbox "Only continue if" step', () => {
     expect(isOnlyContinueIfStep(makeStep())).toBe(true)
   })
@@ -54,7 +54,7 @@ describe('isOnlyContinueIfStep', () => {
   })
 })
 
-describe('extractBranchesWithSteps', () => {
+describe(extractBranchesWithSteps, () => {
   it('splits off a same-depth if-then V1 branch', () => {
     const forEachStep = makeStep({ id: 'for-each', key: 'forEach' })
     const plainStep = makeStep({ id: 'plain', position: 3 })
@@ -100,6 +100,7 @@ describe('extractBranchesWithSteps', () => {
 
   it('still folds a just-chosen, unconfigured if-then into the current branch', () => {
     const forEachStep = makeStep({ id: 'for-each', key: 'forEach' })
+
     const freshIfThenStep = makeStep({
       id: 'fresh-if-then',
       key: 'ifThen',

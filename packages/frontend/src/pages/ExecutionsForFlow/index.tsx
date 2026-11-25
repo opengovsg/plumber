@@ -32,7 +32,7 @@ const getLimitAndOffset = (page: number) => ({
   offset: (page - 1) * RESULTS_PER_PAGE,
 })
 
-type ExecutionsForFlowParams = {
+interface ExecutionsForFlowParams {
   flowId: string
 }
 
@@ -107,13 +107,13 @@ export default function ExecutionsForFlowPage() {
   )
 
   const { pageInfo, edges } = executionsData?.getExecutions || {}
+
   const executions: IExecution[] =
-    edges?.map(({ node }: { node: IExecution }) => {
-      return {
-        ...node,
-        flow: flowData?.getFlow,
-      }
-    }) ?? []
+    edges?.map(({ node }: { node: IExecution }) => ({
+      ...node,
+      flow: flowData?.getFlow,
+    })) ?? []
+
   const totalCount: number = pageInfo?.totalCount ?? 0
   const isLoading = isExecutionsLoading || isFlowLoading
   const hasPagination = !isLoading && totalCount > RESULTS_PER_PAGE

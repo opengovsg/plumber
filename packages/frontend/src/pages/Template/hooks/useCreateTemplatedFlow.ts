@@ -34,6 +34,7 @@ export function useCreateTemplatedFlow(
     if (isBusy) {
       return
     }
+
     const response = await createTemplatedFlow({
       variables: {
         input: {
@@ -41,6 +42,7 @@ export function useCreateTemplatedFlow(
         },
       },
     })
+
     const flowId = response.data?.createTemplatedFlow?.id
     setIsNavigating(true)
 

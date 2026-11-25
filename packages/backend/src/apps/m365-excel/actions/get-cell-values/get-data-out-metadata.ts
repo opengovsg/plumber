@@ -6,11 +6,13 @@ async function getDataOutMetadata(
   executionStep: IExecutionStep,
 ): Promise<IDataOutMetadata | null> {
   const { dataOut: rawDataOut } = executionStep
+
   if (!rawDataOut) {
     return null
   }
 
   const dataOut = rawDataOut as DataOut
+
   const metadata: IDataOutMetadata = {
     results: [],
   }

@@ -4,19 +4,15 @@ import { useEffect } from 'react'
 import appConfig from '@/config/app'
 
 import { SURVEY_CONFIG } from './config'
-import {
-  ActiveSurvey,
-  checkHistory,
-  HistoryCheck,
-  isAlwaysShown,
-  lastActedAt,
-} from './engine'
+import type { ActiveSurvey, HistoryCheck } from './engine'
+import { checkHistory, isAlwaysShown, lastActedAt } from './engine'
 import { getSession, recordPrompt } from './storage'
 
 export function surveyMetadata(survey: ActiveSurvey): Record<string, string> {
   if (survey.type === 'CSAT') {
     return { survey_type: 'csat' }
   }
+
   return {
     survey_type: 'seq',
     seq_source: survey.flow,
@@ -43,16 +39,23 @@ export function responseMetadata(
  */
 export function surveyIdFor(survey: ActiveSurvey): { id: string; key: string } {
   const ids = appConfig.confettiSurveyIds
+
   if (survey.type === 'CSAT') {
     return { id: ids.csat, key: 'csat' }
   }
+
   switch (survey.flow) {
-    case 'pipe':
+    case 'pipe': {
       return { id: ids.seqPipe, key: 'seq-pipe' }
-    case 'regular':
+    }
+
+    case 'regular': {
       return { id: ids.seqRegular, key: 'seq-regular' }
-    case 'aiBuilder':
+    }
+
+    case 'aiBuilder': {
       return { id: ids.seqRegular, key: 'seq-ai-builder' }
+    }
   }
 }
 
@@ -70,7 +73,9 @@ export function parseApiTimestamp(
   if (!value) {
     return null
   }
+
   const date = /^\d+$/.test(value) ? new Date(Number(value)) : new Date(value)
+
   return Number.isNaN(date.getTime()) ? null : date
 }
 
@@ -105,6 +110,7 @@ export function useSurveyHistory(
     respondent: userId ? respondentFor(userId, survey) : '',
     proxyUrl: appConfig.confettiApiBaseUrl,
   })
+
   const check = checkHistory(survey, history, SURVEY_CONFIG, new Date())
   const actedAtMs = history ? lastActedAt(history)?.getTime() : undefined
 

@@ -9,14 +9,14 @@ import {
   validateCanAccessFile,
 } from '../../common/file-privacy'
 
-vi.mock('@/config/app-env-vars/m365', () => ({
+vi.mock(import('@/config/app-env-vars/m365'), () => ({
   getM365TenantInfo: () => ({
     sharePointSiteId: 'SITE',
     allowedSensitivityLabelGuids: new Set(['ALLOWED-LABEL']),
   }),
 }))
 
-describe('getWriteAccessEmailCandidates', () => {
+describe(getWriteAccessEmailCandidates, () => {
   it('adds the SWDA alias for legacy domains', () => {
     expect(getWriteAccessEmailCandidates('test@wsg.gov.sg')).toEqual([
       'test@wsg.gov.sg',
@@ -42,7 +42,7 @@ describe('getWriteAccessEmailCandidates', () => {
   })
 })
 
-describe('validateCanAccessFile', () => {
+describe(validateCanAccessFile, () => {
   const authData = { tenantKey: 'local-dev' as const, folderId: 'FOLDER' }
   const get = vi.fn()
   const http = { get } as unknown as IHttpClient
@@ -83,8 +83,10 @@ describe('validateCanAccessFile', () => {
       authData,
       'file-id',
       http,
-    ).catch((err: unknown) => err)
+    ).catch((error_: unknown) => error_)
+
     expect(error).toBeInstanceOf(StepError)
+
     return error as StepError
   }
 
@@ -132,6 +134,7 @@ describe('validateCanAccessFile', () => {
       status: 404,
       data: { error: { code: 'itemNotFound' } },
     })
+
     get.mockRejectedValue(httpError)
     const error = await catchStepError()
     expect(error.kind).toBe('config')

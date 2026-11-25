@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   logWarn: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: { info: mocks.logInfo, warn: mocks.logWarn, error: vi.fn() },
 }))
 
@@ -18,7 +18,7 @@ const QUEUES = [
   { prefix: 'bull', name: '{app-actions-m365-excel}' },
 ]
 
-describe('createDelayedJobsCheck', () => {
+describe(createDelayedJobsCheck, () => {
   const zcount = vi.fn()
 
   function createCheck(graceSeconds = 300) {
@@ -63,7 +63,7 @@ describe('createDelayedJobsCheck', () => {
     expect(zcount).toHaveBeenCalledWith(
       '{actionQ}:action:delayed',
       '-inf',
-      `(${(NOW - 300_000) * 0x1000}`,
+      `(${(NOW - 300_000) * 0x10_00}`,
     )
   })
 
@@ -75,7 +75,7 @@ describe('createDelayedJobsCheck', () => {
     expect(zcount).toHaveBeenCalledWith(
       '{actionQ}:action:delayed',
       '-inf',
-      `(${(NOW - 600_000) * 0x1000}`,
+      `(${(NOW - 600_000) * 0x10_00}`,
     )
   })
 
@@ -84,13 +84,13 @@ describe('createDelayedJobsCheck', () => {
 
     await createCheck().run()
 
-    expect(mocks.logInfo).toHaveBeenCalledTimes(1)
+    expect(mocks.logInfo).toHaveBeenCalledOnce()
     expect(mocks.logInfo).toHaveBeenCalledWith(expect.any(String), {
       event: 'reconciler-delayed-jobs-check',
       queue: 'action',
       overdueCount: 0,
     })
-    expect(mocks.logWarn).toHaveBeenCalledTimes(1)
+    expect(mocks.logWarn).toHaveBeenCalledOnce()
     expect(mocks.logWarn).toHaveBeenCalledWith(expect.any(String), {
       event: 'reconciler-delayed-jobs-check',
       queue: '{app-actions-m365-excel}',

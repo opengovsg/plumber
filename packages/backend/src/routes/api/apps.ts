@@ -23,7 +23,8 @@ const APP_RESPONSE_FIELDS = [
   'auth',
   'triggers',
   'actions',
-] as const satisfies ReadonlyArray<keyof IApp>
+] as const satisfies readonly (keyof IApp)[]
+
 type AppResponse = Pick<
   IApp,
   (typeof APP_RESPONSE_FIELDS)[number] | 'actionRank'
@@ -36,6 +37,7 @@ function sortApps(apps: IApp[]): IApp[] {
     const firstPriority = a.triggers
       ? TRIGGER_APPS_RANKING.findIndex((app) => app === a.key)
       : ACTION_APPS_RANKING.findIndex((app) => app === a.key)
+
     const secondPriority = b.triggers
       ? TRIGGER_APPS_RANKING.findIndex((app) => app === b.key)
       : ACTION_APPS_RANKING.findIndex((app) => app === b.key)
@@ -48,6 +50,7 @@ function sortApps(apps: IApp[]): IApp[] {
 // picker needs each app's action rank to order itself.
 export function toAppResponse(app: IApp): AppResponse {
   const rankIndex = ACTION_APPS_RANKING.indexOf(app.key)
+
   return {
     ...pick(app, APP_RESPONSE_FIELDS),
     // Unranked apps sort last in the picker instead of first.
@@ -61,8 +64,10 @@ async function getAppsResponse(): Promise<AppResponse[]> {
   if (cachedAppsResponse) {
     return cachedAppsResponse
   }
+
   const apps = await App.findAll()
   cachedAppsResponse = sortApps(apps).map(toAppResponse)
+
   return cachedAppsResponse
 }
 

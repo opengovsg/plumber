@@ -5,6 +5,7 @@ import getCaseAttachmentFields from '../../dynamic-data/get-case-attachment-fiel
 import * as getCaseFields from '../../dynamic-data/get-case-fields'
 
 const MOCK_CASE_UUID = '1234567890abcdefghijkl'
+
 const DANGLING_CASE_UUID_VARIABLE =
   '{{step.aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.data.uuid}}'
 
@@ -12,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   httpGet: vi.fn(),
 }))
 
-describe('getCaseAttachmentFields', () => {
+describe(getCaseAttachmentFields, () => {
   let $: IGlobalVariable
 
   beforeEach(() => {

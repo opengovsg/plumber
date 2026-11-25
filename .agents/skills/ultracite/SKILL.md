@@ -75,20 +75,20 @@ Init creates config that extends Ultracite presets:
 
 ```ts
 // eslint.config.mjs — arrays of flat configs, spread together
-import core from "ultracite/eslint/core";
-import react from "ultracite/eslint/react";
-export default [...core, ...react];
+import core from 'ultracite/eslint/core'
+import react from 'ultracite/eslint/react'
+export default [...core, ...react]
 ```
 
 ```ts
 // oxlint.config.ts — imports passed to extends
-import { defineConfig } from "oxlint";
-import core from "ultracite/oxlint/core";
+import { defineConfig } from 'oxlint'
+import core from 'ultracite/oxlint/core'
 export default defineConfig({
   env: core.env,
   extends: [core],
   ignorePatterns: core.ignorePatterns,
-});
+})
 ```
 
 Presets available per linter (`ultracite/<linter>/<preset>`): `core`, `react`, `next`, `solid`, `vue`, `svelte`, `qwik`, `remix`, `tanstack`, `angular`, `astro`, `nestjs`, `jest`, `vitest`, `cypress`, `storybook`, `playwright`, `react-native`, `drizzle` (`cypress` and `storybook` only have rules on ESLint, and `playwright`, `react-native` and `drizzle` only on ESLint and Biome; on the other linters they add no plugin rules). ESLint and Biome also have `type-aware`, the rules that need type information, and ESLint has a `<framework>/type-aware` add-on for `angular`, `jest`, `nestjs`, `qwik`, `tanstack` and `vitest`, extended after that framework's preset. Oxlint also has `js-plugins` (`eslint-plugin-github`, `eslint-plugin-sonarjs` and `oxlint-plugin-react-doctor` run through oxlint's JS plugin support, with `next/js-plugins` and `tanstack/js-plugins` adding framework-specific React Doctor rules), `anti-slop`, `shadcn` and `landmines` (`@interfere/landmines`: strict rules against agent shortcuts such as test doubles, fixed sleeps, retries and prose comments). These are opt-in: init only adds them when picked in its prompt or passed with `--js-plugins`. Oxlint and ESLint also have `gdp`, for codebases that use gdp-ts authorization proofs (`@gdp-ts/core` ships the plugin); init never adds it, so extend it by hand after `core`.

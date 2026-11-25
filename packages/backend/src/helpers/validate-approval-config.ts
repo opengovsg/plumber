@@ -1,4 +1,4 @@
-import { IStep, IStepConfig } from '@plumber/types'
+import type { IStep, IStepConfig } from '@plumber/types'
 import type { Transaction } from 'objection'
 
 import { isMrfApprovalStep } from '@/apps/formsg/common/is-mrf-approval-step'
@@ -44,9 +44,11 @@ export async function validateApprovalConfig(
         newStepPosition: prevStep.position + 1,
       }
     }
+
     logger.error(
       'Invalid approval config: previous step has no approval config and is not an mrf approval step. This step should not have an approval config.',
     )
+
     return {
       isApprovalConfigValid: false,
     }
@@ -61,15 +63,18 @@ export async function validateApprovalConfig(
       config?.approval?.branch === 'reject' &&
       prevStep.config.approval?.branch === config?.approval?.branch &&
       prevStep.config.approval?.stepId === config?.approval?.stepId
+
     if (isSameApprovalConfig) {
       return {
         isApprovalConfigValid: true,
         newStepPosition: prevStep.position + 1,
       }
     }
+
     logger.error(
       'Invalid approval config: new step approval config is not the same as previous step',
     )
+
     return {
       isApprovalConfigValid: false,
     }
@@ -86,8 +91,10 @@ export async function validateApprovalConfig(
         newStepPosition: prevStep.position + 1,
       }
     }
+
     // validate approval config
     const { success } = stepApprovalConfigSchema.safeParse(config?.approval)
+
     // validate approval config step id is the same as prev step id
     if (!success || config.approval.stepId !== prevStep.id) {
       logger.error(
@@ -96,10 +103,12 @@ export async function validateApprovalConfig(
           approvalConfig: config?.approval,
         },
       )
+
       return {
         isApprovalConfigValid: false,
       }
     }
+
     // For reject branch, find the end of the approval branch and add one to that step
     // first find the next mrf step (if any)
     const nextMrfStep = await Step.query(trx)
@@ -109,6 +118,7 @@ export async function validateApprovalConfig(
       .andWhere('position', '>', prevStep.position)
       .orderBy('position', 'asc')
       .first()
+
     // then find the last step in the approve branch (if any)
     const lastStepOfApproveFlowQuery = Step.query(trx)
       .where('flow_id', prevStep.flowId)
@@ -120,19 +130,21 @@ export async function validateApprovalConfig(
     if (nextMrfStep) {
       lastStepOfApproveFlowQuery.andWhere('position', '<', nextMrfStep.position)
     }
+
     const lastStepOfApproveFlow = await lastStepOfApproveFlowQuery.first()
+
     // If last approval step exists, return the position after that
     if (lastStepOfApproveFlow) {
       return {
         isApprovalConfigValid: true,
         newStepPosition: lastStepOfApproveFlow.position + 1,
       }
-    } else {
-      // If no last approval step, return the position after the previous step
-      return {
-        isApprovalConfigValid: true,
-        newStepPosition: prevStep.position + 1,
-      }
+    }
+
+    // If no last approval step, return the position after the previous step
+    return {
+      isApprovalConfigValid: true,
+      newStepPosition: prevStep.position + 1,
     }
   }
 

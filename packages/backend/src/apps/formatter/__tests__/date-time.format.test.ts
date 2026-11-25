@@ -1,5 +1,5 @@
 import '@/types/luxon-extensions'
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { DateTime, Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,6 +8,7 @@ import { spec } from '../actions/date-time/transforms/convert-date-time'
 // TZ formatting replicated here (see appConfig) as tests don't load the app
 // config module.
 LuxonSettings.defaultZone = 'Asia/Singapore'
+
 LuxonSettings.defaultLocale = 'en-SG'
 
 const mocks = vi.hoisted(() => ({
@@ -15,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
   },

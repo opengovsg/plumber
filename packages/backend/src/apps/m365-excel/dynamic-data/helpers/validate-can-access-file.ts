@@ -20,6 +20,7 @@ export async function validateCanAccessFileForDynamicData(
       const { name } = JSON.parse(error.message) as IStepError
       throw new UserFacingError(name)
     }
+
     throw error
   }
 }

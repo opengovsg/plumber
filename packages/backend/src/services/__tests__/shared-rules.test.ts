@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from 'fs'
-import path from 'path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
@@ -40,9 +40,11 @@ function listSourceFiles(dir: string): string[] {
   return readdirSync(path.join(SRC_DIR, dir), { withFileTypes: true }).flatMap(
     (entry) => {
       const relative = path.posix.join(dir, entry.name)
+
       if (entry.isDirectory()) {
         return SKIPPED_DIRS.has(entry.name) ? [] : listSourceFiles(relative)
       }
+
       return /(?<!\.d|\.test|\.itest)\.ts$/.test(entry.name) ? [relative] : []
     },
   )
@@ -51,7 +53,7 @@ function listSourceFiles(dir: string): string[] {
 const sources = new Map(
   SCANNED_DIRS.flatMap(listSourceFiles).map((file) => [
     file,
-    readFileSync(path.join(SRC_DIR, file), 'utf8').split('\n'),
+    readFileSync(path.join(SRC_DIR, file), 'utf-8').split('\n'),
   ]),
 )
 
@@ -75,15 +77,18 @@ function ruleEntries(rule: SharedRule): string[] {
 
 function findViolations(rule: SharedRule): string[] {
   const entries = ruleEntries(rule)
+
   const missing = entries
     .filter((entry) => !existsSync(path.join(SRC_DIR, entry)))
     .map((entry) => `${entry} is listed in the rule but does not exist`)
 
   const isListed = (file: string) =>
     entries.some((entry) => covers(entry, file))
+
   const checked = [...sources.keys()].filter((file) =>
     rule.kind === 'only-in' ? !isListed(file) : isListed(file),
   )
+
   const hits = findHits(rule.pattern, checked).map(
     (hit) => `${hit} matches ${rule.pattern}. Use ${rule.use} instead.`,
   )

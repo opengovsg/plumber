@@ -1,4 +1,4 @@
-import { createHash } from 'crypto'
+import { createHash } from 'node:crypto'
 
 const md5 = (value: string) => createHash('md5').update(value).digest('hex')
 

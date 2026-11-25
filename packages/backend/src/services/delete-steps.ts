@@ -1,4 +1,5 @@
-import { raw, type Transaction } from 'objection'
+import { raw } from 'objection'
+import type { Transaction } from 'objection'
 
 import { removeMrfSteps } from '@/apps/formsg/triggers/new-submission/remove-mrf-steps'
 import {
@@ -67,11 +68,13 @@ export async function deleteStepsInTransaction({
   }
 
   const step = stepsToDelete[0]
+
   if (stepsToDelete.length === 1 && step.type === 'trigger') {
     if (step.appKey === 'formsg' && step.key === 'newSubmission') {
       if (traceId) {
         await stampFormSgCascadeDeletes(flow.id, traceId, trx)
       }
+
       await removeMrfSteps(flow.id, trx)
     }
 
@@ -108,6 +111,7 @@ export async function deleteStepsInTransaction({
     }
 
     const stepIds = stepsToDelete.map((stepToDelete) => stepToDelete.id)
+
     const allSteps = await flow
       .$relatedQuery('steps', trx)
       .whereNotIn('id', stepIds)
@@ -122,7 +126,7 @@ export async function deleteStepsInTransaction({
 
     await flow
       .$relatedQuery('steps', trx)
-      .where('position', '>', stepsToDelete[stepsToDelete.length - 1].position)
+      .where('position', '>', stepsToDelete.at(-1).position)
       .patch({ position: raw(`position - ${stepsToDelete.length}`) })
   }
 
@@ -166,6 +170,7 @@ function stepsRemovedWith(
     steps,
     stepIds,
   )
+
   for (const ifThenStepId of danglingIfThenIds) {
     logger.error({
       event: 'if-then-dangling-end-step',
@@ -186,6 +191,7 @@ function stepsRemovedWith(
       (!isIfThenV2(target) || danglingIfThenIds.includes(target.id))
     ) {
       const endStep = deriveIfThenV1EndStep(steps, target)
+
       for (const member of steps) {
         if (
           member.position >= target.position &&
@@ -205,10 +211,12 @@ function getStepsToInvalidate(
   deletedIds: Set<string>,
 ): string[] {
   const stepsToInvalidate = []
+
   for (const s of steps) {
     if (hasStepReference(s.parameters, deletedIds)) {
       stepsToInvalidate.push(s.id)
     }
   }
+
   return stepsToInvalidate
 }

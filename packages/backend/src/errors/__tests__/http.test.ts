@@ -124,7 +124,7 @@ describe('HttpError retry', () => {
         headers: { 'retry-after': 'Sat, 01 June 2024 00:01:00 GMT' },
       })
 
-      vi.advanceTimersByTime(8_000)
+      vi.advanceTimersByTime(8000)
 
       expect(error.getRetryInfo()).toEqual({
         retriable: true,
@@ -138,7 +138,7 @@ describe('HttpError retry', () => {
         headers: { 'retry-after': 'Sat, 01 June 2024 00:00:05 GMT' },
       })
 
-      vi.advanceTimersByTime(8_000)
+      vi.advanceTimersByTime(8000)
 
       expect(error.getRetryInfo()).toEqual({
         retriable: false,
@@ -154,11 +154,11 @@ describe('HttpError retry', () => {
 
       expect(error.getRetryInfo().retriable).toBe(false)
 
-      vi.advanceTimersByTime(8_000)
+      vi.advanceTimersByTime(8000)
 
       expect(error.getRetryInfo()).toEqual({
         retriable: true,
-        delayInMs: TWELVE_HOURS_IN_SECONDS * 1000 - 3_000,
+        delayInMs: TWELVE_HOURS_IN_SECONDS * 1000 - 3000,
       })
     })
   })
@@ -260,7 +260,7 @@ describe('HttpError retry', () => {
   })
 })
 
-describe('isNetworkError', () => {
+describe(isNetworkError, () => {
   it.each([
     'ECONNREFUSED',
     'ECONNRESET',
@@ -297,7 +297,7 @@ describe('isNetworkError', () => {
   })
 })
 
-describe('isNetworkErrorCode', () => {
+describe(isNetworkErrorCode, () => {
   it.each(['ECONNRESET', 'ENOTFOUND', 'CERT_HAS_EXPIRED'])(
     'is true for %s',
     (code) => {

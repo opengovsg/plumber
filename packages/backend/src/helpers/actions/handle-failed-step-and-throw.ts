@@ -1,10 +1,7 @@
 import type { IActionJobData, StepErrorKind } from '@plumber/types'
-import {
-  type JobPro,
-  UnrecoverableError,
-  WorkerPro,
-} from '@taskforcesh/bullmq-pro'
-import { type Span } from 'dd-trace'
+import { UnrecoverableError, WorkerPro } from '@taskforcesh/bullmq-pro'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
+import type { Span } from 'dd-trace'
 
 import HttpError from '@/errors/http'
 import RetriableError from '@/errors/retriable-error'
@@ -12,7 +9,7 @@ import StepError, {
   getStepErrorKind,
   keepErrorKindViaCause,
 } from '@/errors/step'
-import ExecutionStep from '@/models/execution-step'
+import type ExecutionStep from '@/models/execution-step'
 
 import { MAXIMUM_JOB_ATTEMPTS } from '../default-job-configuration'
 
@@ -41,16 +38,19 @@ function handleRetriableError(
     delayInMs,
     maxAttempts: customMaxAttempts,
   } = executionError
+
   const { worker, job, isQueueDelayable } = context
 
   // Use the error's custom max attempts if it specified one
   const maxAttempts = customMaxAttempts ?? MAXIMUM_JOB_ATTEMPTS
 
   switch (delayType) {
-    case 'queue':
+    case 'queue': {
       checkIfAttemptsExhausted(job.attemptsStarted, maxAttempts, executionError)
+
       if (isQueueDelayable) {
         worker.rateLimit(delayInMs)
+        // oxlint-disable-next-line unicorn/throw-new-error -- BullMQ exposes RateLimitError as a factory function, not a class
         throw WorkerPro.RateLimitError()
       }
 
@@ -61,11 +61,15 @@ function handleRetriableError(
       // (exponentialBackoffWithJitter), which will log it as an error and fire
       // off a small alert.
       throw executionError
+    }
+
     case 'group': {
       checkIfAttemptsExhausted(job.attemptsStarted, maxAttempts, executionError)
       const groupId = job.opts?.group?.id
+
       if (groupId) {
         worker.rateLimitGroup(job, delayInMs)
+        // oxlint-disable-next-line unicorn/throw-new-error -- BullMQ exposes RateLimitError as a factory function, not a class
         throw WorkerPro.RateLimitError()
       }
 
@@ -73,11 +77,13 @@ function handleRetriableError(
       // retry handler for logging.
       throw executionError
     }
-    case 'step':
+
+    case 'step': {
       // Check if max attempts reached for custom error codes
       checkIfAttemptsExhausted(job.attemptsStarted, maxAttempts, executionError)
       // OK to pass this through to our worker's retry handler
       throw executionError
+    }
   }
 }
 
@@ -87,6 +93,7 @@ function handleHttpError(
   kind: StepErrorKind,
 ): never {
   const retryInfo = executionError.getRetryInfo()
+
   // Without strictNullChecks, only `=== true` narrows `retryInfo` for the branch below.
   if (retryInfo.retriable === true) {
     throw new RetriableError({
@@ -141,13 +148,17 @@ export function handleFailedStepAndThrow(
     const isConfigStepError =
       params.executionError instanceof StepError &&
       params.executionError.kind === 'config'
+
     const hasHttpCause = executionError instanceof HttpError
+
     if (isConfigStepError && !hasHttpCause) {
       throw new UnrecoverableError(JSON.stringify(errorDetails))
     }
+
     if (executionError instanceof RetriableError) {
       return handleRetriableError(executionError, context)
     }
+
     if (executionError instanceof HttpError) {
       return handleHttpError(
         executionError,
@@ -181,6 +192,7 @@ export function handleFailedStepAndThrow(
     const isCreatedHere =
       finalError instanceof UnrecoverableError ||
       (finalError instanceof RetriableError && finalError !== executionError)
+
     if (isCreatedHere) {
       keepErrorKindViaCause(finalError, params.executionError)
     }

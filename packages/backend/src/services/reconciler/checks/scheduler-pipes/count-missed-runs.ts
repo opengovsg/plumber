@@ -4,11 +4,8 @@ import { chunk, sum, times } from 'lodash'
 import logger from '@/helpers/logger'
 import { makeRedisAppDataKey } from '@/helpers/redis-app-data'
 
-import {
-  MISSED_RUN_MARKER_TTL_SECONDS,
-  type MissedRun,
-  type MissedRunReason,
-} from './missed-runs'
+import { MISSED_RUN_MARKER_TTL_SECONDS } from './missed-runs'
+import type { MissedRun, MissedRunReason } from './missed-runs'
 
 // Fits a week of hourly runs and stops one huge ZADD from stalling the job queues.
 const MAX_RUN_TIMES_PER_ZADD = 169
@@ -23,6 +20,7 @@ function groupRunTimesByPipeAndReason(
   missedRuns: MissedRun[],
 ): Map<string, Map<MissedRunReason, number[]>> {
   const runTimesByPipe = new Map<string, Map<MissedRunReason, number[]>>()
+
   for (const { flowId, reason, runTimeMillis } of missedRuns) {
     const runTimesByReason = runTimesByPipe.get(flowId) ?? new Map()
     runTimesByReason.set(reason, [
@@ -31,6 +29,7 @@ function groupRunTimesByPipeAndReason(
     ])
     runTimesByPipe.set(flowId, runTimesByReason)
   }
+
   return runTimesByPipe
 }
 
@@ -41,6 +40,7 @@ async function countPipeMissedRuns(
   nowMillis: number,
 ): Promise<number> {
   const key = makeRedisAppDataKey('scheduler', `missed-runs:${flowId}`)
+
   const zadds = [...runTimesByReason].flatMap(([reason, runTimes]) =>
     chunk(runTimes, MAX_RUN_TIMES_PER_ZADD).map((runTimesChunk) => ({
       reason,
@@ -51,6 +51,7 @@ async function countPipeMissedRuns(
   // Not MULTI, so Redis can serve the job queues between ZADDs.
   // IMPORTANT: a dropped connection can leave a new key without its TTL.
   const pipeline = markerRedis.pipeline()
+
   for (const { runTimes } of zadds) {
     pipeline.zadd(
       key,
@@ -58,6 +59,7 @@ async function countPipeMissedRuns(
       ...runTimes.flatMap((runTime) => [runTime, String(runTime)]),
     )
   }
+
   // Keeps a second look-back of margin, so an overlapping task with an older clock never recounts.
   pipeline.zremrangebyscore(
     key,
@@ -67,10 +69,13 @@ async function countPipeMissedRuns(
   pipeline.expire(key, MISSED_RUN_MARKER_TTL_SECONDS)
 
   const replies = await pipeline.exec()
+
   if (!replies) {
     throw new Error('Missed run pipeline returned no replies')
   }
+
   const failed = replies.find(([error]) => error)
+
   if (failed) {
     throw failed[0]
   }
@@ -85,6 +90,7 @@ async function countPipeMissedRuns(
       }),
     )
   })
+
   return sum(addedCounts)
 }
 
@@ -97,6 +103,7 @@ export async function countMissedRuns({
   nowMillis,
 }: CountMissedRunsInput): Promise<number> {
   let newlyCountedCount = 0
+
   // One pipe at a time, so the job queues never wait behind more than one pipe's commands.
   // IMPORTANT: map() needs p-limit for this, which keeps writing queued pipes after one fails and can lose counts.
   for (const [flowId, runTimesByReason] of groupRunTimesByPipeAndReason(

@@ -47,6 +47,7 @@ export function useConnectionVerification(
           supportsConnectionRegistration,
         },
       })
+
       return data?.testConnection
     },
     [flowId, supportsConnectionRegistration, testConnectionQuery],

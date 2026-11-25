@@ -31,6 +31,7 @@ async function fetchApps(): Promise<IApp[]> {
   }
 
   const result = await response.json()
+
   return result.data as IApp[]
 }
 
@@ -43,6 +44,7 @@ export function useApps(): UseAppsResult {
     if (appsCache.all) {
       setData(appsCache.all)
       setLoading(false)
+
       return
     }
 
@@ -62,8 +64,8 @@ export function useApps(): UseAppsResult {
 
         setData(apps)
         setError(null)
-      } catch (err) {
-        setError(err instanceof Error ? err : new Error(String(err)))
+      } catch (error_) {
+        setError(error_ instanceof Error ? error_ : new Error(String(error_)))
         appsCache.fetchPromise = null
       } finally {
         setLoading(false)

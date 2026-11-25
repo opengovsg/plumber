@@ -11,6 +11,7 @@ async function generatePkceAndNonce(): Promise<{
   const verifierDigest = new Uint8Array(
     await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)),
   )
+
   const challenge = btoa(String.fromCharCode(...verifierDigest))
     .replaceAll('/', '_')
     .replaceAll('+', '-')
@@ -43,10 +44,10 @@ export async function generateAuthUrl({
   // OIDC `state` is CSRF-only. App post-login redirects use sessionStorage
   // (`post-login-redirect`), not the authorize `state` parameter.
   const { challenge, verifier, nonce } = await generatePkceAndNonce()
+
   const authUrl =
-    authorizeUrl +
-    '?response_type=code' +
-    '&code_challenge_method=S256' +
+    `${authorizeUrl}?response_type=code` +
+    `&code_challenge_method=S256` +
     `&code_challenge=${challenge}` +
     `&nonce=${nonce}` +
     `&client_id=${clientId}` +

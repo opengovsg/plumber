@@ -1,6 +1,7 @@
-import { isSetupGuideAppEvent, type SetupGuideAppEvent } from '@plumber/shared'
-import { IFlowTemplateConfig } from '@plumber/types'
-import { ComponentType } from 'react'
+import { isSetupGuideAppEvent } from '@plumber/shared'
+import type { SetupGuideAppEvent } from '@plumber/shared'
+import type { IFlowTemplateConfig } from '@plumber/types'
+import type { ComponentType } from 'react'
 import * as Icons from 'react-icons/bi'
 
 import * as URLS from '@/config/urls'
@@ -21,6 +22,7 @@ export const TemplateIcon = ({
   const IconComponent = (
     Icons as Record<string, ComponentType<{ fontSize?: string }>>
   )[iconName]
+
   return <IconComponent fontSize={fontSize} />
 }
 
@@ -57,10 +59,13 @@ export function getTemplateIconName({
   if (iconName || isBuiltIn) {
     return iconName
   }
+
   let hash = 0
+
   for (const char of id) {
     hash = (hash * 31 + char.charCodeAt(0)) | 0
   }
+
   return COMMUNITY_TEMPLATE_ICONS[
     Math.abs(hash) % COMMUNITY_TEMPLATE_ICONS.length
   ]
@@ -74,6 +79,7 @@ export function getTemplateIconName({
 const FORM_ID_PLACEHOLDER = '<<form_id>>'
 const TILE_ID_PLACEHOLDER = '<<tile_id>>'
 const tileLink = URLS.TILE(TILE_ID_PLACEHOLDER)
+
 export const HELP_MESSAGE_MAP: Record<SetupGuideAppEvent, string> = {
   formsg_newSubmission: `Connect your form to this step. Here is an [example](https://form.gov.sg/${FORM_ID_PLACEHOLDER}) for this template.`,
   tiles_createTileRow: `We’ve already created a [Tile](${tileLink}) for you that you can customise in this step.`,
@@ -99,11 +105,14 @@ export function replacePlaceholdersForHelpMessage(
   if (!appEventKey || !templateConfig) {
     return ''
   }
+
   let helpMessage = isSetupGuideAppEvent(appEventKey)
     ? HELP_MESSAGE_MAP[appEventKey]
     : ''
+
   const { formId } = templateConfig
   const tileId = stepTableId || templateConfig.tileId
+
   if (formId) {
     helpMessage = helpMessage.replace(FORM_ID_PLACEHOLDER, formId)
   }
@@ -111,5 +120,6 @@ export function replacePlaceholdersForHelpMessage(
   if (tileId) {
     helpMessage = helpMessage.replace(TILE_ID_PLACEHOLDER, tileId)
   }
+
   return UNFILLED_PLACEHOLDER_REGEX.test(helpMessage) ? '' : helpMessage
 }

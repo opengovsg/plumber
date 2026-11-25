@@ -1,10 +1,8 @@
 import type { IField } from '@plumber/types'
 
 import { getDynamicDropdownSource } from './dynamicFieldOptions'
-import {
-  type FieldWithOptions,
-  resolveOptionLabel,
-} from './resolveFieldDisplayValue'
+import { resolveOptionLabel } from './resolveFieldDisplayValue'
+import type { FieldWithOptions } from './resolveFieldDisplayValue'
 
 interface ColumnValueFieldShape {
   columnKey: string
@@ -24,6 +22,7 @@ function getColumnValueFieldShape(
   field: IField | undefined,
 ): ColumnValueFieldShape | null {
   const subFields = (field as { subFields?: IField[] } | undefined)?.subFields
+
   if (!subFields || subFields.length !== 2) {
     return null
   }
@@ -31,12 +30,14 @@ function getColumnValueFieldShape(
   const dynamicIndex = subFields.findIndex(
     (f) => getDynamicDropdownSource(f) !== null,
   )
+
   if (dynamicIndex === -1) {
     return null
   }
 
   const columnField = subFields[dynamicIndex]
   const valueField = subFields[1 - dynamicIndex]
+
   if (!columnField.key || !valueField.key) {
     return null
   }
@@ -66,6 +67,7 @@ export function resolveColumnValueRows(
   value: unknown,
 ): ColumnValueRow[] | null {
   const shape = getColumnValueFieldShape(field)
+
   if (!shape || !Array.isArray(value)) {
     return null
   }
@@ -75,9 +77,11 @@ export function resolveColumnValueRows(
       if (typeof item !== 'object' || item === null) {
         return null
       }
+
       const obj = item as Record<string, unknown>
       const rawColumn = obj[shape.columnKey]
       const rawValue = obj[shape.valueKey]
+
       return {
         column:
           rawColumn == null

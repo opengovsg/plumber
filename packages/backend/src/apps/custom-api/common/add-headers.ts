@@ -1,5 +1,5 @@
-import { IGlobalVariable, TBeforeRequest } from '@plumber/types'
-import { InternalAxiosRequestConfig } from 'axios'
+import type { IGlobalVariable, TBeforeRequest } from '@plumber/types'
+import type { InternalAxiosRequestConfig } from 'axios'
 
 /**
  * The custom API action manually re-issues one redirect hop through this same
@@ -13,6 +13,7 @@ function isConfiguredOrigin(
   requestConfig: InternalAxiosRequestConfig,
 ): boolean {
   const configuredUrl = $.step?.parameters?.url as string | undefined
+
   if (!configuredUrl || !requestConfig.baseURL) {
     return false
   }

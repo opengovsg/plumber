@@ -11,7 +11,7 @@ import {
   uploadFileToGather,
 } from '../../common/attachment'
 
-vi.mock('axios')
+vi.mock(import('axios'))
 
 const MOCK_CASE_UUID = '1234567890abcdefghijkl'
 const MOCK_S3_ID = 's3:plumber-bucket:flow-id-123/abc/photo.png'
@@ -37,7 +37,7 @@ describe('gathersg attachment upload helpers', () => {
     vi.restoreAllMocks()
   })
 
-  describe('generateUploadToken', () => {
+  describe(generateUploadToken, () => {
     it('posts to /cases/upload/token and returns the token', async () => {
       const token = await generateUploadToken($, {
         field: 'photos',
@@ -71,7 +71,7 @@ describe('gathersg attachment upload helpers', () => {
     })
   })
 
-  describe('uploadFileToGather', () => {
+  describe(uploadFileToGather, () => {
     it('uploads with bearer token to the file-api and returns file data', async () => {
       vi.mocked(axios.post).mockResolvedValue({
         data: {
@@ -109,6 +109,7 @@ describe('gathersg attachment upload helpers', () => {
         response: { data: { error: { message: 'bad' } }, status: 400 },
         config: {},
       }
+
       vi.mocked(axios.post).mockRejectedValue(axiosError)
 
       await expect(
@@ -120,7 +121,7 @@ describe('gathersg attachment upload helpers', () => {
     })
   })
 
-  describe('uploadCaseAttachments', () => {
+  describe(uploadCaseAttachments, () => {
     it('fetches files from S3, mints one token, uploads each, returns uuids', async () => {
       vi.spyOn(s3, 'getObjectFromS3Id').mockResolvedValue({
         name: 'photo.png',
@@ -141,7 +142,7 @@ describe('gathersg attachment upload helpers', () => {
       expect(s3.getObjectFromS3Id).toHaveBeenCalledWith(MOCK_S3_ID, {
         flowId: 'flow-id-123',
       })
-      expect(mocks.httpPost).toHaveBeenCalledTimes(1)
+      expect(mocks.httpPost).toHaveBeenCalledOnce()
       expect(axios.post).toHaveBeenCalledTimes(2)
       expect(uuids).toEqual(['u1', 'u2'])
     })
@@ -154,6 +155,7 @@ describe('gathersg attachment upload helpers', () => {
         fieldType: 'attachment',
         s3Ids: [],
       })
+
       expect(uuids).toEqual([])
       expect(mocks.httpPost).not.toHaveBeenCalled()
     })

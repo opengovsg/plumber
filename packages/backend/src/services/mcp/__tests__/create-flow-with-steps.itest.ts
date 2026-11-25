@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -23,32 +23,35 @@ const mocks = vi.hoisted(() => ({
   createStepInTransaction: vi.fn(),
 }))
 
-vi.mock('../create-step', async (importOriginal) => {
+vi.mock(import('../create-step'), async (importOriginal) => {
   const actual = await importOriginal<typeof import('../create-step')>()
   mocks.createStepInTransaction.mockImplementation(
     actual.createStepInTransaction,
   )
+
   return { ...actual, createStepInTransaction: mocks.createStepInTransaction }
 })
 
 vi.mock(
-  '@/apps/formsg/triggers/new-submission/create-mrf-steps',
+  import('@/apps/formsg/triggers/new-submission/create-mrf-steps'),
   async (importOriginal) => {
     const actual =
       await importOriginal<
         typeof import('@/apps/formsg/triggers/new-submission/create-mrf-steps')
       >()
+
     mocks.createMrfSteps.mockImplementation(actual.createMrfSteps)
+
     return { ...actual, createMrfSteps: mocks.createMrfSteps }
   },
 )
 
-vi.mock('@/helpers/launch-darkly', () => ({
+vi.mock(import('@/helpers/launch-darkly'), () => ({
   getAllLdFlags: mocks.getAllLdFlags,
   getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
-vi.mock('../fetch-public-form', () => ({
+vi.mock(import('../fetch-public-form'), () => ({
   fetchPublicForm: mocks.fetchPublicForm,
 }))
 
@@ -92,7 +95,7 @@ const formsgTrigger = {
   position: 1,
 }
 
-describe('createFlowWithStepsService', () => {
+describe(createFlowWithStepsService, () => {
   beforeEach(async () => {
     mocks.fetchPublicForm.mockReset()
     mocks.getAllLdFlags.mockResolvedValue({
@@ -612,7 +615,7 @@ describe('createFlowWithStepsService', () => {
       }),
     ).rejects.toThrow('Action can only be created by system')
 
-    expect(await Flow.query().where('user_id', user.id)).toEqual([])
+    await expect(Flow.query().where('user_id', user.id)).resolves.toEqual([])
   })
 
   it('rejects action parameters that the action validator rejects', async () => {
@@ -672,7 +675,7 @@ describe('createFlowWithStepsService', () => {
       }),
     ).rejects.toThrow('Action can only be created by system')
 
-    expect(await Flow.query().where('user_id', user.id)).toEqual([])
+    await expect(Flow.query().where('user_id', user.id)).resolves.toEqual([])
   })
 
   it('saves a keyless placeholder next to keyed steps', async () => {
@@ -792,6 +795,7 @@ describe('createFlowWithStepsService', () => {
           (s.parameters as { mrf?: { approvalField?: string } }).mrf
             ?.approvalField,
       )
+
       expect(approvalFields).toEqual([undefined, APPROVAL_FIELD, undefined])
     })
 
@@ -866,7 +870,9 @@ describe('createFlowWithStepsService', () => {
         }),
       ).rejects.toThrow('This form is not public')
 
-      expect(await Flow.query().where('user_id', user.id)).toHaveLength(0)
+      await expect(
+        Flow.query().where('user_id', user.id),
+      ).resolves.toHaveLength(0)
     })
 
     it('creates no pipe when the stage steps fail', async () => {
@@ -880,11 +886,13 @@ describe('createFlowWithStepsService', () => {
         steps: [formsgTrigger],
         traceId: 'trace-stage-failure',
         formUrl: FORM_URL,
-      }).catch((e: unknown) => e)
+      }).catch((error_: unknown) => error_)
 
       expect(error).toBeInstanceOf(MrfStageStepsError)
       expect((error as Error).message).toContain('The pipe was not created')
-      expect(await Flow.query().where('user_id', user.id)).toHaveLength(0)
+      await expect(
+        Flow.query().where('user_id', user.id),
+      ).resolves.toHaveLength(0)
     })
 
     it('keeps the size limit message when a stage step is too large', async () => {
@@ -988,7 +996,9 @@ describe('createFlowWithStepsService', () => {
         }),
       ).rejects.toBeInstanceOf(MrfStageStepsError)
 
-      expect(await Flow.query().where('user_id', user.id)).toHaveLength(0)
+      await expect(
+        Flow.query().where('user_id', user.id),
+      ).resolves.toHaveLength(0)
     })
 
     describe('actions placed after a stage', () => {
@@ -997,11 +1007,13 @@ describe('createFlowWithStepsService', () => {
         key: 'sendTransactionalEmail',
         type: 'action' as const,
       }
+
       const row = {
         appKey: 'tiles',
         key: 'createTileRow',
         type: 'action' as const,
       }
+
       const keys = (steps: { key?: string | null }[]) => steps.map((s) => s.key)
 
       it('puts each action after its stage and the reject action on the reject path', async () => {
@@ -1053,12 +1065,13 @@ describe('createFlowWithStepsService', () => {
 
       it('places actions on two approval stages whatever order they are listed in', async () => {
         const stage = (name: string, approvalField?: string) => ({
-          _id: randomUUID().replace(/-/g, '').slice(0, 24),
+          _id: randomUUID().replaceAll('-', '').slice(0, 24),
           workflow_type: 'static',
           edit: [] as string[],
           step_name: name,
           ...(approvalField && { approval_field: approvalField }),
         })
+
         mocks.fetchPublicForm.mockResolvedValue({
           ...mrfForm,
           form: {
@@ -1091,6 +1104,7 @@ describe('createFlowWithStepsService', () => {
           step.key === 'mrfSubmission'
             ? step.config?.stepName
             : `${step.key}${step.config?.approval ? ' (reject)' : ''}`
+
         expect(result.steps.map(label)).toEqual([
           'newSubmission',
           'First approval',
@@ -1102,14 +1116,17 @@ describe('createFlowWithStepsService', () => {
           'Final',
           'sendTransactionalEmail',
         ])
+
         const [, firstApproval, , firstReject, secondApproval, , secondReject] =
           result.steps
+
         expect(firstReject.config?.approval?.stepId).toBe(firstApproval.id)
         expect(secondReject.config?.approval?.stepId).toBe(secondApproval.id)
       })
 
       it('puts a For-each at the end of the last stage and rejects one on an earlier stage', async () => {
         mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+
         const loop = {
           appKey: 'toolbox',
           key: 'forEach',
@@ -1127,6 +1144,7 @@ describe('createFlowWithStepsService', () => {
           traceId: 'trace-mrf-loop',
           formUrl: FORM_URL,
         })
+
         expect(keys(result.steps)).toEqual([
           'newSubmission',
           'mrfSubmission',
@@ -1152,6 +1170,7 @@ describe('createFlowWithStepsService', () => {
           key: 'forEach',
           type: 'action' as const,
         }
+
         const delay = {
           appKey: 'delay',
           key: 'delayFor',
@@ -1320,6 +1339,7 @@ describe('createFlowWithStepsService', () => {
           'mrfSubmission',
         ])
         const approvalId = result.steps[1].id
+
         for (const step of result.steps.slice(2, 5)) {
           expect(step.config.aiBuilderConfig).toEqual([
             { traceId: 'trace-mrf-if', tool: 'create_step' },
@@ -1329,6 +1349,7 @@ describe('createFlowWithStepsService', () => {
             stepId: approvalId,
           })
         }
+
         expect(result.steps[2].config?.[BLOCK_END_STEP_ID]).toBe(
           result.steps[3].id,
         )
@@ -1370,7 +1391,9 @@ describe('createFlowWithStepsService', () => {
             formUrl: FORM_URL,
           }),
         ).rejects.toThrow(message)
-        expect(await Flow.query().where('user_id', user.id)).toHaveLength(0)
+        await expect(
+          Flow.query().where('user_id', user.id),
+        ).resolves.toHaveLength(0)
       })
 
       it('rejects mrf_stage when the form is not MRF', async () => {
@@ -1415,7 +1438,7 @@ describe('createFlowWithStepsService', () => {
             .mockImplementationOnce(real)
             .mockRejectedValueOnce(new Error('boom'))
 
-          const error = await build(user).catch((e: unknown) => e)
+          const error = await build(user).catch((error_: unknown) => error_)
 
           expect(error).toBeInstanceOf(MrfPipeStepsError)
           expect((error as Error).message).toContain('no action was added')
@@ -1451,8 +1474,10 @@ describe('createFlowWithStepsService', () => {
         it('gives up after three conflicts and adds nothing', async () => {
           mocks.fetchPublicForm.mockResolvedValue(mrfForm)
           const user = await newUser()
+
           const conflict = () =>
             Object.assign(new Error('conflict'), { code: '40001' })
+
           mocks.createStepInTransaction
             .mockRejectedValueOnce(conflict())
             .mockRejectedValueOnce(conflict())
@@ -1489,7 +1514,9 @@ describe('createFlowWithStepsService', () => {
             formUrl: FORM_URL,
           }),
         ).rejects.toThrow('Action can only be created by system')
-        expect(await Flow.query().where('user_id', user.id)).toEqual([])
+        await expect(Flow.query().where('user_id', user.id)).resolves.toEqual(
+          [],
+        )
       })
 
       it('reports the pipe id when an action cannot be added', async () => {
@@ -1511,7 +1538,7 @@ describe('createFlowWithStepsService', () => {
           ],
           traceId: 'trace-mrf-partial',
           formUrl: FORM_URL,
-        }).catch((e: unknown) => e)
+        }).catch((error_: unknown) => error_)
 
         expect(error).toBeInstanceOf(MrfPipeStepsError)
         const [flow] = await Flow.query().where('user_id', user.id)

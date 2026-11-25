@@ -39,11 +39,13 @@ function isAbortError(error: unknown): boolean {
   if (error == null || typeof error !== 'object') {
     return false
   }
+
   // Prefer the DOM/Node AbortError name. Avoid substring matching on message —
   // litellm fallback dumps sometimes mention "aborted" mid-string.
   if ('name' in error && error.name === 'AbortError') {
     return true
   }
+
   return (
     error instanceof Error && error.message === 'This operation was aborted'
   )
@@ -62,9 +64,11 @@ function looksLikeProviderNoise(message: string): boolean {
 
 function extractProviderMessage(error: APICallError): string {
   const parsedData = liteLlmErrorDataSchema.safeParse(error.data)
+
   if (parsedData.success) {
     return parsedData.data.error.message
   }
+
   return error.message
 }
 
@@ -72,15 +76,19 @@ function mapStatusToMessage(statusCode: number | undefined): string | null {
   if (statusCode === 429) {
     return 'The AI service is temporarily busy. Please try again in a moment.'
   }
+
   if (statusCode === 408 || statusCode === 504) {
     return 'The AI service took too long to respond. Please try again.'
   }
+
   if (statusCode === 413) {
     return 'Your conversation is too long for the AI to process. Please start a new chat.'
   }
+
   if (statusCode !== undefined && statusCode >= 500) {
     return 'The AI service is temporarily unavailable. Please try again.'
   }
+
   return null
 }
 
@@ -88,9 +96,11 @@ function mapProviderMessage(message: string): string {
   if (/rate.?limit|429/i.test(message)) {
     return 'The AI service is temporarily busy. Please try again in a moment.'
   }
+
   if (/timeout|timed?\s*out|504|408/i.test(message)) {
     return 'The AI service took too long to respond. Please try again.'
   }
+
   if (
     /context.?length|token.?limit|too many tokens|maximum context/i.test(
       message,
@@ -98,14 +108,17 @@ function mapProviderMessage(message: string): string {
   ) {
     return 'Your conversation is too long for the AI to process. Please start a new chat.'
   }
+
   return AI_CHAT_GENERIC_ERROR_MESSAGE
 }
 
 function mapApiCallError(error: APICallError): string {
   const fromStatus = mapStatusToMessage(error.statusCode)
+
   if (fromStatus) {
     return fromStatus
   }
+
   return mapProviderMessage(extractProviderMessage(error))
 }
 
@@ -147,6 +160,7 @@ export function getAiChatErrorMessage(error: unknown): string {
     if (looksLikeProviderNoise(error.message)) {
       return mapProviderMessage(error.message)
     }
+
     return AI_CHAT_GENERIC_ERROR_MESSAGE
   }
 

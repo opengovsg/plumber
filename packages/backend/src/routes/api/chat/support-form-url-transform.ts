@@ -12,6 +12,7 @@ function placeholderPrefixLength(text: string): number {
       return length
     }
   }
+
   return 0
 }
 
@@ -33,6 +34,7 @@ export function replaceSupportFormUrlPlaceholder(
     ) => {
       const pending = pendingById.get(id)
       pendingById.delete(id)
+
       if (pending) {
         controller.enqueue({ type: 'text-delta', id, text: pending })
       }
@@ -47,17 +49,22 @@ export function replaceSupportFormUrlPlaceholder(
           const text = (
             (pendingById.get(chunk.id) ?? '') + chunk.text
           ).replaceAll(SUPPORT_FORM_URL_PLACEHOLDER, supportFormUrl)
+
           const heldLength = placeholderPrefixLength(text)
           pendingById.set(chunk.id, text.slice(text.length - heldLength))
           const ready = text.slice(0, text.length - heldLength)
+
           if (ready) {
             controller.enqueue({ ...chunk, text: ready })
           }
+
           return
         }
+
         if (chunk.type === 'text-end') {
           flush(chunk.id, controller)
         }
+
         controller.enqueue(chunk)
       },
       flush(controller) {

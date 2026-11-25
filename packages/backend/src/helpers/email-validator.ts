@@ -8,7 +8,9 @@ export async function validateAndParseEmail(
   if (typeof input !== 'string') {
     return false
   }
+
   const email = input.toLowerCase().trim()
+
   if (!validator.validate(email)) {
     return false
   }

@@ -32,6 +32,7 @@ export function requireAuthentication(
 ) {
   if (!req.context?.currentUser) {
     res.status(401).json({ error: 'Not Authorised!' })
+
     return
   }
 
@@ -68,6 +69,7 @@ export function blockAdminOperations(
 ) {
   if (req.context?.isAdminOperation) {
     res.status(403).json({ error: 'Admin operations are read-only' })
+
     return
   }
 

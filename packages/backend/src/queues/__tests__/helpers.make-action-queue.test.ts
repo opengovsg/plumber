@@ -7,9 +7,11 @@ const mocks = vi.hoisted(() => {
 
   return {
     // BullMQ queue mocks
-    queueConstructor: vi.fn(function () {
-      return { on: queueOn }
-    }),
+    queueConstructor: vi.fn(
+      class {
+        on = queueOn
+      },
+    ),
     queueOn,
 
     // Misc mocks
@@ -18,12 +20,13 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@taskforcesh/bullmq-pro', () => ({
+vi.mock(import('@taskforcesh/bullmq-pro'), () => ({
   QueuePro: mocks.queueConstructor,
 }))
 
-vi.mock('process', async () => {
+vi.mock(import('node:process'), async () => {
   const process = await vi.importActual<typeof import('process')>('process')
+
   return {
     default: {
       ...process,
@@ -33,26 +36,26 @@ vi.mock('process', async () => {
   }
 })
 
-vi.mock('@/config/redis', () => ({
+vi.mock(import('@/config/redis'), () => ({
   createRedisClient: vi.fn(() => 'mock redis client'),
 }))
 
-vi.mock('@/helpers/tracer', () => ({
+vi.mock(import('@/helpers/tracer'), () => ({
   default: {
     wrap: vi.fn(() => ({})),
   },
 }))
 
-vi.mock('@/apps', () => ({
+vi.mock(import('@/apps'), () => ({
   default: {},
 }))
 
-vi.mock('@/helpers/generate-error-email', () => ({
+vi.mock(import('@/helpers/generate-error-email'), () => ({
   isErrorEmailAlreadySent: vi.fn(),
   sendErrorEmail: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: vi.fn(),
     warn: vi.fn(),
@@ -60,7 +63,7 @@ vi.mock('@/helpers/logger', () => ({
   },
 }))
 
-describe('makeActionQueue', () => {
+describe(makeActionQueue, () => {
   afterEach(() => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
@@ -86,6 +89,7 @@ describe('makeActionQueue', () => {
 
   it('exits when redis refuses a connection', () => {
     makeActionQueue({ queueName: 'some-queue' })
+
     const onError = mocks.queueOn.mock.calls.find(
       ([event]) => event === 'error',
     )![1] as (err: Error) => void

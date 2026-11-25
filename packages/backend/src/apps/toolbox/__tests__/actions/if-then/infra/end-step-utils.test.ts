@@ -11,7 +11,7 @@ import {
   remapIfThenEndStepIdsOnDuplicateBranch,
 } from '../../../../actions/if-then/infra/end-step-utils'
 
-type Fixture = {
+interface Fixture {
   id: string
   appKey?: string
   key?: string
@@ -73,7 +73,7 @@ const blank = (id: string, position: number): Fixture => ({
   position,
 })
 
-describe('deriveIfThenV1EndStep', () => {
+describe(deriveIfThenV1EndStep, () => {
   it('derives the extent of a 2-branch block up to the step before the next if-then', () => {
     const ifThenA = ifThen('ifThenA', 2)
     const stepA = plain('stepA', 3)
@@ -89,6 +89,7 @@ describe('deriveIfThenV1EndStep', () => {
     const ifThenA = ifThen('ifThenA', 2)
     const ifThenB = ifThen('ifThenB', 4)
     const ifThenC = ifThen('ifThenC', 6)
+
     const steps = [
       trigger(1),
       ifThenA,
@@ -106,6 +107,7 @@ describe('deriveIfThenV1EndStep', () => {
 
   it('extends to the end of the flow when there is no following if-then', () => {
     const ifThenA = ifThen('ifThenA', 2)
+
     const steps = [
       trigger(1),
       ifThenA,
@@ -127,9 +129,11 @@ describe('deriveIfThenV1EndStep', () => {
 
   it('clamps a main-flow block to the step before an mrfSubmission', () => {
     const ifThenA = ifThen('ifThenA', 2)
+
     const rejectIfThen = ifThen('rejectIfThen', 5, {
       parameters: { depth: '0' },
     })
+
     const steps = [
       trigger(1),
       ifThenA,
@@ -144,6 +148,7 @@ describe('deriveIfThenV1EndStep', () => {
 
   it('clamps a rejection-branch block to the step before the next mrfSubmission', () => {
     const ifThenA = ifThen('ifThenA', 3, { config: REJECT_MANAGER })
+
     const steps = [
       trigger(1),
       mrfSubmission('mrfManager', 2),
@@ -159,6 +164,7 @@ describe('deriveIfThenV1EndStep', () => {
 
   it('clamps a main-flow block to the step before a rejection branch starts', () => {
     const ifThenA = ifThen('ifThenA', 3)
+
     const steps = [
       trigger(1),
       mrfSubmission('mrfDirector', 2),
@@ -173,6 +179,7 @@ describe('deriveIfThenV1EndStep', () => {
 
   it('clamps at a step belonging to a different rejection branch', () => {
     const ifThenA = ifThen('ifThenA', 3, { config: REJECT_MANAGER })
+
     const steps = [
       trigger(1),
       mrfSubmission('mrfManager', 2),
@@ -186,6 +193,7 @@ describe('deriveIfThenV1EndStep', () => {
 
   it('clamps the no-following-if-then case instead of running to the flow end', () => {
     const ifThenA = ifThen('ifThenA', 3, { config: REJECT_MANAGER })
+
     const steps = [
       trigger(1),
       mrfSubmission('mrfManager', 2),
@@ -200,6 +208,7 @@ describe('deriveIfThenV1EndStep', () => {
 
   it('returns the if-then itself when its region ends immediately after it', () => {
     const ifThenA = ifThen('ifThenA', 3, { config: REJECT_MANAGER })
+
     const steps = [
       trigger(1),
       mrfSubmission('mrfManager', 2),
@@ -215,6 +224,7 @@ describe('deriveIfThenV1EndStep', () => {
     const ifThenA = ifThen('ifThenA', 2)
     const nested = ifThen('nested', 4, { parameters: { depth: '1' } })
     const ifThenB = ifThen('ifThenB', 6)
+
     const steps = [
       trigger(1),
       ifThenA,
@@ -229,7 +239,7 @@ describe('deriveIfThenV1EndStep', () => {
   })
 })
 
-describe('findBlankPlaceholderMemberIds', () => {
+describe(findBlankPlaceholderMemberIds, () => {
   it('finds a lone blank child that is the whole block', () => {
     const ifThenA = ifThen('ifThenA', 2)
     const child = blank('child', 3)
@@ -295,7 +305,7 @@ const markedIfThen = (
   endStepId: string,
 ): Fixture => ifThen(id, position, { config: { endStepId } })
 
-describe('reassignIfThenEndStepsOnDelete', () => {
+describe(reassignIfThenEndStepsOnDelete, () => {
   it('repoints a block whose endStep (tail) was deleted to the new highest survivor', () => {
     const block = markedIfThen('A', 2, 's4')
     const steps = [trigger(1), block, plain('s3', 3), plain('s4', 4)]
@@ -307,6 +317,7 @@ describe('reassignIfThenEndStepsOnDelete', () => {
 
   it('repoints to the highest surviving member when the tail run is deleted', () => {
     const block = markedIfThen('A', 2, 's5')
+
     const steps = [
       trigger(1),
       block,
@@ -331,6 +342,7 @@ describe('reassignIfThenEndStepsOnDelete', () => {
 
   it('leaves a block untouched when a mid-block member is deleted but the endStep survives', () => {
     const block = markedIfThen('A', 2, 's5')
+
     const steps = [
       trigger(1),
       block,
@@ -375,7 +387,7 @@ describe('reassignIfThenEndStepsOnDelete', () => {
   })
 })
 
-describe('expandIfThenBlockDeletions', () => {
+describe(expandIfThenBlockDeletions, () => {
   const ids = (set: Set<string>) => [...set].sort()
 
   it('expands a single marked if-then id to its whole block range', () => {
@@ -386,6 +398,7 @@ describe('expandIfThenBlockDeletions', () => {
       steps,
       ['A'],
     )
+
     expect(ids(expandedIds)).toEqual(['A', 's3', 's4'])
     expect(danglingIfThenIds).toEqual([])
   })
@@ -406,6 +419,7 @@ describe('expandIfThenBlockDeletions', () => {
       steps,
       ['L'],
     )
+
     expect(ids(expandedIds)).toEqual(['L'])
     expect(danglingIfThenIds).toEqual([])
   })
@@ -418,6 +432,7 @@ describe('expandIfThenBlockDeletions', () => {
       steps,
       ['A'],
     )
+
     expect(ids(expandedIds)).toEqual(['A'])
     expect(danglingIfThenIds).toEqual([])
   })
@@ -430,6 +445,7 @@ describe('expandIfThenBlockDeletions', () => {
       steps,
       ['A'],
     )
+
     expect(ids(expandedIds)).toEqual(['A'])
     expect(danglingIfThenIds).toEqual(['A'])
   })
@@ -442,6 +458,7 @@ describe('expandIfThenBlockDeletions', () => {
       steps,
       ['A'],
     )
+
     expect(ids(expandedIds)).toEqual(['A'])
     expect(danglingIfThenIds).toEqual(['A'])
   })
@@ -456,9 +473,10 @@ describe('expandIfThenBlockDeletions', () => {
   })
 })
 
-describe('reassignIfThenEndStepsOnReorder', () => {
+describe(reassignIfThenEndStepsOnReorder, () => {
   it('moves the endStep to the member that now sits at the highest position', () => {
     const block = markedIfThen('A', 2, 's5')
+
     const preSteps = [
       trigger(1),
       block,
@@ -466,6 +484,7 @@ describe('reassignIfThenEndStepsOnReorder', () => {
       plain('s4', 4),
       plain('s5', 5),
     ]
+
     const newPositions = [
       { id: 's5', position: 3 },
       { id: 's3', position: 4 },
@@ -479,6 +498,7 @@ describe('reassignIfThenEndStepsOnReorder', () => {
 
   it('is a no-op when the reorder does not touch a block', () => {
     const block = markedIfThen('A', 2, 's3')
+
     const preSteps = [
       trigger(1),
       block,
@@ -486,6 +506,7 @@ describe('reassignIfThenEndStepsOnReorder', () => {
       plain('a4', 4),
       plain('a5', 5),
     ]
+
     const newPositions = [
       { id: 'a5', position: 4 },
       { id: 'a4', position: 5 },
@@ -498,6 +519,7 @@ describe('reassignIfThenEndStepsOnReorder', () => {
     const before = plain('before', 2)
     const block = markedIfThen('A', 3, 's5')
     const preSteps = [trigger(1), before, block, plain('s4', 4), plain('s5', 5)]
+
     const newPositions = [
       { id: 'A', position: 2 },
       { id: 's4', position: 3 },
@@ -512,6 +534,7 @@ describe('reassignIfThenEndStepsOnReorder', () => {
   it('leaves an empty (self-referencing) block untouched', () => {
     const block = markedIfThen('A', 2, 'A')
     const preSteps = [trigger(1), block, plain('a3', 3), plain('a4', 4)]
+
     const newPositions = [
       { id: 'a3', position: 4 },
       { id: 'a4', position: 3 },
@@ -523,6 +546,7 @@ describe('reassignIfThenEndStepsOnReorder', () => {
   it('leaves a block with a dangling marker untouched', () => {
     const block = markedIfThen('A', 2, 'ghost')
     const preSteps = [trigger(1), block, plain('s3', 3), plain('s4', 4)]
+
     const newPositions = [
       { id: 's3', position: 4 },
       { id: 's4', position: 3 },
@@ -534,6 +558,7 @@ describe('reassignIfThenEndStepsOnReorder', () => {
   it('repairs only the block whose interior was reordered', () => {
     const blockA = markedIfThen('A', 2, 'a4')
     const blockB = markedIfThen('B', 5, 'b7')
+
     const preSteps = [
       trigger(1),
       blockA,
@@ -543,6 +568,7 @@ describe('reassignIfThenEndStepsOnReorder', () => {
       plain('b6', 6),
       plain('b7', 7),
     ]
+
     const newPositions = [
       { id: 'b7', position: 6 },
       { id: 'b6', position: 7 },
@@ -554,7 +580,7 @@ describe('reassignIfThenEndStepsOnReorder', () => {
   })
 })
 
-describe('remapIfThenEndStepIdsOnDuplicate', () => {
+describe(remapIfThenEndStepIdsOnDuplicate, () => {
   it('remaps a marker to the copied endStep id', () => {
     const sourceSteps = [trigger(1), markedIfThen('A', 2, 's3'), plain('s3', 3)]
     const map = { trigger1: 'newTrigger', A: 'newA', s3: 'newS3' }
@@ -603,6 +629,7 @@ describe('remapIfThenEndStepIdsOnDuplicate', () => {
       markedIfThen('B', 4, 'b5'),
       plain('b5', 5),
     ]
+
     const map = {
       trigger1: 'nt',
       A: 'nA',
@@ -621,7 +648,7 @@ describe('remapIfThenEndStepIdsOnDuplicate', () => {
   })
 })
 
-describe('remapIfThenEndStepIdsOnDuplicateBranch', () => {
+describe(remapIfThenEndStepIdsOnDuplicateBranch, () => {
   it('remaps an intra-selection marker to the ordinal counterpart copy', () => {
     const sourceSelection = [markedIfThen('A', 2, 's2'), plain('s2', 3)]
     const newStepIds = ['nA', 'ns2']
@@ -677,6 +704,7 @@ describe('remapIfThenEndStepIdsOnDuplicateBranch', () => {
       markedIfThen('B', 4, 'b2'),
       plain('b2', 5),
     ]
+
     const newStepIds = ['nA', 'na2', 'nB', 'nb2']
 
     expect(

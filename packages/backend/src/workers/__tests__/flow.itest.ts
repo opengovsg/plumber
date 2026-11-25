@@ -12,12 +12,8 @@ import {
 import flowQueue from '@/queues/flow'
 import { worker as flowWorker } from '@/workers/flow'
 
-import {
-  backupWorker,
-  flushQueue,
-  restoreWorker,
-  type WorkerState,
-} from './test-helpers'
+import { backupWorker, flushQueue, restoreWorker } from './test-helpers'
+import type { WorkerState } from './test-helpers'
 
 const mocks = vi.hoisted(() => ({
   processFlow: vi.fn(async () => ({
@@ -33,13 +29,13 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock('@/queues/trigger', () => ({
+vi.mock(import('@/queues/trigger'), () => ({
   default: {
     add: vi.fn(),
   },
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     info: mocks.logInfo,
     error: mocks.logError,
@@ -47,7 +43,7 @@ vi.mock('@/helpers/logger', () => ({
   },
 }))
 
-vi.mock('@/models/flow', () => ({
+vi.mock(import('@/models/flow'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -57,7 +53,7 @@ vi.mock('@/models/flow', () => ({
   },
 }))
 
-vi.mock('@/services/flow', () => ({
+vi.mock(import('@/services/flow'), () => ({
   processFlow: mocks.processFlow,
 }))
 
@@ -103,6 +99,7 @@ describe('Flow worker', () => {
           resolve()
         })
       })
+
       const job = await flowQueue.add(
         'test-job',
         {
@@ -112,6 +109,7 @@ describe('Flow worker', () => {
           jobId: 'test-job-id',
         },
       )
+
       await jobProcessed
 
       expect(mocks.logInfo).toHaveBeenCalledWith(
@@ -129,6 +127,7 @@ describe('Flow worker', () => {
           resolve()
         })
       })
+
       const job = await flowQueue.add(
         'test-job',
         {
@@ -138,6 +137,7 @@ describe('Flow worker', () => {
           jobId: 'test-job-id',
         },
       )
+
       await jobProcessed
 
       expect(mocks.logError).toHaveBeenCalledWith(
@@ -155,6 +155,7 @@ describe('Flow worker', () => {
           resolve()
         })
       })
+
       await flowQueue.add(
         'test-job',
         {

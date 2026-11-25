@@ -3,10 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { tilesClient } from '@/config/tiles-database'
 
-import {
-  TableRowFilterOperator,
-  TableRowOutputWithTimestamps,
-} from '../../types'
+import type { TableRowOutputWithTimestamps } from '../../types'
+import { TableRowFilterOperator } from '../../types'
 import {
   createTableRow,
   createTableRows,
@@ -15,12 +13,12 @@ import {
   getTableRowCount,
   getTableRows,
 } from '../table-row-functions'
+import type { TestSetup } from './table-row-test-utils'
 import {
   BULK_INSERT_COUNT,
   createMultipleTestRows,
   createTestRowData,
   createTestSetup,
-  TestSetup,
 } from './table-row-test-utils'
 
 describe('table-row-functions: query operations', () => {
@@ -30,7 +28,7 @@ describe('table-row-functions: query operations', () => {
     setup = await createTestSetup()
   })
 
-  describe('getTableRowCount', () => {
+  describe(getTableRowCount, () => {
     it('should return the correct count of rows', async () => {
       let count = await getTableRowCount({ tableId: setup.testTable.id })
       expect(count).toBe(0)
@@ -48,7 +46,7 @@ describe('table-row-functions: query operations', () => {
     })
   })
 
-  describe('getTableRows', () => {
+  describe(getTableRows, () => {
     beforeEach(async () => {
       await createTableRows({
         tableId: setup.testTable.id,
@@ -66,11 +64,13 @@ describe('table-row-functions: query operations', () => {
           tableId: setup.testTable.id,
           order,
         })
+
         const { rows } = await getTableRows({
           tableId: setup.testTable.id,
           order,
           maxRows: 10,
         })
+
         expect(rows).toEqual(allRows.slice(0, 10))
       },
     )
@@ -91,11 +91,12 @@ describe('table-row-functions: query operations', () => {
         scanLimit: 5,
         maxRows: 10,
       })
+
       expect(rows).toHaveLength(5)
     })
   })
 
-  describe('findFirstMatchingRow', () => {
+  describe(findFirstMatchingRow, () => {
     const MATCHING_COUNT = 7
 
     beforeEach(async () => {
@@ -103,9 +104,11 @@ describe('table-row-functions: query operations', () => {
         BULK_INSERT_COUNT,
         setup.testColumnIds,
       )
+
       for (let i = 0; i < MATCHING_COUNT; i++) {
         dataArray[i][setup.testColumnIds[0]] = 'match'
       }
+
       await createTableRows({ tableId: setup.testTable.id, dataArray })
     })
 
@@ -121,6 +124,7 @@ describe('table-row-functions: query operations', () => {
       const firstMatch = await findFirstMatchingRow({
         tableId: setup.testTable.id,
       })
+
       expect(firstMatch?.matchCount).toBe(BULK_INSERT_COUNT)
     })
 
@@ -154,9 +158,12 @@ describe('table-row-functions: query operations', () => {
           filters: matchFilter(),
           order,
         })
+
         const queries: { sql: string; bindings: unknown[] }[] = []
+
         const recordQuery = (query: { sql: string; bindings: unknown[] }) =>
           queries.push(query)
+
         tilesClient.on('query', recordQuery)
 
         try {
@@ -182,11 +189,12 @@ describe('table-row-functions: query operations', () => {
         tableId: setup.testTable.id,
         filters: [{ ...matchFilter()[0], value: 'no match' }],
       })
+
       expect(firstMatch).toBeNull()
     })
   })
 
-  describe('getRawRowById', () => {
+  describe(getRawRowById, () => {
     it('should retrieve a specific row by ID', async () => {
       const data = createTestRowData(setup.testColumnIds)
 

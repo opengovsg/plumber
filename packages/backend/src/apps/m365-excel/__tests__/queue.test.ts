@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   stepQueryResult: vi.fn(),
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -35,11 +35,13 @@ describe('Queue config', () => {
         fileId: 'mock-file-id',
       },
     })
+
     const groupConfig = await m365ExcelApp.queue!.getGroupConfigForJob!({
       flowId: 'test-flow-id',
       stepId: 'test-step-id',
       executionId: 'test-step-id',
     })
+
     expect(groupConfig).toEqual({
       id: 'mock-file-id',
     })

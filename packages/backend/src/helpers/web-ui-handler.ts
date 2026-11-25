@@ -1,6 +1,7 @@
-import { join } from 'path'
+import { join } from 'node:path'
 
-import express, { Application } from 'express'
+import type { Application } from 'express'
+import express from 'express'
 
 import appConfig from '@/config/app'
 

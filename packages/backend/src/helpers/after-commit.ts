@@ -11,8 +11,10 @@ export function runAfterCommit(
 ): void {
   if (!trx) {
     fn()
+
     return
   }
+
   // The rollback error already reaches the code that ran the transaction.
   trx.executionPromise.then(fn, (): void => {})
 }

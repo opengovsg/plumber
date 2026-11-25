@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { describe, expect, it } from 'vitest'
 
@@ -12,7 +12,7 @@ import {
 } from '@/apps/toolbox/common/get-for-each-variables'
 
 describe('get-for-each-variables', () => {
-  describe('isCheckboxItems', () => {
+  describe(isCheckboxItems, () => {
     it('should return true for array of strings', () => {
       const items = ['item1', 'item2', 'item3']
       expect(isCheckboxItems(items)).toBe(true)
@@ -56,10 +56,11 @@ describe('get-for-each-variables', () => {
     })
   })
 
-  describe('processItems', () => {
+  describe(processItems, () => {
     it('should process tiles data (with UUID column IDs)', () => {
       const col1Id = randomUUID()
       const col2Id = randomUUID()
+
       const mockData = {
         rows: [
           {
@@ -126,6 +127,7 @@ describe('get-for-each-variables', () => {
       // ULID format: 26 characters, base32 encoded
       const col1Id = '01ARZ3NDEKTSV4RRFFQ69G5FAV'
       const col2Id = '01BX5ZZKBKACTAV9WEVGEMMVS0'
+
       const mockData = {
         rows: [
           {
@@ -246,6 +248,7 @@ describe('get-for-each-variables', () => {
 
     it('should handle empty tiles rows', () => {
       const col1Id = randomUUID()
+
       const mockData = {
         rows: [] as any[],
         columns: [
@@ -330,6 +333,7 @@ describe('get-for-each-variables', () => {
 
     it('should handle single row with UUID column', () => {
       const colId = randomUUID()
+
       const mockData = {
         rows: [
           {
@@ -380,6 +384,7 @@ describe('get-for-each-variables', () => {
         columns: [] as any[],
         inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
       }
+
       const result = processItems(mockData)
 
       expect(result.inputSource).toBe(FOR_EACH_INPUT_SOURCE.M365_EXCEL)

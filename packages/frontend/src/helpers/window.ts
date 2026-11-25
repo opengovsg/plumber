@@ -1,7 +1,8 @@
 // Helper function to get origin from window.opener
 // try catch need since opener.location will throw error if opener is from different origin
 export function getOpenerOrigin(): string | undefined {
-  const opener = window.opener
+  const { opener } = window
+
   if (opener) {
     try {
       return opener.location.origin
@@ -9,5 +10,6 @@ export function getOpenerOrigin(): string | undefined {
       console.error(error)
     }
   }
+
   return undefined
 }

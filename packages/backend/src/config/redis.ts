@@ -1,4 +1,5 @@
-import ioRedis, { type RedisOptions } from 'ioredis'
+import ioRedis from 'ioredis'
+import type { RedisOptions } from 'ioredis'
 
 import logger from '@/helpers/logger'
 
@@ -21,6 +22,7 @@ export const REDIS_DB_INDEX = {
 function reconnectOnError(err: Error) {
   const targetError = 'READONLY'
   logger.error('Redis connection error', err)
+
   if (err.message.includes(targetError)) {
     // Only reconnect when the error contains "READONLY"
     // during node failover, this is thrown: 149: -READONLY You can't write against a read only replica.
@@ -28,6 +30,7 @@ function reconnectOnError(err: Error) {
     // We return 2 so that ioredis will resend the failed command after reconnecting.
     return 2
   }
+
   return false
 }
 

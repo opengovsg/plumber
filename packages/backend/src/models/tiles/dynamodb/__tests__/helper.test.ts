@@ -2,7 +2,7 @@ import { ElectroError } from 'electrodb'
 import { describe, expect, it } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
-import TableColumnMetadata from '@/models/table-column-metadata'
+import type TableColumnMetadata from '@/models/table-column-metadata'
 
 import {
   autoMarshallDataObj,
@@ -42,10 +42,11 @@ describe('dynamodb helpers', () => {
         mixed: '123abc',
       })
     })
+
     it('should leave unknown types as is', () => {
       const rawValue = {
         bool: true,
-        undefined: undefined,
+        undefined,
         null: null,
         date: new Date(),
       } as unknown as Record<string, string> // for bypassing type checks
@@ -61,11 +62,13 @@ describe('dynamodb helpers', () => {
         { id: '2', name: 'name2' },
         { id: '3', name: 'name3' },
       ] as TableColumnMetadata[]
+
       const data = {
         '1': 'value1',
         '2': 'value2',
         '3': 'value3',
       }
+
       expect(mapColumnIdsToNames(data, columns)).toEqual({
         name1: 'value1',
         name2: 'value2',
@@ -78,11 +81,13 @@ describe('dynamodb helpers', () => {
         { id: '1', name: 'name1' },
         { id: '3', name: 'name3' },
       ] as TableColumnMetadata[]
+
       const data = {
         '1': 'value1',
         '2': 'value2',
         '3': 'value3',
       }
+
       expect(mapColumnIdsToNames(data, columns)).toEqual({
         name1: 'value1',
         name3: 'value3',
@@ -93,11 +98,13 @@ describe('dynamodb helpers', () => {
   describe('strip invalid keys', () => {
     it('should strip away unknown column ids', () => {
       const columnIds = ['1', '3']
+
       const data = {
         '1': 'value1',
         '2': 'value2',
         '3': 'value3',
       }
+
       expect(stripInvalidKeys({ columnIds, data })).toEqual({
         '1': 'value1',
         '3': 'value3',
@@ -109,6 +116,7 @@ describe('dynamodb helpers', () => {
     it('should handle retriable errors', () => {
       const errMsg =
         'Throughput exceeds the current capacity of your table or index. DynamoDB is automatically scaling your table or index so please try again shortly. If exceptions persist, check if you have a hot key: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html'
+
       const throughputExceededError = Object.setPrototypeOf(
         {
           message: errMsg,
@@ -119,6 +127,7 @@ describe('dynamodb helpers', () => {
         },
         ElectroError.prototype,
       )
+
       expect(() => handleDynamoDBError(throughputExceededError)).toThrow(
         expect.objectContaining({ kind: 'internal' }),
       )
@@ -130,6 +139,7 @@ describe('dynamodb helpers', () => {
     it('should handle non-retriable errors', () => {
       const errMsg =
         'Number 202203297227616030000 is greater than Number.MAX_SAFE_INTEGER. Use BigInt.'
+
       const dataTypeError = Object.setPrototypeOf(
         {
           message: errMsg,
@@ -140,6 +150,7 @@ describe('dynamodb helpers', () => {
         },
         ElectroError.prototype,
       )
+
       expect(() => handleDynamoDBError(dataTypeError)).not.toThrow(
         RetriableError,
       )

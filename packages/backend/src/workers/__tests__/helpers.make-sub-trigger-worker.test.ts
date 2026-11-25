@@ -8,9 +8,12 @@ import { spyOnLogger } from '@/test/spy-on-logger'
 import { makeSubTriggerWorker } from '../helpers/make-sub-trigger-worker'
 
 const mocks = vi.hoisted(() => ({
-  workerConstructor: vi.fn(function () {
-    return { on: vi.fn(), close: vi.fn() }
-  }),
+  workerConstructor: vi.fn(
+    class {
+      on = vi.fn()
+      close = vi.fn()
+    },
+  ),
   tracerWrap: vi.fn((_name: string, processor: unknown) => processor),
   actionRun: vi.fn(),
   globalVariable: vi.fn(async () => ({ actionOutput: {} })),
@@ -18,34 +21,35 @@ const mocks = vi.hoisted(() => ({
   flow: { id: 'flow-id', active: true },
 }))
 
-vi.mock('@taskforcesh/bullmq-pro', async (importActual) => ({
+vi.mock(import('@taskforcesh/bullmq-pro'), async (importActual) => ({
   ...(await importActual<typeof import('@taskforcesh/bullmq-pro')>()),
   WorkerPro: mocks.workerConstructor,
 }))
 
-vi.mock('@/config/redis', async (importActual) => ({
+vi.mock(import('@/config/redis'), async (importActual) => ({
   ...(await importActual<typeof import('@/config/redis')>()),
   createRedisClient: vi.fn(() => 'mock redis client'),
 }))
 
-vi.mock('@/helpers/tracer', () => ({
+vi.mock(import('@/helpers/tracer'), () => ({
   default: {
     wrap: mocks.tracerWrap,
     scope: () => ({ active: (): null => null }),
   },
 }))
 
-vi.mock('@/helpers/global-variable', () => ({
+vi.mock(import('@/helpers/global-variable'), () => ({
   default: mocks.globalVariable,
 }))
 
-vi.mock('@/models/step', () => {
+vi.mock(import('@/models/step'), () => {
   const step = {
     id: 'step-id',
     getApp: vi.fn(async () => ({ key: 'formsg' })),
     $relatedQuery: vi.fn(),
     getActionCommand: vi.fn(async () => ({ run: mocks.actionRun })),
   }
+
   return {
     default: {
       query: () => ({
@@ -55,17 +59,18 @@ vi.mock('@/models/step', () => {
   }
 })
 
-vi.mock('@/models/flow', () => {
+vi.mock(import('@/models/flow'), () => {
   const flowQuery = {
     findById: () => flowQuery,
     withGraphJoined: () => flowQuery,
     withGraphFetched: () => flowQuery,
     throwIfNotFound: async () => mocks.flow,
   }
+
   return { default: { query: () => flowQuery } }
 })
 
-vi.mock('@/models/execution', () => ({
+vi.mock(import('@/models/execution'), () => ({
   default: {
     query: () => ({
       findById: () => ({
@@ -75,23 +80,23 @@ vi.mock('@/models/execution', () => ({
   },
 }))
 
-vi.mock('@/models/execution-step', () => ({ default: {} }))
+vi.mock(import('@/models/execution-step'), () => ({ default: {} }))
 
-vi.mock('@/queues/action', () => ({
+vi.mock(import('@/queues/action'), () => ({
   enqueueActionJob: vi.fn(),
 }))
 
-vi.mock('../helpers/worker-event-handlers', () => ({
+vi.mock(import('../helpers/worker-event-handlers'), () => ({
   registerWorkerEventHandlers: vi.fn(),
 }))
 
-vi.mock('../helpers/record-late-scheduled-start', () => ({
+vi.mock(import('../helpers/record-late-scheduled-start'), () => ({
   recordLateScheduledStart: mocks.recordLateScheduledStart,
 }))
 
 type Processor = (job: unknown) => Promise<unknown>
 
-describe('makeSubTriggerWorker', () => {
+describe(makeSubTriggerWorker, () => {
   let processor: Processor
 
   beforeEach(() => {
@@ -134,6 +139,7 @@ describe('makeSubTriggerWorker', () => {
       solution: 's',
       kind: 'third-party',
     })
+
     mocks.actionRun.mockRejectedValueOnce(stepError)
 
     const thrown = (await processor(job).catch((error) => error)) as Error

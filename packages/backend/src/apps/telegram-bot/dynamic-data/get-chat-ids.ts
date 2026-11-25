@@ -1,4 +1,4 @@
-import {
+import type {
   DynamicDataOutput,
   IDynamicData,
   IGlobalVariable,
@@ -8,7 +8,7 @@ import { z } from 'zod'
 import HttpError from '@/errors/http'
 import logger from '@/helpers/logger'
 
-import {
+import type {
   HasTelegramChat,
   TelegramGetUpdatesResponse,
   TelegramUpdate,
@@ -27,15 +27,18 @@ function getErrorMessage(e: unknown): string {
     if (e.response?.status === 409) {
       return UPDATES_CONFLICT_MESSAGE
     }
+
     const parsed = telegramErrorSchema.safeParse(e.response?.data)
+
     if (parsed.success) {
       return parsed.data.description
     }
   }
+
   return e instanceof Error ? e.message : 'Unknown error'
 }
 
-type ChatInfo = {
+interface ChatInfo {
   title: string
   id: number
 }
@@ -52,16 +55,21 @@ function extractChatFromUpdate(update: TelegramUpdate): ChatInfo | null {
   if (!messageObject) {
     return null
   }
+
   const chatObject = messageObject.chat
+
   if (!chatObject) {
     return null
   }
+
   const { title, username, type, id } = chatObject
 
   if (!id || !(title || username)) {
     return null
   }
+
   const name = `${title || username} (${type})`
+
   return { title: name, id }
 }
 
@@ -71,9 +79,11 @@ const dynamicData: IDynamicData = {
   async run($: IGlobalVariable): Promise<DynamicDataOutput> {
     const chatIdsMap: { name: string; value: string }[] = []
     const chatIdsSet = new Set<number>()
+
     try {
       const { data, request } =
         await $.http.get<TelegramGetUpdatesResponse>(getUpdatesApi)
+
       // logging for debugging
       logger.info(`Telegram ip success: ${request?.socket?.remoteAddress}`)
 
@@ -82,25 +92,30 @@ const dynamicData: IDynamicData = {
           data: [],
         }
       }
+
       data.result.reverse().forEach((update: TelegramUpdate) => {
         const chat = extractChatFromUpdate(update)
+
         if (!chat) {
           return
         }
+
         if (chatIdsSet.has(chat.id)) {
           return
         }
+
         chatIdsSet.add(chat.id)
         chatIdsMap.push({
           name: chat.title,
           value: chat.id.toString(),
         })
       })
+
       return { data: chatIdsMap }
-    } catch (e) {
+    } catch (error) {
       return {
         data: [],
-        error: { message: getErrorMessage(e) },
+        error: { message: getErrorMessage(error) },
       }
     }
   },

@@ -13,6 +13,7 @@ const { definePartsStyle, defineMultiStyleConfig } =
 const itemBaseStyle = defineStyle((props) => {
   // follow 50, 100 instead of 100, 200 just for Plumber
   const { colorScheme: c } = props
+
   return {
     _selected: {
       bg: `${c}.50`,
@@ -28,6 +29,7 @@ const itemBaseStyle = defineStyle((props) => {
 
 const baseStyle = definePartsStyle((props) => {
   const itemStyle = itemBaseStyle(props)
+
   return {
     item: itemStyle,
   }

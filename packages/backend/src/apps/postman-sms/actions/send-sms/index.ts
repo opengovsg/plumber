@@ -53,6 +53,7 @@ const action = {
 
   async run($) {
     const parsedParams = fieldSchema.safeParse($.step.parameters)
+
     if (parsedParams.success === false) {
       throw new StepError({
         name: `Configuration problem: ${firstZodParseError(parsedParams.error)}`,
@@ -60,7 +61,9 @@ const action = {
         kind: 'config',
       })
     }
+
     const authData = authDataSchema.safeParse($.auth.data)
+
     if (authData.success === false) {
       throw new StepError({
         name: `Invalid connection data: ${firstZodParseError(authData.error)}`,
@@ -84,6 +87,7 @@ const action = {
         },
       },
     )
+
     const parsedResponse = postmanMessageSchema.safeParse(response.data)
 
     if (parsedResponse.success) {

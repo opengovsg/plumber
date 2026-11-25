@@ -34,35 +34,33 @@ const STUB_CONTEXT = {
   req: {},
 } as unknown as Context
 
-vi.mock('@opengovsg/sgid-client', () => ({
-  SgidClient: function () {
-    return {
-      callback: mocks.sgidCallback,
-      userinfo: mocks.sgidUserInfo,
-    }
+vi.mock(import('@opengovsg/sgid-client'), () => ({
+  SgidClient: class {
+    callback = mocks.sgidCallback
+    userinfo = mocks.sgidUserInfo
   },
 }))
 
-vi.mock('@/helpers/auth', () => ({
+vi.mock(import('@/helpers/auth'), () => ({
   setAuthCookie: mocks.setAuthCookie,
   getOrCreateUser: mocks.getOrCreateUser,
   sendOnboardingEmail: mocks.sendOnboardingEmail,
   updateLastLogin: mocks.updateLastLogin,
 }))
 
-vi.mock('@/models/login-whitelist-entry', () => ({
+vi.mock(import('@/models/login-whitelist-entry'), () => ({
   default: {
     isWhitelisted: mocks.isWhitelistedEmail,
   },
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
   },
 }))
 
-vi.mock('jsonwebtoken', () => ({
+vi.mock(import('jsonwebtoken'), () => ({
   sign: mocks.signJwt,
 }))
 
@@ -82,6 +80,7 @@ describe('Login with SGID', () => {
         employment_title: 'Chief Barista',
       },
     ]
+
     mocks.sgidUserInfo.mockResolvedValueOnce({
       data: {
         'pocdex.public_officer_details': JSON.stringify(pocdexData),
@@ -213,6 +212,7 @@ describe('Login with SGID', () => {
           employment_title: 'Bean Scientist',
         },
       ]
+
       mocks.isWhitelistedEmail.mockResolvedValueOnce(isWhitelisted)
       mocks.sgidUserInfo.mockResolvedValueOnce({
         data: {
@@ -322,11 +322,13 @@ describe('Login with SGID', () => {
         employment_title: 'Derp',
       },
     ]
+
     mocks.sgidUserInfo.mockResolvedValueOnce({
       data: {
         'pocdex.public_officer_details': JSON.stringify(pocdexData),
       },
     })
+
     const expectedEntries = [
       {
         workEmail: 'loong_loong@potato.gov.sg',

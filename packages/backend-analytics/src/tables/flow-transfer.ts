@@ -32,11 +32,13 @@ function fetchTransferPage(
     .where('flow_transfers.id', '>', afterId)
     .orderBy('flow_transfers.id')
     .limit(pageSize)
+
   if (window) {
     query
       .where('flow_transfers.updated_at', '>=', window.start)
       .where('flow_transfers.updated_at', '<', window.end)
   }
+
   return query
 }
 

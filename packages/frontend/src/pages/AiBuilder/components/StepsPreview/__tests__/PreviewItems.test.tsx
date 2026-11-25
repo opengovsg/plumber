@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { buildPreviewItems, type PreviewStep } from '../helpers/previewItems'
+import { buildPreviewItems } from '../helpers/previewItems'
+import type { PreviewStep } from '../helpers/previewItems'
 import PreviewItems from '../PreviewItems'
 
 const mocks = vi.hoisted(() => ({
@@ -13,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   stepParametersByStepId: {} as Record<string, Record<string, unknown>>,
 }))
 
-vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
+vi.mock(import('@/pages/AiBuilder/AiBuilderContext'), () => ({
   useAiBuilderContext: () => ({
     output: mocks.output,
     isMobile: false,
@@ -22,18 +23,21 @@ vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
     variableLabelsByPath: new Map(),
   }),
 }))
-vi.mock('@/pages/AiBuilder/StepConfigContext', () => ({
+
+vi.mock(import('@/pages/AiBuilder/StepConfigContext'), () => ({
   useStepConfigContext: () => ({
     stepParametersByStepId: mocks.stepParametersByStepId,
     completedStepIds: mocks.completedStepIds,
   }),
 }))
-vi.mock('../StepParameterRows', () => ({
+
+vi.mock(import('../StepParameterRows'), () => ({
   default: ({ stepId }: { stepId: string }) => (
     <div data-testid="block-params" data-step={stepId} />
   ),
 }))
-vi.mock('../Step', () => ({
+
+vi.mock(import('../Step'), () => ({
   default: ({ step }: { step: IStep }) => (
     <div data-testid="step" data-step={step.id} />
   ),
@@ -69,12 +73,12 @@ function render(
 }
 
 function attrs(selector: string, attribute: string): string[] {
-  return Array.from(container.querySelectorAll(selector)).map(
+  return [...container.querySelectorAll(selector)].map(
     (element) => element.getAttribute(attribute) ?? '',
   )
 }
 
-describe('PreviewItems', () => {
+describe(PreviewItems, () => {
   beforeEach(() => {
     ;(
       globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -83,7 +87,7 @@ describe('PreviewItems', () => {
     mocks.completedStepIds = new Set()
     mocks.stepParametersByStepId = {}
     container = document.createElement('div')
-    document.body.appendChild(container)
+    document.body.append(container)
     root = createRoot(container)
   })
 
@@ -128,6 +132,7 @@ describe('PreviewItems', () => {
     const header = container.querySelector<HTMLElement>(
       '[data-testid="block-header"]',
     )
+
     act(() => header?.click())
     expect(attrs('[data-testid="block-params"]', 'data-step')).toEqual(['if'])
 

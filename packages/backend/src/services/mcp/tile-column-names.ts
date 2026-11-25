@@ -43,14 +43,17 @@ const columnNamesSchema = z
   )
   .superRefine((names, ctx) => {
     const seen = new Set<string>()
+
     for (const name of names) {
       const key = name.toLowerCase()
+
       if (seen.has(key)) {
         ctx.addIssue({
           code: 'custom',
           message: `Duplicate column name: ${name}`,
         })
       }
+
       seen.add(key)
     }
   })
@@ -75,9 +78,11 @@ function parseOrThrow<TSchema extends z.ZodType>(
   data: unknown,
 ): z.infer<TSchema> {
   const result = schema.safeParse(data)
+
   if (!result.success) {
     throw new UserFacingError(firstZodParseError(result.error))
   }
+
   return result.data
 }
 

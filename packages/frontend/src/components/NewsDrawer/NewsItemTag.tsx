@@ -18,10 +18,10 @@ const newFeatureTag = (
       marginTop: '1rem',
     }}
   >
-    <React.Fragment>
+    <>
       <BadgeLeftIcon as={BiSolidRocket} style={{ marginRight: '0.25rem' }} />
       New feature
-    </React.Fragment>
+    </>
   </Badge>
 )
 
@@ -34,25 +34,31 @@ const newEnhancementTag = (
       marginTop: '1rem',
     }}
   >
-    <React.Fragment>
+    <>
       <BadgeLeftIcon as={BiSolidSmile} style={{ marginRight: '0.25rem' }} />
       Enhancements
-    </React.Fragment>
+    </>
   </Badge>
 )
 
 function displayNewsTag(tag: string): JSX.Element {
   switch (tag) {
-    case NEW_FEATURE_TAG:
+    case NEW_FEATURE_TAG: {
       return newFeatureTag
-    case NEW_ENHANCEMENT_TAG:
+    }
+
+    case NEW_ENHANCEMENT_TAG: {
       return newEnhancementTag
-    default:
+    }
+
+    default: {
       return <></>
+    }
   }
 }
 
 export default function NewsItemTag(props: NewsItemTagProps) {
   const { tag } = props
+
   return <>{displayNewsTag(tag)}</>
 }

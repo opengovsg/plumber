@@ -4,7 +4,7 @@ import { PLUMPRO_FEATURE_FLAG } from '@/config/flags'
 
 import { resolveIsPlumPro } from '../useIsPlumPro'
 
-describe('resolveIsPlumPro', () => {
+describe(resolveIsPlumPro, () => {
   it('reads the PlumPro flag, defaulting to off', () => {
     const getFlagValue = vi.fn().mockReturnValue(false)
 
@@ -22,6 +22,6 @@ describe('resolveIsPlumPro', () => {
   })
 
   it('is false when the flag is missing', () => {
-    expect(resolveIsPlumPro(() => undefined)).toBe(false)
+    expect(resolveIsPlumPro(() => {})).toBe(false)
   })
 })

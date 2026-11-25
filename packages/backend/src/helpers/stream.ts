@@ -16,15 +16,21 @@ export async function pipeWebResponseToExpress(
   // Pipe the encoded body stream to Express response
   if (webResponse.body) {
     const reader = webResponse.body.getReader()
+
     const pump = async (): Promise<void> => {
       const { done, value } = await reader.read()
+
       if (done) {
         expressRes.end()
+
         return
       }
+
       expressRes.write(Buffer.from(value))
+
       return pump()
     }
+
     await pump()
   } else {
     expressRes.end()

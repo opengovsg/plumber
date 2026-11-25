@@ -1,9 +1,9 @@
 import { useMutation } from '@apollo/client'
-import { ITableColumnMetadata } from '@plumber/types'
+import type { ITableColumnMetadata } from '@plumber/types'
 import { useCallback, useState } from 'react'
-import { type SetOptional } from 'type-fest'
+import type { SetOptional } from 'type-fest'
 
-import { UpdateTableMutation } from '@/graphql/__generated__/graphql'
+import type { UpdateTableMutation } from '@/graphql/__generated__/graphql'
 import { UPDATE_TABLE } from '@/graphql/mutations/tiles/update-table'
 import { GET_TABLE } from '@/graphql/queries/tiles/get-table'
 
@@ -40,6 +40,7 @@ export function useUpdateTable() {
   const updateTableName = useCallback(
     (newName: string) => {
       setIsUpdatingTableName(true)
+
       return updateTable({
         variables: {
           input: {
@@ -61,6 +62,7 @@ export function useUpdateTable() {
   const createColumns = useCallback(
     (newColumnNames: string[], shouldRefetchQueries = true) => {
       setIsCreatingColumns(true)
+
       return updateTable({
         variables: {
           input: {
@@ -83,6 +85,7 @@ export function useUpdateTable() {
   const updateColumns = useCallback(
     (modifiedColumns: UpdateTableInput['input']['modifiedColumns']) => {
       setIsUpdatingColumns(true)
+
       return updateTable({
         variables: {
           input: {
@@ -104,6 +107,7 @@ export function useUpdateTable() {
   const deleteColumns = useCallback(
     (deletedColumns: UpdateTableInput['input']['deletedColumns']) => {
       setIsUpdatingColumns(true)
+
       return updateTable({
         variables: {
           input: {

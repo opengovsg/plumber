@@ -6,11 +6,11 @@ import {
   SESv2ServiceException,
   TooManyRequestsException,
 } from '@aws-sdk/client-sesv2'
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { ServiceException } from '@smithy/smithy-client'
 import { describe, expect, it, vi } from 'vitest'
 
-import HttpError from '@/errors/http'
+import type HttpError from '@/errors/http'
 import PartialStepError from '@/errors/partial-error'
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
@@ -21,7 +21,7 @@ import {
   throwPostmanStepError,
 } from '../../common/throw-errors'
 
-vi.mock('../../common/send-blacklist-email', () => ({
+vi.mock(import('../../common/send-blacklist-email'), () => ({
   createRequestBlacklistFormLink: vi.fn(() => 'https://form.example'),
 }))
 
@@ -37,9 +37,11 @@ function makeGlobal(testRun = false): IGlobalVariable {
 function makeNamedError(name: string, message: string, code?: string): Error {
   const error = new Error(message)
   error.name = name
+
   if (code !== undefined) {
     Object.assign(error, { code })
   }
+
   return error
 }
 
@@ -61,9 +63,10 @@ function catchThrown(
       isRetryWithoutAttachments: false,
       ...params,
     })
-  } catch (thrown) {
-    return thrown
+  } catch (error) {
+    return error
   }
+
   throw new Error('throwPostmanStepError did not throw')
 }
 
@@ -80,7 +83,7 @@ const postmanBlacklisted = () =>
     },
   })
 
-describe('throwPostmanStepError', () => {
+describe(throwPostmanStepError, () => {
   describe('config', () => {
     it.each([
       ['a Postman 400', postmanBlacklisted()],
@@ -332,7 +335,7 @@ describe('throwPostmanStepError', () => {
   })
 })
 
-describe('getSesErrorStatus', () => {
+describe(getSesErrorStatus, () => {
   it.each([
     [
       'TooManyRequestsException',

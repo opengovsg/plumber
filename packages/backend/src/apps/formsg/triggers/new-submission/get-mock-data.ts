@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { DateTime } from 'luxon'
 import { customAlphabet } from 'nanoid/async'
 
@@ -15,12 +15,12 @@ import {
 import convertTableAnswerArrayToTableObject from '../../common/process-table-field'
 import { getFormDetailsFromGlobalVariable } from '../../common/webhook-settings'
 
-type FormField = {
+interface FormField {
   _id: string
-  columns?: Array<{
+  columns?: {
     _id: string
     title?: string
-  }>
+  }[]
   fieldType: string
   fieldOptions?: string[]
   othersRadioButton?: boolean
@@ -38,7 +38,7 @@ const myInfoSampleResponses: Record<string, string> = {
 }
 
 // Adapted from https://github.com/opengovsg/FormSG/blob/82c5ba6fff7e9628b6c32449148e89c0224e9ff5/shared/types/form/form.ts#L96
-type PaymentProduct = {
+interface PaymentProduct {
   _id: string
   name: string
   description: string
@@ -63,10 +63,12 @@ function generateVerifiedSubmitterInfoData(
     case 'SP': // deprecated
     case 'MyInfo': {
       const filteredNric = filterNric($, MOCK_NRIC)
+
       if (filteredNric === null) {
         // Real decryption drops NRIC keys under "Remove", leaving no verified info.
         return {}
       }
+
       // for backwards compatibility with old forms that were created with sgID authType,
       // we need to return both uinFin and sgidUinFin
       return {
@@ -76,7 +78,8 @@ function generateVerifiedSubmitterInfoData(
         },
       }
     }
-    case 'CP':
+
+    case 'CP': {
       // Real decryption never applies the NRIC filter to CorpPass keys.
       return {
         verifiedSubmitterInfo: {
@@ -84,7 +87,9 @@ function generateVerifiedSubmitterInfoData(
           cpUen: MOCK_UEN,
         },
       }
+    }
   }
+
   return {}
 }
 
@@ -158,7 +163,7 @@ function patchMockData(
   formDetails: Record<string, any>,
   $: IGlobalVariable,
 ) {
-  const formFields = formDetails.form.form_fields as Array<FormField>
+  const formFields = formDetails.form.form_fields as FormField[]
 
   const isMrf =
     formDetails.form.responseMode === 'multirespondent' &&
@@ -175,6 +180,7 @@ function patchMockData(
       if (mockData.responses[formFields[i]._id].fieldType === 'checkbox') {
         mockData.responses[formFields[i]._id].answerArray =
           formFields[i].fieldOptions
+
         // include the others option if available
         if (formFields[i].othersRadioButton) {
           mockData.responses[formFields[i]._id].answerArray.push(
@@ -201,6 +207,7 @@ function patchMockData(
 
       // myInfo fields that do not have a proper sample response
       const myInfoAttr = formFields[i].myInfo?.attr
+
       if (myInfoAttr && myInfoAttr in myInfoSampleResponses) {
         mockData.responses[formFields[i]._id].answer =
           myInfoSampleResponses[myInfoAttr]
@@ -215,6 +222,7 @@ function patchMockData(
           i + 1,
           childrenObjectIndex,
         )
+
         Object.assign(newChildrenSubfieldResponses, childrenResponses)
         childrenObjectIndex += 1
         delete mockData.responses[formFields[i]._id] // remove the child records object after since it is giving a null from FormSG mock data
@@ -238,6 +246,7 @@ function patchMockData(
         if (!$.user) {
           throw new Error('Test run is missing the triggering user')
         }
+
         mockData.responses[formFields[i]._id].answer = $.user.email
       }
 
@@ -245,6 +254,7 @@ function patchMockData(
       if (mockData.responses[formFields[i]._id].fieldType === 'table') {
         const answerArray = mockData.responses[formFields[i]._id]
           .answerArray as string[][]
+
         const question = `${
           mockData.responses[formFields[i]._id].question
         } (${formFields[i].columns
@@ -284,6 +294,7 @@ async function getMockData(
   formSchema: Record<string, any>,
 ) {
   const { formId } = getFormDetailsFromGlobalVariable($)
+
   try {
     const { data } = await $.http.get('/v3/forms/:formId/sample-submission', {
       urlPathParams: {
@@ -309,13 +320,14 @@ async function getMockData(
       ...(formSchema.form.payments_field?.enabled &&
         generateMockPaymentData(formSchema.form.payments_field.products)),
     }
-  } catch (e) {
+  } catch (error) {
     logger.error('Mock data generation error', {
-      error: e,
-      formId: formId,
+      error,
+      formId,
     })
     throw new Error(
       'Unable to generate mock form data. Please make an actual submission to proceed.',
+      { cause: error },
     )
   }
 }

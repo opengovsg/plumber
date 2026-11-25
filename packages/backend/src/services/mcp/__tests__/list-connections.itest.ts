@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,12 +13,12 @@ const mocks = vi.hoisted(() => ({
   getRestrictedAppKeys: vi.fn(),
 }))
 
-vi.mock('@/helpers/launch-darkly', () => ({
+vi.mock(import('@/helpers/launch-darkly'), () => ({
   getAllLdFlags: mocks.getAllLdFlags,
   getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
-describe('listConnectionsService', () => {
+describe(listConnectionsService, () => {
   beforeEach(() => {
     mocks.getAllLdFlags.mockResolvedValue({})
     mocks.getRestrictedAppKeys.mockReturnValue([])
@@ -33,6 +33,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `list-conn-owned-${randomUUID()}@example.com`,
     })
+
     const conn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'slack',
@@ -60,10 +61,12 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `owner-${randomUUID()}@example.com`,
     })
+
     const other = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `other-${randomUUID()}@example.com`,
     })
+
     const conn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'slack',
@@ -83,6 +86,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `draft-conn-${randomUUID()}@example.com`,
     })
+
     const draftConn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'slack',
@@ -102,6 +106,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `fallback-label-${randomUUID()}@example.com`,
     })
+
     const conn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'postman',
@@ -122,6 +127,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `filter-appkey-${randomUUID()}@example.com`,
     })
+
     const slackConn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'slack',
@@ -130,6 +136,7 @@ describe('listConnectionsService', () => {
       draft: false,
       formattedData: {},
     })
+
     const postmanConn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'postman',
@@ -150,6 +157,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `system-added-${randomUUID()}@example.com`,
     })
+
     const mockConn = {
       id: randomUUID(),
       key: 'm365-excel',
@@ -157,6 +165,7 @@ describe('listConnectionsService', () => {
       description: 'Shared Excel connection',
       formattedData: { screenName: 'Excel' },
     }
+
     const getSystemAddedConnections = vi.fn().mockResolvedValue([mockConn])
     vi.spyOn(App, 'findOneByKey').mockResolvedValueOnce({
       auth: { connectionType: 'system-added', getSystemAddedConnections },
@@ -183,6 +192,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `formatted-data-${randomUUID()}@example.com`,
     })
+
     const conn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'slack',
@@ -207,6 +217,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `mrf-label-${randomUUID()}@example.com`,
     })
+
     const conn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'formsg',

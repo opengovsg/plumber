@@ -7,7 +7,7 @@ import type {
 } from '@plumber/types'
 import { get } from 'lodash'
 
-import { RawColumn, RawRow } from '@/components/VariablesList/utils'
+import type { RawColumn, RawRow } from '@/components/VariablesList/utils'
 import getStepName from '@/helpers/getStepName'
 
 // these are the variable types to display on the frontend (make visible)
@@ -27,6 +27,7 @@ export interface StepWithVariables {
   output: Variable[]
   addNew?: boolean
 }
+
 export interface Variable extends IDataOutMetadatum {
   /**
    * CAVEAT: not _just_ a name; it contains the lodash.get path for dataOut. Do
@@ -46,8 +47,8 @@ export interface Variable extends IDataOutMetadatum {
  */
 export interface TableVariable extends Variable {
   type: 'table'
-  columns: Array<{ id: string; name: string }>
-  sampleRows: Array<Record<string, unknown>>
+  columns: { id: string; name: string }[]
+  sampleRows: Record<string, unknown>[]
   totalRowCount: number
 }
 
@@ -58,12 +59,15 @@ function sortVariables(variables: Variable[]): void {
     if (a.order == null && b.order == null) {
       return 0
     }
+
     if (a.order == null) {
       return 1
     }
+
     if (b.order == null) {
       return -1
     }
+
     return a.order - b.order
   })
 }
@@ -143,12 +147,14 @@ const process = (
         ]
       : data.flatMap((item, index) => {
           const nextKey = joinBy('.', parentKey, index.toString())
+
           // shrinks the metadata based on the index of the array
           const nextMetadata = get(
             metadata,
             index.toString(),
             {},
           ) as IDataOutMetadatum
+
           return process(stepId, item, nextMetadata, nextKey)
         })
   }
@@ -234,16 +240,19 @@ export function extractVariables(
   if (!executionSteps) {
     return []
   }
+
   return (
     executionSteps
       .filter((executionStep: IExecutionStep) => {
         const hasDataOut = Object.keys(executionStep.dataOut ?? {}).length
+
         return hasDataOut
       })
       // sort by step position since the order of steps by createdAt is no longer preserved in single-step testing
       .sort((a, b) => a.step.position - b.step.position)
       .map((executionStep: IExecutionStep, index: number) => {
         const metadata = executionStep.dataOutMetadata ?? {}
+
         const variables = process(
           executionStep.stepId,
           executionStep.dataOut || {},

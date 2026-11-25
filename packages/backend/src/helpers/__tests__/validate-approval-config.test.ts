@@ -1,11 +1,11 @@
-import { IStep, IStepConfig } from '@plumber/types'
+import type { IStep, IStepConfig } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   stepQueryWhere: vi.fn(),
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: () => ({
       where: mocks.stepQueryWhere,
@@ -13,7 +13,7 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: vi.fn(),
     info: vi.fn(),
@@ -36,7 +36,7 @@ function createMockStep(overrides: Partial<IStep> = {}): IStep {
   } as unknown as IStep
 }
 
-describe('validateApprovalConfig', () => {
+describe(validateApprovalConfig, () => {
   beforeEach(() => {
     vi.resetAllMocks()
   })

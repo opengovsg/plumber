@@ -7,7 +7,7 @@ import verifyOtp from '@/graphql/mutations/verify-otp'
 import * as auth from '@/helpers/auth'
 import * as scrypt from '@/helpers/scrypt'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockContext } from './tiles/table.mock'
 
@@ -16,7 +16,7 @@ const TEST_OTP = '123456'
 const setAuthCookie = vi.fn()
 const sendOnboardingEmail = vi.fn()
 
-describe('verifyOtp', () => {
+describe(verifyOtp, () => {
   let context: Context
   let validOtpHash: string
   let user: User
@@ -135,6 +135,7 @@ describe('verifyOtp', () => {
     const user = await User.query().findOne({
       email: context.currentUser.email,
     })
+
     expect(user?.otpAttempts).toBe(5) // should not have incremented
   })
 
@@ -154,6 +155,7 @@ describe('verifyOtp', () => {
     const user = await User.query().findOne({
       email: context.currentUser.email,
     })
+
     expect(user?.otpAttempts).toBe(1)
 
     expect(sendOnboardingEmail).not.toHaveBeenCalled()
@@ -287,6 +289,7 @@ describe('verifyOtp', () => {
     const user = await User.query().findOne({
       email: context.currentUser.email,
     })
+
     expect(user?.otpAttempts).toBe(0)
     expect(sendOnboardingEmail).toHaveBeenCalled()
     expect(setAuthCookie).toHaveBeenCalledWith(context.res, {

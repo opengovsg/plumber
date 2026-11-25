@@ -1,4 +1,4 @@
-import {
+import type {
   IDataOutMetadata,
   IDataOutMetadatum,
   IExecutionStep,
@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import apps from '@/apps'
 
 import { ADDRESS_LABELS } from '../../common/constants'
-import { FormSchema, ParsedMrfWorkflowStep } from '../../common/types'
+import type { FormSchema, ParsedMrfWorkflowStep } from '../../common/types'
 import trigger from '../../triggers/new-submission'
 
 const PLUMBER_SUPPORT_SOLUTION =
@@ -36,16 +36,14 @@ const mockFormSchema: FormSchema = {
 const mocks = vi.hoisted(() => ({
   getMockData: vi.fn(),
   getFormDetailsFromGlobalVariable: vi.fn(),
-  fetchFormSchema: vi.fn((): FormSchema => {
-    return mockFormSchema
-  }),
+  fetchFormSchema: vi.fn((): FormSchema => mockFormSchema),
   removeMrfSteps: vi.fn(),
   createMrfSteps: vi.fn(),
   parseWorkflowData: vi.fn(),
   logError: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
     warn: vi.fn(),
@@ -53,33 +51,33 @@ vi.mock('@/helpers/logger', () => ({
   },
 }))
 
-vi.mock('../../triggers/new-submission/get-mock-data', () => ({
+vi.mock(import('../../triggers/new-submission/get-mock-data'), () => ({
   default: mocks.getMockData,
 }))
 
-vi.mock('../../triggers/new-submission/fetch-form-schema', () => ({
+vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
-vi.mock('../../triggers/new-submission/remove-mrf-steps', () => ({
+vi.mock(import('../../triggers/new-submission/remove-mrf-steps'), () => ({
   removeMrfSteps: mocks.removeMrfSteps,
 }))
 
-vi.mock('../../triggers/new-submission/create-mrf-steps', () => ({
+vi.mock(import('../../triggers/new-submission/create-mrf-steps'), () => ({
   createMrfSteps: mocks.createMrfSteps,
 }))
 
-vi.mock('../../triggers/new-submission/get-workflow-data', () => ({
+vi.mock(import('../../triggers/new-submission/get-workflow-data'), () => ({
   parseWorkflowData: mocks.parseWorkflowData,
 }))
 
-vi.mock('../../common/webhook-settings', () => ({
+vi.mock(import('../../common/webhook-settings'), () => ({
   registerWebhookUrl: vi.fn(),
   verifyWebhookUrl: vi.fn(),
   getFormDetailsFromGlobalVariable: mocks.getFormDetailsFromGlobalVariable,
 }))
 
-vi.mock('../../../../models/step', () => ({
+vi.mock(import('../../../../models/step'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -402,7 +400,7 @@ describe('new submission trigger', () => {
         mocks.createMrfSteps.mockRejectedValueOnce(new Error('db error'))
 
         const error = await trigger.testRun!($, { preferMock: true }).catch(
-          (e) => e,
+          (error_) => error_,
         )
 
         expect(error).toMatchObject({
@@ -424,7 +422,7 @@ describe('new submission trigger', () => {
         mocks.removeMrfSteps.mockRejectedValueOnce(new Error('db error'))
 
         const error = await trigger.testRun!($, { preferMock: true }).catch(
-          (e) => e,
+          (error_) => error_,
         )
 
         expect(error).toMatchObject({
@@ -513,6 +511,7 @@ describe('new submission trigger', () => {
     it('should computes order for questions and answers even if order is not provided', async () => {
       const fields = executionStep.dataOut!.fields as IJSONObject
       delete fields.textFieldId
+
       // generate a few fields
       for (let i = 0; i < 10; i++) {
         fields[`textFieldId${i + 1}`] = {
@@ -659,12 +658,13 @@ describe('new submission trigger', () => {
         const metadata = (await trigger.getDataOutMetadata!(executionStep))!
 
         expect(metadata).toHaveProperty('paymentContent')
+
         for (const key of Object.keys(
           executionStep.dataOut!.paymentContent as IJSONObject,
         )) {
           expect(metadata.paymentContent).toHaveProperty(key)
           expect(metadata.paymentContent[key]).toHaveProperty('label')
-          expect(typeof metadata.paymentContent[key].label).toBe('string')
+          expect(metadata.paymentContent[key].label).toBeTypeOf('string')
           expect(metadata.paymentContent[key].label.length).toBeGreaterThan(0)
         }
       })
@@ -687,6 +687,7 @@ describe('new submission trigger', () => {
       it('should not error out if new payment fields are added', async () => {
         const paymentContentObject = executionStep.dataOut!
           .paymentContent as IJSONObject
+
         paymentContentObject.futureProp = 'sample data'
 
         const metadata = (await trigger.getDataOutMetadata!(executionStep))!
@@ -698,6 +699,7 @@ describe('new submission trigger', () => {
           if (key === 'futureProp') {
             continue
           }
+
           expect(metadata.paymentContent[key].label.length).toBeGreaterThan(0)
         }
       })
@@ -837,6 +839,7 @@ describe('new submission trigger for answer array fields', () => {
 
       for (let i = 0; i < array.length; i++) {
         const nestedArray = array[i]
+
         for (let j = 0; j < array.length; j++) {
           expect(nestedArray[j].label).toBe(
             `2. Row ${i + 1} ${
@@ -860,6 +863,7 @@ describe('new submission trigger for answer array fields', () => {
 
     it('Address type: includes all address fields', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
+
       const addressMetadata = metadata.fields.addressFieldComplete
         .answerArray as IDataOutMetadatum[]
 
@@ -873,8 +877,10 @@ describe('new submission trigger for answer array fields', () => {
 
     it('Address type: includes all metadata for empty address fields', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
+
       const addressMetadata = metadata.fields.addressFieldPartial
         .answerArray as IDataOutMetadatum[]
+
       ADDRESS_LABELS.forEach((label, index) => {
         expect(addressMetadata[index].label).toEqual(
           `5.${index + 1}. ${label} - What is your address?`,
@@ -884,8 +890,10 @@ describe('new submission trigger for answer array fields', () => {
 
     it('Signature type: includes all metadata for signature fields but it is hidden', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
+
       const signatureMetadata = metadata.fields.signatureField
         .answerArray as IDataOutMetadatum[]
+
       expect(signatureMetadata).toHaveLength(2)
       signatureMetadata.forEach((metadata, index) => {
         expect(metadata.isHidden).toEqual(true)

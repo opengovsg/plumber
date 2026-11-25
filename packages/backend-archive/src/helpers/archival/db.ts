@@ -1,4 +1,5 @@
-import knex, { type Knex } from 'knex'
+import knex from 'knex'
+import type { Knex } from 'knex'
 import pg from 'pg'
 
 import { archivalConfig } from './config'

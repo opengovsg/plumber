@@ -15,6 +15,7 @@ function safeIdpErrorDescription(description: string | null): string | null {
   if (!description) {
     return null
   }
+
   // Keep user-facing IdP text short and avoid echoing anything that looks like
   // a secret or token.
   if (
@@ -23,6 +24,7 @@ function safeIdpErrorDescription(description: string | null): string | null {
   ) {
     return null
   }
+
   return description
 }
 
@@ -33,6 +35,7 @@ export default function SsoCallback(): JSX.Element {
   const [hasFailed, setFailed] = useState<boolean>(false)
   const [isForbidden, setForbidden] = useState<boolean>(false)
   const [failureMessage, setFailureMessage] = useState<string | null>(null)
+
   const [loginWithSso] = useMutation(LOGIN_WITH_SSO, {
     refetchQueries: [GET_CURRENT_USER],
     awaitRefetchQueries: true,
@@ -61,6 +64,7 @@ export default function SsoCallback(): JSX.Element {
 
       if (idpError === 'access_denied') {
         setForbidden(true)
+
         return
       }
 
@@ -71,6 +75,7 @@ export default function SsoCallback(): JSX.Element {
           : null,
       )
       setFailed(true)
+
       return
     }
 
@@ -81,6 +86,7 @@ export default function SsoCallback(): JSX.Element {
     if (!authCode || !state || !iss) {
       clearPostLoginRedirect()
       setFailed(true)
+
       return
     }
 
@@ -96,8 +102,10 @@ export default function SsoCallback(): JSX.Element {
         onError: (error) => {
           if (parseGraphqlError(error).code === FORBIDDEN) {
             setForbidden(true)
+
             return
           }
+
           setFailed(true)
         },
       })
@@ -110,6 +118,7 @@ export default function SsoCallback(): JSX.Element {
   if (isForbidden) {
     // Otherwise a later OTP/SGID login inherits this abandoned target.
     clearPostLoginRedirect()
+
     return <Navigate to={URLS.LOGIN_UNAUTHORIZED} replace />
   }
 
@@ -124,6 +133,7 @@ export default function SsoCallback(): JSX.Element {
       isClosable: true,
       position: 'bottom-right',
     })
+
     return <Navigate to={URLS.LOGIN} replace />
   }
 

@@ -43,13 +43,17 @@ export const options = {
 export default function () {
   const iteration = exec.scenario.iterationInTest
   const isCold = iteration % COLD_EVERY === 0
+
   const path = isCold
     ? COLD_PATHS[Math.floor(iteration / COLD_EVERY) % COLD_PATHS.length]
     : HOT_PATH
+
   const pathType = isCold ? 'cold' : 'hot'
+
   const res = http.post(path, triggerPayload(path, iteration), {
     ...JSON_HEADERS,
     tags: { path_type: pathType },
   })
+
   check(res, { [`trigger accepted (${pathType})`]: (r) => r.status === 200 })
 }

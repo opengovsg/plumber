@@ -18,20 +18,18 @@ const parts = anatomy('attachment').parts(
 const { definePartsStyle, defineMultiStyleConfig } =
   createMultiStyleConfigHelpers(parts.keys)
 
-const getDropzoneColors = definePartsStyle(({ colorScheme: c }) => {
-  return {
-    dropzone: {
-      borderColor: `${c}.700`,
-      bg: `${c}.100`,
-      _hover: {
-        bg: `${c}.200`,
-      },
-      _active: {
-        bg: `${c}.200`,
-      },
+const getDropzoneColors = definePartsStyle(({ colorScheme: c }) => ({
+  dropzone: {
+    borderColor: `${c}.700`,
+    bg: `${c}.100`,
+    _hover: {
+      bg: `${c}.200`,
     },
-  }
-})
+    _active: {
+      bg: `${c}.200`,
+    },
+  },
+}))
 
 const variantOutline = definePartsStyle((props) => {
   const colorProps = getDropzoneColors(props)

@@ -15,6 +15,7 @@ import type { Plugin } from 'vite'
  */
 export function failOnLeakedNodeBuiltins(): Plugin {
   let leaks: string[] = []
+
   return {
     name: 'plumber:fail-on-leaked-node-builtins',
     apply: 'build',

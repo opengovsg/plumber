@@ -4,9 +4,10 @@ import { ReactNodeViewRenderer } from '@tiptap/react'
 
 import { VariableBadge } from './VariableBadge'
 
-export type VariableOptions = {
+export interface VariableOptions {
   HTMLAttributes: Record<string, any>
 }
+
 const key = 'variable'
 export const VariablePluginKey = new PluginKey(key)
 
@@ -34,7 +35,7 @@ export const StepVariable = Node.create<VariableOptions>({
     return {
       id: {
         default: null,
-        parseHTML: (el) => el.getAttribute('data-id'),
+        parseHTML: (el) => el.dataset.id,
         renderHTML: (attrs) => {
           if (!attrs.id) {
             return {}
@@ -47,7 +48,7 @@ export const StepVariable = Node.create<VariableOptions>({
       },
       label: {
         default: null,
-        parseHTML: (el) => el.getAttribute('data-label'),
+        parseHTML: (el) => el.dataset.label,
         renderHTML: (attrs) => {
           if (!attrs.label) {
             return {}
@@ -60,7 +61,7 @@ export const StepVariable = Node.create<VariableOptions>({
       },
       value: {
         default: null,
-        parseHTML: (el) => el.getAttribute('data-value'),
+        parseHTML: (el) => el.dataset.value,
         renderHTML: (attrs) => {
           if (!attrs.value) {
             return {}
@@ -132,6 +133,7 @@ export const StepVariable = Node.create<VariableOptions>({
           $head.parentOffset > 0
         ) {
           editor.commands.deleteRange({ from: $head.pos - 1, to: $head.pos })
+
           return true
         }
 
@@ -162,6 +164,7 @@ export const StepVariable = Node.create<VariableOptions>({
         // ensures the immediate content after the caret is a text node with at least one character (including whitespace)
         if (nextNode?.isText && nextNode.text && nextNode.text.length > 0) {
           editor.commands.deleteRange({ from: $head.pos, to: $head.pos + 1 })
+
           return true
         }
 
@@ -170,11 +173,12 @@ export const StepVariable = Node.create<VariableOptions>({
         if (nextNode?.type.name === this.name) {
           // delete the entire atom using its nodeSize, preserving the atomic behavior of the variable badge
           // and avoiding partial/invalid deletions.
-          const nodeSize = nextNode.nodeSize
+          const { nodeSize } = nextNode
           editor.commands.deleteRange({
             from: $head.pos,
             to: $head.pos + nodeSize,
           })
+
           return true
         }
 

@@ -12,24 +12,24 @@ const mocks = vi.hoisted(() => ({
   loggerError: vi.fn(),
 }))
 
-vi.mock('@/helpers/redis-app-data', () => ({
+vi.mock(import('@/helpers/redis-app-data'), () => ({
   redisAppDataClient: { set: mocks.redisSet },
   makeRedisAppDataKey: (app: string, key: string) => `${app}:${key}`,
 }))
 
-vi.mock('@/helpers/metrics', () => ({
+vi.mock(import('@/helpers/metrics'), () => ({
   incrementMetric: mocks.incrementMetric,
 }))
 
-vi.mock('@/helpers/tracer', () => ({
+vi.mock(import('@/helpers/tracer'), () => ({
   default: { scope: () => ({ active: () => ({ setTag: mocks.setTag }) }) },
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: { warn: mocks.loggerWarn, error: mocks.loggerError },
 }))
 
-vi.mock('@/queues/action', () => ({
+vi.mock(import('@/queues/action'), () => ({
   makeActionJobId: (queueName: string, jobId: string) =>
     `${queueName}:${jobId}`,
 }))
@@ -46,7 +46,7 @@ function makeJob(latenessMs: number) {
   } as never
 }
 
-describe('recordLateScheduledStart', () => {
+describe(recordLateScheduledStart, () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
@@ -85,12 +85,12 @@ describe('recordLateScheduledStart', () => {
 
   it('tags the active span with the lateness of an on-time start', async () => {
     await recordLateScheduledStart({
-      job: makeJob(1_234),
+      job: makeJob(1234),
       queueName: '{app-actions-slack}',
       rateLimited: false,
     })
 
-    expect(mocks.setTag).toHaveBeenCalledWith('delay.lateness_ms', 1_234)
+    expect(mocks.setTag).toHaveBeenCalledWith('delay.lateness_ms', 1234)
   })
 
   it('logs a late execution with its context', async () => {

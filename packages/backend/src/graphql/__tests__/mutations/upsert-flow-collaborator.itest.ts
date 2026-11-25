@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -12,7 +12,7 @@ import Step from '@/models/step'
 import TableCollaborator from '@/models/table-collaborators'
 import TableMetadata from '@/models/table-metadata'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockContext } from './tiles/table.mock'
 
@@ -48,10 +48,12 @@ describe('upsert flow collaborator', () => {
       { input: { flowId: dummyFlow.id, email: editor.email, role: 'editor' } },
       context,
     )
+
     const collaborators = await FlowCollaborator.query().where(
       'flow_id',
       dummyFlow.id,
     )
+
     expect(collaborators).toHaveLength(1)
     expect(collaborators[0].userId).toBe(editor.id)
     expect(collaborators[0].role).toBe('editor')
@@ -63,10 +65,12 @@ describe('upsert flow collaborator', () => {
       { input: { flowId: dummyFlow.id, email: viewer.email, role: 'viewer' } },
       context,
     )
+
     const collaborators = await FlowCollaborator.query().where(
       'flow_id',
       dummyFlow.id,
     )
+
     expect(collaborators).toHaveLength(1)
     expect(collaborators[0].userId).toBe(viewer.id)
     expect(collaborators[0].role).toBe('viewer')
@@ -83,6 +87,7 @@ describe('upsert flow collaborator', () => {
       'flow_id',
       dummyFlow.id,
     )
+
     expect(collaborators).toHaveLength(1)
     expect(collaborators[0].userId).toBe(editor.id)
     expect(collaborators[0].role).toBe('viewer')
@@ -170,7 +175,7 @@ describe('upsert flow collaborator', () => {
           key: 'sendMessage',
           appKey: 'slack',
           type: 'action',
-          connectionId: connectionId,
+          connectionId,
           parameters: { channel: 'general' },
           position: 1,
         },
@@ -206,6 +211,7 @@ describe('upsert flow collaborator', () => {
       const slackConnection = flowConnections.find(
         (fc) => fc.connectionId === connectionId,
       )
+
       expect(slackConnection).toBeDefined()
       expect(slackConnection!.metadata).toEqual({})
 
@@ -213,6 +219,7 @@ describe('upsert flow collaborator', () => {
       const tilesConnection = flowConnections.find(
         (fc) => fc.connectionId === tilesTableId,
       )
+
       expect(tilesConnection).toBeDefined()
     })
 
@@ -223,7 +230,7 @@ describe('upsert flow collaborator', () => {
         key: 'sendMessage',
         appKey: 'slack',
         type: 'action',
-        connectionId: connectionId,
+        connectionId,
         parameters: { channel: 'general' },
         position: 1,
       })
@@ -295,7 +302,7 @@ describe('upsert flow collaborator', () => {
           key: 'sendMessage',
           appKey: 'slack',
           type: 'action',
-          connectionId: connectionId,
+          connectionId,
           parameters: { channel: 'general' },
           position: 1,
         },
@@ -305,7 +312,7 @@ describe('upsert flow collaborator', () => {
           key: 'sendMessage',
           appKey: 'slack',
           type: 'action',
-          connectionId: connectionId,
+          connectionId,
           parameters: { channel: 'general' }, // Duplicate channel
           position: 2,
         },
@@ -368,7 +375,7 @@ describe('upsert flow collaborator', () => {
         key: 'sendMessage',
         appKey: 'slack',
         type: 'action',
-        connectionId: connectionId,
+        connectionId,
         parameters: { channel: 'general' },
         position: 1,
       })
@@ -387,6 +394,7 @@ describe('upsert flow collaborator', () => {
         await FlowConnections.query().where({
           flow_id: dummyFlow.id,
         })
+
       expect(flowConnectionsAfterFirstShare).toHaveLength(1)
       expect(flowConnectionsAfterFirstShare[0].connectionId).toBe(connectionId)
 
@@ -518,6 +526,7 @@ describe('upsert flow collaborator', () => {
       const table1Collaborator = tableCollaborators.find(
         (tc) => tc.tableId === tilesTableId1,
       )
+
       expect(table1Collaborator).toBeDefined()
       expect(table1Collaborator!.role).toBe('editor')
 
@@ -525,6 +534,7 @@ describe('upsert flow collaborator', () => {
       const table2Collaborator = tableCollaborators.find(
         (tc) => tc.tableId === tilesTableId2,
       )
+
       expect(table2Collaborator).toBeDefined()
       expect(table2Collaborator!.role).toBe('editor')
     })
@@ -583,6 +593,7 @@ describe('upsert flow collaborator', () => {
       const tableCollaborators = await TableCollaborator.query().where({
         user_id: editor.id,
       })
+
       expect(tableCollaborators).toHaveLength(0)
     })
 
@@ -620,6 +631,7 @@ describe('upsert flow collaborator', () => {
       const tableCollaborators = await TableCollaborator.query().where({
         user_id: editor.id,
       })
+
       expect(tableCollaborators).toHaveLength(1)
       expect(tableCollaborators[0].tableId).toBe(tilesTableId1)
     })
@@ -639,7 +651,7 @@ describe('upsert flow collaborator', () => {
           key: 'sendMessage',
           appKey: 'slack',
           type: 'action',
-          connectionId: connectionId,
+          connectionId,
           parameters: { channel: 'general' },
           position: 1,
         },
@@ -678,9 +690,11 @@ describe('upsert flow collaborator', () => {
       const connectionFlow = flowConnections.find(
         (fc) => fc.connectionType === 'connection',
       )
+
       const tableFlow = flowConnections.find(
         (fc) => fc.connectionType === 'table',
       )
+
       expect(connectionFlow).toBeDefined()
       expect(connectionFlow?.connectionId).toBe(connectionId)
       expect(tableFlow).toBeDefined()
@@ -722,6 +736,7 @@ describe('upsert flow collaborator', () => {
         table_id: tilesTableId1,
         user_id: editor.id,
       })
+
       expect(tableCollaborators).toHaveLength(1)
     })
 
@@ -787,6 +802,7 @@ describe('upsert flow collaborator', () => {
       const tableCollaborators = await TableCollaborator.query().where({
         user_id: editor.id,
       })
+
       expect(tableCollaborators).toHaveLength(1)
       expect(tableCollaborators[0].tableId).toBe(tilesTableId1)
       expect(tableCollaborators[0].role).toBe('editor')
@@ -804,6 +820,7 @@ describe('upsert flow collaborator', () => {
       const tableCollaborators2 = await TableCollaborator.query().where({
         user_id: editor.id,
       })
+
       expect(tableCollaborators2).toHaveLength(1)
       expect(tableCollaborators2[0].tableId).toBe(tilesTableId1)
       expect(tableCollaborators2[0].role).toBe('editor')
@@ -833,6 +850,7 @@ describe('upsert flow collaborator', () => {
       const tableCollaborators = await TableCollaborator.query().where({
         user_id: editor.id,
       })
+
       expect(tableCollaborators).toHaveLength(1)
       expect(tableCollaborators[0].tableId).toBe(tilesTableId1)
       expect(tableCollaborators[0].role).toBe('editor')
@@ -842,6 +860,7 @@ describe('upsert flow collaborator', () => {
         id: randomUUID(),
         email: 'new-collaborator@plumber.gov.sg',
       })
+
       await upsertFlowCollaborator(
         {},
         {
@@ -858,6 +877,7 @@ describe('upsert flow collaborator', () => {
       const newTableCollaborator = await TableCollaborator.query().where({
         table_id: tilesTableId1,
       })
+
       expect(newTableCollaborator).toHaveLength(3)
       expect(
         newTableCollaborator.find((tc) => tc.userId === newCollaborator.id),
@@ -935,6 +955,7 @@ describe('upsert flow collaborator', () => {
         flow_id: dummyFlow.id,
         user_id: oldOwner.id,
       })
+
       expect(flowCollaborators).toHaveLength(1)
       expect(flowCollaborators[0].role).toBe('editor')
 
@@ -943,6 +964,7 @@ describe('upsert flow collaborator', () => {
         table_id: transferredTileId,
         user_id: oldOwner.id,
       })
+
       expect(tileCollaborator).toBeDefined()
       expect(tileCollaborator!.role).toBe('owner')
     })
@@ -1005,6 +1027,7 @@ describe('upsert flow collaborator', () => {
         flow_id: dummyFlow.id,
         user_id: oldOwner.id,
       })
+
       expect(flowCollab).toBeDefined()
       expect(flowCollab!.role).toBe('viewer')
 
@@ -1013,6 +1036,7 @@ describe('upsert flow collaborator', () => {
         table_id: sharedTileId,
         user_id: oldOwner.id,
       })
+
       expect(tileCollab!.role).toBe('owner')
     })
   })

@@ -1,4 +1,4 @@
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 
 import { isIfThenStep } from '@/helpers/toolbox'
 
@@ -33,9 +33,11 @@ function shouldCreateEmptyStep(prev?: IStep, next?: IStep): boolean {
   if (!prev || !isIfThenStep(prev)) {
     return false
   }
+
   if (prev.config?.endStepId != null) {
     return false
   }
+
   return !next || isIfThenStep(next)
 }
 

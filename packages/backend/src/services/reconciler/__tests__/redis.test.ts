@@ -1,4 +1,4 @@
-import { EventEmitter } from 'events'
+import { EventEmitter } from 'node:events'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,16 +9,16 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }))
 
-vi.mock('@/config/redis', () => ({
+vi.mock(import('@/config/redis'), () => ({
   REDIS_DB_INDEX: { JOBS: 0 },
   createRedisClient: mocks.createRedisClient,
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: { error: mocks.logError, warn: vi.fn(), info: vi.fn() },
 }))
 
-describe('createReconcilerRedisClient', () => {
+describe(createReconcilerRedisClient, () => {
   afterEach(() => {
     vi.clearAllMocks()
   })

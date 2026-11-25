@@ -6,6 +6,7 @@ export interface TileSetupData {
 
 export function parseTileSetupBlock(text: string): TileSetupData | null {
   const match = text.match(/<!--\s*TILE_SETUP_DATA\s*([\s\S]*?)\s*-->/)
+
   if (!match) {
     return null
   }
@@ -31,6 +32,7 @@ export function parseTileSetupBlock(text: string): TileSetupData | null {
       inColumns = true
     } else if (inColumns && line.startsWith('-')) {
       const columnName = line.slice(1).trim()
+
       if (columnName) {
         columns.push(columnName)
       }

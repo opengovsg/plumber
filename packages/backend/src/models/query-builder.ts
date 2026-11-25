@@ -1,27 +1,26 @@
-import {
+import type {
   AnyQueryBuilder,
   ForClassMethod,
-  Model,
   Page,
   PartialModelObject,
-  QueryBuilder,
 } from 'objection'
+import { Model, QueryBuilder } from 'objection'
 
 const DELETED_COLUMN_NAME = 'deleted_at'
 
-const buildQueryBuidlerForClass = (): ForClassMethod => {
-  return (modelClass) => {
-    const qb: AnyQueryBuilder = Model.QueryBuilder.forClass.call(
-      ExtendedQueryBuilder,
-      modelClass,
-    )
-    qb.onBuild((builder) => {
-      if (!builder.context().withSoftDeleted) {
-        builder.whereNull(`${qb.modelClass().tableName}.${DELETED_COLUMN_NAME}`)
-      }
-    })
-    return qb
-  }
+const buildQueryBuidlerForClass = (): ForClassMethod => (modelClass) => {
+  const qb: AnyQueryBuilder = Model.QueryBuilder.forClass.call(
+    ExtendedQueryBuilder,
+    modelClass,
+  )
+
+  qb.onBuild((builder) => {
+    if (!builder.context().withSoftDeleted) {
+      builder.whereNull(`${qb.modelClass().tableName}.${DELETED_COLUMN_NAME}`)
+    }
+  })
+
+  return qb
 }
 
 class ExtendedQueryBuilder<M extends Model, R = M[]> extends QueryBuilder<
@@ -48,6 +47,7 @@ class ExtendedQueryBuilder<M extends Model, R = M[]> extends QueryBuilder<
 
   withSoftDeleted() {
     this.context().withSoftDeleted = true
+
     return this
   }
 

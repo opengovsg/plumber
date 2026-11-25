@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.error,
   },
@@ -26,7 +26,7 @@ const MOCK_FLOW: NonNullable<IGlobalVariable['flow']> = {
   isActive: true,
 }
 
-describe('processFields', () => {
+describe(processFields, () => {
   it('should process fields with whitespace, -, _', () => {
     const fields = {
       name: 'John Doe',
@@ -35,6 +35,7 @@ describe('processFields', () => {
       field_email: 'john.doe@example.com',
       'field email': 'john.doe@example.com',
     }
+
     const processedFields = processFields(fields)
     expect(processedFields).toEqual(fields)
   })
@@ -54,9 +55,11 @@ describe('processFields', () => {
       name: 'John Doe',
       [field]: 'john.doe@example.com',
     }
+
     const hexEncodedField = `${HEX_ENCODED_FIELD_PREFIX}${Buffer.from(
       field,
     ).toString('hex')}`
+
     const processedFields = processFields(fields)
     expect(processedFields).toEqual({
       name: 'John Doe',
@@ -65,7 +68,7 @@ describe('processFields', () => {
   })
 })
 
-describe('validateData', () => {
+describe(validateData, () => {
   beforeEach(() => {
     mocks.error.mockClear()
   })
@@ -113,7 +116,7 @@ describe('validateData', () => {
   })
 })
 
-describe('decryptResponse', () => {
+describe(decryptResponse, () => {
   beforeEach(() => {
     mocks.error.mockReset()
   })

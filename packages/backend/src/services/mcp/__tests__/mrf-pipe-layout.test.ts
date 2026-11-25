@@ -47,7 +47,7 @@ const pipe = (...actions: McpStepInput[]) => [
   ...actions.map((a, i) => ({ ...a, position: i + 2 })),
 ]
 
-describe('validateMrfPlacements', () => {
+describe(validateMrfPlacements, () => {
   it('accepts a For-each at the end of the last stage', () => {
     expect(() =>
       validateMrfPlacements(pipe(action('email', 3), forEach(3)), workflow),
@@ -117,7 +117,7 @@ describe('validateMrfPlacements', () => {
   })
 })
 
-describe('orderMrfPipeSteps', () => {
+describe(orderMrfPipeSteps, () => {
   const keys = (steps: McpStepInput[]) => steps.map((s) => s.key)
 
   it('orders by stage, with the approve path before the reject path', () => {
@@ -165,7 +165,7 @@ describe('orderMrfPipeSteps', () => {
   })
 })
 
-describe('getMrfExecutionPaths', () => {
+describe(getMrfExecutionPaths, () => {
   it('ends a reject path at its stage and keeps the earlier approve steps', () => {
     const first = action('first', 1)
     const approved = action('approved', 2)
@@ -189,6 +189,7 @@ describe('getMrfExecutionPaths', () => {
       { mrfBranch: 'reject', ifThenChildCount: 1 },
       'toolbox',
     )
+
     const inside = action('inside', 0)
 
     expect(

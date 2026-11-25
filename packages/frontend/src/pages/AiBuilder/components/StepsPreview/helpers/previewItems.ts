@@ -35,8 +35,10 @@ function getIfThenChildCount(steps: PreviewStep[], index: number): number {
   const ifThenStep = steps[index]
 
   const endStepId = ifThenStep.endStepId ?? ifThenStep.config?.endStepId
+
   if (endStepId != null) {
     const endIndex = steps.findIndex((step) => step.id === endStepId)
+
     if (endIndex >= index) {
       return endIndex - index
     }
@@ -47,12 +49,15 @@ function getIfThenChildCount(steps: PreviewStep[], index: number): number {
   }
 
   let count = 0
+
   for (let i = index + 1; i < steps.length; i++) {
     if (isIfThenStep(steps[i])) {
       break
     }
+
     count++
   }
+
   return count
 }
 
@@ -107,27 +112,37 @@ export function isTestedPreviewBlock(
 ): boolean {
   const blockStep =
     item.type === 'ifThenBlock' ? item.ifThenStep : item.forEachStep
+
   if (blockStep.id == null || !completedStepIds.has(blockStep.id)) {
     return false
   }
+
   if (item.type === 'forEachBlock') {
     return item.children.length > 0
   }
+
   if (item.children.length !== 1) {
     return item.children.length > 0
   }
+
   const onlyChild = item.children[0]
+
   return Boolean(onlyChild.appKey || onlyChild.key)
 }
 
 /** Every step inside `item`, at any depth, in position order. */
 export function flattenPreviewItem(item: PreviewItem): PreviewStep[] {
   switch (item.type) {
-    case 'step':
+    case 'step': {
       return [item.step]
-    case 'ifThenBlock':
+    }
+
+    case 'ifThenBlock': {
       return [item.ifThenStep, ...item.children]
-    case 'forEachBlock':
+    }
+
+    case 'forEachBlock': {
       return [item.forEachStep, ...item.children.flatMap(flattenPreviewItem)]
+    }
   }
 }

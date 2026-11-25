@@ -12,37 +12,47 @@ export function isFieldHidden(
 
   // Not destructing before the switch as we're using discriminated unions.
   switch (hiddenIfCondition.op) {
-    case 'always_true':
+    case 'always_true': {
       return true
-    case 'equals':
+    }
+
+    case 'equals': {
       return (
         get(siblingParams, hiddenIfCondition.fieldKey) ===
         hiddenIfCondition.fieldValue
       )
-    case 'not_equals':
+    }
+
+    case 'not_equals': {
       return (
         get(siblingParams, hiddenIfCondition.fieldKey) !==
         hiddenIfCondition.fieldValue
       )
+    }
+
     case 'is_empty': {
       const fieldVal = get(siblingParams, hiddenIfCondition.fieldKey)
 
-      return typeof fieldVal !== 'string'
+      return typeof fieldVal === 'string'
         ? // For non-strings, explicitly check for null or undefined, since the
           // other falsy values are still... values.
-          fieldVal === null || fieldVal === undefined
+          !fieldVal
         : // Falsy strings are null/undefined and empty string, all of which
           // are empty so we just negate directly.
-          !fieldVal
+          fieldVal === null || fieldVal === undefined
     }
+
     case 'in': {
       const fieldVal = get(siblingParams, hiddenIfCondition.fieldKey)
+
       return hiddenIfCondition.fieldValues.includes(
         fieldVal as (typeof hiddenIfCondition.fieldValues)[number],
       )
     }
+
     case 'not_in': {
       const fieldVal = get(siblingParams, hiddenIfCondition.fieldKey)
+
       return !hiddenIfCondition.fieldValues.includes(
         fieldVal as (typeof hiddenIfCondition.fieldValues)[number],
       )
@@ -79,6 +89,7 @@ export function useIsFieldHidden(
   field: IField,
 ): boolean {
   const { watch } = useFormContext()
+
   const fieldKeyToWatch =
     field.hiddenIf && 'fieldKey' in field.hiddenIf
       ? field.hiddenIf.fieldKey
@@ -87,8 +98,10 @@ export function useIsFieldHidden(
   if (!fieldKeyToWatch) {
     return isFieldHidden(field.hiddenIf, {})
   }
+
   const value = watch(
     namePrefix ? `${namePrefix}.${fieldKeyToWatch}` : fieldKeyToWatch,
   )
+
   return isFieldHidden(field.hiddenIf, { [fieldKeyToWatch]: value })
 }

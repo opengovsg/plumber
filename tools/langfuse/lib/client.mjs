@@ -15,9 +15,11 @@ export function buildLangfuseClient(
   { timeout = DEFAULT_TIMEOUT_MS } = {},
 ) {
   const credentialEnv = PROJECT_CREDENTIAL_ENV[project]
+
   if (!credentialEnv) {
     throw new Error(`Unknown Langfuse project "${project}".`)
   }
+
   const credentials = {
     publicKey: env[credentialEnv.publicKey],
     secretKey: env[credentialEnv.secretKey],

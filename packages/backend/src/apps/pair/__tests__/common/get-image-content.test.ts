@@ -4,9 +4,10 @@ const mocks = vi.hoisted(() => ({
   getObjectFromS3Id: vi.fn(),
 }))
 
-vi.mock('@/helpers/s3', async (importOriginal) => {
+vi.mock(import('@/helpers/s3'), async (importOriginal) => {
   // No reason to mock other things like parseS3Id/COMMON_S3_BUCKET
   const actual = await importOriginal<typeof import('@/helpers/s3')>()
+
   return {
     ...actual,
     getObjectFromS3Id: mocks.getObjectFromS3Id,
@@ -17,7 +18,7 @@ import { getImageContent } from '@/apps/pair/common/get-image-content'
 import StepError from '@/errors/step'
 import { COMMON_S3_BUCKET } from '@/helpers/s3'
 
-describe('getImageContent', () => {
+describe(getImageContent, () => {
   afterEach(() => {
     vi.clearAllMocks()
   })

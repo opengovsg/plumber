@@ -53,18 +53,22 @@ function makeMockKnex({ executionExists = false, stepExists = false } = {}) {
   const insertStepFn = vi.fn().mockReturnValue(stepChain)
 
   const decrementFn = vi.fn().mockResolvedValue(1)
+
   const flowsWhereChain = {
     where: vi.fn().mockReturnThis(),
     decrement: decrementFn,
   }
+
   const flowsWhereFn = vi.fn().mockReturnValue(flowsWhereChain)
 
   const trx = (table: string) => {
     if (table === 'flows') {
       return { where: flowsWhereFn }
     }
+
     return { insert: table === 'executions' ? insertExecFn : insertStepFn }
   }
+
   const trxWithRaw = Object.assign(trx, { raw: rawFn })
 
   const knexClient = {
@@ -83,10 +87,11 @@ function makeMockKnex({ executionExists = false, stepExists = false } = {}) {
     _flowsWhereFn: ReturnType<typeof vi.fn>
     _decrementFn: ReturnType<typeof vi.fn>
   }
+
   return knexClient
 }
 
-describe('restoreExecution', () => {
+describe(restoreExecution, () => {
   it('inserts execution and steps when neither exist', async () => {
     const knex = makeMockKnex()
     const result = await restoreExecution(mockPayload, knex)

@@ -1,10 +1,7 @@
 import type { IActionJobData } from '@plumber/types'
-import {
-  type JobPro,
-  UnrecoverableError,
-  type WorkerPro,
-} from '@taskforcesh/bullmq-pro'
-import { type Span } from 'dd-trace'
+import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import type { JobPro, WorkerPro } from '@taskforcesh/bullmq-pro'
+import type { Span } from 'dd-trace'
 
 import { handleFailedStepAndThrow } from '@/helpers/actions'
 import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
@@ -12,7 +9,7 @@ import delayAsMilliseconds from '@/helpers/delay-as-milliseconds'
 import { countExecutionEnd } from '@/helpers/execution-end'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 import { enqueueActionJob } from '@/queues/action'
 import type { processAction } from '@/services/action'
 
@@ -72,6 +69,7 @@ export async function advanceAfterStep({
     nextStepMetadata,
     executionError,
   } = processResult
+
   const { isQueueDelayable, span, worker, job } = context
 
   if (executionStep.isFailed) {
@@ -82,6 +80,7 @@ export async function advanceAfterStep({
         'failure',
       )
     }
+
     return handleFailedStepAndThrow({
       errorDetails: executionStep.errorDetails,
       executionError,
@@ -107,6 +106,7 @@ export async function advanceAfterStep({
 
     const ended = await Execution.setStatus(executionId, 'success')
     countExecutionEnd(ended, 'success')
+
     return
   }
 

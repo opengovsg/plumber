@@ -1,5 +1,5 @@
 import { makeExecutableSchema } from '@graphql-tools/schema'
-import { GraphQLResolveInfo, GraphQLSchema } from 'graphql'
+import type { GraphQLResolveInfo, GraphQLSchema } from 'graphql'
 import { applyMiddleware } from 'graphql-middleware'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   parseAdminToken: vi.fn(),
 }))
 
-vi.mock('@/helpers/auth', () => ({
+vi.mock(import('@/helpers/auth'), () => ({
   getAdminTokenUser: mocks.getAdminTokenUser,
   getLoggedInUser: mocks.getLoggedInUser,
   parseAdminToken: mocks.parseAdminToken,
@@ -25,7 +25,7 @@ describe('GraphQL Authentication', () => {
     vi.restoreAllMocks()
   })
 
-  describe('setCurrentUserContext', () => {
+  describe(setCurrentUserContext, () => {
     it('parses admin token if available', async () => {
       mocks.parseAdminToken.mockReturnValueOnce({
         userEmail: 'test@plumber.local',
@@ -41,6 +41,7 @@ describe('GraphQL Authentication', () => {
           },
         },
       } as unknown as any)
+
       expect(mocks.parseAdminToken).toHaveBeenCalled()
       expect(mocks.getAdminTokenUser).toHaveBeenCalled()
       expect(result.currentUser!.id).toEqual('test-user-id')
@@ -123,6 +124,7 @@ describe('GraphQL Authentication', () => {
           Mutation: resolvers,
         },
       })
+
       return applyMiddleware(schema, authentication.generate(schema))
     }
 
@@ -132,9 +134,11 @@ describe('GraphQL Authentication', () => {
       contextValue: Record<string, unknown>,
     ) {
       const field = schema.getMutationType()?.getFields()[fieldName]
+
       if (!field?.resolve) {
         throw new Error(`Missing resolver for ${fieldName}`)
       }
+
       return field.resolve(null, {}, contextValue, {
         fieldName,
       } as GraphQLResolveInfo)
@@ -142,6 +146,7 @@ describe('GraphQL Authentication', () => {
 
     it('allows an admin operation to upsert a flow collaborator', async () => {
       const upsertFlowCollaborator = vi.fn(() => true)
+
       const schema = executableSchema({
         upsertFlowCollaborator,
         createFlowTransfer: () => true,
@@ -159,6 +164,7 @@ describe('GraphQL Authentication', () => {
 
     it('still blocks other mutations for an admin operation', async () => {
       const deleteFlow = vi.fn(() => true)
+
       const schema = executableSchema({
         upsertFlowCollaborator: () => true,
         createFlowTransfer: () => true,

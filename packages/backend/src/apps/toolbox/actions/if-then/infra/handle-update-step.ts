@@ -1,4 +1,4 @@
-import { Transaction } from 'objection'
+import type { Transaction } from 'objection'
 
 import { BLOCK_END_STEP_ID } from '@/apps/toolbox/common/constants'
 import { validateEndStepWrite } from '@/apps/toolbox/common/validate-end-step'
@@ -28,9 +28,12 @@ export async function getEndStepConfigForUpdateStep({
   }
 
   const endStepId = inputConfig[BLOCK_END_STEP_ID] as string
+
   const flowSteps = await Step.query(trx)
     .where('flow_id', flowId)
     .orderBy('position', 'asc')
+
   validateEndStepWrite({ flowSteps, ifThenStepId: step.id, endStepId, flowId })
+
   return { [BLOCK_END_STEP_ID]: endStepId }
 }

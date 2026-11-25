@@ -1,4 +1,4 @@
-import {
+import type {
   IExecutionStep,
   IJSONObject,
   IJSONValue,
@@ -12,9 +12,9 @@ import {
   TOOLBOX_ACTIONS,
   TOOLBOX_APP_KEY,
 } from '@/apps/toolbox/common/constants'
-import Flow from '@/models/flow'
+import type Flow from '@/models/flow'
 
-export type ForEachContext = {
+export interface ForEachContext {
   executionStepMetadata: NextStepMetadata
   forEachStepPosition: number
   isForEachStep: boolean
@@ -43,6 +43,7 @@ export function getStepContext(
     step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.FOR_EACH
 
   const stepApprovalConfig = step.config.approval
+
   const forEachSteps = flow.steps.filter(
     (currStep) =>
       currStep.appKey === TOOLBOX_APP_KEY &&
@@ -50,6 +51,7 @@ export function getStepContext(
       currStep.config.approval?.branch === stepApprovalConfig?.branch &&
       currStep.config.approval?.stepId === stepApprovalConfig?.stepId,
   )
+
   // NOTE: do not allow multiple for-each steps in a flow
   if (forEachSteps.length !== 1) {
     return {
@@ -72,6 +74,7 @@ export function getStepContext(
   const { stepPositions, lastStepId } = flow.steps.reduce(
     (acc, currStep) => {
       acc.stepPositions[currStep.id] = currStep.position
+
       // to account for MRF flows: only track the last step within the same branch
       if (
         currStep.config.approval?.branch === stepApprovalConfig?.branch &&
@@ -81,6 +84,7 @@ export function getStepContext(
         acc.maxPosition = currStep.position
         acc.lastStepId = currStep.id
       }
+
       return acc
     },
     {
@@ -162,6 +166,7 @@ export function computeForEachParameters({
       (es) =>
         es.stepId === stepId && es.metadata.iteration === metadata?.iteration,
     )
+
     dataValue = get(iterationExecutionStep?.dataOut, keyPath) ?? ''
   }
 

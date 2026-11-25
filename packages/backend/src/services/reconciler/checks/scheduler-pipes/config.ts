@@ -19,6 +19,7 @@ export function parseSchedulerPipesCheckConfig(
   env: Record<string, string | undefined>,
 ): SchedulerPipesCheckConfig {
   const parsed = schedulerPipesCheckEnvSchema.parse(env)
+
   return {
     missedRunGraceSeconds: parsed.SCHEDULE_MISSED_RUN_GRACE_SECONDS,
   }

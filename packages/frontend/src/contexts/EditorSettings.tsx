@@ -1,5 +1,6 @@
-import { type IFlow } from '@plumber/types'
-import { createContext, ReactElement } from 'react'
+import type { IFlow } from '@plumber/types'
+import type { ReactElement } from 'react'
+import { createContext } from 'react'
 
 interface IEditorSettingsContext {
   flow: IFlow
@@ -13,7 +14,7 @@ export const EditorSettingsContext = createContext<IEditorSettingsContext>({
   hasCollaborators: false,
 } as IEditorSettingsContext)
 
-type EditorSettingsProviderProps = {
+interface EditorSettingsProviderProps {
   children: React.ReactNode
   flow: IFlow
 }
@@ -23,6 +24,7 @@ export const EditorSettingsProvider = (
 ): ReactElement => {
   const { children, flow } = props
   const hasEditPermission = flow.role === 'owner' || flow.role === 'editor'
+
   const hasCollaborators = !!flow?.collaborators?.some(
     (c) => c?.role !== 'owner',
   )

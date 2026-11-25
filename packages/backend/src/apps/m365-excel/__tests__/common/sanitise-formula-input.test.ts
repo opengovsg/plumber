@@ -61,8 +61,10 @@ describe('sanitise excel input', () => {
     it('nested input', () => {
       const input = `=IF(A1="Active", HYPERLINK("http://example.com/details", "Click here"), 
     IF(A1="Pending", HYPERLINK("http://example.com/pending", "Pending details"), "Inactive"))`
+
       const sanitisedInput = `'=IF(A1="Active", HYPERLINK("http://example.com/details", "Click here"), 
     IF(A1="Pending", HYPERLINK("http://example.com/pending", "Pending details"), "Inactive"))`
+
       expect(sanitiseInputValue(input)).toEqual(sanitisedInput)
     })
   })

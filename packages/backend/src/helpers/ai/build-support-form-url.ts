@@ -9,5 +9,6 @@ export function buildSupportFormUrl(chatId: string | undefined): string {
   }
 
   const params = new URLSearchParams({ [SUPPORT_FORM_CHAT_ID_FIELD]: chatId })
+
   return `${SUPPORT_FORM_BASE_URL}?${params.toString()}`
 }

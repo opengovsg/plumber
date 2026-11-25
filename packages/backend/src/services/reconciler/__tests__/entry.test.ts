@@ -10,7 +10,8 @@ import {
 } from 'vitest'
 
 const mocks = vi.hoisted(() => {
-  const finishListeners: Array<() => void> = []
+  const finishListeners: (() => void)[] = []
+
   return {
     finishListeners,
     runChecksOnce: vi.fn(async (): Promise<boolean> => true),
@@ -18,7 +19,7 @@ const mocks = vi.hoisted(() => {
     redisQuit: vi.fn(async () => 'OK'),
     appDataRedisQuit: vi.fn(async () => 'OK'),
     logReconcilerRedisErrors: vi.fn(),
-    knexDestroy: vi.fn(async () => undefined),
+    knexDestroy: vi.fn(async () => {}),
     logInfo: vi.fn(),
     logError: vi.fn(),
     logOnce: vi.fn((event: string, listener: () => void) => {
@@ -34,12 +35,15 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/helpers/tracer', () => ({ default: {} }))
-vi.mock('@/config/orm', () => ({}))
-vi.mock('@/config/database', () => ({
+vi.mock(import('@/helpers/tracer'), () => ({ default: {} }))
+
+vi.mock(import('@/config/orm'), () => ({}))
+
+vi.mock(import('@/config/database'), () => ({
   client: { destroy: mocks.knexDestroy },
 }))
-vi.mock('@/helpers/logger', () => ({
+
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     info: mocks.logInfo,
     error: mocks.logError,
@@ -48,17 +52,21 @@ vi.mock('@/helpers/logger', () => ({
     end: mocks.logEnd,
   },
 }))
-vi.mock('@/services/reconciler/redis', () => ({
+
+vi.mock(import('@/services/reconciler/redis'), () => ({
   createReconcilerRedisClient: vi.fn(() => ({ quit: mocks.redisQuit })),
   logReconcilerRedisErrors: mocks.logReconcilerRedisErrors,
 }))
-vi.mock('@/helpers/redis-app-data', () => ({
+
+vi.mock(import('@/helpers/redis-app-data'), () => ({
   redisAppDataClient: { quit: mocks.appDataRedisQuit },
 }))
-vi.mock('@/services/reconciler/checks', () => ({
+
+vi.mock(import('@/services/reconciler/checks'), () => ({
   createReconcilerChecks: mocks.createReconcilerChecks,
 }))
-vi.mock('@/services/reconciler/run-checks', () => ({
+
+vi.mock(import('@/services/reconciler/run-checks'), () => ({
   runChecksOnce: mocks.runChecksOnce,
 }))
 
@@ -68,7 +76,7 @@ const RUN_DEADLINE_MILLIS = 300_000
 const CLOSE_WAIT_MILLIS = 20_000
 
 function never<T>(): Promise<T> {
-  return new Promise<T>(() => undefined)
+  return new Promise<T>(() => {})
 }
 
 describe('reconciler entry', () => {
@@ -88,11 +96,12 @@ describe('reconciler entry', () => {
       handler: Handler,
     ) => {
       handlers.set(event, handler)
+
       return process
     }) as typeof process.on)
     processExit = vi
       .spyOn(process, 'exit')
-      .mockImplementation((() => undefined) as typeof process.exit)
+      .mockImplementation((() => {}) as typeof process.exit)
   })
 
   afterAll(() => {
@@ -117,7 +126,7 @@ describe('reconciler entry', () => {
     expect(mocks.runChecksOnce).toHaveBeenCalledWith({
       checks: ['scheduler pipes check'],
     })
-    expect(processExit).toHaveBeenCalledTimes(1)
+    expect(processExit).toHaveBeenCalledOnce()
     expect(processExit).toHaveBeenCalledWith(0)
 
     expect(mocks.appDataRedisQuit).toHaveBeenCalled()
@@ -139,7 +148,7 @@ describe('reconciler entry', () => {
 
     expect(mocks.knexDestroy).toHaveBeenCalled()
     expect(mocks.logEnd).toHaveBeenCalled()
-    expect(processExit).toHaveBeenCalledTimes(1)
+    expect(processExit).toHaveBeenCalledOnce()
     expect(processExit).toHaveBeenCalledWith(1)
   })
 
@@ -191,7 +200,7 @@ describe('reconciler entry', () => {
   })
 
   it('exits 1 at the deadline when the logger never flushes', async () => {
-    mocks.logEnd.mockImplementationOnce(() => undefined)
+    mocks.logEnd.mockReturnValueOnce(undefined)
 
     await startReconciler()
     await vi.advanceTimersByTimeAsync(0)
@@ -220,7 +229,7 @@ describe('reconciler entry', () => {
         }),
       )
       expect(mocks.logEnd).toHaveBeenCalled()
-      expect(processExit).toHaveBeenCalledTimes(1)
+      expect(processExit).toHaveBeenCalledOnce()
       expect(processExit).toHaveBeenCalledWith(1)
     },
   )
@@ -238,7 +247,7 @@ describe('reconciler entry', () => {
     )
     expect(mocks.knexDestroy).toHaveBeenCalled()
     expect(mocks.redisQuit).toHaveBeenCalled()
-    expect(processExit).toHaveBeenCalledTimes(1)
+    expect(processExit).toHaveBeenCalledOnce()
     expect(processExit).toHaveBeenCalledWith(1)
   })
 
@@ -250,7 +259,7 @@ describe('reconciler entry', () => {
     handlers.get('SIGTERM')?.()
     await vi.advanceTimersByTimeAsync(CLOSE_WAIT_MILLIS)
 
-    expect(processExit).toHaveBeenCalledTimes(1)
+    expect(processExit).toHaveBeenCalledOnce()
     expect(processExit).toHaveBeenCalledWith(1)
   })
 })

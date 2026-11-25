@@ -7,16 +7,18 @@ import type { Knex } from 'knex'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { localDirCompletionStore } from '../completion-stores'
-import { type DayCompletion, readJobState } from '../day-completion'
+import { readJobState } from '../day-completion'
+import type { DayCompletion } from '../day-completion'
 import { localDirSink } from '../export-silver-tables'
-import { type SgtDayWindow, sgtDayWindow } from '../sgt-day'
+import { sgtDayWindow } from '../sgt-day'
+import type { SgtDayWindow } from '../sgt-day'
 import {
   planChangeFiles,
-  type SilverChangeTable,
   writeSilverChangeTables,
 } from '../silver-change-tables'
+import type { SilverChangeTable } from '../silver-change-tables'
 
-vi.mock('../logger')
+vi.mock(import('../logger'))
 
 let dir: string | undefined
 
@@ -27,7 +29,7 @@ afterEach(async () => {
   }
 })
 
-describe('planChangeFiles', () => {
+describe(planChangeFiles, () => {
   const baseline = { day: '2026-11-08', version: 1, full: true }
   const done = { day: '2026-11-09', version: 1, full: false }
 
@@ -136,16 +138,18 @@ function state(completions: DayCompletion[]) {
   )
 }
 
-describe('writeSilverChangeTables', () => {
+describe(writeSilverChangeTables, () => {
   it('writes a full first copy, then one file per missed day', async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'change-tables-'))
     const windows: (SgtDayWindow | null)[] = []
+
     const table: SilverChangeTable<{ id: string }> = {
       name: 'flow_step',
       version: 1,
       columns: { id: 'STRING' },
       async *fetchPages(_db, window) {
         windows.push(window)
+
         // A full copy spans two pages. A day with no change yields none.
         if (!window) {
           yield [{ id: 'step-1' }]
@@ -153,8 +157,10 @@ describe('writeSilverChangeTables', () => {
         }
       },
     }
+
     const written: string[] = []
     const sink = localDirSink(dir)
+
     const write = (yesterday: string) =>
       writeSilverChangeTables({
         db: {} as Knex,
@@ -164,6 +170,7 @@ describe('writeSilverChangeTables', () => {
               .replace('silver/flow_step/', '')
               .replace('bronze/_completion/flow_step/', 'completion '),
           )
+
           return sink(key, body)
         },
         store: localDirCompletionStore(dir!),
@@ -190,39 +197,47 @@ describe('writeSilverChangeTables', () => {
       'day=2026-11-10.parquet',
       'completion day=2026-11-10.v1.json',
     ])
+
     const file = await readFile(
       path.join(dir, 'silver/flow_step/day=2026-11-08.parquet'),
     )
-    expect(
-      await parquetReadObjects({
+
+    await expect(
+      parquetReadObjects({
         file: file.buffer.slice(
           file.byteOffset,
           file.byteOffset + file.byteLength,
         ) as ArrayBuffer,
       }),
-    ).toEqual([{ day: '2026-11-08', id: 'step-2' }])
+    ).resolves.toEqual([{ day: '2026-11-08', id: 'step-2' }])
   })
 
   it('redoes a day whose copy failed part-way', async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'change-tables-'))
     let fail = true
+
     const table: SilverChangeTable<{ id: string }> = {
       name: 'flow_step',
       version: 1,
       columns: { id: 'STRING' },
       async *fetchPages() {
         yield [{ id: 'step-1' }]
+
         if (fail) {
           throw new Error('connection lost')
         }
+
         yield [{ id: 'step-2' }]
       },
     }
+
     const store = localDirCompletionStore(dir)
+
     const listKeys = async () =>
       (await store.list('bronze/_completion/flow_step/'))
         .map((object) => object.key)
         .sort()
+
     const write = () =>
       writeSilverChangeTables({
         db: {} as Knex,
@@ -233,13 +248,13 @@ describe('writeSilverChangeTables', () => {
       })
 
     await expect(write()).rejects.toThrow('Analytics tables failed: flow_step')
-    expect(await listKeys()).toEqual([
+    await expect(listKeys()).resolves.toEqual([
       'bronze/_completion/flow_step/start=2026-11-08.json',
     ])
 
     fail = false
     await write()
-    expect(await listKeys()).toEqual([
+    await expect(listKeys()).resolves.toEqual([
       'bronze/_completion/flow_step/day=2026-11-08.v1.full.json',
       'bronze/_completion/flow_step/start=2026-11-08.json',
     ])
@@ -306,6 +321,7 @@ describe('writeSilverChangeTables', () => {
   it('writes a new full copy after a finished day file changes', async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'change-tables-'))
     const fulls: boolean[] = []
+
     const table: SilverChangeTable<{ id: string }> = {
       name: 'flow_step',
       version: 1,
@@ -315,6 +331,7 @@ describe('writeSilverChangeTables', () => {
         yield [{ id: 'step-1' }]
       },
     }
+
     const write = (yesterday: string) =>
       writeSilverChangeTables({
         db: {} as Knex,

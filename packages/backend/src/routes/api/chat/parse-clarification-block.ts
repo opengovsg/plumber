@@ -16,6 +16,7 @@ export function parseClarificationBlock(
   text: string,
 ): ClarificationQuestion[] | null {
   const match = text.match(/<!--\s*CLARIFICATION_DATA\s*([\s\S]*?)\s*-->/)
+
   if (!match) {
     return null
   }
@@ -33,24 +34,28 @@ export function parseClarificationBlock(
       if (current) {
         questions.push(current)
       }
+
       const question = line.slice(2).trim()
+
       if (!question) {
         current = null
         continue
       }
+
       current = { question, options: [] }
     } else if (/^WARNING:\s*true$/i.test(line) && current) {
       current.isWarning = true
     } else if (line.startsWith('- ') && current) {
       const option = line.slice(2).trim()
+
       if (option) {
         current.options.push(option)
       }
     } else if (current) {
       if (current.options.length === 0) {
-        current.question += ' ' + line
+        current.question += ` ${line}`
       } else {
-        current.options[current.options.length - 1] += ' ' + line
+        current.options[current.options.length - 1] += ` ${line}`
       }
     }
   }

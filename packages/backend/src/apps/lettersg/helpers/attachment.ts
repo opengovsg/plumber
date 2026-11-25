@@ -1,4 +1,4 @@
-import { type IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 
 import {
   ATTACHMENT_TYPE,
@@ -27,6 +27,7 @@ export async function downloadAndStoreAttachmentInS3(
   })
 
   const objectKey = `${$.execution.id}/${$.step.appKey}/${publicId}/${templateName}.pdf`
+
   return await putObject({
     bucket: COMMON_S3_BUCKET,
     objectKey,

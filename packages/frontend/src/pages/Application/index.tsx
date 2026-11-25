@@ -19,7 +19,7 @@ import Container from '@/components/Container'
 import * as URLS from '@/config/urls'
 import { GET_APP } from '@/graphql/queries/get-app'
 
-type ApplicationParams = {
+interface ApplicationParams {
   appKey: string
   connectionId?: string
 }
@@ -47,6 +47,7 @@ export default function Application(): React.ReactElement | null {
     path: URLS.APP_CONNECTIONS_PATTERN,
     end: false,
   })
+
   const flowsPathMatch = useMatch({ path: URLS.APP_FLOWS_PATTERN, end: false })
   const { appKey } = useParams() as ApplicationParams
   const navigate = useNavigate()
@@ -54,6 +55,7 @@ export default function Application(): React.ReactElement | null {
 
   const goToApplicationPage = () =>
     navigate(URLS.APP_CONNECTIONS(appKey), { replace: true })
+
   const app = data?.getApp || {}
 
   if (loading) {

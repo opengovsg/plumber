@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { AES } from 'crypto-js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,12 +13,12 @@ import FlowTransfer from '@/models/flow-transfers'
 import Step from '@/models/step'
 import TableCollaborator from '@/models/table-collaborators'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockFlow, generateMockUser } from './flow.mock'
 import { generateMockContext, generateMockTable } from './tiles/table.mock'
 
-describe('updateFlowTransferStatus', () => {
+describe(updateFlowTransferStatus, () => {
   let context: Context
   let owner: User
   let newOwner: User
@@ -106,11 +106,13 @@ describe('updateFlowTransferStatus', () => {
   describe('status-only updates', () => {
     it('new owner can reject; only status is updated', async () => {
       context.currentUser = newOwner
+
       const res = await updateFlowTransferStatus(
         {},
         { input: { id: transfer.id, status: 'rejected' } },
         context,
       )
+
       expect(res.status).toBe('rejected')
 
       const refreshedFlow = await Flow.query().findById(mockFlow.id)
@@ -119,11 +121,13 @@ describe('updateFlowTransferStatus', () => {
 
     it('old owner can cancel; only status is updated', async () => {
       context.currentUser = owner
+
       const res = await updateFlowTransferStatus(
         {},
         { input: { id: transfer.id, status: 'cancelled' } },
         context,
       )
+
       expect(res.status).toBe('cancelled')
 
       const refreshedFlow = await Flow.query().findById(mockFlow.id)
@@ -159,6 +163,7 @@ describe('updateFlowTransferStatus', () => {
       })
 
       context.currentUser = newOwner
+
       const result = await updateFlowTransferStatus(
         {},
         { input: { id: transfer.id, status: 'approved' } },
@@ -180,6 +185,7 @@ describe('updateFlowTransferStatus', () => {
       const remainingConnIds = steps
         .map((s) => s.connectionId)
         .filter((id): id is string => Boolean(id))
+
       if (remainingConnIds.length > 0) {
         const dupConn = await Connection.query().findById(remainingConnIds[0])
         expect(dupConn).toBeTruthy()
@@ -257,15 +263,18 @@ describe('updateFlowTransferStatus', () => {
         'step_id',
         [excelStepId, slackStepId],
       )
-      expect(initialExecutionSteps.length).toBe(2)
+
+      expect(initialExecutionSteps).toHaveLength(2)
 
       // Approve the transfer
       context.currentUser = newOwner
+
       const result = await updateFlowTransferStatus(
         {},
         { input: { id: transfer.id, status: 'approved' } },
         context,
       )
+
       expect(result.status).toBe('approved')
 
       // Verify Excel step is marked as incomplete and connection is nullified
@@ -278,11 +287,13 @@ describe('updateFlowTransferStatus', () => {
         'step_id',
         excelStepId,
       )
-      expect(excelExecutionSteps.length).toBe(0)
+
+      expect(excelExecutionSteps).toHaveLength(0)
 
       // Verify the original Excel connection still exists with userId intact
       const originalConnection =
         await Connection.query().findById(excelConnectionId)
+
       expect(originalConnection).toBeTruthy()
       expect(originalConnection!.userId).toBe(owner.id)
 
@@ -321,6 +332,7 @@ describe('updateFlowTransferStatus', () => {
 
       // Approve the transfer as new owner
       context.currentUser = newOwner
+
       const result = await updateFlowTransferStatus(
         {},
         { input: { id: transfer.id, status: 'approved' } },
@@ -369,6 +381,7 @@ describe('updateFlowTransferStatus', () => {
 
       // Mock hasAccess to throw ForbiddenError (old owner doesn't have access)
       const { ForbiddenError } = await import('@/errors/graphql-errors')
+
       const hasAccessSpy = vi
         .spyOn(TableCollaborator, 'hasAccess')
         .mockRejectedValue(

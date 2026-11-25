@@ -1,9 +1,5 @@
 import type { IActionBatchQueue, IActionJobData } from '@plumber/types'
-import {
-  type JobPro,
-  type JobsProOptions,
-  type QueuePro,
-} from '@taskforcesh/bullmq-pro'
+import type { JobPro, JobsProOptions, QueuePro } from '@taskforcesh/bullmq-pro'
 
 import apps from '@/apps'
 import logger from '@/helpers/logger'
@@ -30,6 +26,7 @@ export const mainActionQueue = makeActionQueue({
   queueName: MAIN_ACTION_QUEUE_NAME,
   redisConnectionPrefix: MAIN_ACTION_QUEUE_REDIS_CONNECTION_PREFIX,
 })
+
 actionQueuesByName[MAIN_ACTION_QUEUE_NAME] = mainActionQueue
 
 // App-specific action queues
@@ -44,6 +41,7 @@ for (const [appKey, app] of Object.entries(apps)) {
   }
 
   const queueName = `{app-actions-${appKey}}`
+
   const queue = makeActionQueue({
     queueName,
   })
@@ -73,11 +71,13 @@ const batchActionsByAppKey = new Map<string, Map<string, IActionBatchQueue>>()
 
 for (const [appKey, app] of Object.entries(apps)) {
   const batchActions = (app.actions ?? []).filter((action) => action.batch)
+
   if (batchActions.length === 0) {
     continue
   }
 
   const queueName = `{app-actions-${appKey}-batch}`
+
   const queue = makeActionQueue({
     queueName,
   })
@@ -86,11 +86,13 @@ for (const [appKey, app] of Object.entries(apps)) {
   actionBatchQueues[appKey] = queue
 
   const actionsByKey = new Map<string, IActionBatchQueue>()
+
   for (const action of batchActions) {
     if (action.batch) {
       actionsByKey.set(action.key, action.batch)
     }
   }
+
   batchActionsByAppKey.set(appKey, actionsByKey)
 }
 
@@ -174,6 +176,7 @@ function parseActionJobId(actionJobId: string): {
   }
 
   const [queueName, bullMqJobId] = actionJobId.split(':')
+
   return {
     queueName,
     bullMqJobId,
@@ -192,6 +195,7 @@ export async function getActionJob(
   actionJobId: string,
 ): Promise<ReturnType<QueuePro<IActionJobData>['getJob']>> {
   const { queueName, bullMqJobId } = parseActionJobId(actionJobId)
+
   return await actionQueuesByName[queueName].getJob(bullMqJobId)
 }
 

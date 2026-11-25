@@ -47,6 +47,7 @@ const successfulLoginMock: MockedResponse = {
 
 function LocationProbe(): JSX.Element {
   const { pathname } = useLocation()
+
   return <span data-testid="landed-on">{pathname}</span>
 }
 
@@ -111,16 +112,16 @@ describe('SsoCallback post-login redirect', () => {
       matches: false,
       media: query,
       onchange: null,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
       dispatchEvent: () => false,
     })) as unknown as typeof window.matchMedia
 
     sessionStorage.clear()
     container = document.createElement('div')
-    document.body.appendChild(container)
+    document.body.append(container)
     root = createRoot(container)
   })
 

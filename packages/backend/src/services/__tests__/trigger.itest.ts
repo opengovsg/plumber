@@ -1,6 +1,6 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import { IFlowConfig } from '@plumber/types'
+import type { IFlowConfig } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Execution from '@/models/execution'
@@ -16,12 +16,13 @@ const mockInsertChain = (resolved: unknown) => ({
   }),
 })
 
-describe('processTrigger', () => {
+describe(processTrigger, () => {
   it('should prevent duplicate executions from concurrent requests', async () => {
     // Setup test data
     const flowId = randomUUID()
     const stepId = randomUUID()
     const internalId = randomUUID()
+
     const triggerItem = {
       raw: { formId: 'test-form-id' },
       meta: { internalId },
@@ -34,6 +35,7 @@ describe('processTrigger', () => {
       parameters: {},
       flow: { id: flowId, config: null as IFlowConfig | null },
     }
+
     vi.spyOn(Step, 'query').mockReturnValue({
       findById: vi.fn().mockReturnValue({
         withGraphFetched: vi.fn().mockReturnValue({
@@ -71,6 +73,7 @@ describe('processTrigger', () => {
         // First call gets the lock, second call fails
         const result = { rows: [{ acquired: lockAcquired }] }
         lockAcquired = false
+
         return Promise.resolve(result)
       }),
       transaction: vi.fn().mockImplementation((cb) => cb({})),
@@ -99,7 +102,7 @@ describe('processTrigger', () => {
     const [result1, result2] = await Promise.all([request1, request2])
 
     // Verify that only one execution was created
-    expect(Execution.query().insert).toHaveBeenCalledTimes(1)
+    expect(Execution.query().insert).toHaveBeenCalledOnce()
 
     // Verify that one request got the execution and the other was rejected
     expect(result1.shouldExecute).not.toBe(result2.shouldExecute)
@@ -122,6 +125,7 @@ describe('processTrigger', () => {
     beforeEach(async () => {
       // Mock Step query
       caseUuid = randomUUID()
+
       const mockStep = {
         id: stepId,
         appKey: 'gathersg',
@@ -130,6 +134,7 @@ describe('processTrigger', () => {
           id: flowId,
         },
       }
+
       vi.spyOn(Step, 'query').mockReturnValue({
         findById: vi.fn().mockReturnValue({
           withGraphFetched: vi.fn().mockReturnValue({
@@ -201,6 +206,7 @@ describe('processTrigger', () => {
     it('should prevent duplicate executions with same internal ID for GatherSG', async () => {
       const caseUuid = randomUUID()
       const internalId = `${caseUuid}-${new Date().toISOString()}`
+
       const triggerItem = {
         raw: {
           app: 'gathersg',
@@ -242,6 +248,7 @@ describe('processTrigger', () => {
           // First call gets the lock, second call fails
           const result = { rows: [{ acquired: lockAcquired }] }
           lockAcquired = false
+
           return Promise.resolve(result)
         }),
         transaction: vi.fn().mockImplementation((cb) => cb({})),
@@ -274,7 +281,7 @@ describe('processTrigger', () => {
       const [result1, result2] = await Promise.all([request1, request2])
 
       // Verify that only one execution was created
-      expect(mockInsert).toHaveBeenCalledTimes(1)
+      expect(mockInsert).toHaveBeenCalledOnce()
 
       // Verify that one request succeeded and one was rejected
       expect(result1.shouldExecute).not.toBe(result2.shouldExecute)

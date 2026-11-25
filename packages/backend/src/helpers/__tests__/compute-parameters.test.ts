@@ -1,10 +1,10 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { MAX_TABLE_VARIABLE_COLUMNS } from '@plumber/shared'
 import type { IJSONObject } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
-import ExecutionStep from '@/models/execution-step'
+import type ExecutionStep from '@/models/execution-step'
 
 import computeParameters, {
   isTableLimitExceeded,
@@ -221,6 +221,7 @@ describe('compute parameters', () => {
         stepPositions: {},
         isForEachStep: true,
       })
+
       expect(result).toEqual(expected)
     },
   )
@@ -318,6 +319,7 @@ describe('compute parameters', () => {
       },
       executionSteps,
     )
+
     expect(result).toEqual({
       stringParam: 'hi thar',
       numArrayParam: [1, 2, 3],
@@ -357,12 +359,15 @@ describe('compute parameters', () => {
         },
       } as unknown as ExecutionStep,
     ]
+
     const params = {
       toSubstitute: `{{step.${randomStepID}.   weopfkweopf     }} {{step.${randomStepID}.weiofjwef wefwe fwe fwefwe f  }}`,
     }
+
     const expected = {
       toSubstitute: 'Itsa me Mario!',
     }
+
     const result = computeParameters(params, executionStep)
     expect(result).toEqual(expected)
   })
@@ -378,12 +383,15 @@ describe('compute parameters', () => {
         },
       } as unknown as ExecutionStep,
     ]
+
     const params = {
       toSubstitute: `{{step.${randomStepID}.\tab tab\t}} {{step.${randomStepID}.newlines\n}}`,
     }
+
     const expected = {
       toSubstitute: `{{step.${randomStepID}.\tab tab\t}} {{step.${randomStepID}.newlines\n}}`,
     }
+
     const result = computeParameters(params, executionStep)
     expect(result).toEqual(expected)
   })
@@ -408,12 +416,15 @@ describe('compute parameters', () => {
         },
       } as unknown as ExecutionStep,
     ]
+
     const params = {
       toSubstitute: `{{step.${randomStepID}.childrenbirthrecords_abc_childdateofbirth_0.answer}} {{step.${randomStepID}.childrenbirthrecords_abc_childname_0.answer}}`,
     }
+
     const expected = {
       toSubstitute: `31/03/2017 John Doe`,
     }
+
     const result = computeParameters(params, executionStep)
     expect(result).toEqual(expected)
   })
@@ -428,15 +439,19 @@ describe('compute parameters', () => {
         },
       ],
     }
+
     const preprocessVariable = (key: string, value: unknown) => {
       if (key === 'value' && Array.isArray(value)) {
         return value
       }
+
       if (Array.isArray(value)) {
         return value.join(', ')
       }
+
       return value
     }
+
     const result = computeParameters(
       params,
       executionSteps,
@@ -444,6 +459,7 @@ describe('compute parameters', () => {
       undefined,
       true,
     )
+
     expect(result).toEqual({
       caseFields: [
         {
@@ -459,23 +475,27 @@ describe('compute parameters', () => {
     const params = {
       text: `{{step.${randomStepID}.arrayProp}}`,
     }
+
     const preprocessVariable = (key: string, value: unknown) => {
       if (key === 'text' && typeof value === 'string') {
         return `[escaped]${value}`
       }
+
       return value
     }
+
     const result = computeParameters(params, executionSteps, preprocessVariable)
     expect(result).toEqual({
       text: '[escaped]array value 1, hehe, array value 3',
     })
-    expect(typeof result.text).toBe('string')
+    expect(result.text).toBeTypeOf('string')
   })
 
   it('still joins checkbox arrays without preprocessVariable', () => {
     const params = {
       value: `{{step.${randomStepID}.arrayProp}}`,
     }
+
     const result = computeParameters(params, executionSteps)
     expect(result).toEqual({
       value: 'array value 1, hehe, array value 3',

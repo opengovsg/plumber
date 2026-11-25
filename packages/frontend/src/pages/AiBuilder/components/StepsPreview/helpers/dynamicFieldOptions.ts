@@ -26,6 +26,7 @@ export function getDynamicDropdownSource(
   ) {
     return null
   }
+
   return field.source
 }
 
@@ -35,16 +36,21 @@ export function getDynamicDropdownSource(
 // to find every such field.
 export function collectDynamicFields(fields: IField[]): DynamicField[] {
   const result: DynamicField[] = []
+
   for (const field of fields) {
     const source = getDynamicDropdownSource(field)
+
     if (source) {
       result.push({ fieldKey: field.key, source })
     }
-    const subFields = (field as { subFields?: IField[] }).subFields
+
+    const { subFields } = field as { subFields?: IField[] }
+
     if (subFields) {
       result.push(...collectDynamicFields(subFields))
     }
   }
+
   return result
 }
 
@@ -60,21 +66,27 @@ export function resolveDynamicSourceVariables(
 
   for (const { name, value } of source.arguments) {
     const isTemplate = value.startsWith('{') && value.endsWith('}')
+
     if (!isTemplate) {
       if (name === 'key') {
         key = value
       }
+
       continue
     }
 
     const formPath = value.slice(1, -1)
+
     const paramPath = formPath.startsWith('parameters.')
       ? formPath.slice('parameters.'.length)
       : formPath
+
     const resolved = get(parameters, paramPath)
+
     if (resolved == null) {
       return null
     }
+
     set(queryVariables, name, resolved)
   }
 
@@ -95,8 +107,9 @@ export function withDynamicOptions(
   dynamicOptionsByKey: Map<string, IFieldDropdownOption[]>,
 ): IField[] {
   return fields.map((field) => {
-    const subFields = (field as { subFields?: IField[] }).subFields
+    const { subFields } = field as { subFields?: IField[] }
     const dynamicOptions = dynamicOptionsByKey.get(field.key)
+
     return {
       ...field,
       ...(dynamicOptions ? { options: dynamicOptions } : {}),

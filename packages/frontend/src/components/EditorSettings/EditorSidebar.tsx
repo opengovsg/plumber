@@ -3,7 +3,7 @@ import { SidebarContainer, SidebarItem } from '@opengovsg/design-system-react'
 import { Fragment } from 'react'
 import { Link, useMatch } from 'react-router-dom'
 
-import { DrawerLink, GroupedDrawerLinks } from '.'
+import type { DrawerLink, GroupedDrawerLinks } from '.'
 
 interface EditorSidebarItemProps {
   link: DrawerLink

@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-import User from '@/models/user'
+import type User from '@/models/user'
 
 let patchLastUpdatedSpy: ReturnType<typeof vi.fn> | null = null
 let assertNotUpdatedSinceSpy: ReturnType<typeof vi.fn> | null = null

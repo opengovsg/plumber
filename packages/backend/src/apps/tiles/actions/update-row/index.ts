@@ -1,4 +1,4 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
@@ -9,10 +9,10 @@ import {
   stripInvalidKeys,
 } from '@/models/tiles/dynamodb/helpers'
 import { getTableOperations } from '@/models/tiles/factory'
-import { PatchRowInput } from '@/models/tiles/types'
+import type { PatchRowInput } from '@/models/tiles/types'
 
 import { assertTileAccess } from '../../common/assert-tile-access'
-import { UpdateRowOutput } from '../../types'
+import type { UpdateRowOutput } from '../../types'
 import getDataOutMetadata from './get-data-out-metadata'
 
 const action: IRawAction = {
@@ -167,6 +167,7 @@ const action: IRawAction = {
           updated: false,
         } satisfies UpdateRowOutput,
       })
+
       return
     }
 
@@ -182,34 +183,33 @@ const action: IRawAction = {
 
     const tableOperations = getTableOperations(table.db)
 
-    const patchData = {
-      ...rowData.reduce(
-        (
-          acc: PatchRowInput['patchData'],
-          { columnId, cellValue, operator },
-        ) => {
-          // Check that the column still exists
-          if (columnIds.includes(columnId)) {
-            switch (operator) {
-              case 'add':
-                assertNumber(cellValue)
-                acc.add[columnId] = cellValue
-                break
-              case 'subtract':
-                assertNumber(cellValue)
-                acc.subtract[columnId] = cellValue
-                break
-              // we default to set, since old operators will be undefined
-              default:
-                acc.set[columnId] = cellValue
-                break
+    const patchData = rowData.reduce(
+      (acc: PatchRowInput['patchData'], { columnId, cellValue, operator }) => {
+        // Check that the column still exists
+        if (columnIds.includes(columnId)) {
+          switch (operator) {
+            case 'add': {
+              assertNumber(cellValue)
+              acc.add[columnId] = cellValue
+              break
+            }
+            case 'subtract': {
+              assertNumber(cellValue)
+              acc.subtract[columnId] = cellValue
+              break
+            }
+            // we default to set, since old operators will be undefined
+            default: {
+              acc.set[columnId] = cellValue
+              break
             }
           }
-          return acc
-        },
-        { set: {}, add: {}, subtract: {} } as PatchRowInput['patchData'],
-      ),
-    }
+        }
+
+        return acc
+      },
+      { set: {}, add: {}, subtract: {} } as PatchRowInput['patchData'],
+    )
 
     try {
       const updatedRow = await tableOperations.patchTableRow({
@@ -230,37 +230,43 @@ const action: IRawAction = {
           updated: true,
         } satisfies UpdateRowOutput,
       })
-    } catch (e) {
+    } catch (error) {
       // Lets DynamoDB throughput errors retry instead of failing the step.
-      if (e instanceof RetriableError) {
-        throw e
+      if (error instanceof RetriableError) {
+        throw error
       }
-      if (e instanceof Error) {
-        if (e.message.includes('The conditional request failed')) {
+
+      if (error instanceof Error) {
+        if (error.message.includes('The conditional request failed')) {
           // This means the corresponding row does not exist for ddb
           $.setActionItem({
             raw: {
               updated: false,
             } satisfies UpdateRowOutput,
           })
+
           return
         }
-        if (e.message.includes('No rows to patch')) {
+
+        if (error.message.includes('No rows to patch')) {
           // This means the corresponding row does not exist for pg
           $.setActionItem({
             raw: {
               updated: false,
             } satisfies UpdateRowOutput,
           })
+
           return
         }
+
         throw new StepError({
           name: 'Failed to update row',
-          solution: e.message,
+          solution: error.message,
           kind: 'internal',
         })
       }
-      throw e
+
+      throw error
     }
   },
 }

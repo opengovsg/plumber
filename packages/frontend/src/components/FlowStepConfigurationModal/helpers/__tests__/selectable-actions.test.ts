@@ -11,11 +11,12 @@ const slack = {
   ],
 } as IApp
 
-describe('getSelectableActions', () => {
+describe(getSelectableActions, () => {
   it('drops an action when its flag is false', () => {
-    const actions = getSelectableActions(slack, (flag) => {
-      return flag !== 'app_slack_action_findMessage'
-    })
+    const actions = getSelectableActions(
+      slack,
+      (flag) => flag !== 'app_slack_action_findMessage',
+    )
 
     expect(actions.map((action) => action.key)).toEqual([
       'sendMessageToChannel',

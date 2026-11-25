@@ -2,7 +2,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { build, type InlineConfig, loadConfigFromFile } from 'vite'
+import { build, loadConfigFromFile } from 'vite'
+import type { InlineConfig } from 'vite'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 // Builds the real Vite configs because Rolldown decides whether a log handler
@@ -39,8 +40,10 @@ async function buildWithEntry(configFile: string, entry: string) {
     { command: 'build', mode: 'test' },
     resolve(__dirname, configFile),
   )
-  const config = loaded!.config
+
+  const { config } = loaded!
   const { lib } = config.build ?? {}
+
   const inlineConfig: InlineConfig = {
     ...config,
     configFile: false,
@@ -55,7 +58,8 @@ async function buildWithEntry(configFile: string, entry: string) {
           }),
     },
   }
-  return build(inlineConfig)
+
+  return await build(inlineConfig)
 }
 
 describe.each(CONFIGS)('$name build config', ({ file }) => {

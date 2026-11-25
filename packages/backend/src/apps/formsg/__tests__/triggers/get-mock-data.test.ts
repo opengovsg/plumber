@@ -6,15 +6,15 @@ const mocks = vi.hoisted(() => ({
   loggerError: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: { error: mocks.loggerError },
 }))
 
-vi.mock('@/helpers/s3', () => ({
+vi.mock(import('@/helpers/s3'), () => ({
   COMMON_S3_MOCK_FOLDER_PREFIX: 'mock/',
 }))
 
-vi.mock('../../common/webhook-settings', async (importOriginal) => ({
+vi.mock(import('../../common/webhook-settings'), async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getFormDetailsFromGlobalVariable: mocks.getFormDetailsFromGlobalVariable,
 }))
@@ -143,6 +143,7 @@ describe('getMockData - verified submitter info', () => {
   ) {
     const $ = makeGlobalVariable({ responses: {} })
     $.step.parameters.nricFilter = nricFilter
+
     const result = await getMockData($, {
       form: {
         responseMode: 'storage',
@@ -151,6 +152,7 @@ describe('getMockData - verified submitter info', () => {
         form_fields: [],
       },
     })
+
     return (result as { verifiedSubmitterInfo?: Record<string, string> })
       .verifiedSubmitterInfo
   }
@@ -161,7 +163,9 @@ describe('getMockData - verified submitter info', () => {
   ])(
     'applies the $nricFilter NRIC filter to MyInfo uinFin',
     async ({ nricFilter, uinFin }) => {
-      expect(await getVerifiedSubmitterInfo('MyInfo', nricFilter)).toEqual({
+      await expect(
+        getVerifiedSubmitterInfo('MyInfo', nricFilter),
+      ).resolves.toEqual({
         uinFin,
         sgidUinFin: uinFin,
       })
@@ -169,18 +173,20 @@ describe('getMockData - verified submitter info', () => {
   )
 
   it('omits MyInfo verified info when the NRIC filter removes NRICs', async () => {
-    expect(
-      await getVerifiedSubmitterInfo('MyInfo', NricFilter.Remove),
-    ).toBeUndefined()
+    await expect(
+      getVerifiedSubmitterInfo('MyInfo', NricFilter.Remove),
+    ).resolves.toBeUndefined()
   })
 
   it.each(Object.values(NricFilter))(
     'returns the unfiltered CorpPass UID with the %s NRIC filter',
     async (nricFilter) => {
-      expect(await getVerifiedSubmitterInfo('CP', nricFilter)).toEqual({
-        cpUid: 'S1234568B',
-        cpUen: '201612345A',
-      })
+      await expect(getVerifiedSubmitterInfo('CP', nricFilter)).resolves.toEqual(
+        {
+          cpUid: 'S1234568B',
+          cpUen: '201612345A',
+        },
+      )
     },
   )
 })

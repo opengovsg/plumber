@@ -19,7 +19,7 @@ function group(...rows: IConditionRow[]): IMultiRowGroup<IConditionRow> {
   return { rows }
 }
 
-describe('evaluateConditionGroups', () => {
+describe(evaluateConditionGroups, () => {
   it('returns false for an empty group array', () => {
     expect(evaluateConditionGroups([])).toBe(false)
   })
@@ -35,10 +35,12 @@ describe('evaluateConditionGroups', () => {
       row({ field: 'a', text: 'a' }),
       row({ field: 'b', text: 'b' }),
     )
+
     const oneFalse = group(
       row({ field: 'a', text: 'a' }),
       row({ field: 'b', text: 'c' }),
     )
+
     expect(evaluateConditionGroups([bothTrue])).toBe(true)
     expect(evaluateConditionGroups([oneFalse])).toBe(false)
   })
@@ -54,6 +56,7 @@ describe('evaluateConditionGroups', () => {
       group(row({ field: 'a', text: 'x' })),
       group(row({ field: 'b', text: 'y' })),
     ]
+
     expect(evaluateConditionGroups(groups)).toBe(false)
   })
 
@@ -79,12 +82,14 @@ describe('evaluateConditionGroups', () => {
   function catchStepError(groups: IMultiRowGroup<IConditionRow>[]): StepError {
     try {
       evaluateConditionGroups(groups)
-    } catch (err) {
-      if (err instanceof StepError) {
-        return err
+    } catch (error) {
+      if (error instanceof StepError) {
+        return error
       }
-      throw err
+
+      throw error
     }
+
     throw new Error('Expected a StepError')
   }
 

@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'crypto'
+import { timingSafeEqual } from 'node:crypto'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import { generateViewToken, verifyTilePassword } from '@/helpers/auth-tiles'
@@ -55,6 +55,7 @@ const verifyTableViewPassword: NonNullable<
     table.viewOnlyKey,
     table.viewOnlyPassword.tokenNonce,
   )
+
   return token
 }
 

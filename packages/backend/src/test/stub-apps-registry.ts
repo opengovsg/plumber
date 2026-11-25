@@ -7,12 +7,14 @@ export function stubAppsRegistry(
   for (const key of Object.keys(apps)) {
     delete apps[key]
   }
+
   Object.assign(apps, stub)
 
   return () => {
     for (const key of Object.keys(apps)) {
       delete apps[key]
     }
+
     Object.assign(apps, snapshot)
   }
 }

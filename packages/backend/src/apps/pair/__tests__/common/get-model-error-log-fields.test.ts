@@ -12,7 +12,7 @@ function makeApiCallError(statusCode?: number): APICallError {
   })
 }
 
-describe('getModelErrorLogFields', () => {
+describe(getModelErrorLogFields, () => {
   it('returns the name, message and status of an API call error', () => {
     expect(getModelErrorLogFields(makeApiCallError(400))).toEqual({
       errorName: 'AI_APICallError',

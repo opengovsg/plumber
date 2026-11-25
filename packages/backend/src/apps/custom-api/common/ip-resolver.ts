@@ -1,4 +1,4 @@
-import dns from 'dns'
+import dns from 'node:dns'
 
 import ipaddr from 'ipaddr.js'
 
@@ -7,6 +7,7 @@ import { DISALLOWED_IP_RESOLVED_ERROR } from './constants'
 export async function getIpFromHostname(hostname: string) {
   try {
     const { address } = await dns.promises.lookup(hostname)
+
     return address
   } catch {
     throw new Error(`Unable to resolve IP address for ${hostname}`)
@@ -22,6 +23,7 @@ export function isIpAllowed(ip: string) {
   if (!ipaddr.isValid(ip)) {
     return false
   }
+
   const parsedIp = ipaddr.parse(ip)
   // check if parsed IP is prohibited
   // this effectively calls ipaddr.subnetMatch(this, this.SpecialRanges)
@@ -39,8 +41,10 @@ export async function safeAxiosLookup(
   _options: object,
 ): Promise<string> {
   const ip = await getIpFromHostname(hostname)
+
   if (!isIpAllowed(ip)) {
     throw new Error(DISALLOWED_IP_RESOLVED_ERROR)
   }
+
   return ip
 }

@@ -6,7 +6,7 @@ import FlowCollaborator from '@/models/flow-collaborators'
 import User from '@/models/user'
 import { captureCollaboratorChange } from '@/services/flow/flow-collaborator-event'
 
-import { MutationResolvers } from '../__generated__/types.generated'
+import type { MutationResolvers } from '../__generated__/types.generated'
 
 function captureRemoval(
   removed: FlowCollaborator[],
@@ -34,6 +34,7 @@ const deleteFlowCollaborator: NonNullable<
   }
 
   const validatedEmail = await validateAndParseEmail(email)
+
   if (!validatedEmail) {
     throw new BadUserInputError('Invalid collaborator email')
   }
@@ -62,6 +63,7 @@ const deleteFlowCollaborator: NonNullable<
         })
         .returning(['user_id', 'role'])
         .throwIfNotFound({ message: 'No such collaborator found' })
+
       captureRemoval(removed, context.currentUser.id, flowId, 'left')
     } catch {
       logger.error({
@@ -100,8 +102,9 @@ const deleteFlowCollaborator: NonNullable<
       })
       .returning(['user_id', 'role'])
       .throwIfNotFound({ message: 'No such collaborator found' })
+
     captureRemoval(removed, context.currentUser.id, flowId, 'app')
-  } catch (e) {
+  } catch (error) {
     logger.error({
       message: 'Failed to delete collaborator',
       data: {
@@ -109,10 +112,11 @@ const deleteFlowCollaborator: NonNullable<
         email,
       },
       userId: context.currentUser.id,
-      error: e,
+      error,
     })
     throw new Error(
-      e instanceof Error ? e.message : 'Failed to delete collaborator',
+      error instanceof Error ? error.message : 'Failed to delete collaborator',
+      { cause: error },
     )
   }
 

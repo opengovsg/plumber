@@ -10,6 +10,7 @@ function decideSubmit({
   if (isLoaded) {
     return 'submit'
   }
+
   // A survey that never arrives must not strand the user in the builder, but
   // one that is merely slow must not wave them past a required question.
   return hasLoadTimedOut ? 'skip' : 'loading'
@@ -36,11 +37,16 @@ export function resolveSubmit({
   submit: (() => boolean) | undefined
 }): boolean {
   switch (decideSubmit({ isLoaded, hasLoadTimedOut })) {
-    case 'submit':
+    case 'submit': {
       return submit?.() ?? false
-    case 'skip':
+    }
+
+    case 'skip': {
       return true
-    case 'loading':
+    }
+
+    case 'loading': {
       return false
+    }
   }
 }

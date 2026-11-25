@@ -30,17 +30,17 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock('../auth/schema', () => ({
+vi.mock(import('../auth/schema'), () => ({
   authDataSchema: {
     parse: mocks.authDataParseResult,
   },
 }))
 
-vi.mock('../common/get-postman-env', () => ({
+vi.mock(import('../common/get-postman-env'), () => ({
   default: mocks.getPostmanEnv,
 }))
 
-vi.mock('@/models/step', () => ({
+vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -50,8 +50,9 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-vi.mock('axios', async (importOriginal) => {
+vi.mock(import('axios'), async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
+
   const mockCreate: typeof actualAxios.default.create = (createConfig) =>
     actualAxios.default.create({
       ...createConfig,
@@ -143,8 +144,9 @@ describe('Postman SMS app', () => {
       if (!(error instanceof RetriableError)) {
         expect.unreachable()
       }
+
       expect(error.delayType).toEqual('group')
-      expect(error.delayInMs).toEqual(42000)
+      expect(error.delayInMs).toEqual(42_000)
     }
   })
 
@@ -163,6 +165,7 @@ describe('Postman SMS app', () => {
       if (!(error instanceof RetriableError)) {
         expect.unreachable()
       }
+
       expect(error.delayType).toEqual('group')
       expect(error.delayInMs).toEqual('default')
     }

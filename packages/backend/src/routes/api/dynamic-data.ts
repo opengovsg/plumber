@@ -33,10 +33,12 @@ router.post(
     const user = getAuthenticatedContext(req).currentUser
 
     const parsed = bodySchema.safeParse(req.body)
+
     if (!parsed.success) {
       res
         .status(400)
         .json({ error: 'Invalid request', details: parsed.error.issues })
+
       return
     }
 
@@ -49,6 +51,7 @@ router.post(
         key,
         parameters: parameters as IJSONObject | undefined,
       })
+
       res.json({ data })
     } catch (error) {
       logger.error('Failed to fetch dynamic data', {

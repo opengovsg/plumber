@@ -19,6 +19,7 @@ import sendSmsAction from '../actions/send-sms'
 // TZ formatting replicated here (see appConfig) as tests don't load the app
 // config module.
 LuxonSettings.defaultZone = 'Asia/Singapore'
+
 LuxonSettings.defaultLocale = 'en-SG'
 
 const mocks = vi.hoisted(() => ({
@@ -44,20 +45,21 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock('../auth/schema', () => ({
+vi.mock(import('../auth/schema'), () => ({
   authDataSchema: {
     safeParse: mocks.authDataParseResult,
   },
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
   },
 }))
 
-vi.mock('axios', async (importOriginal) => {
+vi.mock(import('axios'), async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
+
   const mockCreate: typeof actualAxios.default.create = (createConfig) => {
     const instance = actualAxios.default.create({
       ...createConfig,
@@ -155,6 +157,7 @@ describe('Send SMS Action', () => {
       const requestToPostman = JSON.parse(
         mocks.axiosRequestAdapter.mock.lastCall![0].data,
       )
+
       expect(requestToPostman).toEqual(
         expect.objectContaining({
           recipient: sentRecipientNumber,

@@ -1,8 +1,9 @@
-import http from 'http'
-import { AddressInfo } from 'net'
-import { Readable } from 'stream'
+import http from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { Readable } from 'node:stream'
 
-import axios, { AxiosResponse } from 'axios'
+import type { AxiosResponse } from 'axios'
+import axios from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import addInterceptors from '@/apps/custom-api/common/add-interceptors'
@@ -16,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   warn: vi.fn(),
 }))
 
-vi.mock('@/helpers/logger', () => ({
+vi.mock(import('@/helpers/logger'), () => ({
   default: {
     warn: mocks.warn,
   },
@@ -29,7 +30,7 @@ const createMockResponse = (
   data,
   status: 200,
   statusText: 'OK',
-  headers: headers,
+  headers,
   config: {} as any,
 })
 
@@ -37,6 +38,7 @@ const listen = async (handler: http.RequestListener) => {
   const server = http.createServer(handler)
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address() as AddressInfo
+
   return {
     url: `http://127.0.0.1:${port}`,
     close: async () => {
@@ -50,10 +52,11 @@ const createStreamFromData = (data: string | Buffer): Readable => {
   const stream = new Readable()
   stream.push(data)
   stream.push(null) // End the stream
+
   return stream
 }
 
-describe('streamResponse', () => {
+describe(streamResponse, () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -173,6 +176,7 @@ describe('streamResponse', () => {
       const jsonData = { message: 'test' }
       const jsonString = JSON.stringify(jsonData)
       const stream = createStreamFromData(jsonString)
+
       const response = createMockResponse(stream, {
         'content-length': 'invalid',
       })
@@ -231,6 +235,7 @@ describe('streamResponse', () => {
           this.destroy(new Error('socket hang up'))
         },
       })
+
       const response = createMockResponse(stream)
 
       await expect(streamResponse(response)).rejects.toThrow(HttpError)
@@ -254,6 +259,7 @@ describe('streamResponse', () => {
         res.writeHead(200, { 'content-type': 'application/json' })
         res.write('{"partial":')
       })
+
       await new Promise<void>((resolve) =>
         server.listen(0, '127.0.0.1', resolve),
       )
@@ -287,6 +293,7 @@ describe('streamResponse', () => {
         res.write('partial')
         setTimeout(() => res.socket?.destroy(), 20)
       })
+
       await new Promise<void>((resolve) =>
         server.listen(0, '127.0.0.1', resolve),
       )
@@ -297,7 +304,7 @@ describe('streamResponse', () => {
       try {
         const error = await client
           .request({ url: `http://127.0.0.1:${port}`, responseType: 'stream' })
-          .catch((e: unknown) => e)
+          .catch((error_: unknown) => error_)
 
         expect(error).toBeInstanceOf(HttpError)
         expect(() => JSON.stringify(error)).not.toThrow()
@@ -328,13 +335,14 @@ describe('streamResponse', () => {
         res.write('partial')
         setTimeout(() => res.socket?.destroy(), 20)
       })
+
       const client = axios.create()
       addInterceptors(client)
 
       try {
         const error = await client
           .request({ url: server.url, responseType: 'stream' })
-          .catch((e: unknown) => e)
+          .catch((error_: unknown) => error_)
 
         expect(error).toBeInstanceOf(HttpError)
         const httpError = error as HttpError
@@ -351,8 +359,9 @@ describe('streamResponse', () => {
 
     it('keeps the size-limit status and message', async () => {
       const stream = createStreamFromData(Buffer.alloc(20 * 1024 * 1024 + 1))
+
       const error = await streamResponse(createMockResponse(stream)).catch(
-        (e: unknown) => e,
+        (error_: unknown) => error_,
       )
 
       expect(error).toBeInstanceOf(HttpError)
@@ -373,15 +382,18 @@ describe('streamResponse', () => {
     it('destroys the unread body of a redirect the action follows', async () => {
       let socketClosed!: () => void
       const closed = new Promise<void>((resolve) => (socketClosed = resolve))
+
       const server = await listen((req, res) => {
         req.socket.on('close', () => socketClosed())
         res.writeHead(302, { location: 'https://redirect.test' })
         res.write('never ends')
       })
+
       const client = axios.create()
       let body: Readable | undefined
       client.interceptors.response.use((response) => {
         body = response.data
+
         return response
       })
       addInterceptors(client)
@@ -410,6 +422,7 @@ describe('streamResponse', () => {
         res.writeHead(302, headers)
         res.end('{"moved":true}')
       })
+
       const client = axios.create()
       addInterceptors(client)
 
@@ -431,6 +444,7 @@ describe('streamResponse', () => {
         res.writeHead(200, { location: 'https://redirect.test' })
         res.end('{"ok":true}')
       })
+
       const client = axios.create()
       addInterceptors(client)
 

@@ -29,12 +29,14 @@ export function lookupStepDefinition(
 
   if (type === 'trigger') {
     const definition = app?.triggers?.find((trigger) => trigger.key === key)
+
     return definition
       ? { kind: visibility(definition), type, definition }
       : { kind: 'unknown' }
   }
 
   const definition = app?.actions?.find((action) => action.key === key)
+
   return definition
     ? { kind: visibility(definition), type, definition }
     : { kind: 'unknown' }

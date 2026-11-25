@@ -1,8 +1,8 @@
-import { DBSQLClient, LogLevel } from '@databricks/sql'
-import IDBSQLClient, {
-  ConnectionOptions,
-} from '@databricks/sql/dist/contracts/IDBSQLClient'
-import { IGlobalVariable } from '@plumber/types'
+import type { LogLevel } from '@databricks/sql'
+import { DBSQLClient } from '@databricks/sql'
+import type { ConnectionOptions } from '@databricks/sql/dist/contracts/IDBSQLClient'
+import type IDBSQLClient from '@databricks/sql/dist/contracts/IDBSQLClient'
+import type { IGlobalVariable } from '@plumber/types'
 
 import logger from '@/helpers/logger'
 
@@ -38,6 +38,7 @@ export const createSession = async (
   })
 
   const token = await getDatabricksToken(connection)
+
   const connectOptions = {
     authType: 'access-token',
     host: credentials.serverHostname,
@@ -46,18 +47,21 @@ export const createSession = async (
   } satisfies ConnectionOptions
 
   let connectedClient: IDBSQLClient | undefined
+
   try {
     connectedClient = await client.connect(connectOptions)
+
     const session = await connectedClient.openSession({
       initialSchema: options?.skipSchema ? undefined : schemaName,
       initialCatalog: credentials.catalog,
     })
+
     const endSession = async () => {
       try {
         await session.close()
         await connectedClient?.close()
-      } catch (e) {
-        logger.warn('Unable to close session', e)
+      } catch (error) {
+        logger.warn('Unable to close session', error)
       }
     }
 
@@ -67,10 +71,11 @@ export const createSession = async (
     if (connectedClient) {
       await connectedClient.close().catch(() => {})
     }
+
     logger.error('Failed to connect to Databricks', {
       event: 'databricks-connect-error',
       error,
     })
-    throw new Error('Failed to connect to Databricks')
+    throw new Error('Failed to connect to Databricks', { cause: error })
   }
 }

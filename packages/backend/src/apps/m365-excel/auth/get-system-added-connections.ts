@@ -1,7 +1,8 @@
 import type { ISystemAddedConnectionAuth } from '@plumber/types'
-import { type PartialModelObject } from 'objection'
+import type { PartialModelObject } from 'objection'
 
-import { getM365TenantInfo, M365TenantKey } from '@/config/app-env-vars/m365'
+import type { M365TenantKey } from '@/config/app-env-vars/m365'
+import { getM365TenantInfo } from '@/config/app-env-vars/m365'
 import type Connection from '@/models/connection'
 import User from '@/models/user'
 
@@ -45,12 +46,12 @@ function getTenantsToInsert(
 
 const getSystemAddedConnections: NonNullable<
   ISystemAddedConnectionAuth['getSystemAddedConnections']
-> = async function (user) {
+> = async function getSystemAddedConnections(user) {
   // Safe to typecast this because it is always a User model object
   // FIXME (ogp-weeloong): Replace shared types with front-end specific typed
   // GraphQL so that we can directly store models in IGlobalVariable
   if (!(user instanceof User)) {
-    throw new Error(
+    throw new TypeError(
       'Invalid user object received by M365 getSystemAddedConnections',
     )
   }
@@ -71,10 +72,12 @@ const getSystemAddedConnections: NonNullable<
 
   // Create connections for tenants which are not yet connected
   const eligibleTenantKeys = await getEligibleTenantKeys(user.email)
+
   const tenantsToInsert = getTenantsToInsert(
     eligibleTenantKeys,
     getCurrentTenantKeys(connections),
   )
+
   if (tenantsToInsert.length > 0) {
     const newConnections = await user
       .$relatedQuery('connections')

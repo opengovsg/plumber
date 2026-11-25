@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   getPostmanEnv: vi.fn(() => PostmanEnv.Test),
 }))
 
-vi.mock('../common/get-postman-env', () => ({
+vi.mock(import('../common/get-postman-env'), () => ({
   default: mocks.getPostmanEnv,
 }))
 
@@ -91,7 +91,7 @@ describe('Postman SMS auth', () => {
     })
 
     it('returns true if HTTP request is made successfully', async () => {
-      expect(await isStillVerified($)).toEqual(true)
+      await expect(isStillVerified($)).resolves.toEqual(true)
     })
 
     it("throws descriptive error message if user did not whitelist Plumber's IPs", async () => {

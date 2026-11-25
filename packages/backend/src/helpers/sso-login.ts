@@ -1,4 +1,4 @@
-import { type Request, type Response } from 'express'
+import type { Request, Response } from 'express'
 import { sign as signJwt, verify as verifyJwt } from 'jsonwebtoken'
 
 import appConfig from '@/config/app'
@@ -6,8 +6,8 @@ import appConfig from '@/config/app'
 import {
   SSO_LOGIN_COOKIE_NAME,
   SSO_LOGIN_COOKIE_TTL_SECONDS,
-  type SsoLoginTransaction,
 } from './sso-client'
+import type { SsoLoginTransaction } from './sso-client'
 
 const ssoLoginCookieOptions = {
   httpOnly: true,

@@ -68,16 +68,16 @@ class ExecutionStep extends BaseExecutionStep {
     status: 'success' | 'failure' | 'partial-success' | null,
   ) {
     const updateData =
-      status !== null
+      status === null
         ? {
             metadata: raw(
-              `jsonb_set(metadata, '{iterationStatus,iteration_${iteration}}', to_jsonb(?::text), true)`,
-              [status],
+              `jsonb_set(metadata, '{iterationStatus,iteration_${iteration}}', 'null'::jsonb, true)`,
             ),
           }
         : {
             metadata: raw(
-              `jsonb_set(metadata, '{iterationStatus,iteration_${iteration}}', 'null'::jsonb, true)`,
+              `jsonb_set(metadata, '{iterationStatus,iteration_${iteration}}', to_jsonb(?::text), true)`,
+              [status],
             ),
           }
 
@@ -141,6 +141,7 @@ class ExecutionStep extends BaseExecutionStep {
       .where('app_key', 'toolbox')
       .where('key', 'forEach')
       .first()
+
     const iterationStatus = forEachStep?.metadata?.iterationStatus
 
     return {

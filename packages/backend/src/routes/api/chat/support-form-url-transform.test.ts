@@ -10,9 +10,11 @@ async function run(
 ): Promise<TextStreamPart<ToolSet>[]> {
   const transform = replaceSupportFormUrlPlaceholder(URL)({
     tools: {},
-    stopStream: () => undefined,
+    stopStream: () => {},
   })
+
   const output: TextStreamPart<ToolSet>[] = []
+
   const reader = new ReadableStream<TextStreamPart<ToolSet>>({
     start(controller) {
       chunks.forEach((chunk) => controller.enqueue(chunk))
@@ -21,11 +23,14 @@ async function run(
   })
     .pipeThrough(transform)
     .getReader()
+
   for (;;) {
     const { done, value } = await reader.read()
+
     if (done) {
       return output
     }
+
     output.push(value)
   }
 }
@@ -40,7 +45,7 @@ function joinedText(parts: TextStreamPart<ToolSet>[]): string {
     .join('')
 }
 
-describe('replaceSupportFormUrlPlaceholder', () => {
+describe(replaceSupportFormUrlPlaceholder, () => {
   it('replaces a placeholder inside one delta', async () => {
     const output = await run([
       ...deltas('Use [the form]({{SUPPORT_FORM_URL}}).'),
@@ -89,6 +94,6 @@ describe('replaceSupportFormUrlPlaceholder', () => {
       toolName: 'create_pipe',
     }
 
-    expect(await run([chunk])).toEqual([chunk])
+    await expect(run([chunk])).resolves.toEqual([chunk])
   })
 })

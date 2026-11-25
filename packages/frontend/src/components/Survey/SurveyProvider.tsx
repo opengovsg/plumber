@@ -1,8 +1,9 @@
 import './SurveyPrompt.css'
-import { type FinishResult, PopoverConfetti } from '@opengovsg/confetti/static'
+import { PopoverConfetti } from '@opengovsg/confetti/static'
+import type { FinishResult } from '@opengovsg/confetti/static'
+import type { ReactNode } from 'react'
 import {
   createContext,
-  ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -16,13 +17,8 @@ import useAuthentication from '@/hooks/useAuthentication'
 import posthog, { isPostHogConfigured } from '@/posthog'
 
 import { SURVEY_CONFIG } from './config'
-import {
-  ActiveSurvey,
-  evaluate,
-  isAlwaysShown,
-  SeqFlow,
-  SurveyTrigger,
-} from './engine'
+import type { ActiveSurvey, SeqFlow, SurveyTrigger } from './engine'
+import { evaluate, isAlwaysShown } from './engine'
 import {
   clearAbandonForRef,
   getPendingAbandon,
@@ -52,7 +48,7 @@ interface SurveyContextParams {
   releaseDashboardSurvey: () => void
 }
 
-const noop = () => undefined
+const noop = () => {}
 
 const SurveyContext = createContext<SurveyContextParams>({
   requestSurvey: noop,
@@ -91,6 +87,7 @@ function ConfettiPrompt({
   const check = useSurveyHistory(survey, userId)
   const promptRef = useRef<HTMLDivElement>(null)
   const hasActedRef = useRef(false)
+
   const metadata = useMemo(
     () => responseMetadata(userId, survey),
     [userId, survey],
@@ -111,6 +108,7 @@ function ConfettiPrompt({
     if (hasActedRef.current) {
       return
     }
+
     if (check === 'unavailable' || check === 'cooldown') {
       onBlocked(check)
     }
@@ -120,24 +118,30 @@ function ConfettiPrompt({
   // "shown" is detected from the DOM.
   useEffect(() => {
     const container = promptRef.current
+
     if (check !== 'show' || !container) {
       return
     }
+
     const observer = new MutationObserver(detect)
+
     function detect() {
       if (container?.querySelector('.cf-question, .cf-title')) {
         observer.disconnect()
         capture('survey_shown', surveyMetadata(survey))
       }
     }
+
     observer.observe(container, { childList: true, subtree: true })
     detect()
+
     return () => observer.disconnect()
   }, [check, survey])
 
   if (check !== 'show') {
     return null
   }
+
   return (
     <div className="confetti-survey" ref={promptRef}>
       <PopoverConfetti
@@ -170,11 +174,13 @@ interface ShownSurvey {
 
 function promptKey({ survey }: ShownSurvey): string {
   const pipeId = survey.type === 'SEQ' ? (survey.pipeId ?? '') : ''
+
   return `${surveyIdFor(survey).key}:${pipeId}`
 }
 
 function isPublishRequest(trigger: SurveyTrigger): boolean {
   const candidate = trigger.seqCandidate
+
   return (
     !!candidate &&
     isAlwaysShown(
@@ -210,10 +216,12 @@ export function SurveyProvider({ children }: { children: ReactNode }) {
       if (!userId) {
         return
       }
+
       // Every publish gets its own survey, even over one left open.
       if (shownRef.current?.userId === userId && !isPublishRequest(trigger)) {
         return
       }
+
       const seqCandidate =
         trigger.seqCandidate ??
         (trigger.isPausePoint ? getPendingAbandon(userId, new Date()) : null) ??
@@ -231,8 +239,10 @@ export function SurveyProvider({ children }: { children: ReactNode }) {
         if (decision.reason) {
           capture('survey_suppressed', { reason: decision.reason })
         }
+
         return
       }
+
       capture('survey_eligible', surveyMetadata(decision))
       show({ survey: decision, userId })
     },
@@ -260,12 +270,14 @@ export function SurveyProvider({ children }: { children: ReactNode }) {
   const handleBlocked = useCallback(
     (reason: 'unavailable' | 'cooldown') => {
       const survey = shownRef.current?.survey
+
       if (survey) {
         capture('survey_suppressed', {
           ...surveyMetadata(survey),
           reason: reason === 'cooldown' ? 'confetti_cooldown' : 'unavailable',
         })
       }
+
       show(null)
     },
     [show],
@@ -298,10 +310,12 @@ export function SurveyProvider({ children }: { children: ReactNode }) {
 
   const releaseDashboardSurvey = useCallback(() => {
     const survey = shownRef.current?.survey
+
     // The pipe completion SEQ is the only survey that belongs on another page.
     if (!survey || (survey.type === 'SEQ' && survey.trigger === 'completion')) {
       return
     }
+
     capture('survey_hidden', {
       ...surveyMetadata(survey),
       reason: 'left_dashboard',

@@ -3,7 +3,7 @@ import { BadUserInputError } from '@/errors/graphql-errors'
 import { getLangfuseClient } from '@/helpers/langfuse'
 import logger from '@/helpers/logger'
 
-import { MutationResolvers } from '../../__generated__/types.generated'
+import type { MutationResolvers } from '../../__generated__/types.generated'
 
 const updateChatFeedback: NonNullable<
   MutationResolvers['updateChatFeedback']
@@ -15,6 +15,7 @@ const updateChatFeedback: NonNullable<
     if (!feedback) {
       throw new BadUserInputError('Missing feedback')
     }
+
     const langfuseClient = getLangfuseClient('aiBuilder')
     langfuseClient.score.create({
       traceId,
@@ -31,6 +32,7 @@ const updateChatFeedback: NonNullable<
     return true
   } catch (error) {
     logger.error('Failed to update chat feedback', { error })
+
     // we don't throw because it doesn't stop the user from using the chat
     return false
   }

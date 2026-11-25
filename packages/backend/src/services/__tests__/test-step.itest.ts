@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -28,12 +28,14 @@ const processTrigger = vi.fn(
       flowId,
       testRun,
     })
+
     const newExecutionStep = await ExecutionStep.query().insertAndFetch({
       executionId: NEW_EXECUTION_ID,
       id: NEW_TRIGGER_EXECUTION_STEP_ID,
       status: 'success',
       dataOut: { someData: 'data' },
     })
+
     return {
       executionId: newExecution.id,
       executionStep: {
@@ -52,6 +54,7 @@ const processAction = vi.fn(
       status: 'success',
       dataOut: { someData: 'data' },
     })
+
     return {
       executionStep: {
         id: NEW_ACTION_EXECUTION_STEP_ID,
@@ -137,6 +140,7 @@ describe('test single step', () => {
     beforeEach(async () => {
       await flow.$query().patch({ testExecutionId: testExecution1.id })
     })
+
     it('should create a new execution id and return maintain the prev executions steps when trigger is tested', async () => {
       const result = await testStep({
         stepId: flow.steps[0].id,
@@ -148,10 +152,12 @@ describe('test single step', () => {
           id: NEW_TRIGGER_EXECUTION_STEP_ID,
         },
       })
+
       const executionSteps = await ExecutionStep.query().where(
         'execution_id',
         NEW_EXECUTION_ID,
       )
+
       expect(executionSteps.map((step) => step.id).sort()).toEqual(
         [
           NEW_TRIGGER_EXECUTION_STEP_ID,
@@ -172,10 +178,12 @@ describe('test single step', () => {
           id: NEW_ACTION_EXECUTION_STEP_ID,
         },
       })
+
       const executionSteps = await ExecutionStep.query().where(
         'execution_id',
         testExecution1.id,
       )
+
       expect(executionSteps.map((step) => step.id).sort()).toEqual(
         [
           testExecution1.executionSteps[0].id,
@@ -198,10 +206,12 @@ describe('test single step', () => {
           id: NEW_TRIGGER_EXECUTION_STEP_ID,
         },
       })
+
       const executionSteps = await ExecutionStep.query().where(
         'execution_id',
         NEW_EXECUTION_ID,
       )
+
       expect(executionSteps.map((step) => step.id).sort()).toEqual(
         [
           NEW_TRIGGER_EXECUTION_STEP_ID,
@@ -222,10 +232,12 @@ describe('test single step', () => {
           id: NEW_ACTION_EXECUTION_STEP_ID,
         },
       })
+
       const executionSteps = await ExecutionStep.query().where(
         'execution_id',
         testExecution1.id,
       )
+
       expect(executionSteps.map((step) => step.id).sort()).toEqual(
         [
           testExecution1.executionSteps[0].id,

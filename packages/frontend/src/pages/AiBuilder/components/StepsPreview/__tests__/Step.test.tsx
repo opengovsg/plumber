@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   setApprovalBranch: vi.fn(),
 }))
 
-vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
+vi.mock(import('@/pages/AiBuilder/AiBuilderContext'), () => ({
   useAiBuilderContext: () => ({
     allApps: [],
     steps: [],
@@ -18,13 +18,16 @@ vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
     setApprovalBranch: mocks.setApprovalBranch,
   }),
 }))
-vi.mock('@/components/FlowStep/components/StepAppIcon', () => ({
+
+vi.mock(import('@/components/FlowStep/components/StepAppIcon'), () => ({
   default: () => null,
 }))
-vi.mock('@/components/FlowStep/components/StepNameAndDemo', () => ({
+
+vi.mock(import('@/components/FlowStep/components/StepNameAndDemo'), () => ({
   default: () => null,
 }))
-vi.mock('../StepParameterRows', () => ({ default: () => null }))
+
+vi.mock(import('../StepParameterRows'), () => ({ default: () => null }))
 
 const step = {
   id: 'approval-step',
@@ -45,12 +48,14 @@ function render(): void {
 }
 
 function tab(label: string): HTMLElement {
-  const found = Array.from(container.querySelectorAll('[role="tab"]')).find(
+  const found = [...container.querySelectorAll('[role="tab"]')].find(
     (element) => element.textContent === label,
   )
+
   if (!found) {
     throw new Error(`No tab labelled ${label}`)
   }
+
   return found as HTMLElement
 }
 
@@ -62,7 +67,7 @@ describe('Step approval tabs', () => {
     mocks.approvalBranches = {}
     mocks.setApprovalBranch.mockClear()
     container = document.createElement('div')
-    document.body.appendChild(container)
+    document.body.append(container)
     root = createRoot(container)
   })
 

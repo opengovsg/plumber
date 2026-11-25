@@ -1,9 +1,9 @@
-import { defineConfig } from "oxfmt";
-import ultracite from "ultracite/oxfmt";
+import { defineConfig } from 'oxfmt'
+import ultracite from 'ultracite/oxfmt'
 
 export default defineConfig({
   ...ultracite,
-  trailingComma: "all",
+  trailingComma: 'all',
   tabWidth: 2,
   semi: false,
   singleQuote: true,
@@ -12,13 +12,13 @@ export default defineConfig({
   sortImports: true,
   ignorePatterns: [
     ...ultracite.ignorePatterns,
-    "**/.build",
-    "**/build",
-    "**/dist",
-    "**/coverage",
-    "**/graphql/__generated__",
-    "**/assets/**/*.json",
-    "**/fta/**/report.json",
-    "**/__snapshots__",
+    '**/.build',
+    '**/build',
+    '**/dist',
+    '**/coverage',
+    '**/graphql/__generated__',
+    '**/assets/**/*.json',
+    '**/fta/**/report.json',
+    '**/__snapshots__',
   ],
-});
+})

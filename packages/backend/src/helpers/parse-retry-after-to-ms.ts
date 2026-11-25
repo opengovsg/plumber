@@ -12,6 +12,7 @@ export function parseRetryAfterToMs(
   rawHeaderValue: string | null | undefined,
 ): number | null {
   const retryAfter = parseRetryAfter(rawHeaderValue)
+
   return retryAfter === null ? null : getRetryAfterDelayInMs(retryAfter)
 }
 
@@ -27,6 +28,7 @@ export function parseRetryAfter(
 
   // Try parsing as seconds.
   const retryAfterSeconds = Number(rawHeaderValue)
+
   if (!isNaN(retryAfterSeconds)) {
     return retryAfterSeconds >= 0
       ? { delayInMs: retryAfterSeconds * 1000 }
@@ -35,6 +37,7 @@ export function parseRetryAfter(
 
   // Try parsing as date.
   const retryAtMs = new Date(rawHeaderValue).getTime()
+
   return isNaN(retryAtMs) ? null : { retryAtMs }
 }
 
@@ -44,5 +47,6 @@ export function getRetryAfterDelayInMs(retryAfter: RetryAfter): number | null {
   }
 
   const delayInMs = retryAfter.retryAtMs - Date.now()
+
   return delayInMs >= 0 ? delayInMs : null
 }

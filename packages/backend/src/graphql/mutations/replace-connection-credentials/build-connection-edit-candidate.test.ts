@@ -14,7 +14,7 @@ function createAuth(fields: IField[]): IUserAddedConnectionAuth {
   }
 }
 
-describe('buildConnectionEditCandidate', () => {
+describe(buildConnectionEditCandidate, () => {
   it('only includes declared auth fields', () => {
     const auth = createAuth([
       {
@@ -90,6 +90,7 @@ describe('buildConnectionEditCandidate', () => {
         required: false,
       },
     ])
+
     const storedData: IJSONObject = {
       screenName: 'Existing API',
       headers: {

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   getRestrictedAppKeys: vi.fn(),
 }))
 
-vi.mock('@/apps', () => ({
+vi.mock(import('@/apps'), () => ({
   default: {
     formsg: {
       key: 'formsg',
@@ -236,12 +236,12 @@ vi.mock('@/apps', () => ({
   },
 }))
 
-vi.mock('@/helpers/launch-darkly', () => ({
+vi.mock(import('@/helpers/launch-darkly'), () => ({
   getAllLdFlags: mocks.getAllLdFlags,
   getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
-describe('listAppsService', () => {
+describe(listAppsService, () => {
   const user = {
     id: '123',
     email: 'test@open.gov.sg',
@@ -286,9 +286,11 @@ describe('listAppsService', () => {
   it('serializes static dropdown options', async () => {
     const apps = await listAppsService(user)
     const slack = apps.find((a) => a.key === 'slack')
+
     const channelField = slack?.actions[0].fields.find(
       (f) => f.key === 'channel',
     )
+
     // source with no arguments — not a getDynamicData source, no isDynamic
     expect(channelField?.options).toBeUndefined()
     expect(channelField?.isDynamic).toBeUndefined()
@@ -298,9 +300,11 @@ describe('listAppsService', () => {
     it('exposes dynamicDataKey for a dropdown with getDynamicData source (no cascading deps)', async () => {
       const apps = await listAppsService(user)
       const tiles = apps.find((a) => a.key === 'tiles')
+
       const tableIdField = tiles?.actions[0].fields.find(
         (f) => f.key === 'tableId',
       )
+
       expect(tableIdField?.isDynamic).toBe(true)
       expect(tableIdField?.dynamicDataKey).toBe('listTables')
       expect(tableIdField?.dynamicDataParameters).toBeUndefined()
@@ -310,12 +314,15 @@ describe('listAppsService', () => {
     it('exposes dynamicDataKey and dynamicDataParameters for a cascading dropdown', async () => {
       const apps = await listAppsService(user)
       const tiles = apps.find((a) => a.key === 'tiles')
+
       const rowDataField = tiles?.actions[0].fields.find(
         (f) => f.key === 'rowData',
       )
+
       const columnIdField = rowDataField?.subFields?.find(
         (f) => f.key === 'columnId',
       )
+
       expect(columnIdField?.isDynamic).toBe(true)
       expect(columnIdField?.dynamicDataKey).toBe('listColumns')
       expect(columnIdField?.dynamicDataParameters).toEqual({
@@ -327,9 +334,11 @@ describe('listAppsService', () => {
     it('serializes subFields on compound fields', async () => {
       const apps = await listAppsService(user)
       const tiles = apps.find((a) => a.key === 'tiles')
+
       const rowDataField = tiles?.actions[0].fields.find(
         (f) => f.key === 'rowData',
       )
+
       expect(rowDataField?.subFields).toHaveLength(2)
       const valueField = rowDataField?.subFields?.find((f) => f.key === 'value')
       expect(valueField?.type).toBe('string')
@@ -339,9 +348,11 @@ describe('listAppsService', () => {
     it('leaves source-less dynamic dropdown without isDynamic (no source.arguments)', async () => {
       const apps = await listAppsService(user)
       const slack = apps.find((a) => a.key === 'slack')
+
       const channelField = slack?.actions[0].fields.find(
         (f) => f.key === 'channel',
       )
+
       expect(channelField?.isDynamic).toBeUndefined()
       expect(channelField?.dynamicDataKey).toBeUndefined()
     })
@@ -349,9 +360,11 @@ describe('listAppsService', () => {
     it('does not set isDynamic when source has arguments but no key argument', async () => {
       const apps = await listAppsService(user)
       const slack = apps.find((a) => a.key === 'slack')
+
       const field = slack?.actions[0].fields.find(
         (f) => f.key === 'noKeySource',
       )
+
       expect(field?.isDynamic).toBeUndefined()
       expect(field?.dynamicDataKey).toBeUndefined()
     })
@@ -398,9 +411,11 @@ describe('listAppsService', () => {
       mocks.getAllLdFlags.mockResolvedValue({ app_toolbox: true })
       const apps = await listAppsService(user)
       const toolbox = apps.find((a) => a.key === 'toolbox')
+
       const conditionsField = toolbox?.actions[0].fields.find(
         (f) => f.key === 'conditions',
       )
+
       expect(conditionsField?.maxGroups).toBe(10)
       expect(conditionsField?.maxRowsPerGroup).toBe(10)
       expect(conditionsField?.subFields).toHaveLength(2)
@@ -422,9 +437,11 @@ describe('listAppsService', () => {
     it('omits variableTypes when the field does not declare them', async () => {
       const apps = await listAppsService(user)
       const tiles = apps.find((a) => a.key === 'tiles')
+
       const tableIdField = tiles?.actions[0].fields.find(
         (f) => f.key === 'tableId',
       )
+
       expect(tableIdField?.variableTypes).toBeUndefined()
     })
   })
@@ -433,9 +450,11 @@ describe('listAppsService', () => {
     it('serializes custom options with stringified values', async () => {
       const apps = await listAppsService(user)
       const gathersg = apps.find((a) => a.key === 'gathersg')
+
       const shouldTagField = gathersg?.actions[0].fields.find(
         (f) => f.key === 'shouldTag',
       )
+
       expect(shouldTagField?.options).toEqual([
         { label: 'Tag', value: 'true' },
         { label: 'Untag', value: 'false' },
@@ -446,9 +465,11 @@ describe('listAppsService', () => {
   it('includes required flag on fields', async () => {
     const apps = await listAppsService(user)
     const formsg = apps.find((a) => a.key === 'formsg')
+
     const formIdField = formsg?.triggers[0].fields.find(
       (f) => f.key === 'formId',
     )
+
     expect(formIdField?.required).toBe(true)
   })
 

@@ -1,4 +1,4 @@
-import { IApp } from '@plumber/types'
+import type { IApp } from '@plumber/types'
 
 import actions from './actions'
 import dynamicData from './dynamic-data'

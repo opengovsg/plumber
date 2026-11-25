@@ -12,7 +12,7 @@ import {
 import { Badge } from '@opengovsg/design-system-react'
 import type { IExecution } from '@plumber/types'
 import { DateTime } from 'luxon'
-import { ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { BiChevronRight } from 'react-icons/bi'
 import { Link } from 'react-router-dom'
 
@@ -20,7 +20,7 @@ import { StatusType } from '@/components/ExecutionStatusMenu'
 import FlowAppIcons from '@/components/FlowAppIcons'
 import * as URLS from '@/config/urls'
 
-type ExecutionRowProps = {
+interface ExecutionRowProps {
   execution: IExecution
   page: number
   status: string
@@ -30,7 +30,9 @@ export default function ExecutionRow(props: ExecutionRowProps): ReactElement {
   const { execution, page, status } = props
   const { flow, executionSteps } = execution
 
-  const createdAt = DateTime.fromMillis(parseInt(execution.createdAt, 10))
+  const createdAt = DateTime.fromMillis(
+    Number.parseInt(execution.createdAt, 10),
+  )
 
   return (
     <Link

@@ -10,7 +10,7 @@ const registryKeys = Object.entries(apps).flatMap(([appKey, app]) => [
   ...(app.actions ?? []).map(({ key }) => [appKey, key, 'action'] as const),
 ])
 
-describe('lookupStepDefinition', () => {
+describe(lookupStepDefinition, () => {
   it('permits a visible action', () => {
     expect(
       lookupStepDefinition('postman', 'sendTransactionalEmail', 'action'),
@@ -79,7 +79,7 @@ describe('lookupStepDefinition', () => {
   )
 })
 
-describe('isUserVisible', () => {
+describe(isUserVisible, () => {
   it('hides only definitions flagged hiddenFromUser', () => {
     expect(isUserVisible({ hiddenFromUser: true })).toBe(false)
     expect(isUserVisible({ hiddenFromUser: false })).toBe(true)

@@ -1,4 +1,4 @@
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { useContext } from 'react'
 
 import OnlyContinueIf from '@/components/FlowStepGroup/Content/OnlyContinueIf'
@@ -68,9 +68,7 @@ export default function FlowStepWithAddButton({
       {shouldShowDisabledMrfStep && !isOverlay && !isSorting && (
         <DisabledFlowStep
           step={disabledMrfStepToDisplay}
-          tooltipText={
-            'This step will only happen if the previous MRF step is approved'
-          }
+          tooltipText="This step will only happen if the previous MRF step is approved"
         />
       )}
     </>

@@ -1,4 +1,4 @@
-import { Transaction } from 'objection'
+import type { Transaction } from 'objection'
 
 import Step from '@/models/step'
 

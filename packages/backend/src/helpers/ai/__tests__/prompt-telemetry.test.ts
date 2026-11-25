@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { promptTelemetryMetadata } from '../prompt-telemetry'
 
-describe('promptTelemetryMetadata', () => {
+describe(promptTelemetryMetadata, () => {
   it('links Langfuse prompts to their version', () => {
     const prompt = { isFallback: false, toJSON: () => '{"version":211}' }
 

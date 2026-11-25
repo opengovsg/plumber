@@ -6,7 +6,7 @@ import { buildPreviewDocument } from './buildPreviewDocument'
 // buildPreviewDocument is a pure string builder around @emailens/engine, so no
 // DOM / jsdom / testing-library is needed.
 
-describe('buildPreviewDocument', () => {
+describe(buildPreviewDocument, () => {
   it('emits a full HTML document with exactly one document-shell body', () => {
     const out = buildPreviewDocument('<p>hello</p>', 'gmail-web')
 
@@ -37,6 +37,7 @@ describe('buildPreviewDocument', () => {
 
   it('is never looser than the inherited Helmet CSP (only allowlisted hosts)', () => {
     const out = buildPreviewDocument('<p>hello</p>', 'gmail-web')
+
     const policy =
       out.match(
         /http-equiv="Content-Security-Policy" content="([^"]*)"/,
@@ -60,6 +61,7 @@ describe('buildPreviewDocument', () => {
     // Sentinel proves the transformed fragment is wrapped verbatim. The
     // border-radius forces the engine down its Outlook-unsupported-CSS path.
     const sentinel = 'PLUMBER_PREVIEW_SENTINEL_8f3a'
+
     const out = buildPreviewDocument(
       `<div style="border-radius: 12px"><p>${sentinel}</p></div>`,
       'outlook-windows-legacy',

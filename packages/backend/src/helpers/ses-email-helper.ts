@@ -24,6 +24,7 @@ export function getSesClient(): SESv2Client {
       }),
     })
   }
+
   return sesClient
 }
 
@@ -74,9 +75,11 @@ export function isSesAttachmentsEnabledForRecipient(
  */
 export function formatFromAddress(displayName: string, email: string): string {
   const needsQuoting = /[,;:<>@()[\]\\"]/.test(displayName)
+
   const name = needsQuoting
-    ? `"${displayName.replace(/(["\\])/g, '\\$1')}"`
+    ? `"${displayName.replaceAll(/(["\\])/g, '\\$1')}"`
     : displayName
+
   return `${name} <${email}>`
 }
 
@@ -104,6 +107,7 @@ export async function sendEmailViaSes({
   const suppressed = await EmailSuppressionEntry.getSuppressedEmails([
     recipient,
   ])
+
   if (suppressed.length > 0) {
     logger.info('Blacklisted email', { email: recipient })
 
@@ -122,11 +126,11 @@ export async function sendEmailViaSes({
         },
         Content: {
           Simple: {
-            Subject: { Data: subject, Charset: 'UTF-8' },
+            Subject: { Data: subject, Charset: 'utf-8' },
             Body: {
               // SES sends the body verbatim; sanitise to match the server-side
               // filtering the Postman path gets for free.
-              Html: { Data: sanitizeEmailHtml(body), Charset: 'UTF-8' },
+              Html: { Data: sanitizeEmailHtml(body), Charset: 'utf-8' },
             },
             // Marks the message as sent via the SES direct path (absent =>
             // routed through Postman). Recipient-invisible; for triage only.
@@ -148,17 +152,17 @@ export async function sendEmailViaSes({
       from: fromAddress,
       recipient,
     })
-  } catch (e) {
+  } catch (error) {
     logger.error('Error sending email via SES, please try again later.', {
       event: 'ses-email-failed',
       recipient,
-      errorName: e instanceof Error ? e.name : undefined,
+      errorName: error instanceof Error ? error.name : undefined,
       // e.message is non-enumerable, so `error: e` alone drops the actual
       // reason — log it explicitly. Keep the full error for the stack too.
-      errorMessage: e instanceof Error ? e.message : String(e),
-      httpStatus: (e as { $metadata?: { httpStatusCode?: number } })?.$metadata
-        ?.httpStatusCode,
+      errorMessage: error instanceof Error ? error.message : String(error),
+      httpStatus: (error as { $metadata?: { httpStatusCode?: number } })
+        ?.$metadata?.httpStatusCode,
     })
-    throw e
+    throw error
   }
 }

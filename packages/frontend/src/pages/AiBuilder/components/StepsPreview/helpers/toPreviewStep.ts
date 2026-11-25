@@ -12,6 +12,7 @@ import type { PreviewStep } from './previewItems'
  */
 export function toPreviewStep(step: PipeStateStep): PreviewStep {
   const { stepName, approval, ...rest } = step
+
   const config: IStepConfig = {
     ...(stepName && { stepName }),
     ...(approval && { approval }),

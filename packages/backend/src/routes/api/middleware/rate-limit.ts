@@ -56,6 +56,7 @@ export async function rateLimitApi(
         error: 'Too many requests',
         message: 'Rate limit exceeded. Please try again later.',
       })
+
       return
     }
 

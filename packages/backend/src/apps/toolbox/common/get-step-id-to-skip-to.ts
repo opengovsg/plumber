@@ -29,6 +29,7 @@ function resolveEndStepOrThrow(
 ): Step {
   const endStepId = ifThen.config[BLOCK_END_STEP_ID] as string
   const endStep = flowSteps.find((step) => step.id === endStepId)
+
   if (!endStep) {
     logger.error({
       event: 'if-then-dangling-end-step',
@@ -40,6 +41,7 @@ function resolveEndStepOrThrow(
       `If-then step ${ifThen.id} has a dangling endStepId ${endStepId}`,
     )
   }
+
   if (endStep.position < ifThen.position) {
     logger.error({
       event: 'if-then-end-step-before-self',
@@ -53,6 +55,7 @@ function resolveEndStepOrThrow(
       `If-then step ${ifThen.id} has an endStepId ${endStepId} positioned before itself`,
     )
   }
+
   return endStep
 }
 
@@ -66,9 +69,11 @@ export async function getStepIdToSkipTo(
   if (isIfThenStep($.step)) {
     return getIfThenStepIdToSkipTo($)
   }
+
   if (isOnlyContinueIfStep($.step)) {
     return getOnlyContinueIfStepIdToSkipTo($)
   }
+
   throw new Error(`Unexpected call to getStepIdToSkipTo from step ${$.step.id}`)
 }
 
@@ -83,6 +88,7 @@ async function getIfThenStepIdToSkipTo(
   // row (a full Objection Step).
   const flowSteps = await loadFlowSteps($)
   const ifThenStep = flowSteps.find((step) => step.id === $.step.id)
+
   if (!ifThenStep) {
     throw new StepError({
       name: `Step ${$.step.id} not found in its own flow's steps`,
@@ -99,6 +105,7 @@ async function getIfThenStepIdToSkipTo(
   }
 
   const endStep = resolveEndStepOrThrow(ifThenStep, flowSteps, $.flow.id)
+
   // Empty block (self-ref): getNextStep on the if-then is the same fall-through
   // as condition TRUE.
   // MRF rejection branch: getNextStep already stops at the branch edge, so a
@@ -115,9 +122,11 @@ async function getOnlyContinueIfStepIdToSkipTo(
   $: IGlobalVariable,
 ): Promise<string | null> {
   const flowSteps = await loadFlowSteps($)
+
   const indexOfCurrentStep = flowSteps.findIndex(
     (step) => step.id === $.step.id,
   )
+
   const nearestPrecedingIfThen = flowSteps
     .slice(0, indexOfCurrentStep + 1)
     .reverse()
@@ -143,9 +152,11 @@ async function getOnlyContinueIfStepIdToSkipTo(
   const enclosesOci =
     nearestPrecedingIfThen.position < $.step.position &&
     $.step.position <= endStep.position
+
   if (!enclosesOci) {
     return null
   }
+
   return (await endStep.getNextStep())?.id ?? null
 }
 
@@ -189,7 +200,7 @@ export async function getIfThenV1StepIdToSkipTo(
     return null
   }
 
-  let currDepth = parseInt(currBranchStep.parameters?.depth as string)
+  let currDepth = Number.parseInt(currBranchStep.parameters?.depth as string)
 
   if (isNaN(currDepth)) {
     logger.warn(
@@ -208,7 +219,8 @@ export async function getIfThenV1StepIdToSkipTo(
         return false
       }
 
-      let nextBranchDepth = parseInt(step.parameters?.depth as string)
+      let nextBranchDepth = Number.parseInt(step.parameters?.depth as string)
+
       if (isNaN(nextBranchDepth)) {
         logger.warn(
           `Branch depth for future branch step ${$.step.id} is not defined.`,
@@ -217,6 +229,7 @@ export async function getIfThenV1StepIdToSkipTo(
         // this point of time, we default the depth to 0.
         nextBranchDepth = 0
       }
+
       return nextBranchDepth <= currDepth
     })
 
@@ -228,6 +241,7 @@ export async function getIfThenV1StepIdToSkipTo(
   // or into a rejection branch belonging to a different MRF approval step.
   const currApproval = currBranchStep.config?.approval
   const nextApproval = nextBranchStep.config?.approval
+
   const isSameBranch =
     currApproval?.branch === 'reject' && nextApproval?.branch === 'reject'
       ? currApproval.stepId === nextApproval.stepId

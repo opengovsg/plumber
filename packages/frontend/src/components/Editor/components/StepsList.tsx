@@ -1,12 +1,12 @@
 import { Center, Flex } from '@chakra-ui/react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { useCallback, useContext, useMemo } from 'react'
 
-import {
-  buildStepsList,
-  type ForEachBlock,
-  type IfThenBlock,
-  type SingleStep,
+import { buildStepsList } from '@/components/Editor/helpers/steps-utils'
+import type {
+  ForEachBlock,
+  IfThenBlock,
+  SingleStep,
 } from '@/components/Editor/helpers/steps-utils'
 import IfThen from '@/components/FlowStepGroup/Content/IfThen/IfThen'
 import PrimarySpinner from '@/components/PrimarySpinner'
@@ -33,7 +33,9 @@ export function StepsList({ isNested }: StepsListProps) {
     groupingActions,
     actionStepsToDisplay,
   } = useContext(StepsToDisplayContext)
+
   const { flow, isDrawerOpen, isMobile, readOnly } = useContext(EditorContext)
+
   const { mrfSteps, mrfApprovalSteps, approvalBranches } =
     useContext(MrfContext)
 
@@ -44,6 +46,7 @@ export function StepsList({ isNested }: StepsListProps) {
   const handleReorderSteps = useCallback(
     async (reorderedSteps: IStep[]) => {
       const allSteps = flow.steps
+
       const allReorderedSteps = calculateReorderedSteps({
         reorderedSteps,
         allSteps,
@@ -56,7 +59,7 @@ export function StepsList({ isNested }: StepsListProps) {
         await handleReorderUpdate(allReorderedSteps)
       } catch (error) {
         console.error(
-          'Error updating step positions: ',
+          'Error updating step positions:',
           error,
           JSON.stringify(allReorderedSteps),
         )
@@ -75,14 +78,13 @@ export function StepsList({ isNested }: StepsListProps) {
   // The backend re-pins each block's endStepId marker after a reorder, so
   // moving it as one contiguous range needs no marker handling here.
   const handleReorderBlockItems = useCallback(
-    async (
-      reordered: Array<{ id: string; item: IfThenBlock | SingleStep }>,
-    ) => {
+    async (reordered: { id: string; item: IfThenBlock | SingleStep }[]) => {
       const reorderedSteps = reordered.flatMap(({ item }) =>
         item.type === 'ifThenBlock'
           ? [item.ifThenStep, ...item.children]
           : [item.step],
       )
+
       await handleReorderSteps(reorderedSteps)
     },
     [handleReorderSteps],
@@ -105,6 +107,7 @@ export function StepsList({ isNested }: StepsListProps) {
       </Center>
     )
   }
+
   const leftStepPadding = isDrawerOpen
     ? isMobile
       ? 0
@@ -115,10 +118,13 @@ export function StepsList({ isNested }: StepsListProps) {
     : 0
 
   const hasNoActionSteps = actionStepsToDisplay.length === 0
+
   const hasExactlyOneEmptyActionStep =
     actionStepsToDisplay.length === 1 && !actionStepsToDisplay[0].appKey
+
   // Kept for backwards compatibility with pipes created with an empty step.
   const shouldShowEmptyAction = hasNoActionSteps
+
   const shouldDisableTriggerAddButton =
     hasExactlyOneEmptyActionStep || hasNoActionSteps
 
@@ -127,16 +133,20 @@ export function StepsList({ isNested }: StepsListProps) {
   const forEachItem = blockItems.find(
     (item): item is ForEachBlock => item.type === 'forEachBlock',
   )
+
   const reorderableItems = blockItems.filter(
     (item): item is IfThenBlock | SingleStep => item.type !== 'forEachBlock',
   )
+
   const sortableBlockItems = reorderableItems.map((item) => ({
     id: item.type === 'ifThenBlock' ? item.ifThenStep.id : item.step.id,
     item,
   }))
+
   const canReorderBlocks = !readOnly && reorderableItems.length > 1
-  const lastReorderableId =
-    sortableBlockItems[sortableBlockItems.length - 1]?.id
+
+  const lastReorderableId = sortableBlockItems.at(-1)?.id
+
   const forEachIndex = forEachItem
     ? actionStepsToDisplay.findIndex(
         (step) => step.id === forEachItem.forEachStep.id,

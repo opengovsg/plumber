@@ -27,10 +27,11 @@ const isEditorValueEmpty = (value?: string) => {
   }
 
   const normalized = value
-    .replace(/<br\s*\/?>/gi, '')
-    .replace(/<[^>]*>/g, '')
-    .replace(/[<>]/g, '')
+    .replaceAll(/<br\s*\/?>/gi, '')
+    .replaceAll(/<[^>]*>/g, '')
+    .replaceAll(/[<>]/g, '')
     .trim()
+
   return normalized.length === 0
 }
 
@@ -52,6 +53,7 @@ export default function RichTextEditorWithPresets({
   const [editorVersion, setEditorVersion] = useState(0)
 
   const editorValue = watch(name) as string | undefined
+
   const showPresets = useMemo(
     () => isEditorValueEmpty(editorValue),
     [editorValue],
@@ -66,11 +68,13 @@ export default function RichTextEditorWithPresets({
       const targetFieldPath = basePath
         ? `${basePath}.${assignment.fieldKey}`
         : assignment.fieldKey
+
       setValue(targetFieldPath, assignment.value, {
         shouldDirty: true,
         shouldValidate: true,
       })
     }
+
     // Re-mount editor so Tiptap reflects the new externally-driven value.
     setEditorVersion((version) => version + 1)
   }

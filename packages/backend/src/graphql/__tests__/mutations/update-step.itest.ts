@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { NotFoundError } from 'objection'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,7 +11,7 @@ import FlowCollaborator from '@/models/flow-collaborators'
 import Step from '@/models/step'
 import TableCollaborator from '@/models/table-collaborators'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockFlow, generateMockStep } from '../mutations/flow.mock'
 import { generateMockUser } from './flow.mock'
@@ -147,6 +147,7 @@ describe('updateStep mutation', () => {
 
   it('should update step with a connection', async () => {
     const connectionId = mockConnectionId
+
     const input = {
       ...genericInputParams,
       connection: { id: connectionId },
@@ -405,7 +406,7 @@ describe('updateStep mutation', () => {
       flowUpdatedAt: testFlowISODateString,
     })
     await updateStep({}, { input: { ...genericInputParams } }, context)
-    expect(patchLastUpdatedSpy).toHaveBeenCalledTimes(1)
+    expect(patchLastUpdatedSpy).toHaveBeenCalledOnce()
   })
 
   it('should throw an error if the parameters are invalid', async () => {
@@ -415,6 +416,7 @@ describe('updateStep mutation', () => {
       key: 'forEach',
       parameters: { items: 'not a valid items variable' },
     }
+
     await expect(updateStep({}, { input }, context)).rejects.toThrow(
       BadUserInputError,
     )
@@ -451,6 +453,7 @@ describe('updateStep mutation', () => {
       'should allow updating of step if user has the permissions: %s',
       async (role) => {
         context.currentUser = role === 'editor' ? editor : owner
+
         const input = {
           ...genericInputParams,
           parameters: { updatedParam: 'newValue' },
@@ -501,6 +504,7 @@ describe('updateStep mutation', () => {
       const mockTransformStepParameters = vi
         .fn()
         .mockReturnValue({ transformed: true })
+
       const mockGetLatestStepVersion = vi.fn().mockReturnValue(3)
       const originalPostman = apps['postman']
       apps['postman'] = {
@@ -548,6 +552,7 @@ describe('updateStep mutation', () => {
       const mockTransformStepParameters = vi
         .fn()
         .mockReturnValue({ upgraded: true })
+
       const mockGetLatestStepVersion = vi.fn().mockReturnValue(2)
       const originalPostman = apps['postman']
       apps['postman'] = {
@@ -608,6 +613,7 @@ describe('updateStep mutation', () => {
     beforeEach(async () => {
       const { default: FlowConnections } =
         await import('@/models/flow-connections')
+
       patchSpy = vi.spyOn(FlowConnections, 'patchFlowConnectionMetadata')
       addSpy = vi.spyOn(FlowConnections, 'addFlowConnection')
 
@@ -708,6 +714,7 @@ describe('updateStep mutation', () => {
     it('should not call FlowConnections methods when step role is not owner', async () => {
       const { default: FlowConnections } =
         await import('@/models/flow-connections')
+
       const patchSpy = vi.spyOn(FlowConnections, 'patchFlowConnectionMetadata')
       const addSpy = vi.spyOn(FlowConnections, 'addFlowConnection')
 
@@ -751,6 +758,7 @@ describe('updateStep mutation', () => {
     it('should not call FlowConnections methods when app does not have connection fields', async () => {
       const { default: FlowConnections } =
         await import('@/models/flow-connections')
+
       const patchSpy = vi.spyOn(FlowConnections, 'patchFlowConnectionMetadata')
       const addSpy = vi.spyOn(FlowConnections, 'addFlowConnection')
 
@@ -779,14 +787,19 @@ describe('updateStep mutation', () => {
 
     it('should call add to flow_connections and add table collaborator for tiles app with tableId parameter', async () => {
       const mockTableId = randomUUID()
+
       const { default: FlowConnections } =
         await import('@/models/flow-connections')
+
       // mock the check that the user has access to the tile
       vi.spyOn(TableCollaborator, 'hasAccess').mockResolvedValue(undefined)
+
       const addCollaboratorSpy = vi
         .spyOn(TableCollaborator, 'upgradeOrInsertCollaborator')
         .mockResolvedValue(undefined)
+
       const patchSpy = vi.spyOn(FlowConnections, 'patchFlowConnectionMetadata')
+
       const addSpy = vi
         .spyOn(FlowConnections, 'addFlowConnection')
         .mockResolvedValue({
@@ -796,6 +809,7 @@ describe('updateStep mutation', () => {
           connectionType: 'table',
           metadata: {},
         } as any)
+
       const getCollaboratorsSpy = vi
         .spyOn(FlowCollaborator, 'getCollaborators')
         .mockResolvedValue([
@@ -864,13 +878,13 @@ describe('updateStep endStepId config merge', () => {
   const flowInput = () => ({ id: testFlow.id, updatedAt: flowTimestamp })
 
   async function seedSteps(
-    specs: Array<{
+    specs: {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
       config?: Record<string, any>
       parameters?: Record<string, any>
-    }>,
+    }[],
   ): Promise<Step[]> {
     return testFlow.$relatedQuery('steps').insertAndFetch(
       specs.map((spec, index) => ({
@@ -941,6 +955,7 @@ describe('updateStep endStepId config merge', () => {
       { key: 'ifThen', appKey: 'toolbox', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     await ifThen.$query().patch({
       config: { endStepId: stepA.id, stepName: 'orig' },
     })

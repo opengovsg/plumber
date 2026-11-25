@@ -1,4 +1,4 @@
-import { IFlowSteps } from '@plumber/types'
+import type { IFlowSteps } from '@plumber/types'
 import { parse as parseYaml } from 'yaml'
 import z from 'zod'
 import { fromZodError } from 'zod-validation-error'
@@ -12,6 +12,7 @@ import { getActionsSchema } from '@/graphql/mutations/ai/schemas/actions.zod'
 import { getTriggerSchema } from '@/graphql/mutations/ai/schemas/triggers.zod'
 
 export const WORKFLOW_METADATA_MARKER = '<!-- WORKFLOW_METADATA'
+
 export const WORKFLOW_METADATA_REGEX =
   /<!--\s*WORKFLOW_METADATA\s*([\s\S]*?)-->/
 
@@ -38,6 +39,7 @@ function formatWorkflowError(
       if (field === 'actions' && typeof index === 'number' && workflowData) {
         // actions[0] is step 2 (step 1 is the trigger), so offset by 2
         const stepNum = index + 2
+
         return `Invalid action detected at step ${stepNum}.`
       }
     }
@@ -63,35 +65,42 @@ function isIfThenMetadataStep(step: any): boolean {
  */
 export function flattenWorkflowMetadataSteps(rawSteps: any[]): any[] {
   const flattened: any[] = []
+
   for (const rawStep of rawSteps) {
     if (!rawStep || typeof rawStep !== 'object') {
       flattened.push(rawStep)
       continue
     }
+
     const { steps: nestedSteps, ...step } = rawStep
+
     // IMPORTANT: Only an absent `steps` falls back to the legacy flat block.
     // A malformed one would silently move the If block boundary.
     if (isIfThenMetadataStep(step) && 'steps' in rawStep) {
       if (nestedSteps !== null && !Array.isArray(nestedSteps)) {
         throw new BadUserInputError('An If block must list its steps.')
       }
+
       if (!nestedSteps?.length) {
         throw new BadUserInputError(
           'An If block must contain at least one step.',
         )
       }
     }
+
     if (!isIfThenMetadataStep(step) || !Array.isArray(nestedSteps)) {
       flattened.push(step)
       continue
     }
+
     // create_pipe puts every step in an If block on the block's own path.
     const children = flattenWorkflowMetadataSteps(nestedSteps).map(
       ({ approvalBranch: _, ...child }) =>
-        step.approvalBranch !== undefined
-          ? { ...child, approvalBranch: step.approvalBranch }
-          : child,
+        step.approvalBranch === undefined
+          ? child
+          : { ...child, approvalBranch: step.approvalBranch },
     )
+
     flattened.push(
       children.length > 0
         ? { ...step, ifThenChildCount: children.length }
@@ -99,16 +108,19 @@ export function flattenWorkflowMetadataSteps(rawSteps: any[]): any[] {
       ...children,
     )
   }
+
   return flattened
 }
 
 function parseRawWorkflowData(text: string): IFlowSteps {
   const match = text.match(WORKFLOW_METADATA_REGEX)
+
   if (!match) {
     throw new BadUserInputError('Unable to generate the workflow.')
   }
 
   let parsed: any
+
   try {
     parsed = parseYaml(match[1].trim())
   } catch {
@@ -191,6 +203,7 @@ function parseWorkflowMetadata(
   })
 
   const result = schema.safeParse(workflowData)
+
   if (!result.success) {
     throw new BadUserInputError(formatWorkflowError(result.error, workflowData))
   }
@@ -203,6 +216,7 @@ function parseWorkflowMetadata(
       config: { ...action.config, templateConfig: {} },
     })),
   }
+
   return flowSteps
 }
 

@@ -23,12 +23,15 @@ function parseArgs(): {
   bucket: string
 } {
   const args = process.argv.slice(2)
+
   const get = (flag: string) => {
     const idx = args.indexOf(flag)
-    return idx !== -1 ? args[idx + 1] : null
+
+    return idx === -1 ? null : args[idx + 1]
   }
 
   const flowId = get('--flow-id')
+
   if (!flowId) {
     console.error(
       'Usage: rehydrate-execution --flow-id <id> [--execution-id <id>] [--restore]',
@@ -86,9 +89,9 @@ async function main(): Promise<void> {
 }
 
 main()
-  .catch((err) => {
+  .catch((error) => {
     // The archival logger keeps only an error's safe fields. console.error would print an SDK error's raw response.
-    logger.error({ event: 'rehydration.run.error', err })
+    logger.error({ event: 'rehydration.run.error', err: error })
     // process.exit could cut off the log record on a pipe. The process exits once the pool closes.
     process.exitCode = 1
   })

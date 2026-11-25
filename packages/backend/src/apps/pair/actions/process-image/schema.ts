@@ -36,6 +36,7 @@ export const schema = z
         (fields) => {
           // After transformation, check uniqueness of sanitized field names
           const names = fields.map((f) => f.fieldName.toLowerCase())
+
           return new Set(names).size === names.length
         },
         {
@@ -48,6 +49,7 @@ export const schema = z
             (sum, field) => sum + field.description.length,
             0,
           )
+
           return totalLength <= TOTAL_DESCRIPTION_LENGTH_LIMIT
         },
         {

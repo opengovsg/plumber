@@ -1,5 +1,5 @@
 import { init } from '@launchdarkly/node-server-sdk'
-import { IJSONValue } from '@plumber/types'
+import type { IJSONValue } from '@plumber/types'
 import { memoize } from 'lodash'
 
 import apps from '@/apps'
@@ -14,6 +14,7 @@ const client = init(appConfig.launchDarklySdkKey, {
 // for init... :(
 const getClient = memoize(async () => {
   await client.waitForInitialization()
+
   return client
 })
 
@@ -23,6 +24,7 @@ export async function getLdFlagValue<T extends IJSONValue>(
   fallbackValue: T,
 ): Promise<T> {
   const client = await getClient()
+
   // LD's API returns us `any`, but their docs state it's limited to any JSON
   // value. So we do a yucky cast.
   return (await client.variation(
@@ -58,6 +60,7 @@ export async function getAccessibleLdFlags(
   userEmail: string | null,
 ): Promise<Record<string, unknown>> {
   const allLdFlags = await getAllLdFlags(userEmail)
+
   return Object.fromEntries(
     Object.entries(allLdFlags).filter(
       ([key, value]) => !(APP_FLAG_REGEX.test(key) && value === false),
@@ -81,5 +84,6 @@ export function getRestrictedAppKeys(
 ): string[] {
   const ldRestricted = getLdRestrictedAppKeys(ldFlags)
   const restrictedSet = new Set(ldRestricted)
+
   return Object.keys(apps).filter((appKey) => restrictedSet.has(appKey))
 }

@@ -4,6 +4,7 @@ async function getDataOutMetadata(
   executionStep: IExecutionStep,
 ): Promise<IDataOutMetadata | null> {
   const { dataOut: rawDataOut } = executionStep
+
   if (!rawDataOut) {
     return null
   }

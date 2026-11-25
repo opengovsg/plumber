@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { useEffect } from 'react'
-import { createRoot, Root } from 'react-dom/client'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -10,18 +11,21 @@ const auth = vi.hoisted(() => ({
   currentUser: undefined as { id: string; createdAt: string } | undefined,
 }))
 
-vi.mock('@/hooks/useAuthentication', () => ({
+vi.mock(import('@/hooks/useAuthentication'), () => ({
   default: () => ({ currentUser: auth.currentUser }),
 }))
-vi.mock('@/posthog', () => ({
+
+vi.mock(import('@/posthog'), () => ({
   default: { capture: vi.fn() },
   isPostHogConfigured: false,
 }))
-vi.mock('@opengovsg/confetti', () => ({
+
+vi.mock(import('@opengovsg/confetti'), () => ({
   useRespondentState: () => ({ lastRespondedAt: null, lastDismissedAt: null }),
 }))
+
 // Renders the metadata Confetti would send, so tests can read the pipe id.
-vi.mock('@opengovsg/confetti/static', () => ({
+vi.mock(import('@opengovsg/confetti/static'), () => ({
   PopoverConfetti: ({ metadata }: { metadata: Record<string, string> }) => (
     <div data-testid="popover" data-pipe-id={metadata.pipe_id ?? ''} />
   ),
@@ -37,6 +41,7 @@ function Probe() {
   useEffect(() => {
     probe.requestSurvey = requestSurvey
   }, [requestSurvey])
+
   return null
 }
 
@@ -64,7 +69,7 @@ function publish(pipeId: string) {
 
 function shownPipeIds(): string[] {
   return [...container.querySelectorAll('[data-testid="popover"]')].map(
-    (el) => el.getAttribute('data-pipe-id') ?? '',
+    (el) => el.dataset.pipeId ?? '',
   )
 }
 
@@ -76,7 +81,7 @@ beforeEach(() => {
   sessionStorage.clear()
   auth.currentUser = { id: 'user-a', createdAt: LONG_AGO }
   container = document.createElement('div')
-  document.body.appendChild(container)
+  document.body.append(container)
   root = createRoot(container)
   render()
 })
@@ -86,7 +91,7 @@ afterEach(() => {
   container.remove()
 })
 
-describe('SurveyProvider', () => {
+describe(SurveyProvider, () => {
   it('replaces an unanswered publish SEQ with the next publish', () => {
     publish('pipe-a')
     publish('pipe-b')

@@ -1,6 +1,6 @@
 import z from 'zod'
 
-type ResponseField = {
+interface ResponseField {
   fieldName?: string
   fieldType?: 'text' | 'number' | 'category'
   fieldCategories?: string
@@ -17,7 +17,7 @@ export function generateSchemaFromFields(fields: ResponseField[]) {
     }
 
     switch (fieldType) {
-      case 'text':
+      case 'text': {
         schemaShape[fieldName] = z
           .string()
           // Default value for text fields to avoid issues when the prompt is too vague or when the user is testing with presets
@@ -26,14 +26,18 @@ export function generateSchemaFromFields(fields: ResponseField[]) {
           )
           .describe(`Text field: ${fieldName}`)
         break
-      case 'number':
+      }
+
+      case 'number': {
         schemaShape[fieldName] = z
           .number()
           // Default value for number fields to avoid issues when the prompt is too vague or when the user is testing with presetss
           .default(0)
           .describe(`Number field: ${fieldName}`)
         break
-      case 'category':
+      }
+
+      case 'category': {
         if (fieldCategories) {
           const categoryValues = fieldCategories
             .split(',')
@@ -62,7 +66,9 @@ export function generateSchemaFromFields(fields: ResponseField[]) {
             .string()
             .describe(`Category field: ${fieldName}`)
         }
+
         break
+      }
     }
   }
 

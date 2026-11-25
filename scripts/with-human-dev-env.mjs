@@ -12,6 +12,7 @@ import { fail, getWorktreePorts, run } from './dev-env-utils.mjs'
 
 const CONFIG_FILE = 'op-dev.json'
 const EXAMPLE_FILE = 'op-dev.example.json'
+
 const USAGE =
   'usage: node scripts/with-human-dev-env.mjs [--env <name>] <command> [args...]'
 
@@ -20,8 +21,9 @@ const configPath = path.join(repoRoot, CONFIG_FILE)
 
 function readConfig() {
   let raw
+
   try {
-    raw = readFileSync(configPath, 'utf8')
+    raw = readFileSync(configPath, 'utf-8')
   } catch {
     fail(
       `no ${CONFIG_FILE} at ${configPath}.\n` +
@@ -43,16 +45,19 @@ function parseArgs(argv) {
 
   while (index < argv.length) {
     const arg = argv[index]
+
     if (arg === '--env') {
       envName = argv[index + 1]
       index += 2
       continue
     }
+
     if (arg.startsWith('--env=')) {
       envName = arg.slice('--env='.length)
       index += 1
       continue
     }
+
     break
   }
 
@@ -85,6 +90,7 @@ async function createOpClient(accountName) {
 async function fetchEnvironmentVariables(client, environmentId, label) {
   try {
     const { variables } = await client.environments.getVariables(environmentId)
+
     return Object.fromEntries(variables.map(({ name, value }) => [name, value]))
   } catch (error) {
     fail(
@@ -104,6 +110,7 @@ function readInheritedEnvironmentIds(config) {
   if (inheritedEnvironments === undefined) {
     return []
   }
+
   if (
     !Array.isArray(inheritedEnvironments) ||
     inheritedEnvironments.some((id) => typeof id !== 'string' || id === '')
@@ -124,6 +131,7 @@ async function fetchVariables(envName) {
   if (!config.accountName) {
     fail(`${CONFIG_FILE} has no "accountName".`)
   }
+
   if (!environmentId) {
     fail(`${CONFIG_FILE} has no environment id for "${envName}".`)
   }
@@ -134,12 +142,14 @@ async function fetchVariables(envName) {
   // Inherited environments hold common team-level env vars, so they load
   // first: a developer's own "--env" environment overrides any of them.
   const variables = {}
+
   for (const inheritedId of inheritedIds) {
     Object.assign(
       variables,
       await fetchEnvironmentVariables(client, inheritedId, 'inherited'),
     )
   }
+
   Object.assign(
     variables,
     await fetchEnvironmentVariables(client, environmentId, envName),

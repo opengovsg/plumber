@@ -3,7 +3,7 @@ import cronParser from 'cron-parser'
 
 import schedulerApp from '@/apps/scheduler'
 
-export const MISSED_RUN_MARKER_TTL_SECONDS = 604800
+export const MISSED_RUN_MARKER_TTL_SECONDS = 604_800
 
 // A run time leaves the window before its marker expires, so no task counts it twice.
 const LOOK_BACK_CAP_SECONDS = MISSED_RUN_MARKER_TTL_SECONDS
@@ -35,10 +35,13 @@ export function getSchedulePattern(
   const trigger = schedulerApp.triggers?.find(
     (candidate) => candidate.key === triggerKey,
   )
+
   const pattern = trigger?.getInterval?.(triggerParameters)
+
   if (!pattern) {
     throw new Error(`Trigger ${triggerKey} has no schedule`)
   }
+
   return pattern
 }
 
@@ -60,6 +63,7 @@ function getDueRange({ nowMillis, graceSeconds }: DueWindow) {
 
 function isDue(runTimeMillis: number, window: DueWindow): boolean {
   const { earliestMillis, latestMillis } = getDueRange(window)
+
   return runTimeMillis >= earliestMillis && runTimeMillis <= latestMillis
 }
 
@@ -69,6 +73,7 @@ function listDueRunTimesAfter(
   window: DueWindow,
 ): number[] {
   const { earliestMillis, latestMillis } = getDueRange(window)
+
   if (latestMillis < earliestMillis) {
     return []
   }
@@ -80,6 +85,7 @@ function listDueRunTimesAfter(
   })
 
   const runTimes: number[] = []
+
   for (
     let runTimeMillis = interval.next().getTime();
     runTimeMillis <= latestMillis;
@@ -89,6 +95,7 @@ function listDueRunTimesAfter(
       runTimes.push(runTimeMillis)
     }
   }
+
   return runTimes
 }
 

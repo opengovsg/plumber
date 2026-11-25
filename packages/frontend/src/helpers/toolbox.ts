@@ -55,10 +55,10 @@ export function extractBranchesWithSteps(
   // can have undefined depth. Other branches with the same depth have to be
   // created via our createBranch callback, which sets the depth explicitly.
   currDepth: number,
-): Array<IStep[]> {
+): IStep[][] {
   const [firstStep, ...remainingSteps] = steps
 
-  const result: Array<IStep[]> = []
+  const result: IStep[][] = []
   let branchWithSteps: IStep[] = [firstStep]
 
   for (const step of remainingSteps) {
@@ -67,7 +67,7 @@ export function extractBranchesWithSteps(
       continue
     }
 
-    const stepDepth = parseInt(step.parameters.depth as string)
+    const stepDepth = Number.parseInt(step.parameters.depth as string)
 
     // If depth is NaN, then this step is either a nested branch that was just
     // created by the user via the "Choose app & event" substep, or an if-then
@@ -84,6 +84,7 @@ export function extractBranchesWithSteps(
         branchWithSteps = [step]
         continue
       }
+
       branchWithSteps.push(step)
       continue
     }
@@ -107,6 +108,7 @@ export function extractBranchesWithSteps(
     // of this branch, so just return.
     if (stepDepth < currDepth) {
       result.push(branchWithSteps)
+
       return result
     }
   }
@@ -137,6 +139,7 @@ export function areAllIfThenBranchesCompleted(
   depth: number,
 ): boolean {
   const branches = extractBranchesWithSteps(allBranches, depth)
+
   return branches.every(isIfThenBranchCompleted)
 }
 

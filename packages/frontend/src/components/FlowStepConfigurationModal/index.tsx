@@ -39,6 +39,7 @@ function FlowStepConfigurationModalContent({
   if (currentScreen === 'choose-app' || currentScreen === 'choose-event') {
     return <ChooseAppAndEvent onClose={onClose} />
   }
+
   if (
     currentScreen === 'choose-connection' ||
     currentScreen === 'add-connection' ||
@@ -47,6 +48,7 @@ function FlowStepConfigurationModalContent({
   ) {
     return <ChooseAndAddConnection onClose={onClose} />
   }
+
   return <InvalidModalScreen />
 }
 

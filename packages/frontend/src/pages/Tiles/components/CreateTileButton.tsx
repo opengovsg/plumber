@@ -16,7 +16,7 @@ import {
   Input,
   ModalCloseButton,
 } from '@opengovsg/design-system-react'
-import { ITableMetadata } from '@plumber/types'
+import type { ITableMetadata } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { useCallback, useState } from 'react'
 import { BiSpreadsheet, BiTable } from 'react-icons/bi'
@@ -113,13 +113,16 @@ const CreateTileModal = ({ onClose }: { onClose: () => void }): JSX.Element => {
           },
         },
       })
+
       if (!data?.createTable) {
         return
       }
+
       setTableData(data.createTable)
       posthog.capture('tile_created', {
         creation_mode: isBlank ? 'import' : 'new',
       })
+
       return data.createTable
     },
     [createTableMutation, posthog, tableName],
@@ -130,6 +133,7 @@ const CreateTileModal = ({ onClose }: { onClose: () => void }): JSX.Element => {
       if (!tileId) {
         return
       }
+
       navigate(URLS.TILE(tileId as string))
       onClose()
     },

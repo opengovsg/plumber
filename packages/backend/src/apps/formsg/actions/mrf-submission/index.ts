@@ -12,10 +12,12 @@ import Step from '@/models/step'
 
 import getDataOutMetadata from '../../common/get-data-out-metadata'
 import {
-  FormsgPayloadWorkflowContent,
-  type ParsedMrfWorkflowStep,
   parsedMrfWorkflowStepSchema,
   submittedStepsSchema,
+} from '../../common/types'
+import type {
+  FormsgPayloadWorkflowContent,
+  ParsedMrfWorkflowStep,
 } from '../../common/types'
 import { findPreviousExecutableStep } from './previous-executable-step'
 
@@ -32,11 +34,13 @@ async function getLatestExecutionStepsByStepId(
     .orderBy('created_at', 'desc')
 
   const latestByStepId = new Map<string, ExecutionStep>()
+
   for (const executionStep of executionSteps) {
     if (!latestByStepId.has(executionStep.stepId)) {
       latestByStepId.set(executionStep.stepId, executionStep)
     }
   }
+
   return latestByStepId
 }
 
@@ -56,6 +60,7 @@ async function hasExecutionReachedMe(
     flowSteps,
     previousExecutableStep,
   )
+
   const latestExecutionSteps = await getLatestExecutionStepsByStepId(
     executionId,
     [
@@ -67,10 +72,12 @@ async function hasExecutionReachedMe(
   const previousExecutableExecutionStep = latestExecutionSteps.get(
     previousExecutableStep.id,
   )
+
   // Defense in depth: never proceed past an immediately preceding failed step.
   if (previousExecutableExecutionStep?.isFailed) {
     return false
   }
+
   if (previousExecutableExecutionStep) {
     // A top-level only-continue-if (i.e. not guarded by an enclosing if-then
     // V2 block) stops the whole execution on a FALSE condition instead of
@@ -83,6 +90,7 @@ async function hasExecutionReachedMe(
         previousExecutableStep,
         previousExecutableExecutionStep,
       )
+
     return !isUnguardedStop
   }
 
@@ -95,6 +103,7 @@ function validateMrfStep($: IGlobalVariable): ParsedMrfWorkflowStep {
   const { mrf } = $.step.parameters as unknown as {
     mrf: ParsedMrfWorkflowStep
   }
+
   if (!mrf || parsedMrfWorkflowStepSchema.safeParse(mrf).success === false) {
     throw new StepError({
       name: 'Misconfigured MRF step',
@@ -102,6 +111,7 @@ function validateMrfStep($: IGlobalVariable): ParsedMrfWorkflowStep {
       kind: 'internal',
     })
   }
+
   return mrf
 }
 
@@ -125,6 +135,7 @@ const action: IRawAction = {
         app_key: 'formsg',
       })
       .throwIfNotFound()
+
     const triggerExecutionStep = await ExecutionStep.query().findOne({
       step_id: triggerStep.id,
       execution_id: $.execution.id,
@@ -134,6 +145,7 @@ const action: IRawAction = {
       $.setActionItem({
         raw: null,
       })
+
       return
     }
 
@@ -148,6 +160,7 @@ const action: IRawAction = {
         raw: triggerExecutionStep.dataOut,
         meta: triggerExecutionStep.metadata, // this contains isMock and lastTestSubmissionDate
       })
+
       return
     }
 
@@ -159,6 +172,7 @@ const action: IRawAction = {
       $.setActionItem({
         raw: null,
       })
+
       return
     }
 
@@ -180,6 +194,7 @@ const action: IRawAction = {
       $.setActionItem({
         raw: null,
       })
+
       return
     }
 
@@ -191,6 +206,7 @@ const action: IRawAction = {
 
   async run($: IGlobalVariable) {
     validateMrfStep($)
+
     /*
      * Find the previous executable trigger/action step in the workflow
      * that should be already executed in order for this current step to proceed
@@ -198,10 +214,12 @@ const action: IRawAction = {
     const flowSteps = await Step.query()
       .where('flow_id', $.flow.id)
       .orderBy('position', 'asc')
+
     const previousExecutableStep = findPreviousExecutableStep(
       flowSteps,
       $.step.position,
     )
+
     if (!previousExecutableStep) {
       throw new StepError({
         name: 'Previous executable step not found',
@@ -225,6 +243,7 @@ const action: IRawAction = {
         executionId: $.execution.id,
         previousExecutableStepId: previousExecutableStep.id,
       })
+
       return {
         nextStep: {
           command: 'pause-execution',
@@ -241,6 +260,7 @@ const action: IRawAction = {
         event: 'mrf-submission - no webhook yet',
         executionId: $.execution.id,
       })
+
       return {
         nextStep: {
           command: 'pause-execution',
@@ -256,6 +276,7 @@ const action: IRawAction = {
     const submittedStepsResult = submittedStepsSchema.safeParse(
       workflowContent.submittedSteps,
     )
+
     // Ensure workflowContent exists and workflowStep index is a valid number.
     if (submittedStepsResult.success === false) {
       // internal: only a FormSG API change breaks this, and Plumber owns keeping up with it.
@@ -267,8 +288,8 @@ const action: IRawAction = {
     }
 
     // Find the last submitted step which is the current step
-    const submittedStep =
-      submittedStepsResult.data[submittedStepsResult.data.length - 1]
+    const submittedStep = submittedStepsResult.data.at(-1)
+
     if (!submittedStep) {
       // internal: only a FormSG API change breaks this, and Plumber owns keeping up with it.
       throw new StepError({
@@ -293,8 +314,10 @@ const action: IRawAction = {
         event: 'mrf-submission - approved',
         executionId: $.execution.id,
       })
+
       return
     }
+
     // If rejected ("No"), skip to the rejection branch. (Logic to skip is elsewhere.)
     // Find the next step in the rejection branch based on current step id
     const nextStep = await Step.query()
@@ -310,6 +333,7 @@ const action: IRawAction = {
       executionId: $.execution.id,
       nextStepId: nextStep?.id,
     })
+
     if (!nextStep) {
       return {
         nextStep: {
@@ -317,6 +341,7 @@ const action: IRawAction = {
         },
       }
     }
+
     return {
       nextStep: {
         command: 'jump-to-step',

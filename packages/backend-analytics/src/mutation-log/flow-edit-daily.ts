@@ -65,8 +65,10 @@ export function summarizeFlowEdits(
     ) {
       continue
     }
+
     const key = `${row.flow_id}\u0000${row.user_id}\u0000${row.operation}`
     const group = groups.get(key)
+
     if (!group) {
       groups.set(key, {
         day: dayStart,
@@ -79,10 +81,13 @@ export function summarizeFlowEdits(
       })
       continue
     }
+
     group.edits += 1
+
     if (row.ts < group.first_edit_at) {
       group.first_edit_at = row.ts
     }
+
     if (row.ts > group.last_edit_at) {
       group.last_edit_at = row.ts
     }

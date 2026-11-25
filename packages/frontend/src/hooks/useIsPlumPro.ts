@@ -15,5 +15,6 @@ export function resolveIsPlumPro(
  */
 export default function useIsPlumPro(): boolean {
   const { getFlagValue } = useContext(LaunchDarklyContext)
+
   return resolveIsPlumPro(getFlagValue)
 }

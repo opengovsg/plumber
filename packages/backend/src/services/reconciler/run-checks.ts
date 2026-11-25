@@ -33,5 +33,6 @@ export async function runChecksOnce({
       })
     }
   })
+
   return allSucceeded
 }

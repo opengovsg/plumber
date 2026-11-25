@@ -22,14 +22,15 @@ interface ColumnToWrite {
 export function constructMsGraphValuesArrayForRowWrite(
   tableColumns: string[],
   columnsToWrite: ColumnToWrite[],
-): Array<string | null> {
+): (string | null)[] {
   const columnNameToIndex = new Map(
     // Excel itself doesn't allow duplicate column names, so we don't need to
     // worry about key conflicts in this map.
     tableColumns.map((name, index) => [name, index]),
   )
 
-  const result: Array<string | null> = new Array(tableColumns.length).fill(null)
+  const result: (string | null)[] = new Array(tableColumns.length).fill(null)
+
   for (const columnToWrite of columnsToWrite) {
     const index = columnNameToIndex.get(columnToWrite.columnName)
 

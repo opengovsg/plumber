@@ -1,14 +1,7 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  MockInstance,
-  vi,
-} from 'vitest'
+import type { MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import retryExecutionStep from '@/graphql/mutations/retry-execution-step'
 import Execution from '@/models/execution'
@@ -16,9 +9,9 @@ import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
 import FlowCollaborator from '@/models/flow-collaborators'
 import Step from '@/models/step'
-import User from '@/models/user'
+import type User from '@/models/user'
 import * as actionQueue from '@/queues/action'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockUser } from './flow.mock'
 import { generateMockContext } from './tiles/table.mock'
@@ -34,11 +27,13 @@ describe('retryExecutionStep mutation', () => {
   let mockExecutionStep: ExecutionStep
   let mockStep: Step
   let getActionJobSpy: MockInstance
+
   let mockJob: {
     retry: MockInstance
     data: Record<string, unknown>
     updateData: MockInstance
   }
+
   let genericInputParams: { executionStepId: string }
 
   const mockJobData = {
@@ -222,6 +217,7 @@ describe('retryExecutionStep mutation', () => {
       const updatedExecutionStep = await ExecutionStep.query().findById(
         mockExecutionStep.id,
       )
+
       expect(updatedExecutionStep!.jobId).toBeNull()
     })
 
@@ -238,13 +234,13 @@ describe('retryExecutionStep mutation', () => {
     })
 
     it('should stamp retryTimestamp on the job before calling retry', async () => {
-      vi.spyOn(Date, 'now').mockReturnValue(123456789)
+      vi.spyOn(Date, 'now').mockReturnValue(123_456_789)
 
       await retryExecutionStep({}, { input: genericInputParams }, context)
 
       expect(mockJob.updateData).toHaveBeenCalledWith({
         ...mockJobData,
-        retryTimestamp: 123456789,
+        retryTimestamp: 123_456_789,
       })
       expect(mockJob.updateData.mock.invocationCallOrder[0]).toBeLessThan(
         mockJob.retry.mock.invocationCallOrder[0],
@@ -274,6 +270,7 @@ describe('retryExecutionStep mutation', () => {
       const updatedExecution = await Execution.query().findById(
         mockExecution.id,
       )
+
       expect(updatedExecution!.status).toBeNull()
     })
   })

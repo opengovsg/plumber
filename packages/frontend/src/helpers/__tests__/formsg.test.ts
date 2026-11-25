@@ -1,4 +1,4 @@
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -41,7 +41,7 @@ describe('MRF approval hint dismissal', () => {
   })
 })
 
-describe('shouldWarnMrfOnlyContinueIf', () => {
+describe(shouldWarnMrfOnlyContinueIf, () => {
   const onlyContinueIfStep = {
     id: 'oci',
     appKey: 'toolbox',
@@ -89,7 +89,7 @@ describe('shouldWarnMrfOnlyContinueIf', () => {
   })
 })
 
-describe('isMrfApprovalStep', () => {
+describe(isMrfApprovalStep, () => {
   const mrfStep = (parameters: IStep['parameters']) =>
     ({
       id: 'mrf',
@@ -122,8 +122,9 @@ describe('isMrfApprovalStep', () => {
   })
 })
 
-describe('filterStepsByApprovalBranch', () => {
+describe(filterStepsByApprovalBranch, () => {
   const plain = (id: string) => ({ id, config: {} }) as IStep
+
   const rejectOf = (id: string, stepId: string) =>
     ({ id, config: { approval: { branch: 'reject', stepId } } }) as IStep
 
@@ -133,6 +134,7 @@ describe('filterStepsByApprovalBranch', () => {
     plain('approved-email'),
     rejectOf('rejected-email', 'approval'),
   ]
+
   const ids = (list: IStep[]) => list.map((step) => step.id)
 
   it('hides the reject path when the approval step is on "approve"', () => {

@@ -1,7 +1,5 @@
-import {
-  createTableRenderer as createSharedTableRenderer,
-  type TableRenderer,
-} from '@plumber/shared'
+import { createTableRenderer as createSharedTableRenderer } from '@plumber/shared'
+import type { TableRenderer } from '@plumber/shared'
 
 import logger from './logger'
 

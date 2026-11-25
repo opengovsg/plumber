@@ -38,16 +38,19 @@ const caseSearchResponseSchema = z.preprocess(
     }
 
     const body = value as Record<string, unknown>
+
     if (Array.isArray(body.data)) {
       return body
     }
 
     const nested = body.data
+
     if (!nested || typeof nested !== 'object' || Array.isArray(nested)) {
       return body
     }
 
     const page = nested as Record<string, unknown>
+
     if (!Array.isArray(page.data)) {
       return body
     }
@@ -74,6 +77,7 @@ export function isCaseRef(value: string): boolean {
 export function readStepErrorName(error: StepError): string {
   try {
     const parsed = JSON.parse(error.message) as { name?: unknown }
+
     if (typeof parsed.name === 'string' && parsed.name) {
       return parsed.name
     }
@@ -99,6 +103,7 @@ export async function resolveCaseIdentifier(
   })
 
   const parsed = caseSearchResponseSchema.safeParse(data)
+
   if (!parsed.success) {
     logger.error(
       `Case search response for case ref ${caseIdentifier} did not match the expected shape`,
@@ -118,6 +123,7 @@ export async function resolveCaseIdentifier(
         .filter((uuid) => CASE_UUID_REGEX.test(uuid)),
     ),
   ]
+
   const matchCount = Math.max(parsed.data.total ?? 0, uuids.length)
 
   if (matchCount > 1) {

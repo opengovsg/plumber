@@ -1,4 +1,4 @@
-import {
+import type {
   IAction,
   IApp,
   IStep,
@@ -54,6 +54,7 @@ export function useStepMetadata(
 ): UseStepMetadataResult {
   const { readOnly, isMobile, isDrawerOpen, allApps } =
     useContext(EditorContext)
+
   const { mrfSteps, approvalBranches } = useContext(MrfContext)
   const { stepIdToOrder } = useContext(StepsToDisplayContext)
 
@@ -64,9 +65,10 @@ export function useStepMetadata(
   const apps: IApp[] = allApps?.filter((app: IApp) =>
     isTrigger ? !!app.triggers?.length : !!app.actions?.length,
   )
+
   const app = apps?.find((currentApp: IApp) => currentApp.key === step?.appKey)
 
-  const actionsOrTriggers: Array<ITrigger | IAction> = useMemo(
+  const actionsOrTriggers: (ITrigger | IAction)[] = useMemo(
     () => (isTrigger ? app?.triggers : app?.actions) || [],
     [app?.actions, app?.triggers, isTrigger],
   )
@@ -83,6 +85,7 @@ export function useStepMetadata(
   const { stepName, defaultStepName } = getStepName(allApps, step, true)
 
   const substeps = selectedActionOrTrigger?.substeps || []
+
   const hasConnection = substeps?.some(
     (substep: ISubstep) => substep.key === 'chooseConnection',
   )
@@ -101,6 +104,7 @@ export function useStepMetadata(
     if (isTrigger && !!step?.parameters?.mrf) {
       return true
     }
+
     return mrfSteps.some((mrfStep) => mrfStep.id === step?.id)
   }, [isTrigger, mrfSteps, step?.id, step?.parameters?.mrf])
 
@@ -108,6 +112,7 @@ export function useStepMetadata(
     if (!step?.id) {
       return false
     }
+
     return approvalBranches[step.id] !== undefined
   }, [approvalBranches, step?.id])
 
@@ -116,30 +121,38 @@ export function useStepMetadata(
     if (!step) {
       return null
     }
+
     // If not MRF workflow, return null
     if (!mrfSteps.length || !step) {
       return null
     }
+
     // If step is an MRF step, return null
     if (isMrfStep) {
       return null
     }
+
     if (step.config.approval?.branch === 'reject') {
       return 'reject'
     }
+
     // Find the most immediate prior mrfStep by iterating from the last to the first.
     let immediatePriorMrfStep = null
+
     for (let i = mrfSteps.length - 1; i >= 0; i--) {
       const mrfStep = mrfSteps[i]
+
       if (mrfStep.position < step.position) {
         immediatePriorMrfStep = mrfStep
         break
       }
     }
+
     // this means that the step is after the trigger step
     if (!immediatePriorMrfStep) {
       return null
     }
+
     /**
      * If no approval step config exists, but is part of an mrf branch,
      * it's part of the approve branch by default
@@ -147,6 +160,7 @@ export function useStepMetadata(
     if (approvalBranches[immediatePriorMrfStep.id]) {
       return 'approve'
     }
+
     // If follows a non-approval mrf step, return null
     return null
   }, [step, mrfSteps, isMrfStep, approvalBranches])
@@ -162,25 +176,25 @@ export function useStepMetadata(
    * - allowReorder is true
    * - side drawer is not open
    */
-  const shouldShowDragHandle = useMemo(() => {
-    return (
+  const shouldShowDragHandle = useMemo(
+    () =>
       !readOnly &&
       !isTrigger &&
       !isMobile &&
       !isIfThenStep &&
       allowReorder &&
       !isDrawerOpen &&
-      !isMrfStep
-    )
-  }, [
-    readOnly,
-    isTrigger,
-    isMobile,
-    isIfThenStep,
-    allowReorder,
-    isDrawerOpen,
-    isMrfStep,
-  ])
+      !isMrfStep,
+    [
+      readOnly,
+      isTrigger,
+      isMobile,
+      isIfThenStep,
+      allowReorder,
+      isDrawerOpen,
+      isMrfStep,
+    ],
+  )
 
   const displayPosition = stepIdToOrder[step?.id ?? ''] ?? step?.position ?? 0
 

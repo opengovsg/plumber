@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { TableRowFilterOperator } from '../../types'
 import { createTableRows, getTableRows } from '../table-row-functions'
+import type { TestSetup } from './table-row-test-utils'
 import {
   createFilterTestData,
   createTestSetup,
   PAGINATION_PAGE_SIZE,
   TEST_ROW_COUNT,
-  TestSetup,
 } from './table-row-test-utils'
 
 describe('table-row-functions: filtering and querying', () => {

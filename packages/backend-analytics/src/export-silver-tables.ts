@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { PutObjectCommand, type S3Client } from '@aws-sdk/client-s3'
+import { PutObjectCommand } from '@aws-sdk/client-s3'
+import type { S3Client } from '@aws-sdk/client-s3'
 import type { Knex } from 'knex'
 
 import { s3CompletionStore } from './completion-stores'
@@ -11,22 +12,18 @@ import {
   EXECUTION_DAY_TABLES,
   EXECUTION_SNAPSHOT_TABLES,
   executionArchivalFloor,
-  type ExecutionDayTable,
-  type ExecutionSnapshotTable,
   writeExecutionTables,
+} from './execution-tables'
+import type {
+  ExecutionDayTable,
+  ExecutionSnapshotTable,
 } from './execution-tables'
 import logger from './logger'
 import { previousSgtDay } from './sgt-day'
-import {
-  type SilverChangeTable,
-  writeSilverChangeTables,
-} from './silver-change-tables'
-import {
-  buildSilverKey,
-  encodeSilverTable,
-  type SilverRow,
-  type SilverTable,
-} from './silver-table'
+import { writeSilverChangeTables } from './silver-change-tables'
+import type { SilverChangeTable } from './silver-change-tables'
+import { buildSilverKey, encodeSilverTable } from './silver-table'
+import type { SilverRow, SilverTable } from './silver-table'
 import { actionCatalogTable } from './tables/action-catalog'
 import { dimUserTable } from './tables/dim-user'
 import { flowAccessTable } from './tables/flow-access'
@@ -92,16 +89,21 @@ export interface SelectedSilverTables {
 }
 
 export function selectSilverTables(names: string[]): SelectedSilverTables {
-  const known = [
-    ...SILVER_TABLES,
-    ...SILVER_CHANGE_TABLES,
-    ...EXECUTION_DAY_TABLES,
-    ...EXECUTION_SNAPSHOT_TABLES,
-  ].map((table) => table.name)
-  const unknown = names.filter((name) => !known.includes(name))
+  const known = new Set(
+    [
+      ...SILVER_TABLES,
+      ...SILVER_CHANGE_TABLES,
+      ...EXECUTION_DAY_TABLES,
+      ...EXECUTION_SNAPSHOT_TABLES,
+    ].map((table) => table.name),
+  )
+
+  const unknown = names.filter((name) => !known.has(name))
+
   if (unknown.length > 0) {
     throw new Error(`Unknown silver tables: ${unknown.join(', ')}`)
   }
+
   return {
     tables: SILVER_TABLES.filter((table) => names.includes(table.name)),
     changeTables: SILVER_CHANGE_TABLES.filter((table) =>
@@ -172,8 +174,8 @@ export async function writeAllSilverTables({
 }: WriteAllSilverTablesParams): Promise<void> {
   // A failed snapshot table must not hold back the change tables, whose catch-up window is short.
   const errors: Error[] = []
-  await writeSilverTables({ db, sink, tables }).catch((err: Error) => {
-    errors.push(err)
+  await writeSilverTables({ db, sink, tables }).catch((error: Error) => {
+    errors.push(error)
   })
   const yesterday = previousSgtDay(now)
   await writeSilverChangeTables({
@@ -184,8 +186,8 @@ export async function writeAllSilverTables({
     yesterday,
     full,
     source,
-  }).catch((err: Error) => {
-    errors.push(err)
+  }).catch((error: Error) => {
+    errors.push(error)
   })
   await writeExecutionTables({
     db,
@@ -198,9 +200,10 @@ export async function writeAllSilverTables({
     source,
     historyBudgetMs,
     signal,
-  }).catch((err: Error) => {
-    errors.push(err)
+  }).catch((error: Error) => {
+    errors.push(error)
   })
+
   if (errors.length > 0) {
     throw new Error(errors.map((err) => err.message).join('. '))
   }
@@ -223,11 +226,14 @@ export async function exportSilverTables({
 }: ExportSilverTablesParams): Promise<void> {
   if (!EXPORT_APP_ENVS.has(appEnv)) {
     logger.info({ event: 'analytics.export.skipped', appEnv })
+
     return
   }
+
   if (!bucket) {
     throw new Error(`ANALYTICS_BUCKET must be set in ${appEnv}`)
   }
+
   await writeAllSilverTables({
     ...params,
     sink: s3Sink(s3Client, bucket),
@@ -254,8 +260,10 @@ export async function loadExecutionArchivalFloor({
   if (!EXPORT_APP_ENVS.has(appEnv)) {
     return null
   }
+
   if (!bucket) {
     throw new Error(`ANALYTICS_BUCKET must be set in ${appEnv}`)
   }
+
   return executionArchivalFloor(s3CompletionStore(s3Client, bucket), now)
 }

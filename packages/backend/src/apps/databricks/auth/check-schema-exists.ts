@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 
 import logger from '@/helpers/logger'
 
@@ -17,14 +17,18 @@ export async function checkSchemaExists($: IGlobalVariable): Promise<boolean> {
       catalogName: credentials.catalog,
       schemaName,
     })
+
     const schemas = await operation.fetchAll()
+
     return schemas.length > 0
   } catch (error) {
     logger.error('Failed to check schema existence in Databricks', {
       event: 'databricks-check-schema-error',
       error,
     })
-    throw new Error('Failed to check schema existence in Databricks')
+    throw new Error('Failed to check schema existence in Databricks', {
+      cause: error,
+    })
   } finally {
     await endSession()
   }

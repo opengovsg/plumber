@@ -2,7 +2,7 @@ import type { Knex } from 'knex'
 
 import type { ArchivedPayload } from './types'
 
-export type RestoreResult = {
+export interface RestoreResult {
   executionInserted: boolean
   stepsInserted: number
 }
@@ -40,6 +40,7 @@ export async function restoreExecution(
       .onConflict('id')
       .ignore()
       .returning('id')
+
     executionInserted = insertedExecution.length > 0
 
     if (steps.length > 0) {
@@ -65,6 +66,7 @@ export async function restoreExecution(
         .onConflict('id')
         .ignore()
         .returning('id')
+
       stepsInserted = insertedSteps.length
     }
 

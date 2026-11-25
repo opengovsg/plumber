@@ -36,7 +36,9 @@ export default function ToolboxEvent(props: ToolboxEventProps): JSX.Element {
     searchQuery,
     variant = 'card',
   } = props
+
   const isList = variant === 'list'
+
   return (
     <TouchableTooltip
       label={isDisabled ? disabledReason : ''}

@@ -1,6 +1,6 @@
-import { IJSONObject } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 
-import { Step } from '@/graphql/__generated__/types.generated'
+import type { Step } from '@/graphql/__generated__/types.generated'
 
 // Lookbehind so that overlapping "step.<id>." occurrences are still matched.
 const stepIdInVariableRegExp = /(?<=step\.)[^.]+(?=\.)/g
@@ -17,7 +17,7 @@ export function updateStepIdForKey(
   // Replaces data-id in postman also and all step variables with the curly braces notation.
   // IMPORTANT: one pass with a map lookup. Looping over the map per string
   // makes duplicateFlow cost steps² × keys.
-  return value.replace(stepIdInVariableRegExp, (stepId) =>
+  return value.replaceAll(stepIdInVariableRegExp, (stepId) =>
     Object.hasOwn(oldToNewStepIdsMap, stepId)
       ? oldToNewStepIdsMap[stepId]
       : stepId,
@@ -44,10 +44,12 @@ export function updateStepVariables(
             if (typeof item === 'string' && item.startsWith('s3:')) {
               return []
             }
+
             // could be a string or an object: attachments array would contain strings but conditions would contain objects
             if (typeof item === 'string') {
               return [updateStepIdForKey(item, oldToNewStepIdsMap)]
             }
+
             return updateStepVariables(item as IJSONObject, oldToNewStepIdsMap)
           }),
         ]

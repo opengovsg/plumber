@@ -1,6 +1,6 @@
 // generate a context for the flow step configuration modal
 
-import { IAction, IApp, IStep, ITrigger } from '@plumber/types'
+import type { IAction, IApp, IStep, ITrigger } from '@plumber/types'
 import { createContext, useCallback, useState } from 'react'
 
 import type { AnchorPlacement } from './helpers/anchor-placement'
@@ -47,7 +47,7 @@ export type ModalScreen =
   | 'configure-excel-connection'
   | 'configure-databricks-connection'
 
-export type ModalState = {
+export interface ModalState {
   currentScreen: ModalScreen
   selectedApp: IApp | null
   selectedEvent: ITrigger | IAction | null

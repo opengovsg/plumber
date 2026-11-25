@@ -5,7 +5,7 @@ import { generateMockContext } from '@/graphql/__tests__/mutations/tiles/table.m
 import generatePresignedPost from '@/graphql/mutations/generate-presigned-post'
 import * as s3Helpers from '@/helpers/s3'
 import Flow from '@/models/flow'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import {
   generateMockCollaborator,
@@ -26,7 +26,7 @@ const VALID_PARAMS = {
 
 const getPresignedPost = vi.fn()
 
-describe('generatePresignedPost', () => {
+describe(generatePresignedPost, () => {
   let context: Context
   beforeEach(async () => {
     vi.spyOn(s3Helpers, 'getPresignedPost').mockImplementation(

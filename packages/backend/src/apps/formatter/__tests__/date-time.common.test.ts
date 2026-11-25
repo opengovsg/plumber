@@ -10,6 +10,7 @@ import {
 // TZ formatting replicated here (see appConfig) as tests don't load the app
 // config module.
 LuxonSettings.defaultZone = 'Asia/Singapore'
+
 LuxonSettings.defaultLocale = 'en-SG'
 
 describe('common date-time formatter functions', () => {
@@ -33,11 +34,12 @@ describe('common date-time formatter functions', () => {
           'formsgSubmissionTime',
           '2024-03-26T10:45:50.584+08:00',
         )
-        expect(dateTime.toUnixInteger()).toEqual(1711421150)
+
+        expect(dateTime.toUnixInteger()).toEqual(1_711_421_150)
       })
 
       it('supports converting to FormSG submission time / ISO 8601', () => {
-        const dateTime = DateTime.fromSeconds(1711986308)
+        const dateTime = DateTime.fromSeconds(1_711_986_308)
         expect(dateTimeToString('formsgSubmissionTime', dateTime)).toEqual(
           '2024-04-01T23:45:08.000+08:00',
         )
@@ -48,16 +50,16 @@ describe('common date-time formatter functions', () => {
   describe('formsg date field', () => {
     it('supports parsing FormSG date field, with time defaulted to midnight', () => {
       const dateTime = parseDateTime('formsgDateField', '28 Mar 2024')
-      expect(dateTime.toUnixInteger()).toEqual(1711555200)
+      expect(dateTime.toUnixInteger()).toEqual(1_711_555_200)
     })
 
     it('supports parsing single-padded day input', () => {
       const dateTime = parseDateTime('formsgDateField', '5 Apr 2024')
-      expect(dateTime.toUnixInteger()).toEqual(1712246400)
+      expect(dateTime.toUnixInteger()).toEqual(1_712_246_400)
     })
 
     it('supports converting to FormSG date field, with time omitted', () => {
-      const dateTime = DateTime.fromSeconds(1711986308)
+      const dateTime = DateTime.fromSeconds(1_711_986_308)
       expect(dateTimeToString('formsgDateField', dateTime)).toEqual(
         '01 Apr 2024',
       )
@@ -67,13 +69,13 @@ describe('common date-time formatter functions', () => {
       'supports parsing all September MMM shortforms',
       (mmm) => {
         const dateTime = parseDateTime('formsgDateField', `28 ${mmm} 2024`)
-        expect(dateTime.toUnixInteger()).toEqual(1727452800)
+        expect(dateTime.toUnixInteger()).toEqual(1_727_452_800)
       },
     )
 
     it('supports parsing MyInfo Child date field', () => {
       const dateTime = parseDateTime('dd/LL/yyyy', '25/03/2024')
-      expect(dateTime.toUnixInteger()).toEqual(1711296000)
+      expect(dateTime.toUnixInteger()).toEqual(1_711_296_000)
     })
   })
 
@@ -83,18 +85,18 @@ describe('common date-time formatter functions', () => {
     it('parses a known serial to the correct SG date (45292 = 2024-01-01)', () => {
       const dateTime = parseDateTime('excelFormattedDate', '45292')
       // 2024-01-01T00:00:00+08:00 = 2023-12-31T16:00:00Z
-      expect(dateTime.toUnixInteger()).toEqual(1704038400)
+      expect(dateTime.toUnixInteger()).toEqual(1_704_038_400)
     })
 
     it('converts fractional serials to time of day (0.5 = 12:00 noon)', () => {
       const dateTime = parseDateTime('excelFormattedDate', '45292.5')
       // 2024-01-01T12:00:00+08:00 = 2024-01-01T04:00:00Z
-      expect(dateTime.toUnixInteger()).toEqual(1704081600)
+      expect(dateTime.toUnixInteger()).toEqual(1_704_081_600)
     })
 
     it('trims whitespace from input', () => {
       const dateTime = parseDateTime('excelFormattedDate', '  45292  ')
-      expect(dateTime.toUnixInteger()).toEqual(1704038400)
+      expect(dateTime.toUnixInteger()).toEqual(1_704_038_400)
     })
 
     it.each(['0', '-1', 'abc', ''])('throws for invalid serial %s', (input) => {
@@ -111,7 +113,7 @@ describe('common date-time formatter functions', () => {
   describe('now', () => {
     beforeEach(() => {
       vi.useFakeTimers()
-      vi.setSystemTime(1718445600000) // 2024-06-15T10:00:00.000Z = 18:00 SG
+      vi.setSystemTime(1_718_445_600_000) // 2024-06-15T10:00:00.000Z = 18:00 SG
     })
 
     afterEach(() => {

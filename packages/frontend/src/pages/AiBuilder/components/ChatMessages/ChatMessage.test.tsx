@@ -5,12 +5,13 @@ import { CONTINUE_PROMPT } from '@/pages/AiBuilder/constants'
 
 import ChatMessage from './ChatMessage'
 
-vi.mock('@/theme/components/Streamdown', () => ({
+vi.mock(import('@/theme/components/Streamdown'), () => ({
   ChakraStreamdown: () => null,
 }))
-vi.mock('./ChatMessageToolbar', () => ({ default: () => null }))
 
-describe('ChatMessage', () => {
+vi.mock(import('./ChatMessageToolbar'), () => ({ default: () => null }))
+
+describe(ChatMessage, () => {
   it('shows user text that matches the Continue prompt', () => {
     const markup = renderToStaticMarkup(
       <ChatMessage

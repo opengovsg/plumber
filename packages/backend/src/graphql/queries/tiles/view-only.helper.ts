@@ -20,6 +20,7 @@ export async function fetchTableWithViewOnlyCheck({
   withColumns,
 }: ViewOnlyCheckOptions): Promise<ViewOnlyCheckResult> {
   const viewOnlyKey = context.tilesViewKey
+
   // Callers only reach this helper after checking for a view key.
   if (!viewOnlyKey) {
     throw new Error('Missing tiles view key')

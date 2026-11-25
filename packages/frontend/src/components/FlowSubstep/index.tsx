@@ -14,7 +14,7 @@ import {
 } from '@/helpers/editor'
 import { validateStepParams } from '@/helpers/validateStepParams'
 
-type FlowSubstepProps = {
+interface FlowSubstepProps {
   hasConnection: boolean
   isTrigger: boolean
   substep: ISubstep
@@ -26,6 +26,7 @@ function FlowSubstep(props: FlowSubstepProps): JSX.Element {
   const { substep, step, selectedActionOrTrigger } = props
   const { getFlagValue } = useContext(LaunchDarklyContext)
   const formContext = useFormContext()
+
   const {
     executeTestStep,
     onUpdateStep,
@@ -34,6 +35,7 @@ function FlowSubstep(props: FlowSubstepProps): JSX.Element {
     testExecutionSteps,
     isTestExecuting,
   } = useContext(EditorContext)
+
   const {
     isOpen: isTestResultOpen,
     onOpen: onTestResultOpen,
@@ -42,9 +44,11 @@ function FlowSubstep(props: FlowSubstepProps): JSX.Element {
 
   const { arguments: args } = substep
   const [isSaving, setIsSaving] = useState(false)
+
   const [isValid, setIsValid] = useState<boolean>(
     validateSubstep(substep, formContext.getValues() as IStep),
   )
+
   const [hasDeletedVars, setHasDeletedVars] = useState(false)
   const previousIsTestExecuting = usePrevious(isTestExecuting)
 
@@ -89,14 +93,17 @@ function FlowSubstep(props: FlowSubstepProps): JSX.Element {
     function validate(step: unknown) {
       const typedStep = step as IStep
       const validationResult = validateSubstep(substep, typedStep)
+
       const { shouldTestStepAgain: hasMissingRef } = validateStepParams(
         typedStep,
         testExecutionSteps,
         [substep],
       )
+
       setIsValid(validationResult && !hasMissingRef)
       setHasDeletedVars(hasMissingRef)
     }
+
     const subscription = formContext.watch(validate)
 
     return () => subscription.unsubscribe()
@@ -109,6 +116,7 @@ function FlowSubstep(props: FlowSubstepProps): JSX.Element {
       setIsSaving(true)
       const currentStep = formContext.getValues() as IStep
       const isSubStepValid = validateSubstep(substep, currentStep)
+
       const result = await onUpdateStep({
         ...currentStep,
         status: isSubStepValid ? 'completed' : 'incomplete',
@@ -145,6 +153,7 @@ function FlowSubstep(props: FlowSubstepProps): JSX.Element {
         if (!selectedActionOrTrigger?.hiddenFromUser) {
           await saveStep()
         }
+
         await executeTestStep({ testRunMetadata })
       } catch {
         console.error('Error saving and test step')

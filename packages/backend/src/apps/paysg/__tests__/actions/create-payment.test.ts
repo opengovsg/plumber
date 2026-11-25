@@ -92,7 +92,7 @@ describe('create payment', () => {
         payer_identifier: 'test-id',
         payer_email: 'test@email.local',
         description: 'test-description',
-        amount_in_cents: 12345, // Converted to number
+        amount_in_cents: 12_345, // Converted to number
         due_date: '02-JAN-2023',
         return_url: 'https://test.local',
         metadata: {
@@ -176,8 +176,8 @@ describe('create payment', () => {
     },
     // Check that it handles halfwidth and fullwidth conversion
     {
-      payerName: '\uff21\uff22\uff23\uff44\uff45\uff46',
-      payerAddress: '#\uff10\uff12\uff0d\uff18\uff15',
+      payerName: '\uFF21\uFF22\uFF23\uFF44\uFF45\uFF46',
+      payerAddress: '#\uFF10\uFF12\uFF0D\uFF18\uFF15',
       expectedPayerName: 'ABCdef',
       expectedPayerAddress: `#02-85`,
     },
@@ -233,7 +233,7 @@ describe('create payment', () => {
         payer_identifier: undefined,
         payer_email: undefined,
         description: 'test-description',
-        amount_in_cents: 12345, // Converted to number
+        amount_in_cents: 12_345, // Converted to number
         due_date: undefined,
         return_url: undefined,
         metadata: {},
