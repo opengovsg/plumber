@@ -166,8 +166,8 @@ describe('action catalog', () => {
 })
 
 describe('sendsToRecipientsOnTest', () => {
-  // AI Builder refuses to test these steps without confirmation, so a new sending action must opt in deliberately.
-  it('is set on exactly the actions whose test run messages real recipients', () => {
+  // AI Builder will depend on this flag to ask for confirmation before a real send.
+  it('is set on exactly the actions whose default test run sends a real message', () => {
     const flagged = Object.values(exportedApps)
       .flatMap((app) =>
         (app.actions ?? [])
