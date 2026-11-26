@@ -140,6 +140,18 @@ export default defineConfig({
   },
   overrides: [
     {
+      // A missing value makes the test fail anyway, so `!` in tests only skips a redundant guard.
+      files: [
+        '**/*.test.ts',
+        '**/*.test.tsx',
+        '**/*.itest.ts',
+        '**/__tests__/**',
+      ],
+      rules: {
+        'typescript/no-non-null-assertion': 'off',
+      },
+    },
+    {
       // The preset re-enables this for route-based pages/ folders. Plumber's pages/ folder is not file-routed.
       files: ['**/pages/**/*.{js,jsx,mjs,mts,ts,tsx}'],
       rules: {
