@@ -30,7 +30,7 @@ const getColumnObject = (columnName: string) => ({
   value: `data.rows.*.data.${getHexEncodedColumnName(columnName)}`,
 })
 
-const getTopNTableRows = vi.fn()
+const getTopNTableRows = vi.fn<typeof getTopNTableRowsModule.default>()
 
 describe(getTableRowsAction, () => {
   // Test globals

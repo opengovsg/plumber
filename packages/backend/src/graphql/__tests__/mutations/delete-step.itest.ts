@@ -17,10 +17,6 @@ import {
 import { generateMockContext } from './tiles/table.mock'
 
 describe('deleteStep mutation', () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
   let context: Context
   let testFlow: Flow
   let testSteps: Step[]
@@ -29,15 +25,12 @@ describe('deleteStep mutation', () => {
   let viewer: User
   let nonCollaborator: User
   let defaultFlowInput: { flow: { updatedAt: string } }
-  const patchLastUpdatedSpy = vi.fn().mockResolvedValue({})
+  let patchLastUpdatedSpy: MockInstance<Flow['patchLastUpdated']>
 
   beforeEach(async () => {
     vi.resetAllMocks()
 
-    // Mock the patchLastUpdated method
-    vi.spyOn(Flow.prototype, 'patchLastUpdated').mockImplementation(
-      patchLastUpdatedSpy,
-    )
+    patchLastUpdatedSpy = vi.spyOn(Flow.prototype, 'patchLastUpdated')
 
     // Clear out all rows
     await Step.query().delete()
@@ -92,6 +85,10 @@ describe('deleteStep mutation', () => {
         },
       ),
     ])
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it('should throw error when no steps to delete', async () => {

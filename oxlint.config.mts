@@ -180,7 +180,6 @@ export default defineConfig({
         'packages/backend/src/graphql/__tests__/mutations/verify-otp.itest.ts',
         'packages/backend/src/helpers/__tests__/generate-error-email.itest.ts',
         'packages/backend/src/models/__tests__/flow-connections.itest.ts',
-        'packages/backend/src/routes/api/__tests__/chat.itest.ts',
         'packages/backend/src/services/__tests__/action.itest.ts',
         'packages/backend/src/services/__tests__/db-retry.itest.ts',
         'packages/backend/src/services/__tests__/test-step.itest.ts',

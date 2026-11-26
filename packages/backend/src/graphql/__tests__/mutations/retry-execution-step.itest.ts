@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { JobPro, WorkerPro } from '@taskforcesh/bullmq-pro'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -26,13 +27,8 @@ describe('retryExecutionStep mutation', () => {
   let mockExecution: Execution
   let mockExecutionStep: ExecutionStep
   let mockStep: Step
-  let getActionJobSpy: MockInstance
-
-  let mockJob: {
-    retry: MockInstance
-    data: Record<string, unknown>
-    updateData: MockInstance
-  }
+  let getActionJobSpy: MockInstance<typeof actionQueue.getActionJob>
+  let jobId: string
 
   let genericInputParams: { executionStepId: string }
 
@@ -42,16 +38,48 @@ describe('retryExecutionStep mutation', () => {
     stepId: 'mock-step-id',
   }
 
-  beforeEach(async () => {
-    mockJob = {
-      retry: vi.fn().mockResolvedValue(undefined),
-      data: { ...mockJobData },
-      updateData: vi.fn().mockResolvedValue(undefined),
+  // A real job in the main action queue, moved to the failed state the way a worker would.
+  const addActionJob = async ({
+    failed,
+  }: {
+    failed: boolean
+  }): Promise<string> => {
+    const id = randomUUID()
+    const queue = actionQueue.mainActionQueue
+    await queue.add('retry-test', mockJobData, { jobId: id })
+
+    if (failed) {
+      const worker = new WorkerPro(queue.name, null, {
+        connection: queue.opts.connection,
+        prefix: queue.opts.prefix,
+      })
+
+      const token = randomUUID()
+      const job = await worker.getNextJob(token)
+      await job?.moveToFailed(new Error('step failed'), token)
+      await worker.close()
     }
 
-    getActionJobSpy = vi
-      .spyOn(actionQueue, 'getActionJob')
-      .mockResolvedValue(mockJob as never)
+    return id
+  }
+
+  const loadJob = () => actionQueue.mainActionQueue.getJob(jobId)
+
+  const jobState = async () => {
+    const job = await loadJob()
+
+    return job?.getState()
+  }
+
+  const jobData = async () => {
+    const job = await loadJob()
+
+    return job?.data
+  }
+
+  beforeEach(async () => {
+    jobId = await addActionJob({ failed: true })
+    getActionJobSpy = vi.spyOn(actionQueue, 'getActionJob')
 
     context = await generateMockContext()
     owner = context.currentUser
@@ -100,7 +128,7 @@ describe('retryExecutionStep mutation', () => {
       errorDetails: { message: 'Test error' },
       status: 'failure',
       appKey: 'postman',
-      jobId: 'test-job-id',
+      jobId,
       key: 'sendTransactionalEmail',
       metadata: {},
     })
@@ -141,8 +169,8 @@ describe('retryExecutionStep mutation', () => {
       )
 
       expect(result).toBe(true)
-      expect(getActionJobSpy).toHaveBeenCalledWith('test-job-id')
-      expect(mockJob.retry).toHaveBeenCalled()
+      expect(getActionJobSpy).toHaveBeenCalledWith(jobId)
+      await expect(jobState()).resolves.toBe('waiting')
     })
 
     it('should allow editor to retry execution step successfully', async () => {
@@ -155,8 +183,8 @@ describe('retryExecutionStep mutation', () => {
       )
 
       expect(result).toBe(true)
-      expect(getActionJobSpy).toHaveBeenCalledWith('test-job-id')
-      expect(mockJob.retry).toHaveBeenCalled()
+      expect(getActionJobSpy).toHaveBeenCalledWith(jobId)
+      await expect(jobState()).resolves.toBe('waiting')
     })
 
     it('should reject viewer from retrying execution step', async () => {
@@ -208,7 +236,7 @@ describe('retryExecutionStep mutation', () => {
 
   describe('job handling', () => {
     it('should throw error when job is not found or expired', async () => {
-      getActionJobSpy.mockResolvedValue(null)
+      await mockExecutionStep.$query().patch({ jobId: randomUUID() })
 
       await expect(
         retryExecutionStep({}, { input: genericInputParams }, context),
@@ -230,38 +258,44 @@ describe('retryExecutionStep mutation', () => {
       const result = await retryExecutionStep({}, { input }, context)
 
       expect(result).toBe(true)
-      expect(getActionJobSpy).toHaveBeenCalledWith('test-job-id')
-      expect(mockJob.retry).toHaveBeenCalled()
+      expect(getActionJobSpy).toHaveBeenCalledWith(jobId)
+      await expect(jobState()).resolves.toBe('waiting')
     })
 
     it('should stamp retryTimestamp on the job before calling retry', async () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(123_456_789)
 
+      const updateData = vi.spyOn(JobPro.prototype, 'updateData')
+      const retry = vi.spyOn(JobPro.prototype, 'retry')
+
       await retryExecutionStep({}, { input: genericInputParams }, context)
 
-      expect(mockJob.updateData).toHaveBeenCalledWith({
+      await expect(jobData()).resolves.toStrictEqual({
         ...mockJobData,
         retryTimestamp: 123_456_789,
       })
-      expect(mockJob.updateData.mock.invocationCallOrder[0]).toBeLessThan(
-        mockJob.retry.mock.invocationCallOrder[0],
+      expect(updateData.mock.invocationCallOrder[0]).toBeLessThan(
+        retry.mock.invocationCallOrder[0],
       )
     })
 
     it('should revert the retryTimestamp stamp if job.retry() throws', async () => {
-      const retryErr = new Error('job is not in the failed state')
-      mockJob.retry.mockRejectedValue(retryErr)
+      // BullMQ refuses to retry a job that has not failed.
+      jobId = await addActionJob({ failed: false })
+      await mockExecutionStep.$query().patch({ jobId })
+      const updateData = vi.spyOn(JobPro.prototype, 'updateData')
 
       await expect(
         retryExecutionStep({}, { input: genericInputParams }, context),
-      ).rejects.toThrow(retryErr)
+      ).rejects.toThrow(/is not in the failed state/u)
 
-      expect(mockJob.updateData).toHaveBeenNthCalledWith(1, {
+      expect(updateData).toHaveBeenNthCalledWith(1, {
         ...mockJobData,
         retryTimestamp: expect.any(Number),
       })
-      expect(mockJob.updateData).toHaveBeenNthCalledWith(2, mockJobData)
+      expect(updateData).toHaveBeenNthCalledWith(2, mockJobData)
+      await expect(jobData()).resolves.toStrictEqual(mockJobData)
     })
   })
 
@@ -284,9 +318,10 @@ describe('retryExecutionStep mutation', () => {
         metadata: { iteration: 1 },
       })
 
-      const patchIterationStatusSpy = vi
-        .spyOn(ExecutionStep, 'patchIterationStatus')
-        .mockResolvedValue(undefined!)
+      const patchIterationStatusSpy = vi.spyOn(
+        ExecutionStep,
+        'patchIterationStatus',
+      )
 
       const result = await retryExecutionStep(
         {},
@@ -303,9 +338,10 @@ describe('retryExecutionStep mutation', () => {
     })
 
     it('should not call patchIterationStatus when no iteration metadata', async () => {
-      const patchIterationStatusSpy = vi
-        .spyOn(ExecutionStep, 'patchIterationStatus')
-        .mockResolvedValue(undefined!)
+      const patchIterationStatusSpy = vi.spyOn(
+        ExecutionStep,
+        'patchIterationStatus',
+      )
 
       await retryExecutionStep({}, { input: genericInputParams }, context)
 

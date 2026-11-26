@@ -1,7 +1,10 @@
 import { scryptSync } from 'crypto'
 
+import type { Response } from 'express'
+import jwt from 'jsonwebtoken'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import appConfig from '@/config/app'
 import { RateLimitedError } from '@/errors/graphql-errors/rate-limited'
 import verifyOtp from '@/graphql/mutations/verify-otp'
 import * as auth from '@/helpers/auth'
@@ -13,8 +16,9 @@ import { generateMockContext } from './tiles/table.mock'
 
 const TEST_OTP = '123456'
 
-const setAuthCookie = vi.fn()
-const sendOnboardingEmail = vi.fn()
+// Sending email is a network call, so it stays faked.
+const sendOnboardingEmail = vi.fn<typeof auth.sendOnboardingEmail>()
+const setCookie = vi.fn<Response['cookie']>()
 
 describe(verifyOtp, () => {
   let context: Context
@@ -22,12 +26,14 @@ describe(verifyOtp, () => {
   let user: User
 
   beforeEach(async () => {
-    vi.spyOn(auth, 'setAuthCookie').mockImplementation(setAuthCookie as never)
     vi.spyOn(auth, 'sendOnboardingEmail').mockImplementation(
-      sendOnboardingEmail as never,
+      sendOnboardingEmail,
     )
 
     context = await generateMockContext()
+    // The real setAuthCookie writes the session cookie onto the response.
+    const res: Pick<Response, 'cookie'> = { cookie: setCookie }
+    context.res = res as Response
 
     user = (await User.query().findOne({
       email: context.currentUser.email,
@@ -159,7 +165,7 @@ describe(verifyOtp, () => {
     expect(user?.otpAttempts).toBe(1)
 
     expect(sendOnboardingEmail).not.toHaveBeenCalled()
-    expect(setAuthCookie).not.toHaveBeenCalled()
+    expect(setCookie).not.toHaveBeenCalled()
   })
 
   it('accepts an otp hash stored before hashing became async', async () => {
@@ -241,7 +247,7 @@ describe(verifyOtp, () => {
     })
     expect(stored?.otpHash).toBe(newerOtpHash)
     expect(stored?.otpAttempts).toBe(0)
-    expect(setAuthCookie).not.toHaveBeenCalled()
+    expect(setCookie).not.toHaveBeenCalled()
   })
 
   it('does not accept an OTP resent with the same code during the hash', async () => {
@@ -272,7 +278,7 @@ describe(verifyOtp, () => {
     })
     expect(stored?.otpHash).toBe(validOtpHash)
     expect(stored?.otpAttempts).toBe(0)
-    expect(setAuthCookie).not.toHaveBeenCalled()
+    expect(setCookie).not.toHaveBeenCalled()
   })
 
   it('should reset otp attempts, send onboarding email and set auth cookie for valid otp', async () => {
@@ -292,8 +298,16 @@ describe(verifyOtp, () => {
 
     expect(user?.otpAttempts).toBe(0)
     expect(sendOnboardingEmail).toHaveBeenCalled()
-    expect(setAuthCookie).toHaveBeenCalledWith(context.res, {
-      userId: user?.id,
-    })
+    expect(setCookie).toHaveBeenCalledWith(
+      'plumber.sid',
+      expect.any(String),
+      expect.objectContaining({ httpOnly: true }),
+    )
+    const [[, token]] = setCookie.mock.calls
+    expect(jwt.verify(String(token), appConfig.sessionSecretKey)).toMatchObject(
+      {
+        userId: user?.id,
+      },
+    )
   })
 })

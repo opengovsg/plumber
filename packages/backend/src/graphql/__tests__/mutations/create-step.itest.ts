@@ -494,41 +494,28 @@ describe('createStep mutation integration tests', async () => {
     })
 
     it('uses the version from stepTransformer.getLatestStepVersion when app has a stepTransformer', async () => {
-      const mockGetLatestStepVersion = vi
-        .fn<(stepKey: string) => number>()
-        .mockReturnValue(3)
+      // m365-excel's getTableRow has one parameter upgrade, so its latest version is 2.
+      const getLatestStepVersion = vi.spyOn(
+        apps['m365-excel'].stepTransformer!,
+        'getLatestStepVersion',
+      )
 
-      const originalPostman = (apps as any)['postman']
-      apps['postman'] = {
-        ...originalPostman,
-        stepTransformer: {
-          getLatestStepVersion: mockGetLatestStepVersion,
-          transformStepParameters: vi.fn(),
-        },
-      }
-
-      try {
-        const newStep = await createStep(
-          {},
-          {
-            input: {
-              flow: { id: testFlow.id, updatedAt: testFlowTimestampString },
-              previousStep: { id: existingSteps[0].id },
-              key: 'sendTransactionalEmail',
-              appKey: 'postman',
-              parameters: {},
-            },
+      const newStep = await createStep(
+        {},
+        {
+          input: {
+            flow: { id: testFlow.id, updatedAt: testFlowTimestampString },
+            previousStep: { id: existingSteps[0].id },
+            key: 'getTableRow',
+            appKey: 'm365-excel',
+            parameters: {},
           },
-          context,
-        )
+        },
+        context,
+      )
 
-        expect(mockGetLatestStepVersion).toHaveBeenCalledWith(
-          'sendTransactionalEmail',
-        )
-        expect((newStep as any).version).toBe(3)
-      } finally {
-        ;(apps as any)['postman'] = originalPostman
-      }
+      expect(getLatestStepVersion).toHaveBeenCalledWith('getTableRow')
+      expect((newStep as any).version).toBe(2)
     })
   })
 

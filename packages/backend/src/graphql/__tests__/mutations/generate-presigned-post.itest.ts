@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
@@ -24,14 +25,12 @@ const VALID_PARAMS = {
   },
 }
 
-const getPresignedPost = vi.fn()
-
 describe(generatePresignedPost, () => {
   let context: Context
+  let getPresignedPost: MockInstance<typeof s3Helpers.getPresignedPost>
   beforeEach(async () => {
-    vi.spyOn(s3Helpers, 'getPresignedPost').mockImplementation(
-      getPresignedPost as never,
-    )
+    // Presigned posts are signed locally, so the real helper runs.
+    getPresignedPost = vi.spyOn(s3Helpers, 'getPresignedPost')
 
     context = await generateMockContext()
   })

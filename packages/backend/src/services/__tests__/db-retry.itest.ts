@@ -8,12 +8,9 @@ import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
 import type Step from '@/models/step'
 import User from '@/models/user'
-import * as shouldTriggerProceedModule from '@/services/helpers/should-trigger-proceed'
 import { spyOnLogger } from '@/test/spy-on-logger'
 
 import { processTrigger } from '../trigger'
-
-const shouldTriggerProceed = vi.fn()
 
 // Simulates a Postgres failover / connection-drop error that the retry helper
 // classifies as transient (SQLSTATE 57P01 = admin_shutdown).
@@ -34,10 +31,6 @@ describe('transient DB retry idempotency (real DB)', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
 
-    vi.spyOn(
-      shouldTriggerProceedModule,
-      'shouldTriggerProceed',
-    ).mockImplementation(shouldTriggerProceed as never)
     spyOnLogger()
 
     const user = await User.query().findOne({ email: 'tester@open.gov.sg' })
@@ -64,8 +57,6 @@ describe('transient DB retry idempotency (real DB)', () => {
 
   describe(processTrigger, () => {
     it('creates exactly one execution + execution step when the insert transaction is retried after a transient error', async () => {
-      shouldTriggerProceed.mockResolvedValue({ shouldExecute: true })
-
       // Force the first committed transaction to surface a transient error (as
       // if the connection dropped after COMMIT), then succeed on the retry. The
       // retry re-runs the same closure, which reuses the precomputed ids and so

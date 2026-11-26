@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import App from '@/models/app'
 import Connection from '@/models/connection'
 import User from '@/models/user'
 
@@ -143,28 +142,20 @@ describe(listConnectionsService, () => {
       email: `system-added-${randomUUID()}@example.com`,
     })
 
-    const mockConn = {
-      id: randomUUID(),
-      key: 'm365-excel',
-      verified: true,
-      description: 'Shared Excel connection',
-      formattedData: { screenName: 'Excel' },
-    }
-
-    const getSystemAddedConnections = vi.fn().mockResolvedValue([mockConn])
-    vi.spyOn(App, 'findOneByKey').mockResolvedValueOnce({
-      auth: { connectionType: 'system-added', getSystemAddedConnections },
-    } as any)
-
+    // m365-excel adds a connection per eligible tenant. Outside prod that includes the local dev tenant.
     const result = await listConnectionsService(user, 'm365-excel')
 
-    expect(getSystemAddedConnections).toHaveBeenCalledWith(user)
+    const [stored] = await Connection.query().where({
+      user_id: user.id,
+      key: 'm365-excel',
+    })
+
     expect(result).toStrictEqual([
       {
-        id: mockConn.id,
+        id: stored.id,
         appKey: 'm365-excel',
-        verified: true,
-        label: 'Excel',
+        verified: false,
+        label: 'Local Development SharePoint',
       },
     ])
   })

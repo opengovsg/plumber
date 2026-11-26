@@ -1,80 +1,53 @@
+import { IncomingMessage, ServerResponse } from 'node:http'
+import { Socket } from 'node:net'
+
+import type { IJSONValue } from '@plumber/types'
+import express from 'express'
 import type { Request, Response } from 'express'
 import type { MockInstance } from 'vitest'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 
+import { GITBOOK_MCP_SERVER } from '@/config/flags'
 import * as launchDarkly from '@/helpers/launch-darkly'
 import { setLdFlags } from '@/test/launch-darkly-flags'
+import { mockBedrockStream } from '@/test/msw/bedrock'
+import { mockLangfusePrompt } from '@/test/msw/langfuse'
+import { server } from '@/test/msw/server'
 
-const mocks = vi.hoisted(() => ({
-  getPrompt: vi.fn(),
-  getActiveTraceId: vi.fn(),
-  updateActiveObservation: vi.fn(),
-  updateActiveTrace: vi.fn(),
-  observe: vi.fn((fn) => fn),
-  streamText: vi.fn(),
-  createUIMessageStream: vi.fn(),
-  createUIMessageStreamResponse: vi.fn(),
-  pipeWebResponseToExpress: vi.fn(),
-  createMcpBridgeTools: vi.fn(),
-  convertToModelMessages: vi.fn((msgs) => msgs),
-}))
+const bedrock = mockBedrockStream('Hello there')
 
-vi.mock(import('@/helpers/ai/get-prompt'), () => ({
-  getPrompt: mocks.getPrompt,
-}))
+const sentMessages = () => bedrock.requests[0]?.messages ?? []
 
-vi.mock(import('@langfuse/tracing'), () => ({
-  observe: mocks.observe,
-  getActiveTraceId: mocks.getActiveTraceId,
-  updateActiveObservation: mocks.updateActiveObservation,
-  updateActiveTrace: mocks.updateActiveTrace,
-}))
+const systemPrompt = () =>
+  (bedrock.requests[0]?.system ?? []).map((block) => block.text).join('')
 
-vi.mock(import('ai'), async (importOriginal) => {
-  const actual = await importOriginal<typeof import('ai')>()
-
-  return {
-    ...actual,
-    convertToModelMessages: mocks.convertToModelMessages,
-    smoothStream: vi.fn(() => ({})),
-    stepCountIs: vi.fn(() => false),
-    streamText: mocks.streamText,
-    createUIMessageStream: mocks.createUIMessageStream,
-    createUIMessageStreamResponse: mocks.createUIMessageStreamResponse,
-  }
-})
-
-vi.mock(import('@ai-sdk/mcp'), () => ({
-  experimental_createMCPClient: vi.fn().mockResolvedValue({
-    tools: vi.fn().mockResolvedValue({}),
-    close: vi.fn().mockResolvedValue(undefined),
-  }),
-}))
-
-vi.mock(import('jsonwebtoken'), () => ({
-  default: { sign: vi.fn().mockReturnValue('mock-internal-token') },
-}))
-
-vi.mock(import('@/helpers/stream'), () => ({
-  pipeWebResponseToExpress: mocks.pipeWebResponseToExpress,
-}))
-
-vi.mock(import('@/helpers/pair'), () => ({
-  model: { modelId: 'test-model' },
-}))
-
-vi.mock(import('@/helpers/mcp-bridge-tools'), () => ({
-  createMcpBridgeTools: mocks.createMcpBridgeTools,
-}))
+// GitBook is a remote MCP server, so the tests turn it off instead of connecting.
+const enableAiBuilder = (otherFlags: Record<string, IJSONValue> = {}) =>
+  setLdFlags({
+    'ai-builder': {
+      enabled: true,
+      config: {
+        chatPromptName: 'chat-v0',
+        version: 'production',
+        disabledMcpServers: [GITBOOK_MCP_SERVER],
+      },
+    },
+    ...otherFlags,
+  })
 
 describe('Chat Route Handler', () => {
   let mockReq: Partial<Request>
-  let mockRes: Partial<Response>
+  let res: Response
 
-  let postHandler: (
-    req: Partial<Request>,
-    res: Partial<Response>,
-  ) => Promise<unknown>
+  let postHandler: (req: Partial<Request>, res: Response) => Promise<unknown>
 
   // Load the router outside the 5s test timeout. Parallel workers make the
   // first import of this graph slow enough to flake in CI.
@@ -92,23 +65,45 @@ describe('Chat Route Handler', () => {
     postHandler = handler
   }, 30_000)
 
-  const executeChatPostHandler = async (
-    req: Partial<Request>,
-    res: Partial<Response>,
-  ) => postHandler(req, res)
+  const executeChatPostHandler = (req: Partial<Request>) =>
+    postHandler(req, res)
+
+  const app = express()
+
+  // Express gives each request a Node response with its own prototype. Doing the same here runs the real res.status and res.json.
+  const buildResponse = (): Response => {
+    const nodeResponse = new ServerResponse(new IncomingMessage(new Socket()))
+
+    return Object.setPrototypeOf(nodeResponse, app.response)
+  }
+
+  const streamedBody = () =>
+    [...vi.mocked(res.write).mock.calls, ...vi.mocked(res.end).mock.calls]
+      .map(([chunk]) => String(chunk ?? ''))
+      .join('')
+
+  const expectStreamedReply = () => {
+    const body = streamedBody()
+
+    expect(body).toContain('"type":"finish"')
+    expect(body).not.toContain('"type":"error"')
+  }
 
   let getAllLdFlagsSpy: MockInstance<typeof launchDarkly.getAllLdFlags>
 
   beforeEach(() => {
     vi.clearAllMocks()
-
-    for (const mock of Object.values(mocks)) {
-      if (typeof mock === 'function' && 'mockReset' in mock) {
-        mock.mockReset()
-      }
-    }
-
-    mocks.observe.mockImplementation((fn) => fn)
+    bedrock.requests.splice(0)
+    server.use(
+      bedrock.handler,
+      mockLangfusePrompt({
+        name: 'chat-v0',
+        label: 'production',
+        prompt: 'test prompt',
+      }),
+    )
+    // Dev envs read prompts from local files. The tests read them from Langfuse like deployed envs.
+    vi.stubEnv('AI_BUILDER_PROMPT_SOURCE', 'langfuse')
     getAllLdFlagsSpy = vi.spyOn(launchDarkly, 'getAllLdFlags')
 
     mockReq = {
@@ -129,102 +124,40 @@ describe('Chat Route Handler', () => {
       } as any,
     } as Partial<Request>
 
-    mockRes = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-      headersSent: false,
-      end: vi.fn(),
-      setHeader: vi.fn(),
-      write: vi.fn(),
-    } as Partial<Response>
-
-    mocks.createMcpBridgeTools.mockReturnValue({})
-
-    // Set up default streaming mocks
-    setupStreamingMocks()
+    res = buildResponse()
+    vi.spyOn(res, 'write')
+    vi.spyOn(res, 'end')
   })
 
-  // Helper to set up the streaming-related mocks
-  const setupStreamingMocks = () => {
-    // Mock streamText to return a result with toUIMessageStream
-    const mockStreamResult = {
-      toUIMessageStream: vi.fn().mockReturnValue({
-        getReader: vi.fn().mockReturnValue({
-          read: vi.fn().mockResolvedValue({ done: true }),
-        }),
-      }),
-    }
-
-    mocks.streamText.mockReturnValue(mockStreamResult)
-
-    // Mock createUIMessageStream to execute the callback and return a stream
-    mocks.createUIMessageStream.mockImplementation(({ execute }) => {
-      // Create a mock writer
-      const mockWriter = {
-        write: vi.fn(),
-        merge: vi.fn(),
-      }
-
-      // Execute the callback (fire and forget for test purposes)
-      execute({ writer: mockWriter })
-
-      // Return a mock stream
-      return {
-        getReader: vi.fn().mockReturnValue({
-          read: vi.fn().mockResolvedValue({ done: true }),
-        }),
-      }
-    })
-
-    // Mock createUIMessageStreamResponse to return a Response-like object
-    mocks.createUIMessageStreamResponse.mockReturnValue({
-      headers: new Map([['Content-Type', 'text/plain; charset=utf-8']]),
-      body: {
-        getReader: vi.fn().mockReturnValue({
-          read: vi.fn().mockResolvedValue({ done: true }),
-        }),
-      },
-    })
-  }
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
 
   describe('Handler Behavior', () => {
     it('should process authenticated requests', async () => {
-      // Context is set by middleware before reaching handler
-      await setLdFlags({
-        'ai-builder': {
-          enabled: true,
-          config: {
-            chatPromptName: 'aids-chat-v0',
-            version: 'production',
-          },
-        },
-      })
-      mocks.getPrompt.mockResolvedValueOnce({
-        prompt: 'test prompt',
-        toJSON: vi.fn(),
-      })
-      mocks.getActiveTraceId.mockReturnValueOnce('test-trace-id')
+      await enableAiBuilder()
 
-      await executeChatPostHandler(mockReq, mockRes)
+      await executeChatPostHandler(mockReq)
 
       expect(getAllLdFlagsSpy).toHaveBeenCalledWith('test@plumber.gov.sg')
+      expect(systemPrompt()).toContain('test prompt')
+      expectStreamedReply()
     })
 
     it('should throw error when context is missing user', async () => {
       // Simulate missing context (should be caught by middleware in production)
       mockReq.context = undefined
 
-      await expect(executeChatPostHandler(mockReq, mockRes)).rejects.toThrow()
+      await expect(executeChatPostHandler(mockReq)).rejects.toThrow()
 
       // Should not reach LaunchDarkly since context is missing
       expect(getAllLdFlagsSpy).not.toHaveBeenCalled()
     })
 
     it('should use authenticated user email for feature flag lookup', async () => {
-      // Set context with different user email
       mockReq.context = {
         req: mockReq as Request,
-        res: mockRes as Response,
+        res,
         currentUser: {
           id: 'test-user-id',
           email: 'feature-test@plumber.gov.sg',
@@ -232,23 +165,9 @@ describe('Chat Route Handler', () => {
         isAdminOperation: false,
       }
 
-      await setLdFlags({
-        'ai-builder': {
-          enabled: true,
-          config: {
-            chatPromptName: 'chat-v0',
-            version: 'production',
-          },
-        },
-      })
-      mocks.getPrompt.mockResolvedValueOnce({
-        prompt: 'test prompt',
-        toJSON: vi.fn(),
-      })
+      await enableAiBuilder()
 
-      mocks.getActiveTraceId.mockReturnValueOnce('test-trace-id')
-
-      await executeChatPostHandler(mockReq, mockRes)
+      await executeChatPostHandler(mockReq)
 
       expect(getAllLdFlagsSpy).toHaveBeenCalledWith(
         'feature-test@plumber.gov.sg',
@@ -256,25 +175,16 @@ describe('Chat Route Handler', () => {
     })
 
     it('should validate request body before processing', async () => {
-      // Invalid request body (empty messages)
       mockReq.body = {
         messages: [],
       }
 
-      await setLdFlags({
-        'ai-builder': {
-          enabled: true,
-          config: {
-            chatPromptName: 'chat-v0',
-            version: 'production',
-          },
-        },
-      })
+      await enableAiBuilder()
 
-      await executeChatPostHandler(mockReq, mockRes)
+      await executeChatPostHandler(mockReq)
 
-      expect(mockRes.status).toHaveBeenCalledWith(400)
-      expect(mockRes.json).toHaveBeenCalledWith({
+      expect(res.statusCode).toBe(400)
+      expect(JSON.parse(streamedBody())).toMatchObject({
         error: 'Invalid request body',
         details: expect.arrayContaining([
           expect.objectContaining({
@@ -333,23 +243,14 @@ describe('Chat Route Handler', () => {
         ],
       }
 
-      await setLdFlags({
-        'ai-builder': {
-          enabled: true,
-          config: { chatPromptName: 'chat-v0', version: 'production' },
-        },
-      })
-      mocks.getPrompt.mockResolvedValueOnce({
-        prompt: 'test prompt',
-        toJSON: vi.fn(),
-      })
-      mocks.getActiveTraceId.mockReturnValueOnce('test-trace-id')
+      await enableAiBuilder()
 
-      await executeChatPostHandler(mockReq, mockRes)
+      await executeChatPostHandler(mockReq)
 
-      // Schema accepted the payload — streaming was invoked, not a 400
-      expect(mockRes.status).not.toHaveBeenCalledWith(400)
-      expect(mocks.streamText).toHaveBeenCalled()
+      // Schema accepted the payload — the model was called, not a 400
+      expect(res.statusCode).toBe(200)
+      expect(bedrock.requests).toHaveLength(1)
+      expectStreamedReply()
     })
 
     it('should drop tool calls left without a result by a user stop', async () => {
@@ -378,158 +279,62 @@ describe('Chat Route Handler', () => {
         ],
       }
 
-      await setLdFlags({
-        'ai-builder': {
-          enabled: true,
-          config: { chatPromptName: 'chat-v0', version: 'production' },
-        },
-      })
-      mocks.getPrompt.mockResolvedValueOnce({
-        prompt: 'test prompt',
-        toJSON: vi.fn(),
-      })
-      mocks.getActiveTraceId.mockReturnValueOnce('test-trace-id')
+      await enableAiBuilder()
 
-      await executeChatPostHandler(mockReq, mockRes)
+      await executeChatPostHandler(mockReq)
 
-      expect(mocks.convertToModelMessages).toHaveBeenCalledWith(
-        expect.any(Array),
-        { ignoreIncompleteToolCalls: true },
+      const sentParts = sentMessages().flatMap((message) =>
+        Array.isArray(message.content) ? message.content : [],
       )
+
+      expect(sentParts).not.toContainEqual(
+        expect.objectContaining({ type: 'tool_use' }),
+      )
+      expectStreamedReply()
     })
 
     it('should exclude Excel from restricted apps when user has Excel enabled', async () => {
-      let capturedMessages: any[] = []
-
-      // Capture the messages passed to streamText
-      mocks.streamText.mockImplementation((options) => {
-        capturedMessages = options.messages
-
-        return {
-          toUIMessageStream: vi.fn().mockReturnValue({
-            getReader: vi.fn().mockReturnValue({
-              read: vi.fn().mockResolvedValue({ done: true }),
-            }),
-          }),
-        }
-      })
-
-      await setLdFlags({
-        'ai-builder': {
-          enabled: true,
-          config: {
-            chatPromptName: 'chat-v0',
-            version: 'production',
-          },
-        },
+      await enableAiBuilder({
         'app_m365-excel': true, // Excel enabled
         app_aisay: false, // Other app disabled
       })
-      mocks.getPrompt.mockResolvedValueOnce({
-        prompt: 'test prompt',
-        toJSON: vi.fn(),
-      })
-      mocks.getActiveTraceId.mockReturnValueOnce('test-trace-id')
 
-      await executeChatPostHandler(mockReq, mockRes)
+      await executeChatPostHandler(mockReq)
 
       // Verify system message does not include Excel in restricted apps
-      expect(capturedMessages[0]).toMatchObject({
-        role: 'system',
-        content: expect.stringContaining(
-          'this user does not have access to the following apps: aisay',
-        ),
-      })
-      expect(capturedMessages[0].content).not.toContain('m365-excel')
+      expect(systemPrompt()).toContain(
+        'this user does not have access to the following apps: aisay',
+      )
+      expect(systemPrompt()).not.toContain('m365-excel')
     })
 
     it('should include Excel in restricted apps when user does not have Excel enabled', async () => {
-      let capturedMessages: any[] = []
-
-      // Capture the messages passed to streamText
-      mocks.streamText.mockImplementation((options) => {
-        capturedMessages = options.messages
-
-        return {
-          toUIMessageStream: vi.fn().mockReturnValue({
-            getReader: vi.fn().mockReturnValue({
-              read: vi.fn().mockResolvedValue({ done: true }),
-            }),
-          }),
-        }
-      })
-
-      await setLdFlags({
-        'ai-builder': {
-          enabled: true,
-          config: {
-            chatPromptName: 'chat-v0',
-            version: 'production',
-          },
-        },
+      await enableAiBuilder({
         'app_m365-excel': false, // Excel disabled
       })
-      mocks.getPrompt.mockResolvedValueOnce({
-        prompt: 'test prompt',
-        toJSON: vi.fn(),
-      })
-      mocks.getActiveTraceId.mockReturnValueOnce('test-trace-id')
 
-      await executeChatPostHandler(mockReq, mockRes)
+      await executeChatPostHandler(mockReq)
 
       // Verify system message includes Excel in restricted apps
-      expect(capturedMessages[0]).toMatchObject({
-        role: 'system',
-        content: expect.stringContaining(
-          'this user does not have access to the following apps: m365-excel',
-        ),
-      })
+      expect(systemPrompt()).toContain(
+        'this user does not have access to the following apps: m365-excel',
+      )
     })
 
     it('should not append restricted apps note when user has access to all apps', async () => {
-      let capturedMessages: any[] = []
-
-      // Capture the messages passed to streamText
-      mocks.streamText.mockImplementation((options) => {
-        capturedMessages = options.messages
-
-        return {
-          toUIMessageStream: vi.fn().mockReturnValue({
-            getReader: vi.fn().mockReturnValue({
-              read: vi.fn().mockResolvedValue({ done: true }),
-            }),
-          }),
-        }
-      })
-
-      await setLdFlags({
-        'ai-builder': {
-          enabled: true,
-          config: {
-            chatPromptName: 'chat-v0',
-            version: 'production',
-          },
-        },
+      await enableAiBuilder({
         'app_m365-excel': true,
         'some-other-flag': false, // Non-app flag
       })
-      mocks.getPrompt.mockResolvedValueOnce({
-        prompt: 'test prompt',
-        toJSON: vi.fn(),
-      })
-      mocks.getActiveTraceId.mockReturnValueOnce('test-trace-id')
 
-      await executeChatPostHandler(mockReq, mockRes)
+      await executeChatPostHandler(mockReq)
 
       // Verify system message does NOT include the restricted apps note
       // (no need to say "this user does not have access to: ." when list is empty)
-      expect(capturedMessages[0]).toMatchObject({
-        role: 'system',
-        // The base prompt plus the fixed support link line, with no restricted apps note.
-        content:
-          "test prompt\n\nWhen you link the support form, write {{SUPPORT_FORM_URL}} exactly as the URL. The server replaces it with this chat's link.",
-      })
-      expect(capturedMessages[0].content).not.toContain(
+      expect(systemPrompt()).toBe(
+        "test prompt\n\nWhen you link the support form, write {{SUPPORT_FORM_URL}} exactly as the URL. The server replaces it with this chat's link.",
+      )
+      expect(systemPrompt()).not.toContain(
         'this user does not have access to the following apps',
       )
     })
@@ -542,7 +347,7 @@ describe('Chat Route Handler', () => {
       // has no admin-specific logic and would work if an admin context reached it.
       mockReq.context = {
         req: mockReq as Request,
-        res: mockRes as Response,
+        res,
         currentUser: {
           id: 'admin-user-id',
           email: 'admin@plumber.gov.sg',
@@ -550,23 +355,9 @@ describe('Chat Route Handler', () => {
         isAdminOperation: true,
       }
 
-      await setLdFlags({
-        'ai-builder': {
-          enabled: true,
-          config: {
-            chatPromptName: 'chat-v0',
-            version: 'production',
-          },
-        },
-      })
-      mocks.getPrompt.mockResolvedValueOnce({
-        prompt: 'test prompt',
-        toJSON: vi.fn(),
-      })
+      await enableAiBuilder()
 
-      mocks.getActiveTraceId.mockReturnValueOnce('test-trace-id')
-
-      await executeChatPostHandler(mockReq, mockRes)
+      await executeChatPostHandler(mockReq)
 
       expect(getAllLdFlagsSpy).toHaveBeenCalledWith('admin@plumber.gov.sg')
     })
