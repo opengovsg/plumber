@@ -51,6 +51,14 @@ export default defineConfig({
     'no-inline-comments': 'off',
     // Explicit return types help clarity, per the repo's code standards.
     'landmines-types/no-explicit-return-types': 'off',
+    // React components use PascalCase filenames, which these rules reject.
+    'unicorn/filename-case': 'off',
+    'github/filenames-match-regex': 'off',
+    // Tests live in __tests__ directories.
+    'landmines-structure/test-file-names': 'off',
+    'landmines-structure/colocated-tests': 'off',
+    // Unit tests mock modules by design. no-test-doubles covers integration tests.
+    'anti-slop/no-module-mocking': 'off',
     curly: 'error',
     'no-console': [
       'warn',
@@ -129,6 +137,13 @@ export default defineConfig({
     'valid-typeof': 'error',
   },
   overrides: [
+    {
+      // The preset re-enables this for route-based pages/ folders. Plumber's pages/ folder is not file-routed.
+      files: ['**/pages/**/*.{js,jsx,mjs,mts,ts,tsx}'],
+      rules: {
+        'github/filenames-match-regex': 'off',
+      },
+    },
     {
       // Ratchet: these files predate the rule. Remove a file once it passes so the list only shrinks.
       files: [
