@@ -127,6 +127,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           npm-taskforcesh-token: ${{ secrets.NPM_TASKFORCESH_TOKEN }}
+      # IMPORTANT: Build dependencies before the Datadog step. Its ESM loader hook
+      # in NODE_OPTIONS crashes TypeScript 7's tsc with ERR_REQUIRE_CYCLE_MODULE.
+      - run: pnpm exec turbo run build --filter=backend^...
       - name: Configure Datadog Test Visibility
         env:
           DD_SERVICE_NAME: ${{ secrets.DD_SERVICE_NAME }}
@@ -138,7 +141,7 @@ jobs:
           api_key: ${{ secrets.DD_API_KEY }}
           # we need to pin this for now since 5.68.0 breaks the ci
           js-tracer-version: 5.67.0
-      - run: pnpm exec turbo run test:unit --filter=backend
+      - run: pnpm exec turbo run test:unit --filter=backend --only
         env:
           # Required to allow Datadog to trace Vitest tests
           NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }} --import ${{ env.DD_TRACE_ESM_IMPORT }}
@@ -155,6 +158,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           npm-taskforcesh-token: ${{ secrets.NPM_TASKFORCESH_TOKEN }}
+      # IMPORTANT: Build dependencies before the Datadog step. Its ESM loader hook
+      # in NODE_OPTIONS crashes TypeScript 7's tsc with ERR_REQUIRE_CYCLE_MODULE.
+      - run: pnpm exec turbo run build --filter=backend-archive^... --filter=backend-analytics^...
       - name: Configure Datadog Test Visibility
         env:
           DD_SERVICE_NAME: ${{ secrets.DD_SERVICE_NAME }}
@@ -166,7 +172,7 @@ jobs:
           api_key: ${{ secrets.DD_API_KEY }}
           # we need to pin this for now since 5.68.0 breaks the ci
           js-tracer-version: 5.67.0
-      - run: pnpm exec turbo run test:unit --filter=backend-archive --filter=backend-analytics
+      - run: pnpm exec turbo run test:unit --filter=backend-archive --filter=backend-analytics --only
         env:
           # Required to allow Datadog to trace Vitest tests
           NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }} --import ${{ env.DD_TRACE_ESM_IMPORT }}
@@ -183,6 +189,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           npm-taskforcesh-token: ${{ secrets.NPM_TASKFORCESH_TOKEN }}
+      # IMPORTANT: Build dependencies before the Datadog step. Its ESM loader hook
+      # in NODE_OPTIONS crashes TypeScript 7's tsc with ERR_REQUIRE_CYCLE_MODULE.
+      - run: pnpm exec turbo run build --filter=backend^... --filter=backend-analytics^...
       - name: Configure Datadog Test Visibility
         env:
           DD_SERVICE_NAME: ${{ secrets.DD_SERVICE_NAME }}
@@ -194,7 +203,7 @@ jobs:
           api_key: ${{ secrets.DD_API_KEY }}
           # we need to pin this for now since 5.68.0 breaks the ci
           js-tracer-version: 5.67.0
-      - run: pnpm exec turbo run test:integration --filter=backend --filter=backend-analytics
+      - run: pnpm exec turbo run test:integration --filter=backend --filter=backend-analytics --only
         env:
           # Required to allow Datadog to trace Vitest tests
           NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }} --import ${{ env.DD_TRACE_ESM_IMPORT }}
@@ -211,6 +220,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           npm-taskforcesh-token: ${{ secrets.NPM_TASKFORCESH_TOKEN }}
+      # IMPORTANT: Build dependencies before the Datadog step. Its ESM loader hook
+      # in NODE_OPTIONS crashes TypeScript 7's tsc with ERR_REQUIRE_CYCLE_MODULE.
+      - run: pnpm exec turbo run build --filter=frontend^...
       - name: Configure Datadog Test Visibility
         env:
           DD_SERVICE_NAME: ${{ secrets.DD_SERVICE_NAME }}
@@ -222,7 +234,7 @@ jobs:
           api_key: ${{ secrets.DD_API_KEY }}
           # we need to pin this for now since 5.68.0 breaks the ci
           js-tracer-version: 5.67.0
-      - run: pnpm exec turbo run test --filter=frontend
+      - run: pnpm exec turbo run test --filter=frontend --only
         env:
           # Required to allow Datadog to trace Vitest tests
           NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }} --import ${{ env.DD_TRACE_ESM_IMPORT }}
