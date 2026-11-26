@@ -118,8 +118,8 @@ export const getDynamicDataService = async ({
     throw new UserFacingError('Step not found')
   }
 
-  const app = apps[step.appKey]
-  const { connection } = step
+  const { appKey, connection } = step
+  const app = apps[appKey]
 
   if (app.auth && !connection) {
     throw new DynamicDataPrerequisiteError('Step has no verified connection')
@@ -198,9 +198,7 @@ export const getDynamicDataService = async ({
           flowConnections
             .map(
               (fc) =>
-                fc.metadata[
-                  APP_CONNECTION_FIELDS[step.appKey!].parameterKey ?? ''
-                ],
+                fc.metadata[APP_CONNECTION_FIELDS[appKey].parameterKey ?? ''],
             )
             .filter((v) => v !== undefined)
             .flat(),

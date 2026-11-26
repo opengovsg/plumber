@@ -100,8 +100,8 @@ export default function DynamicPicker({
     setIsLoading(true)
     setIsError(false)
 
-    const fetchPromise = isAppKeyMode
-      ? fetch(`/api/connections?appKey=${encodeURIComponent(appKey!)}`, {
+    const fetchPromise = appKey
+      ? fetch(`/api/connections?appKey=${encodeURIComponent(appKey)}`, {
           method: 'GET',
           credentials: 'include',
           signal: controller.signal,

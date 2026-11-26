@@ -78,14 +78,16 @@ export const archivalConfig = {
   // execution_steps fetch, Phase 5 cleanup fetches). Must be set explicitly —
   // reads never fall back to the writer. Use localhost for local dev.
   postgresReaderHost: requireString('ARCHIVE_POSTGRES_READER_HOST'),
-  // S3 dev credentials (prod uses IAM role — no explicit credentials needed)
-  s3Endpoint: isDev ? requireString('S3_ENDPOINT') : process.env.S3_ENDPOINT,
-  s3AccessKey: isDev
-    ? requireString('S3_ACCESS_KEY')
-    : process.env.S3_ACCESS_KEY,
-  s3SecretKey: isDev
-    ? requireString('S3_SECRET_KEY')
-    : process.env.S3_SECRET_KEY,
+  // Prod uses an IAM role, so only dev sets an S3 endpoint and credentials.
+  s3Dev: isDev
+    ? {
+        endpoint: requireString('S3_ENDPOINT'),
+        credentials: {
+          accessKeyId: requireString('S3_ACCESS_KEY'),
+          secretAccessKey: requireString('S3_SECRET_KEY'),
+        },
+      }
+    : undefined,
   // Archival job settings
   archiveEnabled: process.env.ARCHIVE_ENABLED === 'true',
   archiveDryRun: process.env.ARCHIVE_DRY_RUN === 'true',

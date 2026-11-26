@@ -62,35 +62,30 @@ const getFlowConnections: NonNullable<
     // Regular app connections: deduplicate by connectionId
     const seenConnectionIds = new Set<string>()
 
-    const connectionResults = steps
-      .filter((step) => {
-        if (!step.connectionId || !step.connection) {
-          return false
-        }
+    const connectionResults = steps.flatMap((step) => {
+      const { connectionId, connection } = step
 
-        if (seenConnectionIds.has(step.connectionId)) {
-          return false
-        }
+      if (!connectionId || !connection || seenConnectionIds.has(connectionId)) {
+        return []
+      }
 
-        seenConnectionIds.add(step.connectionId)
+      seenConnectionIds.add(connectionId)
+      const app = findApp(connection.key, apps)
 
-        return true
-      })
-      .map((step) => {
-        const app = findApp(step.connection!.key, apps)
-
-        return {
+      return [
+        {
           flowId: params.flowId,
-          connectionId: step.connectionId!,
+          connectionId,
           connectionType: 'connection',
           addedBy: context.currentUser.email,
           appName: app.name,
           appIconUrl: app.iconUrl,
           connectionName:
-            (step.connection!.formattedData?.screenName as string) ?? '',
+            (connection.formattedData?.screenName as string) ?? '',
           isDeletable: false,
-        }
-      })
+        },
+      ]
+    })
 
     // Tiles table connections: identified by appKey === 'tiles' + parameters.tableId
     const seenTableIds = new Set<string>()
@@ -134,36 +129,37 @@ const getFlowConnections: NonNullable<
     return [...connectionResults, ...tableResults]
   }
 
-  const filteredFlowConnections = rawFlowConnections.filter(
-    (flowConnection) => {
-      if (flowConnection.connectionType === 'table') {
-        return !!flowConnection.table
-      }
+  return rawFlowConnections.flatMap((flowConnection) => {
+    const { table, connection } = flowConnection
 
-      return !!flowConnection.connection
-    },
-  )
+    // Skips flow connections whose table or connection no longer exists.
+    const source =
+      flowConnection.connectionType === 'table'
+        ? table && { appKey: 'tiles', connectionName: table.name ?? '' }
+        : connection && {
+            appKey: connection.key,
+            connectionName:
+              (connection.formattedData?.screenName as string) ?? '',
+          }
 
-  return filteredFlowConnections.map((flowConnection) => {
-    const isTable = flowConnection.connectionType === 'table'
-    const appKey = isTable ? 'tiles' : flowConnection.connection?.key
-
-    const connectionName = isTable
-      ? (flowConnection.table?.name ?? '')
-      : ((flowConnection.connection?.formattedData?.screenName as string) ?? '')
-
-    const app = findApp(appKey!, apps)
-
-    return {
-      flowId: flowConnection.flowId,
-      connectionId: flowConnection.connectionId,
-      connectionType: flowConnection.connectionType,
-      addedBy: flowConnection?.user?.email || '',
-      appName: app.name,
-      appIconUrl: app.iconUrl,
-      connectionName,
-      isDeletable: true,
+    if (!source) {
+      return []
     }
+
+    const app = findApp(source.appKey, apps)
+
+    return [
+      {
+        flowId: flowConnection.flowId,
+        connectionId: flowConnection.connectionId,
+        connectionType: flowConnection.connectionType,
+        addedBy: flowConnection?.user?.email || '',
+        appName: app.name,
+        appIconUrl: app.iconUrl,
+        connectionName: source.connectionName,
+        isDeletable: true,
+      },
+    ]
   })
 }
 
