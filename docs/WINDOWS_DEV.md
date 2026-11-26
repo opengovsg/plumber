@@ -59,7 +59,7 @@ The Unix-style env var prefix that used to break this on Windows is gone. If it 
 
 ```powershell
 cd packages/backend
-pnpm exec knex migrate:latest
+pnpm exec tsx node_modules/knex/bin/cli.js migrate:latest
 cd ../..
 ```
 
