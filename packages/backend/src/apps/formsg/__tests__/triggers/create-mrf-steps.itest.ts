@@ -47,7 +47,7 @@ describe(createMrfSteps, () => {
       app: {
         name: 'formsg',
       },
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
     } as unknown as IGlobalVariable
   })
 

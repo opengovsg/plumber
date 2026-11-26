@@ -4,9 +4,14 @@ import startSsoLogin from '@/graphql/mutations/start-sso-login'
 import type Context from '@/types/express/context'
 
 const mocks = vi.hoisted(() => ({
-  getLdFlagValue: vi.fn(),
-  createAuthorizationRequest: vi.fn(),
-  setSsoLoginCookie: vi.fn(),
+  getLdFlagValue:
+    vi.fn<(typeof import('@/helpers/launch-darkly'))['getLdFlagValue']>(),
+  createAuthorizationRequest:
+    vi.fn<
+      (typeof import('@/helpers/sso-client'))['ssoClient']['createAuthorizationRequest']
+    >(),
+  setSsoLoginCookie:
+    vi.fn<(typeof import('@/helpers/sso-login'))['setSsoLoginCookie']>(),
 }))
 
 vi.mock(import('@/config/app'), () => ({

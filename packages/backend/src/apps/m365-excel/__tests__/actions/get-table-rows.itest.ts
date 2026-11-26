@@ -67,9 +67,9 @@ describe(getTableRowsAction, () => {
       app: {
         name: m365Excel.name,
       },
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       http: {
-        request: vi.fn(),
+        request: vi.fn<IGlobalVariable['http']['request']>(),
       },
     } as unknown as IGlobalVariable
 

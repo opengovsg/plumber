@@ -18,8 +18,12 @@ import {
 
 const mocks = vi.hoisted(() => ({
   fetchPublicForm: vi.fn(),
-  createMrfSteps: vi.fn(),
-  createStepInTransaction: vi.fn(),
+  createMrfSteps:
+    vi.fn<
+      (typeof import('@/apps/formsg/triggers/new-submission/create-mrf-steps'))['createMrfSteps']
+    >(),
+  createStepInTransaction:
+    vi.fn<(typeof import('../create-step'))['createStepInTransaction']>(),
 }))
 
 vi.mock(import('../create-step'), async (importOriginal) => {

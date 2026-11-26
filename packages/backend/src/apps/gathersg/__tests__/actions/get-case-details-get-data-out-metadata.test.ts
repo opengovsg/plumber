@@ -6,7 +6,7 @@ import getDataOutMetadata from '../../actions/get-case-details/get-data-out-meta
 const mockObjectName = 'invoice.pdf'
 
 const mocks = vi.hoisted(() => ({
-  parseS3Id: vi.fn(() => ({
+  parseS3Id: vi.fn<(typeof import('@/helpers/s3'))['parseS3Id']>(() => ({
     bucket: 'common-bucket',
     objectKey: `exec/gathersg/case/attach-1/${mockObjectName}`,
     objectName: mockObjectName,

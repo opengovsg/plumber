@@ -22,7 +22,9 @@ const mockPatchWhere = vi.fn()
 const mocks = vi.hoisted(() => ({
   whereUser: vi.fn(() => ({
     first: vi.fn(() => ({
-      throwIfNotFound: vi.fn(() => ({ id: 'test-user-id' })),
+      throwIfNotFound: vi.fn<() => { id: string }>(() => ({
+        id: 'test-user-id',
+      })),
     })),
   })),
   findOne: vi.fn(),
@@ -34,7 +36,7 @@ const mocks = vi.hoisted(() => ({
   redisExists: vi.fn(),
   redisSet: vi.fn(),
   createRedisClient: vi.fn(),
-  loggerError: vi.fn(),
+  loggerError: vi.fn<(typeof import('../logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/models/user'), () => ({
@@ -51,7 +53,7 @@ vi.mock(import('@/models/user'), () => ({
 
 vi.mock(import('axios'), () => ({
   default: {
-    post: vi.fn(),
+    post: vi.fn<(typeof import('axios'))['default']['post']>(),
   },
 }))
 
@@ -76,13 +78,14 @@ vi.mock(import('@/config/redis'), () => ({
 
 vi.mock(import('../logger'), () => ({
   default: {
-    info: vi.fn(),
+    info: vi.fn<(typeof import('../logger'))['default']['info']>(),
     error: mocks.loggerError,
   },
 }))
 
 vi.mock(import('../launch-darkly'), () => ({
-  getLdFlagValue: vi.fn(),
+  getLdFlagValue:
+    vi.fn<(typeof import('../launch-darkly'))['getLdFlagValue']>(),
 }))
 
 describe('Auth helpers', () => {

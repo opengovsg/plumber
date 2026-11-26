@@ -12,7 +12,9 @@ const mocks = vi.hoisted(() => {
     $relatedQuery: vi.fn(() => ({
       insertAndFetch: vi.fn(() => ({
         onConflict: vi.fn(() => ({
-          ignore: vi.fn(() => executionStep),
+          ignore: vi.fn<() => { id: string; isFailed: boolean }>(
+            () => executionStep,
+          ),
         })),
       })),
     })),

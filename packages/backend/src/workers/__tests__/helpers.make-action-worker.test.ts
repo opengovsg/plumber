@@ -24,8 +24,14 @@ const mocks = vi.hoisted(() => {
     // Processor mocks
     findStepById: vi.fn(),
     processAction: vi.fn(),
-    advanceAfterStep: vi.fn(),
-    recordLateScheduledStart: vi.fn(),
+    advanceAfterStep:
+      vi.fn<
+        (typeof import('@/workers/helpers/advance-after-step'))['advanceAfterStep']
+      >(),
+    recordLateScheduledStart:
+      vi.fn<
+        (typeof import('@/workers/helpers/record-late-scheduled-start'))['recordLateScheduledStart']
+      >(),
   }
 })
 
@@ -46,8 +52,9 @@ vi.mock(import('@/workers/helpers/record-late-scheduled-start'), () => ({
 }))
 
 vi.mock(import('@/queues/action'), () => ({
-  enqueueActionJob: vi.fn(),
-  makeActionJobId: vi.fn(),
+  enqueueActionJob:
+    vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
+  makeActionJobId: vi.fn<(queueName: string, bullMqJobId: string) => string>(),
 }))
 
 vi.mock(import('@taskforcesh/bullmq-pro'), async (importActual) => ({
@@ -73,7 +80,9 @@ vi.mock(import('@/config/redis'), async (importActual) => ({
 
 vi.mock(import('@/helpers/tracer'), () => ({
   default: {
-    wrap: vi.fn((_name, processor) => processor),
+    wrap: vi.fn<(typeof import('@/helpers/tracer'))['default']['wrap']>(
+      (_name, processor) => processor,
+    ),
     scope: () => ({ active: () => ({ addTags: vi.fn() }) }),
   },
 }))
@@ -83,8 +92,11 @@ vi.mock(import('@/apps'), () => ({
 }))
 
 vi.mock(import('@/helpers/generate-error-email'), () => ({
-  isErrorEmailAlreadySent: vi.fn(),
-  sendErrorEmail: vi.fn(),
+  isErrorEmailAlreadySent: vi.fn<(flowId: string) => Promise<boolean>>(),
+  sendErrorEmail:
+    vi.fn<
+      (typeof import('@/helpers/generate-error-email'))['sendErrorEmail']
+    >(),
 }))
 
 describe(makeActionWorker, () => {

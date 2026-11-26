@@ -17,14 +17,14 @@ vi.mock(import('@/models/step'), () => ({
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
-    warn: vi.fn(),
-    error: vi.fn(),
-    info: vi.fn(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   },
 }))
 
 vi.mock(import('@/helpers/s3'), () => ({
-  parseS3Id: vi.fn(() => null),
+  parseS3Id: vi.fn<(typeof import('@/helpers/s3'))['parseS3Id']>(() => null),
 }))
 
 import getDataOutMetadata from '../../common/get-data-out-metadata'

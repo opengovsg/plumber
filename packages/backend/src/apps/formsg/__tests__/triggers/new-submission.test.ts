@@ -16,7 +16,7 @@ import trigger from '../../triggers/new-submission'
 const PLUMBER_SUPPORT_SOLUTION =
   'This should not happen. Please contact [Plumber support](https://go.gov.sg/plumber-support) for assistance.'
 
-const pushTriggerItemMock = vi.fn()
+const pushTriggerItemMock = vi.fn<IGlobalVariable['pushTriggerItem']>()
 const getLastExecutionStepMock = vi.fn()
 
 const mockFormSchema: FormSchema = {
@@ -34,20 +34,26 @@ const mockFormSchema: FormSchema = {
 }
 
 const mocks = vi.hoisted(() => ({
-  getMockData: vi.fn(),
+  getMockData:
+    vi.fn<
+      (typeof import('../../triggers/new-submission/get-mock-data'))['default']
+    >(),
   getFormDetailsFromGlobalVariable: vi.fn(),
   fetchFormSchema: vi.fn((): FormSchema => mockFormSchema),
   removeMrfSteps: vi.fn(),
-  createMrfSteps: vi.fn(),
+  createMrfSteps:
+    vi.fn<
+      (typeof import('../../triggers/new-submission/create-mrf-steps'))['createMrfSteps']
+    >(),
   parseWorkflowData: vi.fn(),
-  logError: vi.fn(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
-    warn: vi.fn(),
-    info: vi.fn(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   },
 }))
 
@@ -72,8 +78,14 @@ vi.mock(import('../../triggers/new-submission/get-workflow-data'), () => ({
 }))
 
 vi.mock(import('../../common/webhook-settings'), () => ({
-  registerWebhookUrl: vi.fn(),
-  verifyWebhookUrl: vi.fn(),
+  registerWebhookUrl:
+    vi.fn<
+      (typeof import('../../common/webhook-settings'))['registerWebhookUrl']
+    >(),
+  verifyWebhookUrl:
+    vi.fn<
+      (typeof import('../../common/webhook-settings'))['verifyWebhookUrl']
+    >(),
   getFormDetailsFromGlobalVariable: mocks.getFormDetailsFromGlobalVariable,
 }))
 

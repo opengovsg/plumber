@@ -22,7 +22,9 @@ import {
 } from '../../common/throw-errors'
 
 vi.mock(import('../../common/send-blacklist-email'), () => ({
-  createRequestBlacklistFormLink: vi.fn(() => 'https://form.example'),
+  createRequestBlacklistFormLink: vi.fn<
+    (typeof import('../../common/send-blacklist-email'))['createRequestBlacklistFormLink']
+  >(() => 'https://form.example'),
 }))
 
 const makeGlobal = (testRun = false): IGlobalVariable =>

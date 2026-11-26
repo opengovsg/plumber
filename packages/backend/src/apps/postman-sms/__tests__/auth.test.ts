@@ -8,8 +8,10 @@ import { PostmanEnv } from '../common/constants'
 
 const mocks = vi.hoisted(() => ({
   authSet: vi.fn(),
-  httpGet: vi.fn(),
-  getPostmanEnv: vi.fn(() => PostmanEnv.Test),
+  httpGet: vi.fn<IGlobalVariable['http']['get']>(),
+  getPostmanEnv: vi.fn<($: IGlobalVariable) => PostmanEnv>(
+    () => PostmanEnv.Test,
+  ),
 }))
 
 vi.mock(import('../common/get-postman-env'), () => ({

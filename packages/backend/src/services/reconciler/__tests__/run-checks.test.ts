@@ -10,8 +10,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
-    warn: vi.fn(),
-    info: vi.fn(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   },
 }))
 
@@ -20,7 +20,7 @@ const makeCheck = (
   run: () => Promise<void> = async () => {},
 ): ReconcilerCheck & { run: ReturnType<typeof vi.fn> } => ({
   name,
-  run: vi.fn(run),
+  run: vi.fn<() => Promise<void>>(run),
 })
 
 describe(runChecksOnce, () => {

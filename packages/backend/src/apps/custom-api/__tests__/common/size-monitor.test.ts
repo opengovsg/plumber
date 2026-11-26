@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSizeMonitor } from '@/apps/custom-api/common/size-monitor'
 
 const mocks = vi.hoisted(() => ({
-  warn: vi.fn(),
+  warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({

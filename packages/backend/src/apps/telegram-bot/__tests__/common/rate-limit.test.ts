@@ -6,7 +6,7 @@ import { makeHttpError } from '@/../test/utils/make-http-error'
 import rateLimitHandler from '../../common/interceptor/rate-limit'
 
 const mocks = vi.hoisted(() => ({
-  logError: vi.fn(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({

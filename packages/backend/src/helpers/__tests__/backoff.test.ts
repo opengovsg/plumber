@@ -7,13 +7,13 @@ import RetriableError, { DEFAULT_DELAY_MS } from '@/errors/retriable-error'
 import { exponentialBackoffWithJitter } from '../backoff'
 
 const mocks = vi.hoisted(() => ({
-  logError: vi.fn(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
-    info: vi.fn(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   },
 }))
 

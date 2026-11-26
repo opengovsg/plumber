@@ -7,7 +7,7 @@ import sendMessageToChannelAction from '../../actions/send-a-message-to-channel'
 
 const mocks = vi.hoisted(() => ({
   httpPost: vi.fn(),
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
 }))
 
 describe('send a message to channel', () => {

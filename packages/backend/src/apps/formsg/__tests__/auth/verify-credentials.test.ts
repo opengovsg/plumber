@@ -29,14 +29,14 @@ describe('verify credentials', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           formId: '6443b3ce39eb170011772f98',
           privateKey: '/vuJ3+VUF0WOmAAdtg6g0YLa0Eh9WkRsaJ2UWLs+waQ=',
         },
       },
       http: {
-        get: vi.fn().mockResolvedValue({
+        get: vi.fn<IHttpClient['get']>().mockResolvedValue({
           data: {
             form: {
               title: 'Test Form',

@@ -41,7 +41,7 @@ describe('create row', () => {
       },
       flow: { id: 'flow-id' },
       execution: { id: 'execution-id', testRun: false },
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
     } as unknown as IGlobalVariable
   })
 

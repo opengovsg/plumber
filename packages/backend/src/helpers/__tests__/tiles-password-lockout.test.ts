@@ -13,7 +13,10 @@ vi.mock(import('@/config/redis'), () => ({
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
-  default: { warn: vi.fn(), error: vi.fn() },
+  default: {
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  },
 }))
 
 vi.mock(import('rate-limiter-flexible'), async (importOriginal) => {

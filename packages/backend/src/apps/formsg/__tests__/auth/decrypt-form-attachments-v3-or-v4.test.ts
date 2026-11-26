@@ -6,8 +6,9 @@ import { decryptFormAttachmentsV3OrV4 } from '../../auth/decrypt-form-attachment
 import { getSdk } from '../../common/form-env'
 
 const mocks = vi.hoisted(() => ({
-  consoleError: vi.fn(),
-  consoleWarn: vi.fn(),
+  consoleError:
+    vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  consoleWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
   axiosGet: vi.fn(async () => ({
     data: {
       encryptedFile: {

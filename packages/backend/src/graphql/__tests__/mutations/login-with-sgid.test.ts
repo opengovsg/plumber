@@ -5,14 +5,17 @@ import type User from '@/models/user'
 import type Context from '@/types/express/context'
 
 const mocks = vi.hoisted(() => ({
-  sgidCallback: vi.fn(() => ({ accessToken: '123', sub: 'abc' })),
+  sgidCallback: vi.fn<() => { accessToken: string; sub: string }>(() => ({
+    accessToken: '123',
+    sub: 'abc',
+  })),
   sgidUserInfo: vi.fn(),
-  setAuthCookie: vi.fn(),
-  getOrCreateUser: vi.fn(),
-  sendOnboardingEmail: vi.fn(),
-  updateLastLogin: vi.fn(),
-  isWhitelistedEmail: vi.fn(),
-  logError: vi.fn(),
+  setAuthCookie: vi.fn<(typeof import('@/helpers/auth'))['setAuthCookie']>(),
+  getOrCreateUser: vi.fn<(email: string) => Promise<User>>(),
+  sendOnboardingEmail: vi.fn<(user: User) => Promise<void>>(),
+  updateLastLogin: vi.fn<(id: string) => Promise<void>>(),
+  isWhitelistedEmail: vi.fn<(email: string) => Promise<boolean>>(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   setCookie: vi.fn(),
   clearCookie: vi.fn(),
   signJwt: vi.fn(() => 'stub'),

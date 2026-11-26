@@ -16,8 +16,9 @@ const mocks = vi.hoisted(() => ({
     headers: {},
     config: requestConfig,
   })),
-  parseFormEnv: vi.fn(),
-  getApiBaseUrl: vi.fn(),
+  parseFormEnv: vi.fn<(typeof import('../common/form-env'))['parseFormEnv']>(),
+  getApiBaseUrl:
+    vi.fn<(typeof import('../common/form-env'))['getApiBaseUrl']>(),
 }))
 
 vi.mock(import('../common/form-env'), () => ({

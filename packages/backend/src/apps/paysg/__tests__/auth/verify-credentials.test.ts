@@ -14,7 +14,7 @@ describe('Verify credentials', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           apiKey: 'paysg_stag_abcd',
           paymentServiceId: 'sample-payment-service-id',

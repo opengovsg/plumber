@@ -16,13 +16,19 @@ const mocks = vi.hoisted(() => ({
   makeActionQueue: vi.fn((params: { queueName: string }) => ({
     name: params.queueName,
     add: vi.fn(async () => ({ id: 'stub-job-id' })),
-    getJob: vi.fn(async () => ({ id: 'stub-found-job' })),
+    getJob: vi.fn<() => Promise<{ id: string }>>(async () => ({
+      id: 'stub-found-job',
+    })),
     // Needed so the module's SIGTERM handler (which calls q?.close()) doesn't
     // throw on teardown now that the mock returns a real object.
-    close: vi.fn(async () => {}),
+    close: vi.fn<() => Promise<void>>(async () => {}),
   })),
-  appGetGroupConfig: vi.fn(async () => ({ id: 'file-1' })),
-  batchGetGroupConfig: vi.fn(async () => ({ id: 'file-1::table-1' })),
+  appGetGroupConfig: vi.fn<() => Promise<{ id: string }>>(async () => ({
+    id: 'file-1',
+  })),
+  batchGetGroupConfig: vi.fn<() => Promise<{ id: string }>>(async () => ({
+    id: 'file-1::table-1',
+  })),
 }))
 
 vi.mock(import('@/queues/helpers/make-action-queue'), () => ({

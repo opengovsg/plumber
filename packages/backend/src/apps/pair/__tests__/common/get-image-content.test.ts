@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  getObjectFromS3Id: vi.fn(),
+  getObjectFromS3Id:
+    vi.fn<(typeof import('@/helpers/s3'))['getObjectFromS3Id']>(),
 }))
 
 vi.mock(import('@/helpers/s3'), async (importOriginal) => {

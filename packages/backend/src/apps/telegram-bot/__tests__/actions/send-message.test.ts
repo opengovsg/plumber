@@ -10,7 +10,7 @@ import sendMessageAction from '../../actions/send-message'
 
 const mocks = vi.hoisted(() => ({
   httpPost: vi.fn(),
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   updateStepParams: vi.fn(),
 }))
 
@@ -30,7 +30,7 @@ describe('send message', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {},
       },
       step: {

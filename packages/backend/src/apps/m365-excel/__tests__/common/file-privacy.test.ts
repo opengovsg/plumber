@@ -44,7 +44,7 @@ describe(getWriteAccessEmailCandidates, () => {
 
 describe(validateCanAccessFile, () => {
   const authData = { tenantKey: 'local-dev' as const, folderId: 'FOLDER' }
-  const get = vi.fn()
+  const get = vi.fn<IHttpClient['get']>()
   const http = { get } as unknown as IHttpClient
 
   const mockFileInfo = (overrides: {

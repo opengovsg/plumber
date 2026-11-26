@@ -48,7 +48,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock(import('@/models/step'), () => ({
   default: {
-    query: vi.fn().mockReturnThis(),
+    query: vi
+      .fn<(typeof import('@/models/step'))['default']['query']>()
+      .mockReturnThis(),
     where: vi.fn().mockReturnThis(),
     orderBy: vi.fn().mockReturnThis(),
     throwIfNotFound: mocks.stepQueryResult,

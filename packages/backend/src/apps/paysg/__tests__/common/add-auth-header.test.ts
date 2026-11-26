@@ -13,7 +13,7 @@ describe('Add auth headers', async () => {
           apiKey: 'paysg_stag_abcd',
           paymentServiceId: 'sample-payment-service-id',
         },
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
       },
       flow: {
         id: 'hihi',
@@ -41,7 +41,7 @@ describe('Add auth headers', async () => {
         data: {
           paymentServiceId: 'sample-payment-service-id',
         },
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
       },
       flow: {
         id: 'hihi',
@@ -59,7 +59,7 @@ describe('Add auth headers', async () => {
         data: {
           apiKey: 'paysg_stag_abcd',
         },
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
       },
       flow: {
         id: 'hihi',
@@ -78,7 +78,7 @@ describe('Add auth headers', async () => {
           apiKey: 'invalid_key',
           paymentServiceId: 'sample-payment-service-id',
         },
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
       },
       flow: {
         id: 'hihi',

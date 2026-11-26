@@ -15,7 +15,10 @@ vi.mock(import('@/apps'), () => ({
 }))
 
 vi.mock(import('@/services/mcp/list-connections'), () => ({
-  listConnectionsService: vi.fn(),
+  listConnectionsService:
+    vi.fn<
+      (typeof import('@/services/mcp/list-connections'))['listConnectionsService']
+    >(),
 }))
 
 const BASE_PROMPT = [

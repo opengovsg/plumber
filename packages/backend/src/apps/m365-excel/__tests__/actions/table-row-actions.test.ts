@@ -11,7 +11,8 @@ import { TEST_STEP_MAX_COLUMNS } from '../../common/constants'
 const mocks = vi.hoisted(() => ({
   acquire: vi.fn(),
   request: vi.fn(),
-  getTopNTableRows: vi.fn(),
+  getTopNTableRows:
+    vi.fn<(typeof import('../../common/get-top-n-table-rows'))['default']>(),
 }))
 
 vi.mock(import('../../common/workbook-session'), () => ({
@@ -23,7 +24,8 @@ vi.mock(import('../../common/get-top-n-table-rows'), () => ({
 }))
 
 vi.mock(import('../../FOR_RELEASE_PERIOD_ONLY'), () => ({
-  RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024: vi.fn(),
+  RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024:
+    vi.fn<(userEmail: string, $?: IGlobalVariable) => Promise<undefined>>(),
 }))
 
 const COLUMNS = ['Name', 'Age']
@@ -37,7 +39,7 @@ const makeGlobalVariable = (
     flow: { id: 'flow-id' },
     step: { id: 'step-id', appKey: 'm365-excel', parameters },
     execution: { id: 'execution-id', testRun },
-    setActionItem: vi.fn(),
+    setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   }) as unknown as IGlobalVariable
 
 const lookupParameters = {

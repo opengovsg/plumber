@@ -7,7 +7,7 @@ import findMessageAction from '../../actions/find-message'
 
 const mocks = vi.hoisted(() => ({
   httpGet: vi.fn(),
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
 }))
 
 describe('find message', () => {

@@ -657,7 +657,7 @@ describe(upgradeIfThenV1Blocks, () => {
   const fakeFlow = (stepsAfterBlankRemoval: Fixture[] = []): Flow =>
     ({
       id: FLOW_ID,
-      $relatedQuery: vi.fn(() => ({
+      $relatedQuery: vi.fn<Flow['$relatedQuery']>(() => ({
         orderBy: vi.fn().mockResolvedValue(stepsAfterBlankRemoval),
         where: vi.fn((_column: string, _operator: string, value: number) => ({
           patch: vi.fn((patch: unknown) => {

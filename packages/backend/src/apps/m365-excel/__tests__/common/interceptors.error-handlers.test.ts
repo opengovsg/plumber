@@ -46,7 +46,7 @@ const mockAxiosAdapterToThrowNetworkErrorOnce = (code: string): void => {
 }
 
 const mocks = vi.hoisted(() => ({
-  axiosAdapter: vi.fn(
+  axiosAdapter: vi.fn<(config: InternalAxiosRequestConfig) => AxiosPromise>(
     async (config: InternalAxiosRequestConfig): AxiosPromise => ({
       data: 'test-data',
       status: 200,
@@ -55,8 +55,8 @@ const mocks = vi.hoisted(() => ({
       config,
     }),
   ),
-  logWarning: vi.fn(),
-  logError: vi.fn(),
+  logWarning: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('axios'), async (importOriginal) => {

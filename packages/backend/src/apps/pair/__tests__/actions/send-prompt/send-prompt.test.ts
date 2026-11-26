@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import StepError from '@/errors/step'
 
 const mocks = vi.hoisted(() => ({
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   generateObject: vi.fn(),
-  logError: vi.fn(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({

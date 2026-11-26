@@ -7,7 +7,10 @@ import getCellValuesAction from '../../actions/get-cell-values'
 import writeCellValuesAction from '../../actions/write-cell-values'
 
 const mocks = vi.hoisted(() => ({
-  acquire: vi.fn(),
+  acquire:
+    vi.fn<
+      (typeof import('../../common/workbook-session'))['default']['acquire']
+    >(),
 }))
 
 vi.mock(import('../../common/workbook-session'), () => ({
@@ -18,7 +21,7 @@ const makeGlobalVariable = (parameters: Record<string, unknown>) =>
   ({
     step: { id: 'step-id', parameters },
     execution: { id: 'execution-id', testRun: false },
-    setActionItem: vi.fn(),
+    setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   }) as unknown as IGlobalVariable
 
 const catchStepError = async (

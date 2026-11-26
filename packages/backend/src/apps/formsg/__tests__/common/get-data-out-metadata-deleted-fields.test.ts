@@ -16,7 +16,7 @@ vi.mock(import('@/models/step'), () => ({
 }))
 
 vi.mock(import('@/helpers/s3'), () => ({
-  parseS3Id: vi.fn(() => null),
+  parseS3Id: vi.fn<(typeof import('@/helpers/s3'))['parseS3Id']>(() => null),
 }))
 
 import getDataOutMetadata from '../../common/get-data-out-metadata'

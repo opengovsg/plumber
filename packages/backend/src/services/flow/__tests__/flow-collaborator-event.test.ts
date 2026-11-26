@@ -7,7 +7,10 @@ import {
   classifyCollaboratorUpsert,
 } from '../flow-collaborator-event'
 
-vi.mock(import('@/helpers/flow-events'), () => ({ captureFlowEvent: vi.fn() }))
+vi.mock(import('@/helpers/flow-events'), () => ({
+  captureFlowEvent:
+    vi.fn<(typeof import('@/helpers/flow-events'))['captureFlowEvent']>(),
+}))
 
 describe(classifyCollaboratorUpsert, () => {
   it('adds a user with no collaborator row', () => {

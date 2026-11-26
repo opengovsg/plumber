@@ -23,7 +23,8 @@ const mocks = vi.hoisted(() => ({
   flowQueryResult: vi.fn(() => ({
     getTriggerStep: vi.fn(async () => ({})),
   })),
-  enqueueActionJob: vi.fn(),
+  enqueueActionJob:
+    vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
   getNextStep: vi.fn(),
 }))
 

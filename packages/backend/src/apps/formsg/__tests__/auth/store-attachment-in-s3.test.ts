@@ -5,12 +5,13 @@ import { describe, expect, it, vi } from 'vitest'
 import storeAttachmentInS3 from '../../auth/helpers/store-attachment-in-s3'
 
 const mocks = vi.hoisted(() => ({
-  putObject: vi.fn(),
+  putObject: vi.fn<(typeof import('@/helpers/s3'))['putObject']>(),
 }))
 
 vi.mock(import('@/helpers/s3'), () => ({
   ATTACHMENT_TYPE: { TRANSITIVE: 'transitive', TEST: 'test' },
-  buildAttachmentTypeTagging: vi.fn(),
+  buildAttachmentTypeTagging:
+    vi.fn<(typeof import('@/helpers/s3'))['buildAttachmentTypeTagging']>(),
   COMMON_S3_BUCKET: 'bucket',
   putObject: mocks.putObject,
 }))

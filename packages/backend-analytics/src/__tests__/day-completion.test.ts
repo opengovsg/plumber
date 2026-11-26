@@ -358,7 +358,7 @@ describe(runWithCoverage, () => {
     yesterday: '2026-11-10',
     version: 1,
     store: { ...memoryStore({}), list },
-    sink: vi.fn(async () => {}),
+    sink: vi.fn<() => Promise<void>>(async () => {}),
   })
 
   it('logs coverage and keeps the error when the export fails', async () => {
@@ -496,7 +496,7 @@ describe(writeEachDay, () => {
   })
 
   it('refuses a day a newer version already wrote', async () => {
-    const write = vi.fn(async () => {})
+    const write = vi.fn<(item: string) => Promise<void>>(async () => {})
 
     await expect(
       writeEachDay({

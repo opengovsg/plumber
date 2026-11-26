@@ -15,8 +15,8 @@ vi.mock(import('@/models/step'), () => ({
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
-    error: vi.fn(),
-    info: vi.fn(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   },
 }))
 

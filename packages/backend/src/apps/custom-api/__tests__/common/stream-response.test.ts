@@ -14,7 +14,7 @@ import {
 import HttpError from '@/errors/http'
 
 const mocks = vi.hoisted(() => ({
-  warn: vi.fn(),
+  warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({

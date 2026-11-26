@@ -4,8 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UserFacingError } from '@/errors/user-facing-error'
 
 const mocks = vi.hoisted(() => ({
-  getDynamicDataService: vi.fn(),
-  logError: vi.fn(),
+  getDynamicDataService:
+    vi.fn<
+      (typeof import('@/services/mcp/get-dynamic-data'))['getDynamicDataService']
+    >(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/services/mcp/get-dynamic-data'), async (importOriginal) => ({

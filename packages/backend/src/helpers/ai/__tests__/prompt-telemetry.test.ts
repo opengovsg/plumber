@@ -13,7 +13,7 @@ describe(promptTelemetryMetadata, () => {
   })
 
   it('never sends a local prompt for Langfuse to link', () => {
-    const toJSON = vi.fn()
+    const toJSON = vi.fn<() => string>()
 
     expect(promptTelemetryMetadata({ isFallback: true, toJSON })).toStrictEqual(
       {

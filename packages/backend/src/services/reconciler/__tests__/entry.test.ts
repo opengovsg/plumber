@@ -14,13 +14,17 @@ const mocks = vi.hoisted(() => {
 
   return {
     finishListeners,
-    runChecksOnce: vi.fn(async (): Promise<boolean> => true),
+    runChecksOnce: vi.fn<
+      (typeof import('@/services/reconciler/run-checks'))['runChecksOnce']
+    >(async (): Promise<boolean> => true),
     createReconcilerChecks: vi.fn(() => ['scheduler pipes check']),
     redisQuit: vi.fn(async () => 'OK'),
     appDataRedisQuit: vi.fn(async () => 'OK'),
     logReconcilerRedisErrors: vi.fn(),
-    knexDestroy: vi.fn(async () => {}),
-    logInfo: vi.fn(),
+    knexDestroy: vi.fn<
+      (typeof import('@/config/database'))['client']['destroy']
+    >(async () => {}),
+    logInfo: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
     logError: vi.fn(),
     logOnce: vi.fn((event: string, listener: () => void) => {
       if (event === 'finish') {
@@ -47,7 +51,7 @@ vi.mock(import('@/helpers/logger'), () => ({
   default: {
     info: mocks.logInfo,
     error: mocks.logError,
-    warn: vi.fn(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
     once: mocks.logOnce,
     end: mocks.logEnd,
   },

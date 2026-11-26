@@ -13,8 +13,14 @@ const mocks = vi.hoisted(() => ({
   request: vi.fn(),
   // runBatch authorizes file access ONCE per batch (every job in a batch shares
   // one connection). Default: access granted; the denial test overrides it.
-  validateCanAccessFile: vi.fn(),
-  validateFileSharedWithFlow: vi.fn(),
+  validateCanAccessFile:
+    vi.fn<
+      (typeof import('../../common/file-privacy'))['validateCanAccessFile']
+    >(),
+  validateFileSharedWithFlow:
+    vi.fn<
+      (typeof import('../../common/flow-shared-files'))['validateFileSharedWithFlow']
+    >(),
   parseAuthData: vi.fn(),
   constructRow: vi.fn(),
   loggerError: vi.fn(),
@@ -23,7 +29,11 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
-  default: { error: mocks.loggerError, info: vi.fn(), warn: vi.fn() },
+  default: {
+    error: mocks.loggerError,
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+  },
 }))
 
 vi.mock(import('../../common/workbook-session'), () => ({
@@ -66,7 +76,8 @@ vi.mock(
 // Keep this a true unit test: the test-run rate-limit guard constructs a real
 // Redis-backed rate limiter at import time, so stub the whole module out.
 vi.mock(import('../../FOR_RELEASE_PERIOD_ONLY'), () => ({
-  RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024: vi.fn(),
+  RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024:
+    vi.fn<(userEmail: string, $?: IGlobalVariable) => Promise<undefined>>(),
 }))
 
 // 0-indexed header row => header sits at sheet row HEADER_ROW_INDEX + 1 (= 10).
@@ -108,7 +119,7 @@ const makeGlobalVariable = (
       id: 'execution-id',
       testRun: false,
     },
-    setActionItem: vi.fn(),
+    setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   }) as unknown as IGlobalVariable
 
 const rowParameters = (name: string, age: string) => ({

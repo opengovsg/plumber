@@ -58,12 +58,23 @@ vi.mock(import('@/models/email-suppression-entry'), () => ({
   default: { getSuppressedEmails: mocks.getSuppressedEmails },
 }))
 
-vi.mock(import('@/helpers/launch-darkly'), () => ({ getLdFlagValue: vi.fn() }))
+vi.mock(import('@/helpers/launch-darkly'), () => ({
+  getLdFlagValue:
+    vi.fn<(typeof import('@/helpers/launch-darkly'))['getLdFlagValue']>(),
+}))
 
-vi.mock(import('@/helpers/metrics'), () => ({ incrementMetric: vi.fn() }))
+vi.mock(import('@/helpers/metrics'), () => ({
+  incrementMetric:
+    vi.fn<
+      (name: string, tags?: Record<string, string>, value?: number) => void
+    >(),
+}))
 
 vi.mock(import('@/helpers/logger'), () => ({
-  default: { info: vi.fn(), error: vi.fn() },
+  default: {
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  },
 }))
 
 // getSesClient memoises its client, so every test needs a fresh module.

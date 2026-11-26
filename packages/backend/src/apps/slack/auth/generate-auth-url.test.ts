@@ -5,7 +5,7 @@ import generateAuthUrl from './generate-auth-url'
 
 describe(generateAuthUrl, () => {
   it('does not request search:read', async () => {
-    const set = vi.fn()
+    const set = vi.fn<IGlobalVariable['auth']['set']>()
 
     const $ = {
       app: {

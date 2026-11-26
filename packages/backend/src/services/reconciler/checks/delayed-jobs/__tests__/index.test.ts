@@ -3,12 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDelayedJobsCheck } from '..'
 
 const mocks = vi.hoisted(() => ({
-  logInfo: vi.fn(),
-  logWarn: vi.fn(),
+  logInfo: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  logWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
-  default: { info: mocks.logInfo, warn: mocks.logWarn, error: vi.fn() },
+  default: {
+    info: mocks.logInfo,
+    warn: mocks.logWarn,
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  },
 }))
 
 const NOW = Date.UTC(2026, 9, 28, 4, 18, 0)

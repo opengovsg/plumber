@@ -4,12 +4,32 @@ import { createSchedulerPipesCheck, SCHEDULE_ENTRIES_KEY } from '..'
 import { createFakeMarkerRedis } from './fake-marker-redis'
 
 const mocks = vi.hoisted(() => ({
-  fetchPublishedScheduledPipes: vi.fn(),
-  fetchLatestExecutionTimes: vi.fn(),
-  gauge: vi.fn(),
-  increment: vi.fn(),
-  logInfo: vi.fn(),
-  logWarn: vi.fn(),
+  fetchPublishedScheduledPipes:
+    vi.fn<
+      (typeof import('../fetch-published-scheduled-pipes'))['fetchPublishedScheduledPipes']
+    >(),
+  fetchLatestExecutionTimes:
+    vi.fn<
+      (flowIds: string[], sinceMillis: number) => Promise<Map<string, number>>
+    >(),
+  gauge:
+    vi.fn<
+      (
+        stat: string,
+        value?: number,
+        tags?: Record<string, string | number> | string[],
+      ) => void
+    >(),
+  increment:
+    vi.fn<
+      (
+        stat: string,
+        value?: number,
+        tags?: Record<string, string | number> | string[],
+      ) => void
+    >(),
+  logInfo: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  logWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
 vi.mock(import('../fetch-published-scheduled-pipes'), () => ({
@@ -32,7 +52,11 @@ vi.mock(import('@/helpers/tracer'), () => ({
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
-  default: { info: mocks.logInfo, warn: mocks.logWarn, error: vi.fn() },
+  default: {
+    info: mocks.logInfo,
+    warn: mocks.logWarn,
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  },
 }))
 
 const FLOW_HEALTHY = '0b9f9a8e-5c1e-4c55-9a39-0f6f3f0a1a11'

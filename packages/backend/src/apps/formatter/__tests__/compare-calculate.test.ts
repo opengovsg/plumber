@@ -12,7 +12,7 @@ import {
 } from '../actions/compare-calculate/logic'
 
 const mocks = vi.hoisted(() => ({
-  logError: vi.fn(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
@@ -31,7 +31,9 @@ vi.mock(
 
     return {
       ...actual,
-      computeDifference: vi.fn(actual.computeDifference),
+      computeDifference: vi.fn<
+        (typeof import('../actions/compare-calculate/logic'))['computeDifference']
+      >(actual.computeDifference),
     }
   },
 )
@@ -162,7 +164,7 @@ describe('compare-calculate prototype', () => {
     const makeGlobal = (parameters: Record<string, unknown>) =>
       ({
         step: { parameters },
-        setActionItem: vi.fn(),
+        setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       }) as unknown as IGlobalVariable
 
     const validDates = {

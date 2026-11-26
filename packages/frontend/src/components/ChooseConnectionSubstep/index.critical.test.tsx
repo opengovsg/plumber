@@ -77,7 +77,7 @@ describe('MRF connection editing', () => {
       disabled: true,
     },
   ] as const)('$label', async ({ key, type, position, disabled }) => {
-    const onReconnect = vi.fn()
+    const onReconnect = vi.fn<() => void>()
 
     const step: IStep = {
       id: `step-${position}`,

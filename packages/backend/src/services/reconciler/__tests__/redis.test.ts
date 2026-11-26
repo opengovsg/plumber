@@ -15,7 +15,11 @@ vi.mock(import('@/config/redis'), () => ({
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
-  default: { error: mocks.logError, warn: vi.fn(), info: vi.fn() },
+  default: {
+    error: mocks.logError,
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  },
 }))
 
 describe(createReconcilerRedisClient, () => {

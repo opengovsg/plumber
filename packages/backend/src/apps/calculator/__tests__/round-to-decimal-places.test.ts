@@ -6,8 +6,8 @@ import StepError from '@/errors/step'
 import roundtoDecimalPlacesAction from '../actions/round-to-decimal-places'
 
 const mocks = vi.hoisted(() => ({
-  setActionItem: vi.fn(),
-  logError: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({

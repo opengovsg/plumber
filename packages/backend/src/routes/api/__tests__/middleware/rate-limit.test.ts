@@ -12,7 +12,8 @@ const mocks = vi.hoisted(() => ({
     warn: vi.fn(),
     error: vi.fn(),
   },
-  createRedisClient: vi.fn(),
+  createRedisClient:
+    vi.fn<(typeof import('@/config/redis'))['createRedisClient']>(),
 }))
 
 vi.mock(import('rate-limiter-flexible'), async (importOriginal) => {

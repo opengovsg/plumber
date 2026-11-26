@@ -70,7 +70,7 @@ describe.each([['ddb'], ['pg']] as const)(
         app: {
           name: tiles.name,
         },
-        setActionItem: vi.fn(),
+        setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       } as unknown as IGlobalVariable
     })
 

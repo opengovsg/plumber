@@ -6,7 +6,8 @@ import type Flow from '@/models/flow'
 import { captureFlowStatusChange } from '../flow-status-event'
 
 vi.mock(import('@/helpers/server-events'), () => ({
-  captureServerEvent: vi.fn(),
+  captureServerEvent:
+    vi.fn<(typeof import('@/helpers/server-events'))['captureServerEvent']>(),
 }))
 
 const flow = {

@@ -24,7 +24,9 @@ const mocks = vi.hoisted(() => ({
     headers: {},
     config: requestConfig,
   })),
-  getPostmanEnv: vi.fn(() => PostmanEnv.Test),
+  getPostmanEnv: vi.fn<($: IGlobalVariable) => PostmanEnv>(
+    () => PostmanEnv.Test,
+  ),
   authDataParseResult: vi.fn(() => ({
     apiKey: 'test-api-key',
   })),
@@ -44,7 +46,9 @@ vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
-        throwIfNotFound: vi.fn(() => MOCK_STEP),
+        throwIfNotFound: vi.fn<() => { id: string; connectionId: string }>(
+          () => MOCK_STEP,
+        ),
       })),
     })),
   },

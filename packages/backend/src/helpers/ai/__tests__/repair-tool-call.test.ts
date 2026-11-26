@@ -15,7 +15,9 @@ import {
 } from '../repair-tool-call'
 
 vi.mock(import('@/helpers/logger'), () => ({
-  default: { warn: vi.fn() },
+  default: {
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+  },
 }))
 
 const tools = { list_apps: {}, get_form_schema: {} } as unknown as ToolSet

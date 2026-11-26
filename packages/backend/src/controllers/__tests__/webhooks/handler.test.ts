@@ -29,10 +29,10 @@ const mocks = vi.hoisted(() => {
       getTriggerStep: vi.fn(() => ({
         id: 'trigger-step-id',
         getNextStep,
-        getTriggerCommand: vi.fn(() => ({
+        getTriggerCommand: vi.fn<() => { type: string }>(() => ({
           type: 'webhook',
         })),
-        getApp: vi.fn(() => ({
+        getApp: vi.fn<() => { key: string }>(() => ({
           key: 'webhook',
         })),
       })),
@@ -40,7 +40,8 @@ const mocks = vi.hoisted(() => {
     processTrigger: vi.fn<
       () => { executionId: string | null; shouldExecute: boolean }
     >(() => ({ executionId: 'execution-id', shouldExecute: true })),
-    enqueueActionJob: vi.fn(),
+    enqueueActionJob:
+      vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
   }
 })
 
@@ -54,9 +55,9 @@ vi.mock(import('@/helpers/tracer'), () => ({
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   },
 }))
 

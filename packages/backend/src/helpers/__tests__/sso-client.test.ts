@@ -8,10 +8,12 @@ const mocks = vi.hoisted(() => ({
   authorizationUrl: vi.fn(),
   callback: vi.fn(),
   claims: vi.fn(),
-  state: vi.fn(() => 'generated-state'),
-  nonce: vi.fn(() => 'generated-nonce'),
-  codeVerifier: vi.fn(() => 'generated-verifier'),
-  codeChallenge: vi.fn(() => 'generated-challenge'),
+  state: vi.fn<(bytes?: number) => string>(() => 'generated-state'),
+  nonce: vi.fn<(bytes?: number) => string>(() => 'generated-nonce'),
+  codeVerifier: vi.fn<(bytes?: number) => string>(() => 'generated-verifier'),
+  codeChallenge: vi.fn<(verifier: string) => string>(
+    () => 'generated-challenge',
+  ),
 }))
 
 vi.mock(import('openid-client'), () => {

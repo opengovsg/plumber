@@ -10,7 +10,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { fallbackMiddleware } from '../bedrock-fallback'
 
-vi.mock(import('@/helpers/logger'), () => ({ default: { warn: vi.fn() } }))
+vi.mock(import('@/helpers/logger'), () => ({
+  default: {
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+  },
+}))
 
 const usage = { inputTokens: 1, outputTokens: 1, totalTokens: 2 }
 

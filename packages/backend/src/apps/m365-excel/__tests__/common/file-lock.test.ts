@@ -5,7 +5,7 @@ import { getLockKey } from '../../common/file-lock'
 
 const mocks = vi.hoisted(() => ({
   getTenant: vi.fn(),
-  loggerError: vi.fn(),
+  loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/config/app-env-vars/m365'), async (importOriginal) => ({
@@ -14,7 +14,11 @@ vi.mock(import('@/config/app-env-vars/m365'), async (importOriginal) => ({
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
-  default: { error: mocks.loggerError, info: vi.fn(), warn: vi.fn() },
+  default: {
+    error: mocks.loggerError,
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+  },
 }))
 
 const VALID_AUTH_DATA = { tenantKey: 'sg-govt', folderId: 'FOLDER' }

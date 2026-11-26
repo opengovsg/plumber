@@ -7,7 +7,7 @@ import addHeaders from '../../common/add-headers'
 const buildGlobalVariable = (configuredUrl: string): IGlobalVariable =>
   ({
     auth: {
-      set: vi.fn(),
+      set: vi.fn<IGlobalVariable['auth']['set']>(),
       data: { headers: { Authorization: 'Bearer sk-live-secret' } },
     },
     step: {
@@ -23,7 +23,7 @@ const buildGlobalVariable = (configuredUrl: string): IGlobalVariable =>
 const buildRequestConfig = (baseURL: string): InternalAxiosRequestConfig =>
   ({
     baseURL,
-    headers: { set: vi.fn() },
+    headers: { set: vi.fn<InternalAxiosRequestConfig['headers']['set']>() },
   }) as unknown as InternalAxiosRequestConfig
 
 describe(addHeaders, () => {

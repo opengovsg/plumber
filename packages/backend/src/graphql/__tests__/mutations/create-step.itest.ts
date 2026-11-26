@@ -494,7 +494,10 @@ describe('createStep mutation integration tests', async () => {
     })
 
     it('uses the version from stepTransformer.getLatestStepVersion when app has a stepTransformer', async () => {
-      const mockGetLatestStepVersion = vi.fn().mockReturnValue(3)
+      const mockGetLatestStepVersion = vi
+        .fn<(stepKey: string) => number>()
+        .mockReturnValue(3)
+
       const originalPostman = (apps as any)['postman']
       apps['postman'] = {
         ...originalPostman,

@@ -43,7 +43,8 @@ vi.mock(import('@/models/step'), () => ({
 
 vi.mock(import('@/models/execution'), () => ({
   default: {
-    setStatus: vi.fn(),
+    setStatus:
+      vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
   },
 }))
 

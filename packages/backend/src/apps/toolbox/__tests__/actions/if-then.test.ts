@@ -198,7 +198,7 @@ const NESTED_BRANCH_PIPE_STEPS = [
 
 const mocks = vi.hoisted(() => ({
   stepQueryResult: vi.fn(),
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
 }))
 
 vi.mock(import('@/models/step'), () => ({

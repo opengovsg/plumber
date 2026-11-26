@@ -27,7 +27,8 @@ const mocks = vi.hoisted(() => {
   return {
     webhooksAuthenticate,
     cryptoV3Decrypt,
-    consoleError: vi.fn(),
+    consoleError:
+      vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
     consoleWarn: vi.fn(),
     getSdk: vi.fn(() => mockSdk),
     parseFormEnv: vi.fn(() => 'prod'),
@@ -122,7 +123,7 @@ const makeGlobalVariable = (): GlobalVariableWithRequest =>
       },
     } as IRequest,
     auth: {
-      set: vi.fn(),
+      set: vi.fn<GlobalVariableWithRequest['auth']['set']>(),
       data: {
         formId: 'something',
         privateKey: 'secretkey',

@@ -38,7 +38,7 @@ describe('runAfterCommit with a real transaction', () => {
   })
 
   it('never runs when the transaction rolls back', async () => {
-    const fn = vi.fn()
+    const fn = vi.fn<() => void>()
 
     await expect(
       Flow.transaction(async (trx) => {

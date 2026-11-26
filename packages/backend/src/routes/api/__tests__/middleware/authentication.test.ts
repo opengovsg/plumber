@@ -11,7 +11,16 @@ import {
 } from '../../middleware/authentication'
 
 const mocks = vi.hoisted(() => ({
-  setGraphQLContext: vi.fn(),
+  setGraphQLContext:
+    vi.fn<
+      ({
+        req,
+        res,
+      }: {
+        req: Request
+        res: Response
+      }) => Promise<UnauthenticatedContext>
+    >(),
 }))
 
 vi.mock(import('@/helpers/authentication'), () => ({

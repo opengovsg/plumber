@@ -8,7 +8,9 @@ const context = {
     withAccessibleFlows: vi.fn(() => ({
       withGraphFetched: vi.fn(() => ({
         findById: vi.fn(() => ({
-          throwIfNotFound: vi.fn(() => ({
+          throwIfNotFound: vi.fn<
+            () => { id: string; steps: { id: string; status: string }[] }
+          >(() => ({
             id: 'flow-id',
             steps: [
               {

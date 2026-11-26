@@ -9,9 +9,10 @@ const mocks = vi.hoisted(() => ({
   consumerOn: vi.fn(),
   consumerOnce: vi.fn(),
   consumerCreate: vi.fn(),
-  processSesEvent: vi.fn(),
-  loggerInfo: vi.fn(),
-  loggerError: vi.fn(),
+  processSesEvent:
+    vi.fn<(typeof import('@/helpers/process-ses-event'))['processSesEvent']>(),
+  loggerInfo: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   sqsClient: vi.fn(),
   sqsQueueUrl: 'https://sqs.ap-southeast-1.amazonaws.com/123/ses-events',
   sesCredentials: undefined as

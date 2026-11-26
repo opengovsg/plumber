@@ -91,7 +91,7 @@ describe('mrf-submission action gating rules (integration)', () => {
         id: execution.id,
         testRun: false,
       },
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       getLastExecutionStep: async (
         options: Partial<{
           sameExecution: boolean

@@ -5,12 +5,16 @@ import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import { processAttachments } from '../../common/attachment'
 
 const mocks = vi.hoisted(() => ({
-  putObject: vi.fn(),
-  logError: vi.fn(),
+  putObject: vi.fn<(typeof import('@/helpers/s3'))['putObject']>(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
-  default: { error: mocks.logError, warn: vi.fn(), info: vi.fn() },
+  default: {
+    error: mocks.logError,
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  },
 }))
 
 vi.mock(import('@/helpers/s3'), async (importOriginal) => {
@@ -41,7 +45,9 @@ describe(processAttachments, () => {
   beforeEach(() => {
     mocks.putObject.mockReset()
     mocks.putObject.mockResolvedValue('s3:common-bucket:key')
-    httpGet = vi.fn(async () => ({ data: Buffer.from('file-content') }))
+    httpGet = vi.fn<() => Promise<{ data: Buffer<ArrayBuffer> }>>(async () => ({
+      data: Buffer.from('file-content'),
+    }))
 
     $ = {
       execution: { id: 'execution-id-123' },

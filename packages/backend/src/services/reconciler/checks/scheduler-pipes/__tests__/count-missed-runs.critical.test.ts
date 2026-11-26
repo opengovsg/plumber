@@ -14,11 +14,15 @@ import type { MissedRun } from '../missed-runs'
 import { createFakeMarkerRedis } from './fake-marker-redis'
 
 const mocks = vi.hoisted(() => ({
-  logWarn: vi.fn(),
+  logWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
-  default: { info: vi.fn(), warn: mocks.logWarn, error: vi.fn() },
+  default: {
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+    warn: mocks.logWarn,
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  },
 }))
 
 // The real module connects to Redis on import.

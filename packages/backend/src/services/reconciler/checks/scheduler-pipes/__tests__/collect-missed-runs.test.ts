@@ -4,7 +4,10 @@ import { collectMissedRuns } from '../collect-missed-runs'
 import { MISSED_RUN_MARKER_TTL_SECONDS } from '../missed-runs'
 
 const mocks = vi.hoisted(() => ({
-  fetchLatestExecutionTimes: vi.fn(),
+  fetchLatestExecutionTimes:
+    vi.fn<
+      (flowIds: string[], sinceMillis: number) => Promise<Map<string, number>>
+    >(),
   logError: vi.fn(),
 }))
 
@@ -13,7 +16,11 @@ vi.mock(import('../fetch-latest-execution-times'), () => ({
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
-  default: { info: vi.fn(), warn: vi.fn(), error: mocks.logError },
+  default: {
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    error: mocks.logError,
+  },
 }))
 
 const FLOW_OVERDUE = '1c8e8b7d-4b0d-4b44-8a28-1e5e2e1b2b22'

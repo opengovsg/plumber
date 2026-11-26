@@ -26,14 +26,16 @@ vi.mock(import('../logger'))
 
 vi.mock(import('../s3-client'), () => ({
   archiveS3Client: {},
-  putArchiveObject: vi.fn().mockResolvedValue(undefined),
+  putArchiveObject: vi
+    .fn<(typeof import('../s3-client'))['putArchiveObject']>()
+    .mockResolvedValue(undefined),
 }))
 
 vi.mock(import('../archive-execution'))
 
 vi.mock(import('../db'), () => ({
-  archivalDb: vi.fn(),
-  archivalDbReader: vi.fn(),
+  archivalDb: vi.fn<(typeof import('../db'))['archivalDb']>(),
+  archivalDbReader: vi.fn<(typeof import('../db'))['archivalDbReader']>(),
 }))
 
 import { archiveExecution } from '../archive-execution'

@@ -292,7 +292,7 @@ describe('executeStep mutation - access control', () => {
       .mockImplementation(({ _type, _requiredRole }) => ({
         withGraphFetched: vi.fn().mockReturnValue({
           findById: vi.fn().mockReturnValue({
-            throwIfNotFound: vi.fn(() => {
+            throwIfNotFound: vi.fn<() => never>(() => {
               throw new NotFoundError('Step not found')
             }),
           }),

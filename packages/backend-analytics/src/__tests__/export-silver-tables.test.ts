@@ -34,7 +34,7 @@ interface TestRow {
 const testTable: SilverTable<TestRow> = {
   name: 'test_table',
   columns: { id: 'STRING', created_at: 'TIMESTAMP' },
-  fetchRows: vi.fn(async () => [
+  fetchRows: vi.fn<(db: Knex) => Promise<TestRow[]>>(async () => [
     { id: 'row-1', created_at: new Date('2026-10-01T00:00:00.000Z') },
   ]),
 }
@@ -169,7 +169,7 @@ describe(writeAllSilverTables, () => {
     const failing: SilverTable<TestRow> = {
       ...testTable,
       name: 'dim_user',
-      fetchRows: vi.fn(async () => {
+      fetchRows: vi.fn<(db: Knex) => Promise<TestRow[]>>(async () => {
         throw new Error('query failed')
       }),
     }

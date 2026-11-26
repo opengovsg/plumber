@@ -31,7 +31,7 @@ describe('http request interceptors', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {},
       },
       step: {
@@ -44,7 +44,7 @@ describe('http request interceptors', () => {
         },
         version: 1,
       },
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
     } as unknown as IGlobalVariable
     $.http = createHttpClient({

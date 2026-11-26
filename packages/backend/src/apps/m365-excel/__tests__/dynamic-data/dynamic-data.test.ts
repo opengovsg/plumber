@@ -9,7 +9,10 @@ import listTables from '../../dynamic-data/list-tables'
 import listWorksheets from '../../dynamic-data/list-worksheets'
 
 const mocks = vi.hoisted(() => ({
-  validateCanAccessFile: vi.fn(),
+  validateCanAccessFile:
+    vi.fn<
+      (typeof import('../../common/file-privacy'))['validateCanAccessFile']
+    >(),
 }))
 
 vi.mock(import('../../common/file-privacy'), () => ({

@@ -8,11 +8,26 @@ import StepError from '@/errors/step'
 import WorkbookSession from '../../common/workbook-session'
 
 const mocks = vi.hoisted(() => ({
-  getSessionIdFromRedis: vi.fn(),
-  setSessionIdInRedis: vi.fn(),
-  clearSessionIdFromRedis: vi.fn(),
-  validateCanAccessFile: vi.fn(),
-  validateFileSharedWithFlow: vi.fn(),
+  getSessionIdFromRedis:
+    vi.fn<
+      (typeof import('../../common/workbook-session/redis'))['getSessionIdFromRedis']
+    >(),
+  setSessionIdInRedis:
+    vi.fn<
+      (typeof import('../../common/workbook-session/redis'))['setSessionIdInRedis']
+    >(),
+  clearSessionIdFromRedis:
+    vi.fn<
+      (typeof import('../../common/workbook-session/redis'))['clearSessionIdFromRedis']
+    >(),
+  validateCanAccessFile:
+    vi.fn<
+      (typeof import('../../common/file-privacy'))['validateCanAccessFile']
+    >(),
+  validateFileSharedWithFlow:
+    vi.fn<
+      (typeof import('../../common/flow-shared-files'))['validateFileSharedWithFlow']
+    >(),
 }))
 
 vi.mock(import('../../common/workbook-session/redis'), () => ({
@@ -47,8 +62,8 @@ const makeGlobalVariable = (): IGlobalVariable =>
     step: { id: 'step-id' },
     execution: { id: 'execution-id' },
     http: {
-      request: vi.fn(),
-      post: vi.fn(),
+      request: vi.fn<IGlobalVariable['http']['request']>(),
+      post: vi.fn<IGlobalVariable['http']['post']>(),
     },
   }) as unknown as IGlobalVariable
 

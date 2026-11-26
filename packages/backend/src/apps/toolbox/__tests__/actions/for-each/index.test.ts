@@ -16,12 +16,18 @@ import {
 } from '../../../common/constants'
 
 const mocks = vi.hoisted(() => ({
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
 }))
 
 vi.mock(import('@/apps/toolbox/common/get-for-each-variables'), () => ({
-  isCheckboxItems: vi.fn(),
-  processItems: vi.fn(),
+  isCheckboxItems:
+    vi.fn<
+      (typeof import('@/apps/toolbox/common/get-for-each-variables'))['isCheckboxItems']
+    >(),
+  processItems:
+    vi.fn<
+      (typeof import('@/apps/toolbox/common/get-for-each-variables'))['processItems']
+    >(),
 }))
 
 const mockedIsCheckboxItems = vi.mocked(isCheckboxItems)
@@ -110,7 +116,7 @@ describe('For each action', () => {
       execution: {
         testRun: false,
       },
-      getLastExecutionStep: vi.fn(),
+      getLastExecutionStep: vi.fn<IGlobalVariable['getLastExecutionStep']>(),
       setActionItem: mocks.setActionItem,
     } as unknown as IGlobalVariable
   })

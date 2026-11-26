@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   langfuse: vi.fn(),
-  error: vi.fn(),
-  warn: vi.fn(),
+  error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
   sdk: vi.fn(),
   start: vi.fn(),
   shutdown: vi.fn().mockResolvedValue(undefined),

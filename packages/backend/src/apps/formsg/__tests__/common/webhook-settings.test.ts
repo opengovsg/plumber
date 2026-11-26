@@ -19,7 +19,7 @@ describe('formsg webhook registration', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           formId: '6443b3ce39eb170011772f98',
         },
@@ -27,8 +27,8 @@ describe('formsg webhook registration', () => {
       webhookUrl:
         'https://plumber.gov.sg/webhooks/f3a8b2d5-b62a-46ae-a419-4696bd92c3ff',
       http: {
-        post: vi.fn(),
-        patch: vi.fn(),
+        post: vi.fn<IHttpClient['post']>(),
+        patch: vi.fn<IHttpClient['patch']>(),
       } as unknown as IHttpClient, // deliberately cast,
       user: {
         id: 'abc-def',

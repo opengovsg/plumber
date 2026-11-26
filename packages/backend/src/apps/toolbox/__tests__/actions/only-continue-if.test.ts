@@ -6,7 +6,7 @@ import StepError from '@/errors/step'
 import onlyContinueIfAction from '../../actions/only-continue-if'
 
 const mocks = vi.hoisted(() => ({
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   stepQueryResult: vi.fn(),
 }))
 

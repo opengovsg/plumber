@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { listAppsService } from '../apps'
 
 const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
+  getAllLdFlags:
+    vi.fn<(typeof import('@/helpers/launch-darkly'))['getAllLdFlags']>(),
+  getRestrictedAppKeys:
+    vi.fn<(typeof import('@/helpers/launch-darkly'))['getRestrictedAppKeys']>(),
 }))
 
 vi.mock(import('@/apps'), () => ({

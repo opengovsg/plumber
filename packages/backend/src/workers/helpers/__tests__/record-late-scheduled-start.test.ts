@@ -5,10 +5,16 @@ import { recordLateScheduledStart } from '../record-late-scheduled-start'
 const NOW = new Date('2026-10-20T00:00:00.000Z').getTime()
 
 const mocks = vi.hoisted(() => ({
-  redisSet: vi.fn(),
-  incrementMetric: vi.fn(),
+  redisSet:
+    vi.fn<
+      (typeof import('@/helpers/redis-app-data'))['redisAppDataClient']['set']
+    >(),
+  incrementMetric:
+    vi.fn<
+      (name: string, tags?: Record<string, string>, value?: number) => void
+    >(),
   setTag: vi.fn(),
-  loggerWarn: vi.fn(),
+  loggerWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
   loggerError: vi.fn(),
 }))
 

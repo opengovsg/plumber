@@ -7,9 +7,11 @@ import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import { createPlumberFolder } from '../../common/create-plumber-folder'
 
 const mocks = vi.hoisted(() => ({
-  httpPost: vi.fn(),
-  httpGet: vi.fn(),
-  getM365TenantInfo: vi.fn(() => ({
+  httpPost: vi.fn<IGlobalVariable['http']['post']>(),
+  httpGet: vi.fn<IGlobalVariable['http']['get']>(),
+  getM365TenantInfo: vi.fn<
+    (typeof import('@/config/app-env-vars/m365'))['getM365TenantInfo']
+  >(() => ({
     label: 'test-tenant',
     id: 'test-tenant-id',
     sharePointSiteId: 'test-sharepoint-site-id',

@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => {
 
     // Misc mocks
     processOn: vi.fn(),
-    processExit: vi.fn(),
+    processExit: vi.fn<(code?: number | string | null | undefined) => never>(),
   }
 })
 
@@ -42,7 +42,9 @@ vi.mock(import('@/config/redis'), () => ({
 
 vi.mock(import('@/helpers/tracer'), () => ({
   default: {
-    wrap: vi.fn(() => ({})),
+    wrap: vi.fn<(typeof import('@/helpers/tracer'))['default']['wrap']>(
+      () => ({}),
+    ),
   },
 }))
 
@@ -51,15 +53,18 @@ vi.mock(import('@/apps'), () => ({
 }))
 
 vi.mock(import('@/helpers/generate-error-email'), () => ({
-  isErrorEmailAlreadySent: vi.fn(),
-  sendErrorEmail: vi.fn(),
+  isErrorEmailAlreadySent: vi.fn<(flowId: string) => Promise<boolean>>(),
+  sendErrorEmail:
+    vi.fn<
+      (typeof import('@/helpers/generate-error-email'))['sendErrorEmail']
+    >(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
-    error: vi.fn(),
-    warn: vi.fn(),
-    info: vi.fn(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   },
 }))
 

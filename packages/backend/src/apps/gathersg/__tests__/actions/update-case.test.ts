@@ -34,7 +34,7 @@ describe('update case', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           apiKey: 'sample-api-key',
         },
@@ -59,7 +59,7 @@ describe('update case', () => {
           throw new Error('search should not run for a case uuid')
         }),
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
     } as unknown as IGlobalVariable
   })
@@ -163,7 +163,9 @@ describe('update case', () => {
   })
 
   it('searches by case ref and patches that case uuid', async () => {
-    const httpPost = vi.fn(async () => ({
+    const httpPost = vi.fn<
+      () => Promise<{ data: { total: number; data: { uuid: string }[] } }>
+    >(async () => ({
       data: {
         total: 1,
         data: [{ uuid: MOCK_CASE_UUID }],

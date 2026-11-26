@@ -25,7 +25,10 @@ const mocks = vi.hoisted(() => ({
   s3Client: {
     send: vi.fn(),
   },
-  createPresignedPost: vi.fn(),
+  createPresignedPost:
+    vi.fn<
+      (typeof import('@aws-sdk/s3-presigned-post'))['createPresignedPost']
+    >(),
   PutObjectCommand: vi.fn().mockImplementation((input) => ({ input })),
   GetObjectTaggingCommand: vi.fn(),
 }))
@@ -110,7 +113,7 @@ describe('s3', () => {
     beforeEach(() => {
       mocks.s3Client.send.mockResolvedValueOnce({
         Body: {
-          transformToByteArray: vi.fn(() => 'file data bytes'),
+          transformToByteArray: vi.fn<() => string>(() => 'file data bytes'),
         },
         Metadata: {
           flowid: 'flow-id',

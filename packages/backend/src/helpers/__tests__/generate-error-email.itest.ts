@@ -16,7 +16,7 @@ const currTestTimestamp = 1_917_878_340_000
 const endOfTimestamp = 1_917_878_399_000
 
 const mocks = vi.hoisted(() => ({
-  sendEmail: vi.fn(),
+  sendEmail: vi.fn<(typeof import('@/helpers/send-email'))['sendEmail']>(),
 }))
 
 // Mock luxon

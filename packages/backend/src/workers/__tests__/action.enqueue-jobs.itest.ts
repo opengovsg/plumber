@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({
-      findById: vi.fn(() => ({
+      findById: vi.fn<() => { appKey: string }>(() => ({
         appKey: 'some-app',
       })),
     })),
@@ -34,7 +34,8 @@ vi.mock(import('@/models/step'), () => ({
 
 vi.mock(import('@/models/execution'), () => ({
   default: {
-    setStatus: vi.fn(),
+    setStatus:
+      vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
   },
 }))
 

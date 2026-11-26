@@ -19,8 +19,10 @@ import { doesActionProcessFiles, handleFailedStepAndThrow } from '../actions'
 
 const mocks = vi.hoisted(() => ({
   workerRateLimit: vi.fn(),
-  workerRateLimitGroup: vi.fn(),
-  setExecutionStatus: vi.fn(),
+  workerRateLimitGroup:
+    vi.fn<(job: JobPro, expireTimeMs: number) => Promise<void>>(),
+  setExecutionStatus:
+    vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
   addSpanTags: vi.fn(),
 }))
 

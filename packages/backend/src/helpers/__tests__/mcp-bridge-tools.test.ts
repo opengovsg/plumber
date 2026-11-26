@@ -15,20 +15,26 @@ vi.mock(import('@/services/mcp/list-columns'), () => ({
 }))
 
 vi.mock(import('@/services/mcp/create-tile'), () => ({
-  createTileService: vi.fn().mockResolvedValue({
-    id: 'tile-1',
-    name: 'Leave applications',
-    columns: [{ id: 'col-1', name: 'Name', position: 0 }],
-  }),
+  createTileService: vi
+    .fn<(typeof import('@/services/mcp/create-tile'))['createTileService']>()
+    .mockResolvedValue({
+      id: 'tile-1',
+      name: 'Leave applications',
+      columns: [{ id: 'col-1', name: 'Name', position: 0 }],
+    }),
 }))
 
 vi.mock(import('@/services/mcp/add-tile-columns'), () => ({
-  addTileColumnsService: vi.fn().mockResolvedValue({
-    id: 'tile-1',
-    name: 'Leave applications',
-    columns: [{ id: 'col-1', name: 'Name', position: 0 }],
-    skipped: [],
-  }),
+  addTileColumnsService: vi
+    .fn<
+      (typeof import('@/services/mcp/add-tile-columns'))['addTileColumnsService']
+    >()
+    .mockResolvedValue({
+      id: 'tile-1',
+      name: 'Leave applications',
+      columns: [{ id: 'col-1', name: 'Name', position: 0 }],
+      skipped: [],
+    }),
 }))
 
 vi.mock(
@@ -55,7 +61,7 @@ vi.mock(import('@/services/mcp/create-step'), () => ({
 
 vi.mock(import('@/services/mcp/get-flow'), () => ({
   getFlowService: vi
-    .fn()
+    .fn<(typeof import('@/services/mcp/get-flow'))['getFlowService']>()
     .mockResolvedValue({ id: 'f1', name: 'My Pipe', active: false, steps: [] }),
 }))
 
@@ -64,19 +70,26 @@ vi.mock(import('@/services/mcp/delete-step'), () => ({
 }))
 
 vi.mock(import('@/services/mcp/execute-step'), () => ({
-  executeStepService: vi.fn(),
+  executeStepService:
+    vi.fn<
+      (typeof import('@/services/mcp/execute-step'))['executeStepService']
+    >(),
 }))
 
 vi.mock(import('@/services/mcp/get-form-schema'), () => ({
-  getFormSchemaService: vi.fn().mockResolvedValue({
-    formId: 'a'.repeat(24),
-    env: 'prod',
-    title: 'Test Form',
-    isStorageMode: true,
-    isMrf: false,
-    fields: [],
-    warnings: [],
-  }),
+  getFormSchemaService: vi
+    .fn<
+      (typeof import('@/services/mcp/get-form-schema'))['getFormSchemaService']
+    >()
+    .mockResolvedValue({
+      formId: 'a'.repeat(24),
+      env: 'prod',
+      title: 'Test Form',
+      isStorageMode: true,
+      isMrf: false,
+      fields: [],
+      warnings: [],
+    }),
 }))
 
 vi.mock(import('@/services/mcp/register-connection'), () => ({
@@ -86,18 +99,22 @@ vi.mock(import('@/services/mcp/register-connection'), () => ({
 }))
 
 vi.mock(import('@/services/mcp/unpublish-pipe'), () => ({
-  unpublishPipeService: vi.fn().mockResolvedValue({
-    pipeId: 'f1',
-    active: false,
-  }),
+  unpublishPipeService: vi
+    .fn<
+      (typeof import('@/services/mcp/unpublish-pipe'))['unpublishPipeService']
+    >()
+    .mockResolvedValue({
+      pipeId: 'f1',
+      active: false,
+    }),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
-    http: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-    info: vi.fn(),
+    http: vi.fn<(typeof import('@/helpers/logger'))['default']['http']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   },
 }))
 
@@ -162,7 +179,7 @@ describe(createMcpBridgeTools, () => {
   })
 
   it('unpublish_pipe calls unpublishPipeService and reports the pipe change', async () => {
-    const onPipeChange = vi.fn()
+    const onPipeChange = vi.fn<(pipeId: string) => void>()
     const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
 
     const result = await tools.unpublish_pipe.execute!(
@@ -187,7 +204,7 @@ describe(createMcpBridgeTools, () => {
         type: 'editingPublishedPipeError',
       }),
     )
-    const onPipeChange = vi.fn()
+    const onPipeChange = vi.fn<(pipeId: string) => void>()
     const onStepUpdate = vi.fn()
 
     const tools = createMcpBridgeTools(
@@ -231,7 +248,7 @@ describe(createMcpBridgeTools, () => {
 
   it('returns a structured error when creating a step on a published pipe', async () => {
     vi.mocked(createStepService).mockRejectedValueOnce(new PublishedPipeError())
-    const onPipeChange = vi.fn()
+    const onPipeChange = vi.fn<(pipeId: string) => void>()
     const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
 
     const result = await tools.create_step.execute!(
@@ -254,7 +271,7 @@ describe(createMcpBridgeTools, () => {
 
   it('returns a structured error when deleting a step from a published pipe', async () => {
     vi.mocked(deleteStepService).mockRejectedValueOnce(new PublishedPipeError())
-    const onPipeChange = vi.fn()
+    const onPipeChange = vi.fn<(pipeId: string) => void>()
     const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
 
     const result = await tools.delete_step.execute!(
@@ -274,7 +291,7 @@ describe(createMcpBridgeTools, () => {
     vi.mocked(registerConnectionService).mockRejectedValueOnce(
       new PublishedPipeError(),
     )
-    const onPipeChange = vi.fn()
+    const onPipeChange = vi.fn<(pipeId: string) => void>()
     const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
 
     const result = await tools.register_connection.execute!(
@@ -677,7 +694,7 @@ describe(createMcpBridgeTools, () => {
     vi.mocked(createFlowWithStepsService).mockRejectedValueOnce(
       new MrfPipeStepsError('Could not add a step.', 'f-partial'),
     )
-    const onPipeChange = vi.fn()
+    const onPipeChange = vi.fn<(pipeId: string) => void>()
     const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
 
     await expect(
@@ -812,7 +829,7 @@ describe(createMcpBridgeTools, () => {
 
   describe('onPipeChange callback', () => {
     it('is called with pipeId after create_pipe succeeds', async () => {
-      const onPipeChange = vi.fn()
+      const onPipeChange = vi.fn<(pipeId: string) => void>()
       const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
       await tools.create_pipe.execute!(
         {
@@ -825,7 +842,7 @@ describe(createMcpBridgeTools, () => {
     })
 
     it('is called with pipe_id after update_step_parameters succeeds', async () => {
-      const onPipeChange = vi.fn()
+      const onPipeChange = vi.fn<(pipeId: string) => void>()
       const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
       await tools.update_step_parameters.execute!(
         { pipe_id: 'flow-1', step_id: 's1', parameters: {} },
@@ -835,7 +852,7 @@ describe(createMcpBridgeTools, () => {
     })
 
     it('is called with pipe_id after create_step succeeds', async () => {
-      const onPipeChange = vi.fn()
+      const onPipeChange = vi.fn<(pipeId: string) => void>()
       const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
       await tools.create_step.execute!(
         {
@@ -850,7 +867,7 @@ describe(createMcpBridgeTools, () => {
     })
 
     it('is called with pipe_id after delete_step succeeds', async () => {
-      const onPipeChange = vi.fn()
+      const onPipeChange = vi.fn<(pipeId: string) => void>()
       const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
       await tools.delete_step.execute!(
         { pipe_id: 'flow-1', step_id: 's1' },
@@ -860,7 +877,7 @@ describe(createMcpBridgeTools, () => {
     })
 
     it('is called with pipe_id after register_connection succeeds', async () => {
-      const onPipeChange = vi.fn()
+      const onPipeChange = vi.fn<(pipeId: string) => void>()
       const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
       await tools.register_connection.execute!(
         { pipe_id: 'flow-1', step_id: 'step-1', connection_id: 'conn-1' },

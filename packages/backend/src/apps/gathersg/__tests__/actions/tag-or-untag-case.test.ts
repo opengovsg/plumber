@@ -27,7 +27,7 @@ describe('tag or untag case', () => {
 
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           apiKey: 'sample-api-key',
         },
@@ -48,7 +48,7 @@ describe('tag or untag case', () => {
       http: {
         post: mocks.httpPost,
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
     } as unknown as IGlobalVariable
   })

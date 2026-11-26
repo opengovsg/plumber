@@ -44,13 +44,21 @@ const mocks = vi.hoisted(() => {
     webhooksAuthenticate,
     cryptoDecrypt,
     cryptoDecryptWithAttachments,
-    consoleError: vi.fn(),
-    consoleWarn: vi.fn(),
-    consoleInfo: vi.fn(),
+    consoleError:
+      vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+    consoleWarn:
+      vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    consoleInfo:
+      vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
     getSdk: vi.fn(() => mockSdk),
     parseFormEnv: vi.fn(),
-    whitelistEmails: vi.fn().mockResolvedValue([]),
-    storeAttachmentInS3: vi.fn(),
+    whitelistEmails: vi
+      .fn<(emails: string[]) => Promise<string[]>>()
+      .mockResolvedValue([]),
+    storeAttachmentInS3:
+      vi.fn<
+        (typeof import('../../auth/helpers/store-attachment-in-s3'))['default']
+      >(),
   }
 })
 
@@ -100,7 +108,7 @@ describe('decrypt form response', () => {
         },
       } as IRequest,
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           formId: 'something',
           privateKey: 'secretkey',

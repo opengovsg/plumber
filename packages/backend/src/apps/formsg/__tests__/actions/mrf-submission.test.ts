@@ -6,7 +6,8 @@ const mocks = vi.hoisted(() => ({
   stepQueryWhere: vi.fn(),
   executionStepQueryFindOne: vi.fn(),
   executionStepQueryWhere: vi.fn(),
-  getDataOutMetadata: vi.fn(),
+  getDataOutMetadata:
+    vi.fn<(typeof import('../../common/get-data-out-metadata'))['default']>(),
 }))
 
 vi.mock(import('@/models/step'), () => ({
@@ -33,8 +34,8 @@ vi.mock(import('../../common/get-data-out-metadata'), () => ({
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
-    info: vi.fn(),
-    error: vi.fn(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   },
 }))
 
@@ -65,8 +66,8 @@ const createMockGlobalVariable = (
     flow: { id: 'flow-id' },
     app: { name: 'formsg' },
     execution: { id: 'execution-id' },
-    setActionItem: vi.fn(),
-    getLastExecutionStep: vi.fn(),
+    setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
+    getLastExecutionStep: vi.fn<IGlobalVariable['getLastExecutionStep']>(),
     ...overrides,
   }) as unknown as IGlobalVariable
 

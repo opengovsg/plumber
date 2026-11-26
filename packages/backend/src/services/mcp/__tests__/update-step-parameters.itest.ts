@@ -12,8 +12,14 @@ import { createFlowWithStepsService } from '../create-flow-with-steps'
 import { updateStepParametersService } from '../update-step-parameters'
 
 const mocks = vi.hoisted(() => ({
-  verifyConnectionRegistrationService: vi.fn(),
-  registerConnectionService: vi.fn(),
+  verifyConnectionRegistrationService:
+    vi.fn<
+      (typeof import('../verify-connection-registration'))['verifyConnectionRegistrationService']
+    >(),
+  registerConnectionService:
+    vi.fn<
+      (typeof import('../register-connection'))['registerConnectionService']
+    >(),
   fetchFormSchema: vi.fn(),
   globalVariable: vi.fn().mockResolvedValue({}),
   parseFormIdFormat: vi.fn().mockReturnValue('abc123'),

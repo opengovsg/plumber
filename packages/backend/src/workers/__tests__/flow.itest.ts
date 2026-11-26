@@ -30,7 +30,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock(import('@/queues/trigger'), () => ({
   default: {
-    add: vi.fn(),
+    add: vi.fn<(typeof import('@/queues/trigger'))['default']['add']>(),
   },
 }))
 

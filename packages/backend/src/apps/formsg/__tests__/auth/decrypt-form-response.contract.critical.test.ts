@@ -31,7 +31,11 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
-  default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
+  default: {
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  },
 }))
 
 vi.mock(import('../../common/form-env'), () => ({

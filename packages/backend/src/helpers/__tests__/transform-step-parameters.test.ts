@@ -3,9 +3,17 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createVersionedStepTransformer } from '../transform-step-parameters'
 
-const transformerA = vi.fn((p: IJSONObject) => ({ ...p, a: true }))
-const transformerB = vi.fn((p: IJSONObject) => ({ ...p, b: true }))
-const transformerC = vi.fn((p: IJSONObject) => ({ ...p, c: true }))
+const transformerA = vi.fn<(parameters: IJSONObject) => IJSONObject>(
+  (p: IJSONObject) => ({ ...p, a: true }),
+)
+
+const transformerB = vi.fn<(parameters: IJSONObject) => IJSONObject>(
+  (p: IJSONObject) => ({ ...p, b: true }),
+)
+
+const transformerC = vi.fn<(parameters: IJSONObject) => IJSONObject>(
+  (p: IJSONObject) => ({ ...p, c: true }),
+)
 
 // 3 transformers: A (v1→v2), B (v2→v3), C (v3→v4). Latest version is 4.
 const { transformStepParameters: transform, getLatestStepVersion } =

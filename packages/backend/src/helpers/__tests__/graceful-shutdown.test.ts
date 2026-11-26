@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  shutdownTelemetry: vi.fn(),
-  flushServerEvents: vi.fn(),
-  info: vi.fn(),
-  warn: vi.fn(),
-  error: vi.fn(),
+  shutdownTelemetry: vi.fn<() => Promise<void>>(),
+  flushServerEvents: vi.fn<() => Promise<void>>(),
+  info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+  error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/instrumentation'), () => ({

@@ -28,7 +28,8 @@ const mocks = vi.hoisted(() => ({
   stepQueryResult: vi.fn<() => any>(() => ({
     config: {},
   })),
-  addInterceptors: vi.fn(),
+  addInterceptors:
+    vi.fn<(typeof import('../../common/add-interceptors'))['default']>(),
 }))
 
 vi.mock(import('../../common/ip-resolver'), () => {
@@ -60,7 +61,7 @@ describe('make http request', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {},
       },
       step: {
@@ -74,7 +75,7 @@ describe('make http request', () => {
       http: {
         request: mocks.httpRequest,
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
     } as unknown as IGlobalVariable
   })

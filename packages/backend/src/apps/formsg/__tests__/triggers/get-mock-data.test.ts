@@ -26,7 +26,11 @@ const CHILDREN_FIELD_ID = '69c1de89ce7be59aafa2f556'
 
 const makeGlobalVariable = (sampleResponses: Record<string, unknown>) =>
   ({
-    http: { get: vi.fn().mockResolvedValue({ data: sampleResponses }) },
+    http: {
+      get: vi
+        .fn<IGlobalVariable['http']['get']>()
+        .mockResolvedValue({ data: sampleResponses }),
+    },
     user: { email: 'user@open.gov.sg' },
     step: { parameters: {} },
     flow: { id: 'flow-id' },

@@ -32,7 +32,7 @@ describe('send sms', () => {
     })
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: { accountSid: 'AC123', authToken: 'token' },
       },
       step: {
@@ -49,7 +49,7 @@ describe('send sms', () => {
       http: {
         post: mocks.httpPost,
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
     } as unknown as IGlobalVariable
   })
 

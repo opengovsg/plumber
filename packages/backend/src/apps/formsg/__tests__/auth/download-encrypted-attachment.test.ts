@@ -4,8 +4,9 @@ import { downloadEncryptedAttachment } from '../../auth/download-encrypted-attac
 
 const mocks = vi.hoisted(() => ({
   axiosGet: vi.fn(),
-  consoleError: vi.fn(),
-  consoleWarn: vi.fn(),
+  consoleError:
+    vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  consoleWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   capture: vi.fn(),
-  flush: vi.fn(),
-  warn: vi.fn(),
+  flush: vi.fn<() => Promise<void>>(),
+  warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
   config: { appEnv: 'prod', isDev: false },
 }))
 

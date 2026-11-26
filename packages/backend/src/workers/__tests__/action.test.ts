@@ -12,7 +12,10 @@ import {
 //
 
 const mocks = vi.hoisted(() => ({
-  makeActionWorker: vi.fn(),
+  makeActionWorker:
+    vi.fn<
+      (typeof import('@/workers/helpers/make-action-worker'))['makeActionWorker']
+    >(),
 }))
 
 vi.mock(import('@/workers/helpers/make-action-worker'), () => ({

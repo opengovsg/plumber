@@ -24,7 +24,9 @@ const mocks = vi.hoisted(() => {
     $relatedQuery: vi.fn(() => ({
       insertAndFetch: vi.fn(() => ({
         onConflict: vi.fn(() => ({
-          ignore: vi.fn(() => () => executionStep),
+          ignore: vi.fn<
+            () => () => { id: string; isFailed: boolean; status: string }
+          >(() => () => executionStep),
         })),
       })),
     })),
@@ -36,13 +38,13 @@ const mocks = vi.hoisted(() => {
     parameters: {},
     key: 'new-submission',
     config: {},
-    getApp: vi.fn(() => ({ key: 'webhook' })),
+    getApp: vi.fn<() => { key: string }>(() => ({ key: 'webhook' })),
     getActionCommand: vi.fn(() => ({
       run: vi.fn(),
       preprocessVariable: undefined,
     })),
-    getNextStep: vi.fn(() => null),
-    $relatedQuery: vi.fn(() => null),
+    getNextStep: vi.fn<() => null>(() => null),
+    $relatedQuery: vi.fn<() => null>(() => null),
   }
 
   const flow = {
@@ -140,7 +142,8 @@ vi.mock(import('@/services/helpers/get-for-each-metadata'), () => ({
 }))
 
 vi.mock(import('@/queues/action'), () => ({
-  enqueueActionJob: vi.fn(),
+  enqueueActionJob:
+    vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
 }))
 
 vi.mock(import('@/helpers/distributed-lock'), () => ({

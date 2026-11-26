@@ -15,7 +15,18 @@ describe('create case', () => {
   let httpPost: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
-    httpGet = vi.fn(async () => ({
+    httpGet = vi.fn<
+      () => Promise<{
+        data: {
+          data: {
+            uuid: string
+            name: string
+            version: number
+            fields: { name: string; type: string; optional: boolean }[]
+          }
+        }
+      }>
+    >(async () => ({
       data: {
         data: {
           uuid: MOCK_CASE_TYPE_UUID,
@@ -25,13 +36,18 @@ describe('create case', () => {
         },
       },
     }))
-    httpPost = vi.fn(async () => ({
+    httpPost = vi.fn<
+      () => Promise<{ data: { data: { caseRef: string; uuid: string } } }>
+    >(async () => ({
       data: { data: { caseRef: '261007-00001', uuid: 'case-uuid-1' } },
     }))
 
     $ = {
       app,
-      auth: { set: vi.fn(), data: { apiKey: 'sample-api-key' } },
+      auth: {
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
+        data: { apiKey: 'sample-api-key' },
+      },
       step: {
         id: 'step-id-123',
         appKey: 'gathersg',
@@ -47,7 +63,7 @@ describe('create case', () => {
         get: httpGet,
         post: httpPost,
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
     } as unknown as IGlobalVariable
   })
 

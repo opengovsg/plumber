@@ -12,8 +12,14 @@ import type Step from '@/models/step'
 import processForEachStatus from '../helpers/for-each-status-manager'
 
 const mocks = vi.hoisted(() => ({
-  patchIterationStatus: vi.fn(),
-  getForEachExecutionState: vi.fn(),
+  patchIterationStatus:
+    vi.fn<
+      (typeof import('@/models/execution-step'))['default']['patchIterationStatus']
+    >(),
+  getForEachExecutionState:
+    vi.fn<
+      (typeof import('@/models/execution-step'))['default']['getForEachExecutionState']
+    >(),
   getIterationSteps: vi.fn(
     (): Pick<ExecutionStep, 'status' | 'errorDetails'>[] => [
       {
@@ -22,9 +28,11 @@ const mocks = vi.hoisted(() => ({
       },
     ],
   ),
-  setStatus: vi.fn(),
+  setStatus:
+    vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
   getLatestFailedStep: vi.fn(),
-  countExecutionEnd: vi.fn(),
+  countExecutionEnd:
+    vi.fn<(typeof import('@/helpers/execution-end'))['countExecutionEnd']>(),
 }))
 
 vi.mock(import('@/models/execution-step'), () => ({
@@ -48,7 +56,7 @@ vi.mock(import('@/models/execution'), () => ({
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
-    error: vi.fn(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   },
 }))
 

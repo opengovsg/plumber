@@ -14,7 +14,9 @@ const mocks = vi.hoisted(() => ({
       close = vi.fn()
     },
   ),
-  tracerWrap: vi.fn((_name: string, processor: unknown) => processor),
+  tracerWrap: vi.fn<(typeof import('@/helpers/tracer'))['default']['wrap']>(
+    (_name: string, processor: unknown) => processor,
+  ),
   actionRun: vi.fn(),
   globalVariable: vi.fn(async () => ({ actionOutput: {} })),
   recordLateScheduledStart: vi.fn(),
@@ -45,7 +47,9 @@ vi.mock(import('@/helpers/global-variable'), () => ({
 vi.mock(import('@/models/step'), () => {
   const step = {
     id: 'step-id',
-    getApp: vi.fn(async () => ({ key: 'formsg' })),
+    getApp: vi.fn<() => Promise<{ key: string }>>(async () => ({
+      key: 'formsg',
+    })),
     $relatedQuery: vi.fn(),
     getActionCommand: vi.fn(async () => ({ run: mocks.actionRun })),
   }
@@ -83,11 +87,15 @@ vi.mock(import('@/models/execution'), () => ({
 vi.mock(import('@/models/execution-step'), () => ({ default: {} }))
 
 vi.mock(import('@/queues/action'), () => ({
-  enqueueActionJob: vi.fn(),
+  enqueueActionJob:
+    vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
 }))
 
 vi.mock(import('../helpers/worker-event-handlers'), () => ({
-  registerWorkerEventHandlers: vi.fn(),
+  registerWorkerEventHandlers:
+    vi.fn<
+      (typeof import('../helpers/worker-event-handlers'))['registerWorkerEventHandlers']
+    >(),
 }))
 
 vi.mock(import('../helpers/record-late-scheduled-start'), () => ({

@@ -26,7 +26,7 @@ vi.mock(import('../../common/ip-resolver'), () => ({
 }))
 
 vi.mock(import('../../common/add-interceptors'), () => ({
-  default: vi.fn(),
+  default: vi.fn<(typeof import('../../common/add-interceptors'))['default']>(),
 }))
 
 vi.mock(import('@/models/step'), () => ({
@@ -107,7 +107,7 @@ describe('custom-api http request: user endpoint failures', () => {
       http: {
         request: mocks.httpRequest,
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
     } as unknown as IGlobalVariable
   })

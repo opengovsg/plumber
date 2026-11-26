@@ -24,13 +24,15 @@ const mockS3Id = `s3:${mockBucket}:${mockFlowId}/${randomUUID()}/${mockObjectNam
 
 const mocks = vi.hoisted(() => ({
   s3Client: {
-    send: vi.fn(() => ({
+    send: vi.fn<() => { $metadata: { httpStatusCode: number } }>(() => ({
       $metadata: {
         httpStatusCode: 200,
       },
     })),
   },
-  parseS3Id: vi.fn(() => ({
+  parseS3Id: vi.fn<
+    () => { bucket: string; objectKey: string; objectName: string }
+  >(() => ({
     bucket: mockBucket,
     objectKey: mockObjectKey,
     objectName: mockObjectName,

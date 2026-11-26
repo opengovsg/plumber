@@ -18,7 +18,7 @@ describe('get payment', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           apiKey: 'paysg_stag_abcd',
           paymentServiceId: 'sample-payment-service-id',
@@ -38,7 +38,7 @@ describe('get payment', () => {
       http: {
         get: mocks.httpGet,
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
     } as unknown as IGlobalVariable
   })

@@ -7,7 +7,7 @@ import { processResponsesV3 } from '../../auth/helpers/process-v3-responses'
 
 const mocks = vi.hoisted(() => ({
   fetchFormSchema: vi.fn(),
-  loggerError: vi.fn(),
+  loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
