@@ -14,17 +14,10 @@ import { executeStepService } from '../execute-step'
 
 const mocks = vi.hoisted(() => ({
   testStep: vi.fn(),
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
 }))
 
 vi.mock(import('@/services/test-step'), () => ({
   default: mocks.testStep,
-}))
-
-vi.mock(import('@/helpers/launch-darkly'), () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
 const makeExecutionStep = (
@@ -61,9 +54,6 @@ describe(executeStepService, () => {
   let flow: Awaited<ReturnType<typeof createFlowWithStepsService>>
 
   beforeEach(async () => {
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
-
     user = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `execute-step-${randomUUID()}@example.com`,

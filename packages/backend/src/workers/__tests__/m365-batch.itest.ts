@@ -65,11 +65,6 @@ const mocks = vi.hoisted(() => ({
   // enqueueActionJob's rollout check calls this; stub it so these tests don't
   // depend on a real LaunchDarkly connection. 'all' matches the flag's
   // fallback value, so every job still routes to the batch queue for real.
-  getLdFlagValue: vi.fn(async () => 'all'),
-}))
-
-vi.mock(import('@/helpers/launch-darkly'), () => ({
-  getLdFlagValue: mocks.getLdFlagValue,
 }))
 
 vi.mock(import('@/apps/m365-excel/common/workbook-session'), () => ({
@@ -367,7 +362,6 @@ describe('m365-excel batch worker (integration)', () => {
     addSpanTags = spyOnSpanTags()
     mocks.request.mockReset()
     mocks.acquire.mockResolvedValue({ request: mocks.request })
-    mocks.getLdFlagValue.mockImplementation(async () => 'all')
     // Lock disabled by default; the per-file lock tests opt in per test.
     mocks.getLockKey.mockResolvedValue(null)
     // File access granted by default; the partial-failure tests reject one job.

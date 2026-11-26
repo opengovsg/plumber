@@ -6,9 +6,14 @@ import apps from '@/apps'
 import appConfig from '@/config/app'
 import { APP_FLAG_REGEX } from '@/config/flags'
 
-const client = init(appConfig.launchDarklySdkKey, {
-  offline: appConfig.launchDarklyOffline,
-})
+import { launchDarklyTestData } from './launch-darkly-test-data'
+
+const client = init(
+  appConfig.launchDarklySdkKey,
+  appConfig.launchDarklyUseTestData
+    ? { updateProcessor: launchDarklyTestData.getFactory(), sendEvents: false }
+    : { offline: appConfig.launchDarklyOffline },
+)
 
 // No top level awaits means that the 1st call _might_ need to wait a bit longer
 // for init... :(

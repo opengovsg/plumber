@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import Flow from '@/models/flow'
 import Step from '@/models/step'
@@ -10,22 +10,7 @@ import { createFlowWithStepsService } from '../create-flow-with-steps'
 import { createStepService } from '../create-step'
 import { deleteStepService } from '../delete-step'
 
-const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
-}))
-
-vi.mock(import('@/helpers/launch-darkly'), () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
-}))
-
 describe(deleteStepService, () => {
-  beforeEach(() => {
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
-  })
-
   it('rejects deletion from a published pipe', async () => {
     const user = await User.query().insertAndFetch({
       id: randomUUID(),

@@ -13,18 +13,11 @@ import { registerConnectionService } from '../register-connection'
 const mocks = vi.hoisted(() => ({
   isStillVerified: vi.fn().mockResolvedValue(true),
   registerConnection: vi.fn().mockResolvedValue(undefined),
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
   globalVariable: vi.fn().mockResolvedValue({}),
 }))
 
 vi.mock(import('@/helpers/global-variable'), () => ({
   default: mocks.globalVariable,
-}))
-
-vi.mock(import('@/helpers/launch-darkly'), () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
 vi.mock(import('@/apps'), () => ({
@@ -48,8 +41,6 @@ describe(registerConnectionService, () => {
 
   beforeEach(async () => {
     vi.clearAllMocks()
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
     mocks.isStillVerified.mockResolvedValue(true)
     mocks.registerConnection.mockResolvedValue(undefined)
     mocks.globalVariable.mockResolvedValue({})

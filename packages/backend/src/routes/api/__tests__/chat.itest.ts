@@ -1,8 +1,11 @@
 import type { Request, Response } from 'express'
+import type { MockInstance } from 'vitest'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import * as launchDarkly from '@/helpers/launch-darkly'
+import { setLdFlags } from '@/test/launch-darkly-flags'
+
 const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
   getPrompt: vi.fn(),
   getActiveTraceId: vi.fn(),
   updateActiveObservation: vi.fn(),
@@ -12,14 +15,8 @@ const mocks = vi.hoisted(() => ({
   createUIMessageStream: vi.fn(),
   createUIMessageStreamResponse: vi.fn(),
   pipeWebResponseToExpress: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
   createMcpBridgeTools: vi.fn(),
   convertToModelMessages: vi.fn((msgs) => msgs),
-}))
-
-vi.mock(import('@/helpers/launch-darkly'), () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
 vi.mock(import('@/helpers/ai/get-prompt'), () => ({
@@ -102,6 +99,8 @@ describe('Chat Route Handler', () => {
     return postHandler(req, res)
   }
 
+  let getAllLdFlagsSpy: MockInstance<typeof launchDarkly.getAllLdFlags>
+
   beforeEach(() => {
     vi.clearAllMocks()
 
@@ -112,6 +111,7 @@ describe('Chat Route Handler', () => {
     }
 
     mocks.observe.mockImplementation((fn) => fn)
+    getAllLdFlagsSpy = vi.spyOn(launchDarkly, 'getAllLdFlags')
 
     mockReq = {
       body: {
@@ -192,7 +192,7 @@ describe('Chat Route Handler', () => {
   describe('Handler Behavior', () => {
     it('should process authenticated requests', async () => {
       // Context is set by middleware before reaching handler
-      mocks.getAllLdFlags.mockResolvedValueOnce({
+      await setLdFlags({
         'ai-builder': {
           enabled: true,
           config: {
@@ -209,7 +209,7 @@ describe('Chat Route Handler', () => {
 
       await executeChatPostHandler(mockReq, mockRes)
 
-      expect(mocks.getAllLdFlags).toHaveBeenCalledWith('test@plumber.gov.sg')
+      expect(getAllLdFlagsSpy).toHaveBeenCalledWith('test@plumber.gov.sg')
     })
 
     it('should throw error when context is missing user', async () => {
@@ -219,7 +219,7 @@ describe('Chat Route Handler', () => {
       await expect(executeChatPostHandler(mockReq, mockRes)).rejects.toThrow()
 
       // Should not reach LaunchDarkly since context is missing
-      expect(mocks.getAllLdFlags).not.toHaveBeenCalled()
+      expect(getAllLdFlagsSpy).not.toHaveBeenCalled()
     })
 
     it('should use authenticated user email for feature flag lookup', async () => {
@@ -234,7 +234,7 @@ describe('Chat Route Handler', () => {
         isAdminOperation: false,
       }
 
-      mocks.getAllLdFlags.mockResolvedValueOnce({
+      await setLdFlags({
         'ai-builder': {
           enabled: true,
           config: {
@@ -252,7 +252,7 @@ describe('Chat Route Handler', () => {
 
       await executeChatPostHandler(mockReq, mockRes)
 
-      expect(mocks.getAllLdFlags).toHaveBeenCalledWith(
+      expect(getAllLdFlagsSpy).toHaveBeenCalledWith(
         'feature-test@plumber.gov.sg',
       )
     })
@@ -263,7 +263,7 @@ describe('Chat Route Handler', () => {
         messages: [],
       }
 
-      mocks.getAllLdFlags.mockResolvedValueOnce({
+      await setLdFlags({
         'ai-builder': {
           enabled: true,
           config: {
@@ -335,13 +335,12 @@ describe('Chat Route Handler', () => {
         ],
       }
 
-      mocks.getAllLdFlags.mockResolvedValueOnce({
+      await setLdFlags({
         'ai-builder': {
           enabled: true,
           config: { chatPromptName: 'chat-v0', version: 'production' },
         },
       })
-      mocks.getRestrictedAppKeys.mockReturnValueOnce([])
       mocks.getPrompt.mockResolvedValueOnce({
         prompt: 'test prompt',
         toJSON: vi.fn(),
@@ -381,13 +380,12 @@ describe('Chat Route Handler', () => {
         ],
       }
 
-      mocks.getAllLdFlags.mockResolvedValueOnce({
+      await setLdFlags({
         'ai-builder': {
           enabled: true,
           config: { chatPromptName: 'chat-v0', version: 'production' },
         },
       })
-      mocks.getRestrictedAppKeys.mockReturnValueOnce([])
       mocks.getPrompt.mockResolvedValueOnce({
         prompt: 'test prompt',
         toJSON: vi.fn(),
@@ -418,7 +416,7 @@ describe('Chat Route Handler', () => {
         }
       })
 
-      mocks.getAllLdFlags.mockResolvedValueOnce({
+      await setLdFlags({
         'ai-builder': {
           enabled: true,
           config: {
@@ -427,9 +425,8 @@ describe('Chat Route Handler', () => {
           },
         },
         'app_m365-excel': true, // Excel enabled
-        'app_other-app': false, // Other app disabled
+        app_aisay: false, // Other app disabled
       })
-      mocks.getRestrictedAppKeys.mockReturnValueOnce(['other-app'])
       mocks.getPrompt.mockResolvedValueOnce({
         prompt: 'test prompt',
         toJSON: vi.fn(),
@@ -442,7 +439,7 @@ describe('Chat Route Handler', () => {
       expect(capturedMessages[0]).toMatchObject({
         role: 'system',
         content: expect.stringContaining(
-          'this user does not have access to the following apps: other-app',
+          'this user does not have access to the following apps: aisay',
         ),
       })
       expect(capturedMessages[0].content).not.toContain('m365-excel')
@@ -464,7 +461,7 @@ describe('Chat Route Handler', () => {
         }
       })
 
-      mocks.getAllLdFlags.mockResolvedValueOnce({
+      await setLdFlags({
         'ai-builder': {
           enabled: true,
           config: {
@@ -474,7 +471,6 @@ describe('Chat Route Handler', () => {
         },
         'app_m365-excel': false, // Excel disabled
       })
-      mocks.getRestrictedAppKeys.mockReturnValueOnce(['m365-excel'])
       mocks.getPrompt.mockResolvedValueOnce({
         prompt: 'test prompt',
         toJSON: vi.fn(),
@@ -508,7 +504,7 @@ describe('Chat Route Handler', () => {
         }
       })
 
-      mocks.getAllLdFlags.mockResolvedValueOnce({
+      await setLdFlags({
         'ai-builder': {
           enabled: true,
           config: {
@@ -519,7 +515,6 @@ describe('Chat Route Handler', () => {
         'app_m365-excel': true,
         'some-other-flag': false, // Non-app flag
       })
-      mocks.getRestrictedAppKeys.mockReturnValueOnce([])
       mocks.getPrompt.mockResolvedValueOnce({
         prompt: 'test prompt',
         toJSON: vi.fn(),
@@ -557,7 +552,7 @@ describe('Chat Route Handler', () => {
         isAdminOperation: true,
       }
 
-      mocks.getAllLdFlags.mockResolvedValueOnce({
+      await setLdFlags({
         'ai-builder': {
           enabled: true,
           config: {
@@ -575,7 +570,7 @@ describe('Chat Route Handler', () => {
 
       await executeChatPostHandler(mockReq, mockRes)
 
-      expect(mocks.getAllLdFlags).toHaveBeenCalledWith('admin@plumber.gov.sg')
+      expect(getAllLdFlagsSpy).toHaveBeenCalledWith('admin@plumber.gov.sg')
     })
   })
 })

@@ -42,6 +42,7 @@ export interface CoreConfig {
   }
   launchDarklySdkKey: string
   launchDarklyOffline: boolean
+  launchDarklyUseTestData: boolean
   maxJobAttempts: number
   onboardingEmailWebhookUrl: string
   tilesPostgres: {
@@ -163,6 +164,8 @@ const coreConfig: CoreConfig = {
   // IMPORTANT: deployed environments must never skip LD, so only development honours it.
   launchDarklyOffline:
     appEnvConfig.isDev && process.env.LAUNCH_DARKLY_OFFLINE === 'true',
+  // Integration tests serve flags from LaunchDarkly's TestData instead of its servers.
+  launchDarklyUseTestData: process.env.LAUNCH_DARKLY_USE_TEST_DATA === 'true',
   maxJobAttempts: Number(process.env.MAX_JOB_ATTEMPTS ?? '10'),
   onboardingEmailWebhookUrl: process.env.ONBOARDING_EMAIL_WEBHOOK_URL || '',
   tilesPostgres: {

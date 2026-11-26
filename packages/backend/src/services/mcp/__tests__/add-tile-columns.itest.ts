@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { UserFacingError } from '@/errors/user-facing-error'
 import TableMetadata from '@/models/table-metadata'
@@ -14,19 +14,7 @@ import {
 import { addTileColumnsService } from '../add-tile-columns'
 import { createTileService } from '../create-tile'
 
-const mocks = vi.hoisted(() => ({
-  getLdFlagValue: vi.fn().mockResolvedValue('pg'),
-}))
-
-vi.mock(import('@/helpers/launch-darkly'), () => ({
-  getLdFlagValue: mocks.getLdFlagValue,
-}))
-
 describe(addTileColumnsService, () => {
-  beforeEach(() => {
-    mocks.getLdFlagValue.mockResolvedValue('pg')
-  })
-
   it('adds new columns and skips names that already exist', async () => {
     const context = await generateMockContext()
 

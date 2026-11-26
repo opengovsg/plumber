@@ -8,6 +8,7 @@ import { BadUserInputError } from '@/errors/graphql-errors'
 import { STEP_PARAMETERS_TOO_LARGE_MESSAGE } from '@/helpers/step-parameter-limits'
 import Flow from '@/models/flow'
 import User from '@/models/user'
+import { setLdFlag } from '@/test/launch-darkly-flags'
 
 import { MrfPipeStepsError, MrfStageStepsError } from '../add-mrf-actions'
 import {
@@ -16,8 +17,6 @@ import {
 } from '../create-flow-with-steps'
 
 const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
   fetchPublicForm: vi.fn(),
   createMrfSteps: vi.fn(),
   createStepInTransaction: vi.fn(),
@@ -45,11 +44,6 @@ vi.mock(
     return { ...actual, createMrfSteps: mocks.createMrfSteps }
   },
 )
-
-vi.mock(import('@/helpers/launch-darkly'), () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
-}))
 
 vi.mock(import('../fetch-public-form'), () => ({
   fetchPublicForm: mocks.fetchPublicForm,
@@ -98,13 +92,9 @@ const formsgTrigger = {
 describe(createFlowWithStepsService, () => {
   beforeEach(async () => {
     mocks.fetchPublicForm.mockReset()
-    mocks.getAllLdFlags.mockResolvedValue({
-      'ai-builder': {
-        enabled: true,
-        config: {
-          version: 'production',
-        },
-      },
+    await setLdFlag('ai-builder', {
+      enabled: true,
+      config: { version: 'production' },
     })
   })
 

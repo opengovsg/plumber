@@ -60,6 +60,7 @@ const sharedTest = {
     getPath('./test/redis-reset-setup.ts'),
     getPath('./test/dynamodb-reset-setup.ts'),
     getPath('./test/silence-logger-setup.ts'),
+    getPath('./test/launch-darkly-reset-setup.ts'),
   ],
   // Wiping DynamoDB after large tile row tests (e.g. 10k rows) can exceed 10s.
   hookTimeout: 120_000,
@@ -97,6 +98,7 @@ export const integrationProjects = [
       isolate: false,
       env: {
         PLUMBER_ITEST_PROJECT: 'shared',
+        LAUNCH_DARKLY_USE_TEST_DATA: 'true',
       },
     },
   },
@@ -109,6 +111,7 @@ export const integrationProjects = [
       isolate: true,
       env: {
         PLUMBER_ITEST_PROJECT: 'isolated',
+        LAUNCH_DARKLY_USE_TEST_DATA: 'true',
       },
     },
   },

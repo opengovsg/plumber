@@ -12,18 +12,11 @@ import { createFlowWithStepsService } from '../create-flow-with-steps'
 import { updateStepParametersService } from '../update-step-parameters'
 
 const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
   verifyConnectionRegistrationService: vi.fn(),
   registerConnectionService: vi.fn(),
   fetchFormSchema: vi.fn(),
   globalVariable: vi.fn().mockResolvedValue({}),
   parseFormIdFormat: vi.fn().mockReturnValue('abc123'),
-}))
-
-vi.mock(import('@/helpers/launch-darkly'), () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
 vi.mock(import('../verify-connection-registration'), () => ({
@@ -70,8 +63,6 @@ beforeEach(() => {
 describe(updateStepParametersService, () => {
   beforeEach(() => {
     // Return no LD flags so no apps are restricted
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
   })
 
   it('saves only field keys defined in the action schema, silently dropping unknown keys', async () => {

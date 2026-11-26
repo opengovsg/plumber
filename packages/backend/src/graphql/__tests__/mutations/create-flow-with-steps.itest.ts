@@ -3,38 +3,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { StepEnumType } from '@/graphql/__generated__/types.generated'
 import createFlowWithSteps from '@/graphql/mutations/ai/create-flow-with-steps'
-import * as launchDarkly from '@/helpers/launch-darkly'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { setLdFlag } from '@/test/launch-darkly-flags'
 import type Context from '@/types/express/context'
-
-const getAllLdFlags = vi.fn()
-const getRestrictedAppKeys = vi.fn()
 
 describe('createFlowWithSteps mutation integration tests', () => {
   let testUser: User
   let context: Context
 
   beforeEach(async () => {
-    vi.spyOn(launchDarkly, 'getAllLdFlags').mockImplementation(
-      getAllLdFlags as never,
-    )
-    vi.spyOn(launchDarkly, 'getRestrictedAppKeys').mockImplementation(
-      getRestrictedAppKeys as never,
-    )
-
     // Clean up database before each test
     await Step.query().delete()
     await Flow.query().delete()
 
-    getAllLdFlags.mockResolvedValue({
-      'ai-builder': {
-        enabled: true,
-        config: {
-          version: 'production',
-        },
-      },
+    await setLdFlag('ai-builder', {
+      enabled: true,
+      config: { version: 'production' },
     })
 
     testUser = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
@@ -925,7 +911,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
 
   describe('restricted app keys validation', () => {
     it('should throw error when using a restricted action app key', async () => {
-      getRestrictedAppKeys.mockReturnValueOnce(['aisay'])
+      await setLdFlag('app_aisay', false)
 
       const params = {
         input: {
@@ -958,7 +944,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
     })
 
     it('should throw error when using a restricted trigger app key', async () => {
-      getRestrictedAppKeys.mockReturnValueOnce(['gathersg'])
+      await setLdFlag('app_gathersg', false)
 
       const params = {
         input: {

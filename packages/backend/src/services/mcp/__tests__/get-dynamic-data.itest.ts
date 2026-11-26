@@ -9,14 +9,7 @@ import User from '@/models/user'
 import { getDynamicDataService } from '../get-dynamic-data'
 
 const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
   runDynamicData: vi.fn(),
-}))
-
-vi.mock(import('@/helpers/launch-darkly'), () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
 // Extend real apps registry with a test app that has local dynamic data —
@@ -48,8 +41,6 @@ vi.mock(import('@/apps'), async (importOriginal) => {
 describe(getDynamicDataService, () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
     mocks.runDynamicData.mockResolvedValue({
       data: [{ name: 'Thing One', value: 'thing-1' }],
     })

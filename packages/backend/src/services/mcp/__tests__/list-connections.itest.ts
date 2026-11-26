@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import App from '@/models/app'
 import Connection from '@/models/connection'
@@ -8,22 +8,7 @@ import User from '@/models/user'
 
 import { listConnectionsService } from '../list-connections'
 
-const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
-}))
-
-vi.mock(import('@/helpers/launch-darkly'), () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
-}))
-
 describe(listConnectionsService, () => {
-  beforeEach(() => {
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
-  })
-
   afterEach(() => {
     vi.restoreAllMocks()
   })

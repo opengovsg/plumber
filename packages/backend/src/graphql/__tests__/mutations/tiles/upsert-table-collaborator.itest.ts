@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { BadUserInputError, ForbiddenError } from '@/errors/graphql-errors'
 import type TableMetadata from '@/models/table-metadata'
@@ -8,15 +8,6 @@ import type Context from '@/types/express/context'
 
 import upsertTableCollaborator from '../../../mutations/tiles/upsert-table-collaborator'
 import { generateMockContext, generateMockTable } from './table.mock'
-
-const mocks = vi.hoisted(() => ({
-  // Empty string means no login block, so new collaborators are allowed.
-  getLdFlagValue: vi.fn().mockResolvedValue(''),
-}))
-
-vi.mock(import('@/helpers/launch-darkly'), () => ({
-  getLdFlagValue: mocks.getLdFlagValue,
-}))
 
 describe.each<[DatabaseType]>([['ddb'], ['pg']])(
   'update table collaborators: %s',
