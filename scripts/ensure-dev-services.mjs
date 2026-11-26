@@ -95,7 +95,8 @@ if (
 // IMPORTANT: worktrees share one database, so a branch-only migration makes knex reject older worktrees.
 const knexCli = backendRequire.resolve('knex/bin/cli.js')
 if (
-  !runStep(process.execPath, [knexCli, 'migrate:latest'], {
+  // knex only auto-loads TypeScript through ts-node and a few others, not tsx, so preload it for knexfile.ts.
+  !runStep(process.execPath, ['--import', 'tsx', knexCli, 'migrate:latest'], {
     cwd: backendDir,
     env: readShellEnv(),
   })
@@ -117,7 +118,7 @@ if (
   !runStep(
     process.execPath,
     [
-      backendRequire.resolve('ts-node/dist/bin.js'),
+      backendRequire.resolve('tsx/cli'),
       'src/db/dynamodb_seeds/create_table.ts',
     ],
     { cwd: backendDir, env: readShellEnv() },
