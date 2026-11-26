@@ -149,7 +149,6 @@ export default defineConfig({
         'packages/backend/src/graphql/__tests__/mutations/retry-execution-step.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/tiles/create-row.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/tiles/upsert-table-collaborator.itest.ts',
-        'packages/backend/src/graphql/__tests__/mutations/update-flow-status.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/update-flow-transfer-status.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/update-step.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/verify-connection.itest.ts',
