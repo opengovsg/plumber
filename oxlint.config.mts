@@ -59,6 +59,8 @@ export default defineConfig({
     'landmines-structure/colocated-tests': 'off',
     // Unit tests mock modules by design. no-test-doubles covers integration tests.
     'anti-slop/no-module-mocking': 'off',
+    // Too noisy for the existing codebase: 2,354 assertions with no autofix.
+    'anti-slop/require-safety-comment-for-type-assertion': 'off',
     curly: 'error',
     'no-console': [
       'warn',
