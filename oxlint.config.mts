@@ -130,6 +130,20 @@ export default defineConfig({
   },
   overrides: [
     {
+      // Unit tests and shared mock helpers replace dependencies by design. Integration tests (*.itest.ts) keep the rule.
+      files: [
+        '**/*.test.ts',
+        '**/*.test.tsx',
+        '**/*.mock.ts',
+        '**/*-mock.ts',
+        'packages/backend/src/test/spy-on-*.ts',
+        'packages/backend/test/mock-*.ts',
+      ],
+      rules: {
+        'landmines-testing/no-test-doubles': 'off',
+      },
+    },
+    {
       files: ['**/*.ts', '**/*.tsx'],
       rules: {
         'no-unused-vars': [
