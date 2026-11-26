@@ -26,7 +26,7 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
 describe('withLock (integration)', () => {
   it("returns fn's result when the release fails after fn settled (not routed to onContention)", async () => {
     const key = 'wl:release-fail'
-    const errorSpy = vi.spyOn(logger, 'error').mockReturnValue(logger)
+    const errorSpy = vi.spyOn(logger, 'error')
 
     const result = await withLock(
       key,

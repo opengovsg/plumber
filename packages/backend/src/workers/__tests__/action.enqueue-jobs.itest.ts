@@ -22,15 +22,6 @@ const mocks = vi.hoisted(() => ({
   enqueueActionJob: vi.fn(async () => ({})),
 }))
 
-vi.mock(import('@/helpers/tracer'), () => ({
-  default: {
-    scope: vi.fn(() => ({
-      active: vi.fn(),
-    })),
-    wrap: vi.fn((_, callback) => callback),
-  },
-}))
-
 vi.mock(import('@/models/step'), () => ({
   default: {
     query: vi.fn(() => ({

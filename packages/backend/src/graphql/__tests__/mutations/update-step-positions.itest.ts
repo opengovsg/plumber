@@ -405,7 +405,7 @@ describe('updateStepPositions endStepId repair', () => {
       updatedBy: owner.id,
     })
 
-    loggerInfoSpy = vi.spyOn(logger, 'info').mockReturnValue(logger)
+    loggerInfoSpy = vi.spyOn(logger, 'info')
   })
 
   it('moves the endStep marker to the new highest member after an interior reorder', async () => {

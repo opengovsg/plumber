@@ -24,6 +24,7 @@ import {
   enqueueActionJob,
   mainActionQueue,
 } from '@/queues/action'
+import { spyOnSpanTags } from '@/test/spy-on-span-tags'
 import {
   appActionBatchWorkers,
   appActionWorkers,
@@ -50,9 +51,6 @@ const mocks = vi.hoisted(() => ({
   acquire: vi.fn(),
   request: vi.fn(),
   // dd-trace span tag sink, so we can assert the Phase 4 batch span measures.
-  addSpanTags: vi.fn(),
-  logInfo: vi.fn(),
-  logError: vi.fn(),
   // The action's getLockKey hook. Defaults to null (lock disabled) so the
   // happy-path tests are unaffected; the per-file lock tests override it to
   // engage the REAL distributed lock (imported below, unmocked).
@@ -106,21 +104,6 @@ vi.mock(import('@/apps/m365-excel/common/auth-data'), () => ({
 
 // scope/wrap are plain functions (not vi.fn) so the mock reset and restore in
 // afterEach cannot wipe them and break tracing in the next test.
-vi.mock(import('@/helpers/tracer'), () => ({
-  default: {
-    scope: () => ({ active: () => ({ addTags: mocks.addSpanTags }) }),
-    wrap: (_name: string, callback: unknown) => callback,
-  },
-}))
-
-vi.mock(import('@/helpers/logger'), () => ({
-  default: {
-    info: mocks.logInfo,
-    error: mocks.logError,
-    warn: vi.fn(),
-  },
-}))
-
 // The worker's `failed` handler sends an error email on permanent failure; we
 // only care that it marks the execution failed, so stub the email out.
 vi.mock(import('@/helpers/generate-error-email'), () => ({
@@ -366,6 +349,8 @@ async function waitFor(
   )
 }
 
+let addSpanTags: ReturnType<typeof spyOnSpanTags>
+
 describe('m365-excel batch worker (integration)', () => {
   let originalBatchState: WorkerState
   let originalMainState: WorkerState
@@ -379,6 +364,7 @@ describe('m365-excel batch worker (integration)', () => {
 
   beforeEach(async () => {
     trackedExecutionIds = []
+    addSpanTags = spyOnSpanTags()
     mocks.request.mockReset()
     mocks.acquire.mockResolvedValue({ request: mocks.request })
     mocks.getLdFlagValue.mockImplementation(async () => 'all')
@@ -477,7 +463,7 @@ describe('m365-excel batch worker (integration)', () => {
     expect(nextStepJobs).toHaveLength(rowValues.length)
 
     // Phase 4 span measures on the processed batch.
-    expect(mocks.addSpanTags).toHaveBeenCalledWith(
+    expect(addSpanTags).toHaveBeenCalledWith(
       expect.objectContaining({
         'batch.size': rowValues.length,
         'batch.configured_size': 10,
@@ -485,7 +471,7 @@ describe('m365-excel batch worker (integration)', () => {
         'm365.api_calls_saved': rowValues.length - 1,
       }),
     )
-    expect(mocks.addSpanTags).toHaveBeenCalledWith(
+    expect(addSpanTags).toHaveBeenCalledWith(
       expect.objectContaining({ 'batch.outcome': 'success' }),
     )
   }, 30_000)
@@ -567,7 +553,7 @@ describe('m365-excel batch worker (integration)', () => {
 
     // ...and the single multi-row POST is not retried (non-retriable error).
     expect(postConfigs()).toHaveLength(1)
-    expect(mocks.addSpanTags).toHaveBeenCalledWith(
+    expect(addSpanTags).toHaveBeenCalledWith(
       expect.objectContaining({ 'batch.outcome': 'failed' }),
     )
   }, 30_000)
@@ -1075,7 +1061,7 @@ describe('m365-excel batch worker (integration)', () => {
         good.length,
       )
 
-      expect(mocks.addSpanTags).toHaveBeenCalledWith(
+      expect(addSpanTags).toHaveBeenCalledWith(
         expect.objectContaining({
           'batch.outcome': 'partial',
           'batch.succeeded_count': good.length,
@@ -1127,7 +1113,7 @@ describe('m365-excel batch worker (integration)', () => {
       await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
       // Every job isolated-failed (no retry), so all show on the failed set.
       await expect(batchQueue.getFailed()).resolves.toHaveLength(flows.length)
-      expect(mocks.addSpanTags).toHaveBeenCalledWith(
+      expect(addSpanTags).toHaveBeenCalledWith(
         expect.objectContaining({
           'batch.outcome': 'failed',
           'batch.succeeded_count': 0,
@@ -1163,7 +1149,7 @@ describe('m365-excel batch worker (integration)', () => {
       await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
       // Every job isolated-failed (no retry), so all show on the failed set.
       await expect(batchQueue.getFailed()).resolves.toHaveLength(flows.length)
-      expect(mocks.addSpanTags).toHaveBeenCalledWith(
+      expect(addSpanTags).toHaveBeenCalledWith(
         expect.objectContaining({
           'batch.outcome': 'failed',
           'batch.succeeded_count': 0,

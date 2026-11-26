@@ -6,9 +6,11 @@ import {
   describe,
   expect,
   it,
+  type MockInstance,
   vi,
 } from 'vitest'
 
+import logger from '@/helpers/logger'
 import flowQueue from '@/queues/flow'
 import { worker as flowWorker } from '@/workers/flow'
 
@@ -20,9 +22,6 @@ const mocks = vi.hoisted(() => ({
     data: [],
     error: null,
   })),
-  logInfo: vi.fn(),
-  logError: vi.fn(),
-  logWarn: vi.fn(),
   flowQueryResult: vi.fn(() => ({
     active: true,
     getTriggerStep: vi.fn(async () => ({})),
@@ -32,14 +31,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock(import('@/queues/trigger'), () => ({
   default: {
     add: vi.fn(),
-  },
-}))
-
-vi.mock(import('@/helpers/logger'), () => ({
-  default: {
-    info: mocks.logInfo,
-    error: mocks.logError,
-    warn: mocks.logWarn,
   },
 }))
 
@@ -57,6 +48,9 @@ vi.mock(import('@/services/flow'), () => ({
   processFlow: mocks.processFlow,
 }))
 
+let logInfo: MockInstance<typeof logger.info>
+let logError: MockInstance<typeof logger.error>
+
 describe('Flow worker', () => {
   let originalWorkerState: WorkerState | null = null
 
@@ -67,6 +61,8 @@ describe('Flow worker', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    logInfo = vi.spyOn(logger, 'info')
+    logError = vi.spyOn(logger, 'error')
     mocks.processFlow.mockReset()
     mocks.processFlow.mockResolvedValue({
       data: [],
@@ -112,7 +108,7 @@ describe('Flow worker', () => {
 
       await jobProcessed
 
-      expect(mocks.logInfo).toHaveBeenCalledWith(
+      expect(logInfo).toHaveBeenCalledWith(
         `JOB ID: ${job.id} - FLOW ID: test-flow-id has started!`,
       )
     })
@@ -140,7 +136,7 @@ describe('Flow worker', () => {
 
       await jobProcessed
 
-      expect(mocks.logError).toHaveBeenCalledWith(
+      expect(logError).toHaveBeenCalledWith(
         `JOB ID: ${job.id} - FLOW ID: test-flow-id has failed to start with some error`,
       )
     })
@@ -167,7 +163,7 @@ describe('Flow worker', () => {
       )
       await jobProcessed
 
-      expect(mocks.logError).toHaveBeenCalledWith(
+      expect(logError).toHaveBeenCalledWith(
         'Worker errored with callback error',
         expect.any(Object),
       )

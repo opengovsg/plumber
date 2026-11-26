@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   createUIMessageStream: vi.fn(),
   createUIMessageStreamResponse: vi.fn(),
   pipeWebResponseToExpress: vi.fn(),
-  loggerError: vi.fn(),
   getRestrictedAppKeys: vi.fn(),
   createMcpBridgeTools: vi.fn(),
   convertToModelMessages: vi.fn((msgs) => msgs),
@@ -61,13 +60,6 @@ vi.mock(import('jsonwebtoken'), () => ({
 
 vi.mock(import('@/helpers/stream'), () => ({
   pipeWebResponseToExpress: mocks.pipeWebResponseToExpress,
-}))
-
-vi.mock(import('@/helpers/logger'), () => ({
-  default: {
-    info: vi.fn(),
-    error: mocks.loggerError,
-  },
 }))
 
 vi.mock(import('@/helpers/pair'), () => ({

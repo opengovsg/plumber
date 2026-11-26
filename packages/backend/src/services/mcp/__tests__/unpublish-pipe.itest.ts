@@ -70,7 +70,7 @@ describe(unpublishPipeService, () => {
   it('unpublishes a scheduled pipe when no repeatable job remains', async () => {
     const owner = await createUser('scheduler-owner')
     const flow = await createPipe(owner, 'scheduler')
-    vi.spyOn(logger, 'warn').mockReturnValue(logger)
+    vi.spyOn(logger, 'warn')
     vi.spyOn(flowQueue, 'getRepeatableJobs').mockResolvedValue([])
 
     const result = await unpublishPipeService(owner, flow.id)

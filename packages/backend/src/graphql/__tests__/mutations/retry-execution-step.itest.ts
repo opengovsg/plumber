@@ -129,6 +129,7 @@ describe('retryExecutionStep mutation', () => {
   afterEach(() => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
+    vi.useRealTimers()
   })
 
   describe('authorization tests', () => {
@@ -234,7 +235,8 @@ describe('retryExecutionStep mutation', () => {
     })
 
     it('should stamp retryTimestamp on the job before calling retry', async () => {
-      vi.spyOn(Date, 'now').mockReturnValue(123_456_789)
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(123_456_789)
 
       await retryExecutionStep({}, { input: genericInputParams }, context)
 

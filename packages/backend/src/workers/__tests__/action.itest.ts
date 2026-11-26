@@ -9,16 +9,19 @@ import {
   describe,
   expect,
   it,
+  type MockInstance,
   vi,
 } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
 import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
+import logger from '@/helpers/logger'
 import {
   actionQueuesByName,
   enqueueActionJob,
   mainActionQueue,
 } from '@/queues/action'
+import { spyOnSpanTags } from '@/test/spy-on-span-tags'
 import { appActionWorkers, mainActionWorker } from '@/workers/action'
 
 import { backupWorker, flushQueue, restoreWorker } from './test-helpers'
@@ -28,27 +31,6 @@ const mocks = vi.hoisted(() => ({
   processAction: vi.fn(async () => ({})),
   exponentialBackoffWithJitter: vi.fn(() => 1),
   handleFailedStepAndThrow: vi.fn(),
-  logInfo: vi.fn(),
-  logError: vi.fn(),
-  addSpanTags: vi.fn(),
-}))
-
-vi.mock(import('@/helpers/logger'), () => ({
-  default: {
-    info: mocks.logInfo,
-    error: mocks.logError,
-  },
-}))
-
-vi.mock(import('@/helpers/tracer'), () => ({
-  default: {
-    scope: vi.fn(() => ({
-      active: vi.fn(() => ({
-        addTags: mocks.addSpanTags,
-      })),
-    })),
-    wrap: vi.fn((_, callback) => callback),
-  },
 }))
 
 vi.mock(import('@/models/step'), () => ({
@@ -77,6 +59,10 @@ vi.mock(import('@/helpers/backoff'), () => ({
   exponentialBackoffWithJitter: mocks.exponentialBackoffWithJitter,
 }))
 
+let logInfo: MockInstance<typeof logger.info>
+let logError: MockInstance<typeof logger.error>
+let addSpanTags: ReturnType<typeof spyOnSpanTags>
+
 describe('Action worker', () => {
   let originalWorkerState: WorkerState | null = null
 
@@ -87,6 +73,9 @@ describe('Action worker', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    logInfo = vi.spyOn(logger, 'info')
+    logError = vi.spyOn(logger, 'error')
+    addSpanTags = spyOnSpanTags()
     mocks.processAction.mockReset()
     mocks.processAction.mockResolvedValue({})
     mocks.handleFailedStepAndThrow.mockReset()
@@ -250,11 +239,11 @@ describe('Action worker', () => {
 
       await jobProcessed
 
-      expect(mocks.logInfo).toHaveBeenCalledWith(
+      expect(logInfo).toHaveBeenCalledWith(
         `[action] JOB ID: ${job.id} - FLOW ID: test-flow-id has started!`,
         expect.anything(),
       )
-      expect(mocks.logInfo).toHaveBeenCalledWith(
+      expect(logInfo).toHaveBeenCalledWith(
         `[action] JOB ID: ${job.id} - FLOW ID: test-flow-id has completed!`,
         expect.anything(),
       )
@@ -288,7 +277,7 @@ describe('Action worker', () => {
 
       // The log waits on the appKey lookup, so it lands after the `failed` event.
       await vi.waitFor(() =>
-        expect(mocks.logError).toHaveBeenCalledWith(
+        expect(logError).toHaveBeenCalledWith(
           `[action] JOB ID: ${job.id} - FLOW ID: test-flow-id has failed to start with some error`,
           expect.anything(),
         ),
@@ -323,7 +312,7 @@ describe('Action worker', () => {
       })
       await jobProcessed
 
-      expect(mocks.logError).toHaveBeenCalledWith(
+      expect(logError).toHaveBeenCalledWith(
         '[action] Worker errored with callback error',
         expect.any(Object),
       )
@@ -373,7 +362,7 @@ describe('Action worker', () => {
       })
       await jobProcessed
 
-      expect(mocks.addSpanTags).toHaveBeenCalledWith(
+      expect(addSpanTags).toHaveBeenCalledWith(
         expect.objectContaining({
           jobEnqueueTime: startTime,
           jobDelay: 0,
@@ -424,7 +413,7 @@ describe('Action worker', () => {
         await vi.advanceTimersByTimeAsync(delay)
         await jobProcessed
 
-        expect(mocks.addSpanTags).toHaveBeenCalledWith(
+        expect(addSpanTags).toHaveBeenCalledWith(
           expect.objectContaining({
             jobEnqueueTime: startTime,
             jobDelay: delay,
@@ -500,7 +489,7 @@ describe('Action worker', () => {
       await failedJob.retry()
       await jobProcessed
 
-      expect(mocks.addSpanTags).toHaveBeenCalledWith(
+      expect(addSpanTags).toHaveBeenCalledWith(
         expect.objectContaining({
           jobEnqueueTime: startTime,
           jobDelay: 0,

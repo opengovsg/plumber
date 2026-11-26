@@ -63,7 +63,7 @@ describe('duplicateBranch endStepId remap', () => {
       updatedBy: owner.id,
     })
 
-    loggerInfoSpy = vi.spyOn(logger, 'info').mockReturnValue(logger)
+    loggerInfoSpy = vi.spyOn(logger, 'info')
     vi.spyOn(Flow.prototype, 'patchLastUpdated').mockResolvedValue({
       updatedAt: testFlow.updatedAt,
     } as any)

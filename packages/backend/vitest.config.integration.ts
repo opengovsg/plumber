@@ -59,6 +59,7 @@ const sharedTest = {
     getPath('./test/pg-reset-db-setup.ts'),
     getPath('./test/redis-reset-setup.ts'),
     getPath('./test/dynamodb-reset-setup.ts'),
+    getPath('./test/silence-logger-setup.ts'),
   ],
   // Wiping DynamoDB after large tile row tests (e.g. 10k rows) can exceed 10s.
   hookTimeout: 120_000,

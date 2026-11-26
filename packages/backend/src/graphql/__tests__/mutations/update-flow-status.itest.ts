@@ -575,7 +575,7 @@ describe(updateFlowStatus, () => {
         .mockResolvedValue([{ id: 'someone-else', key: 'flow-someone-else' }])
       flowQueue.removeRepeatableByKey = vi.fn().mockResolvedValue(undefined)
 
-      const warnSpy = vi.spyOn(logger, 'warn').mockReturnValue(logger)
+      const warnSpy = vi.spyOn(logger, 'warn')
 
       const result = await updateFlowStatus(
         {},

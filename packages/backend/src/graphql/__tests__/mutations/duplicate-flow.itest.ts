@@ -66,7 +66,7 @@ describe('duplicateFlow endStepId remap', () => {
       isAdminOperation: false,
     } as unknown as Context
 
-    loggerErrorSpy = vi.spyOn(logger, 'error').mockReturnValue(logger)
+    loggerErrorSpy = vi.spyOn(logger, 'error')
   })
 
   it('remaps a block marker to the copied endStep id', async () => {

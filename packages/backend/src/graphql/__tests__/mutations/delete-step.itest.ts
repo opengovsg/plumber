@@ -333,7 +333,7 @@ describe('deleteStep mutation', () => {
       blockFlow.$relatedQuery('steps').orderBy('position', 'asc')
 
     beforeEach(async () => {
-      loggerErrorSpy = vi.spyOn(logger, 'error').mockReturnValue(logger)
+      loggerErrorSpy = vi.spyOn(logger, 'error')
       blockFlow = await owner.$relatedQuery('flows').insertAndFetch({
         name: 'Block Flow',
       })
