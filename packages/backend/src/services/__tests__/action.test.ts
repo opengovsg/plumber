@@ -306,7 +306,7 @@ describe(setActionOutputError, () => {
 
     setActionOutputError($, error)
 
-    expect($.actionOutput.error).toEqual({ error: error.message })
+    expect($.actionOutput.error).toStrictEqual({ error: error.message })
   })
 
   it('stores the parsed object when the message is a JSON object', () => {
@@ -320,7 +320,7 @@ describe(setActionOutputError, () => {
 
     setActionOutputError($, error)
 
-    expect($.actionOutput.error).toEqual(JSON.parse(error.message))
+    expect($.actionOutput.error).toStrictEqual(JSON.parse(error.message))
   })
 
   it.each([
@@ -334,7 +334,7 @@ describe(setActionOutputError, () => {
       new Error(JSON.stringify({ message, kind: 'internal' })),
     )
 
-    expect($.actionOutput.error).toEqual({ kind: 'internal' })
+    expect($.actionOutput.error).toStrictEqual({ kind: 'internal' })
   })
 
   it('keeps a parsed message field that is a string', () => {
@@ -345,6 +345,9 @@ describe(setActionOutputError, () => {
       new Error(JSON.stringify({ message: 'oops', kind: 'internal' })),
     )
 
-    expect($.actionOutput.error).toEqual({ message: 'oops', kind: 'internal' })
+    expect($.actionOutput.error).toStrictEqual({
+      message: 'oops',
+      kind: 'internal',
+    })
   })
 })

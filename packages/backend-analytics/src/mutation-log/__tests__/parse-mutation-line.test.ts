@@ -38,14 +38,14 @@ describe(parseRootField, () => {
 
 describe(parseVariables, () => {
   it('reads ids from logged variables', () => {
-    expect(parseVariables(logged({ input: { id: 'flow-1' } }))).toEqual({
+    expect(parseVariables(logged({ input: { id: 'flow-1' } }))).toStrictEqual({
       input: { id: 'flow-1' },
     })
   })
 
   it('keeps apostrophes inside values', () => {
     const variables = { input: { id: 'flow-1', name: "Kevin's pipe" } }
-    expect(parseVariables(logged(variables))).toEqual(variables)
+    expect(parseVariables(logged(variables))).toStrictEqual(variables)
   })
 
   it('keeps escaped double quotes and backslashes inside values', () => {
@@ -53,7 +53,7 @@ describe(parseVariables, () => {
       input: { id: 'flow-1', name: 'say "hi"', path: 'C:\\' },
     }
 
-    expect(parseVariables(logged(variables))).toEqual(variables)
+    expect(parseVariables(logged(variables))).toStrictEqual(variables)
   })
 
   it.each([null, '', '-', '[redacted]', "{'input':"])(
@@ -109,7 +109,7 @@ describe(extractIds, () => {
     ['createShareableTableLink', { tableId: 't1' }, { table_id: 't1' }],
     ['updateFlowTransferStatus', { input: { id: 'transfer-1' } }, {}],
   ])('reads the ids of %s', (rootField, variables, expected) => {
-    expect(extractIds(rootField, variables)).toEqual({
+    expect(extractIds(rootField, variables)).toStrictEqual({
       flow_id: null,
       step_id: null,
       table_id: null,
@@ -141,7 +141,7 @@ describe(toMutationLogRow, () => {
   }
 
   it('keeps the operation and the ids, and no other variable', () => {
-    expect(toMutationLogRow(line, PARAMETERS)).toEqual({
+    expect(toMutationLogRow(line, PARAMETERS)).toStrictEqual({
       ts: new Date('2026-11-05T03:12:45.123Z'),
       user_id: 'user-1',
       operation: 'updateFlowStatus',
@@ -257,7 +257,7 @@ describe(recoverVariables, () => {
   })
 
   it('recovers only the fields at their input position', () => {
-    expect(recoverVariables(variables)).toEqual({
+    expect(recoverVariables(variables)).toStrictEqual({
       input: {
         id: STEP,
         key: 'createTileRow',
@@ -304,7 +304,7 @@ describe(recoverVariables, () => {
       },
     })
 
-    expect(recoverVariables(noAppKey)).toEqual({
+    expect(recoverVariables(noAppKey)).toStrictEqual({
       input: { id: STEP, key: 'createTileRow', flow: { id: FLOW } },
     })
   })

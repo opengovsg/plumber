@@ -56,7 +56,7 @@ describe('appConfig.ses', () => {
         SES_SECRET_ACCESS_KEY: 'vapt-secret',
       })
 
-      expect(ses.credentials).toEqual({
+      expect(ses.credentials).toStrictEqual({
         accessKeyId: 'AKIAVAPT',
         secretAccessKey: 'vapt-secret',
       })

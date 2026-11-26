@@ -39,7 +39,7 @@ describe('Queue config', () => {
       executionId: 'test-step-id',
     })
 
-    expect(groupConfig).toEqual({
+    expect(groupConfig).toStrictEqual({
       id: 'mock-table-id-findSingleRow',
     })
   })
@@ -59,11 +59,11 @@ describe('Queue config', () => {
       executionId: 'test-step-id',
     })
 
-    expect(groupConfig).toEqual(undefined)
+    expect(groupConfig).toStrictEqual(undefined)
   })
 
   it('sets group concurrency to 1', () => {
-    expect(tilesApp.queue!.groupLimits).toEqual({
+    expect(tilesApp.queue!.groupLimits).toStrictEqual({
       type: 'concurrency',
       concurrency: 1,
     })

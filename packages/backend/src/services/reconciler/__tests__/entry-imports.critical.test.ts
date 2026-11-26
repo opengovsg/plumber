@@ -39,7 +39,7 @@ describe('reconciler entry imports', () => {
         'services/reconciler/checks/scheduler-pipes/fetch-published-scheduled-pipes.ts',
       ),
     )
-    expect([...reached].filter(isForbidden)).toEqual([])
+    expect([...reached].filter(isForbidden)).toStrictEqual([])
   })
 
   it('never loads the full app config, whose required env vars the task omits', () => {

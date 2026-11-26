@@ -21,7 +21,7 @@ describe(extractConnectionResult, () => {
       fields: { screenName: 'My Connection', apiKey: 'secret' },
     }
 
-    expect(extractConnectionResult(response, 'PaySG')).toEqual({
+    expect(extractConnectionResult(response, 'PaySG')).toStrictEqual({
       connectionId: 'conn-123',
       label: 'My Connection',
     })
@@ -33,7 +33,7 @@ describe(extractConnectionResult, () => {
       fields: { token: 'bot-token-value' },
     }
 
-    expect(extractConnectionResult(response, 'Telegram')).toEqual({
+    expect(extractConnectionResult(response, 'Telegram')).toStrictEqual({
       connectionId: 'conn-456',
       label: 'Telegram',
     })
@@ -49,7 +49,7 @@ describe(extractConnectionResult, () => {
       },
     }
 
-    expect(extractConnectionResult(response, 'PaySG')).toEqual({
+    expect(extractConnectionResult(response, 'PaySG')).toStrictEqual({
       connectionId: 'conn-789',
       label: 'My PaySG Account [STAGING]',
     })
@@ -65,7 +65,7 @@ describe(extractConnectionResult, () => {
       },
     }
 
-    expect(extractConnectionResult(response, 'Slack')).toEqual({
+    expect(extractConnectionResult(response, 'Slack')).toStrictEqual({
       connectionId: 'conn-abc',
       label: 'Jane Doe @ Acme Workspace',
     })

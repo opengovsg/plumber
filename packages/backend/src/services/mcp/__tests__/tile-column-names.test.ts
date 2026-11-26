@@ -32,7 +32,7 @@ describe(parseTileName, () => {
 
 describe(parseColumnNames, () => {
   it('trims names and preserves order', () => {
-    expect(parseColumnNames([' Name ', 'Start date'])).toEqual([
+    expect(parseColumnNames([' Name ', 'Start date'])).toStrictEqual([
       'Name',
       'Start date',
     ])
@@ -55,7 +55,7 @@ describe(parseColumnNames, () => {
   })
 
   it('accepts unicode names, matching updateTable', () => {
-    expect(parseColumnNames(['客户', 'Café', '🎉'])).toEqual([
+    expect(parseColumnNames(['客户', 'Café', '🎉'])).toStrictEqual([
       '客户',
       'Café',
       '🎉',

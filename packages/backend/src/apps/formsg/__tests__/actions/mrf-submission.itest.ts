@@ -112,7 +112,7 @@ describe('mrf-submission action (integration)', () => {
       const $ = createGlobalVariable(mrfStep, execution)
       const result = await action.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -243,7 +243,7 @@ describe('mrf-submission action (integration)', () => {
       const $ = createGlobalVariable(mrfStep, execution)
       const result = await action.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'jump-to-step',
           stepId: rejectStep.id,
@@ -290,7 +290,7 @@ describe('mrf-submission action (integration)', () => {
       const $ = createGlobalVariable(mrfStep, execution)
       const result = await action.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'stop-execution' },
       })
     })

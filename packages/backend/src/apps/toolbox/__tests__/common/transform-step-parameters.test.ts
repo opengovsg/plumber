@@ -23,7 +23,7 @@ describe(transformIfThenConditions, () => {
     })
 
     // The whole point: AND-ed rows stay together in one OR-group.
-    expect(result.conditions).toEqual([{ rows: oldRows }])
+    expect(result.conditions).toStrictEqual([{ rows: oldRows }])
     expect(result.conditions as unknown[]).toHaveLength(1)
     // branchName / depth preserved.
     expect(result.branchName).toBe('Branch 2')
@@ -39,7 +39,7 @@ describe(transformIfThenConditions, () => {
       ],
     }
 
-    expect(transformIfThenConditions(migrated)).toEqual(migrated)
+    expect(transformIfThenConditions(migrated)).toStrictEqual(migrated)
   })
 
   it('leaves parameters untouched when conditions is not an array', () => {
@@ -54,7 +54,7 @@ describe(transformIfThenConditions, () => {
       conditions: [],
     }
 
-    expect(transformIfThenConditions(params)).toEqual(params)
+    expect(transformIfThenConditions(params)).toStrictEqual(params)
   })
 })
 
@@ -67,7 +67,7 @@ describe(transformOnlyContinueIfConditions, () => {
       text: '1',
     })
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       conditions: [
         { rows: [{ field: '1', is: 'is', condition: 'equals', text: '1' }] },
       ],
@@ -87,7 +87,7 @@ describe(transformOnlyContinueIfConditions, () => {
     })
 
     expect(result.depth).toBe(2)
-    expect(result.conditions).toEqual([
+    expect(result.conditions).toStrictEqual([
       { rows: [{ field: '1', is: 'is', condition: 'equals', text: '1' }] },
     ])
   })
@@ -126,10 +126,12 @@ describe('stepTransformer wiring', () => {
     }
 
     const migrated = transformStepParameters('ifThen', v1, 1)
-    expect(migrated.conditions).toEqual([
+    expect(migrated.conditions).toStrictEqual([
       { rows: [{ field: 'a', is: 'is', condition: 'equals', text: 'a' }] },
     ])
 
-    expect(transformStepParameters('ifThen', migrated, 2)).toEqual(migrated)
+    expect(transformStepParameters('ifThen', migrated, 2)).toStrictEqual(
+      migrated,
+    )
   })
 })

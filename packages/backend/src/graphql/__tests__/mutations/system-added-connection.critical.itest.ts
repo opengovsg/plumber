@@ -97,7 +97,7 @@ describe('system-added connections', () => {
         )
 
         const stored = await Connection.query().findById(connection.id)
-        expect(stored?.formattedData).toEqual(originalData)
+        expect(stored?.formattedData).toStrictEqual(originalData)
       },
     )
 
@@ -133,7 +133,7 @@ describe('system-added connections', () => {
       ).rejects.toThrow(new ForbiddenError('This connection cannot be edited'))
 
       const stored = await Connection.query().findById(connection.id)
-      expect(stored?.formattedData).toEqual(originalData)
+      expect(stored?.formattedData).toStrictEqual(originalData)
     })
   })
 
@@ -156,7 +156,7 @@ describe('system-added connections', () => {
       ).rejects.toThrow(new ForbiddenError('This connection cannot be reset'))
 
       const stored = await Connection.query().findById(connection.id)
-      expect(stored?.formattedData).toEqual(originalData)
+      expect(stored?.formattedData).toStrictEqual(originalData)
     })
 
     it('resets a user-added connection to its screenName', async () => {
@@ -174,9 +174,9 @@ describe('system-added connections', () => {
       )
 
       expect(result?.id).toBe(connection.id)
-      expect(result?.formattedData).toEqual({ screenName: 'my_slack' })
+      expect(result?.formattedData).toStrictEqual({ screenName: 'my_slack' })
       const stored = await Connection.query().findById(connection.id)
-      expect(stored?.formattedData).toEqual({ screenName: 'my_slack' })
+      expect(stored?.formattedData).toStrictEqual({ screenName: 'my_slack' })
     })
   })
 })

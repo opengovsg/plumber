@@ -43,7 +43,7 @@ describe(toMcpToolRow, () => {
           parameters: { tableId: '[redacted]' },
         }),
       ),
-    ).toEqual({
+    ).toStrictEqual({
       ts: new Date('2026-11-05T03:12:45.123Z'),
       user_id: 'user-1',
       operation: 'mcp:update_step_parameters',

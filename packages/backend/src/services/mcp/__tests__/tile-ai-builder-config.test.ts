@@ -7,7 +7,7 @@ import {
 
 describe('tile AI builder config', () => {
   it('stamps create_tile origin', () => {
-    expect(createTileAiBuilderConfig('trace-1')).toEqual({
+    expect(createTileAiBuilderConfig('trace-1')).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-1',
       },
@@ -15,7 +15,9 @@ describe('tile AI builder config', () => {
   })
 
   it('stamps column origin', () => {
-    expect(createColumnAiBuilderConfig('trace-2', 'add_tile_columns')).toEqual({
+    expect(
+      createColumnAiBuilderConfig('trace-2', 'add_tile_columns'),
+    ).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-2',
         tool: 'add_tile_columns',

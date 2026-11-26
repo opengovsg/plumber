@@ -140,18 +140,18 @@ describe(filterStepsByApprovalBranch, () => {
   it('hides the reject path when the approval step is on "approve"', () => {
     expect(
       ids(filterStepsByApprovalBranch(steps, { approval: 'approve' })),
-    ).toEqual(['trigger', 'approval', 'approved-email'])
+    ).toStrictEqual(['trigger', 'approval', 'approved-email'])
   })
 
   it('shows only the approval step and its reject path on "reject"', () => {
     expect(
       ids(filterStepsByApprovalBranch(steps, { approval: 'reject' })),
-    ).toEqual(['trigger', 'approval', 'rejected-email'])
+    ).toStrictEqual(['trigger', 'approval', 'rejected-email'])
   })
 
   it('keeps every step when no approval step is selected', () => {
     expect(
       ids(filterStepsByApprovalBranch([plain('a'), plain('b')], {})),
-    ).toEqual(['a', 'b'])
+    ).toStrictEqual(['a', 'b'])
   })
 })

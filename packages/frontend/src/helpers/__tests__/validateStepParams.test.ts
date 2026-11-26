@@ -56,7 +56,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(false)
+    expect(shouldTestStepAgain).toStrictEqual(false)
   })
 
   it('flags a reference to a FormSG question that was deleted from the form', () => {
@@ -73,7 +73,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(true)
+    expect(shouldTestStepAgain).toStrictEqual(true)
   })
 
   it('flags a deleted question referenced from a nested parameter', () => {
@@ -95,7 +95,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(true)
+    expect(shouldTestStepAgain).toStrictEqual(true)
   })
 
   it('does not flag questions when the trigger recorded no field IDs', () => {
@@ -110,7 +110,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(false)
+    expect(shouldTestStepAgain).toStrictEqual(false)
   })
 
   it('does not flag non-question references such as submitter info', () => {
@@ -127,7 +127,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(false)
+    expect(shouldTestStepAgain).toStrictEqual(false)
   })
 
   it('ignores parameters that the step does not support', () => {
@@ -144,7 +144,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(false)
+    expect(shouldTestStepAgain).toStrictEqual(false)
   })
 
   it('does not flag a MyInfo children answer whose parent question still exists', () => {
@@ -161,7 +161,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(false)
+    expect(shouldTestStepAgain).toStrictEqual(false)
   })
 
   it('flags a MyInfo children answer whose parent question was deleted', () => {
@@ -178,7 +178,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(true)
+    expect(shouldTestStepAgain).toStrictEqual(true)
   })
 
   it('flags a MyInfo children answer whose parent question was recreated under a new ID', () => {
@@ -195,7 +195,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(true)
+    expect(shouldTestStepAgain).toStrictEqual(true)
   })
 
   it('does not flag a children subfield MyInfo added after the v2 schema', () => {
@@ -212,7 +212,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(false)
+    expect(shouldTestStepAgain).toStrictEqual(false)
   })
 
   it('flags a deleted question carrying a table variable modifier', () => {
@@ -229,7 +229,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(true)
+    expect(shouldTestStepAgain).toStrictEqual(true)
   })
 
   it('does not flag an existing question carrying a table variable modifier', () => {
@@ -246,7 +246,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(false)
+    expect(shouldTestStepAgain).toStrictEqual(false)
   })
 
   it.each([
@@ -274,7 +274,7 @@ describe(validateStepParams, () => {
         SUBSTEPS,
       )
 
-      expect(shouldTestStepAgain).toEqual(false)
+      expect(shouldTestStepAgain).toStrictEqual(false)
     },
   )
 
@@ -293,7 +293,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(false)
+    expect(shouldTestStepAgain).toStrictEqual(false)
   })
 
   it('flags a reference to a step that was reordered below this one', () => {
@@ -310,7 +310,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(true)
+    expect(shouldTestStepAgain).toStrictEqual(true)
   })
 
   it('still flags references to steps that no longer exist', () => {
@@ -322,7 +322,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toEqual(true)
+    expect(shouldTestStepAgain).toStrictEqual(true)
   })
 
   it('returns no test result when the step was never tested', () => {
@@ -332,7 +332,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(result.shouldTestStepAgain).toEqual(false)
+    expect(result.shouldTestStepAgain).toStrictEqual(false)
     expect(result.isTestSuccessful).toBeFalsy()
   })
 })

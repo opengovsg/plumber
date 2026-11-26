@@ -158,7 +158,7 @@ describe('Send SMS Action', () => {
         mocks.axiosRequestAdapter.mock.lastCall![0].data,
       )
 
-      expect(requestToPostman).toEqual(
+      expect(requestToPostman).toStrictEqual(
         expect.objectContaining({
           recipient: sentRecipientNumber,
         }),

@@ -88,7 +88,7 @@ describe('createSession', () => {
         initialSchema: 'user_example_com',
         initialCatalog: credentials.catalog,
       })
-      expect(result.credentials).toEqual(credentials)
+      expect(result.credentials).toStrictEqual(credentials)
       expect(result.schemaName).toBe('user_example_com')
     },
   )

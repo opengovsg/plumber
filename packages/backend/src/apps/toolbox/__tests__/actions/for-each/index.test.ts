@@ -139,7 +139,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -184,7 +184,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -263,7 +263,7 @@ describe('For each action', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },
       })
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -301,7 +301,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -332,7 +332,7 @@ describe('For each action', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
         },
       })
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -374,7 +374,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'stop-execution',
           stepId: 'for-each',
@@ -410,7 +410,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'stop-execution',
           stepId: 'for-each',
@@ -461,7 +461,7 @@ describe('For each action', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },
       })
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -499,7 +499,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -535,7 +535,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'stop-execution',
           stepId: 'for-each',
@@ -566,7 +566,7 @@ describe('For each action', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
         },
       })
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -604,7 +604,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'stop-execution',
           stepId: 'for-each',

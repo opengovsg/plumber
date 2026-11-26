@@ -91,7 +91,7 @@ describe('Postman SMS auth', () => {
     })
 
     it('returns true if HTTP request is made successfully', async () => {
-      await expect(isStillVerified($)).resolves.toEqual(true)
+      await expect(isStillVerified($)).resolves.toStrictEqual(true)
     })
 
     it("throws descriptive error message if user did not whitelist Plumber's IPs", async () => {

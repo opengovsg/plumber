@@ -124,7 +124,7 @@ describe('duplicate flow helper functions', () => {
 
       const result = updateStepVariables(parameters, stepIdMap)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         subject: '{{step.new-step-1.fields.title}}',
         body: 'Static text',
       })
@@ -143,7 +143,7 @@ describe('duplicate flow helper functions', () => {
 
       const result = updateStepVariables(parameters, stepIdMap)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         config: {
           url: '{{step.new-step-1.output.url}}',
           headers: {
@@ -165,7 +165,7 @@ describe('duplicate flow helper functions', () => {
 
       const result = updateStepVariables(parameters, stepIdMap)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         attachments: ['{{step.new-step-1.attachment}}'],
       })
     })
@@ -186,7 +186,7 @@ describe('duplicate flow helper functions', () => {
 
       const result = updateStepVariables(parameters, stepIdMap)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         conditions: [
           {
             field: 'status',
@@ -207,7 +207,7 @@ describe('duplicate flow helper functions', () => {
 
       const result = updateStepVariables(parameters, stepIdMap)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         files: [],
       })
     })
@@ -227,7 +227,7 @@ describe('duplicate flow helper functions', () => {
 
       const result = updateStepVariables(parameters, stepIdMap)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         mixed: [
           '{{step.new-step-1.value}}',
           {
@@ -257,7 +257,7 @@ describe('duplicate flow helper functions', () => {
 
       const result = updateStepVariables(parameters, stepIdMap)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         level1: {
           level2: {
             level3: {
@@ -275,7 +275,7 @@ describe('duplicate flow helper functions', () => {
 
     it('should handle empty parameters object', () => {
       const result = updateStepVariables({}, stepIdMap)
-      expect(result).toEqual({})
+      expect(result).toStrictEqual({})
     })
 
     it('should handle parameters with null and undefined values', () => {
@@ -287,7 +287,7 @@ describe('duplicate flow helper functions', () => {
 
       const result = updateStepVariables(parameters, stepIdMap)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nullValue: null,
         undefinedValue: undefined,
         stringValue: '{{step.new-step-1.value}}',
@@ -303,7 +303,7 @@ describe('duplicate flow helper functions', () => {
 
       const result = updateStepVariables(parameters, stepIdMap)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         number: 42,
         boolean: true,
         string: '{{step.new-step-1.value}}',
@@ -318,7 +318,7 @@ describe('duplicate flow helper functions', () => {
 
       const result = updateStepVariables(parameters, stepIdMap)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         emptyArray: [],
         stringValue: '{{step.new-step-1.value}}',
       })
@@ -347,7 +347,7 @@ describe('duplicate flow helper functions', () => {
 
       const result = updateStepVariables(parameters, stepIdMap)
 
-      expect(Object.keys(result)).toEqual([
+      expect(Object.keys(result)).toStrictEqual([
         '1',
         '2',
         'b',

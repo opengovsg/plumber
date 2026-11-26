@@ -105,7 +105,7 @@ describe('Execution.setStatus', () => {
     )
 
     expect(await getStatus(executionId)).toBe('success')
-    expect(mocks.incrementMetric.mock.calls).toEqual([
+    expect(mocks.incrementMetric.mock.calls).toStrictEqual([
       ['plumber.executions.ended', { outcome: 'failure-third-party' }],
     ])
   })

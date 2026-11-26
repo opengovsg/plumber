@@ -75,7 +75,7 @@ describe('execution step', () => {
         null as unknown as Context,
       )
 
-      expect(result).toEqual({ stringField: 'trigger1-metadata' })
+      expect(result).toStrictEqual({ stringField: 'trigger1-metadata' })
     })
 
     it('gets metadata from the appropriate action', async () => {
@@ -92,7 +92,7 @@ describe('execution step', () => {
         null as unknown as Context,
       )
 
-      expect(result).toEqual({ stringField: 'action1-metadata' })
+      expect(result).toStrictEqual({ stringField: 'action1-metadata' })
     })
 
     it.each([true, false])(
@@ -127,7 +127,7 @@ describe('execution step', () => {
           null as unknown as Context,
         )
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           stringField: isTrigger ? 'trigger-metadata' : 'action-metadata',
         })
       },

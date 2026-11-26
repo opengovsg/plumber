@@ -30,7 +30,7 @@ describe(processExecutionSteps, () => {
 
   it('should handle undefined executionSteps', () => {
     const result = processExecutionSteps(undefined as any)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       groupingStep: {},
       groupStats: { success: 0, failure: 0, waiting: 0, 'partial-success': 0 },
       iterationMap: new Map<number, string>(),
@@ -41,7 +41,7 @@ describe(processExecutionSteps, () => {
 
   it('should handle empty executionSteps array', () => {
     const result = processExecutionSteps([])
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       groupingStep: {},
       groupStats: { success: 0, failure: 0, waiting: 0, 'partial-success': 0 },
       hasGrouping: false,
@@ -57,7 +57,7 @@ describe(processExecutionSteps, () => {
     ]
 
     const result = processExecutionSteps(steps)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       groupingStep: {},
       groupStats: { success: 0, failure: 0, waiting: 0, 'partial-success': 0 },
       hasGrouping: false,
@@ -86,7 +86,7 @@ describe(processExecutionSteps, () => {
     expect(result.hasGrouping).toBe(true)
     expect(result.stepsBeforeGroup).toHaveLength(1)
     expect(result.iterationMap.size).toBe(1)
-    expect(result.groupStats).toEqual({
+    expect(result.groupStats).toStrictEqual({
       success: 1,
       failure: 0,
       waiting: 0,
@@ -122,7 +122,7 @@ describe(processExecutionSteps, () => {
     const result = processExecutionSteps(steps)
     expect(result.hasGrouping).toBe(true)
     expect(result.iterationMap.size).toBe(2)
-    expect(result.groupStats).toEqual({
+    expect(result.groupStats).toStrictEqual({
       success: 0,
       failure: 1,
       waiting: 0,
@@ -146,7 +146,7 @@ describe(processExecutionSteps, () => {
     const result = processExecutionSteps(steps)
     expect(result.hasGrouping).toBe(true)
     expect(result.iterationMap.size).toBe(1)
-    expect(result.groupStats).toEqual({
+    expect(result.groupStats).toStrictEqual({
       success: 0,
       failure: 0,
       waiting: 1,

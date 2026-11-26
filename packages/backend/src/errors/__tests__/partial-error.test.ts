@@ -14,7 +14,7 @@ describe(PartialStepError, () => {
 
     expect(error).toBeInstanceOf(StepError)
     expect(error.kind).toBe('config')
-    expect(JSON.parse(error.message)).toEqual({
+    expect(JSON.parse(error.message)).toStrictEqual({
       name: 'n',
       solution: 's',
       kind: 'config',

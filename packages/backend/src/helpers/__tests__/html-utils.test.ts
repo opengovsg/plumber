@@ -56,7 +56,7 @@ describe(trustedHtml, () => {
     const html = '<div>Hello World</div>'
     const trusted = trustedHtml(html)
 
-    expect(trusted).toEqual({
+    expect(trusted).toStrictEqual({
       __html: html,
       __trusted: true,
     })

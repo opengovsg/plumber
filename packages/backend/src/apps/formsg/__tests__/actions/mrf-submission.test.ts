@@ -284,7 +284,7 @@ describe('mrf-submission action', () => {
 
       const result = await run($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -297,7 +297,7 @@ describe('mrf-submission action', () => {
 
       const result = await run($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -311,7 +311,7 @@ describe('mrf-submission action', () => {
 
       const result = await run($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -473,7 +473,7 @@ describe('mrf-submission action', () => {
 
       const result = await run($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'jump-to-step',
           stepId: 'reject-step-id',
@@ -509,7 +509,7 @@ describe('mrf-submission action', () => {
 
       const result = await run($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'stop-execution' },
       })
     })
@@ -576,7 +576,7 @@ describe('mrf-submission action', () => {
 
       const result = await run($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })

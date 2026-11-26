@@ -274,10 +274,9 @@ describe(executeStepService, () => {
 
       expect(result.success).toBe(true)
       expect(result.failedStepId).toBeNull()
-      expect(mocks.testStep.mock.calls.map(([arg]) => arg.stepId)).toEqual([
-        triggerId,
-        ...stageIds,
-      ])
+      expect(
+        mocks.testStep.mock.calls.map(([arg]) => arg.stepId),
+      ).toStrictEqual([triggerId, ...stageIds])
 
       for (const id of [triggerId, ...stageIds]) {
         await expect(statusOf(id)).resolves.toBe('completed')
@@ -379,7 +378,7 @@ describe(executeStepService, () => {
 
       expect(result.success).toBe(false)
       expect(result.failedStepId).toBe(stageIds[0])
-      expect(result.errorDetails).toEqual({ error: 'boom' })
+      expect(result.errorDetails).toStrictEqual({ error: 'boom' })
       await expect(statusOf(triggerId)).resolves.toBe('completed')
       await expect(statusOf(stageIds[0])).resolves.not.toBe('completed')
       await expect(statusOf(stageIds[1])).resolves.not.toBe('completed')

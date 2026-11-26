@@ -75,7 +75,7 @@ describe(unpublishPipeService, () => {
     const result = await unpublishPipeService(owner, flow.id)
     const updatedFlow = await Flow.query().findById(flow.id)
 
-    expect(result).toEqual({ pipeId: flow.id, active: false })
+    expect(result).toStrictEqual({ pipeId: flow.id, active: false })
     expect(updatedFlow!.active).toBe(false)
     expect(updatedFlow!.publishedAt).toBeNull()
   })
@@ -96,7 +96,7 @@ describe(unpublishPipeService, () => {
     const owner = await createUser('inactive-owner')
     const flow = await createPipe(owner, 'webhook', false)
 
-    await expect(unpublishPipeService(owner, flow.id)).resolves.toEqual({
+    await expect(unpublishPipeService(owner, flow.id)).resolves.toStrictEqual({
       pipeId: flow.id,
       active: false,
       alreadyInactive: true,
@@ -114,7 +114,7 @@ describe(unpublishPipeService, () => {
       updatedBy: owner.id,
     })
 
-    await expect(unpublishPipeService(editor, flow.id)).resolves.toEqual({
+    await expect(unpublishPipeService(editor, flow.id)).resolves.toStrictEqual({
       pipeId: flow.id,
       active: false,
     })

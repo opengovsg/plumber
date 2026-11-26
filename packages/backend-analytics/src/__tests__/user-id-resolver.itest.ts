@@ -32,7 +32,7 @@ describe('dbUserIdResolver against the migrated schema', () => {
         'left@agency.gov.sg',
         'nobody@agency.gov.sg',
       ]),
-    ).resolves.toEqual(
+    ).resolves.toStrictEqual(
       new Map([
         ['officer@agency.gov.sg', ACTIVE],
         ['left@agency.gov.sg', DELETED],
@@ -41,6 +41,8 @@ describe('dbUserIdResolver against the migrated schema', () => {
   })
 
   it('skips the query for no emails', async () => {
-    await expect(dbUserIdResolver({} as never)([])).resolves.toEqual(new Map())
+    await expect(dbUserIdResolver({} as never)([])).resolves.toStrictEqual(
+      new Map(),
+    )
   })
 })

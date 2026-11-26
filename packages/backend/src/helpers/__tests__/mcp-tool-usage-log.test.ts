@@ -46,7 +46,7 @@ describe(wrapMcpToolsWithUsageLogs, () => {
         status: 'success',
       }),
     )
-    expect(mocks.http.mock.calls[0][0]['response-time']).toEqual(
+    expect(mocks.http.mock.calls[0][0]['response-time']).toStrictEqual(
       expect.any(Number),
     )
   })
@@ -65,7 +65,7 @@ describe(wrapMcpToolsWithUsageLogs, () => {
 
     await expect(
       tools.create_tile.execute({ name: 'Leave' } as never),
-    ).resolves.toEqual({ error: 'Unable to create tile' })
+    ).resolves.toStrictEqual({ error: 'Unable to create tile' })
 
     expect(mocks.http).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -123,7 +123,7 @@ describe(wrapMcpToolsWithUsageLogs, () => {
       tools.search_documentation.execute({
         query: 'how to send sms',
       } as never),
-    ).resolves.toEqual({ error: GITBOOK_UNAVAILABLE_MESSAGE })
+    ).resolves.toStrictEqual({ error: GITBOOK_UNAVAILABLE_MESSAGE })
 
     expect(mocks.http).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -154,7 +154,7 @@ describe(wrapMcpToolsWithUsageLogs, () => {
 
     await tools.search_documentation.execute({} as never)
 
-    await expect(tools.get_page.execute({} as never)).resolves.toEqual({
+    await expect(tools.get_page.execute({} as never)).resolves.toStrictEqual({
       error: GITBOOK_UNAVAILABLE_MESSAGE,
     })
     expect(getPage).not.toHaveBeenCalled()
@@ -204,7 +204,7 @@ describe(wrapMcpToolsWithUsageLogs, () => {
       const result = tools.search_documentation.execute({} as never)
       await vi.advanceTimersByTimeAsync(GITBOOK_TOOL_TIMEOUT_MS)
 
-      await expect(result).resolves.toEqual({
+      await expect(result).resolves.toStrictEqual({
         error: GITBOOK_UNAVAILABLE_MESSAGE,
       })
       expect(mocks.warn).toHaveBeenCalledWith('MCP tool failed', {
@@ -234,7 +234,7 @@ describe(wrapMcpToolsWithUsageLogs, () => {
       await vi.advanceTimersByTimeAsync(GITBOOK_TOOL_TIMEOUT_MS * 2)
       resolve({ id: 'flow-1' })
 
-      await expect(result).resolves.toEqual({ id: 'flow-1' })
+      await expect(result).resolves.toStrictEqual({ id: 'flow-1' })
       expect(mocks.warn).not.toHaveBeenCalled()
     })
   })

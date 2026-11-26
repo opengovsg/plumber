@@ -10,7 +10,7 @@ import {
 
 describe('Singapore days', () => {
   it('maps a day to its UTC window', () => {
-    expect(sgtDayWindow('2026-11-05')).toEqual({
+    expect(sgtDayWindow('2026-11-05')).toStrictEqual({
       start: new Date('2026-11-04T16:00:00.000Z'),
       end: new Date('2026-11-05T16:00:00.000Z'),
     })
@@ -24,12 +24,12 @@ describe('Singapore days', () => {
   })
 
   it('lists the days after one day through another', () => {
-    expect(sgtDaysAfter('2026-10-30', '2026-11-02')).toEqual([
+    expect(sgtDaysAfter('2026-10-30', '2026-11-02')).toStrictEqual([
       '2026-10-31',
       '2026-11-01',
       '2026-11-02',
     ])
-    expect(sgtDaysAfter('2026-11-02', '2026-11-02')).toEqual([])
+    expect(sgtDaysAfter('2026-11-02', '2026-11-02')).toStrictEqual([])
   })
 
   it('moves a day forward or back across a month', () => {
@@ -38,7 +38,7 @@ describe('Singapore days', () => {
   })
 
   it('lists every day in a range, and rejects a backwards or malformed one', () => {
-    expect(sgtDaysBetween('2026-10-30', '2026-11-02')).toEqual([
+    expect(sgtDaysBetween('2026-10-30', '2026-11-02')).toStrictEqual([
       '2026-10-30',
       '2026-10-31',
       '2026-11-01',

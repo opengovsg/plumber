@@ -87,7 +87,7 @@ describe('EditorProvider event context', () => {
       )
     })
 
-    expect(eventProperties()).toEqual({
+    expect(eventProperties()).toStrictEqual({
       flow_id: FLOW_ID,
       step_id: 'step-1',
       step_app_key: 'postman',
@@ -99,6 +99,6 @@ describe('EditorProvider event context', () => {
     })
 
     // The URL still names the pipe, but the drawer step is gone.
-    expect(eventProperties()).toEqual({ flow_id: FLOW_ID })
+    expect(eventProperties()).toStrictEqual({ flow_id: FLOW_ID })
   })
 })

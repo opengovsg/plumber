@@ -34,7 +34,7 @@ const createMockApp = (overrides: Partial<IApp> = {}): IApp =>
 describe(getStepName, () => {
   it('returns empty strings for undefined step', () => {
     const result = getStepName([], undefined)
-    expect(result).toEqual({ stepName: '', defaultStepName: '' })
+    expect(result).toStrictEqual({ stepName: '', defaultStepName: '' })
   })
 
   describe('IfThen steps', () => {
@@ -50,7 +50,7 @@ describe(getStepName, () => {
       })
 
       const result = getStepName([], step)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         stepName: 'My Condition',
         defaultStepName: 'If',
       })
@@ -58,7 +58,7 @@ describe(getStepName, () => {
 
     it('returns "If" when no custom name', () => {
       const result = getStepName([], ifThenStep)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         stepName: 'If',
         defaultStepName: 'If',
       })
@@ -71,7 +71,7 @@ describe(getStepName, () => {
       })
 
       const result = getStepName([], step)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         stepName: 'If',
         defaultStepName: 'If',
       })
@@ -85,7 +85,7 @@ describe(getStepName, () => {
       })
 
       const result = getStepName([], step, false)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         stepName: 'My Condition',
         defaultStepName: 'If',
       })
@@ -99,7 +99,7 @@ describe(getStepName, () => {
       })
 
       const result = getStepName([], step, true)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         stepName: 'If',
         defaultStepName: 'If',
       })
@@ -113,7 +113,7 @@ describe(getStepName, () => {
       })
 
       const result = getStepName([], step, true)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         stepName: 'Branch 1 (My Condition)',
         defaultStepName: 'Branch 1',
       })
@@ -126,7 +126,7 @@ describe(getStepName, () => {
       })
 
       const result = getStepName([], step, true)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         stepName: 'Branch 1',
         defaultStepName: 'Branch 1',
       })
@@ -134,7 +134,7 @@ describe(getStepName, () => {
 
     it('falls back to "If" for a leftover V1 step with no branchName', () => {
       const result = getStepName([], ifThenStep, true)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         stepName: 'If',
         defaultStepName: 'If',
       })
@@ -147,7 +147,7 @@ describe(getStepName, () => {
       })
 
       const result = getStepName([], step)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         stepName: 'If',
         defaultStepName: 'If',
       })
@@ -167,7 +167,7 @@ describe(getStepName, () => {
       })
 
       const result = getStepName([], step)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         stepName: 'Loop Items',
         defaultStepName: 'Repeat',
       })
@@ -180,7 +180,7 @@ describe(getStepName, () => {
       })
 
       const result = getStepName([], step)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         stepName: 'Repeat',
         defaultStepName: 'Repeat',
       })
@@ -188,7 +188,7 @@ describe(getStepName, () => {
 
     it('returns "Repeat" when no custom name', () => {
       const result = getStepName([], forEachStep)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         stepName: 'Repeat',
         defaultStepName: 'Repeat',
       })

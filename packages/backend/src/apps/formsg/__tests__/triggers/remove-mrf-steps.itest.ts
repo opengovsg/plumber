@@ -50,7 +50,7 @@ describe(removeMrfSteps, () => {
     await removeMrfSteps(FLOW_ID)
 
     const updatedTrigger = await Step.query().findById(trigger.id)
-    expect(updatedTrigger!.parameters).toEqual({})
+    expect(updatedTrigger!.parameters).toStrictEqual({})
   })
 
   it('should delete reject branch steps', async () => {
@@ -121,7 +121,7 @@ describe(removeMrfSteps, () => {
     const steps = await getStepsByFlow(FLOW_ID)
     // Trigger (pos 1) + 2 normal actions (pos 2, 3)
     expect(steps).toHaveLength(3)
-    expect(steps.map((s) => s.position)).toEqual([1, 2, 3])
+    expect(steps.map((s) => s.position)).toStrictEqual([1, 2, 3])
   })
 
   it('should work when trx is provided', async () => {
@@ -179,6 +179,6 @@ describe(removeMrfSteps, () => {
     // Trigger + normal action still present
     expect(steps).toHaveLength(2)
     // Trigger parameters should be reset to {}
-    expect(steps[0].parameters).toEqual({})
+    expect(steps[0].parameters).toStrictEqual({})
   })
 })

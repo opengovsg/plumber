@@ -44,8 +44,8 @@ describe(logout, () => {
 
     const result = await logout({}, {}, STUB_CONTEXT)
 
-    expect(callOrder).toEqual(['invalidate', 'delete'])
-    expect(result).toEqual({ isSso: true })
+    expect(callOrder).toStrictEqual(['invalidate', 'delete'])
+    expect(result).toStrictEqual({ isSso: true })
   })
 
   it('does not clear the cookie and propagates the error when revocation fails', async () => {

@@ -60,7 +60,7 @@ describe('getMockData - MyInfo children fields', () => {
       makeFormSchema(['childname', 'childrace', 'childtype']),
     )
 
-    expect(Object.keys(result.fields)).toEqual([
+    expect(Object.keys(result.fields)).toStrictEqual([
       `childrenbirthrecords_${CHILDREN_FIELD_ID}_childname_0`,
       `childrenbirthrecords_${CHILDREN_FIELD_ID}_childrace_0`,
       `childrenbirthrecords_${CHILDREN_FIELD_ID}_childtype_0`,
@@ -80,7 +80,7 @@ describe('getMockData - MyInfo children fields', () => {
 
     expect(
       result.fields[`childrenbirthrecords_${CHILDREN_FIELD_ID}_childtype_0`],
-    ).toEqual({
+    ).toStrictEqual({
       question: '[MyInfo] Child 1 Record type',
       answer: 'SPONSORED',
       fieldType: 'children',
@@ -124,7 +124,7 @@ describe('getMockData - MyInfo children fields', () => {
       result.fields[
         `childrenbirthrecords_${CHILDREN_FIELD_ID}_childfuturefield_0`
       ],
-    ).toEqual({
+    ).toStrictEqual({
       question: ' Child 1 childfuturefield',
       answer: '',
       fieldType: 'children',
@@ -162,7 +162,7 @@ describe('getMockData - verified submitter info', () => {
     async ({ nricFilter, uinFin }) => {
       await expect(
         getVerifiedSubmitterInfo('MyInfo', nricFilter),
-      ).resolves.toEqual({
+      ).resolves.toStrictEqual({
         uinFin,
         sgidUinFin: uinFin,
       })
@@ -178,12 +178,12 @@ describe('getMockData - verified submitter info', () => {
   it.each(Object.values(NricFilter))(
     'returns the unfiltered CorpPass UID with the %s NRIC filter',
     async (nricFilter) => {
-      await expect(getVerifiedSubmitterInfo('CP', nricFilter)).resolves.toEqual(
-        {
-          cpUid: 'S1234568B',
-          cpUen: '201612345A',
-        },
-      )
+      await expect(
+        getVerifiedSubmitterInfo('CP', nricFilter),
+      ).resolves.toStrictEqual({
+        cpUid: 'S1234568B',
+        cpUen: '201612345A',
+      })
     },
   )
 })

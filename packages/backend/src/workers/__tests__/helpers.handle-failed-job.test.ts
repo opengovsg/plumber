@@ -81,7 +81,7 @@ describe('handleFailedJob failure log', () => {
 
       await handleFailedJob(JOB, makeFailedJobError(stepError), 'queue')
 
-      expect(getFailureLogs()).toEqual([
+      expect(getFailureLogs()).toStrictEqual([
         [
           expect.any(String),
           expect.objectContaining({
@@ -183,7 +183,7 @@ describe('handleFailedJob failure log', () => {
       'queue',
     )
 
-    expect(getFailureLogs()).toEqual([
+    expect(getFailureLogs()).toStrictEqual([
       [
         expect.any(String),
         expect.objectContaining({

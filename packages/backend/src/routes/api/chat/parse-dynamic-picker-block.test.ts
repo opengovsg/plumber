@@ -10,7 +10,7 @@ describe(parseDynamicPickerBlock, () => {
       'Q: Which channel?\nSTEP_ID: step-uuid-123\nKEY: listChannels',
     )
 
-    expect(parseDynamicPickerBlock(text)).toEqual({
+    expect(parseDynamicPickerBlock(text)).toStrictEqual({
       question: 'Which channel?',
       stepId: 'step-uuid-123',
       key: 'listChannels',
@@ -22,7 +22,7 @@ describe(parseDynamicPickerBlock, () => {
       'Q: Which channel: main or secondary?\nSTEP_ID: step-uuid-123\nKEY: listChannels',
     )
 
-    expect(parseDynamicPickerBlock(text)).toEqual({
+    expect(parseDynamicPickerBlock(text)).toStrictEqual({
       question: 'Which channel: main or secondary?',
       stepId: 'step-uuid-123',
       key: 'listChannels',
@@ -62,7 +62,7 @@ describe(parseDynamicPickerBlock, () => {
       makeBlock('Q: Dynamic question\nSTEP_ID: step-uuid-456\nKEY: listSheets'),
     ].join('\n')
 
-    expect(parseDynamicPickerBlock(text)).toEqual({
+    expect(parseDynamicPickerBlock(text)).toStrictEqual({
       question: 'Dynamic question',
       stepId: 'step-uuid-456',
       key: 'listSheets',
@@ -73,7 +73,7 @@ describe(parseDynamicPickerBlock, () => {
 describe('APP_KEY mode', () => {
   it('returns correct data for a valid APP_KEY block', () => {
     const text = makeBlock('Q: Which FormSG connection?\nAPP_KEY: formsg')
-    expect(parseDynamicPickerBlock(text)).toEqual({
+    expect(parseDynamicPickerBlock(text)).toStrictEqual({
       question: 'Which FormSG connection?',
       appKey: 'formsg',
     })

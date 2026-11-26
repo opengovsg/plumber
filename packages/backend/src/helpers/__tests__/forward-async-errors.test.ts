@@ -77,7 +77,7 @@ describe('forwardAsyncErrors', () => {
     const response = await fetch(`${baseUrl}/ok`)
 
     expect(response.status).toBe(200)
-    await expect(response.json()).resolves.toEqual({ ok: true })
+    await expect(response.json()).resolves.toStrictEqual({ ok: true })
   })
 
   it('passes the error to next', async () => {

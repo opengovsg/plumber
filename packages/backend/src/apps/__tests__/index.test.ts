@@ -20,7 +20,7 @@ describe('index.ts', () => {
 
     // Set comparison
     expect(exportedAppNames).toHaveLength(appFolderNames.length)
-    expect(exportedAppNames.sort()).toEqual(appFolderNames.sort())
+    expect(exportedAppNames.sort()).toStrictEqual(appFolderNames.sort())
   })
 })
 
@@ -33,7 +33,7 @@ describe('get-apps query', () => {
       ...ACTION_APPS_RANKING,
     ])
 
-    expect(exportedAppNamesSet).toEqual(rankingMapAppsSet)
+    expect(exportedAppNamesSet).toStrictEqual(rankingMapAppsSet)
   })
 })
 
@@ -180,6 +180,6 @@ describe('action catalog', () => {
     expect(
       invalid,
       'Set resource_parameter in action-catalog.csv to the argument key that names the table, file, channel or other resource the step points at, or to none.',
-    ).toEqual([])
+    ).toStrictEqual([])
   })
 })

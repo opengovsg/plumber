@@ -40,7 +40,7 @@ describe('get table connections query', () => {
 
     const flowQuerySpy = vi.spyOn(Flow, 'query')
     expect(flowQuerySpy).not.toHaveBeenCalled()
-    expect(tableConnections).toEqual({})
+    expect(tableConnections).toStrictEqual({})
     expect(Object.keys(tableConnections!)).toHaveLength(0)
   })
 
@@ -54,7 +54,7 @@ describe('get table connections query', () => {
       context,
     )
 
-    expect(tableConnections).toEqual({})
+    expect(tableConnections).toStrictEqual({})
     expect(Object.keys(tableConnections!)).toHaveLength(0)
   })
 
@@ -111,7 +111,7 @@ describe('get table connections query', () => {
         )
 
         expect(Object.keys(tableConnections!)).toHaveLength(expectedLength)
-        expect(Object.keys(tableConnections!).sort()).toEqual(
+        expect(Object.keys(tableConnections!).sort()).toStrictEqual(
           pageTableIds.sort(),
         )
 
@@ -186,7 +186,7 @@ describe('get table connections query', () => {
         )
 
         expect(Object.keys(tableConnections!)).toHaveLength(expectedLength)
-        expect(Object.keys(tableConnections!).sort()).toEqual(
+        expect(Object.keys(tableConnections!).sort()).toStrictEqual(
           pageTableIds.sort(),
         )
 
@@ -257,7 +257,9 @@ describe('get table connections query', () => {
       )
 
       expect(Object.keys(tableConnections!)).toHaveLength(numTables)
-      expect(Object.keys(tableConnections!).sort()).toEqual(pageTableIds.sort())
+      expect(Object.keys(tableConnections!).sort()).toStrictEqual(
+        pageTableIds.sort(),
+      )
 
       Object.entries(tableConnections!).forEach(([key, value]) => {
         expect(value).toBe(tablePipeCount[key])

@@ -52,7 +52,7 @@ describe('verify table view password mutation', () => {
       clientIp: '10.0.0.1',
     })
 
-    await expect(verify(table, context, VIEW_PASSWORD)).resolves.toEqual(
+    await expect(verify(table, context, VIEW_PASSWORD)).resolves.toStrictEqual(
       expect.any(String),
     )
   })
@@ -82,7 +82,7 @@ describe('verify table view password mutation', () => {
       )
     }
 
-    await expect(verify(table, context, VIEW_PASSWORD)).resolves.toEqual(
+    await expect(verify(table, context, VIEW_PASSWORD)).resolves.toStrictEqual(
       expect.any(String),
     )
 
@@ -106,7 +106,7 @@ describe('verify table view password mutation', () => {
       RateLimitedError,
     )
 
-    await expect(verify(table, other, VIEW_PASSWORD)).resolves.toEqual(
+    await expect(verify(table, other, VIEW_PASSWORD)).resolves.toStrictEqual(
       expect.any(String),
     )
   })
@@ -135,6 +135,6 @@ describe('verify table view password mutation', () => {
         generateViewOnlyContext({ viewOnlyKey: otherViewOnlyKey, clientIp }),
         VIEW_PASSWORD,
       ),
-    ).resolves.toEqual(expect.any(String))
+    ).resolves.toStrictEqual(expect.any(String))
   })
 })

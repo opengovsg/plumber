@@ -102,7 +102,7 @@ describe('custom-api http request SSRF', () => {
   }
 
   const expectBlocked = (executionStep: ExecutionStep) => {
-    expect(hits).toEqual([])
+    expect(hits).toStrictEqual([])
     expect(executionStep.status).toBe('failure')
     expect(JSON.stringify(executionStep.errorDetails)).toContain(
       DISALLOWED_IP_RESOLVED_ERROR,

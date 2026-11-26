@@ -176,7 +176,7 @@ describe('dynamic data action entries', () => {
       contextFor(editor),
     )
 
-    expect(result).toEqual({ newValue: 'new_table' })
+    expect(result).toStrictEqual({ newValue: 'new_table' })
     expect(mocks.executeStatement).toHaveBeenCalledWith(
       'CREATE TABLE `new_table`;',
     )
@@ -189,7 +189,7 @@ describe('dynamic data action entries', () => {
       contextFor(viewer),
     )
 
-    expect(result).toEqual([
+    expect(result).toStrictEqual([
       { name: 'existing_table', value: 'existing_table' },
     ])
   })

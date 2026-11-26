@@ -124,7 +124,7 @@ describe('Postman SMS app', () => {
       stepID: MOCK_STEP.id,
     } as unknown as IActionJobData))!
 
-    expect(groupId).toEqual(MOCK_STEP.connectionId)
+    expect(groupId).toStrictEqual(MOCK_STEP.connectionId)
   })
 
   it('Throws a group delayed RetriableError if any Postman call responds with a HTTP 429', async () => {
@@ -145,8 +145,8 @@ describe('Postman SMS app', () => {
         expect.unreachable()
       }
 
-      expect(error.delayType).toEqual('group')
-      expect(error.delayInMs).toEqual(42_000)
+      expect(error.delayType).toStrictEqual('group')
+      expect(error.delayInMs).toStrictEqual(42_000)
     }
   })
 
@@ -166,8 +166,8 @@ describe('Postman SMS app', () => {
         expect.unreachable()
       }
 
-      expect(error.delayType).toEqual('group')
-      expect(error.delayInMs).toEqual('default')
+      expect(error.delayType).toStrictEqual('group')
+      expect(error.delayInMs).toStrictEqual('default')
     }
   })
 })

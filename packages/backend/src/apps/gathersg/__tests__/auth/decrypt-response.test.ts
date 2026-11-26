@@ -37,7 +37,7 @@ describe(processFields, () => {
     }
 
     const processedFields = processFields(fields)
-    expect(processedFields).toEqual(fields)
+    expect(processedFields).toStrictEqual(fields)
   })
 
   it.each([
@@ -61,7 +61,7 @@ describe(processFields, () => {
     ).toString('hex')}`
 
     const processedFields = processFields(fields)
-    expect(processedFields).toEqual({
+    expect(processedFields).toStrictEqual({
       name: 'John Doe',
       [hexEncodedField]: 'john.doe@example.com',
     })
@@ -81,7 +81,7 @@ describe(validateData, () => {
 
     const result = validateData(data, MOCK_FLOW, 'gathersg')
 
-    expect(result).toEqual(data)
+    expect(result).toStrictEqual(data)
     expect(mocks.error).not.toHaveBeenCalled()
   })
 
@@ -128,7 +128,7 @@ describe(decryptResponse, () => {
       webhookUrl: 'https://example.com/webhook',
     } as unknown as IGlobalVariable
 
-    await expect(decryptResponse($)).resolves.toEqual({
+    await expect(decryptResponse($)).resolves.toStrictEqual({
       verified: false,
       internalId: null,
     })

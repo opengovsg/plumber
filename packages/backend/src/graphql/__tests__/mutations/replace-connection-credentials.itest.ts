@@ -84,7 +84,7 @@ describe(replaceConnectionCredentials, () => {
   it('replaces credentials only after verification succeeds', async () => {
     mocks.verifyCredentials.mockImplementationOnce(
       async ($: IGlobalVariable) => {
-        expect($.auth.data).toEqual({ token: 'new-token' })
+        expect($.auth.data).toStrictEqual({ token: 'new-token' })
         await $.auth.set({ screenName: 'New bot' })
       },
     )
@@ -106,7 +106,7 @@ describe(replaceConnectionCredentials, () => {
     })
 
     const updated = await Connection.query().findById(connection.id)
-    expect(updated!.formattedData).toEqual({
+    expect(updated!.formattedData).toStrictEqual({
       token: 'new-token',
       screenName: 'New bot',
     })
@@ -131,9 +131,9 @@ describe(replaceConnectionCredentials, () => {
     ).rejects.toThrow('Invalid token')
 
     const after = await Connection.query().findById(connection.id)
-    expect(after!.formattedData).toEqual(before!.formattedData)
+    expect(after!.formattedData).toStrictEqual(before!.formattedData)
     expect(after!.verified).toBe(before!.verified)
-    expect(after!.updatedAt).toEqual(before!.updatedAt)
+    expect(after!.updatedAt).toStrictEqual(before!.updatedAt)
   })
 
   it('rejects blank required credentials before verification', async () => {

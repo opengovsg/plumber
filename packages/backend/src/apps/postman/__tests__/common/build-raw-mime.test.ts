@@ -115,7 +115,7 @@ describe(withRecipient, () => {
     const forBob = withRecipient(shared, 'bob@open.gov.sg').toString('utf-8')
 
     // Only the prepended To: line should differ between the two.
-    expect(forAlice.replace(/^To:.*\r\n/, '')).toEqual(
+    expect(forAlice.replace(/^To:.*\r\n/, '')).toStrictEqual(
       forBob.replace(/^To:.*\r\n/, ''),
     )
     expect(forAlice).toMatch(/^To: alice@open\.gov\.sg\r\n/)

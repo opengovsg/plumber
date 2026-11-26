@@ -76,11 +76,11 @@ describe('renameStep mutation', () => {
 
     expect(result?.config?.stepName).toBe('New name')
     const saved = await Step.query().findById(step.id).throwIfNotFound()
-    expect(saved.config).toEqual({
+    expect(saved.config).toStrictEqual({
       stepName: 'New name',
       endStepId: 'some-step-id',
     })
-    expect(saved.parameters).toEqual({ subject: 'Hello' })
+    expect(saved.parameters).toStrictEqual({ subject: 'Hello' })
     expect(
       (await Flow.query().findById(flow.id).throwIfNotFound()).active,
     ).toBe(true)
@@ -245,7 +245,7 @@ describe('renameStep mutation', () => {
         .filter((r): r is PromiseRejectedResult => r.status === 'rejected')
         .map((r) => String(r.reason?.message ?? r.reason))
 
-      expect(errors).toEqual([])
+      expect(errors).toStrictEqual([])
     }
   })
 

@@ -146,7 +146,7 @@ describe('test single step', () => {
         stepId: flow.steps[0].id,
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         executionId: NEW_EXECUTION_ID,
         executionStep: {
           id: NEW_TRIGGER_EXECUTION_STEP_ID,
@@ -158,7 +158,7 @@ describe('test single step', () => {
         NEW_EXECUTION_ID,
       )
 
-      expect(executionSteps.map((step) => step.id).sort()).toEqual(
+      expect(executionSteps.map((step) => step.id).sort()).toStrictEqual(
         [
           NEW_TRIGGER_EXECUTION_STEP_ID,
           testExecution1.executionSteps[1].id,
@@ -172,7 +172,7 @@ describe('test single step', () => {
         stepId: flow.steps[1].id,
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         executionId: testExecution1.id,
         executionStep: {
           id: NEW_ACTION_EXECUTION_STEP_ID,
@@ -184,7 +184,7 @@ describe('test single step', () => {
         testExecution1.id,
       )
 
-      expect(executionSteps.map((step) => step.id).sort()).toEqual(
+      expect(executionSteps.map((step) => step.id).sort()).toStrictEqual(
         [
           testExecution1.executionSteps[0].id,
           NEW_ACTION_EXECUTION_STEP_ID,
@@ -200,7 +200,7 @@ describe('test single step', () => {
         stepId: flow.steps[0].id,
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         executionId: NEW_EXECUTION_ID,
         executionStep: {
           id: NEW_TRIGGER_EXECUTION_STEP_ID,
@@ -212,7 +212,7 @@ describe('test single step', () => {
         NEW_EXECUTION_ID,
       )
 
-      expect(executionSteps.map((step) => step.id).sort()).toEqual(
+      expect(executionSteps.map((step) => step.id).sort()).toStrictEqual(
         [
           NEW_TRIGGER_EXECUTION_STEP_ID,
           testExecution1.executionSteps[1].id,
@@ -226,7 +226,7 @@ describe('test single step', () => {
         stepId: flow.steps[1].id,
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         executionId: testExecution1.id,
         executionStep: {
           id: NEW_ACTION_EXECUTION_STEP_ID,
@@ -238,7 +238,7 @@ describe('test single step', () => {
         testExecution1.id,
       )
 
-      expect(executionSteps.map((step) => step.id).sort()).toEqual(
+      expect(executionSteps.map((step) => step.id).sort()).toStrictEqual(
         [
           testExecution1.executionSteps[0].id,
           NEW_ACTION_EXECUTION_STEP_ID,
@@ -252,7 +252,7 @@ describe('test single step', () => {
         stepId: flow.steps[0].id,
       })
       const updatedFlow = await flow.$query().select()
-      expect(updatedFlow.testExecutionId).toEqual(testExecution1.id)
+      expect(updatedFlow.testExecutionId).toStrictEqual(testExecution1.id)
     })
 
     it('should assign the prev trigger execution id to the flow if action is tested', async () => {
@@ -260,7 +260,7 @@ describe('test single step', () => {
         stepId: flow.steps[0].id,
       })
       const updatedFlow = await flow.$query().select()
-      expect(updatedFlow.testExecutionId).toEqual(testExecution1.id)
+      expect(updatedFlow.testExecutionId).toStrictEqual(testExecution1.id)
     })
   })
 })

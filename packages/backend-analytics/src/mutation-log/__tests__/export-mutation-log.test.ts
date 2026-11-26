@@ -82,7 +82,7 @@ describe(writeMutationLogDays, () => {
 
     await expect(
       parquetReadObjects({ file: toArrayBuffer(file) }),
-    ).resolves.toEqual([
+    ).resolves.toStrictEqual([
       expect.objectContaining({
         operation: 'deleteStep',
         step_id: STEP.toUpperCase(),
@@ -130,7 +130,7 @@ describe(writeMutationLogDays, () => {
 
     await expect(
       parquetReadObjects({ file: toArrayBuffer(file) }),
-    ).resolves.toEqual([
+    ).resolves.toStrictEqual([
       expect.objectContaining({
         operation: 'mcp:delete_step',
         flow_id: 'f1',
@@ -192,7 +192,7 @@ describe(writeMutationLogDays, () => {
       ) as ArrayBuffer,
     })
 
-    expect(rows).toEqual([
+    expect(rows).toStrictEqual([
       {
         ts: new Date('2026-11-04T16:00:01.000Z'),
         user_id: 'user-1',
@@ -216,7 +216,7 @@ describe(writeMutationLogDays, () => {
       ),
     })
 
-    expect(edits).toEqual([
+    expect(edits).toStrictEqual([
       {
         day: new Date('2026-11-04T16:00:00.000Z'),
         flow_id: 'f1',
@@ -350,13 +350,13 @@ describe(writeMutationLogDays, () => {
     await expect(write('silver/flow_edit_daily/')).rejects.toThrow(
       'mutation_log: 1 day(s) failed: 2026-11-05',
     )
-    expect(written).toEqual([
+    expect(written).toStrictEqual([
       'bronze/mutation_log/day=2026-11-05/current.parquet',
     ])
 
     written.length = 0
     await write(null)
-    expect(written).toEqual([
+    expect(written).toStrictEqual([
       'bronze/mutation_log/day=2026-11-05/current.parquet',
       'silver/flow_edit_daily/day=2026-11-05.parquet',
       'bronze/_completion/mutation_log/day=2026-11-05.v3.json',
@@ -390,7 +390,7 @@ describe(sortForFlowSearch, () => {
 
     expect(
       sortForFlowSearch(rows).map((r) => [r.flow_id, r.ts.getTime()]),
-    ).toEqual([
+    ).toStrictEqual([
       ['a', 1],
       ['a', 3],
       ['b', 2],
@@ -517,7 +517,7 @@ describe(exportMutationLogToDir, () => {
     )
 
     expect(startDay).toBe('2026-11-04')
-    expect(completions.map(({ day }) => day).sort()).toEqual([
+    expect(completions.map(({ day }) => day).sort()).toStrictEqual([
       '2026-11-04',
       '2026-11-05',
     ])

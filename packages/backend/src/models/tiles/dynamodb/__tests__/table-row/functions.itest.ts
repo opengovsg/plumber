@@ -75,7 +75,7 @@ describe('dynamodb table row functions', () => {
 
       await createTableRows({ tableId: dummyTable.id, dataArray })
       const count = await getTableRowCount({ tableId: dummyTable.id })
-      expect(count).toEqual(1000)
+      expect(count).toStrictEqual(1000)
     })
   })
 
@@ -187,7 +187,7 @@ describe('dynamodb table row functions', () => {
               maxRows: 500,
             })
 
-            expect(rows).toEqual(allRows.slice(0, 500))
+            expect(rows).toStrictEqual(allRows.slice(0, 500))
             expect(pagesForAllRows).toBeGreaterThan(1)
             expect(querySpy).toHaveBeenCalledTimes(1)
           },
@@ -210,7 +210,7 @@ describe('dynamodb table row functions', () => {
               filters: getFilters(),
             })
 
-            expect(firstMatch).toEqual({
+            expect(firstMatch).toStrictEqual({
               rowId: allRows[0].rowId,
               matchCount: TEN_THOUSAND,
             })
@@ -428,7 +428,10 @@ describe('dynamodb table row functions', () => {
             order,
           })
 
-          expect(firstMatch).toEqual({ rowId: rows[0].rowId, matchCount: 500 })
+          expect(firstMatch).toStrictEqual({
+            rowId: rows[0].rowId,
+            matchCount: 500,
+          })
         },
       )
 
@@ -558,7 +561,7 @@ describe('dynamodb table row functions', () => {
         columnIds: dummyColumnIds,
       }))!
 
-      expect(rawRow.data).toEqual(rawRow.data)
+      expect(rawRow.data).toStrictEqual(rawRow.data)
     })
 
     it('should strip out unspecified columns', async () => {
@@ -574,7 +577,7 @@ describe('dynamodb table row functions', () => {
         columnIds: [dummyColumnIds[0]],
       }))!
 
-      expect(Object.keys(rawRow.data)).toEqual([dummyColumnIds[0]])
+      expect(Object.keys(rawRow.data)).toStrictEqual([dummyColumnIds[0]])
     })
   })
 
@@ -602,7 +605,7 @@ describe('dynamodb table row functions', () => {
         columnIds: dummyColumnIds,
       }))!
 
-      expect(updatedRow.data).toEqual(newData)
+      expect(updatedRow.data).toStrictEqual(newData)
     })
   })
 
@@ -626,7 +629,7 @@ describe('dynamodb table row functions', () => {
         },
       })
 
-      expect(updatedRow.data).toEqual({ ...data, ...newData })
+      expect(updatedRow.data).toStrictEqual({ ...data, ...newData })
     })
 
     it('should set, add or subtract values for the row', async () => {
@@ -660,7 +663,7 @@ describe('dynamodb table row functions', () => {
         [dummyColumnIds[2]]: 27,
       }
 
-      expect(updatedRow.data).toEqual(expectedData)
+      expect(updatedRow.data).toStrictEqual(expectedData)
     })
 
     it('should throw a step error if operand is not a number', async () => {
@@ -738,7 +741,7 @@ describe('dynamodb table row functions', () => {
         },
       })
 
-      expect(updatedRow.data).toEqual({
+      expect(updatedRow.data).toStrictEqual({
         [dummyColumnIds[0]]: 10,
         [dummyColumnIds[1]]: 20,
         [dummyColumnIds[2]]: 27,
@@ -758,7 +761,7 @@ describe('dynamodb table row functions', () => {
         patchData: {},
       })
 
-      expect(updatedRow.data).toEqual(data)
+      expect(updatedRow.data).toStrictEqual(data)
     })
 
     it('should auto-marshall the data', async () => {
@@ -774,7 +777,10 @@ describe('dynamodb table row functions', () => {
         patchData: { set: { [dummyColumnIds[0]]: '123' } },
       })
 
-      expect(updatedRow.data).toEqual({ ...data, [dummyColumnIds[0]]: 123 })
+      expect(updatedRow.data).toStrictEqual({
+        ...data,
+        [dummyColumnIds[0]]: 123,
+      })
     })
 
     it('should update the updatedAt value', async () => {

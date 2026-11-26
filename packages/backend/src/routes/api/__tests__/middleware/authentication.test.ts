@@ -66,7 +66,7 @@ describe('API Authentication Middleware', () => {
         req: mockReq,
         res: mockRes,
       })
-      expect(mockReq.context).toEqual(mockContext)
+      expect(mockReq.context).toStrictEqual(mockContext)
       expect(mockNext).toHaveBeenCalledOnce()
     })
 
@@ -123,7 +123,7 @@ describe('API Authentication Middleware', () => {
         mockNext,
       )
 
-      expect(mockReq.context).toEqual(mockContext)
+      expect(mockReq.context).toStrictEqual(mockContext)
       expect(mockReq.context?.currentUser).toBeNull()
       expect(mockNext).toHaveBeenCalledOnce()
     })
@@ -211,7 +211,7 @@ describe('API Authentication Middleware', () => {
 
       const result = getAuthenticatedContext(mockReq as Request)
 
-      expect(result).toEqual(mockContext)
+      expect(result).toStrictEqual(mockContext)
       expect(result.currentUser).toBeDefined()
       expect(result.currentUser.id).toBe('test-user-id')
     })
@@ -252,7 +252,7 @@ describe('API Authentication Middleware', () => {
 
       const result = getAuthenticatedContext(mockReq as Request)
 
-      expect(result).toEqual(mockContext)
+      expect(result).toStrictEqual(mockContext)
       expect(result.isAdminOperation).toBe(true)
     })
   })

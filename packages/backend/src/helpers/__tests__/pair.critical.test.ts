@@ -43,7 +43,7 @@ describe('Bedrock auth', () => {
   })
 
   it('signs requests with the ECS task role in non-dev environments', async () => {
-    await expect(loadProviderSettings(false)).resolves.toEqual({
+    await expect(loadProviderSettings(false)).resolves.toStrictEqual({
       region: 'ap-southeast-1',
       apiKey: '',
       credentialProvider: 'task-role-credential-provider',
@@ -51,7 +51,7 @@ describe('Bedrock auth', () => {
   })
 
   it('uses the BEDROCK_API_KEY from 1Password in local dev', async () => {
-    await expect(loadProviderSettings(true)).resolves.toEqual({
+    await expect(loadProviderSettings(true)).resolves.toStrictEqual({
       region: 'ap-southeast-1',
       apiKey: 'dev-api-key-from-1password',
     })

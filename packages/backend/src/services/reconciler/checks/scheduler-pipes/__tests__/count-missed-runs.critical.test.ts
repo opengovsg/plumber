@@ -66,7 +66,7 @@ describe(countMissedRuns, () => {
     })
 
     expect(count).toBe(3)
-    expect(mocks.logWarn.mock.calls).toEqual([
+    expect(mocks.logWarn.mock.calls).toStrictEqual([
       missedRunLine('overdue'),
       missedRunLine('stuck-at-earlier-timestamp'),
       missedRunLine('stuck-at-earlier-timestamp'),
@@ -146,7 +146,7 @@ describe(countMissedRuns, () => {
       .filter(([command]) => command === 'zadd')
       .map((command) => (command.length - 3) / 2)
 
-    expect(runTimesPerZadd).toEqual([169, 169, 62])
+    expect(runTimesPerZadd).toStrictEqual([169, 169, 62])
     expect(count).toBe(400)
     expect(mocks.logWarn).toHaveBeenCalledTimes(400)
   })
@@ -169,7 +169,7 @@ describe(countMissedRuns, () => {
       nowMillis: NOW,
     })
 
-    expect([...(redis.sortedSets.get(key)?.keys() ?? [])]).toEqual([
+    expect([...(redis.sortedSets.get(key)?.keys() ?? [])]).toStrictEqual([
       String(twoWeeksAgo),
       String(RUN_TIME),
     ])

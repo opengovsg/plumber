@@ -55,7 +55,7 @@ describe('s3', () => {
   describe(parseS3Id, () => {
     it('parses valid S3 IDs', () => {
       const result = parseS3Id(`s3:${COMMON_S3_BUCKET}:abcd/def/my file.txt`)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         bucket: COMMON_S3_BUCKET,
         objectKey: 'abcd/def/my file.txt',
         objectName: 'my file.txt',
@@ -71,7 +71,7 @@ describe('s3', () => {
         `s3:${COMMON_S3_BUCKET}:abcd/def/my-complicated filename.txt`,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         bucket: COMMON_S3_BUCKET,
         objectKey: 'abcd/def/my-complicated filename.txt',
         objectName: 'my-complicated filename.txt',
@@ -102,7 +102,7 @@ describe('s3', () => {
         body: '',
       })
 
-      expect(result).toEqual(`s3:${COMMON_S3_BUCKET}:abcd/my file.txt`)
+      expect(result).toStrictEqual(`s3:${COMMON_S3_BUCKET}:abcd/my file.txt`)
     })
   })
 
@@ -133,7 +133,7 @@ describe('s3', () => {
         },
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         name: 'my file.txt',
         data: 'file data bytes',
       })
@@ -154,7 +154,7 @@ describe('s3', () => {
         getObjectFromS3Id(`${COMMON_S3_MOCK_FOLDER_PREFIX}my file.txt`, {
           flowId: 'wrong',
         }),
-      ).resolves.toEqual({
+      ).resolves.toStrictEqual({
         name: 'my file.txt',
         data: 'file data bytes',
       })
@@ -417,7 +417,7 @@ describe('s3', () => {
       )
 
       expect(mocks.s3Client.send).toHaveBeenCalledOnce()
-      expect(result).toEqual({ isValid: true })
+      expect(result).toStrictEqual({ isValid: true })
     })
 
     it('should return error when attachment scan result is in progress', async () => {
@@ -431,7 +431,7 @@ describe('s3', () => {
       )
 
       expect(mocks.s3Client.send).toHaveBeenCalledOnce()
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isValid: false,
         scanStatus: MALWARE_SCAN_STATUS.PENDING,
       })
@@ -461,7 +461,7 @@ describe('s3', () => {
         )
 
         expect(mocks.s3Client.send).toHaveBeenCalledOnce()
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           isValid: false,
           scanStatus: status,
         })

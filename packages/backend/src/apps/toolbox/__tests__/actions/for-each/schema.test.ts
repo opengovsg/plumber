@@ -269,7 +269,7 @@ describe(inputSchema, () => {
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-          expect(items).toEqual(['item1'])
+          expect(items).toStrictEqual(['item1'])
         }
       },
     )
@@ -287,7 +287,7 @@ describe(inputSchema, () => {
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-          expect(items).toEqual(['item1', 'item2', 'item3'])
+          expect(items).toStrictEqual(['item1', 'item2', 'item3'])
         }
       },
     )
@@ -323,7 +323,7 @@ describe(inputSchema, () => {
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-          expect(items).toEqual(['item 1', ' item 2 ', ' item 3'])
+          expect(items).toStrictEqual(['item 1', ' item 2 ', ' item 3'])
         }
       },
     )
@@ -341,7 +341,7 @@ describe(inputSchema, () => {
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-          expect(items).toEqual(['item1', '', 'item3'])
+          expect(items).toStrictEqual(['item1', '', 'item3'])
         }
       },
     )
@@ -359,7 +359,7 @@ describe(inputSchema, () => {
         if (result.success) {
           const { inputSource, items } = result.data
           expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-          expect(items).toEqual(['  item1', 'item2  '])
+          expect(items).toStrictEqual(['  item1', 'item2  '])
         }
       },
     )
@@ -395,7 +395,7 @@ describe(inputSchema, () => {
       if (result.success) {
         const { inputSource, items } = result.data
         expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-        expect(items).toEqual([])
+        expect(items).toStrictEqual([])
       }
     })
   })

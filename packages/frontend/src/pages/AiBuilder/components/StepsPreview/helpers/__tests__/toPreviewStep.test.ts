@@ -32,9 +32,9 @@ describe(toPreviewStep, () => {
   it('exposes the reject path as config.approval', () => {
     const approval = { branch: 'reject' as const, stepId: 'approval-step' }
 
-    expect(toPreviewStep({ ...baseStep, approval }).config?.approval).toEqual(
-      approval,
-    )
+    expect(
+      toPreviewStep({ ...baseStep, approval }).config?.approval,
+    ).toStrictEqual(approval)
     expect(
       toPreviewStep({ ...baseStep, approval: null }).config,
     ).toBeUndefined()

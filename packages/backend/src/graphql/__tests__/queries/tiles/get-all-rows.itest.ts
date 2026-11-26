@@ -92,7 +92,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         context,
       )
 
-      expect(rows.map((r: ITableRow) => r.rowId)).toEqual(rowIdsInserted)
+      expect(rows.map((r: ITableRow) => r.rowId)).toStrictEqual(rowIdsInserted)
     })
 
     it('should fetch all rows even if more than 1MB by pagination', async () => {
@@ -265,7 +265,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           user_id: context.currentUser.id,
         }))!
 
-        expect(new Date(lastAccessedAt!).getTime()).toEqual(
+        expect(new Date(lastAccessedAt!).getTime()).toStrictEqual(
           new Date(oldLastAccessedAt).getTime(),
         )
       })

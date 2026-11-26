@@ -27,7 +27,7 @@ describe(createReconcilerChecks, () => {
   it('includes the scheduler pipes and delayed jobs checks', () => {
     const checks = createReconcilerChecks(REDIS_CLIENTS)
 
-    expect(checks).toEqual([
+    expect(checks).toStrictEqual([
       { name: 'scheduler-pipes', run: expect.any(Function) },
       { name: 'delayed-jobs', run: expect.any(Function) },
     ])

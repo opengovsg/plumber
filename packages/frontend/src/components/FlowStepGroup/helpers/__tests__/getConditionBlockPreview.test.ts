@@ -27,17 +27,17 @@ const typesOf = (parts: ConditionPreviewPart[]): string[] =>
 
 describe(getConditionBlockPreviewParts, () => {
   it('falls back to a prompt when there are no conditions', () => {
-    expect(getConditionBlockPreviewParts(undefined)).toEqual([
+    expect(getConditionBlockPreviewParts(undefined)).toStrictEqual([
       { type: 'text', text: 'Specify condition' },
     ])
-    expect(getConditionBlockPreviewParts({} as IJSONObject)).toEqual([
+    expect(getConditionBlockPreviewParts({} as IJSONObject)).toStrictEqual([
       { type: 'text', text: 'Specify condition' },
     ])
     expect(
       getConditionBlockPreviewParts({
         conditions: [],
       } as unknown as IJSONObject),
-    ).toEqual([{ type: 'text', text: 'Specify condition' }])
+    ).toStrictEqual([{ type: 'text', text: 'Specify condition' }])
   })
 
   it('falls back to a prompt when every row is still blank', () => {
@@ -160,7 +160,7 @@ describe(getConditionBlockPreviewParts, () => {
       ]),
     )
 
-    expect(parts[0]).toEqual({
+    expect(parts[0]).toStrictEqual({
       type: 'variable',
       id: `step.${STEP_ID}.Responses.Email address`,
       label: 'Email address',
@@ -181,7 +181,7 @@ describe(getConditionBlockPreviewParts, () => {
       ]),
     )
 
-    expect(parts[0]).toEqual({
+    expect(parts[0]).toStrictEqual({
       type: 'variable',
       id: `step.${STEP_ID}.Amount`,
       label: 'Amount',
@@ -226,7 +226,7 @@ describe(getConditionBlockPreviewParts, () => {
             part.type === 'variable',
         )
         .map((part) => part.label),
-    ).toEqual(['First', 'Last'])
+    ).toStrictEqual(['First', 'Last'])
   })
 
   it('treats a plain (non-variable) value as text', () => {
@@ -275,7 +275,7 @@ describe(getConditionBlockPreviewParts, () => {
           ],
         ]),
       ),
-    ).toEqual([{ type: 'text', text: 'Multiple conditions' }])
+    ).toStrictEqual([{ type: 'text', text: 'Multiple conditions' }])
   })
 
   it('labels one filled row per group as multiple conditions', () => {
@@ -286,7 +286,7 @@ describe(getConditionBlockPreviewParts, () => {
           [{ field: variable('Second'), condition: 'equals', text: 'no' }],
         ]),
       ),
-    ).toEqual([{ type: 'text', text: 'Multiple conditions' }])
+    ).toStrictEqual([{ type: 'text', text: 'Multiple conditions' }])
   })
 
   it('keeps the sentence when the second row is still blank', () => {
@@ -314,7 +314,7 @@ describe(getConditionBlockPreviewParts, () => {
           ],
         ]),
       ),
-    ).toEqual([{ type: 'text', text: 'Multiple conditions' }])
+    ).toStrictEqual([{ type: 'text', text: 'Multiple conditions' }])
   })
 
   it('tolerates a group with no rows array', () => {
@@ -360,9 +360,14 @@ describe(getConditionBlockPreviewParts, () => {
       ]),
     )
 
-    expect(typesOf(parts)).toEqual(['variable', 'text', 'text', 'literal'])
+    expect(typesOf(parts)).toStrictEqual([
+      'variable',
+      'text',
+      'text',
+      'literal',
+    ])
     // The header leaves a `text` part intact and may truncate a `literal`.
-    expect(parts.find((part) => part.type === 'text')).toEqual({
+    expect(parts.find((part) => part.type === 'text')).toStrictEqual({
       type: 'text',
       text: ' is greater than or equal to',
     })
@@ -381,7 +386,7 @@ describe(getConditionBlockPreviewParts, () => {
       ]),
     )
 
-    expect(typesOf(parts)).toEqual([
+    expect(typesOf(parts)).toStrictEqual([
       'literal',
       'text',
       'text',
@@ -392,7 +397,9 @@ describe(getConditionBlockPreviewParts, () => {
   })
 
   it('marks the placeholder as a connective so it is never truncated', () => {
-    expect(typesOf(getConditionBlockPreviewParts(undefined))).toEqual(['text'])
+    expect(typesOf(getConditionBlockPreviewParts(undefined))).toStrictEqual([
+      'text',
+    ])
   })
 
   it('marks where in the sentence each part sits', () => {
@@ -420,7 +427,7 @@ describe(getConditionBlockPreviewParts, () => {
       .map((part) => part.position)
 
     // field, then the value's literal prefix and its variable
-    expect(positions).toEqual(['leading', 'trailing', 'trailing'])
+    expect(positions).toStrictEqual(['leading', 'trailing', 'trailing'])
   })
 
   it('marks a typed field leading and a typed value trailing', () => {
@@ -428,7 +435,7 @@ describe(getConditionBlockPreviewParts, () => {
       conditions([[{ field: 'Age', condition: 'lt', text: '18' }]]),
     )
 
-    expect(parts).toEqual([
+    expect(parts).toStrictEqual([
       { type: 'literal', text: 'Age', position: 'leading' },
       { type: 'text', text: ' is less than' },
       { type: 'text', text: ' ' },
@@ -441,14 +448,14 @@ describe(getForEachBlockPreviewParts, () => {
   it('falls back to a prompt when no list is set', () => {
     const prompt = [{ type: 'text', text: 'Specify list' }]
 
-    expect(getForEachBlockPreviewParts(undefined)).toEqual(prompt)
-    expect(getForEachBlockPreviewParts({} as IJSONObject)).toEqual(prompt)
+    expect(getForEachBlockPreviewParts(undefined)).toStrictEqual(prompt)
+    expect(getForEachBlockPreviewParts({} as IJSONObject)).toStrictEqual(prompt)
     expect(
       getForEachBlockPreviewParts({ items: '   ' } as unknown as IJSONObject),
-    ).toEqual(prompt)
+    ).toStrictEqual(prompt)
     expect(
       getForEachBlockPreviewParts({ items: 12 } as unknown as IJSONObject),
-    ).toEqual(prompt)
+    ).toStrictEqual(prompt)
   })
 
   it('reads as a sentence with "item" and the list name emphasised', () => {
@@ -457,7 +464,7 @@ describe(getForEachBlockPreviewParts, () => {
     } as unknown as IJSONObject)
 
     expect(asText(parts)).toBe('For every item in Rows')
-    expect(parts).toEqual([
+    expect(parts).toStrictEqual([
       { type: 'text', text: 'For every ' },
       { type: 'emphasis', text: 'item' },
       { type: 'text', text: ' in ' },

@@ -178,7 +178,7 @@ describe('transient DB retry idempotency (real DB)', () => {
       // ...and the returned row is the one committed on the first attempt, not
       // the (ignored) retry payload.
       expect(result?.id).toBe(executionStepId)
-      expect(result?.dataOut).toEqual({ attempt: 'first' })
+      expect(result?.dataOut).toStrictEqual({ attempt: 'first' })
     })
 
     it('does not retry non-transient errors and leaves the committed row intact', async () => {

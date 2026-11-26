@@ -132,7 +132,7 @@ describe('Auth helpers', () => {
       )
 
       const result = parseAdminToken(token)
-      expect(result!.userEmail).toEqual('coffee@plumber.local')
+      expect(result!.userEmail).toStrictEqual('coffee@plumber.local')
     })
 
     it('does not accept tokens past a certain age', () => {
@@ -156,7 +156,7 @@ describe('Auth helpers', () => {
         'email',
         'coffee@plumber.local',
       )
-      expect(result!.id).toEqual('test-user-id')
+      expect(result!.id).toStrictEqual('test-user-id')
     })
   })
 
@@ -182,7 +182,7 @@ describe('Auth helpers', () => {
 
       expect(mocks.insertAndFetch).not.toHaveBeenCalled() // Ensure no new user was created
 
-      expect(result).toEqual(existingUser)
+      expect(result).toStrictEqual(existingUser)
     })
 
     it('should create a new user if none exists', async () => {
@@ -202,7 +202,7 @@ describe('Auth helpers', () => {
         email: email.toLowerCase(),
       })
 
-      expect(user).toEqual(newUser)
+      expect(user).toStrictEqual(newUser)
     })
 
     it('should trim and lowercase the email before querying', async () => {
@@ -217,7 +217,7 @@ describe('Auth helpers', () => {
       expect(mocks.findOne).toHaveBeenCalledOnce()
       expect(mocks.findOne).toHaveBeenCalledWith({ email: formattedEmail })
 
-      expect(result).toEqual(user)
+      expect(result).toStrictEqual(user)
     })
 
     it('should handle errors from User.query().findOne', async () => {
@@ -437,7 +437,7 @@ describe('Auth helpers', () => {
       const result = await getLoggedInUser(req)
 
       expect(mocks.findById).toHaveBeenCalledWith(USER_ID)
-      expect(result).toEqual({ id: USER_ID })
+      expect(result).toStrictEqual({ id: USER_ID })
     })
 
     it.each([
@@ -501,7 +501,7 @@ describe('Auth helpers', () => {
 
       const result = await getLoggedInUser(req)
 
-      expect(result).toEqual({ id: USER_ID })
+      expect(result).toStrictEqual({ id: USER_ID })
       expect(mocks.loggerError).toHaveBeenCalledWith(
         'Failed to check auth token denylist',
         expect.objectContaining({

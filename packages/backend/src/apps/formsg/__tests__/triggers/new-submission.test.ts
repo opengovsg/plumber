@@ -481,7 +481,7 @@ describe('new submission trigger', () => {
         if (['question', 'answer', 'answerArray'].includes(propName)) {
           expect((data as IDataOutMetadatum).isHidden).toBeUndefined()
         } else {
-          expect((data as IDataOutMetadatum).isHidden).toEqual(true)
+          expect((data as IDataOutMetadatum).isHidden).toStrictEqual(true)
         }
       }
     })
@@ -489,13 +489,15 @@ describe('new submission trigger', () => {
     it('changes the question label to "Question #n"', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
 
-      expect(metadata.fields.textFieldId.question.label).toEqual('Question 1')
+      expect(metadata.fields.textFieldId.question.label).toStrictEqual(
+        'Question 1',
+      )
     })
 
     it('changes the answer label to "1. What is your name?"', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
 
-      expect(metadata.fields.textFieldId.answer.label).toEqual(
+      expect(metadata.fields.textFieldId.answer.label).toStrictEqual(
         '1. What is your name?',
       )
     })
@@ -536,35 +538,35 @@ describe('new submission trigger', () => {
 
     it('sets a label for SingPass verified NRIC/FIN', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
-      expect(metadata.verifiedSubmitterInfo.uinFin.label).toEqual(
+      expect(metadata.verifiedSubmitterInfo.uinFin.label).toStrictEqual(
         'NRIC/FIN (Verified)',
       )
     })
 
     it('sets a label for sgID verified NRIC/FIN', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
-      expect(metadata.verifiedSubmitterInfo.sgidUinFin.label).toEqual(
+      expect(metadata.verifiedSubmitterInfo.sgidUinFin.label).toStrictEqual(
         'NRIC/FIN (Verified)',
       )
     })
 
     it('sets a label for verified CorpPass UEN', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
-      expect(metadata.verifiedSubmitterInfo.cpUen.label).toEqual(
+      expect(metadata.verifiedSubmitterInfo.cpUen.label).toStrictEqual(
         'CorpPass UEN (Verified)',
       )
     })
 
     it('sets a label for verified CorpPass UID', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
-      expect(metadata.verifiedSubmitterInfo.cpUid.label).toEqual(
+      expect(metadata.verifiedSubmitterInfo.cpUid.label).toStrictEqual(
         'CorpPass UID (Verified)',
       )
     })
 
     it('sets a label for verified CorpPass UEN', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
-      expect(metadata.verifiedSubmitterInfo.cpUen.label).toEqual(
+      expect(metadata.verifiedSubmitterInfo.cpUen.label).toStrictEqual(
         'CorpPass UEN (Verified)',
       )
     })
@@ -579,7 +581,7 @@ describe('new submission trigger', () => {
       }
 
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
-      expect(metadata.fields.fileFieldId.answer.type).toEqual('file')
+      expect(metadata.fields.fileFieldId.answer.type).toStrictEqual('file')
     })
 
     it('sets displayed value for attachment answers', async () => {
@@ -592,7 +594,7 @@ describe('new submission trigger', () => {
       }
 
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
-      expect(metadata.fields.fileFieldId.answer.displayedValue).toEqual(
+      expect(metadata.fields.fileFieldId.answer.displayedValue).toStrictEqual(
         'my file.txt',
       )
     })
@@ -607,7 +609,7 @@ describe('new submission trigger', () => {
       }
 
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
-      expect(metadata.fields.fileFieldId.answer.label).toEqual(
+      expect(metadata.fields.fileFieldId.answer.label).toStrictEqual(
         '1. Attach a file.',
       )
     })
@@ -620,23 +622,23 @@ describe('new submission trigger', () => {
 
     it('collapses question variables', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
-      expect(metadata.fields.textFieldId.question.isCollapsedByDefault).toEqual(
-        true,
-      )
+      expect(
+        metadata.fields.textFieldId.question.isCollapsedByDefault,
+      ).toStrictEqual(true)
     })
 
     it('should handle null dataOut', async () => {
       executionStep.dataOut = null as unknown as IJSONObject
 
       const metadata = await trigger.getDataOutMetadata!(executionStep)
-      expect(metadata).toEqual(null)
+      expect(metadata).toStrictEqual(null)
     })
 
     it('should handle undefined `dataOut.fields` property', async () => {
       executionStep.dataOut = {}
 
       const metadata = await trigger.getDataOutMetadata!(executionStep)
-      expect(metadata).toEqual(null)
+      expect(metadata).toStrictEqual(null)
     })
 
     describe('formsg payments', () => {
@@ -813,14 +815,16 @@ describe('new submission trigger for answer array fields', () => {
     it('changes the question label to "Question 1"', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
 
-      expect(metadata.fields.textFieldId1.question.label).toEqual('Question 1')
+      expect(metadata.fields.textFieldId1.question.label).toStrictEqual(
+        'Question 1',
+      )
     })
 
     it('Checkbox type: changes the answerArray label to a single response', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
       const array = metadata.fields.textFieldId1.answerArray
       // type will be array instead of text!
-      expect(array).toEqual({
+      expect(array).toStrictEqual({
         type: 'array',
         label: '1. Have you had your meals?',
         order: 1.1,
@@ -830,7 +834,9 @@ describe('new submission trigger for answer array fields', () => {
     it('changes the question label to "Question 2"', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
 
-      expect(metadata.fields.textFieldId2.question.label).toEqual('Question 2')
+      expect(metadata.fields.textFieldId2.question.label).toStrictEqual(
+        'Question 2',
+      )
     })
 
     it('Table type: changes the answerArray label to a group of rows and columns', async () => {
@@ -853,7 +859,9 @@ describe('new submission trigger for answer array fields', () => {
     it('changes the question label to "Question 3"', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
 
-      expect(metadata.fields.textFieldId3.question.label).toEqual('Question 3')
+      expect(metadata.fields.textFieldId3.question.label).toStrictEqual(
+        'Question 3',
+      )
     })
 
     it('Unknown type: answerArray label should be undefined', async () => {
@@ -869,7 +877,7 @@ describe('new submission trigger for answer array fields', () => {
 
       expect(addressMetadata).toHaveLength(5)
       ADDRESS_LABELS.forEach((label, index) => {
-        expect(addressMetadata[index].label).toEqual(
+        expect(addressMetadata[index].label).toStrictEqual(
           `4.${index + 1}. ${label} - What is your address?`,
         )
       })
@@ -882,7 +890,7 @@ describe('new submission trigger for answer array fields', () => {
         .answerArray as IDataOutMetadatum[]
 
       ADDRESS_LABELS.forEach((label, index) => {
-        expect(addressMetadata[index].label).toEqual(
+        expect(addressMetadata[index].label).toStrictEqual(
           `5.${index + 1}. ${label} - What is your address?`,
         )
       })
@@ -896,8 +904,8 @@ describe('new submission trigger for answer array fields', () => {
 
       expect(signatureMetadata).toHaveLength(2)
       signatureMetadata.forEach((metadata, index) => {
-        expect(metadata.isHidden).toEqual(true)
-        expect(metadata.label).toEqual(`6.${index + 1}. Sign here`)
+        expect(metadata.isHidden).toStrictEqual(true)
+        expect(metadata.label).toStrictEqual(`6.${index + 1}. Sign here`)
       })
     })
   })

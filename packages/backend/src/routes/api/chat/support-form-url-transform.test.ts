@@ -75,7 +75,7 @@ describe(replaceSupportFormUrlPlaceholder, () => {
       { type: 'text-end', id: 't1' },
     ])
 
-    expect(output.map((part) => part.type)).toEqual([
+    expect(output.map((part) => part.type)).toStrictEqual([
       'text-delta',
       'text-delta',
       'text-end',
@@ -90,6 +90,6 @@ describe(replaceSupportFormUrlPlaceholder, () => {
       toolName: 'create_pipe',
     }
 
-    await expect(run([chunk])).resolves.toEqual([chunk])
+    await expect(run([chunk])).resolves.toStrictEqual([chunk])
   })
 })

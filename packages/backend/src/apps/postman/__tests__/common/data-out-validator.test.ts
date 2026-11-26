@@ -14,7 +14,7 @@ describe('postman dataOutSchema', () => {
     })
 
     assert(result.success === true)
-    expect(result.data.recipient).toEqual([
+    expect(result.data.recipient).toStrictEqual([
       "user!#$%&'*+/=?^_`{|}~name@example.com",
     ])
   })
@@ -27,7 +27,7 @@ describe('postman dataOutSchema', () => {
     })
 
     assert(result.success === true)
-    expect(result.data.reply_to).toEqual(
+    expect(result.data.reply_to).toStrictEqual(
       "user!#$%&'*+/=?^_`{|}~name@example.com",
     )
   })

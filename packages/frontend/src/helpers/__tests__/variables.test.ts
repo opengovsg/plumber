@@ -42,7 +42,7 @@ describe('variables', () => {
       } as unknown as IExecutionStep)
 
       const result = extractVariables(executionSteps)
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           id: 'step1-id',
           name: '1. App1',
@@ -75,7 +75,7 @@ describe('variables', () => {
         }
 
         const result = extractVariables(executionSteps)
-        expect(result[0].output).toEqual([
+        expect(result[0].output).toStrictEqual([
           expect.objectContaining({
             name: 'step.step1-id.stringProp',
             value: 'string value',
@@ -100,7 +100,7 @@ describe('variables', () => {
 
         const result = extractVariables(executionSteps)
         // label exists because no metadata is provided
-        expect(result[0].output).toEqual([
+        expect(result[0].output).toStrictEqual([
           expect.objectContaining({
             name: 'step.step1-id.stringProp',
             value: 'string value',
@@ -138,7 +138,7 @@ describe('variables', () => {
           },
         }
         const result = extractVariables(executionSteps)
-        expect(result[0].output[0]).toEqual(
+        expect(result[0].output[0]).toStrictEqual(
           expect.objectContaining({
             name: 'step.step1-id.stringProp',
             label: 'test label',
@@ -161,7 +161,7 @@ describe('variables', () => {
           },
         }
         const result = extractVariables(executionSteps)
-        expect(result[0].output).toEqual([
+        expect(result[0].output).toStrictEqual([
           expect.objectContaining({
             name: 'step.step1-id.objectProp.a',
             label: 'label a',
@@ -187,7 +187,7 @@ describe('variables', () => {
           ],
         }
         const result = extractVariables(executionSteps)
-        expect(result[0].output).toEqual([
+        expect(result[0].output).toStrictEqual([
           expect.objectContaining({
             name: 'step.step1-id.arrayProp.0',
             label: 'label 9000',
@@ -227,14 +227,14 @@ describe('variables', () => {
             stringProp: sampleMetadata,
           }
           const result = extractVariables(executionSteps)
-          expect(result[0].output[0]).toEqual(
+          expect(result[0].output[0]).toStrictEqual(
             expect.objectContaining(sampleMetadata),
           )
         })
 
         it('sets corresponding prop to null if absent, label exists because no metadata is provided', () => {
           const result = extractVariables(executionSteps)
-          expect(result[0].output[0]).toEqual(
+          expect(result[0].output[0]).toStrictEqual(
             expect.objectContaining({
               [metadataPropName]: null,
               label: 'stringProp',
@@ -252,7 +252,7 @@ describe('variables', () => {
           },
         }
         const result = extractVariables(executionSteps)
-        expect(result[0].output[0]).toEqual(
+        expect(result[0].output[0]).toStrictEqual(
           expect.objectContaining({
             order: 10.4,
           }),
@@ -261,7 +261,7 @@ describe('variables', () => {
 
       it('sets order prop to null if absent', () => {
         const result = extractVariables(executionSteps)
-        expect(result[0].output[0]).toEqual(
+        expect(result[0].output[0]).toStrictEqual(
           expect.objectContaining({
             order: null,
           }),
@@ -282,7 +282,7 @@ describe('variables', () => {
           // stringProp4
         }
         const result = extractVariables(executionSteps)
-        expect(result[0].output).toEqual([
+        expect(result[0].output).toStrictEqual([
           expect.objectContaining({
             value: 'a',
             order: 10,
@@ -383,7 +383,7 @@ describe('variables', () => {
 
         const result = extractVariables(executionSteps)
         // label exists because no metadata is provided
-        expect(result[0].output).toEqual([
+        expect(result[0].output).toStrictEqual([
           expect.objectContaining({
             name: 'step.step1-id.recipients.0',
             label: 'recipients.0',
@@ -423,7 +423,7 @@ describe('variables', () => {
 
         const result = extractVariables(executionSteps)
         // answerArray object will be at the top due to an order given
-        expect(result[0].output).toEqual([
+        expect(result[0].output).toStrictEqual([
           expect.objectContaining({
             name: 'step.step1-id.fields.field1.answerArray',
             label: 'test label',
@@ -511,7 +511,7 @@ describe('variables', () => {
         (v) => v.type === 'text',
       )
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           id: 'step1-id',
           name: '1. Step 1',
@@ -549,7 +549,7 @@ describe('variables', () => {
         (v) => v.type === 'file',
       )
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           id: 'step1-id',
           name: '1. Step 1',

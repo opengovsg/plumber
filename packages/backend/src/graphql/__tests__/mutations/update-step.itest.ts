@@ -609,7 +609,7 @@ describe('updateStep endStepId config merge', () => {
 
     const reloaded = await reload(ifThen.id)
     expect(reloaded.config.endStepId).toBeUndefined()
-    expect(reloaded.config.approval).toEqual({
+    expect(reloaded.config.approval).toStrictEqual({
       branch: 'reject',
       stepId: 'someApprovalStep',
     })

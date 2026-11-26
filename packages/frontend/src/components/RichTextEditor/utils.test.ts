@@ -67,7 +67,7 @@ describe('replaceOldTemplates', () => {
     ]
 
     for (const t of testCases) {
-      expect(substituteOldTemplates(t.input, varInfo)).toEqual(t.expected)
+      expect(substituteOldTemplates(t.input, varInfo)).toStrictEqual(t.expected)
     }
   })
 
@@ -88,7 +88,7 @@ describe('replaceOldTemplates', () => {
     ]
 
     for (const t of testCases) {
-      expect(substituteOldTemplates(t.input, varInfo)).toEqual(t.expected)
+      expect(substituteOldTemplates(t.input, varInfo)).toStrictEqual(t.expected)
     }
   })
 
@@ -96,7 +96,7 @@ describe('replaceOldTemplates', () => {
     const testInputs = [undefined, null] as unknown as string[] // this is to force the value in
 
     for (const input of testInputs) {
-      expect(substituteOldTemplates(input, varInfo)).toEqual('')
+      expect(substituteOldTemplates(input, varInfo)).toStrictEqual('')
     }
   })
 
@@ -117,7 +117,7 @@ describe('replaceOldTemplates', () => {
     ]
 
     for (const t of testCases) {
-      expect(substituteOldTemplates(t.input, varInfo)).toEqual(t.expected)
+      expect(substituteOldTemplates(t.input, varInfo)).toStrictEqual(t.expected)
     }
   })
 
@@ -139,7 +139,7 @@ describe('replaceOldTemplates', () => {
   ])(
     'should replace data-value and data-label with updated values',
     ({ input, expected }) => {
-      expect(substituteOldTemplates(input, varInfo)).toEqual(expected)
+      expect(substituteOldTemplates(input, varInfo)).toStrictEqual(expected)
     },
   )
 
@@ -152,7 +152,7 @@ describe('replaceOldTemplates', () => {
   ])(
     'should handle escaped invalid attribute values char (i.e. double quotes)',
     ({ input, expected }) => {
-      expect(substituteOldTemplates(input, varInfo)).toEqual(expected)
+      expect(substituteOldTemplates(input, varInfo)).toStrictEqual(expected)
     },
   )
 
@@ -162,7 +162,7 @@ describe('replaceOldTemplates', () => {
     const expected =
       '<span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.unknown" data-label="unknown" data-value>{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.unknown}}</span>'
 
-    expect(substituteOldTemplates(input, varInfo)).toEqual(expected)
+    expect(substituteOldTemplates(input, varInfo)).toStrictEqual(expected)
   })
 
   it('should preserve escaped HTML character', () => {
@@ -174,7 +174,7 @@ describe('replaceOldTemplates', () => {
       '<script>alert("hi")</script>',
     )} <span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello" data-label="hello" data-value="world">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello}}</span>`
 
-    expect(substituteOldTemplates(input, varInfo)).toEqual(expected)
+    expect(substituteOldTemplates(input, varInfo)).toStrictEqual(expected)
   })
 
   it('should maintain line breaks and white spaces', () => {
@@ -184,7 +184,7 @@ describe('replaceOldTemplates', () => {
     const expected =
       'Hello      world \n        <span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello" data-label="hello" data-value="world">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello}}</span>'
 
-    expect(substituteOldTemplates(input, varInfo)).toEqual(expected)
+    expect(substituteOldTemplates(input, varInfo)).toStrictEqual(expected)
   })
 
   it('should handle this kitchen sink test case', () => {
@@ -194,7 +194,7 @@ describe('replaceOldTemplates', () => {
     const expected =
       'Hello <span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello" data-label="hello" data-value="world">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello}}</span> world! <span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.papa" data-label="papa" data-value="mama">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.papa}}</span><br><span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello" data-label="hello" data-value="world">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello}}</span> <span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.papa" data-label="papa" data-value="mama">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.papa}}</span>'
 
-    expect(substituteOldTemplates(input, varInfo)).toEqual(expected)
+    expect(substituteOldTemplates(input, varInfo)).toStrictEqual(expected)
   })
 })
 
@@ -203,14 +203,14 @@ describe(substituteForPreview, () => {
     const input =
       'Hi <span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello" data-label="hello" data-value="world">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello}}</span>!'
 
-    expect(substituteForPreview(input, varInfo)).toEqual('Hi world!')
+    expect(substituteForPreview(input, varInfo)).toStrictEqual('Hi world!')
   })
 
   it('replaces a table-variable span with its resolved value', () => {
     const input =
       '<div data-type="tableVariable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello|abcd" data-label="hello" data-value="world">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello|abcd}}</div>'
 
-    expect(substituteForPreview(input, varInfo)).toEqual('world')
+    expect(substituteForPreview(input, varInfo)).toStrictEqual('world')
   })
 
   // These pin the sent-email table markup byte-for-byte. The preview and the
@@ -271,7 +271,7 @@ describe(substituteForPreview, () => {
 
       expect(
         substituteForPreview(makeInput('table:c1,c2'), tableVarInfo),
-      ).toEqual(expected)
+      ).toStrictEqual(expected)
     })
 
     it('renders only the columns selected in the hex modifier', () => {
@@ -282,9 +282,9 @@ describe(substituteForPreview, () => {
         `<tr>${dataCell('bob@example.sg', '#F9FAFB')}</tr>` +
         '</tbody></table>'
 
-      expect(substituteForPreview(makeInput('table:c2'), tableVarInfo)).toEqual(
-        expected,
-      )
+      expect(
+        substituteForPreview(makeInput('table:c2'), tableVarInfo),
+      ).toStrictEqual(expected)
     })
 
     it('escapes HTML in cell values to prevent injection', () => {
@@ -316,9 +316,9 @@ describe(substituteForPreview, () => {
         ],
       ])
 
-      expect(substituteForPreview(makeInput('table:c1'), noTableInfo)).toEqual(
-        '2 rows',
-      )
+      expect(
+        substituteForPreview(makeInput('table:c1'), noTableInfo),
+      ).toStrictEqual('2 rows')
     })
 
     it('renders a duplicated column id once', () => {
@@ -345,7 +345,7 @@ describe(substituteForPreview, () => {
         ],
       ])
       const modifier = `table:${columns.map((c) => c.id).join(',')}`
-      expect(substituteForPreview(makeInput(modifier), wideInfo)).toEqual(
+      expect(substituteForPreview(makeInput(modifier), wideInfo)).toStrictEqual(
         OVER_LIMIT_NOTICE,
       )
     })
@@ -389,9 +389,9 @@ describe(substituteForPreview, () => {
           ],
         ])
         // 6M two-byte characters are 12 MB in UTF-8, over the 10 MB budget.
-        expect(substituteForPreview(makeInput('table:c1'), hugeInfo)).toEqual(
-          OVER_LIMIT_NOTICE,
-        )
+        expect(
+          substituteForPreview(makeInput('table:c1'), hugeInfo),
+        ).toStrictEqual(OVER_LIMIT_NOTICE)
       })
 
       describe('row adaptation', () => {
@@ -545,9 +545,9 @@ describe(substituteForPreview, () => {
           },
         ],
       ])
-      expect(substituteForPreview(makeInput('table:c1'), longInfo)).toEqual(
-        OVER_LIMIT_NOTICE,
-      )
+      expect(
+        substituteForPreview(makeInput('table:c1'), longInfo),
+      ).toStrictEqual(OVER_LIMIT_NOTICE)
     })
 
     // simpleSubstitute powers the "has anything changed since the last test?"
@@ -572,7 +572,7 @@ describe(substituteForPreview, () => {
       const hex = hexEncode('table:c1,c2')
       const id = `${TABLE_BASE_PATH}|${hex}`
       const input = `<div data-type="tableVariable" data-id="${id}">{{${id}}}</div>`
-      expect(simpleSubstitute(input, tableVarInfo)).toEqual(
+      expect(simpleSubstitute(input, tableVarInfo)).toStrictEqual(
         `<div data-type="tableVariable" data-id="${id}">${expectedTable}</div>`,
       )
     })
@@ -588,7 +588,7 @@ describe(substituteForPreview, () => {
       const hex = hexEncode('table:c1')
       const id = `${TABLE_BASE_PATH}|${hex}`
       const input = `{{${id}}}`
-      expect(simpleSubstitute(input, noTableInfo)).toEqual('')
+      expect(simpleSubstitute(input, noTableInfo)).toStrictEqual('')
     })
   })
 
@@ -596,7 +596,7 @@ describe(substituteForPreview, () => {
     const input =
       '<p>Aloha {{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello}}, meet {{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.papa}}.</p>'
 
-    expect(substituteForPreview(input, varInfo)).toEqual(
+    expect(substituteForPreview(input, varInfo)).toStrictEqual(
       '<p>Aloha world, meet mama.</p>',
     )
   })
@@ -605,21 +605,21 @@ describe(substituteForPreview, () => {
     const input =
       '<span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.missing" data-label="missing" data-value="stale-fallback">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.missing}}</span>'
 
-    expect(substituteForPreview(input, varInfo)).toEqual('stale-fallback')
+    expect(substituteForPreview(input, varInfo)).toStrictEqual('stale-fallback')
   })
 
   it('falls back to empty string when both varInfo and data-value are missing', () => {
     const input =
       '<span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.missing">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.missing}}</span>'
 
-    expect(substituteForPreview(input, varInfo)).toEqual('')
+    expect(substituteForPreview(input, varInfo)).toStrictEqual('')
   })
 
   it('returns empty string for nullish input', () => {
     const inputs = [undefined, null] as unknown as string[]
 
     for (const input of inputs) {
-      expect(substituteForPreview(input, varInfo)).toEqual('')
+      expect(substituteForPreview(input, varInfo)).toStrictEqual('')
     }
   })
 })
@@ -661,7 +661,7 @@ describe(genVariableInfoMap, () => {
     const map = genVariableInfoMap(steps)
     const entry = map.get('{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.data}}')
 
-    expect(entry?.table?.rows).toEqual([
+    expect(entry?.table?.rows).toStrictEqual([
       { c1: 'r1' },
       { c1: 'r2' },
       { c1: 'r3' },
@@ -675,33 +675,33 @@ describe(removeProblematicWhitespace, () => {
   it('should remove non-breaking space', () => {
     const input = 'Lorem​Ipsum​Dolor​Sit​Amet​Co'
     const expected = 'LoremIpsumDolorSitAmetCo'
-    expect(removeProblematicWhitespace(input)).toEqual(expected)
+    expect(removeProblematicWhitespace(input)).toStrictEqual(expected)
   })
 
   it('should handle other problematic whitespace', () => {
     const input = 'Hello\u200B\uFEFF\u200C\u200D\u200EWorld'
     const expected = 'HelloWorld'
-    expect(removeProblematicWhitespace(input)).toEqual(expected)
+    expect(removeProblematicWhitespace(input)).toStrictEqual(expected)
   })
 
   it('should convert non-breaking space to regular space', () => {
     const input = ' Hello World  '
     const expected = ' Hello World  '
-    expect(removeProblematicWhitespace(input)).toEqual(expected)
+    expect(removeProblematicWhitespace(input)).toStrictEqual(expected)
   })
 
   it('should handle empty string', () => {
-    expect(removeProblematicWhitespace('')).toEqual('')
+    expect(removeProblematicWhitespace('')).toStrictEqual('')
   })
 
   it('should handle text with no problematic characters', () => {
     const input = 'Hello World'
-    expect(removeProblematicWhitespace(input)).toEqual(input)
+    expect(removeProblematicWhitespace(input)).toStrictEqual(input)
   })
 
   it('should handle text with control characters', () => {
     const input = 'Hello\u0000World'
     const expected = 'HelloWorld'
-    expect(removeProblematicWhitespace(input)).toEqual(expected)
+    expect(removeProblematicWhitespace(input)).toStrictEqual(expected)
   })
 })

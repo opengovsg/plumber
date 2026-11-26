@@ -35,14 +35,14 @@ describe(toProposalSteps, () => {
   it('numbers the trigger and actions in order', () => {
     const steps = toProposalSteps(trigger, approvalProposal)
 
-    expect(steps.map((step) => step.position)).toEqual([1, 2, 3, 4])
+    expect(steps.map((step) => step.position)).toStrictEqual([1, 2, 3, 4])
   })
 
   it('marks the approval stage and ties the rejected action to it', () => {
     const steps = toProposalSteps(trigger, approvalProposal)
 
     expect(isApprovalPreviewStep(steps[1])).toBe(true)
-    expect(steps[3].config?.approval).toEqual({
+    expect(steps[3].config?.approval).toStrictEqual({
       branch: 'reject',
       stepId: steps[1].id,
     })
@@ -86,7 +86,10 @@ describe(toProposalSteps, () => {
         filterStepsByApprovalBranch(steps, { [approvalId]: branch }).slice(1),
       )
 
-    expect(items('approve').map((item) => item.type)).toEqual(['step', 'step'])
+    expect(items('approve').map((item) => item.type)).toStrictEqual([
+      'step',
+      'step',
+    ])
     expect(items('reject')).toMatchObject([
       { type: 'step', step: { key: 'mrfSubmission' } },
       {
@@ -122,12 +125,12 @@ describe(toProposalSteps, () => {
         (step) => step.key,
       )
 
-    expect(keys('approve')).toEqual([
+    expect(keys('approve')).toStrictEqual([
       'newSubmission',
       'mrfSubmission',
       'approvedEmail',
     ])
-    expect(keys('reject')).toEqual([
+    expect(keys('reject')).toStrictEqual([
       'newSubmission',
       'mrfSubmission',
       'rejectedEmail',

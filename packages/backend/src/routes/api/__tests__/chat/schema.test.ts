@@ -192,7 +192,7 @@ describe(chatRequestSchema, () => {
           data: { steps: { approval?: unknown }[] }
         }
 
-        expect(part.data.steps[0].approval).toEqual({
+        expect(part.data.steps[0].approval).toStrictEqual({
           branch: 'reject',
           stepId: '550e8400-e29b-41d4-a716-446655440002',
         })
@@ -344,7 +344,7 @@ describe(chatRequestSchema, () => {
       expect(result.success).toBe(true)
 
       if (result.success) {
-        expect(result.data.messages[0].parts[0]).toEqual({
+        expect(result.data.messages[0].parts[0]).toStrictEqual({
           type: 'text',
           text: 'hello',
         })

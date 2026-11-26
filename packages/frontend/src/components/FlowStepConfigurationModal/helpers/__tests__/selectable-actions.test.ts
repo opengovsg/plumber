@@ -18,7 +18,7 @@ describe(getSelectableActions, () => {
       (flag) => flag !== 'app_slack_action_findMessage',
     )
 
-    expect(actions.map((action) => action.key)).toEqual([
+    expect(actions.map((action) => action.key)).toStrictEqual([
       'sendMessageToChannel',
     ])
   })
@@ -26,7 +26,7 @@ describe(getSelectableActions, () => {
   it('keeps an action when its flag is missing', () => {
     const actions = getSelectableActions(slack, (_flag, fallback) => fallback)
 
-    expect(actions.map((action) => action.key)).toEqual([
+    expect(actions.map((action) => action.key)).toStrictEqual([
       'findMessage',
       'sendMessageToChannel',
     ])
@@ -43,6 +43,6 @@ describe(getSelectableActions, () => {
 
     const actions = getSelectableActions(app, () => true)
 
-    expect(actions.map((action) => action.key)).toEqual(['other'])
+    expect(actions.map((action) => action.key)).toStrictEqual(['other'])
   })
 })

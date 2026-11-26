@@ -28,7 +28,7 @@ const mapping = buildAgencyMapping(AGENCIES_CSV, DOMAINS_CSV)
 
 describe(parseCsv, () => {
   it('reads quoted fields with commas and escaped quotes', () => {
-    expect(parseCsv('a,"b, c","say ""hi"""\r\nd,e,f\n')).toEqual([
+    expect(parseCsv('a,"b, c","say ""hi"""\r\nd,e,f\n')).toStrictEqual([
       ['a', 'b, c', 'say "hi"'],
       ['d', 'e', 'f'],
     ])
@@ -81,7 +81,7 @@ describe(resolveAgency, () => {
     ['a.b.tech.gov.sg', 'tech.gov.sg', 'tech.gov.sg'],
     ['scri.cris.sg', 'cris.sg', 'cris.sg'],
   ])('maps %s to %s through %s', (domain, canonical, matchedDomain) => {
-    expect(resolveAgency(mapping, domain)).toEqual({
+    expect(resolveAgency(mapping, domain)).toStrictEqual({
       agency: mapping.agencies.get(canonical),
       matchedDomain,
     })

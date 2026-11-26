@@ -76,7 +76,7 @@ describe('action helper functions', () => {
         key: 'action1',
       } as Step)
 
-      expect(result).toEqual(true)
+      expect(result).toStrictEqual(true)
     })
 
     it('returns false for actions that do not process files', () => {
@@ -85,7 +85,7 @@ describe('action helper functions', () => {
         key: 'action2',
       } as Step)
 
-      expect(result).toEqual(false)
+      expect(result).toStrictEqual(false)
     })
 
     it('assumes that action does not process files if flag is not specified', () => {
@@ -94,7 +94,7 @@ describe('action helper functions', () => {
         key: 'action1',
       } as Step)
 
-      expect(result).toEqual(false)
+      expect(result).toStrictEqual(false)
     })
 
     it('returns false for actions that do not exist', () => {
@@ -103,7 +103,7 @@ describe('action helper functions', () => {
         key: 'herp',
       } as Step)
 
-      expect(result).toEqual(false)
+      expect(result).toStrictEqual(false)
     })
 
     it('returns false for apps that do not exist', () => {
@@ -112,7 +112,7 @@ describe('action helper functions', () => {
         key: 'action1',
       } as Step)
 
-      expect(result).toEqual(false)
+      expect(result).toStrictEqual(false)
     })
   })
 
@@ -153,7 +153,7 @@ describe('action helper functions', () => {
               expect.unreachable()
             }
 
-            expect(error_.delayInMs).toEqual(expectedResult)
+            expect(error_.delayInMs).toStrictEqual(expectedResult)
           }
         },
       )
@@ -183,7 +183,7 @@ describe('action helper functions', () => {
               expect.unreachable()
             }
 
-            expect(error_.message.endsWith('is too long!')).toEqual(true)
+            expect(error_.message.endsWith('is too long!')).toStrictEqual(true)
           }
         },
       )
@@ -263,8 +263,8 @@ describe('action helper functions', () => {
             expect.unreachable()
           }
 
-          expect(error.name).toEqual(BULLMQ_RATE_LIMIT_ERROR.name)
-          expect(error.message).toEqual(BULLMQ_RATE_LIMIT_ERROR.message)
+          expect(error.name).toStrictEqual(BULLMQ_RATE_LIMIT_ERROR.name)
+          expect(error.message).toStrictEqual(BULLMQ_RATE_LIMIT_ERROR.message)
 
           expect(mocks.workerRateLimit).toHaveBeenCalledWith(100)
           expect(mocks.workerRateLimitGroup).not.toHaveBeenCalled()
@@ -317,8 +317,8 @@ describe('action helper functions', () => {
             expect.unreachable()
           }
 
-          expect(error.name).toEqual(BULLMQ_RATE_LIMIT_ERROR.name)
-          expect(error.message).toEqual(BULLMQ_RATE_LIMIT_ERROR.message)
+          expect(error.name).toStrictEqual(BULLMQ_RATE_LIMIT_ERROR.name)
+          expect(error.message).toStrictEqual(BULLMQ_RATE_LIMIT_ERROR.message)
 
           expect(mocks.workerRateLimitGroup).toHaveBeenCalledWith(job, 100)
           expect(mocks.workerRateLimit).not.toHaveBeenCalled()

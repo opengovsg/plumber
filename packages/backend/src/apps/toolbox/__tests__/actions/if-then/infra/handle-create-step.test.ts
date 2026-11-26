@@ -155,11 +155,11 @@ describe(fixupEndStepOnCreateStep, () => {
     // The placeholder is deleted, so the block (with no other member left)
     // self-references instead of adopting the deleted placeholder as its
     // endStep.
-    expect(stepPatchMocks.deleteCalls).toEqual(['blankChild'])
-    expect(flowPositionPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.deleteCalls).toStrictEqual(['blankChild'])
+    expect(flowPositionPatchMocks.patchCalls).toStrictEqual([
       { threshold: 3, patch: shiftPatch() },
     ])
-    expect(stepPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.patchCalls).toStrictEqual([
       { id: 'block', patch: pinPatch('block') },
     ])
   })
@@ -179,8 +179,8 @@ describe(fixupEndStepOnCreateStep, () => {
       wantsSelfEndStep: false,
     })
 
-    expect(stepPatchMocks.deleteCalls).toEqual([])
-    expect(stepPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.deleteCalls).toStrictEqual([])
+    expect(stepPatchMocks.patchCalls).toStrictEqual([
       { id: 'block', patch: pinPatch('real') },
     ])
   })

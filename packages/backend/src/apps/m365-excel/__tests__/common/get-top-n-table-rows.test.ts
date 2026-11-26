@@ -21,9 +21,13 @@ describe(getTopNTableRows, () => {
       values: [['Name'], ['Alice']],
     })
 
-    await expect(getTopNTableRows($, session, 'table-id', 10)).resolves.toEqual(
-      { columns: ['Name'], rows: [['Alice']], headerSheetRowIndex: 4 },
-    )
+    await expect(
+      getTopNTableRows($, session, 'table-id', 10),
+    ).resolves.toStrictEqual({
+      columns: ['Name'],
+      rows: [['Alice']],
+      headerSheetRowIndex: 4,
+    })
   })
 
   it('throws a config StepError when the range response is malformed', async () => {

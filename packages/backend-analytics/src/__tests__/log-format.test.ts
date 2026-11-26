@@ -48,7 +48,7 @@ describe('redactLogFields', () => {
       err: sdkError(),
     })
 
-    expect(err).toEqual({
+    expect(err).toStrictEqual({
       name: 'ResourceNotFoundException',
       message: 'The specified log group does not exist.',
       stack: expect.stringContaining('ResourceNotFoundException'),
@@ -62,7 +62,7 @@ describe('redactLogFields', () => {
     const signal = AbortSignal.timeout(1)
     await new Promise((resolve) => setTimeout(resolve, 20))
 
-    expect(render({ err: signal.reason }).err).toEqual({
+    expect(render({ err: signal.reason }).err).toStrictEqual({
       name: 'TimeoutError',
       message: expect.stringContaining('timeout'),
       stack: expect.any(String),
@@ -103,7 +103,7 @@ describe('redactLogFields', () => {
           items: [{ accessToken: 'xyz' }],
         },
       }),
-    ).toEqual({
+    ).toStrictEqual({
       level: 'error',
       event: 'analytics.export.error',
       password: '[REDACTED]',
@@ -125,7 +125,7 @@ describe('redactLogFields', () => {
       domains: [{ domain: 'agency.gov.sg', verifiedUsers: 3 }],
     }
 
-    expect(render(entry)).toEqual({ level: 'error', ...entry })
+    expect(render(entry)).toStrictEqual({ level: 'error', ...entry })
   })
 
   it('names class instances instead of walking into them', () => {

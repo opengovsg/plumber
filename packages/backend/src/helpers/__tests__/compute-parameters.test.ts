@@ -174,7 +174,7 @@ describe('compute parameters', () => {
     'performs variable substitution on $testDescription',
     ({ params, expected }) => {
       const result = computeParameters(params, executionSteps)
-      expect(result).toEqual(expected)
+      expect(result).toStrictEqual(expected)
     },
   )
 
@@ -222,7 +222,7 @@ describe('compute parameters', () => {
         isForEachStep: true,
       })
 
-      expect(result).toEqual(expected)
+      expect(result).toStrictEqual(expected)
     },
   )
 
@@ -281,7 +281,7 @@ describe('compute parameters', () => {
     },
   ])('is a no-op on $testDescription without variables', ({ params }) => {
     const result = computeParameters(params, executionSteps)
-    expect(result).toEqual(params)
+    expect(result).toStrictEqual(params)
   })
 
   it('correctly processes parameters that have a mix of prop types', () => {
@@ -320,7 +320,7 @@ describe('compute parameters', () => {
       executionSteps,
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       stringParam: 'hi thar',
       numArrayParam: [1, 2, 3],
       objectParam: {
@@ -369,7 +369,7 @@ describe('compute parameters', () => {
     }
 
     const result = computeParameters(params, executionStep)
-    expect(result).toEqual(expected)
+    expect(result).toStrictEqual(expected)
   })
 
   it('should not replace parameters with tabs or newlines', () => {
@@ -393,7 +393,7 @@ describe('compute parameters', () => {
     }
 
     const result = computeParameters(params, executionStep)
-    expect(result).toEqual(expected)
+    expect(result).toStrictEqual(expected)
   })
 
   it('should process parameters with underscores in keys', () => {
@@ -426,7 +426,7 @@ describe('compute parameters', () => {
     }
 
     const result = computeParameters(params, executionStep)
-    expect(result).toEqual(expected)
+    expect(result).toStrictEqual(expected)
   })
 
   it('preserves checkbox arrays only when preserveArrayVariables is set', () => {
@@ -460,7 +460,7 @@ describe('compute parameters', () => {
       true,
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       caseFields: [
         {
           field: 'categories',
@@ -485,7 +485,7 @@ describe('compute parameters', () => {
     }
 
     const result = computeParameters(params, executionSteps, preprocessVariable)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       text: '[escaped]array value 1, hehe, array value 3',
     })
     expect(result.text).toBeTypeOf('string')
@@ -497,7 +497,7 @@ describe('compute parameters', () => {
     }
 
     const result = computeParameters(params, executionSteps)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       value: 'array value 1, hehe, array value 3',
     })
   })
@@ -517,7 +517,7 @@ describe('compute parameters', () => {
       '{"b":"x","2":"n","1":"m","__proto__":{"polluted":"y"},"constructor":"c","":"empty"}',
     )
     const result = computeParameters(params, executionSteps)
-    expect(Object.keys(result)).toEqual([
+    expect(Object.keys(result)).toStrictEqual([
       '1',
       '2',
       'b',

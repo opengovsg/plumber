@@ -47,8 +47,11 @@ describe(getFlowService, () => {
     expect(result.id).toBe(flow.id)
     expect(result.name).toBe('My Pipe')
     expect(result.active).toBe(false)
-    expect(result.steps.map((s) => s.appKey)).toEqual(['formsg', 'postman'])
-    expect(result.steps.map((s) => s.position)).toEqual([1, 2])
+    expect(result.steps.map((s) => s.appKey)).toStrictEqual([
+      'formsg',
+      'postman',
+    ])
+    expect(result.steps.map((s) => s.position)).toStrictEqual([1, 2])
   })
 
   it('throws when the pipe does not belong to the requesting user', async () => {
@@ -121,8 +124,11 @@ describe(getFlowService, () => {
 
     expect(returnedApprovalStep?.appKey).toBe('formsg')
     expect(returnedApprovalStep?.key).toBe('mrfSubmission')
-    expect(returnedApprovalStep?.config).toEqual({
+    // getFlowService passes through only these config keys.
+    expect(returnedApprovalStep?.config).toStrictEqual({
       stepName: 'Manager Approval',
+      approval: undefined,
+      endStepId: undefined,
     })
     expect(JSON.stringify(result)).not.toContain('not-for-chat')
     expect(JSON.stringify(result)).not.toContain('internal-trace')
@@ -135,7 +141,7 @@ describe(getFlowService, () => {
     expect(mrfParams?.mrf?.approvalField).toBe('approval_field')
 
     const rejectStep = result.steps.find((s) => s.position === 3)
-    expect(rejectStep?.config?.approval).toEqual({
+    expect(rejectStep?.config?.approval).toStrictEqual({
       branch: 'reject',
       stepId: approvalStep.id,
     })
@@ -192,7 +198,7 @@ describe(getFlowService, () => {
     expect(JSON.stringify(result)).not.toContain('sk-live-secret')
     expect(JSON.stringify(result)).not.toContain('abc123-secret')
     const returnedStep = result.steps.find((s) => s.id === actionStep.id)
-    expect(returnedStep?.parameters).toEqual({
+    expect(returnedStep?.parameters).toStrictEqual({
       method: 'GET',
       url: 'https://example.com/api',
       customHeaders: [

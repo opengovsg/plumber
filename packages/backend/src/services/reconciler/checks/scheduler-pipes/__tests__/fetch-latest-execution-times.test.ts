@@ -23,7 +23,12 @@ describe(buildLatestExecutionTimesQuery, () => {
     expect(sql).toContain('"flow_id" in (?, ?)')
     expect(sql).toContain('"test_run" = ?')
     expect(sql).toContain('group by "flow_id"')
-    expect(bindings).toEqual([FLOW_A, FLOW_B, false, new Date(SINCE_MILLIS)])
+    expect(bindings).toStrictEqual([
+      FLOW_A,
+      FLOW_B,
+      false,
+      new Date(SINCE_MILLIS),
+    ])
   })
 
   it('reads only executions inside the look-back window', () => {
@@ -37,8 +42,8 @@ describe(buildLatestExecutionTimesQuery, () => {
 
 describe(fetchLatestExecutionTimes, () => {
   it('skips the query when no pipe is missing', async () => {
-    await expect(fetchLatestExecutionTimes([], SINCE_MILLIS)).resolves.toEqual(
-      new Map(),
-    )
+    await expect(
+      fetchLatestExecutionTimes([], SINCE_MILLIS),
+    ).resolves.toStrictEqual(new Map())
   })
 })

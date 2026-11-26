@@ -245,7 +245,7 @@ describe(findBlankPlaceholderMemberIds, () => {
     const child = blank('child', 3)
     const steps = [trigger(1), ifThenA, child]
 
-    expect(findBlankPlaceholderMemberIds(steps, ifThenA, child)).toEqual([
+    expect(findBlankPlaceholderMemberIds(steps, ifThenA, child)).toStrictEqual([
       'child',
     ])
   })
@@ -256,7 +256,7 @@ describe(findBlankPlaceholderMemberIds, () => {
     const child = blank('child', 4)
     const steps = [trigger(1), ifThenA, real, child]
 
-    expect(findBlankPlaceholderMemberIds(steps, ifThenA, child)).toEqual([
+    expect(findBlankPlaceholderMemberIds(steps, ifThenA, child)).toStrictEqual([
       'child',
     ])
   })
@@ -268,10 +268,9 @@ describe(findBlankPlaceholderMemberIds, () => {
     const secondBlank = blank('secondBlank', 5)
     const steps = [trigger(1), ifThenA, firstBlank, real, secondBlank]
 
-    expect(findBlankPlaceholderMemberIds(steps, ifThenA, secondBlank)).toEqual([
-      'firstBlank',
-      'secondBlank',
-    ])
+    expect(
+      findBlankPlaceholderMemberIds(steps, ifThenA, secondBlank),
+    ).toStrictEqual(['firstBlank', 'secondBlank'])
   })
 
   it('returns an empty array for a fully-configured block', () => {
@@ -279,14 +278,18 @@ describe(findBlankPlaceholderMemberIds, () => {
     const real = plain('real', 3)
     const steps = [trigger(1), ifThenA, real]
 
-    expect(findBlankPlaceholderMemberIds(steps, ifThenA, real)).toEqual([])
+    expect(findBlankPlaceholderMemberIds(steps, ifThenA, real)).toStrictEqual(
+      [],
+    )
   })
 
   it('returns an empty array for an empty (self-referencing) block', () => {
     const ifThenA = ifThen('ifThenA', 2)
     const steps = [trigger(1), ifThenA]
 
-    expect(findBlankPlaceholderMemberIds(steps, ifThenA, ifThenA)).toEqual([])
+    expect(
+      findBlankPlaceholderMemberIds(steps, ifThenA, ifThenA),
+    ).toStrictEqual([])
   })
 
   it('ignores a blank step outside the block range', () => {
@@ -295,7 +298,9 @@ describe(findBlankPlaceholderMemberIds, () => {
     const outsideBlank = blank('outsideBlank', 4)
     const steps = [trigger(1), ifThenA, real, outsideBlank]
 
-    expect(findBlankPlaceholderMemberIds(steps, ifThenA, real)).toEqual([])
+    expect(findBlankPlaceholderMemberIds(steps, ifThenA, real)).toStrictEqual(
+      [],
+    )
   })
 })
 
@@ -310,7 +315,7 @@ describe(reassignIfThenEndStepsOnDelete, () => {
     const block = markedIfThen('A', 2, 's4')
     const steps = [trigger(1), block, plain('s3', 3), plain('s4', 4)]
 
-    expect(reassignIfThenEndStepsOnDelete(steps, ['s4'])).toEqual([
+    expect(reassignIfThenEndStepsOnDelete(steps, ['s4'])).toStrictEqual([
       { ifThenStepId: 'A', endStepId: 's3' },
     ])
   })
@@ -326,7 +331,7 @@ describe(reassignIfThenEndStepsOnDelete, () => {
       plain('s5', 5),
     ]
 
-    expect(reassignIfThenEndStepsOnDelete(steps, ['s4', 's5'])).toEqual([
+    expect(reassignIfThenEndStepsOnDelete(steps, ['s4', 's5'])).toStrictEqual([
       { ifThenStepId: 'A', endStepId: 's3' },
     ])
   })
@@ -335,7 +340,7 @@ describe(reassignIfThenEndStepsOnDelete, () => {
     const block = markedIfThen('A', 2, 's4')
     const steps = [trigger(1), block, plain('s3', 3), plain('s4', 4)]
 
-    expect(reassignIfThenEndStepsOnDelete(steps, ['s3', 's4'])).toEqual([
+    expect(reassignIfThenEndStepsOnDelete(steps, ['s3', 's4'])).toStrictEqual([
       { ifThenStepId: 'A', endStepId: 'A' },
     ])
   })
@@ -351,21 +356,21 @@ describe(reassignIfThenEndStepsOnDelete, () => {
       plain('s5', 5),
     ]
 
-    expect(reassignIfThenEndStepsOnDelete(steps, ['s4'])).toEqual([])
+    expect(reassignIfThenEndStepsOnDelete(steps, ['s4'])).toStrictEqual([])
   })
 
   it('does not repair a block whose own if-then is deleted', () => {
     const block = markedIfThen('A', 2, 's3')
     const steps = [trigger(1), block, plain('s3', 3)]
 
-    expect(reassignIfThenEndStepsOnDelete(steps, ['A', 's3'])).toEqual([])
+    expect(reassignIfThenEndStepsOnDelete(steps, ['A', 's3'])).toStrictEqual([])
   })
 
   it('leaves a surviving empty (self-referencing) block untouched', () => {
     const block = markedIfThen('A', 2, 'A')
     const steps = [trigger(1), block, plain('s3', 3)]
 
-    expect(reassignIfThenEndStepsOnDelete(steps, ['s3'])).toEqual([])
+    expect(reassignIfThenEndStepsOnDelete(steps, ['s3'])).toStrictEqual([])
   })
 
   it('repairs multiple blocks in a single batch', () => {
@@ -373,7 +378,7 @@ describe(reassignIfThenEndStepsOnDelete, () => {
     const blockB = markedIfThen('B', 4, 'b5')
     const steps = [trigger(1), blockA, plain('a3', 3), blockB, plain('b5', 5)]
 
-    expect(reassignIfThenEndStepsOnDelete(steps, ['a3', 'b5'])).toEqual([
+    expect(reassignIfThenEndStepsOnDelete(steps, ['a3', 'b5'])).toStrictEqual([
       { ifThenStepId: 'A', endStepId: 'A' },
       { ifThenStepId: 'B', endStepId: 'B' },
     ])
@@ -383,7 +388,7 @@ describe(reassignIfThenEndStepsOnDelete, () => {
     const legacy = ifThen('L', 2)
     const steps = [trigger(1), legacy, plain('s3', 3)]
 
-    expect(reassignIfThenEndStepsOnDelete(steps, ['s3'])).toEqual([])
+    expect(reassignIfThenEndStepsOnDelete(steps, ['s3'])).toStrictEqual([])
   })
 })
 
@@ -399,8 +404,8 @@ describe(expandIfThenBlockDeletions, () => {
       ['A'],
     )
 
-    expect(ids(expandedIds)).toEqual(['A', 's3', 's4'])
-    expect(danglingIfThenIds).toEqual([])
+    expect(ids(expandedIds)).toStrictEqual(['A', 's3', 's4'])
+    expect(danglingIfThenIds).toStrictEqual([])
   })
 
   it('is a no-op when the full range is already requested', () => {
@@ -408,7 +413,7 @@ describe(expandIfThenBlockDeletions, () => {
     const steps = [trigger(1), block, plain('s3', 3), plain('s4', 4)]
 
     const { expandedIds } = expandIfThenBlockDeletions(steps, ['A', 's3', 's4'])
-    expect(ids(expandedIds)).toEqual(['A', 's3', 's4'])
+    expect(ids(expandedIds)).toStrictEqual(['A', 's3', 's4'])
   })
 
   it('never expands a legacy (marker-less) if-then', () => {
@@ -420,8 +425,8 @@ describe(expandIfThenBlockDeletions, () => {
       ['L'],
     )
 
-    expect(ids(expandedIds)).toEqual(['L'])
-    expect(danglingIfThenIds).toEqual([])
+    expect(ids(expandedIds)).toStrictEqual(['L'])
+    expect(danglingIfThenIds).toStrictEqual([])
   })
 
   it('expands an empty (self-referencing) block to just its if-then', () => {
@@ -433,8 +438,8 @@ describe(expandIfThenBlockDeletions, () => {
       ['A'],
     )
 
-    expect(ids(expandedIds)).toEqual(['A'])
-    expect(danglingIfThenIds).toEqual([])
+    expect(ids(expandedIds)).toStrictEqual(['A'])
+    expect(danglingIfThenIds).toStrictEqual([])
   })
 
   it('does not expand a block with a dangling marker and reports it', () => {
@@ -446,8 +451,8 @@ describe(expandIfThenBlockDeletions, () => {
       ['A'],
     )
 
-    expect(ids(expandedIds)).toEqual(['A'])
-    expect(danglingIfThenIds).toEqual(['A'])
+    expect(ids(expandedIds)).toStrictEqual(['A'])
+    expect(danglingIfThenIds).toStrictEqual(['A'])
   })
 
   it('treats a marker pointing before the if-then as dangling', () => {
@@ -459,8 +464,8 @@ describe(expandIfThenBlockDeletions, () => {
       ['A'],
     )
 
-    expect(ids(expandedIds)).toEqual(['A'])
-    expect(danglingIfThenIds).toEqual(['A'])
+    expect(ids(expandedIds)).toStrictEqual(['A'])
+    expect(danglingIfThenIds).toStrictEqual(['A'])
   })
 
   it('passes plain-step deletions through unchanged', () => {
@@ -469,7 +474,7 @@ describe(expandIfThenBlockDeletions, () => {
 
     // Deleting an interior member (not the if-then) does not expand.
     const { expandedIds } = expandIfThenBlockDeletions(steps, ['s3'])
-    expect(ids(expandedIds)).toEqual(['s3'])
+    expect(ids(expandedIds)).toStrictEqual(['s3'])
   })
 })
 
@@ -491,9 +496,9 @@ describe(reassignIfThenEndStepsOnReorder, () => {
       { id: 's4', position: 5 },
     ]
 
-    expect(reassignIfThenEndStepsOnReorder(preSteps, newPositions)).toEqual([
-      { ifThenStepId: 'A', endStepId: 's4' },
-    ])
+    expect(
+      reassignIfThenEndStepsOnReorder(preSteps, newPositions),
+    ).toStrictEqual([{ ifThenStepId: 'A', endStepId: 's4' }])
   })
 
   it('is a no-op when the reorder does not touch a block', () => {
@@ -512,7 +517,9 @@ describe(reassignIfThenEndStepsOnReorder, () => {
       { id: 'a4', position: 5 },
     ]
 
-    expect(reassignIfThenEndStepsOnReorder(preSteps, newPositions)).toEqual([])
+    expect(
+      reassignIfThenEndStepsOnReorder(preSteps, newPositions),
+    ).toStrictEqual([])
   })
 
   it('preserves membership when a whole block moves as a unit', () => {
@@ -528,7 +535,9 @@ describe(reassignIfThenEndStepsOnReorder, () => {
     ]
 
     // s5 is still the highest-positioned member, so nothing changes.
-    expect(reassignIfThenEndStepsOnReorder(preSteps, newPositions)).toEqual([])
+    expect(
+      reassignIfThenEndStepsOnReorder(preSteps, newPositions),
+    ).toStrictEqual([])
   })
 
   it('leaves an empty (self-referencing) block untouched', () => {
@@ -540,7 +549,9 @@ describe(reassignIfThenEndStepsOnReorder, () => {
       { id: 'a4', position: 3 },
     ]
 
-    expect(reassignIfThenEndStepsOnReorder(preSteps, newPositions)).toEqual([])
+    expect(
+      reassignIfThenEndStepsOnReorder(preSteps, newPositions),
+    ).toStrictEqual([])
   })
 
   it('leaves a block with a dangling marker untouched', () => {
@@ -552,7 +563,9 @@ describe(reassignIfThenEndStepsOnReorder, () => {
       { id: 's4', position: 3 },
     ]
 
-    expect(reassignIfThenEndStepsOnReorder(preSteps, newPositions)).toEqual([])
+    expect(
+      reassignIfThenEndStepsOnReorder(preSteps, newPositions),
+    ).toStrictEqual([])
   })
 
   it('repairs only the block whose interior was reordered', () => {
@@ -574,9 +587,9 @@ describe(reassignIfThenEndStepsOnReorder, () => {
       { id: 'b6', position: 7 },
     ]
 
-    expect(reassignIfThenEndStepsOnReorder(preSteps, newPositions)).toEqual([
-      { ifThenStepId: 'B', endStepId: 'b6' },
-    ])
+    expect(
+      reassignIfThenEndStepsOnReorder(preSteps, newPositions),
+    ).toStrictEqual([{ ifThenStepId: 'B', endStepId: 'b6' }])
   })
 })
 
@@ -585,7 +598,7 @@ describe(remapIfThenEndStepIdsOnDuplicate, () => {
     const sourceSteps = [trigger(1), markedIfThen('A', 2, 's3'), plain('s3', 3)]
     const map = { trigger1: 'newTrigger', A: 'newA', s3: 'newS3' }
 
-    expect(remapIfThenEndStepIdsOnDuplicate(sourceSteps, map)).toEqual({
+    expect(remapIfThenEndStepIdsOnDuplicate(sourceSteps, map)).toStrictEqual({
       patches: [{ ifThenStepId: 'newA', endStepId: 'newS3' }],
       danglingSourceStepIds: [],
     })
@@ -595,7 +608,7 @@ describe(remapIfThenEndStepIdsOnDuplicate, () => {
     const sourceSteps = [trigger(1), markedIfThen('A', 2, 'A')]
     const map = { trigger1: 'newTrigger', A: 'newA' }
 
-    expect(remapIfThenEndStepIdsOnDuplicate(sourceSteps, map)).toEqual({
+    expect(remapIfThenEndStepIdsOnDuplicate(sourceSteps, map)).toStrictEqual({
       patches: [{ ifThenStepId: 'newA', endStepId: 'newA' }],
       danglingSourceStepIds: [],
     })
@@ -605,7 +618,7 @@ describe(remapIfThenEndStepIdsOnDuplicate, () => {
     const sourceSteps = [trigger(1), markedIfThen('A', 2, 'ghost')]
     const map = { trigger1: 'newTrigger', A: 'newA' }
 
-    expect(remapIfThenEndStepIdsOnDuplicate(sourceSteps, map)).toEqual({
+    expect(remapIfThenEndStepIdsOnDuplicate(sourceSteps, map)).toStrictEqual({
       patches: [],
       danglingSourceStepIds: ['A'],
     })
@@ -615,7 +628,7 @@ describe(remapIfThenEndStepIdsOnDuplicate, () => {
     const sourceSteps = [trigger(1), ifThen('L', 2), plain('s3', 3)]
     const map = { trigger1: 'newTrigger', L: 'newL', s3: 'newS3' }
 
-    expect(remapIfThenEndStepIdsOnDuplicate(sourceSteps, map)).toEqual({
+    expect(remapIfThenEndStepIdsOnDuplicate(sourceSteps, map)).toStrictEqual({
       patches: [],
       danglingSourceStepIds: [],
     })
@@ -638,7 +651,7 @@ describe(remapIfThenEndStepIdsOnDuplicate, () => {
       b5: 'nb5',
     }
 
-    expect(remapIfThenEndStepIdsOnDuplicate(sourceSteps, map)).toEqual({
+    expect(remapIfThenEndStepIdsOnDuplicate(sourceSteps, map)).toStrictEqual({
       patches: [
         { ifThenStepId: 'nA', endStepId: 'na3' },
         { ifThenStepId: 'nB', endStepId: 'nb5' },
@@ -655,7 +668,7 @@ describe(remapIfThenEndStepIdsOnDuplicateBranch, () => {
 
     expect(
       remapIfThenEndStepIdsOnDuplicateBranch(sourceSelection, newStepIds),
-    ).toEqual({
+    ).toStrictEqual({
       patches: [{ ifThenStepId: 'nA', endStepId: 'ns2' }],
       strippedSourceStepIds: [],
     })
@@ -667,7 +680,7 @@ describe(remapIfThenEndStepIdsOnDuplicateBranch, () => {
 
     expect(
       remapIfThenEndStepIdsOnDuplicateBranch(sourceSelection, newStepIds),
-    ).toEqual({
+    ).toStrictEqual({
       patches: [{ ifThenStepId: 'nA', endStepId: 'nA' }],
       strippedSourceStepIds: [],
     })
@@ -679,7 +692,7 @@ describe(remapIfThenEndStepIdsOnDuplicateBranch, () => {
 
     expect(
       remapIfThenEndStepIdsOnDuplicateBranch(sourceSelection, newStepIds),
-    ).toEqual({
+    ).toStrictEqual({
       patches: [],
       strippedSourceStepIds: ['A'],
     })
@@ -691,7 +704,7 @@ describe(remapIfThenEndStepIdsOnDuplicateBranch, () => {
 
     expect(
       remapIfThenEndStepIdsOnDuplicateBranch(sourceSelection, newStepIds),
-    ).toEqual({
+    ).toStrictEqual({
       patches: [],
       strippedSourceStepIds: [],
     })
@@ -709,7 +722,7 @@ describe(remapIfThenEndStepIdsOnDuplicateBranch, () => {
 
     expect(
       remapIfThenEndStepIdsOnDuplicateBranch(sourceSelection, newStepIds),
-    ).toEqual({
+    ).toStrictEqual({
       patches: [
         { ifThenStepId: 'nA', endStepId: 'na2' },
         { ifThenStepId: 'nB', endStepId: 'nb2' },

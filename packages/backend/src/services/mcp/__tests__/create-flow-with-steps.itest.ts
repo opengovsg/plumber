@@ -143,7 +143,7 @@ describe(createFlowWithStepsService, () => {
     expect(triggerStep.appKey).toBe('formsg')
     expect(triggerStep.key).toBe('newSubmission')
     expect(triggerStep.position).toBe(1)
-    expect(triggerStep.config).toEqual({
+    expect(triggerStep.config).toStrictEqual({
       aiBuilderConfig: [
         {
           traceId: 'trace-id-123',
@@ -151,7 +151,7 @@ describe(createFlowWithStepsService, () => {
         },
       ],
     })
-    expect(firstActionStep.config).toEqual({
+    expect(firstActionStep.config).toStrictEqual({
       aiBuilderConfig: [
         {
           traceId: 'trace-id-123',
@@ -170,7 +170,7 @@ describe(createFlowWithStepsService, () => {
     expect(secondActionStep.key).toBe('sendMessageToChannel')
     expect(secondActionStep.position).toBe(3)
 
-    expect(result.config).toEqual({
+    expect(result.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-id-123',
         suggested: [
@@ -342,7 +342,7 @@ describe(createFlowWithStepsService, () => {
     expect(email.config.endStepId).toBeUndefined()
     expect(
       result.config?.aiBuilderConfig?.suggested?.map((s) => s.stepId),
-    ).toEqual(result.steps.map((s) => s.id))
+    ).toStrictEqual(result.steps.map((s) => s.id))
   })
 
   it('pins a flat if-then without ifThenChildCount to its derived extent', async () => {
@@ -488,7 +488,7 @@ describe(createFlowWithStepsService, () => {
     expect(result.steps).toHaveLength(2)
     expect(result.steps[0].key).toBeNull()
     expect(result.steps[1].key).toBeNull()
-    expect(result.config?.aiBuilderConfig?.suggested).toEqual([
+    expect(result.config?.aiBuilderConfig?.suggested).toStrictEqual([
       { position: 1, appKey: 'webhook', key: null, stepId: result.steps[0].id },
       { position: 2, appKey: 'slack', key: null, stepId: result.steps[1].id },
     ])
@@ -527,7 +527,7 @@ describe(createFlowWithStepsService, () => {
       traceId: 'trace-snapshot-params',
     })
 
-    expect(result.config?.aiBuilderConfig).toEqual({
+    expect(result.config?.aiBuilderConfig).toStrictEqual({
       traceId: 'trace-snapshot-params',
       suggested: [
         {
@@ -572,7 +572,7 @@ describe(createFlowWithStepsService, () => {
       traceId: '',
     })
 
-    expect(result.steps[0].config).toEqual({})
+    expect(result.steps[0].config).toStrictEqual({})
     expect(result.config?.aiBuilderConfig?.traceId).toBe('')
   })
 
@@ -605,7 +605,9 @@ describe(createFlowWithStepsService, () => {
       }),
     ).rejects.toThrow('Action can only be created by system')
 
-    await expect(Flow.query().where('user_id', user.id)).resolves.toEqual([])
+    await expect(Flow.query().where('user_id', user.id)).resolves.toStrictEqual(
+      [],
+    )
   })
 
   it('rejects action parameters that the action validator rejects', async () => {
@@ -638,7 +640,7 @@ describe(createFlowWithStepsService, () => {
       `You can attach at most ${MAX_EMAIL_ATTACHMENT_COUNT} files.`,
     )
 
-    expect(await Flow.query().where('user_id', user.id)).toEqual([])
+    expect(await Flow.query().where('user_id', user.id)).toStrictEqual([])
   })
 
   it('rejects a hidden action nested inside an If block', async () => {
@@ -665,7 +667,9 @@ describe(createFlowWithStepsService, () => {
       }),
     ).rejects.toThrow('Action can only be created by system')
 
-    await expect(Flow.query().where('user_id', user.id)).resolves.toEqual([])
+    await expect(Flow.query().where('user_id', user.id)).resolves.toStrictEqual(
+      [],
+    )
   })
 
   it('saves a keyless placeholder next to keyed steps', async () => {
@@ -682,7 +686,7 @@ describe(createFlowWithStepsService, () => {
       traceId: 'trace-placeholder',
     })
 
-    expect(result.steps.map((s) => [s.appKey, s.key])).toEqual([
+    expect(result.steps.map((s) => [s.appKey, s.key])).toStrictEqual([
       ['formsg', 'newSubmission'],
       ['postman', null],
     ])
@@ -703,7 +707,7 @@ describe(createFlowWithStepsService, () => {
       traceId: 'trace-unknown-incomplete',
     })
 
-    expect(result.steps.map((s) => s.key)).toEqual([
+    expect(result.steps.map((s) => s.key)).toStrictEqual([
       'newSubmission',
       'noSuchAction',
       null,
@@ -751,21 +755,23 @@ describe(createFlowWithStepsService, () => {
         formUrl: FORM_URL,
       })
 
-      expect(result.steps.map((s) => s.position)).toEqual([1, 2, 3])
-      expect(result.steps.map((s) => s.updatedBy)).toEqual([
+      expect(result.steps.map((s) => s.position)).toStrictEqual([1, 2, 3])
+      expect(result.steps.map((s) => s.updatedBy)).toStrictEqual([
         user.id,
         user.id,
         user.id,
       ])
-      expect(result.steps.map((s) => s.config?.stepName)).toEqual([
+      expect(result.steps.map((s) => s.config?.stepName)).toStrictEqual([
         'Requestor',
         'Approval',
         'MRF Step 3',
       ])
-      expect(result.steps.slice(1).map((s) => [s.appKey, s.key])).toEqual([
-        ['formsg', 'mrfSubmission'],
-        ['formsg', 'mrfSubmission'],
-      ])
+      expect(result.steps.slice(1).map((s) => [s.appKey, s.key])).toStrictEqual(
+        [
+          ['formsg', 'mrfSubmission'],
+          ['formsg', 'mrfSubmission'],
+        ],
+      )
     })
 
     it('marks only the approval stage as an approval step', async () => {
@@ -785,7 +791,11 @@ describe(createFlowWithStepsService, () => {
             ?.approvalField,
       )
 
-      expect(approvalFields).toEqual([undefined, APPROVAL_FIELD, undefined])
+      expect(approvalFields).toStrictEqual([
+        undefined,
+        APPROVAL_FIELD,
+        undefined,
+      ])
     })
 
     it('creates only the trigger when the form is not MRF', async () => {
@@ -827,7 +837,7 @@ describe(createFlowWithStepsService, () => {
         formUrl: FORM_URL,
       })
 
-      expect(result.steps.map((s) => s.key)).toEqual([
+      expect(result.steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'sendTransactionalEmail',
       ])
@@ -1026,7 +1036,7 @@ describe(createFlowWithStepsService, () => {
           formUrl: FORM_URL,
         })
 
-        expect(keys(result.steps)).toEqual([
+        expect(keys(result.steps)).toStrictEqual([
           'newSubmission',
           'mrfSubmission',
           'sendTransactionalEmail',
@@ -1039,12 +1049,12 @@ describe(createFlowWithStepsService, () => {
         expect(result.steps[2].parameters).toMatchObject({
           subject: 'Approved',
         })
-        expect(result.steps[3].config?.approval).toEqual({
+        expect(result.steps[3].config?.approval).toStrictEqual({
           branch: 'reject',
           stepId: approvalStep.id,
         })
         // Suggested position 2 is the approve email, not the stage step saved there.
-        expect(result.config?.aiBuilderConfig?.suggested).toEqual([
+        expect(result.config?.aiBuilderConfig?.suggested).toStrictEqual([
           expect.objectContaining({ position: 1, stepId: result.steps[0].id }),
           expect.objectContaining({ position: 2, stepId: result.steps[2].id }),
           expect.objectContaining({ position: 3, stepId: result.steps[3].id }),
@@ -1094,7 +1104,7 @@ describe(createFlowWithStepsService, () => {
             ? step.config?.stepName
             : `${step.key}${step.config?.approval ? ' (reject)' : ''}`
 
-        expect(result.steps.map(label)).toEqual([
+        expect(result.steps.map(label)).toStrictEqual([
           'newSubmission',
           'First approval',
           'sendTransactionalEmail',
@@ -1134,7 +1144,7 @@ describe(createFlowWithStepsService, () => {
           formUrl: FORM_URL,
         })
 
-        expect(keys(result.steps)).toEqual([
+        expect(keys(result.steps)).toStrictEqual([
           'newSubmission',
           'mrfSubmission',
           'mrfSubmission',
@@ -1181,7 +1191,7 @@ describe(createFlowWithStepsService, () => {
             formUrl: FORM_URL,
           })
 
-          expect(keys(result.steps)).toEqual([
+          expect(keys(result.steps)).toStrictEqual([
             'newSubmission',
             'mrfSubmission',
             'forEach',
@@ -1207,7 +1217,7 @@ describe(createFlowWithStepsService, () => {
             formUrl: FORM_URL,
           })
 
-          expect(keys(result.steps)).toEqual([
+          expect(keys(result.steps)).toStrictEqual([
             'newSubmission',
             'mrfSubmission',
             'forEach',
@@ -1243,7 +1253,7 @@ describe(createFlowWithStepsService, () => {
             result.steps.map(
               (s) => `${s.key}${s.config?.approval ? ' (reject)' : ''}`,
             ),
-          ).toEqual([
+          ).toStrictEqual([
             'newSubmission',
             'mrfSubmission',
             'forEach',
@@ -1285,7 +1295,7 @@ describe(createFlowWithStepsService, () => {
           formUrl: FORM_URL,
         })
 
-        expect(keys(result.steps)).toEqual([
+        expect(keys(result.steps)).toStrictEqual([
           'newSubmission',
           'sendTransactionalEmail',
           'mrfSubmission',
@@ -1319,7 +1329,7 @@ describe(createFlowWithStepsService, () => {
           formUrl: FORM_URL,
         })
 
-        expect(keys(result.steps)).toEqual([
+        expect(keys(result.steps)).toStrictEqual([
           'newSubmission',
           'mrfSubmission',
           'ifThen',
@@ -1330,10 +1340,10 @@ describe(createFlowWithStepsService, () => {
         const approvalId = result.steps[1].id
 
         for (const step of result.steps.slice(2, 5)) {
-          expect(step.config.aiBuilderConfig).toEqual([
+          expect(step.config.aiBuilderConfig).toStrictEqual([
             { traceId: 'trace-mrf-if', tool: 'create_step' },
           ])
-          expect(step.config?.approval).toEqual({
+          expect(step.config?.approval).toStrictEqual({
             branch: 'reject',
             stepId: approvalId,
           })
@@ -1432,14 +1442,14 @@ describe(createFlowWithStepsService, () => {
           expect((error as Error).message).toContain('no action was added')
           const [flow] = await Flow.query().where('user_id', user.id)
           const steps = await flow.$relatedQuery('steps')
-          expect(keys(steps).sort()).toEqual([
+          expect(keys(steps).sort()).toStrictEqual([
             'mrfSubmission',
             'mrfSubmission',
             'newSubmission',
           ])
           expect(
             flow.config?.aiBuilderConfig?.suggested?.map((s) => s.stepId),
-          ).toEqual([
+          ).toStrictEqual([
             steps.find((s) => s.key === 'newSubmission')?.id,
             undefined,
             undefined,
@@ -1502,9 +1512,9 @@ describe(createFlowWithStepsService, () => {
             formUrl: FORM_URL,
           }),
         ).rejects.toThrow('Action can only be created by system')
-        await expect(Flow.query().where('user_id', user.id)).resolves.toEqual(
-          [],
-        )
+        await expect(
+          Flow.query().where('user_id', user.id),
+        ).resolves.toStrictEqual([])
       })
 
       it('reports the pipe id when an action cannot be added', async () => {

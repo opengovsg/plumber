@@ -287,7 +287,7 @@ describe(verifyConnection, () => {
       const updated = await Connection.query().findById(ownerConnection.id)
       expect(updated!.verified).toBe(true)
       expect(updated!.draft).toBe(false)
-      expect(updated!.updatedAt).toEqual(alreadyVerified.updatedAt)
+      expect(updated!.updatedAt).toStrictEqual(alreadyVerified.updatedAt)
     })
 
     it('should call verifyCredentials exactly once', async () => {

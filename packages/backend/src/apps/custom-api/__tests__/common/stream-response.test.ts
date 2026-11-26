@@ -107,7 +107,7 @@ describe(streamResponse, () => {
       const result = await streamResponse(response)
 
       expect(result).toBe(response)
-      expect(result.data).toEqual(jsonData)
+      expect(result.data).toStrictEqual(jsonData)
     })
 
     it('processes text stream data correctly', async () => {
@@ -169,7 +169,7 @@ describe(streamResponse, () => {
 
       const result = await streamResponse(response)
 
-      expect(result.data).toEqual(jsonData)
+      expect(result.data).toStrictEqual(jsonData)
     })
 
     it('handles invalid content-length header gracefully', async () => {
@@ -183,7 +183,7 @@ describe(streamResponse, () => {
 
       const result = await streamResponse(response)
 
-      expect(result.data).toEqual(jsonData)
+      expect(result.data).toStrictEqual(jsonData)
     })
   })
 
@@ -349,7 +349,9 @@ describe(streamResponse, () => {
         expect(httpError.message).toBe(
           'The connection closed before the response body finished',
         )
-        expect(httpError.details).toEqual({ error: INTERRUPTED_BODY_MESSAGE })
+        expect(httpError.details).toStrictEqual({
+          error: INTERRUPTED_BODY_MESSAGE,
+        })
         expect(httpError.code).toBeUndefined()
         expect(httpError.getRetryInfo().retriable).toBe(false)
       } finally {
@@ -366,7 +368,7 @@ describe(streamResponse, () => {
 
       expect(error).toBeInstanceOf(HttpError)
       expect((error as HttpError).response.status).toBe(413)
-      expect((error as HttpError).details).toEqual({
+      expect((error as HttpError).details).toStrictEqual({
         error: 'Response body too large',
       })
     })
@@ -433,7 +435,7 @@ describe(streamResponse, () => {
           url: server.url,
         })
 
-        expect(response.data).toEqual({ moved: true })
+        expect(response.data).toStrictEqual({ moved: true })
       } finally {
         await server.close()
       }
@@ -455,7 +457,7 @@ describe(streamResponse, () => {
           skipRedirectBody: true,
         })
 
-        expect(response.data).toEqual({ ok: true })
+        expect(response.data).toStrictEqual({ ok: true })
       } finally {
         await server.close()
       }

@@ -20,7 +20,7 @@ describe(parseColumnTableBlock, () => {
       ].join('\n'),
     )
 
-    expect(parseColumnTableBlock(text)).toEqual({
+    expect(parseColumnTableBlock(text)).toStrictEqual({
       question: 'Review the columns',
       stepId: STEP_ID,
       field: 'rowData',
@@ -63,7 +63,7 @@ describe(parseColumnTableBlock, () => {
       ].join('\n'),
     )
 
-    expect(parseColumnTableBlock(text)?.rows).toEqual([
+    expect(parseColumnTableBlock(text)?.rows).toStrictEqual([
       { id: 'col-a', name: 'Last, First', draft: 'value', include: true },
     ])
   })
@@ -79,7 +79,7 @@ describe(parseColumnTableBlock, () => {
       ].join('\n'),
     )
 
-    expect(parseColumnTableBlock(text)?.rows).toEqual([
+    expect(parseColumnTableBlock(text)?.rows).toStrictEqual([
       { id: 'col-a', name: 'Name', draft: 'Singapore, SG', include: true },
     ])
   })
@@ -96,7 +96,7 @@ describe(parseColumnTableBlock, () => {
       ].join('\n'),
     )
 
-    expect(parseColumnTableBlock(text)?.rows).toEqual([
+    expect(parseColumnTableBlock(text)?.rows).toStrictEqual([
       { id: 'col-a', name: 'Name', draft: 'value', include: true },
       { id: 'col-b', name: 'Status', draft: '', include: false },
     ])
@@ -177,7 +177,7 @@ describe(parseColumnTableBlock, () => {
       ].join('\n'),
     )
 
-    expect(parseColumnTableBlock(text)?.rows).toEqual([
+    expect(parseColumnTableBlock(text)?.rows).toStrictEqual([
       { id: 'col-a', name: 'Name', draft: 'value', include: true },
     ])
   })

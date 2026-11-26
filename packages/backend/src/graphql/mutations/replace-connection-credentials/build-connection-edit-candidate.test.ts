@@ -32,7 +32,7 @@ describe(buildConnectionEditCandidate, () => {
           unexpected: 'value',
         },
       }),
-    ).toEqual({ token: 'new-token' })
+    ).toStrictEqual({ token: 'new-token' })
   })
 
   it('rejects a non-string required field', () => {
@@ -107,7 +107,7 @@ describe(buildConnectionEditCandidate, () => {
           headers: '',
         },
       }),
-    ).toEqual({
+    ).toStrictEqual({
       label: 'Updated API',
       headers: 'Authorization=Bearer old-token\nX-Custom=value',
     })
@@ -136,7 +136,7 @@ describe(buildConnectionEditCandidate, () => {
         },
         submittedData: { headers: '' },
       }),
-    ).toEqual({ headers: 'Authorization=Bearer old-token' })
+    ).toStrictEqual({ headers: 'Authorization=Bearer old-token' })
   })
 
   it('uses new Custom API headers when provided', () => {
@@ -160,6 +160,6 @@ describe(buildConnectionEditCandidate, () => {
           headers: 'Authorization=Bearer new-token',
         },
       }),
-    ).toEqual({ headers: 'Authorization=Bearer new-token' })
+    ).toStrictEqual({ headers: 'Authorization=Bearer new-token' })
   })
 })

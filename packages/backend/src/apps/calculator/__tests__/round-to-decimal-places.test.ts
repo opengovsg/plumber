@@ -143,7 +143,7 @@ describe('perform calculation', () => {
         expect.unreachable()
       } catch (error) {
         if (error instanceof StepError) {
-          expect(error.message).toEqual(
+          expect(error.message).toStrictEqual(
             expect.stringContaining('Configuration problem: '),
           )
           expect(error.kind).toBe('config')

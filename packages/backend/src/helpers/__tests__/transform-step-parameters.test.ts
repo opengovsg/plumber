@@ -16,18 +16,18 @@ const { transformStepParameters: transform, getLatestStepVersion } =
 describe(createVersionedStepTransformer, () => {
   it('version 1: runs all transformers (A → B → C)', () => {
     const result = transform('myAction', { x: 1 }, 1)
-    expect(result).toEqual({ x: 1, a: true, b: true, c: true })
+    expect(result).toStrictEqual({ x: 1, a: true, b: true, c: true })
   })
 
   it('version 2: skips first transformer, runs B → C', () => {
     const result = transform('myAction', { x: 1 }, 2)
-    expect(result).toEqual({ x: 1, b: true, c: true })
+    expect(result).toStrictEqual({ x: 1, b: true, c: true })
     expect(result).not.toHaveProperty('a')
   })
 
   it('version 3: skips first two transformers, runs C only', () => {
     const result = transform('myAction', { x: 1 }, 3)
-    expect(result).toEqual({ x: 1, c: true })
+    expect(result).toStrictEqual({ x: 1, c: true })
     expect(result).not.toHaveProperty('a')
     expect(result).not.toHaveProperty('b')
   })
@@ -35,12 +35,12 @@ describe(createVersionedStepTransformer, () => {
   it('version 4: already latest, runs no transformers', () => {
     const input = { x: 1 }
     const result = transform('myAction', input, 4)
-    expect(result).toEqual({ x: 1 })
+    expect(result).toStrictEqual({ x: 1 })
   })
 
   it('returns parameters unchanged for unknown action keys', () => {
     const input = { x: 1 }
-    expect(transform('unknownAction', input, 1)).toEqual(input)
+    expect(transform('unknownAction', input, 1)).toStrictEqual(input)
   })
 })
 

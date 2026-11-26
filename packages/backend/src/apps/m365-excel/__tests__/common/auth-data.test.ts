@@ -17,7 +17,7 @@ describe('m365-excel parseAuthData', () => {
     ['the connection data is missing', { data: undefined }],
     ['the auth object is missing', undefined],
   ])('returns missing when %s', (_, auth) => {
-    expect(parseAuthData(makeGlobalVariable(auth))).toEqual({
+    expect(parseAuthData(makeGlobalVariable(auth))).toStrictEqual({
       status: 'missing',
     })
   })
@@ -39,7 +39,7 @@ describe('m365-excel parseAuthData', () => {
           data: { tenantKey: 'sg-govt', folderId: 'folder-1' },
         }),
       ),
-    ).toEqual({
+    ).toStrictEqual({
       status: 'ok',
       data: { tenantKey: 'sg-govt', folderId: 'FOLDER-1' },
     })

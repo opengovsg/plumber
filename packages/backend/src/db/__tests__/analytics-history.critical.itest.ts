@@ -26,6 +26,6 @@ describe('analytics history', () => {
        ORDER BY 2, 1`,
     )
 
-    expect(rows).toEqual([])
+    expect(rows).toStrictEqual([])
   })
 })

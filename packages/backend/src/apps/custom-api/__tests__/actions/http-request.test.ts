@@ -673,7 +673,7 @@ describe('make http request', () => {
       expect(error).toBeInstanceOf(StepError)
       expect(getName(error)).toBe('Status code: 429 (Too Many Requests) ')
       expect(error).toMatchObject({ kind: 'config', cause: rateLimited })
-      expect(rateLimited.getRetryInfo()).toEqual({
+      expect(rateLimited.getRetryInfo()).toStrictEqual({
         retriable: true,
         delayInMs: 5000,
       })
@@ -814,7 +814,7 @@ describe('make http request', () => {
       expect(JSON.stringify(JSON.parse(error.message))).not.toContain(
         'SECRET_MARKER',
       )
-      expect(JSON.parse(error.message).details).toEqual({
+      expect(JSON.parse(error.message).details).toStrictEqual({
         error: 'Request failed with status code 429',
       })
       expect(error.kind).toBe('config')
@@ -822,8 +822,11 @@ describe('make http request', () => {
       const cause = error.cause as HttpError
       expect(cause.response.status).toBe(429)
       expect(cause.response.data).toBeUndefined()
-      expect(cause.response.headers).toEqual({ 'retry-after': '5' })
-      expect(cause.getRetryInfo()).toEqual({ retriable: true, delayInMs: 5000 })
+      expect(cause.response.headers).toStrictEqual({ 'retry-after': '5' })
+      expect(cause.getRetryInfo()).toStrictEqual({
+        retriable: true,
+        delayInMs: 5000,
+      })
     })
 
     it('still times out a 200 body that never ends', async () => {

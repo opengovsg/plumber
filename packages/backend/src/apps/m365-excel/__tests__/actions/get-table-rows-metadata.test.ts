@@ -67,7 +67,7 @@ describe('getTableRows getDataOutMetadata', () => {
 
     const result = await getDataOutMetadata(executionStep)
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       rowsFound: {
         label: 'Number of rows found',
         order: 2,
@@ -84,7 +84,7 @@ describe('getTableRows getDataOutMetadata', () => {
   it('should return metadata for foundRows: true with row data', async () => {
     const result = await getDataOutMetadata(DEFAULT_SUCCESS_EXECUTION_STEP)
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       rowsFound: {
         label: 'Number of rows found',
         order: 2,

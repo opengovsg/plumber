@@ -168,14 +168,14 @@ describe('createStep mutation integration tests', async () => {
       .orderBy('position', 'asc')
 
     expect(steps).toHaveLength(4)
-    expect(steps.map((step) => step.id)).toEqual([
+    expect(steps.map((step) => step.id)).toStrictEqual([
       existingSteps[0].id,
       newStep!.id,
       existingSteps[1].id,
       existingSteps[2].id,
     ])
     // Also, check the ordering.
-    expect(steps.map((step) => step.position)).toEqual([1, 2, 3, 4])
+    expect(steps.map((step) => step.position)).toStrictEqual([1, 2, 3, 4])
   })
 
   it('should not shift steps if the previous step is the last step', async () => {
@@ -199,14 +199,14 @@ describe('createStep mutation integration tests', async () => {
       .orderBy('position', 'asc')
 
     expect(steps).toHaveLength(4)
-    expect(steps.map((step) => step.id)).toEqual([
+    expect(steps.map((step) => step.id)).toStrictEqual([
       existingSteps[0].id,
       existingSteps[1].id,
       existingSteps[2].id,
       newStep!.id,
     ])
     // Also, check the ordering.
-    expect(steps.map((step) => step.position)).toEqual([1, 2, 3, 4])
+    expect(steps.map((step) => step.position)).toStrictEqual([1, 2, 3, 4])
   })
 
   it('should call patchLastUpdated when creating a step', async () => {
@@ -793,7 +793,7 @@ describe('createStep endStepId write rules', () => {
       .$relatedQuery('steps')
       .orderBy('position', 'asc')
 
-    expect(steps.map((step) => step.position)).toEqual(
+    expect(steps.map((step) => step.position)).toStrictEqual(
       steps.map((_step, index) => index + 1),
     )
   })
@@ -1036,7 +1036,7 @@ describe('createStep endStepId write rules', () => {
     expect(block.config.endStepId).toBe(newStep!.id)
     // IMPORTANT: preserves the approval marker and doesn't swallow the
     // pre-existing step during the pin.
-    expect(block.config.approval).toEqual(rejection.approval)
+    expect(block.config.approval).toStrictEqual(rejection.approval)
     expect(newStep!.position).toBeLessThan((await reload(existing.id)).position)
   })
 
@@ -1210,7 +1210,7 @@ describe('createStep endStepId write rules', () => {
 
     const reloaded = await reload(newStep!.id!)
     expect(reloaded.config.endStepId).toBe(newStep!.id)
-    expect(reloaded.config.approval).toEqual(rejection.approval)
+    expect(reloaded.config.approval).toStrictEqual(rejection.approval)
   })
 
   it('self-refs a new block created via previousBlockId, alongside pinning the block it follows', async () => {
@@ -1346,7 +1346,7 @@ describe('createStep endStepId write rules', () => {
         .$relatedQuery('steps')
         .orderBy('position', 'asc')
 
-      expect(steps.map((step) => step.position)).toEqual(
+      expect(steps.map((step) => step.position)).toStrictEqual(
         steps.map((_step, index) => index + 1),
       )
     })

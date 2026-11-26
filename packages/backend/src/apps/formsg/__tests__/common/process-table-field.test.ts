@@ -23,7 +23,7 @@ describe(convertTableAnswerArrayToTableObject, () => {
           ['Name (optional', 'Qty'],
         ),
       ),
-    ).toEqual([
+    ).toStrictEqual([
       { id: COL_1_ID, label: 'Name (optional' },
       { id: COL_2_ID, label: 'Qty' },
     ])
@@ -38,7 +38,7 @@ describe(convertTableAnswerArrayToTableObject, () => {
           ['Name'],
         ),
       ),
-    ).toEqual([
+    ).toStrictEqual([
       { id: COL_1_ID, label: 'Col 1' },
       { id: COL_2_ID, label: 'Col 2' },
     ])

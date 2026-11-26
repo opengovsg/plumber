@@ -49,7 +49,7 @@ describe(getCaseAttachmentFields, () => {
 
   it('returns only attachment-type fields', async () => {
     const result = await getCaseAttachmentFields.run($)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       data: [
         { name: 'photos', value: 'photos' },
         { name: 'documents', value: 'documents' },
@@ -60,7 +60,7 @@ describe(getCaseAttachmentFields, () => {
   it('returns empty data when no caseUuid', async () => {
     $.step.parameters.caseUuid = ''
     const result = await getCaseAttachmentFields.run($)
-    expect(result).toEqual({ data: [] })
+    expect(result).toStrictEqual({ data: [] })
     expect(mocks.httpGet).not.toHaveBeenCalled()
   })
 
@@ -70,7 +70,7 @@ describe(getCaseAttachmentFields, () => {
 
     const result = await getCaseAttachmentFields.run($)
 
-    expect(result).toEqual({ data: [] })
+    expect(result).toStrictEqual({ data: [] })
     expect(mocks.httpGet).not.toHaveBeenCalled()
   })
 })

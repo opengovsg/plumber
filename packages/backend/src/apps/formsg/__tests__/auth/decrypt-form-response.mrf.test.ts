@@ -186,7 +186,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.fields).toEqual({
+      expect($.request.body.fields).toStrictEqual({
         head: {
           order: 1,
           fieldType: 'section',
@@ -211,7 +211,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.fields).toEqual({})
+      expect($.request.body.fields).toStrictEqual({})
     })
   })
 
@@ -332,7 +332,7 @@ describe('decrypt form response - MRF specific', () => {
 
       const result = await decryptFormResponse($)
 
-      expect(result).toEqual({ verified: false, internalId: null })
+      expect(result).toStrictEqual({ verified: false, internalId: null })
       expect(mocks.decryptFormAttachmentsV3OrV4).not.toHaveBeenCalled()
     })
 
@@ -357,7 +357,7 @@ describe('decrypt form response - MRF specific', () => {
 
       const result = await decryptFormResponse($)
 
-      expect(result).toEqual({ verified: false, internalId: null })
+      expect(result).toStrictEqual({ verified: false, internalId: null })
       expect(mocks.decryptFormAttachmentsV3OrV4).not.toHaveBeenCalled()
       expect(mocks.consoleError).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -377,7 +377,7 @@ describe('decrypt form response - MRF specific', () => {
 
       const result = await decryptFormResponse($)
 
-      expect(result).toEqual({ verified: false, internalId: null })
+      expect(result).toStrictEqual({ verified: false, internalId: null })
       expect(mocks.consoleWarn).toHaveBeenCalled()
     })
 
@@ -453,7 +453,7 @@ describe('decrypt form response - MRF specific', () => {
       })
       await decryptFormResponse($v4)
 
-      expect($v4.request.body).toEqual($v3.request.body)
+      expect($v4.request.body).toStrictEqual($v3.request.body)
       expect($v3.request.body.fields.field1.answer).toBe('hello')
     })
 
@@ -551,7 +551,7 @@ describe('decrypt form response - MRF specific', () => {
 
       const result = await decryptFormResponse($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         verified: true,
         internalId: 'submissionId',
         isSubtrigger: false,
@@ -560,7 +560,7 @@ describe('decrypt form response - MRF specific', () => {
           mrfStepId: 'step-0-id',
         },
       })
-      expect($.request.body.workflowContent).toEqual(workflowContent)
+      expect($.request.body.workflowContent).toStrictEqual(workflowContent)
     })
 
     it('should return isSubtrigger: true and set workflowContent when workflowStep is 1', async () => {
@@ -573,7 +573,7 @@ describe('decrypt form response - MRF specific', () => {
 
       const result = await decryptFormResponse($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         verified: true,
         internalId: 'submissionId',
         isSubtrigger: true,
@@ -582,7 +582,7 @@ describe('decrypt form response - MRF specific', () => {
           mrfStepId: 'step-1-id',
         },
       })
-      expect($.request.body.workflowContent).toEqual(workflowContent)
+      expect($.request.body.workflowContent).toStrictEqual(workflowContent)
     })
 
     it('should return correct mrfStepId from workflow array for workflowStep 2', async () => {
@@ -595,7 +595,7 @@ describe('decrypt form response - MRF specific', () => {
 
       const result = await decryptFormResponse($)
 
-      expect(result).toEqual(
+      expect(result).toStrictEqual(
         expect.objectContaining({
           isSubtrigger: true,
           subtriggerData: {
@@ -624,7 +624,9 @@ describe('decrypt form response - MRF specific', () => {
 
         await decryptFormResponse($)
 
-        expect(mocks.consoleWarn.mock.calls.map(([, meta]) => meta)).toEqual(
+        expect(
+          mocks.consoleWarn.mock.calls.map(([, meta]) => meta),
+        ).toStrictEqual(
           reason
             ? [
                 {
@@ -648,7 +650,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.verifiedSubmitterInfo).toEqual({
+      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         cpUen: '201912345A',
       })
     })
@@ -662,7 +664,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.verifiedSubmitterInfo).toEqual({
+      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         uinFin: 'S1234567A',
         sgidUinFin: 'S1234567A',
       })
@@ -680,7 +682,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.verifiedSubmitterInfo).toEqual({
+      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         cpUen: '201912345A',
         cpUid: 'S1234567D',
       })
@@ -695,7 +697,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.verifiedSubmitterInfo).toEqual({
+      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         cpUen: '201912345A',
         cpUid: 'S1234567D',
       })
@@ -711,7 +713,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.verifiedSubmitterInfo).toEqual({
+      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         uinFin: 'xxxxx567A',
         sgidUinFin: 'xxxxx567A',
       })
@@ -726,7 +728,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.verifiedSubmitterInfo).toEqual({
+      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         uinFin: 'S1234567A',
         sgidUinFin: 'S1234567A',
       })

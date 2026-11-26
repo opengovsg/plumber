@@ -114,7 +114,7 @@ describe('Tiles step access', () => {
         ),
       ).rejects.toThrow(ForbiddenError)
 
-      expect(await stepPositions()).toEqual(stepsBefore)
+      expect(await stepPositions()).toStrictEqual(stepsBefore)
     })
 
     it('accepts a Tile the editor can edit', async () => {
@@ -130,7 +130,7 @@ describe('Tiles step access', () => {
         context,
       )
 
-      expect(step!.parameters).toEqual({ tableId: sharedTile.id })
+      expect(step!.parameters).toStrictEqual({ tableId: sharedTile.id })
     })
   })
 
@@ -155,7 +155,7 @@ describe('Tiles step access', () => {
         ),
       ).rejects.toThrow(ForbiddenError)
 
-      expect(await stepPositions()).toEqual(stepsBefore)
+      expect(await stepPositions()).toStrictEqual(stepsBefore)
     })
 
     it('accepts a Tile the editor can edit', async () => {
@@ -171,7 +171,9 @@ describe('Tiles step access', () => {
         context,
       )
 
-      expect(result!.steps![0]!.parameters).toEqual({ tableId: sharedTile.id })
+      expect(result!.steps![0]!.parameters).toStrictEqual({
+        tableId: sharedTile.id,
+      })
     })
   })
 
@@ -204,7 +206,7 @@ describe('Tiles step access', () => {
         'You do not have permission to use this Tile in the step',
       )
 
-      expect((await tilesStep.$query()).parameters).toEqual({
+      expect((await tilesStep.$query()).parameters).toStrictEqual({
         tableId: sharedTile.id,
       })
     })
@@ -216,7 +218,7 @@ describe('Tiles step access', () => {
 
       const { step } = await updateParameters({ tableId: editorTile.id })
 
-      expect(step.parameters).toEqual({ tableId: editorTile.id })
+      expect(step.parameters).toStrictEqual({ tableId: editorTile.id })
     })
 
     it('rejects editing other fields of a step on a Tile the editor cannot edit', async () => {
@@ -228,7 +230,7 @@ describe('Tiles step access', () => {
         updateParameters({ returnLastRowFirst: true }),
       ).rejects.toThrow(UserFacingError)
 
-      expect((await tilesStep.$query()).parameters).toEqual({
+      expect((await tilesStep.$query()).parameters).toStrictEqual({
         tableId: ownerOnlyTile.id,
       })
     })

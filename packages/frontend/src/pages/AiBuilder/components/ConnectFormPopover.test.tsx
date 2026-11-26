@@ -131,14 +131,14 @@ describe('ConnectFormPopover search', () => {
     await openPopover()
 
     await typeSearch('workshop')
-    expect(optionLabels()).toEqual(['Workshop Registration'])
+    expect(optionLabels()).toStrictEqual(['Workshop Registration'])
 
     await typeSearch('LEAVE')
-    expect(optionLabels()).toEqual(['Leave Application'])
+    expect(optionLabels()).toStrictEqual(['Leave Application'])
 
     await typeSearch('654ab1234abc1a012345f1e0')
     expect(document.body.textContent).toContain('No matching forms')
-    expect(optionLabels()).toEqual([])
+    expect(optionLabels()).toStrictEqual([])
   })
 
   it('shows an empty-state message when no form names match', async () => {
@@ -147,7 +147,7 @@ describe('ConnectFormPopover search', () => {
 
     await typeSearch('zzz-not-a-form')
     expect(document.body.textContent).toContain('No matching forms')
-    expect(optionLabels()).toEqual([])
+    expect(optionLabels()).toStrictEqual([])
     expect(document.body.textContent).toContain('Add a new form')
   })
 
@@ -183,7 +183,7 @@ describe('ConnectFormPopover search', () => {
 
     await typeSearch('workshop')
     expect(searchInput().value).toBe('workshop')
-    expect(optionLabels()).toEqual(['Workshop Registration'])
+    expect(optionLabels()).toStrictEqual(['Workshop Registration'])
 
     const addNew = [...document.body.querySelectorAll('button')].find(
       (el) => el.textContent?.trim() === 'Add a new form',
@@ -198,7 +198,7 @@ describe('ConnectFormPopover search', () => {
 
     await openPopover()
     expect(searchInput().value).toBe('')
-    expect(optionLabels()).toEqual([
+    expect(optionLabels()).toStrictEqual([
       'Workshop Registration',
       'Leave Application',
     ])

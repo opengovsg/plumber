@@ -53,11 +53,11 @@ describe(getIfThenV2Selectability, () => {
         groupingActions: GROUPING_ACTIONS,
       })
 
-      expect(result[TOOLBOX_ACTIONS.ForEach]).toEqual({
+      expect(result[TOOLBOX_ACTIONS.ForEach]).toStrictEqual({
         isSelectable: false,
         disabledReason: FOR_EACH_INSIDE_BLOCK_REASON,
       })
-      expect(result[TOOLBOX_ACTIONS.IfThen]).toEqual({
+      expect(result[TOOLBOX_ACTIONS.IfThen]).toStrictEqual({
         isSelectable: false,
         disabledReason: IF_THEN_INSIDE_BLOCK_REASON,
       })
@@ -105,7 +105,7 @@ describe(getIfThenV2Selectability, () => {
         groupingActions: GROUPING_ACTIONS,
       })
 
-      expect(result[TOOLBOX_ACTIONS.ForEach]).toEqual({
+      expect(result[TOOLBOX_ACTIONS.ForEach]).toStrictEqual({
         isSelectable: false,
         disabledReason: LAST_STEP_ONLY_REASON,
       })
@@ -122,7 +122,7 @@ describe(getIfThenV2Selectability, () => {
         groupingActions: GROUPING_ACTIONS,
       })
 
-      expect(result[TOOLBOX_ACTIONS.ForEach]).toEqual({
+      expect(result[TOOLBOX_ACTIONS.ForEach]).toStrictEqual({
         isSelectable: false,
         disabledReason: LAST_STEP_ONLY_REASON,
       })

@@ -165,10 +165,13 @@ describe('Bedrock request cache boundaries', () => {
       withConnection: false,
     })
 
-    expect(a.tools).toEqual(b.tools)
-    expect(a.tools.map((t) => t.name)).toEqual(['create_pipe', 'update_step'])
-    expect(a.system[0]).toEqual(b.system[0])
-    expect(a.system[0].cache_control).toEqual({ type: 'ephemeral' })
+    expect(a.tools).toStrictEqual(b.tools)
+    expect(a.tools.map((t) => t.name)).toStrictEqual([
+      'create_pipe',
+      'update_step',
+    ])
+    expect(a.system[0]).toStrictEqual(b.system[0])
+    expect(a.system[0].cache_control).toStrictEqual({ type: 'ephemeral' })
     expect(a.system[0].text).toContain('Support: {{SUPPORT_FORM_URL}}')
     expect(a.system[0].text).not.toContain('conn-1')
     expect(a.system).toHaveLength(2)
@@ -184,19 +187,19 @@ describe('Bedrock request cache boundaries', () => {
       withConnection: false,
     })
 
-    expect(cachedBlockPaths(step1)).toEqual([
+    expect(cachedBlockPaths(step1)).toStrictEqual([
       'system.0',
       'messages.0.0',
       'messages.2.0',
     ])
-    expect(step2.messages.map((m) => m.role)).toEqual([
+    expect(step2.messages.map((m) => m.role)).toStrictEqual([
       'user',
       'assistant',
       'user',
       'assistant',
       'user',
     ])
-    expect(cachedBlockPaths(step2)).toEqual([
+    expect(cachedBlockPaths(step2)).toStrictEqual([
       'system.0',
       'messages.2.0',
       'messages.4.0',
@@ -242,7 +245,7 @@ describe('Bedrock request cache boundaries', () => {
 
     const lastIndex = step1.messages.length - 1
     expect(lastIndex).toBeGreaterThan(20)
-    expect(cachedBlockPaths(step1)).toEqual([
+    expect(cachedBlockPaths(step1)).toStrictEqual([
       'system.0',
       'messages.0.0',
       `messages.${lastIndex}.0`,
@@ -257,10 +260,10 @@ describe('Bedrock request cache boundaries', () => {
     })
 
     for (const body of [step1, step2]) {
-      expect(withoutCacheControl(body.messages[0].content)).toEqual([
+      expect(withoutCacheControl(body.messages[0].content)).toStrictEqual([
         { type: 'text', text: 'Make a pipe for my leave form.' },
       ])
-      expect(withoutCacheControl(body.messages[2].content)).toEqual([
+      expect(withoutCacheControl(body.messages[2].content)).toStrictEqual([
         { type: 'text', text: 'The one called "Leave form" {{x}}.' },
       ])
     }

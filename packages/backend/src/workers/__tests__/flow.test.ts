@@ -87,7 +87,7 @@ describe('flow worker', () => {
   it('logs lateness against the intended cron time', async () => {
     await processor(makeJob(NOW - 1234))
 
-    expect(startedLogs()).toEqual([
+    expect(startedLogs()).toStrictEqual([
       [
         expect.any(String),
         {
@@ -106,7 +106,7 @@ describe('flow worker', () => {
 
     await processor(makeJob(NOW))
 
-    expect(startedLogs()).toEqual([
+    expect(startedLogs()).toStrictEqual([
       [expect.any(String), expect.objectContaining({ flowActive: false })],
     ])
   })
@@ -114,12 +114,12 @@ describe('flow worker', () => {
   it('skips the log when a stalled job starts again', async () => {
     await processor(makeJob(NOW - 310_000, 2))
 
-    expect(startedLogs()).toEqual([])
+    expect(startedLogs()).toStrictEqual([])
   })
 
   it('skips the log for jobs without a cron time', async () => {
     await processor(makeJob())
 
-    expect(startedLogs()).toEqual([])
+    expect(startedLogs()).toStrictEqual([])
   })
 })

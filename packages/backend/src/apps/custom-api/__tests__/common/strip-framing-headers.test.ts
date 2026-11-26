@@ -37,7 +37,8 @@ describe('stripFramingHeaders', () => {
 
     await stripFramingHeaders($, requestConfig)
 
-    expect(requestConfig.headers.toJSON()).toEqual({
+    // toJSON() returns a null-prototype object, so spread it into a plain one for strict equality.
+    expect({ ...requestConfig.headers.toJSON() }).toStrictEqual({
       Authorization: 'Bearer sk-live-secret',
     })
     expect(warnSpy).toHaveBeenCalledTimes(1)

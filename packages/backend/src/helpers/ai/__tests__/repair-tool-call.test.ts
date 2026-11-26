@@ -41,7 +41,7 @@ const repair = (toolName: string, error?: Error) =>
 
 describe(repairMalformedToolName, () => {
   it('strips trailing markup from a tool name that matches a registered tool', async () => {
-    await expect(repair('list_apps" />')).resolves.toEqual({
+    await expect(repair('list_apps" />')).resolves.toStrictEqual({
       type: 'tool-call',
       toolCallId: 'tooluse_1',
       toolName: 'list_apps',

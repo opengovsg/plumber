@@ -24,7 +24,7 @@ describe(processSesEvent, () => {
       'bounce@example.com',
     ])
 
-    expect(suppressed).toEqual(['bounce@example.com'])
+    expect(suppressed).toStrictEqual(['bounce@example.com'])
 
     const row = await EmailSuppressionEntry.query().findOne({
       email: 'bounce@example.com',
@@ -42,7 +42,7 @@ describe(processSesEvent, () => {
       'full@example.com',
     ])
 
-    expect(suppressed).toEqual([])
+    expect(suppressed).toStrictEqual([])
   })
 
   it('should suppress email on abuse complaint', async () => {
@@ -52,7 +52,7 @@ describe(processSesEvent, () => {
       'complainer@example.com',
     ])
 
-    expect(suppressed).toEqual(['complainer@example.com'])
+    expect(suppressed).toStrictEqual(['complainer@example.com'])
 
     const row = await EmailSuppressionEntry.query().findOne({
       email: 'complainer@example.com',
@@ -77,7 +77,7 @@ describe(processSesEvent, () => {
       'notspam@example.com',
     ])
 
-    expect(suppressed).toEqual([])
+    expect(suppressed).toStrictEqual([])
 
     const row = await EmailSuppressionEntry.query().findOne({
       email: 'notspam@example.com',

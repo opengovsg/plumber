@@ -29,7 +29,7 @@ describe(parseRetryAfterToMs, () => {
   ])(
     'correctly parses Retry-After given in seconds',
     ({ input, expectedValue }) => {
-      expect(parseRetryAfterToMs(input)).toEqual(expectedValue)
+      expect(parseRetryAfterToMs(input)).toStrictEqual(expectedValue)
     },
   )
 
@@ -45,7 +45,7 @@ describe(parseRetryAfterToMs, () => {
   ])(
     'correctly parses Retry-After given as a future date',
     ({ input, expectedValue }) => {
-      expect(parseRetryAfterToMs(input)).toEqual(expectedValue)
+      expect(parseRetryAfterToMs(input)).toStrictEqual(expectedValue)
     },
   )
 
@@ -68,12 +68,12 @@ describe(parseRetryAfterToMs, () => {
 
 describe(parseRetryAfter, () => {
   it('keeps a date absolute', () => {
-    expect(parseRetryAfter('Sat, 01 June 2024 01:00:00 GMT')).toEqual({
+    expect(parseRetryAfter('Sat, 01 June 2024 01:00:00 GMT')).toStrictEqual({
       retryAtMs: new Date('01 June 2024 01:00:00 GMT').getTime(),
     })
   })
 
   it('keeps seconds relative', () => {
-    expect(parseRetryAfter('42')).toEqual({ delayInMs: 42_000 })
+    expect(parseRetryAfter('42')).toStrictEqual({ delayInMs: 42_000 })
   })
 })

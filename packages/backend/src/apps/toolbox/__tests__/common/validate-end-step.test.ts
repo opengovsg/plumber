@@ -428,18 +428,18 @@ describe(extractSelfEndStepIntent, () => {
   })
 
   it('passes an absent key through unchanged', () => {
-    expect(extractSelfEndStepIntent({ stepName: 'kept' })).toEqual({
+    expect(extractSelfEndStepIntent({ stepName: 'kept' })).toStrictEqual({
       config: { stepName: 'kept' },
       wantsSelfEndStep: false,
     })
   })
 
   it('treats a null/undefined config as absent', () => {
-    expect(extractSelfEndStepIntent(null)).toEqual({
+    expect(extractSelfEndStepIntent(null)).toStrictEqual({
       config: {},
       wantsSelfEndStep: false,
     })
-    expect(extractSelfEndStepIntent(undefined)).toEqual({
+    expect(extractSelfEndStepIntent(undefined)).toStrictEqual({
       config: {},
       wantsSelfEndStep: false,
     })
@@ -448,7 +448,7 @@ describe(extractSelfEndStepIntent, () => {
   it('strips the sentinel and signals self-ref intent', () => {
     expect(
       extractSelfEndStepIntent({ stepName: 'kept', endStepId: 'self' }),
-    ).toEqual({
+    ).toStrictEqual({
       config: { stepName: 'kept' },
       wantsSelfEndStep: true,
     })
@@ -715,7 +715,7 @@ describe(upgradeIfThenV1Blocks, () => {
 
     await upgradeIfThenV1Blocks(trx, fakeFlow(), flowSteps)
 
-    expect(stepPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.patchCalls).toStrictEqual([
       { id: 'ifThenA', patch: pinPatch('childA') },
       { id: 'ifThenB', patch: pinPatch('trailing') },
     ])
@@ -745,7 +745,7 @@ describe(upgradeIfThenV1Blocks, () => {
 
     await upgradeIfThenV1Blocks(trx, fakeFlow(), flowSteps)
 
-    expect(stepPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.patchCalls).toStrictEqual([
       { id: 'block', patch: pinPatch('rejectChild') },
     ])
   })
@@ -762,7 +762,7 @@ describe(upgradeIfThenV1Blocks, () => {
 
     await upgradeIfThenV1Blocks(trx, fakeFlow(), flowSteps)
 
-    expect(stepPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.patchCalls).toStrictEqual([
       { id: 'block', patch: pinPatch('block') },
     ])
   })
@@ -775,11 +775,11 @@ describe(upgradeIfThenV1Blocks, () => {
 
     await upgradeIfThenV1Blocks(trx, flow, flowSteps)
 
-    expect(stepPatchMocks.deleteCalls).toEqual(['child'])
-    expect(flowPositionPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.deleteCalls).toStrictEqual(['child'])
+    expect(flowPositionPatchMocks.patchCalls).toStrictEqual([
       { threshold: 3, patch: shiftPatch() },
     ])
-    expect(stepPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.patchCalls).toStrictEqual([
       { id: 'block', patch: pinPatch('block') },
     ])
   })
@@ -793,8 +793,8 @@ describe(upgradeIfThenV1Blocks, () => {
 
     await upgradeIfThenV1Blocks(trx, flow, flowSteps)
 
-    expect(stepPatchMocks.deleteCalls).toEqual(['child'])
-    expect(stepPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.deleteCalls).toStrictEqual(['child'])
+    expect(stepPatchMocks.patchCalls).toStrictEqual([
       { id: 'block', patch: pinPatch('real') },
     ])
   })
@@ -809,12 +809,15 @@ describe(upgradeIfThenV1Blocks, () => {
 
     await upgradeIfThenV1Blocks(trx, flow, flowSteps)
 
-    expect(stepPatchMocks.deleteCalls).toEqual(['secondBlank', 'firstBlank'])
-    expect(flowPositionPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.deleteCalls).toStrictEqual([
+      'secondBlank',
+      'firstBlank',
+    ])
+    expect(flowPositionPatchMocks.patchCalls).toStrictEqual([
       { threshold: 5, patch: shiftPatch() },
       { threshold: 3, patch: shiftPatch() },
     ])
-    expect(stepPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.patchCalls).toStrictEqual([
       { id: 'block', patch: pinPatch('real') },
     ])
   })
@@ -827,8 +830,8 @@ describe(upgradeIfThenV1Blocks, () => {
 
     await upgradeIfThenV1Blocks(trx, flow, flowSteps, new Set(['child']))
 
-    expect(stepPatchMocks.deleteCalls).toEqual([])
-    expect(stepPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.deleteCalls).toStrictEqual([])
+    expect(stepPatchMocks.patchCalls).toStrictEqual([
       { id: 'block', patch: pinPatch('child') },
     ])
   })
@@ -849,8 +852,8 @@ describe(upgradeIfThenV1Blocks, () => {
 
     await upgradeIfThenV1Blocks(trx, flow, flowSteps)
 
-    expect(stepPatchMocks.deleteCalls).toEqual(['blankA'])
-    expect(stepPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.deleteCalls).toStrictEqual(['blankA'])
+    expect(stepPatchMocks.patchCalls).toStrictEqual([
       { id: 'ifThenA', patch: pinPatch('ifThenA') },
       { id: 'ifThenB', patch: pinPatch('childB') },
     ])

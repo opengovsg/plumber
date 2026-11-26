@@ -26,7 +26,7 @@ describe('RetriableError message', () => {
   ])('adds the kind to $label', ({ error, expected }) => {
     const retriableError = makeRetriableError(error, 'third-party')
 
-    expect(JSON.parse(retriableError.message)).toEqual({
+    expect(JSON.parse(retriableError.message)).toStrictEqual({
       ...expected,
       kind: 'third-party',
     })

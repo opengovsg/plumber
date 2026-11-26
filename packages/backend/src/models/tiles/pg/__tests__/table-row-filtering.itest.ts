@@ -37,7 +37,9 @@ describe('table-row-functions: filtering and querying', () => {
       })
 
       expect(result.rows).toHaveLength(TEST_ROW_COUNT)
-      expect(Object.keys(result.rows[0].data)).toEqual([setup.testColumnIds[0]])
+      expect(Object.keys(result.rows[0].data)).toStrictEqual([
+        setup.testColumnIds[0],
+      ])
     })
 
     it('should order rows in descending order when specified', async () => {
@@ -115,7 +117,7 @@ describe('table-row-functions: filtering and querying', () => {
       })
 
       expect(result.rows).toHaveLength(2)
-      expect(result.rows.map((r) => r.rowId).sort()).toEqual([
+      expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual([
         rowIds[4],
         rowIds[5],
       ])
@@ -147,7 +149,7 @@ describe('table-row-functions: filtering and querying', () => {
             ],
           })
 
-          expect(result.rows.map((r) => r.rowId).sort()).toEqual(
+          expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual(
             expectedRowIndices.map((i) => rowIds[i]),
           )
         },
@@ -176,7 +178,7 @@ describe('table-row-functions: filtering and querying', () => {
             ],
           })
 
-          expect(result.rows.map((r) => r.rowId).sort()).toEqual(
+          expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual(
             expectedRowIndices.map((i) => rowIds[i]),
           )
         },
@@ -195,7 +197,7 @@ describe('table-row-functions: filtering and querying', () => {
         })
 
         expect(result.rows).toHaveLength(2)
-        expect(result.rows.map((r) => r.rowId).sort()).toEqual([
+        expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual([
           rowIds[7],
           rowIds[8],
         ])
@@ -227,7 +229,7 @@ describe('table-row-functions: filtering and querying', () => {
           })
 
           expect(result.rows).toHaveLength(expectedRowIndices.length)
-          expect(result.rows.map((r) => r.rowId).sort()).toEqual(
+          expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual(
             expectedRowIndices.map((i) => rowIds[i]),
           )
         },
@@ -256,7 +258,7 @@ describe('table-row-functions: filtering and querying', () => {
             ],
           })
 
-          expect(result.rows.map((r) => r.rowId).sort()).toEqual(
+          expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual(
             expectedRowIndices.map((i) => rowIds[i]),
           )
         },
@@ -275,7 +277,7 @@ describe('table-row-functions: filtering and querying', () => {
         })
 
         expect(result.rows).toHaveLength(3)
-        expect(result.rows.map((r) => r.rowId).sort()).toEqual([
+        expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual([
           rowIds[6],
           rowIds[7],
           rowIds[8],
@@ -308,7 +310,7 @@ describe('table-row-functions: filtering and querying', () => {
           })
 
           expect(result.rows).toHaveLength(expectedRowIndices.length)
-          expect(result.rows.map((r) => r.rowId).sort()).toEqual(
+          expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual(
             expectedRowIndices.map((i) => rowIds[i]),
           )
         },
@@ -337,7 +339,7 @@ describe('table-row-functions: filtering and querying', () => {
             ],
           })
 
-          expect(result.rows.map((r) => r.rowId).sort()).toEqual(
+          expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual(
             expectedRowIndices.map((i) => rowIds[i]),
           )
         },
@@ -356,7 +358,7 @@ describe('table-row-functions: filtering and querying', () => {
         })
 
         expect(result.rows).toHaveLength(7)
-        expect(result.rows.map((r) => r.rowId).sort()).toEqual([
+        expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual([
           rowIds[0],
           rowIds[1],
           rowIds[2],
@@ -393,7 +395,7 @@ describe('table-row-functions: filtering and querying', () => {
           })
 
           expect(result.rows).toHaveLength(expectedRowIndices.length)
-          expect(result.rows.map((r) => r.rowId).sort()).toEqual(
+          expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual(
             expectedRowIndices.map((i) => rowIds[i]),
           )
         },
@@ -422,7 +424,7 @@ describe('table-row-functions: filtering and querying', () => {
             ],
           })
 
-          expect(result.rows.map((r) => r.rowId).sort()).toEqual(
+          expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual(
             expectedRowIndices.map((i) => rowIds[i]),
           )
         },
@@ -440,7 +442,7 @@ describe('table-row-functions: filtering and querying', () => {
           ],
         })
 
-        expect(result.rows.map((r) => r.rowId).sort()).toEqual([
+        expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual([
           rowIds[0],
           rowIds[1],
           rowIds[2],
@@ -468,7 +470,7 @@ describe('table-row-functions: filtering and querying', () => {
       })
 
       expect(result.rows).toHaveLength(5)
-      expect(result.rows.map((r) => r.rowId).sort()).toEqual([
+      expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual([
         rowIds[1],
         rowIds[3],
         rowIds[5],
@@ -490,7 +492,7 @@ describe('table-row-functions: filtering and querying', () => {
       })
 
       expect(result.rows).toHaveLength(5)
-      expect(result.rows.map((r) => r.rowId).sort()).toEqual([
+      expect(result.rows.map((r) => r.rowId).sort()).toStrictEqual([
         rowIds[0],
         rowIds[2],
         rowIds[4],

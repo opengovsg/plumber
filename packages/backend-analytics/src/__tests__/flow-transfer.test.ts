@@ -19,7 +19,7 @@ describe(toFlowTransferRow, () => {
 
     const row = toFlowTransferRow(transfer)
 
-    expect(row).toEqual({
+    expect(row).toStrictEqual({
       transfer_id: 'transfer-1',
       flow_id: 'flow-1',
       old_owner_user_id: 'user-old',
@@ -28,7 +28,7 @@ describe(toFlowTransferRow, () => {
       created_at: createdAt,
       updated_at: createdAt,
     })
-    expect(Object.keys(row as object).sort()).toEqual(
+    expect(Object.keys(row as object).sort()).toStrictEqual(
       Object.keys(flowTransferTable.columns).sort(),
     )
   })

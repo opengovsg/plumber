@@ -58,7 +58,7 @@ describe('Start SSO login', () => {
       nonce: 'nonce',
       codeVerifier: 'verifier',
     })
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       authorizationUrl:
         'https://one.gov.sg/api/auth/oauth2/authorize?client_id=plumber',
     })

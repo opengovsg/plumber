@@ -20,7 +20,7 @@ describe('tests for apps with generic queue', () => {
         stepId: 'some-step-id',
       })
 
-      expect(groupConfig).toEqual({ id: app })
+      expect(groupConfig).toStrictEqual({ id: app })
     },
   )
 
@@ -48,7 +48,7 @@ describe('tests for apps with generic queue', () => {
       stepId: 'some-step-id',
     })
 
-    expect(groupConfig).toEqual({ id: 'NOT_A_REAL_APP' })
+    expect(groupConfig).toStrictEqual({ id: 'NOT_A_REAL_APP' })
 
     expect(queue.groupLimits.type).toBe('concurrency')
 

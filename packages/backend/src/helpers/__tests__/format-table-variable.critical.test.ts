@@ -117,7 +117,7 @@ describe('formatTable limits', () => {
       (selectedColumnIds) =>
         render(table, { selectedColumnIds, renderer }).success,
     )
-    expect(results).toEqual([true, true, false])
+    expect(results).toStrictEqual([true, true, false])
     // Once exhausted, later tables are rejected before any rendering.
     expect(renderer.isLimitExceeded).toBe(true)
   })

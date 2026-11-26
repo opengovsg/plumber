@@ -79,7 +79,7 @@ describe('dim_user against the migrated schema', () => {
     ).flat()
     const byId = new Map(rows.map((row) => [row.user_id, row]))
 
-    expect(Object.keys(rows[0]).sort()).toEqual(
+    expect(Object.keys(rows[0]).sort()).toStrictEqual(
       Object.keys(dimUserTable.columns).sort(),
     )
     expect(byId.get(SENDER)).toMatchObject({
@@ -91,7 +91,7 @@ describe('dim_user against the migrated schema', () => {
       is_verified: false,
       agency_category: 'unclassified',
     })
-    expect(byId.get(DELETED)?.deleted_at).toEqual(
+    expect(byId.get(DELETED)?.deleted_at).toStrictEqual(
       new Date('2026-11-10T10:00:00.000Z'),
     )
   })
@@ -102,7 +102,11 @@ describe('dim_user against the migrated schema', () => {
     )
 
     // The sender's row is untouched, but their pipe proves the account that day. A deletion that day counts too.
-    expect(rows.map((row) => row.user_id)).toEqual([SENDER, UNPROVEN, DELETED])
+    expect(rows.map((row) => row.user_id)).toStrictEqual([
+      SENDER,
+      UNPROVEN,
+      DELETED,
+    ])
     expect(rows[0]).toMatchObject({ is_verified: true, updated_at: BEFORE })
   })
 
@@ -111,7 +115,7 @@ describe('dim_user against the migrated schema', () => {
       fetchDimUserPages(db, null, loadAgencyMapping(), 3),
     )
 
-    expect(pages.map((page) => page.map((row) => row.user_id))).toEqual([
+    expect(pages.map((page) => page.map((row) => row.user_id))).toStrictEqual([
       [SENDER, RECIPIENT, UNPROVEN],
       [DELETED],
     ])

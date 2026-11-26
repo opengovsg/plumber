@@ -101,7 +101,7 @@ describe(deleteStepService, () => {
 
     expect(result.steps).toHaveLength(2)
     const positions = result.steps.map((s) => s.position).sort((a, b) => a - b)
-    expect(positions).toEqual([1, 2])
+    expect(positions).toStrictEqual([1, 2])
   })
 
   it('deletes a trigger and replaces it with an empty trigger', async () => {
@@ -146,7 +146,7 @@ describe(deleteStepService, () => {
     expect(newTrigger!.appKey).toBeNull()
     expect(newTrigger!.key).toBeNull()
     expect(newTrigger!.id).not.toBe(triggerStep!.id)
-    expect(newTrigger!.config).toEqual({})
+    expect(newTrigger!.config).toStrictEqual({})
   })
 
   it('throws if the step does not belong to the requesting user', async () => {
@@ -271,7 +271,7 @@ describe(deleteStepService, () => {
 
     const stored = await Step.query().withSoftDeleted().findById(actionStep!.id)
     expect(stored?.deletedAt).toBeTruthy()
-    expect(stored?.config).toEqual({
+    expect(stored?.config).toStrictEqual({
       aiBuilderConfig: [
         {
           traceId: 'trace-create',
@@ -325,7 +325,7 @@ describe(deleteStepService, () => {
 
     const stored = await Step.query().withSoftDeleted().findById(userStep.id)
     expect(stored?.deletedAt).toBeTruthy()
-    expect(stored?.config).toEqual({
+    expect(stored?.config).toStrictEqual({
       aiBuilderConfig: [
         {
           traceId: 'trace-delete',
@@ -372,7 +372,7 @@ describe(deleteStepService, () => {
 
     const stored = await Step.query().withSoftDeleted().findById(actionStep!.id)
     expect(stored?.deletedAt).toBeTruthy()
-    expect(stored?.config).toEqual({
+    expect(stored?.config).toStrictEqual({
       aiBuilderConfig: [
         {
           traceId: 'trace-create',
@@ -447,18 +447,18 @@ describe(deleteStepService, () => {
     expect(storedTrigger?.deletedAt).toBeTruthy()
     expect(storedMrf?.deletedAt).toBeTruthy()
     expect(storedReject?.deletedAt).toBeTruthy()
-    expect(storedTrigger?.config.aiBuilderConfig).toEqual([
+    expect(storedTrigger?.config.aiBuilderConfig).toStrictEqual([
       { traceId: 'trace-create', tool: 'create_pipe' },
       { traceId: 'trace-delete', tool: 'delete_step' },
     ])
-    expect(storedMrf?.config.aiBuilderConfig).toEqual([
+    expect(storedMrf?.config.aiBuilderConfig).toStrictEqual([
       { traceId: 'trace-create', tool: 'create_pipe' },
       { traceId: 'trace-delete', tool: 'delete_step' },
     ])
-    expect(storedReject?.config.aiBuilderConfig).toEqual([
+    expect(storedReject?.config.aiBuilderConfig).toStrictEqual([
       { traceId: 'trace-delete', tool: 'delete_step' },
     ])
-    expect(storedReject?.config.approval).toEqual({
+    expect(storedReject?.config.approval).toStrictEqual({
       branch: 'reject',
       stepId: mrfStep.id,
     })
@@ -530,7 +530,7 @@ describe(deleteStepService, () => {
         stepId: sms.id,
       })
 
-      expect(result.steps.map((s) => s.key)).toEqual([
+      expect(result.steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'ifThen',
         'sendMessageToChannel',
@@ -549,11 +549,11 @@ describe(deleteStepService, () => {
         stepId: ifThen.id,
       })
 
-      expect(result.steps.map((s) => s.key)).toEqual([
+      expect(result.steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'sendTransactionalEmail',
       ])
-      expect(result.steps.map((s) => s.position)).toEqual([1, 2])
+      expect(result.steps.map((s) => s.position)).toStrictEqual([1, 2])
     })
 
     it('stamps delete_step once on every soft-deleted block member', async () => {
@@ -572,7 +572,7 @@ describe(deleteStepService, () => {
         .findById(ifThen.id)
 
       expect(storedIfThen?.deletedAt).toBeTruthy()
-      expect(storedIfThen?.config).toEqual({
+      expect(storedIfThen?.config).toStrictEqual({
         endStepId: sms.id,
         aiBuilderConfig: [{ traceId: 'trace-delete', tool: 'delete_step' }],
       })
@@ -580,14 +580,14 @@ describe(deleteStepService, () => {
       for (const member of [slack, sms]) {
         const stored = await Step.query().withSoftDeleted().findById(member.id)
         expect(stored?.deletedAt).toBeTruthy()
-        expect(stored?.config.aiBuilderConfig).toEqual([
+        expect(stored?.config.aiBuilderConfig).toStrictEqual([
           { traceId: 'trace-delete-block-stamp', tool: 'create_pipe' },
           { traceId: 'trace-delete', tool: 'delete_step' },
         ])
       }
 
       const storedEmail = await Step.query().findById(email.id)
-      expect(storedEmail?.config.aiBuilderConfig).toEqual([
+      expect(storedEmail?.config.aiBuilderConfig).toStrictEqual([
         { traceId: 'trace-delete-block-stamp', tool: 'create_pipe' },
       ])
     })
@@ -603,7 +603,7 @@ describe(deleteStepService, () => {
       })
 
       // With no marker the block runs through to the end of the pipe.
-      expect(result.steps.map((s) => s.key)).toEqual(['newSubmission'])
+      expect(result.steps.map((s) => s.key)).toStrictEqual(['newSubmission'])
     })
 
     it('pins a legacy If block and shrinks it when its last step is deleted', async () => {
@@ -632,7 +632,7 @@ describe(deleteStepService, () => {
         stepId: ifThen.id,
       })
 
-      expect(result.steps.map((s) => s.key)).toEqual(['newSubmission'])
+      expect(result.steps.map((s) => s.key)).toStrictEqual(['newSubmission'])
     })
   })
 })

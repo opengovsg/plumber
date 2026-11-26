@@ -89,7 +89,7 @@ describe('Login with selected SGID', () => {
     expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
       userId: 'abc-def',
     })
-    expect(result.success).toEqual(true)
+    expect(result.success).toStrictEqual(true)
   })
 
   it('should throw error if multi-hat user provided an invalid work email', async () => {

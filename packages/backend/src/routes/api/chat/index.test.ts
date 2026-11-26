@@ -312,7 +312,7 @@ describe('chat handler — GitBook MCP integration', () => {
     const [[{ messages, prepareStep, experimental_transform }]] =
       vi.mocked(streamText).mock.calls
 
-    expect(messages![0]).toEqual(
+    expect(messages![0]).toStrictEqual(
       expect.objectContaining({
         role: 'system',
         content: expect.stringContaining('Support: {{SUPPORT_FORM_URL}}'),
@@ -321,7 +321,7 @@ describe('chat handler — GitBook MCP integration', () => {
         },
       }),
     )
-    expect(prepareStep).toEqual(expect.any(Function))
+    expect(prepareStep).toStrictEqual(expect.any(Function))
     expect(experimental_transform).toHaveLength(3)
   })
 
@@ -341,7 +341,7 @@ describe('chat handler — GitBook MCP integration', () => {
     await handler(makeReq() as any, makeRes() as any, vi.fn())
 
     const [[{ tools }]] = vi.mocked(streamText).mock.calls
-    expect(Object.keys(tools ?? {})).toEqual([
+    expect(Object.keys(tools ?? {})).toStrictEqual([
       'create_pipe',
       'get_page',
       'search_docs',
@@ -593,7 +593,7 @@ describe('chat handler continuation', () => {
     const { messageMetadata } = toUIMessageStream.mock.calls[0][0]
     expect(
       messageMetadata({ part: { type: 'finish', finishReason: 'tool-calls' } }),
-    ).toEqual({
+    ).toStrictEqual({
       traceId: 'trace-123',
       model: 'mock-model',
       finishReason: 'tool-calls',
@@ -737,7 +737,7 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
     await handler(makeReq() as any, makeRes() as any, vi.fn())
     await mocks.onFinishPromise
 
-    expect(getWrittenPipeState()).toEqual(
+    expect(getWrittenPipeState()).toStrictEqual(
       expect.objectContaining({
         pipeId: 'pipe-1',
         steps: [
@@ -772,7 +772,7 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
     await handler(makeReq() as any, makeRes() as any, vi.fn())
     await mocks.onFinishPromise
 
-    expect(getWrittenPipeState().steps).toEqual([
+    expect(getWrittenPipeState().steps).toStrictEqual([
       expect.objectContaining({ connectionId: null, connectionLabel: null }),
     ])
     expect(vi.mocked(Connection.query)).not.toHaveBeenCalled()
@@ -799,7 +799,7 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
     await handler(makeReq() as any, makeRes() as any, vi.fn())
     await mocks.onFinishPromise
 
-    expect(getWrittenPipeState().steps).toEqual([
+    expect(getWrittenPipeState().steps).toStrictEqual([
       expect.objectContaining({
         connectionId: 'conn-deleted',
         connectionLabel: null,
@@ -853,7 +853,7 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
       getWrittenPipeState().steps.map(
         (s: { connectionLabel: string | null }) => s.connectionLabel,
       ),
-    ).toEqual(['My Workspace', 'My Workspace'])
+    ).toStrictEqual(['My Workspace', 'My Workspace'])
   })
 })
 

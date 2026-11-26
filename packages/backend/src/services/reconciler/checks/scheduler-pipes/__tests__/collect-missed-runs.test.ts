@@ -75,7 +75,7 @@ describe(collectMissedRuns, () => {
       [FLOW_MISSING],
       NOW - MISSED_RUN_MARKER_TTL_SECONDS * 1000,
     )
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       {
         flowId: FLOW_OVERDUE,
         runTimeMillis: NOW - 2 * HOUR,
@@ -100,7 +100,7 @@ describe(collectMissedRuns, () => {
 
     const missedRuns = await collect({ missingPipes: [] })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       {
         flowId: FLOW_OVERDUE,
         runTimeMillis: NOW - HOUR,
@@ -120,7 +120,7 @@ describe(collectMissedRuns, () => {
       overduePipes: [],
     })
 
-    expect(missedRuns).toEqual([])
+    expect(missedRuns).toStrictEqual([])
     expect(mocks.logError).toHaveBeenCalledWith(
       'Scheduler pipes check could not read a pipe schedule',
       expect.objectContaining({
@@ -156,7 +156,7 @@ describe(collectMissedRuns, () => {
       ],
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       {
         flowId: FLOW_MISSING,
         runTimeMillis: NOW - HOUR,
@@ -182,7 +182,7 @@ describe(collectMissedRuns, () => {
       overduePipes: [],
     })
 
-    expect(missedRuns).toEqual([])
+    expect(missedRuns).toStrictEqual([])
     expect(mocks.logError).toHaveBeenCalledWith(
       'Scheduler pipes check could not read a pipe schedule',
       expect.objectContaining({ flowId: FLOW_BROKEN }),
@@ -198,7 +198,7 @@ describe(collectMissedRuns, () => {
   it('makes no extra calls when no pipe has a problem', async () => {
     const missedRuns = await collect({ missingPipes: [], overduePipes: [] })
 
-    expect(missedRuns).toEqual([])
+    expect(missedRuns).toStrictEqual([])
     expect(hmget).not.toHaveBeenCalled()
     expect(mocks.fetchLatestExecutionTimes).not.toHaveBeenCalled()
   })

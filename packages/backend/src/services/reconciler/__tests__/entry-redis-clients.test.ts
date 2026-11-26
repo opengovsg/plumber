@@ -21,7 +21,7 @@ describe('reconciler Redis clients', () => {
       )
       .map((file) => path.relative(SRC_DIR, file))
 
-    expect(filesCreatingClients.sort()).toEqual(
+    expect(filesCreatingClients.sort()).toStrictEqual(
       FILES_ALLOWED_TO_CREATE_REDIS_CLIENTS,
     )
   })

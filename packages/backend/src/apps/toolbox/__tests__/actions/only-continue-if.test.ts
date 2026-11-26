@@ -158,7 +158,7 @@ describe('Only continue if', () => {
     mocks.stepQueryResult.mockResolvedValueOnce(MOCK_FLOW)
 
     const result = await onlyContinueIfAction.run!($)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       nextStep: { command: 'stop-execution' },
     })
     expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -177,7 +177,7 @@ describe('Only continue if', () => {
     mocks.stepQueryResult.mockResolvedValueOnce(MOCK_FLOW)
 
     const result = await onlyContinueIfAction.run!($)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       nextStep: { command: 'stop-execution' },
     })
     expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -203,7 +203,7 @@ describe('Only continue if', () => {
     mocks.stepQueryResult.mockResolvedValue(MOCK_FLOW)
 
     const result = await onlyContinueIfAction.run!($)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       nextStep: { command: 'jump-to-step', stepId: 'branch-2' },
     })
     expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -229,7 +229,7 @@ describe('Only continue if', () => {
     mocks.stepQueryResult.mockResolvedValue(MOCK_FLOW)
 
     const result = await onlyContinueIfAction.run!($)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       nextStep: { command: 'stop-execution' },
     })
     expect(mocks.setActionItem).toHaveBeenCalledWith({

@@ -126,7 +126,7 @@ describe(getForEachMetadata, () => {
       })
 
       expect(metadata.iterations).toBe(3)
-      expect(metadata.iterationStatus).toEqual({
+      expect(metadata.iterationStatus).toStrictEqual({
         iteration_1: null,
         iteration_2: null,
         iteration_3: null,
@@ -261,7 +261,7 @@ describe(getForEachMetadata, () => {
       })
 
       // Should not throw and should not modify metadata
-      expect(metadata).toEqual({})
+      expect(metadata).toStrictEqual({})
     })
 
     it('should handle null dataOut', () => {
@@ -329,7 +329,7 @@ describe(getForEachMetadata, () => {
       })
 
       expect(metadata.iterations).toBe(4)
-      expect(metadata.iterationStatus).toEqual({
+      expect(metadata.iterationStatus).toStrictEqual({
         iteration_1: null,
         iteration_2: null,
         iteration_3: null,
@@ -395,7 +395,7 @@ describe(getForEachMetadata, () => {
       })
 
       expect(metadata.iterations).toBe(2)
-      expect(metadata.iterationStatus).toEqual({
+      expect(metadata.iterationStatus).toStrictEqual({
         iteration_1: null,
         iteration_2: null,
       })

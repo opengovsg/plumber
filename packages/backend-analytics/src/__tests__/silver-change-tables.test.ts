@@ -86,7 +86,7 @@ describe(planChangeFiles, () => {
   ])('plans %s', (_case, completions, full, version, expected) => {
     expect(
       planChangeFiles(state(completions), '2026-11-10', full, version),
-    ).toEqual(expected)
+    ).toStrictEqual(expected)
   })
 
   it('plans a full copy when a missed day is older than the catch-up window', () => {
@@ -96,9 +96,9 @@ describe(planChangeFiles, () => {
       baseline,
       ...days.map((day) => ({ day, version: 1, full: false })),
     ]
-    expect(planChangeFiles(state(completions), '2026-11-20', false, 1)).toEqual(
-      [{ day: '2026-11-20', full: true }],
-    )
+    expect(
+      planChangeFiles(state(completions), '2026-11-20', false, 1),
+    ).toStrictEqual([{ day: '2026-11-20', full: true }])
   })
 
   it('writes only the missed days that catch-up still reaches', () => {
@@ -107,13 +107,13 @@ describe(planChangeFiles, () => {
       baseline,
       ...days.map((day) => ({ day, version: 1, full: false })),
     ]
-    expect(planChangeFiles(state(completions), '2026-11-15', false, 1)).toEqual(
-      [
-        { day: '2026-11-13', full: false },
-        { day: '2026-11-14', full: false },
-        { day: '2026-11-15', full: false },
-      ],
-    )
+    expect(
+      planChangeFiles(state(completions), '2026-11-15', false, 1),
+    ).toStrictEqual([
+      { day: '2026-11-13', full: false },
+      { day: '2026-11-14', full: false },
+      { day: '2026-11-15', full: false },
+    ])
   })
 
   it('plans a full copy when a finished day was dropped as outdated', () => {
@@ -125,7 +125,7 @@ describe(planChangeFiles, () => {
         false,
         1,
       ),
-    ).toEqual([{ day: '2026-11-10', full: true }])
+    ).toStrictEqual([{ day: '2026-11-10', full: true }])
   })
 })
 
@@ -180,13 +180,13 @@ describe(writeSilverChangeTables, () => {
     await write('2026-11-08')
     await write('2026-11-10')
 
-    expect(windows).toEqual([
+    expect(windows).toStrictEqual([
       null,
       sgtDayWindow('2026-11-09'),
       sgtDayWindow('2026-11-10'),
     ])
     // A completion file follows each day's files.
-    expect(written).toEqual([
+    expect(written).toStrictEqual([
       'completion start=2026-11-08.json',
       'day=2026-11-08.part-1.parquet',
       'day=2026-11-08.parquet',
@@ -208,7 +208,7 @@ describe(writeSilverChangeTables, () => {
           file.byteOffset + file.byteLength,
         ) as ArrayBuffer,
       }),
-    ).resolves.toEqual([{ day: '2026-11-08', id: 'step-2' }])
+    ).resolves.toStrictEqual([{ day: '2026-11-08', id: 'step-2' }])
   })
 
   it('redoes a day whose copy failed part-way', async () => {
@@ -247,13 +247,13 @@ describe(writeSilverChangeTables, () => {
       })
 
     await expect(write()).rejects.toThrow('Analytics tables failed: flow_step')
-    await expect(listKeys()).resolves.toEqual([
+    await expect(listKeys()).resolves.toStrictEqual([
       'bronze/_completion/flow_step/start=2026-11-08.json',
     ])
 
     fail = false
     await write()
-    await expect(listKeys()).resolves.toEqual([
+    await expect(listKeys()).resolves.toStrictEqual([
       'bronze/_completion/flow_step/day=2026-11-08.v1.full.json',
       'bronze/_completion/flow_step/start=2026-11-08.json',
     ])
@@ -303,7 +303,7 @@ describe(writeSilverChangeTables, () => {
         ) as ArrayBuffer,
       })
     }
-    expect(await rows('day=2026-11-08.part-1.parquet')).toEqual([])
+    expect(await rows('day=2026-11-08.part-1.parquet')).toStrictEqual([])
     expect(await rows('day=2026-11-08.parquet')).toHaveLength(2)
     const completion = await readFile(
       path.join(
@@ -311,7 +311,7 @@ describe(writeSilverChangeTables, () => {
         'bronze/_completion/flow_step/day=2026-11-08.v1.full.json',
       ),
     )
-    expect(JSON.parse(completion.toString()).outputs).toEqual([
+    expect(JSON.parse(completion.toString()).outputs).toStrictEqual([
       'silver/flow_step/day=2026-11-08.parquet',
       'silver/flow_step/day=2026-11-08.part-1.parquet',
     ])
@@ -353,6 +353,6 @@ describe(writeSilverChangeTables, () => {
     // The 10 Nov full copy covers 9 Nov, so the next night is a day file again.
     await write('2026-11-11')
 
-    expect(fulls).toEqual([true, false, true, false])
+    expect(fulls).toStrictEqual([true, false, true, false])
   })
 })

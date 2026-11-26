@@ -84,7 +84,7 @@ describe('create letter from template', () => {
     $.auth.data.apiKey = 'test_v1_123456'
     await createLetterAction.run!($)
 
-    expect(mockAdapter.history.post[0].data).toEqual(
+    expect(mockAdapter.history.post[0].data).toStrictEqual(
       JSON.stringify({ templateId: 123, letterParams: {} }),
     )
   })
@@ -98,7 +98,7 @@ describe('create letter from template', () => {
     $.auth.data.apiKey = 'test_v1_123456'
     await createLetterAction.run!($)
 
-    expect(mockAdapter.history.post[0].data).toEqual(
+    expect(mockAdapter.history.post[0].data).toStrictEqual(
       JSON.stringify({
         templateId: 123,
         letterParams: { name: 'curry', message: 'what is life?' },

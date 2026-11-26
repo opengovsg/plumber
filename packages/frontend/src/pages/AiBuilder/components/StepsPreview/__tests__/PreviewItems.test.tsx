@@ -102,11 +102,11 @@ describe(PreviewItems, () => {
       step('c', 'postman', 'sendTransactionalEmail'),
     ])
 
-    expect(attrs('[data-testid="block"]', 'data-badge')).toEqual([
+    expect(attrs('[data-testid="block"]', 'data-badge')).toStrictEqual([
       'REPEAT',
       'IF',
     ])
-    expect(attrs('[data-testid="step"]', 'data-step')).toEqual(['b', 'c'])
+    expect(attrs('[data-testid="step"]', 'data-step')).toStrictEqual(['b', 'c'])
   })
 
   it("toggles a tested block's parameters from its header", () => {
@@ -132,7 +132,9 @@ describe(PreviewItems, () => {
     )
 
     act(() => header?.click())
-    expect(attrs('[data-testid="block-params"]', 'data-step')).toEqual(['if'])
+    expect(attrs('[data-testid="block-params"]', 'data-step')).toStrictEqual([
+      'if',
+    ])
 
     act(() => header?.click())
     expect(container.querySelector('[data-testid="block-params"]')).toBeNull()
@@ -147,7 +149,9 @@ describe(PreviewItems, () => {
       'loop',
     )
 
-    expect(attrs('[data-testid="block-params"]', 'data-step')).toEqual(['loop'])
+    expect(attrs('[data-testid="block-params"]', 'data-step')).toStrictEqual([
+      'loop',
+    ])
     expect(container.querySelector('[data-testid="block-chevron"]')).toBeNull()
   })
 })

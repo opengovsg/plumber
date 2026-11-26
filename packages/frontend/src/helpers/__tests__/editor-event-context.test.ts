@@ -47,15 +47,17 @@ describe('addEditorEventContext', () => {
     setEditorEventFlow(FLOW_ID)
     setEditorEventStep(STEP)
 
-    expect(propertiesOf(makeEvent({}, '$pageview', '/flows'))).toEqual({})
-    expect(propertiesOf(makeEvent({}, '$pageview', '/editor/ai'))).toEqual({})
+    expect(propertiesOf(makeEvent({}, '$pageview', '/flows'))).toStrictEqual({})
+    expect(
+      propertiesOf(makeEvent({}, '$pageview', '/editor/ai')),
+    ).toStrictEqual({})
   })
 
   it('adds the pipe and the open step', () => {
     setEditorEventFlow(FLOW_ID)
     setEditorEventStep(STEP)
 
-    expect(propertiesOf(makeEvent())).toEqual({
+    expect(propertiesOf(makeEvent())).toStrictEqual({
       flow_id: FLOW_ID,
       step_id: 'step-1',
       step_app_key: 'postman',
@@ -72,7 +74,7 @@ describe('addEditorEventContext', () => {
       propertiesOf(
         makeEvent({}, '$autocapture', `/editor/${flowId.toUpperCase()}`),
       ),
-    ).toEqual({
+    ).toStrictEqual({
       flow_id: flowId,
       step_id: 'step-1',
       step_app_key: 'postman',
@@ -94,28 +96,28 @@ describe('addEditorEventContext', () => {
       propertiesOf(
         makeEvent({}, '$autocapture', `/editor/%31${FLOW_ID.slice(1)}`),
       ),
-    ).toEqual(canvas)
-    expect(propertiesOf(makeEvent({}, '$autocapture', `${CANVAS}//`))).toEqual(
-      canvas,
-    )
+    ).toStrictEqual(canvas)
+    expect(
+      propertiesOf(makeEvent({}, '$autocapture', `${CANVAS}//`)),
+    ).toStrictEqual(canvas)
     expect(
       propertiesOf(makeEvent({}, '$pageview', `${CANVAS}/share//`)),
-    ).toEqual({ flow_id: FLOW_ID })
+    ).toStrictEqual({ flow_id: FLOW_ID })
   })
 
   it('names no pipe on an editor URL with no matching route', () => {
     setEditorEventFlow(FLOW_ID)
 
-    expect(propertiesOf(makeEvent({}, '$pageview', `${CANVAS}/typo`))).toEqual(
-      {},
-    )
+    expect(
+      propertiesOf(makeEvent({}, '$pageview', `${CANVAS}/typo`)),
+    ).toStrictEqual({})
     expect(
       propertiesOf(makeEvent({}, '$pageview', `${CANVAS}/share/extra`)),
-    ).toEqual({})
+    ).toStrictEqual({})
   })
 
   it('names the pipe from the URL before the editor sets its context', () => {
-    expect(propertiesOf(makeEvent({}, '$pageview'))).toEqual({
+    expect(propertiesOf(makeEvent({}, '$pageview'))).toStrictEqual({
       flow_id: FLOW_ID,
     })
   })
@@ -125,7 +127,7 @@ describe('addEditorEventContext', () => {
     setEditorEventStep(STEP)
     setAiBuilderEventFlow(true)
 
-    expect(propertiesOf(makeEvent({}, '$pageview'))).toEqual({
+    expect(propertiesOf(makeEvent({}, '$pageview'))).toStrictEqual({
       flow_id: FLOW_ID,
     })
   })
@@ -136,14 +138,14 @@ describe('addEditorEventContext', () => {
 
     expect(
       propertiesOf(makeEvent({}, '$pageview', `${CANVAS}/notifications`)),
-    ).toEqual({ flow_id: FLOW_ID })
+    ).toStrictEqual({ flow_id: FLOW_ID })
   })
 
   it('omits a step app or action that is not chosen yet', () => {
     setEditorEventFlow(FLOW_ID)
     setEditorEventStep({ id: 'step-1', appKey: undefined, key: undefined })
 
-    expect(propertiesOf(makeEvent())).toEqual({
+    expect(propertiesOf(makeEvent())).toStrictEqual({
       flow_id: FLOW_ID,
       step_id: 'step-1',
     })
@@ -155,7 +157,7 @@ describe('addEditorEventContext', () => {
     setAiBuilderEventFlow(true)
     clearEditorEventStep()
 
-    expect(propertiesOf(makeEvent())).toEqual({
+    expect(propertiesOf(makeEvent())).toStrictEqual({
       flow_id: FLOW_ID,
       is_ai_builder_flow: true,
       is_first_edit: true,
@@ -163,13 +165,13 @@ describe('addEditorEventContext', () => {
 
     clearAiBuilderEventFlow()
 
-    expect(propertiesOf(makeEvent())).toEqual({ flow_id: FLOW_ID })
+    expect(propertiesOf(makeEvent())).toStrictEqual({ flow_id: FLOW_ID })
   })
 
   it('keeps a property the event already sets', () => {
     setEditorEventFlow(FLOW_ID)
 
-    expect(propertiesOf(makeEvent({ flow_id: OTHER_FLOW_ID }))).toEqual({
+    expect(propertiesOf(makeEvent({ flow_id: OTHER_FLOW_ID }))).toStrictEqual({
       flow_id: OTHER_FLOW_ID,
     })
   })
@@ -178,7 +180,7 @@ describe('addEditorEventContext', () => {
     setEditorEventFlow(FLOW_ID)
     setEditorEventStep(STEP)
 
-    expect(propertiesOf(makeEvent({ step_id: 'step-2' }))).toEqual({
+    expect(propertiesOf(makeEvent({ step_id: 'step-2' }))).toStrictEqual({
       flow_id: FLOW_ID,
       step_id: 'step-2',
     })
@@ -195,7 +197,7 @@ describe('addEditorEventContext', () => {
           '/flows',
         ),
       ),
-    ).toEqual({
+    ).toStrictEqual({
       flow_id: FLOW_ID,
       step_id: 'step-2',
       step_app_key: 'tiles',
@@ -216,7 +218,7 @@ describe('addEditorEventContext', () => {
           'flow_step_deleted',
         ),
       ),
-    ).toEqual({
+    ).toStrictEqual({
       flow_id: OTHER_FLOW_ID,
       step_id: 'step-2',
       step_app_key: 'tiles',
@@ -227,7 +229,7 @@ describe('addEditorEventContext', () => {
   it('leaves replay snapshots untouched', () => {
     setEditorEventFlow(FLOW_ID)
 
-    expect(propertiesOf(makeEvent({}, '$snapshot'))).toEqual({})
+    expect(propertiesOf(makeEvent({}, '$snapshot'))).toStrictEqual({})
   })
 
   it('returns the event unchanged instead of throwing', () => {
@@ -252,7 +254,7 @@ describe('addEditorEventContext', () => {
 
 describe('getStepCaptureAttributes', () => {
   it('names each attribute after the event property it becomes', () => {
-    expect(getStepCaptureAttributes(STEP)).toEqual({
+    expect(getStepCaptureAttributes(STEP)).toStrictEqual({
       'data-ph-capture-attribute-step_id': 'step-1',
       'data-ph-capture-attribute-step_app_key': 'postman',
       'data-ph-capture-attribute-step_action_key': 'sendTransactionalEmail',

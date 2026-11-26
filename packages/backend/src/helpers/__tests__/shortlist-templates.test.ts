@@ -52,7 +52,7 @@ describe('shortlistTemplates', () => {
   it('keeps the newest community templates when nothing matches', () => {
     const shortlist = shortlistTemplates('payroll', community)
 
-    expect(shortlist.map(({ id }) => id)).toEqual(
+    expect(shortlist.map(({ id }) => id)).toStrictEqual(
       community.slice(0, COMMUNITY_SEARCH_LIMIT).map(({ id }) => id),
     )
   })

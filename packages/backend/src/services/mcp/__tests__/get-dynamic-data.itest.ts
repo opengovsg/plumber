@@ -96,7 +96,7 @@ describe(getDynamicDataService, () => {
       key: 'listThings',
     })
 
-    expect(result).toEqual([{ name: 'Thing One', value: 'thing-1' }])
+    expect(result).toStrictEqual([{ name: 'Thing One', value: 'thing-1' }])
     expect(mocks.runDynamicData).toHaveBeenCalledOnce()
   })
 

@@ -81,7 +81,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       // Verify flow was created
       expect(result).toBeDefined()
       expect(result!.name).toBe('My Test Flow')
-      expect(result!.config).toEqual({
+      expect(result!.config).toStrictEqual({
         aiBuilderConfig: {
           traceId: '123',
           suggested: [
@@ -114,7 +114,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       expect(steps[0].appKey).toBe('scheduler')
       expect(steps[0].key).toBe('everyHour')
       expect(steps[0].position).toBe(1)
-      expect(steps[0].config).toEqual({
+      expect(steps[0].config).toStrictEqual({
         aiBuilderConfig: [
           {
             traceId: '123',
@@ -127,7 +127,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       expect(steps[1].appKey).toBe('postman')
       expect(steps[1].key).toBe('sendTransactionalEmail')
       expect(steps[1].position).toBe(2)
-      expect(steps[1].config).toEqual({
+      expect(steps[1].config).toStrictEqual({
         aiBuilderConfig: [
           {
             traceId: '123',
@@ -140,7 +140,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       expect(steps[2].appKey).toBe('slack')
       expect(steps[2].key).toBe('sendMessageToChannel')
       expect(steps[2].position).toBe(3)
-      expect(steps[2].config).toEqual({
+      expect(steps[2].config).toStrictEqual({
         aiBuilderConfig: [
           {
             traceId: '123',
@@ -211,7 +211,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
 
-      expect(steps[0].config).toEqual({
+      expect(steps[0].config).toStrictEqual({
         aiBuilderConfig: [
           {
             traceId: '123',
@@ -219,7 +219,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
           },
         ],
       })
-      expect(steps[1].config).toEqual({
+      expect(steps[1].config).toStrictEqual({
         aiBuilderConfig: [
           {
             traceId: '123',
@@ -692,9 +692,12 @@ describe('createFlowWithSteps mutation integration tests', () => {
 
       expect(steps).toHaveLength(5)
       expect(steps[1].key).toBe('ifThen')
-      expect(steps[1].parameters).toEqual({ depth: 0, branchName: 'If' })
+      expect(steps[1].parameters).toStrictEqual({ depth: 0, branchName: 'If' })
       expect(steps[3].key).toBe('ifThen')
-      expect(steps[3].parameters).toEqual({ depth: 0, branchName: 'Else' })
+      expect(steps[3].parameters).toStrictEqual({
+        depth: 0,
+        branchName: 'Else',
+      })
     })
 
     it('should not throw error when if-then step is missing depth parameter', async () => {
@@ -741,7 +744,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
 
-      expect(steps[1].parameters).toEqual({ depth: 0, branchName: 'If' })
+      expect(steps[1].parameters).toStrictEqual({ depth: 0, branchName: 'If' })
     })
 
     it('should not throw error when if-then step is missing branchName parameter', async () => {
@@ -788,7 +791,10 @@ describe('createFlowWithSteps mutation integration tests', () => {
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
 
-      expect(steps[1].parameters).toEqual({ depth: 0, branchName: 'Branch' })
+      expect(steps[1].parameters).toStrictEqual({
+        depth: 0,
+        branchName: 'Branch',
+      })
     })
 
     it('should throw error when if-then is the last step', async () => {
@@ -905,7 +911,10 @@ describe('createFlowWithSteps mutation integration tests', () => {
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
 
-      expect(steps[1].parameters).toEqual({ depth: 0, branchName: 'Branch' })
+      expect(steps[1].parameters).toStrictEqual({
+        depth: 0,
+        branchName: 'Branch',
+      })
     })
   })
 

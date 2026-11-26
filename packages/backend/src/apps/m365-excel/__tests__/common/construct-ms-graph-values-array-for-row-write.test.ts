@@ -14,7 +14,7 @@ describe(constructMsGraphValuesArrayForRowWrite, () => {
           { columnName: 'Name', value: 'Alice' },
         ],
       ),
-    ).toEqual(['Alice', null, 'SG'])
+    ).toStrictEqual(['Alice', null, 'SG'])
   })
 
   it('throws a config StepError when a column does not exist', () => {

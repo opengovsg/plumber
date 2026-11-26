@@ -182,7 +182,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
     it('does not copy the pipe config, and records the source pipe', async () => {
       const { copy } = await duplicate()
 
-      expect(copy!.config).toEqual({ duplicatedFromFlowId: flow.id })
+      expect(copy!.config).toStrictEqual({ duplicatedFromFlowId: flow.id })
     })
 
     it('records the copy, not the original, when a copy is duplicated again', async () => {
@@ -207,7 +207,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
 
       const reloaded = await Flow.query().findById(secondCopy!.id!)
       expect(reloaded!.name).toBe('[COPY] [COPY] Source Flow')
-      expect(reloaded!.config).toEqual({ duplicatedFromFlowId: copy!.id })
+      expect(reloaded!.config).toStrictEqual({ duplicatedFromFlowId: copy!.id })
     })
 
     it('does not copy sensitive step parameters', async () => {
@@ -215,14 +215,14 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       const [, , tiles, excel, gather, customApi] = copiedSteps
 
       expect(tiles.parameters.tableId).toBeUndefined()
-      expect(tiles.parameters.rowData).toEqual([
+      expect(tiles.parameters.rowData).toStrictEqual([
         expect.objectContaining({ columnId: '' }),
       ])
       expect(excel.parameters.fileId).toBeUndefined()
       expect(excel.parameters.worksheetId).toBeUndefined()
       expect(excel.parameters.tableId).toBeUndefined()
       expect(gather.parameters.encryptionKey).toBeUndefined()
-      expect(customApi.parameters.customHeaders).toEqual([
+      expect(customApi.parameters.customHeaders).toStrictEqual([
         { key: 'Content-Type', value: 'application/json' },
       ])
     })
@@ -233,16 +233,16 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       const newVariable = `{{step.${trigger.id}.fields.abc.answer}}`
 
       expect(trigger.config.stepName).toBe('Form trigger')
-      expect(trigger.parameters).toEqual({ nricFilter: 'mask' })
+      expect(trigger.parameters).toStrictEqual({ nricFilter: 'mask' })
       expect(slack.config.stepName).toBe('Notify team')
-      expect(slack.parameters).toEqual({
+      expect(slack.parameters).toStrictEqual({
         channel: 'C123',
         message: `Hi ${newVariable}`,
       })
-      expect(tiles.parameters.rowData).toEqual([
+      expect(tiles.parameters.rowData).toStrictEqual([
         { columnId: '', cellValue: newVariable },
       ])
-      expect(excel.parameters.columnValues).toEqual([
+      expect(excel.parameters.columnValues).toStrictEqual([
         { columnName: 'Name', value: newVariable },
       ])
       expect(customApi.parameters.url).toBe('https://example.com')
@@ -264,7 +264,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       expect(original!.config!.errorConfig?.notificationFrequency).toBe(
         'always',
       )
-      expect(originalSteps.map((step) => step.connectionId)).toEqual(
+      expect(originalSteps.map((step) => step.connectionId)).toStrictEqual(
         steps.map((step) => step.connectionId),
       )
       expect(originalSteps[3].parameters.fileId).toBe('file-1')
@@ -301,7 +301,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       expect(original!.config!.duplicateCount).toBe(5)
       expect(original!.config!.isForceClogged).toBe(true)
       expect(original!.config!.rejectIfOverMaxQps).toBe(false)
-      expect(original!.config!.errorConfig).toEqual({
+      expect(original!.config!.errorConfig).toStrictEqual({
         notificationFrequency: 'once_per_day',
         notificationRecipients: ['viewer'],
       })

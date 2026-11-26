@@ -120,9 +120,9 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
           columnIds: dummyColumnIds,
         })
 
-        expect(result.rows.map((row) => row.data[dummyColumnIds[0]])).toEqual(
-          dataArray.map((data) => data[dummyColumnIds[0]]),
-        )
+        expect(
+          result.rows.map((row) => row.data[dummyColumnIds[0]]),
+        ).toStrictEqual(dataArray.map((data) => data[dummyColumnIds[0]]))
       } else {
         expect(ddbCreateTableRowsSpy).toHaveBeenCalledWith({
           tableId: dummyTable.id,
@@ -135,9 +135,9 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
           columnIds: dummyColumnIds,
         })
 
-        expect(result.rows.map((row) => row.data[dummyColumnIds[0]])).toEqual(
-          dataArray.map((data) => data[dummyColumnIds[0]]),
-        )
+        expect(
+          result.rows.map((row) => row.data[dummyColumnIds[0]]),
+        ).toStrictEqual(dataArray.map((data) => data[dummyColumnIds[0]]))
       }
     })
 

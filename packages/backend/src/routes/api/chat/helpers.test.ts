@@ -41,7 +41,7 @@ describe(stripReasoningParts, () => {
       },
     ]
 
-    expect(stripReasoningParts(messages)).toEqual([
+    expect(stripReasoningParts(messages)).toStrictEqual([
       userMessage('hi'),
       {
         role: 'assistant',
@@ -67,7 +67,7 @@ describe(extractCandidateFormConnection, () => {
           'I\'ve connected my FormSG form "Workshop Registration" (id: 3f2c8e10-1234-5678-9abc-def012345678, form id: 654ab1234abc1a012345f1e0). Suggest workflows I can build with this form.',
         ),
       ]),
-    ).toEqual({
+    ).toStrictEqual({
       connectionId: '3f2c8e10-1234-5678-9abc-def012345678',
       formId: '654ab1234abc1a012345f1e0',
     })
@@ -81,7 +81,7 @@ describe(extractCandidateFormConnection, () => {
           'I\'ve connected my FormSG form "Event Attendance" (id: conn-abc).',
         ),
       ]),
-    ).toEqual({
+    ).toStrictEqual({
       connectionId: 'conn-abc',
       formId: undefined,
     })
@@ -97,7 +97,7 @@ describe(extractCandidateFormConnection, () => {
           'I\'ve connected my FormSG form "Second Form" (id: conn-2).',
         ),
       ]),
-    ).toEqual({
+    ).toStrictEqual({
       connectionId: 'conn-2',
       formId: undefined,
     })
@@ -173,7 +173,7 @@ describe(resolveEstablishedFormConnection, () => {
       ),
     ])
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       connectionId: 'conn-1',
       formId: '654ab1234abc1a012345f1e0',
       formTitle: 'Workshop Registration',

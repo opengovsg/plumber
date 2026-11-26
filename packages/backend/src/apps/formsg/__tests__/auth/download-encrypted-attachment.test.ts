@@ -61,7 +61,7 @@ describe(downloadEncryptedAttachment, () => {
 
       const result = await downloadEncryptedAttachment(URL)
 
-      expect(result).toEqual({ encryptedFile: 'payload' })
+      expect(result).toStrictEqual({ encryptedFile: 'payload' })
       expect(mocks.axiosGet).toHaveBeenCalledTimes(2)
     },
   )
@@ -166,7 +166,7 @@ describe(downloadEncryptedAttachment, () => {
       ([, config]) => config.timeout,
     )
 
-    expect(timeouts).toEqual([2000, 2000, 1000])
+    expect(timeouts).toStrictEqual([2000, 2000, 1000])
   })
 
   it('stops retrying once the budget is spent, before hitting the attempt cap', async () => {

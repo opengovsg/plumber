@@ -11,7 +11,7 @@ describe(sanitizeCollaboratorDuplicatedParameters, () => {
       columnsToUpdate: [{ columnName: 'Name', value: '{{step.abc.name}}' }],
     })
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       columnsToUpdate: [{ columnName: 'Name', value: '{{step.abc.name}}' }],
     })
   })
@@ -25,7 +25,7 @@ describe(sanitizeCollaboratorDuplicatedParameters, () => {
       filters: [{ columnId: 'col-2', operator: 'equals', value: 'x' }],
     })
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       rowId: '{{step.abc.rowId}}',
       returnLastRow: true,
       rowData: [{ columnId: '', cellValue: 'hello', operator: 'set' }],
@@ -39,7 +39,7 @@ describe(sanitizeCollaboratorDuplicatedParameters, () => {
       caseType: 'type-1',
     })
 
-    expect(result).toEqual({ caseType: 'type-1' })
+    expect(result).toStrictEqual({ caseType: 'type-1' })
   })
 
   it('drops sensitive Custom API headers but keeps the rest', () => {
@@ -52,7 +52,7 @@ describe(sanitizeCollaboratorDuplicatedParameters, () => {
       ],
     })
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       url: 'https://example.com?q=1',
       customHeaders: [{ key: 'Content-Type', value: 'application/json' }],
     })

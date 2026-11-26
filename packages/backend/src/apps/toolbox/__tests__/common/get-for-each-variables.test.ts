@@ -88,8 +88,8 @@ describe('get-for-each-variables', () => {
       const result = processItems(mockData)
 
       expect(result.inputSource).toBe(FOR_EACH_INPUT_SOURCE.TILES)
-      expect(result.rows).toEqual(mockData.rows)
-      expect(result.columns).toEqual({
+      expect(result.rows).toStrictEqual(mockData.rows)
+      expect(result.columns).toStrictEqual({
         '0': {
           id: col1Id,
           name: 'Column 1',
@@ -148,8 +148,8 @@ describe('get-for-each-variables', () => {
       const result = processItems(mockData)
 
       expect(result.inputSource).toBe(FOR_EACH_INPUT_SOURCE.TILES)
-      expect(result.rows).toEqual(mockData.rows)
-      expect(result.columns).toEqual({
+      expect(result.rows).toStrictEqual(mockData.rows)
+      expect(result.columns).toStrictEqual({
         '0': {
           id: col1Id,
           name: 'Column 1',
@@ -217,8 +217,8 @@ describe('get-for-each-variables', () => {
       const result = processItems(mockData)
 
       expect(result.inputSource).toBe(FOR_EACH_INPUT_SOURCE.M365_EXCEL)
-      expect(result.rows).toEqual(mockData.rows)
-      expect(result.columns).toEqual({
+      expect(result.rows).toStrictEqual(mockData.rows)
+      expect(result.columns).toStrictEqual({
         '0': {
           id: 'col1',
           name: 'Excel Column 1',
@@ -260,8 +260,8 @@ describe('get-for-each-variables', () => {
       const result = processItems(mockData)
 
       expect(result.inputSource).toBe(FOR_EACH_INPUT_SOURCE.TILES)
-      expect(result.rows).toEqual([])
-      expect(result.columns).toEqual({
+      expect(result.rows).toStrictEqual([])
+      expect(result.columns).toStrictEqual({
         '0': {
           id: col1Id,
           name: 'Column 1',
@@ -295,8 +295,8 @@ describe('get-for-each-variables', () => {
       const result = processItems(mockData)
 
       expect(result.inputSource).toBe(FOR_EACH_INPUT_SOURCE.M365_EXCEL)
-      expect(result.rows).toEqual([])
-      expect(result.columns).toEqual({
+      expect(result.rows).toStrictEqual([])
+      expect(result.columns).toStrictEqual({
         '0': {
           id: 'col1',
           name: 'Column 1',
@@ -327,8 +327,8 @@ describe('get-for-each-variables', () => {
       const result = processItems(mockData)
 
       expect(result.inputSource).toBe(FOR_EACH_INPUT_SOURCE.M365_EXCEL)
-      expect(result.rows).toEqual(mockData.rows)
-      expect(result.columns).toEqual({})
+      expect(result.rows).toStrictEqual(mockData.rows)
+      expect(result.columns).toStrictEqual({})
     })
 
     it('should handle single row with UUID column', () => {
@@ -356,7 +356,7 @@ describe('get-for-each-variables', () => {
       const result = processItems(mockData)
 
       expect(result.inputSource).toBe(FOR_EACH_INPUT_SOURCE.TILES)
-      expect(result.columns).toEqual({
+      expect(result.columns).toStrictEqual({
         '0': {
           id: colId,
           name: 'Single Column',
@@ -388,8 +388,8 @@ describe('get-for-each-variables', () => {
       const result = processItems(mockData)
 
       expect(result.inputSource).toBe(FOR_EACH_INPUT_SOURCE.M365_EXCEL)
-      expect(result.rows).toEqual([])
-      expect(result.columns).toEqual({})
+      expect(result.rows).toStrictEqual([])
+      expect(result.columns).toStrictEqual({})
     })
   })
 })

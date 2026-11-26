@@ -43,7 +43,7 @@ describe(getRepeatDelayedJobIds, () => {
         next: 1_787_239_320_000,
         jobId: FLOW_ID,
       }),
-    ).toEqual([`repeat:${NAME}:1787239320000`])
+    ).toStrictEqual([`repeat:${NAME}:1787239320000`])
   })
 
   it('uses the member verbatim when 5.70.2 hashed it', () => {

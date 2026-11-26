@@ -115,6 +115,6 @@ describe.each([
 
     await migration.up(client)
 
-    expect(await getIndex(client, indexName)).toEqual(existing)
+    expect(await getIndex(client, indexName)).toStrictEqual(existing)
   })
 })

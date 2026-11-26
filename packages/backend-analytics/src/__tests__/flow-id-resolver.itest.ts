@@ -42,7 +42,7 @@ describe('dbFlowIdResolver against the migrated schema', () => {
         UNKNOWN_STEP,
         'not-a-uuid',
       ]),
-    ).resolves.toEqual(
+    ).resolves.toStrictEqual(
       new Map([
         [LIVE_STEP, FLOW],
         [DELETED_STEP, FLOW],
@@ -53,6 +53,6 @@ describe('dbFlowIdResolver against the migrated schema', () => {
   it('skips the query when no id is a UUID', async () => {
     await expect(
       dbFlowIdResolver({} as never)(['', 'not-a-uuid']),
-    ).resolves.toEqual(new Map())
+    ).resolves.toStrictEqual(new Map())
   })
 })

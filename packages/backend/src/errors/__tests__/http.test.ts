@@ -104,7 +104,10 @@ describe('HttpError retry', () => {
       headers: { 'retry-after': '15' },
     })
 
-    expect(error.getRetryInfo()).toEqual({ retriable: true, delayInMs: 15_000 })
+    expect(error.getRetryInfo()).toStrictEqual({
+      retriable: true,
+      delayInMs: 15_000,
+    })
   })
 
   describe('Retry-After date', () => {
@@ -125,7 +128,7 @@ describe('HttpError retry', () => {
 
       vi.advanceTimersByTime(8000)
 
-      expect(error.getRetryInfo()).toEqual({
+      expect(error.getRetryInfo()).toStrictEqual({
         retriable: true,
         delayInMs: 52_000,
       })
@@ -139,7 +142,7 @@ describe('HttpError retry', () => {
 
       vi.advanceTimersByTime(8000)
 
-      expect(error.getRetryInfo()).toEqual({
+      expect(error.getRetryInfo()).toStrictEqual({
         retriable: false,
         reason: 'not-retriable',
       })
@@ -155,7 +158,7 @@ describe('HttpError retry', () => {
 
       vi.advanceTimersByTime(8000)
 
-      expect(error.getRetryInfo()).toEqual({
+      expect(error.getRetryInfo()).toStrictEqual({
         retriable: true,
         delayInMs: TWELVE_HOURS_IN_SECONDS * 1000 - 3000,
       })
@@ -168,7 +171,7 @@ describe('HttpError retry', () => {
       headers: { 'retry-after': `${TWELVE_HOURS_IN_SECONDS}` },
     })
 
-    expect(error.getRetryInfo()).toEqual({
+    expect(error.getRetryInfo()).toStrictEqual({
       retriable: true,
       delayInMs: TWELVE_HOURS_IN_SECONDS * 1000,
     })
@@ -180,7 +183,7 @@ describe('HttpError retry', () => {
       headers: { 'retry-after': `${TWELVE_HOURS_IN_SECONDS + 1}` },
     })
 
-    expect(error.getRetryInfo()).toEqual({
+    expect(error.getRetryInfo()).toStrictEqual({
       retriable: false,
       reason: 'retry-after-too-long',
       retryAfterMs: (TWELVE_HOURS_IN_SECONDS + 1) * 1000,
@@ -188,7 +191,7 @@ describe('HttpError retry', () => {
   })
 
   it.each([429, 504])('retries status %i after the default delay', (status) => {
-    expect(makeHttpError({ status }).getRetryInfo()).toEqual({
+    expect(makeHttpError({ status }).getRetryInfo()).toStrictEqual({
       retriable: true,
       delayInMs: 'default',
     })
@@ -197,11 +200,15 @@ describe('HttpError retry', () => {
   it('falls back to the status when Retry-After is invalid', () => {
     const headers = { 'retry-after': 'soon' }
 
-    expect(makeHttpError({ status: 429, headers }).getRetryInfo()).toEqual({
+    expect(
+      makeHttpError({ status: 429, headers }).getRetryInfo(),
+    ).toStrictEqual({
       retriable: true,
       delayInMs: 'default',
     })
-    expect(makeHttpError({ status: 400, headers }).getRetryInfo()).toEqual({
+    expect(
+      makeHttpError({ status: 400, headers }).getRetryInfo(),
+    ).toStrictEqual({
       retriable: false,
       reason: 'not-retriable',
     })
@@ -210,7 +217,7 @@ describe('HttpError retry', () => {
   it.each(['read ECONNRESET', 'connect ETIMEDOUT 10.0.0.1:443'])(
     'retries the network error message %s',
     (message) => {
-      expect(makeHttpError({ message }).getRetryInfo()).toEqual({
+      expect(makeHttpError({ message }).getRetryInfo()).toStrictEqual({
         retriable: true,
         delayInMs: 'default',
       })
@@ -227,7 +234,7 @@ describe('HttpError retry', () => {
       makeHttpError({ message: 'socket hang up', code: 'ECONNRESET' }),
     ],
   ])('does not retry %s', (_, error) => {
-    expect(error.getRetryInfo()).toEqual({
+    expect(error.getRetryInfo()).toStrictEqual({
       retriable: false,
       reason: 'not-retriable',
     })
@@ -243,7 +250,7 @@ describe('HttpError retry', () => {
       error.setRetryAfter('60')
 
       expect(error.response.headers['retry-after']).toBe('60')
-      expect(error.getRetryInfo()).toEqual({
+      expect(error.getRetryInfo()).toStrictEqual({
         retriable: true,
         delayInMs: 60_000,
       })

@@ -43,7 +43,7 @@ describe('MenuAlertDialog', () => {
     await tick()
 
     const buttons = Array.from(document.querySelectorAll('button'))
-    expect(buttons.map((button) => button.textContent)).toEqual(
+    expect(buttons.map((button) => button.textContent)).toStrictEqual(
       expect.arrayContaining(['Cancel', 'Delete']),
     )
     for (const button of buttons) {

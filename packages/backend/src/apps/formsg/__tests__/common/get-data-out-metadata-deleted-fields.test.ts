@@ -83,8 +83,10 @@ describe('getDataOutMetadata - deleted questions', () => {
       }),
     )
 
-    expect(result!.fields[DELETED_FIELD_ID]).toEqual({ isHidden: true })
-    expect(result!.fields[DELETED_CHILD_FIELD_KEY]).toEqual({ isHidden: true })
+    expect(result!.fields[DELETED_FIELD_ID]).toStrictEqual({ isHidden: true })
+    expect(result!.fields[DELETED_CHILD_FIELD_KEY]).toStrictEqual({
+      isHidden: true,
+    })
     expect(result!.fields[CHILD_FIELD_KEY].isHidden).toBeUndefined()
   })
 
@@ -95,7 +97,9 @@ describe('getDataOutMetadata - deleted questions', () => {
       }),
     )
 
-    expect(result!.fields[LATER_FIELD_ID].question.label).toEqual('Question 2')
+    expect(result!.fields[LATER_FIELD_ID].question.label).toStrictEqual(
+      'Question 2',
+    )
   })
 
   it('hides a deleted children parent that an MRF step still lists', async () => {
@@ -114,7 +118,9 @@ describe('getDataOutMetadata - deleted questions', () => {
       }),
     )
 
-    expect(result!.fields[DELETED_CHILD_FIELD_KEY]).toEqual({ isHidden: true })
+    expect(result!.fields[DELETED_CHILD_FIELD_KEY]).toStrictEqual({
+      isHidden: true,
+    })
     expect(result!.fields[CHILD_FIELD_KEY].isHidden).toBeUndefined()
   })
 

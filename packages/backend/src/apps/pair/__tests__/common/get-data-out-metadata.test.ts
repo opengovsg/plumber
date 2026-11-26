@@ -28,7 +28,7 @@ describe(getDataOutMetadata, () => {
     const result = await getDataOutMetadata(executionStep)
 
     assert(result !== null)
-    expect(result).toEqual({})
+    expect(result).toStrictEqual({})
   })
 
   it('should convert underscores to spaces in labels', async () => {
@@ -42,13 +42,13 @@ describe(getDataOutMetadata, () => {
     const result = await getDataOutMetadata(executionStep)
 
     assert(result !== null)
-    expect(result['Signature_present']).toEqual(
+    expect(result['Signature_present']).toStrictEqual(
       expect.objectContaining({
         label: 'Signature present',
         type: 'ai_response',
       }),
     )
-    expect(result['Document_type']).toEqual(
+    expect(result['Document_type']).toStrictEqual(
       expect.objectContaining({ label: 'Document type', type: 'ai_response' }),
     )
   })
@@ -63,7 +63,7 @@ describe(getDataOutMetadata, () => {
     const result = await getDataOutMetadata(executionStep)
 
     assert(result !== null)
-    expect(result['field__with__multiple__underscores']).toEqual(
+    expect(result['field__with__multiple__underscores']).toStrictEqual(
       expect.objectContaining({
         label: 'field  with  multiple  underscores',
         type: 'ai_response',
@@ -102,7 +102,7 @@ describe(getDataOutMetadata, () => {
 
     const result = await getDataOutMetadata(executionStep)
     assert(result !== null)
-    expect(result['field_name']).toEqual(
+    expect(result['field_name']).toStrictEqual(
       expect.objectContaining({ label: 'field name', type: 'ai_response' }),
     )
   })
@@ -127,7 +127,7 @@ describe(getDataOutMetadata, () => {
 
     const result = await getDataOutMetadata(executionStep)
     assert(result !== null)
-    expect(Object.keys(result)).toEqual([
+    expect(Object.keys(result)).toStrictEqual([
       'summary',
       'sentiment',
       'total_amount',
@@ -154,7 +154,7 @@ describe(getDataOutMetadata, () => {
 
     const result = await getDataOutMetadata(executionStep)
     assert(result !== null)
-    expect(Object.keys(result)).toEqual(['summary'])
+    expect(Object.keys(result)).toStrictEqual(['summary'])
   })
 
   it('should fall back to Object.keys(dataOut) when step parameters are absent', async () => {
@@ -167,10 +167,10 @@ describe(getDataOutMetadata, () => {
 
     const result = await getDataOutMetadata(executionStep)
     assert(result !== null)
-    expect(result['field_a']).toEqual(
+    expect(result['field_a']).toStrictEqual(
       expect.objectContaining({ label: 'field a', type: 'ai_response' }),
     )
-    expect(result['field_b']).toEqual(
+    expect(result['field_b']).toStrictEqual(
       expect.objectContaining({ label: 'field b', type: 'ai_response' }),
     )
   })

@@ -98,7 +98,7 @@ describe(processTrigger, () => {
     ])('counts a trigger error with $label', async ({ error, outcome }) => {
       await processTrigger({ flowId: 'flow-id', stepId: 'step-id', error })
 
-      expect(getCountedOutcomes()).toEqual([outcome])
+      expect(getCountedOutcomes()).toStrictEqual([outcome])
     })
 
     it('does not count a trigger error in a test run', async () => {
@@ -109,13 +109,13 @@ describe(processTrigger, () => {
         testRun: true,
       })
 
-      expect(getCountedOutcomes()).toEqual([])
+      expect(getCountedOutcomes()).toStrictEqual([])
     })
 
     it('does not count a trigger without an error', async () => {
       await processTrigger({ flowId: 'flow-id', stepId: 'step-id' })
 
-      expect(getCountedOutcomes()).toEqual([])
+      expect(getCountedOutcomes()).toStrictEqual([])
     })
   })
 

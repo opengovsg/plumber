@@ -37,7 +37,7 @@ describe(connectGitbookMcp, () => {
       client as unknown as McpClient,
     )
 
-    await expect(connectGitbookMcp()).resolves.toEqual({
+    await expect(connectGitbookMcp()).resolves.toStrictEqual({
       client,
       tools: { search_documentation: {} },
     })

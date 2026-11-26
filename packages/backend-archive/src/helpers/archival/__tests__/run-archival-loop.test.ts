@@ -255,9 +255,9 @@ describe(runArchivalLoop, () => {
 
     await runArchivalLoop(new AbortController().signal, { keepFrom })
 
-    expect(vi.mocked(archiveExecution).mock.calls.map(([e]) => e.id)).toEqual([
-      'old',
-    ])
+    expect(
+      vi.mocked(archiveExecution).mock.calls.map(([e]) => e.id),
+    ).toStrictEqual(['old'])
     // started-late is held before its steps are read.
     expect(
       vi
@@ -369,7 +369,7 @@ describe(runArchivalLoop, () => {
 
       await runArchivalLoop(new AbortController().signal)
 
-      expect(capturedKeysets).toEqual([[tiedAt, 'e3']])
+      expect(capturedKeysets).toStrictEqual([[tiedAt, 'e3']])
       expect(logger.info).toHaveBeenCalledWith(
         expect.objectContaining({
           event: 'archival.batch.complete',
@@ -636,7 +636,7 @@ describe(runArchivalLoop, () => {
 
         await runArchivalLoop(new AbortController().signal)
 
-        expect(capturedTestExecAntiJoin).toEqual({
+        expect(capturedTestExecAntiJoin).toStrictEqual({
           table: 'flows as f_tex',
           col1: 'executions.id',
           col2: 'f_tex.test_execution_id',
@@ -723,7 +723,7 @@ describe(runArchivalLoop, () => {
       setupDb([[]])
       await runArchivalLoop(new AbortController().signal)
 
-      expect(capturedTestExecAntiJoin).toEqual({
+      expect(capturedTestExecAntiJoin).toStrictEqual({
         table: 'flows as f_tex',
         col1: 'executions.id',
         col2: 'f_tex.test_execution_id',
@@ -768,7 +768,7 @@ describe(runArchivalLoop, () => {
 
       expect(metaCall).toBeDefined()
       const payload = JSON.parse(metaCall![0].body as string)
-      expect(payload.stepCounts).toEqual({
+      expect(payload.stepCounts).toStrictEqual({
         '2024-01-01': {
           formsg: { trigger: 2 },
           postman: { 'send-sms': 1 },
@@ -805,7 +805,7 @@ describe(runArchivalLoop, () => {
         .mock.calls.find(([args]) => args.key.startsWith('_meta/runs/'))!
 
       const payload = JSON.parse(metaCall[0].body as string)
-      expect(payload.stepCounts).toEqual({
+      expect(payload.stepCounts).toStrictEqual({
         '2024-01-01': { formsg: { trigger: 1 } },
         '2024-01-02': { formsg: { trigger: 1 } },
       })
@@ -844,7 +844,7 @@ describe(runArchivalLoop, () => {
 
       const payload = JSON.parse(metaCall[0].body as string)
       expect(payload.nullStepCount).toBe(2)
-      expect(payload.stepCounts).toEqual({
+      expect(payload.stepCounts).toStrictEqual({
         '2024-01-01': { formsg: { trigger: 1 } },
       })
     })
@@ -870,7 +870,7 @@ describe(runArchivalLoop, () => {
         .mock.calls.find(([args]) => args.key.startsWith('_meta/runs/'))!
 
       const payload = JSON.parse(metaCall[0].body as string)
-      expect(payload.stepCounts).toEqual({})
+      expect(payload.stepCounts).toStrictEqual({})
       expect(payload.nullStepCount).toBe(0)
     })
 

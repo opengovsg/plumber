@@ -142,7 +142,7 @@ describe('Rome and PostHog instrumentation', () => {
       mocks.posthogClient.mock.calls[0]
 
     expect(clientToken).toBe('phc-test')
-    expect(clientOptions).toEqual({ host: 'https://eu.i.posthog.com/' })
+    expect(clientOptions).toStrictEqual({ host: 'https://eu.i.posthog.com/' })
     // The processor must read identity from the same client the request context is entered on.
     expect(mocks.posthogProcessor).toHaveBeenCalledWith({
       projectToken: 'phc-test',

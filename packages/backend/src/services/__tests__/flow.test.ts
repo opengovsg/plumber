@@ -59,7 +59,7 @@ describe(processFlow, () => {
 
       const output = await processFlow({ flowId: 'flow-id' })
 
-      expect(output).toEqual({ data: [expect.anything()] })
+      expect(output).toStrictEqual({ data: [expect.anything()] })
     },
   )
 })

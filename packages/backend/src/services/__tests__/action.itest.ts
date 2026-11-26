@@ -143,7 +143,7 @@ describe('processAction - priorExecutionSteps filtering', () => {
     const capturedSteps: ExecutionStep[] = computeParameters.mock.calls[0][1]
     const capturedIds = capturedSteps.map((s) => s.id).sort()
 
-    expect(capturedIds).toEqual(
+    expect(capturedIds).toStrictEqual(
       [
         actionBeforeExecStep.id,
         forEachExecStep.id,
@@ -171,7 +171,7 @@ describe('processAction - priorExecutionSteps filtering', () => {
     const capturedIds = capturedSteps.map((s) => s.id).sort()
 
     // action-before and for-each (no iteration) + action1 iteration 2 only
-    expect(capturedIds).toEqual(
+    expect(capturedIds).toStrictEqual(
       [actionBeforeExecStep.id, forEachExecStep.id, action1Iter2.id].sort(),
     )
     expect(capturedIds).not.toContain(action1Iter1.id)
@@ -198,7 +198,7 @@ describe('processAction - priorExecutionSteps filtering', () => {
     const capturedIds = capturedSteps.map((s) => s.id).sort()
 
     // action2 should see: action-before, for-each, and action1 iter 2 only
-    expect(capturedIds).toEqual(
+    expect(capturedIds).toStrictEqual(
       [actionBeforeExecStep.id, forEachExecStep.id, action1Iter2.id].sort(),
     )
     expect(capturedIds).not.toContain(action1Iter1.id)
@@ -228,7 +228,7 @@ describe('processAction - priorExecutionSteps filtering', () => {
 
     // without an iteration to scope to, the filter should be skipped and all
     // prior execution steps should be visible (same behavior as not-inside-for-each)
-    expect(capturedIds).toEqual(
+    expect(capturedIds).toStrictEqual(
       [
         actionBeforeExecStep.id,
         forEachExecStep.id,

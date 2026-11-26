@@ -98,7 +98,7 @@ describe('FlowConnections model', () => {
           connectionId,
           parameterKey: 'fileId',
         }),
-      ).resolves.toEqual(['file-1'])
+      ).resolves.toStrictEqual(['file-1'])
     })
 
     it('appends distinct values to an existing connection', async () => {
@@ -119,7 +119,7 @@ describe('FlowConnections model', () => {
         connectionId,
         parameterKey: 'fileId',
       })
-      expect(sharedValues?.sort()).toEqual(['file-1', 'file-2'])
+      expect(sharedValues?.sort()).toStrictEqual(['file-1', 'file-2'])
     })
 
     it('does not share the connection when the flow has no collaborators', async () => {
@@ -161,7 +161,7 @@ describe('FlowConnections model', () => {
           connectionId,
           parameterKey: 'fileId',
         }),
-      ).resolves.toEqual([])
+      ).resolves.toStrictEqual([])
     })
   })
 })

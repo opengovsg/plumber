@@ -110,7 +110,7 @@ describe('shared rules', () => {
   it.each(RULES.map((rule) => [String(rule.pattern), rule] as const))(
     '%s stays in its shared owner',
     (_name, rule) => {
-      expect(findViolations(rule)).toEqual([])
+      expect(findViolations(rule)).toStrictEqual([])
     },
   )
 })

@@ -47,7 +47,7 @@ describe(getCaseFields, () => {
 
     const result = await getCaseFields.run($)
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       data: [
         { name: 'Text', value: 'Text', type: 'string' },
         { name: 'Number', value: 'Number', type: 'number' },
@@ -77,7 +77,7 @@ describe(getCaseFields, () => {
 
     const result = await getCaseFields.run($)
 
-    expect(result).toEqual({ data: [] })
+    expect(result).toStrictEqual({ data: [] })
     expect(httpGet).not.toHaveBeenCalled()
   })
 
@@ -116,7 +116,7 @@ describe(getCaseFields, () => {
     expect(httpGet).toHaveBeenCalledWith('/cases/:caseUuid', {
       urlPathParams: { caseUuid },
     })
-    expect(result.data).toEqual([
+    expect(result.data).toStrictEqual([
       { name: 'Text', value: 'Text', type: 'string' },
     ])
   })
@@ -140,7 +140,7 @@ describe(getCaseFields, () => {
 
     const result = await getCaseFields.run($)
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       data: [],
       error: {
         message: 'More than one case found for case ref 261007-00001',

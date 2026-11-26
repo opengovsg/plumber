@@ -91,7 +91,7 @@ describe(getConnectionDetails, () => {
     const result = await getConnectionDetails(steps)
 
     // Should return empty object since none of these apps have parameterKey defined
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       connection: {
         'aisay-connection-id': {},
         'custom-api-connection-id': {},
@@ -117,7 +117,7 @@ describe(getConnectionDetails, () => {
     const result = await getConnectionDetails(steps)
 
     // Should return empty object since paysg has empty APP_CONNECTION_FIELDS
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       connection: {
         'paysg-connection-id': {},
       },
@@ -141,7 +141,7 @@ describe(getConnectionDetails, () => {
 
     const result = await getConnectionDetails(steps)
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       connection: {
         'slack-connection-id': {},
         'telegram-connection-id': {},
@@ -171,7 +171,7 @@ describe(getConnectionDetails, () => {
 
     const result = await getConnectionDetails(steps)
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       connection: {
         'slack-connection-id': {},
         'm365-excel-connection-id': {
@@ -204,7 +204,7 @@ describe(getConnectionDetails, () => {
 
     const result = await getConnectionDetails(steps)
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       connection: {
         'slack-connection-id': {},
       },
@@ -228,7 +228,7 @@ describe(getConnectionDetails, () => {
 
     const result = await getConnectionDetails(steps)
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       connection: {},
       table: [],
     })
@@ -250,7 +250,7 @@ describe(getConnectionDetails, () => {
 
     const result = await getConnectionDetails(steps)
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       connection: {
         'slack-connection-id': {},
       },
@@ -273,7 +273,7 @@ describe(getConnectionDetails, () => {
 
       const result = await getConnectionDetails(steps)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         connection: {},
         table: ['table-123', 'table-456'],
       })
@@ -289,7 +289,7 @@ describe(getConnectionDetails, () => {
 
       const result = await getConnectionDetails(steps)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         connection: {},
         table: [],
       })
@@ -316,7 +316,7 @@ describe(getConnectionDetails, () => {
 
       const result = await getConnectionDetails(steps)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         connection: {},
         table: ['table-123', 'table-456'],
       })
@@ -337,7 +337,7 @@ describe(getConnectionDetails, () => {
 
       const result = await getConnectionDetails(steps)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         connection: {},
         table: ['table-123', 'table-456'],
       })
@@ -381,7 +381,7 @@ describe(getConnectionDetails, () => {
       const result = await getConnectionDetails(steps)
 
       // Should only include the existing connection
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         connection: {
           'existing-connection-id': {},
         },
@@ -421,7 +421,7 @@ describe(getConnectionDetails, () => {
       const result = await getConnectionDetails(steps)
 
       // Should only include the existing table
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         connection: {},
         table: ['existing-table-id'],
       })
@@ -467,7 +467,7 @@ describe(getConnectionDetails, () => {
       const result = await getConnectionDetails(steps)
 
       // Should only include the existing connection and table
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         connection: {
           'existing-connection-id': {},
         },
@@ -512,7 +512,7 @@ describe(getConnectionDetails, () => {
 
       const result = await getConnectionDetails(steps)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         connection: {
           'aisay-connection-id': {},
           'custom-api-connection-id': {},
@@ -527,7 +527,7 @@ describe(getConnectionDetails, () => {
 
     it('should handle empty steps array', async () => {
       const result = await getConnectionDetails([])
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         connection: {},
         table: [],
       })
@@ -545,7 +545,7 @@ describe(getConnectionDetails, () => {
       const result = await getConnectionDetails(steps)
 
       // Should return empty object since unknown app is not a valid app
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         connection: {},
         table: [],
       })

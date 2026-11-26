@@ -111,7 +111,7 @@ describe(getFlow, () => {
       )
 
       expect(collaborators).toHaveLength(3) // owner + editor + viewer
-      expect(collaborators).toEqual(
+      expect(collaborators).toStrictEqual(
         expect.arrayContaining([
           expect.objectContaining({
             flowId: mockFlow.id,

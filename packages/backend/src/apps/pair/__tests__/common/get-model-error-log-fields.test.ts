@@ -13,7 +13,7 @@ const makeApiCallError = (statusCode?: number): APICallError =>
 
 describe(getModelErrorLogFields, () => {
   it('returns the name, message and status of an API call error', () => {
-    expect(getModelErrorLogFields(makeApiCallError(400))).toEqual({
+    expect(getModelErrorLogFields(makeApiCallError(400))).toStrictEqual({
       errorName: 'AI_APICallError',
       errorMessage: 'Output blocked by content filtering policy',
       statusCode: 400,
@@ -33,7 +33,7 @@ describe(getModelErrorLogFields, () => {
       errors: [makeApiCallError(503)],
     })
 
-    expect(getModelErrorLogFields(error)).toEqual({
+    expect(getModelErrorLogFields(error)).toStrictEqual({
       errorName: 'AI_RetryError',
       errorMessage: 'Failed after 3 attempts',
       statusCode: 503,
@@ -41,7 +41,7 @@ describe(getModelErrorLogFields, () => {
   })
 
   it('returns no status for other errors', () => {
-    expect(getModelErrorLogFields(new Error('boom'))).toEqual({
+    expect(getModelErrorLogFields(new Error('boom'))).toStrictEqual({
       errorName: 'Error',
       errorMessage: 'boom',
       statusCode: undefined,
@@ -49,7 +49,7 @@ describe(getModelErrorLogFields, () => {
   })
 
   it('handles a thrown non-error value', () => {
-    expect(getModelErrorLogFields('boom')).toEqual({
+    expect(getModelErrorLogFields('boom')).toStrictEqual({
       errorName: 'string',
       errorMessage: 'boom',
       statusCode: undefined,

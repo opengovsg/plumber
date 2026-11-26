@@ -47,7 +47,7 @@ describe(validateApprovalConfig, () => {
         null as unknown as IStep,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isApprovalConfigValid: true,
         newStepPosition: 1,
       })
@@ -60,7 +60,7 @@ describe(validateApprovalConfig, () => {
 
       const result = await validateApprovalConfig({}, prevStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isApprovalConfigValid: true,
         newStepPosition: 4,
       })
@@ -74,7 +74,7 @@ describe(validateApprovalConfig, () => {
         prevStep,
       )
 
-      expect(result).toEqual({ isApprovalConfigValid: false })
+      expect(result).toStrictEqual({ isApprovalConfigValid: false })
     })
   })
 
@@ -94,7 +94,7 @@ describe(validateApprovalConfig, () => {
         prevStep,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isApprovalConfigValid: true,
         newStepPosition: 6,
       })
@@ -115,7 +115,7 @@ describe(validateApprovalConfig, () => {
         prevStep,
       )
 
-      expect(result).toEqual({ isApprovalConfigValid: false })
+      expect(result).toStrictEqual({ isApprovalConfigValid: false })
     })
 
     it('should return invalid when new step has no approval config but prevStep does', async () => {
@@ -128,7 +128,7 @@ describe(validateApprovalConfig, () => {
 
       const result = await validateApprovalConfig({} as IStepConfig, prevStep)
 
-      expect(result).toEqual({ isApprovalConfigValid: false })
+      expect(result).toStrictEqual({ isApprovalConfigValid: false })
     })
   })
 
@@ -149,7 +149,7 @@ describe(validateApprovalConfig, () => {
         mrfApprovalStep,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isApprovalConfigValid: true,
         newStepPosition: 4,
       })
@@ -163,7 +163,7 @@ describe(validateApprovalConfig, () => {
         mrfApprovalStep,
       )
 
-      expect(result).toEqual({ isApprovalConfigValid: false })
+      expect(result).toStrictEqual({ isApprovalConfigValid: false })
     })
 
     it('should return invalid when approval config stepId does not match prevStep id', async () => {
@@ -177,7 +177,7 @@ describe(validateApprovalConfig, () => {
         mrfApprovalStep,
       )
 
-      expect(result).toEqual({ isApprovalConfigValid: false })
+      expect(result).toStrictEqual({ isApprovalConfigValid: false })
     })
 
     describe('reject branch: adding a new step at the top', () => {
@@ -201,7 +201,7 @@ describe(validateApprovalConfig, () => {
       const result = await validateApprovalConfig({} as IStepConfig, prevStep)
 
       // Should hit Case 2 (no approval config, not MRF approval step)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isApprovalConfigValid: true,
         newStepPosition: 4,
       })

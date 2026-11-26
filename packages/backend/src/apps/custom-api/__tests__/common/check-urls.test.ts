@@ -124,7 +124,7 @@ describe('square brackets in hostname', () => {
 
   it('passes public bracketed IPv6 through checkUrls unchanged', async () => {
     const config = rawConfig('http://[2001:4860:4860::8888]:443')
-    await expect(checkUrls($stub, config)).resolves.toEqual({
+    await expect(checkUrls($stub, config)).resolves.toStrictEqual({
       baseURL: 'http://[2001:4860:4860::8888]:443',
       url: '/',
     })
@@ -180,7 +180,7 @@ describe('http request to IPv6 loopback', () => {
       await expect(makeRequestAction.run!($)).rejects.toThrow(
         DISALLOWED_IP_RESOLVED_ERROR,
       )
-      expect(hits).toEqual([])
+      expect(hits).toStrictEqual([])
       expect($.setActionItem).not.toHaveBeenCalled()
     },
   )

@@ -45,7 +45,7 @@ describe(parseWorkflowData, () => {
 
       const result = parseWorkflowData($, formSchema)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         trigger: {
           defaultStepName: 'First Step',
           type: 'static',
@@ -82,11 +82,11 @@ describe(parseWorkflowData, () => {
       const result = parseWorkflowData($, formSchema)
 
       // Step 1 (trigger) has only its own fields
-      expect(result?.trigger.fields).toEqual(['field-a'])
+      expect(result?.trigger.fields).toStrictEqual(['field-a'])
       // Step 2 accumulates step 1 + step 2 fields
-      expect(result?.actions[0].fields).toEqual(['field-a', 'field-b'])
+      expect(result?.actions[0].fields).toStrictEqual(['field-a', 'field-b'])
       // Step 3 accumulates step 1 + step 2 + step 3 fields
-      expect(result?.actions[1].fields).toEqual([
+      expect(result?.actions[1].fields).toStrictEqual([
         'field-a',
         'field-b',
         'field-c',

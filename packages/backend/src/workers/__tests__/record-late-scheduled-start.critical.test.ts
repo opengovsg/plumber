@@ -416,6 +416,6 @@ describe('bulk retry', () => {
 
     const { scheduledAt: _scheduledAt, ...rest } = jobData
     expect(mocks.enqueueActionJob).toHaveBeenCalledOnce()
-    expect(mocks.enqueueActionJob.mock.calls[0][0].jobData).toEqual(rest)
+    expect(mocks.enqueueActionJob.mock.calls[0][0].jobData).toStrictEqual(rest)
   })
 })

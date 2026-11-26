@@ -54,7 +54,7 @@ describe('resolveDatabricksCredentials', () => {
     stubLegacyEnv()
     const resolve = await loadResolver()
 
-    expect(resolve('legacy')).toEqual(LEGACY)
+    expect(resolve('legacy')).toStrictEqual(LEGACY)
   })
 
   it('returns the new credentials when the new vars are set', async () => {
@@ -62,7 +62,7 @@ describe('resolveDatabricksCredentials', () => {
     stubNewEnv()
     const resolve = await loadResolver()
 
-    expect(resolve('new')).toEqual(CREATED)
+    expect(resolve('new')).toStrictEqual(CREATED)
   })
 
   it('throws when the new hostname is empty', async () => {

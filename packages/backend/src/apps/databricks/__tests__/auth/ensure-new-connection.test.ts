@@ -59,7 +59,7 @@ describe('newConnectionCredentials', () => {
 
     await expect(
       newConnectionCredentials('owner@example.com'),
-    ).resolves.toEqual({
+    ).resolves.toStrictEqual({
       serverHostname: 'new.example',
       httpPath: '/sql/new',
       catalog: 'new_catalog',

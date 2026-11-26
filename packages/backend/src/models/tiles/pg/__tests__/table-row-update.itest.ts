@@ -41,7 +41,7 @@ describe('table-row-functions: update operations', () => {
 
       const dbRows = await selectAllRows(setup.testTable.id)
       const cleanedRow = cleanRowForComparison(dbRows[0])
-      expect(cleanedRow).toEqual(dataArray[1])
+      expect(cleanedRow).toStrictEqual(dataArray[1])
     })
 
     it('should throw an error when attempting to update a non-existent row', async () => {
@@ -78,7 +78,7 @@ describe('table-row-functions: update operations', () => {
         })
 
         const dbRows = await selectAllRows(setup.testTable.id)
-        expect(dbRows[0]).toEqual(
+        expect(dbRows[0]).toStrictEqual(
           expect.objectContaining({ ...originalData, ...patchData }),
         )
       })

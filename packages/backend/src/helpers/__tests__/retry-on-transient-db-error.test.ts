@@ -247,7 +247,7 @@ describe(retryOnTransientDbError, () => {
       ([, payload]) => (payload as { delayMs: number }).delayMs,
     )
 
-    expect(loggedDelays).toEqual([300, 600, 1100])
+    expect(loggedDelays).toStrictEqual([300, 600, 1100])
   })
 
   it('unwraps Objection-wrapped transient errors', async () => {

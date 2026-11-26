@@ -57,7 +57,9 @@ describe(lookupStepDefinition, () => {
       'trigger',
     ],
   ] as const)('reports %s as unknown', (_, appKey, key, type) => {
-    expect(lookupStepDefinition(appKey, key, type)).toEqual({ kind: 'unknown' })
+    expect(lookupStepDefinition(appKey, key, type)).toStrictEqual({
+      kind: 'unknown',
+    })
   })
 
   it.each(registryKeys)(

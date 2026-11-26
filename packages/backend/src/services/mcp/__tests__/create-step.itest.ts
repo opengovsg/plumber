@@ -57,8 +57,8 @@ describe(createStepService, () => {
     expect(step.key).toBe('sendMessageToChannel')
     expect(step.type).toBe('action')
     expect(step.position).toBe(3)
-    expect(step.parameters).toEqual({})
-    expect(step.config).toEqual({})
+    expect(step.parameters).toStrictEqual({})
+    expect(step.config).toStrictEqual({})
   })
 
   it('stamps the step when a traceId is provided', async () => {
@@ -93,7 +93,7 @@ describe(createStepService, () => {
       traceId: 'trace-create-step',
     })
 
-    expect(step.config).toEqual({
+    expect(step.config).toStrictEqual({
       aiBuilderConfig: [
         {
           traceId: 'trace-create-step',
@@ -155,7 +155,7 @@ describe(createStepService, () => {
       .map((s) => s.position)
       .sort((a, b) => a - b)
 
-    expect(positions).toEqual([1, 2, 3, 4])
+    expect(positions).toStrictEqual([1, 2, 3, 4])
   })
 
   describe('If blocks', () => {
@@ -222,7 +222,7 @@ describe(createStepService, () => {
       })
 
       const steps = await loadSteps(flow.id)
-      expect(steps.map((s) => s.key)).toEqual([
+      expect(steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'ifThen',
         'sendMessageToChannel',
@@ -246,7 +246,7 @@ describe(createStepService, () => {
       })
 
       const steps = await loadSteps(flow.id)
-      expect(steps.map((s) => s.key)).toEqual([
+      expect(steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'ifThen',
         'sendMessageToChannel',
@@ -286,7 +286,7 @@ describe(createStepService, () => {
       })
 
       expect(newIfThen.config.endStepId).toBe(newIfThen.id)
-      expect(newIfThen.parameters).toEqual({ depth: 0 })
+      expect(newIfThen.parameters).toStrictEqual({ depth: 0 })
 
       const telegram = await createStepService({
         user,
@@ -297,7 +297,7 @@ describe(createStepService, () => {
       })
 
       const steps = await loadSteps(flow.id)
-      expect(steps.map((s) => s.key)).toEqual([
+      expect(steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'ifThen',
         'sendMessageToChannel',
@@ -380,7 +380,7 @@ describe(createStepService, () => {
       })
 
       const steps = await loadSteps(flow.id)
-      expect(steps.map((s) => s.key)).toEqual([
+      expect(steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'ifThen',
         'sendMessageToChannel',
@@ -389,11 +389,11 @@ describe(createStepService, () => {
         'sendTransactionalEmail',
       ])
       expect(steps[1].config.endStepId).toBe(sms.id)
-      expect(sms.config.approval).toEqual(approval)
-      expect(sms.config.aiBuilderConfig).toEqual([
+      expect(sms.config.approval).toStrictEqual(approval)
+      expect(sms.config.aiBuilderConfig).toStrictEqual([
         { traceId: 'trace-reject-inside', tool: 'create_step' },
       ])
-      expect(telegram.config.approval).toEqual(approval)
+      expect(telegram.config.approval).toStrictEqual(approval)
     })
 
     it('pins a legacy If block, so a step added after its last step stays inside', async () => {
@@ -431,7 +431,7 @@ describe(createStepService, () => {
       })
 
       const steps = await loadSteps(flow.id)
-      expect(steps.map((s) => s.key)).toEqual([
+      expect(steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'ifThen',
         'sendMessageToChannel',
@@ -722,7 +722,7 @@ describe(createStepService, () => {
       // Position 2 is the already-created approve-branch step, so the reject
       // step must land at 3, not naively at mrfStep.position + 1 (= 2).
       expect(step.position).toBe(3)
-      expect(step.config?.approval).toEqual({
+      expect(step.config?.approval).toStrictEqual({
         branch: 'reject',
         stepId: mrfStep.id,
       })
@@ -757,7 +757,7 @@ describe(createStepService, () => {
       })
 
       expect(step.position).toBe(3)
-      expect(step.config?.approval).toEqual({
+      expect(step.config?.approval).toStrictEqual({
         branch: 'reject',
         stepId: mrfStep.id,
       })
@@ -850,10 +850,12 @@ describe(createStepService, () => {
           approvalBranch,
         })
 
-        expect([ifStep, inner, after].map((s) => s.position)).toEqual([2, 3, 4])
+        expect([ifStep, inner, after].map((s) => s.position)).toStrictEqual([
+          2, 3, 4,
+        ])
 
         for (const step of [ifStep, inner, after]) {
-          expect((await reload(step.id)).config.approval).toEqual(
+          expect((await reload(step.id)).config.approval).toStrictEqual(
             approvalBranch,
           )
         }
@@ -862,7 +864,7 @@ describe(createStepService, () => {
         // writing the end marker kept the approval config.
         const reloadedIf = await reload(ifStep.id)
         expect(reloadedIf.config.endStepId).toBe(inner.id)
-        expect(reloadedIf.config.approval).toEqual(approvalBranch)
+        expect(reloadedIf.config.approval).toStrictEqual(approvalBranch)
       })
 
       it('builds an If block on the approve path with no approval config', async () => {
@@ -880,7 +882,7 @@ describe(createStepService, () => {
           previousStepId: ifStep.id,
         })
 
-        expect([ifStep, inner].map((s) => s.position)).toEqual([2, 3])
+        expect([ifStep, inner].map((s) => s.position)).toStrictEqual([2, 3])
         expect((await reload(ifStep.id)).config.approval).toBeUndefined()
         expect((await reload(inner.id)).config.approval).toBeUndefined()
         expect((await reload(ifStep.id)).config.endStepId).toBe(inner.id)
@@ -927,7 +929,7 @@ describe(createStepService, () => {
           previousStepId: first.id,
         })
 
-        expect(step.config.approval).toEqual(REJECT(approvalStep.id))
+        expect(step.config.approval).toStrictEqual(REJECT(approvalStep.id))
         expect(step.position).toBe(first.position + 1)
         expect(step.config.endStepId).toBe(step.id)
       })

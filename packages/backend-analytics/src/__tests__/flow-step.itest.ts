@@ -102,7 +102,7 @@ describe('flow_step against the migrated schema', () => {
       fetchFlowStepPages(db, sgtDayWindow('2026-11-10')),
     )
 
-    expect(rows.map((row) => row.step_id)).toEqual([
+    expect(rows.map((row) => row.step_id)).toStrictEqual([
       STEP_LAST_SECOND,
       STEP_DELETED,
       STEP_OTHER_FLOW,
@@ -145,14 +145,22 @@ describe('flow_step against the migrated schema', () => {
       fetchFlowStepPages(db, window, 50, { 'tiles.createTileRow': 'rowData' }),
     )
 
-    expect(unmapped.map((row) => row.resource_id)).toEqual([null, null, null])
-    expect(renamed.map((row) => row.resource_id)).toEqual([null, null, null])
+    expect(unmapped.map((row) => row.resource_id)).toStrictEqual([
+      null,
+      null,
+      null,
+    ])
+    expect(renamed.map((row) => row.resource_id)).toStrictEqual([
+      null,
+      null,
+      null,
+    ])
   })
 
   it('pages a full copy by pipe, then step, without gaps', async () => {
     const pages = await collect(fetchFlowStepPages(db, null, 2))
 
-    expect(pages.map((page) => page.map((row) => row.step_id))).toEqual([
+    expect(pages.map((page) => page.map((row) => row.step_id))).toStrictEqual([
       [STEP_LAST_SECOND, STEP_DELETED],
       [STEP_NEXT_DAY, STEP_OTHER_FLOW],
     ])

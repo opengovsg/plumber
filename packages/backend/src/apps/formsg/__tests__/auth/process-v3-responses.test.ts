@@ -48,7 +48,7 @@ describe(processResponsesV3, () => {
         field1: { fieldType: 'textfield', answer: 'John' },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'field1',
           fieldType: 'textfield',
@@ -72,7 +72,7 @@ describe(processResponsesV3, () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'cb1',
           fieldType: 'checkbox',
@@ -99,7 +99,7 @@ describe(processResponsesV3, () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'cb1',
           fieldType: 'checkbox',
@@ -120,7 +120,7 @@ describe(processResponsesV3, () => {
         f1: { fieldType: 'radiobutton', answer: { value: 'Option 2' } },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'radiobutton',
@@ -144,7 +144,7 @@ describe(processResponsesV3, () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'radiobutton',
@@ -165,7 +165,7 @@ describe(processResponsesV3, () => {
           f1: { fieldType, answer: { value: 'test-value' } },
         })
 
-        expect(result).toEqual([
+        expect(result).toStrictEqual([
           {
             _id: 'f1',
             fieldType,
@@ -188,7 +188,7 @@ describe(processResponsesV3, () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'email',
@@ -211,7 +211,7 @@ describe(processResponsesV3, () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'mobile',
@@ -235,7 +235,7 @@ describe(processResponsesV3, () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'sig1',
           fieldType: 'signature',
@@ -268,7 +268,7 @@ describe(processResponsesV3, () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'addr1',
           fieldType: 'address',
@@ -299,7 +299,7 @@ describe(processResponsesV3, () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'addr1',
           fieldType: 'address',
@@ -334,7 +334,7 @@ describe(processResponsesV3, () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'att1',
           fieldType: 'attachment',
@@ -371,7 +371,7 @@ describe(processResponsesV3, () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'tbl1',
           fieldType: 'table',
@@ -454,7 +454,7 @@ describe(processResponsesV3, () => {
           formId: 'formId',
         }),
       )
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'field1',
           fieldType: 'textfield',

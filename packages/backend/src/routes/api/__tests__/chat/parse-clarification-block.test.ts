@@ -25,7 +25,7 @@ Q: What trigger?
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       { question: 'What trigger?', options: ['Form submission'] },
     ])
   })
@@ -37,7 +37,7 @@ Q: What is the row ID to update?
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       { question: 'What is the row ID to update?', options: [] },
     ])
   })
@@ -52,7 +52,7 @@ Q: What is your table ID?
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       { question: 'Which trigger?', options: ['FormSG', 'Webhook'] },
       { question: 'What is your table ID?', options: [] },
     ])
@@ -69,7 +69,7 @@ Q: What kind of notifications do you want to send?
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       {
         question: 'What kind of notifications do you want to send?',
         options: ['Email notifications', 'Slack messages'],
@@ -87,7 +87,7 @@ Q: Where should data be stored?
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       {
         question: 'Where should data be stored?',
         options: ['Tiles', 'M365 Excel', 'Both'],
@@ -107,7 +107,7 @@ Q: Where to store?
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       { question: 'What trigger?', options: ['Form submission', 'Scheduled'] },
       { question: 'Where to store?', options: ['Tiles', 'M365 Excel'] },
     ])
@@ -124,7 +124,7 @@ that runs to the next line
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       {
         question: 'What trigger?',
         options: [
@@ -146,7 +146,7 @@ continuation of scheduled
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       {
         question: 'What trigger?',
         options: ['Form submission', 'Scheduled continuation of scheduled'],
@@ -164,7 +164,7 @@ continuation of the question
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       {
         question: 'What trigger? For example, the continuation of the question',
         options: ['FormSG', 'Webhook'],
@@ -182,7 +182,7 @@ Q: What trigger? For example, the postman
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       {
         question:
           'What trigger? For example, the postman -transactional-email action is usually used with FormSG Trigger',
@@ -204,7 +204,7 @@ Q: Where to store?
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       {
         question: 'What trigger?',
         options: ['Form submission', 'Scheduled continuation of scheduled'],
@@ -224,7 +224,7 @@ Q:  What trigger?
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       { question: 'What trigger?', options: ['Form submission', 'Scheduled'] },
     ])
   })
@@ -237,7 +237,7 @@ Q: What trigger?
 -->
     `.trim()
 
-    expect(parseClarificationBlock(text)).toEqual([
+    expect(parseClarificationBlock(text)).toStrictEqual([
       { question: 'What trigger?', options: ['Form submission'] },
     ])
   })

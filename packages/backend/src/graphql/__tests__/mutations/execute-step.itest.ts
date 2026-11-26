@@ -379,7 +379,7 @@ describe('executeStep mutation - testRunMetadata propagation to actions', () => 
     })
 
     expect(testRunSpy).toHaveBeenCalledOnce()
-    expect(testRunSpy.mock.calls[0][1]).toEqual(testRunMetadata)
+    expect(testRunSpy.mock.calls[0][1]).toStrictEqual(testRunMetadata)
   })
 
   it("exposes the logged-in user on the action's $ without replacing the pipe owner", async () => {

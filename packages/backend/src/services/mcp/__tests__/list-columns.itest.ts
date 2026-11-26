@@ -148,7 +148,7 @@ describe(listColumnsService, () => {
 
     const result = await listColumnsService({ user, stepId: step.id })
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       columns: columns.map((c) => ({ id: c.id, name: c.name })),
       alreadyConfigured: [],
       truncated: false,
@@ -183,7 +183,7 @@ describe(listColumnsService, () => {
 
     const result = await listColumnsService({ user, stepId: step.id })
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       columns: [
         { id: 'Recipient Name', name: 'Recipient Name' },
         { id: 'Amount', name: 'Amount' },
@@ -219,7 +219,7 @@ describe(listColumnsService, () => {
 
     const result = await listColumnsService({ user, stepId: step.id })
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       columns: [{ id: 'col1', name: 'col1' }],
       alreadyConfigured: [],
       truncated: false,
@@ -242,11 +242,11 @@ describe(listColumnsService, () => {
 
     const result = await listColumnsService({ user, stepId: step.id })
 
-    expect(result.columns).toEqual([
+    expect(result.columns).toStrictEqual([
       { id: columns[0].id, name: columns[0].name },
       { id: columns[2].id, name: columns[2].name },
     ])
-    expect(result.alreadyConfigured).toEqual([columns[1].id])
+    expect(result.alreadyConfigured).toStrictEqual([columns[1].id])
   })
 
   it('caps at 50 columns and sets truncated: true', async () => {

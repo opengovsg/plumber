@@ -95,18 +95,18 @@ describe(SurveyProvider, () => {
     publish('pipe-a')
     publish('pipe-b')
 
-    expect(shownPipeIds()).toEqual(['pipe-b'])
+    expect(shownPipeIds()).toStrictEqual(['pipe-b'])
   })
 
   it('drops an open survey when another user logs in', () => {
     publish('pipe-a')
-    expect(shownPipeIds()).toEqual(['pipe-a'])
+    expect(shownPipeIds()).toStrictEqual(['pipe-a'])
 
     auth.currentUser = undefined
     render()
     auth.currentUser = { id: 'user-b', createdAt: LONG_AGO }
     render()
 
-    expect(shownPipeIds()).toEqual([])
+    expect(shownPipeIds()).toStrictEqual([])
   })
 })

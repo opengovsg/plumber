@@ -60,7 +60,7 @@ describe.each<DatabaseType>(['pg', 'ddb'])(
         ],
       })
 
-      expect(rows.map((row) => row.rowId)).toEqual([blankRowId])
+      expect(rows.map((row) => row.rowId)).toStrictEqual([blankRowId])
     })
 
     it.each([

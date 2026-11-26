@@ -53,7 +53,7 @@ describe(getParentConditionalSteps, () => {
     const child = plainStep('child', 3)
     const flowSteps = [trigger, ifThen, child]
 
-    expect(getParentConditionalSteps(flowSteps, child)).toEqual([ifThen])
+    expect(getParentConditionalSteps(flowSteps, child)).toStrictEqual([ifThen])
   })
 
   it('includes every only-continue-if inside the block, ordered by position', () => {
@@ -72,7 +72,7 @@ describe(getParentConditionalSteps, () => {
       lastChild,
     ]
 
-    expect(getParentConditionalSteps(flowSteps, lastChild)).toEqual([
+    expect(getParentConditionalSteps(flowSteps, lastChild)).toStrictEqual([
       ifThen,
       firstOci,
       secondOci,
@@ -85,7 +85,7 @@ describe(getParentConditionalSteps, () => {
     const outsideOci = onlyContinueIf('oci', 4)
     const flowSteps = [trigger, ifThen, child, outsideOci]
 
-    expect(getParentConditionalSteps(flowSteps, child)).toEqual([ifThen])
+    expect(getParentConditionalSteps(flowSteps, child)).toStrictEqual([ifThen])
   })
 
   it('returns the if-then for the block endStep itself', () => {
@@ -94,7 +94,9 @@ describe(getParentConditionalSteps, () => {
     const endStep = plainStep('end', 4)
     const flowSteps = [trigger, ifThen, child, endStep]
 
-    expect(getParentConditionalSteps(flowSteps, endStep)).toEqual([ifThen])
+    expect(getParentConditionalSteps(flowSteps, endStep)).toStrictEqual([
+      ifThen,
+    ])
   })
 
   it('picks only the containing block when a flow has several', () => {
@@ -111,7 +113,7 @@ describe(getParentConditionalSteps, () => {
       secondChild,
     ]
 
-    expect(getParentConditionalSteps(flowSteps, secondChild)).toEqual([
+    expect(getParentConditionalSteps(flowSteps, secondChild)).toStrictEqual([
       secondIfThen,
     ])
   })
@@ -203,7 +205,7 @@ describe(getParentConditionalSteps, () => {
     },
   ])('returns nothing for $label', ({ flowSteps }) => {
     const { flowSteps: steps, step } = flowSteps()
-    expect(getParentConditionalSteps(steps, step)).toEqual([])
+    expect(getParentConditionalSteps(steps, step)).toStrictEqual([])
   })
 })
 

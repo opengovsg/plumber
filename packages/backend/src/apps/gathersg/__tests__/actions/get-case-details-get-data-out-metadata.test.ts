@@ -46,7 +46,7 @@ describe('get-case-details getDataOutMetadata', () => {
 
     const result = await getDataOutMetadata(step)
 
-    expect(result?.data.attachments[0]).toEqual({
+    expect(result?.data.attachments[0]).toStrictEqual({
       attachmentUuid: { isHidden: true },
       name: { isHidden: true },
       mimeType: { isHidden: true },
@@ -83,7 +83,7 @@ describe('get-case-details getDataOutMetadata', () => {
 
     const result = await getDataOutMetadata(step)
 
-    expect(result?.data.attachments[0]).toEqual({
+    expect(result?.data.attachments[0]).toStrictEqual({
       attachmentUuid: { isHidden: true },
       name: { isHidden: true },
       mimeType: { isHidden: true },
@@ -105,7 +105,7 @@ describe('get-case-details getDataOutMetadata', () => {
 
     const result = await getDataOutMetadata(step)
 
-    expect(result?.data.attachments).toEqual([])
+    expect(result?.data.attachments).toStrictEqual([])
   })
 
   it('hides all fields for legacy record-shaped attachments', async () => {
@@ -128,7 +128,7 @@ describe('get-case-details getDataOutMetadata', () => {
 
     const result = await getDataOutMetadata(step)
 
-    expect(result?.data.attachments['attach-uuid-1']).toEqual({
+    expect(result?.data.attachments['attach-uuid-1']).toStrictEqual({
       name: { isHidden: true },
       mimeType: { isHidden: true },
       size: { isHidden: true },
@@ -169,7 +169,7 @@ describe('get-case-details getDataOutMetadata', () => {
     const result = await getDataOutMetadata(step)
 
     expect(result?.data.attachments).toHaveLength(1)
-    expect(result?.data.attachments[0]).toEqual({
+    expect(result?.data.attachments[0]).toStrictEqual({
       attachmentUuid: { isHidden: true },
       name: { isHidden: true },
       mimeType: { isHidden: true },

@@ -103,7 +103,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           context,
         )
 
-        expect(updatedTable.config).toEqual({
+        expect(updatedTable.config).toStrictEqual({
           aiBuilderConfig: {
             traceId: 'trace-create',
           },
@@ -132,7 +132,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           .orderBy('position')
 
         expect(columns).toHaveLength(3)
-        expect(columns.map((c) => c.position)).toEqual([0, 1, 2])
+        expect(columns.map((c) => c.position)).toStrictEqual([0, 1, 2])
 
         if (databaseType === 'pg') {
           await expect(
@@ -223,7 +223,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           context,
         )
 
-        expect(updatedTable.columns[0].config).toEqual({
+        expect(updatedTable.columns[0].config).toStrictEqual({
           width: 100,
           aiBuilderConfig: {
             traceId: 'trace-create',

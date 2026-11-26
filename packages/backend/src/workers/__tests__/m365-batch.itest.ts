@@ -433,7 +433,7 @@ describe('m365-excel batch worker (integration)', () => {
     const [postConfig] = posts
     expect(postConfig.data.index).toBeNull()
     expect(postConfig.data.values).toHaveLength(rowValues.length)
-    expect(postConfig.data.values).toEqual(
+    expect(postConfig.data.values).toStrictEqual(
       expect.arrayContaining(rowValues.map((value) => [value])),
     )
 
@@ -448,7 +448,7 @@ describe('m365-excel batch worker (integration)', () => {
       )
       .sort((a, b) => a - b)
 
-    expect(sheetRowNumbers).toEqual([11, 12, 13])
+    expect(sheetRowNumbers).toStrictEqual([11, 12, 13])
 
     // Each job enqueued its own next step onto the main queue.
     const nextStepJobs = await mainActionQueue.getWaiting()
@@ -501,11 +501,11 @@ describe('m365-excel batch worker (integration)', () => {
     )
 
     expect(posts).toHaveLength(2)
-    expect(tableOnePost?.data.values).toEqual(
+    expect(tableOnePost?.data.values).toStrictEqual(
       expect.arrayContaining([['A1'], ['A2']]),
     )
     expect(tableOnePost?.data.values).toHaveLength(2)
-    expect(tableTwoPost?.data.values).toEqual([['B1']])
+    expect(tableTwoPost?.data.values).toStrictEqual([['B1']])
   }, 30_000)
 
   it('fails the whole batch all-or-none when the Graph POST fails', async () => {
@@ -734,7 +734,7 @@ describe('m365-excel batch worker (integration)', () => {
 
       // Every iteration slot was filled with 'success'.
       const iterationStatus = await getForEachIterationStatus(flow.execution.id)
-      expect(Object.values(iterationStatus)).toEqual(
+      expect(Object.values(iterationStatus)).toStrictEqual(
         Array(ITERATIONS).fill('success'),
       )
 
@@ -782,7 +782,7 @@ describe('m365-excel batch worker (integration)', () => {
 
       // Every iteration slot was patched to 'failure' (else the for-each hangs).
       const iterationStatus = await getForEachIterationStatus(flow.execution.id)
-      expect(Object.values(iterationStatus)).toEqual(
+      expect(Object.values(iterationStatus)).toStrictEqual(
         Array(ITERATIONS).fill('failure'),
       )
 
@@ -841,7 +841,7 @@ describe('m365-excel batch worker (integration)', () => {
       )
       await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
       const iterationStatus = await getForEachIterationStatus(flow.execution.id)
-      expect(Object.values(iterationStatus)).toEqual(
+      expect(Object.values(iterationStatus)).toStrictEqual(
         Array(ITERATIONS).fill('failure'),
       )
       await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
@@ -948,7 +948,7 @@ describe('m365-excel batch worker (integration)', () => {
         await expect(createTableRowSteps()).resolves.toHaveLength(0)
         await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
         await expect(batchQueue.getFailed()).resolves.toHaveLength(0)
-        await expect(attemptsMadeFor(jobIds)).resolves.toEqual([0, 0])
+        await expect(attemptsMadeFor(jobIds)).resolves.toStrictEqual([0, 0])
       } finally {
         // Release -> a subsequent retry acquires the lock and processes.
         await held.release()
@@ -989,7 +989,7 @@ describe('m365-excel batch worker (integration)', () => {
         // MAXIMUM_JOB_ATTEMPTS (10) and eventually failed the jobs here.
         for (let i = 0; i < 6; i++) {
           await sleep(500)
-          await expect(attemptsMadeFor(jobIds)).resolves.toEqual([0, 0])
+          await expect(attemptsMadeFor(jobIds)).resolves.toStrictEqual([0, 0])
           await expect(batchQueue.getFailed()).resolves.toHaveLength(0)
         }
 
@@ -1041,7 +1041,7 @@ describe('m365-excel batch worker (integration)', () => {
       const posts = postConfigs()
       expect(posts).toHaveLength(1)
       expect(posts[0].data.values).toHaveLength(good.length)
-      expect(posts[0].data.values).toEqual(
+      expect(posts[0].data.values).toStrictEqual(
         expect.arrayContaining([['Alice'], ['Bob']]),
       )
 

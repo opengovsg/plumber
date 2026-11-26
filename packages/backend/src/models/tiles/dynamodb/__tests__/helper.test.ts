@@ -28,7 +28,7 @@ describe('dynamodb helpers', () => {
         mixed: '123abc',
       }
 
-      expect(autoMarshallDataObj(rawValue)).toEqual({
+      expect(autoMarshallDataObj(rawValue)).toStrictEqual({
         text: 'abc',
         int: 123,
         negativeInt: -123,
@@ -51,7 +51,7 @@ describe('dynamodb helpers', () => {
         date: new Date(),
       } as unknown as Record<string, string> // for bypassing type checks
 
-      expect(autoMarshallDataObj(rawValue)).toEqual(rawValue)
+      expect(autoMarshallDataObj(rawValue)).toStrictEqual(rawValue)
     })
   })
 
@@ -69,7 +69,7 @@ describe('dynamodb helpers', () => {
         '3': 'value3',
       }
 
-      expect(mapColumnIdsToNames(data, columns)).toEqual({
+      expect(mapColumnIdsToNames(data, columns)).toStrictEqual({
         name1: 'value1',
         name2: 'value2',
         name3: 'value3',
@@ -88,7 +88,7 @@ describe('dynamodb helpers', () => {
         '3': 'value3',
       }
 
-      expect(mapColumnIdsToNames(data, columns)).toEqual({
+      expect(mapColumnIdsToNames(data, columns)).toStrictEqual({
         name1: 'value1',
         name3: 'value3',
       })
@@ -105,7 +105,7 @@ describe('dynamodb helpers', () => {
         '3': 'value3',
       }
 
-      expect(stripInvalidKeys({ columnIds, data })).toEqual({
+      expect(stripInvalidKeys({ columnIds, data })).toStrictEqual({
         '1': 'value1',
         '3': 'value3',
       })

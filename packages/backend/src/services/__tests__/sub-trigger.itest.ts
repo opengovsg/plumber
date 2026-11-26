@@ -240,8 +240,8 @@ describe('processSubTrigger integration', () => {
       const execStep = result!.executionStep!
       expect(execStep.stepId).toBe(mrfStep.id)
       expect(execStep.executionId).toBe(execution.id)
-      expect(execStep.dataIn).toEqual(mrfStep.parameters)
-      expect(execStep.dataOut).toEqual(rawData)
+      expect(execStep.dataIn).toStrictEqual(mrfStep.parameters)
+      expect(execStep.dataOut).toStrictEqual(rawData)
       expect(execStep.appKey).toBe('formsg')
       expect(execStep.key).toBe('mrfSubmission')
     })
@@ -259,7 +259,7 @@ describe('processSubTrigger integration', () => {
       const options = createOptions()
       const result = await processSubTrigger(options)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         executionId: execution.id,
         executionStep: expect.objectContaining({
           stepId: mrfStep.id,
@@ -287,7 +287,7 @@ describe('processSubTrigger integration', () => {
 
       // Second call should find existing and return null executionStep
       const secondResult = await processSubTrigger(options)
-      expect(secondResult).toEqual({
+      expect(secondResult).toStrictEqual({
         executionId: execution.id,
         executionStep: null,
         nextStep: expect.objectContaining({ id: mrfStep.id }),

@@ -78,7 +78,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
         context,
       )
 
-      expect(success).toEqual(slicedRows)
+      expect(success).toStrictEqual(slicedRows)
 
       if (databaseType === 'pg') {
         expect(pgDeleteTableRowsSpy).toHaveBeenCalledWith({
@@ -91,7 +91,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
           tableId: dummyTable.id,
         })
 
-        expect(count).toEqual(NUM_ROWS_TO_GENERATE - 5)
+        expect(count).toStrictEqual(NUM_ROWS_TO_GENERATE - 5)
       } else {
         expect(ddbDeleteTableRowsSpy).toHaveBeenCalledWith({
           tableId: dummyTable.id,
@@ -103,7 +103,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
           tableId: dummyTable.id,
         })
 
-        expect(count).toEqual(NUM_ROWS_TO_GENERATE - 5)
+        expect(count).toStrictEqual(NUM_ROWS_TO_GENERATE - 5)
       }
     })
 
@@ -114,7 +114,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
         context,
       )
 
-      expect(success).toEqual(rowIds)
+      expect(success).toStrictEqual(rowIds)
 
       if (databaseType === 'pg') {
         expect(pgDeleteTableRowsSpy).toHaveBeenCalledWith({
@@ -127,7 +127,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
           tableId: dummyTable.id,
         })
 
-        expect(count).toEqual(0)
+        expect(count).toStrictEqual(0)
       } else {
         expect(ddbDeleteTableRowsSpy).toHaveBeenCalledWith({
           tableId: dummyTable.id,
@@ -139,7 +139,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
           tableId: dummyTable.id,
         })
 
-        expect(count).toEqual(0)
+        expect(count).toStrictEqual(0)
       }
     })
 
@@ -152,7 +152,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
           { input: { tableId: dummyTable.id, rowIds: invalidRowIds } },
           context,
         ),
-      ).resolves.toEqual(invalidRowIds)
+      ).resolves.toStrictEqual(invalidRowIds)
 
       if (databaseType === 'pg') {
         expect(pgDeleteTableRowsSpy).toHaveBeenCalledWith({
@@ -179,7 +179,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
           { input: { tableId: dummyTable.id, rowIds: slicedRows } },
           context,
         ),
-      ).resolves.toEqual(slicedRows)
+      ).resolves.toStrictEqual(slicedRows)
     })
 
     it('should throw an error if user does not have edit access', async () => {

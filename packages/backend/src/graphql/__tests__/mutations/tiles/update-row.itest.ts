@@ -108,11 +108,11 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
       })
 
       expect(updatedId).toBe(rowToUpdate.rowId)
-      expect(updatedRow!.data).toEqual(newData)
+      expect(updatedRow!.data).toStrictEqual(newData)
 
       // check that createdAt does not change
       if ('createdAt' in updatedRow! && 'createdAt' in originalRow!) {
-        expect(Number(updatedRow.createdAt)).toEqual(
+        expect(Number(updatedRow.createdAt)).toStrictEqual(
           Number(originalRow.createdAt),
         )
       }
@@ -236,7 +236,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           },
           context,
         ),
-      ).resolves.toEqual(rowToUpdate.rowId)
+      ).resolves.toStrictEqual(rowToUpdate.rowId)
     })
 
     it('should throw an error if user does not have edit access', async () => {
@@ -263,7 +263,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           },
           context,
         ),
-      ).resolves.toEqual(rowToUpdate.rowId)
+      ).resolves.toStrictEqual(rowToUpdate.rowId)
 
       context.currentUser = viewer
 

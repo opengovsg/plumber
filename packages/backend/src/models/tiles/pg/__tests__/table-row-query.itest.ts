@@ -71,7 +71,7 @@ describe('table-row-functions: query operations', () => {
           maxRows: 10,
         })
 
-        expect(rows).toEqual(allRows.slice(0, 10))
+        expect(rows).toStrictEqual(allRows.slice(0, 10))
       },
     )
 
@@ -143,7 +143,7 @@ describe('table-row-functions: query operations', () => {
           order,
         })
 
-        expect(firstMatch).toEqual({
+        expect(firstMatch).toStrictEqual({
           rowId: rows[0].rowId,
           matchCount: MATCHING_COUNT,
         })
@@ -174,7 +174,10 @@ describe('table-row-functions: query operations', () => {
             scanLimit: 3,
           })
 
-          expect(firstMatch).toEqual({ rowId: rows[0].rowId, matchCount: 3 })
+          expect(firstMatch).toStrictEqual({
+            rowId: rows[0].rowId,
+            matchCount: 3,
+          })
           expect(queries).toHaveLength(1)
           expect(queries[0].sql).toMatch(/limit \$\d+\) as "matches"/i)
           expect(queries[0].bindings).toContain(3)
@@ -209,7 +212,7 @@ describe('table-row-functions: query operations', () => {
       })
 
       expect(result).toBeDefined()
-      expect(result!.data).toEqual(data)
+      expect(result!.data).toStrictEqual(data)
     })
 
     it('should return null for non-existent row ID', async () => {
@@ -237,7 +240,7 @@ describe('table-row-functions: query operations', () => {
         columnIds: [setup.testColumnIds[0]],
       })
 
-      expect(Object.keys(result!.data)).toEqual([setup.testColumnIds[0]])
+      expect(Object.keys(result!.data)).toStrictEqual([setup.testColumnIds[0]])
     })
 
     it('should include timestamps when includeTimestamps is true', async () => {

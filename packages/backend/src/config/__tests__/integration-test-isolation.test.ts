@@ -20,7 +20,7 @@ describe('integrationTestIsolation', () => {
     vi.stubEnv('REDIS_APP_DATA_DB', '2')
     vi.stubEnv('DYNAMODB_TABLE_SUFFIX', 'w1')
 
-    await expect(loadIsolation()).resolves.toEqual({
+    await expect(loadIsolation()).resolves.toStrictEqual({
       REDIS_DB_OFFSET: 0,
       REDIS_APP_DATA_DB: undefined,
       DYNAMODB_TABLE_SUFFIX: undefined,
@@ -32,7 +32,7 @@ describe('integrationTestIsolation', () => {
     vi.stubEnv('REDIS_APP_DATA_DB', '2')
     vi.stubEnv('DYNAMODB_TABLE_SUFFIX', 'w2')
 
-    await expect(loadIsolation()).resolves.toEqual({
+    await expect(loadIsolation()).resolves.toStrictEqual({
       REDIS_DB_OFFSET: 26,
       REDIS_APP_DATA_DB: 2,
       DYNAMODB_TABLE_SUFFIX: 'w2',

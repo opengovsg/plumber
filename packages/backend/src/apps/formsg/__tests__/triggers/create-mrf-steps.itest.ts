@@ -84,17 +84,17 @@ describe(createMrfSteps, () => {
       .orderBy('position', 'asc')
 
     expect(allSteps).toHaveLength(3)
-    expect(allSteps.map((s) => s.position)).toEqual([1, 2, 3])
+    expect(allSteps.map((s) => s.position)).toStrictEqual([1, 2, 3])
 
     // Verify trigger step updated
-    expect(allSteps[0].parameters).toEqual({ mrf: mrfWorkflow.trigger })
+    expect(allSteps[0].parameters).toStrictEqual({ mrf: mrfWorkflow.trigger })
     expect(allSteps[0].config?.stepName).toBe('Step 1')
 
     // Verify action steps
     for (let i = 0; i < mrfWorkflow.actions.length; i++) {
       const step = allSteps[i + 1]
       expect(step.key).toBe('mrfSubmission')
-      expect(step.parameters).toEqual({ mrf: mrfWorkflow.actions[i] })
+      expect(step.parameters).toStrictEqual({ mrf: mrfWorkflow.actions[i] })
       expect(step.config?.stepName).toBe(mrfWorkflow.actions[i].defaultStepName)
       expect(step.connectionId).toBe(allSteps[0].connectionId)
       expect(step.version).toBe(1)
@@ -166,9 +166,9 @@ describe(createMrfSteps, () => {
     expect(allSteps).toHaveLength(3)
 
     // Verify updated parameters
-    expect(allSteps[0].parameters.mrf).toEqual(updatedWorkflow.trigger)
-    expect(allSteps[1].parameters.mrf).toEqual(updatedWorkflow.actions[0])
-    expect(allSteps[2].parameters.mrf).toEqual(updatedWorkflow.actions[1])
+    expect(allSteps[0].parameters.mrf).toStrictEqual(updatedWorkflow.trigger)
+    expect(allSteps[1].parameters.mrf).toStrictEqual(updatedWorkflow.actions[0])
+    expect(allSteps[2].parameters.mrf).toStrictEqual(updatedWorkflow.actions[1])
 
     // Verify config.stepName is updated with MRF prefix
     expect(allSteps[0].config?.stepName).toBe('Updated Trigger')
@@ -249,7 +249,9 @@ describe(createMrfSteps, () => {
     expect(get(allSteps[0].parameters, 'mrf.formWorkflowStepId')).toBe(
       'action-001',
     )
-    expect(get(allSteps[0].parameters, 'mrf.fields')).toEqual(['updatedField1'])
+    expect(get(allSteps[0].parameters, 'mrf.fields')).toStrictEqual([
+      'updatedField1',
+    ])
     expect(get(allSteps[1].parameters, 'mrf.formWorkflowStepId')).toBe(
       'action-003',
     )

@@ -60,7 +60,7 @@ describe('updateFlowConfig', () => {
       context,
     )
 
-    expect(await storedConfig()).toEqual({
+    expect(await storedConfig()).toStrictEqual({
       attachments: [attachment],
       aiBuilderConfig: {
         traceId: 'trace-1',
@@ -71,7 +71,7 @@ describe('updateFlowConfig', () => {
         notificationRecipients: ['editor'],
       },
     })
-    expect(result?.config).toEqual(await storedConfig())
+    expect(result?.config).toStrictEqual(await storedConfig())
   })
 
   // GraphQL rejects an unknown recipient first. This checks the raw merge still applies the model's schema.
@@ -99,7 +99,7 @@ describe('updateFlowConfig', () => {
       context,
     )
 
-    expect(await storedConfig()).toEqual({
+    expect(await storedConfig()).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-1',
         suggested: [{ ...suggestion, stepId: 'trigger-step' }],

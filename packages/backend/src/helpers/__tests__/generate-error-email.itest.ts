@@ -80,7 +80,7 @@ describe('generate error email', () => {
           email: randomEmail,
         },
       } as Flow),
-    ).resolves.toEqual(keyObject)
+    ).resolves.toStrictEqual(keyObject)
     // check for TTL (1s gap)
     const keyTTL = await redisClient.pttl(key)
     const simulatedTTL = endOfTimestamp - Date.now()

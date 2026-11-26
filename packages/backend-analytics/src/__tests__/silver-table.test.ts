@@ -40,8 +40,8 @@ describe(encodeSilverTable, () => {
     const readBack = await parquetReadObjects({ file })
 
     expect(readBack).toHaveLength(rows.length)
-    expect(readBack[0]).toEqual(rows[0])
-    expect(readBack[1]).toEqual(rows[1])
+    expect(readBack[0]).toStrictEqual(rows[0])
+    expect(readBack[1]).toStrictEqual(rows[1])
   })
 
   it('writes every declared column with its type when there are no rows', () => {
@@ -50,7 +50,7 @@ describe(encodeSilverTable, () => {
     const metadata = parquetMetadata(file)
 
     expect(Number(metadata.num_rows)).toBe(0)
-    expect(metadata.schema.slice(1).map((column) => column.name)).toEqual(
+    expect(metadata.schema.slice(1).map((column) => column.name)).toStrictEqual(
       Object.keys(flowTransferTable.columns),
     )
     const createdAt = metadata.schema.find((c) => c.name === 'created_at')
@@ -64,7 +64,7 @@ describe(encodeSilverTable, () => {
       (c) => c.name === 'created_at',
     )
 
-    expect(createdAt?.logical_type).toEqual({
+    expect(createdAt?.logical_type).toStrictEqual({
       type: 'TIMESTAMP',
       isAdjustedToUTC: true,
       unit: 'MILLIS',
@@ -93,7 +93,7 @@ describe(encodeSilverTable, () => {
       file: toArrayBuffer(encodeSilverTable(mixedTable, mixedRows)),
     })
 
-    expect(readBack).toEqual([
+    expect(readBack).toStrictEqual([
       { id: 'a', count: 3n, flag: true },
       { id: 'b', count: null, flag: null },
     ])

@@ -65,7 +65,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         null as unknown as Context,
       )
 
-      expect(columns!.map((c) => c.id)).toEqual(dummyColumnIds)
+      expect(columns!.map((c) => c.id)).toStrictEqual(dummyColumnIds)
     })
 
     it('should return table metadata with role', async () => {
@@ -171,7 +171,10 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         null as unknown as Context,
       )
 
-      expect(collaborators).toEqual([
+      // Spread each User model so the comparison checks fields, not the class.
+      expect(
+        collaborators?.map((collaborator) => ({ ...collaborator })),
+      ).toStrictEqual([
         { email: context.currentUser.email, role: 'owner' },
         { email: editor.email, role: 'editor' },
         { email: viewer.email, role: 'viewer' },

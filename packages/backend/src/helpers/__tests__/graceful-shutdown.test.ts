@@ -113,7 +113,7 @@ describe(registerGracefulShutdown, () => {
     process.emit('SIGUSR2')
     await flushPromises()
 
-    expect(order).toEqual(['drain', 'events', 'telemetry'])
+    expect(order).toStrictEqual(['drain', 'events', 'telemetry'])
   })
 
   it('still flushes telemetry when the event flush fails', async () => {

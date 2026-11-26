@@ -138,11 +138,11 @@ const expectSanitized = (parameters: Record<string, unknown>[]): void => {
   expect(excel.fileId).toBeUndefined()
   expect(excel.worksheetId).toBeUndefined()
   expect(excel.tableId).toBeUndefined()
-  expect(excel.columnValues).toEqual([
+  expect(excel.columnValues).toStrictEqual([
     expect.objectContaining({ columnName: 'Name' }),
   ])
   expect(customApi.url).toBe('https://example.com')
-  expect(customApi.customHeaders).toEqual([
+  expect(customApi.customHeaders).toStrictEqual([
     { key: 'Content-Type', value: 'application/json' },
   ])
   expect(JSON.stringify(parameters)).not.toContain('{{step.')
@@ -264,7 +264,7 @@ describe('createTemplateFromFlow tiles by the owner', () => {
     const { id } = await exportTemplate()
 
     const template = (await Template.findOneById(id))!
-    expect(template.steps[1].templateData).toEqual({
+    expect(template.steps[1].templateData).toStrictEqual({
       name: 'Owner tile',
       columns: ['Name', 'Amount (SGD)'],
     })
@@ -281,12 +281,12 @@ describe('createTemplateFromFlow tiles by the owner', () => {
       .findById(steps[1].parameters.tableId as string)
       .withGraphFetched({ columns: true })
       .throwIfNotFound()
-    expect(newTile.columns.map((column) => column.name)).toEqual([
+    expect(newTile.columns.map((column) => column.name)).toStrictEqual([
       'Name',
       'Amount (SGD)',
     ])
     const [nameColumn] = newTile.columns
-    expect(steps[1].parameters.rowData).toEqual([
+    expect(steps[1].parameters.rowData).toStrictEqual([
       { columnId: nameColumn.id, cellValue: '' },
     ])
   })
@@ -298,7 +298,7 @@ describe('createTemplateFromFlow tiles by the owner', () => {
 
     const tiles = result.steps[1]
     expect(tiles.parameters?.tableId).toBeUndefined()
-    expect(tiles.parameters?.rowData).toEqual([
+    expect(tiles.parameters?.rowData).toStrictEqual([
       expect.objectContaining({ columnId: '' }),
     ])
     expect(tiles).not.toHaveProperty('templateData')
@@ -309,7 +309,7 @@ describe('createTemplateFromFlow tiles by the owner', () => {
       parameters?: { tableId?: string; rowData?: unknown }
     }
     expect(tiles.parameters?.tableId).toBeUndefined()
-    expect(tiles.parameters?.rowData).toEqual([
+    expect(tiles.parameters?.rowData).toStrictEqual([
       expect.objectContaining({ columnId: '' }),
     ])
     expect(tiles).not.toHaveProperty('templateData')
@@ -378,7 +378,7 @@ describe('createTemplateFromFlow step config by the owner', () => {
       contextFor(user),
     )
 
-    expect(result.steps[3].config).toEqual({ stepName: 'Call API' })
+    expect(result.steps[3].config).toStrictEqual({ stepName: 'Call API' })
 
     const newFlow = await createFlowFromTemplate(result.id, user)
     const step = await newFlow
@@ -387,7 +387,7 @@ describe('createTemplateFromFlow step config by the owner', () => {
       .throwIfNotFound()
     expect(step.config.adminOverride).toBeUndefined()
     expect(step.config.aiBuilderConfig).toBeUndefined()
-    expect(step.config.templateConfig).toEqual({
+    expect(step.config.templateConfig).toStrictEqual({
       appEventKey: 'custom-api_httpRequest',
     })
     expect(step.config.stepName).toBe('Call API')

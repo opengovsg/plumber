@@ -176,13 +176,13 @@ describe(redactSecrets, () => {
       }),
     )
 
-    expect(record.req.headers).toEqual({
+    expect(record.req.headers).toStrictEqual({
       authorization: '[REDACTED]',
       'x-api-key': '[REDACTED]',
       cookie: '[REDACTED]',
       'content-type': 'application/json',
     })
-    expect(record.details).toEqual({
+    expect(record.details).toStrictEqual({
       access_token: '[REDACTED]',
       refresh_token: '[REDACTED]',
       accessToken: '[REDACTED]',
@@ -229,7 +229,7 @@ describe(redactSecrets, () => {
     // Visibility. The fields this test pins down are the caller's own.
     delete record.dd
 
-    expect(record).toEqual({
+    expect(record).toStrictEqual({
       level: 'info',
       message: 'flow executed',
       timestamp: expect.any(String),
@@ -291,9 +291,9 @@ describe(redactSecrets, () => {
       logger.info('graph', { cyclic, first: shared, second: shared }),
     )
 
-    expect(record.cyclic).toEqual({ name: 'root', self: '[circular]' })
-    expect(record.first).toEqual({ id: 'shared' })
-    expect(record.second).toEqual({ id: 'shared' })
+    expect(record.cyclic).toStrictEqual({ name: 'root', self: '[circular]' })
+    expect(record.first).toStrictEqual({ id: 'shared' })
+    expect(record.second).toStrictEqual({ id: 'shared' })
   })
 })
 
@@ -342,6 +342,6 @@ describe(sanitizeLogValue, () => {
     const sanitized = sanitize(wide) as Record<string, unknown>
 
     expect(Object.keys(sanitized)).toHaveLength(20_000)
-    expect(sanitized.key19999).toEqual({ a: 1 })
+    expect(sanitized.key19999).toStrictEqual({ a: 1 })
   })
 })

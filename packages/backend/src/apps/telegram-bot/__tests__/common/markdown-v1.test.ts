@@ -5,13 +5,15 @@ import { escapeMarkdown, sanitizeMarkdown } from '../../common/markdown-v1'
 describe('telegram markdown handler', () => {
   describe(escapeMarkdown, () => {
     it('should escape special characters for markdownv1', () => {
-      expect(escapeMarkdown('_')).toEqual('\\_')
-      expect(escapeMarkdown('mew_mew_mew@mine.com')).toEqual(
+      expect(escapeMarkdown('_')).toStrictEqual('\\_')
+      expect(escapeMarkdown('mew_mew_mew@mine.com')).toStrictEqual(
         'mew\\_mew\\_mew@mine.com',
       )
-      expect(escapeMarkdown('_*_')).toEqual('\\_\\*\\_')
-      expect(escapeMarkdown('_hello`[sir_')).toEqual('\\_hello\\`\\[sir\\_')
-      expect(escapeMarkdown('_wee*loong\\_loong@open.gov.sg')).toEqual(
+      expect(escapeMarkdown('_*_')).toStrictEqual('\\_\\*\\_')
+      expect(escapeMarkdown('_hello`[sir_')).toStrictEqual(
+        '\\_hello\\`\\[sir\\_',
+      )
+      expect(escapeMarkdown('_wee*loong\\_loong@open.gov.sg')).toStrictEqual(
         '\\_wee\\*loong\\\\_loong@open.gov.sg',
       )
     })
@@ -19,58 +21,64 @@ describe('telegram markdown handler', () => {
 
   describe(sanitizeMarkdown, () => {
     it('should allow for matching special characters', () => {
-      expect(sanitizeMarkdown('*hello*')).toEqual('*hello*')
-      expect(sanitizeMarkdown('_hello_')).toEqual('_hello_')
-      expect(sanitizeMarkdown('`hello` *hello* _hello_')).toEqual(
+      expect(sanitizeMarkdown('*hello*')).toStrictEqual('*hello*')
+      expect(sanitizeMarkdown('_hello_')).toStrictEqual('_hello_')
+      expect(sanitizeMarkdown('`hello` *hello* _hello_')).toStrictEqual(
         '`hello` *hello* _hello_',
       )
     })
 
     it('should not treat escape special characters as modifiers', () => {
-      expect(sanitizeMarkdown('hello\\_you@gmail.com')).toEqual(
+      expect(sanitizeMarkdown('hello\\_you@gmail.com')).toStrictEqual(
         'hello\\_you@gmail.com',
       )
-      expect(sanitizeMarkdown('_wee*loong\\_loong@open.gov.sg')).toEqual(
+      expect(sanitizeMarkdown('_wee*loong\\_loong@open.gov.sg')).toStrictEqual(
         '\\_wee\\*loong\\_loong@open.gov.sg',
       )
     })
 
     it('should escape special characters if they are between special characters', () => {
-      expect(sanitizeMarkdown('*hello_world*')).toEqual('\\*hello\\_world\\*')
+      expect(sanitizeMarkdown('*hello_world*')).toStrictEqual(
+        '\\*hello\\_world\\*',
+      )
     })
 
     it('should escape special characters if they are between special characters', () => {
-      expect(sanitizeMarkdown('*hello_world*')).toEqual('\\*hello\\_world\\*')
+      expect(sanitizeMarkdown('*hello_world*')).toStrictEqual(
+        '\\*hello\\_world\\*',
+      )
     })
 
     it('should escape unmatched special characters', () => {
-      expect(sanitizeMarkdown('_')).toEqual('\\_')
-      expect(sanitizeMarkdown('```')).toEqual('``\\`')
-      expect(sanitizeMarkdown('*hello*_')).toEqual('*hello*\\_')
-      expect(sanitizeMarkdown('*hello**')).toEqual('*hello*\\*')
+      expect(sanitizeMarkdown('_')).toStrictEqual('\\_')
+      expect(sanitizeMarkdown('```')).toStrictEqual('``\\`')
+      expect(sanitizeMarkdown('*hello*_')).toStrictEqual('*hello*\\_')
+      expect(sanitizeMarkdown('*hello**')).toStrictEqual('*hello*\\*')
     })
 
     it('should unescape special characters between matching special characters', () => {
-      expect(sanitizeMarkdown('*hello\\_you@example.com*')).toEqual(
+      expect(sanitizeMarkdown('*hello\\_you@example.com*')).toStrictEqual(
         '*hello_you@example.com*',
       )
-      expect(sanitizeMarkdown('*he\\`llo\\_you@example.com*')).toEqual(
+      expect(sanitizeMarkdown('*he\\`llo\\_you@example.com*')).toStrictEqual(
         '*he`llo_you@example.com*',
       )
     })
 
     it('should escape all matching special characters if there are escaped matching characters between them', () => {
-      expect(sanitizeMarkdown('*hello\\*world*')).toEqual('\\*hello\\*world\\*')
-      expect(sanitizeMarkdown('*hel\\_lo\\*world*')).toEqual(
+      expect(sanitizeMarkdown('*hello\\*world*')).toStrictEqual(
+        '\\*hello\\*world\\*',
+      )
+      expect(sanitizeMarkdown('*hel\\_lo\\*world*')).toStrictEqual(
         '\\*hel\\_lo\\*world\\*',
       )
     })
 
     it('should escape a modifier replaced by a different modifier without dropping characters', () => {
-      expect(sanitizeMarkdown('*hello\\_world_ok')).toEqual(
+      expect(sanitizeMarkdown('*hello\\_world_ok')).toStrictEqual(
         '\\*hello\\_world\\_ok',
       )
-      expect(sanitizeMarkdown('*a\\_b_c_')).toEqual('\\*a\\_b_c_')
+      expect(sanitizeMarkdown('*a\\_b_c_')).toStrictEqual('\\*a\\_b_c_')
     })
 
     // Guards against the quadratic rebuild that blocked the event loop.
@@ -96,7 +104,7 @@ describe('telegram markdown handler', () => {
         const start = performance.now()
         const sanitized = sanitizeMarkdown(text)
         expect(performance.now() - start).toBeLessThan(500)
-        expect(sanitized).toEqual(expected)
+        expect(sanitized).toStrictEqual(expected)
       },
     )
   })

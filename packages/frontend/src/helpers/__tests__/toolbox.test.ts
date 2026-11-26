@@ -63,7 +63,7 @@ describe(extractBranchesWithSteps, () => {
         [forEachStep, plainStep, ifThenStep, childStep],
         0,
       ),
-    ).toEqual([
+    ).toStrictEqual([
       [forEachStep, plainStep],
       [ifThenStep, childStep],
     ])
@@ -82,7 +82,7 @@ describe(extractBranchesWithSteps, () => {
 
     expect(
       extractBranchesWithSteps([forEachStep, plainStep, ifThenStep], 0),
-    ).toEqual([[forEachStep, plainStep], [ifThenStep]])
+    ).toStrictEqual([[forEachStep, plainStep], [ifThenStep]])
   })
 
   it('splits off each if-then V2 step in a sequence of blocks', () => {
@@ -92,7 +92,7 @@ describe(extractBranchesWithSteps, () => {
 
     expect(
       extractBranchesWithSteps([forEachStep, firstIfThen, secondIfThen], 0),
-    ).toEqual([[forEachStep], [firstIfThen], [secondIfThen]])
+    ).toStrictEqual([[forEachStep], [firstIfThen], [secondIfThen]])
   })
 
   it('still folds a just-chosen, unconfigured if-then into the current branch', () => {
@@ -105,8 +105,8 @@ describe(extractBranchesWithSteps, () => {
       config: {},
     })
 
-    expect(extractBranchesWithSteps([forEachStep, freshIfThenStep], 0)).toEqual(
-      [[forEachStep, freshIfThenStep]],
-    )
+    expect(
+      extractBranchesWithSteps([forEachStep, freshIfThenStep], 0),
+    ).toStrictEqual([[forEachStep, freshIfThenStep]])
   })
 })

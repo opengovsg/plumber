@@ -94,7 +94,7 @@ describe('table-functions', () => {
       expect(columns.rows).toHaveLength(expectedColumns.length)
       expect(
         columns.rows.map((r: { column_name: string }) => r.column_name).sort(),
-      ).toEqual(expectedColumns.sort())
+      ).toStrictEqual(expectedColumns.sort())
     })
   })
 })

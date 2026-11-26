@@ -32,7 +32,7 @@ describe(StepError, () => {
         cause: HTTP_ERROR,
       })
 
-      expect(JSON.parse(error.message)).toEqual({
+      expect(JSON.parse(error.message)).toStrictEqual({
         name: 'Invalid row',
         solution: 'Fix the row',
         kind: 'config',
@@ -49,7 +49,7 @@ describe(StepError, () => {
         { partialRetry: { buttonMessage: 'Retry' } },
       )
 
-      expect(JSON.parse(error.message)).toEqual({
+      expect(JSON.parse(error.message)).toStrictEqual({
         name: 'n',
         solution: 's',
         kind: 'third-party',

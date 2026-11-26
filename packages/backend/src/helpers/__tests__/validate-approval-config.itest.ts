@@ -48,7 +48,7 @@ describe('validateApprovalConfig - reject branch positioning', () => {
         mrfStep,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isApprovalConfigValid: true,
         newStepPosition: 5,
       })
@@ -78,7 +78,7 @@ describe('validateApprovalConfig - reject branch positioning', () => {
         mrfStep,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isApprovalConfigValid: true,
         newStepPosition: 5,
       })
@@ -102,7 +102,7 @@ describe('validateApprovalConfig - reject branch positioning', () => {
         mrfStep,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isApprovalConfigValid: true,
         newStepPosition: 3,
       })
@@ -130,7 +130,7 @@ describe('validateApprovalConfig - reject branch positioning', () => {
         mrfStep,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isApprovalConfigValid: true,
         newStepPosition: 3,
       })
@@ -169,7 +169,7 @@ describe('validateApprovalConfig - reject branch positioning', () => {
         mrfStep,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isApprovalConfigValid: true,
         newStepPosition: 5,
       })
@@ -206,7 +206,7 @@ describe('validateApprovalConfig - reject branch positioning', () => {
         mrfStep,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isApprovalConfigValid: true,
         newStepPosition: 3,
       })
@@ -240,7 +240,7 @@ describe('validateApprovalConfig - reject branch positioning', () => {
         mrfStep,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         isApprovalConfigValid: true,
         newStepPosition: 3,
       })

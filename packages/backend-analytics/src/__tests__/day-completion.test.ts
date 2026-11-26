@@ -74,7 +74,7 @@ describe('completion keys', () => {
     const key = completionKey('flow_step', completion)
 
     expect(key).toBe('bronze/_completion/flow_step/day=2026-11-05.v3.full.json')
-    expect(parseCompletionKey(key)).toEqual(completion)
+    expect(parseCompletionKey(key)).toStrictEqual(completion)
     expect(parseCompletionKey(`${key}.0b6f1c2e.tmp`)).toBeNull()
   })
 
@@ -90,7 +90,7 @@ describe('completion keys', () => {
         'bronze/_completion/mutation_log/start=2026-11-08.json',
         'bronze/_completion/mutation_log/day=2026-11-09.v1.json',
       ]),
-    ).toEqual({
+    ).toStrictEqual({
       completions: [done('2026-11-09')],
       startDay: '2026-11-08',
       newestVersion: new Map([['2026-11-09', 1]]),
@@ -121,9 +121,9 @@ describe(loadJobState, () => {
 
     const loaded = await loadJobState(store, 'mutation_log', '2026-11-10')
 
-    expect(loaded.completions).toEqual([done('2026-11-09')])
-    expect(planDays(loaded, '2026-11-10', 1).days).toEqual(['2026-11-10'])
-    expect(checkCoverage(loaded, '2026-11-10', 1).missing).toEqual([
+    expect(loaded.completions).toStrictEqual([done('2026-11-09')])
+    expect(planDays(loaded, '2026-11-10', 1).days).toStrictEqual(['2026-11-10'])
+    expect(checkCoverage(loaded, '2026-11-10', 1).missing).toStrictEqual([
       '2026-11-10',
     ])
   })
@@ -145,7 +145,7 @@ describe(loadJobState, () => {
 
     const loaded = await loadJobState(store, 'mutation_log', day)
 
-    expect(planDays(loaded, day, 3).days).toEqual([day])
+    expect(planDays(loaded, day, 3).days).toStrictEqual([day])
     expect(loaded.newestVersion.get(day)).toBe(3)
   })
 
@@ -161,7 +161,7 @@ describe(loadJobState, () => {
 
     expect(
       (await loadJobState(store, 'mutation_log', '2026-11-10')).completions,
-    ).toEqual([])
+    ).toStrictEqual([])
   })
 
   it('does not read completions older than the coverage window', async () => {
@@ -173,7 +173,7 @@ describe(loadJobState, () => {
 
     expect(
       (await loadJobState(store, 'mutation_log', '2026-11-10')).completions,
-    ).toEqual([done('2026-09-01')])
+    ).toStrictEqual([done('2026-09-01')])
     expect(read).not.toHaveBeenCalled()
   })
 
@@ -204,7 +204,7 @@ describe(loadJobState, () => {
 
     expect(
       (await loadJobState(stale, 'mutation_log', day)).completions,
-    ).toEqual([done(day)])
+    ).toStrictEqual([done(day)])
   })
 
   it('checks completions older than the coverage window when asked', async () => {
@@ -222,7 +222,7 @@ describe(loadJobState, () => {
           checkAll: true,
         })
       ).completions,
-    ).toEqual([])
+    ).toStrictEqual([])
   })
 })
 
@@ -275,7 +275,7 @@ describe(planDays, () => {
       false,
     ],
   ])('plans %s', (_case, completions, days, first) => {
-    expect(planDays(state(completions), '2026-11-10', 1)).toEqual({
+    expect(planDays(state(completions), '2026-11-10', 1)).toStrictEqual({
       days,
       first,
     })
@@ -284,7 +284,7 @@ describe(planDays, () => {
   it('still plans a first day whose run failed', () => {
     expect(
       planDays(state([done('2026-11-10')], '2026-11-09'), '2026-11-10', 1),
-    ).toEqual({ days: ['2026-11-09'], first: false })
+    ).toStrictEqual({ days: ['2026-11-09'], first: false })
   })
 })
 
@@ -296,7 +296,10 @@ describe(checkCoverage, () => {
         '2026-11-10',
         1,
       ),
-    ).toEqual({ missing: ['2026-11-07', '2026-11-09'], stale: ['2026-11-08'] })
+    ).toStrictEqual({
+      missing: ['2026-11-07', '2026-11-09'],
+      stale: ['2026-11-08'],
+    })
   })
 
   it('looks back 30 days at most, and never before a full copy', () => {
@@ -313,13 +316,13 @@ describe(checkCoverage, () => {
         '2026-11-10',
         1,
       ),
-    ).toEqual({ missing: ['2026-11-10'], stale: [] })
+    ).toStrictEqual({ missing: ['2026-11-10'], stale: [] })
   })
 
   it('reports a full copy from an older version as stale', () => {
     expect(
       checkCoverage(state([fullCopy('2026-11-10')]), '2026-11-10', 2),
-    ).toEqual({
+    ).toStrictEqual({
       missing: [],
       stale: ['2026-11-10'],
     })
@@ -329,11 +332,11 @@ describe(checkCoverage, () => {
     expect(
       checkCoverage(state([done('2026-11-10')], '2026-11-09'), '2026-11-10', 1)
         .missing,
-    ).toEqual(['2026-11-09'])
+    ).toStrictEqual(['2026-11-09'])
   })
 
   it('reports nothing before the job first ran', () => {
-    expect(checkCoverage(state([]), '2026-11-10', 1)).toEqual({
+    expect(checkCoverage(state([]), '2026-11-10', 1)).toStrictEqual({
       missing: [],
       stale: [],
     })
@@ -378,7 +381,7 @@ describe(runWithCoverage, () => {
       }),
     ).rejects.toThrow('Logs Insights query failed')
 
-    expect(coverageLog()).toEqual(
+    expect(coverageLog()).toStrictEqual(
       expect.objectContaining({
         job: 'mutation_log',
         missingDays: 30,
@@ -482,7 +485,7 @@ describe(writeEachDay, () => {
       }),
     ).rejects.toThrow('mutation_log: 1 day(s) failed: 2026-11-08')
 
-    expect(written).toEqual(['2026-11-09', '2026-11-10'])
+    expect(written).toStrictEqual(['2026-11-09', '2026-11-10'])
     expect(logger.error).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'analytics.export.day.error',

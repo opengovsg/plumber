@@ -21,7 +21,7 @@ describe('globalVariable auth persistence', () => {
     await $.auth.set(candidate)
     await $.auth.set({ screenName: 'Candidate bot' })
 
-    expect($.auth.data).toEqual({
+    expect($.auth.data).toStrictEqual({
       token: 'candidate-token',
       screenName: 'Candidate bot',
     })
@@ -64,7 +64,7 @@ describe('globalVariable auth persistence', () => {
     await $.auth.set({ screenName: 'Stored bot' })
 
     expect(patchAndFetch).not.toHaveBeenCalled()
-    expect($.auth.data).toEqual({
+    expect($.auth.data).toStrictEqual({
       token: 'stored-token',
       screenName: 'Stored bot',
     })

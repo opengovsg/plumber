@@ -125,7 +125,7 @@ describe('FormSG v4 trigger output contract', () => {
 
     const result = await decryptFormResponse($)
 
-    expect(result).toEqual({ verified: true, internalId: 'submissionId' })
+    expect(result).toStrictEqual({ verified: true, internalId: 'submissionId' })
     await expect(JSON.stringify($.request.body, null, 2)).toMatchFileSnapshot(
       './__snapshots__/decrypt-form-response.contract.v4.json',
     )

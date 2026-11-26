@@ -82,7 +82,7 @@ describe.each([
   shown: ActiveSurvey
 }[])('$survey', ({ trigger, actedOnAt, shown }) => {
   it('shows again 14 days after the user acted on it', () => {
-    expect(run(trigger, makeUser(actedOnAt(daysAgo(14))))).toEqual(shown)
+    expect(run(trigger, makeUser(actedOnAt(daysAgo(14))))).toStrictEqual(shown)
   })
 
   it('stays hidden within 14 days of the user acting on it', () => {
@@ -129,7 +129,7 @@ describe('SEQ after publish', () => {
         }),
         true,
       ),
-    ).toEqual({ type: 'SEQ', flow: 'pipe', trigger: 'completion' })
+    ).toStrictEqual({ type: 'SEQ', flow: 'pipe', trigger: 'completion' })
   })
 })
 
@@ -140,11 +140,11 @@ describe('SEQ on AI Builder exit across surveys', () => {
         aiBuilderExit,
         makeUser({ lastPromptAt: daysAgo(1), lastCsatAt: daysAgo(1) }),
       ),
-    ).toEqual({ type: 'NONE', reason: 'global_gate' })
+    ).toStrictEqual({ type: 'NONE', reason: 'global_gate' })
   })
 
   it('stays hidden in a session where the user answered the publish SEQ', () => {
-    expect(run(aiBuilderExit, makeUser(), true)).toEqual({
+    expect(run(aiBuilderExit, makeUser(), true)).toStrictEqual({
       type: 'NONE',
       reason: 'session_gate',
     })

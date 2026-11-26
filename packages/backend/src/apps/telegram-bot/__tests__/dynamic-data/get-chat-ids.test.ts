@@ -43,7 +43,7 @@ describe('get chat ids', () => {
       },
     })
 
-    await expect(getChatIds.run($)).resolves.toEqual({
+    await expect(getChatIds.run($)).resolves.toStrictEqual({
       data: [
         { name: 'new (group)', value: '1' },
         { name: 'bob (private)', value: '2' },
@@ -64,7 +64,7 @@ describe('get chat ids', () => {
       }),
     )
 
-    await expect(getChatIds.run($)).resolves.toEqual({
+    await expect(getChatIds.run($)).resolves.toStrictEqual({
       data: [],
       error: { message: UPDATES_CONFLICT_MESSAGE },
     })
@@ -82,7 +82,7 @@ describe('get chat ids', () => {
       }),
     )
 
-    await expect(getChatIds.run($)).resolves.toEqual({
+    await expect(getChatIds.run($)).resolves.toStrictEqual({
       data: [],
       error: { message: 'Unauthorized' },
     })
@@ -91,7 +91,7 @@ describe('get chat ids', () => {
   it('returns the error message when there is no Telegram description', async () => {
     mocks.httpGet.mockRejectedValueOnce(new Error('socket hang up'))
 
-    await expect(getChatIds.run($)).resolves.toEqual({
+    await expect(getChatIds.run($)).resolves.toStrictEqual({
       data: [],
       error: { message: 'socket hang up' },
     })

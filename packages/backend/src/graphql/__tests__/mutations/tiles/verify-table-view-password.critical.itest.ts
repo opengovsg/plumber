@@ -129,7 +129,7 @@ describe('verify table view password lockout', () => {
         { input: { tableId: bracedId, password: VIEW_PASSWORD } },
         context,
       ),
-    ).resolves.toEqual(expect.any(String))
+    ).resolves.toStrictEqual(expect.any(String))
 
     // A fresh allowance: every attempt is checked, none is locked out.
     for (let i = 0; i < MAX_FAILED_ATTEMPTS; i++) {

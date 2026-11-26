@@ -279,7 +279,7 @@ describe(updateStepParametersService, () => {
       ).rejects.toThrow('Action can only be updated by system')
 
       const reloaded = await Step.query().findById(step.id)
-      expect(reloaded?.parameters).toEqual({ original: true })
+      expect(reloaded?.parameters).toStrictEqual({ original: true })
     })
 
     it('rejects a step whose key is not in the app registry', async () => {
@@ -413,7 +413,7 @@ describe(updateStepParametersService, () => {
       traceId: 'trace-update',
     })
 
-    expect(first.step.config.aiBuilderConfig).toEqual([
+    expect(first.step.config.aiBuilderConfig).toStrictEqual([
       {
         traceId: 'trace-create',
         tool: 'create_pipe',
@@ -432,7 +432,7 @@ describe(updateStepParametersService, () => {
       traceId: 'trace-update',
     })
 
-    expect(second.step.config.aiBuilderConfig).toEqual(
+    expect(second.step.config.aiBuilderConfig).toStrictEqual(
       first.step.config.aiBuilderConfig,
     )
 
@@ -444,7 +444,7 @@ describe(updateStepParametersService, () => {
       traceId: 'trace-update-2',
     })
 
-    expect(laterSession.step.config.aiBuilderConfig).toEqual([
+    expect(laterSession.step.config.aiBuilderConfig).toStrictEqual([
       {
         traceId: 'trace-create',
         tool: 'create_pipe',
@@ -495,7 +495,7 @@ describe(updateStepParametersService, () => {
       parameters: { subject: 'Hello' },
     })
 
-    expect(result.step.config.aiBuilderConfig).toEqual([
+    expect(result.step.config.aiBuilderConfig).toStrictEqual([
       {
         traceId: 'trace-create',
         tool: 'create_pipe',
@@ -886,7 +886,7 @@ describe('connection registration for FormSG (per-step)', () => {
     expect(result.connectionConflict).toBe(true)
     expect(result.connectionConflictMessage).toBe(conflictMsg)
     expect(result.step.connectionId).toBeNull()
-    expect(result.formFields).toEqual([
+    expect(result.formFields).toStrictEqual([
       { id: 'field-1', title: 'Applicant name', fieldType: 'textfield' },
     ])
 
@@ -935,7 +935,7 @@ describe('connection registration for FormSG (per-step)', () => {
 
     expect(result.connectionError).toContain("We couldn't verify")
     expect(result.step.connectionId).toBeNull()
-    expect(result.formFields).toEqual([
+    expect(result.formFields).toStrictEqual([
       { id: 'field-2', title: 'Email', fieldType: 'email' },
     ])
 

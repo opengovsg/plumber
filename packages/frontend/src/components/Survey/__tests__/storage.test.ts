@@ -34,8 +34,8 @@ describe(recordPrompt, () => {
     recordPrompt(USER_ID, { type: 'csat' }, NOW)
 
     const state = loadUserState(USER_ID, null)
-    expect(state.lastPromptAt).toEqual(NOW)
-    expect(state.lastCsatAt).toEqual(NOW)
+    expect(state.lastPromptAt).toStrictEqual(NOW)
+    expect(state.lastCsatAt).toStrictEqual(NOW)
   })
 
   it('leaves earlier prompt dates alone when the gate is not started', () => {
@@ -46,9 +46,9 @@ describe(recordPrompt, () => {
     })
 
     const state = loadUserState(USER_ID, null)
-    expect(state.lastPromptAt).toEqual(earlier)
-    expect(state.lastCsatAt).toEqual(earlier)
-    expect(state.lastSeqAt.pipe).toEqual(NOW)
+    expect(state.lastPromptAt).toStrictEqual(earlier)
+    expect(state.lastCsatAt).toStrictEqual(earlier)
+    expect(state.lastSeqAt.pipe).toStrictEqual(NOW)
   })
 })
 
@@ -58,8 +58,8 @@ describe('recordPrompt with an older date', () => {
     recordPrompt(USER_ID, { type: 'csat' }, new Date('2026-05-01T00:00:00Z'))
 
     const state = loadUserState(USER_ID, null)
-    expect(state.lastPromptAt).toEqual(NOW)
-    expect(state.lastCsatAt).toEqual(NOW)
+    expect(state.lastPromptAt).toStrictEqual(NOW)
+    expect(state.lastCsatAt).toStrictEqual(NOW)
   })
 })
 
@@ -74,7 +74,7 @@ describe(loadUserState, () => {
       }),
     )
 
-    expect(loadUserState(USER_ID, null)).toEqual({
+    expect(loadUserState(USER_ID, null)).toStrictEqual({
       signupAt: null,
       lastPromptAt: NOW,
       lastCsatAt: null,

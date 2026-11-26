@@ -39,7 +39,7 @@ describe(summarizeFlowEdits, () => {
       }),
     ])
 
-    expect(rows).toEqual([
+    expect(rows).toStrictEqual([
       {
         day: new Date('2026-11-04T16:00:00.000Z'),
         flow_id: 'flow-1',
@@ -90,6 +90,6 @@ describe(summarizeFlowEdits, () => {
         mutation({ ts: '2026-11-05T01:00:00.000Z', user_id: null }),
         mutation({ ts: '2026-11-05T01:00:00.000Z', operation: null }),
       ]),
-    ).toEqual([])
+    ).toStrictEqual([])
   })
 })

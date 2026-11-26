@@ -177,7 +177,7 @@ describe(buildRequestMessages, () => {
       messages: [{ ...userMessage(second.id) }],
     })
 
-    expect(result.map((m) => m.id)).toEqual([first.id, second.id])
+    expect(result.map((m) => m.id)).toStrictEqual([first.id, second.id])
   })
 
   it('drops empty assistant turns but keeps tool-only turns', () => {
@@ -190,7 +190,7 @@ describe(buildRequestMessages, () => {
       ],
     })
 
-    expect(result.map((m) => m.id)).toEqual(['u1', 'u2', 'a2'])
+    expect(result.map((m) => m.id)).toStrictEqual(['u1', 'u2', 'a2'])
   })
 
   it('places pipe context between initial and live messages', () => {
@@ -208,7 +208,7 @@ describe(buildRequestMessages, () => {
       messages: [userMessage('u1')],
     })
 
-    expect(result.map((m) => m.id)).toEqual([
+    expect(result.map((m) => m.id)).toStrictEqual([
       initial.id,
       'pipe-context-resync',
       'u1',

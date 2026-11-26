@@ -28,7 +28,7 @@ describe(createTileService, () => {
 
     expect(result.name).toBe('Leave applications')
     expect(result.columns).toHaveLength(2)
-    expect(result.columns.map((column) => column.name)).toEqual([
+    expect(result.columns.map((column) => column.name)).toStrictEqual([
       'Applicant name',
       'Start date',
     ])
@@ -39,7 +39,7 @@ describe(createTileService, () => {
 
     const stored = await TableMetadata.query().findById(result.id)
     expect(stored?.db).toBe('pg')
-    expect(stored?.config).toEqual({})
+    expect(stored?.config).toStrictEqual({})
   })
 
   it('stamps the tile and columns when traceId is provided', async () => {
@@ -56,12 +56,12 @@ describe(createTileService, () => {
       .findById(result.id)
       .withGraphFetched('columns')
 
-    expect(stored?.config).toEqual({
+    expect(stored?.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-create',
       },
     })
-    expect(stored?.columns[0].config).toEqual({
+    expect(stored?.columns[0].config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-create',
         tool: 'create_tile',

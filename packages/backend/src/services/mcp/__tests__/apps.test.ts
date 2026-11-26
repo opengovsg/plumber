@@ -325,7 +325,7 @@ describe(listAppsService, () => {
 
       expect(columnIdField?.isDynamic).toBe(true)
       expect(columnIdField?.dynamicDataKey).toBe('listColumns')
-      expect(columnIdField?.dynamicDataParameters).toEqual({
+      expect(columnIdField?.dynamicDataParameters).toStrictEqual({
         tableId: '{parameters.tableId}',
       })
       expect(columnIdField?.options).toBeUndefined()
@@ -383,7 +383,9 @@ describe(listAppsService, () => {
     it('excludes a hiddenFromUser trigger and keeps the visible one', async () => {
       const apps = await listAppsService(user)
       const formsg = apps.find((a) => a.key === 'formsg')
-      expect(formsg?.triggers.map((t) => t.key)).toEqual(['newSubmission'])
+      expect(formsg?.triggers.map((t) => t.key)).toStrictEqual([
+        'newSubmission',
+      ])
     })
   })
 
@@ -392,7 +394,7 @@ describe(listAppsService, () => {
       const apps = await listAppsService(user)
       const formsg = apps.find((a) => a.key === 'formsg')
       const fieldKeys = formsg?.triggers[0].fields.map((f) => f.key)
-      expect(fieldKeys).toEqual(['formId'])
+      expect(fieldKeys).toStrictEqual(['formId'])
       expect(fieldKeys).not.toContain('nricFilter')
     })
 
@@ -401,7 +403,7 @@ describe(listAppsService, () => {
       const apps = await listAppsService(user)
       const toolbox = apps.find((a) => a.key === 'toolbox')
       const fieldKeys = toolbox?.actions[0].fields.map((f) => f.key)
-      expect(fieldKeys).toEqual(['branchName', 'conditions'])
+      expect(fieldKeys).toStrictEqual(['branchName', 'conditions'])
       expect(fieldKeys).not.toContain('depth')
     })
   })
@@ -419,7 +421,7 @@ describe(listAppsService, () => {
       expect(conditionsField?.maxGroups).toBe(10)
       expect(conditionsField?.maxRowsPerGroup).toBe(10)
       expect(conditionsField?.subFields).toHaveLength(2)
-      expect(conditionsField?.subFields?.map((f) => f.key)).toEqual([
+      expect(conditionsField?.subFields?.map((f) => f.key)).toStrictEqual([
         'field',
         'text',
       ])
@@ -431,7 +433,7 @@ describe(listAppsService, () => {
       const apps = await listAppsService(user)
       const tiles = apps.find((a) => a.key === 'tiles')
       const rowIdField = tiles?.actions[0].fields.find((f) => f.key === 'rowId')
-      expect(rowIdField?.variableTypes).toEqual(['tile_row_id'])
+      expect(rowIdField?.variableTypes).toStrictEqual(['tile_row_id'])
     })
 
     it('omits variableTypes when the field does not declare them', async () => {
@@ -455,7 +457,7 @@ describe(listAppsService, () => {
         (f) => f.key === 'shouldTag',
       )
 
-      expect(shouldTagField?.options).toEqual([
+      expect(shouldTagField?.options).toStrictEqual([
         { label: 'Tag', value: 'true' },
         { label: 'Untag', value: 'false' },
       ])

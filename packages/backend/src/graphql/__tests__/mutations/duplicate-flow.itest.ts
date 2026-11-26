@@ -207,7 +207,7 @@ describe('duplicateFlow endStepId remap', () => {
     const original = await Flow.query().findById(flow.id)
     const originalTrigger = await Step.query().findById(steps[0].id)
     expect(original!.config?.aiBuilderConfig?.traceId).toBe('trace-source')
-    expect(originalTrigger!.config.aiBuilderConfig).toEqual([
+    expect(originalTrigger!.config.aiBuilderConfig).toStrictEqual([
       { traceId: 'trace-source', tool: 'create_pipe' },
     ])
   })

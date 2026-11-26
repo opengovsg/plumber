@@ -44,10 +44,12 @@ describe('Backoff', () => {
 
       await expect(
         exponentialBackoffWithJitter(1, undefined, err),
-      ).resolves.toEqual(Math.round(expectedBaseDelay + expectedBaseDelay / 2))
+      ).resolves.toStrictEqual(
+        Math.round(expectedBaseDelay + expectedBaseDelay / 2),
+      )
       await expect(
         exponentialBackoffWithJitter(2, undefined, err),
-      ).resolves.toEqual(
+      ).resolves.toStrictEqual(
         Math.round(
           expectedBaseDelay * 2 /* Full delay for 1st retry */ +
             expectedBaseDelay /* 50% of full delay*/,
@@ -55,7 +57,7 @@ describe('Backoff', () => {
       )
       await expect(
         exponentialBackoffWithJitter(3, undefined, err),
-      ).resolves.toEqual(
+      ).resolves.toStrictEqual(
         Math.round(
           expectedBaseDelay * 4 /* Full delay for 2nd retry */ +
             expectedBaseDelay * 2 /* 50% of full delay*/,
@@ -85,16 +87,16 @@ describe('Backoff', () => {
 
       await expect(
         exponentialBackoffWithJitter(1, undefined, err),
-      ).resolves.toEqual(expectedBaseDelay)
+      ).resolves.toStrictEqual(expectedBaseDelay)
       await expect(
         exponentialBackoffWithJitter(2, undefined, err),
-      ).resolves.toEqual(expectedBaseDelay * 2)
+      ).resolves.toStrictEqual(expectedBaseDelay * 2)
       await expect(
         exponentialBackoffWithJitter(3, undefined, err),
-      ).resolves.toEqual(expectedBaseDelay * 4)
+      ).resolves.toStrictEqual(expectedBaseDelay * 4)
       await expect(
         exponentialBackoffWithJitter(4, undefined, err),
-      ).resolves.toEqual(expectedBaseDelay * 8)
+      ).resolves.toStrictEqual(expectedBaseDelay * 8)
     },
   )
 
@@ -104,7 +106,7 @@ describe('Backoff', () => {
 
     await expect(
       exponentialBackoffWithJitter(1, undefined, err),
-    ).resolves.toEqual(DEFAULT_DELAY_MS)
+    ).resolves.toStrictEqual(DEFAULT_DELAY_MS)
     expect(mocks.logError).toHaveBeenCalledWith(
       'Triggered BullMQ retry without RetriableError',
       { event: 'bullmq-retry-without-retriable-error' },
@@ -123,7 +125,7 @@ describe('Backoff', () => {
 
     await expect(
       exponentialBackoffWithJitter(1, undefined, err),
-    ).resolves.toEqual(10)
+    ).resolves.toStrictEqual(10)
     expect(mocks.logError).toHaveBeenCalledWith(
       'Triggered BullMQ retry with RetriableError of the wrong delay type',
       {
@@ -153,7 +155,7 @@ describe('Backoff', () => {
 
       await expect(
         exponentialBackoffWithJitter(1, undefined, err, job),
-      ).resolves.toEqual(1000)
+      ).resolves.toStrictEqual(1000)
 
       expect(updateData).toHaveBeenCalledWith({
         flowId: 'flow-id',
@@ -175,7 +177,7 @@ describe('Backoff', () => {
 
       await expect(
         exponentialBackoffWithJitter(1, undefined, err),
-      ).resolves.toEqual(1000)
+      ).resolves.toStrictEqual(1000)
     })
 
     it('logs and still returns the delay if stamping retryTimestamp fails', async () => {
@@ -197,7 +199,7 @@ describe('Backoff', () => {
 
       await expect(
         exponentialBackoffWithJitter(1, undefined, err, job),
-      ).resolves.toEqual(1000)
+      ).resolves.toStrictEqual(1000)
 
       expect(mocks.logError).toHaveBeenCalledWith(
         'Failed to stamp retryTimestamp for automatic retry',

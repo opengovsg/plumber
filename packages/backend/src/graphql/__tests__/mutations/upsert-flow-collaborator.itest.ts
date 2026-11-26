@@ -213,7 +213,7 @@ describe('upsert flow collaborator', () => {
       )
 
       expect(slackConnection).toBeDefined()
-      expect(slackConnection!.metadata).toEqual({})
+      expect(slackConnection!.metadata).toStrictEqual({})
 
       // Check tiles connection: table id is the connection id
       const tilesConnection = flowConnections.find(
@@ -334,7 +334,7 @@ describe('upsert flow collaborator', () => {
       })
 
       expect(flowConnections).toHaveLength(1)
-      expect(flowConnections[0].metadata).toEqual({})
+      expect(flowConnections[0].metadata).toStrictEqual({})
     })
 
     it('should handle steps without connection gracefully', async () => {
@@ -445,7 +445,7 @@ describe('upsert flow collaborator', () => {
       expect(flowConnectionsAfterSecondShare).toHaveLength(2)
       expect(
         flowConnectionsAfterSecondShare.map((fc) => fc.connectionId).sort(),
-      ).toEqual([connectionId, connectionId2].sort())
+      ).toStrictEqual([connectionId, connectionId2].sort())
     })
   })
 

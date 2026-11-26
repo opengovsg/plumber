@@ -67,7 +67,7 @@ describe(validateFileExtension, () => {
       50,
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       isValid: false,
       error: 'Total size of attachments exceeds 20MB',
     })

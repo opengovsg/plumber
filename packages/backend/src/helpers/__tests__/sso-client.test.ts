@@ -115,7 +115,7 @@ describe('SsoClient', () => {
         state: 'generated-state',
       }),
     )
-    expect(result.transaction).toEqual({
+    expect(result.transaction).toStrictEqual({
       state: 'generated-state',
       nonce: 'generated-nonce',
       codeVerifier: 'generated-verifier',
@@ -197,7 +197,7 @@ describe('SsoClient', () => {
       codeVerifier: 'generated-verifier',
     })
 
-    expect(identity).toEqual({
+    expect(identity).toStrictEqual({
       sub: 'officer@agency.gov.sg',
       email: 'officer@agency.gov.sg',
     })

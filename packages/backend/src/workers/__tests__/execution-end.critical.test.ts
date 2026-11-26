@@ -98,7 +98,7 @@ describe('execution end count on a failed action job', () => {
 
     await handleFailedJob(JOB, makeFinalError(stepError), 'queue')
 
-    expect(getCountedOutcomes()).toEqual([outcome])
+    expect(getCountedOutcomes()).toStrictEqual([outcome])
   })
 
   it('counts a third-party RetriableError that ran out of attempts as failure-third-party', async () => {
@@ -116,13 +116,13 @@ describe('execution end count on a failed action job', () => {
       'queue',
     )
 
-    expect(getCountedOutcomes()).toEqual(['failure-third-party'])
+    expect(getCountedOutcomes()).toStrictEqual(['failure-third-party'])
   })
 
   it('counts a setup failure as failure-internal', async () => {
     await handleFailedJob(JOB, makeFinalError(), 'queue')
 
-    expect(getCountedOutcomes()).toEqual(['failure-internal'])
+    expect(getCountedOutcomes()).toStrictEqual(['failure-internal'])
   })
 
   it('does not count a job that will retry', async () => {
@@ -135,7 +135,7 @@ describe('execution end count on a failed action job', () => {
     )
 
     expect(mocks.setStatus).not.toHaveBeenCalled()
-    expect(getCountedOutcomes()).toEqual([])
+    expect(getCountedOutcomes()).toStrictEqual([])
   })
 
   it('does not count an execution that had already ended', async () => {
@@ -143,7 +143,7 @@ describe('execution end count on a failed action job', () => {
 
     await handleFailedJob(JOB, makeFinalError(), 'queue')
 
-    expect(getCountedOutcomes()).toEqual([])
+    expect(getCountedOutcomes()).toStrictEqual([])
   })
 
   it('does not count a test run', async () => {
@@ -151,7 +151,7 @@ describe('execution end count on a failed action job', () => {
 
     await handleFailedJob(JOB, makeFinalError(), 'queue')
 
-    expect(getCountedOutcomes()).toEqual([])
+    expect(getCountedOutcomes()).toStrictEqual([])
   })
 
   it('does not count a step deleted at execution time', async () => {
@@ -163,7 +163,7 @@ describe('execution end count on a failed action job', () => {
     await handleFailedJob(JOB, makeFinalError(), 'queue')
 
     expect(mocks.setStatus).toHaveBeenCalledWith('execution-1', 'failure')
-    expect(getCountedOutcomes()).toEqual([])
+    expect(getCountedOutcomes()).toStrictEqual([])
   })
 
   it.each([
@@ -184,6 +184,6 @@ describe('execution end count on a failed action job', () => {
 
     await handleFailedJob(JOB, makeFinalError(), 'queue')
 
-    expect(getCountedOutcomes()).toEqual(['failure-internal'])
+    expect(getCountedOutcomes()).toStrictEqual(['failure-internal'])
   })
 })

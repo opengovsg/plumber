@@ -101,11 +101,9 @@ describe(fetchMutationLines, () => {
     })
 
     expect(bytesScanned).toBe(BYTES_PER_QUERY)
-    expect(lines.map((line) => Date.parse(`${line.timestamp}Z`))).toEqual([
-      START,
-      START + 1000,
-      END - 1,
-    ])
+    expect(lines.map((line) => Date.parse(`${line.timestamp}Z`))).toStrictEqual(
+      [START, START + 1000, END - 1],
+    )
     expect(lines[0]).toMatchObject({
       query: 'mutation { logout }',
       userId: 'user-1',
@@ -186,7 +184,7 @@ describe(fetchMutationLines, () => {
         name: 'TimeoutError',
         message: 'Logs Insights query timed out',
       })
-      expect(stoppedQueries(send)).toEqual(['q1'])
+      expect(stoppedQueries(send)).toStrictEqual(['q1'])
     } finally {
       vi.useRealTimers()
     }
@@ -208,7 +206,7 @@ describe(fetchMutationLines, () => {
         sleep: noSleep,
       }),
     ).rejects.toThrow('Logs Insights query ended as Failed')
-    expect(stoppedQueries(send)).toEqual([])
+    expect(stoppedQueries(send)).toStrictEqual([])
   })
 
   it('stops a stalled request when the signal aborts', async () => {
@@ -248,7 +246,7 @@ describe(fetchMutationLines, () => {
         signal: AbortSignal.timeout(10),
       }),
     ).rejects.toThrow('aborted due to timeout')
-    expect(stoppedQueries(send)).toEqual(['q1'])
+    expect(stoppedQueries(send)).toStrictEqual(['q1'])
   })
 
   it('keeps the original error when StopQuery fails', async () => {
@@ -308,7 +306,9 @@ describe(fetchMcpToolLines, () => {
       sleep: noSleep,
     })
 
-    expect(lines).toEqual([{ timestamp: insightsTimestamp(START), event }])
+    expect(lines).toStrictEqual([
+      { timestamp: insightsTimestamp(START), event },
+    ])
     // The fake client returns no statistics.
     expect(bytesScanned).toBeNull()
     const [start] = send.mock.calls[0] as [StartQueryCommand]

@@ -47,7 +47,7 @@ describe(createDelayedJobsCheck, () => {
 
     await createCheck().run()
 
-    expect(zcount.mock.calls.map(([key]) => key)).toEqual([
+    expect(zcount.mock.calls.map(([key]) => key)).toStrictEqual([
       '{actionQ}:action:delayed',
       'bull:{app-actions-m365-excel}:delayed',
     ])

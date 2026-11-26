@@ -172,7 +172,7 @@ describe('createTableRow runBatch', () => {
     const [, , postConfig] = postCalls()[0]
     expect(postConfig.data.index).toBeNull()
     // Each job contributes one ordered row, in batch order.
-    expect(postConfig.data.values).toEqual([
+    expect(postConfig.data.values).toStrictEqual([
       ['Alice', '30'],
       ['Bob', '40'],
       ['Carol', '50'],
@@ -255,7 +255,7 @@ describe('createTableRow runBatch', () => {
     const results = await createTableRowAction.runBatch!(jobs)
 
     // The valid job committed; the bad one was reported failed and excluded.
-    expect(results[0]).toEqual({ status: 'success' })
+    expect(results[0]).toStrictEqual({ status: 'success' })
     expect(results[1]).toMatchObject({
       status: 'failed',
       error: { kind: 'config' },
@@ -264,7 +264,7 @@ describe('createTableRow runBatch', () => {
     // One POST carrying only the valid job's row.
     expect(postCalls()).toHaveLength(1)
     const [, , postConfig] = postCalls()[0]
-    expect(postConfig.data.values).toEqual([['Alice', '30']])
+    expect(postConfig.data.values).toStrictEqual([['Alice', '30']])
 
     expect(jobs[0].$.setActionItem).toHaveBeenCalled()
     expect(jobs[1].$.setActionItem).not.toHaveBeenCalled()
@@ -292,7 +292,7 @@ describe('createTableRow runBatch', () => {
     const results = await createTableRowAction.runBatch!(jobs)
 
     // The bad-column job is isolated; the whole batch is NOT sunk.
-    expect(results[0]).toEqual({ status: 'success' })
+    expect(results[0]).toStrictEqual({ status: 'success' })
     expect(results[1]).toMatchObject({
       status: 'failed',
       error: { kind: 'config' },
@@ -301,12 +301,12 @@ describe('createTableRow runBatch', () => {
     expect(
       JSON.parse((results[1] as { error: StepError }).error.message).name,
     ).toBe('Column "Nonexistent" does not exist in your table.')
-    expect(results[2]).toEqual({ status: 'success' })
+    expect(results[2]).toStrictEqual({ status: 'success' })
 
     // One POST carrying only the two valid rows; the un-buildable row is excluded.
     expect(postCalls()).toHaveLength(1)
     const [, , postConfig] = postCalls()[0]
-    expect(postConfig.data.values).toEqual([
+    expect(postConfig.data.values).toStrictEqual([
       ['Alice', '30'],
       ['Carol', '50'],
     ])
@@ -405,7 +405,7 @@ describe('createTableRow runBatch', () => {
       const results = await createTableRowAction.runBatch!(jobs)
 
       results.forEach((r) => {
-        expect(r).toEqual({ status: 'failed', error: notShared })
+        expect(r).toStrictEqual({ status: 'failed', error: notShared })
       })
       expect(mocks.validateCanAccessFile).not.toHaveBeenCalled()
       expect(mocks.acquire).not.toHaveBeenCalled()
@@ -438,7 +438,7 @@ describe('createTableRow runBatch', () => {
 
       const results = await createTableRowAction.runBatch!(jobs)
 
-      expect(results.map((r) => r.status)).toEqual([
+      expect(results.map((r) => r.status)).toStrictEqual([
         'failed',
         'success',
         'failed',
@@ -446,7 +446,7 @@ describe('createTableRow runBatch', () => {
       ])
       expect(mocks.validateFileSharedWithFlow).toHaveBeenCalledTimes(2)
       expect(postCalls()).toHaveLength(1)
-      expect(postCalls()[0][2].data.values).toEqual([
+      expect(postCalls()[0][2].data.values).toStrictEqual([
         ['Bob', '40'],
         ['Dave', '60'],
       ])
@@ -500,7 +500,7 @@ describe('createTableRow runBatch', () => {
         expect(error.kind).toBe('internal')
         expect(error.cause).toBeInstanceOf(Error)
         expect(error.cause).not.toBeInstanceOf(StepError)
-        expect(JSON.parse(error.message).details).toEqual({
+        expect(JSON.parse(error.message).details).toStrictEqual({
           error: expectedMessage,
         })
       })
@@ -558,7 +558,7 @@ describe('createTableRow runBatch', () => {
 
     expect(mocks.loggerError).toHaveBeenCalledOnce()
     const [, fields] = mocks.loggerError.mock.calls[0]
-    expect(fields).toEqual({
+    expect(fields).toStrictEqual({
       event: 'm365-excel-create-table-row-unexpected-error',
       errorName: 'Error',
       errorMessage: 'boom',
@@ -595,13 +595,15 @@ describe('createTableRow runBatch', () => {
 
     const results = await createTableRowAction.runBatch!(jobs)
 
-    expect(results[0]).toEqual({ status: 'success' })
+    expect(results[0]).toStrictEqual({ status: 'success' })
     const { error } = results[1] as { status: 'failed'; error: StepError }
     expect(results[1].status).toBe('failed')
     expect(error).toBeInstanceOf(StepError)
     expect(error.kind).toBe('internal')
     expect(error.cause).toBe(buildError)
-    expect(JSON.parse(error.message).details).toEqual({ error: 'unexpected' })
+    expect(JSON.parse(error.message).details).toStrictEqual({
+      error: 'unexpected',
+    })
   })
 
   it('rethrows a transient access-check error so the whole batch retries', async () => {
@@ -693,7 +695,7 @@ describe('createTableRow runBatch', () => {
   })
 
   it('is a no-op for an empty batch', async () => {
-    await expect(createTableRowAction.runBatch!([])).resolves.toEqual([])
+    await expect(createTableRowAction.runBatch!([])).resolves.toStrictEqual([])
     expect(mocks.acquire).not.toHaveBeenCalled()
   })
 })
@@ -719,7 +721,7 @@ describe('createTableRow run (single-row delegation)', () => {
 
     expect(postCalls()).toHaveLength(1)
     const [, , postConfig] = postCalls()[0]
-    expect(postConfig.data.values).toEqual([['Solo', '99']])
+    expect(postConfig.data.values).toStrictEqual([['Solo', '99']])
     // 9 + 1 + (0 + 0) + 1 = 11
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: { sheetRowNumber: 11, success: true },

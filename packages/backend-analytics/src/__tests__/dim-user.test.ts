@@ -58,7 +58,7 @@ describe(addAgency, () => {
   it('returns one row per user with every declared column', () => {
     const rows = addAgency([sqlRow('officer@tech.gov.sg')], mapping)
 
-    expect(Object.keys(rows[0]).sort()).toEqual(
+    expect(Object.keys(rows[0]).sort()).toStrictEqual(
       Object.keys(table.columns).sort(),
     )
     expect(rows[0]).toMatchObject({
@@ -81,7 +81,11 @@ describe(addAgency, () => {
       mapping,
     )
 
-    expect(rows.map((row) => row.is_internal)).toEqual([true, true, false])
+    expect(rows.map((row) => row.is_internal)).toStrictEqual([
+      true,
+      true,
+      false,
+    ])
   })
 
   it('maps a new subdomain to its parent domain and logs it', () => {
@@ -129,7 +133,7 @@ describe(toDimUserSqlRow, () => {
       deleted_at: null,
     }) as Parameters<typeof toDimUserSqlRow>[0]
 
-    expect(toDimUserSqlRow(user)).toEqual({
+    expect(toDimUserSqlRow(user)).toStrictEqual({
       user_id: 'user-1',
       email: 'officer@tech.gov.sg',
       is_verified: true,

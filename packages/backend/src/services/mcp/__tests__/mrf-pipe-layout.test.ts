@@ -134,7 +134,7 @@ describe(orderMrfPipeSteps, () => {
       ),
     )
 
-    expect(keys(ordered)).toEqual([
+    expect(keys(ordered)).toStrictEqual([
       'newSubmission',
       'approve2',
       'reject2',
@@ -147,7 +147,7 @@ describe(orderMrfPipeSteps, () => {
       pipe(action('b', 2), action('a', 2), action('c', 2)),
     )
 
-    expect(keys(ordered)).toEqual(['newSubmission', 'b', 'a', 'c'])
+    expect(keys(ordered)).toStrictEqual(['newSubmission', 'b', 'a', 'c'])
   })
 
   it('moves an If block with the steps inside it', () => {
@@ -158,7 +158,12 @@ describe(orderMrfPipeSteps, () => {
       { ...action('inner', 0), mrfStage: undefined, position: 4 },
     ])
 
-    expect(keys(ordered)).toEqual(['newSubmission', 'ifThen', 'inner', 'later'])
+    expect(keys(ordered)).toStrictEqual([
+      'newSubmission',
+      'ifThen',
+      'inner',
+      'later',
+    ])
   })
 
   it('renumbers the positions of the ordered steps', () => {
@@ -166,7 +171,7 @@ describe(orderMrfPipeSteps, () => {
       pipe(action('final', 3), action('approve2', 2)),
     )
 
-    expect(ordered.map((s) => s.position)).toEqual([1, 2, 3])
+    expect(ordered.map((s) => s.position)).toStrictEqual([1, 2, 3])
   })
 })
 
@@ -181,7 +186,7 @@ describe(getMrfExecutionPaths, () => {
       getMrfExecutionPaths([first, approved, rejected, last]).map((path) =>
         path.map((step) => step.key),
       ),
-    ).toEqual([
+    ).toStrictEqual([
       ['first', 'approved', 'last'],
       ['first', 'rejected'],
     ])
@@ -201,6 +206,6 @@ describe(getMrfExecutionPaths, () => {
       getMrfExecutionPaths([ifThen, inside, action('last', 3)]).map((path) =>
         path.map((step) => step.key),
       ),
-    ).toEqual([['last'], ['ifThen', 'inside']])
+    ).toStrictEqual([['last'], ['ifThen', 'inside']])
   })
 })

@@ -278,7 +278,7 @@ describe('If-then', () => {
       ]
       const result = await ifThenAction.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'jump-to-step', stepId: 'branch-2' },
       })
       expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -295,7 +295,7 @@ describe('If-then', () => {
       })
       const result = await ifThenAction.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'jump-to-step', stepId: 'branch-2' },
       })
       expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -316,7 +316,7 @@ describe('If-then', () => {
       mocks.stepQueryResult.mockResolvedValue(FLAT_PIPE_STEPS.slice(0, 3))
       const result = await ifThenAction.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'stop-execution' },
       })
       expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -331,7 +331,7 @@ describe('If-then', () => {
       delete $.step.parameters.conditions
       const result = await ifThenAction.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'jump-to-step', stepId: 'branch-2' },
       })
       expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -432,7 +432,7 @@ describe('If-then', () => {
 
         const result = await ifThenAction.run!($)
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           nextStep: { command: 'jump-to-step', stepId: expectedNextStepId },
         })
         expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -460,7 +460,7 @@ describe('If-then', () => {
 
         const result = await ifThenAction.run!($)
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           nextStep: { command: 'jump-to-step', stepId: expectedNextStepId },
         })
         expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -489,7 +489,7 @@ describe('If-then', () => {
 
         const result = await ifThenAction.run!($)
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           nextStep: { command: 'stop-execution' },
         })
         expect(mocks.setActionItem).toHaveBeenCalledWith({

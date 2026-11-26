@@ -102,7 +102,7 @@ describe(evaluateConditionGroups, () => {
     ])
 
     expect(err.kind).toBe('config')
-    expect(JSON.parse(err.message)).toEqual({
+    expect(JSON.parse(err.message)).toStrictEqual({
       name: 'Error in condition group 1: Non-number used in field for comparison',
       solution: 'Check that the condition has been configured properly.',
       kind: 'config',
@@ -116,7 +116,7 @@ describe(evaluateConditionGroups, () => {
     ])
 
     expect(err.kind).toBe('internal')
-    expect(JSON.parse(err.message)).toEqual({
+    expect(JSON.parse(err.message)).toStrictEqual({
       name: "Error in condition group 2: Cannot read properties of undefined (reading 'toString')",
       solution: 'Check that the condition has been configured properly.',
       kind: 'internal',

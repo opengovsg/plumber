@@ -309,7 +309,7 @@ describe(getStepContext, () => {
       flowWithoutForEach.steps[0],
     )
 
-    expect(context).toEqual({
+    expect(context).toStrictEqual({
       forEachStepPosition: -1,
       stepPositions: {},
       isForEachStep: false,
@@ -321,7 +321,7 @@ describe(getStepContext, () => {
     const context = getStepContext(mockFlow, mockFlow.steps[1])
 
     expect(context.forEachStepPosition).toBe(2)
-    expect(context.stepPositions).toEqual({
+    expect(context.stepPositions).toStrictEqual({
       [mockFlow.steps[0].id]: 1,
       [mockFlow.steps[1].id]: 2,
       [mockFlow.steps[2].id]: 3,
@@ -335,7 +335,7 @@ describe(getStepContext, () => {
     const context = getStepContext(mockFlow, mockFlow.steps[3])
 
     expect(context.forEachStepPosition).toBe(2)
-    expect(context.stepPositions).toEqual({
+    expect(context.stepPositions).toStrictEqual({
       [mockFlow.steps[0].id]: 1,
       [mockFlow.steps[1].id]: 2,
       [mockFlow.steps[2].id]: 3,
@@ -361,7 +361,7 @@ describe(getStepContext, () => {
   it('should return correct step positions', () => {
     const context = getStepContext(mockFlow, mockFlow.steps[1])
 
-    expect(context.stepPositions).toEqual({
+    expect(context.stepPositions).toStrictEqual({
       [mockFlow.steps[0].id]: 1,
       [mockFlow.steps[1].id]: 2,
       [mockFlow.steps[2].id]: 3,
@@ -527,7 +527,7 @@ describe(computeForEachParameters, () => {
         },
       })
 
-      expect(result).toEqual(expected)
+      expect(result).toStrictEqual(expected)
     },
   )
 
@@ -605,7 +605,7 @@ describe(computeForEachParameters, () => {
         },
       })
 
-      expect(result).toEqual(expected)
+      expect(result).toStrictEqual(expected)
     },
   )
 
@@ -631,7 +631,7 @@ describe(computeForEachParameters, () => {
         forEachContext: baseForEachContext,
       })
 
-      expect(result).toEqual(expected)
+      expect(result).toStrictEqual(expected)
     },
   )
 
@@ -647,7 +647,7 @@ describe(computeForEachParameters, () => {
       forEachContext: baseForEachContext,
     })
 
-    expect(result).toEqual('')
+    expect(result).toStrictEqual('')
   })
 
   it('should handle missing forEachContext gracefully', () => {

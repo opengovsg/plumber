@@ -193,7 +193,7 @@ describe(getExecutions, () => {
 
       // Check that executions are ordered by created_at desc
       const executionIds = result!.edges.map((edge) => edge!.node!.id)
-      expect(executionIds).toEqual([
+      expect(executionIds).toStrictEqual([
         executions[2].id,
         executions[1].id,
         executions[0].id,
@@ -236,7 +236,7 @@ describe(getExecutions, () => {
 
       // Verify execution steps are fetched correctly
       const stepIds = executionNode!.executionSteps!.map((step) => step!.stepId)
-      expect(stepIds).toEqual(
+      expect(stepIds).toStrictEqual(
         expect.arrayContaining([
           testSteps[0].id,
           testSteps[1].id,
@@ -300,7 +300,7 @@ describe(getExecutions, () => {
 
       // Check that all expected statuses are present (order may vary due to same created_at)
       const statuses = result!.edges.map((edge) => edge!.node!.status)
-      expect(statuses).toEqual(
+      expect(statuses).toStrictEqual(
         expect.arrayContaining(['success', 'failure', null]),
       )
       expect(statuses).toHaveLength(3)
@@ -336,7 +336,7 @@ describe(getExecutions, () => {
       // Ensure different results
       const firstPageIds = firstPage!.edges.map((edge) => edge!.node!.id)
       const secondPageIds = secondPage!.edges.map((edge) => edge!.node!.id)
-      expect(firstPageIds).not.toEqual(secondPageIds)
+      expect(firstPageIds).not.toStrictEqual(secondPageIds)
     })
 
     it('should handle last page correctly', async () => {
@@ -409,7 +409,9 @@ describe(getExecutions, () => {
 
       expect(step1ExecutionStep).toBeDefined()
       expect(step1ExecutionStep!.status).toBe('success') // Latest one should be success
-      expect(step1ExecutionStep!.dataOut).toEqual({ output: 'retry-result' })
+      expect(step1ExecutionStep!.dataOut).toStrictEqual({
+        output: 'retry-result',
+      })
     })
 
     it('should handle multiple steps with multiple retries correctly', async () => {
@@ -522,14 +524,14 @@ describe(getExecutions, () => {
 
         expect(executionStep).toBeDefined()
         expect(executionStep!.status).toBe('success')
-        expect(executionStep!.dataOut).toEqual({ output: expectedOutput })
-        expect(executionStep!.dataIn).toEqual({ input: expectedInput })
+        expect(executionStep!.dataOut).toStrictEqual({ output: expectedOutput })
+        expect(executionStep!.dataIn).toStrictEqual({ input: expectedInput })
       })
 
       // Verify ordering by step_id within the execution
       const stepIds = executionNode!.executionSteps!.map((es) => es!.stepId)
       const sortedStepIds = [...stepIds].sort()
-      expect(stepIds).toEqual(sortedStepIds)
+      expect(stepIds).toStrictEqual(sortedStepIds)
     })
   })
 

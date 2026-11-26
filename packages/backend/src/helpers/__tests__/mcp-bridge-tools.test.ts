@@ -126,7 +126,7 @@ const mockTraceId = 'trace-123'
 describe(createMcpBridgeTools, () => {
   it('contains list_apps and create_pipe tools', () => {
     const tools = createMcpBridgeTools(mockUser, mockTraceId)
-    expect(Object.keys(tools)).toEqual([
+    expect(Object.keys(tools)).toStrictEqual([
       'list_apps',
       'list_columns',
       'get_flow',
@@ -177,7 +177,7 @@ describe(createMcpBridgeTools, () => {
     expect(onPipeChange).toHaveBeenCalledWith(
       '123e4567-e89b-12d3-a456-426614174000',
     )
-    expect(result).toEqual({ pipeId: 'f1', active: false })
+    expect(result).toStrictEqual({ pipeId: 'f1', active: false })
   })
 
   it('returns a structured error when a step update hits a published pipe', async () => {
@@ -202,7 +202,7 @@ describe(createMcpBridgeTools, () => {
       { toolCallId: 'update_step_parameters', messages: [] },
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       error:
         'This pipe is published. Ask the user to unpublish it before making changes.',
       pipePublished: true,
@@ -222,7 +222,7 @@ describe(createMcpBridgeTools, () => {
       { toolCallId: 'execute_step', messages: [] },
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       error:
         'This pipe is published. Ask the user to unpublish it before making changes.',
       pipePublished: true,
@@ -244,7 +244,7 @@ describe(createMcpBridgeTools, () => {
       { toolCallId: 'create_step', messages: [] },
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       error:
         'This pipe is published. Ask the user to unpublish it before making changes.',
       pipePublished: true,
@@ -262,7 +262,7 @@ describe(createMcpBridgeTools, () => {
       { toolCallId: 'delete_step', messages: [] },
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       error:
         'This pipe is published. Ask the user to unpublish it before making changes.',
       pipePublished: true,
@@ -286,7 +286,7 @@ describe(createMcpBridgeTools, () => {
       { toolCallId: 'register_connection', messages: [] },
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       error:
         'This pipe is published. Ask the user to unpublish it before making changes.',
       pipePublished: true,
@@ -418,7 +418,7 @@ describe(createMcpBridgeTools, () => {
         },
         { toolCallId: 'create_tile', messages: [] },
       ),
-    ).resolves.toEqual({ error: 'Pipe not found' })
+    ).resolves.toStrictEqual({ error: 'Pipe not found' })
   })
 
   it('add_tile_columns calls addTileColumnsService with camelCase args', async () => {
@@ -468,7 +468,7 @@ describe(createMcpBridgeTools, () => {
         },
         { toolCallId: 'add_tile_columns', messages: [] },
       ),
-    ).resolves.toEqual({ error: 'Tile not found' })
+    ).resolves.toStrictEqual({ error: 'Tile not found' })
   })
 
   it('update_step_parameters calls updateStepParametersService with camelCase args', async () => {
@@ -752,7 +752,7 @@ describe(createMcpBridgeTools, () => {
       { toolCallId: 'create_pipe', messages: [] },
     )
     const { steps } = vi.mocked(createFlowWithStepsService).mock.lastCall![0]
-    expect(steps.map((step) => step.key)).toEqual([
+    expect(steps.map((step) => step.key)).toStrictEqual([
       'newSubmission',
       'ifThen',
       'sendMessageToChannel',
@@ -781,7 +781,7 @@ describe(createMcpBridgeTools, () => {
       ],
     }) as { steps: Record<string, unknown>[] }
 
-    expect(parsed.steps[1].steps).toEqual([
+    expect(parsed.steps[1].steps).toStrictEqual([
       { app_key: 'slack', action_key: 'sendMessageToChannel' },
     ])
     expect(tools.create_pipe.description).toContain('If block')

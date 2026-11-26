@@ -88,7 +88,7 @@ describe(parseWorkflowMetadata, () => {
           a.isApproval,
           a.approvalBranch,
         ]),
-      ).toEqual([
+      ).toStrictEqual([
         ['Approval', true, undefined],
         ['Email approved', undefined, undefined],
         ['Email rejected', undefined, 'reject'],
@@ -129,7 +129,7 @@ steps:
 
       expect(
         result.actions.map((a) => [a.config.stepName, a.approvalBranch]),
-      ).toEqual([
+      ).toStrictEqual([
         ['Manager', undefined],
         ['Email manager rejected', 'reject'],
         ['Director', undefined],
@@ -175,10 +175,9 @@ steps:
         approvalBranch: 'reject',
         ifThenChildCount: 2,
       })
-      expect(result.actions.slice(3).map((a) => a.approvalBranch)).toEqual([
-        'reject',
-        'reject',
-      ])
+      expect(
+        result.actions.slice(3).map((a) => a.approvalBranch),
+      ).toStrictEqual(['reject', 'reject'])
     })
 
     it('checks the for-each and delay rules on each path separately', () => {
@@ -251,7 +250,7 @@ steps:
     it('lets a proposal show a stage step so the preview can draw it', () => {
       const result = parseWorkflowMetadata(MRF_PROPOSAL)
 
-      expect(result.actions.map((a) => [a.appKey, a.key])).toEqual([
+      expect(result.actions.map((a) => [a.appKey, a.key])).toStrictEqual([
         ['formsg', 'mrfSubmission'],
         ['postman', 'sendTransactionalEmail'],
       ])

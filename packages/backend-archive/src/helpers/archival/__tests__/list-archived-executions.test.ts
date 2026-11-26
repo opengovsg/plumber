@@ -39,7 +39,7 @@ describe(listArchivedExecutions, () => {
       s3Client: s3,
     })
 
-    expect(ids).toEqual(['exec-a', 'exec-b'])
+    expect(ids).toStrictEqual(['exec-a', 'exec-b'])
   })
 
   it('uses the correct prefix and bucket', async () => {
@@ -75,7 +75,7 @@ describe(listArchivedExecutions, () => {
       s3Client: s3,
     })
 
-    expect(ids).toEqual(['exec-a', 'exec-b'])
+    expect(ids).toStrictEqual(['exec-a', 'exec-b'])
     expect(s3.send as ReturnType<typeof vi.fn>).toHaveBeenCalledTimes(2)
   })
 
@@ -87,6 +87,6 @@ describe(listArchivedExecutions, () => {
       s3Client: s3,
     })
 
-    expect(ids).toEqual([])
+    expect(ids).toStrictEqual([])
   })
 })

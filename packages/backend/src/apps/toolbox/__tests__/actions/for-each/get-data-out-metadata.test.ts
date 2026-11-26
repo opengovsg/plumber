@@ -63,7 +63,7 @@ describe(getDataOutMetadata, () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         iteration: {
           label: 'Item number',
           displayedValue: '1',
@@ -96,7 +96,7 @@ describe(getDataOutMetadata, () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         iteration: {
           label: 'Item number',
           displayedValue: '1',
@@ -129,7 +129,7 @@ describe(getDataOutMetadata, () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         iteration: {
           label: 'Item number',
           displayedValue: '1',
@@ -162,7 +162,7 @@ describe(getDataOutMetadata, () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         iteration: {
           label: 'Item number',
           displayedValue: '',
@@ -215,7 +215,7 @@ describe(getDataOutMetadata, () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         items: {
           columns: [
@@ -276,7 +276,7 @@ describe(getDataOutMetadata, () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         iteration: { label: 'Item number', displayedValue: '' },
         items: {
@@ -319,7 +319,7 @@ describe(getDataOutMetadata, () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         items: {
           columns: [
@@ -370,7 +370,7 @@ describe(getDataOutMetadata, () => {
         const executionStep = createMockExecutionStep(dataOut)
         const result = await getDataOutMetadata(executionStep)
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           ...GENERIC_TABLE_EXPECTED_RESULT,
           items: {
             ...GENERIC_TABLE_EXPECTED_RESULT.items,
@@ -418,7 +418,7 @@ describe(getDataOutMetadata, () => {
         const executionStep = createMockExecutionStep(dataOut)
         const result = await getDataOutMetadata(executionStep)
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           ...GENERIC_TABLE_EXPECTED_RESULT,
           items: {
             ...GENERIC_TABLE_EXPECTED_RESULT.items,
@@ -466,7 +466,7 @@ describe(getDataOutMetadata, () => {
         const executionStep = createMockExecutionStep(dataOut)
         const result = await getDataOutMetadata(executionStep)
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           ...GENERIC_TABLE_EXPECTED_RESULT,
           items: {
             ...GENERIC_TABLE_EXPECTED_RESULT.items,
@@ -523,7 +523,7 @@ describe(getDataOutMetadata, () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         items: {
           columns: [
@@ -589,7 +589,7 @@ describe(getDataOutMetadata, () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         iteration: {
           label: 'Item number',
@@ -650,7 +650,7 @@ describe(getDataOutMetadata, () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         items: {
           columns: [
@@ -722,7 +722,7 @@ describe(getDataOutMetadata, () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         items: {
           columns: [
@@ -901,7 +901,7 @@ describe(getDataOutMetadata, () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         items: {
           columns: [

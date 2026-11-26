@@ -229,7 +229,7 @@ describe('actionStepsSchema validation', () => {
 
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(true)
-      expect(result.data?.[0].parameters).toEqual({
+      expect(result.data?.[0].parameters).toStrictEqual({
         depth: 0,
         branchName: 'Branch',
       })

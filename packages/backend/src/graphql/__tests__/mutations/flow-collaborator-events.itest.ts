@@ -83,7 +83,7 @@ describe('flow collaborator events', () => {
     await upsert('viewer')
 
     const base = { flow_id: flow.id, collaborator_user_id: collaborator.id }
-    expect(sentEvents()).toEqual([
+    expect(sentEvents()).toStrictEqual([
       {
         event: 'flow_collaborator_added',
         ...base,
@@ -169,7 +169,7 @@ describe('flow collaborator events', () => {
       context,
     )
 
-    expect(sentEvents()).toEqual([
+    expect(sentEvents()).toStrictEqual([
       {
         event: 'flow_collaborator_added',
         flow_id: flow.id,
@@ -200,7 +200,7 @@ describe('flow collaborator events', () => {
     await removal.commit()
     await save
 
-    expect(sentEvents()).toEqual([
+    expect(sentEvents()).toStrictEqual([
       {
         event: 'flow_collaborator_added',
         flow_id: flow.id,

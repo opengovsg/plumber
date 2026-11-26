@@ -298,7 +298,7 @@ describe('step model', () => {
         NO_SEQSCAN,
       )
 
-      expect(indexNames(plan)).toEqual([
+      expect(indexNames(plan)).toStrictEqual([
         'executions_flow_id_test_run_created_at_index',
         'execution_steps_execution_id_index',
       ])
@@ -416,7 +416,7 @@ describe('step model', () => {
       await Step.query().findById(stepId).patch({ parameters })
 
       const stored = await Step.query().findById(stepId)
-      expect(stored?.parameters).toEqual(parameters)
+      expect(stored?.parameters).toStrictEqual(parameters)
     })
   })
 })

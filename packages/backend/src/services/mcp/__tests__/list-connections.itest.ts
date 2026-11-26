@@ -30,7 +30,7 @@ describe(listConnectionsService, () => {
 
     const result = await listConnectionsService(user)
 
-    expect(result).toEqual(
+    expect(result).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: conn.id,
@@ -159,7 +159,7 @@ describe(listConnectionsService, () => {
     const result = await listConnectionsService(user, 'm365-excel')
 
     expect(getSystemAddedConnections).toHaveBeenCalledWith(user)
-    expect(result).toEqual([
+    expect(result).toStrictEqual([
       {
         id: mockConn.id,
         appKey: 'm365-excel',

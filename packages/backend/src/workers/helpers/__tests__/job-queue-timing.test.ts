@@ -30,7 +30,7 @@ describe(getJobQueueTimingTags, () => {
       data: { flowId: 'f', executionId: 'e', stepId: 's' },
     })
 
-    expect(getJobQueueTimingTags(job)).toEqual({
+    expect(getJobQueueTimingTags(job)).toStrictEqual({
       jobEnqueueTime: 1000,
       jobDelay: 500,
       attempts: 2,
@@ -47,7 +47,7 @@ describe(getJobQueueTimingTags, () => {
       data: { flowId: 'f', executionId: 'e', stepId: 's' },
     })
 
-    expect(getJobQueueTimingTags(job)).toEqual({
+    expect(getJobQueueTimingTags(job)).toStrictEqual({
       jobEnqueueTime: 1000,
       jobDelay: 0,
       attempts: 1,
@@ -70,7 +70,7 @@ describe(getJobQueueTimingTags, () => {
       },
     })
 
-    expect(getJobQueueTimingTags(job)).toEqual({
+    expect(getJobQueueTimingTags(job)).toStrictEqual({
       jobEnqueueTime: 8000,
       jobDelay: 0,
       attempts: 3,

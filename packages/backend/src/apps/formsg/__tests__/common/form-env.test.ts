@@ -63,7 +63,7 @@ describe('Form environment handling', () => {
       'returns the appropriate form env when given a valid form ID ($formId = $expectedEnv)',
       ({ formId, expectedEnv }) => {
         $.auth.data.formId = formId
-        expect(parseFormEnv($)).toEqual(expectedEnv)
+        expect(parseFormEnv($)).toStrictEqual(expectedEnv)
       },
     )
 
@@ -105,14 +105,14 @@ describe('Form environment handling', () => {
 
     it('returns prod sdk if the input environment is prod', () => {
       const sdkMode = getSdk('prod') as unknown as string
-      expect(sdkMode).toEqual('production')
+      expect(sdkMode).toStrictEqual('production')
     })
 
     it.each(['stg', 'uat'] as const)(
       'returns staging sdk if the input environment is not prod',
       (env) => {
         const sdkMode = getSdk(env) as unknown as string
-        expect(sdkMode).toEqual('staging')
+        expect(sdkMode).toStrictEqual('staging')
       },
     )
   })

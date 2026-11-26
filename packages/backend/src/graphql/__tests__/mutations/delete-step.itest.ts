@@ -145,7 +145,7 @@ describe('deleteStep mutation', () => {
     expect(steps[0].type).toBe('trigger')
     expect(steps[0].key).toBeNull()
     expect(steps[0].appKey).toBeNull()
-    expect(steps[0].parameters).toEqual({})
+    expect(steps[0].parameters).toStrictEqual({})
   })
 
   it('should delete contiguous action steps and update positions', async () => {
@@ -354,7 +354,7 @@ describe('deleteStep mutation', () => {
       )
 
       const steps = await currentSteps()
-      expect(steps.map((s) => s.id)).toEqual([
+      expect(steps.map((s) => s.id)).toStrictEqual([
         steps[0].id, // trigger
         after.id,
       ])
@@ -377,7 +377,7 @@ describe('deleteStep mutation', () => {
       )
 
       const steps = await currentSteps()
-      expect(steps.map((s) => s.id)).toEqual([steps[0].id, after.id])
+      expect(steps.map((s) => s.id)).toStrictEqual([steps[0].id, after.id])
     })
 
     it('never expands a legacy (marker-less) if-then', async () => {
@@ -395,7 +395,7 @@ describe('deleteStep mutation', () => {
       // Only the if-then is deleted. The following steps keep old-client
       // single-id delete semantics.
       const steps = await currentSteps()
-      expect(steps.map((s) => s.id)).toEqual([steps[0].id, s3.id, s4.id])
+      expect(steps.map((s) => s.id)).toStrictEqual([steps[0].id, s3.id, s4.id])
     })
 
     it('repoints a surviving block to its new highest member when the endStep is deleted', async () => {
@@ -444,7 +444,7 @@ describe('deleteStep mutation', () => {
 
       // Only the if-then is deleted; its member survives.
       const steps = await currentSteps()
-      expect(steps.map((s) => s.id)).toEqual([steps[0].id, s3.id])
+      expect(steps.map((s) => s.id)).toStrictEqual([steps[0].id, s3.id])
       expect(loggerErrorSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           event: 'if-then-dangling-end-step',

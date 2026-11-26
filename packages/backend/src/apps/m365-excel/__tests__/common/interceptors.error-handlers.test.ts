@@ -126,9 +126,9 @@ describe('M365 request error handlers', () => {
       })
       .catch((error): void => {
         expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayType).toEqual('step')
-        expect(error.delayInMs).toEqual(DEFAULT_DELAY_MS)
-        expect(JSON.parse(error.message).error).toEqual(
+        expect(error.delayType).toStrictEqual('step')
+        expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
+        expect(JSON.parse(error.message).error).toStrictEqual(
           'Retrying HTTP 404 from M365 Excel',
         )
         expect(error.kind).toBe('third-party')
@@ -179,8 +179,8 @@ describe('M365 request error handlers', () => {
         })
         .catch((error): void => {
           expect(error).toBeInstanceOf(RetriableError)
-          expect(error.delayType).toEqual('step')
-          expect(error.delayInMs).toEqual(DEFAULT_DELAY_MS)
+          expect(error.delayType).toStrictEqual('step')
+          expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
           expect(error.kind).toBe('third-party')
         })
       expect(mocks.logWarning).toHaveBeenCalledWith(
@@ -199,8 +199,8 @@ describe('M365 request error handlers', () => {
       })
       .catch((error): void => {
         expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayType).toEqual('step')
-        expect(error.delayInMs).toEqual(123_000)
+        expect(error.delayType).toStrictEqual('step')
+        expect(error.delayInMs).toStrictEqual(123_000)
       })
     expect(mocks.logWarning).toHaveBeenCalledWith(
       expect.stringContaining('HTTP 503'),
@@ -217,8 +217,8 @@ describe('M365 request error handlers', () => {
       })
       .catch((error): void => {
         expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayType).toEqual('step')
-        expect(error.delayInMs).toEqual(DEFAULT_DELAY_MS)
+        expect(error.delayType).toStrictEqual('step')
+        expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
       })
     expect(mocks.logWarning).toHaveBeenCalledWith(
       expect.stringContaining('HTTP 503'),
@@ -235,8 +235,8 @@ describe('M365 request error handlers', () => {
       })
       .catch((error): void => {
         expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayType).toEqual('queue')
-        expect(JSON.parse(error.message).error).toEqual(
+        expect(error.delayType).toStrictEqual('queue')
+        expect(JSON.parse(error.message).error).toStrictEqual(
           'Rate limited by Microsoft Graph.',
         )
         expect(error.kind).toBe('internal')
@@ -256,9 +256,9 @@ describe('M365 request error handlers', () => {
       })
       .catch((error): void => {
         expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayInMs).toEqual(123_000)
-        expect(error.delayType).toEqual('group')
-        expect(JSON.parse(error.message).error).toEqual(
+        expect(error.delayInMs).toStrictEqual(123_000)
+        expect(error.delayType).toStrictEqual('group')
+        expect(JSON.parse(error.message).error).toStrictEqual(
           'Retrying HTTP 429 from Excel endpoint',
         )
         expect(error.kind).toBe('internal')
@@ -274,8 +274,8 @@ describe('M365 request error handlers', () => {
       })
       .catch((error): void => {
         expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayType).toEqual('queue')
-        expect(JSON.parse(error.message).error).toEqual(
+        expect(error.delayType).toStrictEqual('queue')
+        expect(JSON.parse(error.message).error).toStrictEqual(
           'Bandwidth limited by Microsoft Graph.',
         )
         expect(error.kind).toBe('internal')
@@ -307,9 +307,9 @@ describe('M365 request error handlers', () => {
         })
         .catch((error): void => {
           expect(error).toBeInstanceOf(RetriableError)
-          expect(error.delayType).toEqual('step')
-          expect(error.delayInMs).toEqual(DEFAULT_DELAY_MS)
-          expect(error.maxAttempts).toEqual(EXCEL_504_MAX_ATTEMPTS)
+          expect(error.delayType).toStrictEqual('step')
+          expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
+          expect(error.maxAttempts).toStrictEqual(EXCEL_504_MAX_ATTEMPTS)
           expect(error.kind).toBe(kind)
           // Message contains the user-friendly error (will be saved as errorDetails)
           expect(error.message).toContain('Excel request timed out')
@@ -390,7 +390,7 @@ describe('M365 request error handlers', () => {
   })
 
   it('does not throw error if response is success', async () => {
-    await expect(http.get('/test-url')).resolves.toEqual(
+    await expect(http.get('/test-url')).resolves.toStrictEqual(
       expect.objectContaining({ data: 'test-data', status: 200 }),
     )
   })

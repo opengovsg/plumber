@@ -303,7 +303,7 @@ describe(getFlowConnections, () => {
       const result = await getFlowConnections({}, { flowId: flow.id }, context)
 
       expect(result).toHaveLength(2)
-      expect(result).toEqual(
+      expect(result).toStrictEqual(
         expect.arrayContaining([
           expect.objectContaining({
             flowId: flow.id,

@@ -129,7 +129,7 @@ describe('mrf-submission action gating rules (integration)', () => {
       const $ = createGlobalVariable(mrfStep, execution)
       const result = await action.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -207,7 +207,7 @@ describe('mrf-submission action gating rules (integration)', () => {
       const $ = createGlobalVariable(mrfStepB, execution)
       const result = await action.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -226,7 +226,7 @@ describe('mrf-submission action gating rules (integration)', () => {
       const $ = createGlobalVariable(mrfStep, execution)
       const result = await action.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -343,7 +343,7 @@ describe('mrf-submission action gating rules (integration)', () => {
 
       const $ = createGlobalVariable(mrfStep3, execution)
 
-      await expect(action.run!($)).resolves.toEqual({
+      await expect(action.run!($)).resolves.toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -351,7 +351,7 @@ describe('mrf-submission action gating rules (integration)', () => {
     it('should pause execution before the if-then itself has run', async () => {
       const $ = createGlobalVariable(mrfStep3, execution)
 
-      await expect(action.run!($)).resolves.toEqual({
+      await expect(action.run!($)).resolves.toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -367,7 +367,7 @@ describe('mrf-submission action gating rules (integration)', () => {
 
       const $ = createGlobalVariable(mrfStep3, execution)
 
-      await expect(action.run!($)).resolves.toEqual({
+      await expect(action.run!($)).resolves.toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -474,7 +474,7 @@ describe('mrf-submission action gating rules (integration)', () => {
 
       const $ = createGlobalVariable(mrfStep3, execution)
 
-      await expect(action.run!($)).resolves.toEqual({
+      await expect(action.run!($)).resolves.toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })

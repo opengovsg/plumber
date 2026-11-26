@@ -417,7 +417,7 @@ describe(generateSchemaFromFields, () => {
       const result = schema.safeParse({})
 
       assert(result.success === true)
-      expect(result.data).toEqual({})
+      expect(result.data).toStrictEqual({})
     })
 
     it('should reject non-empty object when schema is empty', () => {

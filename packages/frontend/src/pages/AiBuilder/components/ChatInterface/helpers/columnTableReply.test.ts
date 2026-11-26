@@ -17,7 +17,7 @@ const sampleData: ColumnTableData = {
 
 describe(buildEditableRows, () => {
   it('maps draft/include to editable value/checked state', () => {
-    expect(buildEditableRows(sampleData)).toEqual([
+    expect(buildEditableRows(sampleData)).toStrictEqual([
       {
         id: 'col-a',
         name: 'Name',

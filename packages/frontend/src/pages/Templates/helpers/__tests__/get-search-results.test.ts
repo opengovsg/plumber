@@ -19,7 +19,7 @@ describe('getSearchResults', () => {
       limit: 5,
     })
 
-    expect(results.map((template) => template.id)).toEqual(['c', 'a'])
+    expect(results.map((template) => template.id)).toStrictEqual(['c', 'a'])
   })
 
   it('drops matches the page does not list before applying the limit', () => {
@@ -29,6 +29,6 @@ describe('getSearchResults', () => {
       limit: 1,
     })
 
-    expect(results.map((template) => template.id)).toEqual(['b'])
+    expect(results.map((template) => template.id)).toStrictEqual(['b'])
   })
 })

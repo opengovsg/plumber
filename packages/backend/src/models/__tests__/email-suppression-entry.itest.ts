@@ -191,7 +191,7 @@ describe('EmailSuppressionEntry model', () => {
         'unknown@example.com',
       ])
 
-      expect(result).toEqual(['suppressed@example.com'])
+      expect(result).toStrictEqual(['suppressed@example.com'])
     })
 
     it('should return empty array when no emails are suppressed', async () => {
@@ -200,12 +200,12 @@ describe('EmailSuppressionEntry model', () => {
         'unknown@example.com',
       ])
 
-      expect(result).toEqual([])
+      expect(result).toStrictEqual([])
     })
 
     it('should return empty array for empty input', async () => {
       const result = await EmailSuppressionEntry.getSuppressedEmails([])
-      expect(result).toEqual([])
+      expect(result).toStrictEqual([])
     })
 
     it('should match suppressed emails case-insensitively', async () => {
@@ -213,7 +213,7 @@ describe('EmailSuppressionEntry model', () => {
         'SUPPRESSED@Example.com',
       ])
 
-      expect(result).toEqual(['suppressed@example.com'])
+      expect(result).toStrictEqual(['suppressed@example.com'])
     })
   })
 
@@ -230,7 +230,7 @@ describe('EmailSuppressionEntry model', () => {
         'suppressed@example.com',
       ])
 
-      expect(result).toEqual(['suppressed@example.com'])
+      expect(result).toStrictEqual(['suppressed@example.com'])
 
       const row = (await EmailSuppressionEntry.query().findOne({
         email: 'suppressed@example.com',
@@ -258,7 +258,7 @@ describe('EmailSuppressionEntry model', () => {
         'suppressed@example.com',
       ])
 
-      expect(result).toEqual([])
+      expect(result).toStrictEqual([])
 
       const row = (await EmailSuppressionEntry.query().findOne({
         email: 'suppressed@example.com',
@@ -272,7 +272,7 @@ describe('EmailSuppressionEntry model', () => {
         'unknown@example.com',
       ])
 
-      expect(result).toEqual([])
+      expect(result).toStrictEqual([])
     })
 
     it('should count each whitelist across re-suppression cycles', async () => {
@@ -296,7 +296,7 @@ describe('EmailSuppressionEntry model', () => {
 
     it('should return empty array for empty input', async () => {
       const result = await EmailSuppressionEntry.whitelistEmails([])
-      expect(result).toEqual([])
+      expect(result).toStrictEqual([])
     })
 
     it('should whitelist case-insensitively', async () => {
@@ -304,7 +304,7 @@ describe('EmailSuppressionEntry model', () => {
         'SUPPRESSED@Example.com',
       ])
 
-      expect(result).toEqual(['suppressed@example.com'])
+      expect(result).toStrictEqual(['suppressed@example.com'])
 
       const row = (await EmailSuppressionEntry.query().findOne({
         email: 'suppressed@example.com',

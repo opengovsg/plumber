@@ -4,7 +4,7 @@ import { parseSchedulerPipesCheckConfig } from '../config'
 
 describe(parseSchedulerPipesCheckConfig, () => {
   it('defaults the grace period to 900 seconds', () => {
-    expect(parseSchedulerPipesCheckConfig({})).toEqual({
+    expect(parseSchedulerPipesCheckConfig({})).toStrictEqual({
       missedRunGraceSeconds: 900,
     })
   })

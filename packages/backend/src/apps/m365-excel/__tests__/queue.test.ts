@@ -26,7 +26,7 @@ describe('Queue config', () => {
   })
 
   it('configures a delayable queue', () => {
-    expect(m365ExcelApp.queue!.isQueueDelayable).toEqual(true)
+    expect(m365ExcelApp.queue!.isQueueDelayable).toStrictEqual(true)
   })
 
   it('sets group ID to the file ID', async () => {
@@ -42,20 +42,20 @@ describe('Queue config', () => {
       executionId: 'test-step-id',
     })
 
-    expect(groupConfig).toEqual({
+    expect(groupConfig).toStrictEqual({
       id: 'mock-file-id',
     })
   })
 
   it('sets group concurrency to 1', () => {
-    expect(m365ExcelApp.queue!.groupLimits).toEqual({
+    expect(m365ExcelApp.queue!.groupLimits).toStrictEqual({
       type: 'concurrency',
       concurrency: 1,
     })
   })
 
   it('avoids bursting via a leaky bucket approach', () => {
-    expect(m365ExcelApp.queue!.queueRateLimit!.max).toEqual(1)
+    expect(m365ExcelApp.queue!.queueRateLimit!.max).toStrictEqual(1)
   })
 })
 
@@ -83,7 +83,7 @@ describe('Batch queue config', () => {
     // connectionId is in the key so a batch never mixes connections - that lets
     // runBatch authorize the whole batch with a single file-access check.
     // actionKey is in the key so a batch never mixes actions.
-    expect(groupConfig).toEqual({
+    expect(groupConfig).toStrictEqual({
       id: 'createTableRow::mock-file-id::{mock-table-id}::conn-1',
     })
   })
@@ -106,7 +106,7 @@ describe('Batch queue config', () => {
 
     // A missing connectionId is safe rather than thrown: such jobs share the
     // empty segment and runBatch's single access check fails them together.
-    expect(groupConfig).toEqual({
+    expect(groupConfig).toStrictEqual({
       id: 'createTableRow::mock-file-id::{mock-table-id}::',
     })
   })

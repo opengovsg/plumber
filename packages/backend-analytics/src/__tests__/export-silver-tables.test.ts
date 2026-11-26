@@ -133,7 +133,7 @@ describe('writeSilverTables to a local folder', () => {
       expect(body.subarray(0, 4).toString()).toBe('PAR1')
       await expect(
         readdir(path.join(dir, 'silver/test_table')),
-      ).resolves.toEqual(['current.parquet'])
+      ).resolves.toStrictEqual(['current.parquet'])
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
@@ -216,7 +216,7 @@ describe(writeAllSilverTables, () => {
       )
 
       expect(failingDay.fetchDay).toHaveBeenCalled()
-      expect((await readdir(path.join(dir, 'silver'))).sort()).toEqual([
+      expect((await readdir(path.join(dir, 'silver'))).sort()).toStrictEqual([
         'execution_inflight',
         'flow_step',
         'test_table',
@@ -254,7 +254,7 @@ describe(localDirSink, () => {
 
       const body = await readFile(path.join(dir, 'k/day.parquet'))
       expect([first, second].some((written) => written.equals(body))).toBe(true)
-      await expect(readdir(path.join(dir, 'k'))).resolves.toEqual([
+      await expect(readdir(path.join(dir, 'k'))).resolves.toStrictEqual([
         'day.parquet',
       ])
     } finally {
@@ -281,7 +281,7 @@ describe(selectSilverTables, () => {
           (tables as { name: string }[]).map((t) => t.name),
         ]),
       ),
-    ).toEqual({
+    ).toStrictEqual({
       tables: ['action_catalog'],
       changeTables: ['flow_step', 'flow_transfer', 'dim_user'],
       executionDayTables: ['execution_step_daily'],
@@ -333,8 +333,8 @@ describe(loadExecutionArchivalFloor, () => {
         bucket: 'analytics-bucket',
         now: new Date('2026-11-10T17:00:00.000Z'),
       }),
-    ).resolves.toEqual(new Date('2023-03-31T16:00:00.000Z'))
-    expect(s3.send.mock.calls.map(([command]) => command.input)).toEqual([
+    ).resolves.toStrictEqual(new Date('2023-03-31T16:00:00.000Z'))
+    expect(s3.send.mock.calls.map(([command]) => command.input)).toStrictEqual([
       expect.objectContaining({
         Bucket: 'analytics-bucket',
         Prefix: 'bronze/_completion/execution_daily/',

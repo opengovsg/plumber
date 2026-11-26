@@ -98,7 +98,7 @@ describe('getDataOutMetadata - MRF field filtering', () => {
       const result = (await getDataOutMetadata(executionStep))!
 
       // field2 is not in mrf.fields, so all its properties should be hidden
-      expect(result.fields.field2).toEqual({
+      expect(result.fields.field2).toStrictEqual({
         isHidden: true,
       })
     })
@@ -122,13 +122,13 @@ describe('getDataOutMetadata - MRF field filtering', () => {
       const result = (await getDataOutMetadata(executionStep))!
 
       // field1 is in mrf.fields, should have normal question/answer metadata
-      expect(result.fields.field1.question).toEqual(
+      expect(result.fields.field1.question).toStrictEqual(
         expect.objectContaining({
           type: 'text',
           label: expect.stringContaining('Question'),
         }),
       )
-      expect(result.fields.field1.answer).toEqual(
+      expect(result.fields.field1.answer).toStrictEqual(
         expect.objectContaining({
           type: 'text',
         }),
@@ -282,10 +282,10 @@ describe('getDataOutMetadata - MRF field filtering', () => {
       const result = (await getDataOutMetadata(executionStep))!
 
       // All fields should have the hidden structure
-      expect(result.fields.field1).toEqual({
+      expect(result.fields.field1).toStrictEqual({
         isHidden: true,
       })
-      expect(result.fields.field2).toEqual({
+      expect(result.fields.field2).toStrictEqual({
         isHidden: true,
       })
     })
@@ -328,7 +328,9 @@ describe('getDataOutMetadata - MRF field filtering', () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result!.fields.childrenbirthrecords_field2_childname_0).toEqual({
+      expect(
+        result!.fields.childrenbirthrecords_field2_childname_0,
+      ).toStrictEqual({
         isHidden: true,
       })
     })
@@ -358,13 +360,13 @@ describe('getDataOutMetadata - MRF field filtering', () => {
       const result = (await getDataOutMetadata(executionStep))!
 
       // Both fields should be visible with normal metadata
-      expect(result.fields.field1.question).toEqual(
+      expect(result.fields.field1.question).toStrictEqual(
         expect.objectContaining({
           type: 'text',
           label: expect.stringContaining('Question'),
         }),
       )
-      expect(result.fields.field2.question).toEqual(
+      expect(result.fields.field2.question).toStrictEqual(
         expect.objectContaining({
           type: 'text',
           label: expect.stringContaining('Question'),

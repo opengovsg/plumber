@@ -35,14 +35,14 @@ describe(addTileColumnsService, () => {
       columns: ['Test Column 0', 'New column'],
     })
 
-    expect(result.skipped).toEqual(['Test Column 0'])
+    expect(result.skipped).toStrictEqual(['Test Column 0'])
     expect(result.columns.map((column) => column.name)).toContain('New column')
     expect(result.columns.map((column) => column.name)).toContain(
       'Test Column 0',
     )
 
     const stored = await TableMetadata.query().findById(table.id)
-    expect(stored?.config).toEqual({})
+    expect(stored?.config).toStrictEqual({})
   })
 
   it('stamps each added column without updating the tile config', async () => {
@@ -83,14 +83,14 @@ describe(addTileColumnsService, () => {
       (column) => column.name === 'Priority',
     )
 
-    expect(stored?.config).toEqual({})
-    expect(notes?.config).toEqual({
+    expect(stored?.config).toStrictEqual({})
+    expect(notes?.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-add-1',
         tool: 'add_tile_columns',
       },
     })
-    expect(priority?.config).toEqual({
+    expect(priority?.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-add-2',
         tool: 'add_tile_columns',
@@ -120,7 +120,7 @@ describe(addTileColumnsService, () => {
     })
 
     const stored = await TableMetadata.query().findById(table.id)
-    expect(stored?.config).toEqual({})
+    expect(stored?.config).toStrictEqual({})
   })
 
   it('keeps the tile trace when add_tile_columns runs', async () => {
@@ -147,18 +147,18 @@ describe(addTileColumnsService, () => {
     const status = stored?.columns.find((column) => column.name === 'Status')
     const extra = stored?.columns.find((column) => column.name === 'Extra')
 
-    expect(stored?.config).toEqual({
+    expect(stored?.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-create',
       },
     })
-    expect(status?.config).toEqual({
+    expect(status?.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-create',
         tool: 'create_tile',
       },
     })
-    expect(extra?.config).toEqual({
+    expect(extra?.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-add',
         tool: 'add_tile_columns',
@@ -205,15 +205,15 @@ describe(addTileColumnsService, () => {
       (column) => column.name === 'Priority',
     )
 
-    expect(notes?.config.aiBuilderConfig).toEqual({
+    expect(notes?.config.aiBuilderConfig).toStrictEqual({
       traceId: 'trace-parallel-1',
       tool: 'add_tile_columns',
     })
-    expect(priority?.config.aiBuilderConfig).toEqual({
+    expect(priority?.config.aiBuilderConfig).toStrictEqual({
       traceId: 'trace-parallel-2',
       tool: 'add_tile_columns',
     })
-    expect(stored?.config).toEqual({})
+    expect(stored?.config).toStrictEqual({})
   })
 
   it('rejects viewers', async () => {

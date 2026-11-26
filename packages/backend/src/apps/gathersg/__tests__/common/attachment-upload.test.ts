@@ -144,7 +144,7 @@ describe('gathersg attachment upload helpers', () => {
       })
       expect(mocks.httpPost).toHaveBeenCalledOnce()
       expect(axios.post).toHaveBeenCalledTimes(2)
-      expect(uuids).toEqual(['u1', 'u2'])
+      expect(uuids).toStrictEqual(['u1', 'u2'])
     })
 
     it('returns empty array when no s3 ids', async () => {
@@ -156,7 +156,7 @@ describe('gathersg attachment upload helpers', () => {
         s3Ids: [],
       })
 
-      expect(uuids).toEqual([])
+      expect(uuids).toStrictEqual([])
       expect(mocks.httpPost).not.toHaveBeenCalled()
     })
 

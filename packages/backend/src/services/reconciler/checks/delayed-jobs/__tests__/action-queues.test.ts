@@ -33,6 +33,6 @@ describe(ACTION_QUEUES, () => {
     expect(
       sortByName(ACTION_QUEUES),
       'Update ACTION_QUEUES in services/reconciler/checks/delayed-jobs/action-queues.ts to match the action queues in @/queues/action',
-    ).toEqual(sortByName(createdQueues))
+    ).toStrictEqual(sortByName(createdQueues))
   })
 })

@@ -4,10 +4,10 @@ import { canAddGroup, canAddRow, normalizeGroupsValue } from './helpers'
 
 describe(normalizeGroupsValue, () => {
   it('returns a single empty group for missing/empty/non-array values', () => {
-    expect(normalizeGroupsValue(undefined)).toEqual([{ rows: [] }])
-    expect(normalizeGroupsValue(null)).toEqual([{ rows: [] }])
-    expect(normalizeGroupsValue([])).toEqual([{ rows: [] }])
-    expect(normalizeGroupsValue('nope')).toEqual([{ rows: [] }])
+    expect(normalizeGroupsValue(undefined)).toStrictEqual([{ rows: [] }])
+    expect(normalizeGroupsValue(null)).toStrictEqual([{ rows: [] }])
+    expect(normalizeGroupsValue([])).toStrictEqual([{ rows: [] }])
+    expect(normalizeGroupsValue('nope')).toStrictEqual([{ rows: [] }])
   })
 
   it('passes through an existing non-empty groups array unchanged', () => {

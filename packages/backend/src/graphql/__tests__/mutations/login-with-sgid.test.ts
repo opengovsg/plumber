@@ -98,7 +98,7 @@ describe('Login with SGID', () => {
     expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
       userId: 'abc-def',
     })
-    expect(result.publicOfficerEmployments).toEqual([
+    expect(result.publicOfficerEmployments).toStrictEqual([
       {
         workEmail: 'loong_loong@coffee.gov.sg',
         agencyName: 'Ministry of Coffee',
@@ -123,7 +123,7 @@ describe('Login with SGID', () => {
 
       expect(mocks.getOrCreateUser).not.toHaveBeenCalled()
       expect(mocks.setAuthCookie).not.toHaveBeenCalled()
-      expect(result.publicOfficerEmployments).toEqual([])
+      expect(result.publicOfficerEmployments).toStrictEqual([])
     },
   )
 
@@ -148,7 +148,7 @@ describe('Login with SGID', () => {
     expect(mocks.sendOnboardingEmail).not.toHaveBeenCalled()
     expect(mocks.updateLastLogin).not.toHaveBeenCalled()
     expect(mocks.setAuthCookie).not.toHaveBeenCalled()
-    expect(result.publicOfficerEmployments).toEqual([])
+    expect(result.publicOfficerEmployments).toStrictEqual([])
   })
 
   it('should exclude pocdex entries with missing / NA work emails (direct login due to one other email scenario)', async () => {
@@ -189,7 +189,7 @@ describe('Login with SGID', () => {
     expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
       userId: 'abc-def',
     })
-    expect(result.publicOfficerEmployments).toEqual([
+    expect(result.publicOfficerEmployments).toStrictEqual([
       {
         workEmail: 'loong@tea.gov.sg',
         agencyName: 'Ministry of Tea',
@@ -229,7 +229,7 @@ describe('Login with SGID', () => {
         expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
           userId: 'abc-def',
         })
-        expect(result.publicOfficerEmployments).toEqual([
+        expect(result.publicOfficerEmployments).toStrictEqual([
           {
             workEmail: 'loong_loong@gahmen-coffee.com.sg',
             agencyName: 'Coffee Research Institute',
@@ -241,7 +241,7 @@ describe('Login with SGID', () => {
       } else {
         expect(mocks.getOrCreateUser).not.toHaveBeenCalled()
         expect(mocks.setAuthCookie).not.toHaveBeenCalled()
-        expect(result.publicOfficerEmployments).toEqual([])
+        expect(result.publicOfficerEmployments).toStrictEqual([])
       }
     },
   )
@@ -348,7 +348,7 @@ describe('Login with SGID', () => {
 
     const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
 
-    expect(result.publicOfficerEmployments).toEqual(expectedEntries)
+    expect(result.publicOfficerEmployments).toStrictEqual(expectedEntries)
     expect(mocks.signJwt).toHaveBeenCalledWith(
       {
         publicOfficerEmployments: expectedEntries,
@@ -384,7 +384,7 @@ describe('Login with SGID', () => {
 
     const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
 
-    expect(result.publicOfficerEmployments).toEqual([
+    expect(result.publicOfficerEmployments).toStrictEqual([
       {
         workEmail: 'loong_loong@potato.gov.sg',
         agencyName: null,

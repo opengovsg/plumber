@@ -49,7 +49,7 @@ const search = (query: string) =>
 
 describe('searchApps', () => {
   it('returns every app in order for an empty query', () => {
-    expect(search('')).toEqual(['m365-excel', 'formatter', 'tiles'])
+    expect(search('')).toStrictEqual(['m365-excel', 'formatter', 'tiles'])
   })
 
   it.each([
@@ -65,6 +65,6 @@ describe('searchApps', () => {
   })
 
   it('drops apps with no match', () => {
-    expect(search('zzzz')).toEqual([])
+    expect(search('zzzz')).toStrictEqual([])
   })
 })

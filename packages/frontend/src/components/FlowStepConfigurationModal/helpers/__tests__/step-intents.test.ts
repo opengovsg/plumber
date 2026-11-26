@@ -17,7 +17,7 @@ describe('groupAppsByIntent', () => {
 
     expect(
       groups.map(({ intent, apps }) => [intent.key, apps.map((a) => a.key)]),
-    ).toEqual([
+    ).toStrictEqual([
       ['store_find_data', ['tiles', 'gathersg']],
       ['send_message', ['slack']],
       ['control_flow', ['toolbox', 'delay']],
@@ -27,7 +27,9 @@ describe('groupAppsByIntent', () => {
   it('puts an app without a category in the last card', () => {
     const groups = groupAppsByIntent([app('twilio', { actionRank: 18 })])
 
-    expect(groups.map(({ intent }) => intent.key)).toEqual(['connect_services'])
+    expect(groups.map(({ intent }) => intent.key)).toStrictEqual([
+      'connect_services',
+    ])
   })
 
   it('keeps apps with an older release category reachable', () => {
@@ -38,7 +40,7 @@ describe('groupAppsByIntent', () => {
 
     expect(
       groups.map(({ intent, apps }) => [intent.key, apps.map((a) => a.key)]),
-    ).toEqual([['connect_services', ['postman', 'tiles']]])
+    ).toStrictEqual([['connect_services', ['postman', 'tiles']]])
   })
 
   it('sorts an unranked app after ranked apps', () => {
@@ -47,6 +49,6 @@ describe('groupAppsByIntent', () => {
       app('slack', { category: 'send_message', actionRank: 14 }),
     ])
 
-    expect(groups[0].apps.map((a) => a.key)).toEqual(['slack', 'new-app'])
+    expect(groups[0].apps.map((a) => a.key)).toStrictEqual(['slack', 'new-app'])
   })
 })

@@ -1210,7 +1210,7 @@ describe('send transactional email', () => {
         { input: { Destination: { CcAddresses?: string[] } } },
       ]
 
-      expect(sentCommand.input.Destination.CcAddresses).toEqual([
+      expect(sentCommand.input.Destination.CcAddresses).toStrictEqual([
         'cc-good@open.gov.sg',
       ])
 

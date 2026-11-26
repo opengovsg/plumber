@@ -43,7 +43,7 @@ describe(findOverduePipeMissedRuns, () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       {
         flowId: FLOW_ID,
         runTimeMillis: NOW - 2 * HOUR,
@@ -67,7 +67,7 @@ describe(findOverduePipeMissedRuns, () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       { flowId: FLOW_ID, runTimeMillis: NOW - 2 * HOUR, reason: 'overdue' },
       {
         flowId: FLOW_ID,
@@ -87,7 +87,7 @@ describe(findOverduePipeMissedRuns, () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       {
         flowId: FLOW_ID,
         runTimeMillis: NOW,
@@ -106,7 +106,7 @@ describe(findOverduePipeMissedRuns, () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([])
+    expect(missedRuns).toStrictEqual([])
   })
 
   it('does not count run times older than the look-back cap', () => {
@@ -122,7 +122,7 @@ describe(findOverduePipeMissedRuns, () => {
     })
 
     expect(missedRuns).toHaveLength(7 * 24)
-    expect(missedRuns[0]).toEqual({
+    expect(missedRuns[0]).toStrictEqual({
       flowId: FLOW_ID,
       runTimeMillis: NOW - capMillis,
       reason: 'stuck-at-earlier-timestamp',
@@ -146,7 +146,7 @@ describe(findMissingPipeMissedRuns, () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       {
         flowId: FLOW_ID,
         runTimeMillis: NOW - 2 * HOUR,
@@ -166,7 +166,7 @@ describe(findMissingPipeMissedRuns, () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       { flowId: FLOW_ID, runTimeMillis: NOW - HOUR, reason: 'no-redis-entry' },
     ])
   })
@@ -181,7 +181,7 @@ describe(findMissingPipeMissedRuns, () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       { flowId: FLOW_ID, runTimeMillis: NOW - HOUR, reason: 'no-redis-entry' },
     ])
   })
@@ -196,10 +196,9 @@ describe(findMissingPipeMissedRuns, () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns.map((missedRun) => missedRun.runTimeMillis)).toEqual([
-      NOW,
-      NOW + HOUR,
-    ])
+    expect(
+      missedRuns.map((missedRun) => missedRun.runTimeMillis),
+    ).toStrictEqual([NOW, NOW + HOUR])
   })
 
   it('does not count run times older than the look-back cap', () => {
@@ -233,7 +232,7 @@ describe(findMissingPipeMissedRuns, () => {
         ...input,
         latestExecutionMillis: getLookBackStartMillis(NOW) - 1,
       }),
-    ).toEqual(
+    ).toStrictEqual(
       findMissingPipeMissedRuns({ ...input, latestExecutionMillis: undefined }),
     )
   })
@@ -251,7 +250,9 @@ describe(findMissingPipeMissedRuns, () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns.map((missedRun) => missedRun.runTimeMillis)).toEqual([
+    expect(
+      missedRuns.map((missedRun) => missedRun.runTimeMillis),
+    ).toStrictEqual([
       Date.UTC(2026, 9, 19, 1, 0, 0),
       Date.UTC(2026, 9, 20, 1, 0, 0),
     ])
