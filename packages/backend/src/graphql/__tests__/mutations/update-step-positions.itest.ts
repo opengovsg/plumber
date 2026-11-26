@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto'
+
+import { NotFoundError } from 'objection'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,341 +12,199 @@ import Step from '@/models/step'
 import User from '@/models/user'
 import type Context from '@/types/express/context'
 
-const mockFlowId = '8c2a70d1-e78b-431e-9069-a4d8f97883f6'
-
-const MOCK_STEPS = [
-  {
-    id: 'step-0',
-    appKey: 'formsg' as const,
-    key: 'newSubmission' as const,
-    type: 'trigger',
-    flowId: mockFlowId,
-    position: 1,
-    parameters: { testParam: 'value' },
-  },
-  {
-    id: 'step-1',
-    appKey: 'postman',
-    key: 'sendTransactionalEmail' as const,
-    type: 'action',
-    flowId: mockFlowId,
-    position: 2,
-    parameters: { testParam: 'value' },
-  },
-  {
-    id: 'step-2',
-    appKey: 'tiles' as const,
-    key: 'findSingleRow' as const,
-    type: 'action',
-    flowId: mockFlowId,
-    position: 3,
-    parameters: {},
-  },
-  {
-    id: 'step-3',
-    appKey: 'tiles' as const,
-    key: 'findSingleRow' as const,
-    type: 'action',
-    flowId: mockFlowId,
-    position: 4,
-    parameters: {},
-  },
-  {
-    id: 'step-4',
-    appKey: 'slack' as const,
-    key: 'findMessage' as const,
-    type: 'action',
-    flowId: mockFlowId,
-    position: 5,
-    parameters: {},
-  },
-] as const
-
 describe('updateStepPositions mutation', () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
+  let testFlow: Flow
+  let context: Context
+  let steps: Step[]
+
+  const flowInput = () => ({
+    updatedAt: new Date(testFlow.updatedAt).getTime().toString(),
   })
 
-  let context: any
-  let fakeSteps: any[]
-  let fakeFlow: any
-  let fakeQuery: any
-  let stepFindByIdSpy: ReturnType<typeof vi.fn>
-  let stepPatchSpy: ReturnType<typeof vi.fn>
-  let flowPatchAndFetchSpy: ReturnType<typeof vi.fn>
+  const positionsById = async (): Promise<Record<string, number>> => {
+    const rows = await Step.query()
+      .where('flow_id', testFlow.id)
+      .select('id', 'position')
 
-  beforeEach(() => {
-    vi.resetAllMocks()
+    return Object.fromEntries(rows.map((row) => [row.id, row.position]))
+  }
 
-    // Set up flow patch and fetch spy first
-    flowPatchAndFetchSpy = vi.fn().mockReturnValue({
-      withGraphFetched: vi.fn().mockReturnValue({
-        orderBy: vi.fn().mockResolvedValue({
-          steps: MOCK_STEPS,
-        }),
-      }),
-    })
-    stepPatchSpy = vi.fn().mockResolvedValue({})
-
-    // Create fake flow object
-    fakeFlow = {
-      id: mockFlowId,
-      active: false,
-      $query: vi.fn().mockReturnValue({
-        patchAndFetch: flowPatchAndFetchSpy,
-      }),
-      // Used by upgradeIfThenV1Blocks's re-fetch. MOCK_STEPS has no
-      // if-then steps, so it's a no-op regardless of what this returns.
-      $relatedQuery: vi.fn().mockReturnValue({
-        orderBy: vi.fn().mockResolvedValue(MOCK_STEPS),
-      }),
-      assertNotUpdatedSince: vi.fn(),
-    }
-
-    // Create fake steps with flow reference
-    fakeSteps = MOCK_STEPS.map((step) => ({
-      ...step,
-      flow: fakeFlow,
-    }))
-
-    // Mock Step.transaction
-    vi.spyOn(Step, 'transaction').mockImplementation(async (callback) => {
-      const trx = {
-        raw: vi.fn().mockResolvedValue({}),
-      } as any
-
-      return callback!(trx)
-    })
-
-    // Mock Step.query
-    stepFindByIdSpy = vi.fn().mockReturnValue({
-      patch: stepPatchSpy,
-    })
-    vi.spyOn(Step, 'query').mockReturnValue({
-      findById: stepFindByIdSpy,
-      // Subquery builder used to scope the step load to the flow.
-      select: vi.fn().mockReturnValue({ whereIn: vi.fn() }),
-    } as any)
-
-    // Fake the chained query methods on context.currentUser.$relatedQuery('steps')
-    fakeQuery = {
-      withGraphFetched: vi.fn().mockReturnThis(),
-      whereIn: vi.fn().mockReturnThis(),
-      orderBy: vi.fn().mockReturnThis(),
-      throwIfNotFound: vi.fn().mockResolvedValue(fakeSteps),
-    }
-
+  beforeEach(async () => {
+    const owner = await User.query()
+      .findOne({ email: 'tester@open.gov.sg' })
+      .throwIfNotFound()
     context = {
-      currentUser: {
-        withAccessibleSteps: vi.fn().mockReturnValue(fakeQuery),
-      },
-    }
+      req: null,
+      currentUser: owner,
+      res: null,
+      isAdminOperation: false,
+    } as unknown as Context
+
+    testFlow = await owner.$relatedQuery('flows').insertAndFetch({
+      name: 'Reorder Flow',
+      updatedBy: owner.id,
+    })
+
+    steps = (await testFlow.$relatedQuery('steps').insertAndFetch(
+      [
+        { appKey: 'formsg', key: 'newSubmission', type: 'trigger' },
+        { appKey: 'postman', key: 'sendTransactionalEmail', type: 'action' },
+        { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
+        { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
+        { appKey: 'slack', key: 'findMessage', type: 'action' },
+      ].map((step, index) => ({
+        ...step,
+        type: step.type as 'trigger' | 'action',
+        position: index + 1,
+        parameters: {},
+      })),
+    )) as unknown as Step[]
   })
 
   it('should successfully update step positions', async () => {
-    const input = {
-      stepPositions: [
-        {
-          id: 'step-4',
-          position: 2,
-          type: 'action' as const,
+    const [trigger, s1, s2, s3, s4] = steps
+    const updatedAtBefore = new Date(testFlow.updatedAt).getTime()
+
+    await updateStepPositions(
+      {},
+      {
+        input: {
+          stepPositions: [
+            { id: s4.id, position: 2, type: 'action' as const },
+            { id: s1.id, position: 3, type: 'action' as const },
+            { id: s2.id, position: 4, type: 'action' as const },
+            { id: s3.id, position: 5, type: 'action' as const },
+          ],
+          flow: flowInput(),
         },
-        {
-          id: 'step-1',
-          position: 3,
-          type: 'action' as const,
-        },
-        {
-          id: 'step-2',
-          position: 4,
-          type: 'action' as const,
-        },
-      ],
-      flow: {
-        updatedAt: new Date().toISOString(),
       },
-    }
+      context,
+    )
 
-    await updateStepPositions({}, { input }, context)
-
-    // should call and update the step positions
-    expect(stepFindByIdSpy).toHaveBeenCalledTimes(3)
-    expect(stepPatchSpy).toHaveBeenCalledTimes(3)
-    expect(stepFindByIdSpy).toHaveBeenNthCalledWith(1, 'step-4')
-    expect(stepPatchSpy).toHaveBeenNthCalledWith(1, { position: 2 })
-    expect(stepFindByIdSpy).toHaveBeenNthCalledWith(2, 'step-1')
-    expect(stepPatchSpy).toHaveBeenNthCalledWith(2, { position: 3 })
-    expect(stepFindByIdSpy).toHaveBeenNthCalledWith(3, 'step-2')
-    expect(stepPatchSpy).toHaveBeenNthCalledWith(3, { position: 4 })
-
-    // should update the flow updatedAt
-    expect(flowPatchAndFetchSpy).toHaveBeenCalledWith({
-      updatedAt: expect.any(String),
+    expect(await positionsById()).toStrictEqual({
+      [trigger.id]: 1,
+      [s4.id]: 2,
+      [s1.id]: 3,
+      [s2.id]: 4,
+      [s3.id]: 5,
     })
+    const reloadedFlow = await testFlow.$query()
+    expect(new Date(reloadedFlow.updatedAt).getTime()).toBeGreaterThan(
+      updatedAtBefore,
+    )
   })
 
   it('should throw an error if the step ids are not found', async () => {
-    // Mock throwIfNotFound to throw an error for missing steps
-    fakeQuery.throwIfNotFound.mockRejectedValue(new Error('Step not found'))
-
     const input = {
       stepPositions: [
-        {
-          id: 'non-existent-id',
-          position: 2,
-          type: 'action' as const,
-        },
+        { id: randomUUID(), position: 2, type: 'action' as const },
       ],
-    } as any
+      flow: flowInput(),
+    }
 
     await expect(updateStepPositions({}, { input }, context)).rejects.toThrow(
-      'Step not found',
+      NotFoundError,
     )
   })
 
   it('should throw an error if the steps are not action steps', async () => {
+    const [trigger, s1] = steps
     const input = {
       stepPositions: [
-        {
-          id: 'step-0',
-          position: 1,
-          step: { id: 'step-0', type: 'trigger' as const },
-        },
-        {
-          id: 'step-1',
-          position: 2,
-          step: { id: 'step-1', type: 'action' as const },
-        },
+        { id: trigger.id, position: 1, type: 'trigger' as const },
+        { id: s1.id, position: 2, type: 'action' as const },
       ],
-    } as any
+      flow: flowInput(),
+    }
 
-    await expect(updateStepPositions({}, { input }, context)).rejects.toThrow(
-      BadUserInputError,
-    )
-    await expect(updateStepPositions({}, { input }, context)).rejects.toThrow(
-      'Failed to update: must update contiguous action steps!',
+    await expect(
+      updateStepPositions({}, { input }, context),
+    ).rejects.toStrictEqual(
+      new BadUserInputError(
+        'Failed to update: must update contiguous action steps!',
+      ),
     )
   })
 
   it('should throw an error if the step positions are not contiguous', async () => {
+    const [, s1, s2] = steps
     const input = {
       stepPositions: [
-        {
-          id: 'step-1',
-          position: 1,
-          step: { id: 'step-1', type: 'action' as const },
-        },
-        {
-          id: 'step-2',
-          position: 3,
-          step: { id: 'step-2', type: 'action' as const },
-        },
+        { id: s1.id, position: 2, type: 'action' as const },
+        { id: s2.id, position: 4, type: 'action' as const },
       ],
-    } as any
+      flow: flowInput(),
+    }
 
-    await expect(updateStepPositions({}, { input }, context)).rejects.toThrow(
-      BadUserInputError,
-    )
-    await expect(updateStepPositions({}, { input }, context)).rejects.toThrow(
-      'Failed to update: must update contiguous action steps!',
+    await expect(
+      updateStepPositions({}, { input }, context),
+    ).rejects.toStrictEqual(
+      new BadUserInputError(
+        'Failed to update: must update contiguous action steps!',
+      ),
     )
   })
 
   it('should throw an error if the step positions are out of bounds', async () => {
+    const [, s1, s2] = steps
     const input = {
       stepPositions: [
-        {
-          id: 'step-1',
-          position: 5,
-          type: 'action' as const,
-        },
-        {
-          id: 'step-2',
-          position: 6,
-          type: 'action' as const,
-        },
+        { id: s1.id, position: 5, type: 'action' as const },
+        { id: s2.id, position: 6, type: 'action' as const },
       ],
-      flow: {
-        updatedAt: new Date().toISOString(),
-      },
-    } as any
+      flow: flowInput(),
+    }
 
-    await expect(updateStepPositions({}, { input }, context)).rejects.toThrow(
-      BadUserInputError,
-    )
-    await expect(updateStepPositions({}, { input }, context)).rejects.toThrow(
-      'Failed to update: step positions are out of bounds.',
+    await expect(
+      updateStepPositions({}, { input }, context),
+    ).rejects.toStrictEqual(
+      new BadUserInputError(
+        'Failed to update: step positions are out of bounds.',
+      ),
     )
   })
 
   it('should throw an error if the pipe is active', async () => {
-    // Set the flow to active
-    fakeSteps = fakeSteps.map((step) => ({
-      ...step,
-      flow: {
-        ...step.flow,
-        active: true,
-      },
-    }))
-    fakeQuery.throwIfNotFound.mockResolvedValue(fakeSteps)
-
+    const [, s1, s2] = steps
+    await Step.query()
+      .where('flow_id', testFlow.id)
+      .patch({ status: 'completed' })
+    testFlow = await testFlow.$query().patchAndFetch({ active: true })
     const input = {
       stepPositions: [
-        {
-          id: 'step-1',
-          position: 2,
-          type: 'action' as const,
-        },
-        {
-          id: 'step-2',
-          position: 3,
-          type: 'action' as const,
-        },
+        { id: s1.id, position: 2, type: 'action' as const },
+        { id: s2.id, position: 3, type: 'action' as const },
       ],
-    } as any
+      flow: flowInput(),
+    }
 
-    await expect(updateStepPositions({}, { input }, context)).rejects.toThrow(
-      BadUserInputError,
-    )
-    await expect(updateStepPositions({}, { input }, context)).rejects.toThrow(
-      'Pipe is active. Cannot update step in active pipe!',
+    await expect(
+      updateStepPositions({}, { input }, context),
+    ).rejects.toStrictEqual(
+      new BadUserInputError(
+        'Pipe is active. Cannot update step in active pipe!',
+      ),
     )
   })
 
   it('should throw an error if steps are missing from database', async () => {
-    // Mock steps to return only some of the requested steps
-    const partialSteps = [fakeSteps[1]] // Only return step-1, missing step-2
-    fakeQuery.throwIfNotFound.mockResolvedValue(partialSteps)
-
+    const [, s1] = steps
     const input = {
       stepPositions: [
-        {
-          id: 'step-1',
-          position: 2,
-          type: 'action' as const,
-        },
-        {
-          id: 'step-2',
-          position: 3,
-          type: 'action' as const,
-        },
+        { id: s1.id, position: 2, type: 'action' as const },
+        { id: randomUUID(), position: 3, type: 'action' as const },
       ],
-      flow: {
-        updatedAt: '2021-01-01T00:00:00.000Z',
-      },
+      flow: flowInput(),
     }
 
-    await expect(updateStepPositions({}, { input }, context)).rejects.toThrow(
-      BadUserInputError,
-    )
-    await expect(updateStepPositions({}, { input }, context)).rejects.toThrow(
-      'Failed to update: steps were not found',
+    await expect(
+      updateStepPositions({}, { input }, context),
+    ).rejects.toStrictEqual(
+      new BadUserInputError('Failed to update: steps were not found'),
     )
   })
 })
 
-// Real-DB integration tests, kept separate from the mock-based suite above
-// so the repair runs against real flow steps.
 describe('updateStepPositions endStepId repair', () => {
   afterEach(() => {
     vi.restoreAllMocks()
