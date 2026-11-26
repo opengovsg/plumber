@@ -49,7 +49,7 @@ export type MultiRowProps = {
   onRequestRemoveLastRow?: () => void
 } & Omit<InputCreatorProps, 'schema' | 'namePrefix'>
 
-function MultiRow(props: MultiRowProps): JSX.Element {
+const MultiRow = (props: MultiRowProps): JSX.Element => {
   const {
     name,
     subFields,

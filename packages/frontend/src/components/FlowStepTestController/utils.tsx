@@ -60,10 +60,10 @@ const getInputSource = (data: unknown): InputSource | null => {
 // guardrail to not show the test result in the event that the app no longer exists
 // and users were shown the EmptyFlowStepHeader to "add" a new step.
 // it should already be handled by the ErrorFlowStepHeader, but just in case
-export function isSameAppAndAppKey(
+export const isSameAppAndAppKey = (
   step: IStep,
   executionStep: IExecutionStep | null,
-): boolean {
+): boolean => {
   if (!executionStep) {
     return false
   }
@@ -324,7 +324,7 @@ export const matchParamsToDataIn = (
   })
 }
 
-export function getInfoBoxDetails({
+export const getInfoBoxDetails = ({
   isDirty,
   isIfThenStep,
   isLastTestExecutionCurrent,
@@ -346,7 +346,7 @@ export function getInfoBoxDetails({
   stepId: string
   testVariables: Variable[] | null
   isAiStep: boolean
-}): [InfoboxProps['variant'], React.ReactNode] {
+}): [InfoboxProps['variant'], React.ReactNode] => {
   if (isTestExecuting) {
     return ['unstyled', 'Checking step...']
   }
@@ -396,10 +396,10 @@ export function getInfoBoxDetails({
   return ['error', 'Failed to set up step']
 }
 
-export function getIfThenOutput(
+export const getIfThenOutput = (
   isConditionMet: boolean,
   stepId: string,
-): [InfoboxProps['variant'], React.ReactNode] {
+): [InfoboxProps['variant'], React.ReactNode] => {
   if (isConditionMet) {
     return [
       'success',
@@ -419,10 +419,10 @@ export function getIfThenOutput(
   ]
 }
 
-function getForEachIterationCount(
+const getForEachIterationCount = (
   testExecutionSteps: IExecutionStep[],
   stepId: string,
-): number {
+): number => {
   const executionStep = testExecutionSteps.find(
     (step) => step.stepId === stepId,
   )
@@ -430,10 +430,10 @@ function getForEachIterationCount(
   return Number(executionStep?.dataOut?.iterations) ?? 0
 }
 
-export function getForEachDataMessage(
+export const getForEachDataMessage = (
   testExecutionSteps: IExecutionStep[],
   step: IStep,
-): string {
+): string => {
   const numberOfItems = getForEachIterationCount(testExecutionSteps, step.id)
 
   return `This for-each action will run on ${numberOfItems} items. The first item is shown below.`

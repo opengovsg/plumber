@@ -45,7 +45,7 @@ interface ProcessActionOptions {
   loggedInUser?: User
 }
 
-async function enqueueFirstForEachStep({
+const enqueueFirstForEachStep = async ({
   iterations,
   firstStepInForEach,
   executionId,
@@ -57,7 +57,7 @@ async function enqueueFirstForEachStep({
   executionId: string
   flowId: string
   metadata?: TestRunStepMetadata
-}): Promise<void> {
+}): Promise<void> => {
   // remove unnecessary metadata from steps within the for-each
   const filteredMetadata = { ...metadata }
   delete filteredMetadata?.iterations
@@ -99,7 +99,7 @@ async function enqueueFirstForEachStep({
 /**
  * errorDetails accepts only a JSON object, but some messages are other JSON, e.g. a ZodError message is an array.
  */
-function getErrorDetails(error: unknown): IJSONObject {
+const getErrorDetails = (error: unknown): IJSONObject => {
   // A thrown value may be null or undefined, and String(undefined) is unhelpful.
   const message =
     error instanceof Error
@@ -137,7 +137,10 @@ function getErrorDetails(error: unknown): IJSONObject {
  * (`processAction`'s catch) and the batch path (the batch worker's `runBatch`
  * failure handling), so both record identical error details.
  */
-export function setActionOutputError($: IGlobalVariable, error: unknown): void {
+export const setActionOutputError = (
+  $: IGlobalVariable,
+  error: unknown,
+): void => {
   if (error instanceof HttpError) {
     $.actionOutput.error = {
       details: error.details,
@@ -187,14 +190,14 @@ export const UNPUBLISHED_PIPE_RUN_EVENT = 'action-ran-on-unpublished-pipe'
 /**
  * Logs instead of failing, so unpublishing keeps its old runtime behaviour for users.
  */
-export function logUnpublishedPipeRun(details: {
+export const logUnpublishedPipeRun = (details: {
   flowId: string
   executionId: string
   stepId: string
   appKey?: string
   actionKey?: string
   jobId?: string
-}): void {
+}): void => {
   logger.warn({
     message: 'Live action job ran on an unpublished pipe',
     event: UNPUBLISHED_PIPE_RUN_EVENT,
@@ -202,14 +205,14 @@ export function logUnpublishedPipeRun(details: {
   })
 }
 
-function getReasonIfBlocked({
+const getReasonIfBlocked = ({
   testRun,
   forEachContext,
   metadata,
 }: Pick<
   PreparedActionExecution,
   'testRun' | 'forEachContext' | 'metadata'
->): BlockedRunReason | null {
+>): BlockedRunReason | null => {
   if (testRun) {
     return null
   }
@@ -229,9 +232,9 @@ function getReasonIfBlocked({
  * parameters. Does NOT run the action. Shared by the single-job path
  * (`processAction`) and the batch path (called once per job before `runBatch`).
  */
-export async function prepareActionExecution(
+export const prepareActionExecution = async (
   options: ProcessActionOptions,
-): Promise<PreparedActionExecution> {
+): Promise<PreparedActionExecution> => {
   const {
     flowId,
     stepId,
@@ -362,7 +365,7 @@ export async function prepareActionExecution(
  * for-each metadata for non-test runs, and inserts the execution step (with an
  * app-generated id, idempotent on conflict). Returns the inserted step.
  */
-export async function recordExecutionStep({
+export const recordExecutionStep = async ({
   prepared,
   runResult,
   executionError,
@@ -372,7 +375,7 @@ export async function recordExecutionStep({
   runResult: IActionRunResult
   executionError: unknown
   jobId?: string
-}): Promise<ExecutionStep> {
+}): Promise<ExecutionStep> => {
   const {
     execution,
     $,
@@ -435,13 +438,13 @@ export async function recordExecutionStep({
  * the disallowed pause-execution, and the default `getNextStep()`. Returns the
  * resolved next step (or null when there is none / the fan-out enqueues itself).
  */
-export async function resolveNextStep({
+export const resolveNextStep = async ({
   prepared,
   runResult,
 }: {
   prepared: PreparedActionExecution
   runResult: IActionRunResult
-}): Promise<Step | null> {
+}): Promise<Step | null> => {
   const { step, flow, execution, $, metadata, testRun } = prepared
   const flowId = flow.id
   const stepId = step.id
@@ -540,9 +543,8 @@ const BLOCKED_RUN_ERRORS: Record<BlockedRunReason, StepErrorOptions> = {
   },
 }
 
-export function makeBlockedRunError(reason: BlockedRunReason): StepError {
-  return new StepError(BLOCKED_RUN_ERRORS[reason])
-}
+export const makeBlockedRunError = (reason: BlockedRunReason): StepError =>
+  new StepError(BLOCKED_RUN_ERRORS[reason])
 
 export const processAction = async (options: ProcessActionOptions) => {
   const { flowId, stepId, executionId, jobId } = options

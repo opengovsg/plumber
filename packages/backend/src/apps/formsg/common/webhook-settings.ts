@@ -32,7 +32,7 @@ export const FORMSG_WEBHOOK_REGISTRATION_MESSAGE = {
   ERROR: "We couldn't connect your form. Please try again later.",
 }
 
-export function getFormDetailsFromGlobalVariable($: IGlobalVariable) {
+export const getFormDetailsFromGlobalVariable = ($: IGlobalVariable) => {
   const userEmail = $.user?.email
 
   if (!userEmail) {
@@ -59,9 +59,9 @@ export function getFormDetailsFromGlobalVariable($: IGlobalVariable) {
   }
 }
 
-export async function registerWebhookUrl(
+export const registerWebhookUrl = async (
   $: IGlobalVariable,
-): ReturnType<NonNullable<IAuth['registerConnection']>> {
+): ReturnType<NonNullable<IAuth['registerConnection']>> => {
   const { userEmail, webhookUrl, formId, env } =
     getFormDetailsFromGlobalVariable($)
 
@@ -113,9 +113,9 @@ export async function registerWebhookUrl(
   }
 }
 
-export async function verifyWebhookUrl(
+export const verifyWebhookUrl = async (
   $: IGlobalVariable,
-): Promise<IVerifyConnectionRegistrationOutput> {
+): Promise<IVerifyConnectionRegistrationOutput> => {
   const { userEmail, webhookUrl, formId, env } =
     getFormDetailsFromGlobalVariable($)
 

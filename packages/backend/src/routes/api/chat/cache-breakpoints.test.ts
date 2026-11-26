@@ -8,11 +8,10 @@ import {
 
 const CACHE_CONTROL = { cacheControl: { type: 'ephemeral' } }
 
-function cachedIndexes(messages: ModelMessage[]): number[] {
-  return messages.flatMap((message, index) =>
+const cachedIndexes = (messages: ModelMessage[]): number[] =>
+  messages.flatMap((message, index) =>
     message.providerOptions?.anthropic?.cacheControl ? [index] : [],
   )
-}
 
 const system: ModelMessage = { role: 'system', content: 'prompt' }
 const user: ModelMessage = { role: 'user', content: 'hello' }

@@ -11,22 +11,21 @@ import {
   isOnlyContinueIfStep,
 } from './constants'
 
-async function loadFlowSteps($: IGlobalVariable): Promise<Step[]> {
-  return Step.query()
+const loadFlowSteps = async ($: IGlobalVariable): Promise<Step[]> =>
+  Step.query()
     .where('flow_id', $.flow.id)
     .orderBy('position', 'asc')
     .throwIfNotFound()
-}
 
 /**
  * Resolves the last step (inclusive) of an if-then V2 block. Throws on a
  * corrupt marker instead of silently degrading — a bad marker is a data bug.
  */
-function resolveEndStepOrThrow(
+const resolveEndStepOrThrow = (
   ifThen: Step,
   flowSteps: Step[],
   flowId: string,
-): Step {
+): Step => {
   const endStepId = ifThen.config[BLOCK_END_STEP_ID] as string
   const endStep = flowSteps.find((step) => step.id === endStepId)
 
@@ -63,9 +62,9 @@ function resolveEndStepOrThrow(
  * Resolves where execution should resume after a FALSE conditional (if-then or
  * only-continue-if); null means stop.
  */
-export async function getStepIdToSkipTo(
+export const getStepIdToSkipTo = async (
   $: IGlobalVariable,
-): Promise<string | null> {
+): Promise<string | null> => {
   if (isIfThenStep($.step)) {
     return getIfThenStepIdToSkipTo($)
   }
@@ -80,9 +79,9 @@ export async function getStepIdToSkipTo(
 /**
  * if-then FALSE: $.step is the if-then whose single-branch block is skipped.
  */
-async function getIfThenStepIdToSkipTo(
+const getIfThenStepIdToSkipTo = async (
   $: IGlobalVariable,
-): Promise<string | null> {
+): Promise<string | null> => {
   // $.step is the trimmed execution object without `config` (global-variable.ts),
   // so the endStepId marker and approval config are read from the step's own DB
   // row (a full Objection Step).
@@ -118,9 +117,9 @@ async function getIfThenStepIdToSkipTo(
  * ranges no earlier block can enclose a step the nearest one doesn't, so there
  * is no outward walk.
  */
-async function getOnlyContinueIfStepIdToSkipTo(
+const getOnlyContinueIfStepIdToSkipTo = async (
   $: IGlobalVariable,
-): Promise<string | null> {
+): Promise<string | null> => {
   const flowSteps = await loadFlowSteps($)
 
   const indexOfCurrentStep = flowSteps.findIndex(
@@ -160,9 +159,9 @@ async function getOnlyContinueIfStepIdToSkipTo(
   return (await endStep.getNextStep())?.id ?? null
 }
 
-export async function getIfThenV1StepIdToSkipTo(
+export const getIfThenV1StepIdToSkipTo = async (
   $: IGlobalVariable,
-): Promise<IStep['id'] | null> {
+): Promise<IStep['id'] | null> => {
   // PERF-FIXME: Objectionjs does no caching, so this will almost always be
   // queried multiple times by the same worker during a test run. If it does
   // turn out to impact perf, we can LRU memoize this by executionId.

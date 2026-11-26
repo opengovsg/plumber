@@ -13,7 +13,7 @@ const missingScopeSchema = z.object({
 /**
  * New Slack connections no longer get `search:read`, because Find a message is deprecated.
  */
-function isMissingSearchScope(data: unknown): boolean {
+const isMissingSearchScope = (data: unknown): boolean => {
   const parsed = missingScopeSchema.safeParse(data)
 
   return parsed.success && parsed.data.needed.split(',').includes('search:read')

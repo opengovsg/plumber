@@ -7,7 +7,7 @@ import { redactLogFields } from '../log-format'
 // winston writes the rendered line under this symbol.
 const MESSAGE = Symbol.for('message')
 
-function render(entry: Record<string, unknown>): Record<string, unknown> {
+const render = (entry: Record<string, unknown>): Record<string, unknown> => {
   const info = winston.format
     .combine(redactLogFields(), winston.format.json())
     .transform({ level: 'error', ...entry } as never) as Record<
@@ -18,8 +18,8 @@ function render(entry: Record<string, unknown>): Record<string, unknown> {
 }
 
 // Shaped like an error from the SDK's error deserializer.
-function sdkError(): Error {
-  return Object.assign(
+const sdkError = (): Error =>
+  Object.assign(
     new ResourceNotFoundException({
       $metadata: {
         httpStatusCode: 400,
@@ -40,7 +40,6 @@ function sdkError(): Error {
       code: 'ResourceNotFoundException',
     },
   )
-}
 
 describe('redactLogFields', () => {
   it('keeps only the safe fields of an AWS SDK error', () => {

@@ -23,7 +23,7 @@ const REQUEST_LOG_USER_ID = 'requestLogUserId'
 
 // The GraphQL context resolves the user after this middleware runs.
 // Morgan writes the line when the response finishes, so the id is set by then.
-export function setRequestLogUserId(res: Response, userId: string): void {
+export const setRequestLogUserId = (res: Response, userId: string): void => {
   res.locals[REQUEST_LOG_USER_ID] = userId
 }
 
@@ -39,9 +39,8 @@ morgan.token('cf-connecting-ip', (req: Request) => {
 })
 
 // Routers rewrite req.url while handling a request, so match the original path.
-function isGraphqlRequest(req: Request): boolean {
-  return /^\/graphql\/?$/.test(req.originalUrl.split('?')[0])
-}
+const isGraphqlRequest = (req: Request): boolean =>
+  /^\/graphql\/?$/.test(req.originalUrl.split('?')[0])
 
 morgan.token('graphql-query', (req: Request) => {
   if (!isGraphqlRequest(req)) {

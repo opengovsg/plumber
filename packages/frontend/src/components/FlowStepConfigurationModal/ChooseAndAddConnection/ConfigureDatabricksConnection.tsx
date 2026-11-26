@@ -27,68 +27,60 @@ import { useConnectionVerification } from '../hooks/useConnectionRegistration'
 import ConnectionHeader from './ConnectionHeader'
 import { pickDatabricksConnection } from './databricks-reconnect-connections'
 
-function NotOnboardedContent({
+const NotOnboardedContent = ({
   onRecheck,
   isLoading,
 }: {
   onRecheck: () => Promise<void>
   isLoading: boolean
-}) {
-  return (
-    <Flex flexDir="column" gap={4}>
-      <Infobox variant="warning">
-        The Govtech Data Platform requires onboarding before use. It looks like
-        you&apos;re not onboarded yet.
-      </Infobox>
+}) => (
+  <Flex flexDir="column" gap={4}>
+    <Infobox variant="warning">
+      The Govtech Data Platform requires onboarding before use. It looks like
+      you&apos;re not onboarded yet.
+    </Infobox>
 
-      <Text>How to get access:</Text>
-      <OrderedList ml={8} spacing={2}>
-        <ListItem>
-          Join <b>#ask-cdo</b> channel on GovTech Slack
-        </ListItem>
-        <ListItem>
-          Click on <b>Onboarding Request</b> button and follow the instructions.
-        </ListItem>
-        <ListItem>
-          Come back and click <b>Check access</b> below
-        </ListItem>
-      </OrderedList>
+    <Text>How to get access:</Text>
+    <OrderedList ml={8} spacing={2}>
+      <ListItem>
+        Join <b>#ask-cdo</b> channel on GovTech Slack
+      </ListItem>
+      <ListItem>
+        Click on <b>Onboarding Request</b> button and follow the instructions.
+      </ListItem>
+      <ListItem>
+        Come back and click <b>Check access</b> below
+      </ListItem>
+    </OrderedList>
 
-      <Text fontSize="md" mb={2}>
-        For more information, please refer to{' '}
-        <Link
-          display="inline"
-          href="https://go.gov.sg/gdp-onboarding"
-          isExternal
-        >
-          this guide
-        </Link>
-        .
-      </Text>
+    <Text fontSize="md" mb={2}>
+      For more information, please refer to{' '}
+      <Link display="inline" href="https://go.gov.sg/gdp-onboarding" isExternal>
+        this guide
+      </Link>
+      .
+    </Text>
 
-      <Button isFullWidth size="lg" onClick={onRecheck} isLoading={isLoading}>
-        Check access
-      </Button>
-    </Flex>
-  )
-}
+    <Button isFullWidth size="lg" onClick={onRecheck} isLoading={isLoading}>
+      Check access
+    </Button>
+  </Flex>
+)
 
-function OnboardedContent({
+const OnboardedContent = ({
   handleSubmit,
 }: {
   handleSubmit: () => Promise<void>
-}) {
-  return (
-    <Flex flexDir="column" gap={3}>
-      <Infobox variant="success">
-        Your access to the Govtech Data Platform has been verified!
-      </Infobox>
-      <Button isFullWidth onClick={handleSubmit} mt={4}>
-        Continue
-      </Button>
-    </Flex>
-  )
-}
+}) => (
+  <Flex flexDir="column" gap={3}>
+    <Infobox variant="success">
+      Your access to the Govtech Data Platform has been verified!
+    </Infobox>
+    <Button isFullWidth onClick={handleSubmit} mt={4}>
+      Continue
+    </Button>
+  </Flex>
+)
 
 interface ConfigureDatabricksConnectionProps {
   onBack: () => void

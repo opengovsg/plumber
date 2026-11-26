@@ -75,16 +75,14 @@ type Handler = (...args: unknown[]) => unknown
 const RUN_DEADLINE_MILLIS = 300_000
 const CLOSE_WAIT_MILLIS = 20_000
 
-function never<T>(): Promise<T> {
-  return new Promise<T>(() => {})
-}
+const never = <T>(): Promise<T> => new Promise<T>(() => {})
 
 describe('reconciler entry', () => {
   const handlers = new Map<string, Handler>()
   let processOn: ReturnType<typeof vi.spyOn>
   let processExit: ReturnType<typeof vi.spyOn>
 
-  async function startReconciler(): Promise<void> {
+  const startReconciler = async (): Promise<void> => {
     handlers.clear()
     vi.resetModules()
     await import('@/reconciler')

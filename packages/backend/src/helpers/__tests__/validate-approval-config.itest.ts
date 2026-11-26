@@ -23,11 +23,10 @@ describe('validateApprovalConfig - reject branch positioning', () => {
     await generateMockFlow(context, FLOW_ID)
   })
 
-  function makeRejectConfig(stepId: string): IStepConfig {
-    return {
+  const makeRejectConfig = (stepId: string): IStepConfig =>
+    ({
       approval: { branch: 'reject', stepId },
-    } as IStepConfig
-  }
+    }) as IStepConfig
 
   describe('approve branch has steps, reject branch has none', () => {
     it('should position after the last approve branch step', async () => {

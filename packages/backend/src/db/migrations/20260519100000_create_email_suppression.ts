@@ -16,8 +16,8 @@ import type { Knex } from 'knex'
  * stay NULL — no code path here soft-deletes suppression rows. The upsert
  * resets it defensively in case a future cleanup script ever does.
  */
-export async function up(knex: Knex): Promise<void> {
-  return knex.schema.createTable('email_suppression', (table) => {
+export const up = async (knex: Knex): Promise<void> =>
+  knex.schema.createTable('email_suppression', (table) => {
     // email is the natural primary key — there is exactly one suppression row
     // per address and every access path looks up by email. .primary() implies
     // NOT NULL + UNIQUE, so no separate unique constraint is needed.
@@ -34,8 +34,6 @@ export async function up(knex: Knex): Promise<void> {
     // unknown event types must never end up in this table.
     table.check("reason IN ('BOUNCE', 'COMPLAINT')")
   })
-}
 
-export async function down(knex: Knex): Promise<void> {
-  return knex.schema.dropTable('email_suppression')
-}
+export const down = async (knex: Knex): Promise<void> =>
+  knex.schema.dropTable('email_suppression')

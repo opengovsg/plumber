@@ -47,11 +47,11 @@ export interface ChangeFilePlan {
 }
 
 // A finished day is never rewritten alone, so a full copy repairs a later day that lost its newest completion file or that an older checkout wrote.
-function hasOutdatedDay(
+const hasOutdatedDay = (
   state: JobState,
   baseline: DayCompletion,
   version: number,
-): boolean {
+): boolean => {
   const current = new Map<string, number>()
 
   for (const completion of state.completions) {
@@ -68,11 +68,11 @@ function hasOutdatedDay(
 }
 
 // A missed day older than the catch-up window is never redone alone, so only a full copy repairs it.
-function hasGapBeforeCatchUp(
+const hasGapBeforeCatchUp = (
   state: JobState,
   baseline: DayCompletion,
   yesterday: string,
-): boolean {
+): boolean => {
   const windowStart = addSgtDays(yesterday, -(MAX_CATCH_UP_DAYS - 1))
   const finished = new Set(state.completions.map(({ day }) => day))
 
@@ -87,12 +87,12 @@ function hasGapBeforeCatchUp(
  * A missed day is written to each row's current state only. With no full copy yet, with `full`, after a version bump,
  * after an older checkout wrote a later day, or with a missed day older than the catch-up window, a full copy of yesterday covers every earlier day.
  */
-export function planChangeFiles(
+export const planChangeFiles = (
   state: JobState,
   yesterday: string,
   full: boolean,
   version: number,
-): ChangeFilePlan[] {
+): ChangeFilePlan[] => {
   const baseline = latestFullCopy(state.completions)
 
   if (
@@ -115,7 +115,7 @@ export function planChangeFiles(
     .map((day) => ({ day, full: false }))
 }
 
-async function writeChangeFile({
+const writeChangeFile = async ({
   sink,
   table,
   day,
@@ -129,7 +129,7 @@ async function writeChangeFile({
   part?: number
   rows: SilverRow[]
   full: boolean
-}): Promise<string> {
+}): Promise<string> => {
   // A full copy after a direct write repeats older rows' updated_at, so a view picks each row's latest by day first.
   const body = encodeSilverTable(
     { columns: { day: 'STRING', ...table.columns } },
@@ -154,7 +154,7 @@ const PART_KEY = /\/day=(\d{4}-\d{2}-\d{2})\.part-(\d+)\.parquet$/
 
 // PostHog imports every file in the folder, and the export role cannot delete. So an empty file replaces a part from a longer earlier attempt.
 // It joins the outputs, so a later write into it marks the day outdated.
-async function emptyLeftoverParts({
+const emptyLeftoverParts = async ({
   store,
   table,
   day,
@@ -166,7 +166,7 @@ async function emptyLeftoverParts({
   day: string
   outputs: string[]
   write: (rows: SilverRow[], part: number) => Promise<string>
-}): Promise<void> {
+}): Promise<void> => {
   const written = new Set(outputs)
 
   for (const { key } of await store.list(`${SILVER_PREFIX}${table.name}/`)) {
@@ -178,7 +178,7 @@ async function emptyLeftoverParts({
   }
 }
 
-async function writeChangeDay({
+const writeChangeDay = async ({
   db,
   sink,
   store,
@@ -192,7 +192,7 @@ async function writeChangeDay({
   table: SilverChangeTable<SilverRow>
   file: ChangeFilePlan
   source: CompletionSource
-}): Promise<void> {
+}): Promise<void> => {
   const window = file.full ? null : sgtDayWindow(file.day)
 
   const write = (rows: SilverRow[], part?: number) =>
@@ -233,7 +233,7 @@ interface WriteSilverChangeTablesParams {
   source?: CompletionSource
 }
 
-export async function writeSilverChangeTables({
+export const writeSilverChangeTables = async ({
   db,
   sink,
   store,
@@ -241,7 +241,7 @@ export async function writeSilverChangeTables({
   yesterday,
   full = false,
   source = 'nightly',
-}: WriteSilverChangeTablesParams): Promise<void> {
+}: WriteSilverChangeTablesParams): Promise<void> => {
   await writeEachTable(tables, (table) =>
     runWithCoverage(
       {

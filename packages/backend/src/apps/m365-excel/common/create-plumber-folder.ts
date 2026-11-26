@@ -6,11 +6,11 @@ import HttpError from '@/errors/http'
 
 import { tryParseGraphApiError } from './parse-graph-api-error'
 
-async function checkForExistingFolder(
+const checkForExistingFolder = async (
   $: IGlobalVariable,
   tenant: M365TenantInfo,
   userEmail: string,
-): Promise<string> {
+): Promise<string> => {
   const filterQueryParams = new URLSearchParams({
     filter: `name eq '${userEmail}'`,
     select: 'id',
@@ -28,10 +28,10 @@ async function checkForExistingFolder(
   return getFolderIdResult.data?.value?.[0]?.id
 }
 
-export async function createPlumberFolder(
+export const createPlumberFolder = async (
   tenantKey: string,
   $: IGlobalVariable,
-): Promise<string> {
+): Promise<string> => {
   if (!$.user?.email) {
     throw new Error('User email unavailable')
   }

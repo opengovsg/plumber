@@ -23,11 +23,11 @@ const getClient = memoize(async () => {
   return client
 })
 
-export async function getLdFlagValue<T extends IJSONValue>(
+export const getLdFlagValue = async <T extends IJSONValue>(
   flag: string,
   userEmail: string | null,
   fallbackValue: T,
-): Promise<T> {
+): Promise<T> => {
   const client = await getClient()
 
   // LD's API returns us `any`, but their docs state it's limited to any JSON
@@ -44,9 +44,9 @@ export async function getLdFlagValue<T extends IJSONValue>(
   )) as T
 }
 
-export async function getAllLdFlags(
+export const getAllLdFlags = async (
   userEmail: string | null,
-): Promise<Record<string, any>> {
+): Promise<Record<string, any>> => {
   const client = await getClient()
 
   const allFlags = await client.allFlagsState({
@@ -61,9 +61,9 @@ export async function getAllLdFlags(
  * Same shape as {@link getAllLdFlags}, but drops `app_*` entries that are
  * `false` (explicitly disabled apps). All other keys are kept as-is.
  */
-export async function getAccessibleLdFlags(
+export const getAccessibleLdFlags = async (
   userEmail: string | null,
-): Promise<Record<string, unknown>> {
+): Promise<Record<string, unknown>> => {
   const allLdFlags = await getAllLdFlags(userEmail)
 
   return Object.fromEntries(
@@ -73,20 +73,21 @@ export async function getAccessibleLdFlags(
   )
 }
 
-function getLdRestrictedAppKeys(allLdFlags: Record<string, unknown>): string[] {
-  return Object.keys(allLdFlags)
+const getLdRestrictedAppKeys = (
+  allLdFlags: Record<string, unknown>,
+): string[] =>
+  Object.keys(allLdFlags)
     .filter((flag) => APP_FLAG_REGEX.test(flag) && allLdFlags[flag] === false)
     .map((flag) => flag.replace('app_', ''))
-}
 
 /**
  * Registered app keys blocked by LD (`app_*` === `false`). Use for Zod schemas
  * and system prompts. Requires the full flag map (disabled app entries are not
  * present in {@link getAccessibleLdFlags}).
  */
-export function getRestrictedAppKeys(
+export const getRestrictedAppKeys = (
   ldFlags: Record<string, unknown>,
-): string[] {
+): string[] => {
   const ldRestricted = getLdRestrictedAppKeys(ldFlags)
   const restrictedSet = new Set(ldRestricted)
 

@@ -19,11 +19,11 @@ export type ResolveVariableLabel = (id: string) => string | undefined
  * IMPORTANT: a variable part's `label` is only the last path segment, so the
  * real label comes from `resolveVariableLabel`.
  */
-export function buildConditionSentence(
+export const buildConditionSentence = (
   badgeLabel: string,
   previewParts: ConditionPreviewPart[],
   resolveVariableLabel: ResolveVariableLabel,
-): ConditionSentence {
+): ConditionSentence => {
   let isLeadingTruncated = false
   const plain: string[] = []
 

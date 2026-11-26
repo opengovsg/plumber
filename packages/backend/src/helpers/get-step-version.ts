@@ -1,6 +1,6 @@
 import apps from '@/apps'
 
-export function getStepVersion(appKey?: string, key?: string): number {
+export const getStepVersion = (appKey?: string, key?: string): number => {
   if (!appKey || !key) {
     return 1
   }

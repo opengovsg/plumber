@@ -21,11 +21,11 @@ interface BuildChatSystemMessagesOptions {
  *
  * The first message is shared by every chat with the same permissions, so Bedrock reuses its cache across chats.
  */
-export function buildChatSystemMessages({
+export const buildChatSystemMessages = ({
   basePrompt,
   restrictedApps,
   establishedFormConnection,
-}: BuildChatSystemMessagesOptions): SystemModelMessage[] {
+}: BuildChatSystemMessagesOptions): SystemModelMessage[] => {
   const connectionReminder = buildEstablishedConnectionReminder(
     establishedFormConnection,
   ).trim()

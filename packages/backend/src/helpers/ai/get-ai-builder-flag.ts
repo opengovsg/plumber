@@ -12,7 +12,7 @@ export type AiBuilderLdFlagValue = typeof AI_BUILDER_FEATURE_FLAG_FALLBACK
 
 const mcpServerNameSchema = z.enum(MCP_SERVER_NAMES)
 
-function readDisabledMcpServers(value: unknown): McpServerName[] {
+const readDisabledMcpServers = (value: unknown): McpServerName[] => {
   // Existing variations omit the list. A missing list is not a bad edit.
   if (value === undefined) {
     return []
@@ -47,17 +47,16 @@ function readDisabledMcpServers(value: unknown): McpServerName[] {
   return [...new Set(accepted)].sort()
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /**
  * Resolves the ai-builder flag from a full LD flag map (e.g. `allFlagsState`),
  * merging with {@link AI_BUILDER_FEATURE_FLAG_FALLBACK} when absent or invalid.
  */
-export function getAiBuilderFlag(
+export const getAiBuilderFlag = (
   allLdFlags: Record<string, unknown>,
-): AiBuilderLdFlagValue {
+): AiBuilderLdFlagValue => {
   const flagValue = allLdFlags[AI_BUILDER_FEATURE_FLAG]
 
   if (!isRecord(flagValue) || !isRecord(flagValue.config)) {

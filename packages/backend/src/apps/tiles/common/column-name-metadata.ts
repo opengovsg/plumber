@@ -7,10 +7,10 @@ import TableColumnMetadata from '@/models/table-column-metadata'
  * Maps column ids to column names since there is a possibility that column names could be the same
  * and/or contains spaces
  */
-export async function generateColumnNameMetadata(
+export const generateColumnNameMetadata = async (
   rowData: Record<string, string | number>,
   parentKey = 'row', // this is the parent key for the row data
-): Promise<IDataOutMetadata> {
+): Promise<IDataOutMetadata> => {
   const columnMetadata: IDataOutMetadata = {}
 
   const columnIds = Object.keys(rowData)

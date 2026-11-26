@@ -33,65 +33,46 @@ export type StepLike = Partial<
   Pick<IStep, 'config'> & { appKey: string | null; key: string | null }
 >
 
-export function isIfThenStep(step: StepLike | null | undefined): boolean {
-  return (
-    step?.appKey === TOOLBOX_APP_KEY && step?.key === TOOLBOX_ACTIONS.IF_THEN
-  )
-}
+export const isIfThenStep = (step: StepLike | null | undefined): boolean =>
+  step?.appKey === TOOLBOX_APP_KEY && step?.key === TOOLBOX_ACTIONS.IF_THEN
 
-export function isOnlyContinueIfStep(
+export const isOnlyContinueIfStep = (
   step: StepLike | null | undefined,
-): boolean {
-  return (
-    step?.appKey === TOOLBOX_APP_KEY &&
-    step?.key === TOOLBOX_ACTIONS.ONLY_CONTINUE_IF
-  )
-}
+): boolean =>
+  step?.appKey === TOOLBOX_APP_KEY &&
+  step?.key === TOOLBOX_ACTIONS.ONLY_CONTINUE_IF
 
-export function isForEachStep(step: StepLike | null | undefined): boolean {
-  return (
-    step?.appKey === TOOLBOX_APP_KEY && step?.key === TOOLBOX_ACTIONS.FOR_EACH
-  )
-}
+export const isForEachStep = (step: StepLike | null | undefined): boolean =>
+  step?.appKey === TOOLBOX_APP_KEY && step?.key === TOOLBOX_ACTIONS.FOR_EACH
 
-export function isBlockStep(step: StepLike | null | undefined): boolean {
-  return isIfThenStep(step) || isForEachStep(step)
-}
+export const isBlockStep = (step: StepLike | null | undefined): boolean =>
+  isIfThenStep(step) || isForEachStep(step)
 
 // The if-then V1 branch initializer's blank placeholder child is the only
 // legitimate step with neither an app nor an event.
 // IMPORTANT: createStep requires both fields together, so a step is never
 // mid-configuration with just one of them unset.
-export function isBlankPlaceholderStep(
+export const isBlankPlaceholderStep = (
   step: StepLike | null | undefined,
-): boolean {
-  return !step?.appKey && !step?.key
-}
+): boolean => !step?.appKey && !step?.key
 
-export function isMrfSubmissionStep(
+export const isMrfSubmissionStep = (
   step: StepLike | null | undefined,
-): boolean {
-  return step?.appKey === 'formsg' && step?.key === 'mrfSubmission'
-}
+): boolean => step?.appKey === 'formsg' && step?.key === 'mrfSubmission'
 
 /**
  * Which MRF rejection branch a step belongs to, or null for the main flow.
  * `config.approval` is only ever written for rejection branches, so its
  * `stepId` identifies the branch on its own.
  */
-export function getRejectionBranchId(
+export const getRejectionBranchId = (
   step: StepLike | null | undefined,
-): string | null {
-  return step?.config?.approval?.stepId ?? null
-}
+): string | null => step?.config?.approval?.stepId ?? null
 
 // IMPORTANT: presence (Object.hasOwn), not value, distinguishes an if-then V2
 // step from if-then V1.
-export function isIfThenV2(step: StepLike | null | undefined): boolean {
-  return (
-    isIfThenStep(step) && Object.hasOwn(step?.config ?? {}, BLOCK_END_STEP_ID)
-  )
-}
+export const isIfThenV2 = (step: StepLike | null | undefined): boolean =>
+  isIfThenStep(step) && Object.hasOwn(step?.config ?? {}, BLOCK_END_STEP_ID)
 
 export const FOR_EACH_TABLE_SOURCES = [
   FOR_EACH_INPUT_SOURCE.TILES,

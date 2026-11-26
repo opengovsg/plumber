@@ -37,35 +37,33 @@ const makeEmptyData = <TNode>(): TExisting<TNode> => ({
   },
 })
 
-function offsetLimitPagination<TNode = Reference>(
+const offsetLimitPagination = <TNode = Reference>(
   keyArgs: KeyArgs = false,
-): CustomFieldPolicy<TNode> {
-  return {
-    keyArgs,
-    merge(existing, incoming, { args }) {
-      if (!existing) {
-        existing = makeEmptyData<TNode>()
-      }
+): CustomFieldPolicy<TNode> => ({
+  keyArgs,
+  merge(existing, incoming, { args }) {
+    if (!existing) {
+      existing = makeEmptyData<TNode>()
+    }
 
-      if (!incoming || incoming === null) {
-        return existing
-      }
-
-      const existingEdges = existing?.edges || []
-      const incomingEdges = incoming.edges || []
-
-      if (args) {
-        const newEdges = [...existingEdges, ...incomingEdges]
-
-        return {
-          pageInfo: incoming.pageInfo,
-          edges: newEdges,
-        }
-      }
-
+    if (!incoming || incoming === null) {
       return existing
-    },
-  }
-}
+    }
+
+    const existingEdges = existing?.edges || []
+    const incomingEdges = incoming.edges || []
+
+    if (args) {
+      const newEdges = [...existingEdges, ...incomingEdges]
+
+      return {
+        pageInfo: incoming.pageInfo,
+        edges: newEdges,
+      }
+    }
+
+    return existing
+  },
+})
 
 export default offsetLimitPagination

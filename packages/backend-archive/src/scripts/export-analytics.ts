@@ -25,7 +25,7 @@ const USAGE = `Usage: analytics:export [--tables a,b] [--full] (--out <dir> | --
   --s3      Write to ANALYTICS_BUCKET, exactly as the nightly job does. Prod and staging only.
 Execution tables get final days only. execution_inflight is written by the nightly job only.`
 
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   const { values } = parseArgs({
     options: {
       tables: { type: 'string' },

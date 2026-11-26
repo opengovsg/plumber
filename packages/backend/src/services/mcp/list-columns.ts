@@ -32,19 +32,18 @@ const SUPPORTED_STEPS: readonly { appKey: string; key: string }[] = [
   { appKey: 'databricks', key: 'createDatabricksTableRow' },
 ]
 
-function findMultiRowMultiColField(
+const findMultiRowMultiColField = (
   rawTriggerOrAction: IRawAction | IRawTrigger | undefined,
-): IFieldMultiRowMultiCol | undefined {
-  return rawTriggerOrAction?.arguments?.find(
+): IFieldMultiRowMultiCol | undefined =>
+  rawTriggerOrAction?.arguments?.find(
     (field): field is IFieldMultiRowMultiCol =>
       field.type === 'multirow-multicol',
   )
-}
 
-export async function listColumnsService({
+export const listColumnsService = async ({
   user,
   stepId,
-}: ListColumnsInput): Promise<ListColumnsResult> {
+}: ListColumnsInput): Promise<ListColumnsResult> => {
   const step = await user
     .withAccessibleSteps({ requiredRole: 'viewer' })
     .findById(stepId)

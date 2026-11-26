@@ -16,10 +16,10 @@ import { fieldSchema } from './fields'
 
 // NOTE: We always use calendar math
 // https://moment.github.io/luxon/#/math?id=calendar-math-vs-time-math
-function performDateMath(
+const performDateMath = (
   value: DateTime,
   ops: z.infer<typeof fieldSchema>['ops'],
-): DateTime {
+): DateTime => {
   let result = value
 
   // We always perform operations one-by-one, in user-specified order.
@@ -48,7 +48,7 @@ function performDateMath(
 }
 
 // Helper function to provide a nice StepError
-function getParams($: IGlobalVariable) /* inferred return type */ {
+const getParams = ($: IGlobalVariable) /* inferred return type */ => {
   try {
     const { dateTimeFormat } = dateTimeFormatSchema.parse($.step.parameters)
     const { ops } = fieldSchema.parse($.step.parameters)
@@ -67,10 +67,10 @@ function getParams($: IGlobalVariable) /* inferred return type */ {
   }
 }
 
-function parseValue(
+const parseValue = (
   dateTimeFormat: z.infer<typeof dateTimeFormatSchema>['dateTimeFormat'],
   valueToTransform: string,
-): DateTime {
+): DateTime => {
   try {
     return parseDateTime(dateTimeFormat, valueToTransform)
   } catch (error) {

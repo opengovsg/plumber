@@ -84,7 +84,7 @@ describe('make http request', () => {
     vi.restoreAllMocks()
   })
 
-  async function runAndCatch(): Promise<StepError> {
+  const runAndCatch = async (): Promise<StepError> => {
     const error = await makeRequestAction.run!($).catch(
       (error_: unknown) => error_,
     )
@@ -93,9 +93,7 @@ describe('make http request', () => {
     return error as StepError
   }
 
-  function getName(error: StepError): string {
-    return JSON.parse(error.message).name
-  }
+  const getName = (error: StepError): string => JSON.parse(error.message).name
 
   it('invokes the webhook as configured', async () => {
     $.step.parameters.method = 'POST'
@@ -765,7 +763,7 @@ describe('make http request', () => {
     const testTimeout = 300
     const closers: (() => Promise<void>)[] = []
 
-    async function listen(handler: http.RequestListener) {
+    const listen = async (handler: http.RequestListener) => {
       const server = http.createServer(handler)
       await new Promise<void>((resolve) =>
         server.listen(0, '127.0.0.1', resolve),

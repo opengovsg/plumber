@@ -42,7 +42,7 @@ export type ActiveSurvey = Exclude<SurveyDecision, { type: 'NONE' }>
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
 // A user who was never surveyed is treated as infinitely long ago.
-function daysSince(date: Date | null, now: Date): number {
+const daysSince = (date: Date | null, now: Date): number => {
   if (!date) {
     return Infinity
   }
@@ -54,17 +54,14 @@ function daysSince(date: Date | null, now: Date): number {
  * The publish SEQ ignores every gate, so it must also not start the global
  * gate. Otherwise each publish would push CSAT out by 14 days.
  */
-export function isAlwaysShown(
+export const isAlwaysShown = (
   survey: ActiveSurvey,
   config: SurveyConfig,
-): boolean {
-  return (
-    config.pipeCompletionAlwaysShows &&
-    survey.type === 'SEQ' &&
-    survey.flow === 'pipe' &&
-    survey.trigger === 'completion'
-  )
-}
+): boolean =>
+  config.pipeCompletionAlwaysShows &&
+  survey.type === 'SEQ' &&
+  survey.flow === 'pipe' &&
+  survey.trigger === 'completion'
 
 /** Confetti's per-survey record of when this respondent last acted. */
 export interface ConfettiHistory {
@@ -72,7 +69,7 @@ export interface ConfettiHistory {
   lastDismissedAt: Date | null
 }
 
-export function lastActedAt(history: ConfettiHistory): Date | null {
+export const lastActedAt = (history: ConfettiHistory): Date | null => {
   const { lastRespondedAt: responded, lastDismissedAt: dismissed } = history
 
   if (!responded || !dismissed) {
@@ -89,12 +86,12 @@ export type HistoryCheck = 'pending' | 'show' | 'unavailable' | 'cooldown'
  * `undefined` means still loading and `null` means the survey is unavailable,
  * matching `useRespondentState`.
  */
-export function checkHistory(
+export const checkHistory = (
   survey: ActiveSurvey,
   history: ConfettiHistory | null | undefined,
   config: SurveyConfig,
   now: Date,
-): HistoryCheck {
+): HistoryCheck => {
   if (history === undefined) {
     return 'pending'
   }
@@ -121,10 +118,10 @@ export function checkHistory(
  * For a survey that must be decided once, such as the AI Builder exit. A
  * decision taken before history loads cannot be undone later.
  */
-export function historyGate(
+export const historyGate = (
   check: HistoryCheck,
   hasWaitedOut: boolean,
-): 'wait' | 'hide' | 'use_local' {
+): 'wait' | 'hide' | 'use_local' => {
   if (check === 'unavailable' || check === 'cooldown') {
     return 'hide'
   }
@@ -136,7 +133,7 @@ export function historyGate(
   return 'use_local'
 }
 
-export function evaluate({
+export const evaluate = ({
   trigger,
   user,
   sessionPromptShown,
@@ -148,7 +145,7 @@ export function evaluate({
   sessionPromptShown: boolean
   config: SurveyConfig
   now: Date
-}): SurveyDecision {
+}): SurveyDecision => {
   const candidate = trigger.seqCandidate
 
   const seq: ActiveSurvey | undefined = candidate && {

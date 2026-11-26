@@ -2,9 +2,9 @@ import type { IGlobalVariable } from '@plumber/types'
 
 import { getTemplateData } from '../common/get-template-data'
 
-export async function processMissingFields(
+export const processMissingFields = async (
   $: IGlobalVariable,
-): Promise<string[]> {
+): Promise<string[]> => {
   try {
     const { data } = await getTemplateData($)
 

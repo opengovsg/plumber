@@ -9,7 +9,7 @@ import { APP_CONNECTION_FIELDS } from './get-shared-connection-details'
  * Non-owners use editorReadOnly apps with the owner's identity, so they may
  * only pick values the owner shared with the flow (e.g. M365 Excel files).
  */
-export async function isConnectionFieldSharedWithFlow({
+export const isConnectionFieldSharedWithFlow = async ({
   flowId,
   appKey,
   connectionId,
@@ -21,7 +21,7 @@ export async function isConnectionFieldSharedWithFlow({
   connectionId: string | null | undefined
   parameters: IJSONObject | null | undefined
   trx?: Transaction
-}): Promise<boolean> {
+}): Promise<boolean> => {
   const connectionField = appKey ? APP_CONNECTION_FIELDS[appKey] : undefined
   const parameterKey = connectionField?.parameterKey
   if (

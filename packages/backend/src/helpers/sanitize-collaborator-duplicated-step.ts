@@ -9,7 +9,7 @@ type ClearedColumnRow = IJSONObject & { columnId: '' }
 
 // Tiles column IDs belong to one table, so they can never match the table
 // the user picks for the copy.
-function clearColumnIds(rows: IJSONValue): ClearedColumnRow[] | undefined {
+const clearColumnIds = (rows: IJSONValue): ClearedColumnRow[] | undefined => {
   if (!Array.isArray(rows)) {
     return undefined
   }
@@ -28,7 +28,9 @@ function clearColumnIds(rows: IJSONValue): ClearedColumnRow[] | undefined {
  * Templates also use this for owners. A pipe created from the template would
  * otherwise point at the source pipe's tile.
  */
-export function sanitizeTilesParameters(parameters: IJSONObject): IJSONObject {
+export const sanitizeTilesParameters = (
+  parameters: IJSONObject,
+): IJSONObject => {
   const sanitized: IJSONObject = omit(parameters ?? {}, ['tableId'])
 
   for (const key of ['rowData', 'filters']) {
@@ -70,10 +72,10 @@ const COLLABORATOR_DUPLICATE_SANITIZERS: Record<string, ParameterSanitizer> = {
   },
 }
 
-export function sanitizeCollaboratorDuplicatedParameters(
+export const sanitizeCollaboratorDuplicatedParameters = (
   appKey: string | null | undefined,
   parameters: IJSONObject,
-): IJSONObject {
+): IJSONObject => {
   const sanitize = appKey ? COLLABORATOR_DUPLICATE_SANITIZERS[appKey] : null
 
   return sanitize ? sanitize(parameters ?? {}) : parameters

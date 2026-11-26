@@ -24,10 +24,10 @@ import { findPreviousExecutableStep } from './previous-executable-step'
 /**
  * A retried step can have several execution-step rows; only the latest one counts.
  */
-async function getLatestExecutionStepsByStepId(
+const getLatestExecutionStepsByStepId = async (
   executionId: string,
   stepIds: string[],
-): Promise<Map<string, ExecutionStep>> {
+): Promise<Map<string, ExecutionStep>> => {
   const executionSteps = await ExecutionStep.query()
     .where('execution_id', executionId)
     .whereIn('step_id', stepIds)
@@ -51,11 +51,11 @@ async function getLatestExecutionStepsByStepId(
  * This is to handle MRF submissions arriving too early (i.e. before steps in
  * before this sub-trigger could finish running).
  */
-async function hasExecutionReachedMe(
+const hasExecutionReachedMe = async (
   executionId: string,
   flowSteps: Step[],
   previousExecutableStep: Step,
-): Promise<boolean> {
+): Promise<boolean> => {
   const parentConditionalSteps = getParentConditionalSteps(
     flowSteps,
     previousExecutableStep,
@@ -99,7 +99,7 @@ async function hasExecutionReachedMe(
   )
 }
 
-function validateMrfStep($: IGlobalVariable): ParsedMrfWorkflowStep {
+const validateMrfStep = ($: IGlobalVariable): ParsedMrfWorkflowStep => {
   const { mrf } = $.step.parameters as unknown as {
     mrf: ParsedMrfWorkflowStep
   }

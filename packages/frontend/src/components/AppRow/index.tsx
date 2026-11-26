@@ -20,7 +20,7 @@ interface AppRowProps {
   application: IApp
 }
 
-function AppRow(props: AppRowProps): ReactElement {
+const AppRow = (props: AppRowProps): ReactElement => {
   const { name, key, iconUrl, connectionCount, flowCount } = props.application
 
   return (

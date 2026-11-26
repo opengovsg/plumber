@@ -1,13 +1,11 @@
 import type { Knex } from 'knex'
 
-export async function up(knex: Knex): Promise<void> {
-  return knex.schema.table('execution_steps', (table) => {
+export const up = async (knex: Knex): Promise<void> =>
+  knex.schema.table('execution_steps', (table) => {
     table.jsonb('error_details')
   })
-}
 
-export async function down(knex: Knex): Promise<void> {
-  return knex.schema.table('execution_steps', (table) => {
+export const down = async (knex: Knex): Promise<void> =>
+  knex.schema.table('execution_steps', (table) => {
     table.dropColumn('error_details')
   })
-}

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import getStepName from '@/helpers/getStepName'
 
-function createMockStep(overrides: Partial<IStep> = {}): IStep {
-  return {
+const createMockStep = (overrides: Partial<IStep> = {}): IStep =>
+  ({
     id: 'step-1',
     flowId: 'flow-1',
     iconUrl: '',
@@ -17,11 +17,10 @@ function createMockStep(overrides: Partial<IStep> = {}): IStep {
     config: {},
     createdAt: '',
     ...overrides,
-  } as IStep
-}
+  }) as IStep
 
-function createMockApp(overrides: Partial<IApp> = {}): IApp {
-  return {
+const createMockApp = (overrides: Partial<IApp> = {}): IApp =>
+  ({
     key: 'testApp',
     name: 'Test App',
     iconUrl: '',
@@ -30,8 +29,7 @@ function createMockApp(overrides: Partial<IApp> = {}): IApp {
     actions: [{ key: 'testAction', name: 'Test Action' }],
     triggers: [{ key: 'testTrigger', name: 'Test Trigger' }],
     ...overrides,
-  } as IApp
-}
+  }) as IApp
 
 describe(getStepName, () => {
   it('returns empty strings for undefined step', () => {

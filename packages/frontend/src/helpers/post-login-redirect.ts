@@ -9,9 +9,9 @@ const MAX_INTERNAL_PATH_LENGTH = 2048
  * Rejects backslashes because some parsers treat `\` like `/`, so a value such
  * as `/\attacker.com` can become `//attacker.com`.
  */
-export function isSafeInternalPath(
+export const isSafeInternalPath = (
   path: string | null | undefined,
-): path is string {
+): path is string => {
   if (typeof path !== 'string' || path.length === 0) {
     return false
   }
@@ -47,7 +47,9 @@ export function isSafeInternalPath(
   }
 }
 
-export function storePostLoginRedirect(path: string | null | undefined): void {
+export const storePostLoginRedirect = (
+  path: string | null | undefined,
+): void => {
   if (isSafeInternalPath(path)) {
     sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, path)
 
@@ -75,13 +77,13 @@ export function storePostLoginRedirect(path: string | null | undefined): void {
   }
 }
 
-export function consumePostLoginRedirect(): string | null {
+export const consumePostLoginRedirect = (): string | null => {
   const stored = sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY)
   sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY)
 
   return isSafeInternalPath(stored) ? stored : null
 }
 
-export function clearPostLoginRedirect(): void {
+export const clearPostLoginRedirect = (): void => {
   sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY)
 }

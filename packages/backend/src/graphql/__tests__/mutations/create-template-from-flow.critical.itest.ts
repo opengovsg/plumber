@@ -45,7 +45,7 @@ let flow: Flow
 let sourceTile: TableMetadata
 let tilesStep: Step
 
-async function seedFlow(): Promise<void> {
+const seedFlow = async (): Promise<void> => {
   await FlowCollaborator.query().delete()
   await Step.query().delete()
   await Template.query().delete()
@@ -124,14 +124,14 @@ async function seedFlow(): Promise<void> {
   ])
 }
 
-function expectNoSourceTileIds(parameters: Record<string, unknown>[]): void {
+const expectNoSourceTileIds = (parameters: Record<string, unknown>[]): void => {
   const serialized = JSON.stringify(parameters)
   for (const id of [sourceTile.id, ...sourceTile.columns.map((c) => c.id)]) {
     expect(serialized).not.toContain(id)
   }
 }
 
-function expectSanitized(parameters: Record<string, unknown>[]): void {
+const expectSanitized = (parameters: Record<string, unknown>[]): void => {
   const [gather, , excel, customApi] = parameters
   expectNoSourceTileIds(parameters)
   expect(gather.encryptionKey).toBeUndefined()
@@ -148,7 +148,7 @@ function expectSanitized(parameters: Record<string, unknown>[]): void {
   expect(JSON.stringify(parameters)).not.toContain('{{step.')
 }
 
-async function userWithRole(role: IFlowCollabRole): Promise<User> {
+const userWithRole = async (role: IFlowCollabRole): Promise<User> => {
   if (role === 'owner') {
     return owner
   }
@@ -304,7 +304,7 @@ describe('createTemplateFromFlow tiles by the owner', () => {
     expect(tiles).not.toHaveProperty('templateData')
   })
 
-  function expectTileDropped(steps: { parameters?: unknown }[]): void {
+  const expectTileDropped = (steps: { parameters?: unknown }[]): void => {
     const tiles = steps[1] as {
       parameters?: { tableId?: string; rowData?: unknown }
     }

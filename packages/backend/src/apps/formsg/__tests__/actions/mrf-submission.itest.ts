@@ -40,11 +40,11 @@ describe('mrf-submission action (integration)', () => {
     )
   })
 
-  function createMrfActionStep(
+  const createMrfActionStep = (
     position: number,
     overrides?: { approvalField?: string },
-  ) {
-    return createMrfActionStepBase({
+  ) =>
+    createMrfActionStepBase({
       context,
       flowId: FLOW_ID,
       position,
@@ -52,13 +52,12 @@ describe('mrf-submission action (integration)', () => {
       fields: ['field-a'],
       approvalField: overrides?.approvalField,
     })
-  }
 
-  function createGlobalVariable(
+  const createGlobalVariable = (
     step: Step,
     execution: Execution,
-  ): IGlobalVariable {
-    return {
+  ): IGlobalVariable =>
+    ({
       step: {
         id: step.id,
         appKey: step.appKey,
@@ -89,8 +88,7 @@ describe('mrf-submission action (integration)', () => {
 
         return result?.toJSON()
       },
-    } as unknown as IGlobalVariable
-  }
+    }) as unknown as IGlobalVariable
 
   describe('run', () => {
     it('should pause execution when no webhook yet (getLastExecutionStep returns null)', async () => {

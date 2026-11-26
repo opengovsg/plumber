@@ -19,9 +19,9 @@ const isBackwardCompatibilityColumnId = (id: string, numColumns: number) => {
   return false
 }
 
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   executionStep: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut: rawDataOut } = executionStep
 
   if (!rawDataOut) {

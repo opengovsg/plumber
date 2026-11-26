@@ -1,10 +1,10 @@
 import { WEBHOOK_TESTER_HOSTNAME } from '../config'
 import { wait } from './timeout'
 
-export async function checkWebhook(
+export const checkWebhook = async (
   path: string,
   data: Record<string, unknown>,
-) {
+) => {
   await wait(1000)
   const res = await fetch(`${WEBHOOK_TESTER_HOSTNAME}/${path}`)
   const json = await res.json()
@@ -22,9 +22,9 @@ export async function checkWebhook(
   return true
 }
 
-export async function fetchKeyValue(
+export const fetchKeyValue = async (
   path: string,
-): Promise<(Record<string, unknown> & { timestamp: number }) | null> {
+): Promise<(Record<string, unknown> & { timestamp: number }) | null> => {
   await wait(1000)
   const res = await fetch(`${WEBHOOK_TESTER_HOSTNAME}/${path}`)
   const json = await res.json()

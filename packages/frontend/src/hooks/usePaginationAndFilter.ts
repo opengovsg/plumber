@@ -7,7 +7,7 @@ interface SearchParams {
   status: string
 }
 
-export function usePaginationAndFilter() {
+export const usePaginationAndFilter = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const page = Number.parseInt(searchParams.get('page') || '', 10) || 1
   const input = searchParams.get('input') || ''

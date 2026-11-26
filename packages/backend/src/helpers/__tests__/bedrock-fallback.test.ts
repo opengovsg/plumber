@@ -53,7 +53,7 @@ const mockModel = (doGenerate: Call, doStream: Call) =>
     doStream: vi.fn(doStream),
   }) as LanguageModelV2
 
-function setup(primary: { generate?: Call; stream?: Call }) {
+const setup = (primary: { generate?: Call; stream?: Call }) => {
   const fallback = mockModel(
     async () => generated('fallback', 'stop'),
     async () => streamed('fallback'),

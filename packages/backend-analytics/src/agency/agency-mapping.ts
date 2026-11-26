@@ -48,7 +48,7 @@ export interface ResolvedAgency {
 /**
  * Parses RFC 4180 CSV: quoted fields may hold commas, and "" is a literal quote.
  */
-export function parseCsv(text: string): string[][] {
+export const parseCsv = (text: string): string[][] => {
   const rows: string[][] = []
   let row: string[] = []
   let field = ''
@@ -93,7 +93,7 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((r) => r.some((value) => value !== ''))
 }
 
-function parseTable<T>(text: string, schema: z.ZodType<T>): T[] {
+const parseTable = <T>(text: string, schema: z.ZodType<T>): T[] => {
   const [header, ...rows] = parseCsv(text)
 
   if (!header) {
@@ -107,10 +107,10 @@ function parseTable<T>(text: string, schema: z.ZodType<T>): T[] {
   )
 }
 
-export function buildAgencyMapping(
+export const buildAgencyMapping = (
   agenciesCsv: string,
   domainsCsv: string,
-): AgencyMapping {
+): AgencyMapping => {
   const agencies = new Map<string, Agency>()
 
   for (const agency of parseTable(agenciesCsv, agencySchema)) {
@@ -146,14 +146,13 @@ export function buildAgencyMapping(
   return { agencies, domains }
 }
 
-export function loadAgencyMapping(dir = AGENCY_DATA_DIR): AgencyMapping {
-  return buildAgencyMapping(
+export const loadAgencyMapping = (dir = AGENCY_DATA_DIR): AgencyMapping =>
+  buildAgencyMapping(
     readFileSync(path.join(dir, 'agencies.csv'), 'utf-8'),
     readFileSync(path.join(dir, 'agency-domains.csv'), 'utf-8'),
   )
-}
 
-export function emailDomain(email: string): string | null {
+export const emailDomain = (email: string): string | null => {
   const at = email.lastIndexOf('@')
 
   const domain =
@@ -170,10 +169,10 @@ export function emailDomain(email: string): string | null {
 /**
  * Finds the agency for a domain, dropping leading labels until a row matches.
  */
-export function resolveAgency(
+export const resolveAgency = (
   mapping: AgencyMapping,
   domain: string,
-): ResolvedAgency | null {
+): ResolvedAgency | null => {
   const labels = domain.split('.')
 
   for (let i = 0; i < labels.length; i++) {

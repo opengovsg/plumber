@@ -40,17 +40,15 @@ type SqlRow = Omit<
   'agency' | 'agency_name' | 'agency_category' | 'is_internal'
 >
 
-function sqlRow(email: string, isVerified = true): SqlRow {
-  return {
-    user_id: `user-${email}`,
-    email,
-    is_verified: isVerified,
-    signup_at: signupAt,
-    updated_at: signupAt,
-    last_login_at: null,
-    deleted_at: null,
-  }
-}
+const sqlRow = (email: string, isVerified = true): SqlRow => ({
+  user_id: `user-${email}`,
+  email,
+  is_verified: isVerified,
+  signup_at: signupAt,
+  updated_at: signupAt,
+  last_login_at: null,
+  deleted_at: null,
+})
 
 afterEach(() => {
   vi.clearAllMocks()

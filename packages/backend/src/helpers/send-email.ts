@@ -16,13 +16,13 @@ export interface PostmanEmailRequestBody {
 
 const postmanErrorSchema = z.object({ message: z.string() })
 
-async function sendEmailViaPostman({
+const sendEmailViaPostman = async ({
   subject,
   body,
   recipient,
   replyTo,
   cc,
-}: PostmanEmailRequestBody): Promise<void> {
+}: PostmanEmailRequestBody): Promise<void> => {
   try {
     await axios.post(
       'https://api.postman.gov.sg/v1/transactional/email/send',
@@ -66,9 +66,9 @@ async function sendEmailViaPostman({
   }
 }
 
-export async function sendEmail(
+export const sendEmail = async (
   params: PostmanEmailRequestBody,
-): Promise<void> {
+): Promise<void> => {
   if (await isSesEnabledForRecipient(params.recipient)) {
     return sendEmailViaSes(params)
   }

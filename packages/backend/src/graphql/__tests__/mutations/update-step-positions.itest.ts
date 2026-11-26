@@ -219,7 +219,7 @@ describe('updateStepPositions endStepId repair', () => {
     updatedAt: new Date(testFlow.updatedAt).getTime().toString(),
   })
 
-  async function seedSteps(
+  const seedSteps = async (
     specs: {
       key: string | null
       appKey: string | null
@@ -227,8 +227,8 @@ describe('updateStepPositions endStepId repair', () => {
       config?: Record<string, any>
       parameters?: Record<string, any>
     }[],
-  ): Promise<Step[]> {
-    return testFlow.$relatedQuery('steps').insertAndFetch(
+  ): Promise<Step[]> =>
+    testFlow.$relatedQuery('steps').insertAndFetch(
       specs.map((spec, index) => ({
         key: spec.key ?? undefined,
         appKey: spec.appKey ?? undefined,
@@ -238,7 +238,6 @@ describe('updateStepPositions endStepId repair', () => {
         config: spec.config ?? {},
       })),
     ) as unknown as Promise<Step[]>
-  }
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()
@@ -361,8 +360,8 @@ describe('updateStepPositions endStepId repair', () => {
     // reproduces the original bug: without pinning ifThenA's extent before
     // the drag, re-deriving it afterward (once it's the last if-then) would
     // silently balloon to include `trailing`.
-    async function seedTwoBlockFlow() {
-      return seedSteps([
+    const seedTwoBlockFlow = async () =>
+      seedSteps([
         { key: 'newSubmission', appKey: 'formsg', type: 'trigger' },
         { key: 'ifThen', appKey: 'toolbox', type: 'action' },
         { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
@@ -370,7 +369,6 @@ describe('updateStepPositions endStepId repair', () => {
         { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
         { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
       ])
-    }
 
     const swapBlocksInput = (
       ifThenB: Step,

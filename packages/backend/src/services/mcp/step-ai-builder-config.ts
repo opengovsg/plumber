@@ -1,9 +1,9 @@
 import type { IStepAiBuilderConfig, IStepConfig } from '@plumber/types'
 
-export function createStepAiBuilderConfig(
+export const createStepAiBuilderConfig = (
   traceId: string,
   tool: IStepAiBuilderConfig['tool'],
-): IStepConfig {
+): IStepConfig => {
   if (!traceId) {
     return {}
   }
@@ -13,11 +13,11 @@ export function createStepAiBuilderConfig(
   }
 }
 
-export function appendStepAiBuilderEvent(
+export const appendStepAiBuilderEvent = (
   config: IStepConfig | null | undefined,
   event: IStepAiBuilderConfig,
   options: { skipIfRecorded?: boolean } = {},
-): IStepConfig {
+): IStepConfig => {
   const events = config?.aiBuilderConfig ?? []
 
   if (
@@ -39,12 +39,11 @@ export function appendStepAiBuilderEvent(
   }
 }
 
-export function stampStepDeletedByAi(
+export const stampStepDeletedByAi = (
   config: IStepConfig | null | undefined,
   traceId: string,
-): IStepConfig {
-  return appendStepAiBuilderEvent(config, {
+): IStepConfig =>
+  appendStepAiBuilderEvent(config, {
     traceId,
     tool: 'delete_step',
   })
-}

@@ -46,9 +46,9 @@ export type FetchPublicFormResult =
  * matching *.form.gov.sg API base, and the user string is never fetched
  * directly.
  */
-export async function fetchPublicForm(
+export const fetchPublicForm = async (
   formUrlOrId: string,
-): Promise<FetchPublicFormResult> {
+): Promise<FetchPublicFormResult> => {
   let formId: string
   let env: FormEnv
 

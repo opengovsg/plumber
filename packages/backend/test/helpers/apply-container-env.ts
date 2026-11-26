@@ -1,7 +1,7 @@
 import { getMappedPort } from '@opengovsg/testcontainers'
 import type { ProvidedContainers } from '@opengovsg/testcontainers/vitest'
 
-export function applyContainerEnv(containers: ProvidedContainers): void {
+export const applyContainerEnv = (containers: ProvidedContainers): void => {
   const { postgres } = containers
 
   if (postgres) {

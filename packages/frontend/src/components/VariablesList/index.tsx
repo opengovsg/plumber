@@ -25,11 +25,11 @@ const VARIABLES_WITH_MODALS = new Set(['table', 'html', 'email'])
 const VARIABLE_ITEM_HEIGHT = 77
 const SUGGESTION_VARIABLE_ITEM_HEIGHT = 61
 
-function VariableTag({
+const VariableTag = ({
   type,
 }: {
   type?: TDataOutMetadatumType
-}): JSX.Element | null {
+}): JSX.Element | null => {
   const { label, tooltip } = useMemo(() => {
     switch (type) {
       case 'array':
@@ -97,7 +97,7 @@ function VariableTag({
   )
 }
 
-export function VariableItem({
+export const VariableItem = ({
   variable,
   onClick,
   isLast,
@@ -111,7 +111,7 @@ export function VariableItem({
   withViewButton?: boolean
   onViewButtonPreload?: () => void
   isViewButtonLoading?: boolean
-}): JSX.Element {
+}): JSX.Element => {
   const [isExpanded, setIsExpanded] = useState(false)
   const [isOverflowing, setIsOverflowing] = useState(false)
   const textRef = useRef<HTMLParagraphElement>(null)

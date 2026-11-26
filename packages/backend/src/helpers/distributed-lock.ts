@@ -51,9 +51,8 @@ const AUTOMATIC_EXTENSION_THRESHOLD_MS = 500
 // app-data keys (the client sets no keyPrefix).
 const LOCK_KEY_NAMESPACE = 'distributed-lock'
 
-function makeLockResourceKey(key: string): string {
-  return makeRedisAppDataKey(LOCK_KEY_NAMESPACE, `${key}:lock`)
-}
+const makeLockResourceKey = (key: string): string =>
+  makeRedisAppDataKey(LOCK_KEY_NAMESPACE, `${key}:lock`)
 
 const redlock = new Redlock([redisAppDataClient], {
   // IMPORTANT: redlock runs SELECT <db> inside its Lua scripts and defaults to
@@ -115,14 +114,14 @@ redlock.on('error', (err) => {
  */
 type Outcome<T> = { ok: true; value: T } | { ok: false; error: unknown }
 
-export async function withLock<T>(
+export const withLock = async <T>(
   lockKey: string,
   fn: () => Promise<T>,
   opts: {
     span?: Span | null
     onContention: (lockKey: string) => Promise<T> | T
   },
-): Promise<T> {
+): Promise<T> => {
   const start = Date.now()
   let outcome: Outcome<T> | null = null
 

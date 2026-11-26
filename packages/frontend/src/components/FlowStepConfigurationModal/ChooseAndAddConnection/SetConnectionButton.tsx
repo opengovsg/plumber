@@ -34,7 +34,7 @@ const SetConnectionButton = ({
 
   // Load test result for initial connection if present
   useEffect(() => {
-    async function testInitialConnection() {
+    const testInitialConnection = async () => {
       await testConnection(selectedConnectionId)
     }
 

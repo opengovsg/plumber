@@ -19,8 +19,8 @@ const promptConfig = {
   version: 'canary',
 }
 
-function resolveFlag(config: Record<string, unknown>, enabled: boolean) {
-  return getAiBuilderFlag({
+const resolveFlag = (config: Record<string, unknown>, enabled: boolean) =>
+  getAiBuilderFlag({
     [AI_BUILDER_FEATURE_FLAG]: {
       enabled,
       config: {
@@ -29,7 +29,6 @@ function resolveFlag(config: Record<string, unknown>, enabled: boolean) {
       },
     },
   })
-}
 
 const availableFlag = {
   enabled: true,

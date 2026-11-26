@@ -10,14 +10,12 @@ const mocks = vi.hoisted(() => ({
   httpPost: vi.fn(),
 }))
 
-function twilioErrorBody(code: number, message: string) {
-  return {
-    code,
-    message,
-    more_info: `https://www.twilio.com/docs/errors/${code}`,
-    status: 400,
-  }
-}
+const twilioErrorBody = (code: number, message: string) => ({
+  code,
+  message,
+  more_info: `https://www.twilio.com/docs/errors/${code}`,
+  status: 400,
+})
 
 describe('send sms', () => {
   let $: IGlobalVariable

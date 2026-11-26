@@ -86,27 +86,25 @@ const MOCK_WORKFLOW: FormsgPayloadWorkflowContent['workflow'] = [
   },
 ]
 
-function makeWorkflowContent(
+const makeWorkflowContent = (
   workflowStep: number,
-): FormsgPayloadWorkflowContent {
-  return {
-    workflow: MOCK_WORKFLOW,
-    workflowStep,
-    submittedSteps: [
-      {
-        isApproval: false,
-        submittedAt: '2023-07-06T10:26:27.505Z',
-      },
-    ],
-  }
-}
+): FormsgPayloadWorkflowContent => ({
+  workflow: MOCK_WORKFLOW,
+  workflowStep,
+  submittedSteps: [
+    {
+      isApproval: false,
+      submittedAt: '2023-07-06T10:26:27.505Z',
+    },
+  ],
+})
 
 // IGlobalVariable.request is optional, but every test here goes through the
 // webhook path where it is always present.
 type GlobalVariableWithRequest = IGlobalVariable & { request: IRequest }
 
-function makeGlobalVariable(): GlobalVariableWithRequest {
-  return {
+const makeGlobalVariable = (): GlobalVariableWithRequest =>
+  ({
     request: {
       query: {
         formId: 'something',
@@ -154,8 +152,7 @@ function makeGlobalVariable(): GlobalVariableWithRequest {
       updatedAt: `${Date.now()}`,
     },
     app: apps.formsg,
-  } as unknown as GlobalVariableWithRequest
-}
+  }) as unknown as GlobalVariableWithRequest
 
 describe('decrypt form response - MRF specific', () => {
   let $: GlobalVariableWithRequest
@@ -464,7 +461,7 @@ describe('decrypt form response - MRF specific', () => {
       const COL_1_ID = Buffer.from('Col 1').toString('hex')
       const COL_2_ID = Buffer.from('Col 2').toString('hex')
 
-      function mockTableSchema() {
+      const mockTableSchema = () => {
         mocks.fetchFormSchema.mockResolvedValueOnce({
           form: {
             form_fields: [

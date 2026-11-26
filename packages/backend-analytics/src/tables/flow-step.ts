@@ -43,10 +43,10 @@ const TEMPLATE_PLACEHOLDER = 'plumber-template-variable'
  *
  * A templated value is per-run data, not a resource. A custom API keeps only its host, since a path can hold an id.
  */
-export function toResourceId(
+export const toResourceId = (
   appKey: string | null,
   value: string | null,
-): string | null {
+): string | null => {
   if (!value) {
     return null
   }
@@ -117,13 +117,13 @@ const SHOWS_SETUP_GUIDE_SQL = `coalesce(
 // Pages follow flow_id, so a search by pipe reads few row groups. A step without a pipe is left out.
 // ai_tools stays raw, so a new AI builder tool needs no re-export. Views decide what counts as created or edited by AI.
 // templateConfig is cleared when a step is first tested, so has_setup_guide_config marks a step not yet set up.
-function fetchStepPage(
+const fetchStepPage = (
   db: Knex,
   window: SgtDayWindow | null,
   after: { flowId: string; stepId: string },
   pageSize: number,
   parameterJson: string,
-) {
+) => {
   const query = BaseStep.query(db)
     .withSoftDeleted()
     .select(
@@ -173,36 +173,34 @@ function fetchStepPage(
   return query.castTo<StepWithFacts[]>()
 }
 
-function toFlowStepRow(step: StepWithFacts): FlowStepRow {
-  return {
-    step_id: step.id,
-    flow_id: step.flowId,
-    position: step.position,
-    app_key: step.appKey ?? null,
-    action_key: step.key ?? null,
-    step_type: step.type,
-    resource_id: toResourceId(
-      step.appKey ?? null,
-      typeof step.resourceValue === 'string' ? step.resourceValue : null,
-    ),
-    connection_id: step.connectionId ?? null,
-    status: step.status,
-    created_at: step.createdAt,
-    updated_at: step.updatedAt,
-    deleted_at: step.deletedAt,
-    updated_by_user_id: step.updatedBy ?? null,
-    ai_tools: step.aiTools,
-    has_setup_guide_config: step.hasSetupGuideConfig,
-    shows_setup_guide: step.showsSetupGuide,
-    has_step_name: step.hasStepName,
-    if_then_end_step_id: step.ifThenEndStepId,
-    approval_reject_step_id: step.approvalRejectStepId,
-    parameters_version: step.version,
-  }
-}
+const toFlowStepRow = (step: StepWithFacts): FlowStepRow => ({
+  step_id: step.id,
+  flow_id: step.flowId,
+  position: step.position,
+  app_key: step.appKey ?? null,
+  action_key: step.key ?? null,
+  step_type: step.type,
+  resource_id: toResourceId(
+    step.appKey ?? null,
+    typeof step.resourceValue === 'string' ? step.resourceValue : null,
+  ),
+  connection_id: step.connectionId ?? null,
+  status: step.status,
+  created_at: step.createdAt,
+  updated_at: step.updatedAt,
+  deleted_at: step.deletedAt,
+  updated_by_user_id: step.updatedBy ?? null,
+  ai_tools: step.aiTools,
+  has_setup_guide_config: step.hasSetupGuideConfig,
+  shows_setup_guide: step.showsSetupGuide,
+  has_step_name: step.hasStepName,
+  if_then_end_step_id: step.ifThenEndStepId,
+  approval_reject_step_id: step.approvalRejectStepId,
+  parameters_version: step.version,
+})
 
 // The action catalog names which argument holds each app-action's resource.
-export async function* fetchFlowStepPages(
+export const fetchFlowStepPages = async function* fetchFlowStepPages(
   db: Knex,
   window: SgtDayWindow | null,
   pageSize = FLOW_STEP_PAGE_SIZE,

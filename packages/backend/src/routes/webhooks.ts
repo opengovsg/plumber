@@ -29,7 +29,7 @@ const OVERSIZED_BODY_DRAIN_MS = 5000
 
 const oversizedRequests = new WeakSet<Request>()
 
-function rejectOversizedBody(req: Request, res: Response) {
+const rejectOversizedBody = (req: Request, res: Response) => {
   logger.warn({
     event: 'webhook-body-oversized',
     url: req.url,
@@ -47,7 +47,7 @@ function rejectOversizedBody(req: Request, res: Response) {
 }
 
 // Busboy has no total size limit, so a body could otherwise grow to fields x fieldSize.
-function pipeWithSizeLimit(req: Request, busboy: Writable) {
+const pipeWithSizeLimit = (req: Request, busboy: Writable) => {
   let receivedBytes = 0
   req.on('data', (chunk: Buffer) => {
     receivedBytes += chunk.length
@@ -88,7 +88,7 @@ const multerOptions: MulterOptionsWithLimits = {
 const router: Router = Router()
 const uploadNone = multer(multerOptions).none()
 
-function getMultipartErrorResponse(err: unknown) {
+const getMultipartErrorResponse = (err: unknown) => {
   if (
     err instanceof multer.MulterError &&
     err.code === 'LIMIT_UNEXPECTED_FILE'

@@ -29,7 +29,7 @@ interface AttachmentSuggestionsProps {
   disableUpload?: boolean
 }
 
-function AttachmentSuggestions(props: AttachmentSuggestionsProps) {
+const AttachmentSuggestions = (props: AttachmentSuggestionsProps) => {
   const {
     name,
     required,

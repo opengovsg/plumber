@@ -9,8 +9,8 @@ import User from '@/models/user'
 import { APP_KEY } from '../common/constants'
 import getEligibleTenantKeys from '../common/get-eligible-tenant-keys'
 
-function getCurrentTenantKeys(connections: Connection[]): ReadonlySet<string> {
-  return new Set(
+const getCurrentTenantKeys = (connections: Connection[]): ReadonlySet<string> =>
+  new Set(
     connections
       .map(
         (connection) =>
@@ -18,12 +18,11 @@ function getCurrentTenantKeys(connections: Connection[]): ReadonlySet<string> {
       )
       .filter((key): key is string => !!key),
   )
-}
 
-function getTenantsToInsert(
+const getTenantsToInsert = (
   eligibleTenantKeys: ReadonlySet<M365TenantKey>,
   currentTenantKeys: ReadonlySet<string>,
-): PartialModelObject<Connection>[] {
+): PartialModelObject<Connection>[] => {
   const result: PartialModelObject<Connection>[] = []
 
   for (const tenantKey of eligibleTenantKeys.values()) {

@@ -47,20 +47,17 @@ vi.mock('@/services/flow', () => ({
 
 type Processor = (job: unknown) => Promise<void>
 
-function makeJob(prevMillis?: number, attemptsStarted = 1) {
-  return {
-    id: 'job-id',
-    attemptsStarted,
-    data: { flowId: 'flow-id' },
-    opts: { prevMillis },
-  }
-}
+const makeJob = (prevMillis?: number, attemptsStarted = 1) => ({
+  id: 'job-id',
+  attemptsStarted,
+  data: { flowId: 'flow-id' },
+  opts: { prevMillis },
+})
 
-function startedLogs() {
-  return mocks.logInfo.mock.calls.filter(
+const startedLogs = () =>
+  mocks.logInfo.mock.calls.filter(
     ([, meta]) => meta?.event === 'schedule-run-started',
   )
-}
 
 const NOW = new Date('2026-10-20T10:00:00.000Z').getTime()
 

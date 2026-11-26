@@ -30,17 +30,16 @@ type BlacklistEmailFormProps = Omit<BlacklistEmailProps, 'flowName'>
 const blacklistRedisKey = (flowId: string, email: string) =>
   `blacklist-alert:${flowId}:${email}`
 
-function truncateFlowName(flowName: string) {
-  return flowName.length > MAX_LENGTH
+const truncateFlowName = (flowName: string) =>
+  flowName.length > MAX_LENGTH
     ? `${flowName.slice(0, MAX_LENGTH)}...`
     : flowName
-}
 
-export function createRequestBlacklistFormLink({
+export const createRequestBlacklistFormLink = ({
   userEmail,
   executionId,
   blacklistedRecipients,
-}: BlacklistEmailFormProps) {
+}: BlacklistEmailFormProps) => {
   const queryParams = new URLSearchParams({
     '666190bbfdd7e4abe8973b76': blacklistedRecipients.join(','),
     '666190371ace7810ab47cf65': executionId,
@@ -50,7 +49,7 @@ export function createRequestBlacklistFormLink({
   return `${BLACKLIST_REQUEST_FORM_URL}?${queryParams.toString()}`
 }
 
-function createBodyErrorMessage(props: BlacklistEmailProps): string {
+const createBodyErrorMessage = (props: BlacklistEmailProps): string => {
   const { flowName, blacklistedRecipients } = props
 
   const formLink = createRequestBlacklistFormLink(props)
@@ -87,10 +86,10 @@ function createBodyErrorMessage(props: BlacklistEmailProps): string {
   return bodyMessage
 }
 
-async function filterNotifiedEmails(
+const filterNotifiedEmails = async (
   flowId: string,
   emails: string[],
-): Promise<string[]> {
+): Promise<string[]> => {
   const blacklistKeys = emails.map((email) => blacklistRedisKey(flowId, email))
 
   /**
@@ -106,10 +105,10 @@ async function filterNotifiedEmails(
   return emails.filter((_, i) => !isNotified[i])
 }
 
-async function addBlacklistedEmailToRedis(
+const addBlacklistedEmailToRedis = async (
   flowId: string,
   emails: string[],
-): Promise<void> {
+): Promise<void> => {
   await Promise.all(
     emails.map(async (email) => {
       const errorKey = blacklistRedisKey(flowId, email)
@@ -124,13 +123,13 @@ async function addBlacklistedEmailToRedis(
   return
 }
 
-export async function sendBlacklistEmail({
+export const sendBlacklistEmail = async ({
   flowName,
   flowId,
   userEmail,
   executionId,
   blacklistedRecipients,
-}: SendBlacklistEmailProps) {
+}: SendBlacklistEmailProps) => {
   const truncatedFlowName = truncateFlowName(flowName)
 
   const filteredBlacklist = await filterNotifiedEmails(

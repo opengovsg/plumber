@@ -25,16 +25,17 @@ vi.mock('../logger')
 
 const CHECKED_AT = new Date('2026-12-02T17:30:00.000Z')
 
-function day(day: string, version = 1, full = false): DayCompletion {
-  return { day, version, full }
-}
+const day = (day: string, version = 1, full = false): DayCompletion => ({
+  day,
+  version,
+  full,
+})
 
-function stateOf(job: string, completions: DayCompletion[], start?: string) {
-  return readJobState([
+const stateOf = (job: string, completions: DayCompletion[], start?: string) =>
+  readJobState([
     ...completions.map((completion) => completionKey(job, completion)),
     ...(start ? [startKey(job, start)] : []),
   ])
-}
 
 describe('toPipelineStatusRow', () => {
   it('starts history after the latest gap', () => {

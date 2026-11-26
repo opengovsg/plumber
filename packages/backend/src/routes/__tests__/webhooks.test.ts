@@ -61,9 +61,7 @@ describe('webhooks router multipart parsing', () => {
     mocks.webhookHandler.mockClear()
   })
 
-  function post(form: FormData) {
-    return fetch(url, { method: 'POST', body: form })
-  }
+  const post = (form: FormData) => fetch(url, { method: 'POST', body: form })
 
   it('passes ordinary fields through to the handler', async () => {
     const form = new FormData()

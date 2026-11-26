@@ -59,7 +59,7 @@ const SurveyContext = createContext<SurveyContextParams>({
 
 export const useSurvey = () => useContext(SurveyContext)
 
-function capture(event: string, properties: Record<string, string>) {
+const capture = (event: string, properties: Record<string, string>) => {
   if (isPostHogConfigured) {
     posthog.capture(event, properties)
   }
@@ -77,13 +77,13 @@ interface ConfettiPromptProps {
   onClose: () => void
 }
 
-function ConfettiPrompt({
+const ConfettiPrompt = ({
   survey,
   userId,
   onBlocked,
   onActedOn,
   onClose,
-}: ConfettiPromptProps) {
+}: ConfettiPromptProps) => {
   const check = useSurveyHistory(survey, userId)
   const promptRef = useRef<HTMLDivElement>(null)
   const hasActedRef = useRef(false)
@@ -123,14 +123,14 @@ function ConfettiPrompt({
       return
     }
 
-    const observer = new MutationObserver(detect)
-
-    function detect() {
+    const detect = () => {
       if (container?.querySelector('.cf-question, .cf-title')) {
         observer.disconnect()
         capture('survey_shown', surveyMetadata(survey))
       }
     }
+
+    const observer = new MutationObserver(detect)
 
     observer.observe(container, { childList: true, subtree: true })
     detect()
@@ -172,13 +172,13 @@ interface ShownSurvey {
   userId: string
 }
 
-function promptKey({ survey }: ShownSurvey): string {
+const promptKey = ({ survey }: ShownSurvey): string => {
   const pipeId = survey.type === 'SEQ' ? (survey.pipeId ?? '') : ''
 
   return `${surveyIdFor(survey).key}:${pipeId}`
 }
 
-function isPublishRequest(trigger: SurveyTrigger): boolean {
+const isPublishRequest = (trigger: SurveyTrigger): boolean => {
   const candidate = trigger.seqCandidate
 
   return (
@@ -190,7 +190,7 @@ function isPublishRequest(trigger: SurveyTrigger): boolean {
   )
 }
 
-export function SurveyProvider({ children }: { children: ReactNode }) {
+export const SurveyProvider = ({ children }: { children: ReactNode }) => {
   const { currentUser } = useAuthentication()
   const [shown, setShown] = useState<ShownSurvey | null>(null)
   const shownRef = useRef<ShownSurvey | null>(null)

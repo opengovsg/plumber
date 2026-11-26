@@ -17,32 +17,35 @@ interface SkipCase {
 
 const trigger = { id: 'trigger', position: 1, appKey: 'formsg', key: 'newSub' }
 
-function ifThenV2(id: string, position: number, endStepId: string) {
-  return {
-    id,
-    position,
-    appKey: 'toolbox',
-    key: 'ifThen',
-    config: { endStepId },
-  }
-}
+const ifThenV2 = (id: string, position: number, endStepId: string) => ({
+  id,
+  position,
+  appKey: 'toolbox',
+  key: 'ifThen',
+  config: { endStepId },
+})
 
-function ifThenV1(id: string, position: number) {
-  return { id, position, appKey: 'toolbox', key: 'ifThen', config: {} }
-}
+const ifThenV1 = (id: string, position: number) => ({
+  id,
+  position,
+  appKey: 'toolbox',
+  key: 'ifThen',
+  config: {},
+})
 
-function onlyContinueIf(id: string, position: number) {
-  return { id, position, appKey: 'toolbox', key: 'onlyContinueIf' }
-}
+const onlyContinueIf = (id: string, position: number) => ({
+  id,
+  position,
+  appKey: 'toolbox',
+  key: 'onlyContinueIf',
+})
 
-function plainStep(id: string, position: number) {
-  return {
-    id,
-    position,
-    appKey: 'postman',
-    key: 'sendTransactionalEmail',
-  }
-}
+const plainStep = (id: string, position: number) => ({
+  id,
+  position,
+  appKey: 'postman',
+  key: 'sendTransactionalEmail',
+})
 
 describe(getParentConditionalSteps, () => {
   it('returns the block if-then for a step inside its block', () => {

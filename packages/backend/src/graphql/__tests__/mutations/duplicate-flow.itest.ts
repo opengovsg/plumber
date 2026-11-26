@@ -17,14 +17,14 @@ describe('duplicateFlow endStepId remap', () => {
   let context: Context
   let loggerErrorSpy: MockInstance
 
-  async function seedFlow(
+  const seedFlow = async (
     specs: {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
       config?: Record<string, any>
     }[],
-  ): Promise<{ flow: Flow; steps: Step[] }> {
+  ): Promise<{ flow: Flow; steps: Step[] }> => {
     const flow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Source Flow',
       updatedBy: owner.id,

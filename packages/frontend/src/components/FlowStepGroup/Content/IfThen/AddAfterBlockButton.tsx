@@ -27,11 +27,11 @@ interface AddAfterBlockButtonProps {
  * confined. The backend rejects an `endStepId` write that straddles an MRF
  * region.
  */
-export function AddAfterBlockButton({
+export const AddAfterBlockButton = ({
   block,
   isLastStep,
   isNested = false,
-}: AddAfterBlockButtonProps): JSX.Element {
+}: AddAfterBlockButtonProps): JSX.Element => {
   const { flow, readOnly, isDrawerOpen } = useContext(EditorContext)
   const { isOpen, onOpen, onClose } = useDisclosure()
 

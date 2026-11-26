@@ -29,7 +29,7 @@ vi.mock(import('@aws-sdk/credential-providers'), () => ({
 
 vi.mock(import('@/config/app'), () => ({ default: mocks.appConfig }))
 
-async function loadProviderSettings(isDev: boolean): Promise<unknown> {
+const loadProviderSettings = async (isDev: boolean): Promise<unknown> => {
   mocks.appConfig.isDev = isDev
   vi.resetModules()
   await import('../pair')

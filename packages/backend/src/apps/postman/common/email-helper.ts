@@ -89,11 +89,11 @@ interface PostmanPromiseRejected {
   error: unknown
 }
 
-async function sendViaPostman(
+const sendViaPostman = async (
   http: IHttpClient,
   recipientEmail: string,
   email: Email,
-): Promise<PostmanPromiseFulfilled> {
+): Promise<PostmanPromiseFulfilled> => {
   const requestData = new FormData()
   requestData.append('subject', email.subject)
   requestData.append('body', email.body)
@@ -154,7 +154,7 @@ async function sendViaPostman(
 
 const SES_RAW_SEND_CONCURRENCY = 3
 
-async function sendViaSes(
+const sendViaSes = async (
   recipientEmail: string,
   email: Email,
   // CC addresses to actually send to. Suppressed CCs are dropped from the SES
@@ -168,7 +168,7 @@ async function sendViaSes(
   // via withRecipient rather than rebuilding (and re-base64-encoding
   // attachments for) every recipient.
   sharedRawMessage: Buffer | undefined,
-): Promise<PostmanPromiseFulfilled> {
+): Promise<PostmanPromiseFulfilled> => {
   if (!appConfig.ses.fromAddress) {
     throw new StepError({
       name: 'SES_FROM_ADDRESS environment variable needs to be set!',
@@ -280,10 +280,10 @@ async function sendViaSes(
  * attachments, `ses_attachments_enabled` must also be true for every recipient.
  * Otherwise the batch goes via Postman.
  */
-export async function resolveSesRouting(
+export const resolveSesRouting = async (
   recipients: string[],
   hasAttachments: boolean,
-): Promise<boolean> {
+): Promise<boolean> => {
   const sesEnabledPerRecipient = await Promise.all(
     recipients.map(isSesEnabledForRecipient),
   )
@@ -303,7 +303,7 @@ export async function resolveSesRouting(
   return attachmentsEnabledPerRecipient.every(Boolean)
 }
 
-export async function sendTransactionalEmails(
+export const sendTransactionalEmails = async (
   http: IHttpClient,
   recipients: string[],
   email: Email,
@@ -315,7 +315,7 @@ export async function sendTransactionalEmails(
   dataOut: PostmanEmailDataOut
   errorStatus?: PostmanEmailSendStatus
   error?: unknown
-}> {
+}> => {
   // Pre-send suppression check (SES path only). CC addresses are included so a
   // blacklisted CC can be dropped from the SES call rather than re-sent to
   // (which would re-bounce and inflate the bounce rate). CC suppression is

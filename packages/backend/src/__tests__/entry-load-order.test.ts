@@ -10,7 +10,7 @@ const ENTRY_POINTS = ['server.ts', 'worker.ts', 'reconciler.ts']
 const TRACER = '@/helpers/tracer'
 const INSTRUMENTATION = '@/instrumentation'
 
-function importSpecifiers(entry: string): string[] {
+const importSpecifiers = (entry: string): string[] => {
   const source = readFileSync(path.join(BACKEND_ROOT, 'src', entry), 'utf-8')
 
   return [

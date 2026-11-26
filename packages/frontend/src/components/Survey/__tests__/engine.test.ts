@@ -12,19 +12,18 @@ const NOW = new Date('2026-06-01T00:00:00Z')
 // Lets the publish SEQ compete with CSAT instead of always winning.
 const GATED_CONFIG = { ...SURVEY_CONFIG, pipeCompletionAlwaysShows: false }
 
-function daysAgo(days: number): Date {
-  return new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000)
-}
+const daysAgo = (days: number): Date =>
+  new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000)
 
-function makeUser(overrides: Partial<SurveyUserState> = {}): SurveyUserState {
-  return {
-    signupAt: daysAgo(365),
-    lastPromptAt: null,
-    lastCsatAt: null,
-    lastSeqAt: { pipe: null, regular: null, aiBuilder: null },
-    ...overrides,
-  }
-}
+const makeUser = (
+  overrides: Partial<SurveyUserState> = {},
+): SurveyUserState => ({
+  signupAt: daysAgo(365),
+  lastPromptAt: null,
+  lastCsatAt: null,
+  lastSeqAt: { pipe: null, regular: null, aiBuilder: null },
+  ...overrides,
+})
 
 const completion: SurveyTrigger = {
   isPausePoint: false,
@@ -34,13 +33,11 @@ const completion: SurveyTrigger = {
 const pause: SurveyTrigger = { isPausePoint: true }
 const pipeSeq = { type: 'SEQ', flow: 'pipe', trigger: 'completion' } as const
 
-function run(
+const run = (
   trigger: SurveyTrigger,
   user: SurveyUserState,
   { sessionPromptShown = false, config = GATED_CONFIG } = {},
-) {
-  return evaluate({ trigger, user, sessionPromptShown, config, now: NOW })
-}
+) => evaluate({ trigger, user, sessionPromptShown, config, now: NOW })
 
 describe(evaluate, () => {
   it('prefers SEQ over a CSAT that is due but not overdue', () => {

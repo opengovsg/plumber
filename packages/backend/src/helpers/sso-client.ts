@@ -24,7 +24,9 @@ export interface SsoIdentity {
 
 const redirectUri = `${appConfig.webAppUrl}/login/sso/redirect`
 
-function assertVerifiedIdentity(claims: ReturnType<TokenSet['claims']>): void {
+const assertVerifiedIdentity = (
+  claims: ReturnType<TokenSet['claims']>,
+): void => {
   const requiredClaims = ['iss', 'sub', 'aud', 'exp', 'iat', 'nonce'] as const
 
   for (const claim of requiredClaims) {

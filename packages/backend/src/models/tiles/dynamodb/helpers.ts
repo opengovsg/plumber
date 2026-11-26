@@ -7,6 +7,7 @@ import type TableColumnMetadata from '../../table-column-metadata'
 export const DYNAMODB_THROUGHPUT_EXCEEDED_ERROR_MESSAGE =
   'Throughput exceeds the current capacity'
 
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 export function handleDynamoDBError(error: unknown): never {
   console.error(error)
 
@@ -63,7 +64,7 @@ export function handleDynamoDBError(error: unknown): never {
   throw new Error('DynamoDB Unknown Error')
 }
 
-export function autoMarshallNumberStrings(value: string): string | number {
+export const autoMarshallNumberStrings = (value: string): string | number => {
   // convert all numeric strings such as '123' to numbers
   // only accepts string that contains only numbers and a single decimal point
   if (
@@ -82,9 +83,9 @@ export function autoMarshallNumberStrings(value: string): string | number {
   return value
 }
 
-export function autoMarshallDataObj(
+export const autoMarshallDataObj = (
   dataObj: Record<string, string | number>,
-): Record<string, string | number> {
+): Record<string, string | number> => {
   const newObj: Record<string, string | number> = {}
 
   for (const key in dataObj) {
@@ -96,10 +97,10 @@ export function autoMarshallDataObj(
   return newObj
 }
 
-export function mapColumnIdsToNames(
+export const mapColumnIdsToNames = (
   data: Record<string, string | number>,
   columns: TableColumnMetadata[],
-): Record<string, string | number> {
+): Record<string, string | number> => {
   const columnMap = new Map(columns.map((column) => [column.id, column.name]))
 
   const mappedData: Record<string, string | number> = {}
@@ -115,13 +116,13 @@ export function mapColumnIdsToNames(
   return mappedData
 }
 
-export function stripInvalidKeys({
+export const stripInvalidKeys = ({
   columnIds,
   data,
 }: {
   columnIds: string[]
   data: Record<string, string | number>
-}) {
+}) => {
   const strippedData: Record<string, string | number> = {}
 
   // Iterate through columnIds to maintain order

@@ -29,11 +29,11 @@ interface FlowRowProps {
   isShared?: boolean
 }
 
-function FlowRowTitle({
+const FlowRowTitle = ({
   flow,
   showTimestamp,
   isShared,
-}: Pick<FlowRowProps, 'flow' | 'showTimestamp' | 'isShared'>) {
+}: Pick<FlowRowProps, 'flow' | 'showTimestamp' | 'isShared'>) => {
   const createdAt = DateTime.fromMillis(Number.parseInt(flow.createdAt, 10))
   const updatedAt = DateTime.fromMillis(Number.parseInt(flow.updatedAt, 10))
   const isUpdated = updatedAt > createdAt

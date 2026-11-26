@@ -81,7 +81,7 @@ vi.mock('@/db/storage', async (importOriginal) => {
   }
 })
 
-async function countTileTables(): Promise<number> {
+const countTileTables = async (): Promise<number> => {
   const [{ count }] = await tilesClient('information_schema.tables')
     .where({ table_schema: 'public' })
     .count({ count: '*' })

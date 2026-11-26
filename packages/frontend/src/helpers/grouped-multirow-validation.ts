@@ -3,16 +3,18 @@ import type { IField, IJSONObject, IJSONValue } from '@plumber/types'
 import { isFieldHidden } from '@/helpers/isFieldHidden'
 
 // `false` and 0 are valid values; only null, undefined and '' are invalid.
-function isValidArgValue(value: IJSONValue): boolean {
-  return value != null && value !== ''
-}
+const isValidArgValue = (value: IJSONValue): boolean =>
+  value != null && value !== ''
 
 /**
  * A row is complete when every required subfield has a value, skipping subfields
  * that are hidden in that row (e.g. the value field for the unary `empty`
  * operator, via its `hiddenIf`).
  */
-export function isRowComplete(row: IJSONObject, subFields: IField[]): boolean {
+export const isRowComplete = (
+  row: IJSONObject,
+  subFields: IField[],
+): boolean => {
   for (const subField of subFields) {
     // required is true by default, so strict-compare against false.
     if (subField.required === false) {
@@ -35,10 +37,10 @@ export function isRowComplete(row: IJSONObject, subFields: IField[]): boolean {
  * A flat list of AND-rows is complete when it is non-empty and every row is
  * complete.
  */
-export function areRowsComplete(
+export const areRowsComplete = (
   rows: IJSONObject[],
   subFields: IField[],
-): boolean {
+): boolean => {
   if (rows.length === 0) {
     return false
   }
@@ -52,10 +54,10 @@ export function areRowsComplete(
  * "every OR-group needs >=1 complete row" rule and avoids the vacuous-true
  * `[].every() === true` footgun.
  */
-export function isGroupedMultiRowComplete(
+export const isGroupedMultiRowComplete = (
   groups: { rows?: IJSONObject[] }[],
   subFields: IField[],
-): boolean {
+): boolean => {
   if (!Array.isArray(groups) || groups.length === 0) {
     return false
   }

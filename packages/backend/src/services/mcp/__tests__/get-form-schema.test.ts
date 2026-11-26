@@ -7,20 +7,18 @@ vi.mock(import('axios'))
 
 const FORM_ID = '654ab1234abc1a012345f1e0'
 
-function mockForm(overrides: Record<string, unknown> = {}) {
-  return {
-    data: {
-      form: {
-        _id: FORM_ID,
-        title: 'Workshop Registration',
-        responseMode: 'encrypt',
-        publicKey: 'some-public-key',
-        form_fields: [] as unknown[],
-        ...overrides,
-      },
+const mockForm = (overrides: Record<string, unknown> = {}) => ({
+  data: {
+    form: {
+      _id: FORM_ID,
+      title: 'Workshop Registration',
+      responseMode: 'encrypt',
+      publicKey: 'some-public-key',
+      form_fields: [] as unknown[],
+      ...overrides,
     },
-  }
-}
+  },
+})
 
 describe(getFormSchemaService, () => {
   beforeEach(() => {

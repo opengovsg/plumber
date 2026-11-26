@@ -14,9 +14,9 @@ interface MakeActionQueueParams {
   redisConnectionPrefix?: string
 }
 
-export function makeActionQueue(
+export const makeActionQueue = (
   params: MakeActionQueueParams,
-): QueuePro<IActionJobData> {
+): QueuePro<IActionJobData> => {
   const { queueName, redisConnectionPrefix } = params
 
   const queueOptions: QueueProOptions = { connection: createRedisClient() }

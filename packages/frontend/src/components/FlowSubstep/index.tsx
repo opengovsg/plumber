@@ -22,7 +22,7 @@ interface FlowSubstepProps {
   selectedActionOrTrigger?: ITrigger | IAction
 }
 
-function FlowSubstep(props: FlowSubstepProps): JSX.Element {
+const FlowSubstep = (props: FlowSubstepProps): JSX.Element => {
   const { substep, step, selectedActionOrTrigger } = props
   const { getFlagValue } = useContext(LaunchDarklyContext)
   const formContext = useFormContext()
@@ -90,7 +90,7 @@ function FlowSubstep(props: FlowSubstepProps): JSX.Element {
   }, [isTestExecuting, onTestResultOpen, step, previousIsTestExecuting])
 
   useEffect(() => {
-    function validate(step: unknown) {
+    const validate = (step: unknown) => {
       const typedStep = step as IStep
       const validationResult = validateSubstep(substep, typedStep)
 

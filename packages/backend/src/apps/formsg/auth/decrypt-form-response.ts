@@ -30,7 +30,7 @@ const KNOWN_VERIFIED_KEYS = new Set(['uinFin', 'sgidUinFin', 'cpUen', 'cpUid'])
 // Brackets break the variable regex, so we map them back to the legacy keys.
 const VERIFIED_KEY_STEP_SUFFIX = / \(Step (\d+)\)$/
 
-function processLocalAddress(answerArray: string[]): string[] {
+const processLocalAddress = (answerArray: string[]): string[] => {
   const answer = [...answerArray]
 
   // Combine level number and unit number if both exist
@@ -51,7 +51,10 @@ function processLocalAddress(answerArray: string[]): string[] {
  *   * Appropriately transformed NRIC if an NRIC filter was configured.
  *   * Uppercased NRIC otherwise.
  */
-export function filterNric($: IGlobalVariable, value: string): string | null {
+export const filterNric = (
+  $: IGlobalVariable,
+  value: string,
+): string | null => {
   const filterSetting = $.step.parameters.nricFilter
 
   value = value.toUpperCase()
@@ -78,11 +81,11 @@ export function filterNric($: IGlobalVariable, value: string): string | null {
  * property, so they're detected via the (mapping-preserved) `signature`
  * field instead.
  */
-function isVerifiedEmailField(
+const isVerifiedEmailField = (
   formField: DecryptedContent['responses'][number] & {
     isUserVerified?: boolean
   },
-): boolean {
+): boolean => {
   if (formField.fieldType !== 'email') {
     return false
   }
@@ -94,9 +97,9 @@ function isVerifiedEmailField(
   return !!formField.signature
 }
 
-export async function decryptFormResponse(
+export const decryptFormResponse = async (
   $: IGlobalVariable,
-): ReturnType<NonNullable<IAuth['verifyWebhook']>> {
+): ReturnType<NonNullable<IAuth['verifyWebhook']>> => {
   if (!$.request) {
     logger.error('No trigger item provided')
 

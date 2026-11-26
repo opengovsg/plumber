@@ -37,13 +37,13 @@ export interface UseExecutionStepStatusReturn {
   customRetryButtonText?: string
 }
 
-export function useExecutionStepStatus({
+export const useExecutionStepStatus = ({
   appKey,
   status,
   errorDetails,
   execution,
   jobId,
-}: UseExecutionStepStatusProps): UseExecutionStepStatusReturn {
+}: UseExecutionStepStatusProps): UseExecutionStepStatusReturn => {
   const { data, loading } = useQuery(GET_APP, {
     variables: { key: appKey },
   })

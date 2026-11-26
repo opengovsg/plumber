@@ -33,10 +33,10 @@ const CHILD_ORDER_STEP = 0.002
 const CHILD_ANSWER_OFFSET = 0.001
 
 // Children subfields are keyed `childrenbirthrecords_<fieldId>_<attr>_<index>`.
-function getChildrenFieldKey(
+const getChildrenFieldKey = (
   fieldId: string,
   fieldData: IJSONObject,
-): string | null {
+): string | null => {
   if (fieldData.fieldType !== 'children') {
     return null
   }
@@ -50,10 +50,10 @@ function getChildrenFieldKey(
   return formFieldId
 }
 
-function buildQuestionMetadatum(
+const buildQuestionMetadatum = (
   fieldData: IJSONObject,
   displayOrder: IJSONValue,
-): IDataOutMetadatum {
+): IDataOutMetadatum => {
   const question: IDataOutMetadatum = {
     type: 'text',
     label: displayOrder ? `Question ${displayOrder}` : undefined,
@@ -72,11 +72,11 @@ function buildQuestionMetadatum(
   return question
 }
 
-function buildAnswerMetadatum(
+const buildAnswerMetadatum = (
   fieldData: IJSONObject,
   displayOrder: IJSONValue,
   answerOffset: number = FIELD_OFFSET.answer,
-): IDataOutMetadatum {
+): IDataOutMetadatum => {
   const answer: IDataOutMetadatum = {
     order: fieldData.order
       ? (fieldData.order as number) + answerOffset
@@ -117,7 +117,7 @@ function buildAnswerMetadatum(
   return answer
 }
 
-function isAnswerArrayValid(fieldData: IJSONObject): boolean {
+const isAnswerArrayValid = (fieldData: IJSONObject): boolean => {
   if (!fieldData.answerArray) {
     return false
   }
@@ -128,7 +128,9 @@ function isAnswerArrayValid(fieldData: IJSONObject): boolean {
   return answerArrayFields.includes(fieldData.fieldType as string)
 }
 
-function buildAnswerArrayForAddress(fieldData: IJSONObject): IDataOutMetadata {
+const buildAnswerArrayForAddress = (
+  fieldData: IJSONObject,
+): IDataOutMetadata => {
   const { order, question } = fieldData
 
   // NOTE: we return all labels as there are some optional fields in FormSG
@@ -141,9 +143,9 @@ function buildAnswerArrayForAddress(fieldData: IJSONObject): IDataOutMetadata {
 }
 
 // Hide all the labels for the signature field
-function buildAnswerArrayForSignature(
+const buildAnswerArrayForSignature = (
   fieldData: IJSONObject,
-): IDataOutMetadata {
+): IDataOutMetadata => {
   const { order, question } = fieldData
   const answerArray = fieldData.answerArray as IJSONArray
 
@@ -155,9 +157,9 @@ function buildAnswerArrayForSignature(
   }))
 }
 
-function buildAnswerArrayForCheckbox(
+const buildAnswerArrayForCheckbox = (
   fieldData: IJSONObject,
-): IDataOutMetadatum {
+): IDataOutMetadatum => {
   const { order, question } = fieldData
 
   // NOTE: checkbox answerArray will not be further splitted,
@@ -169,10 +171,12 @@ function buildAnswerArrayForCheckbox(
   }
 }
 
-export function extractLastTopLevelBracketContent(questionText: string): {
+export const extractLastTopLevelBracketContent = (
+  questionText: string,
+): {
   content: string
   prefix: string
-} {
+} => {
   let depth = 0
   let start = -1
   let lastValid = ''
@@ -202,9 +206,9 @@ export function extractLastTopLevelBracketContent(questionText: string): {
   }
 }
 
-function buildAnswerArrayForTable(
+const buildAnswerArrayForTable = (
   fieldData: IJSONObject,
-): IDataOutMetadatum[][] {
+): IDataOutMetadatum[][] => {
   const answerArray = [] as IDataOutMetadatum[][]
   const array = fieldData.answerArray as IJSONArray
   const { order, question } = fieldData
@@ -252,7 +256,7 @@ function buildAnswerArrayForTable(
   return answerArray
 }
 
-function buildTableMetadatum(fieldData: IJSONObject): IDataOutMetadata {
+const buildTableMetadatum = (fieldData: IJSONObject): IDataOutMetadata => {
   // old execution steps may not have an answer field for their table
   if (!fieldData.answer) {
     return {
@@ -280,11 +284,11 @@ function buildTableMetadatum(fieldData: IJSONObject): IDataOutMetadata {
   }
 }
 
-function buildAnswerArrayMetadatum(
+const buildAnswerArrayMetadatum = (
   fieldData: IJSONObject,
   stepId: string,
   submissionId: IJSONValue,
-): IDataOutMetadatum | IDataOutMetadatum[][] {
+): IDataOutMetadatum | IDataOutMetadatum[][] => {
   // there should only be checkbox and table fieldtypes that contain answer array
   const { fieldType } = fieldData
 
@@ -317,9 +321,9 @@ function buildAnswerArrayMetadatum(
   }
 }
 
-function buildVerifiedSubmitterInfoMetadata(
+const buildVerifiedSubmitterInfoMetadata = (
   data: IJSONObject,
-): IDataOutMetadata | null {
+): IDataOutMetadata | null => {
   if (
     !data.verifiedSubmitterInfo ||
     typeof data.verifiedSubmitterInfo !== 'object'
@@ -359,9 +363,9 @@ function buildVerifiedSubmitterInfoMetadata(
   return metadata
 }
 
-function buildPaymentContentMetadata(
+const buildPaymentContentMetadata = (
   data: IJSONObject,
-): IDataOutMetadata | null {
+): IDataOutMetadata | null => {
   if (!data.paymentContent || Object.keys(data.paymentContent).length === 0) {
     return null
   }
@@ -402,9 +406,9 @@ function buildPaymentContentMetadata(
   }
 }
 
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   executionStep: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const data = executionStep.dataOut
 
   if (!data || !data.fields) {

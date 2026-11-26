@@ -57,7 +57,7 @@ export interface M365TenantInfo {
   allowedSensitivityLabelGuids: ReadonlySet<string>
 }
 
-function makeTenantInfo(opts: Partial<M365TenantInfo>): M365TenantInfo {
+const makeTenantInfo = (opts: Partial<M365TenantInfo>): M365TenantInfo => {
   const {
     label,
     id,
@@ -144,11 +144,10 @@ export type M365TenantKey = keyof typeof m365TenantInfo
 // OK to cast Object.keys since m365TenantInfo is frozen.
 export const m365TenantKeys = Object.keys(m365TenantInfo) as M365TenantKey[]
 
-export function isM365TenantKey(key: string): key is M365TenantKey {
-  return Object.keys(m365TenantInfo).includes(key)
-}
+export const isM365TenantKey = (key: string): key is M365TenantKey =>
+  Object.keys(m365TenantInfo).includes(key)
 
-export function getM365TenantInfo(key: string): M365TenantInfo {
+export const getM365TenantInfo = (key: string): M365TenantInfo => {
   if (!isM365TenantKey(key)) {
     throw new Error(`${key} is an invalid M365 tenant.`)
   }

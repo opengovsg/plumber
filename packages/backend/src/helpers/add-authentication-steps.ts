@@ -1,6 +1,6 @@
 import type { IApp } from '@plumber/types'
 
-function addAuthenticationSteps(app: IApp): IApp {
+const addAuthenticationSteps = (app: IApp): IApp => {
   const { auth } = app
 
   if (!auth) {

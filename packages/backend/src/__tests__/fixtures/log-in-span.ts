@@ -1,5 +1,5 @@
 // Loads the given modules in argv order, then logs inside a dd-trace span.
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   for (const specifier of process.argv.slice(2)) {
     await import(specifier)
   }

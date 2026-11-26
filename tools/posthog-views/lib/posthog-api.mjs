@@ -21,10 +21,10 @@ const viewDetailSchema = remoteViewSchema.extend({
 
 const errorSchema = z.object({ detail: z.string() }).partial()
 
-export function buildApi({ host, projectId, apiKey, fetchImpl = fetch }) {
+export const buildApi = ({ host, projectId, apiKey, fetchImpl = fetch }) => {
   const base = `${host}/api/environments/${projectId}/warehouse_saved_queries/`
 
-  async function request(method, url, body) {
+  const request = async (method, url, body) => {
     const response = await fetchImpl(url, {
       method,
       headers: {
@@ -44,7 +44,7 @@ export function buildApi({ host, projectId, apiKey, fetchImpl = fetch }) {
     return json
   }
 
-  async function listViews(search) {
+  const listViews = async (search) => {
     const views = []
     let url = `${base}?${new URLSearchParams({ search })}`
     while (url) {

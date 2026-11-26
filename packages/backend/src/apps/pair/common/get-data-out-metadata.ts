@@ -6,9 +6,9 @@ import type {
 
 import { sanitizeOutputFieldName } from './schema'
 
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   executionStep: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut } = executionStep
 
   if (!dataOut) {

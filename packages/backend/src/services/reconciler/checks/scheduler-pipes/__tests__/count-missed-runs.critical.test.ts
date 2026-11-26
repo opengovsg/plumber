@@ -46,12 +46,10 @@ const MISSED_RUNS: MissedRun[] = [
   },
 ]
 
-function missedRunLine(reason: MissedRun['reason']) {
-  return [
-    'Scheduler pipes check counted a missed run',
-    { event: 'reconciler-missed-run', flowId: FLOW_ID, reason },
-  ]
-}
+const missedRunLine = (reason: MissedRun['reason']) => [
+  'Scheduler pipes check counted a missed run',
+  { event: 'reconciler-missed-run', flowId: FLOW_ID, reason },
+]
 
 describe(countMissedRuns, () => {
   afterEach(() => {

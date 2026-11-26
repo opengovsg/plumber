@@ -5,7 +5,7 @@ import { normalizeSql } from './manifest.mjs'
  *
  * IMPORTANT: it never unmaterializes or deletes. Either drops a stored table that dashboards may read.
  */
-export function planViews(desired, remote) {
+export const planViews = (desired, remote) => {
   const remoteByName = new Map(remote.map((view) => [view.name, view]))
   const steps = []
   for (const view of desired) {

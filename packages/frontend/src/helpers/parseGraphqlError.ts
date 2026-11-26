@@ -1,9 +1,9 @@
 import type { ApolloError, ServerError } from '@apollo/client'
 import type { CustomGraphQLFormattedError } from '@plumber/types'
 
-export function parseGraphqlError(
+export const parseGraphqlError = (
   error: ApolloError,
-): CustomGraphQLFormattedError {
+): CustomGraphQLFormattedError => {
   // Handle GraphQL errors (HTTP 200 responses with errors in the body)
   if (error.graphQLErrors?.length) {
     const graphqlError = error.graphQLErrors[0] as CustomGraphQLFormattedError

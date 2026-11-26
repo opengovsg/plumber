@@ -12,9 +12,8 @@ import { defineConfig } from 'vitest/config'
 
 import { MAX_WORKER_SLOTS } from './test/helpers/integration-constants'
 
-function getPath(relativePath: string): string {
-  return resolve(__dirname, relativePath)
-}
+const getPath = (relativePath: string): string =>
+  resolve(__dirname, relativePath)
 
 config({
   // .env-example should be in the same directory as our config.
@@ -31,9 +30,8 @@ const TEST_HELPERS = 'src/**/__tests__/**/*.ts'
 const MODULE_STATE_CALL =
   /\bvi\.(mock|doMock|unmock|resetModules|stubGlobal|stubEnv|useFakeTimers|setSystemTime)\s*\(/
 
-function changesModuleState(file: string): boolean {
-  return MODULE_STATE_CALL.test(readFileSync(join(__dirname, file), 'utf-8'))
-}
+const changesModuleState = (file: string): boolean =>
+  MODULE_STATE_CALL.test(readFileSync(join(__dirname, file), 'utf-8'))
 
 // IMPORTANT: Isolation is decided per test file. A helper making these calls
 // would leak through every test file that imports it.

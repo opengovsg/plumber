@@ -50,12 +50,9 @@ export const EXPORT_APP_ENVS: ReadonlySet<string> = new Set(['prod', 'staging'])
 
 export type SilverSink = (key: string, body: Buffer) => Promise<void>
 
-export function s3Sink(
-  s3Client: S3Client,
-  bucket: string,
-  signal?: AbortSignal,
-): SilverSink {
-  return async (key, body) => {
+export const s3Sink =
+  (s3Client: S3Client, bucket: string, signal?: AbortSignal): SilverSink =>
+  async (key, body) => {
     await s3Client.send(
       new PutObjectCommand({
         Bucket: bucket,
@@ -68,10 +65,10 @@ export function s3Sink(
       { abortSignal: signal },
     )
   }
-}
 
-export function localDirSink(dir: string): SilverSink {
-  return async (key, body) => {
+export const localDirSink =
+  (dir: string): SilverSink =>
+  async (key, body) => {
     const filePath = path.join(dir, key)
     await mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 })
     // A half-written file must never carry its final name. Mode 0600 because dim_user holds emails.
@@ -79,7 +76,6 @@ export function localDirSink(dir: string): SilverSink {
     await writeFile(tempPath, body, { mode: 0o600 })
     await rename(tempPath, filePath)
   }
-}
 
 export interface SelectedSilverTables {
   tables: SilverTable<SilverRow>[]
@@ -88,7 +84,7 @@ export interface SelectedSilverTables {
   executionSnapshotTables: ExecutionSnapshotTable<SilverRow>[]
 }
 
-export function selectSilverTables(names: string[]): SelectedSilverTables {
+export const selectSilverTables = (names: string[]): SelectedSilverTables => {
   const known = new Set(
     [
       ...SILVER_TABLES,
@@ -124,11 +120,11 @@ interface WriteSilverTablesParams {
   tables?: SilverTable<SilverRow>[]
 }
 
-export async function writeSilverTables({
+export const writeSilverTables = async ({
   db,
   sink,
   tables = SILVER_TABLES,
-}: WriteSilverTablesParams): Promise<void> {
+}: WriteSilverTablesParams): Promise<void> => {
   await writeEachTable(tables, async (table) => {
     const rows = await table.fetchRows(db)
     const body = encodeSilverTable(table, rows)
@@ -158,7 +154,7 @@ interface WriteAllSilverTablesParams extends WriteSilverTablesParams {
   now?: Date
 }
 
-export async function writeAllSilverTables({
+export const writeAllSilverTables = async ({
   db,
   sink,
   store,
@@ -171,7 +167,7 @@ export async function writeAllSilverTables({
   now = new Date(),
   historyBudgetMs = 0,
   signal,
-}: WriteAllSilverTablesParams): Promise<void> {
+}: WriteAllSilverTablesParams): Promise<void> => {
   // A failed snapshot table must not hold back the change tables, whose catch-up window is short.
   const errors: Error[] = []
   await writeSilverTables({ db, sink, tables }).catch((error: Error) => {
@@ -218,12 +214,12 @@ interface ExportSilverTablesParams extends Omit<
   bucket: string | undefined
 }
 
-export async function exportSilverTables({
+export const exportSilverTables = async ({
   s3Client,
   appEnv,
   bucket,
   ...params
-}: ExportSilverTablesParams): Promise<void> {
+}: ExportSilverTablesParams): Promise<void> => {
   if (!EXPORT_APP_ENVS.has(appEnv)) {
     logger.info({ event: 'analytics.export.skipped', appEnv })
 
@@ -246,7 +242,7 @@ export async function exportSilverTables({
  *
  * Throws when the bucket cannot be read, so archival stops instead of deleting runs it cannot check.
  */
-export async function loadExecutionArchivalFloor({
+export const loadExecutionArchivalFloor = async ({
   s3Client,
   appEnv,
   bucket,
@@ -256,7 +252,7 @@ export async function loadExecutionArchivalFloor({
   appEnv: string
   bucket: string | undefined
   now?: Date
-}): Promise<Date | null> {
+}): Promise<Date | null> => {
   if (!EXPORT_APP_ENVS.has(appEnv)) {
     return null
   }

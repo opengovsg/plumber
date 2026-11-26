@@ -28,9 +28,9 @@ interface StepExecutionsProviderProps {
   children: ReactNode
 }
 
-export function StepsToDisplayProvider({
+export const StepsToDisplayProvider = ({
   children,
-}: StepExecutionsProviderProps): JSX.Element {
+}: StepExecutionsProviderProps): JSX.Element => {
   const { allApps, flow, currentStepId, setCurrentStepId, onDrawerClose } =
     useContext(EditorContext)
 

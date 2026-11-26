@@ -11,16 +11,15 @@ import { safeHtml } from './html-utils'
 const MAX_LENGTH = 80
 export const redisClient = createRedisClient(REDIS_DB_INDEX.PIPE_ERRORS)
 
-export function truncateFlowName(flowName: string) {
-  return flowName.length > MAX_LENGTH
+export const truncateFlowName = (flowName: string) =>
+  flowName.length > MAX_LENGTH
     ? `${flowName.slice(0, MAX_LENGTH)}...`
     : flowName
-}
 
-export function createBodyErrorMessage(
+export const createBodyErrorMessage = (
   flowName: string,
   pipeId: string,
-): string {
+): string => {
   const currDateTime = DateTime.now().toPlumberFormat('MMM dd yyyy, hh:mm a')
   const searchParams = new URLSearchParams()
   searchParams.set('status', 'failure')
@@ -59,15 +58,15 @@ export function createBodyErrorMessage(
   return bodyMessage
 }
 
-export async function isErrorEmailAlreadySent(
+export const isErrorEmailAlreadySent = async (
   flowId: string,
-): Promise<boolean> {
+): Promise<boolean> => {
   const errorKey = `error-alert:${flowId}`
 
   return !!(await redisClient.exists(errorKey))
 }
 
-export async function sendErrorEmail(flow: Flow) {
+export const sendErrorEmail = async (flow: Flow) => {
   const truncatedFlowName = truncateFlowName(flow.name)
   const flowId = flow.id
   const userEmail = flow.user.email

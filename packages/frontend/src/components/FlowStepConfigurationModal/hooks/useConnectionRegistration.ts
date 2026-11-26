@@ -21,9 +21,9 @@ interface UseConnectionVerificationResult {
   onRegisterConnection: (connectionId: string) => Promise<void>
 }
 
-export function useConnectionVerification(
+export const useConnectionVerification = (
   props: UseConnectionVerificationProps,
-): UseConnectionVerificationResult {
+): UseConnectionVerificationResult => {
   const { flowId } = useContext(EditorContext)
   const { supportsConnectionRegistration } = props
 

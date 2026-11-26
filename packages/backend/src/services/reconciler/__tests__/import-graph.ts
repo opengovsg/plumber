@@ -5,7 +5,7 @@ import ts from 'typescript'
 
 export const SRC_DIR = path.resolve(__dirname, '../../..')
 
-function resolveImport(fromFile: string, specifier: string): string | null {
+const resolveImport = (fromFile: string, specifier: string): string | null => {
   let basePath: string
 
   if (specifier.startsWith('@/')) {
@@ -33,7 +33,7 @@ function resolveImport(fromFile: string, specifier: string): string | null {
   )
 }
 
-export function collectReachableFiles(entryFile: string): Set<string> {
+export const collectReachableFiles = (entryFile: string): Set<string> => {
   const reached = new Set<string>([entryFile])
   const queue = [entryFile]
 

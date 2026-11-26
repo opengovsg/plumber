@@ -19,7 +19,7 @@ export const REDIS_DB_INDEX = {
   AUTH_TOKEN_DENYLIST: redisDbOffset + 4,
 } as const
 
-function reconnectOnError(err: Error) {
+const reconnectOnError = (err: Error) => {
   const targetError = 'READONLY'
   logger.error('Redis connection error', err)
 

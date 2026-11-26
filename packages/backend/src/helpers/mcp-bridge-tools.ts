@@ -45,12 +45,12 @@ type ListAppsInput = Record<string, IApp[]>
 
 type McpToolError = { error: string } | PublishedPipeErrorResult
 
-function mcpToolError(
+const mcpToolError = (
   error: unknown,
   fallback: string,
   tool: string,
   traceId: string,
-): McpToolError {
+): McpToolError => {
   if (isPublishedPipeError(error)) {
     return publishedPipeErrorResult()
   }
@@ -65,7 +65,7 @@ function mcpToolError(
   return { error: fallback }
 }
 
-function publishedPipeOrThrow(error: unknown): PublishedPipeErrorResult {
+const publishedPipeOrThrow = (error: unknown): PublishedPipeErrorResult => {
   if (isPublishedPipeError(error)) {
     return publishedPipeErrorResult()
   }
@@ -100,15 +100,13 @@ const nestedPipeStepInputSchema = pipeStepInputSchema.extend({
     ),
 })
 
-function toNestedStepInput(
+const toNestedStepInput = (
   step: z.infer<typeof pipeStepInputSchema>,
-): McpNestedStepInput {
-  return {
-    appKey: step.app_key,
-    key: step.trigger_key ?? step.action_key ?? null,
-    ...(step.parameters && { parameters: step.parameters }),
-  }
-}
+): McpNestedStepInput => ({
+  appKey: step.app_key,
+  key: step.trigger_key ?? step.action_key ?? null,
+  ...(step.parameters && { parameters: step.parameters }),
+})
 
 const createPipeDescription =
   "Create a new inactive pipe with an ordered list of steps. First step is the trigger, subsequent steps are actions. Always creates inactive — never activate without explicit user confirmation. Pass only each step's app and trigger or action key. Every value, including If-then conditions, is saved with update_step_parameters once the step ids exist."
@@ -140,7 +138,7 @@ const mrfNestedPipeStepInputSchema = nestedPipeStepInputSchema.extend(
   mrfPlacementSchema.shape,
 )
 
-export function createMcpBridgeTools(
+export const createMcpBridgeTools = (
   user: User,
   traceId: string,
   onPipeChange?: (pipeId: string) => void,
@@ -149,7 +147,7 @@ export function createMcpBridgeTools(
     parameters: IJSONObject,
     parameterLabels?: Record<string, string>,
   ) => void,
-) {
+) => {
   const tools = {
     list_apps: tool<ListAppsInput, IMcpApp[]>({
       description:

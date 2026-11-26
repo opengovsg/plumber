@@ -3,14 +3,12 @@ import { DateTime } from 'luxon'
 /**
  * in yyyy-MM-dd format
  */
-export function dateString() {
-  return DateTime.local().toFormat('yyyy-MM-dd')
-}
+export const dateString = () => DateTime.local().toFormat('yyyy-MM-dd')
 
-export function toPrettyDateString(
+export const toPrettyDateString = (
   date: number | string | null,
   from?: 'iso' | 'ms',
-) {
+) => {
   if (!date) {
     return ''
   }

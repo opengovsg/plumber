@@ -9,18 +9,16 @@ import type {
   ParsedMrfWorkflowStep,
 } from '../../common/types'
 
-export function parseWorkflowData(
+export const parseWorkflowData = (
   $: IGlobalVariable,
   formSchema: FormSchema,
-): ParsedMrfWorkflow {
-  return parseMrfWorkflow(formSchema.form.workflow)
-}
+): ParsedMrfWorkflow => parseMrfWorkflow(formSchema.form.workflow)
 
 /**
  * Parses a form's raw workflow without needing a connection, so MRF steps
  * can be created before the trigger is ever tested.
  */
-export function parseMrfWorkflow(workflow: unknown): ParsedMrfWorkflow {
+export const parseMrfWorkflow = (workflow: unknown): ParsedMrfWorkflow => {
   const result = mrfWorkflowDataSchema.safeParse(workflow)
 
   if (!result.success) {

@@ -16,7 +16,7 @@ interface DeleteRowsOutput {
   deleteRows: string[]
 }
 
-export function useDeleteRows() {
+export const useDeleteRows = () => {
   const { tableId } = useTableContext()
   const [rowsDeleting, setRowsDeleting] = useState<Set<string>>()
 

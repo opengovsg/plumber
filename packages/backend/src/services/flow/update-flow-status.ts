@@ -47,13 +47,13 @@ const validateFlowSteps = (steps: Step[]) => {
   }
 }
 
-export async function updateFlowStatusService({
+export const updateFlowStatusService = async ({
   flow,
   active,
   userId,
   updatedAt,
   source = 'app',
-}: UpdateFlowStatusInput): Promise<Flow> {
+}: UpdateFlowStatusInput): Promise<Flow> => {
   // Do nothing if status did not change
   if (flow.active === active) {
     return flow

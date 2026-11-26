@@ -29,7 +29,7 @@ interface MultiSelectProps {
  * Currently only supports multiple select from variables.
  * FUTURE: single select, hard coded options, freeSolo
  */
-function MultiSelect(props: MultiSelectProps): React.ReactElement {
+const MultiSelect = (props: MultiSelectProps): React.ReactElement => {
   const {
     name,
     label,

@@ -13,10 +13,10 @@ import type { GenericRowData } from '../types'
 
 const columnHelper = createColumnHelper<GenericRowData>()
 
-export function generateColumns(
+export const generateColumns = (
   columns: ITableColumnMetadata[],
   isViewOnly = false,
-): ColumnDef<GenericRowData, any>[] {
+): ColumnDef<GenericRowData, any>[] => {
   const accessorColumns = columns.map(({ id, name, config }) =>
     columnHelper.accessor(id, {
       id,

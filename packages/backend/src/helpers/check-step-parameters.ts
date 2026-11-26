@@ -11,13 +11,13 @@ const GLOBAL_VARIABLE_REGEX = new RegExp(VARIABLE_REGEX, 'g')
  * @param stepIdSet set of step id(s) that are being deleted
  * @returns this returns whether parameters are referencing a step that is being deleted
  */
-export function hasStepReference(
+export const hasStepReference = (
   stepParams: IJSONObject,
   stepIdSet: Set<string>,
-) {
+) => {
   const missing = new Set()
 
-  function traverse(obj: any) {
+  const traverse = (obj: any) => {
     if (!obj) {
       return
     }

@@ -25,9 +25,7 @@ import { registerGracefulShutdown } from '../graceful-shutdown'
 // Avoids SIGTERM and SIGINT, which the test runner may handle itself.
 const SIGNALS: NodeJS.Signals[] = ['SIGUSR2', 'SIGHUP']
 
-function flushPromises() {
-  return new Promise((resolve) => setImmediate(resolve))
-}
+const flushPromises = () => new Promise((resolve) => setImmediate(resolve))
 
 beforeEach(() => {
   vi.clearAllMocks()

@@ -29,7 +29,7 @@ vi.mock(import('@/helpers/s3'), () => ({
 
 import getDataOutMetadata from '../../common/get-data-out-metadata'
 
-function createExecutionStep(
+const createExecutionStep = (
   fields: Record<
     string,
     {
@@ -40,16 +40,15 @@ function createExecutionStep(
       myInfo?: { attr: string }
     }
   >,
-): IExecutionStep {
-  return {
+): IExecutionStep =>
+  ({
     stepId: 'test-step-id',
     dataOut: {
       fields,
       submissionId: 'sub-123',
       formId: 'form-123',
     },
-  } as unknown as IExecutionStep
-}
+  }) as unknown as IExecutionStep
 
 describe('getDataOutMetadata - MRF field filtering', () => {
   beforeEach(() => {
@@ -386,14 +385,12 @@ describe('getDataOutMetadata - children field numbering', () => {
   })
 
   // order is the position in the submission. getDataOutMetadata overwrites it.
-  function childSubfield(attr: string, order: number, childIndex = 0) {
-    return {
-      question: `[MyInfo] Child ${childIndex + 1} ${attr}`,
-      answer: 'value',
-      fieldType: 'children',
-      order,
-    }
-  }
+  const childSubfield = (attr: string, order: number, childIndex = 0) => ({
+    question: `[MyInfo] Child ${childIndex + 1} ${attr}`,
+    answer: 'value',
+    fieldType: 'children',
+    order,
+  })
 
   it('gives every subfield of a children field the same question number', async () => {
     const executionStep = createExecutionStep({

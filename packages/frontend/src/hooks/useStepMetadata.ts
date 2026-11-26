@@ -44,14 +44,13 @@ interface UseStepMetadataResult {
   warnsMrfNoGate: boolean
 }
 
-function isAiStep(step: IStep): boolean {
-  return Object.values(AI_ACTIONS).includes(step?.appKey as AI_ACTIONS)
-}
+const isAiStep = (step: IStep): boolean =>
+  Object.values(AI_ACTIONS).includes(step?.appKey as AI_ACTIONS)
 
-export function useStepMetadata(
+export const useStepMetadata = (
   step: IStep | undefined,
   allowReorder?: boolean,
-): UseStepMetadataResult {
+): UseStepMetadataResult => {
   const { readOnly, isMobile, isDrawerOpen, allApps } =
     useContext(EditorContext)
 

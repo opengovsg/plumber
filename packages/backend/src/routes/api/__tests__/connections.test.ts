@@ -21,10 +21,10 @@ vi.mock('@/apps/databricks/auth/list-for-new-step', () => ({
     mocks.listDatabricksConnectionsForNewStep,
 }))
 
-async function executeGetHandler(
+const executeGetHandler = async (
   req: Partial<Request>,
   res: Partial<Response>,
-) {
+) => {
   const mod = await import('../connections')
   const router = mod.default
 

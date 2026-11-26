@@ -49,11 +49,11 @@ interface AlertDialogContent {
   customBody?: string
 }
 
-function getAlertDialogContent(
+const getAlertDialogContent = (
   dialogHeader: AlertHeaderType | string,
   dialogType: AlertDialogType,
   customBody?: string,
-): AlertDialogContent {
+): AlertDialogContent => {
   switch (dialogType) {
     case 'delete': {
       return {

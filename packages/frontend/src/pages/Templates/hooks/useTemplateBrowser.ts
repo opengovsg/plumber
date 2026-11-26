@@ -20,7 +20,7 @@ const ROUTE_SUPPORT_ENQUIRIES_WITH_PAIR_TEMPLATE_ID =
 /**
  * Loads the templates this user can see and ranks them against a search query.
  */
-export function useTemplateBrowser() {
+export const useTemplateBrowser = () => {
   const { data, loading: templatesLoading } = useQuery(GET_TEMPLATES)
 
   // TODO (kevinkim-ogp): remove this when Pair is released to all users

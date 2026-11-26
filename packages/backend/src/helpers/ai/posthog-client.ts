@@ -19,10 +19,10 @@ interface AiTelemetryContext {
  *
  * Only PostHog's copy of each span gets these attributes, so Rome is unaffected.
  */
-export function withAiTelemetryContext<T>(
+export const withAiTelemetryContext = <T>(
   { distinctId, aiSessionId }: AiTelemetryContext,
   fn: () => T,
-): T {
+): T => {
   if (!posthogClient) {
     return fn()
   }

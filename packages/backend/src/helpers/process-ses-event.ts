@@ -21,10 +21,10 @@ const SES_SIMULATOR_DOMAIN = 'simulator.amazonses.com'
  * `+label` subaddress form (bounce+anylabel@simulator.amazonses.com), which
  * SES allows for sending multiple distinguishable test emails. Case-insensitive.
  */
-function isSesSimulatorAddress(
+const isSesSimulatorAddress = (
   email: string,
   scenario: 'bounce' | 'complaint',
-): boolean {
+): boolean => {
   const [localPart, domain] = email.toLowerCase().split('@')
 
   if (domain !== SES_SIMULATOR_DOMAIN) {
@@ -46,7 +46,7 @@ function isSesSimulatorAddress(
  *   still iterate to remain faithful to the spec and to be safe if Phase 2
  *   ever introduces multi-recipient sends via SendBulkEmailCommand.
  */
-export async function processSesEvent(data: SesEventInput): Promise<void> {
+export const processSesEvent = async (data: SesEventInput): Promise<void> => {
   const { sesEvent, sqsMessageId } = data
   const { mail } = sesEvent
 

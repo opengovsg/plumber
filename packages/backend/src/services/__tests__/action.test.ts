@@ -288,11 +288,10 @@ describe(processAction, () => {
 })
 
 describe(setActionOutputError, () => {
-  function makeGlobalVariable(): IGlobalVariable {
-    return {
+  const makeGlobalVariable = (): IGlobalVariable =>
+    ({
       actionOutput: { data: null, error: null },
-    } as unknown as IGlobalVariable
-  }
+    }) as unknown as IGlobalVariable
 
   it.each<[string, Error]>([
     [

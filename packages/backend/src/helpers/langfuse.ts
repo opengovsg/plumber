@@ -21,7 +21,7 @@ const clients = new Map<LangfuseProject, LangfuseClient>()
 /**
  * Get or create a Langfuse client for the specified project
  */
-export function getLangfuseClient(project: LangfuseProject): LangfuseClient {
+export const getLangfuseClient = (project: LangfuseProject): LangfuseClient => {
   const existing = clients.get(project)
 
   if (existing) {

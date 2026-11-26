@@ -13,12 +13,10 @@ import {
 
 type McpClient = Awaited<ReturnType<typeof experimental_createMCPClient>>
 
-function makeClient(tools: () => Promise<unknown>) {
-  return {
-    tools: vi.fn(tools),
-    close: vi.fn().mockResolvedValue(undefined),
-  }
-}
+const makeClient = (tools: () => Promise<unknown>) => ({
+  tools: vi.fn(tools),
+  close: vi.fn().mockResolvedValue(undefined),
+})
 
 describe(connectGitbookMcp, () => {
   beforeEach(() => {

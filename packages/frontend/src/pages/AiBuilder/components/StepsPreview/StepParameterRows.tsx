@@ -42,13 +42,13 @@ interface DynamicFieldOptionsFetcherProps {
 
 // Invisible fetcher: one per dynamic field, so each can call useQuery at its
 // own component's top level regardless of how many dynamic fields a step has.
-function DynamicFieldOptionsFetcher({
+const DynamicFieldOptionsFetcher = ({
   stepId,
   fieldKey,
   dynamicDataKey,
   queryParameters,
   onLoaded,
-}: DynamicFieldOptionsFetcherProps) {
+}: DynamicFieldOptionsFetcherProps) => {
   const { data } = useQuery(GET_DYNAMIC_DATA, {
     variables: { stepId, key: dynamicDataKey, parameters: queryParameters },
     skip: !stepId,
@@ -97,13 +97,13 @@ interface ParameterValueLineProps {
 // Renders one display line: plain text interleaved with VariablePills for
 // any `{{step.x.y}}` references. Shared between the plain per-line list and
 // each Column/Value table cell.
-function ParameterValueLine({
+const ParameterValueLine = ({
   line,
   variableLabelsByPath,
   variableValuesByPath,
   stepNameById,
   noWrap,
-}: ParameterValueLineProps) {
+}: ParameterValueLineProps) => {
   const segments = parseParameterValue(line)
 
   return (
@@ -152,39 +152,37 @@ interface ColumnValueTableProps {
 // The Column cell has a fixed width (via tableLayout="fixed") and the Value
 // cell scrolls horizontally on its own when its content overflows, instead
 // of the whole table scrolling.
-function ColumnValueTable({
+const ColumnValueTable = ({
   rows,
   variableLabelsByPath,
   variableValuesByPath,
   stepNameById,
-}: ColumnValueTableProps) {
-  return (
-    <Table size="sm" variant="simple" sx={{ tableLayout: 'fixed' }} w="full">
-      <Tbody>
-        {rows.map((row, i) => (
-          <Tr key={i}>
-            <Td w="35%">{row.column}</Td>
-            <Td
-              overflowX="auto"
-              // Forcefully hide the scrollbar, same as the multirow-multicol
-              // input's single-line editor (RichTextEditor.scss), so mouse
-              // users don't get a visible scrollbar misaligning row height.
-              sx={{ '&::-webkit-scrollbar': { display: 'none' } }}
-            >
-              <ParameterValueLine
-                line={row.value}
-                variableLabelsByPath={variableLabelsByPath}
-                variableValuesByPath={variableValuesByPath}
-                stepNameById={stepNameById}
-                noWrap
-              />
-            </Td>
-          </Tr>
-        ))}
-      </Tbody>
-    </Table>
-  )
-}
+}: ColumnValueTableProps) => (
+  <Table size="sm" variant="simple" sx={{ tableLayout: 'fixed' }} w="full">
+    <Tbody>
+      {rows.map((row, i) => (
+        <Tr key={i}>
+          <Td w="35%">{row.column}</Td>
+          <Td
+            overflowX="auto"
+            // Forcefully hide the scrollbar, same as the multirow-multicol
+            // input's single-line editor (RichTextEditor.scss), so mouse
+            // users don't get a visible scrollbar misaligning row height.
+            sx={{ '&::-webkit-scrollbar': { display: 'none' } }}
+          >
+            <ParameterValueLine
+              line={row.value}
+              variableLabelsByPath={variableLabelsByPath}
+              variableValuesByPath={variableValuesByPath}
+              stepNameById={stepNameById}
+              noWrap
+            />
+          </Td>
+        </Tr>
+      ))}
+    </Tbody>
+  </Table>
+)
 
 interface ParameterRowProps {
   label: string
@@ -193,16 +191,14 @@ interface ParameterRowProps {
 
 // Shared layout for the connection row and each parameter row —
 // label stacked above content so long values (e.g. email body) get full width.
-function ParameterRow({ label, children }: ParameterRowProps) {
-  return (
-    <Flex flexDir="column" align="stretch" gap={1} pt={4} pb={2}>
-      <Text as="span" textStyle="subhead-3" color="base.content.medium">
-        {label}
-      </Text>
-      {children}
-    </Flex>
-  )
-}
+const ParameterRow = ({ label, children }: ParameterRowProps) => (
+  <Flex flexDir="column" align="stretch" gap={1} pt={4} pb={2}>
+    <Text as="span" textStyle="subhead-3" color="base.content.medium">
+      {label}
+    </Text>
+    {children}
+  </Flex>
+)
 
 interface StepParameterRowsProps {
   parameters: IJSONObject

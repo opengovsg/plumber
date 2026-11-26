@@ -6,12 +6,11 @@ import type { SilverTable } from '../silver-table'
 import { flowTransferTable } from '../tables/flow-transfer'
 import type { FlowTransferRow } from '../tables/flow-transfer'
 
-function toArrayBuffer(buffer: Buffer): ArrayBuffer {
-  return buffer.buffer.slice(
+const toArrayBuffer = (buffer: Buffer): ArrayBuffer =>
+  buffer.buffer.slice(
     buffer.byteOffset,
     buffer.byteOffset + buffer.byteLength,
   ) as ArrayBuffer
-}
 
 const rows: FlowTransferRow[] = [
   {

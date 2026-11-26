@@ -30,11 +30,10 @@ const mailboxSchema = z
   .email({ pattern: MAILBOX_PATTERN })
   .max(MAX_MAILBOX_LENGTH)
 
-function isValidMailbox(email: string): boolean {
-  return mailboxSchema.safeParse(email).success
-}
+const isValidMailbox = (email: string): boolean =>
+  mailboxSchema.safeParse(email).success
 
-function recipientStringToArray(value: string) {
+const recipientStringToArray = (value: string) => {
   const recipientArray = value
     .split(',')
     .map((e) => e.trim().toLowerCase())
@@ -44,7 +43,7 @@ function recipientStringToArray(value: string) {
   return uniq(recipientArray)
 }
 
-function validateEmails(value: string, ctx: z.RefinementCtx, msg: string) {
+const validateEmails = (value: string, ctx: z.RefinementCtx, msg: string) => {
   const recipients = recipientStringToArray(value)
 
   if (recipients.some((recipient) => !isValidMailbox(recipient))) {
@@ -232,9 +231,9 @@ const transactionalEmailStepParametersSchema = z
   })
   .passthrough()
 
-export function validateTransactionalEmailStepParameters(
+export const validateTransactionalEmailStepParameters = (
   parameters: unknown,
-): void {
+): void => {
   const result = transactionalEmailStepParametersSchema.safeParse(parameters)
 
   if (!result.success) {

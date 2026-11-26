@@ -19,9 +19,9 @@ import { recordLateScheduledStart } from './record-late-scheduled-start'
 import { requeueOnFileLockContention } from './requeue-on-file-lock-contention'
 import { registerWorkerEventHandlers } from './worker-event-handlers'
 
-function convertParamsToBullMqOptions(
+const convertParamsToBullMqOptions = (
   params: MakeActionWorkerParams,
-) /* inferred type */ {
+) /* inferred type */ => {
   const { appKey, queueName, redisConnectionPrefix, queueConfig } = params
   const { isQueueDelayable, queueRateLimit } = queueConfig
 
@@ -87,9 +87,9 @@ interface MakeActionWorkerParams {
  * To keep complexity managable, we enforce that all action queue workers use
  * the same worker processor / callback - hence this function.
  */
-export function makeActionWorker(
+export const makeActionWorker = (
   params: MakeActionWorkerParams,
-): WorkerPro<IActionJobData> {
+): WorkerPro<IActionJobData> => {
   const { queueName, workerOptions, isQueueDelayable } =
     convertParamsToBullMqOptions(params)
 

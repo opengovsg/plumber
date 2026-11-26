@@ -31,20 +31,19 @@ export class DynamicDataPrerequisiteError extends UserFacingError {
 
 // Recurse into subFields — a dynamic-data key can be declared on a nested
 // field (e.g. M365 Excel's listTableColumns under columnValues[].subFields).
-function flattenFields(fields: IField[]): IField[] {
-  return fields.flatMap((field) =>
+const flattenFields = (fields: IField[]): IField[] =>
+  fields.flatMap((field) =>
     'subFields' in field && field.subFields
       ? [field, ...flattenFields(field.subFields as IField[])]
       : [field],
   )
-}
 
 // A key's dependency params live on the field schema referencing it
 // (source.arguments' `parameters.X` entries), not on the IDynamicData command.
-function getDependencyParamNames(
+const getDependencyParamNames = (
   rawTriggerOrAction: IRawAction | IRawTrigger | undefined,
   key: string,
-): string[] {
+): string[] => {
   const fields = flattenFields(rawTriggerOrAction?.arguments ?? [])
 
   for (const field of fields) {
@@ -68,7 +67,7 @@ function getDependencyParamNames(
 
 // Throws naming whichever dependency parameter(s) aren't saved yet, instead
 // of resolvers silently returning an empty (and ambiguous) list.
-function assertDependenciesSaved(step: Step, key: string): void {
+const assertDependenciesSaved = (step: Step, key: string): void => {
   const app = apps[step.appKey ?? '']
 
   const rawTriggerOrAction = (
@@ -99,12 +98,12 @@ function assertDependenciesSaved(step: Step, key: string): void {
 // TODO: Consider extracting shared logic with the getDynamicData GraphQL resolver
 // (src/graphql/queries/get-dynamic-data.ts) into a shared helper when Phase 2
 // editor role support is added.
-export async function getDynamicDataService({
+export const getDynamicDataService = async ({
   user,
   stepId,
   key,
   parameters,
-}: GetDynamicDataInput): Promise<{ name: string; value: string }[]> {
+}: GetDynamicDataInput): Promise<{ name: string; value: string }[]> => {
   const step = await user
     .withAccessibleSteps({ requiredRole: 'viewer' })
     .withGraphFetched({

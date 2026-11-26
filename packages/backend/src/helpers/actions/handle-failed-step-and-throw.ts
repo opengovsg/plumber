@@ -19,16 +19,17 @@ import { MAXIMUM_JOB_ATTEMPTS } from '../default-job-configuration'
  * Also, it does not increase attemptsMade so we need to use attemptsStarted
  * to check if we've reached the max attempts.
  */
-function checkIfAttemptsExhausted(
+const checkIfAttemptsExhausted = (
   attemptsStarted: number,
   maxAttempts: number,
   executionError: RetriableError,
-): void | never {
+): void | never => {
   if (attemptsStarted >= maxAttempts) {
     throw new UnrecoverableError(JSON.stringify(executionError))
   }
 }
 
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 function handleRetriableError(
   executionError: RetriableError,
   context: HandleFailedStepAndThrowParams['context'],
@@ -87,6 +88,7 @@ function handleRetriableError(
   }
 }
 
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 function handleHttpError(
   executionError: HttpError,
   errorDetails: HandleFailedStepAndThrowParams['errorDetails'],
@@ -128,6 +130,7 @@ interface HandleFailedStepAndThrowParams {
   }
 }
 
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 export function handleFailedStepAndThrow(
   params: HandleFailedStepAndThrowParams,
 ): never {

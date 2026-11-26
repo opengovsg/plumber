@@ -5,9 +5,9 @@ import { replaceSupportFormUrlPlaceholder } from './support-form-url-transform'
 
 const URL = 'https://form.gov.sg/abc?field=chat-1'
 
-async function run(
+const run = async (
   chunks: TextStreamPart<ToolSet>[],
-): Promise<TextStreamPart<ToolSet>[]> {
+): Promise<TextStreamPart<ToolSet>[]> => {
   const transform = replaceSupportFormUrlPlaceholder(URL)({
     tools: {},
     stopStream: () => {},
@@ -35,15 +35,11 @@ async function run(
   }
 }
 
-function deltas(...texts: string[]): TextStreamPart<ToolSet>[] {
-  return texts.map((text) => ({ type: 'text-delta', id: 't1', text }))
-}
+const deltas = (...texts: string[]): TextStreamPart<ToolSet>[] =>
+  texts.map((text) => ({ type: 'text-delta', id: 't1', text }))
 
-function joinedText(parts: TextStreamPart<ToolSet>[]): string {
-  return parts
-    .map((part) => (part.type === 'text-delta' ? part.text : ''))
-    .join('')
-}
+const joinedText = (parts: TextStreamPart<ToolSet>[]): string =>
+  parts.map((part) => (part.type === 'text-delta' ? part.text : '')).join('')
 
 describe(replaceSupportFormUrlPlaceholder, () => {
   it('replaces a placeholder inside one delta', async () => {

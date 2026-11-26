@@ -58,11 +58,11 @@ const legacyChildrenAnswerSchema = z.object({
 // One map of attr to value per child.
 type ChildValues = Map<string, string>
 
-function readKeyedChildren(
+const readKeyedChildren = (
   fieldId: string,
   answer: z.infer<typeof keyedChildrenAnswerSchema>,
-): ChildValues[] {
-  return Object.values(answer).map((child) => {
+): ChildValues[] =>
+  Object.values(answer).map((child) => {
     const values: ChildValues = new Map()
 
     for (const [key, subField] of Object.entries(child.value)) {
@@ -90,18 +90,16 @@ function readKeyedChildren(
 
     return values
   })
-}
 
-function readLegacyChildren(
+const readLegacyChildren = (
   answer: z.infer<typeof legacyChildrenAnswerSchema>,
-): ChildValues[] {
-  return answer.child.map(
+): ChildValues[] =>
+  answer.child.map(
     (row) => new Map(answer.childFields.map((attr, i) => [attr, row[i] ?? ''])),
   )
-}
 
-function parseChildrenAnswer(fieldId: string, answer: unknown) {
-  return z
+const parseChildrenAnswer = (fieldId: string, answer: unknown) =>
+  z
     .union([
       keyedChildrenAnswerSchema.transform((keyed) =>
         readKeyedChildren(fieldId, keyed),
@@ -109,7 +107,6 @@ function parseChildrenAnswer(fieldId: string, answer: unknown) {
       legacyChildrenAnswerSchema.transform(readLegacyChildren),
     ])
     .safeParse(answer)
-}
 
 /**
  * FormSG nests every subfield under one `children` response, which pipe authors
@@ -117,12 +114,12 @@ function parseChildrenAnswer(fieldId: string, answer: unknown) {
  *
  * @param firstChildNumber 0-based display number of this field's first child.
  */
-function flattenChildrenAnswer(
+const flattenChildrenAnswer = (
   fieldId: string,
   valuesByChild: ChildValues[],
   schemaSubFields: string[],
   firstChildNumber: number,
-): FormField[] {
+): FormField[] => {
   // Giving every child the same subfields keeps the variable list stable when
   // MyInfo omits a value for one child but not another.
   const attrs = [
@@ -172,7 +169,7 @@ const EMPTY_ANSWERS: Partial<Record<FieldType, AnswerV4>> = {
   },
 }
 
-function makeEmptyResponse(field: FormSchemaField): FieldResponseV4 {
+const makeEmptyResponse = (field: FormSchemaField): FieldResponseV4 => {
   const fieldType = field.fieldType as FieldType
 
   return {
@@ -183,19 +180,19 @@ function makeEmptyResponse(field: FormSchemaField): FieldResponseV4 {
   }
 }
 
-function fieldIdsThroughStep(
+const fieldIdsThroughStep = (
   workflow: { edit: string[] }[],
   workflowStep: number,
-): Set<string> {
+): Set<string> => {
   const reachedSteps = workflow.slice(0, Math.max(workflowStep, 0) + 1)
 
   return new Set(reachedSteps.flatMap((step) => step.edit))
 }
 
-function readSubmissionWorkflow(
+const readSubmissionWorkflow = (
   $: IGlobalVariable,
   formId: string,
-): { workflow: { edit: string[] }[]; workflowStep: number } | null {
+): { workflow: { edit: string[] }[]; workflowStep: number } | null => {
   const workflowContent = $.request?.body?.data?.workflowContent
 
   if (!workflowContent) {
@@ -234,11 +231,11 @@ function readSubmissionWorkflow(
  * `restorableIds` limits an MRF delivery to fields reached by its step.
  * Null means every answer field in the schema.
  */
-function withOmittedFields(
+const withOmittedFields = (
   responses: FieldResponsesV4,
   schemaFields: FormSchemaField[],
   restorableIds: Set<string> | null,
-): FieldResponsesV4 {
+): FieldResponsesV4 => {
   if (schemaFields.length === 0) {
     return responses
   }
@@ -292,11 +289,11 @@ function withOmittedFields(
 
 // The SDK types every value here as a string. Any other type, numbers
 // included, means FormSG changed the payload.
-function logIfValueNotString(
+const logIfValueNotString = (
   formId: string,
   fieldId: string,
   response: FieldResponseV4,
-): void {
+): void => {
   const rawValue = (response.answer as Partial<StringAnswerV4> | undefined)
     ?.value
 
@@ -309,11 +306,11 @@ function logIfValueNotString(
   }
 }
 
-export async function processResponsesV4(
+export const processResponsesV4 = async (
   $: IGlobalVariable,
   formId: string,
   responses: FieldResponsesV4,
-): Promise<MappedFormField[]> {
+): Promise<MappedFormField[]> => {
   const formSchemaFields: Record<string, FormSchemaField> = {}
   let schemaFieldList: FormSchemaField[] = []
   let restorableIds: Set<string> | null = null

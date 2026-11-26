@@ -14,11 +14,11 @@ export interface ServerEvent {
  * IMPORTANT: every environment shares one PostHog project, so each event
  * carries `environment`. Local dev and tests (APP_ENV=development) send nothing.
  */
-export function captureServerEvent({
+export const captureServerEvent = ({
   distinctId,
   event,
   properties,
-}: ServerEvent): void {
+}: ServerEvent): void => {
   if (!posthogClient || appConfig.isDev) {
     return
   }
@@ -39,6 +39,6 @@ export function captureServerEvent({
 }
 
 // The client sends events in batches, so shutdown must flush the last batch.
-export async function flushServerEvents(): Promise<void> {
+export const flushServerEvents = async (): Promise<void> => {
   await posthogClient?.flush()
 }

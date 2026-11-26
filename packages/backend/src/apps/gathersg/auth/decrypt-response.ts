@@ -8,7 +8,7 @@ import logger from '@/helpers/logger'
 import { HEX_ENCODED_FIELD_PREFIX } from '../common/constants'
 import schema from './schema'
 
-function getInternalId(data: any) {
+const getInternalId = (data: any) => {
   if (data?.updatedAt) {
     // try to find the updatedAt first
     return `${data?.uuid}-${data.updatedAt}`
@@ -20,11 +20,11 @@ function getInternalId(data: any) {
   return ''
 }
 
-export function validateData(
+export const validateData = (
   data: any,
   flow: NonNullable<IGlobalVariable['flow']>,
   app: string,
-) {
+) => {
   const validationResult = schema.safeParse(data)
 
   if (!validationResult.success) {
@@ -44,7 +44,7 @@ export function validateData(
   return validationResult.data
 }
 
-export function processFields(fields: Record<string, any>) {
+export const processFields = (fields: Record<string, any>) => {
   const processedFields: Record<string, any> = {}
   const invalidCharRegex = /[^a-zA-Z0-9-_ ]/
 
@@ -82,7 +82,7 @@ export function processFields(fields: Record<string, any>) {
   return processedFields
 }
 
-function verifySignature(signature: string, basestring: string) {
+const verifySignature = (signature: string, basestring: string) => {
   const verify = crypto.createVerify('sha256')
   verify.write(basestring)
   verify.end()
@@ -104,9 +104,9 @@ function verifySignature(signature: string, basestring: string) {
  *
  * At this point, Plumber will only support encrypted data for local development.
  */
-export async function decryptResponse(
+export const decryptResponse = async (
   $: IGlobalVariable,
-): ReturnType<NonNullable<IAuth['verifyWebhook']>> {
+): ReturnType<NonNullable<IAuth['verifyWebhook']>> => {
   try {
     if (!$.request) {
       logger.error('No trigger item provided')

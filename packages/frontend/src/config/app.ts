@@ -31,7 +31,7 @@ interface AppConfig {
   posthogHost: string
 }
 
-function getAppConfig(): AppConfig {
+const getAppConfig = (): AppConfig => {
   // important: although import.meta.env.VITE_MODE is available, do not use
   // use it as it is not available in development mode
   const env = import.meta.env.MODE

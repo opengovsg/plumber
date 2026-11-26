@@ -25,9 +25,8 @@ describe(removeMrfSteps, () => {
     await generateMockFlow(context, FLOW_ID)
   })
 
-  async function getStepsByFlow(flowId: string) {
-    return Step.query().where('flow_id', flowId).orderBy('position', 'asc')
-  }
+  const getStepsByFlow = async (flowId: string) =>
+    Step.query().where('flow_id', flowId).orderBy('position', 'asc')
 
   it('should delete all MRF action steps', async () => {
     await createMrfTriggerStep({ context, flowId: FLOW_ID })

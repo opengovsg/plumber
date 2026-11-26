@@ -19,9 +19,9 @@ interface CreateRowOutput {
   createRow: string
 }
 
-export function useCreateRow(
+export const useCreateRow = (
   setData: Dispatch<SetStateAction<GenericRowData[]>>,
-) {
+) => {
   const { tableId } = useTableContext()
   const [rowsCreated, setRowsCreated] = useState<Set<string>>(new Set())
 

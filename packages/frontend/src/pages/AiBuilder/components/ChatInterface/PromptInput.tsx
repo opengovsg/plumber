@@ -57,42 +57,36 @@ interface PromptInputProps {
 }
 
 // Display-only chip anchoring the conversation's form to the composer.
-function FormChip({
+const FormChip = ({
   form,
 }: {
   form: { label: string; isConnected?: boolean }
-}) {
-  return (
-    <Flex
-      align="center"
-      gap={1.5}
-      bg="gray.50"
-      borderRadius="full"
-      px={2.5}
-      py={1}
-      maxW="full"
-    >
-      <Image
-        src="/apps/formsg/assets/favicon.svg"
-        boxSize="14px"
-        alt="FormSG"
-      />
-      <Text textStyle="caption-1" noOfLines={1} color="gray.700">
-        {form.label}
+}) => (
+  <Flex
+    align="center"
+    gap={1.5}
+    bg="gray.50"
+    borderRadius="full"
+    px={2.5}
+    py={1}
+    maxW="full"
+  >
+    <Image src="/apps/formsg/assets/favicon.svg" boxSize="14px" alt="FormSG" />
+    <Text textStyle="caption-1" noOfLines={1} color="gray.700">
+      {form.label}
+    </Text>
+    {form.isConnected === false && (
+      <Text
+        textStyle="caption-1"
+        color="gray.400"
+        flexShrink={0}
+        whiteSpace="nowrap"
+      >
+        · not connected
       </Text>
-      {form.isConnected === false && (
-        <Text
-          textStyle="caption-1"
-          color="gray.400"
-          flexShrink={0}
-          whiteSpace="nowrap"
-        >
-          · not connected
-        </Text>
-      )}
-    </Flex>
-  )
-}
+    )}
+  </Flex>
+)
 
 export default function PromptInput({
   isStreaming,

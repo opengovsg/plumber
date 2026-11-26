@@ -15,9 +15,9 @@ const APPROVED = '00000000-0000-0000-0000-0000000000a1'
 const REJECTED = '00000000-0000-0000-0000-0000000000a2'
 const NEXT_DAY = '00000000-0000-0000-0000-0000000000a3'
 
-async function collect(
+const collect = async (
   pages: AsyncIterable<FlowTransferRow[]>,
-): Promise<FlowTransferRow[][]> {
+): Promise<FlowTransferRow[][]> => {
   const result: FlowTransferRow[][] = []
   for await (const page of pages) {
     result.push(page)

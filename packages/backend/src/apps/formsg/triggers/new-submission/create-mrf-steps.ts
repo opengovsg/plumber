@@ -11,11 +11,11 @@ import type { ParsedMrfWorkflow } from '../../common/types'
 const MRF_KEY = 'mrfSubmission'
 const MRF_APP_KEY = 'formsg'
 
-async function deleteAllStepsInMrfBranch(
+const deleteAllStepsInMrfBranch = async (
   allSteps: Step[],
   mrfStepId: string,
   trx: Transaction,
-) {
+) => {
   const mrfStep = allSteps.find((step) => step.id === mrfStepId)
 
   if (!mrfStep) {
@@ -48,11 +48,11 @@ async function deleteAllStepsInMrfBranch(
     .delete()
 }
 
-async function deleteAllStepsInRejectBranch(
+const deleteAllStepsInRejectBranch = async (
   allSteps: Step[],
   mrfStepId: string,
   trx: Transaction,
-) {
+) => {
   const stepsInRejectBranch = allSteps.filter(
     (step) =>
       step.config?.approval?.branch === 'reject' &&
@@ -69,14 +69,14 @@ async function deleteAllStepsInRejectBranch(
 
 // Only the ids are read, so this can run before the trigger has ever been
 // tested (e.g. when the AI Builder creates the pipe).
-export async function createMrfSteps(
+export const createMrfSteps = async (
   $: { flow?: { id: string }; step?: { id: string } },
   mrfWorkflow: ParsedMrfWorkflow,
   // Pass the caller's transaction so the stage steps commit with its writes.
   outerTrx?: Transaction,
   // The user creating the pipe. Trigger syncs leave new stage steps unattributed.
   updatedBy?: string,
-) {
+) => {
   const { trigger, actions } = mrfWorkflow
   const flowId = $.flow?.id
   const triggerStepId = $.step?.id

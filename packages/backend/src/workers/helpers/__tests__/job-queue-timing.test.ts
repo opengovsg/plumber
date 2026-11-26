@@ -4,16 +4,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { getJobQueueTimingTags } from '../job-queue-timing'
 
-function makeJob(
+const makeJob = (
   overrides: Partial<JobPro<IActionJobData>> &
     Pick<JobPro<IActionJobData>, 'timestamp' | 'data'>,
-): JobPro<IActionJobData> {
-  return {
+): JobPro<IActionJobData> =>
+  ({
     opts: {},
     attemptsStarted: 1,
     ...overrides,
-  } as unknown as JobPro<IActionJobData>
-}
+  }) as unknown as JobPro<IActionJobData>
 
 describe(getJobQueueTimingTags, () => {
   afterEach(() => {

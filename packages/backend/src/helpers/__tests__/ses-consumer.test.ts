@@ -58,14 +58,10 @@ vi.mock(import('@/config/app'), () => ({
   },
 }))
 
-function loadFixture(name: string): string {
-  return readFileSync(
-    resolve(__dirname, '../../../ses-test-events', name),
-    'utf-8',
-  )
-}
+const loadFixture = (name: string): string =>
+  readFileSync(resolve(__dirname, '../../../ses-test-events', name), 'utf-8')
 
-async function importFresh() {
+const importFresh = async () => {
   vi.resetModules()
 
   return import('../ses-consumer')

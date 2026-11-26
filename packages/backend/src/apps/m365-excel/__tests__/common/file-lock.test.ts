@@ -19,15 +19,14 @@ vi.mock(import('@/helpers/logger'), () => ({
 
 const VALID_AUTH_DATA = { tenantKey: 'sg-govt', folderId: 'FOLDER' }
 
-function makeGlobalVariable(
+const makeGlobalVariable = (
   fileId?: string,
   authData: unknown = VALID_AUTH_DATA,
-): IGlobalVariable {
-  return {
+): IGlobalVariable =>
+  ({
     step: { parameters: fileId ? { fileId } : {} },
     auth: { data: authData },
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
 describe('m365-excel getLockKey', () => {
   beforeEach(() => {

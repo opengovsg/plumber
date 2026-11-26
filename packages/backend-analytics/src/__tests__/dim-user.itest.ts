@@ -17,9 +17,9 @@ const DELETED = '00000000-0000-0000-0000-00000000000d'
 const FLOW = '00000000-0000-0000-0000-0000000000f1'
 const BEFORE = new Date('2026-10-01T00:00:00.000Z')
 
-async function readPages(
+const readPages = async (
   pages: AsyncIterable<DimUserRow[]>,
-): Promise<DimUserRow[][]> {
+): Promise<DimUserRow[][]> => {
   const result: DimUserRow[][] = []
   for await (const page of pages) {
     result.push(page)

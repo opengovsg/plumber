@@ -34,9 +34,9 @@ import { recordLateScheduledStart } from './record-late-scheduled-start'
 import { fileLockRequeueDelayMs } from './requeue-on-file-lock-contention'
 import { registerWorkerEventHandlers } from './worker-event-handlers'
 
-function convertParamsToBatchWorkerOptions(
+const convertParamsToBatchWorkerOptions = (
   params: MakeActionBatchWorkerParams,
-): { queueName: string; workerOptions: WorkerProOptions } {
+): { queueName: string; workerOptions: WorkerProOptions } => {
   const { appKey, queueName, batchConfig } = params
 
   const concurrency =
@@ -133,16 +133,13 @@ interface BatchContext {
  * live on `job.data` even when prepare failed, so a failed for-each iteration is
  * still patchable from either the prepared context or the raw job data.
  */
-function resolveIterationTarget(
+const resolveIterationTarget = (
   prepared: PreparedActionExecution | null,
   batchJob: JobPro<IActionJobData>,
-) {
-  return {
-    executionId: prepared?.execution.id ?? batchJob.data.executionId,
-    iteration:
-      prepared?.metadata.iteration ?? batchJob.data.metadata?.iteration,
-  }
-}
+) => ({
+  executionId: prepared?.execution.id ?? batchJob.data.executionId,
+  iteration: prepared?.metadata.iteration ?? batchJob.data.metadata?.iteration,
+})
 
 /**
  * Bookkeeping shared by BOTH failure-delivery paths (`setAsFailed` and the
@@ -154,12 +151,12 @@ function resolveIterationTarget(
  * recorded step (or null) so the throw path can read its `errorDetails`. Order is
  * record-then-patch.
  */
-async function recordFailure({
+const recordFailure = async ({
   prepared,
   batchJob,
   jobId,
   error,
-}: FailedJob): Promise<ExecutionStep | null> {
+}: FailedJob): Promise<ExecutionStep | null> => {
   let step: ExecutionStep | null = null
 
   if (prepared) {
@@ -188,9 +185,9 @@ async function recordFailure({
  * jobs' failure steps / iteration patches, or their for-each slots stay null
  * and those executions hang.
  */
-async function recordFailureSafely(
+const recordFailureSafely = async (
   failedJob: FailedJob,
-): Promise<ExecutionStep | null> {
+): Promise<ExecutionStep | null> => {
   try {
     return await recordFailure(failedJob)
   } catch (error) {
@@ -210,19 +207,17 @@ async function recordFailureSafely(
   }
 }
 
-function joinUnique(values: string[]): string[] {
-  return [...new Set(values)]
-}
+const joinUnique = (values: string[]): string[] => [...new Set(values)]
 
 /**
  * Up-front span tags describing the batch shape, emitted before any work so a
  * batch stays observable even if it later throws.
  */
-function tagBatchStart(
+const tagBatchStart = (
   ctx: BatchContext,
   batchJobs: JobPro<IActionJobData>[],
   groupId: JobPro['gid'] | undefined,
-): void {
+): void => {
   const batchSize = batchJobs.length
 
   // The longest wait in the batch bounds the latency every member saw.
@@ -265,14 +260,14 @@ function tagBatchStart(
  * 'success' when nothing failed, 'partial' when some committed alongside
  * failures, else 'failed'.
  */
-function tagBatchOutcome(
+const tagBatchOutcome = (
   span: Span | null,
   {
     runMs,
     succeeded,
     failed,
   }: { runMs: number; succeeded: number; failed: number },
-): void {
+): void => {
   span?.addTags({
     'batch.outcome':
       failed === 0 ? 'success' : succeeded > 0 ? 'partial' : 'failed',
@@ -290,10 +285,10 @@ function tagBatchOutcome(
  * UnrecoverableError, or the member would re-enter a future batch and re-run
  * runBatch -> duplicate rows.
  */
-async function isolateFailedJob(
+const isolateFailedJob = async (
   ctx: BatchContext,
   failed: FailedJob,
-): Promise<void> {
+): Promise<void> => {
   const { batchJob, jobId, error } = failed
   const { executionId } = resolveIterationTarget(failed.prepared, batchJob)
 
@@ -335,10 +330,10 @@ async function isolateFailedJob(
  * may throw out of the processor after a successful write - a throw re-runs
  * runBatch and duplicates the committed rows.
  */
-async function finalizeSucceededJob(
+const finalizeSucceededJob = async (
   ctx: BatchContext,
   { prepared, jobId }: PreparedJob,
-): Promise<void> {
+): Promise<void> => {
   try {
     const executionStep = await recordExecutionStep({
       prepared,
@@ -380,7 +375,7 @@ async function finalizeSucceededJob(
   }
 }
 
-function requireBullMQJobId(job: JobPro<IActionJobData>): string {
+const requireBullMQJobId = (job: JobPro<IActionJobData>): string => {
   if (!job.id) {
     throw new UnrecoverableError('Batched action job is missing its BullMQ ID')
   }
@@ -399,10 +394,10 @@ function requireBullMQJobId(job: JobPro<IActionJobData>): string {
  * to one connection, so one access check covers them all) - without the worker
  * carrying app-specific validation.
  */
-async function prepareBatch(
+const prepareBatch = async (
   queueName: string,
   batchJobs: JobPro<IActionJobData>[],
-): Promise<{ preparedOk: PreparedJob[]; prepareFailed: FailedJob[] }> {
+): Promise<{ preparedOk: PreparedJob[]; prepareFailed: FailedJob[] }> => {
   const jobIds = batchJobs.map((batchJob) =>
     makeActionJobId(queueName, requireBullMQJobId(batchJob)),
   )
@@ -451,7 +446,7 @@ async function prepareBatch(
  * job and patch every for-each iteration slot (prepared + prepare-failed, so a
  * for-each doesn't hang), THEN throw once so the batch retries per `attempts`.
  */
-async function failBatch(
+const failBatch = async (
   ctx: BatchContext,
   {
     preparedOk,
@@ -466,7 +461,7 @@ async function failBatch(
     runMs: number
     batchSize: number
   },
-): Promise<never> {
+): Promise<never> => {
   tagBatchOutcome(ctx.span, { runMs, succeeded: 0, failed: batchSize })
 
   // Record a failure step + patch the iteration for every prepared job; capture
@@ -523,7 +518,7 @@ async function failBatch(
  * for-each resolves to failure deterministically (it must never resolve to
  * success while a sibling iteration failed).
  */
-async function finalizeBatch(
+const finalizeBatch = async (
   ctx: BatchContext,
   {
     preparedOk,
@@ -536,7 +531,7 @@ async function finalizeBatch(
     runResults: RunBatchJobResult[]
     runMs: number
   },
-): Promise<void> {
+): Promise<void> => {
   // A runResults/preparedOk length mismatch is a runBatch implementation bug
   // breaking the 1:1 alignment contract. We must NOT throw for it (the write
   // committed - a throw re-runs runBatch and duplicates rows); instead treat
@@ -608,7 +603,7 @@ async function finalizeBatch(
  * acquire retry already absorbs brief contention without re-queueing; this only
  * fires on sustained contention.
  */
-async function requeueBatchOnContention(ctx: BatchContext): Promise<void> {
+const requeueBatchOnContention = async (ctx: BatchContext): Promise<void> => {
   const { job, span, queueName } = ctx
   span?.addTags({ 'lock.requeued': true })
 
@@ -646,7 +641,7 @@ async function requeueBatchOnContention(ctx: BatchContext): Promise<void> {
  * (dispatching to the write-failure or resolve path). See makeActionBatchWorker's
  * doc comment for the all-or-none vs per-job-isolation contract.
  */
-async function processBatch(ctx: BatchContext): Promise<void> {
+const processBatch = async (ctx: BatchContext): Promise<void> => {
   const { span, job } = ctx
   const batchJobs = job.getBatch()
   // groupAffinity puts one group in each batch. The container job has no gid.
@@ -796,9 +791,9 @@ async function processBatch(ctx: BatchContext): Promise<void> {
  * member with the thrown error, ignoring per-job `failedError`), and uses
  * `UnrecoverableError` so an isolated job is never retried into a future batch.
  */
-export function makeActionBatchWorker(
+export const makeActionBatchWorker = (
   params: MakeActionBatchWorkerParams,
-): WorkerPro<IActionJobData> {
+): WorkerPro<IActionJobData> => {
   const { queueName, workerOptions } = convertParamsToBatchWorkerOptions(params)
 
   const worker: WorkerPro<IActionJobData> = new WorkerPro<IActionJobData>(

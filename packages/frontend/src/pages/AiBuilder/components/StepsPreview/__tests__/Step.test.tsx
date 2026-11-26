@@ -41,13 +41,13 @@ const step = {
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 
-function render(): void {
+const render = (): void => {
   act(() => {
     root.render(<Step step={step} isLastStep />)
   })
 }
 
-function tab(label: string): HTMLElement {
+const tab = (label: string): HTMLElement => {
   const found = [...container.querySelectorAll('[role="tab"]')].find(
     (element) => element.textContent === label,
   )

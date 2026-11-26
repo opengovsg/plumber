@@ -5,10 +5,10 @@ import logger from './logger'
  *
  * Throws once at the end, naming every failed table, so the export alert still fires.
  */
-export async function writeEachTable<Table extends { name: string }>(
+export const writeEachTable = async <Table extends { name: string }>(
   tables: Table[],
   write: (table: Table) => Promise<void>,
-): Promise<void> {
+): Promise<void> => {
   const failed: string[] = []
 
   for (const table of tables) {

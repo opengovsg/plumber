@@ -13,7 +13,10 @@ import type { MutationResolvers } from '../__generated__/types.generated'
 
 const CHUNK_SIZE = 100
 
-async function getAllFailedIterations(context: Context, executionId: string) {
+const getAllFailedIterations = async (
+  context: Context,
+  executionId: string,
+) => {
   const failedExecutionSteps = await ExecutionStep.query()
     .with('latest_attempts', (builder) => {
       builder

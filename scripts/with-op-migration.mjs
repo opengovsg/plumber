@@ -30,12 +30,12 @@ const ENVIRONMENTS = [
 
 const configPath = path.join(import.meta.dirname, '..', CONFIG_FILE)
 
-function fail(message) {
+const fail = (message) => {
   console.error(`with-op-migration: ${message}`)
   process.exit(1)
 }
 
-function readAccountName() {
+const readAccountName = () => {
   let raw
 
   try {
@@ -62,7 +62,7 @@ function readAccountName() {
   return config.accountName
 }
 
-async function createOpClient(accountName) {
+const createOpClient = async (accountName) => {
   try {
     return await createClient({
       auth: new DesktopAuth(accountName),
@@ -81,7 +81,7 @@ async function createOpClient(accountName) {
   }
 }
 
-async function fetchEnvironmentVariables(client, environmentId) {
+const fetchEnvironmentVariables = async (client, environmentId) => {
   try {
     const { variables } = await client.environments.getVariables(environmentId)
 
@@ -97,7 +97,7 @@ async function fetchEnvironmentVariables(client, environmentId) {
   }
 }
 
-async function promptForEnvironment(rl) {
+const promptForEnvironment = async (rl) => {
   console.log('Which database is this migration for?')
   ENVIRONMENTS.forEach((environment, index) => {
     console.log(`  ${index + 1}. ${environment.name}`)
@@ -113,7 +113,7 @@ async function promptForEnvironment(rl) {
   return environment
 }
 
-async function confirmDatabase(rl, environment, database, host) {
+const confirmDatabase = async (rl, environment, database, host) => {
   const answer = await rl.question(
     `\nAbout to migrate database "${database}" on host "${host}" (${environment.name}).\n` +
       'Continue? [y/N] ',
@@ -124,7 +124,7 @@ async function confirmDatabase(rl, environment, database, host) {
   }
 }
 
-async function loadVariables(rl) {
+const loadVariables = async (rl) => {
   const environment = await promptForEnvironment(rl)
 
   if (environment.id === LOCAL_DEV_ID) {
@@ -158,7 +158,7 @@ async function loadVariables(rl) {
   return variables
 }
 
-function run(command, env) {
+const run = (command, env) => {
   // The package manager already split argv through sh -c, so a shell would re-parse quoted --exec values.
   const child = spawn(command[0], command.slice(1), {
     stdio: 'inherit',
@@ -187,7 +187,7 @@ function run(command, env) {
   })
 }
 
-async function main() {
+const main = async () => {
   const command = process.argv.slice(2)
 
   if (command.length === 0) {

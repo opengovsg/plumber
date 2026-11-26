@@ -15,8 +15,6 @@ interface SortableOverlayProps {
   children: React.ReactNode
 }
 
-export function SortableOverlay({ children }: SortableOverlayProps) {
-  return (
-    <DragOverlay dropAnimation={dropAnimationConfig}>{children}</DragOverlay>
-  )
-}
+export const SortableOverlay = ({ children }: SortableOverlayProps) => (
+  <DragOverlay dropAnimation={dropAnimationConfig}>{children}</DragOverlay>
+)

@@ -3,9 +3,9 @@ import { raw } from 'objection'
 import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
 
-export async function getTestExecutionSteps(
+export const getTestExecutionSteps = async (
   flowId: string,
-): Promise<ExecutionStep[]> {
+): Promise<ExecutionStep[]> => {
   const flow = await Flow.query()
     .findById(flowId)
     .withGraphFetched({

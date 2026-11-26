@@ -8,19 +8,13 @@ import EmailSuppressionEntry from '@/models/email-suppression-entry'
 
 import { processSesEvent } from '../process-ses-event'
 
-function loadFixture(name: string): string {
-  return readFileSync(
-    resolve(__dirname, '../../../ses-test-events', name),
-    'utf-8',
-  )
-}
+const loadFixture = (name: string): string =>
+  readFileSync(resolve(__dirname, '../../../ses-test-events', name), 'utf-8')
 
-function makeJobData(fixtureName: string) {
-  return {
-    sesEvent: parseSqsMessage(loadFixture(fixtureName)),
-    sqsMessageId: `test-sqs-${fixtureName}`,
-  }
-}
+const makeJobData = (fixtureName: string) => ({
+  sesEvent: parseSqsMessage(loadFixture(fixtureName)),
+  sqsMessageId: `test-sqs-${fixtureName}`,
+})
 
 describe(processSesEvent, () => {
   it('should suppress email on permanent bounce', async () => {

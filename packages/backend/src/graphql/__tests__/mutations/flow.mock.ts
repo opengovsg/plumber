@@ -6,20 +6,19 @@ import Step from '@/models/step'
 import User from '@/models/user'
 import type Context from '@/types/express/context'
 
-export async function generateMockFlow(
+export const generateMockFlow = async (
   context: Context,
   id: string,
   config?: Record<string, any>,
-) {
-  return await Flow.query().insertAndFetch({
+) =>
+  await Flow.query().insertAndFetch({
     id,
     name: 'Test Flow',
     userId: context.currentUser.id,
     config: config ?? {},
   })
-}
 
-export async function generateMockStep(
+export const generateMockStep = async (
   context: Context,
   key:
     | 'delayFor'
@@ -64,8 +63,8 @@ export async function generateMockStep(
   position: number,
   parameters?: Record<string, any>,
   config?: Record<string, any>,
-) {
-  return await Step.query().insert({
+) =>
+  await Step.query().insert({
     key,
     appKey: appKey ?? undefined,
     type,
@@ -74,7 +73,6 @@ export async function generateMockStep(
     parameters: parameters ?? {},
     config: config ?? {},
   })
-}
 
 export const generateMockUser = async (
   type: 'owner' | 'editor' | 'viewer' | 'nonCollaborator',

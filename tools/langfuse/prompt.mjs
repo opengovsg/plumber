@@ -66,11 +66,9 @@ const CLASH_HINT =
 const RECONCILE_HELP =
   'Need help reconciling? Ask your AI assistant. The langfuse-prompts skill covers it.'
 
-function displayPath(path) {
-  return relative(process.cwd(), path)
-}
+const displayPath = (path) => relative(process.cwd(), path)
 
-async function listLangfusePrompts(client, name) {
+const listLangfusePrompts = async (client, name) => {
   const prompts = []
 
   for (let page = 1; ; page++) {
@@ -88,7 +86,7 @@ async function listLangfusePrompts(client, name) {
   }
 }
 
-async function langfuseLatestVersion(client, name) {
+const langfuseLatestVersion = async (client, name) => {
   const prompt = (await listLangfusePrompts(client, name)).find(
     (candidate) => candidate.name === name,
   )
@@ -96,7 +94,7 @@ async function langfuseLatestVersion(client, name) {
   return Math.max(0, ...(prompt?.versions ?? []))
 }
 
-async function mapWithConcurrency(items, fn) {
+const mapWithConcurrency = async (items, fn) => {
   const queue = [...items]
   const results = []
 
@@ -112,7 +110,7 @@ async function mapWithConcurrency(items, fn) {
   return results
 }
 
-function fetchMain() {
+const fetchMain = () => {
   git(['fetch', '--quiet', 'origin'])
 
   return mainRef()
@@ -122,7 +120,7 @@ function fetchMain() {
  * Merges the version that landed first into a renumbered draft.
  * Returns a message for the dev.
  */
-function reconcileDraft({ dir, draftVersion, theirsVersion, readVersion }) {
+const reconcileDraft = ({ dir, draftVersion, theirsVersion, readVersion }) => {
   const paths = versionPaths(dir, draftVersion)
   const meta = existsSync(paths.meta) ? readMeta(paths.meta) : {}
   let base = null
@@ -161,7 +159,7 @@ function reconcileDraft({ dir, draftVersion, theirsVersion, readVersion }) {
 /**
  * Returns the newest version that both main and Langfuse hold.
  */
-function newestSharedVersion(mainVersions, langfuseVersions) {
+const newestSharedVersion = (mainVersions, langfuseVersions) => {
   const langfuse = new Set(langfuseVersions)
 
   return Math.max(0, ...mainVersions.filter((v) => langfuse.has(v)))
@@ -172,7 +170,7 @@ function newestSharedVersion(mainVersions, langfuseVersions) {
  * Also repairs main's newest version when Langfuse holds different text under
  * the same number, which happens when a UI version takes a half-pushed number.
  */
-async function sync(args) {
+const sync = async (args) => {
   assertPromptsRepo()
   const main = fetchMain()
   fastForwardToMain(main, CLASH_HINT)
@@ -351,14 +349,14 @@ async function sync(args) {
   console.log(`Committed and pushed ${versionCount} version(s) to ${main}.`)
 }
 
-async function sameText({ client, main, dir, prompt, version }) {
+const sameText = async ({ client, main, dir, prompt, version }) => {
   const remote = await client.api.prompts.get(prompt.name, { version })
   const path = versionPaths(dir, version, remote.type).content
 
   return readAtRef(main, path) === formatContent(remote)
 }
 
-async function status(args) {
+const status = async (args) => {
   assertPromptsRepo()
   const main = fetchMain()
   const projects = args.project ? [args.project] : PROJECTS
@@ -431,7 +429,7 @@ async function status(args) {
   )
 }
 
-function newDraft(args) {
+const newDraft = (args) => {
   const { name } = args
   const project = args.project ?? 'aiBuilder'
   assertPromptsRepo()
@@ -477,7 +475,7 @@ function newDraft(args) {
  * Diffs the newest local file against Langfuse's newest version. This also
  * shows versions someone created in the Langfuse UI.
  */
-async function diff(args) {
+const diff = async (args) => {
   const { name } = args
   const project = args.project ?? 'aiBuilder'
   const dir = promptDir(project, name)
@@ -526,14 +524,14 @@ async function diff(args) {
  * Creates the Langfuse version from main, never the working tree, so both
  * sides hold the same text.
  */
-async function createLangfuseVersion({
+const createLangfuseVersion = async ({
   client,
   main,
   project,
   name,
   dir,
   version,
-}) {
+}) => {
   const paths = versionPaths(dir, version)
   const content = readAtRef(main, paths.content)
   const meta = JSON.parse(readAtRef(main, paths.meta))
@@ -582,7 +580,7 @@ async function createLangfuseVersion({
  * Pushes to git before Langfuse. Git rejects a stale push, so a concurrent
  * push stops before it creates a Langfuse version.
  */
-async function push(args) {
+const push = async (args) => {
   const { name, message, renumber, resume } = args
   const project = args.project ?? 'aiBuilder'
   assertPromptsRepo()
@@ -774,7 +772,7 @@ async function push(args) {
   })
 }
 
-async function main() {
+const main = async () => {
   const args = parseArgs(process.argv.slice(2))
   const needsName = ['new', 'diff', 'push'].includes(args.command)
 

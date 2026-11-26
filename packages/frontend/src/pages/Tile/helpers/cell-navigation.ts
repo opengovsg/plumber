@@ -2,7 +2,7 @@ import type { Row, Table } from '@tanstack/react-table'
 
 import type { CellType, GenericRowData } from '../types'
 
-export function moveCell({
+export const moveCell = ({
   table,
   row,
   rowIndex,
@@ -18,7 +18,7 @@ export function moveCell({
   direction: 'up' | 'down' | 'left' | 'right'
   isViewMode?: boolean
   allowCrossBoundaries?: boolean
-}) {
+}) => {
   const columnIds = table.getState().columnOrder
   const rowModel = table.getRowModel()
   const tableMeta = table.options.meta

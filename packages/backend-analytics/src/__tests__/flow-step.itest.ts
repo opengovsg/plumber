@@ -14,9 +14,9 @@ const STEP_DELETED = '00000000-0000-0000-0000-000000000002'
 const STEP_NEXT_DAY = '00000000-0000-0000-0000-000000000003'
 const STEP_OTHER_FLOW = '00000000-0000-0000-0000-000000000004'
 
-async function collect(
+const collect = async (
   pages: AsyncIterable<FlowStepRow[]>,
-): Promise<FlowStepRow[][]> {
+): Promise<FlowStepRow[][]> => {
   const result: FlowStepRow[][] = []
 
   for await (const page of pages) {

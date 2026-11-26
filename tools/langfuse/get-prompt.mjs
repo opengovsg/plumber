@@ -19,7 +19,7 @@ import { buildLangfuseClient } from './lib/client.mjs'
 
 const __dirname = import.meta.dirname
 
-function parseArgs(argv) {
+const parseArgs = (argv) => {
   const [promptName, ...rest] = argv
 
   if (!promptName) {
@@ -51,7 +51,7 @@ function parseArgs(argv) {
   }
 }
 
-async function main() {
+const main = async () => {
   const { promptName, project, label, version, outDir } = parseArgs(
     process.argv.slice(2),
   )

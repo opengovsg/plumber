@@ -18,7 +18,7 @@ const NOW = new Date('2026-10-20T00:00:00.000Z').getTime()
 
 const mocks = vi.hoisted(() => {
   // Stands in for any Objection query chain and resolves to `value` when awaited.
-  function queryResolving(value: unknown): unknown {
+  const queryResolving = (value: unknown): unknown => {
     const query: unknown = new Proxy((): void => undefined, {
       get: (_target, prop): unknown =>
         prop === 'then'
@@ -97,7 +97,7 @@ afterEach(() => {
 describe('recordLateScheduledStart', () => {
   const QUEUE_NAME = '{app-actions-slack}'
 
-  async function loadRecordLateScheduledStart(graceSeconds?: string) {
+  const loadRecordLateScheduledStart = async (graceSeconds?: string) => {
     vi.stubEnv('DELAY_STEP_GRACE_SECONDS', graceSeconds)
     vi.resetModules()
 
@@ -107,7 +107,7 @@ describe('recordLateScheduledStart', () => {
     return recordLateScheduledStart
   }
 
-  function makeJob({
+  const makeJob = ({
     id = 'job-1',
     executionId = 'execution-1',
     latenessMs,
@@ -117,8 +117,8 @@ describe('recordLateScheduledStart', () => {
     executionId?: string
     latenessMs?: number
     retryTimestamp?: number
-  }) {
-    return {
+  }) =>
+    ({
       id,
       data: {
         flowId: 'flow-1',
@@ -127,16 +127,14 @@ describe('recordLateScheduledStart', () => {
         ...(latenessMs === undefined ? {} : { scheduledAt: NOW - latenessMs }),
         ...data,
       },
-    } as never
-  }
+    }) as never
 
-  function lateCount(rateLimited = false) {
-    return mocks.incrementMetric.mock.calls.filter(
+  const lateCount = (rateLimited = false) =>
+    mocks.incrementMetric.mock.calls.filter(
       ([name, tags]) =>
         name === 'plumber.executions.late_after_delay' &&
         tags.rate_limited === String(rateLimited),
     ).length
-  }
 
   it('counts a job starting 300,001 ms after scheduledAt once', async () => {
     const recordLateScheduledStart = await loadRecordLateScheduledStart()
@@ -300,7 +298,7 @@ describe('recordLateScheduledStart', () => {
 })
 
 describe(advanceAfterStep, () => {
-  async function advanceFrom(currStep: { appKey: string; key: string }) {
+  const advanceFrom = async (currStep: { appKey: string; key: string }) => {
     await advanceAfterStep({
       processResult: {
         flowId: 'flow-1',

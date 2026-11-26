@@ -7,7 +7,7 @@ import { listArchivedExecutions } from '../list-archived-executions'
 
 const baseOpts = { bucket: 'plumber-archive-executions-test' }
 
-function makeMockS3(pages: { keys: string[]; hasMore: boolean }[]) {
+const makeMockS3 = (pages: { keys: string[]; hasMore: boolean }[]) => {
   let pageIdx = 0
 
   return {

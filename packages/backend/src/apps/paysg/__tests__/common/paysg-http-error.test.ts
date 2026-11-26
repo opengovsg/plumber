@@ -5,7 +5,7 @@ import StepError from '@/errors/step'
 import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import { rethrowAsPaySgStepError } from '../../common/paysg-http-error'
 
-function catchError(error: unknown): unknown {
+const catchError = (error: unknown): unknown => {
   try {
     rethrowAsPaySgStepError(error)
   } catch (error_) {

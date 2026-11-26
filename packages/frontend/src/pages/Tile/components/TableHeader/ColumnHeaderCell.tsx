@@ -39,13 +39,13 @@ interface ColumnHeaderCellProps {
   isFiltered: boolean
 }
 
-function ColumnHeaderCell({
+const ColumnHeaderCell = ({
   header,
   columnName,
   columnWidth,
   sortDir,
   isFiltered,
-}: ColumnHeaderCellProps) {
+}: ColumnHeaderCellProps) => {
   const { mode, tableColumns } = useTableContext()
   const { id } = header
   const { isOpen, onClose, onOpen } = useDisclosure()

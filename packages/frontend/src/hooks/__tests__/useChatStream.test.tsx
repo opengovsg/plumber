@@ -55,7 +55,7 @@ describe('useChatStream Retry', () => {
     vi.unstubAllGlobals()
   })
 
-  async function waitForState(check: () => void) {
+  const waitForState = async (check: () => void) => {
     await vi.waitFor(async () => {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0))
@@ -75,7 +75,7 @@ describe('useChatStream Retry', () => {
       }),
     )
 
-    function Probe() {
+    const Probe = () => {
       hook = useChatStream({ initialMessages })
 
       return null

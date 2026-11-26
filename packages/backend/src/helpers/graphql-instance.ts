@@ -24,8 +24,8 @@ import tracer from '@/helpers/tracer'
 import type { UnauthenticatedContext } from '@/types/express/context'
 
 // Adds the logged in user's email (if available) as a span tag to each query.
-function ApolloServerPluginUserTracer(): ApolloServerPlugin<UnauthenticatedContext> {
-  return {
+const ApolloServerPluginUserTracer =
+  (): ApolloServerPlugin<UnauthenticatedContext> => ({
     async requestDidStart(requestContext) {
       // Add the tag right before we reply the user.
       // https://www.apollographql.com/docs/apollo-server/integrations/plugins#request-lifecycle-event-flow
@@ -49,32 +49,29 @@ function ApolloServerPluginUserTracer(): ApolloServerPlugin<UnauthenticatedConte
         })
       }
     },
-  }
-}
+  })
 
-function PreventBatching(): ApolloServerPlugin {
-  return {
-    async requestDidStart() {
-      return {
-        async didResolveOperation(requestContext) {
-          const { document } = requestContext
+const PreventBatching = (): ApolloServerPlugin => ({
+  async requestDidStart() {
+    return {
+      async didResolveOperation(requestContext) {
+        const { document } = requestContext
 
-          // There should only be one operation definition per document
-          const queryDefinition = document.definitions.find(
-            (definition) => definition.kind === Kind.OPERATION_DEFINITION,
-          ) as OperationDefinitionNode | undefined
+        // There should only be one operation definition per document
+        const queryDefinition = document.definitions.find(
+          (definition) => definition.kind === Kind.OPERATION_DEFINITION,
+        ) as OperationDefinitionNode | undefined
 
-          // Check if there are multiple selections (root fields) in the query
-          if ((queryDefinition?.selectionSet.selections.length ?? 0) > 1) {
-            throw new BadUserInputError(
-              'Multiple root fields in a single operation are not allowed.',
-            )
-          }
-        },
-      }
-    },
-  }
-}
+        // Check if there are multiple selections (root fields) in the query
+        if ((queryDefinition?.selectionSet.selections.length ?? 0) > 1) {
+          throw new BadUserInputError(
+            'Multiple root fields in a single operation are not allowed.',
+          )
+        }
+      },
+    }
+  },
+})
 
 const schema = makeExecutableSchema({ typeDefs, resolvers })
 
@@ -173,7 +170,7 @@ let graphqlInstance: RequestHandler | undefined
  * IMPORTANT: Apollo rejects a second `start()` call, so starting it per request
  * fails concurrent requests and cannot recover from a failed start.
  */
-export async function initializeGraphqlInstance(): Promise<void> {
+export const initializeGraphqlInstance = async (): Promise<void> => {
   await server.start()
   graphqlInstance = expressMiddleware<UnauthenticatedContext>(server, {
     context: setCurrentUserContext,

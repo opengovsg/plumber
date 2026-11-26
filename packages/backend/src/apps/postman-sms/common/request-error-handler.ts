@@ -35,7 +35,7 @@ const handle5xxErrors: ThrowingHandler = (_, error): never => {
 }
 
 // Other 4xx codes are Plumber bugs or ambiguous, e.g. 403 covers archived campaigns and Postman role failures.
-function getCatchAllKind(error: HttpError): StepErrorKind {
+const getCatchAllKind = (error: HttpError): StepErrorKind => {
   const { status } = error.response
 
   if (status === undefined) {

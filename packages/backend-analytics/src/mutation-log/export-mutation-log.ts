@@ -70,8 +70,8 @@ export const MUTATION_LOG_COLUMNS: ParquetColumns<MutationLogRow> = {
 export const MUTATION_LOG_ROW_GROUP_SIZE = 2000
 
 // Rows of one pipe sit together, so each row group covers a narrow flow_id range.
-export function sortForFlowSearch(rows: MutationLogRow[]): MutationLogRow[] {
-  return [...rows].sort((a, b) => {
+export const sortForFlowSearch = (rows: MutationLogRow[]): MutationLogRow[] =>
+  [...rows].sort((a, b) => {
     if (a.flow_id !== b.flow_id) {
       if (a.flow_id === null) {
         return 1
@@ -86,7 +86,6 @@ export function sortForFlowSearch(rows: MutationLogRow[]): MutationLogRow[] {
 
     return a.ts.getTime() - b.ts.getTime()
   })
-}
 
 // Bump when a day's files change. The next night replays the last 7 days from the log, which is append-only.
 // 2 adds flow_edit_daily. 3 adds AI builder tool calls.
@@ -102,12 +101,13 @@ export type FetchDayLines = (window: {
   endMs: number
 }) => Promise<DayLines>
 
-export function logsInsightsFetcher(
-  client: Pick<CloudWatchLogsClient, 'send'>,
-  logGroup: string,
-  signal?: AbortSignal,
-): FetchDayLines {
-  return async (window) => {
+export const logsInsightsFetcher =
+  (
+    client: Pick<CloudWatchLogsClient, 'send'>,
+    logGroup: string,
+    signal?: AbortSignal,
+  ): FetchDayLines =>
+  async (window) => {
     const mutations = await fetchMutationLines({
       client,
       logGroup,
@@ -128,13 +128,13 @@ export function logsInsightsFetcher(
       ...addScans(mutations, mcpTools),
     }
   }
-}
 
 // Maps lowercase emails to user ids. The AI builder's usage log names users by email.
 export type ResolveUserIds = (emails: string[]) => Promise<Map<string, string>>
 
-export function dbUserIdResolver(db: Knex): ResolveUserIds {
-  return async (emails) => {
+export const dbUserIdResolver =
+  (db: Knex): ResolveUserIds =>
+  async (emails) => {
     if (emails.length === 0) {
       return new Map()
     }
@@ -146,7 +146,6 @@ export function dbUserIdResolver(db: Knex): ResolveUserIds {
 
     return new Map(users.map((user) => [user.email.toLowerCase(), user.id]))
   }
-}
 
 // Maps step ids to their pipe ids. The editor's deleteStep sends step ids without the pipe.
 export type ResolveFlowIds = (stepIds: string[]) => Promise<Map<string, string>>
@@ -154,8 +153,9 @@ export type ResolveFlowIds = (stepIds: string[]) => Promise<Map<string, string>>
 // The log keeps rejected mutations, so a step id may be any short string. A non-UUID would fail the whole query.
 const stepIdSchema = z.uuid()
 
-export function dbFlowIdResolver(db: Knex): ResolveFlowIds {
-  return async (candidateIds) => {
+export const dbFlowIdResolver =
+  (db: Knex): ResolveFlowIds =>
+  async (candidateIds) => {
     const stepIds = candidateIds.filter(
       (id) => stepIdSchema.safeParse(id).success,
     )
@@ -172,12 +172,11 @@ export function dbFlowIdResolver(db: Knex): ResolveFlowIds {
 
     return new Map(steps.map((step) => [step.id, step.flowId]))
   }
-}
 
-async function fillFlowIds(
+const fillFlowIds = async (
   rows: MutationLogRow[],
   resolveFlowIds: ResolveFlowIds,
-): Promise<MutationLogRow[]> {
+): Promise<MutationLogRow[]> => {
   // Postgres returns UUIDs in lowercase, so the lookup key is lowercased. The logged step_id is kept as is.
   const stepIds = [
     ...new Set(
@@ -211,7 +210,7 @@ interface WriteMutationLogDaysParams {
   catalogActions?: ReadonlySet<string>
 }
 
-export async function writeMutationLogDays({
+export const writeMutationLogDays = async ({
   fetchDayLines,
   resolveFlowIds,
   resolveUserIds,
@@ -221,7 +220,7 @@ export async function writeMutationLogDays({
   source = 'backfill',
   parameterByAction = resourceParameters(readActionCatalog()),
   catalogActions = catalogActionKeys(readActionCatalog()),
-}: WriteMutationLogDaysParams): Promise<void> {
+}: WriteMutationLogDaysParams): Promise<void> => {
   await writeEachDay({
     job: MUTATION_LOG_TABLE,
     state,
@@ -339,7 +338,7 @@ interface ExportMutationLogParams {
   signal?: AbortSignal
 }
 
-export async function exportMutationLog({
+export const exportMutationLog = async ({
   db,
   logsClient,
   s3Client,
@@ -348,7 +347,7 @@ export async function exportMutationLog({
   logGroup,
   days,
   signal,
-}: ExportMutationLogParams): Promise<void> {
+}: ExportMutationLogParams): Promise<void> => {
   if (!EXPORT_APP_ENVS.has(appEnv)) {
     logger.info({ event: 'analytics.mutation_log.skipped', appEnv })
 
@@ -402,13 +401,13 @@ interface ExportMutationLogToDirParams {
 }
 
 // Keeps completion files in the folder, so a local run passes the same version checks as the nightly export.
-export async function exportMutationLogToDir({
+export const exportMutationLogToDir = async ({
   dir,
   fetchDayLines,
   resolveFlowIds,
   resolveUserIds,
   days,
-}: ExportMutationLogToDirParams): Promise<void> {
+}: ExportMutationLogToDirParams): Promise<void> => {
   const sink = localDirSink(dir)
   await runWithCoverage(
     {

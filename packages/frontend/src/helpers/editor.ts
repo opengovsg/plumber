@@ -42,19 +42,18 @@ export const getFlowStepHeaderWidth = (
   return isNested ? 'full' : '600px'
 }
 
-function isValidArgValue(value: IJSONValue): boolean {
+const isValidArgValue = (value: IJSONValue): boolean =>
   // `false` and 0 are valid values, only null, undefined and empty string are invalid
-  return value != null && value !== ''
-}
+  value != null && value !== ''
 
 // Input flags gate a field's rollout by the step's creation time: the field
 // only shows for steps created after the flag's configured timestamp.
-export function isInputVisibleForStep(
+export const isInputVisibleForStep = (
   actionOrTriggerKey: string | undefined,
   argKey: string,
   step: IStep,
   getFlagValue: LaunchDarklyContextData['getFlagValue'],
-): boolean {
+): boolean => {
   // Branch names only made sense for if-then V1's sibling branches.
   if (argKey === 'branchName' && isIfThenStep(step)) {
     return false
@@ -73,12 +72,12 @@ export function isInputVisibleForStep(
 // render (see FlowSubstep's initial `isValid` state). Backfilling here, into
 // the `defaultValues` passed to `useForm`, makes the default available
 // synchronously from the very first render.
-export function withDefaultParameters(
+export const withDefaultParameters = (
   step: IStep,
   substeps: ISubstep[],
   actionOrTriggerKey: string | undefined,
   getFlagValue: LaunchDarklyContextData['getFlagValue'],
-): IStep {
+): IStep => {
   const defaultParameters: IJSONObject = {}
 
   for (const substep of substeps ?? []) {
@@ -113,7 +112,7 @@ export function withDefaultParameters(
   }
 }
 
-export function validateSubstep(substep: ISubstep, step: IStep): boolean {
+export const validateSubstep = (substep: ISubstep, step: IStep): boolean => {
   if (!substep) {
     return true
   }
@@ -152,7 +151,7 @@ export function validateSubstep(substep: ISubstep, step: IStep): boolean {
 }
 
 // FIXME (ogp-weeloong): remove this; not needed since we already do validation in FlowSubstep.
-export function generateValidationSchema(substeps: ISubstep[]) {
+export const generateValidationSchema = (substeps: ISubstep[]) => {
   const fieldValidations = substeps?.reduce(
     (allValidations, { arguments: args }) => {
       if (!args || !Array.isArray(args)) {
@@ -195,7 +194,7 @@ export function generateValidationSchema(substeps: ISubstep[]) {
   return yupResolver(validationSchema)
 }
 
-export function getToolboxIcon(key?: string | null) {
+export const getToolboxIcon = (key?: string | null) => {
   if (!key) {
     return BiQuestionMark
   }
@@ -225,13 +224,13 @@ export const hasDirtyFields = (fields: Record<string, any>): boolean =>
     return false
   })
 
-export function getDefaultValue(
+export const getDefaultValue = (
   formContext: UseFormReturn<FieldValues, any, FieldValues>,
   defaultValue?:
     | string
     | { fieldKey: string; options: Record<string, string | IJSONValue> }
     | undefined,
-): string | IJSONValue | undefined {
+): string | IJSONValue | undefined => {
   if (!defaultValue) {
     return undefined
   }

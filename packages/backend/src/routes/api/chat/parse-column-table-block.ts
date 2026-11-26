@@ -23,7 +23,7 @@ const stepIdSchema = z.uuid()
 const ROW_LINE_REGEX =
   /^-\s*ID:\s*(.*?),\s*NAME:\s*(.*?),\s*DRAFT:\s*(.*?),\s*INCLUDE:\s*(true|false)\s*$/i
 
-export function parseColumnTableBlock(text: string): ColumnTableData | null {
+export const parseColumnTableBlock = (text: string): ColumnTableData | null => {
   const match = text.match(/<!--\s*COLUMN_TABLE_DATA\s*([\s\S]*?)\s*-->/)
 
   if (!match) {

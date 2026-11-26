@@ -13,7 +13,7 @@ const SEE_MORE_LABEL = 'see more'
  * Shows one line of the description, then "… see more" directly after the cut.
  * CSS ellipsis cannot place a link beside the ellipsis, so the cut is measured.
  */
-function TemplateDescription({
+const TemplateDescription = ({
   description,
   isExpanded,
   onExpand,
@@ -21,7 +21,7 @@ function TemplateDescription({
   description: string
   isExpanded: boolean
   onExpand: () => void
-}) {
+}) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const measurerRef = useRef<HTMLSpanElement>(null)
   // Null while the full description fits on one line.

@@ -107,7 +107,7 @@ const action: IRawAction = {
   },
 }
 
-async function notifyInvalidAttachments({
+const notifyInvalidAttachments = async ({
   $,
   defaultSendEmailParams,
   invalidAttachments,
@@ -126,7 +126,7 @@ async function notifyInvalidAttachments({
   submissionId: string | null
   isPartialRetry: boolean
   isRetryWithoutAttachments: boolean
-}): Promise<void> {
+}): Promise<void> => {
   const hasInvalidAttachments = invalidAttachments.length > 0
 
   /**
@@ -156,10 +156,10 @@ async function notifyInvalidAttachments({
   }
 }
 
-function getSendEmailParams(
+const getSendEmailParams = (
   $: IGlobalVariable,
   testRunMetadata?: TestRunStepMetadata,
-) {
+) => {
   const {
     subject,
     body,
@@ -216,10 +216,10 @@ function getSendEmailParams(
   }
 }
 
-async function sendEmail(
+const sendEmail = async (
   $: IGlobalVariable,
   testRunMetadata?: TestRunStepMetadata,
-) {
+) => {
   if (!$.user) {
     throw new StepError({
       name: 'Flow is missing an owner',

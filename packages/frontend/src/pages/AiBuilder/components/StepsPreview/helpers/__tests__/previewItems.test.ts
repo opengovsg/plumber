@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { buildPreviewItems, isTestedPreviewBlock } from '../previewItems'
 import type { PreviewItem, PreviewStep } from '../previewItems'
 
-function step(
+const step = (
   id: string,
   appKey: string,
   key: string,
   extra: Partial<PreviewStep> = {},
-): PreviewStep {
-  return {
+): PreviewStep =>
+  ({
     id,
     appKey,
     key,
@@ -17,8 +17,7 @@ function step(
     position: 0,
     parameters: {},
     ...extra,
-  } as PreviewStep
-}
+  }) as PreviewStep
 
 const ifThen = (id: string, extra: Partial<PreviewStep> = {}) =>
   step(id, 'toolbox', 'ifThen', extra)
@@ -26,10 +25,10 @@ const ifThen = (id: string, extra: Partial<PreviewStep> = {}) =>
 const forEach = (id: string) => step(id, 'toolbox', 'forEach')
 const email = (id: string) => step(id, 'postman', 'sendTransactionalEmail')
 
-function block(
+const block = (
   items: PreviewItem[],
   type: 'ifThenBlock' | 'forEachBlock',
-): Extract<PreviewItem, { type: 'ifThenBlock' | 'forEachBlock' }> {
+): Extract<PreviewItem, { type: 'ifThenBlock' | 'forEachBlock' }> => {
   const found = items.find((item) => item.type === type)
 
   if (found?.type !== type) {

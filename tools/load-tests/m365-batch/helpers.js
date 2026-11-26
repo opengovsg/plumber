@@ -8,7 +8,7 @@
 // init context, so it has to happen at module load time either way.
 const pipes = JSON.parse(open('./pipes.json'))
 
-export function pipePaths(key, label) {
+export const pipePaths = (key, label) => {
   const value = pipes[key]
 
   if (!value) {
@@ -20,13 +20,12 @@ export function pipePaths(key, label) {
   return Array.isArray(value) ? value : [value]
 }
 
-export function triggerPayload(jobId, seq) {
-  return JSON.stringify({
+export const triggerPayload = (jobId, seq) =>
+  JSON.stringify({
     jobId,
     seq,
     timestamp: Date.now(),
   })
-}
 
 export const JSON_HEADERS = {
   headers: {

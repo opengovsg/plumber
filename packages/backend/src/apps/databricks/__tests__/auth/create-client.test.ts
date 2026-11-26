@@ -44,11 +44,10 @@ vi.mock('../../auth/resolve-credentials', () => ({
     generation === 'new' ? CREATED : LEGACY,
 }))
 
-function withGeneration(generation: unknown): IGlobalVariable {
-  return {
+const withGeneration = (generation: unknown): IGlobalVariable =>
+  ({
     auth: { data: { generation } },
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
 describe('createSession', () => {
   beforeEach(() => {

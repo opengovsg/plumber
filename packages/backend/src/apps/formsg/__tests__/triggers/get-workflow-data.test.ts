@@ -4,33 +4,30 @@ import { describe, expect, it } from 'vitest'
 import type { FormSchema } from '../../common/types'
 import { parseWorkflowData } from '../../triggers/new-submission/get-workflow-data'
 
-function createMockGlobalVariable(
+const createMockGlobalVariable = (
   overrides: Partial<IGlobalVariable> = {},
-): IGlobalVariable {
-  return {
+): IGlobalVariable =>
+  ({
     step: { position: 1 },
     app: { name: 'formsg' },
     ...overrides,
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
-function createFormSchema(
+const createFormSchema = (
   workflow: FormSchema['form']['workflow'],
-): FormSchema {
-  return {
-    form: {
-      workflow,
-      publicKey: 'test-key',
-      responseMode: 'encrypt',
-      _id: 'form-id',
-      title: 'Test Form',
-      status: 'PUBLIC',
-      form_fields: [],
-      authType: 'NIL',
-      isSubmitterIdCollectionEnabled: false,
-    },
-  }
-}
+): FormSchema => ({
+  form: {
+    workflow,
+    publicKey: 'test-key',
+    responseMode: 'encrypt',
+    _id: 'form-id',
+    title: 'Test Form',
+    status: 'PUBLIC',
+    form_fields: [],
+    authType: 'NIL',
+    isSubmitterIdCollectionEnabled: false,
+  },
+})
 
 describe(parseWorkflowData, () => {
   const $ = createMockGlobalVariable()

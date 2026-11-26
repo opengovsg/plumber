@@ -18,10 +18,10 @@ interface PersistedData<T> {
  * @example
  * const [formData, setFormData, clearFormData] = usePersistedState('workflow-draft', defaultForm)
  */
-export function usePersistedState<T>(
+export const usePersistedState = <T>(
   key: string,
   initialValue: T | (() => T),
-): [T, (value: T | ((prev: T) => T)) => void, () => void] {
+): [T, (value: T | ((prev: T) => T)) => void, () => void] => {
   const [state, setStateInternal] = useState<T>(() => {
     try {
       const stored = sessionStorage.getItem(key)

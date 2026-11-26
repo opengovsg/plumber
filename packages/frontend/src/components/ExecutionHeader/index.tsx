@@ -55,7 +55,7 @@ const buildBackUrl = (
   return validParams.toString() ? `${baseUrl}?${validParams}` : baseUrl
 }
 
-function ExecutionName(props: Pick<IExecution['flow'], 'name' | 'id'>) {
+const ExecutionName = (props: Pick<IExecution['flow'], 'name' | 'id'>) => {
   const { id, name } = props
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -83,20 +83,18 @@ function ExecutionName(props: Pick<IExecution['flow'], 'name' | 'id'>) {
   )
 }
 
-function ExecutionId(props: Pick<IExecution, 'id'>) {
-  return (
-    <Flex>
-      <Text textStyle="subhead-1">
-        Execution ID:{' '}
-        <Text as="span" textStyle="body-1">
-          {props.id}
-        </Text>
+const ExecutionId = (props: Pick<IExecution, 'id'>) => (
+  <Flex>
+    <Text textStyle="subhead-1">
+      Execution ID:{' '}
+      <Text as="span" textStyle="body-1">
+        {props.id}
       </Text>
-    </Flex>
-  )
-}
+    </Text>
+  </Flex>
+)
 
-function ExecutionDate(props: Pick<IExecution, 'createdAt'>) {
+const ExecutionDate = (props: Pick<IExecution, 'createdAt'>) => {
   const createdAt = DateTime.fromMillis(Number.parseInt(props.createdAt, 10))
 
   return (

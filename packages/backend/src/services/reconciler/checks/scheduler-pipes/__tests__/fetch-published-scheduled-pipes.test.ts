@@ -10,7 +10,7 @@ import {
 } from '../fetch-published-scheduled-pipes'
 import type { ScheduledTriggerStep } from '../fetch-published-scheduled-pipes'
 
-function buildSql() {
+const buildSql = () => {
   // withGraphJoined reads each table's columns from Postgres before it runs.
   vi.spyOn(BaseStep, 'tableMetadata').mockReturnValue({ columns: ['id'] })
   vi.spyOn(BaseFlow, 'tableMetadata').mockReturnValue({ columns: ['id'] })

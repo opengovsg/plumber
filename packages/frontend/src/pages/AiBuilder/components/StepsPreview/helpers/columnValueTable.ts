@@ -18,9 +18,9 @@ interface ColumnValueFieldShape {
 // fields with a third subField (Tile/Excel's filters: column+operator+value)
 // and fields where the "key" subField is a plain string (PaySG metadata,
 // custom-api headers), since those aren't a dynamic column picker.
-function getColumnValueFieldShape(
+const getColumnValueFieldShape = (
   field: IField | undefined,
-): ColumnValueFieldShape | null {
+): ColumnValueFieldShape | null => {
   const subFields = (field as { subFields?: IField[] } | undefined)?.subFields
 
   if (!subFields || subFields.length !== 2) {
@@ -62,10 +62,10 @@ export interface ColumnValueRow {
 // column selector is a real misconfiguration the user should be able to see,
 // not something to hide. Only rows that aren't row objects at all are
 // dropped, since there's nothing to display for those.
-export function resolveColumnValueRows(
+export const resolveColumnValueRows = (
   field: IField | undefined,
   value: unknown,
-): ColumnValueRow[] | null {
+): ColumnValueRow[] | null => {
   const shape = getColumnValueFieldShape(field)
 
   if (!shape || !Array.isArray(value)) {

@@ -24,31 +24,28 @@ import getMockData from '../../triggers/new-submission/get-mock-data'
 
 const CHILDREN_FIELD_ID = '69c1de89ce7be59aafa2f556'
 
-function makeGlobalVariable(sampleResponses: Record<string, unknown>) {
-  return {
+const makeGlobalVariable = (sampleResponses: Record<string, unknown>) =>
+  ({
     http: { get: vi.fn().mockResolvedValue({ data: sampleResponses }) },
     user: { email: 'user@open.gov.sg' },
     step: { parameters: {} },
     flow: { id: 'flow-id' },
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
-function makeFormSchema(childrenSubFields: string[]) {
-  return {
-    form: {
-      responseMode: 'storage',
-      isSubmitterIdCollectionEnabled: false,
-      form_fields: [
-        {
-          _id: CHILDREN_FIELD_ID,
-          fieldType: 'children',
-          myInfo: { attr: 'childrenbirthrecords' },
-          childrenSubFields,
-        },
-      ],
-    },
-  }
-}
+const makeFormSchema = (childrenSubFields: string[]) => ({
+  form: {
+    responseMode: 'storage',
+    isSubmitterIdCollectionEnabled: false,
+    form_fields: [
+      {
+        _id: CHILDREN_FIELD_ID,
+        fieldType: 'children',
+        myInfo: { attr: 'childrenbirthrecords' },
+        childrenSubFields,
+      },
+    ],
+  },
+})
 
 describe('getMockData - MyInfo children fields', () => {
   it('keys every subfield the way a real submission is keyed', async () => {
@@ -137,10 +134,10 @@ describe('getMockData - MyInfo children fields', () => {
 })
 
 describe('getMockData - verified submitter info', () => {
-  async function getVerifiedSubmitterInfo(
+  const getVerifiedSubmitterInfo = async (
     authType: string,
     nricFilter: string,
-  ) {
+  ) => {
     const $ = makeGlobalVariable({ responses: {} })
     $.step.parameters.nricFilter = nricFilter
 

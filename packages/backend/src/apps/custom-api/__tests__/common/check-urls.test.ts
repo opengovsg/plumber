@@ -36,7 +36,7 @@ vi.mock('@/models/step', () => ({
 }))
 
 // Mirrors http-client's removeBaseUrlForAbsoluteUrls, which runs before checkUrls.
-function configFor(url: string): InternalAxiosRequestConfig {
+const configFor = (url: string): InternalAxiosRequestConfig => {
   const parsed = new URL(url)
   return {
     baseURL: parsed.origin,
@@ -76,9 +76,8 @@ describe('checkUrls', () => {
 
 // Brackets are only valid around an IPv6 address, so normalizeHostname must never see any other bracketed host.
 describe('square brackets in hostname', () => {
-  function rawConfig(baseURL: string): InternalAxiosRequestConfig {
-    return { baseURL, url: '/' } as InternalAxiosRequestConfig
-  }
+  const rawConfig = (baseURL: string): InternalAxiosRequestConfig =>
+    ({ baseURL, url: '/' }) as InternalAxiosRequestConfig
 
   it.each([
     'http://[127.0.0.1]',

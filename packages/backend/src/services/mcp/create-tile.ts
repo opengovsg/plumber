@@ -25,13 +25,13 @@ export interface CreateTileResult {
   columns: TileColumnResult[]
 }
 
-export async function createTileService({
+export const createTileService = async ({
   user,
   name,
   columns,
   pipeId,
   traceId,
-}: CreateTileInput): Promise<CreateTileResult> {
+}: CreateTileInput): Promise<CreateTileResult> => {
   const {
     name: tableName,
     columns: columnNames,

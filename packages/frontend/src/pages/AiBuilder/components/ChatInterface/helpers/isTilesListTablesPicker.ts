@@ -4,10 +4,10 @@ import type { DynamicPickerData } from '@/hooks/useChatStream'
  * Excel also uses the listTables dynamic-data key for workbook tables.
  * Create-new is Tiles-only, so match on the step's app as well as the key.
  */
-export function isTilesListTablesPicker(
+export const isTilesListTablesPicker = (
   picker: DynamicPickerData,
   steps: { id: string; appKey?: string | null }[],
-): boolean {
+): boolean => {
   if ('appKey' in picker || picker.key !== 'listTables') {
     return false
   }

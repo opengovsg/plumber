@@ -23,7 +23,7 @@ const STEP = {
 const FLOW_ID = '11111111-1111-4111-8111-111111111111'
 const FLOW = { id: FLOW_ID, role: 'owner', steps: [STEP] } as IFlow
 
-function OpenStepDrawer() {
+const OpenStepDrawer = () => {
   const { setCurrentStepId, onDrawerOpen } = useContext(EditorContext)
   useEffect(() => {
     setCurrentStepId(STEP.id)
@@ -32,7 +32,7 @@ function OpenStepDrawer() {
   return null
 }
 
-function eventProperties() {
+const eventProperties = () => {
   const { $pathname: _pathname, ...rest } =
     addEditorEventContext({
       uuid: 'uuid-1',

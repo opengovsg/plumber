@@ -8,10 +8,10 @@ import {
 } from './fixed-fields'
 import type { TransformSpec } from './transform-spec'
 
-function validateFieldKeys(
+const validateFieldKeys = (
   commonFields: readonly IField[],
   transforms: readonly TransformSpec[],
-): void {
+): void => {
   const seenTransformIds = new Set<string>()
 
   const seenFieldKeys = new Set<string>([
@@ -88,13 +88,13 @@ function validateFieldKeys(
  * NOTE 2: The input arguments are modified, because it is not expected for this
  *         to be invoked more than once per action.
  */
-export function setUpActionFields({
+export const setUpActionFields = ({
   commonFields,
   transforms,
 }: {
   commonFields: IField[]
   transforms: TransformSpec[]
-}): IField[] {
+}): IField[] => {
   validateFieldKeys(commonFields, transforms)
 
   // Make common fields hidden until a transform is chosen, for nice UX.

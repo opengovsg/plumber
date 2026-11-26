@@ -16,14 +16,13 @@ describe(isRunTimeJobPending, () => {
     vi.resetAllMocks()
   })
 
-  function check(scheduleEntryMember: string) {
-    return isRunTimeJobPending({
+  const check = (scheduleEntryMember: string) =>
+    isRunTimeJobPending({
       jobsRedis: { hmget },
       flowId: FLOW_ID,
       scheduleEntryMember,
       runTimeMillis: RUN_TIME,
     })
-  }
 
   it('reads the job hash of the run time', async () => {
     hmget.mockResolvedValue(['1', null])

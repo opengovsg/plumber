@@ -69,9 +69,9 @@ const INITIAL_SETTINGS: LDProviderConfig = {
 /**
  * To manage MAU/MCI consumption, we only provide LD contexts for logged-in users.
  */
-function getLDContext(
+const getLDContext = (
   user: AuthenticationContextParams['currentUser'] | null | undefined,
-): LDContext {
+): LDContext => {
   if (!user || !user.email) {
     return ANON_LD_CONTEXT
   }
@@ -82,13 +82,17 @@ function getLDContext(
   }
 }
 
-function LaunchDarklySetup({ children }: { children: ReactNode }) {
+const LaunchDarklySetup = ({ children }: { children: ReactNode }) => {
   const Result = withLDProvider(INITIAL_SETTINGS)(() => <>{children}</>)
 
   return <Result />
 }
 
-function LaunchDarklyLDContextManager({ children }: { children: ReactNode }) {
+const LaunchDarklyLDContextManager = ({
+  children,
+}: {
+  children: ReactNode
+}) => {
   const [isLoading, setIsLoading] = useState(true)
 
   const [reactContextData, setReactContextData] =
@@ -142,10 +146,8 @@ function LaunchDarklyLDContextManager({ children }: { children: ReactNode }) {
   )
 }
 
-export function LaunchDarklyProvider({ children }: { children: ReactNode }) {
-  return (
-    <LaunchDarklySetup>
-      <LaunchDarklyLDContextManager>{children}</LaunchDarklyLDContextManager>
-    </LaunchDarklySetup>
-  )
-}
+export const LaunchDarklyProvider = ({ children }: { children: ReactNode }) => (
+  <LaunchDarklySetup>
+    <LaunchDarklyLDContextManager>{children}</LaunchDarklyLDContextManager>
+  </LaunchDarklySetup>
+)

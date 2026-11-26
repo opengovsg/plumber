@@ -45,11 +45,11 @@ export interface McpUpdateStepParametersResult {
   formFields?: FormField[]
 }
 
-async function fetchFormSchemaForStep(
+const fetchFormSchemaForStep = async (
   user: User,
   stepId: string,
   connectionId: string,
-): Promise<FormSchema> {
+): Promise<FormSchema> => {
   const step = await Step.query().findById(stepId)
 
   if (!step) {
@@ -84,14 +84,14 @@ async function fetchFormSchemaForStep(
   return fetchFormSchema($, formId)
 }
 
-export async function updateStepParametersService({
+export const updateStepParametersService = async ({
   user,
   pipeId,
   stepId,
   parameters,
   connectionId,
   traceId,
-}: UpdateStepParametersInput): Promise<McpUpdateStepParametersResult> {
+}: UpdateStepParametersInput): Promise<McpUpdateStepParametersResult> => {
   const { step, rawApp, role } = await Step.transaction(async (trx) => {
     const accessible = await user
       .withAccessibleSteps({ requiredRole: 'editor', trx })

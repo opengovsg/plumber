@@ -49,7 +49,7 @@ export default class StepError extends Error {
   }
 }
 
-export function getStepErrorKind(error: unknown): StepErrorKind {
+export const getStepErrorKind = (error: unknown): StepErrorKind => {
   if (error instanceof StepError || error instanceof RetriableError) {
     return error.kind
   }
@@ -60,7 +60,7 @@ export function getStepErrorKind(error: unknown): StepErrorKind {
 /**
  * Reads the kind a StepError saved into `errorDetails`, for end points that hold no error object.
  */
-export function getErrorDetailsKind(errorDetails: unknown): StepErrorKind {
+export const getErrorDetailsKind = (errorDetails: unknown): StepErrorKind => {
   const result = savedKindSchema.safeParse(errorDetails)
 
   return result.success ? result.data.kind : 'internal'
@@ -71,7 +71,7 @@ export function getErrorDetailsKind(errorDetails: unknown): StepErrorKind {
  *
  * IMPORTANT: non-enumerable, so log redaction never walks into the StepError's HTTP cause.
  */
-export function keepErrorKindViaCause(target: Error, error: unknown): void {
+export const keepErrorKindViaCause = (target: Error, error: unknown): void => {
   const carriesKind =
     error instanceof StepError || error instanceof RetriableError
 

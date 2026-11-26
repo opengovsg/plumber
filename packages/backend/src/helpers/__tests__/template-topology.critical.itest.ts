@@ -29,7 +29,7 @@ describe('template Toolbox topology', () => {
       .throwIfNotFound()
   })
 
-  async function saveTemplate(steps: ITemplateStep[]): Promise<string> {
+  const saveTemplate = async (steps: ITemplateStep[]): Promise<string> => {
     const template = await Template.query().insertGraph({
       name: 'Topology template',
       description: '',

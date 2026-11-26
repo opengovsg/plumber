@@ -4,17 +4,13 @@ import { findPreviousExecutableStep } from '../../actions/mrf-submission/previou
 
 const trigger = { id: 'trigger', position: 1 }
 
-function plainStep(id: string, position: number) {
-  return { id, position }
-}
+const plainStep = (id: string, position: number) => ({ id, position })
 
-function rejectBranchStep(id: string, position: number, mrfStepId: string) {
-  return {
-    id,
-    position,
-    config: { approval: { branch: 'reject' as const, stepId: mrfStepId } },
-  }
-}
+const rejectBranchStep = (id: string, position: number, mrfStepId: string) => ({
+  id,
+  position,
+  config: { approval: { branch: 'reject' as const, stepId: mrfStepId } },
+})
 
 describe(findPreviousExecutableStep, () => {
   it('returns the nearest preceding step', () => {

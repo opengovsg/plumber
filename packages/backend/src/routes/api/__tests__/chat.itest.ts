@@ -92,12 +92,10 @@ describe('Chat Route Handler', () => {
     postHandler = handler
   }, 30_000)
 
-  async function executeChatPostHandler(
+  const executeChatPostHandler = async (
     req: Partial<Request>,
     res: Partial<Response>,
-  ) {
-    return postHandler(req, res)
-  }
+  ) => postHandler(req, res)
 
   let getAllLdFlagsSpy: MockInstance<typeof launchDarkly.getAllLdFlags>
 
@@ -147,7 +145,7 @@ describe('Chat Route Handler', () => {
   })
 
   // Helper to set up the streaming-related mocks
-  function setupStreamingMocks() {
+  const setupStreamingMocks = () => {
     // Mock streamText to return a result with toUIMessageStream
     const mockStreamResult = {
       toUIMessageStream: vi.fn().mockReturnValue({

@@ -18,11 +18,11 @@ import type { IHttpClient } from '@/helpers/http-client'
 import m365ExcelApp from '../..'
 import { EXCEL_504_MAX_ATTEMPTS } from '../../common/interceptors/request-error-handler'
 
-function mockAxiosAdapterToThrowOnce(
+const mockAxiosAdapterToThrowOnce = (
   status: AxiosResponse['status'],
   headers?: AxiosResponse['headers'],
   data?: AxiosResponse['data'],
-): void {
+): void => {
   mocks.axiosAdapter.mockImplementationOnce((config) => {
     throw new AxiosError(
       'Request failed',
@@ -39,7 +39,7 @@ function mockAxiosAdapterToThrowOnce(
   })
 }
 
-function mockAxiosAdapterToThrowNetworkErrorOnce(code: string): void {
+const mockAxiosAdapterToThrowNetworkErrorOnce = (code: string): void => {
   mocks.axiosAdapter.mockImplementationOnce((config) => {
     throw new AxiosError('Network error', code, config, null, undefined)
   })

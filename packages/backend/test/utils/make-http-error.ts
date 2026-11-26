@@ -11,17 +11,16 @@ interface HttpErrorOptions {
   code?: string
 }
 
-export function makeHttpError({
+export const makeHttpError = ({
   status,
   statusText,
   data,
   headers,
   message,
   code,
-}: HttpErrorOptions = {}): HttpError {
-  return new HttpError({
+}: HttpErrorOptions = {}): HttpError =>
+  new HttpError({
     message,
     code,
     response: { status, statusText, data, headers },
   } as AxiosError)
-}

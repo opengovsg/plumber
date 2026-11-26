@@ -28,10 +28,10 @@ export interface MissedRun {
   reason: MissedRunReason
 }
 
-export function getSchedulePattern(
+export const getSchedulePattern = (
   triggerKey: string,
   triggerParameters: IJSONObject,
-): string {
+): string => {
   const trigger = schedulerApp.triggers?.find(
     (candidate) => candidate.key === triggerKey,
   )
@@ -50,28 +50,25 @@ interface DueWindow {
   graceSeconds: number
 }
 
-export function getLookBackStartMillis(nowMillis: number): number {
-  return nowMillis - LOOK_BACK_CAP_SECONDS * 1000
-}
+export const getLookBackStartMillis = (nowMillis: number): number =>
+  nowMillis - LOOK_BACK_CAP_SECONDS * 1000
 
-function getDueRange({ nowMillis, graceSeconds }: DueWindow) {
-  return {
-    earliestMillis: getLookBackStartMillis(nowMillis),
-    latestMillis: nowMillis - graceSeconds * 1000,
-  }
-}
+const getDueRange = ({ nowMillis, graceSeconds }: DueWindow) => ({
+  earliestMillis: getLookBackStartMillis(nowMillis),
+  latestMillis: nowMillis - graceSeconds * 1000,
+})
 
-function isDue(runTimeMillis: number, window: DueWindow): boolean {
+const isDue = (runTimeMillis: number, window: DueWindow): boolean => {
   const { earliestMillis, latestMillis } = getDueRange(window)
 
   return runTimeMillis >= earliestMillis && runTimeMillis <= latestMillis
 }
 
-function listDueRunTimesAfter(
+const listDueRunTimesAfter = (
   pattern: string,
   afterMillis: number,
   window: DueWindow,
-): number[] {
+): number[] => {
   const { earliestMillis, latestMillis } = getDueRange(window)
 
   if (latestMillis < earliestMillis) {
@@ -106,13 +103,13 @@ interface FindOverduePipeMissedRunsInput extends DueWindow {
   isNextRunJobPending: boolean
 }
 
-export function findOverduePipeMissedRuns({
+export const findOverduePipeMissedRuns = ({
   flowId,
   pattern,
   nextRunTimeMillis,
   isNextRunJobPending,
   ...window
-}: FindOverduePipeMissedRunsInput): MissedRun[] {
+}: FindOverduePipeMissedRunsInput): MissedRun[] => {
   const missedRuns: MissedRun[] = []
 
   if (isNextRunJobPending && isDue(nextRunTimeMillis, window)) {
@@ -145,13 +142,13 @@ interface FindMissingPipeMissedRunsInput extends DueWindow {
   latestExecutionMillis: number | undefined
 }
 
-export function findMissingPipeMissedRuns({
+export const findMissingPipeMissedRuns = ({
   flowId,
   pattern,
   publishedAtMillis,
   latestExecutionMillis,
   ...window
-}: FindMissingPipeMissedRunsInput): MissedRun[] {
+}: FindMissingPipeMissedRunsInput): MissedRun[] => {
   // A pipe that lost its entry today must not count older run times that already ran.
   const startMillis = Math.max(publishedAtMillis, latestExecutionMillis ?? 0)
 

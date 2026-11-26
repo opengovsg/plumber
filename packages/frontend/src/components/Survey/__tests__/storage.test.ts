@@ -14,7 +14,7 @@ const USER_ID = 'user-1'
 const NOW = new Date('2026-06-01T00:00:00Z')
 const STATE_KEY = `plumber:survey:v1:${USER_ID}`
 
-function memoryStorage() {
+const memoryStorage = () => {
   const data = new Map<string, string>()
 
   return {

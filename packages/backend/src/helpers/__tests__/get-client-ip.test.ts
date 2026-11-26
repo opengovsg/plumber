@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getClientIp } from '../get-client-ip'
 
-function mockRequest({
+const mockRequest = ({
   xForwardedFor,
   cfConnectingIp,
   remoteAddress,
@@ -11,7 +11,7 @@ function mockRequest({
   xForwardedFor?: string
   cfConnectingIp?: string
   remoteAddress?: string
-}): Request {
+}): Request => {
   const headers: Record<string, string> = {}
 
   if (xForwardedFor !== undefined) {

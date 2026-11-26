@@ -50,7 +50,7 @@ const MAX_ID_LENGTH = 64
  *
  * The client picks the operation name freely, so the field is the reliable label.
  */
-export function parseRootField(query: string | null): string | null {
+export const parseRootField = (query: string | null): string | null => {
   if (!query) {
     return null
   }
@@ -66,7 +66,7 @@ export function parseRootField(query: string | null): string | null {
  * IMPORTANT: a `'` is a string delimiter only next to JSON structure, because
  * JSON.stringify writes no spaces. Any other `'` is an apostrophe inside a value.
  */
-export function restoreLoggedJson(logged: string): string {
+export const restoreLoggedJson = (logged: string): string => {
   let out = ''
 
   for (let i = 0; i < logged.length; i++) {
@@ -97,9 +97,9 @@ export function restoreLoggedJson(logged: string): string {
   return out
 }
 
-export function parseVariables(
+export const parseVariables = (
   logged: string | null,
-): Record<string, unknown> | null {
+): Record<string, unknown> | null => {
   if (!logged || logged === '-' || logged === '[redacted]') {
     return null
   }
@@ -116,9 +116,8 @@ export function parseVariables(
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const KEY = '[A-Za-z0-9_-]{1,64}'
 
-function matchAll(logged: string, pattern: string): string[] {
-  return [...logged.matchAll(new RegExp(pattern, 'g'))].map((match) => match[1])
-}
+const matchAll = (logged: string, pattern: string): string[] =>
+  [...logged.matchAll(new RegExp(pattern, 'g'))].map((match) => match[1])
 
 /**
  * Pulls the ids out of variables that restoreLoggedJson cannot parse, such as an apostrophe before a comma.
@@ -126,9 +125,9 @@ function matchAll(logged: string, pattern: string): string[] {
  * Each pattern is anchored to where the editor puts that field, so a value inside `parameters` cannot match.
  * A field whose place cannot be established stays out.
  */
-export function recoverVariables(
+export const recoverVariables = (
   logged: string | null,
-): Record<string, unknown> | null {
+): Record<string, unknown> | null => {
   if (!logged || logged === '-' || logged === '[redacted]') {
     return null
   }
@@ -156,26 +155,24 @@ export function recoverVariables(
   return { input }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
 
-function asId(value: unknown): string | null {
-  return typeof value === 'string' &&
-    value.length > 0 &&
-    value.length <= MAX_ID_LENGTH
+const asId = (value: unknown): string | null =>
+  typeof value === 'string' && value.length > 0 && value.length <= MAX_ID_LENGTH
     ? value
     : null
-}
 
-function nestedId(value: unknown): string | null {
-  return isRecord(value) ? asId(value.id) : null
-}
+const nestedId = (value: unknown): string | null =>
+  isRecord(value) ? asId(value.id) : null
 
-export function extractIds(
+export const extractIds = (
   rootField: string | null,
   variables: Record<string, unknown> | null,
-): Pick<MutationLogRow, 'flow_id' | 'step_id' | 'table_id' | 'connection_id'> {
+): Pick<
+  MutationLogRow,
+  'flow_id' | 'step_id' | 'table_id' | 'connection_id'
+> => {
   const input = isRecord(variables?.input) ? variables.input : {}
   const entity = rootField ? INPUT_ID_ENTITY[rootField] : undefined
 
@@ -214,11 +211,11 @@ export function extractIds(
  *
  * Other parameters can hold user content, so only the catalog's resource argument is read.
  */
-export function extractStepChoice(
+export const extractStepChoice = (
   rootField: string | null,
   variables: Record<string, unknown> | null,
   parameterByAction: Record<string, string>,
-): Pick<MutationLogRow, 'app_key' | 'action_key' | 'resource_id'> {
+): Pick<MutationLogRow, 'app_key' | 'action_key' | 'resource_id'> => {
   const input = isRecord(variables?.input) ? variables.input : {}
 
   if (rootField !== 'updateStep') {
@@ -242,13 +239,13 @@ export function extractStepChoice(
 }
 
 // Logs Insights returns @timestamp as `YYYY-MM-DD HH:mm:ss.SSS` in UTC.
-export function parseInsightsTimestamp(timestamp: string): Date | null {
+export const parseInsightsTimestamp = (timestamp: string): Date | null => {
   const date = new Date(`${timestamp.trim().replace(' ', 'T')}Z`)
 
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-function parseStatus(status: string | null): number | null {
+const parseStatus = (status: string | null): number | null => {
   const value = Number(status)
 
   return Number.isInteger(value) && value > 0 ? value : null
@@ -257,10 +254,10 @@ function parseStatus(status: string | null): number | null {
 /**
  * Keeps the operation, the ids and an updateStep's app-action and resource. No other variable leaves the log.
  */
-export function toMutationLogRow(
+export const toMutationLogRow = (
   line: MutationLogLine,
   parameterByAction: Record<string, string>,
-): MutationLogRow | null {
+): MutationLogRow | null => {
   const ts = parseInsightsTimestamp(line.timestamp)
 
   if (!ts) {

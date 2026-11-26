@@ -8,12 +8,11 @@ import {
   toStepError,
 } from '../../common/graph-api-http-error'
 
-function graphError(status: number, code: string) {
-  return makeHttpError({
+const graphError = (status: number, code: string) =>
+  makeHttpError({
     status,
     data: { error: { code, message: `${code} message` } },
   })
-}
 
 describe(toStepError, () => {
   it.each([

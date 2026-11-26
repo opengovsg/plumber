@@ -1,10 +1,10 @@
 import type { TileSetupData } from '@/hooks/useChatStream'
 
-export function buildTileSetupReply(
+export const buildTileSetupReply = (
   question: string,
   name: string | null,
   columns: string[],
-): string {
+): string => {
   const trimmedColumns = columns.map((column) => column.trim()).filter(Boolean)
   const lines = [`Q: ${question}`, 'A:']
 
@@ -21,12 +21,12 @@ export function buildTileSetupReply(
   return lines.join('\n')
 }
 
-export function initialTileSetupState(data: TileSetupData): {
+export const initialTileSetupState = (
+  data: TileSetupData,
+): {
   name: string | null
   columns: string[]
-} {
-  return {
-    name: data.name,
-    columns: data.columns.length ? [...data.columns] : [''],
-  }
-}
+} => ({
+  name: data.name,
+  columns: data.columns.length ? [...data.columns] : [''],
+})

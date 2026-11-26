@@ -39,9 +39,7 @@ const testTable: SilverTable<TestRow> = {
   ]),
 }
 
-function makeS3() {
-  return { send: vi.fn().mockResolvedValue({}) }
-}
+const makeS3 = () => ({ send: vi.fn().mockResolvedValue({}) })
 
 const db = {} as Knex
 

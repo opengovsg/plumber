@@ -80,7 +80,7 @@ const CONFIG_403_CODES: ReadonlyMap<string, GraphStepErrorInfo> = new Map([
   ['AccessDenied', TABLE_PROTECTED],
 ])
 
-function getGraphStepErrorInfo(error: HttpError): GraphStepErrorInfo {
+const getGraphStepErrorInfo = (error: HttpError): GraphStepErrorInfo => {
   const { status } = error.response
 
   if (status === undefined) {
@@ -124,11 +124,11 @@ function getGraphStepErrorInfo(error: HttpError): GraphStepErrorInfo {
  * IMPORTANT: call it after any catch that reads the raw `HttpError` (e.g. the
  * `invalidSession` retry), never inside the request error handler.
  */
-export function toStepError(error: HttpError): StepError {
-  return new StepError({ ...getGraphStepErrorInfo(error), cause: error })
-}
+export const toStepError = (error: HttpError): StepError =>
+  new StepError({ ...getGraphStepErrorInfo(error), cause: error })
 
 // Other errors pass through, so the error handler's `RetriableError`s keep retrying.
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 export function rethrowHttpErrorAsStepError(error: unknown): never {
   if (error instanceof HttpError) {
     throw toStepError(error)

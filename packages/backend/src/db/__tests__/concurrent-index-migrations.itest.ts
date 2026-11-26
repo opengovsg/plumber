@@ -12,10 +12,10 @@ type Migration = {
   down: (client: Knex) => Promise<void>
 }
 
-async function getIndex(
+const getIndex = async (
   client: Knex,
   indexName: string,
-): Promise<{ indisvalid: boolean; oid: number; def: string } | undefined> {
+): Promise<{ indisvalid: boolean; oid: number; def: string } | undefined> => {
   const { rows } = await client.raw(
     `SELECT i.indisvalid, i.indexrelid::int AS oid, pg_get_indexdef(i.indexrelid) AS def
      FROM pg_index i
@@ -27,10 +27,10 @@ async function getIndex(
 }
 
 // Leaves an invalid index behind, the same way a canceled build does.
-async function failConcurrentIndexBuild(
+const failConcurrentIndexBuild = async (
   table: string,
   createIndexSql: string,
-): Promise<void> {
+): Promise<void> => {
   const blocker = knex(config as Knex.Config)
   const builder = knex({
     ...(config as Knex.Config),

@@ -23,14 +23,14 @@ interface PutArchiveObjectParams {
   metadata?: Record<string, string>
 }
 
-export async function putArchiveObject({
+export const putArchiveObject = async ({
   s3Client,
   bucket,
   key,
   body,
   contentType,
   metadata,
-}: PutArchiveObjectParams): Promise<void> {
+}: PutArchiveObjectParams): Promise<void> => {
   await s3Client.send(
     new PutObjectCommand({
       Bucket: bucket,

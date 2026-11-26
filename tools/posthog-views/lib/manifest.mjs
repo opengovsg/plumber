@@ -31,16 +31,12 @@ const manifestSchema = z.object({
     ),
 })
 
-export function parseManifest(json) {
-  return manifestSchema.parse(json).views
-}
+export const parseManifest = (json) => manifestSchema.parse(json).views
 
 // Trailing whitespace would show every view as changed, since PostHog stores the query as sent.
-export function normalizeSql(sql) {
-  return sql.trim()
-}
+export const normalizeSql = (sql) => sql.trim()
 
-export async function loadViews(dir) {
+export const loadViews = async (dir) => {
   const manifest = parseManifest(
     JSON.parse(await readFile(path.join(dir, 'views.json'), 'utf8')),
   )
@@ -54,7 +50,7 @@ export async function loadViews(dir) {
   )
 }
 
-export function selectViews(views, only) {
+export const selectViews = (views, only) => {
   if (only === undefined) {
     return views
   }

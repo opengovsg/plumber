@@ -13,13 +13,10 @@ declare module 'axios' {
   }
 }
 
-function isFollowedRedirect(response: AxiosResponse): boolean {
-  return (
-    response.config?.skipRedirectBody === true &&
-    REDIRECT_STATUS_CODES.includes(response.status) &&
-    Boolean(response.headers?.location)
-  )
-}
+const isFollowedRedirect = (response: AxiosResponse): boolean =>
+  response.config?.skipRedirectBody === true &&
+  REDIRECT_STATUS_CODES.includes(response.status) &&
+  Boolean(response.headers?.location)
 
 const addInterceptors = (httpClient: AxiosInstance): void => {
   httpClient.interceptors.response.use(

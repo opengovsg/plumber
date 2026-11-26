@@ -1,18 +1,16 @@
 import type { Knex } from 'knex'
 
-async function addDeletedColumn(knex: Knex, tableName: string) {
-  return await knex.schema.table(tableName, (table) => {
+const addDeletedColumn = async (knex: Knex, tableName: string) =>
+  await knex.schema.table(tableName, (table) => {
     table.timestamp('deleted_at').nullable()
   })
-}
 
-async function dropDeletedColumn(knex: Knex, tableName: string) {
-  return await knex.schema.table(tableName, (table) => {
+const dropDeletedColumn = async (knex: Knex, tableName: string) =>
+  await knex.schema.table(tableName, (table) => {
     table.dropColumn('deleted_at')
   })
-}
 
-export async function up(knex: Knex): Promise<void> {
+export const up = async (knex: Knex): Promise<void> => {
   await addDeletedColumn(knex, 'steps')
   await addDeletedColumn(knex, 'flows')
   await addDeletedColumn(knex, 'executions')
@@ -21,7 +19,7 @@ export async function up(knex: Knex): Promise<void> {
   await addDeletedColumn(knex, 'connections')
 }
 
-export async function down(knex: Knex): Promise<void> {
+export const down = async (knex: Knex): Promise<void> => {
   await dropDeletedColumn(knex, 'steps')
   await dropDeletedColumn(knex, 'flows')
   await dropDeletedColumn(knex, 'executions')

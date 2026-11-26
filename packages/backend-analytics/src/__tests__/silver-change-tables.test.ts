@@ -129,14 +129,13 @@ describe(planChangeFiles, () => {
   })
 })
 
-function state(completions: DayCompletion[]) {
-  return readJobState(
+const state = (completions: DayCompletion[]) =>
+  readJobState(
     completions.map(
       ({ day, version, full }) =>
         `bronze/_completion/flow_step/day=${day}.v${version}${full ? '.full' : ''}.json`,
     ),
   )
-}
 
 describe(writeSilverChangeTables, () => {
   it('writes a full first copy, then one file per missed day', async () => {

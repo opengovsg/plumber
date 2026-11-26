@@ -27,11 +27,11 @@ const NOT_PENDING_ERROR_MESSAGE =
  * IMPORTANT: the status condition belongs in the UPDATE itself so two
  * concurrent approvals of the same transfer cannot both run.
  */
-async function leavePendingStatus(
+const leavePendingStatus = async (
   flowTransfer: FlowTransfer,
   status: Exclude<FlowTransfer['status'], 'pending'>,
   trx?: TransactionOrKnex,
-): Promise<FlowTransfer> {
+): Promise<FlowTransfer> => {
   const [updatedTransfer] = await FlowTransfer.query(trx)
     .patch({ status })
     .where({ id: flowTransfer.id, status: 'pending' })

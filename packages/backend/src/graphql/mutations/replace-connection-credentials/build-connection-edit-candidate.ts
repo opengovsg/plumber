@@ -8,11 +8,10 @@ import { BadUserInputError } from '@/errors/graphql-errors'
 const CUSTOM_API_KEY = 'custom-api'
 const CUSTOM_API_HEADERS_KEY = 'headers'
 
-function isBlankString(value: string | undefined): boolean {
-  return value === undefined || value.trim() === ''
-}
+const isBlankString = (value: string | undefined): boolean =>
+  value === undefined || value.trim() === ''
 
-function serializeHeaders(value: unknown): string {
+const serializeHeaders = (value: unknown): string => {
   if (typeof value === 'string') {
     return value
   }
@@ -28,7 +27,7 @@ function serializeHeaders(value: unknown): string {
     .join('\n')
 }
 
-function submittedDataSchema(auth: IUserAddedConnectionAuth) {
+const submittedDataSchema = (auth: IUserAddedConnectionAuth) => {
   const shape: Record<string, z.ZodTypeAny> = {}
 
   for (const field of auth.fields ?? []) {

@@ -1,7 +1,7 @@
 import type { IDataOutMetadata } from '@plumber/types'
 
-async function getDataOutMetadata(): Promise<IDataOutMetadata> {
-  return {
+const getDataOutMetadata = async (): Promise<IDataOutMetadata> =>
+  ({
     message: {
       createdAt: {
         label: 'Message Creation Time',
@@ -10,8 +10,7 @@ async function getDataOutMetadata(): Promise<IDataOutMetadata> {
         label: 'Message ID',
       },
     },
-  } satisfies IDataOutMetadata
-}
+  }) satisfies IDataOutMetadata
 
 export default getDataOutMetadata
 

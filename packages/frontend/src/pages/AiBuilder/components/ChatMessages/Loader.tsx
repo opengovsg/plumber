@@ -6,18 +6,16 @@ const dotFlashing = keyframes`
   40% { opacity: 1; }
 `
 
-function Dot({ animation }: { animation: string }) {
-  return (
-    <Box
-      as="span"
-      w="6px"
-      h="6px"
-      borderRadius="full"
-      bg="gray.500"
-      animation={animation}
-    />
-  )
-}
+const Dot = ({ animation }: { animation: string }) => (
+  <Box
+    as="span"
+    w="6px"
+    h="6px"
+    borderRadius="full"
+    bg="gray.500"
+    animation={animation}
+  />
+)
 
 export default function Loader() {
   return (

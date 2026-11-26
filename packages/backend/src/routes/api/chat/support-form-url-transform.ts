@@ -2,7 +2,7 @@ import type { StreamTextTransform, TextStreamPart, ToolSet } from 'ai'
 
 import { SUPPORT_FORM_URL_PLACEHOLDER } from '@/helpers/ai/build-support-form-url'
 
-function placeholderPrefixLength(text: string): number {
+const placeholderPrefixLength = (text: string): number => {
   for (
     let length = Math.min(SUPPORT_FORM_URL_PLACEHOLDER.length - 1, text.length);
     length > 0;
@@ -22,10 +22,9 @@ function placeholderPrefixLength(text: string): number {
  * The cached system prompt keeps the placeholder so that chats can share it.
  * Text that might start a placeholder is held back until the next delta settles it.
  */
-export function replaceSupportFormUrlPlaceholder(
-  supportFormUrl: string,
-): StreamTextTransform<ToolSet> {
-  return () => {
+export const replaceSupportFormUrlPlaceholder =
+  (supportFormUrl: string): StreamTextTransform<ToolSet> =>
+  () => {
     const pendingById = new Map<string, string>()
 
     const flush = (
@@ -74,4 +73,3 @@ export function replaceSupportFormUrlPlaceholder(
       },
     })
   }
-}

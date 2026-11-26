@@ -38,26 +38,20 @@ interface LayoutStep {
   approvalBranch?: 'reject'
 }
 
-function isIfThenLayoutStep(step: LayoutStep | undefined): boolean {
-  return (
-    step?.appKey === TOOLBOX_APP_KEY && step?.key === TOOLBOX_ACTIONS.IF_THEN
-  )
-}
+const isIfThenLayoutStep = (step: LayoutStep | undefined): boolean =>
+  step?.appKey === TOOLBOX_APP_KEY && step?.key === TOOLBOX_ACTIONS.IF_THEN
 
-function isForEachLayoutStep(step: LayoutStep | undefined): boolean {
-  return (
-    step?.appKey === TOOLBOX_APP_KEY && step?.key === TOOLBOX_ACTIONS.FOR_EACH
-  )
-}
+const isForEachLayoutStep = (step: LayoutStep | undefined): boolean =>
+  step?.appKey === TOOLBOX_APP_KEY && step?.key === TOOLBOX_ACTIONS.FOR_EACH
 
 /**
  * Number of steps inside the If block that starts at `index`. An explicit
  * `ifThenChildCount` wins over the legacy derived extent.
  */
-export function getIfThenChildCount(
+export const getIfThenChildCount = (
   steps: LayoutStep[],
   index: number,
-): number {
+): number => {
   const explicit = steps[index]?.ifThenChildCount
 
   if (explicit !== undefined) {
@@ -77,10 +71,10 @@ export function getIfThenChildCount(
   return count
 }
 
-function getActionSchema(
+const getActionSchema = (
   restrictedAppKeys: string[] = [],
   options: { includeHidden?: boolean } = {},
-) {
+) => {
   const generatedSchema = generateSchema(
     baseActionSchema,
     'action',
@@ -94,23 +88,22 @@ function getActionSchema(
   })
 }
 
-export function getActionsSchema(
+export const getActionsSchema = (
   restrictedAppKeys: string[] = [],
   options: { includeHidden?: boolean } = {},
-) {
-  return z
+) =>
+  z
     .array(getActionSchema(restrictedAppKeys, options))
     .min(1, 'At least one action step is required.')
     .max(29) // max of 30 steps including trigger
     .superRefine(validateActionStepsRules)
-}
 
 /**
  * Reusable validation function for individual action steps that enforces:
  * - If-then actions must have parameters with depth: 0 and branchName
  * - Other actions should not have parameters field (removes it if present)
  */
-export function validateActionParameters(data: any): boolean {
+export const validateActionParameters = (data: any): boolean => {
   // IF-THEN special case: parameters are required to specify depth: 0 and branchName
   if (data.appKey === TOOLBOX_APP_KEY && data.key === TOOLBOX_ACTIONS.IF_THEN) {
     const result = ifThenParametersSchema.safeParse(data.parameters)
@@ -137,10 +130,10 @@ export function validateActionParameters(data: any): boolean {
  * list (no `ifThenChildCount`) still fails the old way: a for-each after an
  * if-then is inside that block, and back-to-back if-thens leave one empty.
  */
-export function validateActionStepsRules(
+export const validateActionStepsRules = (
   steps: LayoutStep[],
   ctx: z.RefinementCtx,
-) {
+) => {
   validateBlockRules(steps, ctx)
 
   for (const path of getApprovalPaths(steps)) {
@@ -152,7 +145,7 @@ export function validateActionStepsRules(
  * Splits the steps into the paths that can run. A rejected path runs the
  * approved steps up to its approval stage, then its own rejected steps.
  */
-function getApprovalPaths(steps: LayoutStep[]): LayoutStep[][] {
+const getApprovalPaths = (steps: LayoutStep[]): LayoutStep[][] => {
   const approvePath: LayoutStep[] = []
   const rejectPaths: LayoutStep[][] = []
   let stagePath: LayoutStep[] = []
@@ -184,7 +177,10 @@ function getApprovalPaths(steps: LayoutStep[]): LayoutStep[][] {
  * The rules that hold however the steps execute. Pair it with
  * `validateExecutionPathRules` on each path when steps can take separate paths.
  */
-export function validateBlockRules(steps: LayoutStep[], ctx: z.RefinementCtx) {
+export const validateBlockRules = (
+  steps: LayoutStep[],
+  ctx: z.RefinementCtx,
+) => {
   // The latest MRF stage entry decides whether a rejected-path action has an
   // approval stage to belong to.
   let lastStageIsApproval = false
@@ -253,10 +249,10 @@ export function validateBlockRules(steps: LayoutStep[], ctx: z.RefinementCtx) {
  * 1. Only 1 for-each per pipe
  * 2. Delay cannot be after for-each
  */
-export function validateExecutionPathRules(
+export const validateExecutionPathRules = (
   steps: LayoutStep[],
   ctx: z.RefinementCtx,
-) {
+) => {
   let forEachCount = 0
 
   for (let i = 0; i < steps.length; i++) {

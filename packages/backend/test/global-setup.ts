@@ -67,7 +67,7 @@ type GlobalWithContainers = typeof globalThis & {
   [CONTAINERS_KEY]?: SharedContainers
 }
 
-async function startContainers(project: TestProject) {
+const startContainers = async (project: TestProject) => {
   const stopContainers = await setupContainers(project)
   applyContainerEnv(project.getProvidedContext().testcontainers)
 

@@ -8,10 +8,10 @@ import type { InternalAxiosRequestConfig } from 'axios'
  * target is still on the origin the user configured, so a redirect to an
  * attacker-controlled host can't exfiltrate the connection's credentials.
  */
-function isConfiguredOrigin(
+const isConfiguredOrigin = (
   $: IGlobalVariable,
   requestConfig: InternalAxiosRequestConfig,
-): boolean {
+): boolean => {
   const configuredUrl = $.step?.parameters?.url as string | undefined
 
   if (!configuredUrl || !requestConfig.baseURL) {

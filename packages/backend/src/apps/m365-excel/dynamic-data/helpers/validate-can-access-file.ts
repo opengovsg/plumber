@@ -10,9 +10,9 @@ import { validateCanAccessFile } from '../../common/file-privacy'
  *
  * IMPORTANT: a StepError's message is JSON, so pass only its name.
  */
-export async function validateCanAccessFileForDynamicData(
+export const validateCanAccessFileForDynamicData = async (
   ...args: Parameters<typeof validateCanAccessFile>
-): Promise<void> {
+): Promise<void> => {
   try {
     await validateCanAccessFile(...args)
   } catch (error) {

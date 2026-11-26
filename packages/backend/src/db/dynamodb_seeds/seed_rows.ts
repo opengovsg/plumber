@@ -24,7 +24,7 @@ const COUNT_ONLY = argv[3]
 
 const ROW_COUNT = 10_000
 
-async function seedRows(tableId: string) {
+const seedRows = async (tableId: string) => {
   // delete existing rows
   const { rows: existingRows } = await getTableRows({ tableId })
   console.log('count', existingRows.length)

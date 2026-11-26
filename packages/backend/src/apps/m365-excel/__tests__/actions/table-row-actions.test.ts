@@ -28,18 +28,17 @@ vi.mock(import('../../FOR_RELEASE_PERIOD_ONLY'), () => ({
 
 const COLUMNS = ['Name', 'Age']
 
-function makeGlobalVariable(
+const makeGlobalVariable = (
   parameters: Record<string, unknown>,
   testRun = false,
-): IGlobalVariable {
-  return {
+): IGlobalVariable =>
+  ({
     user: { email: 'tester@open.gov.sg' },
     flow: { id: 'flow-id' },
     step: { id: 'step-id', appKey: 'm365-excel', parameters },
     execution: { id: 'execution-id', testRun },
     setActionItem: vi.fn(),
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
 const lookupParameters = {
   fileId: 'file-1',
@@ -47,7 +46,9 @@ const lookupParameters = {
   filters: [{ lookupColumn: 'Name', lookupValue: 'Alice' }],
 }
 
-async function catchStepError(promise: Promise<unknown>): Promise<StepError> {
+const catchStepError = async (
+  promise: Promise<unknown>,
+): Promise<StepError> => {
   const error = await promise.then(
     (): unknown => undefined,
     (error_: unknown): unknown => error_,

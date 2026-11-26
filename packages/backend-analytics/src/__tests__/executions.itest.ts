@@ -165,8 +165,8 @@ type DailyEvent = Pick<
 const sorted = <T>(rows: T[]) =>
   [...rows].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
 
-function events(rows: DailyEvent[]): DailyEvent[] {
-  return sorted(
+const events = (rows: DailyEvent[]): DailyEvent[] =>
+  sorted(
     rows.map(({ event, start_day, test_run, duration_bucket, count }) => ({
       event,
       start_day,
@@ -175,7 +175,6 @@ function events(rows: DailyEvent[]): DailyEvent[] {
       count,
     })),
   )
-}
 
 describe('execution tables against the migrated schema', () => {
   let db: Knex

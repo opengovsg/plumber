@@ -44,42 +44,40 @@ import { runArchivalLoop } from '../run-archival-loop'
 import { putArchiveObject } from '../s3-client'
 import type { ExecutionRow, ExecutionStepRow } from '../types'
 
-function makeExecution(
+const makeExecution = (
   id: string,
   overrides: Partial<ExecutionRow> = {},
-): ExecutionRow {
-  return {
-    id,
-    flowId: 'flow-1',
-    status: 'success',
-    testRun: false,
-    internalId: null,
-    createdAt: '2024-01-01T00:00:00.000Z',
-    updatedAt: '2024-01-01T00:00:00.000Z',
-    deletedAt: null,
-    ...overrides,
-  }
-}
+): ExecutionRow => ({
+  id,
+  flowId: 'flow-1',
+  status: 'success',
+  testRun: false,
+  internalId: null,
+  createdAt: '2024-01-01T00:00:00.000Z',
+  updatedAt: '2024-01-01T00:00:00.000Z',
+  deletedAt: null,
+  ...overrides,
+})
 
-function makeStep(overrides: Partial<ExecutionStepRow> = {}): ExecutionStepRow {
-  return {
-    id: 'step-1',
-    executionId: 'exec-1',
-    stepId: 'step-def-1',
-    appKey: 'formsg',
-    key: 'trigger',
-    jobId: null,
-    status: 'success',
-    dataIn: {},
-    dataOut: {},
-    errorDetails: null,
-    metadata: {},
-    createdAt: '2024-01-01T00:00:01.000Z',
-    updatedAt: '2024-01-01T00:00:01.000Z',
-    deletedAt: null,
-    ...overrides,
-  }
-}
+const makeStep = (
+  overrides: Partial<ExecutionStepRow> = {},
+): ExecutionStepRow => ({
+  id: 'step-1',
+  executionId: 'exec-1',
+  stepId: 'step-def-1',
+  appKey: 'formsg',
+  key: 'trigger',
+  jobId: null,
+  status: 'success',
+  dataIn: {},
+  dataOut: {},
+  errorDetails: null,
+  metadata: {},
+  createdAt: '2024-01-01T00:00:01.000Z',
+  updatedAt: '2024-01-01T00:00:01.000Z',
+  deletedAt: null,
+  ...overrides,
+})
 
 // Callbacks captured from the executions query builder during each test run
 let capturedEligibilityCb: ((qb: any) => void) | null = null
@@ -96,10 +94,10 @@ let capturedDeletedFlowsWhereIn: any = null
 let capturedKeysets: string[][] = []
 
 // Rows without a cursorCreatedAt get their createdAt in Postgres text form.
-function setupDb(
+const setupDb = (
   batches: (ExecutionRow & { cursorCreatedAt?: string })[][],
   stepsByExecutionId: Record<string, ExecutionStepRow[] | Error> = {},
-) {
+) => {
   let batchIdx = 0
   let currentStepsExecutionId: string | null = null
   capturedEligibilityCb = null
@@ -409,7 +407,7 @@ describe(runArchivalLoop, () => {
   })
 
   describe('cutoff date', () => {
-    function invokeActiveFlowBranch(branchIndex: 0 | 1): any[] {
+    const invokeActiveFlowBranch = (branchIndex: 0 | 1): any[] => {
       // The eligibility callback has three branches:
       //   where(deletedFlows), orWhere(nonTestActive), orWhere(testActive)
       // branchIndex 0 = nonTestActive (first orWhere), 1 = testActive (second orWhere)

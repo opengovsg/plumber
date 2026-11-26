@@ -4,24 +4,23 @@ import { DateTime } from 'luxon'
 import StepError from '@/errors/step'
 import { generateTimestampFromFormats } from '@/helpers/generate-timestamp-from-formats'
 
-export function makeConditionGroupError(
+export const makeConditionGroupError = (
   groupNumber: number,
   message: string,
   kind: StepErrorKind,
-): StepError {
-  return new StepError({
+): StepError =>
+  new StepError({
     name: `Error in condition group ${groupNumber}: ${message}`,
     solution: 'Check that the condition has been configured properly.',
     kind,
   })
-}
 
-function compareNumbers(
+const compareNumbers = (
   field: IJSONValue,
   condition: 'gte' | 'gt' | 'lte' | 'lt',
   value: IJSONValue,
   groupNumber: number,
-): boolean {
+): boolean => {
   // WARNING: can only compare safely up till Number.MAX_SAFE_INTEGER but BigInt cannot compare floats...
   if (isNaN(Number(field))) {
     throw makeConditionGroupError(
@@ -71,7 +70,7 @@ const VALID_DATETIME_FORMATS = [
 ]
 
 // Plumber variables (e.g. scheduler, FormSG submission time) emit ISO 8601, which no fixed format matches.
-function parseDate(input: IJSONValue): number {
+const parseDate = (input: IJSONValue): number => {
   const timestamp = generateTimestampFromFormats(
     input as string,
     VALID_DATETIME_FORMATS,
@@ -86,12 +85,12 @@ function parseDate(input: IJSONValue): number {
   return isoDateTime.isValid ? isoDateTime.toMillis() : Number.NaN
 }
 
-function compareDates(
+const compareDates = (
   field: IJSONValue,
   condition: 'before' | 'after',
   value: IJSONValue,
   groupNumber: number,
-) {
+) => {
   const fieldTimestamp = parseDate(field)
 
   if (isNaN(fieldTimestamp)) {

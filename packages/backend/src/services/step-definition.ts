@@ -9,22 +9,19 @@ export type StepDefinitionLookup =
   | { kind: Visibility; type: 'action'; definition: IRawAction }
   | { kind: 'unknown' }
 
-export function isUserVisible(definition: {
+export const isUserVisible = (definition: {
   hiddenFromUser?: boolean
-}): boolean {
-  return !definition.hiddenFromUser
-}
+}): boolean => !definition.hiddenFromUser
 
-function visibility(definition: { hiddenFromUser?: boolean }): Visibility {
-  return isUserVisible(definition) ? 'permitted' : 'hidden'
-}
+const visibility = (definition: { hiddenFromUser?: boolean }): Visibility =>
+  isUserVisible(definition) ? 'permitted' : 'hidden'
 
 /** Searches only the given type, so a trigger and an action may share a key. */
-export function lookupStepDefinition(
+export const lookupStepDefinition = (
   appKey: string,
   key: string,
   type: 'trigger' | 'action',
-): StepDefinitionLookup {
+): StepDefinitionLookup => {
   const app = apps[appKey]
 
   if (type === 'trigger') {

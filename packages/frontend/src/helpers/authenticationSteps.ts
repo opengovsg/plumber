@@ -33,7 +33,7 @@ const parseUrlSearchParams = (event: any) => {
   return getObjectOfEntries(searchParams.entries())
 }
 
-function getObjectOfEntries(iterator: any) {
+const getObjectOfEntries = (iterator: any) => {
   const result: any = {}
 
   for (const [key, value] of iterator) {

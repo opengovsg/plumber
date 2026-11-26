@@ -9,11 +9,11 @@ import type { GatherSGError } from './types'
 // Gather sends no error code for this rejection, so its message is the only marker.
 const FIELD_NOT_ELIGIBLE_TO_UPLOAD_MESSAGE = 'Field is not eligible to upload.'
 
-function getCatchAllKind(
+const getCatchAllKind = (
   error: HttpError,
   code: string | undefined,
   message: string | undefined,
-): StepErrorKind {
+): StepErrorKind => {
   const status = error.response?.status
 
   if (status === 401 && code === 'UNAUTHENTICATED') {
@@ -35,10 +35,10 @@ function getCatchAllKind(
   return 'internal'
 }
 
-function getCatchAllReason(
+const getCatchAllReason = (
   error: HttpError,
   message: string | undefined,
-): string {
+): string => {
   if (message !== undefined) {
     return message
   }

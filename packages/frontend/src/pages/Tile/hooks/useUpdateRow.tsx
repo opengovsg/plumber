@@ -19,9 +19,9 @@ interface UpdateRowOutput {
   updateRow: string
 }
 
-export function useUpdateRow(
+export const useUpdateRow = (
   setData: Dispatch<SetStateAction<GenericRowData[]>>,
-) {
+) => {
   const { tableId, tableColumns } = useTableContext()
   const [rowsUpdating, setRowsUpdating] = useState<Record<string, boolean>>({})
 

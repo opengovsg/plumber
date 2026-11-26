@@ -21,9 +21,8 @@ describe('step model - getNextStep MRF branch handling', () => {
     await generateMockFlow(context, FLOW_ID)
   })
 
-  async function fetchStep(stepId: string): Promise<Step> {
-    return Step.query().findById(stepId).throwIfNotFound()
-  }
+  const fetchStep = async (stepId: string): Promise<Step> =>
+    Step.query().findById(stepId).throwIfNotFound()
 
   describe('no branching (normal flow)', () => {
     it('should return the next immediate step when neither step is in a reject branch', async () => {

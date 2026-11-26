@@ -24,13 +24,13 @@ interface ApplicationParams {
   connectionId?: string
 }
 
-function EditConnection({
+const EditConnection = ({
   application,
   onClose,
 }: {
   application: Parameters<typeof AddAppConnection>[0]['application']
   onClose: () => void
-}): React.ReactElement {
+}): React.ReactElement => {
   const { connectionId } = useParams() as ApplicationParams
 
   return (

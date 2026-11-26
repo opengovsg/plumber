@@ -24,10 +24,10 @@ interface CollectMissedRunsInput {
 
 // One pipe with a bad schedule must not stop the check for every other pipe.
 // IMPORTANT: Not a try/catch around each loop body, which would also swallow Redis errors that must fail the run.
-function listPipeMissedRuns(
+const listPipeMissedRuns = (
   pipe: PublishedScheduledPipe,
   listMissedRuns: (pattern: string) => MissedRun[],
-): MissedRun[] {
+): MissedRun[] => {
   try {
     return listMissedRuns(
       getSchedulePattern(pipe.triggerKey, pipe.triggerParameters),
@@ -45,13 +45,13 @@ function listPipeMissedRuns(
   }
 }
 
-export async function collectMissedRuns({
+export const collectMissedRuns = async ({
   jobsRedis,
   missingPipes,
   overduePipes,
   nowMillis,
   graceSeconds,
-}: CollectMissedRunsInput): Promise<MissedRun[]> {
+}: CollectMissedRunsInput): Promise<MissedRun[]> => {
   const overdueMissedRuns: MissedRun[] = []
 
   // One pipe at a time, so the job queues never wait behind more than one HMGET.

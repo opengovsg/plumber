@@ -76,7 +76,7 @@ import { replaceSupportFormUrlPlaceholder } from './support-form-url-transform'
 const MAX_MESSAGES = 150
 const MAX_STEPS_PER_TURN = 20
 
-function emitTextAnnotations(text: string, writer: UIMessageStreamWriter) {
+const emitTextAnnotations = (text: string, writer: UIMessageStreamWriter) => {
   const questions = parseClarificationBlock(text)
 
   if (questions) {

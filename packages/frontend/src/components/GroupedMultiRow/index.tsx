@@ -37,7 +37,7 @@ export type GroupedMultiRowProps = {
  * beside MultiRow's `+ And` via its `addButtonSuffix`. The persisted shape is
  * `[{ rows: [row, ...] }, ...]`.
  */
-function GroupedMultiRow(props: GroupedMultiRowProps): JSX.Element {
+const GroupedMultiRow = (props: GroupedMultiRowProps): JSX.Element => {
   const {
     name,
     subFields,

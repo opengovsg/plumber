@@ -38,7 +38,7 @@ interface ParsedJob {
 }
 
 // Parse + validate one job's params, throwing a StepError on bad input.
-function parseRowParams($: IGlobalVariable) {
+const parseRowParams = ($: IGlobalVariable) => {
   const parametersParseResult = parametersSchema.safeParse($.step.parameters)
 
   if (parametersParseResult.success === false) {
@@ -55,7 +55,10 @@ function parseRowParams($: IGlobalVariable) {
 /**
  * The batch worker records a per-job failure as-is, so it must already carry a kind.
  */
-function wrapUnexpectedJobError($: IGlobalVariable, error: unknown): StepError {
+const wrapUnexpectedJobError = (
+  $: IGlobalVariable,
+  error: unknown,
+): StepError => {
   if (error instanceof StepError) {
     return error
   }
@@ -66,7 +69,7 @@ function wrapUnexpectedJobError($: IGlobalVariable, error: unknown): StepError {
   })
 }
 
-function getAuthDataOrThrow($: IGlobalVariable): AuthData {
+const getAuthDataOrThrow = ($: IGlobalVariable): AuthData => {
   const result = parseAuthData($)
 
   switch (result.status) {
@@ -111,9 +114,9 @@ function getAuthDataOrThrow($: IGlobalVariable): AuthData {
 // `run($)` (test runs + the single-job drain path) delegates here with a batch
 // of one and re-throws a `failed` result, so the insert logic lives in one
 // place and the single-job contract (throw on failure) is preserved.
-async function runBatch(
+const runBatch = async (
   jobs: { $: IGlobalVariable }[],
-): Promise<RunBatchJobResult[]> {
+): Promise<RunBatchJobResult[]> => {
   // results[i] is the outcome for jobs[i]. Valid jobs are collected for the
   // single shared write; invalid jobs stay `failed` and are never written.
   const results: RunBatchJobResult[] = []

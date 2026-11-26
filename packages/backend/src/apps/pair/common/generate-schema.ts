@@ -6,7 +6,7 @@ interface ResponseField {
   fieldCategories?: string
 }
 
-export function generateSchemaFromFields(fields: ResponseField[]) {
+export const generateSchemaFromFields = (fields: ResponseField[]) => {
   const schemaShape: Record<string, z.ZodTypeAny> = {}
 
   for (const field of fields) {

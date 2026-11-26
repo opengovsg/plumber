@@ -13,19 +13,17 @@ const trigger: IFlowStepsTrigger = {
   description: '',
 }
 
-function action(
+const action = (
   key: string,
   extra: Partial<IFlowStepsAction> = {},
-): IFlowStepsAction {
-  return {
-    type: 'action',
-    appKey: key === 'mrfSubmission' ? 'formsg' : 'postman',
-    key,
-    description: '',
-    config: { stepName: key },
-    ...extra,
-  }
-}
+): IFlowStepsAction => ({
+  type: 'action',
+  appKey: key === 'mrfSubmission' ? 'formsg' : 'postman',
+  key,
+  description: '',
+  config: { stepName: key },
+  ...extra,
+})
 
 const approvalProposal = [
   action('mrfSubmission', { isApproval: true }),

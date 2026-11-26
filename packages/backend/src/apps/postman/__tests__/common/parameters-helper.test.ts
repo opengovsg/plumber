@@ -18,21 +18,19 @@ vi.mock('@/helpers/s3', async () => {
 
 const MB = 1024 * 1024
 
-function makeObject(name: string, sizeInBytes: number | undefined) {
-  return {
-    name,
-    sizeInBytes,
-    read: vi.fn(async () => new Uint8Array([1])),
-  }
-}
+const makeObject = (name: string, sizeInBytes: number | undefined) => ({
+  name,
+  sizeInBytes,
+  read: vi.fn(async () => new Uint8Array([1])),
+})
 
 const $ = {
   flow: { id: 'flow-id' },
   execution: { testRun: false },
 } as unknown as IGlobalVariable
 
-function run(attachmentsList: string[], maxAttachmentCount?: number) {
-  return filterAttachments({
+const run = (attachmentsList: string[], maxAttachmentCount?: number) =>
+  filterAttachments({
     $,
     attachmentsList,
     isPartialRetry: false,
@@ -40,7 +38,6 @@ function run(attachmentsList: string[], maxAttachmentCount?: number) {
     extensionPolicy: { mode: 'allow', extensions: ['pdf'] },
     maxAttachmentCount,
   })
-}
 
 describe('filterAttachments', () => {
   let objects: Record<string, ReturnType<typeof makeObject>>

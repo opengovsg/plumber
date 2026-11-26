@@ -35,9 +35,7 @@ vi.mock(import('@/helpers/logger'), () => ({
 
 const langfusePrompt = { prompt: 'from langfuse', isFallback: false }
 
-function enoent() {
-  return Object.assign(new Error('missing'), { code: 'ENOENT' })
-}
+const enoent = () => Object.assign(new Error('missing'), { code: 'ENOENT' })
 
 describe(getPrompt, () => {
   beforeEach(() => {

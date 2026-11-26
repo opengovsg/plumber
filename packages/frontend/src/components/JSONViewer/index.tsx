@@ -42,7 +42,7 @@ const theme = {
   base0F: '#a16946',
 }
 
-function JSONViewer(props: JSONViewerProps) {
+const JSONViewer = (props: JSONViewerProps) => {
   const { data } = props
 
   return (

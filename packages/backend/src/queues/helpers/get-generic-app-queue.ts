@@ -8,7 +8,7 @@ import { QUEUE_CONCURRENCY } from '@/config/queues'
  * It adds a generic group id to the jobs to ensure that the
  * concurrency limit is applied.
  */
-export function getGenericAppQueue(app: keyof typeof QUEUE_CONCURRENCY) {
+export const getGenericAppQueue = (app: keyof typeof QUEUE_CONCURRENCY) => {
   const concurrency = QUEUE_CONCURRENCY[app] || 2
 
   const getGroupConfigForJob: NonNullable<

@@ -8,17 +8,15 @@ import {
   shortlistTemplates,
 } from '../shortlist-templates'
 
-function communityTemplate(
+const communityTemplate = (
   index: number,
   name = `Template ${index}`,
-): ITemplate {
-  return {
-    id: `community-${index}`,
-    name,
-    description: '',
-    steps: [{ position: 1, appKey: 'formsg', eventKey: 'newSubmission' }],
-  }
-}
+): ITemplate => ({
+  id: `community-${index}`,
+  name,
+  description: '',
+  steps: [{ position: 1, appKey: 'formsg', eventKey: 'newSubmission' }],
+})
 
 describe('shortlistTemplates', () => {
   const community = Array.from({ length: 100 }, (_, index) =>

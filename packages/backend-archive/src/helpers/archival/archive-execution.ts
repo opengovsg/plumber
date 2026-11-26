@@ -23,11 +23,11 @@ interface ArchiveOpts {
   keepFrom?: Date | null
 }
 
-export async function archiveExecution(
+export const archiveExecution = async (
   execution: ExecutionRow,
   steps: ExecutionStepRow[],
   opts: ArchiveOpts,
-): Promise<'archived' | 'skipped' | 'held'> {
+): Promise<'archived' | 'skipped' | 'held'> => {
   const payload = JSON.stringify({ execution, steps })
   const compressed = await gzipAsync(payload)
 

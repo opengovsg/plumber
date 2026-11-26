@@ -36,10 +36,10 @@ const getRateLimiter = memoize(
     }),
 )
 
-async function sendWebhookResponse(
+const sendWebhookResponse = async (
   response: Response,
   customWebhookResponse?: CustomWebhookResponse,
-) {
+) => {
   if (customWebhookResponse) {
     response.setHeader('Content-Type', customWebhookResponse.contentType)
 

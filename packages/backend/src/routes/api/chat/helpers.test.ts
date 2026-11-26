@@ -18,9 +18,10 @@ vi.mock(import('@/services/mcp/list-connections'), () => ({
   listConnectionsService: mocks.listConnectionsService,
 }))
 
-function userMessage(text: string): ChatRequest['messages'][number] {
-  return { role: 'user', parts: [{ type: 'text', text }] }
-}
+const userMessage = (text: string): ChatRequest['messages'][number] => ({
+  role: 'user',
+  parts: [{ type: 'text', text }],
+})
 
 describe(stripReasoningParts, () => {
   it('removes reasoning parts and keeps all other parts', () => {

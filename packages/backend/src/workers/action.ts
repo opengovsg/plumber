@@ -83,7 +83,7 @@ for (const [appKey, app] of Object.entries(apps)) {
   })
 }
 
-export async function closeActionWorkers(): Promise<void> {
+export const closeActionWorkers = async (): Promise<void> => {
   logger.info('Closing all action workers')
 
   const allWorkers = [

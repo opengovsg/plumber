@@ -116,18 +116,17 @@ describe('processAction - priorExecutionSteps filtering', () => {
     vi.restoreAllMocks()
   })
 
-  async function insertExecutionStep(
+  const insertExecutionStep = async (
     stepId: string,
     iteration?: number,
-  ): Promise<ExecutionStep> {
-    return ExecutionStep.query().insertAndFetch({
+  ): Promise<ExecutionStep> =>
+    ExecutionStep.query().insertAndFetch({
       executionId: execution.id,
       stepId,
       status: 'success',
       dataOut: {},
       ...(iteration !== undefined && { metadata: { iteration } }),
     })
-  }
 
   it('fetches all execution steps when not inside a for-each', async () => {
     const actionBeforeExecStep = await insertExecutionStep(actionBeforeStep.id)

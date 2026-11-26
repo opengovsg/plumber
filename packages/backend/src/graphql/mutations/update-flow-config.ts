@@ -5,18 +5,17 @@ import Flow from '@/models/flow'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
-function requireNonNullItems<T>(
+const requireNonNullItems = <T>(
   items: (T | null | undefined)[],
   fieldName: string,
-): T[] {
-  return items.map((item) => {
+): T[] =>
+  items.map((item) => {
     if (item == null) {
       throw new BadUserInputError(`Invalid ${fieldName}`)
     }
 
     return item
   })
-}
 
 const updateFlowConfig: NonNullable<
   MutationResolvers['updateFlowConfig']

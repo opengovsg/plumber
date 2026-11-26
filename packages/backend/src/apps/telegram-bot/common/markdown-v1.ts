@@ -1,13 +1,12 @@
-export function escapeMarkdown(text: string): string {
-  return text.replaceAll(/[_*`[]/g, (match) => `\\${match}`)
-}
+export const escapeMarkdown = (text: string): string =>
+  text.replaceAll(/[_*`[]/g, (match) => `\\${match}`)
 
 interface MarkdownModifier {
   char: string
   index: number
 }
 
-export function sanitizeMarkdown(text: string): string {
+export const sanitizeMarkdown = (text: string): string => {
   const markdownModifierList = new Set(['_', '*', '`'])
   let currentModifier: MarkdownModifier | null = null
   let isEscaping = false
@@ -16,7 +15,7 @@ export function sanitizeMarkdown(text: string): string {
   // This function removes all unescapes since current modifier
   // Use this when the current modifier doesnt have a matching closing character
   // to ensure the special chars in between are escaped
-  function undoUnescapesSinceCurrentModifier(modifier: MarkdownModifier) {
+  const undoUnescapesSinceCurrentModifier = (modifier: MarkdownModifier) => {
     let j = toEscapeOrUnescape.length - 1
 
     while (j >= 0 && toEscapeOrUnescape[j].index > modifier.index) {

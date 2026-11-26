@@ -64,13 +64,11 @@ export interface SingleSelectProviderProps<
   isBorderless?: boolean
 }
 
-function constructFreeSoloItem(freeSoloValue: string) {
-  return {
-    value: freeSoloValue,
-    label: freeSoloValue,
-    description: 'Use this custom value',
-  }
-}
+const constructFreeSoloItem = (freeSoloValue: string) => ({
+  value: freeSoloValue,
+  label: freeSoloValue,
+  description: 'Use this custom value',
+})
 
 export const SingleSelectProvider = ({
   items: allItems,

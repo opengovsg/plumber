@@ -28,11 +28,11 @@ interface FlowStepConfigurationModalProps {
   anchorPlacement?: AnchorPlacement
 }
 
-function FlowStepConfigurationModalContent({
+const FlowStepConfigurationModalContent = ({
   onClose,
 }: {
   onClose: () => void
-}): JSX.Element {
+}): JSX.Element => {
   const { modalState } = useContext(FlowStepConfigurationContext)
   const { currentScreen } = modalState
 
@@ -52,11 +52,11 @@ function FlowStepConfigurationModalContent({
   return <InvalidModalScreen />
 }
 
-function FlowStepConfigurationModalShell({
+const FlowStepConfigurationModalShell = ({
   onClose,
 }: {
   onClose: () => void
-}): JSX.Element {
+}): JSX.Element => {
   const { modalState } = useContext(FlowStepConfigurationContext)
 
   return (
@@ -77,11 +77,11 @@ function FlowStepConfigurationModalShell({
 
 // Later screens hold unsaved input, so only the app list closes on an outside click.
 // A pending selection would add the step after the modal closed.
-function FlowStepConfigurationModalFrame({
+const FlowStepConfigurationModalFrame = ({
   onClose,
 }: {
   onClose: () => void
-}): JSX.Element {
+}): JSX.Element => {
   const { modalState } = useContext(FlowStepConfigurationContext)
 
   return (

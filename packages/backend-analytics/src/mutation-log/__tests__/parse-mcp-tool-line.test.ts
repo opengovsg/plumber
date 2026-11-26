@@ -4,12 +4,10 @@ import { parseMcpToolLine, toMcpToolRow } from '../parse-mcp-tool-line'
 
 const TIMESTAMP = '2026-11-05 03:12:45.123'
 
-function line(message: Record<string, unknown>) {
-  return {
-    timestamp: TIMESTAMP,
-    event: JSON.stringify({ level: 'http', message }),
-  }
-}
+const line = (message: Record<string, unknown>) => ({
+  timestamp: TIMESTAMP,
+  event: JSON.stringify({ level: 'http', message }),
+})
 
 const callLine = (
   tool: string,
@@ -29,7 +27,7 @@ const callLine = (
 const USERS = new Map([['officer@agency.gov.sg', 'user-1']])
 const CATALOG_ACTIONS = new Set(['tiles.createTileRow'])
 
-function toRow(input: { timestamp: string; event: string | null }) {
+const toRow = (input: { timestamp: string; event: string | null }) => {
   const call = parseMcpToolLine(input)
 
   return call && toMcpToolRow(call, USERS, CATALOG_ACTIONS)

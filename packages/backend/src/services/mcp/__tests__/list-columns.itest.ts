@@ -54,7 +54,7 @@ vi.mock(import('@/apps'), async (importOriginal) => {
 // field has `columnId` (dropdown, sourced from the `listColumns` dynamic-data
 // command) as its first subField, and `cellValue` (plain string) as its
 // second — matching packages/backend/src/apps/tiles/actions/create-row/index.ts.
-async function createTileWithColumns(userId: string, columnNames: string[]) {
+const createTileWithColumns = async (userId: string, columnNames: string[]) => {
   const user = await User.query().findById(userId)
 
   const table = await user!.$relatedQuery('tables').insert({
@@ -83,13 +83,13 @@ async function createTileWithColumns(userId: string, columnNames: string[]) {
   return { table, columns }
 }
 
-async function setupFlowAndStep(
+const setupFlowAndStep = async (
   userId: string,
   appKey: string,
   key: string,
   parameters: IJSONObject = {},
   connectionId?: string,
-) {
+) => {
   const flow = await Flow.query().insertAndFetch({
     id: randomUUID(),
     userId,

@@ -13,27 +13,25 @@ const DELETED_FIELD_ID = 'bbbbbbbbbbbbbbbbbbbbbbbb'
 const CHILD_FIELD_KEY = `childrenbirthrecords_${EXISTING_FIELD_ID}_childname_0`
 const DELETED_CHILD_FIELD_KEY = `childrenbirthrecords_${DELETED_FIELD_ID}_childname_0`
 
-function buildExecutionStep(
+const buildExecutionStep = (
   stepId: string,
   position: number,
   metadata: IExecutionStep['metadata'] = {},
-): IExecutionStep {
-  return {
+): IExecutionStep =>
+  ({
     id: `execution-step-${stepId}`,
     stepId,
     step: { id: stepId, position } as IStep,
     status: 'success',
     metadata,
-  } as IExecutionStep
-}
+  }) as IExecutionStep
 
-function buildActionStep(parameters: IStep['parameters']): IStep {
-  return {
+const buildActionStep = (parameters: IStep['parameters']): IStep =>
+  ({
     id: ACTION_STEP_ID,
     position: 2,
     parameters,
-  } as IStep
-}
+  }) as IStep
 
 const SUBSTEPS = [
   {

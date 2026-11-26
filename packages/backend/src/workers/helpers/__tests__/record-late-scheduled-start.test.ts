@@ -34,8 +34,8 @@ vi.mock(import('@/queues/action'), () => ({
     `${queueName}:${jobId}`,
 }))
 
-function makeJob(latenessMs: number) {
-  return {
+const makeJob = (latenessMs: number) =>
+  ({
     id: '42',
     data: {
       flowId: 'flow-1',
@@ -43,8 +43,7 @@ function makeJob(latenessMs: number) {
       stepId: 'step-2',
       scheduledAt: NOW - latenessMs,
     },
-  } as never
-}
+  }) as never
 
 describe(recordLateScheduledStart, () => {
   beforeEach(() => {

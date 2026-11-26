@@ -10,10 +10,10 @@ interface ListOpts {
 
 // Intentionally only lists production executions. Test-run executions are
 // archived under S3_PREFIX_TEST_EXECUTIONS but are never rehydrated.
-export async function listArchivedExecutions(
+export const listArchivedExecutions = async (
   flowId: string,
   opts: ListOpts,
-): Promise<string[]> {
+): Promise<string[]> => {
   const prefix = `${S3_PREFIX_EXECUTIONS}/flow_id=${flowId}/`
   const executionIds: string[] = []
   let continuationToken: string | undefined

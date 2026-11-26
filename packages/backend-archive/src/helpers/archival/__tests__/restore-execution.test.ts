@@ -35,15 +35,13 @@ const mockPayload: ArchivedPayload = {
   ],
 }
 
-function makeInsertChain(returning: object[]) {
-  return {
-    onConflict: vi.fn().mockReturnThis(),
-    ignore: vi.fn().mockReturnThis(),
-    returning: vi.fn().mockResolvedValue(returning),
-  }
-}
+const makeInsertChain = (returning: object[]) => ({
+  onConflict: vi.fn().mockReturnThis(),
+  ignore: vi.fn().mockReturnThis(),
+  returning: vi.fn().mockResolvedValue(returning),
+})
 
-function makeMockKnex({ executionExists = false, stepExists = false } = {}) {
+const makeMockKnex = ({ executionExists = false, stepExists = false } = {}) => {
   const rawFn = vi.fn().mockResolvedValue([])
 
   const execChain = makeInsertChain(executionExists ? [] : [{ id: 'exec-1' }])

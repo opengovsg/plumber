@@ -24,10 +24,10 @@ export type WorkflowData = ReturnType<typeof parseWorkflowMetadata>
 // - custom: emitted by validateActionStepsRules (if-then, for-each, delay
 //   ordering rules); those messages are already human-readable, so pass through.
 // - fallback: fromZodError for anything else (e.g. missing fields, array length).
-function formatWorkflowError(
+const formatWorkflowError = (
   error: z.ZodError,
   workflowData?: IFlowSteps,
-): string {
+): string => {
   for (const issue of error.issues) {
     if (issue.code === z.ZodIssueCode.invalid_union) {
       const [field, index] = issue.path
@@ -52,18 +52,15 @@ function formatWorkflowError(
   return fromZodError(error).message
 }
 
-function isIfThenMetadataStep(step: any): boolean {
-  return (
-    step?.appKey === TOOLBOX_APP_KEY && step?.key === TOOLBOX_ACTIONS.IF_THEN
-  )
-}
+const isIfThenMetadataStep = (step: any): boolean =>
+  step?.appKey === TOOLBOX_APP_KEY && step?.key === TOOLBOX_ACTIONS.IF_THEN
 
 /**
  * Flattens the `steps` nested under an if-then, recording the block's extent
  * as `ifThenChildCount`. A nested if-then is kept so the schema rules reject
  * it and name the offending step.
  */
-export function flattenWorkflowMetadataSteps(rawSteps: any[]): any[] {
+export const flattenWorkflowMetadataSteps = (rawSteps: any[]): any[] => {
   const flattened: any[] = []
 
   for (const rawStep of rawSteps) {
@@ -112,7 +109,7 @@ export function flattenWorkflowMetadataSteps(rawSteps: any[]): any[] {
   return flattened
 }
 
-function parseRawWorkflowData(text: string): IFlowSteps {
+const parseRawWorkflowData = (text: string): IFlowSteps => {
   const match = text.match(WORKFLOW_METADATA_REGEX)
 
   if (!match) {
@@ -188,10 +185,10 @@ function parseRawWorkflowData(text: string): IFlowSteps {
   }
 }
 
-function parseWorkflowMetadata(
+const parseWorkflowMetadata = (
   text: string,
   restrictedAppKeys: string[] = [],
-): IFlowSteps {
+): IFlowSteps => {
   const workflowData = parseRawWorkflowData(text)
 
   const schema = z.object({

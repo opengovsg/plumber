@@ -6,10 +6,10 @@ interface UseTemplateSearchResult {
   error: Error | null
 }
 
-async function fetchTemplateSearch(
+const fetchTemplateSearch = async (
   query: string,
   signal: AbortSignal,
-): Promise<string[]> {
+): Promise<string[]> => {
   const response = await fetch('/api/templates/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -30,7 +30,7 @@ async function fetchTemplateSearch(
 /**
  * Ranks templates against a free-text query with Jev, best match first.
  */
-export function useTemplateSearch(query: string): UseTemplateSearchResult {
+export const useTemplateSearch = (query: string): UseTemplateSearchResult => {
   const [templateIds, setTemplateIds] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)

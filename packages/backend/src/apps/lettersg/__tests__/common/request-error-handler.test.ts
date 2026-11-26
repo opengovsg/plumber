@@ -13,9 +13,9 @@ import app from '../..'
 import { getTemplateData } from '../../common/get-template-data'
 import requestErrorHandler from '../../common/request-error-handler'
 
-function makeGlobal(
+const makeGlobal = (
   beforeRequest: Parameters<typeof createHttpClient>[0]['beforeRequest'] = [],
-): IGlobalVariable {
+): IGlobalVariable => {
   const $ = {
     step: {
       parameters: { templateId: '123', letterParams: [] },
@@ -33,7 +33,9 @@ function makeGlobal(
   return $
 }
 
-async function catchStepError(promise: Promise<unknown>): Promise<StepError> {
+const catchStepError = async (
+  promise: Promise<unknown>,
+): Promise<StepError> => {
   const error = await promise.then(
     (): unknown => undefined,
     (error_: unknown): unknown => error_,

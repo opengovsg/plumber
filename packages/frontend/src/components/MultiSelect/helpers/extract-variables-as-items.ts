@@ -10,11 +10,11 @@ import { extractVariables } from '@/helpers/variables'
 /**
  * @deprecated this function is unused, current resides in MultiSelect component
  */
-function extractVariablesAsItems(
+const extractVariablesAsItems = (
   executionSteps: IExecutionStep[],
   allowedTypes: TDataOutMetadatumType[] | null,
   allApps: IApp[],
-): ComboboxItem[] {
+): ComboboxItem[] => {
   const stepsWithVariables = extractVariables(
     executionSteps,
     undefined,

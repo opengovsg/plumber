@@ -32,19 +32,17 @@ export const VALUE_TO_TRANSFORM_FIELD = {
   },
 } satisfies IFieldText
 
-export function createSelectTransformDropdown(
+export const createSelectTransformDropdown = (
   transforms: TransformSpec[],
-): IFieldDropdown {
-  return {
-    label: 'What do you want to do?',
-    key: SELECT_TRANSFORM_DROPDOWN_FIELD_KEY,
-    type: 'dropdown' as const,
-    required: true,
-    variables: false,
-    showOptionValue: false,
-    options: transforms.map((t) => ({
-      ...t.dropdownConfig,
-      value: t.id,
-    })),
-  }
-}
+): IFieldDropdown => ({
+  label: 'What do you want to do?',
+  key: SELECT_TRANSFORM_DROPDOWN_FIELD_KEY,
+  type: 'dropdown' as const,
+  required: true,
+  variables: false,
+  showOptionValue: false,
+  options: transforms.map((t) => ({
+    ...t.dropdownConfig,
+    value: t.id,
+  })),
+})

@@ -30,7 +30,7 @@ interface CheckboxProps {
   addNew?: boolean
 }
 
-function Checkbox(props: CheckboxProps) {
+const Checkbox = (props: CheckboxProps) => {
   const { variable, isChecked, onClick, allowDelete, onDelete } = props
 
   const {

@@ -7,10 +7,10 @@ import logger from '@/helpers/logger'
 // be a different intent, and repairing it could run a real-send tool.
 const NAME_WITH_TRAILING_MARKUP = /^([a-zA-Z0-9_-]+)[\s"'/<>]*$/
 
-function resolveRegisteredToolName(
+const resolveRegisteredToolName = (
   toolName: string,
   tools: ToolSet,
-): string | null {
+): string | null => {
   const cleanedName = NAME_WITH_TRAILING_MARKUP.exec(toolName)?.[1]
 
   return cleanedName && Object.hasOwn(tools, cleanedName) ? cleanedName : null

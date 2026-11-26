@@ -11,13 +11,11 @@ const BACKEND_REDACTION: LogRedactionOptions = {
   maxArrayLength: 100,
 }
 
-export function sanitizeLogValue(
+export const sanitizeLogValue = (
   value: unknown,
   depth: number,
   seen: WeakSet<object>,
-): unknown {
-  return sanitizeSharedLogValue(value, BACKEND_REDACTION, depth, seen)
-}
+): unknown => sanitizeSharedLogValue(value, BACKEND_REDACTION, depth, seen)
 
 /**
  * Winston format that strips HTTP secrets out of every log line.

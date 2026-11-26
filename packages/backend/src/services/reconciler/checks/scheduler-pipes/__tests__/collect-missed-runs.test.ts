@@ -23,15 +23,13 @@ const FLOW_BROKEN = '3e6e6d5d-2a8b-4a22-8c06-3c3c0c1d4d44'
 const HOUR = 3_600_000
 const NOW = Date.UTC(2026, 9, 20, 4, 0, 0)
 
-function pipe(flowId: string, overrides = {}) {
-  return {
-    flowId,
-    publishedAt: new Date(NOW - 30 * 24 * HOUR).toISOString(),
-    triggerKey: 'everyHour',
-    triggerParameters: { triggersOnWeekend: true },
-    ...overrides,
-  }
-}
+const pipe = (flowId: string, overrides = {}) => ({
+  flowId,
+  publishedAt: new Date(NOW - 30 * 24 * HOUR).toISOString(),
+  triggerKey: 'everyHour',
+  triggerParameters: { triggersOnWeekend: true },
+  ...overrides,
+})
 
 describe(collectMissedRuns, () => {
   const hmget = vi.fn()
@@ -40,10 +38,10 @@ describe(collectMissedRuns, () => {
     vi.resetAllMocks()
   })
 
-  function collect(
+  const collect = (
     input: Partial<Parameters<typeof collectMissedRuns>[0]> = {},
-  ) {
-    return collectMissedRuns({
+  ) =>
+    collectMissedRuns({
       jobsRedis: { hmget },
       missingPipes: [pipe(FLOW_MISSING)],
       overduePipes: [
@@ -59,7 +57,6 @@ describe(collectMissedRuns, () => {
       graceSeconds: 900,
       ...input,
     })
-  }
 
   it('collects missed runs of overdue and missing pipes', async () => {
     hmget.mockResolvedValue(['1', null])

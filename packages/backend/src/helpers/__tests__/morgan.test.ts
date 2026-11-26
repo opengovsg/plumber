@@ -9,11 +9,9 @@ const mocks = vi.hoisted(() => ({ http: vi.fn() }))
 
 vi.mock(import('../logger'), () => ({ default: { http: mocks.http } }))
 
-function deeplyNested(depth: number) {
-  return '['.repeat(depth) + ']'.repeat(depth)
-}
+const deeplyNested = (depth: number) => '['.repeat(depth) + ']'.repeat(depth)
 
-async function sendRequest({
+const sendRequest = async ({
   path,
   body,
   userId,
@@ -21,7 +19,7 @@ async function sendRequest({
   path: string
   body: string
   userId?: string
-}) {
+}) => {
   const app = express()
   app.use(morganMiddleware)
   app.use(express.json({ limit: '1mb' }))
@@ -51,8 +49,8 @@ async function sendRequest({
   }
 }
 
-function sendGraphqlRequest(userId?: string) {
-  return sendRequest({
+const sendGraphqlRequest = (userId?: string) =>
+  sendRequest({
     path: '/graphql',
     body: JSON.stringify({
       query: 'mutation UpdateFlow($id: String!) { updateFlow(id: $id) }',
@@ -60,7 +58,6 @@ function sendGraphqlRequest(userId?: string) {
     }),
     userId,
   })
-}
 
 describe('request log', () => {
   afterEach(() => {

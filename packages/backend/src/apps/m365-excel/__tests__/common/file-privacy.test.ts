@@ -47,11 +47,11 @@ describe(validateCanAccessFile, () => {
   const get = vi.fn()
   const http = { get } as unknown as IHttpClient
 
-  function mockFileInfo(overrides: {
+  const mockFileInfo = (overrides: {
     labelId?: string | null
     folderId?: string
     writerEmail?: string
-  }) {
+  }) => {
     get.mockResolvedValue({
       data: {
         sensitivityLabel: {
@@ -77,7 +77,7 @@ describe(validateCanAccessFile, () => {
     })
   }
 
-  async function catchStepError(): Promise<StepError> {
+  const catchStepError = async (): Promise<StepError> => {
     const error = await validateCanAccessFile(
       'owner@open.gov.sg',
       authData,

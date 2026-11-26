@@ -15,17 +15,16 @@ const SPECIFY_LIST = 'Specify list'
 
 const NO_LABEL: ResolveVariableLabel = () => {}
 
-function sentence(
+const sentence = (
   parts: ConditionPreviewPart[],
   resolveVariableLabel: ResolveVariableLabel,
-): string {
-  return buildConditionSentence('', parts, resolveVariableLabel)
+): string =>
+  buildConditionSentence('', parts, resolveVariableLabel)
     .parts.map((part) => part.display)
     .join('')
     .trim()
-}
 
-function branchName(step: PreviewStep): string {
+const branchName = (step: PreviewStep): string => {
   const name = step.parameters?.branchName
 
   return typeof name === 'string' ? name.trim() : ''
@@ -35,10 +34,10 @@ function branchName(step: PreviewStep): string {
  * Header text for an If block. A saved condition wins. Before the pipe
  * exists the only label is the proposal's branch name.
  */
-export function getIfBlockPreviewTitle(
+export const getIfBlockPreviewTitle = (
   step: PreviewStep,
   resolveVariableLabel: ResolveVariableLabel = NO_LABEL,
-): string {
+): string => {
   const text = sentence(
     getConditionBlockPreviewParts(step.parameters as IJSONObject),
     resolveVariableLabel,
@@ -55,10 +54,10 @@ export function getIfBlockPreviewTitle(
  * Header text for a Repeat block. A saved list wins. A proposal only has
  * the step description until the list is chosen.
  */
-export function getRepeatBlockPreviewTitle(
+export const getRepeatBlockPreviewTitle = (
   step: PreviewStep,
   resolveVariableLabel: ResolveVariableLabel = NO_LABEL,
-): string {
+): string => {
   const text = sentence(
     getForEachBlockPreviewParts(step.parameters as IJSONObject),
     resolveVariableLabel,

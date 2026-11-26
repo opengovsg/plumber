@@ -46,7 +46,7 @@ describe(getDynamicDataService, () => {
     })
   })
 
-  async function setupFlowAndStep(userId: string) {
+  const setupFlowAndStep = async (userId: string) => {
     const flow = await Flow.query().insertAndFetch({
       id: randomUUID(),
       userId,

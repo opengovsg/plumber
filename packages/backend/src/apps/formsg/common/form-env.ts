@@ -15,7 +15,7 @@ export const SUPPORTED_FORM_ENVS = ['prod', 'stg', 'uat'] as const
 
 export type FormEnv = (typeof SUPPORTED_FORM_ENVS)[number]
 
-export function parseFormIdAsUrl(rawUrl: string): URL | null {
+export const parseFormIdAsUrl = (rawUrl: string): URL | null => {
   try {
     const url = new URL(
       rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`,
@@ -30,14 +30,14 @@ export function parseFormIdAsUrl(rawUrl: string): URL | null {
   }
 }
 
-function isSupportedFormEnv(rawEnv: string): rawEnv is FormEnv {
+const isSupportedFormEnv = (rawEnv: string): rawEnv is FormEnv => {
   // Widen type to satisfy typescript
   const envs: readonly string[] = SUPPORTED_FORM_ENVS
 
   return envs.includes(rawEnv)
 }
 
-export function parseFormEnvFromInput(formId: unknown): FormEnv {
+export const parseFormEnvFromInput = (formId: unknown): FormEnv => {
   if (!formId || typeof formId !== 'string') {
     throw new Error('Provide a valid FormSG URL')
   }
@@ -71,11 +71,10 @@ export function parseFormEnvFromInput(formId: unknown): FormEnv {
   return 'prod'
 }
 
-export function parseFormEnv($: IGlobalVariable): FormEnv {
-  return parseFormEnvFromInput($.auth.data.formId)
-}
+export const parseFormEnv = ($: IGlobalVariable): FormEnv =>
+  parseFormEnvFromInput($.auth.data.formId)
 
-export function getSdk(env: FormEnv): ReturnType<typeof formsgSdk> {
+export const getSdk = (env: FormEnv): ReturnType<typeof formsgSdk> => {
   if (env === 'prod') {
     return PRODUCTION_SDK
   }
@@ -83,7 +82,7 @@ export function getSdk(env: FormEnv): ReturnType<typeof formsgSdk> {
   return STAGING_SDK
 }
 
-export function getApiBaseUrl(env: FormEnv): string {
+export const getApiBaseUrl = (env: FormEnv): string => {
   if (env === 'prod') {
     return `https://form.gov.sg/api`
   }

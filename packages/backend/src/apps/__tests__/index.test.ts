@@ -56,7 +56,7 @@ describe('action catalog', () => {
   type CatalogRow = Record<(typeof header)[number], string>
 
   // Splits one line of RFC 4180 CSV. Names may hold commas and quotes, but never newlines.
-  function splitCsvLine(line: string): string[] {
+  const splitCsvLine = (line: string): string[] => {
     const cells: string[] = []
     let cell = ''
     let quoted = false
@@ -87,7 +87,7 @@ describe('action catalog', () => {
 
   // Analytics cannot import the apps registry, so it reads this file. Launch dates are typed by hand.
   // Removed app-actions stay as inactive, because past steps and executions still name them.
-  function readCommitted(): Map<string, CatalogRow> {
+  const readCommitted = (): Map<string, CatalogRow> => {
     const committed = new Map<string, CatalogRow>()
 
     if (!fs.existsSync(catalogPath)) {

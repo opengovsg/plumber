@@ -231,7 +231,7 @@ describe(makeActionWorker, () => {
       opts: {},
     }
 
-    function getProcessor() {
+    const getProcessor = () => {
       const calls = mocks.workerConstructor.mock.calls as unknown as [
         string,
         (job: unknown) => Promise<void>,

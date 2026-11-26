@@ -3,14 +3,13 @@ import { describe, expect, it } from 'vitest'
 
 import { getModelErrorLogFields } from '@/apps/pair/common/get-model-error-log-fields'
 
-function makeApiCallError(statusCode?: number): APICallError {
-  return new APICallError({
+const makeApiCallError = (statusCode?: number): APICallError =>
+  new APICallError({
     message: 'Output blocked by content filtering policy',
     url: 'https://bedrock-runtime.ap-southeast-1.amazonaws.com/model/claude/invoke',
     requestBodyValues: { messages: [{ role: 'user', content: 'secret' }] },
     statusCode,
   })
-}
 
 describe(getModelErrorLogFields, () => {
   it('returns the name, message and status of an API call error', () => {

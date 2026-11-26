@@ -2,22 +2,19 @@ import type { Redis } from 'ioredis'
 
 type Reply = [Error | null, unknown]
 
-function isBelowMax(score: number, max: string): boolean {
-  return max.startsWith('(')
-    ? score < Number(max.slice(1))
-    : score <= Number(max)
-}
+const isBelowMax = (score: number, max: string): boolean =>
+  max.startsWith('(') ? score < Number(max.slice(1)) : score <= Number(max)
 
 /**
  * Sorted sets in memory, shared by every pipeline, like one Redis primary.
  */
-export function createFakeMarkerRedis() {
+export const createFakeMarkerRedis = () => {
   const sortedSets = new Map<string, Map<string, number>>()
   const commands: (string | number)[][] = []
   const expirySecondsByKey = new Map<string, number>()
   const state = { inFlight: 0, maxInFlight: 0, failWith: null as Error | null }
 
-  function pipeline() {
+  const pipeline = () => {
     const queued: (() => Reply)[] = []
 
     const commandPipeline = {

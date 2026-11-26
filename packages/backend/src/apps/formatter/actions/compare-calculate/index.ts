@@ -13,7 +13,7 @@ import {
   parseOperand,
 } from './logic'
 
-function getParams($: Parameters<NonNullable<IRawAction['run']>>[0]) {
+const getParams = ($: Parameters<NonNullable<IRawAction['run']>>[0]) => {
   try {
     return paramsSchema.parse($.step.parameters)
   } catch (error) {
@@ -29,7 +29,7 @@ function getParams($: Parameters<NonNullable<IRawAction['run']>>[0]) {
   }
 }
 
-function parseAmount(raw: string | undefined): number {
+const parseAmount = (raw: string | undefined): number => {
   const amount = Number(raw?.toString().trim())
 
   if (!Number.isFinite(amount) || amount <= 0) {
@@ -43,9 +43,9 @@ function parseAmount(raw: string | undefined): number {
   return amount
 }
 
-function parseDate(
+const parseDate = (
   ...args: Parameters<typeof parseOperand>
-): ReturnType<typeof parseOperand> {
+): ReturnType<typeof parseOperand> => {
   try {
     return parseOperand(...args)
   } catch (error) {

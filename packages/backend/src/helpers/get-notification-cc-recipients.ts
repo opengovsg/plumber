@@ -2,10 +2,10 @@ import type { NotificationRecipients } from '@plumber/types'
 
 import Flow from '@/models/flow'
 
-export async function getNotificationCcRecipients(
+export const getNotificationCcRecipients = async (
   flowId: string,
   flow?: Flow,
-): Promise<string[]> {
+): Promise<string[]> => {
   const ccList: string[] = []
   let erroredFlow = flow ?? null
 

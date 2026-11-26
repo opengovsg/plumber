@@ -33,9 +33,9 @@ interface HoverAddStepButtonProps {
   anchorPlacement?: AnchorPlacement
 }
 
-export function HoverAddStepButton(
+export const HoverAddStepButton = (
   props: HoverAddStepButtonProps,
-): JSX.Element {
+): JSX.Element => {
   const {
     isDisabled,
     isLastStep,

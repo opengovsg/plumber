@@ -5,9 +5,7 @@ import toolboxApp from '../..'
 import ifThenAction from '../../actions/if-then'
 
 // Wraps a single condition row into the v2 grouped shape (one OR-group).
-function singleGroup(row: IJSONObject) {
-  return [{ rows: [row] }]
-}
+const singleGroup = (row: IJSONObject) => [{ rows: [row] }]
 
 /**
  * [T = trigger S = normal step, B = branch]

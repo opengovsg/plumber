@@ -28,7 +28,7 @@ const USAGE = `Usage: analytics:mutation-log --from YYYY-MM-DD [--to YYYY-MM-DD]
 
 const logsClient = createLogsClient('ap-southeast-1')
 
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   const { values } = parseArgs({
     options: {
       from: { type: 'string' },

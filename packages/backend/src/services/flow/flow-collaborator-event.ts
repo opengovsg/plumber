@@ -23,10 +23,10 @@ interface ExistingCollaborator {
  *
  * Returns null when nothing changes, so a repeated save sends no event.
  */
-export function classifyCollaboratorUpsert(
+export const classifyCollaboratorUpsert = (
   existing: ExistingCollaborator | undefined,
   role: IFlowCollabRole,
-): FlowCollaboratorChange | null {
+): FlowCollaboratorChange | null => {
   if (!existing || existing.deletedAt) {
     return { type: 'added', role }
   }
@@ -52,14 +52,14 @@ interface CollaboratorChangeInput {
  *
  * flow_collaborators overwrites a row on a role change or re-add, so these events are the only history.
  */
-export function captureCollaboratorChange({
+export const captureCollaboratorChange = ({
   actorUserId,
   flowId,
   collaboratorUserId,
   change,
   source,
   trx,
-}: CollaboratorChangeInput): void {
+}: CollaboratorChangeInput): void => {
   const common = { actorUserId, flowId, trx }
 
   switch (change.type) {

@@ -5,7 +5,7 @@ import StepError from '@/errors/step'
 
 import generateTimestamp from '../../helpers/generate-timestamp'
 
-async function isValidRetry($: IGlobalVariable): Promise<boolean> {
+const isValidRetry = async ($: IGlobalVariable): Promise<boolean> => {
   // do not allow retries in test runs
   if ($.execution.testRun) {
     return false

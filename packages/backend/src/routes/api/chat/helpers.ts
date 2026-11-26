@@ -7,10 +7,10 @@ import type { ChatRequest } from './schema'
  * Serializes chat messages into a format suitable for Langfuse tracing.
  * Extracts text content from message parts and joins with newlines.
  */
-export function serializeMessagesForLangfuse(
+export const serializeMessagesForLangfuse = (
   messages: ChatRequest['messages'],
-): { role: string; content: string }[] {
-  return messages.map((m) => ({
+): { role: string; content: string }[] =>
+  messages.map((m) => ({
     role: m.role,
     content: m.parts
       .map((p) => {
@@ -22,7 +22,6 @@ export function serializeMessagesForLangfuse(
       })
       .join('\n'),
   }))
-}
 
 /**
  * Removes echoed reasoning parts from client messages.
@@ -30,14 +29,13 @@ export function serializeMessagesForLangfuse(
  * Anthropic binds each thinking signature to the tools list and prompt of the
  * request that created it. Both change between turns, so replaying them fails.
  */
-export function stripReasoningParts(
+export const stripReasoningParts = (
   messages: ChatRequest['messages'],
-): ChatRequest['messages'] {
-  return messages.map((m) => ({
+): ChatRequest['messages'] =>
+  messages.map((m) => ({
     ...m,
     parts: m.parts.filter((p) => p.type !== 'reasoning'),
   }))
-}
 
 export interface EstablishedFormConnection {
   connectionId: string
@@ -69,9 +67,9 @@ const CONNECTED_FORM_MESSAGE_REGEX =
  * ownership via resolveEstablishedFormConnection before treating this as a
  * fact to hand to the LLM.
  */
-export function extractCandidateFormConnection(
+export const extractCandidateFormConnection = (
   messages: ChatRequest['messages'],
-): CandidateFormConnectionRef | null {
+): CandidateFormConnectionRef | null => {
   let latest: CandidateFormConnectionRef | null = null
 
   for (const message of messages) {
@@ -107,10 +105,10 @@ export function extractCandidateFormConnection(
  * user-supplied form title text, so a crafted title can't be echoed back
  * into the system prompt as if it were server-verified.
  */
-export async function resolveEstablishedFormConnection(
+export const resolveEstablishedFormConnection = async (
   user: User,
   messages: ChatRequest['messages'],
-): Promise<EstablishedFormConnection | null> {
+): Promise<EstablishedFormConnection | null> => {
   const candidate = extractCandidateFormConnection(messages)
 
   if (!candidate) {
@@ -140,9 +138,9 @@ export async function resolveEstablishedFormConnection(
  * called with output from resolveEstablishedFormConnection, so the fields
  * here are already verified as belonging to this user.
  */
-export function buildEstablishedConnectionReminder(
+export const buildEstablishedConnectionReminder = (
   connection: EstablishedFormConnection | null,
-): string {
+): string => {
   if (!connection) {
     return ''
   }

@@ -10,11 +10,11 @@ export interface McpConnection {
   label: string
 }
 
-export function connectionLabel(c: {
+export const connectionLabel = (c: {
   formattedData?: IJSONObject
   description?: string
   key: string
-}): string {
+}): string => {
   const label =
     (c.formattedData?.screenName as string | undefined) ??
     c.description ??
@@ -24,10 +24,10 @@ export function connectionLabel(c: {
   return c.key === 'formsg' ? label.replace(/^\[MRF\]\s*/, '') : label
 }
 
-export async function listConnectionsService(
+export const listConnectionsService = async (
   user: User,
   appKey?: string,
-): Promise<McpConnection[]> {
+): Promise<McpConnection[]> => {
   // Mirrors the GetAppConnections GraphQL resolver (get-app.ts) which branches
   // on connectionType. Today only the pipe owner can invoke MCP tools, so we
   // return only connections the owner has access to.

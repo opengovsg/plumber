@@ -2,7 +2,7 @@ import { join } from 'node:path'
 
 import type { Knex } from 'knex'
 
-export async function runKnexMigrations(client: Knex): Promise<void> {
+export const runKnexMigrations = async (client: Knex): Promise<void> => {
   const [_, migrationsToRun] = await client.migrate.list()
 
   for (const migrationFile of migrationsToRun) {

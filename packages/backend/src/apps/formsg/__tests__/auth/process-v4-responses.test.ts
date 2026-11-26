@@ -36,7 +36,7 @@ vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
-function makeFormSchema(
+const makeFormSchema = (
   fields: {
     _id: string
     title: string
@@ -44,24 +44,23 @@ function makeFormSchema(
     columns?: { title: string; _id: string }[]
     childrenSubFields?: string[]
   }[],
-) {
-  return {
-    form: {
-      form_fields: fields,
-    },
-  }
-}
+) => ({
+  form: {
+    form_fields: fields,
+  },
+})
 
 // question and provenance are part of every v4 response, but processResponsesV4
 // derives the question from the form schema instead
-function v4Response(fieldType: FieldType, answer: unknown): FieldResponseV4 {
-  return {
-    fieldType,
-    answer: answer as AnswerV4,
-    question: 'ignored - question comes from the form schema',
-    provenance: { submittedAt: '2026-03-29T00:00:00.000Z' },
-  }
-}
+const v4Response = (
+  fieldType: FieldType,
+  answer: unknown,
+): FieldResponseV4 => ({
+  fieldType,
+  answer: answer as AnswerV4,
+  question: 'ignored - question comes from the form schema',
+  provenance: { submittedAt: '2026-03-29T00:00:00.000Z' },
+})
 
 describe(processResponsesV4, () => {
   const $ = {} as IGlobalVariable
@@ -482,16 +481,14 @@ describe(processResponsesV4, () => {
       ],
     }
 
-    function childEntry(values: Record<string, string>) {
-      return {
-        value: Object.fromEntries(
-          Object.entries(values).map(([attr, value]) => [
-            attr,
-            { value, myInfo: { attr } },
-          ]),
-        ),
-      }
-    }
+    const childEntry = (values: Record<string, string>) => ({
+      value: Object.fromEntries(
+        Object.entries(values).map(([attr, value]) => [
+          attr,
+          { value, myInfo: { attr } },
+        ]),
+      ),
+    })
 
     it('flattens the children v2 answer into one variable per subfield', async () => {
       mocks.fetchFormSchema.mockResolvedValueOnce(

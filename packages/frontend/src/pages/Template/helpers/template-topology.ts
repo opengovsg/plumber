@@ -15,9 +15,9 @@ export interface TemplatePreviewItem {
 
 const GROUPING_ACTIONS = new Set(['toolbox-forEach'])
 
-export function buildTemplatePreview(
+export const buildTemplatePreview = (
   templateSteps: ITemplateStep[],
-): TemplatePreviewItem[] {
+): TemplatePreviewItem[] => {
   const ordered = [...templateSteps].sort((a, b) => a.position - b.position)
   const byId = new Map(
     ordered.map((step) => [`<<step_id_${step.position}>>`, step]),

@@ -24,7 +24,9 @@ const COPY_DELETED_AT = new Date('2026-11-12T00:00:00.000Z')
 const MANUAL_UPDATED_AT = new Date('2026-11-10T08:00:00.000Z')
 const AI_UPDATED_AT = new Date('2026-11-11T08:00:00.000Z')
 
-async function readPages<Row>(pages: AsyncIterable<Row[]>): Promise<Row[][]> {
+const readPages = async <Row>(
+  pages: AsyncIterable<Row[]>,
+): Promise<Row[][]> => {
   const result: Row[][] = []
   for await (const page of pages) {
     result.push(page)

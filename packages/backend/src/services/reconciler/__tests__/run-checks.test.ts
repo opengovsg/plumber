@@ -15,12 +15,13 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-function makeCheck(
+const makeCheck = (
   name: string,
   run: () => Promise<void> = async () => {},
-): ReconcilerCheck & { run: ReturnType<typeof vi.fn> } {
-  return { name, run: vi.fn(run) }
-}
+): ReconcilerCheck & { run: ReturnType<typeof vi.fn> } => ({
+  name,
+  run: vi.fn(run),
+})
 
 describe(runChecksOnce, () => {
   afterEach(() => {

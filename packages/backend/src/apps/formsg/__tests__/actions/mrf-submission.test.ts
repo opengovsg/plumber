@@ -45,10 +45,10 @@ import action from '../../actions/mrf-submission/index'
 const run = action.run!
 const testRun = action.testRun!
 
-function createMockGlobalVariable(
+const createMockGlobalVariable = (
   overrides: Partial<Record<string, unknown>> = {},
-): IGlobalVariable {
-  return {
+): IGlobalVariable =>
+  ({
     step: {
       id: 'current-step-id',
       position: 2,
@@ -68,8 +68,7 @@ function createMockGlobalVariable(
     setActionItem: vi.fn(),
     getLastExecutionStep: vi.fn(),
     ...overrides,
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
 describe('mrf-submission action', () => {
   beforeEach(() => {
@@ -234,13 +233,13 @@ describe('mrf-submission action', () => {
      * Both query chains resolve on `orderBy`, so that's where the mocked rows
      * are attached.
      */
-    function setupRunMocks({
+    const setupRunMocks = ({
       flowSteps = [PREVIOUS_STEP],
       executionSteps = [],
     }: {
       flowSteps?: unknown[]
       executionSteps?: unknown[]
-    } = {}) {
+    } = {}) => {
       const flowStepsChain = {
         orderBy: vi.fn().mockResolvedValue(flowSteps),
       }
@@ -265,9 +264,7 @@ describe('mrf-submission action', () => {
       return { flowStepsChain, executionStepChain, rejectStepChain }
     }
 
-    function ranSuccessfully(stepId: string) {
-      return { stepId, isFailed: false }
-    }
+    const ranSuccessfully = (stepId: string) => ({ stepId, isFailed: false })
 
     it('should throw when previous executable step is not found', async () => {
       const $ = createMockGlobalVariable()

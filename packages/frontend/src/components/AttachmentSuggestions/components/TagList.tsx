@@ -8,7 +8,7 @@ interface TagsProps {
   onClick: (option: any) => void
 }
 
-function TagList(props: TagsProps) {
+const TagList = (props: TagsProps) => {
   const { onClick, tags } = props
   const { readOnly } = useContext(EditorContext)
 

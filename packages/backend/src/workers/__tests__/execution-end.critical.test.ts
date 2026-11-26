@@ -67,17 +67,16 @@ const JOB = {
   attemptsStarted: 1,
 } as unknown as JobPro<IActionJobData>
 
-function makeFinalError(cause?: unknown): UnrecoverableError {
+const makeFinalError = (cause?: unknown): UnrecoverableError => {
   const err = new UnrecoverableError('step failed')
   keepErrorKindViaCause(err, cause)
   return err
 }
 
-function getCountedOutcomes(): string[] {
-  return mocks.incrementMetric.mock.calls
+const getCountedOutcomes = (): string[] =>
+  mocks.incrementMetric.mock.calls
     .filter(([name]) => name === 'plumber.executions.ended')
     .map(([, tags]) => tags.outcome)
-}
 
 describe('execution end count on a failed action job', () => {
   beforeEach(() => {

@@ -12,10 +12,12 @@ import { GET_DYNAMIC_DATA } from '@/graphql/queries/get-dynamic-data'
  */
 type WatchedFormFields = ReadonlyMap<string, string>
 
-function processArguments(args: IFieldDropdownSource['arguments']): {
+const processArguments = (
+  args: IFieldDropdownSource['arguments'],
+): {
   nonFormFieldArgs: Readonly<Record<string, string>>
   watchedFormFields: WatchedFormFields
-} {
+} => {
   const nonFormFieldArgs: Record<string, string> = Object.create(null)
   const watchedFormFields = new Map()
 
@@ -35,10 +37,10 @@ function processArguments(args: IFieldDropdownSource['arguments']): {
   return { nonFormFieldArgs, watchedFormFields }
 }
 
-function getWatchedFormFieldValues(
+const getWatchedFormFieldValues = (
   watchedFormFields: WatchedFormFields,
   formFieldValues: FieldValues,
-): Readonly<Record<string, string>> {
+): Readonly<Record<string, string>> => {
   const result: Record<string, string> = Object.create(null)
 
   for (const [fieldPath, argumentName] of watchedFormFields.entries()) {
@@ -62,11 +64,11 @@ function getWatchedFormFieldValues(
  *   when only probing options, so nothing is written to the form when the
  *   source arguments change.
  */
-function useDynamicData(
+const useDynamicData = (
   stepId: string | undefined,
   schema: IField,
   fieldName: string | null,
-) {
+) => {
   const { getValues, watch, setValue } = useFormContext()
 
   const { nonFormFieldArgs, watchedFormFields } = useMemo(() => {

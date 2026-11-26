@@ -23,7 +23,7 @@ import { deriveIfThenV1EndStep } from './end-step-utils'
  *
  * IMPORTANT: throws on any violation, rolling back the whole creation.
  */
-export async function fixupEndStepOnCreateStep({
+export const fixupEndStepOnCreateStep = async ({
   trx,
   flow,
   previousBlockId,
@@ -37,7 +37,7 @@ export async function fixupEndStepOnCreateStep({
   previousStep: Step
   newStep: Step
   wantsSelfEndStep: boolean
-}): Promise<void> {
+}): Promise<void> => {
   const flowId = flow.id
 
   const flowSteps = await flow

@@ -17,16 +17,16 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-function makePgError(code: string): Error & { code: string } {
+const makePgError = (code: string): Error & { code: string } => {
   const err = new Error(`pg error ${code}`) as Error & { code: string }
   err.code = code
 
   return err
 }
 
-function makeObjectionWrappedError(
+const makeObjectionWrappedError = (
   code: string,
-): Error & { nativeError: { code: string } } {
+): Error & { nativeError: { code: string } } => {
   const err = new Error('DBError') as Error & {
     nativeError: { code: string }
   }

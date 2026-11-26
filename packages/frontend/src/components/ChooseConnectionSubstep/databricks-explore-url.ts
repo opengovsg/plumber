@@ -6,10 +6,10 @@ const databricksEnvSchema = z.object({
   catalog: z.string().min(1),
 })
 
-export function databricksExploreUrl(
+export const databricksExploreUrl = (
   screenName: string,
   env?: string,
-): string | null {
+): string | null => {
   try {
     const { hostname, catalog } = databricksEnvSchema.parse(
       JSON.parse(env ?? '{}'),

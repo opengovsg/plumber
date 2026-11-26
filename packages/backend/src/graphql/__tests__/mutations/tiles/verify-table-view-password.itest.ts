@@ -14,15 +14,14 @@ import {
   VIEW_PASSWORD,
 } from './view-password.mock'
 
-function verify(table: TableMetadata, context: Context, password: string) {
-  return verifyTableViewPassword(
+const verify = (table: TableMetadata, context: Context, password: string) =>
+  verifyTableViewPassword(
     {},
     { input: { tableId: table.id, password } },
     context,
   )
-}
 
-async function exhaustAttempts(table: TableMetadata, context: Context) {
+const exhaustAttempts = async (table: TableMetadata, context: Context) => {
   for (let i = 0; i < MAX_FAILED_ATTEMPTS; i++) {
     await expect(verify(table, context, `wrong-${i}`)).rejects.toThrow(
       ForbiddenError,

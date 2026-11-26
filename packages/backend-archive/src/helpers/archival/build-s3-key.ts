@@ -4,12 +4,12 @@ import { DateTime } from 'luxon'
 export const S3_PREFIX_EXECUTIONS = 'executions'
 export const S3_PREFIX_TEST_EXECUTIONS = 'test-executions'
 
-export function buildS3Key(execution: {
+export const buildS3Key = (execution: {
   flowId: string
   id: string
   createdAt: Date | string
   testRun: boolean
-}): string {
+}): string => {
   // Partition by SGT so re-hydration matches user-reported run times.
   // pg returns TIMESTAMP columns as Date objects; handle both Date and string.
   const sgt = DateTime.fromJSDate(

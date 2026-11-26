@@ -21,21 +21,20 @@ const FLOW_C = '2d7d7c6c-3a9c-4a33-9b17-2d4d1d2c3c33'
 const NOW = Date.UTC(2026, 9, 20, 4, 0, 0)
 const GRACE_SECONDS = 900
 
-function scheduleEntries(runTimes: [string, number][]) {
-  return new Map(
+const scheduleEntries = (runTimes: [string, number][]) =>
+  new Map(
     runTimes.map(([flowId, runTimeMillis]) => [
       flowId,
       { member: `flow-${flowId}`, runTimeMillis },
     ]),
   )
-}
 
-function classify({
+const classify = ({
   publishedFlowIds,
   ...input
 }: Omit<Parameters<typeof classifySchedules>[0], 'publishedPipes'> & {
   publishedFlowIds: string[]
-}) {
+}) => {
   const { missingPipes, overduePipes } = classifySchedules({
     ...input,
     publishedPipes: publishedFlowIds.map((flowId) => ({

@@ -8,7 +8,7 @@ import type { Connection, Resolvers } from '../__generated__/types.generated'
 type ConnectionResolver = NonNullable<Resolvers['Connection']>
 
 // Parent is always a Connection model row, so key is never null in practice.
-function requireKey(connection: Connection): string {
+const requireKey = (connection: Connection): string => {
   if (!connection.key) {
     throw new Error('Connection is missing key')
   }
@@ -16,7 +16,7 @@ function requireKey(connection: Connection): string {
   return connection.key
 }
 
-function storedScreenName(connection: Connection): string {
+const storedScreenName = (connection: Connection): string => {
   const screenName = connection.formattedData?.screenName
 
   return typeof screenName === 'string' ? screenName : ''
@@ -46,7 +46,7 @@ const environment: ConnectionResolver['environment'] = async (parent) => {
   )
 }
 
-function storedGeneration(formattedData: unknown): string | null {
+const storedGeneration = (formattedData: unknown): string | null => {
   const generation =
     formattedData &&
     typeof formattedData === 'object' &&

@@ -17,9 +17,8 @@ export interface PreviewStep extends IStep {
 }
 
 /** Whether the step is an MRF approval stage, in a pipe or in a proposal. */
-export function isApprovalPreviewStep(step: PreviewStep): boolean {
-  return step.isApproval === true || isMrfApprovalStep(step)
-}
+export const isApprovalPreviewStep = (step: PreviewStep): boolean =>
+  step.isApproval === true || isMrfApprovalStep(step)
 
 export type PreviewItem =
   | { type: 'step'; step: PreviewStep }
@@ -31,7 +30,7 @@ export type PreviewItem =
  * legacy derived extent (up to the next if-then or the end) for a step that
  * carries neither a marker nor a metadata count.
  */
-function getIfThenChildCount(steps: PreviewStep[], index: number): number {
+const getIfThenChildCount = (steps: PreviewStep[], index: number): number => {
   const ifThenStep = steps[index]
 
   const endStepId = ifThenStep.endStepId ?? ifThenStep.config?.endStepId
@@ -66,7 +65,9 @@ function getIfThenChildCount(steps: PreviewStep[], index: number): number {
  * the editor renders: If blocks with a bounded extent, and a for-each whose
  * body is every later step.
  */
-export function buildPreviewItems(actionSteps: PreviewStep[]): PreviewItem[] {
+export const buildPreviewItems = (
+  actionSteps: PreviewStep[],
+): PreviewItem[] => {
   const items: PreviewItem[] = []
   let index = 0
 
@@ -106,10 +107,10 @@ export function buildPreviewItems(actionSteps: PreviewStep[]): PreviewItem[] {
  * The editor withholds the check on an empty block. A lone blank
  * placeholder counts as empty.
  */
-export function isTestedPreviewBlock(
+export const isTestedPreviewBlock = (
   item: Extract<PreviewItem, { type: 'ifThenBlock' | 'forEachBlock' }>,
   completedStepIds: ReadonlySet<string>,
-): boolean {
+): boolean => {
   const blockStep =
     item.type === 'ifThenBlock' ? item.ifThenStep : item.forEachStep
 
@@ -131,7 +132,7 @@ export function isTestedPreviewBlock(
 }
 
 /** Every step inside `item`, at any depth, in position order. */
-export function flattenPreviewItem(item: PreviewItem): PreviewStep[] {
+export const flattenPreviewItem = (item: PreviewItem): PreviewStep[] => {
   switch (item.type) {
     case 'step': {
       return [item.step]

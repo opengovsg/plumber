@@ -17,13 +17,13 @@ import Flow from '@/models/flow'
 import Step from '@/models/step'
 
 // An UnrecoverableError that replaced the original error carries it as cause.
-function getFailedJobKind(err: Error): StepErrorKind {
+const getFailedJobKind = (err: Error): StepErrorKind => {
   const hasOwnKind = err instanceof StepError || err instanceof RetriableError
 
   return getStepErrorKind(hasOwnKind ? err : err.cause)
 }
 
-async function findAppKey(stepId: string): Promise<string | undefined> {
+const findAppKey = async (stepId: string): Promise<string | undefined> => {
   try {
     return (await Step.query().findById(stepId))?.appKey
   } catch {
@@ -35,7 +35,7 @@ async function findAppKey(stepId: string): Promise<string | undefined> {
 /**
  * A step deleted while its job was queued leaves nothing to run, so Plumber did not fail.
  */
-async function isStepDeleted(stepId: string): Promise<boolean> {
+const isStepDeleted = async (stepId: string): Promise<boolean> => {
   try {
     const step = await Step.query().withSoftDeleted().findById(stepId)
     return step?.deletedAt != null
@@ -59,11 +59,11 @@ async function isStepDeleted(stepId: string): Promise<boolean> {
  *    moves it straight to the failed set on the resolve path), so its
  *    side-effects MUST be run inline rather than via the fan-out.
  */
-export async function handleFailedJob(
+export const handleFailedJob = async (
   failedJob: JobPro<IActionJobData>,
   err: Error,
   queueName: string,
-): Promise<void> {
+): Promise<void> => {
   const { flowId, executionId, stepId } = failedJob.data
 
   // The job will be retried if:

@@ -229,31 +229,29 @@ describe(writeMutationLogDays, () => {
     ])
   })
 
-  function statsClient(mcpStatistics: { bytesScanned?: number }) {
-    return {
-      send: vi.fn(async (command: unknown) => {
-        if (command instanceof StartQueryCommand) {
-          return {
-            queryId:
-              command.input.queryString === MUTATION_LOG_QUERY
-                ? 'mutations'
-                : 'mcp',
-          }
+  const statsClient = (mcpStatistics: { bytesScanned?: number }) => ({
+    send: vi.fn(async (command: unknown) => {
+      if (command instanceof StartQueryCommand) {
+        return {
+          queryId:
+            command.input.queryString === MUTATION_LOG_QUERY
+              ? 'mutations'
+              : 'mcp',
         }
-        if (command instanceof GetQueryResultsCommand) {
-          return {
-            status: 'Complete',
-            results: [],
-            statistics:
-              command.input.queryId === 'mutations'
-                ? { bytesScanned: 300 }
-                : mcpStatistics,
-          }
+      }
+      if (command instanceof GetQueryResultsCommand) {
+        return {
+          status: 'Complete',
+          results: [],
+          statistics:
+            command.input.queryId === 'mutations'
+              ? { bytesScanned: 300 }
+              : mcpStatistics,
         }
-        throw new Error('unexpected command')
-      }),
-    }
-  }
+      }
+      throw new Error('unexpected command')
+    }),
+  })
 
   it("logs the bytes scanned and query count of both of the day's queries", async () => {
     await writeMutationLogDays({
@@ -366,28 +364,25 @@ describe(writeMutationLogDays, () => {
   })
 })
 
-function toArrayBuffer(file: Buffer): ArrayBuffer {
-  return file.buffer.slice(
+const toArrayBuffer = (file: Buffer): ArrayBuffer =>
+  file.buffer.slice(
     file.byteOffset,
     file.byteOffset + file.byteLength,
   ) as ArrayBuffer
-}
 
-function row(flowId: string | null, ms: number): MutationLogRow {
-  return {
-    ts: new Date(ms),
-    user_id: null,
-    operation: 'updateFlow',
-    flow_id: flowId,
-    step_id: null,
-    table_id: null,
-    connection_id: null,
-    app_key: null,
-    action_key: null,
-    resource_id: null,
-    http_status: 200,
-  }
-}
+const row = (flowId: string | null, ms: number): MutationLogRow => ({
+  ts: new Date(ms),
+  user_id: null,
+  operation: 'updateFlow',
+  flow_id: flowId,
+  step_id: null,
+  table_id: null,
+  connection_id: null,
+  app_key: null,
+  action_key: null,
+  resource_id: null,
+  http_status: 200,
+})
 
 describe(sortForFlowSearch, () => {
   it('orders by flow_id, then time, with rows without a pipe last', () => {

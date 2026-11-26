@@ -153,7 +153,7 @@ export interface UseChatStreamOptions {
   initialMessages?: Message[]
 }
 
-export function useChatStream(options: UseChatStreamOptions) {
+export const useChatStream = (options: UseChatStreamOptions) => {
   const toast = useToast()
   const showSessionExpiredToast = useSessionExpiredToast()
   const navigate = useNavigate()

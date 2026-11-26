@@ -16,10 +16,10 @@ const OUTCOME_TAGS: Record<ExecutionOutcome, string> = {
 /**
  * Feeds the pipe-run SLA, which counts real runs only.
  */
-export function countExecutionEnd(
+export const countExecutionEnd = (
   ended: Pick<Execution, 'testRun'> | undefined,
   outcome: ExecutionOutcome,
-): void {
+): void => {
   if (!ended || ended.testRun) {
     return
   }

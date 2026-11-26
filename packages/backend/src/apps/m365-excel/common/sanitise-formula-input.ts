@@ -26,7 +26,7 @@ const BLACKLISTED_FORMULAS_REGEX = new RegExp(
  * https://owasp.org/www-community/attacks/CSV_Injection
  * Note that excel formulas are case-insensitive
  */
-export function sanitiseInputValue(value: string): string {
+export const sanitiseInputValue = (value: string): string => {
   // sanity check: null or empty string
   if (!value) {
     return value

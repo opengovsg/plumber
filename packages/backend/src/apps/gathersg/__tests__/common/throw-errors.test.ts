@@ -5,19 +5,18 @@ import StepError from '@/errors/step'
 import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import throwGatherSGStepError from '../../common/throw-errors'
 
-function gatherError(
+const gatherError = (
   status: number | undefined,
   error?: Record<string, unknown>,
   code?: string,
-) {
-  return makeHttpError({
+) =>
+  makeHttpError({
     status,
     data: error ? { error, traceId: 'trace-1' } : undefined,
     code,
   })
-}
 
-function catchStepError(error: ReturnType<typeof makeHttpError>): StepError {
+const catchStepError = (error: ReturnType<typeof makeHttpError>): StepError => {
   try {
     throwGatherSGStepError(error)
   } catch (error_) {
@@ -31,9 +30,7 @@ function catchStepError(error: ReturnType<typeof makeHttpError>): StepError {
   throw new Error('throwGatherSGStepError did not throw')
 }
 
-function readName(error: StepError): string {
-  return JSON.parse(error.message).name
-}
+const readName = (error: StepError): string => JSON.parse(error.message).name
 
 describe(throwGatherSGStepError, () => {
   it.each([

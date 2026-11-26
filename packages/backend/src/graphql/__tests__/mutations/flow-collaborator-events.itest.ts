@@ -21,15 +21,14 @@ vi.mock(import('@/helpers/server-events'), () => ({
 
 const capture = vi.mocked(captureServerEvent)
 
-function sentEvents() {
-  return capture.mock.calls.map(([event]) => ({
+const sentEvents = () =>
+  capture.mock.calls.map(([event]) => ({
     event: event.event,
     ...event.properties,
   }))
-}
 
 // Waits until another connection is blocked on a row lock, so the test commits only after the mutation reaches it.
-async function waitForLockWait(): Promise<void> {
+const waitForLockWait = async (): Promise<void> => {
   for (let i = 0; i < 100; i++) {
     const { rows } = await Flow.knex().raw(
       "select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
@@ -50,7 +49,7 @@ describe('flow collaborator events', () => {
   let flow: Flow
   let collaborator: User
 
-  async function upsert(role: 'editor' | 'viewer') {
+  const upsert = async (role: 'editor' | 'viewer') => {
     await upsertFlowCollaborator(
       {},
       { input: { flowId: flow.id, email: collaborator.email, role } },

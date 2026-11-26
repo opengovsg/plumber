@@ -47,7 +47,7 @@ const COMMUNITY_TEMPLATE_ICONS = [
  * Community templates have no icon. Hashing the id keeps each one's icon the
  * same across renders, visits and views.
  */
-export function getTemplateIconName({
+export const getTemplateIconName = ({
   id,
   iconName,
   isBuiltIn,
@@ -55,7 +55,7 @@ export function getTemplateIconName({
   id: string
   iconName?: string
   isBuiltIn?: boolean
-}): string | undefined {
+}): string | undefined => {
   if (iconName || isBuiltIn) {
     return iconName
   }
@@ -97,11 +97,11 @@ const UNFILLED_PLACEHOLDER_REGEX = /<<[a-z_]+>>/
  * Prefers the step's own table, since a template can create several tiles.
  * Returns '' if a placeholder stays unfilled, to avoid showing a broken link.
  */
-export function replacePlaceholdersForHelpMessage(
+export const replacePlaceholdersForHelpMessage = (
   appEventKey?: string,
   templateConfig?: IFlowTemplateConfig,
   stepTableId?: string,
-): string {
+): string => {
   if (!appEventKey || !templateConfig) {
     return ''
   }

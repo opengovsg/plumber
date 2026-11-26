@@ -48,7 +48,7 @@ const DEFAULT_RECIPIENTS: NotificationRecipients[] = []
 
 const DEFAULT_FREQUENCY = Frequency.Once
 
-function NotificationFormFields() {
+const NotificationFormFields = () => {
   const { flow, hasCollaborators } = useContext(EditorSettingsContext)
   const isReadOnly = flow?.role === 'viewer'
 

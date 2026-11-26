@@ -5,19 +5,17 @@ import StepError from '@/errors/step'
 
 import { evaluateConditionGroups } from '../../common/evaluate-condition-groups'
 
-function row(overrides: Partial<IConditionRow>): IConditionRow {
-  return {
-    field: 'a',
-    is: 'is',
-    condition: 'equals',
-    text: 'a',
-    ...overrides,
-  }
-}
+const row = (overrides: Partial<IConditionRow>): IConditionRow => ({
+  field: 'a',
+  is: 'is',
+  condition: 'equals',
+  text: 'a',
+  ...overrides,
+})
 
-function group(...rows: IConditionRow[]): IMultiRowGroup<IConditionRow> {
-  return { rows }
-}
+const group = (...rows: IConditionRow[]): IMultiRowGroup<IConditionRow> => ({
+  rows,
+})
 
 describe(evaluateConditionGroups, () => {
   it('returns false for an empty group array', () => {
@@ -79,7 +77,9 @@ describe(evaluateConditionGroups, () => {
     ).toThrow(/condition group 2/)
   })
 
-  function catchStepError(groups: IMultiRowGroup<IConditionRow>[]): StepError {
+  const catchStepError = (
+    groups: IMultiRowGroup<IConditionRow>[],
+  ): StepError => {
     try {
       evaluateConditionGroups(groups)
     } catch (error) {

@@ -25,7 +25,9 @@ interface PostmanApiErrorData {
 // Until this is fixed, we will retry these requests on behalf of the user
 const POSTMAN_RETRIABLE_HTTP_CODES = new Set([500, 502, 504, 520, 524])
 
-export function getPostmanErrorStatus(error: unknown): PostmanEmailSendStatus {
+export const getPostmanErrorStatus = (
+  error: unknown,
+): PostmanEmailSendStatus => {
   if (!(error instanceof HttpError)) {
     return 'ERROR'
   }
@@ -80,7 +82,7 @@ export function getPostmanErrorStatus(error: unknown): PostmanEmailSendStatus {
  *  - NotFoundException (404): configuration set does not exist
  *  - InternalServiceErrorException (500): SES internal error
  */
-export function getSesErrorStatus(error: unknown): PostmanEmailSendStatus {
+export const getSesErrorStatus = (error: unknown): PostmanEmailSendStatus => {
   if (!(error instanceof Error)) {
     return 'ERROR'
   }
@@ -130,7 +132,7 @@ export function getSesErrorStatus(error: unknown): PostmanEmailSendStatus {
 }
 
 // Network failures and timeouts never reach AWS, so the SDK does not wrap them in its exception class.
-function isAwsNetworkError(error: unknown): boolean {
+const isAwsNetworkError = (error: unknown): boolean => {
   if (!(error instanceof Error) || error instanceof ServiceException) {
     return false
   }
@@ -141,7 +143,7 @@ function isAwsNetworkError(error: unknown): boolean {
 }
 
 // Postman 4xx and SES service errors reaching the catch-all stem from Plumber's API key or SES setup.
-function getCatchAllKind(error: unknown): StepErrorKind {
+const getCatchAllKind = (error: unknown): StepErrorKind => {
   if (!(error instanceof HttpError)) {
     return isAwsNetworkError(error) ? 'third-party' : 'internal'
   }
@@ -155,13 +157,13 @@ function getCatchAllKind(error: unknown): StepErrorKind {
   return status >= 500 ? 'third-party' : 'internal'
 }
 
-function getInvalidAttachmentSolution({
+const getInvalidAttachmentSolution = ({
   invalidAttachments,
   showAttachmentsList = true,
 }: {
   invalidAttachments: string[]
   showAttachmentsList?: boolean
-}) {
+}) => {
   if (showAttachmentsList) {
     return `The following attachment(s) are not supported by Postman and have been removed from the email:
     \n${invalidAttachments
@@ -176,7 +178,7 @@ function getInvalidAttachmentSolution({
   `
 }
 
-export function throwPostmanStepError({
+export const throwPostmanStepError = ({
   $,
   status,
   error,
@@ -192,7 +194,7 @@ export function throwPostmanStepError({
   blacklistedRecipients: string[]
   invalidAttachments: string[]
   isRetryWithoutAttachments: boolean
-}) {
+}) => {
   const hasInvalidAttachments = invalidAttachments.length > 0
 
   const invalidAttachmentsSolution = getInvalidAttachmentSolution({

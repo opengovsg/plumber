@@ -34,11 +34,11 @@ import { requestSchema, responseSchema } from './schema'
  * One snapshot taken immediately before the PATCH keeps that window as
  * small as we can make it from here.
  */
-async function getExistingAttachmentUuids(
+const getExistingAttachmentUuids = async (
   $: IGlobalVariable,
   caseUuid: string,
   fields: string[],
-): Promise<Map<string, string[]>> {
+): Promise<Map<string, string[]>> => {
   const { data } = await $.http.get<{ data: GatherSGCase }>(
     '/cases/:caseUuid',
     {

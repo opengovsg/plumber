@@ -35,7 +35,7 @@ const liteLlmErrorDataSchema = z.object({
   }),
 })
 
-function isAbortError(error: unknown): boolean {
+const isAbortError = (error: unknown): boolean => {
   if (error == null || typeof error !== 'object') {
     return false
   }
@@ -56,13 +56,12 @@ function isAbortError(error: unknown): boolean {
  * configured with model fallbacks, so failure messages are often long strings
  * with repeated fallback-attempt details.
  */
-function looksLikeProviderNoise(message: string): boolean {
-  return /litellm|openai\.|bedrock|anthropic|rate.?limit|context.?length|token.?limit|APICallError|Error code:\s*\d+/i.test(
+const looksLikeProviderNoise = (message: string): boolean =>
+  /litellm|openai\.|bedrock|anthropic|rate.?limit|context.?length|token.?limit|APICallError|Error code:\s*\d+/i.test(
     message,
   )
-}
 
-function extractProviderMessage(error: APICallError): string {
+const extractProviderMessage = (error: APICallError): string => {
   const parsedData = liteLlmErrorDataSchema.safeParse(error.data)
 
   if (parsedData.success) {
@@ -72,7 +71,7 @@ function extractProviderMessage(error: APICallError): string {
   return error.message
 }
 
-function mapStatusToMessage(statusCode: number | undefined): string | null {
+const mapStatusToMessage = (statusCode: number | undefined): string | null => {
   if (statusCode === 429) {
     return 'The AI service is temporarily busy. Please try again in a moment.'
   }
@@ -92,7 +91,7 @@ function mapStatusToMessage(statusCode: number | undefined): string | null {
   return null
 }
 
-function mapProviderMessage(message: string): string {
+const mapProviderMessage = (message: string): string => {
   if (/rate.?limit|429/i.test(message)) {
     return 'The AI service is temporarily busy. Please try again in a moment.'
   }
@@ -112,7 +111,7 @@ function mapProviderMessage(message: string): string {
   return AI_CHAT_GENERIC_ERROR_MESSAGE
 }
 
-function mapApiCallError(error: APICallError): string {
+const mapApiCallError = (error: APICallError): string => {
   const fromStatus = mapStatusToMessage(error.statusCode)
 
   if (fromStatus) {
@@ -133,7 +132,7 @@ function mapApiCallError(error: APICallError): string {
  * - `APICallError` / litellm noise → mapped or generic
  * - Anything else → generic (never forward raw provider / stack text)
  */
-export function getAiChatErrorMessage(error: unknown): string {
+export const getAiChatErrorMessage = (error: unknown): string => {
   if (error == null) {
     return AI_CHAT_GENERIC_ERROR_MESSAGE
   }

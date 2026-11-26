@@ -1,9 +1,9 @@
 import type { QueuePro, WorkerPro } from '@taskforcesh/bullmq-pro'
 
-export async function flushQueue(
+export const flushQueue = async (
   queue: QueuePro,
   worker: WorkerPro,
-): Promise<void> {
+): Promise<void> => {
   await queue.pause()
   await worker.pause()
 
@@ -23,7 +23,7 @@ export interface WorkerState {
   ][]
 }
 
-export async function backupWorker(worker: WorkerPro): Promise<WorkerState> {
+export const backupWorker = async (worker: WorkerPro): Promise<WorkerState> => {
   const listeners: WorkerState['listeners'] = []
 
   for (const eventName of worker.eventNames()) {
@@ -35,10 +35,10 @@ export async function backupWorker(worker: WorkerPro): Promise<WorkerState> {
   }
 }
 
-export async function restoreWorker(
+export const restoreWorker = async (
   worker: WorkerPro,
   originalWorkerState: WorkerState,
-): Promise<void> {
+): Promise<void> => {
   worker.removeAllListeners()
 
   for (const [eventName, eventListeners] of originalWorkerState.listeners) {

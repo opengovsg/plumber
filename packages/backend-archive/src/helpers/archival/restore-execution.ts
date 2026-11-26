@@ -7,10 +7,10 @@ export interface RestoreResult {
   stepsInserted: number
 }
 
-export async function restoreExecution(
+export const restoreExecution = async (
   payload: ArchivedPayload,
   knexClient: Knex,
-): Promise<RestoreResult> {
+): Promise<RestoreResult> => {
   const { execution, steps } = payload
   let executionInserted = false
   let stepsInserted = 0

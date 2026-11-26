@@ -27,7 +27,7 @@ interface FileSizeValidationResult {
   error?: string
 }
 
-export function formatFileSizeToStr(sizeInBytes: number): string {
+export const formatFileSizeToStr = (sizeInBytes: number): string => {
   if (sizeInBytes < KB) {
     return `${sizeInBytes} B` // Bytes
   } else if (sizeInBytes < MB) {
@@ -41,35 +41,32 @@ export function formatFileSizeToStr(sizeInBytes: number): string {
   return `${sizeInMB} MB`
 }
 
-function sortAttachmentsByUpdatedAt(options: CheckboxVariable[]) {
-  return [...options].sort((a, b) => {
+const sortAttachmentsByUpdatedAt = (options: CheckboxVariable[]) =>
+  [...options].sort((a, b) => {
     if (!a.updatedAt || !b.updatedAt) {
       return 0
     }
 
     return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
   })
-}
 
-export function createUpdateFlowConfigInput(
+export const createUpdateFlowConfigInput = (
   flowId: string,
   attachments: string[],
-) {
-  return {
-    variables: {
-      input: {
-        id: flowId,
-        attachments,
-      },
+) => ({
+  variables: {
+    input: {
+      id: flowId,
+      attachments,
     },
-  }
-}
+  },
+})
 
-export function createUpdateStep(
+export const createUpdateStep = (
   flow: IFlow,
   formValues: FieldValues,
   updatedAttachments: string[],
-) {
+) => {
   const { appKey, id, key, parameters, connection } = formValues
 
   const mutationInput: Record<string, unknown> = {
@@ -95,9 +92,9 @@ export function createUpdateStep(
   return mutationInput
 }
 
-export function reformatToCheckboxVariables(
+export const reformatToCheckboxVariables = (
   options: CheckboxVariable[],
-): CheckboxVariable[] {
+): CheckboxVariable[] => {
   if (options.length === 0) {
     return []
   }
@@ -125,9 +122,9 @@ export function reformatToCheckboxVariables(
   })
 }
 
-export function reformatToAttachmentConfig(
+export const reformatToAttachmentConfig = (
   options: CheckboxVariable[],
-): AttachmentConfigInput[] {
+): AttachmentConfigInput[] => {
   if (options.length === 0) {
     return []
   }
@@ -145,12 +142,12 @@ export function reformatToAttachmentConfig(
   })
 }
 
-export function validateFiles(
+export const validateFiles = (
   file: File | CheckboxVariable,
   options: CheckboxVariable[],
   currentSelection: string[],
   maxFiles: number = MAX_ATTACHMENT_COUNT,
-): FileSizeValidationResult {
+): FileSizeValidationResult => {
   const fileSize = file.size ?? 0
 
   const selectedOptions = options.filter((o) =>
@@ -189,9 +186,9 @@ export function validateFiles(
   return { isValid: true }
 }
 
-export function validateFileSize(
+export const validateFileSize = (
   file: File | CheckboxVariable,
-): FileSizeValidationResult {
+): FileSizeValidationResult => {
   const fileSize = file.size ?? 0
 
   if (fileSize > MAX_ATTACHMENT_FILE_SIZE_BYTES) {
@@ -204,7 +201,7 @@ export function validateFileSize(
   return { isValid: true }
 }
 
-export function validateFileExtension(file: File): FileSizeValidationResult {
+export const validateFileExtension = (file: File): FileSizeValidationResult => {
   const parts = file.name.split('.')
   const extension = parts.length > 1 ? parts.pop()?.toLowerCase() : undefined
 

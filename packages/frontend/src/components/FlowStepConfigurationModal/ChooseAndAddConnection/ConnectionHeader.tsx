@@ -4,31 +4,29 @@ import { BiQuestionMark, BiTransferAlt } from 'react-icons/bi'
 
 import mainLogo from '@/assets/logo.svg'
 
-function AppLogoBox({ imageUrl }: { imageUrl: string }) {
-  return (
-    <Box
-      boxSize={14}
-      borderRadius="lg"
-      border="1px solid"
-      borderColor="gray.200"
-      boxShadow="sm"
-      display="flex"
-      alignItems="center"
-      justifyContent="center"
-      p={2}
-    >
-      <Image
-        src={imageUrl}
-        boxSize={10}
-        borderStyle="solid"
-        fit="contain"
-        fallback={
-          <Icon boxSize={10} as={BiQuestionMark} color="base.content.default" />
-        }
-      />
-    </Box>
-  )
-}
+const AppLogoBox = ({ imageUrl }: { imageUrl: string }) => (
+  <Box
+    boxSize={14}
+    borderRadius="lg"
+    border="1px solid"
+    borderColor="gray.200"
+    boxShadow="sm"
+    display="flex"
+    alignItems="center"
+    justifyContent="center"
+    p={2}
+  >
+    <Image
+      src={imageUrl}
+      boxSize={10}
+      borderStyle="solid"
+      fit="contain"
+      fallback={
+        <Icon boxSize={10} as={BiQuestionMark} color="base.content.default" />
+      }
+    />
+  </Box>
+)
 
 interface ConnectionHeaderProps {
   selectedApp: IApp

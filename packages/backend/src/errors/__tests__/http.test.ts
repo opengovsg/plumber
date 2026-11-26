@@ -43,14 +43,13 @@ describe('http error', () => {
   })
 
   describe('request config', () => {
-    function makeError(config: Partial<InternalAxiosRequestConfig>) {
-      return new HttpError(
+    const makeError = (config: Partial<InternalAxiosRequestConfig>) =>
+      new HttpError(
         new AxiosError('test error', AxiosError.ERR_BAD_REQUEST, {
           headers: new AxiosHeaders(),
           ...config,
         }),
       )
-    }
 
     it('drops the request body, params and auth', () => {
       const httpError = makeError({

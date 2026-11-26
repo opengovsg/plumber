@@ -1,6 +1,6 @@
 import { HEX_ENCODED_FIELD_PREFIX, INVALID_CHAR_REGEX } from './constants'
 
-export function processFields(fields: Record<string, any>) {
+export const processFields = (fields: Record<string, any>) => {
   const processedFields: Record<string, any> = {}
 
   for (const [key, value] of Object.entries(fields)) {
@@ -18,7 +18,7 @@ export function processFields(fields: Record<string, any>) {
   return processedFields
 }
 
-export function decodeFieldName(key: string): string {
+export const decodeFieldName = (key: string): string => {
   // decode hex encoded field name to get the original field name
   let decodedLabel: string
 

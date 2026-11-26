@@ -47,7 +47,7 @@ type AdvanceAfterStepInput = Pick<
  * It throws in exactly the same cases as before (failed step, failed enqueue),
  * so the worker processor's control flow is unchanged.
  */
-export async function advanceAfterStep({
+export const advanceAfterStep = async ({
   processResult,
   currStep,
   context,
@@ -60,7 +60,7 @@ export async function advanceAfterStep({
     worker: WorkerPro<IActionJobData>
     job: JobPro<IActionJobData>
   }
-}): Promise<void> {
+}): Promise<void> => {
   const {
     flowId,
     executionId,

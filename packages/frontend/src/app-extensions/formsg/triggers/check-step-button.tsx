@@ -23,32 +23,30 @@ interface FormSGMenuItemProps {
   onClick: () => void
 }
 
-function FormSGMenuItem({
+const FormSGMenuItem = ({
   icon,
   title,
   description,
   isSelected,
   onClick,
-}: FormSGMenuItemProps) {
-  return (
-    <MenuItem
-      display="block"
-      bg={isSelected ? 'primary.50' : undefined}
-      _hover={{
-        bg: 'grey.100',
-      }}
-      onClick={onClick}
-    >
-      <Flex alignItems="center" gap={2}>
-        <Icon as={icon} fontSize={20} mb={0.5} />
-        <Text textStyle="body-1">{title}</Text>
-      </Flex>
-      <Text textStyle="body-2" mt={1} color="secondary.500">
-        {description}
-      </Text>
-    </MenuItem>
-  )
-}
+}: FormSGMenuItemProps) => (
+  <MenuItem
+    display="block"
+    bg={isSelected ? 'primary.50' : undefined}
+    _hover={{
+      bg: 'grey.100',
+    }}
+    onClick={onClick}
+  >
+    <Flex alignItems="center" gap={2}>
+      <Icon as={icon} fontSize={20} mb={0.5} />
+      <Text textStyle="body-1">{title}</Text>
+    </Flex>
+    <Text textStyle="body-2" mt={1} color="secondary.500">
+      {description}
+    </Text>
+  </MenuItem>
+)
 
 export default function FormSGCheckAgainButton({
   buttonProps,

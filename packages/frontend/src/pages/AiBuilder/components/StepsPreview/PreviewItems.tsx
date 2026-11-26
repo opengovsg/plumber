@@ -22,7 +22,7 @@ interface PreviewItemsProps {
   effectiveActiveStepId: string | null
 }
 
-function itemKey(item: PreviewItem): string {
+const itemKey = (item: PreviewItem): string => {
   switch (item.type) {
     case 'step': {
       return `step-${item.step.id ?? item.step.position}`
@@ -39,13 +39,11 @@ function itemKey(item: PreviewItem): string {
 }
 
 /** The vertical line between two consecutive top-level or nested items. */
-function Connector({ isNested }: { isNested: boolean }) {
-  return (
-    <Flex justifyContent="center" h={isNested ? 6 : 12}>
-      <Divider orientation="vertical" borderColor="base.divider.medium" />
-    </Flex>
-  )
-}
+const Connector = ({ isNested }: { isNested: boolean }) => (
+  <Flex justifyContent="center" h={isNested ? 6 : 12}>
+    <Divider orientation="vertical" borderColor="base.divider.medium" />
+  </Flex>
+)
 
 /**
  * Renders the action steps in editor order: plain steps, If blocks with the

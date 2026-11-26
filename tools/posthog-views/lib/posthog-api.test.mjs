@@ -6,7 +6,7 @@ import { buildApi } from './posthog-api.mjs'
 const BASE = 'https://ph.test/api/environments/1/warehouse_saved_queries/'
 
 // Answers each request from a table keyed by method and URL, and records what was sent.
-function fakePostHog(responses) {
+const fakePostHog = (responses) => {
   const calls = []
   const fetchImpl = async (url, init) => {
     calls.push({

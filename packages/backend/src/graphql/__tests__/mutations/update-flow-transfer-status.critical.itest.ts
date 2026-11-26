@@ -63,9 +63,8 @@ describe('updateFlowTransferStatus replay protection', () => {
     })
   })
 
-  async function getFlowOwnerId(): Promise<string> {
-    return (await Flow.query().findById(mockFlow.id))!.userId
-  }
+  const getFlowOwnerId = async (): Promise<string> =>
+    (await Flow.query().findById(mockFlow.id))!.userId
 
   // Rule A
   it('does not let the new owner approve a cancelled transfer', async () => {

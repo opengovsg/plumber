@@ -76,9 +76,9 @@ const formComboboxOptions = (
   return result
 }
 
-function ControlledAutocomplete(
+const ControlledAutocomplete = (
   props: ControlledAutocompleteProps,
-): React.ReactElement {
+): React.ReactElement => {
   const { control, getValues } = useFormContext()
 
   const {

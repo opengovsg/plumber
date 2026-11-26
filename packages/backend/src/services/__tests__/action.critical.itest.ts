@@ -32,10 +32,10 @@ const run = vi.fn()
 const enqueueActionJob = vi.fn()
 let logger: ReturnType<typeof spyOnLogger>
 
-async function createFlow(
+const createFlow = async (
   actions: StepSpec[],
   { active }: { active: boolean },
-): Promise<{ flow: Flow; actionSteps: Step[] }> {
+): Promise<{ flow: Flow; actionSteps: Step[] }> => {
   const user = await User.query().findOne({ email: 'tester@open.gov.sg' })
   const flow = await Flow.query().insertGraphAndFetch({
     userId: user!.id,
@@ -67,7 +67,7 @@ async function createFlow(
   return { flow, actionSteps }
 }
 
-async function processStep({
+const processStep = async ({
   flow,
   step,
   testRun = false,
@@ -77,7 +77,7 @@ async function processStep({
   step: Step
   testRun?: boolean
   iteration?: number
-}) {
+}) => {
   const execution = await Execution.query().insertAndFetch({
     flowId: flow.id,
     testRun,

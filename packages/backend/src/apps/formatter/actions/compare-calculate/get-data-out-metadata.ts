@@ -9,9 +9,9 @@ import type { IDataOutMetadata, IExecutionStep } from '@plumber/types'
  * - calculate     → a numeric `result` + `absolute` + `unit`
  * We tell them apart by the presence of the `unit` key in `dataOut`.
  */
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   executionStep: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut } = executionStep
 
   if (!dataOut) {

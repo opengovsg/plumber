@@ -3,14 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 
 import verifyCredentials from '../../auth/verify-credentials'
 
-function buildGlobalVariable(headers: string): IGlobalVariable {
-  return {
+const buildGlobalVariable = (headers: string): IGlobalVariable =>
+  ({
     auth: {
       set: vi.fn(),
       data: { label: 'My API', headers },
     },
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
 describe('verifyCredentials', () => {
   it('saves ordinary headers', async () => {

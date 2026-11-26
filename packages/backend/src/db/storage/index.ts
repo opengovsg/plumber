@@ -12,7 +12,7 @@ import { TRACK_FEEDBACK_TEMPLATE } from './track-feedback'
 import { UPDATE_MAILING_LISTS_TEMPLATE } from './update-mailing-lists-v2'
 
 // Helper function to ensure templates cannot be modified
-function deepFreeze<T>(object: T): T {
+const deepFreeze = <T>(object: T): T => {
   if (Array.isArray(object)) {
     object.forEach(deepFreeze)
   } else {

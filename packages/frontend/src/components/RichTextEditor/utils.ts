@@ -42,10 +42,10 @@ export type VariableInfoMap = Map<string, VariableInfo>
 // no braces) label/value maps used outside the live editor, e.g. AI
 // Builder's read-only step preview. No table support: callers needing
 // table-variable rendering should use genVariableInfoMap instead.
-export function buildVariableInfoMapFromPaths(
+export const buildVariableInfoMapFromPaths = (
   labelsByPath: Map<string, string>,
   valuesByPath: Map<string, string>,
-): VariableInfoMap {
+): VariableInfoMap => {
   const map: VariableInfoMap = new Map()
 
   for (const [path, value] of valuesByPath) {
@@ -72,12 +72,12 @@ export const GLOBAL_VARIABLE_REGEX = new RegExp(VARIABLE_REGEX, 'g')
 /**
  * Used to generate substituted string for hyperlink checking
  */
-export function simpleSubstitute(
+export const simpleSubstitute = (
   original: string,
   varInfo: VariableInfoMap,
   renderer: TableRenderer = createTableRenderer(),
-): string {
-  return original.replaceAll(GLOBAL_VARIABLE_REGEX, (match) => {
+): string =>
+  original.replaceAll(GLOBAL_VARIABLE_REGEX, (match) => {
     const id = match.replace('{{', '').replace('}}', '')
     // Table variables (id ends with a `|hexModifier`) resolve to the rendered
     // HTML table, mirroring the backend's computeParameters. This keeps the
@@ -93,7 +93,6 @@ export function simpleSubstitute(
 
     return varInfoForNode?.testRunValue || ''
   })
-}
 
 /**
  * Extracts every row's data from a table variable for the email preview.
@@ -104,9 +103,9 @@ export function simpleSubstitute(
  * value is always valid JSON from that single producer, so no parse guard is
  * needed; a malformed value should surface loudly rather than silently degrade.
  */
-function extractAllTableRows(
+const extractAllTableRows = (
   tableVar: TableVariable,
-): Record<string, unknown>[] {
+): Record<string, unknown>[] => {
   const parsed = JSON.parse(tableVar.value as string) as {
     rows?: { data?: Record<string, unknown> }[]
   }
@@ -114,9 +113,9 @@ function extractAllTableRows(
   return (parsed.rows ?? []).map((row) => row?.data ?? {})
 }
 
-export function genVariableInfoMap(
+export const genVariableInfoMap = (
   stepsWithVariables: StepWithVariables[],
-): VariableInfoMap {
+): VariableInfoMap => {
   const result: VariableInfoMap = new Map()
 
   for (const [stepPosition, step] of stepsWithVariables.entries()) {
@@ -157,10 +156,10 @@ export function genVariableInfoMap(
  * DO NOT TRY to construct TableVariable div differently because the TableVariable id always changes when different columns are selected.
  * Instead, derive the values from the actual TableVariable in the TableVariablePill.tsx
  */
-function constructVariableElement(
+const constructVariableElement = (
   varInfo: VariableInfoMap,
   id: string,
-): NodeHTMLElement {
+): NodeHTMLElement => {
   const idComponents = id.split('.')
   const varInfoForNode = varInfo.get(`{{${id}}}`)
   const value = varInfoForNode?.testRunValue || ''
@@ -182,10 +181,10 @@ function constructVariableElement(
   return el
 }
 
-function substituteTemplateStringWithSpan(
+const substituteTemplateStringWithSpan = (
   s: string,
   varInfo: VariableInfoMap,
-): Node[] {
+): Node[] => {
   const substrings = s.split(VARIABLE_REGEX)
   const nodes: Node[] = []
 
@@ -203,10 +202,10 @@ function substituteTemplateStringWithSpan(
   return nodes
 }
 
-function recursiveSubstitute(
+const recursiveSubstitute = (
   el: NodeHTMLElement,
   varInfo: VariableInfoMap,
-): NodeHTMLElement {
+): NodeHTMLElement => {
   // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
   const dataIdAttr = el.getAttribute('data-id')
   // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
@@ -239,10 +238,10 @@ function recursiveSubstitute(
   return el
 }
 
-export function substituteOldTemplates(
+export const substituteOldTemplates = (
   original: string,
   varInfo: VariableInfoMap,
-): string {
+): string => {
   if (!original) {
     return ''
   }
@@ -266,10 +265,10 @@ export function substituteOldTemplates(
  * - Legacy `{{step.…}}` patterns remaining in plain text nodes are resolved
  *   via `simpleSubstitute`.
  */
-export function substituteForPreview(
+export const substituteForPreview = (
   html: string,
   varInfo: VariableInfoMap,
-): string {
+): string => {
   if (!html) {
     return ''
   }
@@ -277,7 +276,7 @@ export function substituteForPreview(
   const root = parse(html)
   const renderer = createTableRenderer()
 
-  function processChildren(parent: NodeHTMLElement): void {
+  const processChildren = (parent: NodeHTMLElement): void => {
     const newChildren: Node[] = []
 
     for (const child of parent.childNodes) {
@@ -331,9 +330,9 @@ export function substituteForPreview(
   return root.outerHTML
 }
 
-export function getPopoverPlacement(
+export const getPopoverPlacement = (
   editor: Editor | null,
-): PlacementWithLogical {
+): PlacementWithLogical => {
   if (typeof window === 'undefined' || editor == null) {
     return 'bottom-start'
   }
@@ -398,11 +397,11 @@ export const singleLineEditorScroll = (editor: Editor) => {
   }
 }
 
-export function findClosestVariableNode(
+export const findClosestVariableNode = (
   editor: any,
   pos: number,
   container: HTMLElement,
-): HTMLElement | null {
+): HTMLElement | null => {
   for (let offset = -1; offset <= 1; offset++) {
     const checkPos = Math.max(0, pos + offset)
     const domInfo = editor.view.domAtPos(checkPos)
@@ -431,10 +430,10 @@ export function findClosestVariableNode(
   return variables.length > 0 ? (variables.at(-1) as HTMLElement) : null
 }
 
-export function scrollVariableIntoView(
+export const scrollVariableIntoView = (
   target: HTMLElement,
   container: HTMLElement,
-) {
+) => {
   const targetDiv = target
   const containerWidth = container.clientWidth
 
@@ -447,7 +446,7 @@ export function scrollVariableIntoView(
   })
 }
 
-export function removeProblematicWhitespace(text: string): string {
+export const removeProblematicWhitespace = (text: string): string => {
   if (!text) {
     return ''
   }

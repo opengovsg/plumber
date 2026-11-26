@@ -86,7 +86,7 @@ describe('createTemplateFromFlow', () => {
     ])
   })
 
-  async function seedTemplate(): Promise<{ templateId: string }> {
+  const seedTemplate = async (): Promise<{ templateId: string }> => {
     const flow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Source Flow',
       updatedBy: owner.id,

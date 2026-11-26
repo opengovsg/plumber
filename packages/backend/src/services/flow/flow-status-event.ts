@@ -18,13 +18,13 @@ interface FlowStatusChangeInput {
  * The browser's `flow_published` fires on click, before the server answers.
  * This event records that the change happened, on every path.
  */
-export function captureFlowStatusChange({
+export const captureFlowStatusChange = ({
   flow,
   active,
   userId,
   source,
   previousPublishedAt,
-}: FlowStatusChangeInput): void {
+}: FlowStatusChangeInput): void => {
   const common = {
     actorUserId: userId,
     flowId: flow.id,

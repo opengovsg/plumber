@@ -18,7 +18,7 @@ vi.mock('@/helpers/logger', () => ({ default: { error: vi.fn() } }))
 
 import router from '../templates'
 
-async function search(body: unknown) {
+const search = async (body: unknown) => {
   const req = {
     body,
     context: { currentUser: { id: 'user-id' } },

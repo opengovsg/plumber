@@ -41,15 +41,15 @@ const twilioErrorBodySchema = z.object({
   message: z.string(),
 })
 
-function getTwilioErrorBody(
+const getTwilioErrorBody = (
   error: HttpError,
-): z.infer<typeof twilioErrorBodySchema> | undefined {
+): z.infer<typeof twilioErrorBodySchema> | undefined => {
   const result = twilioErrorBodySchema.safeParse(error.response.data)
 
   return result.success ? result.data : undefined
 }
 
-function getTwilioStepErrorInfo(error: HttpError): TwilioStepErrorInfo {
+const getTwilioStepErrorInfo = (error: HttpError): TwilioStepErrorInfo => {
   const { status } = error.response
 
   if (status === undefined) {
@@ -136,6 +136,7 @@ function getTwilioStepErrorInfo(error: HttpError): TwilioStepErrorInfo {
   }
 }
 
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 export function rethrowAsTwilioStepError(error: unknown): never {
   if (error instanceof HttpError) {
     throw new StepError({ ...getTwilioStepErrorInfo(error), cause: error })

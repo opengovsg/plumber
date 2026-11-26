@@ -159,7 +159,7 @@ describe(createStepService, () => {
   })
 
   describe('If blocks', () => {
-    async function createBlockPipe(label: string) {
+    const createBlockPipe = async (label: string) => {
       const user = await User.query().insertAndFetch({
         id: randomUUID(),
         email: `create-step-block-${label}-${randomUUID()}@example.com`,
@@ -204,7 +204,7 @@ describe(createStepService, () => {
       return { user, flow, trigger, ifThen, slack, email }
     }
 
-    async function loadSteps(flowId: string) {
+    const loadSteps = async (flowId: string) => {
       const flow = await Flow.query().findById(flowId).throwIfNotFound()
 
       return (await flow.$fetchGraph('steps')).steps
@@ -331,10 +331,10 @@ describe(createStepService, () => {
       ).rejects.toThrow('An If block cannot contain a For-each.')
     })
 
-    async function moveBlockToRejectionBranch(
+    const moveBlockToRejectionBranch = async (
       steps: Step[],
       endStepId: string,
-    ) {
+    ) => {
       const approval = { branch: 'reject' as const, stepId: 'mrf-1' }
 
       for (const step of steps) {
@@ -788,7 +788,7 @@ describe(createStepService, () => {
     })
 
     describe('with If blocks', () => {
-      async function setUpApprovalStep() {
+      const setUpApprovalStep = async () => {
         const context = await generateMockContext()
         const flowId = randomUUID()
         await generateMockFlow(context, flowId)

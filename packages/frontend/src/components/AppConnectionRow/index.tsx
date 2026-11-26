@@ -30,7 +30,7 @@ interface AppConnectionRowProps {
   supportsConnectionEdit?: boolean
 }
 
-function AppConnectionRow(props: AppConnectionRowProps): React.ReactElement {
+const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
   const toast = useToast()
   const navigate = useNavigate()
 

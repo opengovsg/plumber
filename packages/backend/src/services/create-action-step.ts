@@ -27,7 +27,7 @@ export class InvalidApprovalConfigError extends Error {}
  * MCP tool, so approval-branch position math (see validateApprovalConfig)
  * can't drift between the two independently-maintained call sites.
  */
-export async function createActionStepCore({
+export const createActionStepCore = async ({
   trx,
   flow,
   previousStep,
@@ -37,7 +37,7 @@ export async function createActionStepCore({
   parameters,
   config,
   connectionId,
-}: CreateActionStepCoreInput): Promise<Step> {
+}: CreateActionStepCoreInput): Promise<Step> => {
   const validationResult = await validateApprovalConfig(
     config ?? {},
     previousStep,

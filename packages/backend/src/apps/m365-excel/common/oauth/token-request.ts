@@ -16,7 +16,7 @@ export interface MsGraphAccessToken {
 }
 
 // https://learn.microsoft.com/en-us/entra/identity-platform/certificate-credentials
-function makeClientAssertion(tenant: M365TenantInfo): string {
+const makeClientAssertion = (tenant: M365TenantInfo): string => {
   const currTimeSeconds = Math.round(Date.now() / 1000)
 
   const header = {
@@ -47,10 +47,10 @@ interface RawMsGraphAccessTokenResponse {
 }
 
 // https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow
-export async function makeAccessTokenRequest(
+export const makeAccessTokenRequest = async (
   tenantKey: string,
   httpClient: IHttpClient,
-): Promise<MsGraphAccessToken> {
+): Promise<MsGraphAccessToken> => {
   const tenant = getM365TenantInfo(tenantKey)
 
   const requestTimestamp = Date.now()

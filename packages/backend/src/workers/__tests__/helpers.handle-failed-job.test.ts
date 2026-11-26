@@ -53,18 +53,17 @@ const JOB = {
   attemptsStarted: 1,
 } as unknown as JobPro<IActionJobData>
 
-function makeFailedJobError(cause?: unknown): UnrecoverableError {
+const makeFailedJobError = (cause?: unknown): UnrecoverableError => {
   const err = new UnrecoverableError('step failed')
   keepErrorKindViaCause(err, cause)
 
   return err
 }
 
-function getFailureLogs() {
-  return mocks.loggerError.mock.calls.filter(
+const getFailureLogs = () =>
+  mocks.loggerError.mock.calls.filter(
     ([, meta]) => meta?.event === 'action-job-failed',
   )
-}
 
 describe('handleFailedJob failure log', () => {
   beforeEach(() => {

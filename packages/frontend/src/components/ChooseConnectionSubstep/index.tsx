@@ -71,9 +71,9 @@ const excelFolderLinkGenerator = (
   return `https://${tenantName}-my.sharepoint.com/shared?id=%2Fsites%2F${encodedSiteName}%2FShared%20Documents%2F${userEmail}&listurl=https%3A%2F%2F${tenantName}%2Esharepoint%2Ecom%2Fsites%2F${encodedSiteName}%2FShared%20Documents`
 }
 
-function ChooseConnectionSubstep(
+const ChooseConnectionSubstep = (
   props: ChooseConnectionSubstepProps,
-): React.ReactElement {
+): React.ReactElement => {
   const { step, application, onReconnect } = props
   const { connection } = step
   const { readOnly, flow } = useContext(EditorContext)

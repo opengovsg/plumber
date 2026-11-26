@@ -81,7 +81,7 @@ export type SesEvent = z.infer<typeof sesEventSchema>
  * match a Bounce/Complaint event (ZodError) — the consumer treats either as a
  * poison message.
  */
-export function parseSqsMessage(sqsBody: string): SesEvent {
+export const parseSqsMessage = (sqsBody: string): SesEvent => {
   const { Message } = snsEnvelopeSchema.parse(JSON.parse(sqsBody))
 
   return sesEventSchema.parse(JSON.parse(Message))

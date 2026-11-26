@@ -18,7 +18,7 @@ import { useMemo } from 'react'
 import { MdCheck, MdContentCopy } from 'react-icons/md'
 import { Streamdown } from 'streamdown'
 
-function extractText(node: React.ReactNode): string {
+const extractText = (node: React.ReactNode): string => {
   if (typeof node === 'string') {
     return node
   }
@@ -38,7 +38,7 @@ function extractText(node: React.ReactNode): string {
   return ''
 }
 
-function CodeBlock(props: React.ComponentProps<'pre'>) {
+const CodeBlock = (props: React.ComponentProps<'pre'>) => {
   const { onCopy, hasCopied } = useClipboard(extractText(props.children))
 
   return (
@@ -75,10 +75,10 @@ interface ChakraStreamdownProps {
   isAnimating?: boolean
 }
 
-export function ChakraStreamdown({
+export const ChakraStreamdown = ({
   children,
   isAnimating = false,
-}: ChakraStreamdownProps) {
+}: ChakraStreamdownProps) => {
   // Memoize components to prevent unnecessary re-renders during streaming
   const components = useMemo(
     () => ({

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 const CHUNK_RELOAD_KEY = 'chunk-reload'
 
-export function useHandleDynamicLoadError() {
+export const useHandleDynamicLoadError = () => {
   useEffect(() => {
     const handler = (event: Event) => {
       event.preventDefault()

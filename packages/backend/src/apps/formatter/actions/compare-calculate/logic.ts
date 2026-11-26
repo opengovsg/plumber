@@ -36,7 +36,10 @@ const ZONELESS_FORMATS = new Set<SupportedFormat>([
  * time; zoned formats (ISO / FormSG submission time) are converted to the same
  * instant expressed in SG time.
  */
-export function parseOperand(format: SupportedFormat, value: string): DateTime {
+export const parseOperand = (
+  format: SupportedFormat,
+  value: string,
+): DateTime => {
   const parsed = parseDateTime(format, value)
 
   const result = ZONELESS_FORMATS.has(format)
@@ -58,11 +61,11 @@ export interface CompareResult {
   result: 'true' | 'false'
 }
 
-export function computeComparison(
+export const computeComparison = (
   first: DateTime,
   operator: CompareOp,
   second: DateTime,
-): CompareResult {
+): CompareResult => {
   let result: boolean
 
   switch (operator) {
@@ -105,13 +108,13 @@ export interface GapResult {
  * - moreBefore: A is earlier than B by more than amount  (B − A > amount)
  * - moreAfter:  A is later than B by more than amount     (A − B > amount)
  */
-export function computeGap(
+export const computeGap = (
   first: DateTime,
   operator: GapOp,
   amount: number,
   unit: Unit,
   second: DateTime,
-): GapResult {
+): GapResult => {
   const aMinusB = first.diff(second, unit).as(unit)
   const bMinusA = second.diff(first, unit).as(unit)
 
@@ -146,11 +149,11 @@ export interface DifferenceResult {
   unit: Unit
 }
 
-export function computeDifference(
+export const computeDifference = (
   first: DateTime,
   second: DateTime,
   unit: Unit,
-): DifferenceResult {
+): DifferenceResult => {
   // Calendar-aware diff (Luxon handles varying month/year lengths).
   const signedExact = second.diff(first, unit).as(unit)
   const signed = Math.trunc(signedExact)

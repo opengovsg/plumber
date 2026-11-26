@@ -20,9 +20,8 @@ const FORBIDDEN_FILES = new Set(
 
 const FORBIDDEN_DIR = path.join(SRC_DIR, 'workers') + path.sep
 
-function isForbidden(file: string): boolean {
-  return FORBIDDEN_FILES.has(file) || file.startsWith(FORBIDDEN_DIR)
-}
+const isForbidden = (file: string): boolean =>
+  FORBIDDEN_FILES.has(file) || file.startsWith(FORBIDDEN_DIR)
 
 describe('reconciler entry imports', () => {
   it('resolves `@/` imports, so the walk from the worker reaches its workers', () => {

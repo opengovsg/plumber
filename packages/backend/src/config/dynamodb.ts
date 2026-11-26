@@ -18,7 +18,7 @@ const client = new DynamoDB({
   endpoint: dynamodbEndpoint,
 })
 
-export async function createDynamoDBTable() {
+export const createDynamoDBTable = async () => {
   const data = await client.listTables({})
   const tableExists = data.TableNames?.includes(tableName)
 

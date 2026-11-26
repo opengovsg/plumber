@@ -4,7 +4,9 @@ import logger from '@/helpers/logger'
 
 import { createSession } from './create-client'
 
-export async function checkSchemaExists($: IGlobalVariable): Promise<boolean> {
+export const checkSchemaExists = async (
+  $: IGlobalVariable,
+): Promise<boolean> => {
   // Open the session without an initialSchema; getSchemas() would fail against
   // a schema that doesn't exist yet.
   const { session, endSession, credentials, schemaName } = await createSession(

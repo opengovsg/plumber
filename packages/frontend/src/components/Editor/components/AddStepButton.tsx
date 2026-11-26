@@ -18,7 +18,7 @@ interface AddStepButtonProps {
   step: IStep
 }
 
-export function AddStepButton(props: AddStepButtonProps): JSX.Element {
+export const AddStepButton = (props: AddStepButtonProps): JSX.Element => {
   const posthog = usePostHog()
   const { isHidden, isLastStep, step, isDisabled, showEmptyAction } = props
   const { isOpen, onOpen, onClose } = useDisclosure()

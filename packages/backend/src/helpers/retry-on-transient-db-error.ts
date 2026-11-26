@@ -44,7 +44,7 @@ const TRANSIENT_MESSAGE_FRAGMENTS = [
   'timeout acquiring a connection',
 ]
 
-function extractErrorCode(err: unknown): string | undefined {
+const extractErrorCode = (err: unknown): string | undefined => {
   if (!err || typeof err !== 'object') {
     return undefined
   }
@@ -62,7 +62,7 @@ function extractErrorCode(err: unknown): string | undefined {
   return undefined
 }
 
-function extractErrorMessages(err: unknown): string[] {
+const extractErrorMessages = (err: unknown): string[] => {
   if (!err || typeof err !== 'object') {
     return []
   }
@@ -85,11 +85,10 @@ function extractErrorMessages(err: unknown): string[] {
   return messages
 }
 
-function extractErrorMessage(err: unknown): string | undefined {
-  return extractErrorMessages(err)[0]
-}
+const extractErrorMessage = (err: unknown): string | undefined =>
+  extractErrorMessages(err)[0]
 
-export function isTransientDbError(err: unknown): boolean {
+export const isTransientDbError = (err: unknown): boolean => {
   const code = extractErrorCode(err)
 
   if (
@@ -114,14 +113,13 @@ export interface RetryOnTransientDbErrorOpts {
   context?: Record<string, unknown>
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms))
 
-export async function retryOnTransientDbError<T>(
+export const retryOnTransientDbError = async <T>(
   fn: () => PromiseLike<T>,
   opts: RetryOnTransientDbErrorOpts = {},
-): Promise<T> {
+): Promise<T> => {
   const maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS
   const initialDelayMs = opts.initialDelayMs ?? DEFAULT_INITIAL_DELAY_MS
   const { context } = opts

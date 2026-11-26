@@ -8,11 +8,11 @@ type FlagReader = (flagKey: string, defaultValue?: boolean) => unknown
  * Actions this user can add.
  * A false action flag is omitted, so one remaining action is created immediately.
  */
-export function getSelectableActions(
+export const getSelectableActions = (
   app: Pick<IApp, 'key' | 'actions'>,
   getFlagValue: FlagReader,
-): IAction[] {
-  return (app.actions ?? []).filter((action) => {
+): IAction[] =>
+  (app.actions ?? []).filter((action) => {
     if (action.hiddenFromUser) {
       return false
     }
@@ -23,4 +23,3 @@ export function getSelectableActions(
 
     return Boolean(getFlagValue(getAppActionFlag(app.key, action.key), true))
   })
-}

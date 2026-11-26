@@ -11,18 +11,17 @@ import flowQueue from '@/queues/flow'
 
 import { unpublishPipeService } from '../unpublish-pipe'
 
-async function createUser(label: string): Promise<User> {
-  return User.query().insertAndFetch({
+const createUser = async (label: string): Promise<User> =>
+  User.query().insertAndFetch({
     id: randomUUID(),
     email: `${label}-${randomUUID()}@example.com`,
   })
-}
 
-async function createPipe(
+const createPipe = async (
   user: User,
   trigger: 'scheduler' | 'webhook',
   active = true,
-): Promise<Flow> {
+): Promise<Flow> => {
   const flow = await Flow.query().insertAndFetch({
     id: randomUUID(),
     name: `${trigger} pipe`,

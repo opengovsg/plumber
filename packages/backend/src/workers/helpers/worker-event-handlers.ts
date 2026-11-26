@@ -16,7 +16,7 @@ import { handleFailedJob } from './handle-failed-job'
  * `19,20,21`), so a multi-id JOB ID in these logs is itself the tell that jobs
  * coalesced into one batch.
  */
-function resolveFlowId(job: JobPro<IActionJobData>): string | undefined {
+const resolveFlowId = (job: JobPro<IActionJobData>): string | undefined => {
   const batch = job.getBatch?.()
 
   if (!batch?.length) {
@@ -30,10 +30,10 @@ function resolveFlowId(job: JobPro<IActionJobData>): string | undefined {
  * Attaches standard event listeners to a worker for logging and error handling.
  * Used by both action workers and sub-trigger workers.
  */
-export function registerWorkerEventHandlers(
+export const registerWorkerEventHandlers = (
   worker: WorkerPro<IActionJobData>,
   queueName: string,
-): void {
+): void => {
   worker.on('active', (job) => {
     logger.info(
       `[${queueName}] JOB ID: ${job.id} - FLOW ID: ${resolveFlowId(

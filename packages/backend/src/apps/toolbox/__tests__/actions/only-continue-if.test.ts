@@ -23,9 +23,7 @@ vi.mock(import('@/models/step'), () => ({
 }))
 
 // Wraps a single condition row into the v2 grouped shape (one OR-group).
-function singleGroup(row: IJSONObject) {
-  return { conditions: [{ rows: [row] }] }
-}
+const singleGroup = (row: IJSONObject) => ({ conditions: [{ rows: [row] }] })
 
 const MOCK_FLOW = [
   {

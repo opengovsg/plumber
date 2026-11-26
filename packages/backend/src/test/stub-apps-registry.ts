@@ -1,7 +1,7 @@
-export function stubAppsRegistry(
+export const stubAppsRegistry = (
   apps: Record<string, unknown>,
   stub: Record<string, unknown>,
-): () => void {
+): (() => void) => {
   const snapshot = { ...apps }
 
   for (const key of Object.keys(apps)) {

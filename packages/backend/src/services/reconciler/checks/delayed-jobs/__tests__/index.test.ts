@@ -21,13 +21,12 @@ const QUEUES = [
 describe(createDelayedJobsCheck, () => {
   const zcount = vi.fn()
 
-  function createCheck(graceSeconds = 300) {
-    return createDelayedJobsCheck({
+  const createCheck = (graceSeconds = 300) =>
+    createDelayedJobsCheck({
       jobsRedis: { zcount },
       queues: QUEUES,
       graceSeconds,
     })
-  }
 
   beforeEach(() => {
     vi.useFakeTimers()

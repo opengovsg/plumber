@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import addHeaders from '../../common/add-headers'
 
-function buildGlobalVariable(configuredUrl: string): IGlobalVariable {
-  return {
+const buildGlobalVariable = (configuredUrl: string): IGlobalVariable =>
+  ({
     auth: {
       set: vi.fn(),
       data: { headers: { Authorization: 'Bearer sk-live-secret' } },
@@ -18,15 +18,13 @@ function buildGlobalVariable(configuredUrl: string): IGlobalVariable {
       parameters: { url: configuredUrl },
       version: 1,
     },
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
-function buildRequestConfig(baseURL: string): InternalAxiosRequestConfig {
-  return {
+const buildRequestConfig = (baseURL: string): InternalAxiosRequestConfig =>
+  ({
     baseURL,
     headers: { set: vi.fn() },
-  } as unknown as InternalAxiosRequestConfig
-}
+  }) as unknown as InternalAxiosRequestConfig
 
 describe(addHeaders, () => {
   it('forwards the connection auth header when the redirect stays on the configured origin', async () => {

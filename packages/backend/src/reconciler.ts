@@ -26,13 +26,13 @@ let exitCode = 0
 let isExiting = false
 let isLoggerEnded = false
 
-async function closeConnections(): Promise<void> {
+const closeConnections = async (): Promise<void> => {
   await knexClient.destroy()
   await jobsRedis.quit()
   await redisAppDataClient.quit()
 }
 
-async function closeConnectionsWithinWait(): Promise<void> {
+const closeConnectionsWithinWait = async (): Promise<void> => {
   let waitTimer: NodeJS.Timeout | undefined
 
   try {
@@ -56,7 +56,7 @@ async function closeConnectionsWithinWait(): Promise<void> {
 }
 
 // A missed-run line lost at exit loses its count for good.
-function flushLogger(): Promise<void> {
+const flushLogger = (): Promise<void> => {
   isLoggerEnded = true
 
   return new Promise((resolve) => {
@@ -65,7 +65,7 @@ function flushLogger(): Promise<void> {
   })
 }
 
-async function exitAfterCleanup(): Promise<void> {
+const exitAfterCleanup = async (): Promise<void> => {
   if (isExiting) {
     return
   }
@@ -76,7 +76,7 @@ async function exitAfterCleanup(): Promise<void> {
   process.exit(exitCode)
 }
 
-function failRun(message: string, meta: Record<string, unknown>): void {
+const failRun = (message: string, meta: Record<string, unknown>): void => {
   exitCode = 1
 
   // The ended logger rejects new lines, and a hung flush must not hold the exit.
@@ -90,7 +90,7 @@ function failRun(message: string, meta: Record<string, unknown>): void {
   void exitAfterCleanup()
 }
 
-async function run(): Promise<void> {
+const run = async (): Promise<void> => {
   logger.info('Reconciler started', { event: 'reconciler-started' })
 
   const allSucceeded = await runChecksOnce({
@@ -107,14 +107,12 @@ async function run(): Promise<void> {
   await exitAfterCleanup()
 }
 
-function exitOnFatalError(source: string) {
-  return (error: unknown) =>
-    failRun(`Reconciler ${source}`, {
-      event: 'reconciler-fatal-error',
-      errorName: error instanceof Error ? error.name : undefined,
-      errorMessage: error instanceof Error ? error.message : String(error),
-    })
-}
+const exitOnFatalError = (source: string) => (error: unknown) =>
+  failRun(`Reconciler ${source}`, {
+    event: 'reconciler-fatal-error',
+    errorName: error instanceof Error ? error.name : undefined,
+    errorMessage: error instanceof Error ? error.message : String(error),
+  })
 
 process.on('uncaughtException', exitOnFatalError('uncaught exception'))
 

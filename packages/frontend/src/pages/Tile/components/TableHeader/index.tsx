@@ -26,11 +26,11 @@ interface TableHeaderProps {
   headers: Header<GenericRowData, unknown>[]
 }
 
-function TableHeader({
+const TableHeader = ({
   tableState,
   setColumnOrder,
   headers,
-}: TableHeaderProps) {
+}: TableHeaderProps) => {
   const { columnOrder } = tableState
 
   const sensors = useSensors(

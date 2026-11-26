@@ -36,11 +36,11 @@ export const SortableItemContext = createContext<Context>({
   isSorting: false,
 })
 
-export function SortableItem({
+export const SortableItem = ({
   children,
   id,
   isOverlay = false,
-}: PropsWithChildren<Props & { isOverlay?: boolean }>) {
+}: PropsWithChildren<Props & { isOverlay?: boolean }>) => {
   const {
     attributes,
     isDragging,
@@ -77,10 +77,10 @@ export function SortableItem({
   )
 }
 
-export function DragHandle(props: {
+export const DragHandle = (props: {
   isNested?: boolean
   onWarningOpen?: () => void
-}) {
+}) => {
   const { isNested, onWarningOpen } = props
   const { attributes, listeners, ref } = useContext(SortableItemContext)
   const { shouldWarnOnLeave } = useContext(EditorContext)

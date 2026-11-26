@@ -16,12 +16,12 @@ logger.clear().add(
   }),
 )
 
-function parseArgs(): {
+const parseArgs = (): {
   flowId: string
   executionId: string | null
   restore: boolean
   bucket: string
-} {
+} => {
   const args = process.argv.slice(2)
 
   const get = (flag: string) => {
@@ -47,7 +47,7 @@ function parseArgs(): {
   }
 }
 
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   const { flowId, executionId, restore, bucket } = parseArgs()
   const opts = { bucket, s3Client: archiveS3Client }
 

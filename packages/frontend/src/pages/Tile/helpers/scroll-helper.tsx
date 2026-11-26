@@ -2,7 +2,7 @@ import type { RefObject } from 'react'
 
 import { DELAY } from '../constants'
 
-export function scrollToBottom(parentRef: RefObject<HTMLDivElement>) {
+export const scrollToBottom = (parentRef: RefObject<HTMLDivElement>) => {
   setTimeout(() => {
     if (!parentRef.current) {
       return
@@ -15,7 +15,7 @@ export function scrollToBottom(parentRef: RefObject<HTMLDivElement>) {
   }, DELAY.SCROLL)
 }
 
-export function scrollToTop(parentRef: RefObject<HTMLDivElement>) {
+export const scrollToTop = (parentRef: RefObject<HTMLDivElement>) => {
   setTimeout(() => {
     if (!parentRef.current) {
       return

@@ -15,10 +15,10 @@ interface EditorSidebarProps {
   closeDrawer: () => void
 }
 
-function EditorSidebarItem({
+const EditorSidebarItem = ({
   link,
   closeDrawer,
-}: EditorSidebarItemProps): JSX.Element {
+}: EditorSidebarItemProps): JSX.Element => {
   const { to, Icon: icon, text } = link
   const selected = useMatch({ path: to, end: true })
 

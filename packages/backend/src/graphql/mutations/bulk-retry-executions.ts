@@ -17,10 +17,10 @@ const CHUNK_SIZE = 100
 // Fetch failed executions along with their latest execution step. Since we
 // run steps serially, latest execution step in a failed execution has to be
 // the one that failed.
-async function getAllFailedExecutionSteps(
+const getAllFailedExecutionSteps = async (
   root: ExtendedQueryBuilder<Execution, Execution[]>,
   flowId: string,
-) {
+) => {
   const failedExecutions = await root
     .where('executions.flow_id', flowId)
     .where('executions.test_run', false)

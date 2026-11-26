@@ -48,10 +48,10 @@ export const FLOW_EDIT_OPERATIONS: ReadonlySet<string> = new Set([
  * IMPORTANT: GraphQL reports a rejected request with HTTP 200, so a count includes rejected edits.
  * Only MCP rows report a failed call as an error status.
  */
-export function summarizeFlowEdits(
+export const summarizeFlowEdits = (
   day: string,
   rows: MutationLogRow[],
-): FlowEditDailyRow[] {
+): FlowEditDailyRow[] => {
   const dayStart = sgtDayWindow(day).start
   const groups = new Map<string, FlowEditDailyRow>()
 

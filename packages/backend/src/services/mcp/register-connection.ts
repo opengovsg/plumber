@@ -14,11 +14,11 @@ export interface RegisterConnectionResult {
   message: string
 }
 
-export async function registerConnectionService(
+export const registerConnectionService = async (
   user: User,
   stepId: string,
   connectionId: string,
-): Promise<RegisterConnectionResult> {
+): Promise<RegisterConnectionResult> => {
   const step = await user
     .withAccessibleSteps({ requiredRole: 'editor' })
     .findOne({ 'steps.id': stepId })

@@ -53,11 +53,11 @@ describe('custom-api http request SSRF', () => {
     vi.restoreAllMocks()
   })
 
-  async function runHttpRequestStep({
+  const runHttpRequestStep = async ({
     url,
   }: {
     url: string
-  }): Promise<ExecutionStep> {
+  }): Promise<ExecutionStep> => {
     const user = await User.query().findOne({ email: 'tester@open.gov.sg' })
     const flow = await Flow.query().insertGraphAndFetch({
       userId: user!.id,
@@ -101,7 +101,7 @@ describe('custom-api http request SSRF', () => {
     return executionStep
   }
 
-  function expectBlocked(executionStep: ExecutionStep) {
+  const expectBlocked = (executionStep: ExecutionStep) => {
     expect(hits).toEqual([])
     expect(executionStep.status).toBe('failure')
     expect(JSON.stringify(executionStep.errorDetails)).toContain(

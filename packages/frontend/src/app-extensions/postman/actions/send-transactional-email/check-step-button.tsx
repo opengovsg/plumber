@@ -16,26 +16,24 @@ interface PostmanMenuItemProps {
   isDisabled?: boolean
 }
 
-function PostmanMenuItem({
+const PostmanMenuItem = ({
   title,
   description,
   onClick,
   isDisabled,
-}: PostmanMenuItemProps) {
-  return (
-    <MenuItem
-      display="block"
-      isDisabled={isDisabled}
-      _hover={isDisabled ? undefined : { bg: 'primary.50' }}
-      onClick={onClick}
-    >
-      <Text textStyle="body-1">{title}</Text>
-      <Box textStyle="body-2" mt={1} color="base.content.medium">
-        {description}
-      </Box>
-    </MenuItem>
-  )
-}
+}: PostmanMenuItemProps) => (
+  <MenuItem
+    display="block"
+    isDisabled={isDisabled}
+    _hover={isDisabled ? undefined : { bg: 'primary.50' }}
+    onClick={onClick}
+  >
+    <Text textStyle="body-1">{title}</Text>
+    <Box textStyle="body-2" mt={1} color="base.content.medium">
+      {description}
+    </Box>
+  </MenuItem>
+)
 
 export default function PostmanCheckStepButton({
   step,

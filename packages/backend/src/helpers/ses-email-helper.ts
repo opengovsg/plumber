@@ -11,7 +11,7 @@ import { sanitizeEmailHtml } from './sanitize-email-html'
 
 let sesClient: SESv2Client | null = null
 
-export function getSesClient(): SESv2Client {
+export const getSesClient = (): SESv2Client => {
   if (!sesClient) {
     sesClient = new SESv2Client({
       region: appConfig.ses.region,
@@ -37,15 +37,10 @@ export function getSesClient(): SESv2Client {
  * lower-cased because LD string operators are case-sensitive. Defaults to false
  * (routes via Postman) when the flag is off or unset.
  */
-export function isSesEnabledForRecipient(
+export const isSesEnabledForRecipient = (
   recipientEmail: string,
-): Promise<boolean> {
-  return getLdFlagValue<boolean>(
-    'ses_enabled',
-    recipientEmail.toLowerCase(),
-    false,
-  )
-}
+): Promise<boolean> =>
+  getLdFlagValue<boolean>('ses_enabled', recipientEmail.toLowerCase(), false)
 
 /**
  * Whether attachment-over-SES is enabled for a recipient.
@@ -54,15 +49,14 @@ export function isSesEnabledForRecipient(
  * when both flags are on for all recipients. Defaults to false (routes via
  * Postman) when the flag is off or unset.
  */
-export function isSesAttachmentsEnabledForRecipient(
+export const isSesAttachmentsEnabledForRecipient = (
   recipientEmail: string,
-): Promise<boolean> {
-  return getLdFlagValue<boolean>(
+): Promise<boolean> =>
+  getLdFlagValue<boolean>(
     'ses_attachments_enabled',
     recipientEmail.toLowerCase(),
     false,
   )
-}
 
 /**
  * Build an RFC 5322 From address (`Display Name <email>`).
@@ -73,7 +67,10 @@ export function isSesAttachmentsEnabledForRecipient(
  * while Postman silently tolerates it. We quote only when needed so simple
  * names are unchanged, escaping any embedded `"`/`\`.
  */
-export function formatFromAddress(displayName: string, email: string): string {
+export const formatFromAddress = (
+  displayName: string,
+  email: string,
+): string => {
   const needsQuoting = /[,;:<>@()[\]\\"]/.test(displayName)
 
   const name = needsQuoting
@@ -91,13 +88,13 @@ interface SesEmailParams {
   cc?: string[]
 }
 
-export async function sendEmailViaSes({
+export const sendEmailViaSes = async ({
   subject,
   body,
   recipient,
   replyTo,
   cc,
-}: SesEmailParams): Promise<void> {
+}: SesEmailParams): Promise<void> => {
   const client = getSesClient()
   const fromAddress = `Plumber <${appConfig.ses.fromAddress}>`
 

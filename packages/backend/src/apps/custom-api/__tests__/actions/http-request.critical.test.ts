@@ -116,7 +116,7 @@ describe('custom-api http request: user endpoint failures', () => {
     vi.clearAllMocks()
   })
 
-  async function runAndCatch(): Promise<StepError> {
+  const runAndCatch = async (): Promise<StepError> => {
     const error = await makeRequestAction.run!($).catch(
       (error_: unknown) => error_,
     )

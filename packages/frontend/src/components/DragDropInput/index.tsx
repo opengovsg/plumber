@@ -20,7 +20,7 @@ interface DragDropInputProps {
   required?: boolean
 }
 
-function DragDropInput(props: DragDropInputProps) {
+const DragDropInput = (props: DragDropInputProps) => {
   const {
     name,
     defaultValue,

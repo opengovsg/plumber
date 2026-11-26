@@ -6,8 +6,8 @@ import {
   isOnlyContinueIfStep,
 } from '@/helpers/toolbox'
 
-function makeStep(overrides: Partial<IStep> = {}): IStep {
-  return {
+const makeStep = (overrides: Partial<IStep> = {}): IStep =>
+  ({
     id: 'step-1',
     type: 'action',
     position: 2,
@@ -16,25 +16,22 @@ function makeStep(overrides: Partial<IStep> = {}): IStep {
     parameters: {},
     config: {},
     ...overrides,
-  } as IStep
-}
+  }) as IStep
 
-function makeIfThenV1Step(overrides: Partial<IStep> = {}): IStep {
-  return makeStep({
+const makeIfThenV1Step = (overrides: Partial<IStep> = {}): IStep =>
+  makeStep({
     key: 'ifThen',
     parameters: { depth: '0', branchName: 'Branch 1' },
     ...overrides,
   })
-}
 
-function makeIfThenV2Step(id: string, endStepId: string = id): IStep {
-  return makeStep({
+const makeIfThenV2Step = (id: string, endStepId: string = id): IStep =>
+  makeStep({
     id,
     key: 'ifThen',
     parameters: { branchName: 'data == 1', conditions: [] },
     config: { endStepId },
   })
-}
 
 describe(isOnlyContinueIfStep, () => {
   it('is true for a toolbox "Only continue if" step', () => {

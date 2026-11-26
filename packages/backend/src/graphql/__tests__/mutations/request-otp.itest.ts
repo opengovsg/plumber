@@ -28,9 +28,8 @@ describe('requestOtp', () => {
     vi.restoreAllMocks()
   })
 
-  function callRequestOtp() {
-    return requestOtp({}, { input: { email: user.email } }, context)
-  }
+  const callRequestOtp = () =>
+    requestOtp({}, { input: { email: user.email } }, context)
 
   it('activates the OTP after its email sends', async () => {
     vi.spyOn(sendEmailModule, 'sendEmail').mockResolvedValueOnce(undefined)

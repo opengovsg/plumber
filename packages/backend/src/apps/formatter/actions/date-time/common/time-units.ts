@@ -17,9 +17,8 @@ export const timeUnitEnum = z.enum([
   'years',
 ] as const satisfies readonly (keyof DurationLikeObject)[])
 
-function sentenceCase(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
+const sentenceCase = (s: string): string =>
+  s.charAt(0).toUpperCase() + s.slice(1)
 
 export const timeUnitOptions = timeUnitEnum.options.map((unit) => ({
   label: sentenceCase(unit),

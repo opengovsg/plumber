@@ -16,9 +16,9 @@ interface UseUnsavedChangesReturn {
   handleLeave: () => void
 }
 
-export function useUnsavedChanges({
+export const useUnsavedChanges = ({
   onProceed,
-}: UseUnsavedChangesProps): UseUnsavedChangesReturn {
+}: UseUnsavedChangesProps): UseUnsavedChangesReturn => {
   const cancelRef = useRef<HTMLButtonElement>(null)
 
   const {

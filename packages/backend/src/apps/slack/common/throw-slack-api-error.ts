@@ -83,6 +83,7 @@ const slackErrorResponseSchema = z.object({ error: z.string() })
 /**
  * Slack reports API failures as HTTP 200 with `ok: false`, so the error code is the only signal.
  */
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 export function throwSlackApiError(responseData: unknown): never {
   const code =
     slackErrorResponseSchema.safeParse(responseData).data?.error ??

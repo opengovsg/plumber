@@ -59,7 +59,7 @@ export type ActionCatalogRow = z.output<typeof csvRowSchema> & {
 /**
  * Parses action-catalog.csv. A blank launch date is not entered yet.
  */
-export function parseActionCatalog(text: string): ActionCatalogRow[] {
+export const parseActionCatalog = (text: string): ActionCatalogRow[] => {
   const [header, ...lines] = parseCsv(text)
 
   if (header?.join(',') !== HEADER.join(',')) {
@@ -86,49 +86,44 @@ export function parseActionCatalog(text: string): ActionCatalogRow[] {
   })
 }
 
-export function readActionCatalog(): ActionCatalogRow[] {
-  return parseActionCatalog(readFileSync(ACTION_CATALOG_PATH, 'utf-8'))
-}
+export const readActionCatalog = (): ActionCatalogRow[] =>
+  parseActionCatalog(readFileSync(ACTION_CATALOG_PATH, 'utf-8'))
 
 /**
  * Lists every `app_key.action_key` pair in the catalog, removed ones included.
  */
-export function catalogActionKeys(rows: ActionCatalogRow[]): Set<string> {
-  return new Set(rows.map((row) => `${row.app_key}.${row.action_key}`))
-}
+export const catalogActionKeys = (rows: ActionCatalogRow[]): Set<string> =>
+  new Set(rows.map((row) => `${row.app_key}.${row.action_key}`))
 
 /**
  * Maps `app_key.action_key` to the argument that names the step's resource.
  */
-export function resourceParameters(
+export const resourceParameters = (
   rows: ActionCatalogRow[],
-): Record<string, string> {
-  return Object.fromEntries(
+): Record<string, string> =>
+  Object.fromEntries(
     rows.flatMap((row): [string, string][] =>
       row.resource_parameter
         ? [[`${row.app_key}.${row.action_key}`, row.resource_parameter]]
         : [],
     ),
   )
-}
 
-export function createActionCatalogTable(
+export const createActionCatalogTable = (
   readCatalog: () => string = () => readFileSync(ACTION_CATALOG_PATH, 'utf-8'),
-): SilverTable<ActionCatalogRow> {
-  return {
-    name: 'action_catalog',
-    columns: {
-      app_key: 'STRING',
-      action_key: 'STRING',
-      name: 'STRING',
-      is_trigger: 'BOOLEAN',
-      is_active: 'BOOLEAN',
-      resource_parameter: 'STRING',
-      launched_at: 'TIMESTAMP',
-      complexity: 'STRING',
-    },
-    fetchRows: async () => parseActionCatalog(readCatalog()),
-  }
-}
+): SilverTable<ActionCatalogRow> => ({
+  name: 'action_catalog',
+  columns: {
+    app_key: 'STRING',
+    action_key: 'STRING',
+    name: 'STRING',
+    is_trigger: 'BOOLEAN',
+    is_active: 'BOOLEAN',
+    resource_parameter: 'STRING',
+    launched_at: 'TIMESTAMP',
+    complexity: 'STRING',
+  },
+  fetchRows: async () => parseActionCatalog(readCatalog()),
+})
 
 export const actionCatalogTable = createActionCatalogTable()

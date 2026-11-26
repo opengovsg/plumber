@@ -12,9 +12,9 @@ const $ = {
   execution: { id: 'execution-id' },
 } as unknown as IGlobalVariable
 
-function buildRequestConfig(
+const buildRequestConfig = (
   headers: Record<string, string>,
-): InternalAxiosRequestConfig {
+): InternalAxiosRequestConfig => {
   const axiosHeaders = new AxiosHeaders()
   for (const [name, value] of Object.entries(headers)) {
     axiosHeaders.set(name, value)

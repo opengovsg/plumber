@@ -23,7 +23,7 @@ const httpErrorBodySchema = z.object({
  *
  * Returns '' when there is nothing to show (e.g. user abort).
  */
-export function getChatToastMessage(error: Error): string {
+export const getChatToastMessage = (error: Error): string => {
   const raw = error.message.trim()
 
   if (!raw) {

@@ -47,26 +47,23 @@ export interface CompletionStore {
 }
 
 // The version and full flag sit in the key, so planning needs one listing and no reads.
-export function completionKey(
+export const completionKey = (
   job: string,
   { day, version, full }: DayCompletion,
-): string {
-  return `${COMPLETION_PREFIX}${job}/day=${day}.v${version}${full ? '.full' : ''}.json`
-}
+): string =>
+  `${COMPLETION_PREFIX}${job}/day=${day}.v${version}${full ? '.full' : ''}.json`
 
-export function startKey(job: string, day: string): string {
-  return `${COMPLETION_PREFIX}${job}/start=${day}.json`
-}
+export const startKey = (job: string, day: string): string =>
+  `${COMPLETION_PREFIX}${job}/start=${day}.json`
 
-export function completionPrefix(job: string): string {
-  return `${COMPLETION_PREFIX}${job}/`
-}
+export const completionPrefix = (job: string): string =>
+  `${COMPLETION_PREFIX}${job}/`
 
 const COMPLETION_KEY = /\/day=(\d{4}-\d{2}-\d{2})\.v(\d+)(\.full)?\.json$/
 const START_KEY = /\/start=(\d{4}-\d{2}-\d{2})\.json$/
 
 // A key with an impossible date is ignored, so it cannot break planning.
-export function parseCompletionKey(key: string): DayCompletion | null {
+export const parseCompletionKey = (key: string): DayCompletion | null => {
   const match = COMPLETION_KEY.exec(key)
 
   if (!match || !isSgtDay(match[1])) {
@@ -76,7 +73,7 @@ export function parseCompletionKey(key: string): DayCompletion | null {
   return { day: match[1], version: Number(match[2]), full: Boolean(match[3]) }
 }
 
-export function readJobState(keys: string[]): JobState {
+export const readJobState = (keys: string[]): JobState => {
   const startDays = keys
     .map((key) => START_KEY.exec(key)?.[1])
     .filter((day): day is string => day !== undefined && isSgtDay(day))
@@ -97,7 +94,7 @@ export function readJobState(keys: string[]): JobState {
 
 const completionBodySchema = z.object({ outputs: z.array(z.string()) })
 
-function parseCompletionBody(body: Buffer): { outputs: string[] } | null {
+const parseCompletionBody = (body: Buffer): { outputs: string[] } | null => {
   try {
     const parsed = completionBodySchema.safeParse(JSON.parse(body.toString()))
 
@@ -108,10 +105,10 @@ function parseCompletionBody(body: Buffer): { outputs: string[] } | null {
 }
 
 // A rewrite that stopped part-way, or an older checkout, leaves files newer than the day's completion file.
-async function isCurrent(
+const isCurrent = async (
   store: CompletionStore,
   key: string,
-): Promise<boolean> {
+): Promise<boolean> => {
   const file = await store.read(key)
   const parsed = file ? parseCompletionBody(file.body) : null
 
@@ -134,12 +131,12 @@ const CHECK_CONCURRENCY = 16
  *
  * By default only files in the coverage window, plus the latest full copy, are checked, so the reads stay bounded.
  */
-export async function loadJobState(
+export const loadJobState = async (
   store: CompletionStore,
   job: string,
   yesterday: string,
   { checkAll = false }: { checkAll?: boolean } = {},
-): Promise<JobState> {
+): Promise<JobState> => {
   const objects = await store.list(completionPrefix(job))
   const state = readJobState(objects.map((object) => object.key))
   const checkFrom = addSgtDays(yesterday, -(COVERAGE_DAYS - 1))
@@ -178,12 +175,12 @@ export async function loadJobState(
 }
 
 // Run before a day's first upload. Planning already skips such a day, so this stops a manual run.
-export function assertNoNewerWriter(
+export const assertNoNewerWriter = (
   state: JobState,
   job: string,
   day: string,
   version: number,
-): void {
+): void => {
   const newest = state.newestVersion.get(day) ?? 0
 
   if (newest > version) {
@@ -193,9 +190,8 @@ export function assertNoNewerWriter(
   }
 }
 
-function daysFrom(from: string, through: string): string[] {
-  return sgtDaysAfter(addSgtDays(from, -1), through)
-}
+const daysFrom = (from: string, through: string): string[] =>
+  sgtDaysAfter(addSgtDays(from, -1), through)
 
 interface DayStatus {
   // Days before this are history or covered by a full copy.
@@ -204,16 +200,15 @@ interface DayStatus {
   lastFull: DayCompletion | undefined
 }
 
-export function latestFullCopy(
+export const latestFullCopy = (
   completions: DayCompletion[],
-): DayCompletion | undefined {
-  return completions
+): DayCompletion | undefined =>
+  completions
     .filter((completion) => completion.full)
     .sort((a, b) => a.day.localeCompare(b.day) || a.version - b.version)
     .at(-1)
-}
 
-function dayStatus({ completions, startDay }: JobState): DayStatus {
+const dayStatus = ({ completions, startDay }: JobState): DayStatus => {
   const bestVersion = new Map<string, number>()
 
   for (const { day, version } of completions) {
@@ -239,11 +234,11 @@ function dayStatus({ completions, startDay }: JobState): DayStatus {
  *
  * With no start marker or completion file yet, only yesterday is planned, so a first run never rewrites history.
  */
-export function planDays(
+export const planDays = (
   state: JobState,
   yesterday: string,
   version: number,
-): { days: string[]; first: boolean } {
+): { days: string[]; first: boolean } => {
   const { firstExpected, bestVersion } = dayStatus(state)
   const first = state.completions.length === 0
 
@@ -267,11 +262,11 @@ export function planDays(
  *
  * A full copy from an older version counts as stale until a new one is written.
  */
-export function checkCoverage(
+export const checkCoverage = (
   state: JobState,
   yesterday: string,
   version: number,
-): { missing: string[]; stale: string[] } {
+): { missing: string[]; stale: string[] } => {
   const { firstExpected, bestVersion, lastFull } = dayStatus(state)
 
   if (!firstExpected) {
@@ -303,7 +298,7 @@ export type CompletionSource = 'nightly' | 'backfill'
 /**
  * Marks a day done. Write it only after every output of the day is written.
  */
-export async function markDayComplete({
+export const markDayComplete = async ({
   sink,
   job,
   completion,
@@ -315,7 +310,7 @@ export async function markDayComplete({
   completion: DayCompletion
   source: CompletionSource
   outputs: string[]
-}): Promise<void> {
+}): Promise<void> => {
   const body = Buffer.from(
     JSON.stringify({
       job,
@@ -329,12 +324,12 @@ export async function markDayComplete({
   await sink(completionKey(job, completion), body)
 }
 
-function logCoverage(
+const logCoverage = (
   job: string,
   state: JobState,
   yesterday: string,
   version: number,
-): void {
+): void => {
   const { missing, stale } = checkCoverage(state, yesterday, version)
   logger.info({
     event: 'analytics.export.coverage',
@@ -351,7 +346,7 @@ function logCoverage(
  *
  * IMPORTANT: coverage is logged even when the export throws, because a failed catch-up is when gaps need reporting.
  */
-export async function runWithCoverage(
+export const runWithCoverage = async (
   {
     job,
     yesterday,
@@ -369,7 +364,7 @@ export async function runWithCoverage(
     sink: SilverSink
   },
   run: (state: JobState) => Promise<void>,
-): Promise<void> {
+): Promise<void> => {
   const readState = () => loadJobState(store, job, yesterday)
   let before: JobState | null = null
 
@@ -410,7 +405,7 @@ export async function runWithCoverage(
  *
  * A failed day stays unmarked for the next run. The run still fails, so the export alert fires.
  */
-export async function writeEachDay<Item>({
+export const writeEachDay = async <Item>({
   job,
   state,
   version,
@@ -424,7 +419,7 @@ export async function writeEachDay<Item>({
   items: Item[]
   dayOf: (item: Item) => string
   write: (item: Item) => Promise<void>
-}): Promise<void> {
+}): Promise<void> => {
   const failed: string[] = []
 
   for (const item of items) {

@@ -7,7 +7,7 @@ import TableMetadata from '@/models/table-metadata'
 
 import type { QueryResolvers } from '../__generated__/types.generated'
 
-function findApp(appKey: string, apps: IApp[]): IApp {
+const findApp = (appKey: string, apps: IApp[]): IApp => {
   const app = apps.find((a: IApp) => a.key === appKey)
 
   if (!app) {

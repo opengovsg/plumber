@@ -5,7 +5,7 @@ export type Segment =
 const VARIABLE_REGEX = /\{\{step\.([^.}]+)\.([^}]+)\}\}/g
 const HEX_MODIFIER_SUFFIX_REGEX = /\|[a-fA-F0-9]+$/
 
-export function parseParameterValue(value: string): Segment[] {
+export const parseParameterValue = (value: string): Segment[] => {
   const segments: Segment[] = []
   let lastIndex = 0
 

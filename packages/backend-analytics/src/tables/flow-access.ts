@@ -25,28 +25,23 @@ type CollaboratorOnFlow = BaseFlowCollaborator & {
 }
 
 // IMPORTANT: keyed by pipe, not user, so a transfer's new owner row replaces the old owner's.
-export function ownerAccessId(flowId: string): string {
-  return `${flowId}:owner`
-}
+export const ownerAccessId = (flowId: string): string => `${flowId}:owner`
 
-export function collaboratorAccessId(flowId: string, userId: string): string {
-  return `${flowId}:${userId}`
-}
+export const collaboratorAccessId = (flowId: string, userId: string): string =>
+  `${flowId}:${userId}`
 
 // An owner row is the current owner dated from the pipe's creation. Join flow_transfer for handovers.
-export function toOwnerAccessRow(flow: BaseFlow): unknown {
-  return {
-    access_id: ownerAccessId(flow.id),
-    user_id: flow.userId,
-    flow_id: flow.id,
-    role: 'owner',
-    created_at: flow.createdAt,
-    updated_at: flow.updatedAt,
-    deleted_at: flow.deletedAt,
-  }
-}
+export const toOwnerAccessRow = (flow: BaseFlow): unknown => ({
+  access_id: ownerAccessId(flow.id),
+  user_id: flow.userId,
+  flow_id: flow.id,
+  role: 'owner',
+  created_at: flow.createdAt,
+  updated_at: flow.updatedAt,
+  deleted_at: flow.deletedAt,
+})
 
-function earlierOf(a: string | null, b: string | null): string | null {
+const earlierOf = (a: string | null, b: string | null): string | null => {
   if (a === null || b === null) {
     return a ?? b
   }
@@ -54,38 +49,35 @@ function earlierOf(a: string | null, b: string | null): string | null {
   return new Date(a).getTime() <= new Date(b).getTime() ? a : b
 }
 
-function laterOf(a: string, b: string): string {
-  return new Date(a).getTime() >= new Date(b).getTime() ? a : b
-}
+const laterOf = (a: string, b: string): string =>
+  new Date(a).getTime() >= new Date(b).getTime() ? a : b
 
 // Removing a collaborator sets deleted_at and keeps the row, so past access stays countable.
 // Deleting a pipe leaves its collaborator rows untouched, so their access ends with the pipe.
 // A transfer to a collaborator soft-deletes their collaborator row, so it ends where their owner row starts.
 // IMPORTANT: a removal racing the pipe deletion can stamp the collaborator row after the pipe.
-export function toCollaboratorAccessRow(
+export const toCollaboratorAccessRow = (
   collaborator: CollaboratorOnFlow,
-): unknown {
-  return {
-    access_id: collaboratorAccessId(collaborator.flowId, collaborator.userId),
-    user_id: collaborator.userId,
-    flow_id: collaborator.flowId,
-    role: collaborator.role,
-    created_at: collaborator.createdAt,
-    // The pipe's deletion changes this row, so the later stamp orders it.
-    updated_at: laterOf(
-      collaborator.updatedAt,
-      collaborator.flowDeletedAt ?? collaborator.updatedAt,
-    ),
-    deleted_at: earlierOf(collaborator.deletedAt, collaborator.flowDeletedAt),
-  }
-}
+): unknown => ({
+  access_id: collaboratorAccessId(collaborator.flowId, collaborator.userId),
+  user_id: collaborator.userId,
+  flow_id: collaborator.flowId,
+  role: collaborator.role,
+  created_at: collaborator.createdAt,
+  // The pipe's deletion changes this row, so the later stamp orders it.
+  updated_at: laterOf(
+    collaborator.updatedAt,
+    collaborator.flowDeletedAt ?? collaborator.updatedAt,
+  ),
+  deleted_at: earlierOf(collaborator.deletedAt, collaborator.flowDeletedAt),
+})
 
-function fetchOwnerPage(
+const fetchOwnerPage = (
   db: Knex,
   window: SgtDayWindow | null,
   afterId: string,
   pageSize: number,
-) {
+) => {
   const query = BaseFlow.query(db)
     .withSoftDeleted()
     .whereNotNull('flows.user_id')
@@ -103,12 +95,12 @@ function fetchOwnerPage(
   return query
 }
 
-function fetchCollaboratorPage(
+const fetchCollaboratorPage = (
   db: Knex,
   window: SgtDayWindow | null,
   after: { flowId: string; userId: string },
   pageSize: number,
-) {
+) => {
   const query = BaseFlowCollaborator.query(db)
     .withSoftDeleted()
     .join('flows', 'flows.id', 'flow_collaborators.flow_id')
@@ -146,7 +138,7 @@ function fetchCollaboratorPage(
  *
  * Owners and collaborators are read apart, with no shared snapshot. A transfer committing between the reads stamps today, so tomorrow's file corrects it.
  */
-export async function* fetchFlowAccessPages(
+export const fetchFlowAccessPages = async function* fetchFlowAccessPages(
   db: Knex,
   window: SgtDayWindow | null,
   pageSize = FLOW_ACCESS_PAGE_SIZE,

@@ -38,7 +38,7 @@ import {
 import { createNewChatDraft } from './new-chat'
 import StepConfigContext from './StepConfigContext'
 
-function AiBuilderContent() {
+const AiBuilderContent = () => {
   const navigate = useNavigate()
 
   const {
@@ -455,7 +455,7 @@ function AiBuilderContent() {
   )
 }
 
-function AiBuilderDraftProvider() {
+const AiBuilderDraftProvider = () => {
   const posthog = usePostHog()
   const locationState = useLocation()?.state
   const [params] = useSearchParams()

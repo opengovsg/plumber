@@ -9,9 +9,8 @@ import { downloadAndStoreAttachmentInS3 } from '../../helpers/attachment'
 import getDataOutMetadata from './get-data-out-metadata'
 import { requestSchema, responseSchema } from './schema'
 
-function getFirstZodErrorMessage(error: ZodError): string {
-  return `${fromZodError(error).details[0].message}`
-}
+const getFirstZodErrorMessage = (error: ZodError): string =>
+  `${fromZodError(error).details[0].message}`
 
 const action: IRawAction = {
   name: 'Create letter',

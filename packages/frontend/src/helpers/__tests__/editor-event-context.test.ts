@@ -17,19 +17,17 @@ const FLOW_ID = '11111111-1111-4111-8111-111111111111'
 const OTHER_FLOW_ID = '22222222-2222-4222-8222-222222222222'
 const CANVAS = `/editor/${FLOW_ID}`
 
-function makeEvent(
+const makeEvent = (
   properties: CaptureResult['properties'] = {},
   event = '$autocapture',
   pathname = CANVAS,
-): CaptureResult {
-  return {
-    uuid: 'uuid-1',
-    event,
-    properties: { $pathname: pathname, ...properties },
-  }
-}
+): CaptureResult => ({
+  uuid: 'uuid-1',
+  event,
+  properties: { $pathname: pathname, ...properties },
+})
 
-function propertiesOf(event: CaptureResult): CaptureResult['properties'] {
+const propertiesOf = (event: CaptureResult): CaptureResult['properties'] => {
   const result = addEditorEventContext(event)
   expect(result).not.toBeNull()
   const { $pathname: _pathname, ...rest } = result?.properties ?? {}

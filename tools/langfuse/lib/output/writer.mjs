@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { EXPORT_FILE_MODE, OUT_DIR } from '../constants.mjs'
 import { formatDate } from '../utils/dates.mjs'
 
-export function toCsvCell(value) {
+export const toCsvCell = (value) => {
   if (value === undefined || value === null) {
     return ''
   }
@@ -14,7 +14,7 @@ export function toCsvCell(value) {
   return `"${safe.replaceAll('"', '""')}"`
 }
 
-export function buildOutputPath(options, now = new Date()) {
+export const buildOutputPath = (options, now = new Date()) => {
   const runAt = now.toISOString().replace(/[:.]/g, '-')
   const scope = options.sessionId
     ? `session-${options.sessionId}`
@@ -28,7 +28,7 @@ export function buildOutputPath(options, now = new Date()) {
 /**
  * Streams records to a JSON array or CSV file, so large exports never sit in memory.
  */
-export function createWriter(path, format, columns) {
+export const createWriter = (path, format, columns) => {
   // Exclusive create, so an existing file with broader permissions is never reused.
   const stream = createWriteStream(path, {
     encoding: 'utf-8',

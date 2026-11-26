@@ -29,7 +29,7 @@ process.on('SIGTERM', () => {
 })
 
 // A failed export does not block archival. Archival keeps each run until its execution days are final instead.
-async function runAnalyticsExport(): Promise<boolean> {
+const runAnalyticsExport = async (): Promise<boolean> => {
   const startedAt = Date.now()
 
   try {
@@ -59,7 +59,7 @@ async function runAnalyticsExport(): Promise<boolean> {
   }
 }
 
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   const analyticsExported = await runAnalyticsExport()
 
   const mutationLogExported = await runBoundedExport({

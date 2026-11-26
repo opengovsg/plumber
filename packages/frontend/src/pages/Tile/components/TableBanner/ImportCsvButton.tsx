@@ -64,7 +64,10 @@ const MIN_IMPORT_CHUNK_SIZE = {
   [DatabaseType.Ddb]: 50,
 }
 
-function calculateChunkSize(databaseType: DatabaseType, numberOfCols: number) {
+const calculateChunkSize = (
+  databaseType: DatabaseType,
+  numberOfCols: number,
+) => {
   // If the number of columns is less than or equal to 10, we use the default chunk size
   if (numberOfCols <= 10) {
     return DEFAULT_IMPORT_CHUNK_SIZE[databaseType]

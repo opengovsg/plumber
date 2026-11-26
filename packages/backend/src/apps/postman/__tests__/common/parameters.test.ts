@@ -8,9 +8,8 @@ import {
   validateTransactionalEmailStepParameters,
 } from '../../common/parameters'
 
-function generateEmails(length: number) {
-  return Array.from({ length }, (_, i) => `user${i + 1}@example.com`).join(',')
-}
+const generateEmails = (length: number) =>
+  Array.from({ length }, (_, i) => `user${i + 1}@example.com`).join(',')
 
 // Stacked plus tags push the local part past the 64-character limit that
 // email-validator enforced.

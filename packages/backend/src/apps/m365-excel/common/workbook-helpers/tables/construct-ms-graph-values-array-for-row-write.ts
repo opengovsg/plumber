@@ -19,10 +19,10 @@ interface ColumnToWrite {
  *                  (typically obtained from multirow action arguments).
  * @returns An array suitable for use in MS's Graph API.
  */
-export function constructMsGraphValuesArrayForRowWrite(
+export const constructMsGraphValuesArrayForRowWrite = (
   tableColumns: string[],
   columnsToWrite: ColumnToWrite[],
-): (string | null)[] {
+): (string | null)[] => {
   const columnNameToIndex = new Map(
     // Excel itself doesn't allow duplicate column names, so we don't need to
     // worry about key conflicts in this map.

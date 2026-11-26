@@ -18,7 +18,7 @@ import Step from '@/models/step'
 
 import { stampStepDeletedByAi } from './mcp/step-ai-builder-config'
 
-export async function deleteStepsInTransaction({
+export const deleteStepsInTransaction = async ({
   trx,
   flow,
   stepIds,
@@ -32,7 +32,7 @@ export async function deleteStepsInTransaction({
   updatedBy: string
   traceId?: string
   includeLegacyIfBlockMembers?: boolean
-}): Promise<void> {
+}): Promise<void> => {
   // Pin other legacy If blocks so the repair pass can shrink them. The
   // deleted If keeps its derived extent, resolved in stepsRemovedWith.
   await upgradeIfThenV1Blocks(
@@ -133,11 +133,11 @@ export async function deleteStepsInTransaction({
   await repairEndStepsOnDeleteStep({ trx, flow, stepsBeforeDelete })
 }
 
-async function stampFormSgCascadeDeletes(
+const stampFormSgCascadeDeletes = async (
   flowId: string,
   traceId: string,
   trx: Transaction,
-): Promise<void> {
+): Promise<void> => {
   const cascadedSteps = await Step.query(trx)
     .where('flow_id', flowId)
     .where('type', 'action')
@@ -160,12 +160,12 @@ async function stampFormSgCascadeDeletes(
  * Deleting an If step removes its whole block, matching the editor. A legacy
  * If has no marker, so its derived extent is used.
  */
-function stepsRemovedWith(
+const stepsRemovedWith = (
   steps: Step[],
   stepIds: string[],
   flowId: string,
   includeLegacyIfBlockMembers: boolean,
-): Step[] {
+): Step[] => {
   const { expandedIds, danglingIfThenIds } = expandIfThenBlockDeletions(
     steps,
     stepIds,
@@ -206,10 +206,10 @@ function stepsRemovedWith(
   return steps.filter((candidate) => expandedIds.has(candidate.id))
 }
 
-function getStepsToInvalidate(
+const getStepsToInvalidate = (
   steps: Step[],
   deletedIds: Set<string>,
-): string[] {
+): string[] => {
   const stepsToInvalidate = []
 
   for (const s of steps) {

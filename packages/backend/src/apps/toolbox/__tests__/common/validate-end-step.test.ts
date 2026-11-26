@@ -654,8 +654,8 @@ describe(upgradeIfThenV1Blocks, () => {
   // `stepsAfterBlankRemoval` stands in for what a real DB re-fetch would
   // return after the blank-cleanup deletes and compacts positions. Only
   // consulted by tests that actually trigger a cleanup.
-  function fakeFlow(stepsAfterBlankRemoval: Fixture[] = []): Flow {
-    return {
+  const fakeFlow = (stepsAfterBlankRemoval: Fixture[] = []): Flow =>
+    ({
       id: FLOW_ID,
       $relatedQuery: vi.fn(() => ({
         orderBy: vi.fn().mockResolvedValue(stepsAfterBlankRemoval),
@@ -670,8 +670,7 @@ describe(upgradeIfThenV1Blocks, () => {
           }),
         })),
       })),
-    } as unknown as Flow
-  }
+    }) as unknown as Flow
 
   const pinPatch = (endStepId: string) => ({
     config: raw(`jsonb_set(config, '{${BLOCK_END_STEP_ID}}', ?::jsonb)`, [

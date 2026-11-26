@@ -8,7 +8,7 @@ await ensureWorkerIsolation()
 
 const { default: client, tableName } = await import('../src/config/dynamodb')
 
-async function wipeDynamoTable(): Promise<void> {
+const wipeDynamoTable = async (): Promise<void> => {
   let exclusiveStartKey: Record<string, AttributeValue> | undefined
 
   do {

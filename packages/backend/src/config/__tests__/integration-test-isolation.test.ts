@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-async function loadIsolation() {
+const loadIsolation = async () => {
   vi.resetModules()
 
   const { integrationTestIsolation } =

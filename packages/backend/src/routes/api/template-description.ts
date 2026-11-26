@@ -30,7 +30,7 @@ type FailureCategory =
   | 'invalid-output'
   | 'unknown'
 
-function generationFailureCategory(error: unknown): FailureCategory {
+const generationFailureCategory = (error: unknown): FailureCategory => {
   if (APICallError.isInstance(error)) {
     return 'provider-error'
   }
@@ -50,11 +50,11 @@ function generationFailureCategory(error: unknown): FailureCategory {
  * IMPORTANT: logs only the error name and status code. Messages and request
  * bodies can carry the prompt, pipe details or credentials.
  */
-function logFailure(
+const logFailure = (
   category: FailureCategory,
   error: unknown,
   ids: { flowId: string; userId: string },
-): void {
+): void => {
   logger.error('Template description generation failed', {
     event: 'template-description-generation-failed',
     category,

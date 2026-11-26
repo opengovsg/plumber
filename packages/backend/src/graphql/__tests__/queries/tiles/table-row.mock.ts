@@ -6,12 +6,12 @@ import type { DatabaseType } from '@/models/tiles/types'
 
 import { generateMockTableRowData } from '../../mutations/tiles/table.mock'
 
-export async function insertMockTableRows(
+export const insertMockTableRows = async (
   tableId: string,
   numRowsToInsert: number,
   columnIds: string[],
   databaseType: DatabaseType,
-): Promise<string[]> {
+): Promise<string[]> => {
   const rows = []
 
   for (let i = 0; i < numRowsToInsert; i++) {

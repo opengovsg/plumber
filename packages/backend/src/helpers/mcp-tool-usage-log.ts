@@ -38,7 +38,7 @@ const SAFE_ARG_KEYS = new Set([
 
 const REDACT_ARG_KEYS = new Set(['parameters', 'parameter_labels'])
 
-function redactValuesKeepKeys(value: unknown): unknown {
+const redactValuesKeepKeys = (value: unknown): unknown => {
   if (value === null || typeof value !== 'object') {
     return '[redacted]'
   }
@@ -59,7 +59,7 @@ function redactValuesKeepKeys(value: unknown): unknown {
 /**
  * Keeps parameter keys. Drops values that SECRET_KEY_REGEXP would miss.
  */
-function summariseMcpToolArgs(args: unknown): unknown {
+const summariseMcpToolArgs = (args: unknown): unknown => {
   if (args === null || typeof args !== 'object') {
     return args
   }
@@ -92,26 +92,20 @@ function summariseMcpToolArgs(args: unknown): unknown {
   return summarised
 }
 
-function hasExecute(
+const hasExecute = (
   toolDef: unknown,
-): toolDef is { execute: (...args: never[]) => unknown } {
-  return (
-    typeof toolDef === 'object' &&
-    toolDef !== null &&
-    typeof (toolDef as { execute?: unknown }).execute === 'function'
-  )
-}
+): toolDef is { execute: (...args: never[]) => unknown } =>
+  typeof toolDef === 'object' &&
+  toolDef !== null &&
+  typeof (toolDef as { execute?: unknown }).execute === 'function'
 
-function isErrorResult(result: unknown): boolean {
-  return (
-    typeof result === 'object' &&
-    result !== null &&
-    'error' in result &&
-    typeof (result as { error: unknown }).error === 'string'
-  )
-}
+const isErrorResult = (result: unknown): boolean =>
+  typeof result === 'object' &&
+  result !== null &&
+  'error' in result &&
+  typeof (result as { error: unknown }).error === 'string'
 
-function logUsage({
+const logUsage = ({
   tool,
   args,
   status,
@@ -123,7 +117,7 @@ function logUsage({
   status: 'success' | 'error'
   startedAt: number
   meta: McpToolUsageMeta
-}): void {
+}): void => {
   logger.http({
     event: 'mcp-tool',
     tool,
@@ -139,10 +133,10 @@ function logUsage({
 /**
  * MCP tools run inside the chat stream, so Morgan never sees each call.
  */
-export function wrapMcpToolsWithUsageLogs<T extends object>(
+export const wrapMcpToolsWithUsageLogs = <T extends object>(
   tools: T,
   meta: McpToolUsageMeta,
-): T {
+): T => {
   // One GitBook outage costs one timeout per chat message, not one per call.
   let gitbookUnavailable = false
 

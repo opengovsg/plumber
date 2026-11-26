@@ -16,15 +16,13 @@ const resetConnectionStep = {
   arguments: [connectionIdArgument],
 }
 
-function replaceCreateConnection(string: string) {
-  return string.replace('{createConnection.id}', '{connection.id}')
-}
+const replaceCreateConnection = (string: string) =>
+  string.replace('{createConnection.id}', '{connection.id}')
 
-function removeAppKeyArgument(args: IAuthenticationStepField[]) {
-  return args.filter((argument) => argument.name !== 'key')
-}
+const removeAppKeyArgument = (args: IAuthenticationStepField[]) =>
+  args.filter((argument) => argument.name !== 'key')
 
-function addConnectionId(step: IAuthenticationStep) {
+const addConnectionId = (step: IAuthenticationStep) => {
   step.arguments = step.arguments.map((argument) => {
     if (typeof argument.value === 'string') {
       argument.value = replaceCreateConnection(argument.value)
@@ -43,7 +41,7 @@ function addConnectionId(step: IAuthenticationStep) {
   return step
 }
 
-function replaceCreateConnectionsWithUpdate(steps: IAuthenticationStep[]) {
+const replaceCreateConnectionsWithUpdate = (steps: IAuthenticationStep[]) => {
   const updatedSteps = cloneDeep(steps)
 
   return updatedSteps.map((step) => {
@@ -61,7 +59,7 @@ function replaceCreateConnectionsWithUpdate(steps: IAuthenticationStep[]) {
   })
 }
 
-function addReconnectionSteps(app: IApp): IApp {
+const addReconnectionSteps = (app: IApp): IApp => {
   const { auth } = app
 
   if (!auth) {

@@ -20,20 +20,18 @@ vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
-function makeFormSchema(
+const makeFormSchema = (
   fields: {
     _id: string
     title: string
     fieldType: string
     columns?: { title: string; _id: string }[]
   }[],
-) {
-  return {
-    form: {
-      form_fields: fields,
-    },
-  }
-}
+) => ({
+  form: {
+    form_fields: fields,
+  },
+})
 
 describe(processResponsesV3, () => {
   const $ = {} as IGlobalVariable

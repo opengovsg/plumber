@@ -13,30 +13,25 @@ import { isUserVisible } from '@/services/step-definition'
 
 const TOOLBOX_APP_KEY = 'toolbox'
 
-function isHiddenFromAi(
+const isHiddenFromAi = (
   field: NonNullable<IRawTrigger['arguments']>[number],
-): boolean {
-  return (
-    field.hiddenIf?.op === 'always_true' ||
-    field.hiddenFromAiIf?.op === 'always_true'
-  )
-}
+): boolean =>
+  field.hiddenIf?.op === 'always_true' ||
+  field.hiddenFromAiIf?.op === 'always_true'
 
-function serializeFields(
+const serializeFields = (
   fields: NonNullable<IRawTrigger['arguments']>,
-): IMcpAppField[] {
-  return fields.filter((f) => !isHiddenFromAi(f)).map(serializeField)
-}
+): IMcpAppField[] =>
+  fields.filter((f) => !isHiddenFromAi(f)).map(serializeField)
 
-function mapOptions(
+const mapOptions = (
   options: { label: string; value: unknown }[],
-): IMcpFieldOption[] {
-  return options.map((o) => ({ label: o.label, value: String(o.value) }))
-}
+): IMcpFieldOption[] =>
+  options.map((o) => ({ label: o.label, value: String(o.value) }))
 
-function serializeField(
+const serializeField = (
   field: NonNullable<IRawTrigger['arguments']>[number],
-): IMcpAppField {
+): IMcpAppField => {
   const base: IMcpAppField = {
     key: field.key,
     label: field.label ?? field.placeholder ?? field.key,
@@ -98,7 +93,7 @@ function serializeField(
   return base
 }
 
-export async function listAppsService(user: IUser): Promise<IMcpApp[]> {
+export const listAppsService = async (user: IUser): Promise<IMcpApp[]> => {
   const allLdFlags = await getAllLdFlags(user.email)
   const restrictedApps = getRestrictedAppKeys(allLdFlags)
 

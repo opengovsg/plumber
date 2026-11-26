@@ -58,9 +58,7 @@ const ERROR_MESSAGES: Record<Exclude<ErrorType, null>, string> = {
   too_many_columns: `Tables can show up to ${MAX_TABLE_VARIABLE_COLUMNS} columns, reselect a table variable`,
 }
 
-function getBasePath(id: string): string {
-  return id.replace(/\|[a-fA-F0-9]+$/, '')
-}
+const getBasePath = (id: string): string => id.replace(/\|[a-fA-F0-9]+$/, '')
 
 interface ParsedModifier {
   isValid: boolean
@@ -68,7 +66,7 @@ interface ParsedModifier {
   hasTablePrefix: boolean
 }
 
-function parseTableModifier(id: string): ParsedModifier {
+const parseTableModifier = (id: string): ParsedModifier => {
   const match = id.match(/\|([a-fA-F0-9]+)$/)
 
   if (!match) {
@@ -91,40 +89,38 @@ function parseTableModifier(id: string): ParsedModifier {
   }
 }
 
-function ErrorBadge({ message }: { message: string }) {
-  return (
-    <NodeViewWrapper as="div">
-      <TouchableTooltip
-        motionProps={POPOVER_OPACITY_MOTION_PROPS}
-        label={message}
+const ErrorBadge = ({ message }: { message: string }) => (
+  <NodeViewWrapper as="div">
+    <TouchableTooltip
+      motionProps={POPOVER_OPACITY_MOTION_PROPS}
+      label={message}
+    >
+      <Badge
+        display="inline-flex"
+        borderRadius="full"
+        px={3}
+        py={1}
+        bg="transparent"
+        borderWidth="2px"
+        borderStyle="dashed"
+        borderColor="primary.500"
+        cursor="default"
+        data-content="empty"
+        fontSize="sm"
       >
-        <Badge
-          display="inline-flex"
-          borderRadius="full"
-          px={3}
-          py={1}
-          bg="transparent"
-          borderWidth="2px"
-          borderStyle="dashed"
-          borderColor="primary.500"
-          cursor="default"
-          data-content="empty"
-          fontSize="sm"
-        >
-          <Text color="base.content.strong" fontSize="sm" fontWeight="medium">
-            Table
-          </Text>
-        </Badge>
-      </TouchableTooltip>
-    </NodeViewWrapper>
-  )
-}
+        <Text color="base.content.strong" fontSize="sm" fontWeight="medium">
+          Table
+        </Text>
+      </Badge>
+    </TouchableTooltip>
+  </NodeViewWrapper>
+)
 
-export function TableVariablePill({
+export const TableVariablePill = ({
   node,
   updateAttributes,
   selected,
-}: TableVariablePillProps): JSX.Element {
+}: TableVariablePillProps): JSX.Element => {
   const { stepsWithVars } = useContext(EditorContext)
 
   const { closeSuggestions, openSuggestions, supportTableDisplay } = useContext(

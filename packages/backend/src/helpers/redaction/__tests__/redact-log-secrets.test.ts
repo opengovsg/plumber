@@ -6,9 +6,9 @@ import * as winston from 'winston'
 
 import { redactSecrets, sanitizeLogValue } from '../redact-log-secrets'
 
-async function captureLog(
+const captureLog = async (
   emit: (logger: winston.Logger) => void,
-): Promise<string> {
+): Promise<string> => {
   const chunks: string[] = []
 
   const stream = new Writable({
@@ -36,11 +36,9 @@ async function captureLog(
   return chunks.join('')
 }
 
-async function captureRecord(
+const captureRecord = async (
   emit: (logger: winston.Logger) => void,
-): Promise<Record<string, any>> {
-  return JSON.parse(await captureLog(emit))
-}
+): Promise<Record<string, any>> => JSON.parse(await captureLog(emit))
 
 const sanitize = (value: unknown): unknown =>
   sanitizeLogValue(value, 0, new WeakSet())
@@ -54,11 +52,11 @@ const shouldOverride = (target: object, p: PropertyKey) =>
  * Mirrors the proxy dd-trace wraps every winston record in when log injection
  * is on, from packages/dd-trace/src/plugins/log_plugin.js.
  */
-function injectTraceContext<T extends object>(
+const injectTraceContext = <T extends object>(
   record: T,
   holder: { dd: Record<string, string> },
-): T {
-  return new Proxy(record, {
+): T =>
+  new Proxy(record, {
     get(target, p, receiver) {
       if (shouldOverride(target, p)) {
         return holder.dd
@@ -80,7 +78,6 @@ function injectTraceContext<T extends object>(
       )
     },
   })
-}
 
 describe(redactSecrets, () => {
   const globalAgent = https.globalAgent as unknown as Record<string, unknown>

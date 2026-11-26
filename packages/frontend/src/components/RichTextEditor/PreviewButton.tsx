@@ -16,7 +16,7 @@ interface PreviewerProps {
   html: string
 }
 
-function usePreviewer(previewType: TFieldPreviewType | undefined) {
+const usePreviewer = (previewType: TFieldPreviewType | undefined) => {
   const preloadPreviewer = useCallback(() => {
     switch (previewType) {
       case 'email': {

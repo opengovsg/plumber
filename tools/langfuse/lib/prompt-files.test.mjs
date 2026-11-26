@@ -35,7 +35,7 @@ import {
   versionPaths,
 } from './prompt-files.mjs'
 
-function run(cwd, ...args) {
+const run = (cwd, ...args) => {
   execFileSync(
     'git',
     ['-c', 'user.email=dev@example.com', '-c', 'user.name=Dev', ...args],
@@ -46,7 +46,7 @@ function run(cwd, ...args) {
 /**
  * Creates a bare origin with chat v1 and v2 on main, and a clone of it.
  */
-function withPromptsRepo(fn) {
+const withPromptsRepo = (fn) => {
   const dir = mkdtempSync(join(tmpdir(), 'prompts-'))
 
   try {

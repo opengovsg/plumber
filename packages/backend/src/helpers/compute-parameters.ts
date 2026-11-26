@@ -41,9 +41,8 @@ export const MAX_MODIFIER_HEX_LENGTH =
 const TABLE_LIMIT_EXCEEDED = Symbol('table-limit-exceeded')
 
 /** Whether any table variable in these computed parameters hit a limit. */
-export function isTableLimitExceeded(parameters: object): boolean {
-  return TABLE_LIMIT_EXCEEDED in parameters
-}
+export const isTableLimitExceeded = (parameters: object): boolean =>
+  TABLE_LIMIT_EXCEEDED in parameters
 
 // A symbol, so upstream JSON data cannot pose as a marker.
 export const TABLE_VARIABLE_MARKER = Symbol('table-variable-marker')
@@ -59,15 +58,10 @@ export interface TableVariableMarker {
   renderer: TableRenderer
 }
 
-export function isTableVariableMarker(
+export const isTableVariableMarker = (
   value: unknown,
-): value is TableVariableMarker {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    TABLE_VARIABLE_MARKER in value
-  )
-}
+): value is TableVariableMarker =>
+  typeof value === 'object' && value !== null && TABLE_VARIABLE_MARKER in value
 
 // One per computeParameters call, so nested fields and arrays share the limit.
 interface TableRenderContext {
@@ -75,7 +69,7 @@ interface TableRenderContext {
   parsedSources: Map<string, unknown>
 }
 
-function findAndSubstituteVariables(
+const findAndSubstituteVariables = (
   // i.e. the `key` corresponding to this variable's form field in defineAction
   // or defineTrigger.
   parameterKey: string,
@@ -85,7 +79,7 @@ function findAndSubstituteVariables(
   preprocessVariable?: IAction['preprocessVariable'],
   forEachContext?: ForEachContext,
   preserveArrayVariables = false,
-): unknown {
+): unknown => {
   if (Array.isArray(rawValue)) {
     return rawValue.map((element) =>
       findAndSubstituteVariables(

@@ -13,9 +13,8 @@ const baseInput = {
   headers: { 'X-Plumber-Transport': 'ses' },
 }
 
-async function build(input: Parameters<typeof buildRawEmail>[0]) {
-  return (await buildRawEmail(input)).toString('utf-8')
-}
+const build = async (input: Parameters<typeof buildRawEmail>[0]) =>
+  (await buildRawEmail(input)).toString('utf-8')
 
 describe(buildRawEmail, () => {
   it('builds a multipart/mixed message with the html body and transport header', async () => {

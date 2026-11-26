@@ -17,17 +17,16 @@ export const outputFieldNameSchema = z
   })
 
 /** Spaces in UI-validated output names become underscores for storage / API keys. */
-export function sanitizeOutputFieldName(name: string): string {
-  return name.replaceAll(' ', '_')
-}
+export const sanitizeOutputFieldName = (name: string): string =>
+  name.replaceAll(' ', '_')
 
 /** After `outputFieldNameSchema` parses, map to sanitized key + user-entered original. */
-export function toSanitizedOutputFieldNamePair(validatedName: string): {
+export const toSanitizedOutputFieldNamePair = (
+  validatedName: string,
+): {
   fieldName: string
   originalFieldName: string
-} {
-  return {
-    fieldName: sanitizeOutputFieldName(validatedName),
-    originalFieldName: validatedName,
-  }
-}
+} => ({
+  fieldName: sanitizeOutputFieldName(validatedName),
+  originalFieldName: validatedName,
+})

@@ -44,14 +44,16 @@ export const APP_CONNECTION_FIELDS: Record<
   },
 }
 
-export async function getConnectionDetails(steps: IStep[]): Promise<{
+export const getConnectionDetails = async (
+  steps: IStep[],
+): Promise<{
   connection: {
     [connectionId: string]: {
       [appKey: string]: string[]
     }
   }
   table: string[]
-}> {
+}> => {
   /**
    * NOTE: we fetch apps here to identify apps that should have connections
    * Prior to the UI revamp, users could change the app/action without

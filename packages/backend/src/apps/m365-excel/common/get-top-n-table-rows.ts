@@ -49,12 +49,12 @@ interface GetTopNTableRowsResult {
  * an extra API call has to be made to retrieve it
  * Reference: https://learn.microsoft.com/en-us/graph/api/table-range?view=graph-rest-1.0&tabs=http
  */
-export async function getTopNTableRows(
+export const getTopNTableRows = async (
   $: IGlobalVariable,
   session: WorkbookSession,
   tableId: string,
   n: number,
-): Promise<GetTopNTableRowsResult> {
+): Promise<GetTopNTableRowsResult> => {
   const rangeParseResult = msGraphRangeResponseSchema.safeParse(
     (
       await session.request(

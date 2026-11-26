@@ -46,7 +46,7 @@ const SERIALIZATION_FAILURE = '40001'
  *
  * IMPORTANT: addMrfActions runs after the pipe commits, so a rejection there leaves a partial pipe.
  */
-export function assertMrfActionsWithinLimits(actions: McpStepInput[]): void {
+export const assertMrfActionsWithinLimits = (actions: McpStepInput[]): void => {
   let ifThenCount = 0
 
   for (const action of actions) {
@@ -67,7 +67,7 @@ export function assertMrfActionsWithinLimits(actions: McpStepInput[]): void {
  * steps sit right after the trigger, which is why these actions can't be
  * inserted with the trigger.
  */
-export async function addMrfActions({
+export const addMrfActions = async ({
   user,
   flowId,
   actions,
@@ -81,7 +81,7 @@ export async function addMrfActions({
   // The pipe's AI Builder suggestions. suggested[0] is the trigger, so
   // actions[k] is suggested[k + 1].
   suggested: IFlowAiBuilderSuggestion[]
-}): Promise<string[]> {
+}): Promise<string[]> => {
   let current: McpStepInput | undefined
 
   try {

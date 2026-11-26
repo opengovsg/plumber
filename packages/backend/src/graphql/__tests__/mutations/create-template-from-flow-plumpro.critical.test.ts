@@ -20,13 +20,12 @@ const context = {
   },
 } as unknown as Context
 
-async function convert() {
-  return createTemplateFromFlow(
+const convert = async () =>
+  createTemplateFromFlow(
     {},
     { input: { flowId: '11111111-1111-4111-8111-111111111111' } },
     context,
   )
-}
 
 describe('createTemplateFromFlow PlumPro access', () => {
   beforeEach(() => {

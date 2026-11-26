@@ -71,20 +71,16 @@ export interface McpNestedStepInput {
   mrfBranch?: 'approve' | 'reject'
 }
 
-function isIfThenInput(step: { appKey?: string; key?: string | null }) {
-  return step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.IF_THEN
-}
+const isIfThenInput = (step: { appKey?: string; key?: string | null }) =>
+  step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.IF_THEN
 
-function isNamedLayoutStep(step: { appKey?: string; key?: string | null }) {
-  return (
-    isIfThenInput(step) ||
-    (step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.FOR_EACH)
-  )
-}
+const isNamedLayoutStep = (step: { appKey?: string; key?: string | null }) =>
+  isIfThenInput(step) ||
+  (step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.FOR_EACH)
 
-function layoutRuleError(
+const layoutRuleError = (
   issues: { code: string; message: string }[],
-): string | null {
+): string | null => {
   const messages = [
     ...new Set(
       issues
@@ -102,8 +98,8 @@ function layoutRuleError(
  * Layout rule issues of each MRF execution path. The full action list merges
  * the approve and reject paths, so it cannot check these rules itself.
  */
-function getExecutionPathIssues(actions: McpStepInput[]) {
-  return getMrfExecutionPaths(actions).flatMap((path) => {
+const getExecutionPathIssues = (actions: McpStepInput[]) =>
+  getMrfExecutionPaths(actions).flatMap((path) => {
     const result = z
       .array(z.custom<McpStepInput>())
       .superRefine(validateExecutionPathRules)
@@ -111,15 +107,14 @@ function getExecutionPathIssues(actions: McpStepInput[]) {
 
     return result.success ? [] : result.error.issues
   })
-}
 
 /**
  * Flattens the create_pipe tree into positioned steps. Each If block's extent
  * becomes `ifThenChildCount`, which the layout rules and the markers share.
  */
-export function flattenNestedSteps(
+export const flattenNestedSteps = (
   nestedSteps: McpNestedStepInput[],
-): McpStepInput[] {
+): McpStepInput[] => {
   const flattened: McpStepInput[] = []
 
   const visit = (steps: McpNestedStepInput[], isTopLevel: boolean) => {
@@ -162,11 +157,11 @@ export function flattenNestedSteps(
  * The workflow of an MRF form, or undefined for any other form. Fetched before
  * the pipe exists so a bad URL fails without leaving a half-built pipe.
  */
-async function getMrfWorkflowForTrigger(
+const getMrfWorkflowForTrigger = async (
   triggerStep: McpStepInput,
   formUrl: string,
   hasPlacements: boolean,
-) {
+) => {
   if (triggerStep.appKey !== 'formsg' || triggerStep.key !== 'newSubmission') {
     throw new UserFacingError('form_url only applies to a FormSG trigger.')
   }
@@ -203,7 +198,7 @@ async function getMrfWorkflowForTrigger(
   }
 }
 
-export async function createFlowWithStepsService({
+export const createFlowWithStepsService = async ({
   user,
   name,
   steps: requestedSteps,
@@ -217,7 +212,7 @@ export async function createFlowWithStepsService({
   // Pass the form's URL for a FormSG trigger so an MRF form's stage steps
   // are created too.
   formUrl?: string
-}): Promise<Flow> {
+}): Promise<Flow> => {
   const trimmedName = name.trim()
 
   if (!trimmedName) {

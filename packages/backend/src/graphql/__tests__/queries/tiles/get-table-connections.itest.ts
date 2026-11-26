@@ -18,9 +18,7 @@ interface TablePipeCountObj {
   [key: string]: number
 }
 
-function getRandNum() {
-  return crypto.randomInt(1, 6)
-}
+const getRandNum = () => crypto.randomInt(1, 6)
 
 describe('get table connections query', () => {
   let context: Context

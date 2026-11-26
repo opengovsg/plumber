@@ -13,7 +13,7 @@ import { customRange, rangeFromHours } from '../utils/dates.mjs'
 import { fail } from '../utils/errors.mjs'
 import { promptForMissing } from './menu.mjs'
 
-function oneOf(flag, value, allowed) {
+const oneOf = (flag, value, allowed) => {
   if (!allowed.includes(value)) {
     fail(`--${flag} must be one of ${allowed.join(', ')}. Got "${value}".`)
   }
@@ -21,7 +21,7 @@ function oneOf(flag, value, allowed) {
 }
 
 // Rejects typos, because a dropped filter would silently export more data than intended.
-export function parseFlags(argv) {
+export const parseFlags = (argv) => {
   const flags = {}
   for (const arg of argv) {
     const match = /^--([^=]+)(?:=(.*))?$/.exec(arg)
@@ -48,7 +48,7 @@ export function parseFlags(argv) {
   return flags
 }
 
-export function parseInclude(value) {
+export const parseInclude = (value) => {
   if (value === undefined || value === 'none') {
     return []
   }
@@ -65,7 +65,7 @@ export function parseInclude(value) {
   return [...new Set(fields)]
 }
 
-function parseConcurrency(value) {
+const parseConcurrency = (value) => {
   const concurrency = Number(value ?? DEFAULTS.concurrency)
   if (!Number.isInteger(concurrency) || concurrency < 1) {
     fail('--concurrency must be a positive integer.')
@@ -73,7 +73,7 @@ function parseConcurrency(value) {
   return concurrency
 }
 
-function parseRange(flags) {
+const parseRange = (flags) => {
   if (flags.range && (flags.from || flags.to)) {
     fail('--range cannot be combined with --from or --to.')
   }
@@ -88,7 +88,7 @@ function parseRange(flags) {
   return rangeFromHours(RANGES.find((range) => range.key === key).hours)
 }
 
-export async function resolveOptions(argv) {
+export const resolveOptions = async (argv) => {
   let flags = parseFlags(argv)
 
   const hasRangeFlag = flags.range || flags.from || flags.to || flags.sessionId

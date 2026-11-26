@@ -5,7 +5,7 @@ import Cryptr from 'cryptr'
 
 import { AUTH_FILE_ENCRYPTION_SECRET, AUTH_STATE_FILE } from '../config'
 
-export function login() {
+export const login = () => {
   // Remember to pass the cookie as the argument when running the script!
   const args = process.argv
 

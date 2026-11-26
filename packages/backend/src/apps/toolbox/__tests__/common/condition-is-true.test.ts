@@ -319,7 +319,7 @@ describe('Condition is true', () => {
   )
 
   describe('errors', () => {
-    function catchStepError(fn: () => unknown): StepError {
+    const catchStepError = (fn: () => unknown): StepError => {
       try {
         fn()
       } catch (error) {
@@ -333,9 +333,7 @@ describe('Condition is true', () => {
       throw new Error('Expected a StepError')
     }
 
-    function nameOf(err: StepError): string {
-      return JSON.parse(err.message).name
-    }
+    const nameOf = (err: StepError): string => JSON.parse(err.message).name
 
     it.each([
       {

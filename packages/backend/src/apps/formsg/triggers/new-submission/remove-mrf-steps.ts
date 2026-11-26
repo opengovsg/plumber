@@ -2,7 +2,7 @@ import type { Transaction } from 'objection'
 
 import Step from '@/models/step'
 
-export async function removeMrfSteps(flowId: string, trx?: Transaction) {
+export const removeMrfSteps = async (flowId: string, trx?: Transaction) => {
   const executeQueries = async (trx: Transaction) => {
     // delete all mrf action steps
     await Step.query(trx)

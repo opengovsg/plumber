@@ -29,10 +29,10 @@ interface MrfContextProviderProps {
   children: React.ReactNode
 }
 
-function generateDefaultApprovalBranches(
+const generateDefaultApprovalBranches = (
   mrfApprovalSteps: IStep[],
-): Record<string, IStepApprovalBranch> {
-  return mrfApprovalSteps.reduce(
+): Record<string, IStepApprovalBranch> =>
+  mrfApprovalSteps.reduce(
     (acc, step) => {
       acc[step.id] = 'approve'
 
@@ -40,7 +40,6 @@ function generateDefaultApprovalBranches(
     },
     {} as Record<string, IStepApprovalBranch>,
   )
-}
 
 export const MrfContextProvider = ({ children }: MrfContextProviderProps) => {
   const { flow } = useContext(EditorContext)

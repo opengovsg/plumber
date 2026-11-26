@@ -10,11 +10,11 @@ import logger from '@/helpers/logger'
 import type { StepContext } from '@/models/step'
 import Step from '@/models/step'
 
-export async function throwSendMessageError(
+export const throwSendMessageError = async (
   err: HttpError,
   step: IGlobalVariable['step'],
   testRun: boolean,
-): Promise<never> {
+): Promise<never> => {
   // catch telegram errors with different error format for ETIMEDOUT and ECONNRESET: e.g. details: { error: 'connect ECONNREFUSED 127.0.0.1:3002' }
   const errorDetails = JSON.stringify(get(err, 'details', {}))
   const errorString = JSON.stringify(get(err, 'details.error', ''))

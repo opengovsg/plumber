@@ -39,7 +39,7 @@ const SessionStateSchema = z.object({
 
 type SessionState = z.infer<typeof SessionStateSchema>
 
-function readJson(storage: Storage, key: string): unknown {
+const readJson = (storage: Storage, key: string): unknown => {
   try {
     const raw = storage.getItem(key)
 
@@ -49,7 +49,7 @@ function readJson(storage: Storage, key: string): unknown {
   }
 }
 
-function writeJson(storage: Storage, key: string, value: unknown): void {
+const writeJson = (storage: Storage, key: string, value: unknown): void => {
   try {
     storage.setItem(key, JSON.stringify(value))
   } catch {
@@ -57,7 +57,7 @@ function writeJson(storage: Storage, key: string, value: unknown): void {
   }
 }
 
-function load(userId: string): StoredState {
+const load = (userId: string): StoredState => {
   const parsed = StoredStateSchema.safeParse(
     readJson(localStorage, `${STATE_KEY_PREFIX}${userId}`),
   )
@@ -65,18 +65,17 @@ function load(userId: string): StoredState {
   return parsed.success ? parsed.data : StoredStateSchema.parse({})
 }
 
-function save(userId: string, state: StoredState): void {
+const save = (userId: string, state: StoredState): void => {
   writeJson(localStorage, `${STATE_KEY_PREFIX}${userId}`, state)
 }
 
-function toDate(value: string | null): Date | null {
-  return value ? new Date(value) : null
-}
+const toDate = (value: string | null): Date | null =>
+  value ? new Date(value) : null
 
-export function loadUserState(
+export const loadUserState = (
   userId: string,
   signupAt: Date | null,
-): SurveyUserState {
+): SurveyUserState => {
   const state = load(userId)
 
   return {
@@ -91,14 +90,14 @@ export function loadUserState(
   }
 }
 
-export function recordPrompt(
+export const recordPrompt = (
   userId: string,
   survey: { type: 'csat' } | { type: 'seq'; flow: SeqFlow },
   now: Date,
   // IMPORTANT: false keeps this prompt from delaying other surveys by the
   // global cooldown. The session gate still applies.
   { startsGlobalGate = true }: { startsGlobalGate?: boolean } = {},
-): void {
+): void => {
   const state = load(userId)
   const iso = now.toISOString()
 
@@ -123,11 +122,11 @@ export function recordPrompt(
   save(userId, state)
 }
 
-export function queueAbandon(
+export const queueAbandon = (
   userId: string,
   { flow, refId }: { flow: SeqFlow; refId: string },
   now: Date,
-): void {
+): void => {
   const state = load(userId)
 
   const expiresAt = new Date(
@@ -138,7 +137,7 @@ export function queueAbandon(
   save(userId, state)
 }
 
-export function clearAbandonForRef(userId: string, refId: string): void {
+export const clearAbandonForRef = (userId: string, refId: string): void => {
   const state = load(userId)
 
   if (state.pendingAbandon?.refId === refId) {
@@ -147,10 +146,10 @@ export function clearAbandonForRef(userId: string, refId: string): void {
   }
 }
 
-export function getPendingAbandon(
+export const getPendingAbandon = (
   userId: string,
   now: Date,
-): SeqCandidate | null {
+): SeqCandidate | null => {
   const state = load(userId)
   const { pendingAbandon } = state
 
@@ -175,7 +174,7 @@ export function getPendingAbandon(
   }
 }
 
-function loadSession(userId: string): SessionState {
+const loadSession = (userId: string): SessionState => {
   const parsed = SessionStateSchema.safeParse(
     readJson(sessionStorage, `${SESSION_KEY_PREFIX}${userId}`),
   )
@@ -185,14 +184,14 @@ function loadSession(userId: string): SessionState {
     : { sessionId: crypto.randomUUID(), promptShown: false }
 }
 
-export function getSession(userId: string): SessionState {
+export const getSession = (userId: string): SessionState => {
   const session = loadSession(userId)
   writeJson(sessionStorage, `${SESSION_KEY_PREFIX}${userId}`, session)
 
   return session
 }
 
-export function markSessionPromptShown(userId: string): void {
+export const markSessionPromptShown = (userId: string): void => {
   writeJson(sessionStorage, `${SESSION_KEY_PREFIX}${userId}`, {
     ...loadSession(userId),
     promptShown: true,

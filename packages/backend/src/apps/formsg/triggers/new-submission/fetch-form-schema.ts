@@ -4,10 +4,10 @@ import logger from '@/helpers/logger'
 
 import type { FormSchema } from '../../common/types'
 
-export async function fetchFormSchema(
+export const fetchFormSchema = async (
   $: IGlobalVariable,
   formId: string,
-): Promise<FormSchema> {
+): Promise<FormSchema> => {
   try {
     const { data } = await $.http.get('/v3/forms/:formId', {
       urlPathParams: {

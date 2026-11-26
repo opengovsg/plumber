@@ -22,7 +22,7 @@ const LATE_EXECUTION_MARKER_TTL_SECONDS = 30 * 24 * 60 * 60
  *
  * IMPORTANT: never throws, so a metric failure cannot fail the step.
  */
-export async function recordLateScheduledStart({
+export const recordLateScheduledStart = async ({
   job,
   queueName,
   rateLimited,
@@ -30,7 +30,7 @@ export async function recordLateScheduledStart({
   job: JobPro<IActionJobData>
   queueName: string
   rateLimited: boolean
-}): Promise<void> {
+}): Promise<void> => {
   const { flowId, executionId, stepId, scheduledAt, retryTimestamp } = job.data
 
   // Only consider jobs scheduled by a delay action, not jobs delayed by retries or rate limits.

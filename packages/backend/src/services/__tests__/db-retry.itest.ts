@@ -17,7 +17,7 @@ const shouldTriggerProceed = vi.fn()
 
 // Simulates a Postgres failover / connection-drop error that the retry helper
 // classifies as transient (SQLSTATE 57P01 = admin_shutdown).
-function makeTransientPgError(): Error & { code: string } {
+const makeTransientPgError = (): Error & { code: string } => {
   const err = new Error(
     'terminating connection due to administrator command',
   ) as Error & { code: string }

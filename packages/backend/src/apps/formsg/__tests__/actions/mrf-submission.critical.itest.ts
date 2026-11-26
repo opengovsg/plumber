@@ -57,11 +57,11 @@ describe('mrf-submission action gating rules (integration)', () => {
     )
   })
 
-  function createMrfActionStep(
+  const createMrfActionStep = (
     position: number,
     overrides?: { approvalField?: string },
-  ) {
-    return createMrfActionStepBase({
+  ) =>
+    createMrfActionStepBase({
       context,
       flowId: FLOW_ID,
       position,
@@ -69,13 +69,12 @@ describe('mrf-submission action gating rules (integration)', () => {
       fields: ['field-a'],
       approvalField: overrides?.approvalField,
     })
-  }
 
-  function createGlobalVariable(
+  const createGlobalVariable = (
     step: Step,
     execution: Execution,
-  ): IGlobalVariable {
-    return {
+  ): IGlobalVariable =>
+    ({
       step: {
         id: step.id,
         appKey: step.appKey,
@@ -106,8 +105,7 @@ describe('mrf-submission action gating rules (integration)', () => {
 
         return result?.toJSON()
       },
-    } as unknown as IGlobalVariable
-  }
+    }) as unknown as IGlobalVariable
 
   describe('run', () => {
     // Rule A: the immediately preceding step failed.
@@ -303,7 +301,7 @@ describe('mrf-submission action gating rules (integration)', () => {
       })
     })
 
-    async function insertIfThenExecutionStep(isConditionMet: boolean) {
+    const insertIfThenExecutionStep = async (isConditionMet: boolean) => {
       await ExecutionStep.query().insert({
         executionId: execution.id,
         stepId: ifThenStep.id,
@@ -313,7 +311,7 @@ describe('mrf-submission action gating rules (integration)', () => {
       })
     }
 
-    async function insertBlockChildExecutionStep() {
+    const insertBlockChildExecutionStep = async () => {
       await ExecutionStep.query().insert({
         executionId: execution.id,
         stepId: blockChild.id,

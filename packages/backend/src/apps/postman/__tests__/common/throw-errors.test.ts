@@ -25,16 +25,19 @@ vi.mock(import('../../common/send-blacklist-email'), () => ({
   createRequestBlacklistFormLink: vi.fn(() => 'https://form.example'),
 }))
 
-function makeGlobal(testRun = false): IGlobalVariable {
-  return {
+const makeGlobal = (testRun = false): IGlobalVariable =>
+  ({
     user: { email: 'tester@open.gov.sg' },
     execution: { id: 'execution-1', testRun },
     step: { id: 'step-1' },
     flow: { id: 'flow-1' },
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
-function makeNamedError(name: string, message: string, code?: string): Error {
+const makeNamedError = (
+  name: string,
+  message: string,
+  code?: string,
+): Error => {
   const error = new Error(message)
   error.name = name
 
@@ -45,15 +48,14 @@ function makeNamedError(name: string, message: string, code?: string): Error {
   return error
 }
 
-function makeMessageRejected(message: string): MessageRejected {
-  return new MessageRejected({ message, $metadata: { httpStatusCode: 400 } })
-}
+const makeMessageRejected = (message: string): MessageRejected =>
+  new MessageRejected({ message, $metadata: { httpStatusCode: 400 } })
 
 type ThrowParams = Parameters<typeof throwPostmanStepError>[0]
 
-function catchThrown(
+const catchThrown = (
   params: Partial<ThrowParams> & Pick<ThrowParams, 'status' | 'error'>,
-): unknown {
+): unknown => {
   try {
     throwPostmanStepError({
       $: makeGlobal(),
@@ -70,9 +72,7 @@ function catchThrown(
   throw new Error('throwPostmanStepError did not throw')
 }
 
-function readName(error: StepError): string {
-  return JSON.parse(error.message).name
-}
+const readName = (error: StepError): string => JSON.parse(error.message).name
 
 const postmanBlacklisted = () =>
   makeHttpError({

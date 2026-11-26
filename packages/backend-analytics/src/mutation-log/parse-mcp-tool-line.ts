@@ -49,7 +49,7 @@ export interface McpToolCall {
   args: NonNullable<z.infer<typeof mcpToolEventSchema>['message']['args']>
 }
 
-export function parseMcpToolLine(line: McpToolLine): McpToolCall | null {
+export const parseMcpToolLine = (line: McpToolLine): McpToolCall | null => {
   const ts = parseInsightsTimestamp(line.timestamp)
 
   if (!ts || !line.event) {
@@ -96,11 +96,11 @@ const TARGET_STEP_TOOLS = new Set([
 // Postgres returns UUIDs in lowercase, so ids match the silver tables and group as one pipe.
 const lowerId = (id: string | undefined) => (id ? id.toLowerCase() : null)
 
-export function toMcpToolRow(
+export const toMcpToolRow = (
   call: McpToolCall,
   userIdByEmail: Map<string, string>,
   catalogActions: ReadonlySet<string>,
-): MutationLogRow {
+): MutationLogRow => {
   const { ts, tool, userEmail, status, args } = call
 
   // The usage log keeps the model's raw arguments, rejected calls included, so only a catalog pair is a real app-action.

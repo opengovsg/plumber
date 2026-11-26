@@ -1,6 +1,6 @@
 import type { Knex } from 'knex'
 
-export async function up(knex: Knex): Promise<void> {
+export const up = async (knex: Knex): Promise<void> => {
   await knex.schema.table('table_metadata', (table) => {
     table.dropColumn('user_id')
   })
@@ -17,7 +17,7 @@ export async function up(knex: Knex): Promise<void> {
   })
 }
 
-export async function down(knex: Knex): Promise<void> {
+export const down = async (knex: Knex): Promise<void> => {
   await knex.schema.table('table_metadata', (table) => {
     // set to nullable first, or else it'll fail without default values
     table.uuid('user_id').references('id').inTable('users').nullable()

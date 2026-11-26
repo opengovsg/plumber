@@ -4,7 +4,7 @@ export interface TileSetupData {
   columns: string[]
 }
 
-export function parseTileSetupBlock(text: string): TileSetupData | null {
+export const parseTileSetupBlock = (text: string): TileSetupData | null => {
   const match = text.match(/<!--\s*TILE_SETUP_DATA\s*([\s\S]*?)\s*-->/)
 
   if (!match) {

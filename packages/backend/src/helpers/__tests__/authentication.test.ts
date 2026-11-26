@@ -112,11 +112,11 @@ describe('GraphQL Authentication', () => {
       }
     `
 
-    function executableSchema(resolvers: {
+    const executableSchema = (resolvers: {
       upsertFlowCollaborator: () => boolean
       createFlowTransfer: () => boolean
       deleteFlow: () => boolean
-    }) {
+    }) => {
       const schema = makeExecutableSchema({
         typeDefs,
         resolvers: {
@@ -128,11 +128,11 @@ describe('GraphQL Authentication', () => {
       return applyMiddleware(schema, authentication.generate(schema))
     }
 
-    async function runMutation(
+    const runMutation = async (
       schema: GraphQLSchema,
       fieldName: string,
       contextValue: Record<string, unknown>,
-    ) {
+    ) => {
       const field = schema.getMutationType()?.getFields()[fieldName]
 
       if (!field?.resolve) {

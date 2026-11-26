@@ -20,9 +20,8 @@ const UNIT_INCLUDE = 'src/**/*.test.{js,ts}'
 const MODULE_STATE_CALL =
   /\bvi\.(mock|doMock|unmock|resetModules|stubGlobal|stubEnv|useFakeTimers|setSystemTime)\s*\(/
 
-function hasModuleMock(absolutePath: string): boolean {
-  return MODULE_STATE_CALL.test(readFileSync(absolutePath, 'utf-8'))
-}
+const hasModuleMock = (absolutePath: string): boolean =>
+  MODULE_STATE_CALL.test(readFileSync(absolutePath, 'utf-8'))
 
 // With isolate: false, these calls leak module or global state into later
 // files. For example, vi.resetModules() can leave a failed import cached for

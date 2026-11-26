@@ -37,7 +37,7 @@ export type ProcessedAttachment = EnrichedAttachment & {
   attachmentUuid: string
 }
 
-function getAttachmentDownloadFailureKind(error: unknown): StepErrorKind {
+const getAttachmentDownloadFailureKind = (error: unknown): StepErrorKind => {
   if (!(error instanceof HttpError)) {
     return 'internal'
   }
@@ -55,12 +55,12 @@ function getAttachmentDownloadFailureKind(error: unknown): StepErrorKind {
   return status >= 500 ? 'third-party' : 'internal'
 }
 
-async function downloadAndStoreAttachmentInS3(
+const downloadAndStoreAttachmentInS3 = async (
   $: IGlobalVariable,
   caseUuid: IJSONValue,
   attachmentUuid: string,
   attachment: ParsedAttachment,
-): Promise<string> {
+): Promise<string> => {
   try {
     // NOTE: there should not be any instance where there is no execution id
     // we skip saving attachments if there is no execution id as it becomes useless
@@ -138,11 +138,11 @@ async function downloadAndStoreAttachmentInS3(
   }
 }
 
-export async function processAttachments(
+export const processAttachments = async (
   $: IGlobalVariable,
   caseUuid: IJSONValue,
   attachments: Record<string, unknown>,
-): Promise<ProcessedAttachment[]> {
+): Promise<ProcessedAttachment[]> => {
   if (!attachments) {
     return []
   }
@@ -187,10 +187,10 @@ export interface GatherUploadedFile {
  * Step 1 of the upload handshake: mint a per-field upload token via the CMS API
  * (x-api-key + CMS base through the addAuthHeader beforeRequest hook).
  */
-export async function generateUploadToken(
+export const generateUploadToken = async (
   $: IGlobalVariable,
   { field, type, caseUuid }: { field: string; type: string; caseUuid: string },
-): Promise<string> {
+): Promise<string> => {
   const { data } = await $.http.post<{ data: { token: string } }>(
     '/cases/upload/token',
     { field, type, uuid: caseUuid },
@@ -216,10 +216,10 @@ export async function generateUploadToken(
  * bearer token. Uses a standalone axios call because the File API has a
  * different base + Bearer auth than the app's $.http client.
  */
-export async function uploadFileToGather(
+export const uploadFileToGather = async (
   token: string,
   file: { name: string; data: Uint8Array },
-): Promise<GatherUploadedFile> {
+): Promise<GatherUploadedFile> => {
   const form = new FormData()
   form.append('file', Buffer.from(file.data), file.name)
 
@@ -252,7 +252,7 @@ export async function uploadFileToGather(
  * shared MAX_FILE_SIZE, mint a single token for the field, upload each file,
  * and return the resulting file uuids in order.
  */
-export async function uploadCaseAttachments({
+export const uploadCaseAttachments = async ({
   $,
   caseUuid,
   field,
@@ -264,7 +264,7 @@ export async function uploadCaseAttachments({
   field: string
   fieldType: string
   s3Ids: string[]
-}): Promise<string[]> {
+}): Promise<string[]> => {
   if (!s3Ids.length) {
     return []
   }

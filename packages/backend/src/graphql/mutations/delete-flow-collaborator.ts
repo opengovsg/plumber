@@ -8,12 +8,12 @@ import { captureCollaboratorChange } from '@/services/flow/flow-collaborator-eve
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
-function captureRemoval(
+const captureRemoval = (
   removed: FlowCollaborator[],
   actorUserId: string,
   flowId: string,
   source: FlowCollaboratorSource,
-): void {
+): void => {
   for (const collaborator of removed) {
     captureCollaboratorChange({
       actorUserId,

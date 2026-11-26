@@ -5,8 +5,8 @@ import User from '@/models/user'
 import { APP_KEY } from '../common/constants'
 import { ensureDatabricksConnection } from './ensure-new-connection'
 
-export async function loadDatabricksConnections(user: User) {
-  return user
+export const loadDatabricksConnections = async (user: User) =>
+  user
     .$relatedQuery('connections')
     .select('connections.*')
     .fullOuterJoinRelated('steps')
@@ -16,7 +16,6 @@ export async function loadDatabricksConnections(user: User) {
     .countDistinct('steps.flow_id as flowCount')
     .groupBy('connections.id')
     .orderBy('created_at', 'desc')
-}
 
 const getSystemAddedConnections: NonNullable<
   ISystemAddedConnectionAuth['getSystemAddedConnections']

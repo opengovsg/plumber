@@ -1,11 +1,11 @@
 import appConfig from '@/config/app'
 import * as URLS from '@/config/urls'
 
-async function generatePkceAndNonce(): Promise<{
+const generatePkceAndNonce = async (): Promise<{
   challenge: string
   verifier: string
   nonce: string
-}> {
+}> => {
   const verifier = `${crypto.randomUUID()}~${crypto.randomUUID()}~${crypto.randomUUID()}`
 
   const verifierDigest = new Uint8Array(
@@ -26,7 +26,7 @@ async function generatePkceAndNonce(): Promise<{
   }
 }
 
-export async function generateAuthUrl({
+export const generateAuthUrl = async ({
   authorizeUrl,
   clientId,
   redirectUri,
@@ -40,7 +40,7 @@ export async function generateAuthUrl({
   url: string
   verifier: string
   nonce: string
-}> {
+}> => {
   // OIDC `state` is CSRF-only. App post-login redirects use sessionStorage
   // (`post-login-redirect`), not the authorize `state` parameter.
   const { challenge, verifier, nonce } = await generatePkceAndNonce()

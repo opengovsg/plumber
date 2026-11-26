@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import { getSearchResults, type ListedTemplate } from '../get-search-results'
 
-function makeTemplate(id: string): ListedTemplate {
-  return { id, name: id, description: '', steps: [] }
-}
+const makeTemplate = (id: string): ListedTemplate => ({
+  id,
+  name: id,
+  description: '',
+  steps: [],
+})
 
 const templates = [makeTemplate('a'), makeTemplate('b'), makeTemplate('c')]
 

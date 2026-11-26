@@ -36,13 +36,13 @@ interface ExecutionsForFlowParams {
   flowId: string
 }
 
-function ExecutionsList({
+const ExecutionsList = ({
   executions,
   isLoading,
   isSearching,
   page,
   status,
-}: ExecutionsListProps) {
+}: ExecutionsListProps) => {
   const hasExecutions = executions.length > 0
 
   if (isLoading) {

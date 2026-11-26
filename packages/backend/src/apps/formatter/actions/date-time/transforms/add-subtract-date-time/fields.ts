@@ -32,9 +32,8 @@ export const fieldSchema = z
     ops: params.addSubtractDateTimeOps,
   }))
 
-function sentenceCase(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
+const sentenceCase = (s: string): string =>
+  s.charAt(0).toUpperCase() + s.slice(1)
 
 export const fields: TransformSpec['fields'] = [
   {

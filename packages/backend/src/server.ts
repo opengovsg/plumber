@@ -17,7 +17,7 @@ const ALB_IDLE_TIMEOUT_SECONDS = 60
 
 process.on('unhandledRejection', logUnhandledRejection)
 
-async function bootstrap(): Promise<void> {
+const bootstrap = async (): Promise<void> => {
   try {
     await initializeGraphqlInstance()
   } catch (error) {

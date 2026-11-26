@@ -9,9 +9,9 @@ import { parseSqsMessage } from '@/helpers/ses-event-parser'
 
 let sesConsumer: Consumer | undefined
 
-function extractMessageIds(
+const extractMessageIds = (
   message: Message | Message[] | undefined,
-): string[] | undefined {
+): string[] | undefined => {
   if (!message) {
     return undefined
   }
@@ -23,7 +23,7 @@ function extractMessageIds(
   return ids.length > 0 ? ids : undefined
 }
 
-export function startSesConsumer(): void {
+export const startSesConsumer = (): void => {
   const queueUrl = appConfig.ses.sqsQueueUrl
 
   // Local dev does not need SES consumer if not testing for email suppressions, and we want to avoid noisy logs about missing SQS_QUEUE_URL, so short-circuit if not set.
@@ -113,7 +113,7 @@ export function startSesConsumer(): void {
   logger.info('SES consumer started', { queueUrl })
 }
 
-export async function stopSesConsumer(): Promise<void> {
+export const stopSesConsumer = async (): Promise<void> => {
   if (!sesConsumer) {
     return
   }

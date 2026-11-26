@@ -26,7 +26,7 @@ interface StepsListProps {
   isNested?: boolean
 }
 
-export function StepsList({ isNested }: StepsListProps) {
+export const StepsList = ({ isNested }: StepsListProps) => {
   const {
     triggerStep,
     appsWithActions,

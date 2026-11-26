@@ -20,10 +20,10 @@ export type AttachmentExtensionPolicy =
  * `block` mode (SES): permitted unless the extension is in the list; a file with
  * no extension is permitted (SES accepts it, and the malware scan still gates).
  */
-function isExtensionAllowed(
+const isExtensionAllowed = (
   fileType: string | undefined,
   policy: AttachmentExtensionPolicy,
-): boolean {
+): boolean => {
   if (!fileType) {
     // No extension: allowed under a block-list (SES), rejected under an allow-list.
     return policy.mode === 'block'
@@ -34,7 +34,7 @@ function isExtensionAllowed(
     : !policy.extensions.includes(fileType)
 }
 
-export async function getDefaultReplyTo(flowId: string): Promise<string> {
+export const getDefaultReplyTo = async (flowId: string): Promise<string> => {
   const flow = await Flow.query()
     .findById(flowId)
     .withGraphFetched({ user: true })
@@ -51,7 +51,7 @@ export interface FilterAttachmentsResult {
   limitExceeded: 'attachmentCount' | 'totalSize' | null
 }
 
-export async function filterAttachments({
+export const filterAttachments = async ({
   $,
   attachmentsList,
   isPartialRetry,
@@ -65,7 +65,7 @@ export async function filterAttachments({
   lastExecutionStep: IExecutionStep | null
   extensionPolicy: AttachmentExtensionPolicy
   maxAttachmentCount?: number
-}): Promise<FilterAttachmentsResult> {
+}): Promise<FilterAttachmentsResult> => {
   let submissionId: string | null = null
   const invalidAttachments: string[] = []
   const attachmentFiles: { fileName: string; data: Uint8Array }[] = []

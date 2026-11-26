@@ -7,9 +7,8 @@ import {
 
 const TOTAL_DESCRIPTION_LENGTH_LIMIT = 10_000
 
-export function hasProvidedImage(image: string[] | undefined): boolean {
-  return Array.isArray(image) && image.some((id) => id.trim() !== '')
-}
+export const hasProvidedImage = (image: string[] | undefined): boolean =>
+  Array.isArray(image) && image.some((id) => id.trim() !== '')
 
 export const schema = z
   .object({

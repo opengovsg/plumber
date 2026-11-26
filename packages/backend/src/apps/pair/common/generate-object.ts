@@ -9,11 +9,11 @@ import { model, structuredOutputProviderOptions } from '@/helpers/pair'
 import { getModelErrorKind } from './get-model-error-kind'
 import { getModelErrorLogFields } from './get-model-error-log-fields'
 
-async function generateObject(
+const generateObject = async (
   prompt: string,
   schema: z.ZodObject<any>,
   metadata: Record<string, AttributeValue>,
-): Promise<any> {
+): Promise<any> => {
   try {
     const { object } = await AiSdkGenerateObject({
       model,

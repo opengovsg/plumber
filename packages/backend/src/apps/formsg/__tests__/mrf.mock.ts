@@ -14,9 +14,9 @@ interface CreateMrfTriggerStepOptions {
   parameters?: Record<string, unknown>
 }
 
-export async function createMrfTriggerStep(
+export const createMrfTriggerStep = async (
   options: CreateMrfTriggerStepOptions,
-): Promise<Step> {
+): Promise<Step> => {
   const {
     context,
     flowId,
@@ -53,9 +53,9 @@ interface CreateMrfActionStepOptions {
   extraParameters?: Record<string, unknown>
 }
 
-export async function createMrfActionStep(
+export const createMrfActionStep = async (
   options: CreateMrfActionStepOptions,
-): Promise<Step> {
+): Promise<Step> => {
   const {
     context,
     flowId,
@@ -95,9 +95,9 @@ interface CreateRejectBranchStepOptions {
   linkedStepId: string
 }
 
-export async function createRejectBranchStep(
+export const createRejectBranchStep = async (
   options: CreateRejectBranchStepOptions,
-): Promise<Step> {
+): Promise<Step> => {
   const { context, flowId, position, linkedStepId } = options
 
   return generateMockStep(
@@ -118,9 +118,9 @@ interface CreateNormalActionStepOptions {
   position: number
 }
 
-export async function createNormalActionStep(
+export const createNormalActionStep = async (
   options: CreateNormalActionStepOptions,
-): Promise<Step> {
+): Promise<Step> => {
   const { context, flowId, position } = options
 
   return generateMockStep(

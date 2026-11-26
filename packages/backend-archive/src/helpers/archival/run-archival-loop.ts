@@ -15,10 +15,10 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const atOrAfter = (at: string | Date, keepFrom: Date) =>
   new Date(at) >= keepFrom
 
-export async function runArchivalLoop(
+export const runArchivalLoop = async (
   signal: AbortSignal,
   { keepFrom = null }: { keepFrom?: Date | null } = {},
-): Promise<void> {
+): Promise<void> => {
   const {
     archiveDryRun: dryRun,
     archiveRetentionDays: retentionDays,

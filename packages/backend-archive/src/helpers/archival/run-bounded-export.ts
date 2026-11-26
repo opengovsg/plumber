@@ -9,8 +9,8 @@ interface RunBoundedExportParams {
 }
 
 // An abort event never fires on a signal that is already aborted, so that case rejects at once.
-function rejectOnAbort(signal: AbortSignal): Promise<never> {
-  return new Promise((_resolve, reject) => {
+const rejectOnAbort = (signal: AbortSignal): Promise<never> =>
+  new Promise((_resolve, reject) => {
     if (signal.aborted) {
       reject(signal.reason)
       return
@@ -19,19 +19,18 @@ function rejectOnAbort(signal: AbortSignal): Promise<never> {
       once: true,
     })
   })
-}
 
 /**
  * Runs an export that archival waits for under a deadline, so archival starts on time.
  *
  * IMPORTANT: the race also stops the wait on a database or S3 call that ignores the signal.
  */
-export async function runBoundedExport({
+export const runBoundedExport = async ({
   event,
   run,
   deadlineMs,
   stop,
-}: RunBoundedExportParams): Promise<boolean> {
+}: RunBoundedExportParams): Promise<boolean> => {
   const startedAt = Date.now()
   const deadline = AbortSignal.timeout(deadlineMs)
   const signal = AbortSignal.any([stop, deadline])

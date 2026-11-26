@@ -126,7 +126,7 @@ let trackedExecutionIds: string[] = []
 
 // GET (header fetch) always succeeds; POST (the multi-row insert) returns the
 // table-index of the first inserted row (Approach A).
-function mockGraphSuccess(firstRowIndex = 0): void {
+const mockGraphSuccess = (firstRowIndex = 0): void => {
   mocks.request.mockImplementation(
     async (_endpoint: string, method: string) => {
       if (method === 'get') {
@@ -140,7 +140,7 @@ function mockGraphSuccess(firstRowIndex = 0): void {
 
 // Header fetch succeeds, but the row insert throws - this is the single
 // throw/retry point, so the whole batch must fail all-or-none.
-function mockGraphPostError(error: Error): void {
+const mockGraphPostError = (error: Error): void => {
   mocks.request.mockImplementation(
     async (_endpoint: string, method: string) => {
       if (method === 'get') {
@@ -153,14 +153,13 @@ function mockGraphPostError(error: Error): void {
 }
 
 // Each request mock call is [endpoint, method, config].
-function postConfigs(): {
+const postConfigs = (): {
   data: { index: number | null; values: string[][] }
   urlPathParams: { tableId: string }
-}[] {
-  return mocks.request.mock.calls
+}[] =>
+  mocks.request.mock.calls
     .filter(([, method]) => method === 'post')
     .map(([, , config]) => config)
-}
 
 //
 // Test data
@@ -175,7 +174,7 @@ interface CreateRowFlow {
 
 // Builds a flow containing a single createTableRow step (+ optional preceding
 // for-each and following step) and a fresh execution for it.
-async function buildCreateRowFlow(options: {
+const buildCreateRowFlow = async (options: {
   rowValue: string
   tableId?: string
   withNextStep?: boolean
@@ -184,7 +183,7 @@ async function buildCreateRowFlow(options: {
   // columnValues) while keeping a valid fileId/tableId, so the job still routes
   // to the same batch group but is isolated by runBatch's per-job params parse.
   badParams?: boolean
-}): Promise<CreateRowFlow> {
+}): Promise<CreateRowFlow> => {
   const {
     rowValue,
     tableId = TABLE_ID,
@@ -263,13 +262,13 @@ async function buildCreateRowFlow(options: {
   }
 }
 
-async function enqueueCreateRowJob(options: {
+const enqueueCreateRowJob = async (options: {
   flow: Flow
   createTableRowStep: Step
   execution: Execution
   metadata?: Record<string, unknown>
   attempts?: number
-}) {
+}) => {
   const { flow, createTableRowStep, execution, metadata, attempts } = options
 
   return await enqueueActionJob({
@@ -291,9 +290,9 @@ async function enqueueCreateRowJob(options: {
   })
 }
 
-async function createTableRowSteps(
+const createTableRowSteps = async (
   status?: 'success' | 'failure',
-): Promise<ExecutionStep[]> {
+): Promise<ExecutionStep[]> => {
   if (trackedExecutionIds.length === 0) {
     return []
   }
@@ -309,19 +308,18 @@ async function createTableRowSteps(
   return query
 }
 
-async function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
+const sleep = async (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms))
 
 // Workers process asynchronously, so poll for the terminal DB/mock state rather
 // than racing a single worker event.
-async function waitFor(
+const waitFor = async (
   predicate: () => Promise<boolean> | boolean,
   {
     timeout = 20_000,
     interval = 50,
   }: { timeout?: number; interval?: number } = {},
-): Promise<void> {
+): Promise<void> => {
   const start = Date.now()
   let lastError: unknown = null
 
@@ -635,10 +633,10 @@ describe('m365-excel batch worker (integration)', () => {
     // Seeds the for-each step's execution step with an all-null iterationStatus
     // map, mirroring what the real toolbox for-each step writes before fanning
     // out its iterations.
-    async function seedForEachStep(
+    const seedForEachStep = async (
       execution: Execution,
       forEachStep: Step,
-    ): Promise<void> {
+    ): Promise<void> => {
       const iterationStatus: Record<string, null> = {}
 
       for (let i = 1; i <= ITERATIONS; i++) {
@@ -657,10 +655,10 @@ describe('m365-excel batch worker (integration)', () => {
       })
     }
 
-    async function enqueueIterations(
+    const enqueueIterations = async (
       flow: CreateRowFlow,
       attempts?: number,
-    ): Promise<void> {
+    ): Promise<void> => {
       for (let i = 1; i <= ITERATIONS; i++) {
         await enqueueCreateRowJob({
           flow: flow.flow,
@@ -676,9 +674,9 @@ describe('m365-excel batch worker (integration)', () => {
       }
     }
 
-    async function getForEachIterationStatus(
+    const getForEachIterationStatus = async (
       executionId: string,
-    ): Promise<Record<string, string | null>> {
+    ): Promise<Record<string, string | null>> => {
       const forEachStep = await ExecutionStep.query()
         .where('execution_id', executionId)
         .where('app_key', 'toolbox')
@@ -696,10 +694,10 @@ describe('m365-excel batch worker (integration)', () => {
       ).iterationStatus
     }
 
-    async function allIterationsAre(
+    const allIterationsAre = async (
       executionId: string,
       status: 'success' | 'failure',
-    ): Promise<boolean> {
+    ): Promise<boolean> => {
       const iterationStatus = await getForEachIterationStatus(executionId)
 
       return Object.values(iterationStatus).every((s) => s === status)
@@ -864,10 +862,12 @@ describe('m365-excel batch worker (integration)', () => {
     // action on the per-app queue, or a second partial batch). `acquired`
     // resolves once the lock is held; `release()` frees it and waits for the
     // holder to settle.
-    function holdLock(key: string): {
+    const holdLock = (
+      key: string,
+    ): {
       acquired: Promise<void>
       release: () => Promise<void>
-    } {
+    } => {
       let signalAcquired!: () => void
 
       const acquired = new Promise<void>((resolve) => {
@@ -906,9 +906,9 @@ describe('m365-excel batch worker (integration)', () => {
     // contended batch via moveToDelayed must NOT touch this - unlike the old
     // RetriableError path, which incremented it (and ran exponential backoff) on
     // every contention cycle and would eventually fail the jobs.
-    async function attemptsMadeFor(
+    const attemptsMadeFor = async (
       ids: (string | undefined)[],
-    ): Promise<number[]> {
+    ): Promise<number[]> => {
       const jobs = await Promise.all(
         ids.map((id) => (id ? batchQueue.getJob(id) : undefined)),
       )

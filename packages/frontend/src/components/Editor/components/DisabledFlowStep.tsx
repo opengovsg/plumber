@@ -15,7 +15,7 @@ interface DisabledFlowStepProps {
   tooltipText: string
 }
 
-export function DisabledFlowStep(props: DisabledFlowStepProps) {
+export const DisabledFlowStep = (props: DisabledFlowStepProps) => {
   const { step, tooltipText } = props
 
   const { isMobile, isDrawerOpen } = useContext(EditorContext)

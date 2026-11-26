@@ -4,7 +4,7 @@ import ipaddr from 'ipaddr.js'
 
 import { DISALLOWED_IP_RESOLVED_ERROR } from './constants'
 
-export async function getIpFromHostname(hostname: string) {
+export const getIpFromHostname = async (hostname: string) => {
   try {
     const { address } = await dns.promises.lookup(hostname)
 
@@ -19,7 +19,7 @@ export async function getIpFromHostname(hostname: string) {
 // - internal/private/invalid ips
 // - IPs within the VPC CIDR range (corresponds to private ip)
 // - AWS metadata endpoint: 169.254.170.2, 169.254.169.254, 169.254.169.253, etc.. (corrsponds to linkLocal)
-export function isIpAllowed(ip: string) {
+export const isIpAllowed = (ip: string) => {
   if (!ipaddr.isValid(ip)) {
     return false
   }
@@ -36,10 +36,10 @@ export function isIpAllowed(ip: string) {
   return ipRangeLabel === 'unicast'
 }
 
-export async function safeAxiosLookup(
+export const safeAxiosLookup = async (
   hostname: string,
   _options: object,
-): Promise<string> {
+): Promise<string> => {
   const ip = await getIpFromHostname(hostname)
 
   if (!isIpAllowed(ip)) {

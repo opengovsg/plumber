@@ -74,7 +74,7 @@ const submission = {
   },
 }
 
-function makeSchema() {
+const makeSchema = () => {
   const extraFields: FormSchemaField[] = [
     { _id: 'optText', fieldType: 'textfield', title: 'Optional text' },
     { _id: 'optCheckbox', fieldType: 'checkbox', title: 'Optional checkbox' },
@@ -99,8 +99,8 @@ function makeSchema() {
 // decryptFormResponse only runs on the webhook path, where request is set.
 type GlobalVariableWithRequest = IGlobalVariable & { request: IRequest }
 
-function makeGlobalVariable(): GlobalVariableWithRequest {
-  return {
+const makeGlobalVariable = (): GlobalVariableWithRequest =>
+  ({
     request: {
       headers: { 'x-formsg-signature': 'signature' },
       body: {
@@ -115,8 +115,7 @@ function makeGlobalVariable(): GlobalVariableWithRequest {
     auth: { data: { privateKey: 'secretkey' } },
     step: { id: 'stepId', parameters: {} },
     flow: { id: 'flowId', hasFileProcessingActions: false, isActive: true },
-  } as unknown as GlobalVariableWithRequest
-}
+  }) as unknown as GlobalVariableWithRequest
 
 describe('FormSG v4 trigger output contract', () => {
   it('matches the saved snapshot', async () => {

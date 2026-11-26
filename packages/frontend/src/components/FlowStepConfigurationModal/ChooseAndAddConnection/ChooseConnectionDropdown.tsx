@@ -17,14 +17,14 @@ interface ChooseConnectionDropdownProps {
   onAddNewConnection: () => void
 }
 
-function ChooseConnectionDropdown({
+const ChooseConnectionDropdown = ({
   isDisabled,
   connectionOptions,
   onChange,
   value,
   application,
   onAddNewConnection,
-}: ChooseConnectionDropdownProps) {
+}: ChooseConnectionDropdownProps) => {
   const onSelectionChange = useCallback(
     (value: string) => {
       onChange(value, false)

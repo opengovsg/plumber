@@ -21,7 +21,7 @@ export const UPDATES_CONFLICT_MESSAGE =
 
 const telegramErrorSchema = z.object({ description: z.string() })
 
-function getErrorMessage(e: unknown): string {
+const getErrorMessage = (e: unknown): string => {
   if (e instanceof HttpError) {
     // Telegram returns 409 when a webhook or another client owns the bot's updates.
     if (e.response?.status === 409) {
@@ -43,7 +43,7 @@ interface ChatInfo {
   id: number
 }
 
-function extractChatFromUpdate(update: TelegramUpdate): ChatInfo | null {
+const extractChatFromUpdate = (update: TelegramUpdate): ChatInfo | null => {
   const messageObject: HasTelegramChat | undefined =
     update.message ||
     update.my_chat_member ||

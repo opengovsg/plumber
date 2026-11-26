@@ -19,7 +19,7 @@ const USAGE =
 const repoRoot = path.join(import.meta.dirname, '..')
 const configPath = path.join(repoRoot, CONFIG_FILE)
 
-function readConfig() {
+const readConfig = () => {
   let raw
 
   try {
@@ -39,7 +39,7 @@ function readConfig() {
   }
 }
 
-function parseArgs(argv) {
+const parseArgs = (argv) => {
   let envName = 'dev'
   let index = 0
 
@@ -68,7 +68,7 @@ function parseArgs(argv) {
   return { envName, command: argv.slice(index) }
 }
 
-async function createOpClient(accountName) {
+const createOpClient = async (accountName) => {
   try {
     return await createClient({
       auth: new DesktopAuth(accountName),
@@ -87,7 +87,7 @@ async function createOpClient(accountName) {
   }
 }
 
-async function fetchEnvironmentVariables(client, environmentId, label) {
+const fetchEnvironmentVariables = async (client, environmentId, label) => {
   try {
     const { variables } = await client.environments.getVariables(environmentId)
 
@@ -104,7 +104,7 @@ async function fetchEnvironmentVariables(client, environmentId, label) {
   }
 }
 
-function readInheritedEnvironmentIds(config) {
+const readInheritedEnvironmentIds = (config) => {
   const { inheritedEnvironments } = config
 
   if (inheritedEnvironments === undefined) {
@@ -124,7 +124,7 @@ function readInheritedEnvironmentIds(config) {
   return inheritedEnvironments
 }
 
-async function fetchVariables(envName) {
+const fetchVariables = async (envName) => {
   const config = readConfig()
   const environmentId = config.environments?.[envName]
 
@@ -158,7 +158,7 @@ async function fetchVariables(envName) {
   return variables
 }
 
-async function main() {
+const main = async () => {
   const { envName, command } = parseArgs(process.argv.slice(2))
 
   if (command.length === 0) {

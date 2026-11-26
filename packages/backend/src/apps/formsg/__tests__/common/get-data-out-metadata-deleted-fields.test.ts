@@ -27,10 +27,10 @@ const LATER_FIELD_ID = 'cccccccccccccccccccccccc'
 const CHILD_FIELD_KEY = `childrenbirthrecords_${EXISTING_FIELD_ID}_childname_0`
 const DELETED_CHILD_FIELD_KEY = `childrenbirthrecords_${DELETED_FIELD_ID}_childname_0`
 
-function createExecutionStep(
+const createExecutionStep = (
   metadata: IExecutionStep['metadata'],
-): IExecutionStep {
-  return {
+): IExecutionStep =>
+  ({
     stepId: 'test-step-id',
     metadata,
     dataOut: {
@@ -69,8 +69,7 @@ function createExecutionStep(
       submissionId: 'sub-123',
       formId: 'form-123',
     },
-  } as unknown as IExecutionStep
-}
+  }) as unknown as IExecutionStep
 
 describe('getDataOutMetadata - deleted questions', () => {
   beforeEach(() => {

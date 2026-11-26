@@ -4,9 +4,9 @@ import logger from '@/helpers/logger'
 
 import { dataOutSchema } from './schema'
 
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   executionStep: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut: rawDataOut } = executionStep
 
   if (!rawDataOut) {

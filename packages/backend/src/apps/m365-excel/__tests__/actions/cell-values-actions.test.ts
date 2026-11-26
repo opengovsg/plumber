@@ -14,15 +14,16 @@ vi.mock(import('../../common/workbook-session'), () => ({
   default: { acquire: mocks.acquire },
 }))
 
-function makeGlobalVariable(parameters: Record<string, unknown>) {
-  return {
+const makeGlobalVariable = (parameters: Record<string, unknown>) =>
+  ({
     step: { id: 'step-id', parameters },
     execution: { id: 'execution-id', testRun: false },
     setActionItem: vi.fn(),
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
-async function catchStepError(promise: Promise<unknown>): Promise<StepError> {
+const catchStepError = async (
+  promise: Promise<unknown>,
+): Promise<StepError> => {
   const error = await promise.then(
     (): unknown => undefined,
     (error_: unknown): unknown => error_,

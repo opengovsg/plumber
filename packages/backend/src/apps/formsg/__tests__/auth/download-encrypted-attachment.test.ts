@@ -25,13 +25,11 @@ vi.mock(import('axios'), () => ({
   },
 }))
 
-function axiosErrorWithStatus(status: number) {
-  return {
-    isAxiosError: true,
-    message: `Request failed with status code ${status}`,
-    response: { status },
-  }
-}
+const axiosErrorWithStatus = (status: number) => ({
+  isAxiosError: true,
+  message: `Request failed with status code ${status}`,
+  response: { status },
+})
 
 const URL = 'https://s3.ap-southeast-1.amazonaws.com/attachments.form.gov.sg/a'
 
@@ -39,7 +37,7 @@ const URL = 'https://s3.ap-southeast-1.amazonaws.com/attachments.form.gov.sg/a'
  * Freezes the clock and hands back a knob to wind it forward, so tests can
  * spend the download budget without waiting out real seconds.
  */
-function useSimulatedClock() {
+const useSimulatedClock = () => {
   let now = 1_000_000
   vi.spyOn(Date, 'now').mockImplementation(() => now)
 

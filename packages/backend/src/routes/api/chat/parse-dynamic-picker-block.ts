@@ -2,9 +2,9 @@ export type DynamicPickerData =
   | { question: string; stepId: string; key: string }
   | { question: string; appKey: string }
 
-export function parseDynamicPickerBlock(
+export const parseDynamicPickerBlock = (
   text: string,
-): DynamicPickerData | null {
+): DynamicPickerData | null => {
   const match = text.match(/<!--\s*DYNAMIC_PICKER_DATA\s*([\s\S]*?)\s*-->/)
 
   if (!match) {

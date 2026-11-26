@@ -15,11 +15,11 @@ interface UseTestDetailsResult {
   testVariables: Variable[] | null
 }
 
-export function useTestDetails(
+export const useTestDetails = (
   step: IStep,
   currentTestExecutionStep: IExecutionStep | null,
   allApps: IApp[],
-): UseTestDetailsResult {
+): UseTestDetailsResult => {
   const isWebhookSubstep =
     (step.appKey === 'webhook' || step.appKey === 'gathersg') &&
     Boolean(step?.webhookUrl)

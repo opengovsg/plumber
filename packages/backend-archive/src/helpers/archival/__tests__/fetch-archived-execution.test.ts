@@ -44,9 +44,9 @@ const mockPayload: ArchivedPayload = {
 
 const HIVE_KEY = `${S3_PREFIX_EXECUTIONS}/flow_id=flow-1/year=2025/month=01/execution_id=exec-1.json.gz`
 
-async function makeMockS3(
+const makeMockS3 = async (
   payload: ArchivedPayload | string,
-): Promise<S3Client> {
+): Promise<S3Client> => {
   const compressed = await gzipAsync(
     typeof payload === 'string' ? payload : JSON.stringify(payload),
   )

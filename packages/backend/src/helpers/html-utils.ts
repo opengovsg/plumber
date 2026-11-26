@@ -1,7 +1,7 @@
 import { escapeHtml } from '@plumber/shared'
 
 // tag function for safe HTML templates
-function safeHtml(
+const safeHtml = (
   strings: TemplateStringsArray,
   ...values: (
     | string
@@ -9,7 +9,7 @@ function safeHtml(
     | undefined
     | { __html: string; __trusted: boolean }
   )[]
-): string {
+): string => {
   let result = ''
 
   // Interleave strings and escaped values
@@ -30,8 +30,6 @@ function safeHtml(
   return result
 }
 
-function trustedHtml(html: string) {
-  return { __html: html, __trusted: true }
-}
+const trustedHtml = (html: string) => ({ __html: html, __trusted: true })
 
 export { escapeHtml, safeHtml, trustedHtml }

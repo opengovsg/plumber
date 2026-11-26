@@ -154,31 +154,27 @@ import Flow from '@/models/flow'
 // @ts-expect-error top-level await is supported by Vitest's ESM runner
 const { default: router } = await import('./index')
 
-function makeReq(body = {}) {
-  return {
-    body: {
-      messages: [{ role: 'user', parts: [{ type: 'text', text: 'hello' }] }],
-      ...body,
-    },
-    context: {
-      currentUser: { id: 'user-1', email: 'test@example.com' },
-    },
-  }
-}
+const makeReq = (body = {}) => ({
+  body: {
+    messages: [{ role: 'user', parts: [{ type: 'text', text: 'hello' }] }],
+    ...body,
+  },
+  context: {
+    currentUser: { id: 'user-1', email: 'test@example.com' },
+  },
+})
 
-function makeRes() {
-  return {
-    status: vi.fn().mockReturnThis(),
-    json: vi.fn(),
-    headersSent: false,
-    end: vi.fn(),
-  }
-}
+const makeRes = () => ({
+  status: vi.fn().mockReturnThis(),
+  json: vi.fn(),
+  headersSent: false,
+  end: vi.fn(),
+})
 
 import { createMcpBridgeTools } from '@/helpers/mcp-bridge-tools'
 
 // Runs the route's support URL transform over a model reply that writes the placeholder.
-async function streamSupportLink(): Promise<string> {
+const streamSupportLink = async (): Promise<string> => {
   const [[{ experimental_transform }]] = vi.mocked(streamText).mock.calls
 
   const transform = (
@@ -667,7 +663,7 @@ FIELD: columns
 })
 
 describe('chat handler — data-pipeState connectionLabel resolution', () => {
-  function mockFlowSteps(steps: unknown[]) {
+  const mockFlowSteps = (steps: unknown[]) => {
     vi.mocked(Flow.query).mockReturnValue({
       findById: vi.fn().mockReturnValue({
         where: vi.fn().mockResolvedValue({
@@ -680,14 +676,14 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
     } as any)
   }
 
-  function mockConnections(connections: unknown[]) {
+  const mockConnections = (connections: unknown[]) => {
     vi.mocked(Connection.query).mockReturnValue({
       findByIds: vi.fn().mockResolvedValue(connections),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any)
   }
 
-  function getWrittenPipeState() {
+  const getWrittenPipeState = () => {
     const call = mocks.writerWrite.mock.calls.find(
       ([part]) => part.type === 'data-pipeState',
     )
@@ -868,7 +864,7 @@ describe('chat handler — observation span lifecycle', () => {
 
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
-  function deferred<T = void>() {
+  const deferred = <T = void>() => {
     let resolve!: (value: T) => void
     let reject!: (reason: unknown) => void
 
@@ -881,14 +877,14 @@ describe('chat handler — observation span lifecycle', () => {
   }
 
   // The real response stream closes only after onFinish has finished.
-  function mockDrain(drained: Promise<void>) {
+  const mockDrain = (drained: Promise<void>) => {
     vi.mocked(pipeWebResponseToExpress).mockImplementationOnce(async () => {
       await mocks.onFinishPromise
       await drained
     })
   }
 
-  function startHandler(next = vi.fn()) {
+  const startHandler = (next = vi.fn()) => {
     const handler = router.stack[0].route!.stack[0].handle
 
     // oxlint-disable-next-line typescript/no-explicit-any

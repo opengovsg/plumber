@@ -21,12 +21,12 @@ import { downloadEncryptedAttachment } from './download-encrypted-attachment'
  * @param attachmentDownloadUrls - Map of field ID to presigned S3 download URL
  * @param formFields - All decrypted form fields - it will be filtered to attachment fields only later
  */
-export async function decryptFormAttachmentsV3OrV4(
+export const decryptFormAttachmentsV3OrV4 = async (
   formSgSdk: ReturnType<typeof getSdk>,
   submissionSecretKey: string,
   attachmentDownloadUrls: Record<string, string>,
   formFields: FormField[],
-): Promise<DecryptedAttachments> {
+): Promise<DecryptedAttachments> => {
   if (Object.keys(attachmentDownloadUrls).length === 0) {
     return {}
   }

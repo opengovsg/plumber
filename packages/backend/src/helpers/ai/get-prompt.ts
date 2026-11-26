@@ -18,17 +18,16 @@ export const PROMPTS_REPO_DIR = path.resolve(
  * Lets devs iterate on prompts without creating Langfuse versions.
  * Set AI_BUILDER_PROMPT_SOURCE=langfuse to test the real Langfuse prompt locally.
  */
-function shouldUseLocalPrompt(): boolean {
-  return appConfig.isDev && process.env.AI_BUILDER_PROMPT_SOURCE !== 'langfuse'
-}
+const shouldUseLocalPrompt = (): boolean =>
+  appConfig.isDev && process.env.AI_BUILDER_PROMPT_SOURCE !== 'langfuse'
 
 // IMPORTANT: tools/langfuse/lib/prompt-files.mjs writes versions with the same names.
 const VERSION_FILE = /^v(\d+)\.md$/
 
-function getLocalPromptDir(
+const getLocalPromptDir = (
   promptName: string,
   project: LangfuseProject,
-): string | null {
+): string | null => {
   const projectDir = path.join(PROMPTS_REPO_DIR, project)
   const promptDir = path.resolve(projectDir, promptName)
   // path.resolve follows "..", so a crafted name can still leave the folder.
@@ -46,7 +45,7 @@ function getLocalPromptDir(
   return promptDir
 }
 
-async function findNewestVersion(promptDir: string): Promise<number | null> {
+const findNewestVersion = async (promptDir: string): Promise<number | null> => {
   let files: string[]
 
   try {
@@ -74,10 +73,10 @@ async function findNewestVersion(promptDir: string): Promise<number | null> {
 // Devs who never cloned the prompts repo would otherwise see this warning on every request.
 const warnedMissingPrompts = new Set<string>()
 
-async function getLocalPrompt(
+const getLocalPrompt = async (
   promptName: string,
   project: LangfuseProject,
-): Promise<TextPromptClient | null> {
+): Promise<TextPromptClient | null> => {
   const promptDir = getLocalPromptDir(promptName, project)
 
   if (!promptDir) {

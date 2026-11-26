@@ -75,10 +75,10 @@ export const getCaseUuidFromVariable = async (
  * step is gone so callers skip GET /cases/:caseUuid.
  * urlcat throws on empty path params and GraphQL turns that into a full-page error.
  */
-export async function resolveCaseUuid(
+export const resolveCaseUuid = async (
   $: IGlobalVariable,
   caseUuid: unknown,
-): Promise<string> {
+): Promise<string> => {
   if (typeof caseUuid !== 'string' || !caseUuid.trim()) {
     return ''
   }

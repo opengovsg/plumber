@@ -6,9 +6,8 @@ import type { FormsgPayloadWorkflowContent } from '../../common/types'
 // expect SGT time, so convert it to ISO 8601 SGT TZ (our Luxon is
 // configured for SGT - so although fromISO -> toISO looks like a no-op,
 // it internally does a TZ conversion).
-function convertToSGT(submissionTime: string): string {
-  return DateTime.fromISO(submissionTime).toISO()
-}
+const convertToSGT = (submissionTime: string): string =>
+  DateTime.fromISO(submissionTime).toISO()
 
 interface FormsgPayload {
   created: string
@@ -18,7 +17,7 @@ interface FormsgPayload {
 /**
  * This funciton returns the submission time based on whether it's an MRF or SRF form.
  */
-export function computeSubmissionTime(data: FormsgPayload): string {
+export const computeSubmissionTime = (data: FormsgPayload): string => {
   const { workflowContent } = data
 
   // If not MRF, just return submission creation time

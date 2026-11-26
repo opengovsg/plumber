@@ -10,12 +10,12 @@ import { extractVariables, filterVariables } from '@/helpers/variables'
 import type { CheckboxVariable } from '../components/Checkbox'
 import { reformatToCheckboxVariables } from '../utils'
 
-export function useAttachmentOptions(
+export const useAttachmentOptions = (
   flowConfig: Flow['config'],
   priorExecutionSteps: IExecutionStep[],
   variableTypes: TDataOutMetadatumType[] | null,
   disableUpload?: boolean,
-) {
+) => {
   const { allApps } = useContext(EditorContext)
   const { stepIdToOrder } = useContext(StepsToDisplayContext)
   const [options, setOptions] = useState<CheckboxVariable[]>([])

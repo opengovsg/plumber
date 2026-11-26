@@ -16,11 +16,11 @@ interface FetchOpts {
   s3Client: S3Client
 }
 
-async function scanPrefix(
+const scanPrefix = async (
   prefix: string,
   executionId: string,
   opts: FetchOpts,
-): Promise<string | null> {
+): Promise<string | null> => {
   let continuationToken: string | undefined
 
   do {
@@ -44,11 +44,11 @@ async function scanPrefix(
   return null
 }
 
-async function findS3Key(
+const findS3Key = async (
   flowId: string,
   executionId: string,
   opts: FetchOpts,
-): Promise<string> {
+): Promise<string> => {
   for (const typePrefix of [S3_PREFIX_EXECUTIONS, S3_PREFIX_TEST_EXECUTIONS]) {
     const key = await scanPrefix(
       `${typePrefix}/flow_id=${flowId}/`,
@@ -66,11 +66,11 @@ async function findS3Key(
   )
 }
 
-export async function fetchArchivedExecution(
+export const fetchArchivedExecution = async (
   flowId: string,
   executionId: string,
   opts: FetchOpts,
-): Promise<ArchivedPayload> {
+): Promise<ArchivedPayload> => {
   const key = await findS3Key(flowId, executionId, opts)
 
   const response = await opts.s3Client.send(
@@ -96,7 +96,7 @@ export async function fetchArchivedExecution(
  *
  * IMPORTANT: `JSON.parse` and Zod quote the input in their messages, and archives hold user data.
  */
-function parseArchivedPayload(json: string, key: string): ArchivedPayload {
+const parseArchivedPayload = (json: string, key: string): ArchivedPayload => {
   let raw: unknown
 
   try {

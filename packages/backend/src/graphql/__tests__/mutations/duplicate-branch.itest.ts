@@ -22,15 +22,15 @@ describe('duplicateBranch endStepId remap', () => {
     updatedAt: new Date(testFlow.updatedAt).getTime().toString(),
   })
 
-  async function seedSteps(
+  const seedSteps = async (
     specs: {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
       config?: Record<string, any>
     }[],
-  ): Promise<Step[]> {
-    return testFlow.$relatedQuery('steps').insertAndFetch(
+  ): Promise<Step[]> =>
+    testFlow.$relatedQuery('steps').insertAndFetch(
       specs.map((spec, index) => ({
         key: spec.key ?? undefined,
         appKey: spec.appKey ?? undefined,
@@ -40,7 +40,6 @@ describe('duplicateBranch endStepId remap', () => {
         config: spec.config ?? {},
       })),
     ) as unknown as Promise<Step[]>
-  }
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()

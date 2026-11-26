@@ -12,9 +12,7 @@ import apps from '@/apps'
 import addAuthenticationSteps from './add-authentication-steps'
 import addReconnectionSteps from './add-reconnection-steps'
 
-function stripFunctions<C>(data: C): C {
-  return JSON.parse(JSON.stringify(data))
-}
+const stripFunctions = <C>(data: C): C => JSON.parse(JSON.stringify(data))
 
 const getApp = (appKey: string, stripFuncs = true) => {
   let appData: IApp = cloneDeep(apps[appKey])

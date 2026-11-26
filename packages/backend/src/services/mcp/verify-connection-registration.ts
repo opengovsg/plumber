@@ -17,11 +17,11 @@ export interface VerifyRegistrationResult {
   message?: string
 }
 
-export async function verifyConnectionRegistrationService(
+export const verifyConnectionRegistrationService = async (
   user: User,
   stepId: string,
   connectionId: string,
-): Promise<VerifyRegistrationResult> {
+): Promise<VerifyRegistrationResult> => {
   const step = await user
     .withAccessibleSteps({ requiredRole: 'editor' })
     .findOne({ 'steps.id': stepId })

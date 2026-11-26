@@ -37,8 +37,8 @@ interface AnthropicRequestBody {
   messages: { role: string; content: AnthropicBlock[] }[]
 }
 
-function anthropicResponse(content: unknown[], stopReason: string) {
-  return new Response(
+const anthropicResponse = (content: unknown[], stopReason: string) =>
+  new Response(
     JSON.stringify({
       id: 'msg_1',
       type: 'message',
@@ -50,9 +50,8 @@ function anthropicResponse(content: unknown[], stopReason: string) {
     }),
     { status: 200, headers: { 'content-type': 'application/json' } },
   )
-}
 
-async function runTwoSteps({
+const runTwoSteps = async ({
   restrictedApps,
   history,
   withConnection,
@@ -60,7 +59,7 @@ async function runTwoSteps({
   restrictedApps: string[]
   history: ModelMessage[]
   withConnection: boolean
-}): Promise<AnthropicRequestBody[]> {
+}): Promise<AnthropicRequestBody[]> => {
   const fetchMock = vi
     .fn()
     .mockResolvedValueOnce(
@@ -120,7 +119,7 @@ async function runTwoSteps({
   )
 }
 
-function cachedBlockPaths(body: AnthropicRequestBody): string[] {
+const cachedBlockPaths = (body: AnthropicRequestBody): string[] => {
   const paths: string[] = []
   body.tools.forEach(
     (block, i) => block.cache_control && paths.push(`tools.${i}`),
@@ -137,12 +136,11 @@ function cachedBlockPaths(body: AnthropicRequestBody): string[] {
   return paths
 }
 
-function withoutCacheControl(blocks: AnthropicBlock[]): AnthropicBlock[] {
-  return blocks.map(({ cache_control: _cacheControl, ...rest }) => ({
+const withoutCacheControl = (blocks: AnthropicBlock[]): AnthropicBlock[] =>
+  blocks.map(({ cache_control: _cacheControl, ...rest }) => ({
     ...rest,
     type: rest.type as string,
   }))
-}
 
 const history: ModelMessage[] = [
   { role: 'user', content: 'Make a pipe for my leave form.' },

@@ -43,24 +43,23 @@ vi.mock(import('../Step'), () => ({
   ),
 }))
 
-function step(id: string, appKey: string, key: string): PreviewStep {
-  return {
+const step = (id: string, appKey: string, key: string): PreviewStep =>
+  ({
     id,
     appKey,
     key,
     type: 'action',
     position: 0,
     parameters: {},
-  } as PreviewStep
-}
+  }) as PreviewStep
 
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 
-function render(
+const render = (
   actionSteps: PreviewStep[],
   effectiveActiveStepId: string | null = null,
-): void {
+): void => {
   act(() => {
     root.render(
       <PreviewItems
@@ -72,11 +71,10 @@ function render(
   })
 }
 
-function attrs(selector: string, attribute: string): string[] {
-  return [...container.querySelectorAll(selector)].map(
+const attrs = (selector: string, attribute: string): string[] =>
+  [...container.querySelectorAll(selector)].map(
     (element) => element.getAttribute(attribute) ?? '',
   )
-}
 
 describe(PreviewItems, () => {
   beforeEach(() => {

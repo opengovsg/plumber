@@ -85,10 +85,10 @@ describe(fixupEndStepOnCreateStep, () => {
   // return after the blank-cleanup deletes and compacts positions.
   // The mock returns `initialSteps` for the first fetch, then this for every
   // fetch after.
-  function fakeFlow(
+  const fakeFlow = (
     initialSteps: Fixture[],
     stepsAfterBlankRemoval: Fixture[] = initialSteps,
-  ): Flow {
+  ): Flow => {
     const orderByMock = vi
       .fn()
       .mockResolvedValueOnce(initialSteps)

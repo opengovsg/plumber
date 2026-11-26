@@ -14,7 +14,7 @@ export const STEP_PARAMETERS_TOO_LARGE_MESSAGE =
  * IMPORTANT: iterative and fail-fast, so deep input cannot overflow the stack
  * and wide input stops after MAX_STEP_PARAMETER_PROPERTIES value reads.
  */
-export function assertStepParametersWithinLimits(parameters: unknown): void {
+export const assertStepParametersWithinLimits = (parameters: unknown): void => {
   if (parameters === null || parameters === undefined) {
     return
   }

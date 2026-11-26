@@ -48,9 +48,9 @@ const defaultWorkerOptions: WorkerProOptions = {
  * 4. It does not enqueue delayed actions
  * 5. It does not handle "for-each" commands
  */
-export function makeSubTriggerWorker(
+export const makeSubTriggerWorker = (
   params: MakeSubTriggerWorkerParams,
-): WorkerPro<IActionJobData> {
+): WorkerPro<IActionJobData> => {
   const { queueName } = params
 
   const worker: WorkerPro<IActionJobData> = new WorkerPro<IActionJobData>(

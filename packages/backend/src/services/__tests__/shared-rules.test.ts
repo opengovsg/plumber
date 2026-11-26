@@ -36,8 +36,8 @@ const RULES: SharedRule[] = [
   },
 ]
 
-function listSourceFiles(dir: string): string[] {
-  return readdirSync(path.join(SRC_DIR, dir), { withFileTypes: true }).flatMap(
+const listSourceFiles = (dir: string): string[] =>
+  readdirSync(path.join(SRC_DIR, dir), { withFileTypes: true }).flatMap(
     (entry) => {
       const relative = path.posix.join(dir, entry.name)
 
@@ -48,7 +48,6 @@ function listSourceFiles(dir: string): string[] {
       return /(?<!\.d|\.test|\.itest)\.ts$/.test(entry.name) ? [relative] : []
     },
   )
-}
 
 const sources = new Map(
   SCANNED_DIRS.flatMap(listSourceFiles).map((file) => [
@@ -57,25 +56,22 @@ const sources = new Map(
   ]),
 )
 
-function covers(entry: string, file: string): boolean {
-  return entry.endsWith('/') ? file.startsWith(entry) : file === entry
-}
+const covers = (entry: string, file: string): boolean =>
+  entry.endsWith('/') ? file.startsWith(entry) : file === entry
 
-function findHits(pattern: RegExp, files: string[]): string[] {
-  return files.flatMap((file) =>
+const findHits = (pattern: RegExp, files: string[]): string[] =>
+  files.flatMap((file) =>
     sources
       .get(file)!
       .flatMap((line, index) =>
         pattern.test(line) ? [`${file}:${index + 1}`] : [],
       ),
   )
-}
 
-function ruleEntries(rule: SharedRule): string[] {
-  return rule.kind === 'only-in' ? Object.keys(rule.allowed) : rule.files
-}
+const ruleEntries = (rule: SharedRule): string[] =>
+  rule.kind === 'only-in' ? Object.keys(rule.allowed) : rule.files
 
-function findViolations(rule: SharedRule): string[] {
+const findViolations = (rule: SharedRule): string[] => {
   const entries = ruleEntries(rule)
 
   const missing = entries

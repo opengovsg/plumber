@@ -16,12 +16,11 @@ import { isIpAllowed } from './ip-resolver'
  *
  * IMPORTANT: URL keeps brackets on IPv6 literals, which makes isIP return 0.
  */
-export function normalizeHostname(hostname: string): string {
-  return hostname
+export const normalizeHostname = (hostname: string): string =>
+  hostname
     .replace(/^\[(.*)\]$/, '$1')
     .replace(/\.+$/, '')
     .toLowerCase()
-}
 
 const checkUrls: TBeforeRequest = async ($, requestConfig) => {
   if (!requestConfig.baseURL) {

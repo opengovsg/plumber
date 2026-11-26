@@ -29,7 +29,7 @@ const manifestSchema = z.object({
   uat: fixtureProfileSchema.optional(),
 })
 
-export function getEnvironmentConfig(env: NodeJS.ProcessEnv = process.env) {
+export const getEnvironmentConfig = (env: NodeJS.ProcessEnv = process.env) => {
   const environment = env.E2E_ENV || 'staging'
 
   if (!['staging', 'uat', 'production'].includes(environment)) {

@@ -28,18 +28,17 @@ const BASE_PROMPT = [
   '- Slack: use sendMessage',
 ].join('\n')
 
-function build(
+const build = (
   restrictedApps: string[],
   establishedFormConnection: Parameters<
     typeof buildChatSystemMessages
   >[0]['establishedFormConnection'] = null,
-) {
-  return buildChatSystemMessages({
+) =>
+  buildChatSystemMessages({
     basePrompt: BASE_PROMPT,
     restrictedApps,
     establishedFormConnection,
   })
-}
 
 describe('buildChatSystemMessages permissions', () => {
   it('removes restricted apps from the cached instructions', () => {

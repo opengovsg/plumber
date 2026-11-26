@@ -47,18 +47,17 @@ vi.mock(import('@aws-sdk/client-s3'), () => ({
   DeleteObjectsCommand: vi.fn(),
 }))
 
-function createMockS3Id(mockFileName: string) {
-  return `s3:${mockBucket}:${mockFlowId}/${randomUUID()}/${mockFileName}.txt`
-}
+const createMockS3Id = (mockFileName: string) =>
+  `s3:${mockBucket}:${mockFlowId}/${randomUUID()}/${mockFileName}.txt`
 
-async function createMockStep(
+const createMockStep = async (
   context: Context,
   flowId: string,
   position: number,
   params: Record<string, any>,
   config: Record<string, any> = {},
-) {
-  return generateMockStep(
+) =>
+  generateMockStep(
     context,
     'sendTransactionalEmail',
     'postman',
@@ -68,7 +67,6 @@ async function createMockStep(
     params,
     config,
   )
-}
 
 describe('deleteFromS3', () => {
   let context: Context

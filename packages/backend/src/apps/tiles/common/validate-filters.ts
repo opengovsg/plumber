@@ -6,10 +6,10 @@ const SUPPORTED_OPERATORS = new Set<string>(
   Object.values(TableRowFilterOperator),
 )
 
-export function validateFilters(
+export const validateFilters = (
   filters: TableRowFilter[],
   columns: TableColumnMetadata[],
-) {
+) => {
   const columnIds = columns.map((c) => c.id)
   const columnIdSet = new Set(columnIds)
 
@@ -20,7 +20,7 @@ export function validateFilters(
   }
 }
 
-export function validateFilterOperators(filters: TableRowFilter[]) {
+export const validateFilterOperators = (filters: TableRowFilter[]) => {
   for (const filter of filters) {
     if (!SUPPORTED_OPERATORS.has(filter.operator)) {
       throw new Error(`Unsupported filter operator: ${filter.operator}`)
@@ -32,7 +32,7 @@ export function validateFilterOperators(filters: TableRowFilter[]) {
  * Matches DynamoDB, which rejects a query naming a column no condition uses,
  * so pipes it lets through keep running.
  */
-export function validateDynamoDbFilterOperators(filters: TableRowFilter[]) {
+export const validateDynamoDbFilterOperators = (filters: TableRowFilter[]) => {
   const filteredColumnIds = new Set(
     filters
       .filter((filter) => SUPPORTED_OPERATORS.has(filter.operator))

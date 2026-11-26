@@ -19,9 +19,9 @@ export const LayoutNavigationContext = createContext(
   {} as LayoutNavigationProviderData,
 )
 
-export function LayoutNavigationProvider(
+export const LayoutNavigationProvider = (
   props: LayoutNavigationProviderProps,
-): JSX.Element {
+): JSX.Element => {
   const { children, value } = props
 
   return (

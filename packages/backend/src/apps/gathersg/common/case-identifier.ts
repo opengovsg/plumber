@@ -66,15 +66,13 @@ const caseSearchResponseSchema = z.preprocess(
   }),
 )
 
-export function isCaseRef(value: string): boolean {
-  return CASE_REF_REGEX.test(value)
-}
+export const isCaseRef = (value: string): boolean => CASE_REF_REGEX.test(value)
 
 /**
  * StepError stores its user-facing text in a JSON message.
  * Dynamic data callers need the plain text, not that payload.
  */
-export function readStepErrorName(error: StepError): string {
+export const readStepErrorName = (error: StepError): string => {
   try {
     const parsed = JSON.parse(error.message) as { name?: unknown }
 
@@ -88,10 +86,10 @@ export function readStepErrorName(error: StepError): string {
   return 'Unknown error'
 }
 
-export async function resolveCaseIdentifier(
+export const resolveCaseIdentifier = async (
   $: IGlobalVariable,
   caseIdentifier: string,
-): Promise<string> {
+): Promise<string> => {
   if (CASE_UUID_REGEX.test(caseIdentifier)) {
     return caseIdentifier
   }

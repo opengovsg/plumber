@@ -15,10 +15,10 @@ const ssoLoginCookieOptions = {
   secure: !appConfig.isDev,
 }
 
-export function setSsoLoginCookie(
+export const setSsoLoginCookie = (
   res: Response,
   transaction: SsoLoginTransaction,
-): void {
+): void => {
   const token = signJwt(transaction, appConfig.sessionSecretKey, {
     expiresIn: SSO_LOGIN_COOKIE_TTL_SECONDS,
   })
@@ -29,10 +29,10 @@ export function setSsoLoginCookie(
   })
 }
 
-export function consumeSsoLoginCookie(
+export const consumeSsoLoginCookie = (
   req: Request,
   res: Response,
-): SsoLoginTransaction | null {
+): SsoLoginTransaction | null => {
   const token = req.cookies?.[SSO_LOGIN_COOKIE_NAME] as string | undefined
   // Browsers ignore a delete unless SameSite and Secure match the original cookie.
   res.clearCookie(SSO_LOGIN_COOKIE_NAME, ssoLoginCookieOptions)

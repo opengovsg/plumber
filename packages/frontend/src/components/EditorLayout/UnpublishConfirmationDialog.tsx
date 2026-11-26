@@ -29,20 +29,18 @@ interface UnpublishConfirmationDialogProps {
   steps: IStep[]
 }
 
-function ConsequenceRow({
+const ConsequenceRow = ({
   icon,
   children,
 }: {
   icon: typeof BiCheck
   children: string
-}) {
-  return (
-    <Flex alignItems="flex-start" gap={2}>
-      <Icon as={icon} boxSize={5} mt="2px" color="base.content.default" />
-      <Text textStyle="body-1">{children}</Text>
-    </Flex>
-  )
-}
+}) => (
+  <Flex alignItems="flex-start" gap={2}>
+    <Icon as={icon} boxSize={5} mt="2px" color="base.content.default" />
+    <Text textStyle="body-1">{children}</Text>
+  </Flex>
+)
 
 export default function UnpublishConfirmationDialog(
   props: UnpublishConfirmationDialogProps,

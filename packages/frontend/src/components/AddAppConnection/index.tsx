@@ -42,7 +42,7 @@ interface Response {
 
 const LABEL_FIELD_KEYS = new Set(['screenName', 'label'])
 
-function withLabelPrefill(field: IField, labelDefault: string): IField {
+const withLabelPrefill = (field: IField, labelDefault: string): IField => {
   if (!LABEL_FIELD_KEYS.has(field.key) || !labelDefault) {
     return field
   }

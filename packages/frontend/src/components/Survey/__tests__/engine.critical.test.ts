@@ -14,33 +14,31 @@ import { checkHistory, evaluate } from '../engine'
 
 const NOW = new Date('2026-06-01T00:00:00Z')
 
-function daysAgo(days: number): Date {
-  return new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000)
-}
+const daysAgo = (days: number): Date =>
+  new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000)
 
-function makeUser(overrides: Partial<SurveyUserState> = {}): SurveyUserState {
-  return {
-    signupAt: daysAgo(365),
-    lastPromptAt: null,
-    lastCsatAt: null,
-    lastSeqAt: { pipe: null, regular: null, aiBuilder: null },
-    ...overrides,
-  }
-}
+const makeUser = (
+  overrides: Partial<SurveyUserState> = {},
+): SurveyUserState => ({
+  signupAt: daysAgo(365),
+  lastPromptAt: null,
+  lastCsatAt: null,
+  lastSeqAt: { pipe: null, regular: null, aiBuilder: null },
+  ...overrides,
+})
 
-function run(
+const run = (
   trigger: SurveyTrigger,
   user: SurveyUserState,
   sessionPromptShown = false,
-) {
-  return evaluate({
+) =>
+  evaluate({
     trigger,
     user,
     sessionPromptShown,
     config: SURVEY_CONFIG,
     now: NOW,
   })
-}
 
 const aiBuilderExit: SurveyTrigger = {
   isPausePoint: false,

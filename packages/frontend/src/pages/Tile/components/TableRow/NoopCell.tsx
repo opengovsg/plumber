@@ -3,7 +3,7 @@ import { memo, useCallback } from 'react'
 
 import type { GenericRowData } from '../../types'
 
-function NoopCell({ column, table }: CellContext<GenericRowData, unknown>) {
+const NoopCell = ({ column, table }: CellContext<GenericRowData, unknown>) => {
   const unFocusCell = useCallback(() => {
     table.options.meta?.setActiveCell(null)
   }, [table.options.meta])

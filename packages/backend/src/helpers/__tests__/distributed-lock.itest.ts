@@ -13,7 +13,7 @@ import { makeRedisAppDataKey, redisAppDataClient } from '../redis-app-data'
 // @sesamecare-oss/redlock's responsibility and are not re-tested here.
 //
 
-function deferred(): { promise: Promise<void>; resolve: () => void } {
+const deferred = (): { promise: Promise<void>; resolve: () => void } => {
   let resolve!: () => void
 
   const promise = new Promise<void>((res) => {

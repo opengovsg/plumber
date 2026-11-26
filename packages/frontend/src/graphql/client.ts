@@ -23,7 +23,7 @@ const client = new ApolloClient({
   },
 })
 
-export function createClient(options: CreateClientOptions): typeof client {
+export const createClient = (options: CreateClientOptions): typeof client => {
   const { onError, token } = options
   const link = createLink({ uri: GRAPHQL_URL, token, onError })
 

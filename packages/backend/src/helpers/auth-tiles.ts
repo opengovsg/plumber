@@ -18,18 +18,17 @@ const VIEW_TOKEN_EXPIRES_IN_SEC = 24 * 60 * 60 // 24 hours
 
 // Uses viewOnlyKey as salt - no separate salt column needed
 // When viewOnlyKey is changed, the password hash will be invalidated
-export function hashTilePassword(
+export const hashTilePassword = (
   password: string,
   viewOnlyKey: string,
-): string {
-  return scryptSync(password, viewOnlyKey, SCRYPT_KEY_LENGTH).toString('base64')
-}
+): string =>
+  scryptSync(password, viewOnlyKey, SCRYPT_KEY_LENGTH).toString('base64')
 
-export function verifyTilePassword(
+export const verifyTilePassword = (
   password: string,
   storedHash: string,
   viewOnlyKey: string,
-): boolean {
+): boolean => {
   const inputHashBuffer = scryptSync(password, viewOnlyKey, SCRYPT_KEY_LENGTH)
   const storedHashBuffer = Buffer.from(storedHash, 'base64')
 
@@ -40,33 +39,31 @@ export function verifyTilePassword(
   return timingSafeEqual(inputHashBuffer, storedHashBuffer)
 }
 
-export function generateTokenNonce(): string {
-  return randomBytes(32).toString('base64')
-}
+export const generateTokenNonce = (): string =>
+  randomBytes(32).toString('base64')
 
 /**
  * This will be stored in session storage
  */
 
-export function generateViewToken(
+export const generateViewToken = (
   tileId: string,
   viewOnlyKey: string,
   tokenNonce: string,
-): string {
+): string =>
   /**
    * The token is invalidated when viewOnlyKey or tokenNonce (correlated with password) is changed
    */
-  return jwt.sign({ tileId, viewOnlyKey, tokenNonce }, sessionSecretKey, {
+  jwt.sign({ tileId, viewOnlyKey, tokenNonce }, sessionSecretKey, {
     expiresIn: VIEW_TOKEN_EXPIRES_IN_SEC,
   })
-}
 
-export function verifyViewToken(
+export const verifyViewToken = (
   token: string,
   tileId: string,
   viewOnlyKey: string,
   tokenNonce: string,
-): boolean {
+): boolean => {
   try {
     const payload = jwt.verify(token, sessionSecretKey) as TileViewTokenPayload
 

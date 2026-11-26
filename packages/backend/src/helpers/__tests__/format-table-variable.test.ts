@@ -3,15 +3,13 @@ import { describe, expect, it } from 'vitest'
 
 import { createTableRenderer } from '../format-table-variable'
 
-function render(
+const render = (
   tableData: unknown,
   {
     selectedColumnIds,
     renderer = createTableRenderer(),
   }: { selectedColumnIds: string[]; renderer?: TableRenderer },
-) {
-  return renderer.render(tableData, selectedColumnIds)
-}
+) => renderer.render(tableData, selectedColumnIds)
 
 const COLS = [
   { id: 'col1', name: 'Name' },

@@ -2,15 +2,6 @@ import type { IJSONObject } from '@plumber/types'
 
 import { createVersionedStepTransformer } from '@/helpers/transform-step-parameters'
 
-const ACTION_TRANSFORMERS: Record<
-  string,
-  ((parameters: IJSONObject) => IJSONObject)[]
-> = {
-  getTableRow: [transformLookupConditionsToFilters],
-  getTableRows: [transformLookupConditionsToFilters],
-  updateTableRow: [transformLookupConditionsToFilters],
-}
-
 /**
  * Transforms old lookup parameters to new filters array format.
  * Idempotent and safe to call multiple times.
@@ -24,9 +15,9 @@ const ACTION_TRANSFORMERS: Record<
  * Input:  { lookupColumn: 'Email', lookupValue: 'test@example.com' }
  * Output: { filters: [{ lookupColumn: 'Email', lookupValue: 'test@example.com' }] }
  */
-export function transformLookupConditionsToFilters(
+export const transformLookupConditionsToFilters = (
   parameters: IJSONObject,
-): IJSONObject {
+): IJSONObject => {
   const { lookupColumn, lookupValue, filters, ...rest } = parameters
 
   // If filters already populated, use them (remove old params)
@@ -52,6 +43,15 @@ export function transformLookupConditionsToFilters(
 
   // No transformation needed
   return parameters
+}
+
+const ACTION_TRANSFORMERS: Record<
+  string,
+  ((parameters: IJSONObject) => IJSONObject)[]
+> = {
+  getTableRow: [transformLookupConditionsToFilters],
+  getTableRows: [transformLookupConditionsToFilters],
+  updateTableRow: [transformLookupConditionsToFilters],
 }
 
 export const stepTransformer =

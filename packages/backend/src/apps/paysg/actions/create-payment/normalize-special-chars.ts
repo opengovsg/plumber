@@ -36,7 +36,7 @@ const UNICODE_TO_ASCII_MAP: Record<number, string> = {
   0xff_61: `.`, // Halfwidth and fullwidth
 }
 
-function replacer(inputChar: string): string {
+const replacer = (inputChar: string): string => {
   const codePoint = inputChar.codePointAt(0)
 
   if (codePoint === undefined) {
@@ -54,7 +54,6 @@ function replacer(inputChar: string): string {
   return replacementChar ?? inputChar
 }
 
-export function normalizeSpecialChars(input: string): string {
+export const normalizeSpecialChars = (input: string): string =>
   // Process all non-latin characters.
-  return input.replaceAll(/[^\u{0020}-\u{007F}]/gu, replacer)
-}
+  input.replaceAll(/[^\u{0020}-\u{007F}]/gu, replacer)

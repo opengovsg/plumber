@@ -10,7 +10,7 @@ interface ColumnFilterProps {
   column: Column<GenericRowData, unknown>
 }
 
-export function ColumnFilter({ column }: ColumnFilterProps) {
+export const ColumnFilter = ({ column }: ColumnFilterProps) => {
   const [value, setValue] = useState<string>(
     (column.getFilterValue() || '') as string,
   )

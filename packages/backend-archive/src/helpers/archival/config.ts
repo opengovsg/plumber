@@ -12,7 +12,7 @@ if ((process.env.APP_ENV ?? 'development') === 'development') {
 
 const isDev = (process.env.APP_ENV ?? 'development') === 'development'
 
-function requireInt(name: string, defaultValue: number): number {
+const requireInt = (name: string, defaultValue: number): number => {
   const raw = process.env[name]
   const value = Number.parseInt(raw ?? String(defaultValue), 10)
 
@@ -23,7 +23,7 @@ function requireInt(name: string, defaultValue: number): number {
   return value
 }
 
-function requireString(name: string): string {
+const requireString = (name: string): string => {
   const value = process.env[name]
 
   if (!value) {
@@ -33,7 +33,7 @@ function requireString(name: string): string {
   return value
 }
 
-function requireIntStrict(name: string): number {
+const requireIntStrict = (name: string): number => {
   const raw = process.env[name]
 
   if (raw === undefined || raw === '') {
@@ -50,7 +50,7 @@ function requireIntStrict(name: string): number {
 }
 
 // Falls back to devDefault in dev; throws in non-dev envs.
-function devString(name: string, devDefault: string): string {
+const devString = (name: string, devDefault: string): string => {
   const value = process.env[name]
 
   if (value) {

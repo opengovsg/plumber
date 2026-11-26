@@ -14,7 +14,7 @@ import type { PublicOfficerEmployment } from '@/helpers/sgid'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
-function readEmploymentsFromCookie(req: Request): PublicOfficerEmployment[] {
+const readEmploymentsFromCookie = (req: Request): PublicOfficerEmployment[] => {
   const token = req.cookies[SGID_MULTI_HAT_COOKIE_NAME]
 
   try {

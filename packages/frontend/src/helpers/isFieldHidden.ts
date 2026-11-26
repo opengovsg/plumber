@@ -2,10 +2,10 @@ import type { IField, IJSONObject } from '@plumber/types'
 import { get } from 'lodash'
 import { useFormContext } from 'react-hook-form'
 
-export function isFieldHidden(
+export const isFieldHidden = (
   hiddenIfCondition: IField['hiddenIf'] | null | undefined,
   siblingParams: IJSONObject,
-): boolean {
+): boolean => {
   if (!hiddenIfCondition) {
     return false
   }
@@ -69,25 +69,22 @@ export function isFieldHidden(
  * IMPORTANT: a failed query leaves options undefined. That means "unknown",
  * not "no options", so the field stays visible like any other dropdown.
  */
-export function shouldHideEmptySourceDropdown(
+export const shouldHideEmptySourceDropdown = (
   field: IField,
   options: unknown[] | null | undefined,
   loading: boolean,
   failed = false,
-): boolean {
-  return (
-    field.type === 'dropdown' &&
-    !!field.hideWhenNoOptions &&
-    !!field.source &&
-    !failed &&
-    (loading || !options?.length)
-  )
-}
+): boolean =>
+  field.type === 'dropdown' &&
+  !!field.hideWhenNoOptions &&
+  !!field.source &&
+  !failed &&
+  (loading || !options?.length)
 
-export function useIsFieldHidden(
+export const useIsFieldHidden = (
   namePrefix: string | undefined | null,
   field: IField,
-): boolean {
+): boolean => {
   const { watch } = useFormContext()
 
   const fieldKeyToWatch =

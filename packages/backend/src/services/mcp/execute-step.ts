@@ -29,10 +29,10 @@ export interface McpExecuteStepResult {
   failedStepId: string | null
 }
 
-export async function executeStepService(
+export const executeStepService = async (
   user: User,
   stepId: string,
-): Promise<McpExecuteStepResult> {
+): Promise<McpExecuteStepResult> => {
   const requestedStep = await user
     .withAccessibleSteps({ requiredRole: 'editor' })
     .withGraphFetched('flow')

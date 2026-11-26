@@ -12,9 +12,9 @@ export interface ClarificationQuestion {
  * Returns null when no valid block is found (most responses).
  * @remarks Only the first CLARIFICATION_DATA block in the text is parsed.
  */
-export function parseClarificationBlock(
+export const parseClarificationBlock = (
   text: string,
-): ClarificationQuestion[] | null {
+): ClarificationQuestion[] | null => {
   const match = text.match(/<!--\s*CLARIFICATION_DATA\s*([\s\S]*?)\s*-->/)
 
   if (!match) {

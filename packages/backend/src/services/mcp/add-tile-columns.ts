@@ -24,12 +24,12 @@ export interface AddTileColumnsResult {
   skipped: string[]
 }
 
-export async function addTileColumnsService({
+export const addTileColumnsService = async ({
   user,
   tableId,
   columns,
   traceId,
-}: AddTileColumnsInput): Promise<AddTileColumnsResult> {
+}: AddTileColumnsInput): Promise<AddTileColumnsResult> => {
   const { tableId: parsedTableId, columns: columnNames } =
     parseAddTileColumnsInput({ tableId, columns })
 

@@ -30,7 +30,7 @@ export interface ForEachContext {
  * - isLastStep: whether the step is the last step in the pipe
 
  */
-export function getStepContext(
+export const getStepContext = (
   flow: Flow,
   step: IStep,
 ): {
@@ -38,7 +38,7 @@ export function getStepContext(
   stepPositions: Record<string, number>
   isForEachStep: boolean
   isLastStep: boolean
-} {
+} => {
   const isForEachStep =
     step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.FOR_EACH
 
@@ -111,7 +111,7 @@ export function getStepContext(
  * 2. from the for-each step itself (i.e., checkbox or table data)
  * 3. from a step within for-each
  */
-export function computeForEachParameters({
+export const computeForEachParameters = ({
   data,
   keyPath,
   executionSteps,
@@ -125,7 +125,7 @@ export function computeForEachParameters({
   executionStep: IExecutionStep
   stepId: string
   forEachContext: ForEachContext
-}): IJSONValue {
+}): IJSONValue => {
   const {
     executionStepMetadata: metadata,
     forEachStepPosition,

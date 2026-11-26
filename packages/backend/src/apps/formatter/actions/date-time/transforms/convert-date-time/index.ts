@@ -13,7 +13,7 @@ import {
 import { field, fieldSchema } from './fields'
 
 // Helper function to provide a nice StepError
-function getParams($: IGlobalVariable) /* inferred return type */ {
+const getParams = ($: IGlobalVariable) /* inferred return type */ => {
   try {
     const { dateTimeFormat } = dateTimeFormatSchema.parse($.step.parameters)
 
@@ -35,10 +35,10 @@ function getParams($: IGlobalVariable) /* inferred return type */ {
   }
 }
 
-function parseValue(
+const parseValue = (
   dateTimeFormat: Parameters<typeof parseDateTime>[0],
   valueToTransform: string,
-): DateTime {
+): DateTime => {
   try {
     return parseDateTime(dateTimeFormat, valueToTransform)
   } catch (error) {

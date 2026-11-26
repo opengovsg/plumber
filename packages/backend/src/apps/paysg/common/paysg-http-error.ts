@@ -15,7 +15,7 @@ const paySgErrorBodySchema = z.object({
   error: z.object({ message: z.string() }),
 })
 
-function withPaySgMessage(prefix: string, error: HttpError): string {
+const withPaySgMessage = (prefix: string, error: HttpError): string => {
   const body = paySgErrorBodySchema.safeParse(error.response.data)
 
   return body.success && body.data.error.message
@@ -24,7 +24,7 @@ function withPaySgMessage(prefix: string, error: HttpError): string {
 }
 
 // PaySG documents each listed 4xx as caused by the request's own values or the user's PaySG account.
-function getPaySgStepErrorInfo(error: HttpError): PaySgStepErrorInfo {
+const getPaySgStepErrorInfo = (error: HttpError): PaySgStepErrorInfo => {
   const { status } = error.response
 
   if (status === undefined) {
@@ -113,6 +113,7 @@ function getPaySgStepErrorInfo(error: HttpError): PaySgStepErrorInfo {
   }
 }
 
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 export function rethrowAsPaySgStepError(error: unknown): never {
   if (error instanceof HttpError) {
     throw new StepError({ ...getPaySgStepErrorInfo(error), cause: error })

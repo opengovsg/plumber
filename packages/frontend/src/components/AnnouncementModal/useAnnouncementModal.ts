@@ -9,7 +9,7 @@ const LOCAL_STORAGE_ANNOUNCEMENT_LAST_OPENED_KEY =
  * Tracks whether the user has already dismissed the latest announcement.
  * Bump LATEST_ANNOUNCEMENT_MODAL_TIMESTAMP to show a new one to everybody.
  */
-export function useAnnouncementModal() {
+export const useAnnouncementModal = () => {
   const [lastOpenedTimestamp, setLastOpenedTimestamp] = useState(() =>
     localStorage.getItem(LOCAL_STORAGE_ANNOUNCEMENT_LAST_OPENED_KEY),
   )

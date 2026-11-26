@@ -37,7 +37,7 @@ interface AddNewOptionConfig {
 
 const MAX_NAME_LENGTH = 255
 
-function validateMaxLength(value: string): string | null {
+const validateMaxLength = (value: string): string | null => {
   if (value.length > MAX_NAME_LENGTH) {
     return `Must be ${MAX_NAME_LENGTH} characters or fewer`
   }
@@ -45,7 +45,7 @@ function validateMaxLength(value: string): string | null {
   return null
 }
 
-function validateDatabricksTableName(value: string): string | null {
+const validateDatabricksTableName = (value: string): string | null => {
   const lengthError = validateMaxLength(value)
 
   if (lengthError) {
@@ -59,7 +59,7 @@ function validateDatabricksTableName(value: string): string | null {
   return null
 }
 
-function validateColumnName(value: string): string | null {
+const validateColumnName = (value: string): string | null => {
   const lengthError = validateMaxLength(value)
 
   if (lengthError) {
@@ -112,7 +112,7 @@ interface CreateNewOptionProps {
   flowId?: string
 }
 
-export function useCreateNewOption(setValue: (newValue: string) => void) {
+export const useCreateNewOption = (setValue: (newValue: string) => void) => {
   const { currentStepId } = useContext(EditorContext)
   const [createTable] = useMutation(CREATE_TABLE)
   const [updateTable] = useMutation(UPDATE_TABLE)
@@ -240,11 +240,11 @@ export function useCreateNewOption(setValue: (newValue: string) => void) {
   return { createNewOption, isCreatingNewOption }
 }
 
-function AddNewOptionalModal({
+const AddNewOptionalModal = ({
   addNewId,
   onClose,
   onSubmit,
-}: AddNewOptionalModalProps) {
+}: AddNewOptionalModalProps) => {
   const config = ADD_NEW_OPTION_CONFIGS[addNewId]
   const [inputValue, setInputValue] = useState('')
   const trimmedInputValue = inputValue.trim()

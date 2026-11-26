@@ -12,18 +12,16 @@ import type { DatabaseType } from '@/models/tiles/types'
 import User from '@/models/user'
 import type Context from '@/types/express/context'
 
-export async function generateMockContext(): Promise<Context> {
-  return {
-    req: null as unknown as Request,
-    res: null as unknown as Response,
-    currentUser: (await User.query().findOne({
-      email: 'tester@open.gov.sg',
-    }))!,
-    isAdminOperation: false,
-  }
-}
+export const generateMockContext = async (): Promise<Context> => ({
+  req: null as unknown as Request,
+  res: null as unknown as Response,
+  currentUser: (await User.query().findOne({
+    email: 'tester@open.gov.sg',
+  }))!,
+  isAdminOperation: false,
+})
 
-export async function generateMockTable({
+export const generateMockTable = async ({
   userId,
   databaseType,
 }: {
@@ -34,7 +32,7 @@ export async function generateMockTable({
   owner: User
   editor: User
   viewer: User
-}> {
+}> => {
   const currentUser = (await User.query().findById(userId))!
   const editor = (await User.query().findOne({ email: 'editor@open.gov.sg' }))!
   const viewer = (await User.query().findOne({ email: 'viewer@open.gov.sg' }))!
@@ -71,7 +69,7 @@ export async function generateMockTable({
 }
 
 // generate mock flow including steps
-export async function generateMockFlow({
+export const generateMockFlow = async ({
   userId,
   tableId,
   numSteps,
@@ -79,7 +77,7 @@ export async function generateMockFlow({
   userId: string
   tableId: string
   numSteps: number
-}) {
+}) => {
   const currentUser = (await User.query().findById(userId))!
 
   const tableName = `test-flow-${tableId}`
@@ -99,7 +97,7 @@ export async function generateMockFlow({
   }
 }
 
-export async function generateMockStep({
+export const generateMockStep = async ({
   tableId,
   flowId,
   position,
@@ -107,7 +105,7 @@ export async function generateMockStep({
   tableId: string
   flowId: string
   position?: number
-}) {
+}) => {
   await Step.query().insert({
     key: 'createTileRow',
     appKey: 'tiles',
@@ -122,7 +120,7 @@ export async function generateMockStep({
   })
 }
 
-export async function generateMockTableColumns({
+export const generateMockTableColumns = async ({
   tableId,
   numColumns = 5,
   databaseType,
@@ -130,7 +128,7 @@ export async function generateMockTableColumns({
   tableId: string
   numColumns?: number
   databaseType: DatabaseType
-}): Promise<string[]> {
+}): Promise<string[]> => {
   const promises = []
 
   for (let i = 0; i < numColumns; i++) {
@@ -155,12 +153,12 @@ export async function generateMockTableColumns({
   return columnIds
 }
 
-export function generateMockTableRowData({
+export const generateMockTableRowData = ({
   columnIds,
 }: {
   columnIds: string[]
-}): Record<string, string> {
-  return columnIds.reduce(
+}): Record<string, string> =>
+  columnIds.reduce(
     (acc, id) => {
       acc[id] = `test_${randomUUID()}`
 
@@ -168,4 +166,3 @@ export function generateMockTableRowData({
     },
     {} as Record<string, string>,
   )
-}

@@ -11,7 +11,7 @@ type WebhookUrlInfoProps = {
   webhookTriggerInstructions: ITriggerInstructions
 } & AlertProps
 
-function WebhookUrlInfo(props: WebhookUrlInfoProps): React.ReactElement {
+const WebhookUrlInfo = (props: WebhookUrlInfoProps): React.ReactElement => {
   const { webhookTriggerInstructions, ...alertProps } = props
 
   const { beforeUrlMsg, afterUrlMsg, hideWebhookUrl } =

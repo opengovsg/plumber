@@ -15,9 +15,8 @@ import { APP_KEY } from '../constants'
 // This function helps to make sure our redis operations keep to this key naming
 // convention.
 //
-function makeRedisKeyPrefix(tenant: M365TenantInfo, fileId: string): string {
-  return makeRedisAppDataKey(APP_KEY, `${tenant.id}:${fileId}:`)
-}
+const makeRedisKeyPrefix = (tenant: M365TenantInfo, fileId: string): string =>
+  makeRedisAppDataKey(APP_KEY, `${tenant.id}:${fileId}:`)
 
 //
 // Session management stuff
@@ -29,10 +28,10 @@ function makeRedisKeyPrefix(tenant: M365TenantInfo, fileId: string): string {
 // more details.
 const SESSION_ID_EXPIRY_SECONDS = 5 * 60
 
-export async function getSessionIdFromRedis(
+export const getSessionIdFromRedis = async (
   tenant: M365TenantInfo,
   fileId: string,
-): Promise<string | null> {
+): Promise<string | null> => {
   const key = `${makeRedisKeyPrefix(tenant, fileId)}session:id`
 
   const results = await redisAppDataClient
@@ -58,19 +57,19 @@ export async function getSessionIdFromRedis(
   return sessionId as string | null
 }
 
-export async function setSessionIdInRedis(
+export const setSessionIdInRedis = async (
   tenant: M365TenantInfo,
   fileId: string,
   sessionId: string,
-): Promise<void> {
+): Promise<void> => {
   const key = `${makeRedisKeyPrefix(tenant, fileId)}session:id`
   await redisAppDataClient.set(key, sessionId, 'EX', SESSION_ID_EXPIRY_SECONDS)
 }
 
-export async function clearSessionIdFromRedis(
+export const clearSessionIdFromRedis = async (
   tenant: M365TenantInfo,
   fileId: string,
-): Promise<void> {
+): Promise<void> => {
   await redisAppDataClient.del(
     `${makeRedisKeyPrefix(tenant, fileId)}session:id`,
   )

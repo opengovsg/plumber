@@ -14,43 +14,41 @@ interface CreateDelayedJobsCheckInput {
   graceSeconds: number
 }
 
-export function createDelayedJobsCheck({
+export const createDelayedJobsCheck = ({
   jobsRedis,
   queues,
   graceSeconds,
-}: CreateDelayedJobsCheckInput): ReconcilerCheck {
-  return {
-    name: 'delayed-jobs',
-    run: async () => {
-      const overdueBeforeMillis = Date.now() - graceSeconds * 1000
+}: CreateDelayedJobsCheckInput): ReconcilerCheck => ({
+  name: 'delayed-jobs',
+  run: async () => {
+    const overdueBeforeMillis = Date.now() - graceSeconds * 1000
 
-      const exclusiveMaxScore = `(${
-        overdueBeforeMillis * DELAYED_SCORE_MULTIPLIER
-      }`
+    const exclusiveMaxScore = `(${
+      overdueBeforeMillis * DELAYED_SCORE_MULTIPLIER
+    }`
 
-      const overdueCounts = await Promise.all(
-        queues.map(({ prefix, name }) =>
-          jobsRedis.zcount(
-            `${prefix}:${name}:delayed`,
-            '-inf',
-            exclusiveMaxScore,
-          ),
+    const overdueCounts = await Promise.all(
+      queues.map(({ prefix, name }) =>
+        jobsRedis.zcount(
+          `${prefix}:${name}:delayed`,
+          '-inf',
+          exclusiveMaxScore,
         ),
-      )
+      ),
+    )
 
-      queues.forEach(({ name }, index) => {
-        const logDetails = {
-          event: 'reconciler-delayed-jobs-check',
-          queue: name,
-          overdueCount: overdueCounts[index],
-        }
+    queues.forEach(({ name }, index) => {
+      const logDetails = {
+        event: 'reconciler-delayed-jobs-check',
+        queue: name,
+        overdueCount: overdueCounts[index],
+      }
 
-        if (overdueCounts[index] > 0) {
-          logger.warn('Delayed jobs check found overdue jobs', logDetails)
-        } else {
-          logger.info('Delayed jobs check found no overdue jobs', logDetails)
-        }
-      })
-    },
-  }
-}
+      if (overdueCounts[index] > 0) {
+        logger.warn('Delayed jobs check found overdue jobs', logDetails)
+      } else {
+        logger.info('Delayed jobs check found no overdue jobs', logDetails)
+      }
+    })
+  },
+})

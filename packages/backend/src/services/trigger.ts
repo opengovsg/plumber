@@ -37,9 +37,9 @@ interface ProcessTriggerResult {
   customWebhookResponse?: CustomWebhookResponse
 }
 
-function getCustomWebhookResponse(
+const getCustomWebhookResponse = (
   step: Step,
-): CustomWebhookResponse | undefined {
+): CustomWebhookResponse | undefined => {
   const customWebhookResponse =
     step.config?.adminOverride?.customWebhookResponse
 

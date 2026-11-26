@@ -9,13 +9,13 @@ type Drain = () => Promise<unknown>
  *
  * IMPORTANT: Flushing earlier drops spans from work that is still finishing.
  */
-export function registerGracefulShutdown(
+export const registerGracefulShutdown = (
   signals: NodeJS.Signals[],
   drains: Drain[],
-): void {
+): void => {
   let isShuttingDown = false
 
-  async function shutdown(signal: NodeJS.Signals): Promise<void> {
+  const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
     if (isShuttingDown) {
       return
     }
@@ -57,6 +57,5 @@ export function registerGracefulShutdown(
   }
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
+const errorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error)

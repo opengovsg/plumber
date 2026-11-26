@@ -21,10 +21,10 @@ export interface SourceTile {
   columns: { id: string; name: string }[]
 }
 
-function replaceIds(
+const replaceIds = (
   value: IJSONValue,
   idToPlaceholder: [string, string][],
-): IJSONValue {
+): IJSONValue => {
   if (typeof value === 'string') {
     return idToPlaceholder.reduce(
       (result, [id, placeholder]) => result.replaceAll(id, placeholder),
@@ -46,7 +46,7 @@ function replaceIds(
 }
 
 // Clears column ids the source tile no longer has, so no source id leaks.
-function clearUnmappedColumnIds(parameters: IJSONObject): IJSONObject {
+const clearUnmappedColumnIds = (parameters: IJSONObject): IJSONObject => {
   const result = { ...parameters }
   for (const key of ['rowData', 'filters']) {
     const rows = result[key]
@@ -72,10 +72,10 @@ function clearUnmappedColumnIds(parameters: IJSONObject): IJSONObject {
  * Replaces ids in every step so variables like `{{step.X.row.<columnId>}}`
  * follow the new columns.
  */
-export function templatizeTilesSteps<T extends TemplatizableStep>(
+export const templatizeTilesSteps = <T extends TemplatizableStep>(
   steps: T[],
   sourceTiles: SourceTile[],
-): (T & { templateData?: TemplateData })[] {
+): (T & { templateData?: TemplateData })[] => {
   const tilesById = new Map(sourceTiles.map((tile) => [tile.id, tile]))
   const tileIdOf = (step: T) =>
     step.appKey === 'tiles' && typeof step.parameters?.tableId === 'string'

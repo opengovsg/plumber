@@ -14,7 +14,7 @@ const descriptionSchema = z.string().trim().min(1)
  * Shortens text to under DESCRIPTION_CHAR_LIMIT, since the model does not
  * always follow the length in the prompt.
  */
-function fitDescription(text: string): string {
+const fitDescription = (text: string): string => {
   if (text.length < DESCRIPTION_CHAR_LIMIT) {
     return text
   }
@@ -38,7 +38,7 @@ type DescriptionStep = Pick<
   'id' | 'position' | 'appKey' | 'key' | 'type' | 'parameters' | 'config'
 >
 
-export function buildTemplateDescriptionContent(steps: DescriptionStep[]) {
+export const buildTemplateDescriptionContent = (steps: DescriptionStep[]) => {
   const positions = new Map(steps.map((step) => [step.id, step.position]))
   const positionOf = (stepId: string | undefined) =>
     stepId ? positions.get(stepId) : undefined
@@ -70,7 +70,7 @@ export function buildTemplateDescriptionContent(steps: DescriptionStep[]) {
     })
 }
 
-export async function generateTemplateDescription(steps: DescriptionStep[]) {
+export const generateTemplateDescription = async (steps: DescriptionStep[]) => {
   const { text } = await generateText({
     model,
     system:

@@ -13,7 +13,7 @@ interface SuggestionsProps {
   supportTableDisplay?: boolean
 }
 
-function Suggestions(props: SuggestionsProps) {
+const Suggestions = (props: SuggestionsProps) => {
   const {
     data,
     onSuggestionClick = () => null,

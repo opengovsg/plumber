@@ -11,7 +11,7 @@ import { GET_CURRENT_USER } from '@/graphql/queries/get-current-user'
 import { parseGraphqlError } from '@/helpers/parseGraphqlError'
 import { clearPostLoginRedirect } from '@/helpers/post-login-redirect'
 
-function safeIdpErrorDescription(description: string | null): string | null {
+const safeIdpErrorDescription = (description: string | null): string | null => {
   if (!description) {
     return null
   }

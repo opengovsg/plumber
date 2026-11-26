@@ -79,11 +79,10 @@ describe(processTrigger, () => {
   })
 
   describe('execution end count', () => {
-    function getCountedOutcomes(): string[] {
-      return mocks.incrementMetric.mock.calls
+    const getCountedOutcomes = (): string[] =>
+      mocks.incrementMetric.mock.calls
         .filter(([name]) => name === 'plumber.executions.ended')
         .map(([, tags]) => tags.outcome)
-    }
 
     it.each([
       {

@@ -28,25 +28,19 @@ import router from './dynamic-data'
 
 const STEP_ID = '11111111-1111-4111-8111-111111111111'
 
-function makeReq(body: Record<string, unknown>) {
-  return {
-    body,
-    context: {
-      currentUser: { id: 'user-1', email: 'test@example.com' },
-    },
-  }
-}
+const makeReq = (body: Record<string, unknown>) => ({
+  body,
+  context: {
+    currentUser: { id: 'user-1', email: 'test@example.com' },
+  },
+})
 
-function makeRes() {
-  return {
-    status: vi.fn().mockReturnThis(),
-    json: vi.fn(),
-  }
-}
+const makeRes = () => ({
+  status: vi.fn().mockReturnThis(),
+  json: vi.fn(),
+})
 
-function getHandler() {
-  return router.stack[0].route!.stack[0].handle
-}
+const getHandler = () => router.stack[0].route!.stack[0].handle
 
 describe('POST /api/dynamic-data', () => {
   beforeEach(() => {

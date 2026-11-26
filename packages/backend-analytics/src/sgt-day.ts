@@ -8,7 +8,7 @@ export interface SgtDayWindow {
   end: Date
 }
 
-function parseDay(day: string): DateTime {
+const parseDay = (day: string): DateTime => {
   const start = DateTime.fromFormat(day, DAY_FORMAT, { zone: ZONE })
 
   if (!start.isValid) {
@@ -18,11 +18,10 @@ function parseDay(day: string): DateTime {
   return start
 }
 
-export function isSgtDay(day: string): boolean {
-  return DateTime.fromFormat(day, DAY_FORMAT, { zone: ZONE }).isValid
-}
+export const isSgtDay = (day: string): boolean =>
+  DateTime.fromFormat(day, DAY_FORMAT, { zone: ZONE }).isValid
 
-export function sgtDayWindow(day: string): SgtDayWindow {
+export const sgtDayWindow = (day: string): SgtDayWindow => {
   const start = parseDay(day)
 
   return {
@@ -31,18 +30,16 @@ export function sgtDayWindow(day: string): SgtDayWindow {
   }
 }
 
-export function previousSgtDay(now: Date): string {
-  return DateTime.fromJSDate(now, { zone: ZONE })
+export const previousSgtDay = (now: Date): string =>
+  DateTime.fromJSDate(now, { zone: ZONE })
     .minus({ days: 1 })
     .toFormat(DAY_FORMAT)
-}
 
-export function addSgtDays(day: string, days: number): string {
-  return parseDay(day).plus({ days }).toFormat(DAY_FORMAT)
-}
+export const addSgtDays = (day: string, days: number): string =>
+  parseDay(day).plus({ days }).toFormat(DAY_FORMAT)
 
 // Every day after `after`, through `through`. Empty when `after` is not earlier.
-export function sgtDaysAfter(after: string, through: string): string[] {
+export const sgtDaysAfter = (after: string, through: string): string[] => {
   const end = parseDay(through)
   const days: string[] = []
 
@@ -55,7 +52,7 @@ export function sgtDaysAfter(after: string, through: string): string[] {
 }
 
 // Every day from `from` through `to`. Throws when the range is backwards.
-export function sgtDaysBetween(from: string, to: string): string[] {
+export const sgtDaysBetween = (from: string, to: string): string[] => {
   const start = parseDay(from)
   const end = parseDay(to)
 

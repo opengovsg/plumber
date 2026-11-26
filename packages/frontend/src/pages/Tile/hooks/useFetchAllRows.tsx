@@ -55,7 +55,7 @@ const processRow = (
   return row as ITableRow
 }
 
-export function useFetchAllRows({
+export const useFetchAllRows = ({
   tableId,
   urlViewOnlyKey,
   viewToken,
@@ -63,7 +63,7 @@ export function useFetchAllRows({
   tableId: string
   urlViewOnlyKey?: string
   viewToken?: string | null
-}) {
+}) => {
   const [rows, setRows] = useState<ITableRow[]>([])
   const [isThroughputError, setIsThroughputError] = useState(false)
   const [isFetching, setIsFetching] = useState(false)

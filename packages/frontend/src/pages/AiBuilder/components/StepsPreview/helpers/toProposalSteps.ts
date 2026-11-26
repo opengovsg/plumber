@@ -7,10 +7,10 @@ import type { PreviewStep } from './previewItems'
  * gets an id and its rejected-path actions point at it through
  * `config.approval`, so the preview filters them the way the editor does.
  */
-export function toProposalSteps(
+export const toProposalSteps = (
   trigger: IFlowStepsTrigger | undefined,
   actions: IFlowStepsAction[],
-): PreviewStep[] {
+): PreviewStep[] => {
   let approvalStageId: string | undefined
 
   return [...(trigger ? [trigger] : []), ...actions].map((step, index) => {

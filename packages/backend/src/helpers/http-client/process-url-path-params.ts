@@ -47,9 +47,9 @@ declare module 'axios' {
  * ```
  * will yield a GET request to `/1/durian%20pics/details`.
  */
-export function processUrlPathParams<T>(
+export const processUrlPathParams = <T>(
   config: InternalAxiosRequestConfig<T>,
-): InternalAxiosRequestConfig<T> {
+): InternalAxiosRequestConfig<T> => {
   const { url, urlPathParams } = config
 
   if (!urlPathParams) {

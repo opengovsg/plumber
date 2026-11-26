@@ -52,7 +52,7 @@ export interface TableVariable extends Variable {
   totalRowCount: number
 }
 
-function sortVariables(variables: Variable[]): void {
+const sortVariables = (variables: Variable[]): void => {
   variables.sort((a, b) => {
     // Put vars with null order last, but preserve ordering (via `sort`'s
     // stability) if both are null.
@@ -231,12 +231,12 @@ const process = (
   })
 }
 
-export function extractVariables(
+export const extractVariables = (
   executionSteps: IExecutionStep[],
   // this only needs to be passed in if you need the step order to be displayed (e.g. in the suggestions popper)
   stepIdToOrder: Record<string, number> = {},
   allApps?: IApp[],
-): StepWithVariables[] {
+): StepWithVariables[] => {
   if (!executionSteps) {
     return []
   }
@@ -284,10 +284,10 @@ export function extractVariables(
  * StepWithVariables is deeply nested, which makes it hard for callers to filter
  * variables. So here's a helper function to... help.
  */
-export function filterVariables(
+export const filterVariables = (
   stepsWithVariables: StepWithVariables[],
   filter: (v: Variable) => boolean,
-): StepWithVariables[] {
+): StepWithVariables[] => {
   const result: StepWithVariables[] = []
 
   for (const step of stepsWithVariables) {

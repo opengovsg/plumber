@@ -28,10 +28,10 @@ const metadataSchema = z.object({
  * IMPORTANT: scoped to the user's tiles. A step can still hold a tile the user
  * lost access to, or one saved through createStep without an access check.
  */
-async function fetchSourceTiles(
+const fetchSourceTiles = async (
   user: User,
   steps: { appKey?: string | null; parameters: IJSONObject }[],
-): Promise<SourceTile[]> {
+): Promise<SourceTile[]> => {
   const tileIds = new Set(
     steps
       .filter((step) => step.appKey === 'tiles')

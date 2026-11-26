@@ -28,11 +28,11 @@ const CONFIG_SESSION_ERROR_CODES: ReadonlySet<string> = new Set([
   'invalidSessionUnsupportedWorkbook',
 ])
 
-async function refreshSessionId(
+const refreshSessionId = async (
   tenant: M365TenantInfo,
   fileId: string,
   $: IGlobalVariable,
-): Promise<string> {
+): Promise<string> => {
   const createSessionResponse = await $.http
     .post<{ id: string }>(
       `/v1.0/sites/:sharePointSiteId/drive/items/:fileId/workbook/createSession`,

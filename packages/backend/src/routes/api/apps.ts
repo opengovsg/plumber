@@ -32,8 +32,8 @@ type AppResponse = Pick<
 
 const router: Router = Router()
 
-function sortApps(apps: IApp[]): IApp[] {
-  return apps.sort((a, b) => {
+const sortApps = (apps: IApp[]): IApp[] =>
+  apps.sort((a, b) => {
     const firstPriority = a.triggers
       ? TRIGGER_APPS_RANKING.findIndex((app) => app === a.key)
       : ACTION_APPS_RANKING.findIndex((app) => app === a.key)
@@ -44,11 +44,10 @@ function sortApps(apps: IApp[]): IApp[] {
 
     return firstPriority - secondPriority
   })
-}
 
 // The list follows the trigger ranking for apps with triggers, so the action
 // picker needs each app's action rank to order itself.
-export function toAppResponse(app: IApp): AppResponse {
+export const toAppResponse = (app: IApp): AppResponse => {
   const rankIndex = ACTION_APPS_RANKING.indexOf(app.key)
 
   return {
@@ -60,7 +59,7 @@ export function toAppResponse(app: IApp): AppResponse {
 
 let cachedAppsResponse: AppResponse[] | null = null
 
-async function getAppsResponse(): Promise<AppResponse[]> {
+const getAppsResponse = async (): Promise<AppResponse[]> => {
   if (cachedAppsResponse) {
     return cachedAppsResponse
   }

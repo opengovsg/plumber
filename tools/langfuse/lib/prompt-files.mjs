@@ -34,11 +34,10 @@ const VERSION_FILE = /^v(\d+)\.(md|json)$/
 /**
  * Only version files count as pushed content, so stray files like .DS_Store never block a push.
  */
-export function isVersionFile(path) {
-  return /^v\d+\.(md|json|meta\.json)$/.test(basename(path))
-}
+export const isVersionFile = (path) =>
+  /^v\d+\.(md|json|meta\.json)$/.test(basename(path))
 
-export function parseArgs(argv) {
+export const parseArgs = (argv) => {
   const [command, ...rest] = argv
   const positionals = []
   const flags = {}
@@ -95,7 +94,7 @@ export function parseArgs(argv) {
   }
 }
 
-export function isInside(parent, child) {
+export const isInside = (parent, child) => {
   const path = relative(parent, child)
 
   return (
@@ -109,7 +108,7 @@ export function isInside(parent, child) {
 /**
  * Prompt names may contain "/" because Langfuse supports folders.
  */
-export function promptDir(project, name, root = PROMPTS_DIR) {
+export const promptDir = (project, name, root = PROMPTS_DIR) => {
   const projectDir = resolve(root, project)
   const dir = resolve(projectDir, name)
 
@@ -120,17 +119,15 @@ export function promptDir(project, name, root = PROMPTS_DIR) {
   return dir
 }
 
-export function versionPaths(dir, version, type = 'text') {
-  return {
-    content: join(dir, `v${version}.${type === 'chat' ? 'json' : 'md'}`),
-    meta: join(dir, `v${version}.meta.json`),
-  }
-}
+export const versionPaths = (dir, version, type = 'text') => ({
+  content: join(dir, `v${version}.${type === 'chat' ? 'json' : 'md'}`),
+  meta: join(dir, `v${version}.meta.json`),
+})
 
 /**
  * Returns the versions stored in a prompt folder, oldest first.
  */
-export function listVersions(dir) {
+export const listVersions = (dir) => {
   if (!existsSync(dir)) {
     return []
   }
@@ -145,7 +142,7 @@ export function listVersions(dir) {
     .sort((a, b) => a.version - b.version)
 }
 
-export function listPrompts(root = PROMPTS_DIR, projects = PROJECTS) {
+export const listPrompts = (root = PROMPTS_DIR, projects = PROJECTS) => {
   const found = []
 
   for (const project of projects) {
@@ -172,16 +169,15 @@ export function listPrompts(root = PROMPTS_DIR, projects = PROJECTS) {
   )
 }
 
-export function formatContent(prompt) {
-  return prompt.type === 'chat'
+export const formatContent = (prompt) =>
+  prompt.type === 'chat'
     ? `${JSON.stringify(prompt.prompt, null, 2)}\n`
     : prompt.prompt
-}
 
 /**
  * Drafts also record basedOn, the version they were copied from, so a renumber can merge.
  */
-export function formatMeta({ config, commitMessage, basedOn }) {
+export const formatMeta = ({ config, commitMessage, basedOn }) => {
   const meta = { config: config ?? {}, commitMessage: commitMessage ?? '' }
 
   if (basedOn !== undefined) {
@@ -191,7 +187,7 @@ export function formatMeta({ config, commitMessage, basedOn }) {
   return `${JSON.stringify(meta, null, 2)}\n`
 }
 
-export function readMeta(path) {
+export const readMeta = (path) => {
   const meta = JSON.parse(readFileSync(path, 'utf-8'))
 
   if (typeof meta !== 'object' || meta === null || Array.isArray(meta)) {
@@ -204,7 +200,7 @@ export function readMeta(path) {
 /**
  * Lists the version numbers that exist on only one side.
  */
-export function compareVersions(repoVersions, langfuseVersions) {
+export const compareVersions = (repoVersions, langfuseVersions) => {
   const repo = new Set(repoVersions)
   const langfuse = new Set(langfuseVersions)
 
@@ -221,7 +217,7 @@ export function compareVersions(repoVersions, langfuseVersions) {
 /**
  * Returns the next version number above every taken one, and reserves it.
  */
-export function takeNextVersion(taken) {
+export const takeNextVersion = (taken) => {
   const next = Math.max(0, ...taken) + 1
   taken.add(next)
 
@@ -231,15 +227,14 @@ export function takeNextVersion(taken) {
 /**
  * Needs both ends, because a Markdown heading can be underlined with "=======".
  */
-export function hasConflictMarkers(text) {
-  return /^<{7}( |$)/m.test(text) && /^>{7}( |$)/m.test(text)
-}
+export const hasConflictMarkers = (text) =>
+  /^<{7}( |$)/m.test(text) && /^>{7}( |$)/m.test(text)
 
 /**
  * Merges the version that landed first into a draft. Version files are separate
  * files, so git cannot merge them itself.
  */
-export function threeWayMerge({ ours, base, theirs, labels }) {
+export const threeWayMerge = ({ ours, base, theirs, labels }) => {
   const dir = mkdtempSync(join(tmpdir(), 'prompt-merge-'))
 
   try {
@@ -276,14 +271,14 @@ export function threeWayMerge({ ours, base, theirs, labels }) {
  * the next number after both the newest Langfuse version and the newest
  * version on main.
  */
-export function getPushBlocker({
+export const getPushBlocker = ({
   draft,
   draftText,
   basedOn,
   langfuseLatest,
   mainLatest,
   changedPushedFiles,
-}) {
+}) => {
   if (changedPushedFiles.length > 0) {
     return `Pushed versions are read-only. Revert your changes to: ${changedPushedFiles.join(
       ', ',
@@ -323,19 +318,16 @@ export function getPushBlocker({
   return null
 }
 
-function gitRaw(args, cwd) {
-  return execFileSync('git', args, {
+const gitRaw = (args, cwd) =>
+  execFileSync('git', args, {
     cwd,
     encoding: 'utf-8',
     stdio: ['ignore', 'pipe', 'pipe'],
   })
-}
 
-export function git(args, cwd = PROMPTS_DIR) {
-  return gitRaw(args, cwd).trim()
-}
+export const git = (args, cwd = PROMPTS_DIR) => gitRaw(args, cwd).trim()
 
-export function gitSucceeds(args, cwd = PROMPTS_DIR) {
+export const gitSucceeds = (args, cwd = PROMPTS_DIR) => {
   try {
     gitRaw(args, cwd)
 
@@ -345,7 +337,7 @@ export function gitSucceeds(args, cwd = PROMPTS_DIR) {
   }
 }
 
-export function assertPromptsRepo(root = PROMPTS_DIR) {
+export const assertPromptsRepo = (root = PROMPTS_DIR) => {
   let isRepoRoot = false
 
   try {
@@ -362,7 +354,7 @@ export function assertPromptsRepo(root = PROMPTS_DIR) {
   }
 }
 
-export function mainRef(root = PROMPTS_DIR) {
+export const mainRef = (root = PROMPTS_DIR) => {
   const args = ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']
 
   try {
@@ -385,7 +377,7 @@ export function mainRef(root = PROMPTS_DIR) {
 /**
  * Returns paths with uncommitted changes, including untracked files.
  */
-export function changedFiles(path, root = PROMPTS_DIR) {
+export const changedFiles = (path, root = PROMPTS_DIR) => {
   const output = gitRaw(
     ['status', '--porcelain', '--untracked-files=all', '-z', '--', path],
     root,
@@ -400,7 +392,7 @@ export function changedFiles(path, root = PROMPTS_DIR) {
 /**
  * Lists the versions of one prompt folder on a git ref.
  */
-export function listVersionsAtRef(ref, dir, root = PROMPTS_DIR) {
+export const listVersionsAtRef = (ref, dir, root = PROMPTS_DIR) => {
   let output
 
   try {
@@ -420,18 +412,16 @@ export function listVersionsAtRef(ref, dir, root = PROMPTS_DIR) {
     .sort((a, b) => a - b)
 }
 
-export function readAtRef(ref, path, root = PROMPTS_DIR) {
-  return gitRaw(['show', `${ref}:${relative(root, path)}`], root)
-}
+export const readAtRef = (ref, path, root = PROMPTS_DIR) =>
+  gitRaw(['show', `${ref}:${relative(root, path)}`], root)
 
-function gitResult(args, cwd) {
-  return spawnSync('git', args, { cwd, encoding: 'utf-8' })
-}
+const gitResult = (args, cwd) =>
+  spawnSync('git', args, { cwd, encoding: 'utf-8' })
 
 /**
  * Fast-forwards the clone so a push lands on top of main.
  */
-export function fastForwardToMain(main, hint, root = PROMPTS_DIR) {
+export const fastForwardToMain = (main, hint, root = PROMPTS_DIR) => {
   if (git(['rev-list', '--count', `${main}..HEAD`], root) !== '0') {
     throw new Error(
       `Your clone has commits that are not on ${main}. Push or drop those commits first.`,
@@ -450,7 +440,7 @@ export function fastForwardToMain(main, hint, root = PROMPTS_DIR) {
 /**
  * Commits and pushes only the given files, so other local work stays local.
  */
-export function commitAndPush({ main, paths, message }, root = PROMPTS_DIR) {
+export const commitAndPush = ({ main, paths, message }, root = PROMPTS_DIR) => {
   const branch = main.replace(/^origin\//, '')
   git(['add', '--', ...paths], root)
   git(['commit', '--quiet', '-m', message, '--', ...paths], root)

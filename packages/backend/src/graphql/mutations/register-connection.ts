@@ -9,24 +9,23 @@ import { getConnection } from '@/services/connection'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
-async function makeGlobalVariableForGlobalRegistration(
+const makeGlobalVariableForGlobalRegistration = async (
   currentUser: User,
   app: IApp,
   connection: Connection,
-): Promise<IGlobalVariable> {
-  return await globalVariable({
+): Promise<IGlobalVariable> =>
+  await globalVariable({
     connection,
     app,
     user: currentUser,
   })
-}
 
-async function makeGlobalVariableForPerFlowRegistration(
+const makeGlobalVariableForPerFlowRegistration = async (
   currentUser: User,
   app: IApp,
   connection: Connection,
   flowId: string,
-): Promise<IGlobalVariable> {
+): Promise<IGlobalVariable> => {
   const flow = await currentUser
     .withAccessibleFlows({ requiredRole: 'editor' })
     .findOne({

@@ -28,7 +28,7 @@ export interface EndStepPatch {
 
 // Mirrors getIfThenV1StepIdToSkipTo's depth defaulting; nesting never shipped,
 // so this is dead-code defense.
-function parseDepth(step: ExtentStep): number {
+const parseDepth = (step: ExtentStep): number => {
   const depth = Number.parseInt(step.parameters?.depth as string)
 
   return isNaN(depth) ? 0 : depth
@@ -45,10 +45,10 @@ function parseDepth(step: ExtentStep): number {
  * IMPORTANT: returns the if-then itself (an empty block) when its region ends
  * immediately after it.
  */
-export function deriveIfThenV1EndStep<T extends ExtentStep>(
+export const deriveIfThenV1EndStep = <T extends ExtentStep>(
   flowSteps: T[],
   ifThenStep: T,
-): T {
+): T => {
   const startIndex = flowSteps.findIndex((step) => step.id === ifThenStep.id)
   const currDepth = parseDepth(ifThenStep)
 
@@ -76,21 +76,20 @@ export function deriveIfThenV1EndStep<T extends ExtentStep>(
   return flowSteps[lastIndex]
 }
 
-export function getIfThenEndStep<T extends ExtentStep>(
+export const getIfThenEndStep = <T extends ExtentStep>(
   flowSteps: T[],
   ifThenStep: T,
-): T | undefined {
-  return isIfThenV2(ifThenStep)
+): T | undefined =>
+  isIfThenV2(ifThenStep)
     ? flowSteps.find(
         (step) => step.id === ifThenStep.config?.[BLOCK_END_STEP_ID],
       )
     : deriveIfThenV1EndStep(flowSteps, ifThenStep)
-}
 
-export function findIfThenBlockEndingAt<T extends ExtentStep>(
+export const findIfThenBlockEndingAt = <T extends ExtentStep>(
   flowSteps: T[],
   step: T,
-): { ifThenStep: T; endStep: T } | null {
+): { ifThenStep: T; endStep: T } | null => {
   for (const ifThenStep of flowSteps) {
     if (!isIfThenStep(ifThenStep)) {
       continue
@@ -111,12 +110,12 @@ export function findIfThenBlockEndingAt<T extends ExtentStep>(
  * V1 -> V2 upgrade can drop them instead of pinning them into a V2 block's
  * initial membership. V2 blocks start empty and never grow one on their own.
  */
-export function findBlankPlaceholderMemberIds<T extends ExtentStep>(
+export const findBlankPlaceholderMemberIds = <T extends ExtentStep>(
   flowSteps: T[],
   ifThenStep: T,
   endStep: T,
-): string[] {
-  return flowSteps
+): string[] =>
+  flowSteps
     .filter(
       (step) =>
         step.position > ifThenStep.position &&
@@ -124,17 +123,16 @@ export function findBlankPlaceholderMemberIds<T extends ExtentStep>(
         isBlankPlaceholderStep(step),
     )
     .map((step) => step.id)
-}
 
 /**
  * IMPORTANT: `stepsBeforeDelete` must be ordered by position ascending and
  * reflect pre-delete positions. A block whose own if-then was deleted needs
  * no repair here — block-expansion removes it whole instead.
  */
-export function reassignIfThenEndStepsOnDelete<T extends RepairStep>(
+export const reassignIfThenEndStepsOnDelete = <T extends RepairStep>(
   stepsBeforeDelete: T[],
   deletedIds: string[],
-): EndStepPatch[] {
+): EndStepPatch[] => {
   const deleted = new Set(deletedIds)
   const patches: EndStepPatch[] = []
 
@@ -184,10 +182,10 @@ export function reassignIfThenEndStepsOnDelete<T extends RepairStep>(
  *
  * IMPORTANT: `flowSteps` must be ordered by position ascending.
  */
-export function expandIfThenBlockDeletions<T extends RepairStep>(
+export const expandIfThenBlockDeletions = <T extends RepairStep>(
   flowSteps: T[],
   requestedIds: string[],
-): { expandedIds: Set<string>; danglingIfThenIds: string[] } {
+): { expandedIds: Set<string>; danglingIfThenIds: string[] } => {
   const requested = new Set(requestedIds)
   const expandedIds = new Set(requestedIds)
   const danglingIfThenIds: string[] = []
@@ -225,10 +223,10 @@ export function expandIfThenBlockDeletions<T extends RepairStep>(
  *
  * IMPORTANT: `preSteps` must be ordered by position ascending.
  */
-export function reassignIfThenEndStepsOnReorder<T extends RepairStep>(
+export const reassignIfThenEndStepsOnReorder = <T extends RepairStep>(
   preSteps: T[],
   newPositions: { id: string; position: number }[],
-): EndStepPatch[] {
+): EndStepPatch[] => {
   const newPositionById = new Map(
     newPositions.map(({ id, position }) => [id, position]),
   )
@@ -284,10 +282,10 @@ export function reassignIfThenEndStepsOnReorder<T extends RepairStep>(
  * IMPORTANT: returned patch ids are the NEW (copied) step ids, not the
  * source ids.
  */
-export function remapIfThenEndStepIdsOnDuplicate<T extends RepairStep>(
+export const remapIfThenEndStepIdsOnDuplicate = <T extends RepairStep>(
   sourceSteps: T[],
   oldToNewStepIds: Record<string, string>,
-): { patches: EndStepPatch[]; danglingSourceStepIds: string[] } {
+): { patches: EndStepPatch[]; danglingSourceStepIds: string[] } => {
   const patches: EndStepPatch[] = []
   const danglingSourceStepIds: string[] = []
 
@@ -321,10 +319,10 @@ export function remapIfThenEndStepIdsOnDuplicate<T extends RepairStep>(
  * IMPORTANT: markers are read from the source rows, never from
  * client-copied config values.
  */
-export function remapIfThenEndStepIdsOnDuplicateBranch<T extends RepairStep>(
+export const remapIfThenEndStepIdsOnDuplicateBranch = <T extends RepairStep>(
   sourceSelection: T[],
   newStepIds: string[],
-): { patches: EndStepPatch[]; strippedSourceStepIds: string[] } {
+): { patches: EndStepPatch[]; strippedSourceStepIds: string[] } => {
   const patches: EndStepPatch[] = []
   const strippedSourceStepIds: string[] = []
 

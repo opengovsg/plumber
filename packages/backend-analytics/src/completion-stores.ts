@@ -16,21 +16,20 @@ import type {
   StoredObject,
 } from './day-completion'
 
-function isMissingS3Object(err: unknown): boolean {
+const isMissingS3Object = (err: unknown): boolean => {
   const { name } = err as { name?: string }
 
   return name === 'NoSuchKey' || name === 'NotFound'
 }
 
-function isMissingFile(err: unknown): boolean {
-  return (err as NodeJS.ErrnoException).code === 'ENOENT'
-}
+const isMissingFile = (err: unknown): boolean =>
+  (err as NodeJS.ErrnoException).code === 'ENOENT'
 
-export function s3CompletionStore(
+export const s3CompletionStore = (
   s3Client: S3Client,
   bucket: string,
   signal?: AbortSignal,
-): CompletionStore {
+): CompletionStore => {
   const options = { abortSignal: signal }
 
   return {
@@ -98,7 +97,7 @@ export function s3CompletionStore(
   }
 }
 
-export function localDirCompletionStore(dir: string): CompletionStore {
+export const localDirCompletionStore = (dir: string): CompletionStore => {
   const modifiedAt = async (key: string): Promise<Date | null> => {
     try {
       return (await stat(path.join(dir, key))).mtime
@@ -177,10 +176,10 @@ const describe = ({ appEnv, host, database, logGroup }: ExportSource) =>
  *
  * Completion files say a day is done, not where its rows came from, so a folder reused against another database would skip days.
  */
-export async function claimLocalExportDir(
+export const claimLocalExportDir = async (
   dir: string,
   source: ExportSource,
-): Promise<void> {
+): Promise<void> => {
   const file = path.join(dir, LOCAL_SOURCE_KEY)
   let existing: string | null = null
 

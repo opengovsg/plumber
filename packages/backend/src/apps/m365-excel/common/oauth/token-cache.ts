@@ -21,10 +21,10 @@ for (const key of m365TenantKeys) {
   }
 }
 
-export async function getAccessToken(
+export const getAccessToken = async (
   tenantKey: string,
   httpClient: IHttpClient,
-): Promise<string> {
+): Promise<string> => {
   if (!isM365TenantKey(tenantKey)) {
     throw new Error(`${tenantKey} is an invalid M365 tenant`)
   }

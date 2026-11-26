@@ -19,10 +19,10 @@ import type {
 import { TableRowFilterOperator } from '../types'
 import { isValidNumericString, VALID_NUMBER_REGEX_STRING } from './helpers'
 
-function formatTableRow(
+const formatTableRow = (
   row: Record<string, string>,
   tableId: string,
-): TableRowItem | null {
+): TableRowItem | null => {
   if (!row) {
     return null
   }
@@ -215,7 +215,7 @@ export const getTableRowCount = async ({
 }
 
 // IMPORTANT: Knex rejects undefined bindings, so these operators already failed without a value.
-function requireFilterValue(filter: TableRowFilter): string {
+const requireFilterValue = (filter: TableRowFilter): string => {
   if (filter.value === undefined) {
     throw new Error(`Filter value is required for operator: ${filter.operator}`)
   }
@@ -223,10 +223,10 @@ function requireFilterValue(filter: TableRowFilter): string {
   return filter.value
 }
 
-function addFiltersToQuery(
+const addFiltersToQuery = (
   query: Knex.QueryBuilder,
   filters: TableRowFilter[],
-) {
+) => {
   const NumericOperators = {
     [TableRowFilterOperator.GreaterThan]: '>',
     [TableRowFilterOperator.GreaterThanOrEquals]: '>=',

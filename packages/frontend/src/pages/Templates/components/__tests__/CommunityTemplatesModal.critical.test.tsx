@@ -13,7 +13,7 @@ const MODAL_TITLE = 'Introducing community templates'
 
 let root: Root | undefined
 
-async function renderModal(): Promise<void> {
+const renderModal = async (): Promise<void> => {
   root = createRoot(document.createElement('div'))
   await act(async () => {
     root?.render(
@@ -24,14 +24,13 @@ async function renderModal(): Promise<void> {
   })
 }
 
-async function unmountModal(): Promise<void> {
+const unmountModal = async (): Promise<void> => {
   await act(async () => root?.unmount())
   root = undefined
 }
 
-function isModalShown(): boolean {
-  return document.body.textContent?.includes(MODAL_TITLE) ?? false
-}
+const isModalShown = (): boolean =>
+  document.body.textContent?.includes(MODAL_TITLE) ?? false
 
 beforeEach(() => {
   localStorage.clear()

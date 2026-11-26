@@ -6,11 +6,10 @@ import StepError from '@/errors/step'
 import { getTopNTableRows } from '../../common/get-top-n-table-rows'
 import type WorkbookSession from '../../common/workbook-session'
 
-function makeSession(data: unknown): WorkbookSession {
-  return {
+const makeSession = (data: unknown): WorkbookSession =>
+  ({
     request: vi.fn().mockResolvedValue({ data }),
-  } as unknown as WorkbookSession
-}
+  }) as unknown as WorkbookSession
 
 const $ = {} as IGlobalVariable
 

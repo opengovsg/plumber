@@ -35,9 +35,8 @@ interface TextFieldProps {
   defaultValue?: string
 }
 
-function getFieldMaxLength(name: string): number | undefined {
-  return FIELD_MAX_LENGTH[name as keyof typeof FIELD_MAX_LENGTH]
-}
+const getFieldMaxLength = (name: string): number | undefined =>
+  FIELD_MAX_LENGTH[name as keyof typeof FIELD_MAX_LENGTH]
 
 export default function TextField(props: TextFieldProps): React.ReactElement {
   const { control } = useFormContext()

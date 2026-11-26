@@ -20,7 +20,7 @@ interface BooleanRadioProps {
   options?: IFieldBooleanRadioOptions
 }
 
-function convertBooleanToString(value: boolean | null): string {
+const convertBooleanToString = (value: boolean | null): string => {
   if (value === null) {
     return ''
   }
@@ -28,7 +28,7 @@ function convertBooleanToString(value: boolean | null): string {
   return value ? 'yes' : 'no'
 }
 
-function convertStringToBoolean(value: string): boolean | null {
+const convertStringToBoolean = (value: string): boolean | null => {
   if (value === '') {
     return null
   }

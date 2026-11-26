@@ -14,13 +14,13 @@ interface BackfillOptions {
  * IMPORTANT: a completion file marks a day done, so S3 takes finished days only.
  * The source log group stays paired with the bucket's environment.
  */
-export function checkMutationLogBackfill({
+export const checkMutationLogBackfill = ({
   s3,
   appEnv,
   logGroupOverride,
   lastDay,
   yesterday,
-}: BackfillOptions): void {
+}: BackfillOptions): void => {
   if (!s3) {
     return
   }

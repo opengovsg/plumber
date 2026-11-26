@@ -733,12 +733,11 @@ describe(createFlowWithStepsService, () => {
   })
 
   describe('MRF forms', () => {
-    async function newUser() {
-      return User.query().insertAndFetch({
+    const newUser = async () =>
+      User.query().insertAndFetch({
         id: randomUUID(),
         email: `create-pipe-mrf-${randomUUID()}@example.com`,
       })
-    }
 
     it("creates the form's stage steps along with the trigger", async () => {
       mocks.fetchPublicForm.mockResolvedValue(mrfForm)
@@ -1410,15 +1409,14 @@ describe(createFlowWithStepsService, () => {
           { ...email, position: 3, mrfStage: 2, mrfBranch: 'reject' as const },
         ]
 
-        async function build(user: User) {
-          return createFlowWithStepsService({
+        const build = async (user: User) =>
+          createFlowWithStepsService({
             user,
             name: 'MRF Pipe',
             steps: twoActions,
             traceId: 'trace-mrf-transaction',
             formUrl: FORM_URL,
           })
-        }
 
         it('adds no action when a later one fails', async () => {
           mocks.fetchPublicForm.mockResolvedValue(mrfForm)

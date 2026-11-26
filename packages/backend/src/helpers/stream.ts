@@ -4,10 +4,10 @@ import type { Response as ExpressResponse } from 'express'
  * Pipes a web Response stream to an Express response.
  * Handles the conversion from Web Streams API to Node.js streams.
  */
-export async function pipeWebResponseToExpress(
+export const pipeWebResponseToExpress = async (
   webResponse: Response,
   expressRes: ExpressResponse,
-): Promise<void> {
+): Promise<void> => {
   // Copy headers from the web Response to Express response
   webResponse.headers.forEach((value, key) => {
     expressRes.setHeader(key, value)

@@ -19,9 +19,8 @@ vi.mock(import('@/queues/helpers/make-action-queue'), () => ({
   makeActionQueue: mocks.makeActionQueue,
 }))
 
-function sortByName(queues: ActionQueue[]): ActionQueue[] {
-  return [...queues].sort((a, b) => a.name.localeCompare(b.name))
-}
+const sortByName = (queues: ActionQueue[]): ActionQueue[] =>
+  [...queues].sort((a, b) => a.name.localeCompare(b.name))
 
 describe(ACTION_QUEUES, () => {
   it('matches the action queues the worker creates from the app registry', () => {

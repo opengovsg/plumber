@@ -35,11 +35,11 @@ const getTimeoutMessage = (timeout: number) =>
   `timeout of ${timeout}ms exceeded`
 
 // IMPORTANT: axios `timeout` stops once headers arrive. Without this, a stalled body pins the worker.
-async function requestWithDeadline(
+const requestWithDeadline = async (
   $: IGlobalVariable,
   config: AxiosRequestConfig,
   timeout: number,
-) {
+) => {
   const deadline = new AbortController()
 
   // axios treats a timeout of 0 as no timeout, so only arm the timer for positive values.
@@ -64,7 +64,7 @@ async function requestWithDeadline(
 }
 
 // Live runs strip these headers instead, so existing pipes keep running.
-function throwIfDisallowedHeaders($: IGlobalVariable) {
+const throwIfDisallowedHeaders = ($: IGlobalVariable) => {
   const rows = $.step.parameters.customHeaders
 
   const stepHeaderNames = Array.isArray(rows)
@@ -97,7 +97,7 @@ function throwIfDisallowedHeaders($: IGlobalVariable) {
   })
 }
 
-async function throwIfStaticSensitiveHeaders($: IGlobalVariable) {
+const throwIfStaticSensitiveHeaders = async ($: IGlobalVariable) => {
   // Read stored parameters so we can tell static secrets from step variables.
   // By the time testRun/run runs, $.step.parameters is already substituted.
   const step = await Step.query().findById($.step.id).throwIfNotFound()
@@ -119,7 +119,7 @@ async function throwIfStaticSensitiveHeaders($: IGlobalVariable) {
   })
 }
 
-async function run($: IGlobalVariable) {
+const run = async ($: IGlobalVariable) => {
   const method = $.step.parameters.method as TMethod
   const url = $.step.parameters.url as string
 

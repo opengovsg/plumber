@@ -22,7 +22,7 @@ const createColumn = (label: string, index: number): TableColumn => {
   }
 }
 
-function parseColumnNames(question: string): string[] {
+const parseColumnNames = (question: string): string[] => {
   const { content: columnNames } = extractLastTopLevelBracketContent(question)
 
   return columnNames ? columnNames.split(',').map((name) => name.trim()) : []

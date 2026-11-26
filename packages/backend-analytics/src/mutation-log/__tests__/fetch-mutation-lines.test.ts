@@ -19,25 +19,24 @@ import {
 const START = Date.parse('2026-11-04T16:00:00.000Z')
 const END = Date.parse('2026-11-05T16:00:00.000Z')
 
-function insightsTimestamp(ms: number): string {
-  return new Date(ms).toISOString().replace('T', ' ').replace('Z', '')
-}
+const insightsTimestamp = (ms: number): string =>
+  new Date(ms).toISOString().replace('T', ' ').replace('Z', '')
 
-function row(ms: number): ResultField[] {
-  return [
-    { field: '@timestamp', value: insightsTimestamp(ms) },
-    { field: 'query', value: 'mutation { logout }' },
-    { field: 'userId', value: 'user-1' },
-    { field: 'status', value: '200' },
-  ]
-}
+const row = (ms: number): ResultField[] => [
+  { field: '@timestamp', value: insightsTimestamp(ms) },
+  { field: 'query', value: 'mutation { logout }' },
+  { field: 'userId', value: 'user-1' },
+  { field: 'status', value: '200' },
+]
 
 const BYTES_PER_QUERY = 1000
 
 /**
  * Answers each query with rowsFor(startSec, endSec), after one Running poll.
  */
-function fakeClient(rowsFor: (startSec: number, endSec: number) => number[]) {
+const fakeClient = (
+  rowsFor: (startSec: number, endSec: number) => number[],
+) => {
   const queries = new Map<string, number[]>()
   const ranges: [number, number][] = []
 
@@ -75,14 +74,13 @@ function fakeClient(rowsFor: (startSec: number, endSec: number) => number[]) {
 
 const noSleep = async () => {}
 
-function stoppedQueries(
+const stoppedQueries = (
   send: ReturnType<typeof vi.fn>,
-): (string | undefined)[] {
-  return send.mock.calls
+): (string | undefined)[] =>
+  send.mock.calls
     .map(([command]) => command)
     .filter((command) => command instanceof StopQueryCommand)
     .map((command) => (command as StopQueryCommand).input.queryId)
-}
 
 describe(fetchMutationLines, () => {
   it('keeps only lines inside the window', async () => {

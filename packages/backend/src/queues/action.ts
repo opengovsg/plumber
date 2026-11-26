@@ -111,13 +111,13 @@ interface EnqueueActionJobParams {
   jobOptions: Omit<JobsProOptions, 'group'>
 }
 
-export async function enqueueActionJob({
+export const enqueueActionJob = async ({
   appKey,
   actionKey,
   jobName,
   jobData,
   jobOptions,
-}: EnqueueActionJobParams): Promise<JobPro<IActionJobData>> {
+}: EnqueueActionJobParams): Promise<JobPro<IActionJobData>> => {
   // Batch-enabled actions take precedence over the per-app / main queue.
   const batchConfig =
     appKey && actionKey
@@ -151,10 +151,10 @@ export async function enqueueActionJob({
  * This is stored in the "jobId" column in our ExecutionStep table - it
  * identifies exactly which queue and the job came from.
  */
-export function makeActionJobId(
+export const makeActionJobId = (
   queueName: string,
   bullMqJobId: string,
-): string {
+): string => {
   // By legacy convention, job IDs in the main queue should just be the BullMQ job ID.
   if (queueName === MAIN_ACTION_QUEUE_NAME) {
     return bullMqJobId
@@ -163,10 +163,12 @@ export function makeActionJobId(
   return `${queueName}:${bullMqJobId}`
 }
 
-function parseActionJobId(actionJobId: string): {
+const parseActionJobId = (
+  actionJobId: string,
+): {
   queueName: string
   bullMqJobId: string
-} {
+} => {
   // Legacy convention - jobs in the main action queue do not have ":"
   if (!actionJobId.includes(':')) {
     return {
@@ -191,9 +193,9 @@ function parseActionJobId(actionJobId: string): {
  * @param actionJobId The ID constructed by makeActionJobId (usually stored in
  * the jobId column in the ExecutionStep table).
  */
-export async function getActionJob(
+export const getActionJob = async (
   actionJobId: string,
-): Promise<ReturnType<QueuePro<IActionJobData>['getJob']>> {
+): Promise<ReturnType<QueuePro<IActionJobData>['getJob']>> => {
   const { queueName, bullMqJobId } = parseActionJobId(actionJobId)
 
   return await actionQueuesByName[queueName].getJob(bullMqJobId)

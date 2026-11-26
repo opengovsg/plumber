@@ -36,7 +36,7 @@ const LONG_AGO = String(Date.UTC(2020, 0, 1))
 const probe: { requestSurvey?: ReturnType<typeof useSurvey>['requestSurvey'] } =
   {}
 
-function Probe() {
+const Probe = () => {
   const { requestSurvey } = useSurvey()
   useEffect(() => {
     probe.requestSurvey = requestSurvey
@@ -48,7 +48,7 @@ function Probe() {
 let container: HTMLDivElement
 let root: Root
 
-function render() {
+const render = () => {
   act(() => {
     root.render(
       <SurveyProvider>
@@ -58,7 +58,7 @@ function render() {
   })
 }
 
-function publish(pipeId: string) {
+const publish = (pipeId: string) => {
   act(() => {
     probe.requestSurvey?.({
       isPausePoint: false,
@@ -67,11 +67,10 @@ function publish(pipeId: string) {
   })
 }
 
-function shownPipeIds(): string[] {
-  return [...container.querySelectorAll('[data-testid="popover"]')].map(
+const shownPipeIds = (): string[] =>
+  [...container.querySelectorAll('[data-testid="popover"]')].map(
     (el) => el.dataset.pipeId ?? '',
   )
-}
 
 beforeEach(() => {
   ;(

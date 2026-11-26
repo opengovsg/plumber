@@ -455,7 +455,7 @@ describe('updateStep endStepId config merge', () => {
 
   const flowInput = () => ({ id: testFlow.id, updatedAt: flowTimestamp })
 
-  async function seedSteps(
+  const seedSteps = async (
     specs: {
       key: string | null
       appKey: string | null
@@ -463,8 +463,8 @@ describe('updateStep endStepId config merge', () => {
       config?: Record<string, any>
       parameters?: Record<string, any>
     }[],
-  ): Promise<Step[]> {
-    return testFlow.$relatedQuery('steps').insertAndFetch(
+  ): Promise<Step[]> =>
+    testFlow.$relatedQuery('steps').insertAndFetch(
       specs.map((spec, index) => ({
         key: spec.key ?? undefined,
         appKey: spec.appKey ?? undefined,
@@ -474,7 +474,6 @@ describe('updateStep endStepId config merge', () => {
         config: spec.config ?? {},
       })),
     ) as unknown as Promise<Step[]>
-  }
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()

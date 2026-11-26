@@ -41,7 +41,7 @@ const CREATE_APP_EVENT_KEY = (appKey?: string, eventKey?: string) => {
   return `${appKey}_${eventKey}`
 }
 
-function validateAppAndEventKey(step: ITemplateStep, templateName: string) {
+const validateAppAndEventKey = (step: ITemplateStep, templateName: string) => {
   let app: IApp | undefined
   const { position, appKey, eventKey } = step
 
@@ -84,10 +84,10 @@ function validateAppAndEventKey(step: ITemplateStep, templateName: string) {
  * Template positions become the inserted step positions, so this matches a
  * check on the created flow.
  */
-export function validateTemplateTopology(
+export const validateTemplateTopology = (
   steps: ITemplateStep[],
   templateId: string,
-) {
+) => {
   const placeholderIdMap = Object.fromEntries(
     steps.map(({ position }) => [
       STEP_ID_PLACEHOLDER(position),
@@ -155,10 +155,10 @@ export function validateTemplateTopology(
  *  body2: Row name: jack, row email: jack@oopen.gov.sg
  * }
  */
-function replacePlaceholdersInParameters(
+const replacePlaceholdersInParameters = (
   parameters: IJSONObject,
   placeholderReplacementMap: IJSONObject,
-): IJSONObject {
+): IJSONObject => {
   // Iterate over each key in the object or array
   for (const [key, value] of Object.entries(parameters)) {
     if (typeof value === 'object' && value !== null) {
@@ -178,12 +178,12 @@ function replacePlaceholdersInParameters(
   return parameters
 }
 
-function replaceAllPlaceholdersInValue(
+const replaceAllPlaceholdersInValue = (
   value: string,
   placeholderReplacementMap: IJSONObject,
-): string {
+): string =>
   // Remove the '<<' and '>>' using the captured group directly
-  return value.replaceAll(
+  value.replaceAll(
     PLACEHOLDER_REGEX,
     (match: string, capturedGroup: string) => {
       const placeholderId = capturedGroup.trim() // Remove any accidental spaces
@@ -199,7 +199,6 @@ function replaceAllPlaceholdersInValue(
       return replacementValue === null ? match : String(replacementValue)
     },
   )
-}
 
 /**
  * IMPORTANT:
@@ -223,10 +222,10 @@ function replaceAllPlaceholdersInValue(
  * Note: A nested placeholder would be needed if data is nested
  * Refer to <<tile_col_data_N.col_name>> for an example.
  */
-export async function createFlowFromTemplate(
+export const createFlowFromTemplate = async (
   templateId: string,
   user: User,
-): Promise<Flow> {
+): Promise<Flow> => {
   const template =
     TEMPLATES.find((template) => template.id === templateId) ??
     (await Template.findOneById(templateId))

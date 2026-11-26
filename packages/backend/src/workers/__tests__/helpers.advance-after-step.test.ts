@@ -59,23 +59,21 @@ const context = {
   job: {} as never,
 }
 
-function makeCurrStep(overrides: Record<string, unknown> = {}) {
-  return {
+const makeCurrStep = (overrides: Record<string, unknown> = {}) =>
+  ({
     id: 'curr-step-1',
     appKey: 'postman',
     key: 'sendTransactionalEmail',
     ...overrides,
-  } as never
-}
+  }) as never
 
-function makeExecutionStep(overrides: Record<string, unknown> = {}) {
-  return {
+const makeExecutionStep = (overrides: Record<string, unknown> = {}) =>
+  ({
     isFailed: false,
     errorDetails: null,
     dataOut: null,
     ...overrides,
-  } as never
-}
+  }) as never
 
 describe(advanceAfterStep, () => {
   beforeEach(() => {

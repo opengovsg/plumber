@@ -36,13 +36,13 @@ interface TilesContentProps {
   tileConnections: TileConnections
 }
 
-function TilesContent({
+const TilesContent = ({
   isConnectionsLoading,
   isLoading,
   isSearching,
   tileConnections,
   tiles,
-}: TilesContentProps) {
+}: TilesContentProps) => {
   const hasTiles = tiles.length > 0
 
   const hasNoUserTiles = !hasTiles && !isSearching

@@ -10,6 +10,5 @@ const authDataSchema = z.object({
 
 export type AuthData = z.infer<typeof authDataSchema>
 
-export function validateAuthData($: IGlobalVariable): AuthData {
-  return authDataSchema.parse($.auth?.data)
-}
+export const validateAuthData = ($: IGlobalVariable): AuthData =>
+  authDataSchema.parse($.auth?.data)

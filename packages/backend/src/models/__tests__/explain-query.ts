@@ -14,10 +14,10 @@ export interface PlanNode {
  *
  * IMPORTANT: `settings` (e.g. `enable_seqscan = off`) apply only to the EXPLAIN, not to `query`.
  */
-export async function explainQuery(
+export const explainQuery = async (
   query: () => Promise<unknown>,
   settings: string[],
-): Promise<PlanNode> {
+): Promise<PlanNode> => {
   const statements: { sql: string; bindings: readonly unknown[] }[] = []
 
   const recordStatement = (statement: (typeof statements)[number]) => {
@@ -54,15 +54,12 @@ export async function explainQuery(
 }
 
 // Follows outer children down to the scan that drives the plan.
-export function pathToFirstScan(node: PlanNode): PlanNode[] {
-  return node['Relation Name'] || !node.Plans?.length
+export const pathToFirstScan = (node: PlanNode): PlanNode[] =>
+  node['Relation Name'] || !node.Plans?.length
     ? [node]
     : [node, ...pathToFirstScan(node.Plans[0])]
-}
 
-export function indexNames(node: PlanNode): string[] {
-  return [
-    ...(node['Index Name'] ? [node['Index Name']] : []),
-    ...(node.Plans ?? []).flatMap(indexNames),
-  ]
-}
+export const indexNames = (node: PlanNode): string[] => [
+  ...(node['Index Name'] ? [node['Index Name']] : []),
+  ...(node.Plans ?? []).flatMap(indexNames),
+]

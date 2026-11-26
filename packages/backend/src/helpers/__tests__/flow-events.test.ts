@@ -20,9 +20,8 @@ const input = {
   },
 } as const
 
-function fakeTransaction(executionPromise: Promise<unknown>): Transaction {
-  return { executionPromise } as unknown as Transaction
-}
+const fakeTransaction = (executionPromise: Promise<unknown>): Transaction =>
+  ({ executionPromise }) as unknown as Transaction
 
 beforeEach(() => {
   vi.mocked(captureServerEvent).mockClear()

@@ -52,30 +52,28 @@ type FlowWithStage = BaseFlow & {
 
 // First test and first real run come from execution_daily, in the views.
 // published_at is the current publish only. First publish comes from the publish events.
-export function toFlowStageRow(flow: FlowWithStage): unknown {
-  return {
-    flow_id: flow.id,
-    owner_user_id: flow.userId,
-    creator_user_id: flow.creatorUserId,
-    creation_path: flow.creationPath,
-    template_id: flow.templateId,
-    duplicated_from_flow_id: flow.duplicatedFromFlowId,
-    created_at: flow.createdAt,
-    updated_at: flow.updatedAt,
-    published_at: flow.publishedAt ?? null,
-    is_active: flow.active ?? false,
-    deleted_at: flow.deletedAt,
-    created_by_ai: flow.createdByAi,
-    ai_trace_id: flow.aiTraceId,
-  }
-}
+export const toFlowStageRow = (flow: FlowWithStage): unknown => ({
+  flow_id: flow.id,
+  owner_user_id: flow.userId,
+  creator_user_id: flow.creatorUserId,
+  creation_path: flow.creationPath,
+  template_id: flow.templateId,
+  duplicated_from_flow_id: flow.duplicatedFromFlowId,
+  created_at: flow.createdAt,
+  updated_at: flow.updatedAt,
+  published_at: flow.publishedAt ?? null,
+  is_active: flow.active ?? false,
+  deleted_at: flow.deletedAt,
+  created_by_ai: flow.createdByAi,
+  ai_trace_id: flow.aiTraceId,
+})
 
-function fetchFlowPage(
+const fetchFlowPage = (
   db: Knex,
   window: SgtDayWindow | null,
   afterId: string,
   pageSize: number,
-) {
+) => {
   const query = BaseFlow.query(db)
     .withSoftDeleted()
     .select(
@@ -118,7 +116,7 @@ function fetchFlowPage(
   return query.castTo<FlowWithStage[]>()
 }
 
-export async function* fetchFlowStagePages(
+export const fetchFlowStagePages = async function* fetchFlowStagePages(
   db: Knex,
   window: SgtDayWindow | null,
   pageSize = FLOW_STAGE_PAGE_SIZE,

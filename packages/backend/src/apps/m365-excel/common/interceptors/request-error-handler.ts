@@ -167,7 +167,9 @@ const EXCEL_504_ERROR_MESSAGE = {
 
 // Unlike other 5xx, a workbook write's 504 is config: Graph times out on the
 // user's slow formulas.
-function get504Kind(config: SanitisedRequestConfig | undefined): StepErrorKind {
+const get504Kind = (
+  config: SanitisedRequestConfig | undefined,
+): StepErrorKind => {
   // Excludes the OAuth token renewal, which any action can trigger.
   const isWorkbookCall =
     getLastHitGraphApiType(config?.url ?? '') === GraphApiType.Excel

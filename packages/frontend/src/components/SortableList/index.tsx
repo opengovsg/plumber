@@ -33,11 +33,11 @@ interface Props<T extends BaseItem> {
   renderItem(item: T, isOverlay?: boolean): ReactNode
 }
 
-export function SortableList<T extends BaseItem>({
+export const SortableList = <T extends BaseItem>({
   items,
   onChange,
   renderItem,
-}: Props<T>) {
+}: Props<T>) => {
   const [active, setActive] = useState<Active | null>(null)
 
   const activeItem = useMemo(

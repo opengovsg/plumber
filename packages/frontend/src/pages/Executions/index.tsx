@@ -29,7 +29,7 @@ interface FlowsInternalProps {
   flows: IFlow[]
 }
 
-function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
+const FlowsList = ({ isLoading, isSearching, flows }: FlowsInternalProps) => {
   const hasFlows = flows.length > 0
   const hasNoUserFlows = !hasFlows && !isSearching
   const isEmptySearchResults = !hasFlows && isSearching

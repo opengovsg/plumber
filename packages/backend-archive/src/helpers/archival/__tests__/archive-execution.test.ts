@@ -50,8 +50,8 @@ const mockSteps: ExecutionStepRow[] = [
   },
 ]
 
-function makeMockS3(contentLength = 42) {
-  return {
+const makeMockS3 = (contentLength = 42) =>
+  ({
     send: vi.fn().mockImplementation((cmd) => {
       if (cmd instanceof HeadObjectCommand) {
         return Promise.resolve({ ContentLength: contentLength })
@@ -59,21 +59,20 @@ function makeMockS3(contentLength = 42) {
 
       return Promise.resolve({})
     }),
-  } as unknown as S3Client
-}
+  }) as unknown as S3Client
 
 // What the writer holds for the run when the delete transaction rechecks it.
-function makeMockKnex(
+const makeMockKnex = (
   current: { count: string; latest: Date | null } = {
     count: String(mockSteps.length),
     latest: new Date(mockSteps[0].createdAt),
   },
-) {
+) => {
   const deleteStepsFn = vi.fn().mockResolvedValue(1)
   const deleteExecFn = vi.fn().mockResolvedValue(1)
   const incrementFlowsFn = vi.fn().mockResolvedValue(1)
 
-  function makeTableProxy(table: string) {
+  const makeTableProxy = (table: string) => {
     const proxy: Record<string, unknown> = {
       where: vi.fn(() => proxy),
       forUpdate: vi.fn(() => proxy),

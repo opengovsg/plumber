@@ -14,7 +14,9 @@ interface VariableReference {
   path: string
 }
 
-function parseVariableReference(placeholder: string): VariableReference | null {
+const parseVariableReference = (
+  placeholder: string,
+): VariableReference | null => {
   // Table variables carry a `|<hex>` modifier that is not part of the path.
   const [reference] = placeholder.slice(2, -2).split('|')
   const [prefix, stepId, ...pathSegments] = reference.split('.')
@@ -35,7 +37,7 @@ const CHILDREN_KEY_PREFIX = 'childrenbirthrecords'
  * Only the parent appears in the form schema. Mirrors the backend's
  * `getChildrenFieldKey`.
  */
-function isCurrentFormsgField(formFieldIds: string[], fieldKey: string) {
+const isCurrentFormsgField = (formFieldIds: string[], fieldKey: string) => {
   const [prefix, parentFieldId] = fieldKey.split('_')
 
   const questionId =
@@ -51,10 +53,10 @@ function isCurrentFormsgField(formFieldIds: string[], fieldKey: string) {
  * tested, so an absent ID proves deletion. dataOut cannot prove it, because
  * submissions omit questions hidden by logic or left unanswered.
  */
-function isDeletedFormsgField(
+const isDeletedFormsgField = (
   executionStep: IExecutionStep,
   path: string,
-): boolean {
+): boolean => {
   const formFieldIds = executionStep.metadata?.formFieldIds
 
   if (!formFieldIds || !path.startsWith(FORMSG_FIELD_PATH_PREFIX)) {
@@ -70,13 +72,13 @@ function isDeletedFormsgField(
   return !isCurrentFormsgField(formFieldIds, fieldKey)
 }
 
-export function hasMissingStepReference(
+export const hasMissingStepReference = (
   obj: IJSONObject,
   priorExecutionSteps: Map<string, IExecutionStep>,
-) {
+) => {
   let hasMissing = false
 
-  function traverse(value: any) {
+  const traverse = (value: any) => {
     if (!value || hasMissing) {
       return
     }

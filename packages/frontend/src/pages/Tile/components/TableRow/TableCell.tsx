@@ -21,13 +21,13 @@ import type { CellType, GenericRowData } from '../../types'
 
 import styles from './TableCell.module.css'
 
-function TableCell({
+const TableCell = ({
   getValue,
   row,
   column,
   table,
   cell,
-}: CellContext<GenericRowData, string>) {
+}: CellContext<GenericRowData, string>) => {
   const { mode, isFetching } = useTableContext()
   const { onRightClick } = useContextMenuContext()
   const { sortedIndex: rowIndex, className, isEditingRow } = useRowContext()

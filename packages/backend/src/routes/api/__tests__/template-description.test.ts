@@ -41,7 +41,7 @@ vi.mock('../middleware/authentication', () => ({
 import router from '../template-description'
 
 const flowId = '11111111-1111-4111-8111-111111111111'
-async function request(body: unknown) {
+const request = async (body: unknown) => {
   const req = {
     body,
     context: {
@@ -141,7 +141,7 @@ describe('template description endpoint', () => {
   describe('failure logging', () => {
     const SECRET = 'Authorization: Bearer secret prompt text'
 
-    function loggedFailure() {
+    const loggedFailure = () => {
       expect(mocks.logError).toHaveBeenCalledTimes(1)
       const [, details] = mocks.logError.mock.calls[0]
       expect(JSON.stringify(details)).not.toContain('secret')

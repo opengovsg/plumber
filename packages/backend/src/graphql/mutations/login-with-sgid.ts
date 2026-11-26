@@ -20,7 +20,7 @@ import type { PublicOfficerEmployment } from '@/helpers/sgid'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
-function setSignedCookie<T extends object>(res: Response, data: T): void {
+const setSignedCookie = <T extends object>(res: Response, data: T): void => {
   const token = signJwt(data, appConfig.sessionSecretKey)
   res.cookie(SGID_MULTI_HAT_COOKIE_NAME, token, {
     httpOnly: true,
@@ -39,13 +39,12 @@ interface RawPocdexData {
   employment_title: string | 'NA'
 }
 
-function makeNaNull(value: string | 'NA'): string | null {
-  return value === 'NA' ? null : value
-}
+const makeNaNull = (value: string | 'NA'): string | null =>
+  value === 'NA' ? null : value
 
-async function parsePocdexData(
+const parsePocdexData = async (
   pocdexString: string,
-): Promise<PublicOfficerEmployment[]> {
+): Promise<PublicOfficerEmployment[]> => {
   const result: PublicOfficerEmployment[] = []
 
   // Parse & convert POCDEX data into a more conventional format:

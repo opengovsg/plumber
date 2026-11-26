@@ -22,15 +22,14 @@ const STOP_QUERY_TIMEOUT_MS = 5000
 // The SDK sets no request timeout by default, so one stalled call would hang the archival task.
 const REQUEST_TIMEOUT_MS = 60_000
 
-export function createLogsClient(region: string): CloudWatchLogsClient {
-  return new CloudWatchLogsClient({
+export const createLogsClient = (region: string): CloudWatchLogsClient =>
+  new CloudWatchLogsClient({
     region,
     requestHandler: {
       connectionTimeout: 10_000,
       requestTimeout: REQUEST_TIMEOUT_MS,
     },
   })
-}
 
 // IMPORTANT: the request log nests its fields under `message`. Winston wraps a
 // lone object that has no `message` key.
@@ -76,11 +75,10 @@ const defaultSleep = (ms: number, signal?: AbortSignal) =>
     )
   })
 
-function fieldValue(fields: ResultField[], name: string): string | null {
-  return fields.find((field) => field.field === name)?.value ?? null
-}
+const fieldValue = (fields: ResultField[], name: string): string | null =>
+  fields.find((field) => field.field === name)?.value ?? null
 
-function toLine(fields: ResultField[]): MutationLogLine {
+const toLine = (fields: ResultField[]): MutationLogLine => {
   const value = (name: string) => fieldValue(fields, name)
 
   return {
@@ -92,7 +90,7 @@ function toLine(fields: ResultField[]): MutationLogLine {
   }
 }
 
-async function runQuery(
+const runQuery = async (
   queryString: string,
   {
     client,
@@ -102,7 +100,7 @@ async function runQuery(
     signal,
     sleep = defaultSleep,
   }: FetchMutationLinesParams,
-): Promise<{ rows: ResultField[][]; truncated: boolean } & ScanStats> {
+): Promise<{ rows: ResultField[][]; truncated: boolean } & ScanStats> => {
   signal?.throwIfAborted()
 
   const { queryId } = await client.send(
@@ -165,7 +163,10 @@ async function runQuery(
 }
 
 // An abandoned query keeps scanning, and billing, until it ends on its own.
-async function stopQuery(client: LogsClient, queryId: string): Promise<void> {
+const stopQuery = async (
+  client: LogsClient,
+  queryId: string,
+): Promise<void> => {
   try {
     await client.send(new StopQueryCommand({ queryId }), {
       // Not the caller's signal, which may already be aborted.
@@ -186,27 +187,25 @@ export interface ScanStats {
   bytesScanned: number | null
 }
 
-export function addScans(...scans: ScanStats[]): ScanStats {
-  return {
-    queries: scans.reduce((sum, scan) => sum + scan.queries, 0),
-    bytesScanned: scans.reduce<number | null>(
-      (sum, scan) =>
-        sum === null || scan.bytesScanned === null
-          ? null
-          : sum + scan.bytesScanned,
-      0,
-    ),
-  }
-}
+export const addScans = (...scans: ScanStats[]): ScanStats => ({
+  queries: scans.reduce((sum, scan) => sum + scan.queries, 0),
+  bytesScanned: scans.reduce<number | null>(
+    (sum, scan) =>
+      sum === null || scan.bytesScanned === null
+        ? null
+        : sum + scan.bytesScanned,
+    0,
+  ),
+})
 
 export interface FetchedLines<Line> extends ScanStats {
   lines: Line[]
 }
 
-async function fetchRows(
+const fetchRows = async (
   queryString: string,
   params: FetchMutationLinesParams,
-): Promise<FetchedLines<ResultField[]>> {
+): Promise<FetchedLines<ResultField[]>> => {
   const { startMs, endMs } = params
   const { rows, truncated, ...scan } = await runQuery(queryString, params)
 
@@ -239,24 +238,24 @@ async function fetchRows(
   }
 }
 
-function inWindow(
-  params: FetchMutationLinesParams,
-): (line: { timestamp: string }) => boolean {
-  return (line) => {
+const inWindow =
+  (
+    params: FetchMutationLinesParams,
+  ): ((line: { timestamp: string }) => boolean) =>
+  (line) => {
     const ms = parseInsightsTimestamp(line.timestamp)?.getTime()
 
     return ms !== undefined && ms >= params.startMs && ms < params.endMs
   }
-}
 
 /**
  * Fetches every mutation line with a timestamp in [startMs, endMs).
  *
  * A window that hits the result cap is split in half, on whole seconds.
  */
-export async function fetchMutationLines(
+export const fetchMutationLines = async (
   params: FetchMutationLinesParams,
-): Promise<FetchedLines<MutationLogLine>> {
+): Promise<FetchedLines<MutationLogLine>> => {
   const { lines, ...scan } = await fetchRows(MUTATION_LOG_QUERY, params)
 
   return { lines: lines.map(toLine), ...scan }
@@ -265,9 +264,9 @@ export async function fetchMutationLines(
 /**
  * Fetches every AI builder edit with a timestamp in [startMs, endMs).
  */
-export async function fetchMcpToolLines(
+export const fetchMcpToolLines = async (
   params: FetchMutationLinesParams,
-): Promise<FetchedLines<McpToolLine>> {
+): Promise<FetchedLines<McpToolLine>> => {
   const { lines, ...scan } = await fetchRows(MCP_TOOL_LOG_QUERY, params)
 
   return {

@@ -87,29 +87,25 @@ describe('finalAsOf', () => {
 })
 
 describe('writeExecutionTables', () => {
-  function dayTable(): ExecutionDayTable<{ id: string }> {
-    return {
-      name: 'execution_daily',
-      version: 1,
-      columns: { id: 'STRING' },
-      fetchDay: vi.fn(async () => [{ id: 'row' }]),
-    }
-  }
+  const dayTable = (): ExecutionDayTable<{ id: string }> => ({
+    name: 'execution_daily',
+    version: 1,
+    columns: { id: 'STRING' },
+    fetchDay: vi.fn(async () => [{ id: 'row' }]),
+  })
 
-  function snapshotTable(): ExecutionSnapshotTable<{ id: string }> {
-    return {
-      name: 'execution_inflight',
-      version: 1,
-      columns: { id: 'STRING' },
-      fetchSnapshot: vi.fn(async () => [{ id: 'open' }]),
-    }
-  }
+  const snapshotTable = (): ExecutionSnapshotTable<{ id: string }> => ({
+    name: 'execution_inflight',
+    version: 1,
+    columns: { id: 'STRING' },
+    fetchSnapshot: vi.fn(async () => [{ id: 'open' }]),
+  })
 
-  async function write(
+  const write = async (
     dayTables: ExecutionDayTable<{ id: string }>[],
     snapshotTables: ExecutionSnapshotTable<{ id: string }>[],
     source: CompletionSource = 'nightly',
-  ) {
+  ) => {
     dir ??= await mkdtemp(path.join(tmpdir(), 'executions-'))
     await writeExecutionTables({
       db,
@@ -270,7 +266,7 @@ describe('writeExecutionTables', () => {
 })
 
 // Holds files in memory, since the history and the floor read one completion file per day back to 2023.
-function memoryBucket() {
+const memoryBucket = () => {
   const files = new Map<string, { body: Buffer; at: Date }>()
   const sink = async (key: string, body: Buffer) => {
     files.set(key, { body, at: new Date() })
@@ -345,7 +341,7 @@ describe('writeExecutionHistory', () => {
     fetchDay: vi.fn(async () => [{ id: 'row' }]),
   })
 
-  function history(
+  const history = (
     bucket: ReturnType<typeof memoryBucket>,
     tables: ExecutionDayTable<{ id: string }>[],
     {
@@ -353,8 +349,8 @@ describe('writeExecutionHistory', () => {
       clock = (): number => 0,
       signal,
     }: { budgetMs?: number; clock?: () => number; signal?: AbortSignal } = {},
-  ) {
-    return writeExecutionHistory({
+  ) =>
+    writeExecutionHistory({
       db,
       sink: bucket.sink,
       store: bucket.store,
@@ -365,10 +361,9 @@ describe('writeExecutionHistory', () => {
       clock,
       signal,
     })
-  }
 
   // Counts time in fetches, so a budget reads as a number of day writes.
-  function ticking(table: ExecutionDayTable<{ id: string }>) {
+  const ticking = (table: ExecutionDayTable<{ id: string }>) => {
     let now = 0
     vi.mocked(table.fetchDay).mockImplementation(async () => {
       now += 10

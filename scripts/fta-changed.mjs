@@ -17,11 +17,9 @@ const reportFile = process.env.FTA_REPORT_FILE
 const maxReportRows = 100
 const { score_cap: scoreCap } = JSON.parse(readFileSync('fta.json', 'utf-8'))
 
-function git(...args) {
-  return execFileSync('git', args, { encoding: 'utf-8' }).trim()
-}
+const git = (...args) => execFileSync('git', args, { encoding: 'utf-8' }).trim()
 
-function writeReport(lines) {
+const writeReport = (lines) => {
   if (reportFile) {
     writeFileSync(
       reportFile,

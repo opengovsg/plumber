@@ -20,8 +20,8 @@ vi.mock(import('@/helpers/logger'), () => ({
 
 const tools = { list_apps: {}, get_form_schema: {} } as unknown as ToolSet
 
-function repair(toolName: string, error?: Error) {
-  return repairMalformedToolName({
+const repair = (toolName: string, error?: Error) =>
+  repairMalformedToolName({
     system: undefined,
     messages: [],
     toolCall: {
@@ -38,7 +38,6 @@ function repair(toolName: string, error?: Error) {
         availableTools: Object.keys(tools),
       })) as NoSuchToolError,
   })
-}
 
 describe(repairMalformedToolName, () => {
   it('strips trailing markup from a tool name that matches a registered tool', async () => {
@@ -108,27 +107,25 @@ describe('streamText with a malformed tool name', () => {
     },
   ]
 
-  function mockModel(parts: LanguageModelV2StreamPart[]): LanguageModelV2 {
-    return {
-      specificationVersion: 'v2',
-      provider: 'mock',
-      modelId: 'mock',
-      supportedUrls: {},
-      doGenerate: async () => {
-        throw new Error('not used')
-      },
-      doStream: async () => ({
-        stream: new ReadableStream<LanguageModelV2StreamPart>({
-          start(controller) {
-            parts.forEach((part) => controller.enqueue(part))
-            controller.close()
-          },
-        }),
+  const mockModel = (parts: LanguageModelV2StreamPart[]): LanguageModelV2 => ({
+    specificationVersion: 'v2',
+    provider: 'mock',
+    modelId: 'mock',
+    supportedUrls: {},
+    doGenerate: async () => {
+      throw new Error('not used')
+    },
+    doStream: async () => ({
+      stream: new ReadableStream<LanguageModelV2StreamPart>({
+        start(controller) {
+          parts.forEach((part) => controller.enqueue(part))
+          controller.close()
+        },
       }),
-    }
-  }
+    }),
+  })
 
-  async function streamWithBadName() {
+  const streamWithBadName = async () => {
     const execute = vi.fn().mockResolvedValue([{ key: 'slack' }])
 
     const result = streamText({

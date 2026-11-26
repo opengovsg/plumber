@@ -16,9 +16,9 @@ interface CountMissedRunsInput {
   nowMillis: number
 }
 
-function groupRunTimesByPipeAndReason(
+const groupRunTimesByPipeAndReason = (
   missedRuns: MissedRun[],
-): Map<string, Map<MissedRunReason, number[]>> {
+): Map<string, Map<MissedRunReason, number[]>> => {
   const runTimesByPipe = new Map<string, Map<MissedRunReason, number[]>>()
 
   for (const { flowId, reason, runTimeMillis } of missedRuns) {
@@ -33,12 +33,12 @@ function groupRunTimesByPipeAndReason(
   return runTimesByPipe
 }
 
-async function countPipeMissedRuns(
+const countPipeMissedRuns = async (
   markerRedis: Pick<Redis, 'pipeline'>,
   flowId: string,
   runTimesByReason: Map<MissedRunReason, number[]>,
   nowMillis: number,
-): Promise<number> {
+): Promise<number> => {
   const key = makeRedisAppDataKey('scheduler', `missed-runs:${flowId}`)
 
   const zadds = [...runTimesByReason].flatMap(([reason, runTimes]) =>
@@ -97,11 +97,11 @@ async function countPipeMissedRuns(
 /**
  * Returns how many missed runs no earlier check or other task counted yet.
  */
-export async function countMissedRuns({
+export const countMissedRuns = async ({
   markerRedis,
   missedRuns,
   nowMillis,
-}: CountMissedRunsInput): Promise<number> {
+}: CountMissedRunsInput): Promise<number> => {
   let newlyCountedCount = 0
 
   // One pipe at a time, so the job queues never wait behind more than one pipe's commands.

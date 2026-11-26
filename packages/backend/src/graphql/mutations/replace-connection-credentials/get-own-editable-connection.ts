@@ -9,12 +9,9 @@ type EditableConnectionApp = IApp & {
   auth: IUserAddedConnectionAuth
 }
 
-function isEditableConnectionApp(app: IApp): app is EditableConnectionApp {
-  return (
-    app.auth?.connectionType === 'user-added' &&
-    Boolean(app.auth.supportsConnectionEdit)
-  )
-}
+const isEditableConnectionApp = (app: IApp): app is EditableConnectionApp =>
+  app.auth?.connectionType === 'user-added' &&
+  Boolean(app.auth.supportsConnectionEdit)
 
 /**
  * Owner's connection only, and only for apps that opted into credentials

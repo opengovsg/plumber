@@ -29,7 +29,7 @@ export interface RawEmailInput {
  * the encoding details we'd otherwise get wrong by hand: RFC 2047 encoded-words
  * for non-ASCII subjects/filenames, base64 line wrapping, and MIME boundaries.
  */
-export function buildRawEmail(input: RawEmailInput): Promise<Buffer> {
+export const buildRawEmail = (input: RawEmailInput): Promise<Buffer> => {
   const composer = new MailComposer({
     from: input.from,
     ...(input.to && { to: input.to }),
@@ -71,6 +71,5 @@ export function buildRawEmail(input: RawEmailInput): Promise<Buffer> {
  * Safe because the header block isn't terminated until the first blank line,
  * and `buildRawEmail` never emits one before the first real header.
  */
-export function withRecipient(rawMessage: Buffer, to: string): Buffer {
-  return Buffer.concat([Buffer.from(`To: ${to}\r\n`, 'utf-8'), rawMessage])
-}
+export const withRecipient = (rawMessage: Buffer, to: string): Buffer =>
+  Buffer.concat([Buffer.from(`To: ${to}\r\n`, 'utf-8'), rawMessage])

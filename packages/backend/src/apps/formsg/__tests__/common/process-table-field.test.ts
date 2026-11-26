@@ -5,11 +5,10 @@ import convertTableAnswerArrayToTableObject from '../../common/process-table-fie
 const COL_1_ID = Buffer.from('Col 1').toString('hex')
 const COL_2_ID = Buffer.from('Col 2').toString('hex')
 
-function columnsOf(tableObject: string) {
-  return JSON.parse(tableObject).columns.map(
+const columnsOf = (tableObject: string) =>
+  JSON.parse(tableObject).columns.map(
     ({ id, label }: { id: string; label: string }) => ({ id, label }),
   )
-}
 
 describe(convertTableAnswerArrayToTableObject, () => {
   it.each([

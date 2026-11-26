@@ -35,7 +35,7 @@ afterAll(async () => {
   await rm(fixtureDir, { recursive: true, force: true })
 })
 
-async function buildWithEntry(configFile: string, entry: string) {
+const buildWithEntry = async (configFile: string, entry: string) => {
   const loaded = await loadConfigFromFile(
     { command: 'build', mode: 'test' },
     resolve(__dirname, configFile),

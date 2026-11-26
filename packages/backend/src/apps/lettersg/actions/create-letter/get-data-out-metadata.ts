@@ -4,9 +4,9 @@ import { parseS3Id } from '@/helpers/s3'
 
 import { dataOutSchema } from './schema'
 
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   step: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut: rawDataOut } = step
 
   if (!rawDataOut) {

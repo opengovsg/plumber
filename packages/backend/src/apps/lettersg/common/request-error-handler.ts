@@ -14,7 +14,7 @@ interface LettersApiFieldErrorData {
   errors?: Record<string, string>[]
 }
 
-function getCatchAllKind(error: HttpError): StepErrorKind {
+const getCatchAllKind = (error: HttpError): StepErrorKind => {
   const { status } = error.response
 
   if (status === undefined) {

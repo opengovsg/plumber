@@ -20,11 +20,10 @@ const addSpanTags = vi.fn()
 
 const TWELVE_HOURS_IN_SECONDS = 12 * 60 * 60
 
-function makeConfigStepError(cause: HttpError): StepError {
-  return new StepError({ name: 'n', solution: 's', kind: 'config', cause })
-}
+const makeConfigStepError = (cause: HttpError): StepError =>
+  new StepError({ name: 'n', solution: 's', kind: 'config', cause })
 
-function runWith(executionError: unknown, attemptsMade = 0): unknown {
+const runWith = (executionError: unknown, attemptsMade = 0): unknown => {
   try {
     handleFailedStepAndThrow({
       errorDetails: {},

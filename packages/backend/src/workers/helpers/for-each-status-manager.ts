@@ -11,7 +11,7 @@ import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import type Step from '@/models/step'
 
-async function failExecution(executionId: string): Promise<void> {
+const failExecution = async (executionId: string): Promise<void> => {
   const ended = await Execution.setStatus(executionId, 'failure')
 
   if (!ended) {

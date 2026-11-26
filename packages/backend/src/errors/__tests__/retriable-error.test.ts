@@ -4,17 +4,16 @@ import { describe, expect, it } from 'vitest'
 import RetriableError from '../retriable-error'
 import { getErrorDetailsKind } from '../step'
 
-function makeRetriableError(
+const makeRetriableError = (
   error: ConstructorParameters<typeof RetriableError>[0]['error'],
   kind: StepErrorKind,
-): RetriableError {
-  return new RetriableError({
+): RetriableError =>
+  new RetriableError({
     error,
     delayInMs: 'default',
     delayType: 'step',
     kind,
   })
-}
 
 describe('RetriableError message', () => {
   it.each([

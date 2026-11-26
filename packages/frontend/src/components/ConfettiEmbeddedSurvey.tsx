@@ -47,7 +47,7 @@ interface ConfettiEmbeddedSurveyProps {
 
 // ConfettiController renders nothing until the survey has loaded, so this
 // only ever mounts once questions are ready to show.
-function NotifyLoaded({ onLoaded }: { onLoaded: () => void }) {
+const NotifyLoaded = ({ onLoaded }: { onLoaded: () => void }) => {
   useLayoutEffect(() => {
     onLoaded()
   }, [onLoaded])

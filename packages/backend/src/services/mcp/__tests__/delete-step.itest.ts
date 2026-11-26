@@ -465,7 +465,7 @@ describe(deleteStepService, () => {
   })
 
   describe('If blocks', () => {
-    async function createBlockPipe(label: string) {
+    const createBlockPipe = async (label: string) => {
       const user = await User.query().insertAndFetch({
         id: randomUUID(),
         email: `delete-step-block-${label}-${randomUUID()}@example.com`,

@@ -171,7 +171,7 @@ const action: IRawAction = {
       return
     }
 
-    function assertNumber(value: string): void {
+    const assertNumber = (value: string): void => {
       if (typeof autoMarshallNumberStrings(value) !== 'number') {
         throw new StepError({
           name: 'Unable to update row',

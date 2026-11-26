@@ -19,9 +19,9 @@ interface Attachment {
   s3Id?: string
 }
 
-function resolveAttachments(
+const resolveAttachments = (
   attachments: Attachment[] | Record<string, unknown> | null | undefined,
-) {
+) => {
   // New format (array): each attachment has an s3Id and is surfaced as a
   // downloadable file link via buildAttachmentMetadata.
   if (Array.isArray(attachments)) {
@@ -64,9 +64,9 @@ function resolveAttachments(
   return { metadata: undefined, keys: [] as string[] }
 }
 
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   step: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut: rawDataOut } = step
 
   if (!rawDataOut) {

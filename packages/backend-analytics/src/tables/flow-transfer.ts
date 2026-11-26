@@ -20,12 +20,12 @@ const flowTransferRowSchema = z.object({
 
 export type FlowTransferRow = z.infer<typeof flowTransferRowSchema>
 
-function fetchTransferPage(
+const fetchTransferPage = (
   db: Knex,
   window: SgtDayWindow | null,
   afterId: string,
   pageSize: number,
-) {
+) => {
   // flow_transfers forbids soft deletes, so this only skips the soft-delete filter's column check.
   const query = BaseFlowTransfer.query(db)
     .withSoftDeleted()
@@ -42,7 +42,7 @@ function fetchTransferPage(
   return query
 }
 
-export async function* fetchFlowTransferPages(
+export const fetchFlowTransferPages = async function* fetchFlowTransferPages(
   db: Knex,
   window: SgtDayWindow | null,
   pageSize = FLOW_TRANSFER_PAGE_SIZE,
@@ -76,14 +76,12 @@ export const flowTransferTable: SilverChangeTable<FlowTransferRow> = {
   fetchPages: (db, window) => fetchFlowTransferPages(db, window),
 }
 
-export function toFlowTransferRow(transfer: BaseFlowTransfer): unknown {
-  return {
-    transfer_id: transfer.id,
-    flow_id: transfer.flowId,
-    old_owner_user_id: transfer.oldOwnerId,
-    new_owner_user_id: transfer.newOwnerId,
-    status: transfer.status,
-    created_at: transfer.createdAt,
-    updated_at: transfer.updatedAt,
-  }
-}
+export const toFlowTransferRow = (transfer: BaseFlowTransfer): unknown => ({
+  transfer_id: transfer.id,
+  flow_id: transfer.flowId,
+  old_owner_user_id: transfer.oldOwnerId,
+  new_owner_user_id: transfer.newOwnerId,
+  status: transfer.status,
+  created_at: transfer.createdAt,
+  updated_at: transfer.updatedAt,
+})

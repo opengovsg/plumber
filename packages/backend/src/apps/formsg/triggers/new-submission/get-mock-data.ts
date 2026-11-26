@@ -53,10 +53,10 @@ export const MOCK_ATTACHMENT_FILE_PATH = `${COMMON_S3_MOCK_FOLDER_PREFIX}${MOCK_
 const MOCK_NRIC = 'S1234568B'
 const MOCK_UEN = '201612345A'
 
-function generateVerifiedSubmitterInfoData(
+const generateVerifiedSubmitterInfoData = (
   authType: string,
   $: IGlobalVariable,
-): Record<string, Record<string, string>> {
+): Record<string, Record<string, string>> => {
   switch (authType) {
     case 'SGID': // deprecated
     case 'SGID_MyInfo': // deprecated
@@ -93,9 +93,13 @@ function generateVerifiedSubmitterInfoData(
   return {}
 }
 
-function generateMockAddressData(): string[] {
-  return ['51', 'BRAS BASAH ROAD', 'Lazada One', '#08-888', '189554']
-}
+const generateMockAddressData = (): string[] => [
+  '51',
+  'BRAS BASAH ROAD',
+  'Lazada One',
+  '#08-888',
+  '189554',
+]
 
 /**
  * Example of how a children subfield response would look in prod
@@ -107,11 +111,11 @@ function generateMockAddressData(): string[] {
  * }
  */
 
-function generateMockChildrenSubfieldResponses(
+const generateMockChildrenSubfieldResponses = (
   formField: FormField,
   order: number,
   childrenObjectIndex: number,
-): Record<string, Record<string, string | number>> {
+): Record<string, Record<string, string | number>> => {
   const responses: Record<string, Record<string, string | number>> = {}
   const childrenSubFields = formField.childrenSubFields ?? []
 
@@ -132,7 +136,7 @@ function generateMockChildrenSubfieldResponses(
   return responses
 }
 
-function generateMockPaymentData(products: Partial<PaymentProduct>[]) {
+const generateMockPaymentData = (products: Partial<PaymentProduct>[]) => {
   // if there are no payment products, default to a mocked one
   const firstProduct: Partial<PaymentProduct> =
     products.length > 0
@@ -158,11 +162,11 @@ function generateMockPaymentData(products: Partial<PaymentProduct>[]) {
   }
 }
 
-function patchMockData(
+const patchMockData = (
   mockData: Record<string, any>,
   formDetails: Record<string, any>,
   $: IGlobalVariable,
-) {
+) => {
   const formFields = formDetails.form.form_fields as FormField[]
 
   const isMrf =
@@ -289,10 +293,10 @@ function patchMockData(
   return mockData
 }
 
-async function getMockData(
+const getMockData = async (
   $: IGlobalVariable,
   formSchema: Record<string, any>,
-) {
+) => {
   const { formId } = getFormDetailsFromGlobalVariable($)
 
   try {

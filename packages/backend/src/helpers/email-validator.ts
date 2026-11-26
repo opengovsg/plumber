@@ -2,9 +2,9 @@ import validator from 'email-validator'
 
 import LoginWhitelistEntry from '@/models/login-whitelist-entry'
 
-export async function validateAndParseEmail(
+export const validateAndParseEmail = async (
   input: unknown,
-): Promise<string | false> {
+): Promise<string | false> => {
   if (typeof input !== 'string') {
     return false
   }

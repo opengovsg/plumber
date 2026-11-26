@@ -7,7 +7,7 @@ import Step from '@/models/step'
 
 import logger from './logger'
 
-export async function validateApprovalConfig(
+export const validateApprovalConfig = async (
   config: IStepConfig,
   prevStep: IStep,
   trx?: Transaction,
@@ -19,7 +19,7 @@ export async function validateApprovalConfig(
   | {
       isApprovalConfigValid: false
     }
-> {
+> => {
   /**
    * Case 1: new step is a trigger step, return early
    */

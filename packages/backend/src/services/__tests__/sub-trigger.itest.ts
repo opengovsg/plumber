@@ -33,15 +33,14 @@ describe('processSubTrigger integration', () => {
     vi.restoreAllMocks()
   })
 
-  async function createExecution(internalId: string, testRun = false) {
-    return Execution.query().insertAndFetch({
+  const createExecution = async (internalId: string, testRun = false) =>
+    Execution.query().insertAndFetch({
       flowId: FLOW_ID,
       testRun,
       internalId,
     })
-  }
 
-  function createOptions(
+  const createOptions = (
     overrides: Partial<{
       flowId: string
       internalId: string
@@ -49,21 +48,19 @@ describe('processSubTrigger integration', () => {
       subtriggerType: string
       rawData: Record<string, unknown>
     }> = {},
-  ): ProcessSubTriggerOptions {
-    return {
-      flowId: overrides.flowId ?? FLOW_ID,
-      triggerItem: {
-        meta: {
-          internalId: overrides.internalId ?? 'internal-123',
-        },
-        raw: overrides.rawData ?? { field: 'value' },
-      } as unknown as ITriggerItem,
-      subtriggerData: {
-        type: overrides.subtriggerType ?? 'mrf',
-        mrfStepId: overrides.mrfStepId ?? 'wf-step-002',
-      } as SubtriggerData,
-    }
-  }
+  ): ProcessSubTriggerOptions => ({
+    flowId: overrides.flowId ?? FLOW_ID,
+    triggerItem: {
+      meta: {
+        internalId: overrides.internalId ?? 'internal-123',
+      },
+      raw: overrides.rawData ?? { field: 'value' },
+    } as unknown as ITriggerItem,
+    subtriggerData: {
+      type: overrides.subtriggerType ?? 'mrf',
+      mrfStepId: overrides.mrfStepId ?? 'wf-step-002',
+    } as SubtriggerData,
+  })
 
   describe('validation guards', () => {
     it('should return null when subtriggerData.type is not mrf', async () => {

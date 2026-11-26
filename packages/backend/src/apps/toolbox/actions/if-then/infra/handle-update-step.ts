@@ -12,7 +12,7 @@ import Step from '@/models/step'
  * caller's config spread. Throws (rolling back the transaction) on an invalid
  * target.
  */
-export async function getEndStepConfigForUpdateStep({
+export const getEndStepConfigForUpdateStep = async ({
   trx,
   step,
   inputConfig,
@@ -22,7 +22,7 @@ export async function getEndStepConfigForUpdateStep({
   step: Step
   inputConfig: { [BLOCK_END_STEP_ID]?: string | null } | null | undefined
   flowId: string
-}): Promise<{ [BLOCK_END_STEP_ID]?: string }> {
+}): Promise<{ [BLOCK_END_STEP_ID]?: string }> => {
   if (!inputConfig || !Object.hasOwn(inputConfig, BLOCK_END_STEP_ID)) {
     return {}
   }

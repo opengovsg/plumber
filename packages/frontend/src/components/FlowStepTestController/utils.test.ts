@@ -6,11 +6,10 @@ import { matchParamsToDataIn } from './utils'
 const CHECKBOX_VAR =
   '{{step.11111111-1111-1111-1111-111111111111.answers.cats}}'
 
-function buildVarInfoMap(entries: [string, string][]): VariableInfoMap {
-  return new Map(
+const buildVarInfoMap = (entries: [string, string][]): VariableInfoMap =>
+  new Map(
     entries.map(([key, testRunValue]) => [key, { label: key, testRunValue }]),
   )
-}
 
 describe(matchParamsToDataIn, () => {
   it('matches GatherSG checkbox case fields when dataIn has the resolved array', () => {

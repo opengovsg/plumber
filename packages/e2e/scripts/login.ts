@@ -15,7 +15,7 @@ import {
 import { closeAnnouncementModal } from '../utils/close-announcement-modal'
 import { checkGmail } from '../utils/gmail-check'
 
-export async function login() {
+export const login = async () => {
   console.log(`Logging in to ${E2E_ENV}: ${BASE_URL}`)
   const browser = await chromium.launch()
 

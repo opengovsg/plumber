@@ -22,7 +22,7 @@ interface UpdateTableInput {
   }
 }
 
-export function useUpdateTable() {
+export const useUpdateTable = () => {
   const { tableId } = useTableContext()
   const [isUpdatingTableName, setIsUpdatingTableName] = useState(false)
   const [isCreatingColumns, setIsCreatingColumns] = useState(false)

@@ -10,7 +10,9 @@ export const constructSchemaNameFromEmail = (email: string): string =>
 
 // IMPORTANT: use the connection owner, not $.user. Collaborators run steps as
 // themselves on the owner's connection.
-export async function resolveSchemaName($: IGlobalVariable): Promise<string> {
+export const resolveSchemaName = async (
+  $: IGlobalVariable,
+): Promise<string> => {
   if (!$.auth?.connectionId) {
     throw new Error('Not connected to databricks')
   }

@@ -16,10 +16,10 @@ interface NavigationSidebarItemProps {
   closeDrawer: () => void
 }
 
-function NavigationSidebarItem({
+const NavigationSidebarItem = ({
   link,
   closeDrawer,
-}: NavigationSidebarItemProps): JSX.Element {
+}: NavigationSidebarItemProps): JSX.Element => {
   const { pathname } = useLocation()
 
   const { to, Icon: icon, text, otherLinks, isExternal } = link

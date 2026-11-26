@@ -22,8 +22,8 @@ vi.mock(import('@/helpers/logger'), () => ({
 
 import { validateApprovalConfig } from '../validate-approval-config'
 
-function createMockStep(overrides: Partial<IStep> = {}): IStep {
-  return {
+const createMockStep = (overrides: Partial<IStep> = {}): IStep =>
+  ({
     id: 'step-id',
     flowId: 'flow-id',
     type: 'action',
@@ -33,8 +33,7 @@ function createMockStep(overrides: Partial<IStep> = {}): IStep {
     parameters: {},
     config: {},
     ...overrides,
-  } as unknown as IStep
-}
+  }) as unknown as IStep
 
 describe(validateApprovalConfig, () => {
   beforeEach(() => {

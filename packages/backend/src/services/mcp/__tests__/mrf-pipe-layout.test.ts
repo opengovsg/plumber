@@ -30,14 +30,19 @@ const trigger: McpStepInput = {
   position: 1,
 }
 
-function action(
+const action = (
   key: string,
   mrfStage: number,
   extra: Partial<McpStepInput> = {},
   appKey = 'postman',
-): McpStepInput {
-  return { appKey, key, type: 'action', position: 0, mrfStage, ...extra }
-}
+): McpStepInput => ({
+  appKey,
+  key,
+  type: 'action',
+  position: 0,
+  mrfStage,
+  ...extra,
+})
 
 const forEach = (mrfStage: number, extra: Partial<McpStepInput> = {}) =>
   action('forEach', mrfStage, extra, 'toolbox')

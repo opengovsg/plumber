@@ -1,9 +1,7 @@
 import type { Knex } from 'knex'
 
-export async function up(knex: Knex): Promise<void> {
-  return knex.schema.renameTable('credentials', 'connections')
-}
+export const up = async (knex: Knex): Promise<void> =>
+  knex.schema.renameTable('credentials', 'connections')
 
-export async function down(knex: Knex): Promise<void> {
-  return knex.schema.renameTable('connections', 'credentials')
-}
+export const down = async (knex: Knex): Promise<void> =>
+  knex.schema.renameTable('connections', 'credentials')

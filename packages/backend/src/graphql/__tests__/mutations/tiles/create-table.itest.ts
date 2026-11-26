@@ -19,7 +19,7 @@ import { checkIfTableExists } from './tiles-pg-helper'
 let pgCreateTableSpy = vi.spyOn(pgTableFunctions, 'createTable')
 let pgCreateTableRowsSpy = vi.spyOn(pgTableRowFunctions, 'createTableRows')
 
-async function generateFlowWithCollaborators(ownerId: string) {
+const generateFlowWithCollaborators = async (ownerId: string) => {
   const flow = await Flow.query().insert({
     id: randomUUID(),
     name: 'Test Flow',

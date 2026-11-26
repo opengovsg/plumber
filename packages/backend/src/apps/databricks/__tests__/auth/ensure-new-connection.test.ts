@@ -32,7 +32,7 @@ afterEach(() => {
   connectionTransaction.mockReset()
 })
 
-function stubNewEnv() {
+const stubNewEnv = () => {
   for (const [key, value] of Object.entries(NEW_ENV)) {
     vi.stubEnv(key, value)
   }

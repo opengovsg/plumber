@@ -42,14 +42,12 @@ const FLOW_MISSING = '2d7d7c6c-3a9c-4a33-9b17-2d4d1d2c3c33'
 const NOW = Date.UTC(2026, 9, 20, 4, 0, 0)
 const HOUR = 3_600_000
 
-function pipe(flowId: string) {
-  return {
-    flowId,
-    publishedAt: '2026-01-01T00:00:00.000Z',
-    triggerKey: 'everyHour',
-    triggerParameters: { triggersOnWeekend: true },
-  }
-}
+const pipe = (flowId: string) => ({
+  flowId,
+  publishedAt: '2026-01-01T00:00:00.000Z',
+  triggerKey: 'everyHour',
+  triggerParameters: { triggersOnWeekend: true },
+})
 
 describe(createSchedulerPipesCheck, () => {
   const zrange = vi.fn()
@@ -69,13 +67,12 @@ describe(createSchedulerPipesCheck, () => {
     vi.resetAllMocks()
   })
 
-  function makeCheck() {
-    return createSchedulerPipesCheck({
+  const makeCheck = () =>
+    createSchedulerPipesCheck({
       jobsRedis: { zrange, hmget },
       markerRedis: markerRedis.client,
       config: { missedRunGraceSeconds: 900 },
     })
-  }
 
   it('logs the heartbeat with problem pipe counts, not their IDs', async () => {
     mocks.fetchPublishedScheduledPipes.mockResolvedValue([

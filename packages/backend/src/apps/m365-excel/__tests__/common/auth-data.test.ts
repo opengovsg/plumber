@@ -9,9 +9,8 @@ import {
   parseAuthData,
 } from '../../common/auth-data'
 
-function makeGlobalVariable(auth: unknown): IGlobalVariable {
-  return { auth } as unknown as IGlobalVariable
-}
+const makeGlobalVariable = (auth: unknown): IGlobalVariable =>
+  ({ auth }) as unknown as IGlobalVariable
 
 describe('m365-excel parseAuthData', () => {
   it.each([

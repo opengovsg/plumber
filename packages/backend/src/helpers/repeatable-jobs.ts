@@ -23,12 +23,12 @@ interface RepeatDelayedJobIdsParams {
  * says which recipe wrote the entry, so return all of them and let the caller
  * remove each one. Removing an id that was never enqueued is a no-op.
  */
-export function getRepeatDelayedJobIds({
+export const getRepeatDelayedJobIds = ({
   name,
   key,
   next,
   jobId,
-}: RepeatDelayedJobIdsParams): string[] {
+}: RepeatDelayedJobIdsParams): string[] => {
   const checksums = new Set<string>()
 
   if (key.split(':').length > 2) {

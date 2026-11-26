@@ -1,4 +1,4 @@
-export function fail(message) {
+export const fail = (message) => {
   throw new Error(message)
 }
 
@@ -6,7 +6,7 @@ export function fail(message) {
 export const isQueryTimeout = (error) => error?.statusCode === 422
 
 // The SDK retries these within seconds, which is too short for a database restart.
-export function isOutage(error) {
+export const isOutage = (error) => {
   const status = error?.statusCode
   if (status === undefined) {
     return /timeout|fetch failed|ECONN|EHOST|ENOTFOUND|socket/i.test(
@@ -16,7 +16,7 @@ export function isOutage(error) {
   return status >= 500 || status === 408 || status === 429
 }
 
-export function describeError(error) {
+export const describeError = (error) => {
   const status = error?.statusCode
   const detail = error?.body?.error ?? error?.body?.message
   if (status !== undefined) {

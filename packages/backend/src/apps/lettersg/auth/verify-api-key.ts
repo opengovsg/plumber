@@ -2,7 +2,7 @@ import type { IGlobalVariable } from '@plumber/types'
 
 import HttpError from '@/errors/http'
 
-export async function verifyApiKey($: IGlobalVariable): Promise<void> {
+export const verifyApiKey = async ($: IGlobalVariable): Promise<void> => {
   try {
     await $.http.get('/v1/templates?limit=1')
   } catch (error) {

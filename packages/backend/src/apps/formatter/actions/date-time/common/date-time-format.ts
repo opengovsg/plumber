@@ -220,10 +220,10 @@ export const field = {
 // Parsing and conversion functions
 //
 
-export function parseDateTime(
+export const parseDateTime = (
   dateTimeFormat: z.infer<typeof fieldSchema>['dateTimeFormat'],
   valueToTransform: string,
-): DateTime {
+): DateTime => {
   const result = formatConverters[dateTimeFormat].parse(valueToTransform)
 
   if (!result.isValid) {
@@ -235,10 +235,10 @@ export function parseDateTime(
   return result
 }
 
-export function dateTimeToString(
+export const dateTimeToString = (
   dateTimeFormat: z.infer<typeof fieldSchema>['dateTimeFormat'],
   dateTime: DateTime,
-): string {
+): string => {
   // Sanity check - users should never see this.
   if (!dateTime.isValid) {
     throw new Error('Stringifying invalid DateTime')

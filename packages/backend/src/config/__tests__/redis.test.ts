@@ -5,7 +5,7 @@ import { createRedisClient } from '@/config/redis'
 
 const clients: Redis[] = []
 
-function makeClient(): Redis {
+const makeClient = (): Redis => {
   const client = createRedisClient() as Redis
   clients.push(client)
 

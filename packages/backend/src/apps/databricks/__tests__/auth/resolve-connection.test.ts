@@ -24,9 +24,8 @@ vi.mock('../../auth/resolve-credentials', () => ({
     generation === 'new' ? CREATED : LEGACY,
 }))
 
-function withGeneration(generation: unknown): IGlobalVariable {
-  return { auth: { data: { generation } } } as unknown as IGlobalVariable
-}
+const withGeneration = (generation: unknown): IGlobalVariable =>
+  ({ auth: { data: { generation } } }) as unknown as IGlobalVariable
 
 describe('resolveDatabricksConnection', () => {
   it('uses legacy credentials and key when generation is missing', () => {

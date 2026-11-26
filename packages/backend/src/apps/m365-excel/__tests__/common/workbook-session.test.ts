@@ -40,8 +40,8 @@ vi.mock(import('@/config/app-env-vars/m365'), () => ({
   getM365TenantInfo: () => ({ sharePointSiteId: 'site-id' }),
 }))
 
-function makeGlobalVariable(): IGlobalVariable {
-  return {
+const makeGlobalVariable = (): IGlobalVariable =>
+  ({
     user: { email: 'tester@open.gov.sg' },
     flow: { id: 'flow-id' },
     step: { id: 'step-id' },
@@ -50,8 +50,7 @@ function makeGlobalVariable(): IGlobalVariable {
       request: vi.fn(),
       post: vi.fn(),
     },
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
 describe(WorkbookSession, () => {
   let $: IGlobalVariable

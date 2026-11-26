@@ -91,7 +91,7 @@ export default function ExitAlert({
     return () => window.clearTimeout(timer)
   }, [isOpen, history])
 
-  function decideLocally(): ActiveSurvey | null {
+  const decideLocally = (): ActiveSurvey | null => {
     if (!userId) {
       return null
     }

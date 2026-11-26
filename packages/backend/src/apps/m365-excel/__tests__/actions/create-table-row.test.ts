@@ -77,7 +77,7 @@ const TABLE_COLUMNS = ['Name', 'Age']
 // data) that runBatch asserts is uniform across a batch. Defaults make every
 // job share one identity (the normal case: group affinity pins a batch to one
 // connection); the mixed-batch tests vary one dimension to exercise the guard.
-function makeGlobalVariable(
+const makeGlobalVariable = (
   parameters: Record<string, unknown>,
   identity: {
     email?: string
@@ -86,8 +86,8 @@ function makeGlobalVariable(
     folderId?: string
     flowId?: string
   } = {},
-): IGlobalVariable {
-  return {
+): IGlobalVariable =>
+  ({
     user: { email: identity.email ?? 'tester@open.gov.sg' },
     auth: {
       connectionId: identity.connectionId ?? 'conn-default',
@@ -109,31 +109,26 @@ function makeGlobalVariable(
       testRun: false,
     },
     setActionItem: vi.fn(),
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
-function rowParameters(name: string, age: string) {
-  return {
-    fileId: 'file-1',
-    tableId: '{table-1}',
-    columnValues: [
-      { columnName: 'Name', value: name },
-      { columnName: 'Age', value: age },
-    ],
-  }
-}
+const rowParameters = (name: string, age: string) => ({
+  fileId: 'file-1',
+  tableId: '{table-1}',
+  columnValues: [
+    { columnName: 'Name', value: name },
+    { columnName: 'Age', value: age },
+  ],
+})
 
 // Returns the config object passed to each POST /rows request.
-function postCalls() {
-  return mocks.request.mock.calls.filter(([, method]) => method === 'post')
-}
+const postCalls = () =>
+  mocks.request.mock.calls.filter(([, method]) => method === 'post')
 
-function getCalls() {
-  return mocks.request.mock.calls.filter(([, method]) => method === 'get')
-}
+const getCalls = () =>
+  mocks.request.mock.calls.filter(([, method]) => method === 'get')
 
 // First-inserted-row table-index returned by the POST (Approach A).
-function mockGraph(firstRowIndex: number) {
+const mockGraph = (firstRowIndex: number) => {
   mocks.request.mockImplementation(
     async (_endpoint: string, method: string) => {
       if (method === 'get') {

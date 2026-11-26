@@ -12,9 +12,8 @@ const posthogAssetsHost = posthogHost
 
 // Array.filter(Boolean) doesn't narrow away `false` from the element type,
 // since Boolean isn't a type predicate.
-function isNonemptyString(value: string | false | undefined): value is string {
-  return typeof value === 'string' && value.trim() !== ''
-}
+const isNonemptyString = (value: string | false | undefined): value is string =>
+  typeof value === 'string' && value.trim() !== ''
 
 const helmetOptions: HelmetOptions = {
   contentSecurityPolicy: {

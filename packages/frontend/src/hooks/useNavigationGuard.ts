@@ -62,11 +62,11 @@ interface NavigationGuardState {
  *   navigateBack: () => navigate('/flows', { replace: true }),
  * })
  */
-export function useNavigationGuard({
+export const useNavigationGuard = ({
   when,
   onLeave,
   navigateBack,
-}: UseNavigationGuardOptions): NavigationGuardState {
+}: UseNavigationGuardOptions): NavigationGuardState => {
   const [showWarning, setShowWarning] = useState(false)
 
   const pendingNavigationRef = useRef<(() => void) | null>(null)

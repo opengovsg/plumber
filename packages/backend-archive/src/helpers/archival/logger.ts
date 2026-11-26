@@ -3,7 +3,7 @@ import winston from 'winston'
 
 import { archivalConfig } from './config'
 
-function safeStringify(obj: unknown): string {
+const safeStringify = (obj: unknown): string => {
   const seen = new WeakSet()
 
   return JSON.stringify(obj, (_, value) => {

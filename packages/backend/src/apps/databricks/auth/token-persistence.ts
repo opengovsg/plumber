@@ -7,11 +7,11 @@ import type { DatabricksConnection } from './resolve-connection'
 
 const redisClient = createRedisClient(REDIS_DB_INDEX.APP_DATA)
 
-export async function getDatabricksToken({
+export const getDatabricksToken = async ({
   generation,
   credentials,
   tokenRedisKey,
-}: DatabricksConnection): Promise<string> {
+}: DatabricksConnection): Promise<string> => {
   try {
     const cachedToken = await redisClient.get(tokenRedisKey)
 

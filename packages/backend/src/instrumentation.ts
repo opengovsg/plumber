@@ -111,6 +111,4 @@ const sdk = new NodeSDK({
 
 sdk.start()
 
-export function shutdownTelemetry(): Promise<void> {
-  return sdk.shutdown()
-}
+export const shutdownTelemetry = (): Promise<void> => sdk.shutdown()

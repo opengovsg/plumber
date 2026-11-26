@@ -5,10 +5,10 @@ import type { Transaction } from 'objection'
  *
  * IMPORTANT: in a nested transaction this waits for its savepoint, not the outer commit.
  */
-export function runAfterCommit(
+export const runAfterCommit = (
   trx: Transaction | undefined,
   fn: () => void,
-): void {
+): void => {
   if (!trx) {
     fn()
 

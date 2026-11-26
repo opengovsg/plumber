@@ -5,7 +5,7 @@ import { inject } from 'vitest'
 
 import { TEST_POSTGRES } from './test-postgres'
 
-export function connectTestDb(): Knex {
+export const connectTestDb = (): Knex => {
   const container = inject('testcontainers').postgres
 
   return knex({

@@ -7,9 +7,9 @@ import type { UpdateRowOutput } from '../../types'
  * Maps column ids to column names since there is a possibility that column names could be the same
  * and/or contains spaces
  */
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   executionStep: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut } = executionStep
 
   if (!dataOut?.row || typeof dataOut.row !== 'object') {

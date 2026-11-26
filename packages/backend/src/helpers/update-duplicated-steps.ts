@@ -5,10 +5,10 @@ import type { Step } from '@/graphql/__generated__/types.generated'
 // Lookbehind so that overlapping "step.<id>." occurrences are still matched.
 const stepIdInVariableRegExp = /(?<=step\.)[^.]+(?=\.)/g
 
-export function updateStepIdForKey(
+export const updateStepIdForKey = (
   value: string,
   oldToNewStepIdsMap: Record<string, string>,
-) {
+) =>
   /**
    * Example: this step position 3 has a key: "subject" and
    * a value of "{{step.123.fields.111.answer}} blah {{step.456.fields.222.answer}}"
@@ -17,20 +17,19 @@ export function updateStepIdForKey(
   // Replaces data-id in postman also and all step variables with the curly braces notation.
   // IMPORTANT: one pass with a map lookup. Looping over the map per string
   // makes duplicateFlow cost steps² × keys.
-  return value.replaceAll(stepIdInVariableRegExp, (stepId) =>
+  value.replaceAll(stepIdInVariableRegExp, (stepId) =>
     Object.hasOwn(oldToNewStepIdsMap, stepId)
       ? oldToNewStepIdsMap[stepId]
       : stepId,
   )
-}
 
-export function updateStepVariables(
+export const updateStepVariables = (
   parameters: Step['parameters'],
   oldToNewStepIdsMap: Record<string, string>,
-): IJSONObject {
+): IJSONObject =>
   // IMPORTANT: do not spread an accumulator here. Copying it per key is
   // quadratic in key count and blocks the event loop on large parameters.
-  return Object.fromEntries(
+  Object.fromEntries(
     Object.entries(parameters ?? {}).map(([key, value]) => {
       if (typeof value === 'string') {
         return [key, updateStepIdForKey(value, oldToNewStepIdsMap)]
@@ -65,4 +64,3 @@ export function updateStepVariables(
       return [key, value]
     }),
   )
-}

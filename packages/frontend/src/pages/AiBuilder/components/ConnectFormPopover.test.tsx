@@ -23,11 +23,13 @@ let root: ReturnType<typeof createRoot>
 let onSelectExisting: Mock<(label: string, connectionId: string) => void>
 let onAddNewForm: Mock<() => void>
 
-function flushMacrotask(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 2))
-}
+const flushMacrotask = (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 2))
 
-async function waitFor(predicate: () => boolean, attempts = 80): Promise<void> {
+const waitFor = async (
+  predicate: () => boolean,
+  attempts = 80,
+): Promise<void> => {
   for (let i = 0; i < attempts && !predicate(); i++) {
     await flushMacrotask()
   }
@@ -35,7 +37,7 @@ async function waitFor(predicate: () => boolean, attempts = 80): Promise<void> {
   expect(predicate()).toBe(true)
 }
 
-function stubMatchMedia(): void {
+const stubMatchMedia = (): void => {
   window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,
@@ -48,7 +50,7 @@ function stubMatchMedia(): void {
   })) as unknown as typeof window.matchMedia
 }
 
-async function renderPopover(): Promise<void> {
+const renderPopover = async (): Promise<void> => {
   await act(async () => {
     root.render(
       <ThemeProvider>
@@ -62,7 +64,7 @@ async function renderPopover(): Promise<void> {
   })
 }
 
-async function openPopover(): Promise<void> {
+const openPopover = async (): Promise<void> => {
   const trigger = document.body.querySelector(
     'button',
   ) as HTMLButtonElement | null
@@ -74,11 +76,10 @@ async function openPopover(): Promise<void> {
   await waitFor(() => document.body.querySelector('input') !== null)
 }
 
-function searchInput(): HTMLInputElement {
-  return document.body.querySelector('input') as HTMLInputElement
-}
+const searchInput = (): HTMLInputElement =>
+  document.body.querySelector('input') as HTMLInputElement
 
-async function typeSearch(value: string): Promise<void> {
+const typeSearch = async (value: string): Promise<void> => {
   const input = searchInput()
   await act(async () => {
     const setter = Object.getOwnPropertyDescriptor(
@@ -92,8 +93,8 @@ async function typeSearch(value: string): Promise<void> {
   })
 }
 
-function optionLabels(): string[] {
-  return [...document.body.querySelectorAll('button')]
+const optionLabels = (): string[] =>
+  [...document.body.querySelectorAll('button')]
     .map((el) => el.textContent?.trim() ?? '')
     .filter(
       (text) =>
@@ -101,7 +102,6 @@ function optionLabels(): string[] {
         text !== 'Add a new form' &&
         text.length > 0,
     )
-}
 
 describe('ConnectFormPopover search', () => {
   beforeEach(() => {

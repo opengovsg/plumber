@@ -54,7 +54,7 @@ interface ApproveRejectProps {
   }
 }
 
-export function ApproveReject({ stepId, control }: ApproveRejectProps) {
+export const ApproveReject = ({ stepId, control }: ApproveRejectProps) => {
   const mrf = useContext(MrfContext)
 
   const isApproveBranch = control

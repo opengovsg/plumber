@@ -26,7 +26,7 @@ interface ActionButtonProps {
   loading: boolean
 }
 
-function ActionButton(props: ActionButtonProps) {
+const ActionButton = (props: ActionButtonProps) => {
   const { ariaLabel, icon, onUpdateRequest, loading } = props
 
   return (

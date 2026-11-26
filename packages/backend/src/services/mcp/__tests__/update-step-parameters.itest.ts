@@ -231,7 +231,7 @@ describe(updateStepParametersService, () => {
   })
 
   describe('step definition checks', () => {
-    async function addActionStep(appKey: string, key: string) {
+    const addActionStep = async (appKey: string, key: string) => {
       const user = await User.query().insertAndFetch({
         id: randomUUID(),
         email: `update-params-definition-${randomUUID()}@example.com`,

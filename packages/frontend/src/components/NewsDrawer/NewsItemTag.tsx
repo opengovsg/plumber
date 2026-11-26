@@ -41,7 +41,7 @@ const newEnhancementTag = (
   </Badge>
 )
 
-function displayNewsTag(tag: string): JSX.Element {
+const displayNewsTag = (tag: string): JSX.Element => {
   switch (tag) {
     case NEW_FEATURE_TAG: {
       return newFeatureTag

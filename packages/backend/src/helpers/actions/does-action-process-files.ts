@@ -1,7 +1,7 @@
 import apps from '@/apps'
 import type Step from '@/models/step'
 
-export function doesActionProcessFiles(step: Step): boolean {
+export const doesActionProcessFiles = (step: Step): boolean => {
   if (!step.appKey || !apps[step.appKey]) {
     return false
   }

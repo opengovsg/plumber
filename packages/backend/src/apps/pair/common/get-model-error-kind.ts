@@ -1,7 +1,7 @@
 import type { StepErrorKind } from '@plumber/types'
 import { APICallError, JSONParseError, RetryError } from 'ai'
 
-export function getModelErrorKind(error: unknown): StepErrorKind {
+export const getModelErrorKind = (error: unknown): StepErrorKind => {
   // Earlier retryable attempts must not mask a Plumber fault in the last attempt.
   if (RetryError.isInstance(error)) {
     return getModelErrorKind(error.lastError)

@@ -8,7 +8,7 @@ export interface IAppIconProps extends Omit<AvatarProps, 'src'> {
   isTrigger?: boolean
 }
 
-function AppIcon(props: IAppIconProps): React.ReactElement {
+const AppIcon = (props: IAppIconProps): React.ReactElement => {
   const { name, url, isTrigger, ...avatarProps } = props
   const [isLoaded, setIsLoaded] = useState(url ? false : true)
 

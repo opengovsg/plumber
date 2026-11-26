@@ -2,9 +2,9 @@ import { DynamoDBTableOperations } from './dynamodb/class'
 import { PostgresTableOperations } from './pg/class'
 import type { DatabaseType, TableOperations } from './types'
 
-export function getTableOperations(
+export const getTableOperations = (
   databaseType: DatabaseType,
-): TableOperations {
+): TableOperations => {
   if (databaseType === 'pg') {
     return new PostgresTableOperations()
   }

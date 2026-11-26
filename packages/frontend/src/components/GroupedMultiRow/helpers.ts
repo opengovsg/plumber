@@ -11,9 +11,9 @@ import type { IJSONObject, IMultiRowGroup } from '@plumber/types'
  * builder never shows an empty/crashed state. Missing, non-array, or empty
  * values normalize to a single empty group.
  */
-export function normalizeGroupsValue(
+export const normalizeGroupsValue = (
   value: unknown,
-): IMultiRowGroup<IJSONObject>[] {
+): IMultiRowGroup<IJSONObject>[] => {
   if (!Array.isArray(value) || value.length === 0) {
     return [{ rows: [] }]
   }
@@ -24,7 +24,7 @@ export function normalizeGroupsValue(
 /**
  * Whether another OR-group may be added. `+ Or` is disabled at the cap.
  */
-export function canAddGroup(numGroups: number, maxGroups?: number): boolean {
+export const canAddGroup = (numGroups: number, maxGroups?: number): boolean => {
   if (maxGroups == null) {
     return true
   }
@@ -37,7 +37,10 @@ export function canAddGroup(numGroups: number, maxGroups?: number): boolean {
  * cap. (The reused MultiRow enforces this via its `maxRows` prop; this mirrors
  * the rule for testing.)
  */
-export function canAddRow(numRows: number, maxRowsPerGroup?: number): boolean {
+export const canAddRow = (
+  numRows: number,
+  maxRowsPerGroup?: number,
+): boolean => {
   if (maxRowsPerGroup == null) {
     return true
   }
