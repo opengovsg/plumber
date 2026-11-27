@@ -1,4 +1,5 @@
 import type { IExecutionStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import getDataOutMetadata from '../../actions/get-case-details/get-data-out-metadata'
@@ -40,9 +41,9 @@ describe('get-case-details getDataOutMetadata', () => {
   })
 
   it('exposes attachment s3Id as file metadata like LetterSG', async () => {
-    const step = {
+    const step = fromPartial<IExecutionStep>({
       dataOut: minimalValidDataOut,
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(step)
 
@@ -63,7 +64,7 @@ describe('get-case-details getDataOutMetadata', () => {
   })
 
   it('omits file metadata when s3Id is absent', async () => {
-    const step = {
+    const step = fromPartial<IExecutionStep>({
       dataOut: {
         traceId: 'trace-1',
         data: {
@@ -79,7 +80,7 @@ describe('get-case-details getDataOutMetadata', () => {
           ],
         },
       },
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(step)
 
@@ -92,7 +93,7 @@ describe('get-case-details getDataOutMetadata', () => {
   })
 
   it('returns empty attachments array when no attachments', async () => {
-    const step = {
+    const step = fromPartial<IExecutionStep>({
       dataOut: {
         traceId: 'trace-1',
         data: {
@@ -101,7 +102,7 @@ describe('get-case-details getDataOutMetadata', () => {
           attachments: [],
         },
       },
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(step)
 
@@ -109,7 +110,7 @@ describe('get-case-details getDataOutMetadata', () => {
   })
 
   it('hides all fields for legacy record-shaped attachments', async () => {
-    const step = {
+    const step = fromPartial<IExecutionStep>({
       dataOut: {
         traceId: 'trace-1',
         data: {
@@ -124,7 +125,7 @@ describe('get-case-details getDataOutMetadata', () => {
           },
         },
       },
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(step)
 
@@ -140,7 +141,7 @@ describe('get-case-details getDataOutMetadata', () => {
       throw new Error('invalid s3Id')
     })
 
-    const step = {
+    const step = fromPartial<IExecutionStep>({
       dataOut: {
         traceId: 'trace-1',
         data: {
@@ -164,7 +165,7 @@ describe('get-case-details getDataOutMetadata', () => {
           ],
         },
       },
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(step)
 

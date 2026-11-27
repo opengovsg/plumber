@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import MockAdapter from 'axios-mock-adapter'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -39,7 +40,7 @@ describe('create letter from template', () => {
   let mockAdapter: MockAdapter
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       auth: {
         set: vi.fn(),
         data: {
@@ -61,7 +62,7 @@ describe('create letter from template', () => {
       },
       setActionItem: vi.fn(),
       app,
-    } as unknown as IGlobalVariable
+    })
 
     $.http = createHttpClient({
       $,

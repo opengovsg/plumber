@@ -1,23 +1,26 @@
 import type { ITableColumnMetadata } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import type { GenericRowData } from '../../types'
 import { buildCsv } from '../build-csv'
 
 const cols = (...names: string[]): ITableColumnMetadata[] =>
-  names.map((name, i) => ({
-    id: `col${i + 1}`,
-    name,
-    position: i,
-    config: {},
-  })) as unknown as ITableColumnMetadata[]
+  fromPartial<ITableColumnMetadata[]>(
+    names.map((name, i) => ({
+      id: `col${i + 1}`,
+      name,
+      position: i,
+      config: {},
+    })),
+  )
 
 describe(buildCsv, () => {
   it('returns null when there are no columns (nothing to export)', () => {
     expect(buildCsv([], [])).toBeNull()
     expect(
       buildCsv(
-        [{ rowId: 'r1', col1: 'orphan' } as unknown as GenericRowData],
+        [fromPartial<GenericRowData>({ rowId: 'r1', col1: 'orphan' })],
         [],
       ),
     ).toBeNull()
@@ -30,10 +33,10 @@ describe(buildCsv, () => {
   it('produces header + data rows when rows are present', () => {
     const columns = cols('Name', 'Email')
 
-    const rows = [
+    const rows = fromPartial<GenericRowData[]>([
       { rowId: 'r1', col1: 'Alice', col2: 'alice@example.com' },
       { rowId: 'r2', col1: 'Bob', col2: 'bob@example.com' },
-    ] as unknown as GenericRowData[]
+    ])
 
     expect(buildCsv(rows, columns)).toBe(
       'Name,Email\r\nAlice,alice@example.com\r\nBob,bob@example.com',
@@ -43,9 +46,9 @@ describe(buildCsv, () => {
   it('escapes values containing commas by wrapping them in double quotes', () => {
     const columns = cols('Name', 'Address')
 
-    const rows = [
+    const rows = fromPartial<GenericRowData[]>([
       { rowId: 'r1', col1: 'Alice', col2: '1 Main St, Apt 2' },
-    ] as unknown as GenericRowData[]
+    ])
 
     expect(buildCsv(rows, columns)).toBe(
       'Name,Address\r\nAlice,"1 Main St, Apt 2"',
@@ -55,9 +58,9 @@ describe(buildCsv, () => {
   it('escapes values containing double quotes by doubling them', () => {
     const columns = cols('Name', 'Quote')
 
-    const rows = [
+    const rows = fromPartial<GenericRowData[]>([
       { rowId: 'r1', col1: 'Alice', col2: 'She said "hi"' },
-    ] as unknown as GenericRowData[]
+    ])
 
     expect(buildCsv(rows, columns)).toBe(
       'Name,Quote\r\nAlice,"She said ""hi"""',
@@ -67,9 +70,9 @@ describe(buildCsv, () => {
   it('escapes values containing newlines by wrapping them in double quotes', () => {
     const columns = cols('Name', 'Note')
 
-    const rows = [
+    const rows = fromPartial<GenericRowData[]>([
       { rowId: 'r1', col1: 'Alice', col2: 'line1\nline2' },
-    ] as unknown as GenericRowData[]
+    ])
 
     expect(buildCsv(rows, columns)).toBe('Name,Note\r\nAlice,"line1\nline2"')
   })
@@ -82,9 +85,9 @@ describe(buildCsv, () => {
   it('maps row keys (column IDs) to column names in the output header', () => {
     const columns = cols('First Name', 'Last Name')
 
-    const rows = [
+    const rows = fromPartial<GenericRowData[]>([
       { rowId: 'r1', col1: 'Ada', col2: 'Lovelace' },
-    ] as unknown as GenericRowData[]
+    ])
 
     const csv = buildCsv(rows, columns)
     expect(csv).toContain('First Name,Last Name')
@@ -97,9 +100,9 @@ describe(buildCsv, () => {
   it('emits an empty cell for a column missing from a row', () => {
     const columns = cols('Name', 'Email')
 
-    const rows = [
+    const rows = fromPartial<GenericRowData[]>([
       { rowId: 'r1', col1: 'Alice' }, // no col2
-    ] as unknown as GenericRowData[]
+    ])
 
     expect(buildCsv(rows, columns)).toBe('Name,Email\r\nAlice,')
   })
@@ -109,9 +112,9 @@ describe('CSV formula injection protection (CWE-1236)', () => {
   it('prefixes a cell value starting with = to prevent formula execution', () => {
     const columns = cols('Name', 'Note')
 
-    const rows = [
+    const rows = fromPartial<GenericRowData[]>([
       { rowId: 'r1', col1: 'Alice', col2: `=cmd|'/C calc'!A0` },
-    ] as unknown as GenericRowData[]
+    ])
 
     expect(buildCsv(rows, columns)).toBe(
       `Name,Note\r\nAlice,"'=cmd|'/C calc'!A0"`,
@@ -121,11 +124,11 @@ describe('CSV formula injection protection (CWE-1236)', () => {
   it('prefixes cell values starting with +, -, or @', () => {
     const columns = cols('Formula')
 
-    const rows = [
+    const rows = fromPartial<GenericRowData[]>([
       { rowId: 'r1', col1: '+1+1' },
       { rowId: 'r2', col1: '-2+3' },
       { rowId: 'r3', col1: '@SUM(A1:A2)' },
-    ] as unknown as GenericRowData[]
+    ])
 
     const csv = buildCsv(rows, columns)
     expect(csv).toContain(`"'+1+1"`)
@@ -143,16 +146,16 @@ describe('CSV formula injection protection (CWE-1236)', () => {
   it('does not alter values that merely contain, but do not start with, a formula trigger character', () => {
     const columns = cols('Name', 'Score')
 
-    const rows = [
+    const rows = fromPartial<GenericRowData[]>([
       { rowId: 'r1', col1: 'Alice', col2: '5 - 3 = 2' },
-    ] as unknown as GenericRowData[]
+    ])
 
     expect(buildCsv(rows, columns)).toBe('Name,Score\r\nAlice,5 - 3 = 2')
   })
 
   it('also prefixes a benign string starting with - or +, as an accepted trade-off of blanket prefixing', () => {
     const columns = cols('Delta')
-    const rows = [{ rowId: 'r1', col1: '-5' }] as unknown as GenericRowData[]
+    const rows = fromPartial<GenericRowData[]>([{ rowId: 'r1', col1: '-5' }])
 
     expect(buildCsv(rows, columns)).toBe(`Delta\r\n"'-5"`)
   })

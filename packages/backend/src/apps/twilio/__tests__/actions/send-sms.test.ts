@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -30,7 +31,7 @@ describe('send sms', () => {
         sid: 'SM123',
       },
     })
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: { accountSid: 'AC123', authToken: 'token' },
@@ -46,11 +47,11 @@ describe('send sms', () => {
           message: 'hello',
         },
       },
-      http: {
+      http: fromPartial<IGlobalVariable['http']>({
         post: mocks.httpPost,
-      } as unknown as IGlobalVariable['http'],
+      }),
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {

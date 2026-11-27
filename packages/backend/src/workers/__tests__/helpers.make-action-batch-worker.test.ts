@@ -1,5 +1,6 @@
 /* oxlint-disable max-classes-per-file -- this test mocks two classes: WorkerPro and UnrecoverableError */
 import type { IActionBatchQueue } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { M365_BATCH_SIZE } from '@/config/workers'
@@ -233,10 +234,9 @@ describe(makeActionBatchWorker, () => {
         mocks.prepareActionExecution.mockRejectedValue(new Error('no step'))
         makeActionBatchWorker({ ...workerParams, batchConfig: config })
 
-        const calls = mocks.workerConstructor.mock.calls as unknown as [
-          string,
-          (job: unknown) => Promise<void>,
-        ][]
+        const calls = fromPartial<[string, (job: unknown) => Promise<void>][]>(
+          mocks.workerConstructor.mock.calls,
+        )
 
         await calls.at(-1)![1]({ getBatch: () => members })
 

@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { makeHttpError } from '@/test/make-http-error'
@@ -26,7 +27,7 @@ describe('tag or untag case', () => {
       data: MOCK_RESPONSE,
     })
 
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
@@ -46,12 +47,12 @@ describe('tag or untag case', () => {
       flow: {
         id: 'flow-id-123',
       },
-      http: {
+      http: fromPartial<IGlobalVariable['http']>({
         post: mocks.httpPost,
-      } as unknown as IGlobalVariable['http'],
+      }),
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {

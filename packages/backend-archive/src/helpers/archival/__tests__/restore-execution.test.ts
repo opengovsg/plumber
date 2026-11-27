@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Knex } from 'knex'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -69,7 +70,15 @@ const makeMockKnex = ({ executionExists = false, stepExists = false } = {}) => {
 
   const trxWithRaw = Object.assign(trx, { raw: rawFn })
 
-  const knexClient = {
+  const knexClient = fromPartial<
+    Knex & {
+      _insertExecFn: ReturnType<typeof vi.fn>
+      _insertStepFn: ReturnType<typeof vi.fn>
+      _rawFn: ReturnType<typeof vi.fn>
+      _flowsWhereFn: ReturnType<typeof vi.fn>
+      _decrementFn: ReturnType<typeof vi.fn>
+    }
+  >({
     transaction: vi.fn(async (cb: (trx: unknown) => Promise<void>) =>
       cb(trxWithRaw),
     ),
@@ -78,13 +87,7 @@ const makeMockKnex = ({ executionExists = false, stepExists = false } = {}) => {
     _rawFn: rawFn,
     _flowsWhereFn: flowsWhereFn,
     _decrementFn: decrementFn,
-  } as unknown as Knex & {
-    _insertExecFn: ReturnType<typeof vi.fn>
-    _insertStepFn: ReturnType<typeof vi.fn>
-    _rawFn: ReturnType<typeof vi.fn>
-    _flowsWhereFn: ReturnType<typeof vi.fn>
-    _decrementFn: ReturnType<typeof vi.fn>
-  }
+  })
 
   return knexClient
 }

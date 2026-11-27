@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import type { ParsedMrfWorkflow } from '@/apps/formsg/common/types'
@@ -18,10 +19,10 @@ const stage = (name: string, approvalField?: string) => ({
 })
 
 // Stage 1 is the trigger's stage, 2 is an approval, 3 is the last stage.
-const workflow = {
+const workflow = fromPartial<ParsedMrfWorkflow>({
   trigger: stage('Requestor'),
   actions: [stage('Approval', 'field-a'), stage('Final')],
-} as unknown as ParsedMrfWorkflow
+})
 
 const trigger: McpStepInput = {
   appKey: 'formsg',

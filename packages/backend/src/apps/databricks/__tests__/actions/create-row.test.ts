@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -28,7 +29,7 @@ describe('create row', () => {
       session: { executeStatement: mocks.executeStatement },
       endSession: mocks.endSession,
     })
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       step: {
         id: 'step-id',
         appKey: 'databricks',
@@ -42,7 +43,7 @@ describe('create row', () => {
       flow: { id: 'flow-id' },
       execution: { id: 'execution-id', testRun: false },
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-    } as unknown as IGlobalVariable
+    })
   })
 
   it('inserts the row', async () => {

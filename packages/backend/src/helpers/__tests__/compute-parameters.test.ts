@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { MAX_TABLE_VARIABLE_COLUMNS } from '@plumber/shared'
 import type { IJSONObject } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import type ExecutionStep from '@/models/execution-step'
@@ -15,7 +16,7 @@ import { hexEncode } from '../hex-encoding'
 const randomStepID = randomUUID()
 
 const executionSteps = [
-  {
+  fromPartial<ExecutionStep>({
     stepId: randomStepID,
     dataOut: {
       stringProp: 'string value',
@@ -33,7 +34,7 @@ const executionSteps = [
         columns: [{ id: 'name', name: 'Name', value: 'name' }],
       },
     },
-  } as unknown as ExecutionStep,
+  }),
 ]
 
 describe('compute parameters', () => {
@@ -350,14 +351,14 @@ describe('compute parameters', () => {
 
   it('should work with space separated keys', () => {
     const executionStep = [
-      {
+      fromPartial<ExecutionStep>({
         stepId: randomStepID,
         appKey: 'test-app',
         dataOut: {
           '   weopfkweopf     ': 'Itsa me',
           'weiofjwef wefwe fwe fwefwe f  ': 'Mario!',
         },
-      } as unknown as ExecutionStep,
+      }),
     ]
 
     const params = {
@@ -374,14 +375,14 @@ describe('compute parameters', () => {
 
   it('should not replace parameters with tabs or newlines', () => {
     const executionStep = [
-      {
+      fromPartial<ExecutionStep>({
         stepId: randomStepID,
         appKey: 'test-app',
         dataOut: {
           '\tab tab\t': 'Itsa me',
           'newlines\n': 'Mario!',
         },
-      } as unknown as ExecutionStep,
+      }),
     ]
 
     const params = {
@@ -398,7 +399,7 @@ describe('compute parameters', () => {
 
   it('should process parameters with underscores in keys', () => {
     const executionStep = [
-      {
+      fromPartial<ExecutionStep>({
         stepId: randomStepID,
         dataOut: {
           childrenbirthrecords_abc_childdateofbirth_0: {
@@ -414,7 +415,7 @@ describe('compute parameters', () => {
             order: 2,
           },
         },
-      } as unknown as ExecutionStep,
+      }),
     ]
 
     const params = {

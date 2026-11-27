@@ -1,4 +1,5 @@
 import type { IGlobalVariable, IRequest } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -92,7 +93,7 @@ describe('decrypt form response', () => {
 
   // reset global variable before each test
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       request: {
         query: {
           formId: 'something',
@@ -138,7 +139,7 @@ describe('decrypt form response', () => {
         updatedAt: `${Date.now()}`,
       },
       app: apps.formsg,
-    } as unknown as IGlobalVariable
+    })
   })
 
   // restore mocks after each test

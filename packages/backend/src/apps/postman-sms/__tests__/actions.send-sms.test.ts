@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { AxiosPromise, CreateAxiosDefaults } from 'axios'
 import { Settings as LuxonSettings } from 'luxon'
 import {
@@ -90,7 +91,7 @@ describe('Send SMS Action', () => {
       requestErrorHandler: undefined,
     })
 
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       app: {
         name: 'postman-sms',
       },
@@ -105,7 +106,7 @@ describe('Send SMS Action', () => {
       },
       http,
       setActionItem: mocks.setActionItem,
-    } as unknown as IGlobalVariable
+    })
   })
 
   beforeEach(() => {

@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -95,7 +96,7 @@ const makeGlobalVariable = (
     flowId?: string
   } = {},
 ): IGlobalVariable =>
-  ({
+  fromPartial<IGlobalVariable>({
     user: { email: identity.email ?? 'tester@open.gov.sg' },
     auth: {
       connectionId: identity.connectionId ?? 'conn-default',
@@ -117,7 +118,7 @@ const makeGlobalVariable = (
       testRun: false,
     },
     setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-  }) as unknown as IGlobalVariable
+  })
 
 const rowParameters = (name: string, age: string) => ({
   fileId: 'file-1',

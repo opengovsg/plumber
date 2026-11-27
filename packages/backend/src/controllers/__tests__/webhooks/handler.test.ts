@@ -1,5 +1,6 @@
 /* oxlint-disable max-classes-per-file -- this test mocks two classes: RateLimiterRes and RateLimiterRedis */
 import type { IRequest } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -101,14 +102,14 @@ describe('webhook handler', () => {
   let request: IRequest
 
   beforeEach(() => {
-    request = {
+    request = fromPartial<IRequest>({
       params: {
         flowId: FLOW_ID,
       },
       body: BODY,
       headers: {},
       rawBody: Buffer.from('abc'),
-    } as unknown as IRequest
+    })
   })
 
   afterEach(() => {

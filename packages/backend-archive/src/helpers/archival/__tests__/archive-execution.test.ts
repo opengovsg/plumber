@@ -1,5 +1,6 @@
 import type { S3Client } from '@aws-sdk/client-s3'
 import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Knex } from 'knex'
 import { Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -51,7 +52,7 @@ const mockSteps: ExecutionStepRow[] = [
 ]
 
 const makeMockS3 = (contentLength = 42) =>
-  ({
+  fromPartial<S3Client>({
     send: vi.fn().mockImplementation((cmd) => {
       if (cmd instanceof HeadObjectCommand) {
         return Promise.resolve({ ContentLength: contentLength })
@@ -59,7 +60,7 @@ const makeMockS3 = (contentLength = 42) =>
 
       return Promise.resolve({})
     }),
-  }) as unknown as S3Client
+  })
 
 // What the writer holds for the run when the delete transaction rechecks it.
 const makeMockKnex = (
@@ -92,7 +93,13 @@ const makeMockKnex = (
     return proxy
   }
 
-  const knexClient = {
+  const knexClient = fromPartial<
+    Knex & {
+      _deleteStepsFn: ReturnType<typeof vi.fn>
+      _deleteExecFn: ReturnType<typeof vi.fn>
+      _incrementFlowsFn: ReturnType<typeof vi.fn>
+    }
+  >({
     transaction: vi.fn(
       async (cb: (trx: (table: string) => unknown) => Promise<unknown>) =>
         cb(makeTableProxy),
@@ -100,11 +107,7 @@ const makeMockKnex = (
     _deleteStepsFn: deleteStepsFn,
     _deleteExecFn: deleteExecFn,
     _incrementFlowsFn: incrementFlowsFn,
-  } as unknown as Knex & {
-    _deleteStepsFn: ReturnType<typeof vi.fn>
-    _deleteExecFn: ReturnType<typeof vi.fn>
-    _incrementFlowsFn: ReturnType<typeof vi.fn>
-  }
+  })
 
   return knexClient
 }
@@ -235,7 +238,7 @@ describe(archiveExecution, () => {
   it('returns skipped and does not delete when HeadObject throws', async () => {
     const knexClient = makeMockKnex()
 
-    const s3 = {
+    const s3 = fromPartial<S3Client>({
       send: vi.fn().mockImplementation((cmd) => {
         if (cmd instanceof HeadObjectCommand) {
           return Promise.reject(new Error('S3 503'))
@@ -243,7 +246,7 @@ describe(archiveExecution, () => {
 
         return Promise.resolve({})
       }),
-    } as unknown as S3Client
+    })
 
     const result = await archiveExecution(mockExecution, mockSteps, {
       ...baseOpts,

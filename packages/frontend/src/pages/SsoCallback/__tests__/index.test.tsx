@@ -1,5 +1,6 @@
 import type { MockedResponse } from '@apollo/client/testing'
 import { MockedProvider } from '@apollo/client/testing'
+import { fromPartial } from '@total-typescript/shoehorn'
 // @vitest-environment jsdom
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -104,16 +105,18 @@ const landedOn = (): string | null =>
 describe('SsoCallback post-login redirect', () => {
   beforeEach(() => {
     // Chakra's color mode and media query hooks need it, jsdom has no stub.
-    window.matchMedia = ((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    })) as unknown as typeof window.matchMedia
+    window.matchMedia = fromPartial<typeof window.matchMedia>(
+      (query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    )
 
     sessionStorage.clear()
     container = document.createElement('div')

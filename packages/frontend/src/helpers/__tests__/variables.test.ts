@@ -1,4 +1,5 @@
 import type { IExecutionStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { StepWithVariables } from '@/helpers/variables'
@@ -9,7 +10,7 @@ describe('variables', () => {
     let executionSteps: IExecutionStep[]
 
     beforeEach(() => {
-      executionSteps = [
+      executionSteps = fromPartial<IExecutionStep[]>([
         {
           dataOut: {
             stringProp: 'string value',
@@ -23,23 +24,25 @@ describe('variables', () => {
           },
           appKey: 'App1',
         },
-      ] as unknown as IExecutionStep[]
+      ])
     })
 
     it('extracts variables from every step', () => {
-      executionSteps.push({
-        dataOut: {
-          numberProp: 456,
-        },
-        id: 'execution-step-id-2',
-        stepId: 'step2-id',
-        step: {
-          position: 2,
+      executionSteps.push(
+        fromPartial<IExecutionStep>({
+          dataOut: {
+            numberProp: 456,
+          },
+          id: 'execution-step-id-2',
+          stepId: 'step2-id',
+          step: {
+            position: 2,
+            appKey: 'App2',
+            key: 'Action2',
+          },
           appKey: 'App2',
-          key: 'Action2',
-        },
-        appKey: 'App2',
-      } as unknown as IExecutionStep)
+        }),
+      )
 
       const result = extractVariables(executionSteps)
       expect(result).toStrictEqual([
@@ -304,19 +307,21 @@ describe('variables', () => {
 
     describe('stepIdToOrder', () => {
       it('uses stepIdToOrder for step name when provided', () => {
-        executionSteps.push({
-          dataOut: {
-            numberProp: 456,
-          },
-          id: 'execution-step-id-2',
-          stepId: 'step2-id',
-          step: {
-            position: 2,
+        executionSteps.push(
+          fromPartial<IExecutionStep>({
+            dataOut: {
+              numberProp: 456,
+            },
+            id: 'execution-step-id-2',
+            stepId: 'step2-id',
+            step: {
+              position: 2,
+              appKey: 'App2',
+              key: 'Action2',
+            },
             appKey: 'App2',
-            key: 'Action2',
-          },
-          appKey: 'App2',
-        } as unknown as IExecutionStep)
+          }),
+        )
 
         const stepIdToOrder = {
           'step1-id': 3,
@@ -329,19 +334,21 @@ describe('variables', () => {
       })
 
       it('falls back to index + 1 when stepIdToOrder is empty', () => {
-        executionSteps.push({
-          dataOut: {
-            numberProp: 456,
-          },
-          id: 'execution-step-id-2',
-          stepId: 'step2-id',
-          step: {
-            position: 2,
+        executionSteps.push(
+          fromPartial<IExecutionStep>({
+            dataOut: {
+              numberProp: 456,
+            },
+            id: 'execution-step-id-2',
+            stepId: 'step2-id',
+            step: {
+              position: 2,
+              appKey: 'App2',
+              key: 'Action2',
+            },
             appKey: 'App2',
-            key: 'Action2',
-          },
-          appKey: 'App2',
-        } as unknown as IExecutionStep)
+          }),
+        )
 
         const result = extractVariables(executionSteps)
         expect(result[0].name).toBe('1. App1')
@@ -349,19 +356,21 @@ describe('variables', () => {
       })
 
       it('falls back to index + 1 for steps not in stepIdToOrder', () => {
-        executionSteps.push({
-          dataOut: {
-            numberProp: 456,
-          },
-          id: 'execution-step-id-2',
-          stepId: 'step2-id',
-          step: {
-            position: 2,
+        executionSteps.push(
+          fromPartial<IExecutionStep>({
+            dataOut: {
+              numberProp: 456,
+            },
+            id: 'execution-step-id-2',
+            stepId: 'step2-id',
+            step: {
+              position: 2,
+              appKey: 'App2',
+              key: 'Action2',
+            },
             appKey: 'App2',
-            key: 'Action2',
-          },
-          appKey: 'App2',
-        } as unknown as IExecutionStep)
+          }),
+        )
 
         const stepIdToOrder = {
           'step1-id': 7,

@@ -16,6 +16,7 @@
  * existing one is not. Confirm with the user before such a snapshot update.
  */
 import type { IGlobalVariable, IRequest } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import { decryptFormResponse } from '../../auth/decrypt-form-response'
@@ -104,8 +105,8 @@ const makeSchema = () => {
 type GlobalVariableWithRequest = IGlobalVariable & { request: IRequest }
 
 const makeGlobalVariable = (): GlobalVariableWithRequest =>
-  ({
-    request: {
+  fromPartial<GlobalVariableWithRequest>({
+    request: fromPartial<IRequest>({
       headers: { 'x-formsg-signature': 'signature' },
       body: {
         data: {
@@ -115,11 +116,11 @@ const makeGlobalVariable = (): GlobalVariableWithRequest =>
           version: 3,
         },
       },
-    } as unknown as IRequest,
+    }),
     auth: { data: { privateKey: 'secretkey' } },
     step: { id: 'stepId', parameters: {} },
     flow: { id: 'flowId', hasFileProcessingActions: false, isActive: true },
-  }) as unknown as GlobalVariableWithRequest
+  })
 
 describe('FormSG v4 trigger output contract', () => {
   it('matches the saved snapshot', async () => {

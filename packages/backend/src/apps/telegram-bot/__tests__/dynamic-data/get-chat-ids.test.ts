@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { makeHttpError } from '@/test/make-http-error'
@@ -16,11 +17,11 @@ describe('get chat ids', () => {
 
   beforeEach(() => {
     vi.resetAllMocks()
-    $ = {
-      http: {
+    $ = fromPartial<IGlobalVariable>({
+      http: fromPartial<IGlobalVariable['http']>({
         get: mocks.httpGet,
-      } as unknown as IGlobalVariable['http'],
-    } as unknown as IGlobalVariable
+      }),
+    })
   })
 
   it('returns unique chats from the latest updates first', async () => {

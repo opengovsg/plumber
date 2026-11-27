@@ -1,13 +1,14 @@
 import type { IExecutionStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { assert, describe, expect, it } from 'vitest'
 
 import getDataOutMetadata from '@/apps/pair/common/get-data-out-metadata'
 
 describe(getDataOutMetadata, () => {
   it('should return null when dataOut is null', async () => {
-    const executionStep = {
+    const executionStep = fromPartial<IExecutionStep>({
       dataOut: null,
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(executionStep)
     expect(result).toBeNull()
@@ -21,9 +22,9 @@ describe(getDataOutMetadata, () => {
   })
 
   it('should return empty object when dataOut is empty', async () => {
-    const executionStep = {
+    const executionStep = fromPartial<IExecutionStep>({
       dataOut: {},
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(executionStep)
 
@@ -32,12 +33,12 @@ describe(getDataOutMetadata, () => {
   })
 
   it('should convert underscores to spaces in labels', async () => {
-    const executionStep = {
+    const executionStep = fromPartial<IExecutionStep>({
       dataOut: {
         Signature_present: 'yes',
         Document_type: 'invoice',
       },
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(executionStep)
 
@@ -54,11 +55,11 @@ describe(getDataOutMetadata, () => {
   })
 
   it('should handle multiple underscores correctly', async () => {
-    const executionStep = {
+    const executionStep = fromPartial<IExecutionStep>({
       dataOut: {
         field__with__multiple__underscores: 'value',
       },
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(executionStep)
 
@@ -72,13 +73,13 @@ describe(getDataOutMetadata, () => {
   })
 
   it('should set type to ai_response for all fields', async () => {
-    const executionStep = {
+    const executionStep = fromPartial<IExecutionStep>({
       dataOut: {
         field1: 'value1',
         field_2: 'value2',
         Field_Three: 'value3',
       },
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(executionStep)
 
@@ -89,7 +90,7 @@ describe(getDataOutMetadata, () => {
   })
 
   it('should sanitize fieldNames with spaces to underscored keys', async () => {
-    const executionStep = {
+    const executionStep = fromPartial<IExecutionStep>({
       dataOut: {
         field_name: 'value',
       },
@@ -98,7 +99,7 @@ describe(getDataOutMetadata, () => {
           responseFields: [{ fieldName: 'field name' }],
         },
       },
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(executionStep)
     assert(result !== null)
@@ -108,7 +109,7 @@ describe(getDataOutMetadata, () => {
   })
 
   it('should order metadata keys by responseFields parameter order', async () => {
-    const executionStep = {
+    const executionStep = fromPartial<IExecutionStep>({
       dataOut: {
         total_amount: '150',
         sentiment: 'positive',
@@ -123,7 +124,7 @@ describe(getDataOutMetadata, () => {
           ],
         },
       },
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(executionStep)
     assert(result !== null)
@@ -138,7 +139,7 @@ describe(getDataOutMetadata, () => {
   })
 
   it('should skip responseField keys not present in dataOut', async () => {
-    const executionStep = {
+    const executionStep = fromPartial<IExecutionStep>({
       dataOut: {
         summary: 'good',
       },
@@ -150,7 +151,7 @@ describe(getDataOutMetadata, () => {
           ],
         },
       },
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(executionStep)
     assert(result !== null)
@@ -158,12 +159,12 @@ describe(getDataOutMetadata, () => {
   })
 
   it('should fall back to Object.keys(dataOut) when step parameters are absent', async () => {
-    const executionStep = {
+    const executionStep = fromPartial<IExecutionStep>({
       dataOut: {
         field_a: 'a',
         field_b: 'b',
       },
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(executionStep)
     assert(result !== null)

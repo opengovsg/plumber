@@ -1,4 +1,5 @@
 import type { IStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -110,14 +111,16 @@ describe(isMrfApprovalStep, () => {
 
   it('is false for a step from another app', () => {
     expect(
-      isMrfApprovalStep({
-        id: 'x',
-        appKey: 'postman',
-        key: 'sendTransactionalEmail',
-        type: 'action',
-        position: 2,
-        parameters: { mrf: { approvalField: 'field-1' } },
-      } as unknown as IStep),
+      isMrfApprovalStep(
+        fromPartial<IStep>({
+          id: 'x',
+          appKey: 'postman',
+          key: 'sendTransactionalEmail',
+          type: 'action',
+          position: 2,
+          parameters: { mrf: { approvalField: 'field-1' } },
+        }),
+      ),
     ).toBe(false)
   })
 })
