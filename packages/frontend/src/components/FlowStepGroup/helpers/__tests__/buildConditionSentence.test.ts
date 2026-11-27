@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { buildConditionSentence } from '../buildConditionSentence'
+import type { ResolveVariableLabel } from '../buildConditionSentence'
 import type { ConditionPreviewPart } from '../getConditionBlockPreview'
 import { MAX_CONDITION_LABEL_LENGTH } from '../truncateConditionLabel'
 
@@ -24,7 +25,9 @@ const never = () => {}
 
 describe(buildConditionSentence, () => {
   it('resolves a variable to its real label, not its path segment', () => {
-    const resolve = vi.fn().mockReturnValue('2. What is your full name?')
+    const resolve = vi
+      .fn<ResolveVariableLabel>()
+      .mockReturnValue('2. What is your full name?')
 
     const { parts } = buildConditionSentence(
       'IF',
