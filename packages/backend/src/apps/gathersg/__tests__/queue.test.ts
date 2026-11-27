@@ -2,34 +2,32 @@
 import '@/apps'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
+
 import gathersgApp from '..'
-
-const mocks = vi.hoisted(() => ({
-  stepQueryResult: vi.fn(),
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        throwIfNotFound: mocks.stepQueryResult,
-      })),
-    })),
-  },
-}))
 
 describe('Queue config', () => {
   const queue = gathersgApp.queue!
 
+  let stepQueries: QueryRecording | undefined
+
   afterEach(() => {
+    stepQueries?.restore()
+    stepQueries = undefined
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
 
   it('sets group ID to the connection ID', async () => {
-    mocks.stepQueryResult.mockResolvedValueOnce({
-      connectionId: 'mock-connection-id',
-    })
+    stepQueries = recordModelQueries(({ statement, bindings }) =>
+      statement.startsWith('select steps.* from steps') &&
+      bindings.includes('test-step-id')
+        ? {
+            rows: [{ id: 'test-step-id', connection_id: 'mock-connection-id' }],
+          }
+        : undefined,
+    )
 
     const groupConfig = await queue.getGroupConfigForJob!({
       flowId: 'test-flow-id',
