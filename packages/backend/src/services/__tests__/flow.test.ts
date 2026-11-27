@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   triggerStep: {
     id: 'trigger-step-id',
     getTriggerCommand: vi.fn(),
-    getApp: vi.fn(async () => ({ key: 'scheduler' })),
+    getApp: vi.fn(() => ({ key: 'scheduler' })),
     $relatedQuery: vi.fn(async (): Promise<null> => null),
   },
   globalVariable: vi.fn(),
@@ -44,7 +44,7 @@ describe(processFlow, () => {
   it.each<IRawTrigger>([everyHour, everyDay, everyWeek, everyMonth])(
     'runs the $key scheduler trigger as a method of its trigger',
     async (trigger) => {
-      mocks.triggerStep.getTriggerCommand.mockResolvedValue(trigger)
+      mocks.triggerStep.getTriggerCommand.mockReturnValue(trigger)
       const triggerOutput: { data: ITriggerItem[] } = { data: [] }
       mocks.globalVariable.mockResolvedValue({
         step: {

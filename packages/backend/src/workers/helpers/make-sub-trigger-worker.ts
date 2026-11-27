@@ -85,7 +85,7 @@ export const makeSubTriggerWorker = (
 
       await recordLateScheduledStart({ job, queueName, rateLimited: false })
 
-      const app = await step.getApp()
+      const app = step.getApp()
 
       if (!app) {
         throw new UnrecoverableError(`App not found for step: ${stepId}`)
@@ -101,7 +101,7 @@ export const makeSubTriggerWorker = (
         metadata: jobData.metadata ?? {},
       })
 
-      const actionCommand = await step.getActionCommand()
+      const actionCommand = step.getActionCommand()
 
       if (!actionCommand?.run) {
         throw new UnrecoverableError(

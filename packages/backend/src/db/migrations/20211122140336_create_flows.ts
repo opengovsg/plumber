@@ -1,7 +1,7 @@
 import type { Knex } from 'knex'
 
 export const up = async (knex: Knex): Promise<void> =>
-  knex.schema.createTable('flows', (table) => {
+  await knex.schema.createTable('flows', (table) => {
     table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'))
     table.string('name')
     table.uuid('user_id').references('id').inTable('users')
@@ -10,4 +10,4 @@ export const up = async (knex: Knex): Promise<void> =>
   })
 
 export const down = async (knex: Knex): Promise<void> =>
-  knex.schema.dropTable('flows')
+  await knex.schema.dropTable('flows')

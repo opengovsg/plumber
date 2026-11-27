@@ -7,7 +7,7 @@ import apps from '@/apps'
 
 const appsBaseDir = path.resolve(__dirname, '../apps')
 
-const appAssetsHandler = async (app: Application) => {
+const appAssetsHandler = (app: Application) => {
   app.use('/apps/:appKey/assets/favicon.svg', (req, res, next) => {
     const { appKey } = req.params
 

@@ -97,7 +97,7 @@ describe('processAction run-time guards', () => {
     vi.spyOn(actionQueueModule, 'enqueueActionJob').mockImplementation(
       enqueueActionJob as never,
     )
-    vi.spyOn(Step.prototype, 'getApp').mockResolvedValue({
+    vi.spyOn(Step.prototype, 'getApp').mockReturnValue({
       key: 'mock-app',
       apiBaseUrl: null,
       beforeRequest: [],
@@ -108,7 +108,7 @@ describe('processAction run-time guards', () => {
       $.setActionItem({ raw: { iterations: ITERATIONS } })
       return { nextStep: { command: 'start-for-each', stepId: $.step.id } }
     })
-    vi.spyOn(Step.prototype, 'getActionCommand').mockResolvedValue({
+    vi.spyOn(Step.prototype, 'getActionCommand').mockReturnValue({
       run,
       preprocessVariable: undefined,
     } as never)
