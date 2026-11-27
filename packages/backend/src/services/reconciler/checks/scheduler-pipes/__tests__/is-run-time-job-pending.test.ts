@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 
+import { Redis } from 'ioredis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { isRunTimeJobPending } from '../is-run-time-job-pending'
@@ -10,7 +11,9 @@ const RUN_TIME = Date.UTC(2026, 9, 20, 1, 0, 0)
 const md5 = (value: string) => createHash('md5').update(value).digest('hex')
 
 describe(isRunTimeJobPending, () => {
-  const hmget = vi.fn()
+  // Unit tests swap ioredis for ioredis-mock, so the client stays in memory.
+  const jobsRedis = new Redis()
+  const hmget = vi.spyOn(jobsRedis, 'hmget')
 
   afterEach(() => {
     vi.resetAllMocks()
@@ -18,7 +21,7 @@ describe(isRunTimeJobPending, () => {
 
   const check = (scheduleEntryMember: string) =>
     isRunTimeJobPending({
-      jobsRedis: { hmget },
+      jobsRedis,
       flowId: FLOW_ID,
       scheduleEntryMember,
       runTimeMillis: RUN_TIME,
@@ -62,7 +65,7 @@ describe(isRunTimeJobPending, () => {
       `flow-${FLOW_ID}${md5(member)}`,
     )}:${RUN_TIME}`
 
-    hmget.mockImplementation(async (key: string) =>
+    hmget.mockImplementation(async (key) =>
       key === jobKey ? ['1', null] : [null, null],
     )
 
