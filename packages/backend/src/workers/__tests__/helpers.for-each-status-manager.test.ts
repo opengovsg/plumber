@@ -6,7 +6,7 @@ import {
   TOOLBOX_APP_KEY,
 } from '@/apps/toolbox/common/constants'
 import logger from '@/helpers/logger'
-import type ExecutionStep from '@/models/execution-step'
+import ExecutionStep from '@/models/execution-step'
 import type Step from '@/models/step'
 
 import processForEachStatus from '../helpers/for-each-status-manager'
@@ -20,29 +20,36 @@ const mocks = vi.hoisted(() => ({
     vi.fn<
       (typeof import('@/models/execution-step'))['default']['getForEachExecutionState']
     >(),
-  getIterationSteps: vi.fn(
-    (): Pick<ExecutionStep, 'status' | 'errorDetails'>[] => [
-      {
-        status: 'success',
-        errorDetails: null,
-      },
-    ],
-  ),
+  getIterationSteps:
+    vi.fn<
+      (typeof import('@/models/execution-step'))['default']['getIterationSteps']
+    >(),
   setStatus:
     vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
-  getLatestFailedStep: vi.fn(),
+  getLatestFailedStep:
+    vi.fn<
+      (typeof import('@/models/execution-step'))['default']['getLatestFailedStep']
+    >(),
   countExecutionEnd:
     vi.fn<(typeof import('@/helpers/execution-end'))['countExecutionEnd']>(),
 }))
 
-vi.mock(import('@/models/execution-step'), () => ({
-  default: {
-    patchIterationStatus: mocks.patchIterationStatus,
-    getForEachExecutionState: mocks.getForEachExecutionState,
-    getIterationSteps: mocks.getIterationSteps,
-    getLatestFailedStep: mocks.getLatestFailedStep,
-  },
-}))
+// Keeps the real model, so tests build real execution steps, and replaces only its database helpers.
+vi.mock(import('@/models/execution-step'), async (importOriginal) => {
+  const { default: ActualExecutionStep } = await importOriginal()
+
+  return {
+    default: class extends ActualExecutionStep {
+      static patchIterationStatus = mocks.patchIterationStatus
+      static getForEachExecutionState = mocks.getForEachExecutionState
+      static getIterationSteps = mocks.getIterationSteps
+      static getLatestFailedStep = mocks.getLatestFailedStep
+    },
+  }
+})
+
+const iterationStep = (errorDetails: ExecutionStep['errorDetails']) =>
+  ExecutionStep.fromJson({ status: 'success', errorDetails })
 
 vi.mock(import('@/helpers/execution-end'), () => ({
   countExecutionEnd: mocks.countExecutionEnd,
@@ -74,6 +81,10 @@ describe(processForEachStatus, () => {
     appKey: 'postman',
     key: 'sendEmail',
   } as Step
+
+  beforeEach(() => {
+    mocks.getIterationSteps.mockResolvedValue([iterationStep(null)])
+  })
 
   afterEach(() => {
     vi.clearAllMocks()
@@ -229,12 +240,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getIterationSteps.mockResolvedValueOnce([
-        {
-          status: 'success',
-          errorDetails: {
-            message: 'Error',
-          },
-        },
+        iterationStep({ message: 'Error' }),
       ])
 
       const result = await processForEachStatus({
@@ -507,9 +513,12 @@ describe(processForEachStatus, () => {
       'counts the kind of the latest failed step $label',
       async ({ isLastIteration }) => {
         mocks.setStatus.mockResolvedValue(ended)
-        mocks.getLatestFailedStep.mockResolvedValue({
-          errorDetails: { kind: 'third-party' },
-        })
+        mocks.getLatestFailedStep.mockResolvedValue(
+          ExecutionStep.fromJson({
+            status: 'failure',
+            errorDetails: { kind: 'third-party' },
+          }),
+        )
 
         await processForEachStatus({
           executionId: mockExecutionId,
