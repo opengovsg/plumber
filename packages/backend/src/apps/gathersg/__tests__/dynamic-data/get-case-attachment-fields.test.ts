@@ -10,7 +10,7 @@ const DANGLING_CASE_UUID_VARIABLE =
   '{{step.aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.data.uuid}}'
 
 const mocks = vi.hoisted(() => ({
-  httpGet: vi.fn(),
+  httpGet: vi.fn<IGlobalVariable['http']['get']>(),
 }))
 
 describe(getCaseAttachmentFields, () => {
