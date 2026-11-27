@@ -2,8 +2,15 @@ import type { IGlobalVariable } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  getFormDetailsFromGlobalVariable: vi.fn(() => ({ formId: 'form-id' })),
-  loggerError: vi.fn(),
+  getFormDetailsFromGlobalVariable: vi.fn<
+    (typeof import('../../common/webhook-settings'))['getFormDetailsFromGlobalVariable']
+  >(() => ({
+    userEmail: 'user@open.gov.sg',
+    webhookUrl: 'https://plumber.gov.sg/webhooks/flow-id',
+    formId: 'form-id',
+    env: 'prod',
+  })),
+  loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
@@ -15,7 +22,7 @@ vi.mock(import('@/helpers/s3'), () => ({
 }))
 
 vi.mock(import('../../common/webhook-settings'), async (importOriginal) => ({
-  ...(await importOriginal<object>()),
+  ...(await importOriginal()),
   getFormDetailsFromGlobalVariable: mocks.getFormDetailsFromGlobalVariable,
 }))
 
