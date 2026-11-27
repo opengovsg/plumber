@@ -3,10 +3,11 @@ import { APICallError } from 'ai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
+import { generateObjectResult } from '@/test/generate-object-result'
 
 const mocks = vi.hoisted(() => ({
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-  generateObject: vi.fn(),
+  generateObject: vi.fn<(typeof import('ai'))['generateObject']>(),
   getImageContent:
     vi.fn<
       (typeof import('@/apps/pair/common/get-image-content'))['getImageContent']
@@ -24,7 +25,7 @@ vi.mock(import('@/helpers/pair'), () => ({
 }))
 
 vi.mock(import('ai'), async (importOriginal) => ({
-  ...(await importOriginal<typeof import('ai')>()),
+  ...(await importOriginal()),
   generateObject: mocks.generateObject,
 }))
 
@@ -132,12 +133,12 @@ describe('Process image action', () => {
 
   it('still processes the image when continueIfNoFile is true and an image is provided', async () => {
     mocks.getImageContent.mockResolvedValue([{ type: 'image', image: 'data' }])
-    mocks.generateObject.mockResolvedValue({
-      object: {
+    mocks.generateObject.mockResolvedValue(
+      generateObjectResult({
         Signature_present: 'yes',
         Document_type: 'invoice',
-      },
-    })
+      }),
+    )
 
     $.step.parameters = {
       image: ['s3-id-123'],
