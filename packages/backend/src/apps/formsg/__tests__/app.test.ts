@@ -1,5 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
-import type { AxiosPromise } from 'axios'
+import type { AxiosAdapter } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
@@ -7,7 +7,7 @@ import globalVariable from '@/helpers/global-variable'
 import type Connection from '@/models/connection'
 
 const mocks = vi.hoisted(() => ({
-  axiosRequestAdapter: vi.fn(async (requestConfig): AxiosPromise => ({
+  axiosRequestAdapter: vi.fn<AxiosAdapter>(async (requestConfig) => ({
     data: {
       submission: {},
     },
