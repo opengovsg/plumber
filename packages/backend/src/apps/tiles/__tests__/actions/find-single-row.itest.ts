@@ -8,6 +8,7 @@ import {
   generateMockTableColumns,
   generateMockTableRowData,
 } from '@/graphql/__tests__/mutations/tiles/table.mock'
+import Flow from '@/models/flow'
 import TableColumnMetadata from '@/models/table-column-metadata'
 import TableMetadata from '@/models/table-metadata'
 import * as ddbTableRowFunctions from '@/models/tiles/dynamodb/table-row/functions'
@@ -15,19 +16,12 @@ import { getTableOperations } from '@/models/tiles/factory'
 import * as pgTableRowFunctions from '@/models/tiles/pg/table-row-functions'
 import type { DatabaseType, TableRowFilter } from '@/models/tiles/types'
 import type User from '@/models/user'
-import { createStepQueryChain, spyOnStepQuery } from '@/test/spy-on-step-query'
 import type Context from '@/types/express/context'
 
 import tiles from '../..'
 import findSingleRowAction from '../../actions/find-single-row'
 
-const stepQueryResult = vi.fn().mockResolvedValue({
-  config: {
-    adminOverride: {
-      tileScanLimit: 100,
-    },
-  },
-})
+const TILE_SCAN_LIMIT = 100
 
 describe.each([['ddb'], ['pg']] as const)(
   'tiles find single row action: %s',
@@ -40,14 +34,6 @@ describe.each([['ddb'], ['pg']] as const)(
     let $: IGlobalVariable
 
     beforeEach(async () => {
-      spyOnStepQuery(
-        createStepQueryChain({
-          findById: vi.fn(() => ({
-            throwIfNotFound: stepQueryResult,
-          })),
-        }),
-      )
-
       context = await generateMockContext()
 
       const mockTable = await generateMockTable({
@@ -75,17 +61,39 @@ describe.each([['ddb'], ['pg']] as const)(
         data: originalData,
       })
 
+      const flow = await Flow.query().insertGraphAndFetch({
+        userId: context.currentUser.id,
+        name: 'find single row flow',
+        steps: [
+          {
+            appKey: 'webhook',
+            key: 'catchRawWebhook',
+            type: 'trigger',
+            position: 1,
+          },
+          {
+            appKey: 'tiles',
+            key: findSingleRowAction.key,
+            type: 'action',
+            position: 2,
+            config: { adminOverride: { tileScanLimit: TILE_SCAN_LIMIT } },
+          },
+        ],
+      })
+
+      const [, actionStep] = flow.steps
+
       $ = {
         user: context.currentUser,
         flow: {
-          id: '123',
+          id: flow.id,
           userId: context.currentUser.id,
         },
         execution: {
           id: '789',
         },
         step: {
-          id: '456',
+          id: actionStep.id,
           appKey: tiles.name,
           key: findSingleRowAction.key,
           position: 2,
@@ -218,6 +226,7 @@ describe.each([['ddb'], ['pg']] as const)(
     })
 
     it('should throw a config error if the found row is deleted before it is read', async () => {
+      // oxlint-disable-next-line landmines-testing/no-test-doubles -- simulates another request deleting the row between the two reads
       vi.spyOn(
         databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
         'getRawRowById',
@@ -249,12 +258,10 @@ describe.each([['ddb'], ['pg']] as const)(
     ] as const)(
       'should look up with the scan limit and order when returnLastRow is %s',
       async (returnLastRow, order) => {
-        const findFirstSpy = vi
-          .spyOn(
-            databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
-            'findFirstMatchingRow',
-          )
-          .mockResolvedValueOnce(null)
+        const findFirstSpy = vi.spyOn(
+          databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
+          'findFirstMatchingRow',
+        )
 
         $.step.parameters.returnLastRow = returnLastRow
 
@@ -263,7 +270,7 @@ describe.each([['ddb'], ['pg']] as const)(
         expect(findFirstSpy).toHaveBeenCalledWith({
           tableId: $.step.parameters.tableId,
           filters: $.step.parameters.filters,
-          scanLimit: 100,
+          scanLimit: TILE_SCAN_LIMIT,
           order,
         })
       },

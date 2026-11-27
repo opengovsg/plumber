@@ -162,7 +162,6 @@ export default defineConfig({
       // Ratchet: these files predate the rule. Remove a file once it passes so the list only shrinks.
       files: [
         'packages/backend/src/apps/m365-excel/__tests__/actions/get-table-rows.itest.ts',
-        'packages/backend/src/apps/tiles/__tests__/actions/find-single-row.itest.ts',
         'packages/backend/src/apps/tiles/__tests__/actions/update-row.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/create-step.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/delete-step.itest.ts',
