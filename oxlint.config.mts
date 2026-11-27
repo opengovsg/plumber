@@ -268,5 +268,18 @@ export default defineConfig({
         'no-restricted-imports': 'off',
       },
     },
+    {
+      // Tooling outside packages/ doesn't ship, so untyped values there carry no product risk.
+      files: ['tools/**', 'scripts/**', '.pi/**'],
+      rules: {
+        'typescript/no-unsafe-argument': 'off',
+        'typescript/no-unsafe-assignment': 'off',
+        'typescript/no-unsafe-call': 'off',
+        'typescript/no-unsafe-member-access': 'off',
+        'typescript/no-unsafe-return': 'off',
+        'typescript/no-unsafe-type-assertion': 'off',
+        'typescript/strict-boolean-expressions': 'off',
+      },
+    },
   ],
 })
