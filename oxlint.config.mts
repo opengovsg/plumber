@@ -167,7 +167,6 @@ export default defineConfig({
         'packages/backend/src/apps/tiles/__tests__/actions/update-row.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/create-step.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/delete-step.itest.ts',
-        'packages/backend/src/graphql/__tests__/mutations/delete-uploaded-file.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/duplicate-branch.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/duplicate-flow.critical.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/execute-step.itest.ts',

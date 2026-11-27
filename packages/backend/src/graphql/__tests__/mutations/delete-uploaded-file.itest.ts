@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NoSuchKey } from '@aws-sdk/client-s3'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import deleteUploadedFile from '@/graphql/mutations/delete-uploaded-file'
+import { COMMON_S3_BUCKET, getObjectFromS3Id, putObject } from '@/helpers/s3'
 import type Flow from '@/models/flow'
 import Step from '@/models/step'
 import type Context from '@/types/express/context'
@@ -17,40 +19,11 @@ import {
 import { generateMockContext } from './tiles/table.mock'
 
 const mockFlowId = '8c2a70d1-e78b-431e-9069-a4d8f97883f6'
-const mockBucket = 'test-bucket'
-const mockObjectName = 'some-file.jpg'
-const mockObjectKey = `${mockFlowId}s/${mockObjectName}`
-const mockS3Id = `s3:${mockBucket}:${mockFlowId}/${randomUUID()}/${mockObjectName}`
-
-const mocks = vi.hoisted(() => ({
-  s3Client: {
-    send: vi.fn<() => { $metadata: { httpStatusCode: number } }>(() => ({
-      $metadata: {
-        httpStatusCode: 200,
-      },
-    })),
-  },
-  parseS3Id: vi.fn<
-    () => { bucket: string; objectKey: string; objectName: string }
-  >(() => ({
-    bucket: mockBucket,
-    objectKey: mockObjectKey,
-    objectName: mockObjectName,
-  })),
-  PutObjectCommand: vi.fn().mockImplementation((input) => ({ input })),
-}))
-
-vi.mock(import('@aws-sdk/client-s3'), () => ({
-  S3Client: class {
-    send = mocks.s3Client.send
-  },
-  PutObjectCommand: mocks.PutObjectCommand,
-  GetObjectCommand: vi.fn(),
-  DeleteObjectsCommand: vi.fn(),
-}))
+const mockObjectKey = `${mockFlowId}/${randomUUID()}/some-file.jpg`
+const mockS3Id = `s3:${COMMON_S3_BUCKET}:${mockObjectKey}`
 
 const createMockS3Id = (mockFileName: string) =>
-  `s3:${mockBucket}:${mockFlowId}/${randomUUID()}/${mockFileName}.txt`
+  `s3:${COMMON_S3_BUCKET}:${mockFlowId}/${randomUUID()}/${mockFileName}.txt`
 
 const createMockStep = async (
   context: Context,
@@ -74,12 +47,17 @@ describe('deleteFromS3', () => {
   let context: Context
   let mockFlow: Flow
   beforeEach(async () => {
-    vi.clearAllMocks()
     context = await generateMockContext()
     mockFlow = await generateMockFlow(context, mockFlowId)
   })
 
   it('should successfully delete an object when user owns the flow', async () => {
+    await putObject({
+      bucket: COMMON_S3_BUCKET,
+      objectKey: mockObjectKey,
+      body: 'file contents',
+    })
+
     await expect(
       deleteUploadedFile(
         {},
@@ -87,6 +65,7 @@ describe('deleteFromS3', () => {
         context,
       ),
     ).resolves.toBe(true)
+    await expect(getObjectFromS3Id(mockS3Id)).rejects.toThrow(NoSuchKey)
   })
 
   it('should successfully delete an object when user is an editor of the flow', async () => {
