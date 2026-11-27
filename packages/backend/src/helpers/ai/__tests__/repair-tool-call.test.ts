@@ -5,7 +5,7 @@ import {
   streamText,
   tool,
 } from 'ai'
-import type { LanguageModel, ToolSet } from 'ai'
+import type { LanguageModel, Tool, ToolSet } from 'ai'
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod/v4'
 
@@ -128,7 +128,9 @@ describe('streamText with a malformed tool name', () => {
   })
 
   const streamWithBadName = async () => {
-    const execute = vi.fn().mockResolvedValue([{ key: 'slack' }])
+    const execute = vi
+      .fn<NonNullable<Tool['execute']>>()
+      .mockResolvedValue([{ key: 'slack' }])
 
     const result = streamText({
       model: mockModel(chunks),
