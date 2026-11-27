@@ -1,5 +1,5 @@
-import { Box, Container, Flex, HStack, Icon, Text } from '@chakra-ui/react'
-import { Tag, TagLabel, TagLeftIcon } from '@opengovsg/design-system-react'
+import { Container, Flex, HStack, Icon, Text, Tooltip } from '@chakra-ui/react'
+import { Badge, BadgeLeftIcon } from '@opengovsg/design-system-react'
 import type { IApp, IJSONObject } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -24,6 +24,7 @@ import AddFormsgConnectionModal from './components/AddFormsgConnectionModal'
 import ChatInterface from './components/ChatInterface'
 import ExitAlert from './components/ExitAlert'
 import {
+  buildExistingPipeMessage,
   buildFormConnectedMessage,
   buildKickoffMessage,
   buildPickerAnswerMessage,
@@ -121,6 +122,9 @@ function AiBuilderContent() {
   // live turn; output.pipeId covers persisted state after a refresh.
   const pipeCreated = hasPipe || Boolean(output?.pipeId)
 
+  const hasConversation = messages.length > 0 || isStreaming
+  const showHeaderDetails = hasConversation
+
   const cancelRef = useRef(null)
 
   // A connection can only be created once the pipe (Flow row) exists —
@@ -216,6 +220,13 @@ function AiBuilderContent() {
       )
     },
     [sendMessage, messages.length],
+  )
+
+  // Picking an existing pipe on the start page opens it for editing with the AI.
+  const handleSelectPipe = useCallback(
+    (name: string, pipeId: string) =>
+      sendMessage(buildExistingPipeMessage(name, pipeId)),
+    [sendMessage],
   )
 
   // Reusing an existing connection kicks off the chat exactly like a freshly
@@ -340,37 +351,59 @@ function AiBuilderContent() {
               alignItems="center"
               h={TOP_NAV_HEIGHT}
               px={{ base: 4, md: 8 }}
-              borderBottom="1px solid"
+              // The start page has no content to separate from, so no divider.
+              borderBottom={hasConversation ? '1px solid' : 'none'}
               borderColor="base.divider.medium"
             >
-              <Flex flex={1} alignItems="center" minWidth={0} gap="11px">
-                <Box
+              <Flex flex={1} alignItems="center" minWidth={0} gap={2}>
+                <Flex
                   as="button"
                   type="button"
                   aria-label="Close"
-                  display="flex"
+                  boxSize={8}
                   flexShrink={0}
-                  ml="-6px"
+                  ml={-1.5}
+                  alignItems="center"
+                  justifyContent="center"
+                  borderRadius="full"
                   layerStyle="focusRing.default"
+                  _hover={{ bg: 'interaction.muted.neutral.hover' }}
                   onClick={handleClose}
                 >
-                  <Icon boxSize={6} color="base.content.default" as={BiX} />
-                </Box>
+                  <Icon boxSize={5} color="base.content.default" as={BiX} />
+                </Flex>
 
-                <Text noOfLines={1} fontWeight={500}>
-                  {flowName}
-                </Text>
+                {/* The default start page already says what it is, so it shows no title. */}
+                {showHeaderDetails && flowName && (
+                  <Text textStyle="subhead-1" noOfLines={1}>
+                    {flowName}
+                  </Text>
+                )}
               </Flex>
-              <Tag
-                colorScheme="sub"
-                variant="subtle"
-                size="xs"
-                pointerEvents="none"
-                flexShrink={0}
-              >
-                <TagLeftIcon as={BiInfoCircle} />
-                <TagLabel>This conversation isn&apos;t saved</TagLabel>
-              </Tag>
+              {showHeaderDetails && (
+                <Tooltip
+                  hasArrow
+                  placement="bottom-end"
+                  label="This chat is not saved. Leaving or refreshing the page clears it."
+                >
+                  <Badge
+                    display={{ base: 'none', md: 'inline-flex' }}
+                    flexShrink={0}
+                    tabIndex={0}
+                    style={{
+                      borderRadius: '0.25rem',
+                      background: '#E9EAEE',
+                      color: '#5D6785',
+                    }}
+                  >
+                    <BadgeLeftIcon
+                      as={BiInfoCircle}
+                      style={{ marginRight: '0.25rem' }}
+                    />
+                    Conversation not saved
+                  </Badge>
+                </Tooltip>
+              )}
             </HStack>
           )}
           <Container
@@ -397,10 +430,12 @@ function AiBuilderContent() {
               onAddConnection={flowId ? handleAddConnection : undefined}
               knownFormUrl={prefillFormUrl}
               onConnectForm={pipeCreated ? undefined : handleConnectForm}
+              isAddFormOpen={addFormContext !== null}
               onNewChat={handleNewChat}
               onSelectExistingForm={
                 pipeCreated ? undefined : handleSelectExistingForm
               }
+              onSelectPipe={pipeCreated ? undefined : handleSelectPipe}
               attachedForm={displayedForm}
             />
           </Container>
@@ -482,6 +517,7 @@ function AiBuilderDraftProvider() {
   const {
     flowName,
     output,
+    workflows,
     chatInput,
     chatMessages,
     chatId,
@@ -494,6 +530,7 @@ function AiBuilderDraftProvider() {
       chatInput={chatInput || start}
       chatMessages={chatMessages}
       output={output}
+      workflows={workflows}
       chatId={chatId}
       parameterLabelsByStepId={parameterLabelsByStepId}
       clearPersistedState={clearPersistedState}
