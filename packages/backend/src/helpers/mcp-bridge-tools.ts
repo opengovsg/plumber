@@ -153,7 +153,7 @@ export const createMcpBridgeTools = (
       description:
         "List all available Plumber apps, triggers, and actions with their field schemas. A field's variableTypes, when present, restricts it to upstream variables whose execute_step dataOutMetadata type matches one of the listed values.",
       inputSchema: z.object({}),
-      execute: async (): Promise<IMcpApp[]> => listAppsService(user),
+      execute: async (): Promise<IMcpApp[]> => await listAppsService(user),
     }),
 
     list_columns: tool<{ step_id: string }, ListColumnsResult>({
@@ -167,7 +167,7 @@ export const createMcpBridgeTools = (
           ),
       }),
       execute: async ({ step_id }): Promise<ListColumnsResult> =>
-        listColumnsService({ user, stepId: step_id }),
+        await listColumnsService({ user, stepId: step_id }),
     }),
 
     get_flow: tool({
@@ -177,7 +177,7 @@ export const createMcpBridgeTools = (
         pipe_id: z.uuid().describe('ID of the pipe to fetch'),
       }),
       execute: async ({ pipe_id }): Promise<McpFlow> =>
-        getFlowService({ user, pipeId: pipe_id }),
+        await getFlowService({ user, pipeId: pipe_id }),
     }),
 
     create_tile: tool({
@@ -514,7 +514,7 @@ export const createMcpBridgeTools = (
           ),
       }),
       execute: async ({ form_url }): Promise<McpFormSchemaResult> =>
-        getFormSchemaService(form_url),
+        await getFormSchemaService(form_url),
     }),
 
     register_connection: tool({

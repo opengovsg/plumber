@@ -81,7 +81,7 @@ class ExecutionStep extends BaseExecutionStep {
             ),
           }
 
-    return ExecutionStep.query()
+    return await ExecutionStep.query()
       .where('execution_id', executionId)
       .where('app_key', 'toolbox')
       .where('key', 'forEach')
@@ -89,7 +89,7 @@ class ExecutionStep extends BaseExecutionStep {
   }
 
   static async getIterationSteps(executionId: string, iteration: number) {
-    return ExecutionStep.query()
+    return await ExecutionStep.query()
       .select('execution_steps.*', 'latest_steps.min_created_at')
       .with('latest_steps', (builder) => {
         builder

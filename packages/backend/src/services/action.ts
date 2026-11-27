@@ -268,7 +268,7 @@ export const prepareActionExecution = async (
     metadata.isLastStep = true
   }
 
-  const app = await step.getApp()
+  const app = step.getApp()
 
   if (!app) {
     throw new Error(`App not found for step: ${step.id}`)
@@ -303,7 +303,7 @@ export const prepareActionExecution = async (
       }
     })
 
-  const actionCommand = await step.getActionCommand()
+  const actionCommand = step.getActionCommand()
 
   if (!actionCommand) {
     throw new Error(`Action command not found for step: ${step.id}`)
@@ -532,7 +532,7 @@ export const resolveNextStep = async ({
 export const resolveLockKey = async (
   $: IGlobalVariable,
 ): Promise<string | null> =>
-  $.app.queue?.getLockKey ? $.app.queue.getLockKey($) : null
+  $.app.queue?.getLockKey ? await $.app.queue.getLockKey($) : null
 
 const BLOCKED_RUN_ERRORS: Record<BlockedRunReason, StepErrorOptions> = {
   'nested-for-each': {

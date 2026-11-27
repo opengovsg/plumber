@@ -5,7 +5,7 @@ import express from 'express'
 
 import appConfig from '@/config/app'
 
-const webUIHandler = async (app: Application) => {
+const webUIHandler = (app: Application) => {
   if (appConfig.serveWebAppSeparately) {
     return
   }

@@ -17,7 +17,7 @@ import type { Knex } from 'knex'
  * resets it defensively in case a future cleanup script ever does.
  */
 export const up = async (knex: Knex): Promise<void> =>
-  knex.schema.createTable('email_suppression', (table) => {
+  await knex.schema.createTable('email_suppression', (table) => {
     // email is the natural primary key — there is exactly one suppression row
     // per address and every access path looks up by email. .primary() implies
     // NOT NULL + UNIQUE, so no separate unique constraint is needed.
@@ -36,4 +36,4 @@ export const up = async (knex: Knex): Promise<void> =>
   })
 
 export const down = async (knex: Knex): Promise<void> =>
-  knex.schema.dropTable('email_suppression')
+  await knex.schema.dropTable('email_suppression')

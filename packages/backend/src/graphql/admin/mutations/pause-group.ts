@@ -18,7 +18,7 @@ const pauseGroup: NonNullable<AdminMutationResolvers['pauseGroup']> = async (
     throw new Error(`Queue ${queueName} not found`)
   }
 
-  return queue.pauseGroup(groupId)
+  return await queue.pauseGroup(groupId)
 }
 
 export default pauseGroup

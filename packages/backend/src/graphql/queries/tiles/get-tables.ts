@@ -16,7 +16,7 @@ const getTables: NonNullable<QueryResolvers['getTables']> = async (
     })
     .orderBy('last_accessed_at', 'desc')
 
-  return paginate(tables, limit, offset)
+  return await paginate(tables, limit, offset)
 }
 
 export default getTables

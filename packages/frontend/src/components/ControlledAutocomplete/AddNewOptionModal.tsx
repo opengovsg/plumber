@@ -254,7 +254,7 @@ const AddNewOptionalModal = ({
     : null
 
   const onFormSubmit = useCallback(
-    async (event: FormEvent<HTMLFormElement>) => {
+    (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault()
 
       if (!trimmedInputValue) {

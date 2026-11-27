@@ -4,7 +4,7 @@ import type { Resolvers } from '../__generated__/types.generated'
 
 type TableMetadataResolver = NonNullable<Resolvers['TableMetadata']>
 
-const databaseType: TableMetadataResolver['databaseType'] = async (parent) =>
+const databaseType: TableMetadataResolver['databaseType'] = (parent) =>
   parent.db
 
 const columns: TableMetadataResolver['columns'] = async (parent) => {

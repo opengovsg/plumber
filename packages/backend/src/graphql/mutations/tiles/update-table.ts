@@ -108,7 +108,7 @@ const updateTable: NonNullable<MutationResolvers['updateTable']> = async (
             )
           }
 
-          return limit(() =>
+          return await limit(() =>
             table
               .$relatedQuery('columns', trx)
               .patchAndFetchById(id, patch)

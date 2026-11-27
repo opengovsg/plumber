@@ -82,7 +82,7 @@ export default function SearchBar({ table, rowVirtualizer }: SearchBarProps) {
     }
   }, [searchBarShortcut])
 
-  const search = useCallback(async () => {
+  const search = useCallback(() => {
     startTransition(() => {
       const lowercasedSearchString = tempSearchString.toLowerCase()
       tableMeta.setSearchString(lowercasedSearchString)
@@ -144,7 +144,7 @@ export default function SearchBar({ table, rowVirtualizer }: SearchBarProps) {
     tempSearchString,
   ])
 
-  const searchReverse = useCallback(async () => {
+  const searchReverse = useCallback(() => {
     startTransition(() => {
       const lowercasedSearchString = tempSearchString.toLowerCase()
       tableMeta.setSearchString(lowercasedSearchString)
