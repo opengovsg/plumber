@@ -44,11 +44,15 @@ let root: ReturnType<typeof createRoot>
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  window.matchMedia = vi.fn().mockReturnValue({
-    matches: false,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-  })
+  window.matchMedia = vi.fn<typeof window.matchMedia>().mockReturnValue(
+    Object.assign(new EventTarget(), {
+      matches: false,
+      media: '',
+      onchange: null,
+      addListener: vi.fn<MediaQueryList['addListener']>(),
+      removeListener: vi.fn<MediaQueryList['removeListener']>(),
+    }),
+  )
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
