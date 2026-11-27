@@ -1,43 +1,42 @@
 import { createPrivateKey, generateKeyPairSync } from 'node:crypto'
 
+import { custom, generators, Issuer, TokenSet } from 'openid-client'
+import type { IdTokenClaims } from 'openid-client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({
-  discover: vi.fn(),
-  clientConstructor: vi.fn(),
-  authorizationUrl: vi.fn(),
-  callback: vi.fn(),
-  claims: vi.fn(),
-  state: vi.fn<(bytes?: number) => string>(() => 'generated-state'),
-  nonce: vi.fn<(bytes?: number) => string>(() => 'generated-nonce'),
-  codeVerifier: vi.fn<(bytes?: number) => string>(() => 'generated-verifier'),
-  codeChallenge: vi.fn<(verifier: string) => string>(
-    () => 'generated-challenge',
-  ),
-}))
+const SSO_ISSUER = 'https://one.gov.sg/api/auth'
 
-vi.mock(import('openid-client'), () => {
-  class Client {
-    authorizationUrl = mocks.authorizationUrl
-    callback = mocks.callback
-  }
-
-  class Issuer {
-    Client = Client
-    metadata = { issuer: 'https://one.gov.sg/api/auth' }
-    static discover = mocks.discover
-  }
-
-  return {
-    Issuer,
-    generators: {
-      state: mocks.state,
-      nonce: mocks.nonce,
-      codeVerifier: mocks.codeVerifier,
-      codeChallenge: mocks.codeChallenge,
-    },
-  }
+const ssoIssuer = new Issuer({
+  issuer: SSO_ISSUER,
+  authorization_endpoint: `${SSO_ISSUER}/oauth2/authorize`,
+  token_endpoint: `${SSO_ISSUER}/oauth2/token`,
 })
+
+// Builds real clients for the real issuer, so the test sees each client's construction arguments.
+const buildSsoClient = vi.fn<Issuer['Client']>()
+
+// oxlint-disable-next-line eslint/prefer-arrow-callback -- the source calls the mock with `new`, which an arrow function rejects.
+buildSsoClient.mockImplementation(function buildClient(...args) {
+  return new ssoIssuer.Client(...args)
+})
+
+// Discovery fetches the issuer's metadata over the network.
+const discoveredIssuer = (issuer: string): Issuer => ({
+  metadata: { issuer },
+  Client: buildSsoClient,
+  FAPI1Client: ssoIssuer.FAPI1Client,
+  [custom.http_options]: ssoIssuer[custom.http_options],
+})
+
+// claims() decodes the id_token payload without verifying it.
+const tokenSetWithClaims = (claims: IdTokenClaims): TokenSet =>
+  new TokenSet({
+    id_token: [
+      'e30',
+      Buffer.from(JSON.stringify(claims)).toString('base64url'),
+      '',
+    ].join('.'),
+  })
 
 const { privateKey: TEST_PRIVATE_KEY } = generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -66,41 +65,44 @@ vi.mock(import('@/config/app'), () => ({
   },
 }))
 
+const spyOnOpenIdClient = () => {
+  vi.spyOn(generators, 'state').mockReturnValue('generated-state')
+  vi.spyOn(generators, 'nonce').mockReturnValue('generated-nonce')
+  vi.spyOn(generators, 'codeVerifier').mockReturnValue('generated-verifier')
+  vi.spyOn(generators, 'codeChallenge').mockReturnValue('generated-challenge')
+
+  return {
+    discover: vi
+      .spyOn(Issuer, 'discover')
+      .mockResolvedValue(discoveredIssuer(SSO_ISSUER)),
+    authorizationUrl: vi.spyOn(ssoIssuer.Client.prototype, 'authorizationUrl'),
+    // The real callback exchanges the code with the token endpoint over the network.
+    callback: vi
+      .spyOn(ssoIssuer.Client.prototype, 'callback')
+      .mockResolvedValue(
+        tokenSetWithClaims({
+          iss: 'https://one.gov.sg/api/auth',
+          sub: 'officer@agency.gov.sg',
+          aud: 'plumber-test',
+          exp: 1,
+          iat: 1,
+          nonce: 'generated-nonce',
+          email: 'officer@agency.gov.sg',
+        }),
+      ),
+  }
+}
+
+let openIdClient: ReturnType<typeof spyOnOpenIdClient>
+
 describe('SsoClient', () => {
   beforeEach(() => {
-    mocks.discover.mockResolvedValue({
-      metadata: { issuer: 'https://one.gov.sg/api/auth' },
-      Client: function Client(...args: unknown[]): {
-        authorizationUrl: typeof mocks.authorizationUrl
-        callback: typeof mocks.callback
-      } {
-        mocks.clientConstructor(...args)
-
-        return {
-          authorizationUrl: mocks.authorizationUrl,
-          callback: mocks.callback,
-        }
-      },
-    })
-    mocks.authorizationUrl.mockReturnValue(
-      'https://one.gov.sg/api/auth/oauth2/authorize?scope=openid%20email',
-    )
-    mocks.callback.mockResolvedValue({
-      claims: mocks.claims,
-    })
-    mocks.claims.mockReturnValue({
-      iss: 'https://one.gov.sg/api/auth',
-      sub: 'officer@agency.gov.sg',
-      aud: 'plumber-test',
-      exp: 1,
-      iat: 1,
-      nonce: 'generated-nonce',
-      email: 'officer@agency.gov.sg',
-    })
+    openIdClient = spyOnOpenIdClient()
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
+    vi.restoreAllMocks()
+    buildSsoClient.mockClear()
     vi.resetModules()
   })
 
@@ -108,7 +110,7 @@ describe('SsoClient', () => {
     const { ssoClient } = await import('../sso-client')
     const result = await ssoClient.createAuthorizationRequest()
 
-    expect(mocks.authorizationUrl).toHaveBeenCalledWith(
+    expect(openIdClient.authorizationUrl).toHaveBeenCalledWith(
       expect.objectContaining({
         scope: 'openid email',
         code_challenge_method: 'S256',
@@ -125,28 +127,23 @@ describe('SsoClient', () => {
   })
 
   it('rejects a discovery document whose issuer is not the configured issuer', async () => {
-    mocks.discover.mockResolvedValue({
-      metadata: { issuer: 'https://one.gov.sg' },
-      Client: function Client() {
-        mocks.clientConstructor()
-
-        return {}
-      },
-    })
+    openIdClient.discover.mockResolvedValue(
+      discoveredIssuer('https://one.gov.sg'),
+    )
 
     const { ssoClient } = await import('../sso-client')
 
     await expect(ssoClient.createAuthorizationRequest()).rejects.toThrow(
       'SSO discovery issuer mismatch',
     )
-    expect(mocks.clientConstructor).not.toHaveBeenCalled()
+    expect(buildSsoClient).not.toHaveBeenCalled()
   })
 
   it('authenticates with private_key_jwt using the configured private JWK', async () => {
     const { ssoClient } = await import('../sso-client')
     await ssoClient.createAuthorizationRequest()
 
-    expect(mocks.clientConstructor).toHaveBeenCalledWith(
+    expect(buildSsoClient).toHaveBeenCalledWith(
       expect.objectContaining({
         client_id: 'plumber-test',
         token_endpoint_auth_method: 'private_key_jwt',
@@ -154,9 +151,7 @@ describe('SsoClient', () => {
       }),
       { keys: [TEST_PRIVATE_JWK] },
     )
-    expect(mocks.clientConstructor.mock.calls[0][0]).not.toHaveProperty(
-      'client_secret',
-    )
+    expect(buildSsoClient.mock.calls[0][0]).not.toHaveProperty('client_secret')
   })
 
   it('passes nonce, state, and code_verifier checks to client.callback', async () => {
@@ -171,7 +166,7 @@ describe('SsoClient', () => {
       codeVerifier: 'generated-verifier',
     })
 
-    expect(mocks.callback).toHaveBeenCalledWith(
+    expect(openIdClient.callback).toHaveBeenCalledWith(
       'http://localhost:3001/login/sso/redirect',
       {
         code: 'code',
@@ -216,15 +211,17 @@ describe('SsoClient', () => {
   })
 
   it('rejects when id_token claims.iss does not match the configured issuer', async () => {
-    mocks.claims.mockReturnValue({
-      iss: 'https://evil.example/auth',
-      sub: 'officer@agency.gov.sg',
-      aud: 'plumber-test',
-      exp: 1,
-      iat: 1,
-      nonce: 'generated-nonce',
-      email: 'officer@agency.gov.sg',
-    })
+    openIdClient.callback.mockResolvedValue(
+      tokenSetWithClaims({
+        iss: 'https://evil.example/auth',
+        sub: 'officer@agency.gov.sg',
+        aud: 'plumber-test',
+        exp: 1,
+        iat: 1,
+        nonce: 'generated-nonce',
+        email: 'officer@agency.gov.sg',
+      }),
+    )
 
     const { ssoClient } = await import('../sso-client')
     await ssoClient.createAuthorizationRequest()
@@ -241,15 +238,17 @@ describe('SsoClient', () => {
   })
 
   it('rejects multi-audience id_tokens', async () => {
-    mocks.claims.mockReturnValue({
-      iss: 'https://one.gov.sg/api/auth',
-      sub: 'officer@agency.gov.sg',
-      aud: ['plumber-test', 'another-client'],
-      exp: 1,
-      iat: 1,
-      nonce: 'generated-nonce',
-      email: 'officer@agency.gov.sg',
-    })
+    openIdClient.callback.mockResolvedValue(
+      tokenSetWithClaims({
+        iss: 'https://one.gov.sg/api/auth',
+        sub: 'officer@agency.gov.sg',
+        aud: ['plumber-test', 'another-client'],
+        exp: 1,
+        iat: 1,
+        nonce: 'generated-nonce',
+        email: 'officer@agency.gov.sg',
+      }),
+    )
 
     const { ssoClient } = await import('../sso-client')
     await ssoClient.createAuthorizationRequest()
@@ -266,15 +265,17 @@ describe('SsoClient', () => {
   })
 
   it('rejects blank email claims', async () => {
-    mocks.claims.mockReturnValue({
-      iss: 'https://one.gov.sg/api/auth',
-      sub: 'officer@agency.gov.sg',
-      aud: 'plumber-test',
-      exp: 1,
-      iat: 1,
-      nonce: 'generated-nonce',
-      email: '   ',
-    })
+    openIdClient.callback.mockResolvedValue(
+      tokenSetWithClaims({
+        iss: 'https://one.gov.sg/api/auth',
+        sub: 'officer@agency.gov.sg',
+        aud: 'plumber-test',
+        exp: 1,
+        iat: 1,
+        nonce: 'generated-nonce',
+        email: '   ',
+      }),
+    )
 
     const { ssoClient } = await import('../sso-client')
     await ssoClient.createAuthorizationRequest()
