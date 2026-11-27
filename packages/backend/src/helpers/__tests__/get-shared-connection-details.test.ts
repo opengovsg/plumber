@@ -1,21 +1,54 @@
 import type { IStep } from '@plumber/types'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import App from '@/models/app'
-import Connection from '@/models/connection'
-import TableMetadata from '@/models/table-metadata'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording, RecordedQuery } from '@/test/record-queries'
 
 import { getConnectionDetails } from '../get-shared-connection-details'
 
 vi.mock(import('@/models/app'))
 
-vi.mock(import('@/models/connection'))
+const SELECT_CONNECTIONS = 'select id from connections '
+const SELECT_TABLES = 'select id from table_metadata '
 
-vi.mock(import('@/models/table-metadata'))
+// Answers an id lookup with the bound ids found in `existing`, or with every bound id.
+const answerIdLookup = (
+  { bindings }: RecordedQuery,
+  existing: string[] | undefined,
+) => ({
+  rows: z
+    .array(z.string())
+    .parse(bindings)
+    .filter((id) => existing?.includes(id) ?? true)
+    .map((id) => ({ id })),
+})
 
 describe(getConnectionDetails, () => {
+  let modelQueries: QueryRecording
+  // The ids still in the database. Undefined means every requested id exists.
+  let existingConnectionIds: string[] | undefined
+  let existingTableIds: string[] | undefined
+
+  const queriesStartingWith = (prefix: string) =>
+    modelQueries.queries
+      .filter(({ statement }) => statement.startsWith(prefix))
+      .map(({ bindings }) => bindings)
+
   beforeEach(() => {
     vi.clearAllMocks()
+    existingConnectionIds = undefined
+    existingTableIds = undefined
+    modelQueries = recordModelQueries((query) => {
+      if (query.statement.startsWith(SELECT_CONNECTIONS)) {
+        return answerIdLookup(query, existingConnectionIds)
+      }
+
+      if (query.statement.startsWith(SELECT_TABLES)) {
+        return answerIdLookup(query, existingTableIds)
+      }
+    })
 
     // Default mock: all apps have connections (matches pre-existing behavior)
     vi.mocked(App.getAllAppsWithConnections).mockResolvedValue([
@@ -30,24 +63,10 @@ describe(getConnectionDetails, () => {
       { key: 'slack', auth: {} },
       { key: 'telegram-bot', auth: {} },
     ] as any)
+  })
 
-    // Default mock: all connections exist (optimistic path)
-    vi.mocked(Connection.query).mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      whereIn: vi.fn().mockImplementation((_, ids) =>
-        // Return all requested IDs as existing
-        Promise.resolve(ids.map((id: string) => ({ id }))),
-      ),
-    } as any)
-
-    // Default mock: all tables exist (optimistic path)
-    vi.mocked(TableMetadata.query).mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      whereIn: vi.fn().mockImplementation((_, ids) =>
-        // Return all requested IDs as existing
-        Promise.resolve(ids.map((id: string) => ({ id }))),
-      ),
-    } as any)
+  afterEach(() => {
+    modelQueries.restore()
   })
 
   const createMockStep = (overrides: Partial<IStep> = {}): IStep => ({
@@ -368,15 +387,8 @@ describe(getConnectionDetails, () => {
         }),
       ]
 
-      // Mock Connection.query to return only the existing connection
-      vi.mocked(Connection.query).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        whereIn: vi.fn().mockResolvedValue([
-          { id: 'existing-connection-id' },
-          // deleted-connection-id is not returned
-          // deleted-excel-connection-id is not returned
-        ]),
-      } as any)
+      // Only the existing connection is still in the database
+      existingConnectionIds = ['existing-connection-id']
 
       const result = await getConnectionDetails(steps)
 
@@ -388,8 +400,14 @@ describe(getConnectionDetails, () => {
         table: [],
       })
 
-      // Verify that Connection.query was called with the correct connection IDs
-      expect(Connection.query).toHaveBeenCalled()
+      // Verify that the connections lookup was made with the correct connection IDs
+      expect(queriesStartingWith(SELECT_CONNECTIONS)).toStrictEqual([
+        [
+          'existing-connection-id',
+          'deleted-connection-id',
+          'deleted-excel-connection-id',
+        ],
+      ])
     })
 
     it('should filter out deleted tables', async () => {
@@ -408,15 +426,8 @@ describe(getConnectionDetails, () => {
         }),
       ]
 
-      // Mock TableMetadata.query to return only the existing table
-      vi.mocked(TableMetadata.query).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        whereIn: vi.fn().mockResolvedValue([
-          { id: 'existing-table-id' },
-          // deleted-table-id is not returned
-          // another-deleted-table-id is not returned
-        ]),
-      } as any)
+      // Only the existing table is still in the database
+      existingTableIds = ['existing-table-id']
 
       const result = await getConnectionDetails(steps)
 
@@ -426,8 +437,10 @@ describe(getConnectionDetails, () => {
         table: ['existing-table-id'],
       })
 
-      // Verify that TableMetadata.query was called
-      expect(TableMetadata.query).toHaveBeenCalled()
+      // Verify that the tables lookup was made
+      expect(queriesStartingWith(SELECT_TABLES)).toStrictEqual([
+        ['existing-table-id', 'deleted-table-id', 'another-deleted-table-id'],
+      ])
     })
 
     it('should filter out both deleted connections and deleted tables', async () => {
@@ -452,17 +465,9 @@ describe(getConnectionDetails, () => {
         }),
       ]
 
-      // Mock Connection.query to return only the existing connection
-      vi.mocked(Connection.query).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        whereIn: vi.fn().mockResolvedValue([{ id: 'existing-connection-id' }]),
-      } as any)
-
-      // Mock TableMetadata.query to return only the existing table
-      vi.mocked(TableMetadata.query).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        whereIn: vi.fn().mockResolvedValue([{ id: 'existing-table-id' }]),
-      } as any)
+      // Only the existing connection and table are still in the database
+      existingConnectionIds = ['existing-connection-id']
+      existingTableIds = ['existing-table-id']
 
       const result = await getConnectionDetails(steps)
 
@@ -474,9 +479,13 @@ describe(getConnectionDetails, () => {
         table: ['existing-table-id'],
       })
 
-      // Verify that both queries were called
-      expect(Connection.query).toHaveBeenCalled()
-      expect(TableMetadata.query).toHaveBeenCalled()
+      // Verify that both lookups were made
+      expect(queriesStartingWith(SELECT_CONNECTIONS)).toStrictEqual([
+        ['existing-connection-id', 'deleted-connection-id'],
+      ])
+      expect(queriesStartingWith(SELECT_TABLES)).toStrictEqual([
+        ['existing-table-id', 'deleted-table-id'],
+      ])
     })
 
     it('should handle mix of apps with and without parameterKey defined', async () => {
