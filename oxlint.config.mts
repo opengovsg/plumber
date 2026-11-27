@@ -195,7 +195,6 @@ export default defineConfig({
         'packages/backend/src/workers/__tests__/action.itest.ts',
         'packages/backend/src/workers/__tests__/flow.itest.ts',
         'packages/backend/src/workers/__tests__/m365-batch.itest.ts',
-        'packages/backend/src/workers/__tests__/trigger.itest.ts',
       ],
       rules: {
         'landmines-testing/no-test-doubles': 'off',
