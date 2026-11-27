@@ -5,7 +5,7 @@ import type {
   IGlobalVariable,
   IJSONObject,
 } from '@plumber/types'
-import { fromPartial } from '@total-typescript/shoehorn'
+import { fromAny, fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
@@ -193,9 +193,7 @@ describe('new submission trigger', () => {
 
     it('throws an internal StepError when test run metadata is invalid', async () => {
       await expect(
-        trigger.testRun!($, { preferMock: 'yes' } as unknown as {
-          preferMock: boolean
-        }),
+        trigger.testRun!($, fromAny({ preferMock: 'yes' })),
       ).rejects.toMatchObject({
         message: expect.stringContaining('"name":"Something went wrong"'),
         kind: 'internal',

@@ -105,15 +105,13 @@ describe('Form environment handling', () => {
     // We mock formsgSdk constructor to return the mode, so we just check that.
 
     it('returns prod sdk if the input environment is prod', () => {
-      const sdkMode = getSdk('prod') as unknown as string
-      expect(sdkMode).toStrictEqual('production')
+      expect(getSdk('prod')).toStrictEqual('production')
     })
 
     it.each(['stg', 'uat'] as const)(
       'returns staging sdk if the input environment is not prod',
       (env) => {
-        const sdkMode = getSdk(env) as unknown as string
-        expect(sdkMode).toStrictEqual('staging')
+        expect(getSdk(env)).toStrictEqual('staging')
       },
     )
   })

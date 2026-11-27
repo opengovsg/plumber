@@ -122,13 +122,15 @@ describe(isSilentStreamPhase, () => {
         type: 'data-stepUpdate',
         data: { stepId: 'step-1', parameters: {} },
       },
-    ]
+    ] as const
 
     for (const lastPart of lastParts) {
-      const message = buildMessage([
-        { type: 'text', text: 'One moment' },
-        lastPart,
-      ] as unknown as CustomUIMessage['parts'])
+      const message = buildMessage(
+        fromPartial<CustomUIMessage['parts']>([
+          { type: 'text', text: 'One moment' },
+          lastPart,
+        ]),
+      )
 
       expect(isSilentStreamPhase(message)).toBe(true)
     }
