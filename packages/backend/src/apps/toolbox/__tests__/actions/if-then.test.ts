@@ -1,5 +1,11 @@
+// Avoid cyclic imports when importing toolboxApp
+import '@/apps'
 import type { IGlobalVariable, IJSONObject } from '@plumber/types'
+import type { QueryResultRow } from 'pg'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import toolboxApp from '../..'
 import ifThenAction from '../../actions/if-then'
@@ -197,33 +203,33 @@ const NESTED_BRANCH_PIPE_STEPS = [
 ]
 
 const mocks = vi.hoisted(() => ({
-  stepQueryResult: vi.fn(),
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      where: vi.fn(() => ({
-        orderBy: vi.fn(() => ({
-          throwIfNotFound: mocks.stepQueryResult,
-        })),
-      })),
-    })),
-  },
 }))
 
 describe('If-then', () => {
   let $: IGlobalVariable
+  // The pipe's steps, which the action reads in position order.
+  let flowSteps: QueryResultRow[] = []
+  let stepQueries: QueryRecording
+
+  beforeEach(() => {
+    stepQueries = recordModelQueries(({ statement, bindings }) =>
+      statement.startsWith('select steps.* from steps') &&
+      bindings.includes('fake-pipe')
+        ? { rows: flowSteps }
+        : undefined,
+    )
+  })
 
   afterEach(() => {
+    stepQueries.restore()
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
 
   describe('pipes without nested branches', () => {
     beforeEach(() => {
-      mocks.stepQueryResult.mockResolvedValue(FLAT_PIPE_STEPS)
+      flowSteps = FLAT_PIPE_STEPS
 
       $ = {
         flow: {
@@ -313,7 +319,7 @@ describe('If-then', () => {
       // Exclude all of branch-2 from pipe for this test. getStepIdToSkipTo
       // pre-queries to read the step's config, then the legacy engine queries
       // again on the marker-less path — so both reads need the same steps.
-      mocks.stepQueryResult.mockResolvedValue(FLAT_PIPE_STEPS.slice(0, 3))
+      flowSteps = FLAT_PIPE_STEPS.slice(0, 3)
       const result = await ifThenAction.run!($)
 
       expect(result).toStrictEqual({
@@ -376,7 +382,7 @@ describe('If-then', () => {
 
   describe('pipes with nested branches', () => {
     beforeEach(() => {
-      mocks.stepQueryResult.mockResolvedValue(NESTED_BRANCH_PIPE_STEPS)
+      flowSteps = NESTED_BRANCH_PIPE_STEPS
 
       $ = {
         flow: {
