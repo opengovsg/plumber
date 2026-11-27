@@ -1,20 +1,23 @@
 import type { IActionJobData, StepErrorKind } from '@plumber/types'
 import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import type { JobPro } from '@taskforcesh/bullmq-pro'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { QueryResultRow } from 'pg'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import RetriableError from '@/errors/retriable-error'
 import StepError, { keepErrorKindViaCause } from '@/errors/step'
 import { MAXIMUM_JOB_ATTEMPTS } from '@/helpers/default-job-configuration'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import { handleFailedJob } from '../helpers/handle-failed-job'
 
 const mocks = vi.hoisted(() => ({
-  loggerInfo: vi.fn(),
-  loggerError: vi.fn(),
-  setStatus: vi.fn(),
-  findStepById: vi.fn(),
-  findFlowById: vi.fn(),
+  loggerInfo: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  setStatus:
+    vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
@@ -28,22 +31,15 @@ vi.mock(import('@/models/execution'), () => ({
   default: { setStatus: mocks.setStatus },
 }))
 
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: () => ({
-      findById: mocks.findStepById,
-      withSoftDeleted: () => ({ findById: mocks.findStepById }),
-    }),
-  },
-}))
-
-vi.mock(import('@/models/flow'), () => ({
-  default: { query: () => ({ findById: mocks.findFlowById }) },
-}))
-
 vi.mock(import('@/helpers/generate-error-email'), () => ({
-  isErrorEmailAlreadySent: vi.fn(),
-  sendErrorEmail: vi.fn(),
+  isErrorEmailAlreadySent:
+    vi.fn<
+      (typeof import('@/helpers/generate-error-email'))['isErrorEmailAlreadySent']
+    >(),
+  sendErrorEmail:
+    vi.fn<
+      (typeof import('@/helpers/generate-error-email'))['sendErrorEmail']
+    >(),
 }))
 
 const JOB = {
@@ -60,18 +56,41 @@ const makeFailedJobError = (cause?: unknown): UnrecoverableError => {
   return err
 }
 
+// The typed error calls only expose winston's last overload, (infoObject: object).
+const errorLogCall = z
+  .tuple([z.string(), z.record(z.string(), z.unknown())])
+  .rest(z.unknown())
+
 const getFailureLogs = () =>
-  mocks.loggerError.mock.calls.filter(
-    ([, meta]) => meta?.event === 'action-job-failed',
-  )
+  mocks.loggerError.mock.calls.flatMap((call) => {
+    const parsed = errorLogCall.safeParse(call)
+
+    return parsed.success && parsed.data[1].event === 'action-job-failed'
+      ? [parsed.data]
+      : []
+  })
+
+const isStepLookup = (statement: string) =>
+  statement.startsWith('select steps.* from steps')
 
 describe('handleFailedJob failure log', () => {
+  let modelQueries: QueryRecording
+  // The job's step row. Undefined makes the step lookup fail.
+  let stepRow: QueryResultRow | undefined
+
+  // The flow lookup is out of scope, so it fails like any unanswered query.
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.findStepById.mockResolvedValue({ appKey: 'postman' })
-    mocks.findFlowById.mockImplementation(() => {
-      throw new Error('flow lookup is out of scope')
-    })
+    stepRow = { id: 'step-1', app_key: 'postman' }
+    modelQueries = recordModelQueries(({ statement, bindings }) =>
+      isStepLookup(statement) && stepRow && bindings.includes('step-1')
+        ? { rows: [stepRow] }
+        : undefined,
+    )
+  })
+
+  afterEach(() => {
+    modelQueries.restore()
   })
 
   it.each<StepErrorKind>(['config', 'third-party', 'internal'])(
@@ -162,7 +181,7 @@ describe('handleFailedJob failure log', () => {
   })
 
   it('logs without appKey when the step lookup fails', async () => {
-    mocks.findStepById.mockRejectedValue(new Error('db down'))
+    stepRow = undefined
 
     await handleFailedJob(JOB, makeFailedJobError(), 'queue')
 
@@ -193,7 +212,9 @@ describe('handleFailedJob failure log', () => {
         }),
       ],
     ])
-    expect(mocks.findStepById).not.toHaveBeenCalled()
+    expect(
+      modelQueries.queries.filter(({ statement }) => isStepLookup(statement)),
+    ).toStrictEqual([])
     expect(mocks.setStatus).not.toHaveBeenCalled()
   })
 })
