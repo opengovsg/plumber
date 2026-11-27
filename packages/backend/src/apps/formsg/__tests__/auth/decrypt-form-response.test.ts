@@ -1,3 +1,4 @@
+import type { FormField } from '@opengovsg/formsg-sdk/dist/types'
 import type { IGlobalVariable, IRequest } from '@plumber/types'
 import { Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -14,6 +15,12 @@ LuxonSettings.defaultZone = 'Asia/Singapore'
 
 LuxonSettings.defaultLocale = 'en-SG'
 
+// v1 FormSG responses carry isUserVerified, which the SDK's FormField type does not declare.
+const withUserVerified = <Field extends FormField>(
+  field: Field,
+  isUserVerified: boolean,
+) => ({ ...field, isUserVerified })
+
 const SUCCESS_DECRYPT_RESPONSE = {
   verified: true,
   internalId: 'submissionId',
@@ -26,32 +33,24 @@ const FAILED_DECRYPT_RESPONSE = {
 
 // mocks hoisted here so that they can be used in import mocks
 const mocks = vi.hoisted(() => {
-  const webhooksAuthenticate = vi.fn()
-  const cryptoDecrypt = vi.fn()
-  const cryptoDecryptWithAttachments = vi.fn()
-
-  const mockSdk = {
-    webhooks: {
-      authenticate: webhooksAuthenticate,
-    },
-    crypto: {
-      decrypt: cryptoDecrypt,
-      decryptWithAttachments: cryptoDecryptWithAttachments,
-    },
-  }
+  type FormSgSdk = ReturnType<
+    (typeof import('../../common/form-env'))['getSdk']
+  >
 
   return {
-    webhooksAuthenticate,
-    cryptoDecrypt,
-    cryptoDecryptWithAttachments,
+    webhooksAuthenticate: vi.fn<FormSgSdk['webhooks']['authenticate']>(),
+    cryptoDecrypt: vi.fn<FormSgSdk['crypto']['decrypt']>(),
+    cryptoDecryptWithAttachments:
+      vi.fn<FormSgSdk['crypto']['decryptWithAttachments']>(),
     consoleError:
       vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
     consoleWarn:
       vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
     consoleInfo:
       vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
-    getSdk: vi.fn(() => mockSdk),
-    parseFormEnv: vi.fn(),
+    getSdk: vi.fn<(typeof import('../../common/form-env'))['getSdk']>(),
+    parseFormEnv:
+      vi.fn<(typeof import('../../common/form-env'))['parseFormEnv']>(),
     whitelistEmails: vi
       .fn<(emails: string[]) => Promise<string[]>>()
       .mockResolvedValue([]),
@@ -82,10 +81,17 @@ vi.mock(import('../../auth/helpers/store-attachment-in-s3'), () => ({
   default: mocks.storeAttachmentInS3,
 }))
 
-vi.mock(import('../../common/form-env'), () => ({
-  getSdk: mocks.getSdk,
-  parseFormEnv: mocks.parseFormEnv,
-}))
+vi.mock(import('../../common/form-env'), async (importOriginal) => {
+  const actual = await importOriginal()
+  // A real SDK keeps getSdk's full type. Only its crypto and signature calls are replaced.
+  const sdk = actual.getSdk('prod')
+  sdk.webhooks.authenticate = mocks.webhooksAuthenticate
+  sdk.crypto.decrypt = mocks.cryptoDecrypt
+  sdk.crypto.decryptWithAttachments = mocks.cryptoDecryptWithAttachments
+  mocks.getSdk.mockReturnValue(sdk)
+
+  return { getSdk: mocks.getSdk, parseFormEnv: mocks.parseFormEnv }
+})
 
 describe('decrypt form response', () => {
   let $: IGlobalVariable
@@ -737,7 +743,7 @@ describe('decrypt form response', () => {
         responses: [
           {
             _id: 'textField',
-            fieldType: 'text',
+            fieldType: 'textfield',
             question: 'What is your name?',
             answer: 'John\u0000 Tan\u0000',
           },
@@ -751,7 +757,7 @@ describe('decrypt form response', () => {
         expect.objectContaining({
           fields: {
             textField: {
-              fieldType: 'text',
+              fieldType: 'textfield',
               question: 'What is your name?',
               answer: 'John Tan',
               order: 1,
@@ -1021,7 +1027,7 @@ describe('decrypt form response', () => {
             _id: 'signatureField',
             fieldType: 'signature',
             question: 'Please sign here',
-            answerArray: [1.1, 1.2, 1.3],
+            answerArray: ['1.1', '1.2', '1.3'],
           },
         ],
       })
@@ -1079,14 +1085,16 @@ describe('decrypt form response', () => {
       $.flow.hasFileProcessingActions = false
       mocks.cryptoDecrypt.mockReturnValueOnce({
         responses: [
-          {
-            _id: 'emailField',
-            fieldType: 'email',
-            question: 'Email',
-            answer: 'jack@open.gov.sg',
-            isUserVerified: true,
-            signature: 'f=...,v=...,t=...,s=...',
-          },
+          withUserVerified(
+            {
+              _id: 'emailField',
+              fieldType: 'email',
+              question: 'Email',
+              answer: 'jack@open.gov.sg',
+              signature: 'f=...,v=...,t=...,s=...',
+            },
+            true,
+          ),
         ],
       })
 
@@ -1120,13 +1128,15 @@ describe('decrypt form response', () => {
       $.flow.hasFileProcessingActions = false
       mocks.cryptoDecrypt.mockReturnValueOnce({
         responses: [
-          {
-            _id: 'emailField',
-            fieldType: 'email',
-            question: 'Email',
-            answer: 'unverified@open.gov.sg',
-            isUserVerified: false,
-          },
+          withUserVerified(
+            {
+              _id: 'emailField',
+              fieldType: 'email',
+              question: 'Email',
+              answer: 'unverified@open.gov.sg',
+            },
+            false,
+          ),
         ],
       })
 
@@ -1142,7 +1152,7 @@ describe('decrypt form response', () => {
         responses: [
           {
             _id: 'textField',
-            fieldType: 'text',
+            fieldType: 'textfield',
             question: 'What is your name?',
             answer: 'John Tan',
           },
@@ -1159,20 +1169,24 @@ describe('decrypt form response', () => {
       $.flow.hasFileProcessingActions = false
       mocks.cryptoDecrypt.mockReturnValueOnce({
         responses: [
-          {
-            _id: 'emailField1',
-            fieldType: 'email',
-            question: 'Personal email',
-            answer: 'personal@open.gov.sg',
-            isUserVerified: true,
-          },
-          {
-            _id: 'emailField2',
-            fieldType: 'email',
-            question: 'Work email',
-            answer: 'work@open.gov.sg',
-            isUserVerified: true,
-          },
+          withUserVerified(
+            {
+              _id: 'emailField1',
+              fieldType: 'email',
+              question: 'Personal email',
+              answer: 'personal@open.gov.sg',
+            },
+            true,
+          ),
+          withUserVerified(
+            {
+              _id: 'emailField2',
+              fieldType: 'email',
+              question: 'Work email',
+              answer: 'work@open.gov.sg',
+            },
+            true,
+          ),
         ],
       })
 
@@ -1190,13 +1204,15 @@ describe('decrypt form response', () => {
       $.flow.hasFileProcessingActions = false
       mocks.cryptoDecrypt.mockReturnValueOnce({
         responses: [
-          {
-            _id: 'emailField',
-            fieldType: 'email',
-            question: 'Email',
-            answer: 'jack@open.gov.sg',
-            isUserVerified: true,
-          },
+          withUserVerified(
+            {
+              _id: 'emailField',
+              fieldType: 'email',
+              question: 'Email',
+              answer: 'jack@open.gov.sg',
+            },
+            true,
+          ),
         ],
       })
       mocks.whitelistEmails.mockRejectedValueOnce(new Error('db error'))
@@ -1216,13 +1232,15 @@ describe('decrypt form response', () => {
       $.flow.hasFileProcessingActions = false
       mocks.cryptoDecrypt.mockReturnValueOnce({
         responses: [
-          {
-            _id: 'emailField',
-            fieldType: 'email',
-            question: 'Email',
-            answer: 'jack@open.gov.sg',
-            isUserVerified: true,
-          },
+          withUserVerified(
+            {
+              _id: 'emailField',
+              fieldType: 'email',
+              question: 'Email',
+              answer: 'jack@open.gov.sg',
+            },
+            true,
+          ),
         ],
       })
       mocks.whitelistEmails.mockResolvedValueOnce(['jack@open.gov.sg'])
