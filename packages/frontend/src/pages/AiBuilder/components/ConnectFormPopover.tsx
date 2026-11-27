@@ -1,9 +1,8 @@
 import {
   Box,
-  Button,
   Divider,
   Flex,
-  Image,
+  IconButton,
   Input,
   Popover,
   PopoverBody,
@@ -15,6 +14,7 @@ import {
   useDisclosure,
 } from '@chakra-ui/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { MdAdd } from 'react-icons/md'
 
 import { stripFormIdPrefix } from '../helpers'
 
@@ -122,35 +122,24 @@ export default function ConnectFormPopover({
       >
         <Flex display="inline-flex">
           <PopoverTrigger>
-            <Button
-              variant="outline"
-              size="xs"
+            <IconButton
+              aria-label="Connect your form"
+              icon={<MdAdd />}
+              variant="clear"
+              size="sm"
               borderRadius="full"
               color="gray.700"
               bg="gray.50"
-              borderColor="gray.100"
-              _hover={{ bg: 'gray.100', borderColor: 'gray.200' }}
+              _hover={{ bg: 'gray.100' }}
               _active={{ bg: 'gray.100' }}
               _disabled={{
                 bg: 'gray.50',
-                borderColor: 'gray.100',
                 color: 'gray.400',
                 cursor: 'not-allowed',
               }}
-              fontWeight="medium"
-              px={2.5}
-              leftIcon={
-                <Image
-                  src="/apps/formsg/assets/favicon.svg"
-                  boxSize="14px"
-                  alt=""
-                />
-              }
               isDisabled={isStreaming}
               onClick={handleOpen}
-            >
-              Connect your form
-            </Button>
+            />
           </PopoverTrigger>
         </Flex>
       </Tooltip>

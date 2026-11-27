@@ -56,6 +56,10 @@ export default function Step(props: StepProps) {
   const isPending = isActive === false && isConfigured === false
   const approvalBranch = step?.id ? approvalBranches[step.id] : undefined
   const showParams = parameters && (isActive || (isConfigured && isExpanded))
+  // A proposal step has no parameters yet, so its description opens as a dropdown.
+  const hasDescriptionDropdown = Boolean(step?.description) && !isConfigured
+  const isToggleable =
+    (isConfigured && !isActive) || (hasDescriptionDropdown && !isActive)
 
   if (!step) {
     return (
@@ -129,16 +133,11 @@ export default function Step(props: StepProps) {
           <Flex
             {...flowStepStyles.topHeader}
             py={isNested ? 3 : 4}
-            cursor={isConfigured && !isActive ? 'pointer' : 'default'}
-            onClick={
-              isConfigured && !isActive
-                ? () => setIsExpanded((v) => !v)
-                : undefined
-            }
-            {...(isConfigured &&
-              !isActive && {
-                _hover: { bg: 'interaction.muted.neutral.hover' },
-              })}
+            cursor={isToggleable ? 'pointer' : 'default'}
+            onClick={isToggleable ? () => setIsExpanded((v) => !v) : undefined}
+            {...(isToggleable && {
+              _hover: { bg: 'interaction.muted.neutral.hover' },
+            })}
           >
             <StepAppIcon
               isCompleted={isConfigured}
@@ -154,11 +153,10 @@ export default function Step(props: StepProps) {
                 stepName={stepName}
                 displayPosition={step.position}
               />
-              <Text textStyle="body-2">{step.description}</Text>
             </Box>
 
-            {/* Chevron for configured accordion toggle */}
-            {isConfigured && !isActive && (
+            {/* Chevron for the accordion toggle */}
+            {isToggleable && (
               <Icon
                 as={isExpanded ? RiArrowUpSLine : RiArrowDownSLine}
                 boxSize={5}
@@ -183,6 +181,17 @@ export default function Step(props: StepProps) {
                 />
               </Box>
             )}
+
+          {hasDescriptionDropdown && isExpanded && (
+            <Box
+              px={4}
+              py={3}
+              borderTop="1px solid"
+              borderColor="base.divider.medium"
+            >
+              <Text textStyle="body-2">{step.description}</Text>
+            </Box>
+          )}
 
           {showParams && (
             <StepParameterRows

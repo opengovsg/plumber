@@ -35,6 +35,7 @@ export default function StepsPreview() {
     triggerStep,
     previewItems,
     clearPersistedState,
+    workflows,
   } = useAiBuilderContext()
   const { stepParametersByStepId, completedStepIds, activeStepId } =
     useStepConfigContext()
@@ -68,6 +69,14 @@ export default function StepsPreview() {
     }
     return firstUncompleted.id
   }, [isMcpPipeMode, output?.steps, completedStepIds, activeStepId])
+
+  // With several workflows the label names the one this button opens.
+  const openLabel = useMemo(() => {
+    const currentIndex = workflows.findIndex((w) => w.pipeId === output?.pipeId)
+    return workflows.length > 1 && currentIndex !== -1
+      ? `Open Workflow ${currentIndex + 1}`
+      : 'Open in editor'
+  }, [workflows, output?.pipeId])
 
   const [createFlowWithSteps, { loading: isCreatingFlow }] = useMutation(
     CREATE_FLOW_WITH_STEPS,
@@ -205,7 +214,7 @@ export default function StepsPreview() {
             {isMcpPipeMode ? (
               <Button
                 variant="solid"
-                size="sm"
+                size="lg"
                 rightIcon={<MdOpenInNew />}
                 onClick={() => {
                   posthog.capture('ai_builder:open_editor', {
@@ -218,7 +227,7 @@ export default function StepsPreview() {
                   )
                 }}
               >
-                Open in editor
+                {openLabel}
               </Button>
             ) : isMcpProposalMode ? null : (
               <Button variant="solid" onClick={onCreateFlowWithSteps} size="sm">
