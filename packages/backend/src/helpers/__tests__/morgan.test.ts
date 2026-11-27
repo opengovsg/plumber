@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import morganMiddleware, { setRequestLogUserId } from '../morgan'
 
-const mocks = vi.hoisted(() => ({ http: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  http: vi.fn<(typeof import('../logger'))['default']['http']>(),
+}))
 
 vi.mock(import('../logger'), () => ({ default: { http: mocks.http } }))
 
@@ -67,15 +69,18 @@ describe('request log', () => {
   it('records the user id set during the request', async () => {
     const { line } = await sendGraphqlRequest('user-1')
 
-    expect(line['user-id']).toBe('user-1')
-    expect(line['graphql-query']).toContain('mutation UpdateFlow')
-    expect(line['graphql-variables']).toBe("{'id':'flow-1'}")
+    expect(line).toHaveProperty('user-id', 'user-1')
+    expect(line).toHaveProperty(
+      'graphql-query',
+      expect.stringContaining('mutation UpdateFlow'),
+    )
+    expect(line).toHaveProperty('graphql-variables', "{'id':'flow-1'}")
   })
 
   it('records a placeholder for an anonymous request', async () => {
     const { line } = await sendGraphqlRequest()
 
-    expect(line['user-id']).toBe('-')
+    expect(line).toHaveProperty('user-id', '-')
   })
 
   it('skips GraphQL fields for other routes', async () => {
