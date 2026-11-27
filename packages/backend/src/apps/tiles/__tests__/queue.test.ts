@@ -1,36 +1,40 @@
 // Avoid cyclic imports when importing m365ExcelApp
 import '@/apps'
+import type { QueryResultRow } from 'pg'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import tilesApp from '..'
 
-const mocks = vi.hoisted(() => ({
-  stepQueryResult: vi.fn(),
-}))
+let stepQueries: QueryRecording | undefined
 
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        throwIfNotFound: mocks.stepQueryResult,
-      })),
-    })),
-  },
-}))
+// Answers the job's Step.query().findById() with the stored step row (snake_case, as Postgres returns it).
+const answerStep = (row: QueryResultRow) => {
+  stepQueries = recordModelQueries(({ statement, bindings }) =>
+    statement.startsWith('select steps.* from steps') &&
+    bindings.includes('test-step-id')
+      ? { rows: [{ id: 'test-step-id', ...row }] }
+      : undefined,
+  )
+}
 
 describe('Queue config', () => {
   afterEach(() => {
+    stepQueries?.restore()
+    stepQueries = undefined
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
 
   it('sets group ID to the file ID', async () => {
-    mocks.stepQueryResult.mockResolvedValueOnce({
+    answerStep({
       parameters: {
         tableId: 'mock-table-id',
       },
       key: 'findSingleRow',
-      appKey: 'tiles',
+      app_key: 'tiles',
     })
 
     const groupConfig = await tilesApp.queue!.getGroupConfigForJob!({
@@ -45,12 +49,12 @@ describe('Queue config', () => {
   })
 
   it('sets group ID to undefined', async () => {
-    mocks.stepQueryResult.mockResolvedValueOnce({
+    answerStep({
       parameters: {
         tableId: 'mock-table-id',
       },
       key: 'createRow',
-      appKey: 'tiles',
+      app_key: 'tiles',
     })
 
     const groupConfig = await tilesApp.queue!.getGroupConfigForJob!({
