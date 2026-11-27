@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 
-import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import createTable from '@/graphql/mutations/tiles/create-table'
@@ -10,6 +9,7 @@ import TableCollaborator from '@/models/table-collaborators'
 import * as pgTableFunctions from '@/models/tiles/pg/table-functions'
 import * as pgTableRowFunctions from '@/models/tiles/pg/table-row-functions'
 import type User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 import { generateMockCollaborator, generateMockUser } from '../flow.mock'
@@ -175,12 +175,9 @@ describe('create table mutation', () => {
 
     it('should throw error when user is not the flow owner', async () => {
       // Create context with flow editor (not owner)
-      const editorContext: Context = {
-        req: null as unknown as Request,
-        res: null as unknown as Response,
+      const editorContext: Context = makeGraphqlContext({
         currentUser: flowEditor,
-        isAdminOperation: false,
-      }
+      })
 
       await expect(
         createTable(

@@ -20,7 +20,7 @@ import Flow from '@/models/flow'
 import FlowCollaborator from '@/models/flow-collaborators'
 import Step from '@/models/step'
 import User from '@/models/user'
-import type Context from '@/types/express/context'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 
 describe.each<IFlowCollabRole>(['editor', 'viewer'])(
   'duplicateFlow by a %s',
@@ -30,13 +30,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
     let flow: Flow
     let steps: Step[]
 
-    const contextFor = (user: User) =>
-      ({
-        req: null,
-        res: null,
-        currentUser: user,
-        isAdminOperation: false,
-      }) as unknown as Context
+    const contextFor = (user: User) => makeGraphqlContext({ currentUser: user })
 
     beforeEach(async () => {
       await FlowCollaborator.query().delete()

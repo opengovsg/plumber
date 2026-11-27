@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import resolver from '@/graphql/custom-resolvers/execution-step'
 import type ExecutionStep from '@/models/execution-step'
-import type Context from '@/types/express/context'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 
 const mocks = vi.hoisted(() => ({
   $relatedQuery: vi.fn(),
@@ -73,7 +73,7 @@ describe('execution step', () => {
       const result = await resolver.dataOutMetadata(
         executionStep,
         {},
-        null as unknown as Context,
+        makeGraphqlContext(),
       )
 
       expect(result).toStrictEqual({ stringField: 'trigger1-metadata' })
@@ -90,7 +90,7 @@ describe('execution step', () => {
       const result = await resolver.dataOutMetadata(
         executionStep,
         {},
-        null as unknown as Context,
+        makeGraphqlContext(),
       )
 
       expect(result).toStrictEqual({ stringField: 'action1-metadata' })
@@ -125,7 +125,7 @@ describe('execution step', () => {
         const result = await resolver.dataOutMetadata(
           executionStep,
           {},
-          null as unknown as Context,
+          makeGraphqlContext(),
         )
 
         expect(result).toStrictEqual({
@@ -147,7 +147,7 @@ describe('execution step', () => {
         const result = await resolver.dataOutMetadata(
           executionStep,
           {},
-          null as unknown as Context,
+          makeGraphqlContext(),
         )
 
         expect(result).toBeNull()
@@ -165,7 +165,7 @@ describe('execution step', () => {
       const result = await resolver.dataOutMetadata(
         executionStep,
         {},
-        null as unknown as Context,
+        makeGraphqlContext(),
       )
 
       expect(result).toBeNull()

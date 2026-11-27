@@ -15,6 +15,7 @@ import FlowConnections from '@/models/flow-connections'
 import Step from '@/models/step'
 import TableCollaborator from '@/models/table-collaborators'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 import { generateMockCollaborator, generateMockUser } from './flow.mock'
@@ -159,7 +160,7 @@ describe('updateStep mutation', () => {
       connection: { id: null },
     })
 
-    expect(await reloadStep()).toMatchObject({
+    await expect(reloadStep()).resolves.toMatchObject({
       key: 'sendMessage',
       appKey: 'telegram-bot',
       connectionId: null,
@@ -258,7 +259,7 @@ describe('updateStep mutation', () => {
 
         await run({ parameters: { updatedParam: 'newValue' } }, user)
 
-        expect(await reloadStep()).toMatchObject({
+        await expect(reloadStep()).resolves.toMatchObject({
           connectionId: connection.id,
           parameters: { updatedParam: 'newValue' },
           status: 'completed',
@@ -304,7 +305,7 @@ describe('updateStep mutation', () => {
     it('transforms parameters and sets latest version when app has a stepTransformer', async () => {
       await runLegacyLookup(1)
 
-      expect(await reloadStep()).toMatchObject({
+      await expect(reloadStep()).resolves.toMatchObject({
         parameters: transformLookupConditionsToFilters(legacyLookup),
         version: 2,
       })
@@ -315,7 +316,7 @@ describe('updateStep mutation', () => {
       // re-transformed even though it uses the legacy shape.
       await runLegacyLookup(2)
 
-      expect(await reloadStep()).toMatchObject({
+      await expect(reloadStep()).resolves.toMatchObject({
         parameters: legacyLookup,
         version: 2,
       })
@@ -538,12 +539,7 @@ describe('updateStep endStepId config merge', () => {
     vi.restoreAllMocks()
 
     owner = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
-      req: null,
-      currentUser: owner,
-      res: null,
-      isAdminOperation: false,
-    } as unknown as Context
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'endStep Update Flow',

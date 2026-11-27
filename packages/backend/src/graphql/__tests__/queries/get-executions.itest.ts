@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 
-import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import appConfig from '@/config/app'
@@ -10,6 +9,7 @@ import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 const DEFAULT_LIMIT = 10
@@ -121,12 +121,7 @@ describe(getExecutions, () => {
 
     // Get test user
     testUser = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
-      req: null as unknown as Request,
-      currentUser: testUser,
-      res: null as unknown as Response,
-      isAdminOperation: false,
-    }
+    context = makeGraphqlContext({ currentUser: testUser })
 
     // Create a test flow
     testFlow = await testUser.$relatedQuery('flows').insertAndFetch({

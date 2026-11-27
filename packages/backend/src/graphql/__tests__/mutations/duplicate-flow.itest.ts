@@ -9,6 +9,7 @@ import logger from '@/helpers/logger'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 // Real-DB integration tests for the endStepId forward-reference remap when a
@@ -62,12 +63,7 @@ describe('duplicateFlow endStepId remap', () => {
     await Flow.query().delete()
 
     owner = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
-      req: null,
-      currentUser: owner,
-      res: null,
-      isAdminOperation: false,
-    } as unknown as Context
+    context = makeGraphqlContext({ currentUser: owner })
 
     loggerErrorSpy = vi.spyOn(logger, 'error')
   })

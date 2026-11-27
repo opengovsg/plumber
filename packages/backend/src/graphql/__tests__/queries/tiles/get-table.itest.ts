@@ -9,6 +9,7 @@ import TableCollaborator from '@/models/table-collaborators'
 import type TableMetadata from '@/models/table-metadata'
 import type { DatabaseType } from '@/models/tiles/types'
 import type User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 import {
@@ -62,7 +63,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
       const columns = await TableMetadataResolver.columns(
         dummyTable,
         {},
-        null as unknown as Context,
+        makeGraphqlContext(),
       )
 
       expect(columns!.map((c) => c.id)).toStrictEqual(dummyColumnIds)
@@ -97,7 +98,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
       const columns = await TableMetadataResolver.columns(
         table,
         {},
-        null as unknown as Context,
+        makeGraphqlContext(),
       )
 
       expect(columns).toHaveLength(0)
@@ -168,7 +169,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
       const collaborators = await TableMetadataResolver.collaborators(
         table,
         {},
-        null as unknown as Context,
+        makeGraphqlContext(),
       )
 
       // Spread each User model so the comparison checks fields, not the class.

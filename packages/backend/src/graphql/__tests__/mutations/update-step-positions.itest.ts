@@ -11,6 +11,7 @@ import logger from '@/helpers/logger'
 import type Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 describe('updateStepPositions mutation', () => {
@@ -35,12 +36,7 @@ describe('updateStepPositions mutation', () => {
       .findOne({ email: 'tester@open.gov.sg' })
       .throwIfNotFound()
 
-    context = {
-      req: null,
-      currentUser: owner,
-      res: null,
-      isAdminOperation: false,
-    } as unknown as Context
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Reorder Flow',
@@ -85,7 +81,7 @@ describe('updateStepPositions mutation', () => {
       context,
     )
 
-    expect(await positionsById()).toStrictEqual({
+    await expect(positionsById()).resolves.toStrictEqual({
       [trigger.id]: 1,
       [s4.id]: 2,
       [s1.id]: 3,
@@ -264,12 +260,7 @@ describe('updateStepPositions endStepId repair', () => {
     vi.restoreAllMocks()
 
     owner = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
-      req: null,
-      currentUser: owner,
-      res: null,
-      isAdminOperation: false,
-    } as unknown as Context
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Reorder Flow',
