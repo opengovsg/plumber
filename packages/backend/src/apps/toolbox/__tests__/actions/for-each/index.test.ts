@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ProcessedColumn } from '@/apps/toolbox/common/get-for-each-variables'
@@ -32,33 +33,6 @@ vi.mock(import('@/apps/toolbox/common/get-for-each-variables'), () => ({
 
 const mockedIsCheckboxItems = vi.mocked(isCheckboxItems)
 const mockedProcessItems = vi.mocked(processItems)
-
-const MOCK_FLOW = [
-  {
-    id: 'trigger',
-    appKey: 'formsg',
-    key: 'newSubmission',
-    position: 1,
-  },
-  {
-    id: 'test-step',
-    appKey: 'tiles',
-    key: 'findMultipleRows',
-    position: 2,
-  },
-  {
-    id: 'for-each',
-    appKey: 'toolbox',
-    key: action.key,
-    position: 3,
-  },
-  {
-    id: 'for-each-action',
-    appKey: 'postman',
-    key: 'sendTransactionalEmail',
-    position: 4,
-  },
-]
 
 const VALID_TABLE_DATA = {
   rows: [
@@ -98,10 +72,9 @@ describe('For each action', () => {
   beforeEach(() => {
     vi.clearAllMocks()
 
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       flow: {
         id: 'fake-pipe',
-        steps: MOCK_FLOW,
       },
       step: {
         id: 'for-each',
@@ -118,7 +91,7 @@ describe('For each action', () => {
       },
       getLastExecutionStep: vi.fn<IGlobalVariable['getLastExecutionStep']>(),
       setActionItem: mocks.setActionItem,
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {
