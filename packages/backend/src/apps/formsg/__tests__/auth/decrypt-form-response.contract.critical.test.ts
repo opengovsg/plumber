@@ -19,15 +19,23 @@ import type { IGlobalVariable, IRequest } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
 import { decryptFormResponse } from '../../auth/decrypt-form-response'
-import type { FormSchemaField } from '../../common/types'
+import type { FormSchema, FormSchemaField } from '../../common/types'
 import {
   exampleV4Submission,
   makeExampleV4FormSchema,
 } from './v4-submission.mock'
 
 const mocks = vi.hoisted(() => ({
-  cryptoV3Decrypt: vi.fn(),
-  fetchFormSchema: vi.fn(),
+  cryptoV3Decrypt:
+    vi.fn<
+      ReturnType<
+        (typeof import('../../common/form-env'))['getSdk']
+      >['cryptoV3']['decrypt']
+    >(),
+  fetchFormSchema:
+    vi.fn<
+      (typeof import('../../triggers/new-submission/fetch-form-schema'))['fetchFormSchema']
+    >(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
@@ -40,7 +48,14 @@ vi.mock(import('@/helpers/logger'), () => ({
 
 vi.mock(import('../../common/form-env'), () => ({
   getSdk: () => ({
-    webhooks: { authenticate: vi.fn() },
+    webhooks: {
+      authenticate:
+        vi.fn<
+          ReturnType<
+            (typeof import('../../common/form-env'))['getSdk']
+          >['webhooks']['authenticate']
+        >(),
+    },
     cryptoV3: { decrypt: mocks.cryptoV3Decrypt },
   }),
   parseFormEnv: () => 'prod',
@@ -58,7 +73,7 @@ const submission = {
   responses: {
     ...exampleV4Submission.responses,
     ch1: {
-      fieldType: 'children',
+      fieldType: 'children' as const,
       question: '[MyInfo] Child records',
       answer: {
         child0: {
@@ -78,7 +93,7 @@ const submission = {
   },
 }
 
-const makeSchema = () => {
+const makeSchema = (): FormSchema => {
   const extraFields: FormSchemaField[] = [
     { _id: 'optText', fieldType: 'textfield', title: 'Optional text' },
     { _id: 'optCheckbox', fieldType: 'checkbox', title: 'Optional checkbox' },
@@ -97,7 +112,19 @@ const makeSchema = () => {
     ...extraFields,
   ]
 
-  return { form: { form_fields: formFields } }
+  // Only form_fields and responseMode are read. 'encrypt' keeps the non-multirespondent path the old fixture took.
+  return {
+    form: {
+      _id: 'formId',
+      title: 'Contract form',
+      publicKey: 'publicKey',
+      responseMode: 'encrypt',
+      status: 'PUBLIC',
+      authType: 'NIL',
+      isSubmitterIdCollectionEnabled: false,
+      form_fields: formFields,
+    },
+  }
 }
 
 // decryptFormResponse only runs on the webhook path, where request is set.
