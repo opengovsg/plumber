@@ -1,4 +1,4 @@
-import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import { http, HttpResponse } from 'msw'
 import {
   afterAll,
   afterEach,
@@ -9,10 +9,12 @@ import {
   it,
   vi,
 } from 'vitest'
+import { z } from 'zod'
 
-import RetriableError from '@/errors/retriable-error'
+import { getM365TenantInfo } from '@/config/app-env-vars/m365'
 import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
 import { withLock } from '@/helpers/distributed-lock'
+import Connection from '@/models/connection'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
@@ -24,6 +26,7 @@ import {
   enqueueActionJob,
   mainActionQueue,
 } from '@/queues/action'
+import { server } from '@/test/msw/server'
 import { spyOnSpanTags } from '@/test/spy-on-span-tags'
 import {
   appActionBatchWorkers,
@@ -37,129 +40,159 @@ import type { WorkerState } from './test-helpers'
 //
 // This is the only end-to-end test that drives the REAL m365-excel
 // `createTableRow` action through the REAL BullMQ-Pro batch worker over real
-// Redis + Postgres. The ONLY thing stubbed is the MS Graph HTTP layer
-// (WorkbookSession), so the single multi-row POST is observable and we never
-// touch the network. Everything else - routing (enqueueActionJob), grouping
-// (group affinity by `${fileId}::${tableId}::${connectionId}`), the batch
-// processor, per-job execution-step recording, next-step enqueueing, for-each
-// bookkeeping - runs for real.
+// Redis + Postgres. MSW answers the MS Graph and Postman calls, so the single
+// multi-row POST is observable and we never touch the network. Everything else -
+// routing (enqueueActionJob), grouping (group affinity by
+// `${fileId}::${tableId}::${connectionId}`), the file-access check, the per-file
+// lock, the batch processor, per-job execution-step recording, next-step
+// enqueueing, for-each bookkeeping - runs for real.
 //
 
-const mocks = vi.hoisted(() => ({
-  // WorkbookSession.acquire() -> { request }. `request` is the single seam we
-  // drive: GET returns the table header, POST is the multi-row insert.
-  acquire: vi.fn(),
-  request: vi.fn(),
-  // dd-trace span tag sink, so we can assert the Phase 4 batch span measures.
-  // The action's getLockKey hook. Defaults to null (lock disabled) so the
-  // happy-path tests are unaffected; the per-file lock tests override it to
-  // engage the REAL distributed lock (imported below, unmocked).
-  getLockKey: vi.fn(),
-  // The file-access check that createTableRow's runBatch runs ONCE per batch
-  // (the batch group key pins every job to one connection). Defaults to
-  // resolving (access granted) so happy-path tests are unaffected; the
-  // access-denial tests make it reject to fail the whole batch. In production
-  // this runs inside WorkbookSession.acquire (mocked here), but runBatch calls
-  // file-privacy directly (so we mock it).
-  validateCanAccessFile: vi.fn(),
-  // enqueueActionJob's rollout check calls this; stub it so these tests don't
-  // depend on a real LaunchDarkly connection. 'all' matches the flag's
-  // fallback value, so every job still routes to the batch queue for real.
-}))
-
-vi.mock(import('@/apps/m365-excel/common/workbook-session'), () => ({
-  default: {
-    acquire: mocks.acquire,
-  },
-}))
-
-vi.mock(import('@/apps/m365-excel/common/file-lock'), () => ({
-  getLockKey: mocks.getLockKey,
-}))
-
-vi.mock(import('@/apps/m365-excel/common/file-privacy'), () => ({
-  validateCanAccessFile: mocks.validateCanAccessFile,
-}))
-
-// The test flows have no m365 connection to look up a shared-file list for.
-vi.mock('@/apps/m365-excel/common/flow-shared-files', () => ({
-  validateFileSharedWithFlow: async () => undefined,
-}))
-
-// createTableRow's runBatch derives auth data (to pass to validateCanAccessFile)
-// from `$`. The test flows have no real m365 connection, so the real
-// parseAuthData would report it missing; stub it to a dummy
-// (validateCanAccessFile is mocked above, so the value is never actually used).
-vi.mock(import('@/apps/m365-excel/common/auth-data'), () => ({
-  parseAuthData: () => ({
-    status: 'ok',
-    data: { tenantKey: 'itest-tenant', folderId: 'ITEST-FOLDER' },
-  }),
-}))
-
-// scope/wrap are plain functions (not vi.fn) so the mock reset and restore in
-// afterEach cannot wipe them and break tracing in the next test.
-// The worker's `failed` handler sends an error email on permanent failure; we
-// only care that it marks the execution failed, so stub the email out.
-vi.mock(import('@/helpers/generate-error-email'), () => ({
-  isErrorEmailAlreadySent: vi.fn(async () => false),
-  sendErrorEmail: vi.fn(async () => ({})),
+// The .env-example private key is a placeholder that cannot sign the OAuth client assertion.
+vi.mock(import('@/apps/m365-excel/common/oauth/token-cache'), () => ({
+  getAccessToken: vi.fn<
+    (typeof import('@/apps/m365-excel/common/oauth/token-cache'))['getAccessToken']
+  >(async () => 'itest-access-token'),
 }))
 
 // 0-indexed header row => header sits at sheet row HEADER_ROW_INDEX + 1.
 const HEADER_ROW_INDEX = 9
 const FILE_ID = 'file-1'
 const TABLE_ID = '{table-1}'
+const TENANT_KEY = 'sg-govt'
+const PLUMBER_FOLDER_ID = 'ITEST-FOLDER'
+const OWNER_EMAIL = 'tester@open.gov.sg'
 
 // Single-column tables keep the assertions about per-job row data simple.
 const COLUMN_NAME = 'Name'
+
+const tenant = getM365TenantInfo(TENANT_KEY)
 
 const batchWorker = appActionBatchWorkers['m365-excel']
 const batchQueue = actionBatchQueues['m365-excel']
 
 let userId: string
+let connectionId: string
 let trackedExecutionIds: string[] = []
 
 //
 // Graph stubs
 //
 
-// GET (header fetch) always succeeds; POST (the multi-row insert) returns the
-// table-index of the first inserted row (Approach A).
-const mockGraphSuccess = (firstRowIndex = 0): void => {
-  mocks.request.mockImplementation(
-    async (_endpoint: string, method: string) => {
-      if (method === 'get') {
-        return { data: { rowIndex: HEADER_ROW_INDEX, values: [[COLUMN_NAME]] } }
-      }
+const GRAPH_FILE_URL =
+  'https://graph.microsoft.com/v1.0/sites/:siteId/drive/items/:fileId'
 
-      return { data: { index: firstRowIndex } }
-    },
-  )
-}
+const rowsPostBodySchema = z.object({
+  index: z.number().nullable(),
+  values: z.array(z.array(z.string())),
+})
 
-// Header fetch succeeds, but the row insert throws - this is the single
-// throw/retry point, so the whole batch must fail all-or-none.
-const mockGraphPostError = (error: Error): void => {
-  mocks.request.mockImplementation(
-    async (_endpoint: string, method: string) => {
-      if (method === 'get') {
-        return { data: { rowIndex: HEADER_ROW_INDEX, values: [[COLUMN_NAME]] } }
-      }
-
-      throw error
-    },
-  )
-}
-
-// Each request mock call is [endpoint, method, config].
-const postConfigs = (): {
-  data: { index: number | null; values: string[][] }
+interface RowsPost {
+  data: z.infer<typeof rowsPostBodySchema>
   urlPathParams: { tableId: string }
-}[] =>
-  mocks.request.mock.calls
-    .filter(([, method]) => method === 'post')
-    .map(([, , config]) => config)
+}
+
+interface GraphRequests {
+  fileInfo: number
+  headerRowRange: number
+  rowsPosts: RowsPost[]
+}
+
+const graphRequests: GraphRequests = {
+  fileInfo: 0,
+  headerRowRange: 0,
+  rowsPosts: [],
+}
+
+const fileInfo = (usersWithWriteAccess: string[]) => ({
+  sensitivityLabel: {
+    id: [...tenant.allowedSensitivityLabelGuids][0],
+  },
+  parentReference: {
+    driveType: 'documentLibrary',
+    id: PLUMBER_FOLDER_ID,
+    siteId: tenant.sharePointSiteId,
+  },
+  permissions: [
+    { roles: ['owner'], grantedToV2: { user: { email: 'owner@open.gov.sg' } } },
+    ...usersWithWriteAccess.map((email) => ({
+      roles: ['write'],
+      grantedToV2: { user: { email } },
+    })),
+  ],
+})
+
+// Graph asks the caller to retry a 503 after Retry-After seconds. One second keeps the test fast.
+const transientGraphError = () =>
+  HttpResponse.json(
+    { error: { code: 'serviceNotAvailable', message: 'Try again later' } },
+    { status: 503, headers: { 'retry-after': '1' } },
+  )
+
+const permanentGraphError = () =>
+  HttpResponse.json(
+    { error: { code: 'InvalidArgument', message: 'Graph POST failed' } },
+    { status: 400 },
+  )
+
+const mockGraph = ({
+  fileInfoResponse = () => HttpResponse.json(fileInfo([OWNER_EMAIL])),
+  rowsPostResponse = () => HttpResponse.json({ index: 0 }),
+}: {
+  fileInfoResponse?: () => Response
+  rowsPostResponse?: () => Response
+}): void => {
+  server.use(
+    http.get(`${GRAPH_FILE_URL}/`, () => {
+      graphRequests.fileInfo += 1
+
+      return fileInfoResponse()
+    }),
+    http.post(`${GRAPH_FILE_URL}/workbook/createSession`, () =>
+      HttpResponse.json({ id: 'itest-session' }),
+    ),
+    http.get(
+      `${GRAPH_FILE_URL}/workbook/tables/:tableId/headerRowRange`,
+      () => {
+        graphRequests.headerRowRange += 1
+
+        return HttpResponse.json({
+          rowIndex: HEADER_ROW_INDEX,
+          values: [[COLUMN_NAME]],
+        })
+      },
+    ),
+    http.post(
+      `${GRAPH_FILE_URL}/workbook/tables/:tableId/rows`,
+      async ({ request, params }) => {
+        graphRequests.rowsPosts.push({
+          data: rowsPostBodySchema.parse(await request.json()),
+          urlPathParams: {
+            tableId: decodeURIComponent(String(params.tableId)),
+          },
+        })
+
+        return rowsPostResponse()
+      },
+    ),
+  )
+}
+
+// Every read succeeds; the multi-row insert returns the table-index of the
+// first inserted row (Approach A).
+const mockGraphSuccess = (firstRowIndex = 0): void => {
+  mockGraph({
+    rowsPostResponse: () => HttpResponse.json({ index: firstRowIndex }),
+  })
+}
+
+// Reads succeed, but the row insert fails - this is the single throw/retry
+// point, so the whole batch must fail all-or-none.
+const mockGraphPostError = (rowsPostResponse: () => Response): void => {
+  mockGraph({ rowsPostResponse })
+}
+
+const postConfigs = (): RowsPost[] => graphRequests.rowsPosts
 
 //
 // Test data
@@ -220,6 +253,7 @@ const buildCreateRowFlow = async (options: {
     type: 'action',
     position: position++,
     status: 'completed',
+    connectionId,
     parameters: {
       fileId: FILE_ID,
       tableId,
@@ -357,14 +391,26 @@ describe('m365-excel batch worker (integration)', () => {
 
   beforeEach(async () => {
     trackedExecutionIds = []
+    graphRequests.fileInfo = 0
+    graphRequests.headerRowRange = 0
+    graphRequests.rowsPosts = []
     addSpanTags = spyOnSpanTags()
-    mocks.request.mockReset()
-    mocks.acquire.mockResolvedValue({ request: mocks.request })
-    // Lock disabled by default; the per-file lock tests opt in per test.
-    mocks.getLockKey.mockResolvedValue(null)
-    // File access granted by default; the partial-failure tests reject one job.
-    mocks.validateCanAccessFile.mockResolvedValue(undefined)
-    userId = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!.id
+    // Permanent failures send the pipe owner an error email.
+    server.use(
+      http.post('https://api.postman.gov.sg/v1/transactional/email/send', () =>
+        HttpResponse.json({}),
+      ),
+    )
+    userId = (await User.query().findOne({ email: OWNER_EMAIL }))!.id
+
+    const connection = await Connection.query().insertAndFetch({
+      userId,
+      key: 'm365-excel',
+      formattedData: { tenantKey: TENANT_KEY, folderId: PLUMBER_FOLDER_ID },
+      verified: true,
+    })
+
+    connectionId = connection.id
 
     // Pause both workers so we can enqueue every job up front (the batch worker
     // then fetches them all as one batch on resume) and so next-step jobs the
@@ -379,8 +425,6 @@ describe('m365-excel batch worker (integration)', () => {
     await flushQueue(mainActionQueue, mainActionWorker)
     restoreWorker(batchWorker, originalBatchState)
     restoreWorker(mainActionWorker, originalMainState)
-    // Vitest 4 restoreAllMocks no longer clears factory mock call history.
-    vi.resetAllMocks()
     vi.restoreAllMocks()
   })
 
@@ -425,9 +469,7 @@ describe('m365-excel batch worker (integration)', () => {
     // One multi-row POST for the whole batch, header read once.
     const posts = postConfigs()
     expect(posts).toHaveLength(1)
-    expect(
-      mocks.request.mock.calls.filter(([, method]) => method === 'get'),
-    ).toHaveLength(1)
+    expect(graphRequests.headerRowRange).toBe(1)
 
     // Each job contributed its own row, in some batch order.
     const [postConfig] = posts
@@ -509,9 +551,9 @@ describe('m365-excel batch worker (integration)', () => {
   }, 30_000)
 
   it('fails the whole batch all-or-none when the Graph POST fails', async () => {
-    // A plain error is non-retriable -> the batch fails once (no retry), so the
+    // A 400 is non-retriable -> the batch fails once (no retry), so the
     // assertion on POST-call count is deterministic.
-    mockGraphPostError(new Error('Graph POST failed'))
+    mockGraphPostError(permanentGraphError)
 
     const flows = await Promise.all(
       ['Alice', 'Bob'].map((rowValue) =>
@@ -551,16 +593,9 @@ describe('m365-excel batch worker (integration)', () => {
   }, 30_000)
 
   it('retries the whole batch on a retriable Graph error', async () => {
-    // A RetriableError (step delay) drives the normal retry path; a small delay
-    // keeps the test fast.
-    mockGraphPostError(
-      new RetriableError({
-        error: 'transient graph error',
-        delayInMs: 50,
-        delayType: 'step',
-        kind: 'internal',
-      }),
-    )
+    // A 503 becomes a RetriableError (step delay), which drives the normal
+    // retry path.
+    mockGraphPostError(transientGraphError)
 
     const flows = await Promise.all(
       ['Alice', 'Bob'].map((rowValue) => buildCreateRowFlow({ rowValue })),
@@ -587,18 +622,10 @@ describe('m365-excel batch worker (integration)', () => {
   }, 30_000)
 
   it('retries the whole batch when the shared access check fails transiently', async () => {
-    mockGraphSuccess(0)
     // A transient access-check error (Graph 429/5xx -> RetriableError) must NOT
     // permanently isolate the batch; it throws so the batch retries, like a
-    // transient write failure. A small step delay keeps the test fast.
-    mocks.validateCanAccessFile.mockRejectedValue(
-      new RetriableError({
-        error: 'Encountered HTTP 503 from MS',
-        delayInMs: 50,
-        delayType: 'step',
-        kind: 'internal',
-      }),
-    )
+    // transient write failure.
+    mockGraph({ fileInfoResponse: transientGraphError })
 
     const flows = await Promise.all(
       ['Alice', 'Bob'].map((rowValue) => buildCreateRowFlow({ rowValue })),
@@ -613,15 +640,12 @@ describe('m365-excel batch worker (integration)', () => {
     // The access check is re-run because the batch is retried (attempts: 2). No
     // POST ever happens (access never passes), and the jobs are NOT isolated as
     // permanent failures on the first transient error.
-    await waitFor(
-      async () => mocks.validateCanAccessFile.mock.calls.length >= 2,
-      { timeout: 25_000 },
-    )
+    await waitFor(async () => graphRequests.fileInfo >= 2, {
+      timeout: 25_000,
+    })
     await sleep(200)
 
-    expect(
-      mocks.validateCanAccessFile.mock.calls.length,
-    ).toBeGreaterThanOrEqual(2)
+    expect(graphRequests.fileInfo).toBeGreaterThanOrEqual(2)
     expect(postConfigs()).toHaveLength(0)
     await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
     await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
@@ -755,7 +779,7 @@ describe('m365-excel batch worker (integration)', () => {
     it('patches every iteration to failure and resolves the execution to failure when the batch fails', async () => {
       // Non-retriable -> the batch fails immediately and the worker's failed
       // handler marks the (single, shared) execution failed.
-      mockGraphPostError(new UnrecoverableError('Graph POST failed'))
+      mockGraphPostError(permanentGraphError)
 
       const flow = await buildCreateRowFlow({
         rowValue: 'iter',
@@ -795,15 +819,15 @@ describe('m365-excel batch worker (integration)', () => {
     }, 30_000)
 
     it('fails every iteration and writes nothing when the shared file-access check is denied', async () => {
-      mockGraphSuccess(0)
       // File access is authorized ONCE for the whole batch (every iteration
       // shares the pipe owner + connection + file), so a denial fails EVERY
       // iteration rather than isolating one. The denial is permanent, so the
       // iterations ride the resolve path (setAsFailed, no retry), NOT the
       // all-or-none throw - and runBatch returns before any POST.
-      mocks.validateCanAccessFile.mockRejectedValue(
-        new Error('You need write access to use this file.'),
-      )
+      mockGraph({
+        fileInfoResponse: () =>
+          HttpResponse.json(fileInfo(['someone-else@open.gov.sg'])),
+      })
 
       const flow = await buildCreateRowFlow({
         rowValue: 'iter',
@@ -853,9 +877,8 @@ describe('m365-excel batch worker (integration)', () => {
   })
 
   describe('per-file lock', () => {
-    // A unique key so a leaked lock can't bleed into another test (and so the
-    // default TTL on a failed-test lock is harmless).
-    const LOCK_KEY = 'm365-file-lock-itest:contend'
+    // The key getLockKey derives for FILE_ID.
+    const LOCK_KEY = `${tenant.id}:${FILE_ID}`
 
     // Holds the REAL distributed lock for `key` (via withLock) until released -
     // standing in for a concurrent operation on the same file (a non-batch m365
@@ -917,8 +940,6 @@ describe('m365-excel batch worker (integration)', () => {
     }
 
     it('serializes against a held lock: no write while held, then processes on release', async () => {
-      // Engage the REAL distributed lock for this batch.
-      mocks.getLockKey.mockResolvedValue(LOCK_KEY)
       mockGraphSuccess(0)
 
       // Pre-hold the lock so the batch worker loses the race.
@@ -964,7 +985,6 @@ describe('m365-excel batch worker (integration)', () => {
     }, 30_000)
 
     it('sustained contention re-queues without consuming attempts or failing', async () => {
-      mocks.getLockKey.mockResolvedValue(LOCK_KEY)
       mockGraphSuccess(0)
 
       const held = holdLock(LOCK_KEY)
@@ -1070,14 +1090,14 @@ describe('m365-excel batch worker (integration)', () => {
     }, 30_000)
 
     it('fails every job and writes nothing when the shared file-access check is denied', async () => {
-      mockGraphSuccess(0)
       // File access is authorized ONCE for the whole batch (every job shares the
       // pipe owner + connection + file), so a denial fails EVERY job and writes
       // nothing - it is NOT isolated to one job. The denial is permanent, so the
       // jobs are setAsFailed (no retry), not thrown for an all-or-none retry.
-      mocks.validateCanAccessFile.mockRejectedValue(
-        new Error('You need write access to use this file.'),
-      )
+      mockGraph({
+        fileInfoResponse: () =>
+          HttpResponse.json(fileInfo(['someone-else@open.gov.sg'])),
+      })
 
       const flows = await Promise.all(
         ['Alice', 'Bob', 'Carol'].map((rowValue) =>
