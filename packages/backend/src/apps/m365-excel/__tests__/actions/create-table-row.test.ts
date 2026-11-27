@@ -1,12 +1,25 @@
 import type { IGlobalVariable } from '@plumber/types'
 import { fromPartial } from '@total-typescript/shoehorn'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
 
 import createTableRowAction from '../../actions/create-table-row'
+
+type ConstructRow =
+  (typeof import('../../common/workbook-helpers/tables'))['constructMsGraphValuesArrayForRowWrite']
+
+const importRealConstructRow = async (): Promise<ConstructRow> => {
+  const tables = await vi.importActual<
+    typeof import('../../common/workbook-helpers/tables')
+  >('../../common/workbook-helpers/tables')
+
+  return tables.constructMsGraphValuesArrayForRowWrite
+}
+
+let realConstructRow: ConstructRow
 
 // Mock dependencies
 const mocks = vi.hoisted(() => ({
@@ -25,8 +38,6 @@ const mocks = vi.hoisted(() => ({
   parseAuthData: vi.fn(),
   constructRow: vi.fn(),
   loggerError: vi.fn(),
-  realConstructRow:
-    undefined as unknown as (typeof import('../../common/workbook-helpers/tables'))['constructMsGraphValuesArrayForRowWrite'],
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
@@ -64,8 +75,6 @@ vi.mock(
       await importOriginal<
         typeof import('../../common/workbook-helpers/tables')
       >()
-
-    mocks.realConstructRow = actual.constructMsGraphValuesArrayForRowWrite
 
     return {
       ...actual,
@@ -153,6 +162,10 @@ const mockGraph = (firstRowIndex: number) => {
 }
 
 describe('createTableRow runBatch', () => {
+  beforeAll(async () => {
+    realConstructRow = await importRealConstructRow()
+  })
+
   beforeEach(() => {
     vi.resetAllMocks()
     mocks.acquire.mockResolvedValue({ request: mocks.request })
@@ -162,7 +175,7 @@ describe('createTableRow runBatch', () => {
       status: 'ok',
       data: { tenantKey: 'tenant', folderId: 'FOLDER' },
     })
-    mocks.constructRow.mockImplementation(mocks.realConstructRow)
+    mocks.constructRow.mockImplementation(realConstructRow)
     mockGraph(0)
   })
 
@@ -595,7 +608,7 @@ describe('createTableRow runBatch', () => {
   it('wraps a non-StepError row-build failure in an internal StepError', async () => {
     const buildError = new Error('unexpected')
     mocks.constructRow
-      .mockImplementationOnce(mocks.realConstructRow)
+      .mockImplementationOnce(realConstructRow)
       .mockImplementationOnce(() => {
         throw buildError
       })
@@ -713,6 +726,10 @@ describe('createTableRow runBatch', () => {
 })
 
 describe('createTableRow run (single-row delegation)', () => {
+  beforeAll(async () => {
+    realConstructRow = await importRealConstructRow()
+  })
+
   beforeEach(() => {
     vi.resetAllMocks()
     mocks.acquire.mockResolvedValue({ request: mocks.request })
@@ -722,7 +739,7 @@ describe('createTableRow run (single-row delegation)', () => {
       status: 'ok',
       data: { tenantKey: 'tenant', folderId: 'FOLDER' },
     })
-    mocks.constructRow.mockImplementation(mocks.realConstructRow)
+    mocks.constructRow.mockImplementation(realConstructRow)
     mockGraph(0)
   })
 

@@ -19,9 +19,6 @@ const mocks = vi.hoisted(() => {
     rateLimiterRedis: {
       consume: vi.fn(),
     },
-    response: {
-      sendStatus: vi.fn((code) => code),
-    } as unknown as Response,
     flow: {
       name: 'Test pipe',
       user: { email: 'owner@example.com' },
@@ -98,6 +95,10 @@ const BODY = {
   fish: 'paste',
 }
 
+const response = fromPartial<Response>({
+  sendStatus: vi.fn((code: number) => code),
+})
+
 describe('webhook handler', () => {
   let request: IRequest
 
@@ -119,7 +120,7 @@ describe('webhook handler', () => {
 
   describe('webhook body and query param variables', () => {
     it('should support body variables', async () => {
-      await webhookHandler(request, mocks.response)
+      await webhookHandler(request, response)
       expect(mocks.processTrigger).toHaveBeenCalledWith(
         // PSA from weeloong, expect.objectContaining does not work for nested objects
         expect.objectContaining({
@@ -132,7 +133,7 @@ describe('webhook handler', () => {
       request.query = QUERY_PARAMS
       delete request.body
 
-      await webhookHandler(request, mocks.response)
+      await webhookHandler(request, response)
       expect(mocks.processTrigger).toHaveBeenCalledWith(
         expect.objectContaining({
           triggerItem: expect.objectContaining({
@@ -146,7 +147,7 @@ describe('webhook handler', () => {
 
     it('should support both query and body param variables', async () => {
       request.query = QUERY_PARAMS
-      await webhookHandler(request, mocks.response)
+      await webhookHandler(request, response)
       expect(mocks.processTrigger).toHaveBeenCalledWith(
         expect.objectContaining({
           triggerItem: expect.objectContaining({
@@ -166,7 +167,7 @@ describe('webhook handler', () => {
           hello: 'this will override query params',
         },
       }
-      await webhookHandler(request, mocks.response)
+      await webhookHandler(request, response)
       expect(mocks.processTrigger).toHaveBeenCalledWith(
         expect.objectContaining({
           triggerItem: expect.objectContaining({
@@ -184,9 +185,9 @@ describe('webhook handler', () => {
     list[2 ** 32 - 2] = 'x'
     request.body = { list }
 
-    await webhookHandler(request, mocks.response)
+    await webhookHandler(request, response)
 
-    expect(mocks.response.sendStatus).toHaveBeenCalledWith(400)
+    expect(response.sendStatus).toHaveBeenCalledWith(400)
     expect(mocks.processTrigger).not.toHaveBeenCalled()
   })
 
@@ -197,9 +198,9 @@ describe('webhook handler', () => {
     }
     request.body = body
 
-    await webhookHandler(request, mocks.response)
+    await webhookHandler(request, response)
 
-    expect(mocks.response.sendStatus).toHaveBeenCalledWith(400)
+    expect(response.sendStatus).toHaveBeenCalledWith(400)
     expect(mocks.processTrigger).not.toHaveBeenCalled()
   })
 
@@ -231,9 +232,9 @@ describe('webhook handler', () => {
           mocks.getNextStep.mockReturnValueOnce(undefined)
         }
 
-        await webhookHandler(request, mocks.response)
+        await webhookHandler(request, response)
 
-        expect(mocks.response.sendStatus).toHaveBeenCalledWith(500)
+        expect(response.sendStatus).toHaveBeenCalledWith(500)
         expect(logger.error).toHaveBeenCalledWith(
           message,
           expect.objectContaining({
@@ -251,14 +252,14 @@ describe('webhook handler', () => {
       'allows pipes to execute if they are not rate limited',
       async ({ isActiveFlow }) => {
         mocks.flow.active = isActiveFlow
-        await webhookHandler(request, mocks.response)
+        await webhookHandler(request, response)
         expect(mocks.processTrigger).toHaveBeenCalledOnce()
 
         if (isActiveFlow) {
           expect(mocks.enqueueActionJob).toHaveBeenCalledOnce()
         }
 
-        expect(mocks.response.sendStatus).toHaveReturnedWith(200)
+        expect(response.sendStatus).toHaveReturnedWith(200)
       },
     )
 
@@ -269,10 +270,10 @@ describe('webhook handler', () => {
         mocks.rateLimiterRedis.consume.mockImplementation(() => {
           throw new mocks.rateLimiterRes()
         })
-        await webhookHandler(request, mocks.response)
+        await webhookHandler(request, response)
         expect(mocks.processTrigger).not.toHaveBeenCalled()
         expect(mocks.enqueueActionJob).not.toHaveBeenCalled()
-        expect(mocks.response.sendStatus).toHaveReturnedWith(429)
+        expect(response.sendStatus).toHaveReturnedWith(429)
       },
     )
 
@@ -282,7 +283,7 @@ describe('webhook handler', () => {
         throw new mocks.rateLimiterRes()
       })
 
-      await webhookHandler(request, mocks.response)
+      await webhookHandler(request, response)
 
       expect(logger.warn).toHaveBeenCalledWith(`Rate limited flow ${FLOW_ID}`, {
         event: 'webhook-rate-limited',
@@ -300,7 +301,7 @@ describe('webhook handler', () => {
         throw new mocks.rateLimiterRes()
       })
 
-      await webhookHandler(request, mocks.response)
+      await webhookHandler(request, response)
 
       expect(logger.warn).toHaveBeenCalledWith(
         `Rate limited flow ${FLOW_ID}`,
@@ -316,14 +317,14 @@ describe('webhook handler', () => {
         mocks.rateLimiterRedis.consume.mockImplementation(() => {
           throw new mocks.rateLimiterRes()
         })
-        await webhookHandler(request, mocks.response)
+        await webhookHandler(request, response)
         expect(mocks.processTrigger).toHaveBeenCalledOnce()
 
         if (isActiveFlow) {
           expect(mocks.enqueueActionJob).toHaveBeenCalledOnce()
         }
 
-        expect(mocks.response.sendStatus).toHaveReturnedWith(200)
+        expect(response.sendStatus).toHaveReturnedWith(200)
       },
     )
 
@@ -334,11 +335,11 @@ describe('webhook handler', () => {
         shouldExecute: false,
       })
 
-      await webhookHandler(request, mocks.response)
+      await webhookHandler(request, response)
 
       expect(mocks.processTrigger).toHaveBeenCalledOnce()
       expect(mocks.enqueueActionJob).not.toHaveBeenCalled()
-      expect(mocks.response.sendStatus).toHaveReturnedWith(200)
+      expect(response.sendStatus).toHaveReturnedWith(200)
     })
   })
 
@@ -350,9 +351,9 @@ describe('webhook handler', () => {
     it('returns 423 and does not process the trigger or enqueue a job', async () => {
       mocks.flow.config = { isForceClogged: true }
 
-      await webhookHandler(request, mocks.response)
+      await webhookHandler(request, response)
 
-      expect(mocks.response.sendStatus).toHaveReturnedWith(423)
+      expect(response.sendStatus).toHaveReturnedWith(423)
       expect(mocks.processTrigger).not.toHaveBeenCalled()
       expect(mocks.enqueueActionJob).not.toHaveBeenCalled()
     })
