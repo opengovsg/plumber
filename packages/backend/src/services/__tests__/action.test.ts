@@ -1,4 +1,5 @@
 import type { IFlowConfig, IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -292,9 +293,9 @@ describe(processAction, () => {
 
 describe(setActionOutputError, () => {
   const makeGlobalVariable = (): IGlobalVariable =>
-    ({
-      actionOutput: { data: null, error: null },
-    }) as unknown as IGlobalVariable
+    fromPartial<IGlobalVariable>({
+      actionOutput: { data: { raw: null } },
+    })
 
   it.each<[string, Error]>([
     [

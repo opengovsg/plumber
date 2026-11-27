@@ -93,7 +93,7 @@ describe('replaceOldTemplates', () => {
   })
 
   it('should handle undefined values', () => {
-    const testInputs = [undefined, null] as unknown as string[] // this is to force the value in
+    const testInputs = [undefined, null]
 
     for (const input of testInputs) {
       expect(substituteOldTemplates(input, varInfo)).toStrictEqual('')
