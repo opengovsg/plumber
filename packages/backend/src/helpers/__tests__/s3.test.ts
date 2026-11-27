@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
 
-import type { ObjectIdentifier } from '@aws-sdk/client-s3'
 import { GetObjectCommand } from '@aws-sdk/client-s3'
+import { fromAny } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -336,7 +336,7 @@ describe('s3', () => {
           COMMON_S3_BUCKET,
           'test/file.txt',
           'text/plain',
-          null as unknown as Record<string, string>,
+          fromAny(null),
         ),
       ).rejects.toThrow('Metadata is required')
     })
@@ -385,11 +385,11 @@ describe('s3', () => {
       )
     })
 
-    it('should throw error when objectKeys are invalid', async () => {
+    it('should throw error when S3 returns no response', async () => {
+      mocks.s3Client.send.mockResolvedValueOnce(undefined)
+
       await expect(
-        deleteObjects(COMMON_S3_BUCKET, [
-          'abcd/my file.txt' as unknown as ObjectIdentifier,
-        ]),
+        deleteObjects(COMMON_S3_BUCKET, [{ Key: 'abcd/my file.txt' }]),
       ).rejects.toThrow('Error deleting object')
     })
 

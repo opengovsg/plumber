@@ -1,5 +1,6 @@
 import crypto from 'node:crypto'
 
+import { fromAny } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import getTableConnections from '@/graphql/queries/tiles/get-table-connections'
@@ -269,11 +270,7 @@ describe('get table connections query', () => {
 
   it('should throw error if tableIds is null', async () => {
     await expect(
-      getTableConnections(
-        {},
-        { tableIds: null as unknown as string[] },
-        context,
-      ),
+      getTableConnections({}, { tableIds: fromAny(null) }, context),
     ).rejects.toThrow('tableIds is required')
   })
 })

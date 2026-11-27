@@ -642,7 +642,7 @@ describe('new submission trigger', () => {
     })
 
     it('should handle null dataOut', async () => {
-      executionStep.dataOut = null as unknown as IJSONObject
+      executionStep.dataOut = null
 
       const metadata = await trigger.getDataOutMetadata!(executionStep)
       expect(metadata).toStrictEqual(null)

@@ -1,5 +1,5 @@
 import type { IStep, IStepConfig } from '@plumber/types'
-import { fromPartial } from '@total-typescript/shoehorn'
+import { fromAny, fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -45,7 +45,7 @@ describe(validateApprovalConfig, () => {
     it('should return valid with position 1 when prevStep is null', async () => {
       const result = await validateApprovalConfig(
         {} as IStepConfig,
-        null as unknown as IStep,
+        fromAny(null),
       )
 
       expect(result).toStrictEqual({
