@@ -7,15 +7,14 @@ import createPaymentAction from '../../actions/create-payment'
 import { MOCK_PAYMENT } from '../utils'
 
 const mocks = vi.hoisted(() => ({
-  httpPost: vi.fn(async () => ({
-    data: MOCK_PAYMENT,
-  })),
+  httpPost: vi.fn<IGlobalVariable['http']['post']>(),
 }))
 
 describe('create payment', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
+    mocks.httpPost.mockResolvedValue({ data: MOCK_PAYMENT })
     $ = {
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
@@ -256,7 +255,7 @@ describe('create payment', () => {
   })
 
   it('throws an internal StepError when PaySG returns an unexpected response', async () => {
-    mocks.httpPost.mockResolvedValueOnce({ data: { id: 123 } } as never)
+    mocks.httpPost.mockResolvedValueOnce({ data: { id: 123 } })
 
     await expect(createPaymentAction.run!($)).rejects.toMatchObject({
       kind: 'internal',
@@ -274,7 +273,7 @@ describe('create payment', () => {
     'throws a $kind StepError with the HttpError as cause on a $status response',
     async ({ status, kind }) => {
       const httpError = makeHttpError({ status })
-      mocks.httpPost.mockRejectedValueOnce(httpError as never)
+      mocks.httpPost.mockRejectedValueOnce(httpError)
 
       await expect(createPaymentAction.run!($)).rejects.toMatchObject({
         kind,
