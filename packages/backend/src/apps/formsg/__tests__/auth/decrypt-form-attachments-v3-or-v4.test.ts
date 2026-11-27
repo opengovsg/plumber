@@ -9,16 +9,7 @@ const mocks = vi.hoisted(() => ({
   consoleError:
     vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   consoleWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
-  axiosGet: vi.fn(async () => ({
-    data: {
-      encryptedFile: {
-        submissionPublicKey: 'Xva5B9ruxzidbHpucRGizb6iRnWLnoypkOdBn3scWDY=',
-        nonce: '0hOPZZ8gpM+beUk/X/PjbFTThYyOffyv',
-        binary:
-          'I50wqO1h6fc2zQszCys7/nFmHUKvxEXtTAB7Wrc3XmjkTOWUc854EaEZzSS2gzuIG6h3YSz48cGtX4t9u1IVjs5G3zJZqjXex0N538WME52oIAIk7J8c9Q==',
-      },
-    },
-  })),
+  axiosGet: vi.fn<(typeof import('axios'))['default']['get']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
@@ -70,6 +61,16 @@ type GlobalVariableWithRequest = IGlobalVariable & { request: IRequest }
 describe('decrypt form attachments v3', () => {
   let $: GlobalVariableWithRequest
   beforeEach(() => {
+    mocks.axiosGet.mockResolvedValue({
+      data: {
+        encryptedFile: {
+          submissionPublicKey: 'Xva5B9ruxzidbHpucRGizb6iRnWLnoypkOdBn3scWDY=',
+          nonce: '0hOPZZ8gpM+beUk/X/PjbFTThYyOffyv',
+          binary:
+            'I50wqO1h6fc2zQszCys7/nFmHUKvxEXtTAB7Wrc3XmjkTOWUc854EaEZzSS2gzuIG6h3YSz48cGtX4t9u1IVjs5G3zJZqjXex0N538WME52oIAIk7J8c9Q==',
+        },
+      },
+    })
     $ = {
       request: {
         body: {
