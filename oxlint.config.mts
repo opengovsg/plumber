@@ -172,7 +172,6 @@ export default defineConfig({
         'packages/backend/src/graphql/__tests__/mutations/execute-step.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/flow-collaborator-events.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/generate-presigned-post.itest.ts',
-        'packages/backend/src/graphql/__tests__/mutations/replace-connection-credentials.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/retry-execution-step.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/update-flow-transfer-status.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/verify-connection.itest.ts',
