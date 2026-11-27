@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { downloadEncryptedAttachment } from '../../auth/download-encrypted-attachment'
 
 const mocks = vi.hoisted(() => ({
-  axiosGet: vi.fn(),
+  axiosGet: vi.fn<(typeof import('axios'))['default']['get']>(),
   consoleError:
     vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   consoleWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
@@ -164,7 +164,7 @@ describe(downloadEncryptedAttachment, () => {
     )
 
     const timeouts = mocks.axiosGet.mock.calls.map(
-      ([, config]) => config.timeout,
+      ([, config]) => config?.timeout,
     )
 
     expect(timeouts).toStrictEqual([2000, 2000, 1000])
