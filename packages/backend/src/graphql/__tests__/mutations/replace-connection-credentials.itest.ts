@@ -16,21 +16,19 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock(import('@/helpers/global-variable'), () => ({
   default: vi.fn(async (): Promise<IGlobalVariable> => {
-    const $ = {
-      auth: {
-        data: {} as IJSONObject,
-        set: async (updates: IJSONObject): Promise<null> => {
-          $.auth.data = {
-            ...$.auth.data,
-            ...updates,
-          }
+    // Vitest hoists vi.mock above the imports, so shoehorn loads here.
+    const { fromPartial } = await import('@total-typescript/shoehorn')
 
-          return null
-        },
+    const auth: IGlobalVariable['auth'] = {
+      data: {},
+      set: async (updates: IJSONObject): Promise<null> => {
+        auth.data = { ...auth.data, ...updates }
+
+        return null
       },
     }
 
-    return $ as unknown as IGlobalVariable
+    return fromPartial<IGlobalVariable>({ auth })
   }),
 }))
 

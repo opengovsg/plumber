@@ -1,6 +1,5 @@
 /* oxlint-disable max-classes-per-file -- this test mocks two classes: WorkerPro and UnrecoverableError */
 import type { IActionBatchQueue } from '@plumber/types'
-import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { M365_BATCH_SIZE } from '@/config/workers'
@@ -13,7 +12,13 @@ const mocks = vi.hoisted(() => {
 
   return {
     // BullMQ worker mocks
-    workerConstructor: vi.fn(
+    workerConstructor: vi.fn<
+      new (
+        queueName: string,
+        processor: (job: unknown) => Promise<void>,
+        options?: unknown,
+      ) => { on: typeof workerOn; close: () => void }
+    >(
       class WorkerPro {
         on = workerOn
         close = vi.fn()
@@ -188,12 +193,7 @@ describe(makeActionBatchWorker, () => {
 
     makeActionBatchWorker(workerParams)
 
-    const processor = (
-      mocks.workerConstructor.mock.calls.at(-1) as unknown as [
-        string,
-        (job: unknown) => Promise<void>,
-      ]
-    )[1]
+    const [, processor] = mocks.workerConstructor.mock.lastCall!
 
     await processor({ getBatch: () => [batchJob] })
 
@@ -234,11 +234,9 @@ describe(makeActionBatchWorker, () => {
         mocks.prepareActionExecution.mockRejectedValue(new Error('no step'))
         makeActionBatchWorker({ ...workerParams, batchConfig: config })
 
-        const calls = fromPartial<[string, (job: unknown) => Promise<void>][]>(
-          mocks.workerConstructor.mock.calls,
-        )
+        const [, processor] = mocks.workerConstructor.mock.lastCall!
 
-        await calls.at(-1)![1]({ getBatch: () => members })
+        await processor({ getBatch: () => members })
 
         for (const member of members) {
           expect(mocks.recordLateScheduledStart).toHaveBeenCalledWith({
