@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import loginWithSso from '@/graphql/mutations/login-with-sso'
-import type User from '@/models/user'
+import User from '@/models/user'
+import { buildExpressResponse } from '@/test/express-response'
 import type Context from '@/types/express/context'
 
 const mocks = vi.hoisted(() => ({
@@ -17,9 +18,12 @@ const mocks = vi.hoisted(() => ({
       (typeof import('@/helpers/email-validator'))['validateAndParseEmail']
     >(),
   setAuthCookie: vi.fn<(typeof import('@/helpers/auth'))['setAuthCookie']>(),
-  getOrCreateUser: vi.fn<(email: string) => Promise<User>>(),
-  sendOnboardingEmail: vi.fn<(user: User) => Promise<void>>(),
-  updateLastLogin: vi.fn<(id: string) => Promise<void>>(),
+  getOrCreateUser:
+    vi.fn<(typeof import('@/helpers/auth'))['getOrCreateUser']>(),
+  sendOnboardingEmail:
+    vi.fn<(typeof import('@/helpers/auth'))['sendOnboardingEmail']>(),
+  updateLastLogin:
+    vi.fn<(typeof import('@/helpers/auth'))['updateLastLogin']>(),
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
@@ -30,16 +34,6 @@ const STUB_PARAMS = {
     iss: 'https://one.gov.sg/api/auth',
   },
 }
-
-const STUB_CONTEXT = {
-  res: {
-    cookie: vi.fn(),
-    clearCookie: vi.fn(),
-  },
-  req: {
-    cookies: {},
-  },
-} as unknown as Context
 
 vi.mock(import('@/helpers/launch-darkly'), () => ({
   getLdFlagValue: mocks.getLdFlagValue,
@@ -73,6 +67,21 @@ vi.mock(import('@/helpers/logger'), () => ({
 }))
 
 describe('Login with SSO', () => {
+  let context: Context
+
+  beforeEach(() => {
+    const res = buildExpressResponse()
+
+    res.req.cookies = {}
+    context = {
+      req: res.req,
+      res,
+      // The generated resolver type requires a user. This resolver never reads it.
+      currentUser: User.fromJson({ id: 'no-user' }, { skipValidation: true }),
+      isAdminOperation: false,
+    }
+  })
+
   afterEach(() => {
     vi.clearAllMocks()
   })
@@ -89,9 +98,11 @@ describe('Login with SSO', () => {
       email: 'officer@agency.gov.sg',
     })
     mocks.validateAndParseEmail.mockResolvedValueOnce('officer@agency.gov.sg')
-    mocks.getOrCreateUser.mockResolvedValueOnce({ id: 'user-1' } as User)
+    mocks.getOrCreateUser.mockResolvedValueOnce(
+      User.fromJson({ id: 'user-1' }, { skipValidation: true }),
+    )
 
-    const result = await loginWithSso({}, STUB_PARAMS, STUB_CONTEXT)
+    const result = await loginWithSso({}, STUB_PARAMS, context)
 
     expect(mocks.ssoCallback).toHaveBeenCalledWith({
       code: 'auth-code',
@@ -121,9 +132,9 @@ describe('Login with SSO', () => {
     })
     mocks.validateAndParseEmail.mockResolvedValueOnce(false)
 
-    await expect(
-      loginWithSso({}, STUB_PARAMS, STUB_CONTEXT),
-    ).rejects.toBeInstanceOf(ForbiddenError)
+    await expect(loginWithSso({}, STUB_PARAMS, context)).rejects.toBeInstanceOf(
+      ForbiddenError,
+    )
     expect(mocks.getOrCreateUser).not.toHaveBeenCalled()
     expect(mocks.setAuthCookie).not.toHaveBeenCalled()
     expect(mocks.logError).not.toHaveBeenCalled()
@@ -137,7 +148,7 @@ describe('Login with SSO', () => {
       codeVerifier: 'verifier',
     })
 
-    await expect(loginWithSso({}, STUB_PARAMS, STUB_CONTEXT)).rejects.toThrow(
+    await expect(loginWithSso({}, STUB_PARAMS, context)).rejects.toThrow(
       'SSO login session is invalid or expired',
     )
     expect(mocks.ssoCallback).not.toHaveBeenCalled()
@@ -146,7 +157,7 @@ describe('Login with SSO', () => {
   it('does not start SSO when the feature flag is off', async () => {
     mocks.getLdFlagValue.mockResolvedValueOnce('off')
 
-    await expect(loginWithSso({}, STUB_PARAMS, STUB_CONTEXT)).rejects.toThrow(
+    await expect(loginWithSso({}, STUB_PARAMS, context)).rejects.toThrow(
       'SSO is not enabled',
     )
     expect(mocks.consumeSsoLoginCookie).not.toHaveBeenCalled()
