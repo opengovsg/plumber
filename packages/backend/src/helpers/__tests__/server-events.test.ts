@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+type PosthogClient = NonNullable<
+  (typeof import('@/helpers/ai/posthog-client'))['posthogClient']
+>
+
 const mocks = vi.hoisted(() => ({
-  capture: vi.fn(),
-  flush: vi.fn<() => Promise<void>>(),
+  capture: vi.fn<PosthogClient['capture']>(),
+  flush: vi.fn<PosthogClient['flush']>(),
   warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
   config: { appEnv: 'prod', isDev: false },
 }))
