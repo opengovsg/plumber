@@ -16,7 +16,7 @@ import { makeHttpError } from '../../../test/utils/make-http-error'
 import { handleFailedStepAndThrow } from '../actions'
 import { MAXIMUM_JOB_ATTEMPTS } from '../default-job-configuration'
 
-const addSpanTags = vi.fn()
+const addSpanTags = vi.fn<Span['addTags']>()
 
 const TWELVE_HOURS_IN_SECONDS = 12 * 60 * 60
 
