@@ -7,7 +7,12 @@ import Step from '../Step'
 
 const mocks = vi.hoisted(() => ({
   approvalBranches: {} as Record<string, 'approve' | 'reject'>,
-  setApprovalBranch: vi.fn(),
+  setApprovalBranch:
+    vi.fn<
+      ReturnType<
+        (typeof import('@/pages/AiBuilder/AiBuilderContext'))['useAiBuilderContext']
+      >['setApprovalBranch']
+    >(),
 }))
 
 vi.mock(import('@/pages/AiBuilder/AiBuilderContext'), () => ({
