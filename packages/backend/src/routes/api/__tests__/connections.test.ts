@@ -1,5 +1,9 @@
 import type { Request, Response } from 'express'
+import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import User from '@/models/user'
+import { buildExpressResponse } from '@/test/express-response'
 
 const mocks = vi.hoisted(() => ({
   listConnectionsService:
@@ -25,15 +29,12 @@ vi.mock(import('@/helpers/authentication'), () => ({
     >(),
 }))
 
-vi.mock('@/apps/databricks/auth/list-for-new-step', () => ({
+vi.mock(import('@/apps/databricks/auth/list-for-new-step'), () => ({
   listDatabricksConnectionsForNewStep:
     mocks.listDatabricksConnectionsForNewStep,
 }))
 
-const executeGetHandler = async (
-  req: Partial<Request>,
-  res: Partial<Response>,
-) => {
+const executeGetHandler = async (req: Request, res: Response) => {
   const mod = await import('../connections')
   const router = mod.default
 
@@ -49,25 +50,31 @@ const executeGetHandler = async (
 }
 
 describe('GET /api/connections', () => {
-  let mockReq: Partial<Request>
-  let mockRes: Partial<Response>
+  let mockReq: Request
+  let mockRes: Response
+  let resStatus: MockInstance<Response['status']>
+  let resJson: MockInstance<Response['json']>
 
   beforeEach(() => {
     vi.clearAllMocks()
-    mockReq = {
-      query: { appKey: 'formsg' },
-      context: {
-        currentUser: { id: 'user-1', email: 'test@gov.sg' } as any,
-        isAdminOperation: false,
-      } as any,
+    mockRes = buildExpressResponse()
+    mockReq = mockRes.req
+    mockReq.query = { appKey: 'formsg' }
+    mockReq.context = {
+      req: mockReq,
+      res: mockRes,
+      currentUser: User.fromJson({
+        id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+        email: 'test@gov.sg',
+      }),
+      isAdminOperation: false,
     }
-    mockRes = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    }
+    resStatus = vi.spyOn(mockRes, 'status')
+    resJson = vi.spyOn(mockRes, 'json')
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.resetModules()
   })
 
@@ -85,10 +92,10 @@ describe('GET /api/connections', () => {
     await executeGetHandler(mockReq, mockRes)
 
     expect(mocks.listConnectionsService).toHaveBeenCalledWith(
-      mockReq.context!.currentUser,
+      mockReq.context?.currentUser,
       'formsg',
     )
-    expect(mockRes.json).toHaveBeenCalledWith({
+    expect(resJson).toHaveBeenCalledWith({
       data: [
         { name: 'My FormSG', value: 'conn-1' },
         { name: 'Other FormSG', value: 'conn-2' },
@@ -110,10 +117,10 @@ describe('GET /api/connections', () => {
     await executeGetHandler(mockReq, mockRes)
 
     expect(mocks.listDatabricksConnectionsForNewStep).toHaveBeenCalledWith(
-      mockReq.context!.currentUser,
+      mockReq.context?.currentUser,
     )
     expect(mocks.listConnectionsService).not.toHaveBeenCalled()
-    expect(mockRes.json).toHaveBeenCalledWith({
+    expect(resJson).toHaveBeenCalledWith({
       data: [{ name: 'Schema', value: 'new-1' }],
     })
   })
@@ -123,8 +130,8 @@ describe('GET /api/connections', () => {
 
     await executeGetHandler(mockReq, mockRes)
 
-    expect(mockRes.status).toHaveBeenCalledWith(400)
-    expect(mockRes.json).toHaveBeenCalledWith(
+    expect(resStatus).toHaveBeenCalledWith(400)
+    expect(resJson).toHaveBeenCalledWith(
       expect.objectContaining({ error: 'Invalid request' }),
     )
   })
@@ -134,7 +141,7 @@ describe('GET /api/connections', () => {
 
     await executeGetHandler(mockReq, mockRes)
 
-    expect(mockRes.status).toHaveBeenCalledWith(400)
+    expect(resStatus).toHaveBeenCalledWith(400)
   })
 
   it('returns 500 when service throws', async () => {
@@ -142,8 +149,8 @@ describe('GET /api/connections', () => {
 
     await executeGetHandler(mockReq, mockRes)
 
-    expect(mockRes.status).toHaveBeenCalledWith(500)
-    expect(mockRes.json).toHaveBeenCalledWith({
+    expect(resStatus).toHaveBeenCalledWith(500)
+    expect(resJson).toHaveBeenCalledWith({
       error: 'Internal server error',
     })
   })
