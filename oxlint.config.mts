@@ -185,7 +185,6 @@ export default defineConfig({
         'packages/backend/src/services/mcp/__tests__/get-dynamic-data.itest.ts',
         'packages/backend/src/services/mcp/__tests__/list-columns.itest.ts',
         'packages/backend/src/services/mcp/__tests__/list-connections.itest.ts',
-        'packages/backend/src/services/mcp/__tests__/register-connection.itest.ts',
         'packages/backend/src/services/mcp/__tests__/unpublish-pipe.itest.ts',
         'packages/backend/src/services/mcp/__tests__/update-step-parameters.itest.ts',
         'packages/backend/src/workers/__tests__/action.enqueue-jobs.itest.ts',

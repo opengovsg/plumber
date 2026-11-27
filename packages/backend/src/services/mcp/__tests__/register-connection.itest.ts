@@ -1,49 +1,51 @@
 import { randomUUID } from 'node:crypto'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import apps from '@/apps'
+import { getApiBaseUrl, getSdk } from '@/apps/formsg/common/form-env'
+import appConfig from '@/config/app'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { server } from '@/test/msw/server'
 
 import { createFlowWithStepsService } from '../create-flow-with-steps'
 import { registerConnectionService } from '../register-connection'
 
-const mocks = vi.hoisted(() => ({
-  isStillVerified: vi.fn().mockResolvedValue(true),
-  registerConnection: vi.fn().mockResolvedValue(undefined),
-  globalVariable: vi.fn().mockResolvedValue({}),
-}))
-
-vi.mock(import('@/helpers/global-variable'), () => ({
-  default: mocks.globalVariable,
-}))
-
-vi.mock(import('@/apps'), () => ({
-  default: {
-    formsg: {
-      key: 'formsg',
-      triggers: [{ key: 'newSubmission' }],
-      auth: {
-        connectionRegistrationType: 'per-step' as const,
-        isStillVerified: mocks.isStillVerified,
-        registerConnection: mocks.registerConnection,
-      },
-    },
-  },
-}))
+const FORM_ID = 'abc123abc123abc123abc123'
+const FORMSG_API_BASE_URL = getApiBaseUrl('prod')
 
 describe(registerConnectionService, () => {
   let user: User
+  let flowId: string
   let triggerStepId: string
   let connection: Connection
+  let webhookSettingsRequests: unknown[]
+
+  const answerWebhookSettings = (status: number) =>
+    server.use(
+      http.patch(
+        `${FORMSG_API_BASE_URL}/public/v1/admin/forms/${FORM_ID}/settings`,
+        async ({ request }) => {
+          webhookSettingsRequests.push(await request.json())
+
+          return HttpResponse.json({}, { status })
+        },
+      ),
+    )
 
   beforeEach(async () => {
-    vi.clearAllMocks()
-    mocks.isStillVerified.mockResolvedValue(true)
-    mocks.registerConnection.mockResolvedValue(undefined)
-    mocks.globalVariable.mockResolvedValue({})
+    const { publicKey, secretKey } = getSdk('prod').crypto.generate()
+    webhookSettingsRequests = []
+    server.use(
+      http.get(`${FORMSG_API_BASE_URL}/v3/forms/${FORM_ID}`, () =>
+        HttpResponse.json({ form: { title: 'Test form', publicKey } }),
+      ),
+    )
+    answerWebhookSettings(200)
 
     user = await User.query().insertAndFetch({
       id: randomUUID(),
@@ -64,6 +66,7 @@ describe(registerConnectionService, () => {
       traceId: 'trace-register',
     })
 
+    flowId = flow.id
     triggerStepId = flow.steps[0].id
 
     connection = await Connection.query().insertAndFetch({
@@ -72,8 +75,15 @@ describe(registerConnectionService, () => {
       userId: user.id,
       verified: true,
       draft: false,
-      formattedData: { formId: 'https://form.gov.sg/abc123abc123abc123abc123' },
+      formattedData: {
+        formId: `https://form.gov.sg/${FORM_ID}`,
+        privateKey: secretKey,
+      },
     })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it('registers connection and persists connectionId on the step', async () => {
@@ -84,14 +94,23 @@ describe(registerConnectionService, () => {
     )
 
     expect(result.registered).toBe(true)
-    expect(mocks.registerConnection).toHaveBeenCalledOnce()
+    expect(webhookSettingsRequests).toStrictEqual([
+      {
+        webhook: {
+          url: `${appConfig.webhookUrl}/webhooks/${flowId}`,
+          isRetryEnabled: true,
+        },
+        userEmail: user.email,
+      },
+    ])
 
     const updatedStep = await Step.query().findById(triggerStepId)
     expect(updatedStep?.connectionId).toBe(connection.id)
   })
 
   it('throws when isStillVerified returns false and does not write connectionId', async () => {
-    mocks.isStillVerified.mockResolvedValue(false)
+    // oxlint-disable-next-line landmines-testing/no-test-doubles -- FormSG never reports false, but the IAuth contract allows it
+    vi.spyOn(apps.formsg.auth!, 'isStillVerified').mockResolvedValue(false)
 
     await expect(
       registerConnectionService(user, triggerStepId, connection.id),
@@ -102,11 +121,7 @@ describe(registerConnectionService, () => {
   })
 
   it('throws when registerConnection throws and does not write connectionId', async () => {
-    mocks.registerConnection.mockRejectedValue(
-      new Error(
-        "We couldn't connect your form. Ensure that you are either the form owner or have been added as an editor.",
-      ),
-    )
+    answerWebhookSettings(403)
 
     await expect(
       registerConnectionService(user, triggerStepId, connection.id),
@@ -132,7 +147,7 @@ describe(registerConnectionService, () => {
 
     const updatedStep = await Step.query().findById(triggerStepId)
     expect(updatedStep?.connectionId).toBeNull()
-    expect(mocks.registerConnection).not.toHaveBeenCalled()
+    expect(webhookSettingsRequests).toStrictEqual([])
   })
 
   it('throws when the user is not an editor on the flow and does not call registerConnection', async () => {
@@ -145,7 +160,7 @@ describe(registerConnectionService, () => {
       registerConnectionService(nonEditor, triggerStepId, connection.id),
     ).rejects.toThrow('Step not found')
 
-    expect(mocks.registerConnection).not.toHaveBeenCalled()
+    expect(webhookSettingsRequests).toStrictEqual([])
   })
 
   it('throws when the pipe is published and does not register', async () => {
@@ -160,7 +175,7 @@ describe(registerConnectionService, () => {
       'This pipe is published. Ask the user to unpublish it before making changes.',
     )
 
-    expect(mocks.registerConnection).not.toHaveBeenCalled()
+    expect(webhookSettingsRequests).toStrictEqual([])
     const updatedStep = await Step.query().findById(triggerStepId)
     expect(updatedStep?.connectionId).toBeNull()
   })
