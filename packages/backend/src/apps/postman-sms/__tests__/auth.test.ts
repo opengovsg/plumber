@@ -7,7 +7,7 @@ import verifyCredentials from '../auth/verify-credentials'
 import { PostmanEnv } from '../common/constants'
 
 const mocks = vi.hoisted(() => ({
-  authSet: vi.fn(),
+  authSet: vi.fn<IGlobalVariable['auth']['set']>(),
   httpGet: vi.fn<IGlobalVariable['http']['get']>(),
   getPostmanEnv: vi.fn<($: IGlobalVariable) => PostmanEnv>(
     () => PostmanEnv.Test,
@@ -51,6 +51,8 @@ describe('Postman SMS auth', () => {
           ...$.auth.data,
           ...obj,
         }
+
+        return Promise.resolve(null)
       })
     })
 
