@@ -4,7 +4,7 @@ import Base from '../base'
 class BaseUser extends Base {
   id!: string
   email!: string
-  lastLoginAt?: Date
+  lastLoginAt!: Date | null
 
   static tableName = 'users'
 

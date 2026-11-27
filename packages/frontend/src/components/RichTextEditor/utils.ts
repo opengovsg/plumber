@@ -239,7 +239,7 @@ const recursiveSubstitute = (
 }
 
 export const substituteOldTemplates = (
-  original: string,
+  original: string | null | undefined,
   varInfo: VariableInfoMap,
 ): string => {
   if (!original) {
