@@ -1,5 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
-import type { AxiosPromise } from 'axios'
+import type { AxiosAdapter } from 'axios'
 import { Settings as LuxonSettings } from 'luxon'
 import {
   afterEach,
@@ -10,7 +10,6 @@ import {
   it,
   vi,
 } from 'vitest'
-import z from 'zod'
 
 import createHttpClient from '@/helpers/http-client'
 
@@ -23,33 +22,28 @@ LuxonSettings.defaultZone = 'Asia/Singapore'
 LuxonSettings.defaultLocale = 'en-SG'
 
 const mocks = vi.hoisted(() => ({
-  axiosRequestAdapter: vi.fn(async (requestConfig): AxiosPromise => ({
-    data: {
-      createdAt: '2024-01-29T17:39:35.574+08:00',
-      id: 'test-message-id',
-    },
-    status: 200,
-    statusText: 'OK',
-    headers: {},
-    config: requestConfig,
-  })),
-  setActionItem: vi.fn(),
-  logError: vi.fn(),
-  authDataParseResult: vi.fn(() => ({
-    success: true,
-    data: {
-      env: 'test',
-      campaignId: 'test-campaign',
-      apiKey: 'test-api-key',
-    },
-  })),
+  axiosRequestAdapter: vi.fn<AxiosAdapter>((requestConfig) =>
+    Promise.resolve({
+      data: {
+        createdAt: '2024-01-29T17:39:35.574+08:00',
+        id: 'test-message-id',
+      },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: requestConfig,
+    }),
+  ),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
-vi.mock(import('../auth/schema'), () => ({
-  authDataSchema: {
-    safeParse: mocks.authDataParseResult,
-  },
-}))
+// The real authDataSchema parses this connection data.
+const AUTH_DATA = {
+  screenName: 'Test campaign',
+  campaignId: 'test-campaign',
+  apiKey: 'test-api-key',
+}
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
@@ -107,6 +101,7 @@ describe('Send SMS Action', () => {
   })
 
   beforeEach(() => {
+    $.auth.data = { ...AUTH_DATA }
     vi.useFakeTimers()
     vi.setSystemTime(new Date('01 June 2024 00:00:00 GMT+8'))
   })
@@ -117,14 +112,11 @@ describe('Send SMS Action', () => {
   })
 
   it('uses the campaign ID in auth data', async () => {
-    mocks.authDataParseResult.mockReturnValue({
-      success: true,
-      data: {
-        env: 'test',
-        campaignId: 'my-campaign-id',
-        apiKey: 'test-key',
-      },
-    })
+    $.auth.data = {
+      ...AUTH_DATA,
+      campaignId: 'my-campaign-id',
+      apiKey: 'test-key',
+    }
     await sendSmsAction.run($)
 
     expect(mocks.axiosRequestAdapter).toHaveBeenCalledWith(
@@ -191,17 +183,8 @@ describe('Send SMS Action', () => {
   it('throws an internal StepError for malformed connection data', async () => {
     $.step.parameters.recipient = '+6512345678'
     $.step.parameters.message = '12345'
-    mocks.authDataParseResult.mockReturnValueOnce({
-      success: false,
-      error: new z.ZodError([
-        {
-          code: 'custom',
-          path: ['campaignId'],
-          message: 'Required',
-          input: undefined,
-        },
-      ]),
-    } as unknown as ReturnType<typeof mocks.authDataParseResult>)
+    // No campaignId, so the real authDataSchema rejects the connection data.
+    $.auth.data = { screenName: AUTH_DATA.screenName, apiKey: AUTH_DATA.apiKey }
     await expect(sendSmsAction.run($)).rejects.toMatchObject({
       name: 'StepError',
       kind: 'internal',
