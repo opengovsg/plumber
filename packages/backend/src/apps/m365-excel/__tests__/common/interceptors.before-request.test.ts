@@ -1,9 +1,10 @@
 // Avoid cyclic imports when importing m365ExcelApp
 import '@/apps'
 import type { IGlobalVariable } from '@plumber/types'
-import type { AxiosPromise, InternalAxiosRequestConfig } from 'axios'
+import type { AxiosAdapter } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { M365TenantKey } from '@/config/app-env-vars/m365'
 import createHttpClient from '@/helpers/http-client'
 import type { IHttpClient } from '@/helpers/http-client'
 
@@ -11,9 +12,20 @@ import m365ExcelApp from '../..'
 import { MS_GRAPH_OAUTH_BASE_URL } from '../../common/constants'
 
 const mocks = vi.hoisted(() => ({
-  axiosRequestConfigSpy: vi.fn(),
-  getAccessToken: vi.fn(() => 'test-access-token'),
-  logInfo: vi.fn(),
+  // The axios adapter, so each test can read the request config it received.
+  axiosRequestConfigSpy: vi.fn<AxiosAdapter>((config) =>
+    Promise.resolve({
+      data: 'test-data',
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config,
+    }),
+  ),
+  getAccessToken: vi.fn<
+    (typeof import('../../common/oauth/token-cache'))['getAccessToken']
+  >(() => Promise.resolve('test-access-token')),
+  logInfo: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
 }))
 
 vi.mock(import('axios'), async (importOriginal) => {
@@ -22,17 +34,7 @@ vi.mock(import('axios'), async (importOriginal) => {
   const mockCreate: typeof actualAxios.default.create = (createConfig) =>
     actualAxios.default.create({
       ...createConfig,
-      adapter: async (config: InternalAxiosRequestConfig): AxiosPromise => {
-        mocks.axiosRequestConfigSpy(config)
-
-        return {
-          data: 'test-data',
-          status: 200,
-          statusText: 'OK',
-          headers: {},
-          config,
-        }
-      },
+      adapter: mocks.axiosRequestConfigSpy,
     })
 
   return {
@@ -52,7 +54,10 @@ vi.mock(import('@/helpers/logger'), () => ({
 
 vi.mock(import('@/config/app-env-vars/m365'), () => ({
   M365_EXCEL_INTERVAL_BETWEEN_ACTIONS_MS: 1000,
-  isM365TenantKey: vi.fn(() => true),
+  // Every tenant key passes, so the test tenant reaches the token cache.
+  isM365TenantKey: vi.fn<
+    (typeof import('@/config/app-env-vars/m365'))['isM365TenantKey']
+  >((_key): _key is M365TenantKey => true),
 }))
 
 vi.mock(import('../../common/oauth/token-cache'), () => ({
