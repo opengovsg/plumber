@@ -1,63 +1,79 @@
+// Avoid cyclic imports when importing Step
+import '@/apps'
+import type { QueryResultRow } from 'pg'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import logger from '@/helpers/logger'
+import Step from '@/models/step'
+import { buildStep } from '@/test/build-step'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import {
   getIfThenV1StepIdToSkipTo,
   getStepIdToSkipTo,
 } from '../../common/get-step-id-to-skip-to'
 
-const mocks = vi.hoisted(() => ({
-  stepQueryResult: vi.fn().mockResolvedValue([
-    {
-      id: 'step1',
-      appKey: 'formsg',
-      key: 'newSubmission',
-      parameters: {},
-      position: 1,
-    },
-    {
-      id: 'step2',
-      appKey: 'toolbox',
-      key: 'ifThen',
-      parameters: { depth: '1' },
-      position: 2,
-    },
-    {
-      id: 'step3',
-      appKey: 'postman',
-      key: 'sendTransactionalEmail',
-      position: 3,
-    },
-    {
-      id: 'step4',
-      appKey: 'toolbox',
-      key: 'ifThen',
-      parameters: { depth: '1' },
-      position: 4,
-    },
-    {
-      id: 'step5',
-      appKey: 'postman',
-      key: 'sendTransactionalEmail',
-      position: 5,
-    },
-  ]),
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi
-      .fn<(typeof import('@/models/step'))['default']['query']>()
-      .mockReturnThis(),
-    where: vi.fn().mockReturnThis(),
-    orderBy: vi.fn().mockReturnThis(),
-    throwIfNotFound: mocks.stepQueryResult,
+const DEFAULT_FLOW_STEPS: QueryResultRow[] = [
+  {
+    id: 'step1',
+    appKey: 'formsg',
+    key: 'newSubmission',
+    parameters: {},
+    position: 1,
   },
-}))
+  {
+    id: 'step2',
+    appKey: 'toolbox',
+    key: 'ifThen',
+    parameters: { depth: '1' },
+    position: 2,
+  },
+  {
+    id: 'step3',
+    appKey: 'postman',
+    key: 'sendTransactionalEmail',
+    position: 3,
+  },
+  {
+    id: 'step4',
+    appKey: 'toolbox',
+    key: 'ifThen',
+    parameters: { depth: '1' },
+    position: 4,
+  },
+  {
+    id: 'step5',
+    appKey: 'postman',
+    key: 'sendTransactionalEmail',
+    position: 5,
+  },
+]
+
+// The flow's steps, which every steps query reads in position order.
+let flowSteps = DEFAULT_FLOW_STEPS
+
+const answerStepQueriesWithFlowSteps = () => {
+  let stepQueries: QueryRecording
+
+  beforeEach(() => {
+    flowSteps = DEFAULT_FLOW_STEPS
+    stepQueries = recordModelQueries(({ statement }) =>
+      statement.startsWith('select steps.* from steps')
+        ? { rows: flowSteps }
+        : undefined,
+    )
+  })
+
+  afterEach(() => {
+    stepQueries.restore()
+  })
+}
 
 describe(getIfThenV1StepIdToSkipTo, () => {
+  answerStepQueriesWithFlowSteps()
+
   let consoleErrorSpy: MockInstance
   beforeEach(() => {
     consoleErrorSpy = vi.spyOn(console, 'error').mockReturnValue(null)
@@ -101,7 +117,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
   })
 
   it('defaults currDepth to 0 and returns null if the current branch step has an invalid depth', async () => {
-    mocks.stepQueryResult.mockResolvedValue([
+    flowSteps = [
       {
         id: 'step1',
         appKey: 'formsg',
@@ -135,7 +151,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
         key: 'sendTransactionalEmail',
         position: 5,
       },
-    ])
+    ]
 
     const $ = {
       flow: { id: 'flow3' },
@@ -152,7 +168,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
   })
 
   it('defaults to 0 if the next branch step has an invalid depth', async () => {
-    mocks.stepQueryResult.mockResolvedValueOnce([
+    flowSteps = [
       {
         id: 'step1',
         appKey: 'formsg',
@@ -186,7 +202,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
         key: 'sendTransactionalEmail',
         position: 5,
       },
-    ])
+    ]
 
     const $ = {
       flow: { id: 'flow3' },
@@ -202,7 +218,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
   })
 
   it('should return the next branch step even if there are multiple steps with the same position', async () => {
-    mocks.stepQueryResult.mockResolvedValueOnce([
+    flowSteps = [
       {
         id: 'step1',
         appKey: 'formsg',
@@ -249,7 +265,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
         key: 'sendTransactionalEmail',
         position: 5,
       },
-    ])
+    ]
 
     const $ = {
       flow: { id: 'flow4' },
@@ -265,7 +281,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
   })
 
   it('should not return the next branch step if it has a greater depth', async () => {
-    mocks.stepQueryResult.mockResolvedValueOnce([
+    flowSteps = [
       {
         id: 'step1',
         appKey: 'formsg',
@@ -299,7 +315,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
         key: 'sendTransactionalEmail',
         position: 5,
       },
-    ])
+    ]
 
     const $ = {
       flow: { id: 'flow5' },
@@ -316,7 +332,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
 
   describe('only continue if', () => {
     it('should not skip to the next branch step if the current step is "only continue if" step', async () => {
-      mocks.stepQueryResult.mockResolvedValueOnce([
+      flowSteps = [
         {
           id: 'step1',
           appKey: 'formsg',
@@ -357,7 +373,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
           key: 'sendTransactionalEmail',
           position: 6,
         },
-      ])
+      ]
 
       const $ = {
         flow: { id: 'flow6' },
@@ -373,7 +389,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
     })
 
     it('should return undefined if only continue if step is not in an if-then branch', async () => {
-      mocks.stepQueryResult.mockResolvedValueOnce([
+      flowSteps = [
         {
           id: 'step1',
           appKey: 'formsg',
@@ -415,7 +431,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
           key: 'sendTransactionalEmail',
           position: 6,
         },
-      ])
+      ]
 
       const $ = {
         flow: { id: 'flow6' },
@@ -475,44 +491,42 @@ describe(getIfThenV1StepIdToSkipTo, () => {
     const $ = { flow: { id: 'flow-mrf' }, step: { id: 'step2', position: 2 } }
 
     it('approval-branch if-then skips to next approval-branch if-then', async () => {
-      mocks.stepQueryResult.mockResolvedValueOnce(makeSteps({}, {}))
+      flowSteps = makeSteps({}, {})
       const result = await getIfThenV1StepIdToSkipTo($ as any)
       expect(result).toBe('step4')
     })
 
     it('approval-branch if-then does not skip to rejection-branch if-then', async () => {
-      mocks.stepQueryResult.mockResolvedValueOnce(
-        makeSteps({}, { approval: { branch: 'reject', stepId: 'mrf1' } }),
+      flowSteps = makeSteps(
+        {},
+        { approval: { branch: 'reject', stepId: 'mrf1' } },
       )
       const result = await getIfThenV1StepIdToSkipTo($ as any)
       expect(result).toBeNull()
     })
 
     it('rejection-branch if-then skips to next rejection-branch if-then with same stepId', async () => {
-      mocks.stepQueryResult.mockResolvedValueOnce(
-        makeSteps(
-          { approval: { branch: 'reject', stepId: 'mrf1' } },
-          { approval: { branch: 'reject', stepId: 'mrf1' } },
-        ),
+      flowSteps = makeSteps(
+        { approval: { branch: 'reject', stepId: 'mrf1' } },
+        { approval: { branch: 'reject', stepId: 'mrf1' } },
       )
       const result = await getIfThenV1StepIdToSkipTo($ as any)
       expect(result).toBe('step4')
     })
 
     it('rejection-branch if-then does not skip to rejection-branch if-then with different stepId', async () => {
-      mocks.stepQueryResult.mockResolvedValueOnce(
-        makeSteps(
-          { approval: { branch: 'reject', stepId: 'mrf1' } },
-          { approval: { branch: 'reject', stepId: 'mrf2' } },
-        ),
+      flowSteps = makeSteps(
+        { approval: { branch: 'reject', stepId: 'mrf1' } },
+        { approval: { branch: 'reject', stepId: 'mrf2' } },
       )
       const result = await getIfThenV1StepIdToSkipTo($ as any)
       expect(result).toBeNull()
     })
 
     it('rejection-branch if-then does not skip to approval-branch if-then', async () => {
-      mocks.stepQueryResult.mockResolvedValueOnce(
-        makeSteps({ approval: { branch: 'reject', stepId: 'mrf1' } }, {}),
+      flowSteps = makeSteps(
+        { approval: { branch: 'reject', stepId: 'mrf1' } },
+        {},
       )
       const result = await getIfThenV1StepIdToSkipTo($ as any)
       expect(result).toBeNull()
@@ -521,7 +535,16 @@ describe(getIfThenV1StepIdToSkipTo, () => {
 })
 
 describe('getStepIdToSkipTo (new-style dispatch)', () => {
+  answerStepQueriesWithFlowSteps()
+
   let loggerErrorSpy: MockInstance
+  let getNextStep: MockInstance<Step['getNextStep']>
+
+  // The ids of the steps getNextStep was called on.
+  const getNextStepCallerIds = () =>
+    getNextStep.mock.contexts.map((step) =>
+      step instanceof Step ? step.id : step,
+    )
 
   beforeEach(() => {
     // The new dispatch fails loud via logger.error (not console.error); spy so
@@ -529,12 +552,13 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
     loggerErrorSpy = vi
       .spyOn(logger, 'error')
       .mockImplementation((() => logger) as any)
+    getNextStep = vi
+      .spyOn(Step.prototype, 'getNextStep')
+      .mockRejectedValue(new Error('getNextStep has no answer in this test'))
   })
 
   afterEach(() => {
-    // Restore only the logger spy — vi.restoreAllMocks() would also strip the
-    // module-level Step.query mockReturnThis chain and break sibling tests.
-    loggerErrorSpy.mockRestore()
+    vi.restoreAllMocks()
   })
 
   const FLOW_ID = 'flow-new'
@@ -575,10 +599,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         key: 'sendTransactionalEmail',
         position: 4,
         config: {},
-        getNextStep: vi.fn().mockResolvedValue({ id: 'after-block' }),
       }
 
-      mocks.stepQueryResult.mockResolvedValue([
+      getNextStep.mockResolvedValue(buildStep({ id: 'after-block' }))
+
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -608,12 +633,12 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           position: 5,
           config: {},
         },
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(ifThen$())
 
       expect(result).toBe('after-block')
-      expect(endStep.getNextStep).toHaveBeenCalledOnce()
+      expect(getNextStepCallerIds()).toStrictEqual([endStep.id])
       expect(loggerErrorSpy).not.toHaveBeenCalled()
     })
 
@@ -624,10 +649,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         key: 'ifThen',
         position: 2,
         config: { endStepId: 'blk' },
-        getNextStep: vi.fn().mockResolvedValue({ id: 'next-step' }),
       }
 
-      mocks.stepQueryResult.mockResolvedValue([
+      getNextStep.mockResolvedValue(buildStep({ id: 'next-step' }))
+
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -643,12 +669,12 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           position: 3,
           config: {},
         },
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(ifThen$())
 
       expect(result).toBe('next-step')
-      expect(selfBlock.getNextStep).toHaveBeenCalledOnce()
+      expect(getNextStepCallerIds()).toStrictEqual([selfBlock.id])
     })
 
     it('stops execution when the block ends the flow', async () => {
@@ -658,10 +684,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         key: 'sendTransactionalEmail',
         position: 3,
         config: {},
-        getNextStep: vi.fn().mockResolvedValue(undefined),
       }
 
-      mocks.stepQueryResult.mockResolvedValue([
+      getNextStep.mockResolvedValue(undefined)
+
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -677,15 +704,16 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           config: { endStepId: 'blk-last' },
         },
         endStep,
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(ifThen$())
 
       expect(result).toBeNull()
+      expect(getNextStepCallerIds()).toStrictEqual([endStep.id])
     })
 
     it('throws and logs when endStepId is dangling', async () => {
-      mocks.stepQueryResult.mockResolvedValue([
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -707,7 +735,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           position: 3,
           config: {},
         },
-      ])
+      ]
 
       await expect(getStepIdToSkipTo(ifThen$())).rejects.toThrow(/dangling/i)
       expect(loggerErrorSpy).toHaveBeenCalledWith(
@@ -716,7 +744,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
     })
 
     it('throws and logs when the endStep is positioned before the if-then', async () => {
-      mocks.stepQueryResult.mockResolvedValue([
+      flowSteps = [
         {
           id: 'early',
           appKey: 'postman',
@@ -731,7 +759,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           position: 2,
           config: { endStepId: 'early' },
         },
-      ])
+      ]
 
       await expect(getStepIdToSkipTo(ifThen$())).rejects.toThrow()
       expect(loggerErrorSpy).toHaveBeenCalledWith(
@@ -748,11 +776,12 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         key: 'sendTransactionalEmail',
         position: 4,
         config: rejection,
-        // Still inside the branch, so getNextStep hands back the next member.
-        getNextStep: vi.fn().mockResolvedValue({ id: 'after-block' }),
       }
 
-      mocks.stepQueryResult.mockResolvedValue([
+      // Still inside the branch, so getNextStep hands back the next member.
+      getNextStep.mockResolvedValue(buildStep({ id: 'after-block' }))
+
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -776,11 +805,12 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           parameters: { depth: 0 },
         },
         endStep,
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(ifThen$('blk', 3))
 
       expect(result).toBe('after-block')
+      expect(getNextStepCallerIds()).toStrictEqual([endStep.id])
       expect(loggerErrorSpy).not.toHaveBeenCalled()
     })
 
@@ -796,10 +826,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         key: 'sendTransactionalEmail',
         position: 4,
         config: rejection,
-        getNextStep: vi.fn().mockResolvedValue(undefined),
       }
 
-      mocks.stepQueryResult.mockResolvedValue([
+      getNextStep.mockResolvedValue(undefined)
+
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -830,16 +861,17 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           position: 5,
           config: {},
         },
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(ifThen$('blk', 3))
 
       expect(result).toBeNull()
+      expect(getNextStepCallerIds()).toStrictEqual([endStep.id])
       expect(loggerErrorSpy).not.toHaveBeenCalled()
     })
 
     it('delegates a legacy (marker-less) if-then to the depth-scan engine', async () => {
-      mocks.stepQueryResult.mockResolvedValue([
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -877,7 +909,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           position: 5,
           config: {},
         },
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(ifThen$('b1', 2))
 
@@ -891,10 +923,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         key: 'sendTransactionalEmail',
         position: 4,
         config: {},
-        getNextStep: vi.fn().mockResolvedValue({ id: 'body-after' }),
       }
 
-      mocks.stepQueryResult.mockResolvedValue([
+      getNextStep.mockResolvedValue(buildStep({ id: 'body-after' }))
+
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -924,17 +957,18 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           position: 5,
           config: {},
         },
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(ifThen$('blk', 3))
 
       expect(result).toBe('body-after')
+      expect(getNextStepCallerIds()).toStrictEqual([endStep.id])
     })
   })
 
   describe('when an only-continue-if condition is FALSE', () => {
     it('stops when there is no preceding if-then', async () => {
-      mocks.stepQueryResult.mockResolvedValue([
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -957,14 +991,14 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           position: 3,
           config: { endStepId: 'blk' },
         },
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(oci$('oci', 2))
       expect(result).toBeNull()
     })
 
     it('delegates to the legacy engine when the governing if-then is legacy', async () => {
-      mocks.stepQueryResult.mockResolvedValue([
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -1010,7 +1044,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           position: 6,
           config: {},
         },
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(oci$('oci', 4))
       expect(result).toBe('b2')
@@ -1023,10 +1057,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         key: 'sendTransactionalEmail',
         position: 4,
         config: {},
-        getNextStep: vi.fn().mockResolvedValue({ id: 'after-block' }),
       }
 
-      mocks.stepQueryResult.mockResolvedValue([
+      getNextStep.mockResolvedValue(buildStep({ id: 'after-block' }))
+
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -1057,11 +1092,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           position: 5,
           config: {},
         },
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(oci$('oci', 3))
       expect(result).toBe('after-block')
-      expect(endStep.getNextStep).toHaveBeenCalledOnce()
+      expect(getNextStepCallerIds()).toStrictEqual([endStep.id])
     })
 
     it('stops (block-scoped abort) when positioned after a non-enclosing new-style block', async () => {
@@ -1071,10 +1106,9 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         key: 'sendTransactionalEmail',
         position: 3,
         config: {},
-        getNextStep: vi.fn(),
       }
 
-      mocks.stepQueryResult.mockResolvedValue([
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -1105,11 +1139,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           position: 5,
           config: {},
         },
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(oci$('oci', 4))
       expect(result).toBeNull()
-      expect(endStep.getNextStep).not.toHaveBeenCalled()
+      expect(getNextStep).not.toHaveBeenCalled()
     })
 
     it('stops when enclosed by a new-style block that ends the flow', async () => {
@@ -1119,10 +1153,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         key: 'sendTransactionalEmail',
         position: 4,
         config: {},
-        getNextStep: vi.fn().mockResolvedValue(undefined),
       }
 
-      mocks.stepQueryResult.mockResolvedValue([
+      getNextStep.mockResolvedValue(undefined)
+
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -1146,10 +1181,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           parameters: {},
         },
         endStep,
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(oci$('oci', 3))
       expect(result).toBeNull()
+      expect(getNextStepCallerIds()).toStrictEqual([endStep.id])
     })
 
     it('aborts to after the block when the governing block is in a rejection branch', async () => {
@@ -1161,10 +1197,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         key: 'sendTransactionalEmail',
         position: 4,
         config: rejection,
-        getNextStep: vi.fn().mockResolvedValue({ id: 'after-block' }),
       }
 
-      mocks.stepQueryResult.mockResolvedValue([
+      getNextStep.mockResolvedValue(buildStep({ id: 'after-block' }))
+
+      flowSteps = [
         {
           id: 'trigger',
           appKey: 'formsg',
@@ -1189,10 +1226,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
           parameters: {},
         },
         endStep,
-      ])
+      ]
 
       const result = await getStepIdToSkipTo(oci$('oci', 3))
       expect(result).toBe('after-block')
+      expect(getNextStepCallerIds()).toStrictEqual([endStep.id])
       expect(loggerErrorSpy).not.toHaveBeenCalled()
     })
   })
