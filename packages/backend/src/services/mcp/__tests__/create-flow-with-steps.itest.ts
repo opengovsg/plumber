@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
+import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { getApiBaseUrl } from '@/apps/formsg/common/form-env'
 import { MAX_EMAIL_ATTACHMENT_COUNT } from '@/apps/postman/common/constants'
 import { BLOCK_END_STEP_ID } from '@/apps/toolbox/common/constants'
 import { BadUserInputError } from '@/errors/graphql-errors'
@@ -9,6 +11,7 @@ import { STEP_PARAMETERS_TOO_LARGE_MESSAGE } from '@/helpers/step-parameter-limi
 import Flow from '@/models/flow'
 import User from '@/models/user'
 import { setLdFlag } from '@/test/launch-darkly-flags'
+import { server } from '@/test/msw/server'
 import { spyOnLogger } from '@/test/spy-on-logger'
 
 import { MrfPipeStepsError, MrfStageStepsError } from '../add-mrf-actions'
@@ -16,9 +19,9 @@ import {
   createFlowWithStepsService,
   flattenNestedSteps,
 } from '../create-flow-with-steps'
+import type { PublicForm } from '../fetch-public-form'
 
 const mocks = vi.hoisted(() => ({
-  fetchPublicForm: vi.fn(),
   createMrfSteps:
     vi.fn<
       (typeof import('@/apps/formsg/triggers/new-submission/create-mrf-steps'))['createMrfSteps']
@@ -50,42 +53,69 @@ vi.mock(
   },
 )
 
-vi.mock('../fetch-public-form', () => ({
-  fetchPublicForm: mocks.fetchPublicForm,
-}))
-
 const FORM_URL = 'https://form.gov.sg/6abcb1affb28842bc7a9e6ce'
 const APPROVAL_FIELD = '6abcb1d9fb28842bc7a9f48a'
 
-const mrfForm = {
-  formId: '6abcb1affb28842bc7a9e6ce',
-  env: 'prod',
-  form: {
-    _id: '6abcb1affb28842bc7a9e6ce',
-    title: 'DEMO MRF',
-    responseMode: 'multirespondent',
-    workflow: [
-      {
-        _id: '6abcb1ec6a6a5f0aca451656',
-        workflow_type: 'static',
-        edit: ['6abcb1ce3b7c34bb6024cf9e'],
-        step_name: 'Requestor',
-      },
-      {
-        _id: '6abcb1fdbf2f3b7c8dee7e39',
-        workflow_type: 'static',
-        edit: [APPROVAL_FIELD, '6abcb1e4fb28842bc7a9f742'],
-        approval_field: APPROVAL_FIELD,
-        step_name: 'Approval',
-      },
-      {
-        _id: '6ac3462ce792d9142d9c35a3',
-        workflow_type: 'static',
-        edit: ['6ac3461d7afca2c4dea79ad4'],
-      },
-    ],
+const mrfWorkflow = [
+  {
+    _id: '6abcb1ec6a6a5f0aca451656',
+    workflow_type: 'static',
+    edit: ['6abcb1ce3b7c34bb6024cf9e'],
+    step_name: 'Requestor',
   },
+  {
+    _id: '6abcb1fdbf2f3b7c8dee7e39',
+    workflow_type: 'static',
+    edit: [APPROVAL_FIELD, '6abcb1e4fb28842bc7a9f742'],
+    approval_field: APPROVAL_FIELD,
+    step_name: 'Approval',
+  },
+  {
+    _id: '6ac3462ce792d9142d9c35a3',
+    workflow_type: 'static',
+    edit: ['6ac3461d7afca2c4dea79ad4'],
+  },
+]
+
+const mrfForm: PublicForm = {
+  _id: '6abcb1affb28842bc7a9e6ce',
+  title: 'DEMO MRF',
+  responseMode: 'multirespondent',
+  workflow: mrfWorkflow,
 }
+
+const publicFormUrl = `${getApiBaseUrl('prod')}/v3/forms/:formId`
+
+/**
+ * Answers FormSG's public form endpoint with `form` and records each requested form id.
+ *
+ * Any other form id gets FormSG's 404, so a test fails if the code asks for the wrong form.
+ */
+const mockPublicForm = (form: PublicForm): string[] => {
+  const requestedFormIds: string[] = []
+
+  server.use(
+    http.get(publicFormUrl, ({ params }) => {
+      requestedFormIds.push(String(params.formId))
+
+      if (params.formId !== form._id) {
+        return HttpResponse.json({ isPageFound: false }, { status: 404 })
+      }
+
+      return HttpResponse.json({ form })
+    }),
+  )
+
+  return requestedFormIds
+}
+
+// FormSG answers a private form's public endpoint with a 404 that still finds the page.
+const mockPrivateForm = () =>
+  server.use(
+    http.get(publicFormUrl, () =>
+      HttpResponse.json({ isPageFound: true }, { status: 404 }),
+    ),
+  )
 
 const formsgTrigger = {
   appKey: 'formsg',
@@ -96,7 +126,6 @@ const formsgTrigger = {
 
 describe(createFlowWithStepsService, () => {
   beforeEach(async () => {
-    mocks.fetchPublicForm.mockReset()
     await setLdFlag('ai-builder', {
       enabled: true,
       config: { version: 'production' },
@@ -817,7 +846,7 @@ describe(createFlowWithStepsService, () => {
       })
 
     it("creates the form's stage steps along with the trigger", async () => {
-      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      mockPublicForm(mrfForm)
       const user = await newUser()
 
       const result = await createFlowWithStepsService({
@@ -848,7 +877,7 @@ describe(createFlowWithStepsService, () => {
     })
 
     it('marks only the approval stage as an approval step', async () => {
-      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      mockPublicForm(mrfForm)
 
       const result = await createFlowWithStepsService({
         user: await newUser(),
@@ -872,10 +901,7 @@ describe(createFlowWithStepsService, () => {
     })
 
     it('creates only the trigger when the form is not MRF', async () => {
-      mocks.fetchPublicForm.mockResolvedValue({
-        ...mrfForm,
-        form: { ...mrfForm.form, responseMode: 'encrypt', workflow: [] },
-      })
+      mockPublicForm({ ...mrfForm, responseMode: 'encrypt', workflow: [] })
 
       const result = await createFlowWithStepsService({
         user: await newUser(),
@@ -889,10 +915,7 @@ describe(createFlowWithStepsService, () => {
     })
 
     it('builds a normal pipe when the form cannot be fetched and no stage is used', async () => {
-      mocks.fetchPublicForm.mockResolvedValue({
-        error:
-          'This form is not public. Ask the user to make the form public and try again.',
-      })
+      mockPrivateForm()
 
       const result = await createFlowWithStepsService({
         user: await newUser(),
@@ -917,10 +940,7 @@ describe(createFlowWithStepsService, () => {
     })
 
     it('fails before creating anything when a stage is used and the form cannot be fetched', async () => {
-      mocks.fetchPublicForm.mockResolvedValue({
-        error:
-          'This form is not public. Ask the user to make the form public and try again.',
-      })
+      mockPrivateForm()
       const user = await newUser()
 
       await expect(
@@ -948,7 +968,7 @@ describe(createFlowWithStepsService, () => {
     })
 
     it('creates no pipe when the stage steps fail', async () => {
-      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      mockPublicForm(mrfForm)
       mocks.createMrfSteps.mockRejectedValueOnce(new Error('db down'))
       const user = await newUser()
 
@@ -968,7 +988,7 @@ describe(createFlowWithStepsService, () => {
     })
 
     it('keeps the size limit message when a stage step is too large', async () => {
-      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      mockPublicForm(mrfForm)
       mocks.createMrfSteps.mockRejectedValueOnce(
         new BadUserInputError(STEP_PARAMETERS_TOO_LARGE_MESSAGE),
       )
@@ -988,7 +1008,7 @@ describe(createFlowWithStepsService, () => {
     })
 
     it('creates no pipe when a supplied MRF action is too large', async () => {
-      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      mockPublicForm(mrfForm)
       const user = await newUser()
 
       const tooManyKeys = Object.fromEntries(
@@ -1019,7 +1039,7 @@ describe(createFlowWithStepsService, () => {
     })
 
     it('creates no pipe when an MRF If step only exceeds the limit after its defaults', async () => {
-      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      mockPublicForm(mrfForm)
       const user = await newUser()
 
       // depth and branchName defaults take it to 5,001 properties.
@@ -1050,7 +1070,7 @@ describe(createFlowWithStepsService, () => {
     })
 
     it('rolls back the pipe when a stage step write fails partway', async () => {
-      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      mockPublicForm(mrfForm)
       const real = mocks.createMrfSteps.getMockImplementation()!
       mocks.createMrfSteps.mockImplementationOnce(
         async (...args: Parameters<typeof real>) => {
@@ -1091,7 +1111,7 @@ describe(createFlowWithStepsService, () => {
       const keys = (steps: { key?: string | null }[]) => steps.map((s) => s.key)
 
       it('puts each action after its stage and the reject action on the reject path', async () => {
-        mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+        mockPublicForm(mrfForm)
 
         const result = await createFlowWithStepsService({
           user: await newUser(),
@@ -1146,17 +1166,14 @@ describe(createFlowWithStepsService, () => {
           ...(approvalField && { approval_field: approvalField }),
         })
 
-        mocks.fetchPublicForm.mockResolvedValue({
+        mockPublicForm({
           ...mrfForm,
-          form: {
-            ...mrfForm.form,
-            workflow: [
-              stage('Requestor'),
-              stage('First approval', 'field-a'),
-              stage('Second approval', 'field-b'),
-              stage('Final'),
-            ],
-          },
+          workflow: [
+            stage('Requestor'),
+            stage('First approval', 'field-a'),
+            stage('Second approval', 'field-b'),
+            stage('Final'),
+          ],
         })
 
         const result = await createFlowWithStepsService({
@@ -1199,7 +1216,7 @@ describe(createFlowWithStepsService, () => {
       })
 
       it('puts a For-each at the end of the last stage and rejects one on an earlier stage', async () => {
-        mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+        mockPublicForm(mrfForm)
 
         const loop = {
           appKey: 'toolbox',
@@ -1252,7 +1269,7 @@ describe(createFlowWithStepsService, () => {
         }
 
         it('allows a For-each on both the approve and the reject path', async () => {
-          mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+          mockPublicForm(mrfForm)
 
           const result = await createFlowWithStepsService({
             user: await newUser(),
@@ -1278,7 +1295,7 @@ describe(createFlowWithStepsService, () => {
         })
 
         it('allows a Delay on the approve path after a reject path For-each', async () => {
-          mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+          mockPublicForm(mrfForm)
 
           const result = await createFlowWithStepsService({
             user: await newUser(),
@@ -1302,13 +1319,7 @@ describe(createFlowWithStepsService, () => {
         })
 
         it('keeps a loop body after a For-each on each path of a last approval stage', async () => {
-          mocks.fetchPublicForm.mockResolvedValue({
-            ...mrfForm,
-            form: {
-              ...mrfForm.form,
-              workflow: mrfForm.form.workflow.slice(0, 2),
-            },
-          })
+          mockPublicForm({ ...mrfForm, workflow: mrfWorkflow.slice(0, 2) })
 
           const result = await createFlowWithStepsService({
             user: await newUser(),
@@ -1339,7 +1350,7 @@ describe(createFlowWithStepsService, () => {
         })
 
         it('rejects a Delay in a For-each loop body', async () => {
-          mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+          mockPublicForm(mrfForm)
 
           await expect(
             createFlowWithStepsService({
@@ -1360,7 +1371,7 @@ describe(createFlowWithStepsService, () => {
       })
 
       it('puts an action for stage 1 right after the trigger', async () => {
-        mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+        mockPublicForm(mrfForm)
 
         const result = await createFlowWithStepsService({
           user: await newUser(),
@@ -1379,7 +1390,7 @@ describe(createFlowWithStepsService, () => {
       })
 
       it('keeps an If block and the step after it on the reject path', async () => {
-        mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+        mockPublicForm(mrfForm)
 
         const result = await createFlowWithStepsService({
           user: await newUser(),
@@ -1453,7 +1464,7 @@ describe(createFlowWithStepsService, () => {
           'not an approval stage',
         ],
       ])('creates nothing when %s', async (_name, actions, message) => {
-        mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+        mockPublicForm(mrfForm)
         const user = await newUser()
 
         await expect(
@@ -1471,10 +1482,7 @@ describe(createFlowWithStepsService, () => {
       })
 
       it('rejects mrf_stage when the form is not MRF', async () => {
-        mocks.fetchPublicForm.mockResolvedValue({
-          ...mrfForm,
-          form: { ...mrfForm.form, responseMode: 'encrypt', workflow: [] },
-        })
+        mockPublicForm({ ...mrfForm, responseMode: 'encrypt', workflow: [] })
 
         await expect(
           createFlowWithStepsService({
@@ -1504,7 +1512,7 @@ describe(createFlowWithStepsService, () => {
           })
 
         it('adds no action when a later one fails', async () => {
-          mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+          mockPublicForm(mrfForm)
           const user = await newUser()
           const real = mocks.createStepInTransaction.getMockImplementation()!
           mocks.createStepInTransaction
@@ -1532,7 +1540,7 @@ describe(createFlowWithStepsService, () => {
         })
 
         it('retries the batch after a conflicting edit', async () => {
-          mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+          mockPublicForm(mrfForm)
           mocks.createStepInTransaction.mockRejectedValueOnce(
             Object.assign(new Error('conflict'), { code: '40001' }),
           )
@@ -1545,7 +1553,7 @@ describe(createFlowWithStepsService, () => {
         })
 
         it('gives up after three conflicts and adds nothing', async () => {
-          mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+          mockPublicForm(mrfForm)
           const user = await newUser()
 
           const conflict = () =>
@@ -1565,7 +1573,7 @@ describe(createFlowWithStepsService, () => {
       })
 
       it('rejects a hidden action on a stage before creating the pipe', async () => {
-        mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+        mockPublicForm(mrfForm)
         const user = await newUser()
 
         await expect(
@@ -1593,7 +1601,7 @@ describe(createFlowWithStepsService, () => {
       })
 
       it('reports the pipe id when an action cannot be added', async () => {
-        mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+        mockPublicForm(mrfForm)
         const user = await newUser()
 
         const error = await createFlowWithStepsService({
@@ -1620,6 +1628,8 @@ describe(createFlowWithStepsService, () => {
     })
 
     it('rejects form_url when the trigger is not FormSG', async () => {
+      const requestedFormIds = mockPublicForm(mrfForm)
+
       await expect(
         createFlowWithStepsService({
           user: await newUser(),
@@ -1636,7 +1646,7 @@ describe(createFlowWithStepsService, () => {
           formUrl: FORM_URL,
         }),
       ).rejects.toThrow('form_url only applies to a FormSG trigger.')
-      expect(mocks.fetchPublicForm).not.toHaveBeenCalled()
+      expect(requestedFormIds).toStrictEqual([])
     })
   })
 })
