@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import {
   isTransientDbError,
@@ -6,7 +7,7 @@ import {
 } from '../retry-on-transient-db-error'
 
 const mocks = vi.hoisted(() => ({
-  logWarn: vi.fn(),
+  logWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
@@ -112,6 +113,11 @@ describe(isTransientDbError, () => {
   })
 })
 
+type DbOperation = Parameters<typeof retryOnTransientDbError<string>>[0]
+
+// The typed warn calls only expose winston's last overload, (infoObject: object).
+const retryWarnCall = z.tuple([z.string(), z.object({ delayMs: z.number() })])
+
 describe(retryOnTransientDbError, () => {
   afterEach(() => {
     vi.useRealTimers()
@@ -120,7 +126,7 @@ describe(retryOnTransientDbError, () => {
   })
 
   it('returns the value on first try without retrying', async () => {
-    const fn = vi.fn().mockResolvedValue('ok')
+    const fn = vi.fn<DbOperation>().mockResolvedValue('ok')
 
     await expect(retryOnTransientDbError(fn)).resolves.toBe('ok')
 
@@ -133,7 +139,7 @@ describe(retryOnTransientDbError, () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
 
     const fn = vi
-      .fn()
+      .fn<DbOperation>()
       .mockRejectedValueOnce(makePgError('57P01'))
       .mockResolvedValueOnce('ok')
 
@@ -169,7 +175,7 @@ describe(retryOnTransientDbError, () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
 
     const err = makePgError('08006')
-    const fn = vi.fn().mockRejectedValue(err)
+    const fn = vi.fn<DbOperation>().mockRejectedValue(err)
 
     const promise = retryOnTransientDbError(fn, {
       initialDelayMs: 100,
@@ -189,7 +195,7 @@ describe(retryOnTransientDbError, () => {
 
   it('does not retry non-transient errors', async () => {
     const err = makePgError('23505') // unique_violation
-    const fn = vi.fn().mockRejectedValue(err)
+    const fn = vi.fn<DbOperation>().mockRejectedValue(err)
 
     await expect(retryOnTransientDbError(fn)).rejects.toBe(err)
     expect(fn).toHaveBeenCalledOnce()
@@ -201,7 +207,7 @@ describe(retryOnTransientDbError, () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
 
     const err = makePgError('57P01')
-    const fn = vi.fn().mockRejectedValue(err)
+    const fn = vi.fn<DbOperation>().mockRejectedValue(err)
 
     const promise = retryOnTransientDbError(fn, {
       maxAttempts: 2,
@@ -223,7 +229,7 @@ describe(retryOnTransientDbError, () => {
     vi.spyOn(Math, 'random').mockReturnValue(1)
 
     const err = makePgError('57P01')
-    const fn = vi.fn().mockRejectedValue(err)
+    const fn = vi.fn<DbOperation>().mockRejectedValue(err)
 
     const promise = retryOnTransientDbError(fn, {
       maxAttempts: 4,
@@ -244,7 +250,7 @@ describe(retryOnTransientDbError, () => {
     expect(fn).toHaveBeenCalledTimes(4)
 
     const loggedDelays = mocks.logWarn.mock.calls.map(
-      ([, payload]) => (payload as { delayMs: number }).delayMs,
+      (call) => retryWarnCall.parse(call)[1].delayMs,
     )
 
     expect(loggedDelays).toStrictEqual([300, 600, 1100])
@@ -255,7 +261,7 @@ describe(retryOnTransientDbError, () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
 
     const fn = vi
-      .fn()
+      .fn<DbOperation>()
       .mockRejectedValueOnce(makeObjectionWrappedError('57P01'))
       .mockResolvedValueOnce('ok')
 
