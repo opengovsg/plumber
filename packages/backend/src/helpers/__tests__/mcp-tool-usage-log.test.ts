@@ -1,7 +1,10 @@
+import { tool } from 'ai'
+import type { Tool } from 'ai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 const mocks = vi.hoisted(() => ({
-  http: vi.fn(),
+  http: vi.fn<(typeof import('@/helpers/logger'))['default']['http']>(),
   warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
@@ -18,6 +21,10 @@ import {
   wrapMcpToolsWithUsageLogs,
 } from '../mcp-tool-usage-log'
 
+type ToolExecute = NonNullable<Tool['execute']>
+
+const TOOL_CALL_OPTIONS = { toolCallId: 'tool-call-1', messages: [] }
+
 describe(wrapMcpToolsWithUsageLogs, () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -27,13 +34,13 @@ describe(wrapMcpToolsWithUsageLogs, () => {
     const tools = wrapMcpToolsWithUsageLogs(
       {
         list_apps: {
-          execute: vi.fn().mockResolvedValue([{ key: 'formsg' }]),
+          execute: vi.fn<ToolExecute>().mockResolvedValue([{ key: 'formsg' }]),
         },
       },
       { source: 'plumber', traceId: 'trace-1', userId: 'user@example.com' },
     )
 
-    await tools.list_apps.execute({} as never)
+    await tools.list_apps.execute({}, TOOL_CALL_OPTIONS)
 
     expect(mocks.http).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -46,7 +53,8 @@ describe(wrapMcpToolsWithUsageLogs, () => {
         status: 'success',
       }),
     )
-    expect(mocks.http.mock.calls[0][0]['response-time']).toStrictEqual(
+    expect(mocks.http.mock.calls[0][0]).toHaveProperty(
+      'response-time',
       expect.any(Number),
     )
   })
@@ -56,7 +64,7 @@ describe(wrapMcpToolsWithUsageLogs, () => {
       {
         create_tile: {
           execute: vi
-            .fn()
+            .fn<ToolExecute>()
             .mockResolvedValue({ error: 'Unable to create tile' }),
         },
       },
@@ -64,7 +72,7 @@ describe(wrapMcpToolsWithUsageLogs, () => {
     )
 
     await expect(
-      tools.create_tile.execute({ name: 'Leave' } as never),
+      tools.create_tile.execute({ name: 'Leave' }, TOOL_CALL_OPTIONS),
     ).resolves.toStrictEqual({ error: 'Unable to create tile' })
 
     expect(mocks.http).toHaveBeenCalledWith(
@@ -82,14 +90,16 @@ describe(wrapMcpToolsWithUsageLogs, () => {
     const tools = wrapMcpToolsWithUsageLogs(
       {
         create_pipe: {
-          execute: vi.fn().mockRejectedValue(new Error('Must be contiguous')),
+          execute: vi
+            .fn<ToolExecute>()
+            .mockRejectedValue(new Error('Must be contiguous')),
         },
       },
       { source: 'plumber', traceId: 'trace-3' },
     )
 
     await expect(
-      tools.create_pipe.execute({ name: 'Pipe' } as never),
+      tools.create_pipe.execute({ name: 'Pipe' }, TOOL_CALL_OPTIONS),
     ).rejects.toThrow('Must be contiguous')
 
     expect(mocks.http).toHaveBeenCalledWith(
@@ -112,7 +122,7 @@ describe(wrapMcpToolsWithUsageLogs, () => {
       {
         search_documentation: {
           execute: vi
-            .fn()
+            .fn<ToolExecute>()
             .mockRejectedValue(new Error('MCP error: socket hang up')),
         },
       },
@@ -120,9 +130,12 @@ describe(wrapMcpToolsWithUsageLogs, () => {
     )
 
     await expect(
-      tools.search_documentation.execute({
-        query: 'how to send sms',
-      } as never),
+      tools.search_documentation.execute(
+        {
+          query: 'how to send sms',
+        },
+        TOOL_CALL_OPTIONS,
+      ),
     ).resolves.toStrictEqual({ error: GITBOOK_UNAVAILABLE_MESSAGE })
 
     expect(mocks.http).toHaveBeenCalledWith(
@@ -140,21 +153,25 @@ describe(wrapMcpToolsWithUsageLogs, () => {
   })
 
   it('skips later gitbook calls in the same chat message after one fails', async () => {
-    const getPage = vi.fn()
+    const getPage = vi.fn<ToolExecute>()
 
     const tools = wrapMcpToolsWithUsageLogs(
       {
         search_documentation: {
-          execute: vi.fn().mockRejectedValue(new Error('HTTP 504')),
+          execute: vi
+            .fn<ToolExecute>()
+            .mockRejectedValue(new Error('HTTP 504')),
         },
         get_page: { execute: getPage },
       },
       { source: 'gitbook', traceId: 'trace-10' },
     )
 
-    await tools.search_documentation.execute({} as never)
+    await tools.search_documentation.execute({}, TOOL_CALL_OPTIONS)
 
-    await expect(tools.get_page.execute({} as never)).resolves.toStrictEqual({
+    await expect(
+      tools.get_page.execute({}, TOOL_CALL_OPTIONS),
+    ).resolves.toStrictEqual({
       error: GITBOOK_UNAVAILABLE_MESSAGE,
     })
     expect(getPage).not.toHaveBeenCalled()
@@ -164,20 +181,24 @@ describe(wrapMcpToolsWithUsageLogs, () => {
   })
 
   it('keeps calling plumber tools after one fails', async () => {
-    const listApps = vi.fn().mockResolvedValue([])
+    const listApps = vi.fn<ToolExecute>().mockResolvedValue([])
 
     const tools = wrapMcpToolsWithUsageLogs(
       {
         create_pipe: {
-          execute: vi.fn().mockRejectedValue(new Error('Must be contiguous')),
+          execute: vi
+            .fn<ToolExecute>()
+            .mockRejectedValue(new Error('Must be contiguous')),
         },
         list_apps: { execute: listApps },
       },
       { source: 'plumber', traceId: 'trace-11' },
     )
 
-    await expect(tools.create_pipe.execute({} as never)).rejects.toThrow()
-    await tools.list_apps.execute({} as never)
+    await expect(
+      tools.create_pipe.execute({}, TOOL_CALL_OPTIONS),
+    ).rejects.toThrow()
+    await tools.list_apps.execute({}, TOOL_CALL_OPTIONS)
 
     expect(listApps).toHaveBeenCalledOnce()
   })
@@ -195,13 +216,15 @@ describe(wrapMcpToolsWithUsageLogs, () => {
       const tools = wrapMcpToolsWithUsageLogs(
         {
           search_documentation: {
-            execute: vi.fn().mockReturnValue(new Promise(() => {})),
+            execute: vi
+              .fn<ToolExecute>()
+              .mockReturnValue(new Promise(() => {})),
           },
         },
         { source: 'gitbook', traceId: 'trace-8' },
       )
 
-      const result = tools.search_documentation.execute({} as never)
+      const result = tools.search_documentation.execute({}, TOOL_CALL_OPTIONS)
       await vi.advanceTimersByTimeAsync(GITBOOK_TOOL_TIMEOUT_MS)
 
       await expect(result).resolves.toStrictEqual({
@@ -220,7 +243,7 @@ describe(wrapMcpToolsWithUsageLogs, () => {
       const tools = wrapMcpToolsWithUsageLogs(
         {
           create_pipe: {
-            execute: vi.fn().mockReturnValue(
+            execute: vi.fn<ToolExecute>().mockReturnValue(
               new Promise((r) => {
                 resolve = r
               }),
@@ -230,7 +253,7 @@ describe(wrapMcpToolsWithUsageLogs, () => {
         { source: 'plumber', traceId: 'trace-9' },
       )
 
-      const result = tools.create_pipe.execute({} as never)
+      const result = tools.create_pipe.execute({}, TOOL_CALL_OPTIONS)
       await vi.advanceTimersByTimeAsync(GITBOOK_TOOL_TIMEOUT_MS * 2)
       resolve({ id: 'flow-1' })
 
@@ -243,24 +266,27 @@ describe(wrapMcpToolsWithUsageLogs, () => {
     const tools = wrapMcpToolsWithUsageLogs(
       {
         update_step_parameters: {
-          execute: vi.fn().mockResolvedValue({ ok: true }),
+          execute: vi.fn<ToolExecute>().mockResolvedValue({ ok: true }),
         },
       },
       { source: 'plumber', traceId: 'trace-5' },
     )
 
-    await tools.update_step_parameters.execute({
-      pipe_id: 'flow-1',
-      step_id: 'step-1',
-      connection_id: 'conn-1',
-      parameters: {
-        message: 'NRIC S1234567A',
-        body: 'secret text',
-        rowData: [{ columnId: 'col-1', value: 'alice' }],
+    await tools.update_step_parameters.execute(
+      {
+        pipe_id: 'flow-1',
+        step_id: 'step-1',
+        connection_id: 'conn-1',
+        parameters: {
+          message: 'NRIC S1234567A',
+          body: 'secret text',
+          rowData: [{ columnId: 'col-1', value: 'alice' }],
+        },
+        parameter_labels: { message: 'NRIC' },
+        query: 'how to send sms',
       },
-      parameter_labels: { message: 'NRIC' },
-      query: 'how to send sms',
-    } as never)
+      TOOL_CALL_OPTIONS,
+    )
 
     expect(mocks.http).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -284,27 +310,30 @@ describe(wrapMcpToolsWithUsageLogs, () => {
     const tools = wrapMcpToolsWithUsageLogs(
       {
         create_pipe: {
-          execute: vi.fn().mockResolvedValue({ id: 'flow-1' }),
+          execute: vi.fn<ToolExecute>().mockResolvedValue({ id: 'flow-1' }),
         },
       },
       { source: 'plumber', traceId: 'trace-6' },
     )
 
-    await tools.create_pipe.execute({
-      name: 'Leave pipe',
-      steps: [
-        {
-          app_key: 'formsg',
-          trigger_key: 'newSubmission',
-          parameters: { formId: 'abc' },
-        },
-        {
-          app_key: 'postman',
-          action_key: 'sendTransactionalEmail',
-          parameters: { destinationEmail: 'user@example.com' },
-        },
-      ],
-    } as never)
+    await tools.create_pipe.execute(
+      {
+        name: 'Leave pipe',
+        steps: [
+          {
+            app_key: 'formsg',
+            trigger_key: 'newSubmission',
+            parameters: { formId: 'abc' },
+          },
+          {
+            app_key: 'postman',
+            action_key: 'sendTransactionalEmail',
+            parameters: { destinationEmail: 'user@example.com' },
+          },
+        ],
+      },
+      TOOL_CALL_OPTIONS,
+    )
 
     expect(mocks.http).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -328,7 +357,10 @@ describe(wrapMcpToolsWithUsageLogs, () => {
   })
 
   it('leaves tools without execute unchanged', () => {
-    const passthrough = vi.fn()
+    const passthrough = tool({
+      description: 'Search the documentation',
+      inputSchema: z.object({ query: z.string() }),
+    })
 
     const tools = wrapMcpToolsWithUsageLogs(
       { search_documentation: passthrough },
