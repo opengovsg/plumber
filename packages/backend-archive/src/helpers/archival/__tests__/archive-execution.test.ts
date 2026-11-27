@@ -1,8 +1,10 @@
-import type { S3Client } from '@aws-sdk/client-s3'
 import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
-import type { Knex } from 'knex'
+import type { PutObjectCommandInput } from '@aws-sdk/client-s3'
 import { Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+
+import { answeringS3Client } from '@/test/answering-s3-client'
+import { recordingKnex } from '@/test/recording-knex'
 
 import { archiveExecution } from '../archive-execution'
 import {
@@ -50,64 +52,51 @@ const mockSteps: ExecutionStepRow[] = [
   },
 ]
 
-const makeMockS3 = (contentLength = 42) =>
-  ({
-    send: vi.fn().mockImplementation((cmd) => {
-      if (cmd instanceof HeadObjectCommand) {
-        return Promise.resolve({ ContentLength: contentLength })
+const makeS3 = ({
+  contentLength = 42,
+  headError,
+}: { contentLength?: number; headError?: Error } = {}) => {
+  const puts: PutObjectCommandInput[] = []
+
+  const client = answeringS3Client((command) => {
+    if (command instanceof PutObjectCommand) {
+      puts.push(command.input)
+
+      return { $metadata: {} }
+    }
+
+    if (command instanceof HeadObjectCommand) {
+      if (headError) {
+        throw headError
       }
 
-      return Promise.resolve({})
-    }),
-  }) as unknown as S3Client
+      return { ContentLength: contentLength, $metadata: {} }
+    }
+
+    throw new Error('archiveExecution sent an unexpected S3 command')
+  })
+
+  return { client, puts }
+}
+
+interface WriterSteps {
+  count: string
+  latest: Date | null
+}
 
 // What the writer holds for the run when the delete transaction rechecks it.
-const makeMockKnex = (
-  current: { count: string; latest: Date | null } = {
+const makeKnex = (
+  current: WriterSteps = {
     count: String(mockSteps.length),
     latest: new Date(mockSteps[0].createdAt),
   },
-) => {
-  const deleteStepsFn = vi.fn().mockResolvedValue(1)
-  const deleteExecFn = vi.fn().mockResolvedValue(1)
-  const incrementFlowsFn = vi.fn().mockResolvedValue(1)
+) =>
+  recordingKnex(({ statement }) =>
+    statement.includes('max(created_at)') ? { rows: [current] } : {},
+  )
 
-  const makeTableProxy = (table: string) => {
-    const proxy: Record<string, unknown> = {
-      where: vi.fn(() => proxy),
-      forUpdate: vi.fn(() => proxy),
-      select: vi.fn().mockResolvedValue([{ id: mockExecution.id }]),
-      count: vi.fn(() => proxy),
-      max: vi.fn().mockResolvedValue([current]),
-      delete:
-        table === 'execution_steps'
-          ? deleteStepsFn
-          : table === 'executions'
-            ? deleteExecFn
-            : vi.fn().mockResolvedValue(0),
-      increment:
-        table === 'flows' ? incrementFlowsFn : vi.fn().mockResolvedValue(0),
-    }
-
-    return proxy
-  }
-
-  const knexClient = {
-    transaction: vi.fn(
-      async (cb: (trx: (table: string) => unknown) => Promise<unknown>) =>
-        cb(makeTableProxy),
-    ),
-    _deleteStepsFn: deleteStepsFn,
-    _deleteExecFn: deleteExecFn,
-    _incrementFlowsFn: incrementFlowsFn,
-  } as unknown as Knex & {
-    _deleteStepsFn: ReturnType<typeof vi.fn>
-    _deleteExecFn: ReturnType<typeof vi.fn>
-    _incrementFlowsFn: ReturnType<typeof vi.fn>
-  }
-
-  return knexClient
-}
+const statementsOf = (queries: { statement: string }[]) =>
+  queries.map(({ statement }) => statement)
 
 const baseOpts = {
   dryRun: false,
@@ -117,142 +106,138 @@ const baseOpts = {
 
 describe(archiveExecution, () => {
   it('non-test executions use executions/ key prefix', async () => {
-    const s3 = makeMockS3()
-    const knexClient = makeMockKnex()
+    const s3 = makeS3()
+    const { db: knexClient } = makeKnex()
 
     await archiveExecution(mockExecution, mockSteps, {
       ...baseOpts,
-      s3Client: s3,
+      s3Client: s3.client,
       knexClient,
     })
 
-    const putCall = (s3.send as ReturnType<typeof vi.fn>).mock.calls.find(
-      ([cmd]) => cmd instanceof PutObjectCommand,
-    )
+    const [put] = s3.puts
 
-    expect(putCall[0].input.Bucket).toBe('plumber-archive-test')
-    expect(putCall[0].input.Key).toMatch(
-      new RegExp(`^${S3_PREFIX_EXECUTIONS}/`),
-    )
+    expect(put.Bucket).toBe('plumber-archive-test')
+    expect(put.Key).toMatch(new RegExp(`^${S3_PREFIX_EXECUTIONS}/`))
   })
 
   it('test-run executions use test-executions/ key prefix', async () => {
-    const s3 = makeMockS3()
-    const knexClient = makeMockKnex()
+    const s3 = makeS3()
+    const { db: knexClient } = makeKnex()
 
     await archiveExecution({ ...mockExecution, testRun: true }, mockSteps, {
       ...baseOpts,
-      s3Client: s3,
+      s3Client: s3.client,
       knexClient,
     })
 
-    const putCall = (s3.send as ReturnType<typeof vi.fn>).mock.calls.find(
-      ([cmd]) => cmd instanceof PutObjectCommand,
-    )
+    const [put] = s3.puts
 
-    expect(putCall[0].input.Key).toMatch(
-      new RegExp(`^${S3_PREFIX_TEST_EXECUTIONS}/`),
-    )
+    expect(put.Key).toMatch(new RegExp(`^${S3_PREFIX_TEST_EXECUTIONS}/`))
   })
 
   it('returns archived and deletes from DB on success', async () => {
-    const s3 = makeMockS3()
-    const knexClient = makeMockKnex()
+    const s3 = makeS3()
+    const { db: knexClient, queries } = makeKnex()
 
     const result = await archiveExecution(mockExecution, mockSteps, {
       ...baseOpts,
-      s3Client: s3,
+      s3Client: s3.client,
       knexClient,
     })
 
     expect(result).toBe('archived')
-    expect((knexClient as any)._deleteStepsFn).toHaveBeenCalledOnce()
-    expect((knexClient as any)._deleteExecFn).toHaveBeenCalledOnce()
+    expect(statementsOf(queries)).toStrictEqual([
+      'BEGIN;',
+      'select id from executions where id = $1 for update',
+      'select count(*) as count, max(created_at) as latest from execution_steps where execution_id = $1',
+      'delete from execution_steps where execution_id = $1',
+      'delete from executions where id = $1',
+      expect.stringContaining('update flows'),
+      'COMMIT;',
+    ])
+    expect(queries[3].bindings).toStrictEqual(['exec-1'])
+    expect(queries[4].bindings).toStrictEqual(['exec-1'])
   })
 
   it('keeps a run whose writer has a step on or after the analytics floor', async () => {
-    const knexClient = makeMockKnex({
+    const { db: knexClient, queries } = makeKnex({
       count: '2',
       latest: new Date('2026-11-20T00:00:00.000Z'),
     })
 
     const result = await archiveExecution(mockExecution, mockSteps, {
       ...baseOpts,
-      s3Client: makeMockS3(),
+      s3Client: makeS3().client,
       knexClient,
       keepFrom: new Date('2026-11-20T00:00:00.000Z'),
     })
 
     expect(result).toBe('held')
-    expect((knexClient as any)._deleteStepsFn).not.toHaveBeenCalled()
+    expect(statementsOf(queries)).not.toContainEqual(
+      expect.stringContaining('delete from'),
+    )
   })
 
   it('skips a run that gained a step after its steps were read', async () => {
-    const knexClient = makeMockKnex({
+    const { db: knexClient, queries } = makeKnex({
       count: '2',
       latest: new Date(mockSteps[0].createdAt),
     })
 
     const result = await archiveExecution(mockExecution, mockSteps, {
       ...baseOpts,
-      s3Client: makeMockS3(),
+      s3Client: makeS3().client,
       knexClient,
     })
 
     expect(result).toBe('skipped')
-    expect((knexClient as any)._deleteStepsFn).not.toHaveBeenCalled()
+    expect(statementsOf(queries)).not.toContainEqual(
+      expect.stringContaining('delete from'),
+    )
   })
 
   it('returns archived but skips DB delete when dryRun=true', async () => {
-    const s3 = makeMockS3()
-    const knexClient = makeMockKnex()
+    const s3 = makeS3()
+    const { db: knexClient, queries } = makeKnex()
 
     const result = await archiveExecution(mockExecution, mockSteps, {
       ...baseOpts,
       dryRun: true,
-      s3Client: s3,
+      s3Client: s3.client,
       knexClient,
     })
 
     expect(result).toBe('archived')
-    expect(knexClient.transaction).not.toHaveBeenCalled()
+    expect(queries).toStrictEqual([])
   })
 
   it('returns skipped and does not delete when HeadObject ContentLength is 0', async () => {
-    const s3 = makeMockS3(0)
-    const knexClient = makeMockKnex()
+    const s3 = makeS3({ contentLength: 0 })
+    const { db: knexClient, queries } = makeKnex()
 
     const result = await archiveExecution(mockExecution, mockSteps, {
       ...baseOpts,
-      s3Client: s3,
+      s3Client: s3.client,
       knexClient,
     })
 
     expect(result).toBe('skipped')
-    expect(knexClient.transaction).not.toHaveBeenCalled()
+    expect(queries).toStrictEqual([])
   })
 
   it('returns skipped and does not delete when HeadObject throws', async () => {
-    const knexClient = makeMockKnex()
-
-    const s3 = {
-      send: vi.fn().mockImplementation((cmd) => {
-        if (cmd instanceof HeadObjectCommand) {
-          return Promise.reject(new Error('S3 503'))
-        }
-
-        return Promise.resolve({})
-      }),
-    } as unknown as S3Client
+    const { db: knexClient, queries } = makeKnex()
+    const s3 = makeS3({ headError: new Error('S3 503') })
 
     const result = await archiveExecution(mockExecution, mockSteps, {
       ...baseOpts,
-      s3Client: s3,
+      s3Client: s3.client,
       knexClient,
     })
 
     expect(result).toBe('skipped')
-    expect(knexClient.transaction).not.toHaveBeenCalled()
+    expect(queries).toStrictEqual([])
   })
 
   describe('archived-at metadata', () => {
@@ -265,20 +250,18 @@ describe(archiveExecution, () => {
       vi.useFakeTimers()
       vi.setSystemTime(new Date('2025-01-15T00:00:00.000Z'))
 
-      const s3 = makeMockS3()
-      const knexClient = makeMockKnex()
+      const s3 = makeS3()
+      const { db: knexClient } = makeKnex()
 
       await archiveExecution(mockExecution, mockSteps, {
         ...baseOpts,
-        s3Client: s3,
+        s3Client: s3.client,
         knexClient,
       })
 
-      const putCall = (s3.send as ReturnType<typeof vi.fn>).mock.calls.find(
-        ([cmd]) => cmd instanceof PutObjectCommand,
-      )
+      const [put] = s3.puts
 
-      expect(putCall[0].input.Metadata['archived-at']).toBe(
+      expect(put.Metadata?.['archived-at']).toBe(
         '2025-01-15T08:00:00.000+08:00',
       )
     })
@@ -288,67 +271,75 @@ describe(archiveExecution, () => {
       vi.useFakeTimers()
       vi.setSystemTime(new Date('2025-01-15T16:00:00.000Z'))
 
-      const s3 = makeMockS3()
-      const knexClient = makeMockKnex()
+      const s3 = makeS3()
+      const { db: knexClient } = makeKnex()
 
       await archiveExecution(mockExecution, mockSteps, {
         ...baseOpts,
-        s3Client: s3,
+        s3Client: s3.client,
         knexClient,
       })
 
-      const putCall = (s3.send as ReturnType<typeof vi.fn>).mock.calls.find(
-        ([cmd]) => cmd instanceof PutObjectCommand,
-      )
+      const [put] = s3.puts
 
-      expect(putCall[0].input.Metadata['archived-at']).toBe(
+      expect(put.Metadata?.['archived-at']).toBe(
         '2025-01-16T00:00:00.000+08:00',
       )
     })
   })
 
   it('builds the correct S3 key', async () => {
-    const s3 = makeMockS3()
-    const knexClient = makeMockKnex()
+    const s3 = makeS3()
+    const { db: knexClient } = makeKnex()
 
     await archiveExecution(mockExecution, mockSteps, {
       ...baseOpts,
-      s3Client: s3,
+      s3Client: s3.client,
       knexClient,
     })
 
-    const putCall = (s3.send as ReturnType<typeof vi.fn>).mock.calls.find(
-      ([cmd]) => cmd instanceof PutObjectCommand,
-    )
+    const [put] = s3.puts
 
-    expect(putCall[0].input.Key).toBe(
+    expect(put.Key).toBe(
       `${S3_PREFIX_EXECUTIONS}/flow_id=flow-1/year=2025/month=01/execution_id=exec-1.json.gz`,
     )
   })
 
   it('increments archived_execution_count for non-test executions', async () => {
-    const s3 = makeMockS3()
-    const knexClient = makeMockKnex()
+    const s3 = makeS3()
+    const { db: knexClient, queries } = makeKnex()
 
     await archiveExecution(mockExecution, mockSteps, {
       ...baseOpts,
-      s3Client: s3,
+      s3Client: s3.client,
       knexClient,
     })
 
-    expect((knexClient as any)._incrementFlowsFn).toHaveBeenCalledOnce()
+    const increments = queries.filter(({ statement }) =>
+      statement.startsWith('update flows'),
+    )
+
+    expect(statementsOf(increments)).toStrictEqual([
+      'update flows set archived_execution_count = archived_execution_count + $1 where id = $2',
+    ])
+    expect(increments[0].bindings).toStrictEqual([1, 'flow-1'])
   })
 
   it('does not increment archived_execution_count for test-run executions', async () => {
-    const s3 = makeMockS3()
-    const knexClient = makeMockKnex()
+    const s3 = makeS3()
+    const { db: knexClient, queries } = makeKnex()
 
     await archiveExecution({ ...mockExecution, testRun: true }, mockSteps, {
       ...baseOpts,
-      s3Client: s3,
+      s3Client: s3.client,
       knexClient,
     })
 
-    expect((knexClient as any)._incrementFlowsFn).not.toHaveBeenCalled()
+    expect(statementsOf(queries)).not.toContainEqual(
+      expect.stringContaining('update flows'),
+    )
+    expect(statementsOf(queries)).toContain(
+      'delete from executions where id = $1',
+    )
   })
 })
