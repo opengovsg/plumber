@@ -1,46 +1,66 @@
+import type {
+  ServiceInputTypes,
+  ServiceOutputTypes,
+} from '@aws-sdk/client-sesv2'
 import type { AwsCredentialIdentity } from '@aws-sdk/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { formatFromAddress } from '../ses-email-helper'
 
-const mocks = vi.hoisted(() => {
-  const send = vi.fn(async () => ({}))
+// Same contract as backend-archive's answeringS3Client, for the SES client.
+type SesAnswer = (command: {
+  input: ServiceInputTypes
+}) => Promise<ServiceOutputTypes>
 
-  const SESv2Client = vi.fn(function SESv2Client(
-    this: { send: typeof send },
-    _config: unknown,
-  ) {
-    this.send = send
-  })
-
-  const SendEmailCommand = vi.fn(function SendEmailCommand(
-    this: { input: unknown },
-    input: unknown,
-  ) {
-    this.input = input
-  })
-
-  return {
-    send,
-    SESv2Client,
-    SendEmailCommand,
-    fromTemporaryCredentials: vi.fn(
-      (_params: unknown) => 'temporary-credentials-provider',
-    ),
-    getSuppressedEmails: vi.fn(async () => [] as string[]),
-    sesConfig: {
-      fromAddress: 'admin@example.gov.sg',
-      region: 'ap-southeast-1',
-      roleArn: 'arn:aws:iam::123456789012:role/ses-sender',
-      credentials: undefined as AwsCredentialIdentity | undefined,
-    },
-  }
-})
-
-vi.mock(import('@aws-sdk/client-sesv2'), () => ({
-  SESv2Client: mocks.SESv2Client,
-  SendEmailCommand: mocks.SendEmailCommand,
+const mocks = vi.hoisted(() => ({
+  answerSesCommand: vi.fn<SesAnswer>(),
+  SESv2Client: vi.fn<(typeof import('@aws-sdk/client-sesv2'))['SESv2Client']>(),
+  fromTemporaryCredentials: vi.fn<
+    (typeof import('@aws-sdk/credential-providers'))['fromTemporaryCredentials']
+  >(() => async () => ({
+    accessKeyId: 'temporary-access-key',
+    secretAccessKey: 'temporary-secret',
+  })),
+  getSuppressedEmails: vi.fn<
+    (typeof import('@/models/email-suppression-entry'))['default']['getSuppressedEmails']
+  >(async () => []),
+  sesConfig: {
+    fromAddress: 'admin@example.gov.sg',
+    region: 'ap-southeast-1',
+    roleArn: 'arn:aws:iam::123456789012:role/ses-sender',
+    credentials: undefined as AwsCredentialIdentity | undefined,
+  },
 }))
+
+vi.mock(import('@aws-sdk/client-sesv2'), async (importOriginal) => {
+  const original = await importOriginal()
+
+  // Builds a real client that answers each real command from the test instead of calling AWS.
+  class AnsweringSesClient extends original.SESv2Client {
+    constructor(...config: ConstructorParameters<typeof original.SESv2Client>) {
+      super(...config)
+      this.middlewareStack.add(
+        () => async (command: { input: ServiceInputTypes }) => ({
+          output: await mocks.answerSesCommand(command),
+          response: {},
+        }),
+        {
+          step: 'initialize',
+          priority: 'high',
+          name: 'answerSesCommandInTest',
+        },
+      )
+    }
+  }
+
+  // IMPORTANT: a class implementation would get the mock's prototype and lose the client's methods.
+  // oxlint-disable-next-line eslint/prefer-arrow-callback -- the source calls the mock with `new`, which an arrow function rejects.
+  mocks.SESv2Client.mockImplementation(function buildSesClient(...config) {
+    return new AnsweringSesClient(...config)
+  })
+
+  return { ...original, SESv2Client: mocks.SESv2Client }
+})
 
 vi.mock(import('@aws-sdk/credential-providers'), () => ({
   fromTemporaryCredentials: mocks.fromTemporaryCredentials,
@@ -130,7 +150,7 @@ describe('getSesClient', () => {
     expect(mocks.SESv2Client).toHaveBeenCalledOnce()
     expect(mocks.SESv2Client.mock.calls[0][0]).toMatchObject({
       region: 'ap-southeast-2',
-      credentials: 'temporary-credentials-provider',
+      credentials: mocks.fromTemporaryCredentials.mock.results[0].value,
     })
   })
 
@@ -187,8 +207,8 @@ describe('getSesClient', () => {
 
 describe('sendEmailViaSes', () => {
   beforeEach(() => {
-    mocks.send.mockClear()
-    mocks.SendEmailCommand.mockClear()
+    mocks.answerSesCommand.mockReset()
+    mocks.answerSesCommand.mockResolvedValue({ $metadata: {} })
     mocks.getSuppressedEmails.mockResolvedValue([])
     mocks.sesConfig.fromAddress = 'admin@example.gov.sg'
   })
@@ -203,7 +223,8 @@ describe('sendEmailViaSes', () => {
       recipient: 'someone@agency.gov.sg',
     })
 
-    expect(mocks.SendEmailCommand.mock.calls[0][0]).toMatchObject({
+    expect(mocks.answerSesCommand).toHaveBeenCalledOnce()
+    expect(mocks.answerSesCommand.mock.calls[0][0].input).toMatchObject({
       FromEmailAddress: 'Plumber <noreply@agency.gov.sg>',
     })
   })
