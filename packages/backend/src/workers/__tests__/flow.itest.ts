@@ -11,42 +11,57 @@ import {
 } from 'vitest'
 
 import logger from '@/helpers/logger'
+import Flow from '@/models/flow'
+import User from '@/models/user'
 import flowQueue from '@/queues/flow'
 import { worker as flowWorker } from '@/workers/flow'
 
 import { backupWorker, flushQueue, restoreWorker } from './test-helpers'
 import type { WorkerState } from './test-helpers'
 
-const mocks = vi.hoisted(() => ({
-  processFlow: vi.fn(async () => ({
-    data: [],
-    error: null,
-  })),
-  flowQueryResult: vi.fn(() => ({
-    active: true,
-    getTriggerStep: vi.fn(async () => ({})),
-  })),
-}))
+const insertFlow = async ({
+  active,
+  triggerKey,
+}: {
+  active: boolean
+  triggerKey: string
+}) => {
+  const user = await User.query()
+    .findOne({ email: 'tester@open.gov.sg' })
+    .throwIfNotFound()
 
-vi.mock(import('@/queues/trigger'), () => ({
-  default: {
-    add: vi.fn<(typeof import('@/queues/trigger'))['default']['add']>(),
-  },
-}))
+  const flow = await Flow.query().insertGraphAndFetch({
+    userId: user.id,
+    name: 'flow worker flow',
+    steps: [
+      {
+        appKey: 'scheduler',
+        key: triggerKey,
+        type: 'trigger',
+        position: 1,
+        status: 'completed',
+      },
+      {
+        appKey: 'formatter',
+        key: 'dateTime',
+        type: 'action',
+        position: 2,
+        status: 'completed',
+      },
+    ],
+  })
 
-vi.mock(import('@/models/flow'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        throwIfNotFound: mocks.flowQueryResult,
-      })),
-    })),
-  },
-}))
+  // A published pipe rejects graph inserts, so publish it afterwards.
+  if (active) {
+    await flow.$query().patch({ active })
+  }
 
-vi.mock(import('@/services/flow'), () => ({
-  processFlow: mocks.processFlow,
-}))
+  return flow
+}
+
+// The worker skips an inactive flow before polling its trigger, so the job completes without enqueuing anything.
+const insertInactiveFlow = async () =>
+  await insertFlow({ active: false, triggerKey: 'everyHour' })
 
 let logInfo: MockInstance<typeof logger.info>
 let logError: MockInstance<typeof logger.error>
@@ -60,14 +75,8 @@ describe('Flow worker', () => {
   })
 
   beforeEach(() => {
-    vi.clearAllMocks()
     logInfo = vi.spyOn(logger, 'info')
     logError = vi.spyOn(logger, 'error')
-    mocks.processFlow.mockReset()
-    mocks.processFlow.mockResolvedValue({
-      data: [],
-      error: null,
-    })
   })
 
   afterEach(async () => {
@@ -77,7 +86,6 @@ describe('Flow worker', () => {
     // original state after each test
     await restoreWorker(flowWorker, originalWorkerState!)
 
-    vi.clearAllMocks()
     vi.restoreAllMocks()
   })
 
@@ -90,6 +98,8 @@ describe('Flow worker', () => {
 
   describe('Event listeners', () => {
     it('logs jobs as started on completion', async () => {
+      const flow = await insertInactiveFlow()
+
       const jobProcessed = new Promise<void>((resolve) => {
         flowWorker.on('completed', async (_) => {
           resolve()
@@ -99,7 +109,7 @@ describe('Flow worker', () => {
       const job = await flowQueue.add(
         'test-job',
         {
-          flowId: 'test-flow-id',
+          flowId: flow.id,
         },
         {
           jobId: 'test-job-id',
@@ -109,13 +119,15 @@ describe('Flow worker', () => {
       await jobProcessed
 
       expect(logInfo).toHaveBeenCalledWith(
-        `JOB ID: ${job.id} - FLOW ID: test-flow-id has started!`,
+        `JOB ID: ${job.id} - FLOW ID: ${flow.id} has started!`,
       )
     })
 
     it('logs an error on job failure', async () => {
-      mocks.processFlow.mockImplementation(() => {
-        throw new Error('some error')
+      // processFlow throws for a trigger key that no app defines.
+      const flow = await insertFlow({
+        active: true,
+        triggerKey: 'missingTrigger',
       })
 
       const jobProcessed = new Promise<void>((resolve) => {
@@ -127,7 +139,7 @@ describe('Flow worker', () => {
       const job = await flowQueue.add(
         'test-job',
         {
-          flowId: 'test-flow-id',
+          flowId: flow.id,
         },
         {
           jobId: 'test-job-id',
@@ -137,11 +149,13 @@ describe('Flow worker', () => {
       await jobProcessed
 
       expect(logError).toHaveBeenCalledWith(
-        `JOB ID: ${job.id} - FLOW ID: test-flow-id has failed to start with some error`,
+        `JOB ID: ${job.id} - FLOW ID: ${flow.id} has failed to start with Trigger command not found for step: ${flow.steps[0].id}`,
       )
     })
 
     it('logs an error if an event callback itself throws an error', async () => {
+      const flow = await insertInactiveFlow()
+
       flowWorker.on('completed', () => {
         throw new Error('callback error')
       })
@@ -155,7 +169,7 @@ describe('Flow worker', () => {
       await flowQueue.add(
         'test-job',
         {
-          flowId: 'test-flow-id',
+          flowId: flow.id,
         },
         {
           jobId: 'test-job-id',

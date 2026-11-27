@@ -193,7 +193,6 @@ export default defineConfig({
         'packages/backend/src/services/mcp/__tests__/update-step-parameters.itest.ts',
         'packages/backend/src/workers/__tests__/action.enqueue-jobs.itest.ts',
         'packages/backend/src/workers/__tests__/action.itest.ts',
-        'packages/backend/src/workers/__tests__/flow.itest.ts',
         'packages/backend/src/workers/__tests__/m365-batch.itest.ts',
       ],
       rules: {
