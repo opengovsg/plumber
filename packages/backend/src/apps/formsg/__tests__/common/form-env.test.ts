@@ -1,12 +1,23 @@
+import formsgSdk from '@opengovsg/formsg-sdk'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { IGlobalVariable } from '@/../../types'
 
 import { getSdk, parseFormEnv, parseFormIdAsUrl } from '../../common/form-env'
 
-vi.mock(import('@opengovsg/formsg-sdk'), () => ({
-  default: vi.fn((opts) => opts.mode),
-}))
+vi.mock(import('@opengovsg/formsg-sdk'), async (importOriginal) => {
+  const actual = await importOriginal()
+
+  return { ...actual, default: vi.fn<typeof actual.default>(actual.default) }
+})
+
+// form-env builds both SDKs at import, so look up the one built for each mode.
+const sdkBuiltFor = (mode: 'production' | 'staging') => {
+  const { calls, results } = vi.mocked(formsgSdk).mock
+  const index = calls.findIndex(([options]) => options?.mode === mode)
+
+  return results[index]?.value
+}
 
 describe('Form environment handling', () => {
   describe(parseFormIdAsUrl, () => {
@@ -101,18 +112,14 @@ describe('Form environment handling', () => {
   })
 
   describe(getSdk, () => {
-    // We mock formsgSdk constructor to return the mode, so we just check that.
-
     it('returns prod sdk if the input environment is prod', () => {
-      const sdkMode = getSdk('prod') as unknown as string
-      expect(sdkMode).toStrictEqual('production')
+      expect(getSdk('prod')).toBe(sdkBuiltFor('production'))
     })
 
     it.each(['stg', 'uat'] as const)(
       'returns staging sdk if the input environment is not prod',
       (env) => {
-        const sdkMode = getSdk(env) as unknown as string
-        expect(sdkMode).toStrictEqual('staging')
+        expect(getSdk(env)).toBe(sdkBuiltFor('staging'))
       },
     )
   })
