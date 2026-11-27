@@ -13,7 +13,7 @@ const MOCK_CASE_UUID = 'abcdefghijkl1234567890' // have to be 22 characters long
 const MOCK_TAG_VALUE = 'urgent'
 
 const mocks = vi.hoisted(() => ({
-  httpPost: vi.fn(),
+  httpPost: vi.fn<IGlobalVariable['http']['post']>(),
 }))
 
 describe('tag or untag case', () => {
@@ -21,7 +21,7 @@ describe('tag or untag case', () => {
 
   beforeEach(() => {
     mocks.httpPost.mockReset()
-    mocks.httpPost.mockReturnValue({
+    mocks.httpPost.mockResolvedValue({
       data: MOCK_RESPONSE,
     })
 
