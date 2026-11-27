@@ -4,7 +4,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const { dotenvConfig, coreLoads } = vi.hoisted(() => ({
-  dotenvConfig: vi.fn((_options: { path: string }) => ({})),
+  dotenvConfig: vi.fn<(typeof import('dotenv'))['config']>(() => ({})),
   coreLoads: { count: 0 },
 }))
 
@@ -59,8 +59,8 @@ describe('knex-config', () => {
 
     await import('@/config/knex-config')
 
-    const envPath = dotenvConfig.mock.calls[0][0].path
-    expect(envPath).toBe(path.resolve(__dirname, '../../../.env-example'))
-    expect(existsSync(envPath)).toBe(true)
+    const expectedEnvPath = path.resolve(__dirname, '../../../.env-example')
+    expect(dotenvConfig.mock.calls[0][0]?.path).toBe(expectedEnvPath)
+    expect(existsSync(expectedEnvPath)).toBe(true)
   })
 })
