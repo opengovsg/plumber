@@ -1,33 +1,38 @@
+// Avoid cyclic imports when importing the telegram-bot actions
+import '@/apps'
 import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HttpError from '@/errors/http'
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import sendMessageAction from '../../actions/send-message'
 
 const mocks = vi.hoisted(() => ({
-  httpPost: vi.fn(),
+  httpPost: vi.fn<IGlobalVariable['http']['post']>(),
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-  updateStepParams: vi.fn(),
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      patchAndFetchById: vi.fn(() => ({
-        context: mocks.updateStepParams,
-      })),
-    })),
-  },
 }))
 
 describe('send message', () => {
   let $: IGlobalVariable
+  let stepQueries: QueryRecording
 
   beforeEach(() => {
+    // A supergroup upgrade in a published pipe saves the new chat id, then reads the step back.
+    stepQueries = recordModelQueries(({ statement }) => {
+      const savesChatId =
+        statement.startsWith('update steps set ') &&
+        statement.includes('parameters = parameters ||')
+
+      return savesChatId || statement.startsWith('select steps.* from steps')
+        ? { rows: [{ id: '123', parameters: { chatId: '-456' } }] }
+        : undefined
+    })
+
     $ = {
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
@@ -53,6 +58,7 @@ describe('send message', () => {
   })
 
   afterEach(() => {
+    stepQueries.restore()
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
