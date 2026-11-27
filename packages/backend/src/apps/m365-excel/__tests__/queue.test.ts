@@ -1,26 +1,34 @@
 // Avoid cyclic imports when importing m365ExcelApp
 import '@/apps'
+import type { QueryResultRow } from 'pg'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import m365ExcelApp from '..'
 import batchQueueConfig from '../queue/batch'
 
-const mocks = vi.hoisted(() => ({
-  stepQueryResult: vi.fn(),
-}))
+let stepQueries: QueryRecording | undefined
 
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        throwIfNotFound: mocks.stepQueryResult,
-      })),
-    })),
-  },
-}))
+// Answers the job's Step.query().findById() with the stored step row (snake_case, as Postgres returns it).
+const answerStep = (row: QueryResultRow) => {
+  stepQueries = recordModelQueries(({ statement, bindings }) =>
+    statement.startsWith('select steps.* from steps') &&
+    bindings.includes('test-step-id')
+      ? { rows: [{ id: 'test-step-id', ...row }] }
+      : undefined,
+  )
+}
+
+const restoreStepQueries = () => {
+  stepQueries?.restore()
+  stepQueries = undefined
+}
 
 describe('Queue config', () => {
   afterEach(() => {
+    restoreStepQueries()
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
@@ -30,7 +38,7 @@ describe('Queue config', () => {
   })
 
   it('sets group ID to the file ID', async () => {
-    mocks.stepQueryResult.mockResolvedValueOnce({
+    answerStep({
       parameters: {
         fileId: 'mock-file-id',
       },
@@ -61,13 +69,14 @@ describe('Queue config', () => {
 
 describe('Batch queue config', () => {
   afterEach(() => {
+    restoreStepQueries()
     vi.restoreAllMocks()
   })
 
   it('sets the batch group ID to actionKey::fileId::tableId::connectionId', async () => {
-    mocks.stepQueryResult.mockResolvedValueOnce({
+    answerStep({
       key: 'createTableRow',
-      connectionId: 'conn-1',
+      connection_id: 'conn-1',
       parameters: {
         fileId: 'mock-file-id',
         tableId: '{mock-table-id}',
@@ -89,9 +98,9 @@ describe('Batch queue config', () => {
   })
 
   it('groups connection-less jobs together via an empty connection segment', async () => {
-    mocks.stepQueryResult.mockResolvedValueOnce({
+    answerStep({
       key: 'createTableRow',
-      connectionId: null,
+      connection_id: null,
       parameters: {
         fileId: 'mock-file-id',
         tableId: '{mock-table-id}',
