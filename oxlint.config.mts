@@ -180,7 +180,6 @@ export default defineConfig({
         'packages/backend/src/services/__tests__/test-step.itest.ts',
         'packages/backend/src/services/mcp/__tests__/create-flow-with-steps.itest.ts',
         'packages/backend/src/services/mcp/__tests__/execute-step.itest.ts',
-        'packages/backend/src/services/mcp/__tests__/get-dynamic-data.itest.ts',
         'packages/backend/src/services/mcp/__tests__/list-columns.itest.ts',
         'packages/backend/src/services/mcp/__tests__/list-connections.itest.ts',
         'packages/backend/src/services/mcp/__tests__/unpublish-pipe.itest.ts',
