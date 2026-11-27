@@ -1,9 +1,14 @@
+// Avoid cyclic imports when importing postmanSmsApp
+import '@/apps'
 import type { IActionJobData, IGlobalVariable } from '@plumber/types'
-import type { AxiosPromise } from 'axios'
+import { AxiosHeaders } from 'axios'
+import type { AxiosAdapter } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
 import globalVariable from '@/helpers/global-variable'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import postmanSmsApp from '../'
 import { PostmanEnv } from '../common/constants'
@@ -14,44 +19,32 @@ const MOCK_STEP = {
 }
 
 const mocks = vi.hoisted(() => ({
-  axiosRequestAdapter: vi.fn(async (requestConfig): AxiosPromise => ({
-    data: {
-      createdAt: '2024-01-29T17:39:35.574+08:00',
-      id: 'test-message-id',
-    },
-    status: 200,
-    statusText: 'OK',
-    headers: {},
-    config: requestConfig,
-  })),
+  axiosRequestAdapter: vi.fn<AxiosAdapter>((requestConfig) =>
+    Promise.resolve({
+      data: {
+        createdAt: '2024-01-29T17:39:35.574+08:00',
+        id: 'test-message-id',
+      },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: requestConfig,
+    }),
+  ),
   getPostmanEnv: vi.fn<($: IGlobalVariable) => PostmanEnv>(
     () => PostmanEnv.Test,
   ),
-  authDataParseResult: vi.fn(() => ({
-    apiKey: 'test-api-key',
-  })),
 }))
 
-vi.mock(import('../auth/schema'), () => ({
-  authDataSchema: {
-    parse: mocks.authDataParseResult,
-  },
-}))
+// The real authDataSchema parses this connection data.
+const AUTH_DATA = {
+  screenName: 'Test campaign',
+  campaignId: 'test-campaign',
+  apiKey: 'test-api-key',
+}
 
 vi.mock(import('../common/get-postman-env'), () => ({
   default: mocks.getPostmanEnv,
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        throwIfNotFound: vi.fn<() => { id: string; connectionId: string }>(
-          () => MOCK_STEP,
-        ),
-      })),
-    })),
-  },
 }))
 
 vi.mock(import('axios'), async (importOriginal) => {
@@ -64,6 +57,7 @@ vi.mock(import('axios'), async (importOriginal) => {
     })
 
   return {
+    ...actualAxios,
     default: {
       ...actualAxios.default,
       create: mockCreate,
@@ -74,14 +68,19 @@ vi.mock(import('axios'), async (importOriginal) => {
 describe('Postman SMS app', () => {
   let $: IGlobalVariable
 
+  let stepQueries: QueryRecording | undefined
+
   beforeEach(async () => {
     $ = await globalVariable({
       connection: undefined,
       app: postmanSmsApp,
     })
+    $.auth.data = { ...AUTH_DATA }
   })
 
   afterEach(() => {
+    stepQueries?.restore()
+    stepQueries = undefined
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
@@ -108,9 +107,7 @@ describe('Postman SMS app', () => {
   })
 
   it('adds the API key within the connection for outgoing requests', async () => {
-    mocks.authDataParseResult.mockReturnValue({
-      apiKey: 'my-api-key',
-    })
+    $.auth.data = { ...AUTH_DATA, apiKey: 'my-api-key' }
 
     await $.http.get('localhost')
 
@@ -124,9 +121,23 @@ describe('Postman SMS app', () => {
   })
 
   it('sets the job group to the connection ID', async () => {
-    const { id: groupId } = (await postmanSmsApp.queue!.getGroupConfigForJob!({
-      stepID: MOCK_STEP.id,
-    } as unknown as IActionJobData))!
+    stepQueries = recordModelQueries(({ statement, bindings }) =>
+      statement.startsWith('select steps.* from steps') &&
+      bindings.includes(MOCK_STEP.id)
+        ? {
+            rows: [{ id: MOCK_STEP.id, connection_id: MOCK_STEP.connectionId }],
+          }
+        : undefined,
+    )
+
+    const jobData: IActionJobData = {
+      flowId: 'test-flow-id',
+      stepId: MOCK_STEP.id,
+      executionId: 'test-execution-id',
+    }
+
+    const { id: groupId } =
+      (await postmanSmsApp.queue!.getGroupConfigForJob!(jobData))!
 
     expect(groupId).toStrictEqual(MOCK_STEP.connectionId)
   })
@@ -160,7 +171,7 @@ describe('Postman SMS app', () => {
       status: 429,
       statusText: 'Too Many Requests',
       headers: {},
-      config: {} as any,
+      config: { headers: new AxiosHeaders() },
     })
 
     try {
