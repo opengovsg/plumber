@@ -1,31 +1,13 @@
 import type { IGlobalVariable } from '@plumber/types'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { QueryResultRow } from 'pg'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 const mocks = vi.hoisted(() => ({
-  stepQueryFindOne: vi.fn(),
-  stepQueryWhere: vi.fn(),
-  executionStepQueryFindOne: vi.fn(),
-  executionStepQueryWhere: vi.fn(),
   getDataOutMetadata:
     vi.fn<(typeof import('../../common/get-data-out-metadata'))['default']>(),
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: () => ({
-      findOne: mocks.stepQueryFindOne,
-      where: mocks.stepQueryWhere,
-    }),
-  },
-}))
-
-vi.mock(import('@/models/execution-step'), () => ({
-  default: {
-    query: () => ({
-      findOne: mocks.executionStepQueryFindOne,
-      where: mocks.executionStepQueryWhere,
-    }),
-  },
 }))
 
 vi.mock(import('../../common/get-data-out-metadata'), () => ({
@@ -71,9 +53,55 @@ const createMockGlobalVariable = (
     ...overrides,
   }) as unknown as IGlobalVariable
 
+// Rows (snake_case, as Postgres returns them) for each query the action makes.
+interface MrfRows {
+  triggerExecutionStep?: QueryResultRow
+  flowSteps?: QueryResultRow[]
+  executionSteps?: QueryResultRow[]
+  rejectStep?: QueryResultRow
+}
+
+let recording: QueryRecording | undefined
+
+const answerMrfQueries = ({
+  triggerExecutionStep,
+  flowSteps = [],
+  executionSteps = [],
+  rejectStep,
+}: MrfRows = {}) => {
+  recording = recordModelQueries(({ statement }) => {
+    if (statement.startsWith('select steps.* from steps')) {
+      if (statement.includes('type = ')) {
+        return { rows: [{ id: 'trigger-step-id' }] }
+      }
+
+      if (statement.includes("config->'approval'")) {
+        return { rows: rejectStep ? [rejectStep] : [] }
+      }
+
+      return { rows: flowSteps }
+    }
+
+    if (statement.startsWith('select execution_steps.* from execution_steps')) {
+      if (statement.includes(' order by ')) {
+        return { rows: executionSteps }
+      }
+
+      return { rows: triggerExecutionStep ? [triggerExecutionStep] : [] }
+    }
+
+    throw new Error(`mrf-submission made an unexpected query: ${statement}`)
+  })
+}
+
 describe('mrf-submission action', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+  })
+
+  afterEach(() => {
+    recording?.restore()
+    recording = undefined
   })
 
   // Sanity check here
@@ -121,10 +149,7 @@ describe('mrf-submission action', () => {
   describe('testRun', () => {
     it('should set null action item (i.e. no dataOut) when trigger execution step is not found', async () => {
       const $ = createMockGlobalVariable()
-      mocks.stepQueryFindOne.mockReturnValue({
-        throwIfNotFound: () => ({ id: 'trigger-step-id' }),
-      })
-      mocks.executionStepQueryFindOne.mockResolvedValue(null)
+      answerMrfQueries()
 
       await testRun($)
 
@@ -140,12 +165,8 @@ describe('mrf-submission action', () => {
         lastTestSubmissionDate: '2024-01-01',
       }
 
-      mocks.stepQueryFindOne.mockReturnValue({
-        throwIfNotFound: () => ({ id: 'trigger-step-id' }),
-      })
-      mocks.executionStepQueryFindOne.mockResolvedValue({
-        dataOut: mockDataOut,
-        metadata: mockMetadata,
+      answerMrfQueries({
+        triggerExecutionStep: { data_out: mockDataOut, metadata: mockMetadata },
       })
 
       await testRun($)
@@ -158,12 +179,11 @@ describe('mrf-submission action', () => {
 
     it('should set null action item when workflowContent is missing for non-mock submission', async () => {
       const $ = createMockGlobalVariable()
-      mocks.stepQueryFindOne.mockReturnValue({
-        throwIfNotFound: () => ({ id: 'trigger-step-id' }),
-      })
-      mocks.executionStepQueryFindOne.mockResolvedValue({
-        dataOut: { someField: 'value' },
-        metadata: {},
+      answerMrfQueries({
+        triggerExecutionStep: {
+          data_out: { someField: 'value' },
+          metadata: {},
+        },
       })
 
       await testRun($)
@@ -173,21 +193,20 @@ describe('mrf-submission action', () => {
 
     it('should set null action item when current workflow step is not yet completed', async () => {
       const $ = createMockGlobalVariable()
-      mocks.stepQueryFindOne.mockReturnValue({
-        throwIfNotFound: () => ({ id: 'trigger-step-id' }),
-      })
-      mocks.executionStepQueryFindOne.mockResolvedValue({
-        dataOut: {
-          workflowContent: {
-            workflow: [
-              { _id: 'workflow-step-001' },
-              { _id: 'workflow-step-002' },
-            ],
-            workflowStep: 0, // only workflow-step-001 completed
-            submittedSteps: [],
+      answerMrfQueries({
+        triggerExecutionStep: {
+          data_out: {
+            workflowContent: {
+              workflow: [
+                { _id: 'workflow-step-001' },
+                { _id: 'workflow-step-002' },
+              ],
+              workflowStep: 0, // only workflow-step-001 completed
+              submittedSteps: [],
+            },
           },
+          metadata: {},
         },
-        metadata: {},
       })
 
       await testRun($)
@@ -210,12 +229,11 @@ describe('mrf-submission action', () => {
         },
       }
 
-      mocks.stepQueryFindOne.mockReturnValue({
-        throwIfNotFound: () => ({ id: 'trigger-step-id' }),
-      })
-      mocks.executionStepQueryFindOne.mockResolvedValue({
-        dataOut: mockDataOut,
-        metadata: { someKey: 'value' },
+      answerMrfQueries({
+        triggerExecutionStep: {
+          data_out: mockDataOut,
+          metadata: { someKey: 'value' },
+        },
       })
 
       await testRun($)
@@ -230,42 +248,17 @@ describe('mrf-submission action', () => {
   describe('run', () => {
     const PREVIOUS_STEP = { id: 'prev-step-id', position: 1 }
 
-    /**
-     * Both query chains resolve on `orderBy`, so that's where the mocked rows
-     * are attached.
-     */
     const setupRunMocks = ({
       flowSteps = [PREVIOUS_STEP],
       executionSteps = [],
-    }: {
-      flowSteps?: unknown[]
-      executionSteps?: unknown[]
-    } = {}) => {
-      const flowStepsChain = {
-        orderBy: vi.fn().mockResolvedValue(flowSteps),
-      }
+      rejectStep,
+    }: MrfRows = {}) =>
+      answerMrfQueries({ flowSteps, executionSteps, rejectStep })
 
-      mocks.stepQueryWhere.mockReturnValue(flowStepsChain)
-
-      const executionStepChain = {
-        whereIn: vi.fn().mockReturnThis(),
-        orderBy: vi.fn().mockResolvedValue(executionSteps),
-      }
-
-      mocks.executionStepQueryWhere.mockReturnValue(executionStepChain)
-
-      // Chain mock for the rejection-branch lookup, which is still one query.
-      const rejectStepChain = {
-        andWhere: vi.fn().mockReturnThis(),
-        andWhereRaw: vi.fn().mockReturnThis(),
-        orderBy: vi.fn().mockReturnThis(),
-        first: vi.fn().mockResolvedValue(null),
-      }
-
-      return { flowStepsChain, executionStepChain, rejectStepChain }
-    }
-
-    const ranSuccessfully = (stepId: string) => ({ stepId, isFailed: false })
+    const ranSuccessfully = (stepId: string) => ({
+      step_id: stepId,
+      status: 'success',
+    })
 
     it('should throw when previous executable step is not found', async () => {
       const $ = createMockGlobalVariable()
@@ -293,7 +286,7 @@ describe('mrf-submission action', () => {
     it('should pause execution when previous execution step is failed', async () => {
       const $ = createMockGlobalVariable()
       setupRunMocks({
-        executionSteps: [{ stepId: PREVIOUS_STEP.id, isFailed: true }],
+        executionSteps: [{ step_id: PREVIOUS_STEP.id, status: 'failure' }],
       })
 
       const result = await run($)
@@ -429,7 +422,7 @@ describe('mrf-submission action', () => {
       setupRunMocks({
         executionSteps: [
           ranSuccessfully(PREVIOUS_STEP.id),
-          { stepId: PREVIOUS_STEP.id, isFailed: true },
+          { step_id: PREVIOUS_STEP.id, status: 'failure' },
         ],
       })
       ;($.getLastExecutionStep as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -448,8 +441,9 @@ describe('mrf-submission action', () => {
     it('should jump to rejection branch step when rejected', async () => {
       const $ = createMockGlobalVariable()
 
-      const { flowStepsChain, rejectStepChain } = setupRunMocks({
+      setupRunMocks({
         executionSteps: [ranSuccessfully(PREVIOUS_STEP.id)],
+        rejectStep: { id: 'reject-step-id' },
       })
 
       ;($.getLastExecutionStep as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -465,12 +459,6 @@ describe('mrf-submission action', () => {
           },
         },
       })
-
-      // Second Step.query(): find the rejection branch step
-      rejectStepChain.first.mockResolvedValue({ id: 'reject-step-id' })
-      mocks.stepQueryWhere
-        .mockReturnValueOnce(flowStepsChain)
-        .mockReturnValueOnce(rejectStepChain)
 
       const result = await run($)
 
@@ -485,7 +473,8 @@ describe('mrf-submission action', () => {
     it('should stop execution when rejected but no rejection branch exists', async () => {
       const $ = createMockGlobalVariable()
 
-      const { flowStepsChain, rejectStepChain } = setupRunMocks({
+      // No rejection branch step is found.
+      setupRunMocks({
         executionSteps: [ranSuccessfully(PREVIOUS_STEP.id)],
       })
 
@@ -503,11 +492,6 @@ describe('mrf-submission action', () => {
         },
       })
 
-      // Second Step.query(): no rejection branch found
-      mocks.stepQueryWhere
-        .mockReturnValueOnce(flowStepsChain)
-        .mockReturnValueOnce(rejectStepChain)
-
       const result = await run($)
 
       expect(result).toStrictEqual({
@@ -521,7 +505,7 @@ describe('mrf-submission action', () => {
       const ifThenStep = {
         id: 'if-then-id',
         position: 1,
-        appKey: 'toolbox',
+        app_key: 'toolbox',
         key: 'ifThen',
         config: { endStepId: 'prev-step-id' },
       }
@@ -532,9 +516,9 @@ describe('mrf-submission action', () => {
         flowSteps: [ifThenStep, { ...PREVIOUS_STEP, position: 2 }],
         executionSteps: [
           {
-            stepId: ifThenStep.id,
-            isFailed: false,
-            dataOut: { isConditionMet: false },
+            step_id: ifThenStep.id,
+            status: 'success',
+            data_out: { isConditionMet: false },
           },
         ],
       })
@@ -557,7 +541,7 @@ describe('mrf-submission action', () => {
       const ifThenStep = {
         id: 'if-then-id',
         position: 1,
-        appKey: 'toolbox',
+        app_key: 'toolbox',
         key: 'ifThen',
         config: { endStepId: 'prev-step-id' },
       }
@@ -568,9 +552,9 @@ describe('mrf-submission action', () => {
         flowSteps: [ifThenStep, { ...PREVIOUS_STEP, position: 2 }],
         executionSteps: [
           {
-            stepId: ifThenStep.id,
-            isFailed: false,
-            dataOut: { isConditionMet: true },
+            step_id: ifThenStep.id,
+            status: 'success',
+            data_out: { isConditionMet: true },
           },
         ],
       })
