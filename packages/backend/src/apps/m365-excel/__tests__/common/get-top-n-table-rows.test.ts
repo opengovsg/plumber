@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { AxiosHeaders } from 'axios'
 import { describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -8,7 +9,13 @@ import type WorkbookSession from '../../common/workbook-session'
 
 const makeSession = (data: unknown): WorkbookSession =>
   ({
-    request: vi.fn().mockResolvedValue({ data }),
+    request: vi.fn<WorkbookSession['request']>().mockResolvedValue({
+      data,
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    }),
   }) as unknown as WorkbookSession
 
 const $ = {} as IGlobalVariable
