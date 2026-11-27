@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
 import { fromPartial } from '@total-typescript/shoehorn'
-import type { Request, Response } from 'express'
 import { NotFoundError } from 'objection'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,6 +11,7 @@ import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 import { generateMockCollaborator, generateMockUser } from './flow.mock'
@@ -54,12 +54,7 @@ describe('createStep mutation integration tests', async () => {
     await Flow.query().delete()
 
     const testUser = await User.query().findOne({ email: 'tester@open.gov.sg' })
-    context = {
-      req: null as unknown as Request,
-      currentUser: testUser!,
-      res: null as unknown as Response,
-      isAdminOperation: false,
-    }
+    context = makeGraphqlContext({ currentUser: testUser! })
     owner = testUser!
 
     // Create a test connection
@@ -703,12 +698,7 @@ describe('createStep endStepId write rules', () => {
     await Flow.query().delete()
 
     owner = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = fromPartial<Context>({
-      req: null as unknown as Request,
-      currentUser: owner,
-      res: null as unknown as Response,
-      isAdminOperation: false,
-    })
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'endStep Test Flow',

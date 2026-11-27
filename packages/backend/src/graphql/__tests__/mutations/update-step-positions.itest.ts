@@ -11,6 +11,7 @@ import logger from '@/helpers/logger'
 import type Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 describe('updateStepPositions mutation', () => {
@@ -34,12 +35,8 @@ describe('updateStepPositions mutation', () => {
     const owner = await User.query()
       .findOne({ email: 'tester@open.gov.sg' })
       .throwIfNotFound()
-    context = {
-      req: null,
-      currentUser: owner,
-      res: null,
-      isAdminOperation: false,
-    } as unknown as Context
+
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Reorder Flow',
@@ -84,7 +81,7 @@ describe('updateStepPositions mutation', () => {
       context,
     )
 
-    expect(await positionsById()).toStrictEqual({
+    await expect(positionsById()).resolves.toStrictEqual({
       [trigger.id]: 1,
       [s4.id]: 2,
       [s1.id]: 3,
@@ -112,6 +109,7 @@ describe('updateStepPositions mutation', () => {
 
   it('should throw an error if the steps are not action steps', async () => {
     const [trigger, s1] = steps
+
     const input = {
       stepPositions: [
         { id: trigger.id, position: 1, type: 'trigger' as const },
@@ -131,6 +129,7 @@ describe('updateStepPositions mutation', () => {
 
   it('should throw an error if the step positions are not contiguous', async () => {
     const [, s1, s2] = steps
+
     const input = {
       stepPositions: [
         { id: s1.id, position: 2, type: 'action' as const },
@@ -150,6 +149,7 @@ describe('updateStepPositions mutation', () => {
 
   it('should throw an error if the step positions are out of bounds', async () => {
     const [, s1, s2] = steps
+
     const input = {
       stepPositions: [
         { id: s1.id, position: 5, type: 'action' as const },
@@ -173,6 +173,7 @@ describe('updateStepPositions mutation', () => {
       .where('flow_id', testFlow.id)
       .patch({ status: 'completed' })
     testFlow = await testFlow.$query().patchAndFetch({ active: true })
+
     const input = {
       stepPositions: [
         { id: s1.id, position: 2, type: 'action' as const },
@@ -192,6 +193,7 @@ describe('updateStepPositions mutation', () => {
 
   it('should throw an error if steps are missing from database', async () => {
     const [, s1] = steps
+
     const input = {
       stepPositions: [
         { id: s1.id, position: 2, type: 'action' as const },
@@ -258,12 +260,7 @@ describe('updateStepPositions endStepId repair', () => {
     vi.restoreAllMocks()
 
     owner = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
-      req: null,
-      currentUser: owner,
-      res: null,
-      isAdminOperation: false,
-    } as unknown as Context
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Reorder Flow',
