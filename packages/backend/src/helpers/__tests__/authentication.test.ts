@@ -4,12 +4,16 @@ import { applyMiddleware } from 'graphql-middleware'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { UnauthorisedError } from '@/errors/graphql-errors'
+import User from '@/models/user'
+import { buildExpressResponse } from '@/test/express-response'
 
 import authentication, { setCurrentUserContext } from '../authentication'
 
 const mocks = vi.hoisted(() => ({
-  getAdminTokenUser: vi.fn(),
-  getLoggedInUser: vi.fn(),
+  getAdminTokenUser:
+    vi.fn<(typeof import('@/helpers/auth'))['getAdminTokenUser']>(),
+  getLoggedInUser:
+    vi.fn<(typeof import('@/helpers/auth'))['getLoggedInUser']>(),
   parseAdminToken:
     vi.fn<(typeof import('@/helpers/auth'))['parseAdminToken']>(),
 }))
@@ -31,17 +35,13 @@ describe('GraphQL Authentication', () => {
       mocks.parseAdminToken.mockReturnValueOnce({
         userEmail: 'test@plumber.local',
       })
-      mocks.getAdminTokenUser.mockReturnValueOnce({
-        id: 'test-user-id',
-      })
+      mocks.getAdminTokenUser.mockResolvedValueOnce(
+        User.fromJson({ id: 'test-user-id' }, { skipValidation: true }),
+      )
+      const res = buildExpressResponse()
+      res.req.headers = { 'x-plumber-admin-token': 'test-token' }
 
-      const result = await setCurrentUserContext({
-        req: {
-          headers: {
-            'x-plumber-admin-token': 'test-token',
-          },
-        },
-      } as unknown as any)
+      const result = await setCurrentUserContext({ req: res.req, res })
 
       expect(mocks.parseAdminToken).toHaveBeenCalled()
       expect(mocks.getAdminTokenUser).toHaveBeenCalled()
@@ -49,31 +49,29 @@ describe('GraphQL Authentication', () => {
     })
 
     it('does not invoke admin-related functions if admin header not set', async () => {
-      await setCurrentUserContext({ req: { headers: {} } } as unknown as any)
+      const res = buildExpressResponse()
+
+      await setCurrentUserContext({ req: res.req, res })
       expect(mocks.parseAdminToken).not.toHaveBeenCalled()
       expect(mocks.getAdminTokenUser).not.toHaveBeenCalled()
     })
 
     it('puts the logged-in user id on the response for the request log', async () => {
-      mocks.getLoggedInUser.mockResolvedValueOnce({ id: 'user-1' })
-      const res = { locals: {} as Record<string, unknown> }
+      mocks.getLoggedInUser.mockResolvedValueOnce(
+        User.fromJson({ id: 'user-1' }, { skipValidation: true }),
+      )
+      const res = buildExpressResponse()
 
-      await setCurrentUserContext({
-        req: { headers: {} },
-        res,
-      } as unknown as any)
+      await setCurrentUserContext({ req: res.req, res })
 
       expect(res.locals.requestLogUserId).toBe('user-1')
     })
 
     it('leaves the request log user id unset when nobody is logged in', async () => {
       mocks.getLoggedInUser.mockResolvedValueOnce(null)
-      const res = { locals: {} as Record<string, unknown> }
+      const res = buildExpressResponse()
 
-      await setCurrentUserContext({
-        req: { headers: {} },
-        res,
-      } as unknown as any)
+      await setCurrentUserContext({ req: res.req, res })
 
       expect(res.locals.requestLogUserId).toBeUndefined()
     })
