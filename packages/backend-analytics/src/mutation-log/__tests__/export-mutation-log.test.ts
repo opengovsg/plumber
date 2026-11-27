@@ -6,7 +6,6 @@ import {
   GetQueryResultsCommand,
   StartQueryCommand,
 } from '@aws-sdk/client-cloudwatch-logs'
-import type { S3Client } from '@aws-sdk/client-s3'
 import { parquetMetadata, parquetReadObjects } from 'hyparquet'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -14,6 +13,8 @@ import { localDirCompletionStore } from '../../completion-stores'
 import { loadJobState, readJobState } from '../../day-completion'
 import { localDirSink } from '../../export-silver-tables'
 import logger from '../../logger'
+import { answeringLogsClient } from '../../test/answering-logs-client'
+import { answeringS3Client } from '../../test/answering-s3-client'
 import {
   exportMutationLog,
   exportMutationLogToDir,
@@ -22,6 +23,11 @@ import {
   MUTATION_LOG_TABLE,
   sortForFlowSearch,
   writeMutationLogDays,
+} from '../export-mutation-log'
+import type {
+  FetchDayLines,
+  ResolveFlowIds,
+  ResolveUserIds,
 } from '../export-mutation-log'
 import { MUTATION_LOG_QUERY } from '../fetch-mutation-lines'
 import type { MutationLogRow } from '../parse-mutation-line'
@@ -47,7 +53,10 @@ describe(writeMutationLogDays, () => {
   it("fills a deleted step's pipe from its step id", async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'mutation-log-'))
     const STEP = 'aaaaaaaa-0000-4000-8000-000000000001'
-    const resolveFlowIds = vi.fn(async () => new Map([[STEP, 'f1']]))
+
+    const resolveFlowIds = vi.fn<ResolveFlowIds>(
+      async () => new Map([[STEP, 'f1']]),
+    )
 
     await writeMutationLogDays({
       fetchDayLines: async () => ({
@@ -106,7 +115,7 @@ describe(writeMutationLogDays, () => {
       },
     })
 
-    const resolveUserIds = vi.fn(
+    const resolveUserIds = vi.fn<ResolveUserIds>(
       async () => new Map([['officer@agency.gov.sg', 'user-1']]),
     )
 
@@ -145,7 +154,7 @@ describe(writeMutationLogDays, () => {
   it('writes one file per day with the logged mutations', async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'mutation-log-'))
 
-    const fetchDayLines = vi.fn(async () => ({
+    const fetchDayLines = vi.fn<FetchDayLines>(async () => ({
       mutationLines: [
         {
           timestamp: '2026-11-04 16:00:01.000',
@@ -229,14 +238,15 @@ describe(writeMutationLogDays, () => {
     ])
   })
 
-  const statsClient = (mcpStatistics: { bytesScanned?: number }) => ({
-    send: vi.fn(async (command: unknown) => {
+  const statsClient = (mcpStatistics: { bytesScanned?: number }) =>
+    answeringLogsClient((command) => {
       if (command instanceof StartQueryCommand) {
         return {
           queryId:
             command.input.queryString === MUTATION_LOG_QUERY
               ? 'mutations'
               : 'mcp',
+          $metadata: {},
         }
       }
       if (command instanceof GetQueryResultsCommand) {
@@ -247,16 +257,16 @@ describe(writeMutationLogDays, () => {
             command.input.queryId === 'mutations'
               ? { bytesScanned: 300 }
               : mcpStatistics,
+          $metadata: {},
         }
       }
       throw new Error('unexpected command')
-    }),
-  })
+    })
 
   it("logs the bytes scanned and query count of both of the day's queries", async () => {
     await writeMutationLogDays({
       fetchDayLines: logsInsightsFetcher(
-        statsClient({ bytesScanned: 200 }) as never,
+        statsClient({ bytesScanned: 200 }),
         'server',
       ),
       resolveUserIds: noUsers,
@@ -278,7 +288,7 @@ describe(writeMutationLogDays, () => {
 
   it('logs unknown bytes scanned when one query returns no statistics', async () => {
     await writeMutationLogDays({
-      fetchDayLines: logsInsightsFetcher(statsClient({}) as never, 'server'),
+      fetchDayLines: logsInsightsFetcher(statsClient({}), 'server'),
       resolveUserIds: noUsers,
       resolveFlowIds: noFlows,
       sink: async () => {},
@@ -299,7 +309,7 @@ describe(writeMutationLogDays, () => {
     await expect(
       writeMutationLogDays({
         fetchDayLines: logsInsightsFetcher(
-          statsClient({ bytesScanned: 200 }) as never,
+          statsClient({ bytesScanned: 200 }),
           'server',
         ),
         resolveUserIds: noUsers,
@@ -457,13 +467,19 @@ describe('the mutation log file layout', () => {
   })
 })
 
+const unexpectedCommand = () => {
+  throw new Error('exportMutationLog sent an unexpected AWS command')
+}
+
 describe(exportMutationLog, () => {
-  const logsClient = { send: vi.fn() }
-  const s3Client = { send: vi.fn() } as unknown as S3Client
+  const logsClient = answeringLogsClient(unexpectedCommand)
+  const s3Client = answeringS3Client(unexpectedCommand)
 
   it.each(['development', 'uat'])(
     'reads nothing when APP_ENV is %s',
     async (appEnv) => {
+      const logsSend = vi.spyOn(logsClient, 'send')
+
       await exportMutationLog({
         db: {} as never,
         logsClient,
@@ -474,7 +490,7 @@ describe(exportMutationLog, () => {
         days: ['2026-11-05'],
       })
 
-      expect(logsClient.send).not.toHaveBeenCalled()
+      expect(logsSend).not.toHaveBeenCalled()
     },
   )
 
