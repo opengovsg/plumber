@@ -27,7 +27,9 @@ const MOCK_TEMPLATE_DATA = {
 const MOCK_S3_ATTACHMENT_KEY = `s3:plumber-development-common-bucket:123/${MOCK_TEMPLATE_NAME}.pdf`
 
 const mocks = vi.hoisted(() => ({
-  downloadAndStoreAttachmentInS3: vi.fn(() => MOCK_S3_ATTACHMENT_KEY),
+  downloadAndStoreAttachmentInS3: vi.fn<
+    (typeof import('../../helpers/attachment'))['downloadAndStoreAttachmentInS3']
+  >(() => Promise.resolve(MOCK_S3_ATTACHMENT_KEY)),
 }))
 
 vi.mock(import('../../helpers/attachment'), () => ({
@@ -41,7 +43,7 @@ describe('create letter from template', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           apiKey: 'sample-api-key',
         },
@@ -59,7 +61,7 @@ describe('create letter from template', () => {
         id: 'flow-id-123',
         hasFileProcessingActions: true,
       },
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
     } as unknown as IGlobalVariable
 
