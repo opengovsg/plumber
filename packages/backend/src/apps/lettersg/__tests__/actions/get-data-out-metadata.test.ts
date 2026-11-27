@@ -1,19 +1,10 @@
 import type { IExecutionStep } from '@plumber/types'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import getDataOutMetadata from '../../actions/create-letter/get-data-out-metadata'
 
+// The real parseS3Id reads this name from the attachment's S3 id below.
 const mockS3ObjectName = 'letter.pdf'
-
-const mocks = vi.hoisted(() => ({
-  parseS3Id: vi.fn(() => ({
-    objectName: mockS3ObjectName,
-  })),
-}))
-
-vi.mock(import('@/helpers/s3'), () => ({
-  parseS3Id: mocks.parseS3Id,
-}))
 
 const mockDataOut = {
   publicId: '123',
