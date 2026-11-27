@@ -16,7 +16,9 @@ vi.mock(import('@/hooks/useAuthentication'), () => ({
 }))
 
 vi.mock(import('@/posthog'), () => ({
-  default: { capture: vi.fn() },
+  default: {
+    capture: vi.fn<(typeof import('@/posthog'))['default']['capture']>(),
+  },
   isPostHogConfigured: false,
 }))
 
