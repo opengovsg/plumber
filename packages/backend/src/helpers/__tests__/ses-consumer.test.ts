@@ -1,38 +1,24 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Consumer } from 'sqs-consumer'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  consumerStart: vi.fn(),
-  consumerStop: vi.fn(),
-  consumerOn: vi.fn(),
-  consumerOnce: vi.fn(),
-  consumerCreate: vi.fn(),
   processSesEvent:
     vi.fn<(typeof import('@/helpers/process-ses-event'))['processSesEvent']>(),
   loggerInfo: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
-  sqsClient: vi.fn(),
+  sqsClient: vi.fn<(typeof import('@aws-sdk/client-sqs'))['SQSClient']>(),
   sqsQueueUrl: 'https://sqs.ap-southeast-1.amazonaws.com/123/ses-events',
   sesCredentials: undefined as
     | { accessKeyId: string; secretAccessKey: string }
     | undefined,
 }))
 
-vi.mock(import('@aws-sdk/client-sqs'), () => ({
+vi.mock(import('@aws-sdk/client-sqs'), async (importOriginal) => ({
+  ...(await importOriginal()),
   SQSClient: mocks.sqsClient,
-}))
-
-vi.mock(import('sqs-consumer'), () => ({
-  Consumer: {
-    create: mocks.consumerCreate.mockReturnValue({
-      start: mocks.consumerStart,
-      stop: mocks.consumerStop,
-      on: mocks.consumerOn,
-      once: mocks.consumerOnce,
-    }),
-  },
 }))
 
 vi.mock(import('@/helpers/process-ses-event'), () => ({
@@ -68,13 +54,37 @@ const importFresh = async () => {
   return import('../ses-consumer')
 }
 
+const spyOnConsumer = () => ({
+  create: vi.spyOn(Consumer, 'create'),
+  // A started consumer polls SQS.
+  start: vi.spyOn(Consumer.prototype, 'start').mockImplementation(() => {}),
+  stop: vi.spyOn(Consumer.prototype, 'stop'),
+})
+
+let consumerSpies: ReturnType<typeof spyOnConsumer>
+
+const startedConsumerOptions = async () => {
+  const { startSesConsumer } = await importFresh()
+  startSesConsumer()
+
+  const [[options]] = consumerSpies.create.mock.calls
+
+  return options
+}
+
+const startedHandleMessage = async () => {
+  const { handleMessage } = await startedConsumerOptions()
+
+  if (!handleMessage) {
+    throw new Error('startSesConsumer created a consumer without handleMessage')
+  }
+
+  return handleMessage
+}
+
 describe('SES consumer wiring', () => {
   beforeEach(() => {
-    mocks.consumerCreate.mockClear()
-    mocks.consumerStart.mockClear()
-    mocks.consumerStop.mockClear()
-    mocks.consumerOn.mockClear()
-    mocks.consumerOnce.mockClear()
+    consumerSpies = spyOnConsumer()
     mocks.processSesEvent.mockReset()
     mocks.loggerInfo.mockClear()
     mocks.loggerError.mockClear()
@@ -84,27 +94,29 @@ describe('SES consumer wiring', () => {
     mocks.sesCredentials = undefined
   })
 
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('does not start the consumer when SQS_QUEUE_URL is unset', async () => {
     mocks.sqsQueueUrl = ''
 
     const { startSesConsumer } = await importFresh()
     startSesConsumer()
 
-    expect(mocks.consumerCreate).not.toHaveBeenCalled()
-    expect(mocks.consumerStart).not.toHaveBeenCalled()
+    expect(consumerSpies.create).not.toHaveBeenCalled()
+    expect(consumerSpies.start).not.toHaveBeenCalled()
     expect(mocks.loggerInfo).toHaveBeenCalledWith(
       expect.stringContaining('SQS_QUEUE_URL not set'),
     )
   })
 
   it('starts the consumer when SQS_QUEUE_URL is set', async () => {
-    const { startSesConsumer } = await importFresh()
-    startSesConsumer()
+    const createOptions = await startedConsumerOptions()
 
-    expect(mocks.consumerCreate).toHaveBeenCalledOnce()
-    expect(mocks.consumerStart).toHaveBeenCalledOnce()
+    expect(consumerSpies.create).toHaveBeenCalledOnce()
+    expect(consumerSpies.start).toHaveBeenCalledOnce()
 
-    const createOptions = mocks.consumerCreate.mock.calls[0][0]
     expect(createOptions.queueUrl).toBe(mocks.sqsQueueUrl)
     expect(createOptions.batchSize).toBe(10)
     expect(createOptions.waitTimeSeconds).toBe(20)
@@ -117,16 +129,13 @@ describe('SES consumer wiring', () => {
       secretAccessKey: 'vapt-secret',
     }
 
-    const { startSesConsumer } = await importFresh()
-    startSesConsumer()
+    const { sqs } = await startedConsumerOptions()
 
     expect(mocks.sqsClient).toHaveBeenCalledWith({
       credentials: mocks.sesCredentials,
       region: 'ap-southeast-1',
     })
-    expect(mocks.consumerCreate.mock.calls[0][0].sqs).toBeInstanceOf(
-      mocks.sqsClient,
-    )
+    expect(sqs).toBeInstanceOf(mocks.sqsClient)
   })
 
   // Undefined credentials are what make the SDK fall back to the default
@@ -145,15 +154,12 @@ describe('SES consumer wiring', () => {
     startSesConsumer()
     startSesConsumer()
 
-    expect(mocks.consumerCreate).toHaveBeenCalledOnce()
-    expect(mocks.consumerStart).toHaveBeenCalledOnce()
+    expect(consumerSpies.create).toHaveBeenCalledOnce()
+    expect(consumerSpies.start).toHaveBeenCalledOnce()
   })
 
   it('handleMessage parses the body and dispatches to processSesEvent', async () => {
-    const { startSesConsumer } = await importFresh()
-    startSesConsumer()
-
-    const { handleMessage } = mocks.consumerCreate.mock.calls[0][0]
+    const handleMessage = await startedHandleMessage()
 
     const message = {
       MessageId: 'sqs-msg-1',
@@ -171,10 +177,7 @@ describe('SES consumer wiring', () => {
   })
 
   it('handleMessage re-throws on poison messages (unparseable body) so SQS redelivers to the DLQ', async () => {
-    const { startSesConsumer } = await importFresh()
-    startSesConsumer()
-
-    const { handleMessage } = mocks.consumerCreate.mock.calls[0][0]
+    const handleMessage = await startedHandleMessage()
 
     const message = {
       MessageId: 'sqs-msg-poison',
@@ -198,10 +201,7 @@ describe('SES consumer wiring', () => {
   })
 
   it('handleMessage re-throws on a valid SES event of an unhandled type (rejected by the parser)', async () => {
-    const { startSesConsumer } = await importFresh()
-    startSesConsumer()
-
-    const { handleMessage } = mocks.consumerCreate.mock.calls[0][0]
+    const handleMessage = await startedHandleMessage()
 
     // SNS only subscribes Bounce/Complaint, but if anything else slips through
     // it fails the strict union and is treated as poison.
@@ -224,10 +224,7 @@ describe('SES consumer wiring', () => {
   it('handleMessage propagates processSesEvent errors so SQS redelivers', async () => {
     mocks.processSesEvent.mockRejectedValueOnce(new Error('db down'))
 
-    const { startSesConsumer } = await importFresh()
-    startSesConsumer()
-
-    const { handleMessage } = mocks.consumerCreate.mock.calls[0][0]
+    const handleMessage = await startedHandleMessage()
 
     const message = {
       MessageId: 'sqs-msg-retry',
@@ -244,7 +241,7 @@ describe('SES consumer wiring', () => {
     startSesConsumer()
     await stopSesConsumer()
 
-    expect(mocks.consumerStop).not.toHaveBeenCalled()
+    expect(consumerSpies.stop).not.toHaveBeenCalled()
   })
 
   it('does not register its own SIGTERM listener', async () => {
@@ -268,14 +265,11 @@ describe('SES consumer wiring', () => {
 
     await new Promise((resolve) => setImmediate(resolve))
 
-    expect(mocks.consumerStop).toHaveBeenCalledOnce()
+    expect(consumerSpies.stop).toHaveBeenCalledOnce()
     expect(isResolved).toBe(false)
 
-    const stoppedCall = mocks.consumerOnce.mock.calls.find(
-      ([eventName]) => eventName === 'stopped',
-    )
-
-    ;(stoppedCall![1] as () => void)()
+    const [{ value: consumer }] = consumerSpies.create.mock.results
+    consumer.emit('stopped')
     await stopping
 
     expect(mocks.loggerInfo).toHaveBeenCalledWith(
