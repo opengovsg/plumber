@@ -72,6 +72,41 @@ export const buildFormConnectedMessage = (
   return `I've connected my FormSG form "${formTitle}" ${technicalRef}.`
 }
 
+// First user message when the user picks an existing pipe on the start page.
+// The "(id: …)" suffix is stripped from display, as with picker answers. The
+// exact shape is a contract with the system prompt's existing-pipe branch.
+export const buildExistingPipeMessage = (
+  pipeName: string,
+  pipeId: string,
+): string => `I want to work on my existing pipe "${pipeName}" (id: ${pipeId}).`
+
+// Plumber users have no name field, so the greeting uses the first word of
+// the email. A role or shared mailbox gets no name rather than a wrong one.
+const NON_NAME_LOCAL_PARTS = new Set([
+  'admin',
+  'info',
+  'support',
+  'team',
+  'noreply',
+  'no-reply',
+  'hello',
+  'contact',
+])
+
+export const getFirstNameFromEmail = (
+  email: string | null | undefined,
+): string | null => {
+  const localPart = email?.split('@')[0]?.toLowerCase() ?? ''
+  if (NON_NAME_LOCAL_PARTS.has(localPart)) {
+    return null
+  }
+  const firstWord = localPart.split(/[._+-]/)[0].replace(/[0-9]/g, '')
+  if (firstWord.length < 2) {
+    return null
+  }
+  return firstWord.charAt(0).toUpperCase() + firstWord.slice(1)
+}
+
 export const buildKickoffMessage = (
   formTitle: string,
   connectionId: string,
@@ -327,6 +362,48 @@ export const buildRequestMessages = ({
   })
 }
 
+/**
+ * Tells the model which workflow the user is viewing, so "change the subject"
+ * lands on the right pipe. Sent only with the request. It never reaches the
+ * chat display or the saved draft.
+ */
+export const withViewedWorkflowContext = (
+  messages: CustomUIMessage[],
+  viewed: {
+    position: number
+    total: number
+    name?: string | null
+    pipeId?: string
+    // Built workflows with steps still to configure, by position.
+    unfinishedPositions?: number[]
+  },
+): CustomUIMessage[] => {
+  const lastUserIndex = messages.findLastIndex((m) => m.role === 'user')
+  if (lastUserIndex === -1 || viewed.total < 2) {
+    return messages
+  }
+  const label = [
+    `Workflow ${viewed.position} of ${viewed.total}`,
+    viewed.name ? `("${viewed.name}")` : '',
+    viewed.pipeId ? `, pipe id: ${viewed.pipeId}` : ', not built yet',
+  ]
+    .join(' ')
+    .replace(' ,', ',')
+  const unfinished = viewed.unfinishedPositions ?? []
+  const unfinishedNote = unfinished.length
+    ? ` Unfinished workflows: ${unfinished.map((position) => `Workflow ${position}`).join(', ')}.`
+    : ''
+  const note = {
+    type: 'text' as const,
+    text: `[Internal context, do not mention this to the user] The user is viewing ${label}.${unfinishedNote}`,
+  }
+  return messages.map((message, index) =>
+    index === lastUserIndex
+      ? { ...message, parts: [...message.parts, note] }
+      : message,
+  )
+}
+
 // Extract text content from a UIMessage. A tool call splits generation into
 // separate text parts (before/after), so join with a blank line rather than
 // '' — otherwise the two chunks glue together mid-sentence. Empty parts are filtered
@@ -403,4 +480,41 @@ export const transformMessages = (messages: CustomUIMessage[]): Message[] => {
   }
 
   return transformed
+}
+
+/** Matches the `limit` of the start page's pipe query. A full page means more pipes may exist. */
+export const START_PIPES_LIMIT = 10
+
+/**
+ * Greeting copy for the start page. The question starts in lower case
+ * because it follows the greeting line. `greeting` is null without a name.
+ */
+export const buildStartCopy = ({
+  firstName,
+  pipeCount,
+  draftCount,
+}: {
+  firstName: string | null
+  pipeCount: number
+  draftCount: number
+}): { greeting: string | null; question: string; subtitle: string } => {
+  if (pipeCount === 0) {
+    return {
+      greeting: firstName ? `Hey ${firstName},` : null,
+      question: 'what would you like to automate?',
+      subtitle: 'Link a form to start, or describe what you need.',
+    }
+  }
+  const isListComplete = pipeCount < START_PIPES_LIMIT
+  let continuePhrase = 'Continue a pipe'
+  if (draftCount === 1 && isListComplete) {
+    continuePhrase = 'Continue your draft pipe'
+  } else if (draftCount > 1 && isListComplete) {
+    continuePhrase = `Continue one of your ${draftCount} draft pipes`
+  }
+  return {
+    greeting: firstName ? `Hey ${firstName},` : null,
+    question: 'what are we working on today?',
+    subtitle: `${continuePhrase}, link a new form, or describe something new.`,
+  }
 }
