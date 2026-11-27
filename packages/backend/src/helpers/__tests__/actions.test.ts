@@ -18,12 +18,11 @@ import { makeHttpError } from '../../../test/utils/make-http-error'
 import { doesActionProcessFiles, handleFailedStepAndThrow } from '../actions'
 
 const mocks = vi.hoisted(() => ({
-  workerRateLimit: vi.fn(),
-  workerRateLimitGroup:
-    vi.fn<(job: JobPro, expireTimeMs: number) => Promise<void>>(),
+  workerRateLimit: vi.fn<WorkerPro['rateLimit']>(),
+  workerRateLimitGroup: vi.fn<WorkerPro['rateLimitGroup']>(),
   setExecutionStatus:
     vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
-  addSpanTags: vi.fn(),
+  addSpanTags: vi.fn<Span['addTags']>(),
 }))
 
 const MOCK_CONTEXT = {
