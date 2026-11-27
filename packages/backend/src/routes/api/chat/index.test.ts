@@ -174,6 +174,8 @@ const makeRes = () => ({
 
 import { createMcpBridgeTools } from '@/helpers/mcp-bridge-tools'
 
+type BridgeTools = ReturnType<typeof createMcpBridgeTools>
+
 // Runs the route's support URL transform over a model reply that writes the placeholder.
 const streamSupportLink = async (): Promise<string> => {
   const [[{ experimental_transform }]] = vi.mocked(streamText).mock.calls
@@ -222,7 +224,10 @@ describe('chat handler — GitBook MCP integration', () => {
       get_page: vi.fn(),
     }
 
-    const mockBridgeTools = { list_apps: vi.fn() }
+    const mockBridgeTools = fromPartial<BridgeTools>({
+      list_apps: { description: 'List apps' },
+    })
+
     const mockClose = vi.fn().mockResolvedValue(undefined)
     vi.mocked(experimental_createMCPClient).mockResolvedValue(
       fromPartial<Awaited<ReturnType<typeof experimental_createMCPClient>>>({
@@ -230,9 +235,7 @@ describe('chat handler — GitBook MCP integration', () => {
         close: mockClose,
       }),
     )
-    vi.mocked(createMcpBridgeTools).mockReturnValue(
-      mockBridgeTools as unknown as ReturnType<typeof createMcpBridgeTools>,
-    )
+    vi.mocked(createMcpBridgeTools).mockReturnValue(mockBridgeTools)
 
     const handler = router.stack[0].route!.stack[0].handle
     // oxlint-disable-next-line typescript/no-explicit-any
@@ -263,13 +266,14 @@ describe('chat handler — GitBook MCP integration', () => {
   })
 
   it('calls streamText with only bridge tools and logs error when GitBook MCP client fails', async () => {
-    const mockBridgeTools = { plumber_tool: vi.fn() }
+    const mockBridgeTools = fromPartial<BridgeTools>({
+      list_apps: { description: 'List apps' },
+    })
+
     vi.mocked(experimental_createMCPClient).mockRejectedValue(
       new Error('connection refused'),
     )
-    vi.mocked(createMcpBridgeTools).mockReturnValue(
-      mockBridgeTools as unknown as ReturnType<typeof createMcpBridgeTools>,
-    )
+    vi.mocked(createMcpBridgeTools).mockReturnValue(mockBridgeTools)
 
     const handler = router.stack[0].route!.stack[0].handle
     // oxlint-disable-next-line typescript/no-explicit-any
@@ -329,10 +333,12 @@ describe('chat handler — GitBook MCP integration', () => {
   })
 
   it('passes tools to streamText in name order', async () => {
-    vi.mocked(createMcpBridgeTools).mockReturnValueOnce({
-      update_step: vi.fn(),
-      create_pipe: vi.fn(),
-    } as unknown as ReturnType<typeof createMcpBridgeTools>)
+    vi.mocked(createMcpBridgeTools).mockReturnValueOnce(
+      fromPartial<BridgeTools>({
+        update_step_parameters: { description: 'Update step parameters' },
+        create_pipe: { description: 'Create pipe' },
+      }),
+    )
     vi.mocked(experimental_createMCPClient).mockResolvedValueOnce(
       fromPartial<Awaited<ReturnType<typeof experimental_createMCPClient>>>({
         tools: vi
@@ -350,13 +356,15 @@ describe('chat handler — GitBook MCP integration', () => {
       'create_pipe',
       'get_page',
       'search_docs',
-      'update_step',
+      'update_step_parameters',
     ])
   })
 })
 
 describe('chat handler — GitBook MCP disabled', () => {
-  const mockBridgeTools = { plumber_tool: vi.fn() }
+  const mockBridgeTools = fromPartial<BridgeTools>({
+    list_apps: { description: 'List apps' },
+  })
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -369,9 +377,7 @@ describe('chat handler — GitBook MCP disabled', () => {
         disabledMcpServers: ['gitbook'],
       },
     })
-    vi.mocked(createMcpBridgeTools).mockReturnValue(
-      mockBridgeTools as unknown as ReturnType<typeof createMcpBridgeTools>,
-    )
+    vi.mocked(createMcpBridgeTools).mockReturnValue(mockBridgeTools)
     vi.mocked(experimental_createMCPClient).mockResolvedValue(
       fromPartial<Awaited<ReturnType<typeof experimental_createMCPClient>>>({
         tools: vi.fn().mockResolvedValue({ search_documentation: vi.fn() }),
@@ -726,9 +732,9 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
       (_user, _traceId, onPipeChange) => {
         onPipeChange?.('pipe-1')
 
-        return { plumber_tool: vi.fn() } as unknown as ReturnType<
-          typeof createMcpBridgeTools
-        >
+        return fromPartial<BridgeTools>({
+          list_apps: { description: 'List apps' },
+        })
       },
     )
   })

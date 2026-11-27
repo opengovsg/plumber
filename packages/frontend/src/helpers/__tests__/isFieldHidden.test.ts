@@ -62,11 +62,7 @@ describe(shouldHideEmptySourceDropdown, () => {
   })
 
   it('does not apply to non-dropdown fields', () => {
-    const field = {
-      key: 'x',
-      type: 'string',
-      hideWhenNoOptions: true,
-    } as unknown as IField
+    const field = fromPartial<IField>({ key: 'x', type: 'string' })
 
     expect(shouldHideEmptySourceDropdown(field, [], false)).toBe(false)
   })

@@ -82,11 +82,7 @@ describe(getNoOptionsMessage, () => {
   })
 
   it('does not apply to non-dropdown fields', () => {
-    const field = {
-      key: 'tableId',
-      type: 'string',
-      noOptionsMessage: MESSAGE,
-    } as unknown as IField
+    const field = fromPartial<IField>({ key: 'tableId', type: 'string' })
 
     expect(getNoOptionsMessage({ ...baseParams, field })).toBeUndefined()
   })

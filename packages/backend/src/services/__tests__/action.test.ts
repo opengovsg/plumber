@@ -61,12 +61,8 @@ const mocks = vi.hoisted(() => {
     flow,
     execution,
     executionStep,
-    globalVariable: vi.fn(() => ({
-      step: { parameters: {} },
-      actionOutput: { data: null, error: null },
-      execution: { id: 'execution-id' },
-      app: { key: 'webhook' },
-    })),
+    globalVariable:
+      vi.fn<(typeof import('@/helpers/global-variable'))['default']>(),
   }
 })
 
@@ -163,10 +159,26 @@ const OPTIONS = {
   executionId: 'execution-id',
 }
 
+// processAction writes errors onto $.actionOutput, so each run needs its own object.
+const makeActionGlobalVariable = (
+  app: { key: string; queue?: { getLockKey: () => Promise<string> } } = {
+    key: 'webhook',
+  },
+): IGlobalVariable =>
+  fromPartial<IGlobalVariable>({
+    step: { parameters: {} },
+    actionOutput: { data: { raw: null } },
+    execution: { id: 'execution-id' },
+    app,
+  })
+
 describe(processAction, () => {
   beforeEach(() => {
     vi.mocked(logger.warn).mockClear()
     mocks.flow.active = true
+    mocks.globalVariable.mockImplementation(() =>
+      Promise.resolve(makeActionGlobalVariable()),
+    )
     mocks.flow.config = null
     mocks.executionStep.isFailed = false
     mocks.executionStep.status = 'success'
@@ -218,15 +230,12 @@ describe(processAction, () => {
 
   describe('Test run file lock contention', () => {
     it('records an internal StepError', async () => {
-      mocks.globalVariable.mockReturnValueOnce({
-        step: { parameters: {} },
-        actionOutput: { data: null, error: null },
-        execution: { id: 'execution-id' },
-        app: {
+      mocks.globalVariable.mockResolvedValueOnce(
+        makeActionGlobalVariable({
           key: 'webhook',
-          queue: { getLockKey: () => 'lock-key' },
-        },
-      } as unknown as ReturnType<typeof mocks.globalVariable>)
+          queue: { getLockKey: () => Promise.resolve('lock-key') },
+        }),
+      )
 
       const result = await processAction({ ...OPTIONS, testRun: true })
 
@@ -243,15 +252,12 @@ describe(processAction, () => {
         isForEachStep: true,
         isLastStep: false,
       })
-      mocks.globalVariable.mockReturnValueOnce({
-        step: { parameters: {} },
-        actionOutput: { data: null, error: null },
-        execution: { id: 'execution-id' },
-        app: {
+      mocks.globalVariable.mockResolvedValueOnce(
+        makeActionGlobalVariable({
           key: 'webhook',
-          queue: { getLockKey: () => 'lock-key' },
-        },
-      } as unknown as ReturnType<typeof mocks.globalVariable>)
+          queue: { getLockKey: () => Promise.resolve('lock-key') },
+        }),
+      )
 
       const result = await processAction(OPTIONS)
 
