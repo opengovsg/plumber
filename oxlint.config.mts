@@ -183,7 +183,6 @@ export default defineConfig({
         'packages/backend/src/services/__tests__/action.itest.ts',
         'packages/backend/src/services/__tests__/db-retry.itest.ts',
         'packages/backend/src/services/__tests__/test-step.itest.ts',
-        'packages/backend/src/services/__tests__/trigger.itest.ts',
         'packages/backend/src/services/mcp/__tests__/create-flow-with-steps.itest.ts',
         'packages/backend/src/services/mcp/__tests__/execute-step.itest.ts',
         'packages/backend/src/services/mcp/__tests__/get-dynamic-data.itest.ts',
