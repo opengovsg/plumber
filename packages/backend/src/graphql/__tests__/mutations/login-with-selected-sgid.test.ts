@@ -1,17 +1,23 @@
+import { sign as signJwt } from 'jsonwebtoken'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import appConfig from '@/config/app'
 import loginWithSelectedSgid from '@/graphql/mutations/login-with-selected-sgid'
 import { SGID_MULTI_HAT_COOKIE_NAME } from '@/helpers/sgid'
-import type User from '@/models/user'
+import type { PublicOfficerEmployment } from '@/helpers/sgid'
+import User from '@/models/user'
+import { buildExpressResponse } from '@/test/express-response'
 import type Context from '@/types/express/context'
 
 const mocks = vi.hoisted(() => ({
   setAuthCookie: vi.fn<(typeof import('@/helpers/auth'))['setAuthCookie']>(),
-  getOrCreateUser: vi.fn<(email: string) => Promise<User>>(),
-  sendOnboardingEmail: vi.fn<(user: User) => Promise<void>>(),
-  updateLastLogin: vi.fn<(id: string) => Promise<void>>(),
-  logError: vi.fn(),
-  verifyJwt: vi.fn(),
+  getOrCreateUser:
+    vi.fn<(typeof import('@/helpers/auth'))['getOrCreateUser']>(),
+  sendOnboardingEmail:
+    vi.fn<(typeof import('@/helpers/auth'))['sendOnboardingEmail']>(),
+  updateLastLogin:
+    vi.fn<(typeof import('@/helpers/auth'))['updateLastLogin']>(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/helpers/auth'), () => ({
@@ -21,28 +27,53 @@ vi.mock(import('@/helpers/auth'), () => ({
   updateLastLogin: mocks.updateLastLogin,
 }))
 
-vi.mock(import('jsonwebtoken'), () => ({
-  verify: mocks.verifyJwt,
-}))
-
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: mocks.logError,
   },
 }))
 
+const EMPLOYMENTS: PublicOfficerEmployment[] = [
+  {
+    workEmail: 'loong_loong@coffee.gov.sg',
+    agencyName: 'Ministry of Coffee',
+    departmentName: 'Baristas',
+    employmentType: 'Permanent',
+    employmentTitle: 'Chief Barista',
+  },
+  {
+    workEmail: 'weeeeeeeee@potato.gov.sg',
+    agencyName: 'Ministry of Potato Chips',
+    departmentName: 'Flavouring',
+    employmentType: 'Permanent',
+    employmentTitle: 'Sea Salt Scientist',
+  },
+]
+
 describe('Login with selected SGID', () => {
   let context: Context
 
+  // Signed the way the sgid login sets the multi-hat cookie.
+  const setMultiHatCookie = (data: string) => {
+    context.req.cookies = { [SGID_MULTI_HAT_COOKIE_NAME]: data }
+  }
+
   beforeEach(() => {
+    const res = buildExpressResponse()
+
     context = {
-      res: {
-        clearCookie: vi.fn(),
-      },
-      req: {
-        cookies: {},
-      },
-    } as unknown as Context
+      req: res.req,
+      res,
+      // The generated resolver type requires a user. This resolver never reads it.
+      currentUser: User.fromJson({ id: 'no-user' }, { skipValidation: true }),
+      isAdminOperation: false,
+    }
+    setMultiHatCookie(
+      signJwt(
+        { publicOfficerEmployments: EMPLOYMENTS },
+        appConfig.sessionSecretKey,
+      ),
+    )
   })
 
   afterEach(() => {
@@ -51,25 +82,8 @@ describe('Login with selected SGID', () => {
   })
 
   it('should log user in if multi-hat user provided a valid work email', async () => {
-    mocks.verifyJwt.mockReturnValueOnce({
-      publicOfficerEmployments: [
-        {
-          workEmail: 'loong_loong@coffee.gov.sg',
-          agencyName: 'Ministry of Coffee',
-          departmentName: 'Baristas',
-          employmentType: 'Permanent',
-          employmentTitle: 'Chief Barista',
-        },
-        {
-          workEmail: 'weeeeeeeee@potato.gov.sg',
-          agencyName: 'Ministry of Potato Chips',
-          departmentName: 'Flavouring',
-          employmentType: 'Permanent',
-          employmentTitle: 'Sea Salt Scientist',
-        },
-      ],
-    })
-    mocks.getOrCreateUser.mockResolvedValueOnce({ id: 'abc-def' } as User)
+    const user = User.fromJson({ id: 'abc-def' }, { skipValidation: true })
+    mocks.getOrCreateUser.mockResolvedValueOnce(user)
 
     const result = await loginWithSelectedSgid(
       {},
@@ -84,7 +98,7 @@ describe('Login with selected SGID', () => {
     expect(mocks.getOrCreateUser).toHaveBeenCalledWith(
       'loong_loong@coffee.gov.sg',
     )
-    expect(mocks.sendOnboardingEmail).toHaveBeenCalledWith({ id: 'abc-def' })
+    expect(mocks.sendOnboardingEmail).toHaveBeenCalledWith(user)
     expect(mocks.updateLastLogin).toHaveBeenCalledWith('abc-def')
     expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
       userId: 'abc-def',
@@ -93,25 +107,6 @@ describe('Login with selected SGID', () => {
   })
 
   it('should throw error if multi-hat user provided an invalid work email', async () => {
-    mocks.verifyJwt.mockReturnValueOnce({
-      publicOfficerEmployments: [
-        {
-          workEmail: 'loong_loong@coffee.gov.sg',
-          agencyName: 'Ministry of Coffee',
-          departmentName: 'Baristas',
-          employmentType: 'Permanent',
-          employmentTitle: 'Chief Barista',
-        },
-        {
-          workEmail: 'weeeeeeeee@potato.gov.sg',
-          agencyName: 'Ministry of Potato Chips',
-          departmentName: 'Flavouring',
-          employmentType: 'Permanent',
-          employmentTitle: 'Sea Salt Scientist',
-        },
-      ],
-    })
-
     await expect(
       loginWithSelectedSgid(
         {},
@@ -131,10 +126,7 @@ describe('Login with selected SGID', () => {
   })
 
   it('should log error if JWT validation failed', async () => {
-    context.req.cookies[SGID_MULTI_HAT_COOKIE_NAME] = 'test cookie data'
-    mocks.verifyJwt.mockImplementationOnce(() => {
-      throw new Error('test')
-    })
+    setMultiHatCookie('test cookie data')
 
     await expect(
       loginWithSelectedSgid(
@@ -146,7 +138,7 @@ describe('Login with selected SGID', () => {
         },
         context,
       ),
-    ).rejects.toThrow('test')
+    ).rejects.toThrow('jwt malformed')
 
     expect(mocks.logError).toHaveBeenCalledWith(
       'Could not validate sgid multi-hat cookie',
