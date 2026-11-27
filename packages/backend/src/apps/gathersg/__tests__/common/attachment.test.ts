@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { makeHttpError } from '../../../../../test/utils/make-http-error'
@@ -49,12 +50,12 @@ describe(processAttachments, () => {
       data: Buffer.from('file-content'),
     }))
 
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       execution: { id: 'execution-id-123' },
       flow: { id: 'flow-id-123' },
       step: { id: 'step-id-123', appKey: 'gathersg' },
-      http: { get: httpGet } as unknown as IGlobalVariable['http'],
-    } as unknown as IGlobalVariable
+      http: fromPartial<IGlobalVariable['http']>({ get: httpGet }),
+    })
   })
 
   it('tags an attachment over the size limit as config', async () => {

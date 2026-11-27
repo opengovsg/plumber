@@ -1,11 +1,12 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { describe, expect, it, vi } from 'vitest'
 
 import addHeaders from '../../common/add-headers'
 
 const buildGlobalVariable = (configuredUrl: string): IGlobalVariable =>
-  ({
+  fromPartial<IGlobalVariable>({
     auth: {
       set: vi.fn<IGlobalVariable['auth']['set']>(),
       data: { headers: { Authorization: 'Bearer sk-live-secret' } },
@@ -18,13 +19,13 @@ const buildGlobalVariable = (configuredUrl: string): IGlobalVariable =>
       parameters: { url: configuredUrl },
       version: 1,
     },
-  }) as unknown as IGlobalVariable
+  })
 
 const buildRequestConfig = (baseURL: string): InternalAxiosRequestConfig =>
-  ({
+  fromPartial<InternalAxiosRequestConfig>({
     baseURL,
     headers: { set: vi.fn<InternalAxiosRequestConfig['headers']['set']>() },
-  }) as unknown as InternalAxiosRequestConfig
+  })
 
 describe(addHeaders, () => {
   it('forwards the connection auth header when the redirect stays on the configured origin', async () => {

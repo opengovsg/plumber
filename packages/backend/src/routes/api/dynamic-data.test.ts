@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import axios from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -55,8 +56,8 @@ describe('POST /api/dynamic-data', () => {
     const handler = getHandler()
 
     await handler(
-      makeReq({}) as unknown as Parameters<typeof handler>[0],
-      res as unknown as Parameters<typeof handler>[1],
+      fromPartial<Parameters<typeof handler>[0]>(makeReq({})),
+      fromPartial<Parameters<typeof handler>[1]>(res),
       vi.fn(),
     )
 
@@ -73,11 +74,13 @@ describe('POST /api/dynamic-data', () => {
     const handler = getHandler()
 
     await handler(
-      makeReq({
-        stepId: '(step ID for Step 3)',
-        key: 'table',
-      }) as unknown as Parameters<typeof handler>[0],
-      res as unknown as Parameters<typeof handler>[1],
+      fromPartial<Parameters<typeof handler>[0]>(
+        makeReq({
+          stepId: '(step ID for Step 3)',
+          key: 'table',
+        }),
+      ),
+      fromPartial<Parameters<typeof handler>[1]>(res),
       vi.fn(),
     )
 
@@ -96,10 +99,10 @@ describe('POST /api/dynamic-data', () => {
     const handler = getHandler()
 
     await handler(
-      makeReq({ stepId: STEP_ID, key: 'table' }) as unknown as Parameters<
-        typeof handler
-      >[0],
-      res as unknown as Parameters<typeof handler>[1],
+      fromPartial<Parameters<typeof handler>[0]>(
+        makeReq({ stepId: STEP_ID, key: 'table' }),
+      ),
+      fromPartial<Parameters<typeof handler>[1]>(res),
       vi.fn(),
     )
 
@@ -127,10 +130,10 @@ describe('POST /api/dynamic-data', () => {
     const handler = getHandler()
 
     await handler(
-      makeReq({ stepId: STEP_ID, key: 'table' }) as unknown as Parameters<
-        typeof handler
-      >[0],
-      res as unknown as Parameters<typeof handler>[1],
+      fromPartial<Parameters<typeof handler>[0]>(
+        makeReq({ stepId: STEP_ID, key: 'table' }),
+      ),
+      fromPartial<Parameters<typeof handler>[1]>(res),
       vi.fn(),
     )
 
@@ -158,10 +161,10 @@ describe('POST /api/dynamic-data', () => {
     const handler = getHandler()
 
     await handler(
-      makeReq({ stepId: STEP_ID, key: 'table' }) as unknown as Parameters<
-        typeof handler
-      >[0],
-      res as unknown as Parameters<typeof handler>[1],
+      fromPartial<Parameters<typeof handler>[0]>(
+        makeReq({ stepId: STEP_ID, key: 'table' }),
+      ),
+      fromPartial<Parameters<typeof handler>[1]>(res),
       vi.fn(),
     )
 
@@ -202,10 +205,10 @@ describe('POST /api/dynamic-data', () => {
     const handler = getHandler()
 
     await handler(
-      makeReq({ stepId: STEP_ID, key: 'table' }) as unknown as Parameters<
-        typeof handler
-      >[0],
-      res as unknown as Parameters<typeof handler>[1],
+      fromPartial<Parameters<typeof handler>[0]>(
+        makeReq({ stepId: STEP_ID, key: 'table' }),
+      ),
+      fromPartial<Parameters<typeof handler>[1]>(res),
       vi.fn(),
     )
 
@@ -230,12 +233,14 @@ describe('POST /api/dynamic-data', () => {
     const handler = getHandler()
 
     await handler(
-      makeReq({
-        stepId: STEP_ID,
-        key: 'table',
-        parameters: { spreadsheetId: 'abc' },
-      }) as unknown as Parameters<typeof handler>[0],
-      res as unknown as Parameters<typeof handler>[1],
+      fromPartial<Parameters<typeof handler>[0]>(
+        makeReq({
+          stepId: STEP_ID,
+          key: 'table',
+          parameters: { spreadsheetId: 'abc' },
+        }),
+      ),
+      fromPartial<Parameters<typeof handler>[1]>(res),
       vi.fn(),
     )
 

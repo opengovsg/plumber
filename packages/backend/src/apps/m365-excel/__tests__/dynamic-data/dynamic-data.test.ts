@@ -1,4 +1,5 @@
 import type { IDynamicData, IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -38,9 +39,9 @@ describe.each<[string, IDynamicData]>([
   })
 
   it('throws a config StepError on invalid parameters', async () => {
-    const $ = {
+    const $ = fromPartial<IGlobalVariable>({
       step: { parameters: { fileId: 'not a file id!', tableId: '{table}' } },
-    } as unknown as IGlobalVariable
+    })
 
     const error = await dynamicData.run($).catch((error_: unknown) => error_)
     expect(error).toBeInstanceOf(StepError)
@@ -57,10 +58,10 @@ describe.each<[string, IDynamicData]>([
       }),
     )
 
-    const $ = {
+    const $ = fromPartial<IGlobalVariable>({
       user: { email: 'user@open.gov.sg' },
       step: { parameters: validParameters },
-    } as unknown as IGlobalVariable
+    })
 
     const error = await dynamicData.run($).catch((error_: unknown) => error_)
     expect(error).toBeInstanceOf(UserFacingError)
@@ -71,10 +72,10 @@ describe.each<[string, IDynamicData]>([
     const accessError = new Error('boom')
     mocks.validateCanAccessFile.mockRejectedValue(accessError)
 
-    const $ = {
+    const $ = fromPartial<IGlobalVariable>({
       user: { email: 'user@open.gov.sg' },
       step: { parameters: validParameters },
-    } as unknown as IGlobalVariable
+    })
 
     await expect(dynamicData.run($)).rejects.toBe(accessError)
   })

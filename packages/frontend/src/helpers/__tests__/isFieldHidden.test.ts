@@ -1,9 +1,10 @@
 import type { IField } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import { shouldHideEmptySourceDropdown } from '../isFieldHidden'
 
-const sourceDropdown = {
+const sourceDropdown = fromPartial<IField>({
   key: 'attachmentField',
   type: 'dropdown',
   hideWhenNoOptions: true,
@@ -12,7 +13,7 @@ const sourceDropdown = {
     name: 'getDynamicData',
     arguments: [{ name: 'key', value: 'getCaseAttachmentFields' }],
   },
-} as unknown as IField
+})
 
 describe(shouldHideEmptySourceDropdown, () => {
   it('hides when configured, source-backed, done loading, and no options', () => {
@@ -51,11 +52,11 @@ describe(shouldHideEmptySourceDropdown, () => {
   })
 
   it('does not hide a dropdown without a source', () => {
-    const field = {
+    const field = fromPartial<IField>({
       key: 'x',
       type: 'dropdown',
       hideWhenNoOptions: true,
-    } as unknown as IField
+    })
 
     expect(shouldHideEmptySourceDropdown(field, [], false)).toBe(false)
   })

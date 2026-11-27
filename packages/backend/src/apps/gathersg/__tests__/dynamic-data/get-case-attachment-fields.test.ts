@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import getCaseAttachmentFields from '../../dynamic-data/get-case-attachment-fields'
@@ -17,11 +18,11 @@ describe(getCaseAttachmentFields, () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       flow: { id: 'flow-id-123' },
       step: { parameters: { caseUuid: MOCK_CASE_UUID } },
-      http: { get: mocks.httpGet } as unknown as IGlobalVariable['http'],
-    } as unknown as IGlobalVariable
+      http: fromPartial<IGlobalVariable['http']>({ get: mocks.httpGet }),
+    })
 
     // 1st call: GET /cases/:caseUuid -> case type uuid
     mocks.httpGet.mockResolvedValueOnce({

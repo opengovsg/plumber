@@ -545,6 +545,9 @@ importers:
       '@swc/core':
         specifier: ^1.13.5
         version: 1.13.5
+      '@total-typescript/shoehorn':
+        specifier: 0.1.2
+        version: 0.1.2
       '@types/big.js':
         specifier: 6.2.2
         version: 6.2.2
@@ -654,6 +657,9 @@ importers:
       '@opengovsg/testcontainers':
         specifier: 0.2.0
         version: 0.2.0(testcontainers@11.14.0(supports-color@8.1.1))(vitest@4.1.12)(zod@4.6.6)
+      '@total-typescript/shoehorn':
+        specifier: 0.1.2
+        version: 0.1.2
       '@types/luxon':
         specifier: ^2.4.0
         version: 2.4.0
@@ -712,6 +718,9 @@ importers:
       '@swc/core':
         specifier: ^1.13.5
         version: 1.13.5
+      '@total-typescript/shoehorn':
+        specifier: 0.1.2
+        version: 0.1.2
       '@types/luxon':
         specifier: ^2.4.0
         version: 2.4.0
@@ -1032,6 +1041,9 @@ importers:
       '@posthog/rollup-plugin':
         specifier: ^1.6.2
         version: 1.6.2(rollup@4.59.0)
+      '@total-typescript/shoehorn':
+        specifier: 0.1.2
+        version: 0.1.2
       '@types/escape-html':
         specifier: ^1.0.4
         version: 1.0.4
@@ -5337,6 +5349,9 @@ packages:
 
   '@tootallnate/quickjs-emscripten@0.23.0':
     resolution: {integrity: sha512-C5Mc6rdnsaJDjO3UpGW/CQTHtCKaYlScZTly4JIu97Jxo/odCiH0ITnDXSJPTOrEKk/ycSZ0AOgTmkDtkOsvIA==}
+
+  '@total-typescript/shoehorn@0.1.2':
+    resolution: {integrity: sha512-p7nNZbOZIofpDNyP0u1BctFbjxD44Qc+oO5jufgQdFdGIXJLc33QRloJpq7k5T59CTgLWfQSUxsuqLcmeurYRw==}
 
   '@ts-morph/common@0.20.0':
     resolution: {integrity: sha512-7uKjByfbPpwuzkstL3L5MQyuXPSKdoNG93Fmi2JoDcTf3pEP731JdRFAduRVkOs8oqxPsXKA+ScrWkdQ8t/I+Q==}
@@ -17210,6 +17225,8 @@ snapshots:
       - '@tiptap/pm'
 
   '@tootallnate/quickjs-emscripten@0.23.0': {}
+
+  '@total-typescript/shoehorn@0.1.2': {}
 
   '@ts-morph/common@0.20.0':
     dependencies:

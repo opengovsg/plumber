@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import logger from '@/helpers/logger'
@@ -88,7 +89,7 @@ describe('get case details', () => {
       `s3:common-bucket:${MOCK_EXECUTION_ID}/gathersg/${MOCK_CASE_UUID}/${MOCK_ATTACHMENT_UUID}/${MOCK_ATTACHMENT_NAME}`,
     )
 
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       app,
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
@@ -108,14 +109,14 @@ describe('get case details', () => {
           caseUuid: MOCK_CASE_UUID,
         },
       },
-      http: {
+      http: fromPartial<IGlobalVariable['http']>({
         get: httpGet,
         post: vi.fn(async () => {
           throw new Error('search should not run for a case uuid')
         }),
-      } as unknown as IGlobalVariable['http'],
+      }),
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-    } as unknown as IGlobalVariable
+    })
   })
 
   it('downloads attachment, uploads to s3, and stores s3Id', async () => {
@@ -346,7 +347,7 @@ describe('get case details', () => {
       },
     }))
 
-    $.http.post = httpPost as unknown as typeof $.http.post
+    $.http.post = fromPartial<typeof $.http.post>(httpPost)
     $.step.parameters.caseUuid = MOCK_CASE_REF
 
     await getCaseDetailsAction.run!($)
@@ -362,11 +363,13 @@ describe('get case details', () => {
   })
 
   it('throws when a case ref matches more than one case', async () => {
-    $.http.post = vi.fn(async () => ({
-      data: {
-        data: [{ uuid: MOCK_CASE_UUID }, { uuid: 'abcdefghijklmnopqrstuv' }],
-      },
-    })) as unknown as typeof $.http.post
+    $.http.post = fromPartial<typeof $.http.post>(
+      vi.fn(async () => ({
+        data: {
+          data: [{ uuid: MOCK_CASE_UUID }, { uuid: 'abcdefghijklmnopqrstuv' }],
+        },
+      })),
+    )
     $.step.parameters.caseUuid = MOCK_CASE_REF
 
     await expect(getCaseDetailsAction.run!($)).rejects.toThrow(
@@ -376,9 +379,11 @@ describe('get case details', () => {
   })
 
   it('throws when a case ref matches no case', async () => {
-    $.http.post = vi.fn(async () => ({
-      data: { data: [], total: 0 },
-    })) as unknown as typeof $.http.post
+    $.http.post = fromPartial<typeof $.http.post>(
+      vi.fn(async () => ({
+        data: { data: [], total: 0 },
+      })),
+    )
     $.step.parameters.caseUuid = MOCK_CASE_REF
 
     await expect(getCaseDetailsAction.run!($)).rejects.toThrow(

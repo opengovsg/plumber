@@ -1,4 +1,5 @@
 import type { ITriggerItem, SubtriggerData } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -50,12 +51,12 @@ describe('processSubTrigger integration', () => {
     }> = {},
   ): ProcessSubTriggerOptions => ({
     flowId: overrides.flowId ?? FLOW_ID,
-    triggerItem: {
+    triggerItem: fromPartial<ITriggerItem>({
       meta: {
         internalId: overrides.internalId ?? 'internal-123',
       },
       raw: overrides.rawData ?? { field: 'value' },
-    } as unknown as ITriggerItem,
+    }),
     subtriggerData: {
       type: overrides.subtriggerType ?? 'mrf',
       mrfStepId: overrides.mrfStepId ?? 'wf-step-002',

@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import {
   InvalidToolInputError,
   NoSuchToolError,
@@ -20,7 +21,7 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-const tools = { list_apps: {}, get_form_schema: {} } as unknown as ToolSet
+const tools = fromPartial<ToolSet>({ list_apps: {}, get_form_schema: {} })
 
 const repair = (toolName: string, error?: Error) =>
   repairMalformedToolName({

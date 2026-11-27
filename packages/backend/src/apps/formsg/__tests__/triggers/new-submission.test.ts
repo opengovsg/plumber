@@ -5,6 +5,7 @@ import type {
   IGlobalVariable,
   IJSONObject,
 } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
@@ -103,7 +104,7 @@ describe('new submission trigger', () => {
   let executionStep: IExecutionStep
 
   beforeEach(() => {
-    executionStep = {
+    executionStep = fromPartial<IExecutionStep>({
       dataOut: {
         fields: {
           textFieldId: {
@@ -128,7 +129,7 @@ describe('new submission trigger', () => {
           cpUen: 'S7654321Z',
         },
       },
-    } as unknown as IExecutionStep
+    })
   })
 
   afterEach(() => {
@@ -136,7 +137,7 @@ describe('new submission trigger', () => {
   })
 
   describe('testRun', () => {
-    const $ = {
+    const $ = fromPartial<IGlobalVariable>({
       auth: { data: { formId: '123' } },
       user: { email: 'test@test.com' },
       step: {
@@ -149,7 +150,7 @@ describe('new submission trigger', () => {
       pushTriggerItem: pushTriggerItemMock,
       getLastExecutionStep: getLastExecutionStepMock,
       app: apps.formsg,
-    } as unknown as IGlobalVariable
+    })
 
     const mockData = {
       formId: '123',
@@ -181,7 +182,7 @@ describe('new submission trigger', () => {
 
     it('throws a config StepError when no connection is chosen', async () => {
       await expect(
-        trigger.testRun!({ ...$, auth: {} } as unknown as IGlobalVariable, {
+        trigger.testRun!(fromPartial<IGlobalVariable>({ ...$, auth: {} }), {
           preferMock: true,
         }),
       ).rejects.toMatchObject({
@@ -732,7 +733,7 @@ describe('new submission trigger for answer array fields', () => {
   let executionStep: IExecutionStep
 
   beforeEach(() => {
-    executionStep = {
+    executionStep = fromPartial<IExecutionStep>({
       dataOut: {
         fields: {
           textFieldId1: {
@@ -820,7 +821,7 @@ describe('new submission trigger for answer array fields', () => {
           },
         },
       },
-    } as unknown as IExecutionStep
+    })
   })
 
   describe('dataOut metadata', () => {

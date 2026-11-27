@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Request, Response } from 'express'
 import { NotFoundError } from 'objection'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -679,16 +680,18 @@ describe('createStep endStepId write rules', () => {
       parameters?: Record<string, any>
     }[],
   ): Promise<Step[]> =>
-    testFlow.$relatedQuery('steps').insertAndFetch(
-      specs.map((spec, index) => ({
-        key: spec.key ?? undefined,
-        appKey: spec.appKey ?? undefined,
-        type: spec.type,
-        position: index + 1,
-        parameters: spec.parameters ?? {},
-        config: spec.config ?? {},
-      })),
-    ) as unknown as Promise<Step[]>
+    fromPartial<Promise<Step[]>>(
+      testFlow.$relatedQuery('steps').insertAndFetch(
+        specs.map((spec, index) => ({
+          key: spec.key ?? undefined,
+          appKey: spec.appKey ?? undefined,
+          type: spec.type,
+          position: index + 1,
+          parameters: spec.parameters ?? {},
+          config: spec.config ?? {},
+        })),
+      ),
+    )
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()
@@ -700,12 +703,12 @@ describe('createStep endStepId write rules', () => {
     await Flow.query().delete()
 
     owner = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
+    context = fromPartial<Context>({
       req: null as unknown as Request,
       currentUser: owner,
       res: null as unknown as Response,
       isAdminOperation: false,
-    } as unknown as Context
+    })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'endStep Test Flow',

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { MockInstance } from 'vitest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -30,16 +31,18 @@ describe('duplicateFlow endStepId remap', () => {
       updatedBy: owner.id,
     })
 
-    const steps = (await flow.$relatedQuery('steps').insertAndFetch(
-      specs.map((spec, index) => ({
-        key: spec.key ?? undefined,
-        appKey: spec.appKey ?? undefined,
-        type: spec.type,
-        position: index + 1,
-        parameters: {},
-        config: spec.config ?? {},
-      })),
-    )) as unknown as Step[]
+    const steps = fromPartial<Step[]>(
+      await flow.$relatedQuery('steps').insertAndFetch(
+        specs.map((spec, index) => ({
+          key: spec.key ?? undefined,
+          appKey: spec.appKey ?? undefined,
+          type: spec.type,
+          position: index + 1,
+          parameters: {},
+          config: spec.config ?? {},
+        })),
+      ),
+    )
 
     return { flow, steps }
   }
@@ -258,10 +261,14 @@ describe('duplicateFlow endStepId remap', () => {
     })
 
     await expect(
-      duplicateFlow({}, { input: { id: flow.id } }, {
-        ...context,
-        currentUser: stranger,
-      } as unknown as Context),
+      duplicateFlow(
+        {},
+        { input: { id: flow.id } },
+        fromPartial<Context>({
+          ...context,
+          currentUser: stranger,
+        }),
+      ),
     ).rejects.toThrow()
 
     const copy = await Flow.query().where('name', '[COPY] Source Flow').first()

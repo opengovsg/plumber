@@ -1,4 +1,5 @@
 import type { IHttpClient } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { makeHttpError } from '@/../test/utils/make-http-error'
@@ -45,7 +46,7 @@ describe(getWriteAccessEmailCandidates, () => {
 describe(validateCanAccessFile, () => {
   const authData = { tenantKey: 'local-dev' as const, folderId: 'FOLDER' }
   const get = vi.fn<IHttpClient['get']>()
-  const http = { get } as unknown as IHttpClient
+  const http = fromPartial<IHttpClient>({ get })
 
   const mockFileInfo = (overrides: {
     labelId?: string | null

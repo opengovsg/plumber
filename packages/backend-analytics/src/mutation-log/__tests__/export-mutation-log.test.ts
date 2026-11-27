@@ -7,6 +7,7 @@ import {
   StartQueryCommand,
 } from '@aws-sdk/client-cloudwatch-logs'
 import type { S3Client } from '@aws-sdk/client-s3'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { parquetMetadata, parquetReadObjects } from 'hyparquet'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -459,7 +460,7 @@ describe('the mutation log file layout', () => {
 
 describe(exportMutationLog, () => {
   const logsClient = { send: vi.fn() }
-  const s3Client = { send: vi.fn() } as unknown as S3Client
+  const s3Client = fromPartial<S3Client>({ send: vi.fn() })
 
   it.each(['development', 'uat'])(
     'reads nothing when APP_ENV is %s',

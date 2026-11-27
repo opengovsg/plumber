@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
@@ -67,7 +68,7 @@ describe.each([['ddb'], ['pg']] as const)(
         cellValue: validData[columnId],
       }))
 
-      $ = {
+      $ = fromPartial<IGlobalVariable>({
         user: context.currentUser,
         flow: {
           id: '123',
@@ -88,7 +89,7 @@ describe.each([['ddb'], ['pg']] as const)(
           name: tiles.name,
         },
         setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-      } as unknown as IGlobalVariable
+      })
     })
 
     afterEach(() => {

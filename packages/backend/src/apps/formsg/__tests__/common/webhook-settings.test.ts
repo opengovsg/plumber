@@ -1,4 +1,5 @@
 import type { IGlobalVariable, IHttpClient } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -17,7 +18,7 @@ describe('formsg webhook registration', () => {
 
   // Reset global variable
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
@@ -26,10 +27,10 @@ describe('formsg webhook registration', () => {
       },
       webhookUrl:
         'https://plumber.gov.sg/webhooks/f3a8b2d5-b62a-46ae-a419-4696bd92c3ff',
-      http: {
+      http: fromPartial<IHttpClient>({
         post: vi.fn<IHttpClient['post']>(),
         patch: vi.fn<IHttpClient['patch']>(),
-      } as unknown as IHttpClient, // deliberately cast,
+      }), // deliberately cast,
       user: {
         id: 'abc-def',
         email: 'tester@open.gov.sg',
@@ -37,7 +38,7 @@ describe('formsg webhook registration', () => {
         updatedAt: `${Date.now()}`,
       },
       app: apps.formsg,
-    } as unknown as IGlobalVariable
+    })
   })
 
   // Reset each mock after tests

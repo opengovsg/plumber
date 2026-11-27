@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { fromPartial } from '@total-typescript/shoehorn'
 import { NotFoundError } from 'objection'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -79,7 +80,7 @@ describe(updateFlowStatus, () => {
       })),
     )
 
-    return steps as unknown as Step[]
+    return fromPartial<Step[]>(steps)
   }
 
   const loadFlow = () => Flow.query().findById(flowId).throwIfNotFound()

@@ -35,6 +35,7 @@
   },
   "devDependencies": {
     "@swc/core": "^1.13.5",
+    "@total-typescript/shoehorn": "0.1.2",
     "@types/luxon": "^2.4.0",
     "@types/node": "22.18.0",
     "@types/pg": "^8.6.1",

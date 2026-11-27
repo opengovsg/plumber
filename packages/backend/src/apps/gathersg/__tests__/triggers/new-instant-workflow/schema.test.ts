@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 import type { ZodIssue, ZodSafeParseError } from 'zod'
 
@@ -15,7 +16,7 @@ describe(encryptionKeySchema, () => {
     expect(result.success).toBe(false)
 
     if (!result.success) {
-      const { issues } = (result as unknown as ZodSafeParseError<string>).error
+      const { issues } = fromPartial<ZodSafeParseError<string>>(result).error
       expect(
         issues.some((i: ZodIssue) => i.message.includes('be at least 12')),
       ).toBe(true)
@@ -27,7 +28,7 @@ describe(encryptionKeySchema, () => {
     expect(result.success).toBe(false)
 
     if (!result.success) {
-      const { issues } = (result as unknown as ZodSafeParseError<string>).error
+      const { issues } = fromPartial<ZodSafeParseError<string>>(result).error
       expect(
         issues.some((i: ZodIssue) => i.message.includes('be at most 20')),
       ).toBe(true)
@@ -39,7 +40,7 @@ describe(encryptionKeySchema, () => {
     expect(result.success).toBe(false)
 
     if (!result.success) {
-      const { issues } = (result as unknown as ZodSafeParseError<string>).error
+      const { issues } = fromPartial<ZodSafeParseError<string>>(result).error
       expect(
         issues.some((i: ZodIssue) =>
           i.message.includes('contain at least 1 number'),
@@ -53,7 +54,7 @@ describe(encryptionKeySchema, () => {
     expect(result.success).toBe(false)
 
     if (!result.success) {
-      const { issues } = (result as unknown as ZodSafeParseError<string>).error
+      const { issues } = fromPartial<ZodSafeParseError<string>>(result).error
       expect(
         issues.some((i: ZodIssue) =>
           i.message.includes('contain at least 1 uppercase letter'),
@@ -67,7 +68,7 @@ describe(encryptionKeySchema, () => {
     expect(result.success).toBe(false)
 
     if (!result.success) {
-      const { issues } = (result as unknown as ZodSafeParseError<string>).error
+      const { issues } = fromPartial<ZodSafeParseError<string>>(result).error
       expect(
         issues.some((i: ZodIssue) =>
           i.message.includes('contain at least 1 special character'),
@@ -81,7 +82,7 @@ describe(encryptionKeySchema, () => {
     expect(result.success).toBe(false)
 
     if (!result.success) {
-      const { issues } = (result as unknown as ZodSafeParseError<string>).error
+      const { issues } = fromPartial<ZodSafeParseError<string>>(result).error
       expect(
         issues.some((i: ZodIssue) =>
           i.message.includes('not have leading or trailing whitespace'),
@@ -95,7 +96,7 @@ describe(encryptionKeySchema, () => {
     expect(result.success).toBe(false)
 
     if (!result.success) {
-      const { issues } = (result as unknown as ZodSafeParseError<string>).error
+      const { issues } = fromPartial<ZodSafeParseError<string>>(result).error
       expect(
         issues.some((i: ZodIssue) =>
           i.message.includes('not have leading or trailing whitespace'),
@@ -109,7 +110,7 @@ describe(encryptionKeySchema, () => {
     expect(result.success).toBe(false)
 
     if (!result.success) {
-      const { issues } = (result as unknown as ZodSafeParseError<string>).error
+      const { issues } = fromPartial<ZodSafeParseError<string>>(result).error
       expect(
         issues.some((i: ZodIssue) =>
           i.message.includes('not have leading or trailing whitespace'),

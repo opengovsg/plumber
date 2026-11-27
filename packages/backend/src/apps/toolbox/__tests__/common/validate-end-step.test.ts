@@ -1,4 +1,5 @@
 import type { IStepConfig } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Transaction } from 'objection'
 import { raw } from 'objection'
 import type { MockInstance } from 'vitest'
@@ -655,7 +656,7 @@ describe(upgradeIfThenV1Blocks, () => {
   // return after the blank-cleanup deletes and compacts positions. Only
   // consulted by tests that actually trigger a cleanup.
   const fakeFlow = (stepsAfterBlankRemoval: Fixture[] = []): Flow =>
-    ({
+    fromPartial<Flow>({
       id: FLOW_ID,
       $relatedQuery: vi.fn<Flow['$relatedQuery']>(() => ({
         orderBy: vi.fn().mockResolvedValue(stepsAfterBlankRemoval),
@@ -670,7 +671,7 @@ describe(upgradeIfThenV1Blocks, () => {
           }),
         })),
       })),
-    }) as unknown as Flow
+    })
 
   const pinPatch = (endStepId: string) => ({
     config: raw(`jsonb_set(config, '{${BLOCK_END_STEP_ID}}', ?::jsonb)`, [

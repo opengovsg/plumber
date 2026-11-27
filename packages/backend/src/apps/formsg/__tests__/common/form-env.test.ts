@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { IGlobalVariable } from '@/../../types'
@@ -34,11 +35,11 @@ describe('Form environment handling', () => {
     let $: IGlobalVariable
 
     beforeEach(() => {
-      $ = {
+      $ = fromPartial<IGlobalVariable>({
         auth: {
           data: {},
         },
-      } as unknown as IGlobalVariable
+      })
     })
 
     it.each([

@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Request } from 'express'
 import { describe, expect, it } from 'vitest'
 
@@ -22,10 +23,10 @@ const mockRequest = ({
     headers['cf-connecting-ip'] = cfConnectingIp
   }
 
-  return {
+  return fromPartial<Request>({
     headers,
     socket: { remoteAddress },
-  } as unknown as Request
+  })
 }
 
 // 173.245.48.0/20 and 2400:cb00::/32 are published Cloudflare edge ranges.

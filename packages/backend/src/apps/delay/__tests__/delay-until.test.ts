@@ -1,5 +1,6 @@
 import '@/types/luxon-extensions'
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { DateTime } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -30,7 +31,7 @@ describe('Delay until action', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       flow: {
         id: '123',
       },
@@ -49,7 +50,7 @@ describe('Delay until action', () => {
       },
       setActionItem: mocks.setActionItem,
       getLastExecutionStep: mocks.getLastExecutionStep,
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {

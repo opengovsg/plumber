@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -7,9 +8,9 @@ import { getTopNTableRows } from '../../common/get-top-n-table-rows'
 import type WorkbookSession from '../../common/workbook-session'
 
 const makeSession = (data: unknown): WorkbookSession =>
-  ({
+  fromPartial<WorkbookSession>({
     request: vi.fn().mockResolvedValue({ data }),
-  }) as unknown as WorkbookSession
+  })
 
 const $ = {} as IGlobalVariable
 

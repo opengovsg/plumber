@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import type TableColumnMetadata from '@/models/table-column-metadata'
@@ -34,7 +35,7 @@ describe(validateFilters, () => {
   it('ignores the operator', () => {
     expect(() =>
       validateFilters(
-        [{ columnId: 'col-1' } as unknown as TableRowFilter],
+        [fromPartial<TableRowFilter>({ columnId: 'col-1' })],
         columns,
       ),
     ).not.toThrow()
@@ -65,7 +66,7 @@ describe(validateFilterOperators, () => {
 
 describe(validateDynamoDbFilterOperators, () => {
   const noOperator = (columnId: string) =>
-    ({ columnId, value: 'x' }) as unknown as TableRowFilter
+    fromPartial<TableRowFilter>({ columnId, value: 'x' })
 
   it('accepts supported operators', () => {
     expect(() =>

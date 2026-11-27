@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { makeHttpError } from '@/../test/utils/make-http-error'
@@ -56,7 +57,7 @@ vi.mock(import('@/config/app-env-vars/m365'), () => ({
 }))
 
 const makeGlobalVariable = (): IGlobalVariable =>
-  ({
+  fromPartial<IGlobalVariable>({
     user: { email: 'tester@open.gov.sg' },
     flow: { id: 'flow-id' },
     step: { id: 'step-id' },
@@ -65,7 +66,7 @@ const makeGlobalVariable = (): IGlobalVariable =>
       request: vi.fn<IGlobalVariable['http']['request']>(),
       post: vi.fn<IGlobalVariable['http']['post']>(),
     },
-  }) as unknown as IGlobalVariable
+  })
 
 describe(WorkbookSession, () => {
   let $: IGlobalVariable

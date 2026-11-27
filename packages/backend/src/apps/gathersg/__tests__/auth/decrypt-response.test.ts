@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -122,11 +123,11 @@ describe(decryptResponse, () => {
   })
 
   it('logs only the error name and message when verification fails', async () => {
-    const $ = {
+    const $ = fromPartial<IGlobalVariable>({
       request: { body: { app: 'app', signature: 'bad', timestamp: '1' } },
       step: { parameters: {} },
       webhookUrl: 'https://example.com/webhook',
-    } as unknown as IGlobalVariable
+    })
 
     await expect(decryptResponse($)).resolves.toStrictEqual({
       verified: false,

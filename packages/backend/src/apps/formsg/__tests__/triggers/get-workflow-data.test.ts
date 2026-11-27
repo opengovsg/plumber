@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import type { FormSchema } from '../../common/types'
@@ -7,11 +8,11 @@ import { parseWorkflowData } from '../../triggers/new-submission/get-workflow-da
 const createMockGlobalVariable = (
   overrides: Partial<IGlobalVariable> = {},
 ): IGlobalVariable =>
-  ({
+  fromPartial<IGlobalVariable>({
     step: { position: 1 },
     app: { name: 'formsg' },
     ...overrides,
-  }) as unknown as IGlobalVariable
+  })
 
 const createFormSchema = (
   workflow: FormSchema['form']['workflow'],

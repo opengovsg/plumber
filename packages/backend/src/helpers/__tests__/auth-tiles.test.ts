@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import jwt from 'jsonwebtoken'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -89,13 +90,11 @@ describe('auth-tiles', () => {
     })
 
     it('returns false for an expired token', () => {
-      const expiredToken = jwt.sign(
-        { tileId, viewOnlyKey, tokenNonce },
-        'test-secret-key',
-        {
+      const expiredToken = fromPartial<string>(
+        jwt.sign({ tileId, viewOnlyKey, tokenNonce }, 'test-secret-key', {
           expiresIn: '-1s',
-        },
-      ) as unknown as string // sorry for force casting, im not sure why it's not typed properly
+        }),
+      ) // sorry for force casting, im not sure why it's not typed properly
 
       expect(
         verifyViewToken(expiredToken, tileId, viewOnlyKey, tokenNonce),

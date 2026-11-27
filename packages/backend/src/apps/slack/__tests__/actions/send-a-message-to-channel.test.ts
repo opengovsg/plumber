@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -14,7 +15,7 @@ describe('send a message to channel', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       step: {
         id: '123',
         appKey: 'slack',
@@ -25,11 +26,11 @@ describe('send a message to channel', () => {
           sendAsBot: false,
         },
       },
-      http: {
+      http: fromPartial<IGlobalVariable['http']>({
         post: mocks.httpPost,
-      } as unknown as IGlobalVariable['http'],
+      }),
       setActionItem: mocks.setActionItem,
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {

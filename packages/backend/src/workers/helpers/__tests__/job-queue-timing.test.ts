@@ -1,5 +1,6 @@
 import type { IActionJobData } from '@plumber/types'
 import type { JobPro } from '@taskforcesh/bullmq-pro'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { getJobQueueTimingTags } from '../job-queue-timing'
@@ -8,11 +9,11 @@ const makeJob = (
   overrides: Partial<JobPro<IActionJobData>> &
     Pick<JobPro<IActionJobData>, 'timestamp' | 'data'>,
 ): JobPro<IActionJobData> =>
-  ({
+  fromPartial<JobPro<IActionJobData>>({
     opts: {},
     attemptsStarted: 1,
     ...overrides,
-  }) as unknown as JobPro<IActionJobData>
+  })
 
 describe(getJobQueueTimingTags, () => {
   afterEach(() => {

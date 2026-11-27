@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
@@ -10,9 +11,9 @@ const MOCK_CASE_UUID = 'Aa1Bb2Cc3Dd4Ee5Ff6Gg7H'
 const MOCK_CASE_REF = '261007-00001'
 
 const makeGlobal = (post: ReturnType<typeof vi.fn>): IGlobalVariable =>
-  ({
+  fromPartial<IGlobalVariable>({
     http: { post },
-  }) as unknown as IGlobalVariable
+  })
 
 describe(caseIdentifierSchema, () => {
   it('accepts a case uuid', () => {

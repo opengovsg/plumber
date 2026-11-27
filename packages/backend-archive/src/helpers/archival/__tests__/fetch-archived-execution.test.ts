@@ -3,6 +3,7 @@ import { gzip } from 'node:zlib'
 
 import type { S3Client } from '@aws-sdk/client-s3'
 import { ListObjectsV2Command } from '@aws-sdk/client-s3'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import { S3_PREFIX_EXECUTIONS } from '../build-s3-key'
@@ -51,7 +52,7 @@ const makeMockS3 = async (
     typeof payload === 'string' ? payload : JSON.stringify(payload),
   )
 
-  return {
+  return fromPartial<S3Client>({
     send: vi.fn().mockImplementation((cmd: unknown) => {
       if (cmd instanceof ListObjectsV2Command) {
         return Promise.resolve({
@@ -67,7 +68,7 @@ const makeMockS3 = async (
         },
       })
     }),
-  } as unknown as S3Client
+  })
 }
 
 const baseOpts = { bucket: 'plumber-archive-executions-test' }
@@ -133,7 +134,7 @@ describe(fetchArchivedExecution, () => {
   })
 
   it('throws when S3 response has no body', async () => {
-    const s3 = {
+    const s3 = fromPartial<S3Client>({
       send: vi.fn().mockImplementation((cmd: unknown) => {
         if (cmd instanceof ListObjectsV2Command) {
           return Promise.resolve({
@@ -144,7 +145,7 @@ describe(fetchArchivedExecution, () => {
 
         return Promise.resolve({ Body: null })
       }),
-    } as unknown as S3Client
+    })
 
     await expect(
       fetchArchivedExecution('flow-1', 'exec-1', { ...baseOpts, s3Client: s3 }),
@@ -152,7 +153,7 @@ describe(fetchArchivedExecution, () => {
   })
 
   it('throws when execution key is not found (404)', async () => {
-    const s3 = {
+    const s3 = fromPartial<S3Client>({
       send: vi.fn().mockImplementation((cmd: unknown) => {
         if (cmd instanceof ListObjectsV2Command) {
           return Promise.resolve({
@@ -163,7 +164,7 @@ describe(fetchArchivedExecution, () => {
 
         return Promise.resolve({})
       }),
-    } as unknown as S3Client
+    })
 
     await expect(
       fetchArchivedExecution('flow-1', 'exec-1', { ...baseOpts, s3Client: s3 }),

@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import createHttpClient from '@/helpers/http-client'
@@ -29,7 +30,7 @@ describe('http request interceptors', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {},
@@ -46,7 +47,7 @@ describe('http request interceptors', () => {
       },
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
-    } as unknown as IGlobalVariable
+    })
     $.http = createHttpClient({
       $,
       baseURL: app.apiBaseUrl,

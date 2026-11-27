@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import resolver from '@/graphql/custom-resolvers/execution-step'
@@ -49,10 +50,10 @@ describe('execution step', () => {
   let executionStep: ExecutionStep
 
   beforeEach(() => {
-    executionStep = {
+    executionStep = fromPartial<ExecutionStep>({
       $relatedQuery: mocks.$relatedQuery,
       appKey: 'testApp',
-    } as unknown as ExecutionStep
+    })
   })
 
   afterEach(() => {

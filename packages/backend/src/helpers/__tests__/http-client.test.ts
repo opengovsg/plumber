@@ -1,4 +1,5 @@
 import type { IGlobalVariable, IHttpClient } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HttpError from '@/errors/http'
@@ -50,11 +51,11 @@ vi.mock(import('axios'), async (importOriginal) => {
 describe('Http client', () => {
   let $: IGlobalVariable
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       app: {
         auth: {},
       },
-    } as unknown as IGlobalVariable
+    })
   })
   afterEach(() => {
     vi.clearAllMocks()

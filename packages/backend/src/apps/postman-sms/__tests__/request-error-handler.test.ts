@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
@@ -11,14 +12,14 @@ describe('Postman SMS request error handler', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       app: {
         name: 'postman-sms',
       },
       step: {
         position: 2,
       },
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {

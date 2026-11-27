@@ -1,6 +1,7 @@
 import { Writable } from 'node:stream'
 
 import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { AxiosError } from 'axios'
 import { describe, expect, it } from 'vitest'
 import * as winston from 'winston'
@@ -17,10 +18,12 @@ import StepError, {
 } from '../step'
 import { UserFacingError } from '../user-facing-error'
 
-const HTTP_ERROR = new HttpError({
-  message: 'request failed',
-  response: { status: 400, data: { reason: 'bad input' } },
-} as unknown as AxiosError)
+const HTTP_ERROR = new HttpError(
+  fromPartial<AxiosError>({
+    message: 'request failed',
+    response: { status: 400, data: { reason: 'bad input' } },
+  }),
+)
 
 describe(StepError, () => {
   describe('options constructor', () => {

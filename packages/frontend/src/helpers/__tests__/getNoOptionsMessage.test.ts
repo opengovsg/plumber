@@ -1,11 +1,12 @@
 import type { IField } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import { getNoOptionsMessage } from '../getNoOptionsMessage'
 
 const MESSAGE = 'No tables found in this file. [Create one](https://guide).'
 
-const tableDropdown = {
+const tableDropdown = fromPartial<IField>({
   key: 'tableId',
   type: 'dropdown',
   noOptionsMessage: MESSAGE,
@@ -17,7 +18,7 @@ const tableDropdown = {
       { name: 'parameters.fileId', value: '{parameters.fileId}' },
     ],
   },
-} as unknown as IField
+})
 
 const baseParams = {
   field: tableDropdown,
@@ -71,11 +72,11 @@ describe(getNoOptionsMessage, () => {
   })
 
   it('stays quiet for a dropdown with static options', () => {
-    const field = {
+    const field = fromPartial<IField>({
       key: 'tableId',
       type: 'dropdown',
       noOptionsMessage: MESSAGE,
-    } as unknown as IField
+    })
 
     expect(getNoOptionsMessage({ ...baseParams, field })).toBeUndefined()
   })

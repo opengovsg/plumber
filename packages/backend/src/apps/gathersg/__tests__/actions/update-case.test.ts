@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import app from '../../..'
@@ -32,7 +33,7 @@ describe('update case', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
@@ -52,16 +53,16 @@ describe('update case', () => {
       flow: {
         id: 'flow-id-123',
       },
-      http: {
+      http: fromPartial<IGlobalVariable['http']>({
         patch: mocks.httpPatch,
         get: mocks.httpGet,
         post: vi.fn(async () => {
           throw new Error('search should not run for a case uuid')
         }),
-      } as unknown as IGlobalVariable['http'],
+      }),
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {
@@ -172,7 +173,7 @@ describe('update case', () => {
       },
     }))
 
-    $.http.post = httpPost as unknown as typeof $.http.post
+    $.http.post = fromPartial<typeof $.http.post>(httpPost)
     $.step.parameters.caseUuid = '261007-00001'
 
     await updateCaseAction.run!($)
@@ -196,11 +197,13 @@ describe('update case', () => {
   })
 
   it('throws when a case ref matches more than one case', async () => {
-    $.http.post = vi.fn(async () => ({
-      data: {
-        data: [{ uuid: MOCK_CASE_UUID }, { uuid: 'abcdefghijklmnopqrstuv' }],
-      },
-    })) as unknown as typeof $.http.post
+    $.http.post = fromPartial<typeof $.http.post>(
+      vi.fn(async () => ({
+        data: {
+          data: [{ uuid: MOCK_CASE_UUID }, { uuid: 'abcdefghijklmnopqrstuv' }],
+        },
+      })),
+    )
     $.step.parameters.caseUuid = '261007-00001'
     mocks.httpPatch.mockClear()
 

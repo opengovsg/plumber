@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { makeHttpError } from '@/../test/utils/make-http-error'
@@ -13,11 +14,11 @@ vi.mock(import('@/helpers/logger'), () => ({
   default: { error: mocks.logError },
 }))
 
-const $ = {
+const $ = fromPartial<IGlobalVariable>({
   execution: { id: 'execution-id' },
   flow: { id: 'flow-id' },
   step: { id: 'step-id' },
-} as unknown as IGlobalVariable
+})
 
 describe('telegram rate limit handler', () => {
   beforeEach(() => {

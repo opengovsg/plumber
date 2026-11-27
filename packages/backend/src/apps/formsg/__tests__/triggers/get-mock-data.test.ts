@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -25,7 +26,7 @@ import getMockData from '../../triggers/new-submission/get-mock-data'
 const CHILDREN_FIELD_ID = '69c1de89ce7be59aafa2f556'
 
 const makeGlobalVariable = (sampleResponses: Record<string, unknown>) =>
-  ({
+  fromPartial<IGlobalVariable>({
     http: {
       get: vi
         .fn<IGlobalVariable['http']['get']>()
@@ -34,7 +35,7 @@ const makeGlobalVariable = (sampleResponses: Record<string, unknown>) =>
     user: { email: 'user@open.gov.sg' },
     step: { parameters: {} },
     flow: { id: 'flow-id' },
-  }) as unknown as IGlobalVariable
+  })
 
 const makeFormSchema = (childrenSubFields: string[]) => ({
   form: {

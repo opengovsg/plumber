@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { AxiosPromise } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -48,9 +49,9 @@ describe('FormSG app', () => {
 
   beforeEach(async () => {
     $ = await globalVariable({
-      connection: {
+      connection: fromPartial<Connection>({
         formattedData: {},
-      } as unknown as Connection,
+      }),
       app: apps.formsg,
     })
   })

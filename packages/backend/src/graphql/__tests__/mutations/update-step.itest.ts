@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { fromPartial } from '@total-typescript/shoehorn'
 import { NotFoundError } from 'objection'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -87,23 +88,25 @@ describe('updateStep mutation', () => {
 
     connection = await createConnection('postman')
 
-    const [, action] = (await testFlow.$relatedQuery('steps').insertAndFetch([
-      {
-        appKey: 'formsg',
-        key: 'newSubmission',
-        type: 'trigger',
-        position: 1,
-        parameters: {},
-      },
-      {
-        appKey: 'postman',
-        key: 'sendTransactionalEmail',
-        type: 'action',
-        position: 2,
-        status: 'completed',
-        parameters: { testParam: 'value' },
-      },
-    ])) as unknown as Step[]
+    const [, action] = fromPartial<Step[]>(
+      await testFlow.$relatedQuery('steps').insertAndFetch([
+        {
+          appKey: 'formsg',
+          key: 'newSubmission',
+          type: 'trigger',
+          position: 1,
+          parameters: {},
+        },
+        {
+          appKey: 'postman',
+          key: 'sendTransactionalEmail',
+          type: 'action',
+          position: 2,
+          status: 'completed',
+          parameters: { testParam: 'value' },
+        },
+      ]),
+    )
     step = action
   })
 
@@ -464,16 +467,18 @@ describe('updateStep endStepId config merge', () => {
       parameters?: Record<string, any>
     }[],
   ): Promise<Step[]> =>
-    testFlow.$relatedQuery('steps').insertAndFetch(
-      specs.map((spec, index) => ({
-        key: spec.key ?? undefined,
-        appKey: spec.appKey ?? undefined,
-        type: spec.type,
-        position: index + 1,
-        parameters: spec.parameters ?? {},
-        config: spec.config ?? {},
-      })),
-    ) as unknown as Promise<Step[]>
+    fromPartial<Promise<Step[]>>(
+      testFlow.$relatedQuery('steps').insertAndFetch(
+        specs.map((spec, index) => ({
+          key: spec.key ?? undefined,
+          appKey: spec.appKey ?? undefined,
+          type: spec.type,
+          position: index + 1,
+          parameters: spec.parameters ?? {},
+          config: spec.config ?? {},
+        })),
+      ),
+    )
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()

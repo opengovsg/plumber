@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import loginWithSgid from '@/graphql/mutations/login-with-sgid'
@@ -29,13 +30,13 @@ const STUB_PARAMS = {
   },
 }
 
-const STUB_CONTEXT = {
+const STUB_CONTEXT = fromPartial<Context>({
   res: {
     cookie: mocks.setCookie,
     clearCookie: mocks.clearCookie,
   },
   req: {},
-} as unknown as Context
+})
 
 vi.mock(import('@opengovsg/sgid-client'), () => ({
   SgidClient: class {

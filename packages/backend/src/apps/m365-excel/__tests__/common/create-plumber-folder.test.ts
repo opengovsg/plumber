@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HttpError from '@/errors/http'
@@ -30,7 +31,7 @@ describe('Create plumber folder', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       http: {
         post: mocks.httpPost,
         get: mocks.httpGet,
@@ -38,7 +39,7 @@ describe('Create plumber folder', () => {
       user: {
         email: 'test@open.gov.sg',
       },
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {

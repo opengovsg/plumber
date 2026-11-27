@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { fromPartial } from '@total-typescript/shoehorn'
 import { NotFoundError } from 'objection'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -45,20 +46,22 @@ describe('updateStepPositions mutation', () => {
       updatedBy: owner.id,
     })
 
-    steps = (await testFlow.$relatedQuery('steps').insertAndFetch(
-      [
-        { appKey: 'formsg', key: 'newSubmission', type: 'trigger' },
-        { appKey: 'postman', key: 'sendTransactionalEmail', type: 'action' },
-        { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
-        { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
-        { appKey: 'slack', key: 'findMessage', type: 'action' },
-      ].map((step, index) => ({
-        ...step,
-        type: step.type as 'trigger' | 'action',
-        position: index + 1,
-        parameters: {},
-      })),
-    )) as unknown as Step[]
+    steps = fromPartial<Step[]>(
+      await testFlow.$relatedQuery('steps').insertAndFetch(
+        [
+          { appKey: 'formsg', key: 'newSubmission', type: 'trigger' },
+          { appKey: 'postman', key: 'sendTransactionalEmail', type: 'action' },
+          { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
+          { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
+          { appKey: 'slack', key: 'findMessage', type: 'action' },
+        ].map((step, index) => ({
+          ...step,
+          type: step.type as 'trigger' | 'action',
+          position: index + 1,
+          parameters: {},
+        })),
+      ),
+    )
   })
 
   it('should successfully update step positions', async () => {
@@ -228,16 +231,18 @@ describe('updateStepPositions endStepId repair', () => {
       parameters?: Record<string, any>
     }[],
   ): Promise<Step[]> =>
-    testFlow.$relatedQuery('steps').insertAndFetch(
-      specs.map((spec, index) => ({
-        key: spec.key ?? undefined,
-        appKey: spec.appKey ?? undefined,
-        type: spec.type,
-        position: index + 1,
-        parameters: spec.parameters ?? {},
-        config: spec.config ?? {},
-      })),
-    ) as unknown as Promise<Step[]>
+    fromPartial<Promise<Step[]>>(
+      testFlow.$relatedQuery('steps').insertAndFetch(
+        specs.map((spec, index) => ({
+          key: spec.key ?? undefined,
+          appKey: spec.appKey ?? undefined,
+          type: spec.type,
+          position: index + 1,
+          parameters: spec.parameters ?? {},
+          config: spec.config ?? {},
+        })),
+      ),
+    )
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()

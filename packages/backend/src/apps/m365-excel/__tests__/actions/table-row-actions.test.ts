@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -34,13 +35,13 @@ const makeGlobalVariable = (
   parameters: Record<string, unknown>,
   testRun = false,
 ): IGlobalVariable =>
-  ({
+  fromPartial<IGlobalVariable>({
     user: { email: 'tester@open.gov.sg' },
     flow: { id: 'flow-id' },
     step: { id: 'step-id', appKey: 'm365-excel', parameters },
     execution: { id: 'execution-id', testRun },
     setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-  }) as unknown as IGlobalVariable
+  })
 
 const lookupParameters = {
   fileId: 'file-1',
