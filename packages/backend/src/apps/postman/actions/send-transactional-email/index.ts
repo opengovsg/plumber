@@ -165,7 +165,7 @@ function getSendEmailParams(
     replyTo,
     attachments: savedAttachments,
   } = $.step.parameters
-  // Steps saved before null was normalised to [] on save can still hold null.
+  // Steps saved before null was normalized to [] on save can still hold null.
   const attachments = savedAttachments ?? []
 
   // Production runs must always use the configured recipients. `useConfiguredEmails`

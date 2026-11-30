@@ -5,8 +5,6 @@ function isJSONObject(value: IJSONValue): value is IJSONObject {
 }
 
 /**
- * Replaces null attachment field values with an empty list.
- *
  * The editor saves [], but API and AI builder callers can send null for a
  * cleared field. Steps store and read attachment fields as lists.
  */
