@@ -14,6 +14,7 @@ import {
   INVALID_PROTOCOL_ERROR,
   INVALID_URL_ERROR,
   RECURSIVE_WEBHOOK_ERROR,
+  REDIRECT_STATUS_CODES,
 } from '../../common/constants'
 import { safeAxiosLookup } from '../../common/ip-resolver'
 import {
@@ -21,11 +22,10 @@ import {
   SENSITIVE_HEADERS_ERROR,
   SENSITIVE_HEADERS_SOLUTION,
 } from '../../common/sensitive-headers'
+import { INTERRUPTED_BODY_MESSAGE } from '../../common/stream-response'
 import { requestSchema } from './schema'
 
 type TMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
-
-const REDIRECT_STATUS_CODES = [301, 302, 307, 308]
 
 const getTimeoutMessage = (timeout: number) =>
   `timeout of ${timeout}ms exceeded`
@@ -44,6 +44,10 @@ async function requestWithDeadline(
     return await $.http.request({ ...config, timeout, signal: deadline.signal })
   } catch (err) {
     if (deadline.signal.aborted === true) {
+      // A status error already carries Retry-After, so a slow 429 body must still retry.
+      if (err instanceof HttpError && err.response?.status !== undefined) {
+        throw err
+      }
       throw new Error(getTimeoutMessage(timeout))
     }
     throw err
@@ -106,6 +110,7 @@ async function run($: IGlobalVariable) {
           REDIRECT_STATUS_CODES.includes(status),
         // stream the response for custom api to protect against gzip bombs
         responseType: 'stream',
+        skipRedirectBody: true,
       },
       timeout,
     )
@@ -214,6 +219,16 @@ async function run($: IGlobalVariable) {
       throw new StepError({
         name: `HTTP request exceeded timeout of ${timeout / 1000}s`,
         solution: 'The request took too long to respond.',
+        kind: 'config',
+        cause: httpError,
+      })
+    }
+
+    if (err.message === INTERRUPTED_BODY_MESSAGE) {
+      throw new StepError({
+        name: INTERRUPTED_BODY_MESSAGE,
+        solution:
+          'Check that your server finishes sending the response, and retry.',
         kind: 'config',
         cause: httpError,
       })

@@ -6,6 +6,9 @@ import HttpError from '@/errors/http'
 
 import { createSizeMonitor } from './size-monitor'
 
+export const INTERRUPTED_BODY_MESSAGE =
+  'The connection closed before the response body finished'
+
 export const streamResponse = async (response: AxiosResponse) => {
   if (response.data && typeof response.data.pipe === 'function') {
     const contentLength = response.headers['content-length']
@@ -30,6 +33,10 @@ export const streamResponse = async (response: AxiosResponse) => {
         signal instanceof AbortSignal ? { signal } : {},
       )
     } catch (error) {
+      // IMPORTANT: a fixed message, because "ECONNRESET" in the original would make a sent POST retriable.
+      if ((error as AxiosError).response?.status === undefined) {
+        throw new HttpError({ message: INTERRUPTED_BODY_MESSAGE } as AxiosError)
+      }
       throw new HttpError(error as AxiosError)
     }
 

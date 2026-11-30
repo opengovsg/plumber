@@ -1,5 +1,9 @@
+import http from 'http'
+import { AddressInfo } from 'net'
+import { Readable } from 'stream'
+
 import { IGlobalVariable } from '@plumber/types'
-import { AxiosError } from 'axios'
+import axios, { AxiosError, AxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HttpError from '@/errors/http'
@@ -15,6 +19,7 @@ import {
   INVALID_URL_ERROR,
   RECURSIVE_WEBHOOK_ERROR,
 } from '../../common/constants'
+import { INTERRUPTED_BODY_MESSAGE } from '../../common/stream-response'
 
 const mocks = vi.hoisted(() => ({
   httpRequest: vi.fn(),
@@ -549,6 +554,279 @@ describe('make http request', () => {
       expect(secondHop.signal).toBeInstanceOf(AbortSignal)
       expect(secondHop.signal).not.toBe(firstHop.signal)
       expect(secondHop.timeout).toBe(testTimeout)
+    })
+  })
+
+  describe('slow status error body', () => {
+    const testTimeout = 1000
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      $.step.parameters.method = 'POST'
+      $.step.parameters.url = 'http://test.local/endpoint'
+      mocks.stepQueryResult.mockResolvedValueOnce({
+        config: { adminOverride: { customApiTimeout: testTimeout } },
+      })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('keeps a 429 with Retry-After when its body outlives the deadline', async () => {
+      const rateLimited = makeHttpError({
+        status: 429,
+        statusText: 'Too Many Requests',
+        headers: { 'retry-after': '5' },
+        message: 'Request failed with status code 429',
+      })
+      mocks.httpRequest.mockImplementationOnce(
+        ({ signal }: { signal: AbortSignal }) =>
+          new Promise((_, reject) => {
+            signal.addEventListener('abort', () => reject(rateLimited))
+          }),
+      )
+
+      const result = makeRequestAction.run!($).catch((e: unknown) => e)
+      await vi.advanceTimersByTimeAsync(testTimeout)
+      const error = (await result) as StepError
+
+      expect(error).toBeInstanceOf(StepError)
+      expect(getName(error)).toBe('Status code: 429 (Too Many Requests) ')
+      expect(error).toMatchObject({ kind: 'config', cause: rateLimited })
+      expect(rateLimited.getRetryInfo()).toEqual({
+        retriable: true,
+        delayInMs: 5000,
+      })
+    })
+  })
+
+  describe('redirect body', () => {
+    beforeEach(() => {
+      $.step.parameters.method = 'GET'
+      $.step.parameters.url = 'http://test.local/endpoint'
+    })
+
+    it('flags only the first request to skip a followed redirect body', async () => {
+      const redirectBody = new Readable({ read() {} })
+      mocks.httpRequest
+        .mockResolvedValueOnce({
+          status: 302,
+          headers: { location: 'https://redirect.test' },
+          data: redirectBody,
+        })
+        .mockResolvedValueOnce({ status: 200, data: { ok: true } })
+
+      await makeRequestAction.run!($)
+
+      const [[firstHop], [secondHop]] = mocks.httpRequest.mock.calls
+      expect(firstHop.skipRedirectBody).toBe(true)
+      expect(secondHop).not.toHaveProperty('skipRedirectBody')
+      expect(secondHop).toMatchObject({
+        maxRedirects: 0,
+        lookup: mocks.isUrlAllowed,
+      })
+      expect(secondHop).not.toHaveProperty('validateStatus')
+      expect($.setActionItem).toHaveBeenCalledOnce()
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: { data: { ok: true } },
+      })
+      redirectBody.destroy()
+    })
+
+    it('fails without a third request when the destination redirects again', async () => {
+      mocks.httpRequest
+        .mockResolvedValueOnce({
+          status: 302,
+          headers: { location: 'https://redirect.test' },
+        })
+        .mockRejectedValueOnce(
+          makeHttpError({
+            status: 302,
+            statusText: 'Found',
+            headers: { location: 'https://third.test' },
+          }),
+        )
+
+      const error = await runAndCatch()
+
+      expect(getName(error)).toBe('Status code: 302 (Found) ')
+      expect(mocks.httpRequest).toHaveBeenCalledTimes(2)
+      expect($.setActionItem).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('interrupted response body', () => {
+    it('names the interrupted body instead of an undefined status', async () => {
+      $.step.parameters.method = 'GET'
+      $.step.parameters.url = 'http://test.local/endpoint'
+      const interrupted = new HttpError({
+        message: INTERRUPTED_BODY_MESSAGE,
+      } as AxiosError)
+      mocks.httpRequest.mockRejectedValueOnce(interrupted)
+
+      const error = await runAndCatch()
+
+      expect(getName(error)).toBe(
+        'The connection closed before the response body finished',
+      )
+      expect(JSON.parse(error.message).solution).toBe(
+        'Check that your server finishes sending the response, and retry.',
+      )
+      expect(error).toMatchObject({ kind: 'config', cause: interrupted })
+      expect(interrupted.getRetryInfo().retriable).toBe(false)
+    })
+  })
+
+  describe('against a real server', () => {
+    const testTimeout = 300
+    const closers: Array<() => Promise<void>> = []
+
+    async function listen(handler: http.RequestListener) {
+      const server = http.createServer(handler)
+      await new Promise<void>((resolve) =>
+        server.listen(0, '127.0.0.1', resolve),
+      )
+      closers.push(async () => {
+        server.closeAllConnections()
+        await new Promise((resolve) => server.close(resolve))
+      })
+      const { port } = server.address() as AddressInfo
+      return `http://127.0.0.1:${port}`
+    }
+
+    beforeEach(async () => {
+      $.step.parameters.method = 'POST'
+      $.step.parameters.data = '{"a": 1}'
+      mocks.stepQueryResult.mockResolvedValueOnce({
+        config: { adminOverride: { customApiTimeout: testTimeout } },
+      })
+      const { default: realAddInterceptors } = await vi.importActual<
+        typeof import('../../common/add-interceptors')
+      >('../../common/add-interceptors')
+      const client = axios.create()
+      realAddInterceptors(client)
+      // The mocked lookup is not a DNS resolver, and these URLs are IP literals.
+      mocks.httpRequest.mockImplementation(
+        ({ lookup: _lookup, ...config }: AxiosRequestConfig) =>
+          client.request(config),
+      )
+    })
+
+    afterEach(async () => {
+      mocks.httpRequest.mockReset()
+      await Promise.all(closers.splice(0).map((close) => close()))
+    })
+
+    it('retries a 429 whose body stalls, without its partial body', async () => {
+      $.step.parameters.url = await listen((_req, res) => {
+        res.writeHead(429, { 'retry-after': '5', 'content-length': '1000' })
+        res.write('SECRET_MARKER partial body')
+      })
+
+      const error = await runAndCatch()
+
+      expect(error.message).not.toContain('SECRET_MARKER')
+      expect(JSON.stringify(JSON.parse(error.message))).not.toContain(
+        'SECRET_MARKER',
+      )
+      expect(JSON.parse(error.message).details).toEqual({
+        error: 'Request failed with status code 429',
+      })
+      expect(error.kind).toBe('config')
+      expect(error.cause).toBeInstanceOf(HttpError)
+      const cause = error.cause as HttpError
+      expect(cause.response.status).toBe(429)
+      expect(cause.response.data).toBeUndefined()
+      expect(cause.response.headers).toEqual({ 'retry-after': '5' })
+      expect(cause.getRetryInfo()).toEqual({ retriable: true, delayInMs: 5000 })
+    })
+
+    it('still times out a 200 body that never ends', async () => {
+      $.step.parameters.url = await listen((_req, res) => {
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.write('{"partial":')
+      })
+
+      const error = await runAndCatch()
+
+      expect(getName(error)).toBe(
+        `HTTP request exceeded timeout of ${testTimeout / 1000}s`,
+      )
+      expect(error.kind).toBe('config')
+    })
+
+    it('follows a redirect whose body never ends', async () => {
+      const destination = await listen((_req, res) => {
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end('{"ok":true}')
+      })
+      $.step.parameters.url = await listen((_req, res) => {
+        res.writeHead(302, { location: destination })
+        res.write('never ends')
+      })
+
+      await makeRequestAction.run!($)
+
+      expect(mocks.httpRequest).toHaveBeenCalledTimes(2)
+      expect($.setActionItem).toHaveBeenCalledOnce()
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: { data: { ok: true } },
+      })
+    })
+
+    it('sends no third request when the destination redirects again', async () => {
+      let thirdHits = 0
+      const third = await listen((_req, res) => {
+        thirdHits++
+        res.end('{}')
+      })
+      let destinationHits = 0
+      const destination = await listen((_req, res) => {
+        destinationHits++
+        res.writeHead(302, { location: third })
+        res.end()
+      })
+      $.step.parameters.url = await listen((_req, res) => {
+        res.writeHead(302, { location: destination })
+        res.write('never ends')
+      })
+
+      const error = await runAndCatch()
+
+      expect(getName(error)).toBe('Status code: 302 (Found) ')
+      expect(mocks.httpRequest).toHaveBeenCalledTimes(2)
+      expect(destinationHits).toBe(1)
+      expect(thirdHits).toBe(0)
+      expect($.setActionItem).not.toHaveBeenCalled()
+    })
+
+    it('still reads the body of a redirect without Location', async () => {
+      $.step.parameters.url = await listen((_req, res) => {
+        res.writeHead(302)
+        res.write('never ends')
+      })
+
+      const error = await runAndCatch()
+
+      expect(getName(error)).toBe(
+        `HTTP request exceeded timeout of ${testTimeout / 1000}s`,
+      )
+      expect(mocks.httpRequest).toHaveBeenCalledOnce()
+    })
+
+    it('names a 200 body cut off by a reset', async () => {
+      $.step.parameters.url = await listen((_req, res) => {
+        res.writeHead(200, { 'content-length': '100' })
+        res.write('partial')
+        setTimeout(() => res.socket?.destroy(), 20)
+      })
+
+      const error = await runAndCatch()
+
+      expect(getName(error)).toContain(INTERRUPTED_BODY_MESSAGE)
+      expect(getName(error)).not.toContain('undefined')
+      expect((error.cause as HttpError).getRetryInfo().retriable).toBe(false)
     })
   })
 

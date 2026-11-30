@@ -6,7 +6,10 @@ import axios, { AxiosResponse } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import addInterceptors from '@/apps/custom-api/common/add-interceptors'
-import { streamResponse } from '@/apps/custom-api/common/stream-response'
+import {
+  INTERRUPTED_BODY_MESSAGE,
+  streamResponse,
+} from '@/apps/custom-api/common/stream-response'
 import HttpError from '@/errors/http'
 
 const mocks = vi.hoisted(() => ({
@@ -29,6 +32,19 @@ const createMockResponse = (
   headers: headers,
   config: {} as any,
 })
+
+const listen = async (handler: http.RequestListener) => {
+  const server = http.createServer(handler)
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address() as AddressInfo
+  return {
+    url: `http://127.0.0.1:${port}`,
+    close: async () => {
+      server.closeAllConnections()
+      await new Promise((resolve) => server.close(resolve))
+    },
+  }
+}
 
 const createStreamFromData = (data: string | Buffer): Readable => {
   const stream = new Readable()
@@ -302,6 +318,133 @@ describe('streamResponse', () => {
 
       await expect(streamResponse(response)).rejects.toThrow(HttpError)
       expect(destroySpy).toHaveBeenCalled()
+    })
+  })
+
+  describe('interrupted body', () => {
+    it('reports a reset 200 body with a fixed, non-retriable message', async () => {
+      const server = await listen((_req, res) => {
+        res.writeHead(200, { 'content-length': '100' })
+        res.write('partial')
+        setTimeout(() => res.socket?.destroy(), 20)
+      })
+      const client = axios.create()
+      addInterceptors(client)
+
+      try {
+        const error = await client
+          .request({ url: server.url, responseType: 'stream' })
+          .catch((e: unknown) => e)
+
+        expect(error).toBeInstanceOf(HttpError)
+        const httpError = error as HttpError
+        expect(httpError.message).toBe(
+          'The connection closed before the response body finished',
+        )
+        expect(httpError.details).toEqual({ error: INTERRUPTED_BODY_MESSAGE })
+        expect(httpError.code).toBeUndefined()
+        expect(httpError.getRetryInfo().retriable).toBe(false)
+      } finally {
+        await server.close()
+      }
+    })
+
+    it('keeps the size-limit status and message', async () => {
+      const stream = createStreamFromData(Buffer.alloc(20 * 1024 * 1024 + 1))
+      const error = await streamResponse(createMockResponse(stream)).catch(
+        (e: unknown) => e,
+      )
+
+      expect(error).toBeInstanceOf(HttpError)
+      expect((error as HttpError).response.status).toBe(413)
+      expect((error as HttpError).details).toEqual({
+        error: 'Response body too large',
+      })
+    })
+  })
+
+  describe('followed redirect', () => {
+    const redirectConfig = {
+      responseType: 'stream' as const,
+      maxRedirects: 0,
+      validateStatus: (status: number) => status < 400,
+    }
+
+    it('destroys the unread body of a redirect the action follows', async () => {
+      let socketClosed!: () => void
+      const closed = new Promise<void>((resolve) => (socketClosed = resolve))
+      const server = await listen((req, res) => {
+        req.socket.on('close', () => socketClosed())
+        res.writeHead(302, { location: 'https://redirect.test' })
+        res.write('never ends')
+      })
+      const client = axios.create()
+      let body: Readable | undefined
+      client.interceptors.response.use((response) => {
+        body = response.data
+        return response
+      })
+      addInterceptors(client)
+
+      try {
+        const response = await client.request({
+          ...redirectConfig,
+          url: server.url,
+          skipRedirectBody: true,
+        })
+
+        expect(response.status).toBe(302)
+        expect(response.data).toBeUndefined()
+        expect(body?.destroyed).toBe(true)
+        await closed
+      } finally {
+        await server.close()
+      }
+    })
+
+    it.each([
+      ['the request is not flagged', { location: 'https://redirect.test' }, {}],
+      ['the redirect has no Location', {}, { skipRedirectBody: true }],
+    ])('reads the redirect body when %s', async (_case, headers, flag) => {
+      const server = await listen((_req, res) => {
+        res.writeHead(302, headers)
+        res.end('{"moved":true}')
+      })
+      const client = axios.create()
+      addInterceptors(client)
+
+      try {
+        const response = await client.request({
+          ...redirectConfig,
+          ...flag,
+          url: server.url,
+        })
+
+        expect(response.data).toEqual({ moved: true })
+      } finally {
+        await server.close()
+      }
+    })
+
+    it('reads a flagged 200 body', async () => {
+      const server = await listen((_req, res) => {
+        res.writeHead(200, { location: 'https://redirect.test' })
+        res.end('{"ok":true}')
+      })
+      const client = axios.create()
+      addInterceptors(client)
+
+      try {
+        const response = await client.request({
+          ...redirectConfig,
+          url: server.url,
+          skipRedirectBody: true,
+        })
+
+        expect(response.data).toEqual({ ok: true })
+      } finally {
+        await server.close()
+      }
     })
   })
 })
