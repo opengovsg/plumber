@@ -34,6 +34,10 @@ function mapOptions(
   return options.map((o) => ({ label: o.label, value: String(o.value) }))
 }
 
+// The field type alone does not tell the model the stored value is a list.
+const ATTACHMENT_VALUE_HINT =
+  'Value: a list of file variables, e.g. ["{{step.<stepId>.fields.<fieldId>.answer}}"]. Use [] for no attachments.'
+
 function serializeField(
   field: NonNullable<IRawTrigger['arguments']>[number],
 ): IMcpAppField {
@@ -47,6 +51,12 @@ function serializeField(
 
   if ('variableTypes' in field && field.variableTypes?.length) {
     base.variableTypes = field.variableTypes
+  }
+
+  if (field.type === 'attachment') {
+    base.description = [field.description, ATTACHMENT_VALUE_HINT]
+      .filter(Boolean)
+      .join('\n')
   }
 
   if (field.type === 'dropdown') {

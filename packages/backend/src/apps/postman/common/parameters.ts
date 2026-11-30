@@ -218,7 +218,7 @@ const transactionalEmailStepParametersSchema = z
         { error: 'Attachments must be a list.' },
       )
       .max(MAX_EMAIL_ATTACHMENT_COUNT, ATTACHMENTS_LIMIT_MESSAGE)
-      .nullish(),
+      .optional(),
   })
   .passthrough()
 
