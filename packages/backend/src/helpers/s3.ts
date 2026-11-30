@@ -394,22 +394,11 @@ export interface S3Object {
   data: Uint8Array
 }
 
-/**
- * Obtains the object described by a Plumber S3 ID.
- *
- * If the ID has an invalid format, or we don't receive an object body, this
- * throws an `Error`.
- */
-async function assertObjectMetadata(
-  id: string,
+function assertMetadataMatches(
   idData: S3IdData,
   metadata: Record<string, string> | undefined,
-  metadataToCheck: Record<string, string> | undefined,
-): Promise<void> {
-  // We ignore metadataToCheck for common S3 mock folder
-  if (id.startsWith(COMMON_S3_MOCK_FOLDER_PREFIX) || !metadataToCheck) {
-    return
-  }
+  metadataToCheck: Record<string, string>,
+): void {
   for (const [key, expectedValue] of Object.entries(metadataToCheck)) {
     // s3 converts metadata keys to lowercase
     const storedValue = metadata?.[key.toLocaleLowerCase()]
@@ -418,17 +407,41 @@ async function assertObjectMetadata(
         `S3 metadata mismatch for ${idData.objectKey}: expected ${key}=${expectedValue}, got ${storedValue}`,
       )
     }
-
-    if (metadata?.manualupload && JSON.parse(metadata?.manualupload)) {
-      const { isValid, scanStatus } = await checkObjectScanStatus(
-        idData.bucket,
-        idData.objectKey,
-      )
-      if (!isValid) {
-        throwAttachmentError(scanStatus, metadata)
-      }
-    }
   }
+}
+
+async function assertManualUploadScanned(
+  idData: S3IdData,
+  metadata: Record<string, string> | undefined,
+): Promise<void> {
+  if (!metadata?.manualupload || !JSON.parse(metadata.manualupload)) {
+    return
+  }
+  const { isValid, scanStatus } = await checkObjectScanStatus(
+    idData.bucket,
+    idData.objectKey,
+  )
+  if (!isValid) {
+    throwAttachmentError(scanStatus, metadata)
+  }
+}
+
+async function assertObjectAccessible(
+  id: string,
+  idData: S3IdData,
+  metadata: Record<string, string> | undefined,
+  metadataToCheck: Record<string, string> | undefined,
+): Promise<void> {
+  // We ignore metadataToCheck for common S3 mock folder
+  if (
+    id.startsWith(COMMON_S3_MOCK_FOLDER_PREFIX) ||
+    !metadataToCheck ||
+    Object.keys(metadataToCheck).length === 0
+  ) {
+    return
+  }
+  assertMetadataMatches(idData, metadata, metadataToCheck)
+  await assertManualUploadScanned(idData, metadata)
 }
 
 function parseS3IdOrThrow(id: string): S3IdData {
@@ -466,7 +479,7 @@ export async function headObjectFromS3Id(
     new HeadObjectCommand({ Bucket: idData.bucket, Key: idData.objectKey }),
   )
 
-  await assertObjectMetadata(id, idData, metadata, metadataToCheck)
+  await assertObjectAccessible(id, idData, metadata, metadataToCheck)
 
   return {
     name: idData.objectName,
@@ -492,6 +505,12 @@ export async function headObjectFromS3Id(
   }
 }
 
+/**
+ * Obtains the object described by a Plumber S3 ID.
+ *
+ * If the ID has an invalid format, or we don't receive an object body, this
+ * throws an `Error`.
+ */
 export async function getObjectFromS3Id(
   id: string,
   metadataToCheck?: Record<string, string>,
@@ -508,7 +527,7 @@ export async function getObjectFromS3Id(
   }
 
   try {
-    await assertObjectMetadata(id, idData, metadata, metadataToCheck)
+    await assertObjectAccessible(id, idData, metadata, metadataToCheck)
   } catch (e) {
     // An unread body holds its pooled connection open.
     ;(objectData as { destroy?: () => void }).destroy?.()

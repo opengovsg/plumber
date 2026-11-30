@@ -8,7 +8,7 @@ import {
 } from '@/helpers/s3'
 import Flow from '@/models/flow'
 
-import { MAX_TOTAL_ATTACHMENT_SIZE } from './attachment-size'
+import { MAX_TOTAL_ATTACHMENT_SIZE_BYTES } from './attachment-size'
 
 export type AttachmentExtensionPolicy =
   | { mode: 'allow'; extensions: readonly string[] }
@@ -135,7 +135,7 @@ export async function filterAttachments({
   )
   // Returned rather than thrown, so the caller can still report the invalid
   // attachments found above.
-  if (totalSizeInBytes > MAX_TOTAL_ATTACHMENT_SIZE) {
+  if (totalSizeInBytes > MAX_TOTAL_ATTACHMENT_SIZE_BYTES) {
     return {
       attachmentFiles: [],
       invalidAttachments,

@@ -973,6 +973,35 @@ describe('send transactional email', () => {
       expect($.http.post).toHaveBeenCalledTimes(1)
     })
 
+    it('sends at most 3 raw SES emails at a time', async () => {
+      mocks.getLdFlagValue.mockResolvedValue(true)
+      $.step.parameters.destinationEmail = Array.from(
+        { length: 8 },
+        (_, i) => `r${i}@open.gov.sg`,
+      ).join(',')
+      mocks.filterAttachments.mockReturnValueOnce({
+        attachmentFiles: [
+          { fileName: 'report.pdf', data: new Uint8Array([1, 2, 3]) },
+        ],
+        invalidAttachments: [],
+        submissionId: null,
+      })
+      let inFlight = 0
+      let maxInFlight = 0
+      mocks.sesSend.mockImplementation(async () => {
+        inFlight++
+        maxInFlight = Math.max(maxInFlight, inFlight)
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        inFlight--
+        return {}
+      })
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+
+      expect(mocks.sesSend).toHaveBeenCalledTimes(8)
+      expect(maxInFlight).toBe(3)
+    })
+
     it('sends attachments via SES as a raw MIME message when ses_attachments_enabled is on', async () => {
       // Both ses_enabled and ses_attachments_enabled true for all recipients.
       mocks.getLdFlagValue.mockResolvedValue(true)
@@ -1018,6 +1047,20 @@ describe('send transactional email', () => {
       )
       // The size guard runs before the SES API call.
       expect(mocks.sesSend).not.toHaveBeenCalled()
+    })
+
+    it('does not fail on attachment size when there are no recipients', async () => {
+      $.step.parameters.destinationEmail = ''
+      mocks.filterAttachments.mockResolvedValueOnce({
+        attachmentFiles: [],
+        invalidAttachments: [],
+        submissionId: null,
+        totalSizeExceeded: true,
+      })
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+      expect(mocks.sesSend).not.toHaveBeenCalled()
+      expect($.http.post).not.toHaveBeenCalled()
     })
 
     it('fails as a config error and still reports invalid attachments when the total size is too large', async () => {

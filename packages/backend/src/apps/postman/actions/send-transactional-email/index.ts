@@ -339,7 +339,8 @@ async function sendEmail(
     isRetryWithoutAttachments,
   }
 
-  if (totalSizeExceeded === true) {
+  // No recipients means nothing is sent, so the size limit cannot apply.
+  if (totalSizeExceeded && recipientsToSend.length > 0) {
     await notifyInvalidAttachments(notifyInvalidAttachmentsParams)
     throw new StepError({
       name: 'Total attachment size exceeded',
