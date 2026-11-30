@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import HttpError from '@/errors/http'
 import PartialStepError from '@/errors/partial-error'
 import RetriableError from '@/errors/retriable-error'
+import StepError from '@/errors/step'
 
 import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import sendTransactionalEmail from '../../actions/send-transactional-email'
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
       attachmentFiles: { fileName: string; data: Uint8Array }[]
       invalidAttachments: string[]
       submissionId: string | null
+      totalSizeExceeded?: boolean
     } => {
       return {
         attachmentFiles: [],
@@ -618,6 +620,15 @@ describe('send transactional email', () => {
     })
   })
 
+  it('treats null attachments as no attachments', async () => {
+    $.step.parameters.attachments = null
+
+    await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+    expect(mocks.filterAttachments).toHaveBeenCalledWith(
+      expect.objectContaining({ attachmentsList: [] }),
+    )
+  })
+
   it('should filter out invalid attachments and send notification email', async () => {
     const recipients = ['recipient1@open.gov.sg', 'recipient2@open.gov.sg']
     $.step.parameters.destinationEmail = recipients.join(',')
@@ -641,7 +652,6 @@ describe('send transactional email', () => {
       executionId: $.execution.id,
       submissionId: 'abc',
       invalidAttachments: ['file-2.svg'],
-      hasInvalidAttachments: true,
     })
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
@@ -863,7 +873,6 @@ describe('send transactional email', () => {
       executionId: $.execution.id,
       submissionId: 'abc',
       invalidAttachments: ['file-2.svg'],
-      hasInvalidAttachments: true,
     })
   })
 
@@ -964,6 +973,35 @@ describe('send transactional email', () => {
       expect($.http.post).toHaveBeenCalledTimes(1)
     })
 
+    it('sends at most 3 raw SES emails at a time', async () => {
+      mocks.getLdFlagValue.mockResolvedValue(true)
+      $.step.parameters.destinationEmail = Array.from(
+        { length: 8 },
+        (_, i) => `r${i}@open.gov.sg`,
+      ).join(',')
+      mocks.filterAttachments.mockReturnValueOnce({
+        attachmentFiles: [
+          { fileName: 'report.pdf', data: new Uint8Array([1, 2, 3]) },
+        ],
+        invalidAttachments: [],
+        submissionId: null,
+      })
+      let inFlight = 0
+      let maxInFlight = 0
+      mocks.sesSend.mockImplementation(async () => {
+        inFlight++
+        maxInFlight = Math.max(maxInFlight, inFlight)
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        inFlight--
+        return {}
+      })
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+
+      expect(mocks.sesSend).toHaveBeenCalledTimes(8)
+      expect(maxInFlight).toBe(3)
+    })
+
     it('sends attachments via SES as a raw MIME message when ses_attachments_enabled is on', async () => {
       // Both ses_enabled and ses_attachments_enabled true for all recipients.
       mocks.getLdFlagValue.mockResolvedValue(true)
@@ -1009,6 +1047,43 @@ describe('send transactional email', () => {
       )
       // The size guard runs before the SES API call.
       expect(mocks.sesSend).not.toHaveBeenCalled()
+    })
+
+    it('does not fail on attachment size when there are no recipients', async () => {
+      $.step.parameters.destinationEmail = ''
+      mocks.filterAttachments.mockResolvedValueOnce({
+        attachmentFiles: [],
+        invalidAttachments: [],
+        submissionId: null,
+        totalSizeExceeded: true,
+      })
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+      expect(mocks.sesSend).not.toHaveBeenCalled()
+      expect($.http.post).not.toHaveBeenCalled()
+    })
+
+    it('fails as a config error and still reports invalid attachments when the total size is too large', async () => {
+      $.step.parameters.destinationEmail = 'a@open.gov.sg'
+      mocks.filterAttachments.mockResolvedValueOnce({
+        attachmentFiles: [],
+        invalidAttachments: ['virus.exe'],
+        submissionId: 'abc',
+        totalSizeExceeded: true,
+      })
+
+      const error = await sendTransactionalEmail.run!($).catch((e) => e)
+      expect(error).toBeInstanceOf(StepError)
+      expect(error.message).toContain('Total attachment size exceeded')
+      expect(error.kind).toBe('config')
+      expect(mocks.sendInvalidAttachmentsEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          submissionId: 'abc',
+          invalidAttachments: ['virus.exe'],
+        }),
+      )
+      expect(mocks.sesSend).not.toHaveBeenCalled()
+      expect($.http.post).not.toHaveBeenCalled()
     })
 
     it('uses Postman when ses_enabled is false (default kill switch)', async () => {

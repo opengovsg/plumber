@@ -2,6 +2,7 @@ import { SendEmailCommand } from '@aws-sdk/client-sesv2'
 import { IHttpClient } from '@plumber/types'
 import FormData from 'form-data'
 import { sortBy } from 'lodash'
+import pLimit from 'p-limit'
 
 import appConfig from '@/config/app'
 import HttpError from '@/errors/http'
@@ -17,6 +18,10 @@ import {
 } from '@/helpers/ses-email-helper'
 import EmailSuppressionEntry from '@/models/email-suppression-entry'
 
+import {
+  AttachmentSizeExceededError,
+  MAX_TOTAL_ATTACHMENT_SIZE_BYTES,
+} from './attachment-size'
 import { buildRawEmail, withRecipient } from './build-raw-mime'
 import {
   PostmanEmailDataOut,
@@ -105,9 +110,15 @@ async function sendViaPostman(
   }
 
   for (const attachment of email.attachments ?? []) {
+    // IMPORTANT: wrap without copying. Recipients send in parallel, so a copy
+    // per recipient multiplies attachment memory by the recipient count.
     requestData.append(
       'attachments',
-      Buffer.from(attachment.data),
+      Buffer.from(
+        attachment.data.buffer,
+        attachment.data.byteOffset,
+        attachment.data.byteLength,
+      ),
       attachment.fileName,
     )
   }
@@ -136,22 +147,7 @@ async function sendViaPostman(
   }
 }
 
-// Total attachment cap for the SES path. SES accepts messages up to 40MB after
-// base64 encoding (~1.37x), so we cap raw attachments at 20MB (~27MB encoded) to
-// stay safely under that. Compared against raw (pre-base64) bytes. The Postman
-// route enforces its own (smaller) limit server-side.
-const SES_MAX_TOTAL_ATTACHMENT_SIZE_MB = 20
-const SES_MAX_TOTAL_ATTACHMENT_SIZE =
-  SES_MAX_TOTAL_ATTACHMENT_SIZE_MB * 1024 * 1024
-
-// Thrown by the SES path when attachments exceed the cap above. Mapped to
-// ATTACHMENT-SIZE-EXCEEDED by getSesErrorStatus (matched by name).
-class AttachmentSizeExceededError extends Error {
-  constructor() {
-    super(`Total attachment size exceeds ${SES_MAX_TOTAL_ATTACHMENT_SIZE_MB}MB`)
-    this.name = 'AttachmentSizeExceededError'
-  }
-}
+const SES_RAW_SEND_CONCURRENCY = 3
 
 async function sendViaSes(
   recipientEmail: string,
@@ -346,7 +342,7 @@ export async function sendTransactionalEmails(
       (sum, attachment) => sum + attachment.data.byteLength,
       0,
     )
-    if (totalAttachmentBytes > SES_MAX_TOTAL_ATTACHMENT_SIZE) {
+    if (totalAttachmentBytes > MAX_TOTAL_ATTACHMENT_SIZE_BYTES) {
       attachmentBuildError = new AttachmentSizeExceededError()
     } else if (!appConfig.ses.fromAddress) {
       attachmentBuildError = new Error(
@@ -393,43 +389,48 @@ export async function sendTransactionalEmails(
     })
   }
 
-  const promises = activeRecipients.map(async (recipientEmail) => {
-    try {
-      if (useSes) {
-        if (attachmentBuildError) {
-          throw attachmentBuildError
+  // Each in-flight raw SES send copies the whole MIME message, and the SDK
+  // base64-encodes it again, so memory grows with parallel sends.
+  const limit = pLimit(sharedRawMessage ? SES_RAW_SEND_CONCURRENCY : Infinity)
+  const promises = activeRecipients.map((recipientEmail) =>
+    limit(async () => {
+      try {
+        if (useSes) {
+          if (attachmentBuildError) {
+            throw attachmentBuildError
+          }
+          return await sendViaSes(
+            recipientEmail,
+            email,
+            ccAddressesToSend,
+            sharedRawMessage,
+          )
         }
-        return await sendViaSes(
-          recipientEmail,
-          email,
-          ccAddressesToSend,
-          sharedRawMessage,
-        )
-      }
-      return await sendViaPostman(http, recipientEmail, email)
-    } catch (e) {
-      // attachmentBuildError is already logged once above; only log genuine
-      // per-recipient send failures here to avoid logging it once per recipient.
-      if (useSes && e !== attachmentBuildError) {
-        logger.error('Email send failed via SES', {
-          event: 'postman-step-ses-email-failed',
+        return await sendViaPostman(http, recipientEmail, email)
+      } catch (e) {
+        // attachmentBuildError is already logged once above; only log genuine
+        // per-recipient send failures here to avoid logging it once per recipient.
+        if (useSes && e !== attachmentBuildError) {
+          logger.error('Email send failed via SES', {
+            event: 'postman-step-ses-email-failed',
+            recipient: recipientEmail,
+            errorName: e instanceof Error ? e.name : undefined,
+            // The AWS error message is the actual reason (e.g. unverified
+            // identity, malformed address/header). e.message is non-enumerable,
+            // so it must be logged explicitly — `error: e` alone drops it.
+            errorMessage: e instanceof Error ? e.message : String(e),
+            httpStatus: (e as { $metadata?: { httpStatusCode?: number } })
+              ?.$metadata?.httpStatusCode,
+          })
+        }
+        throw {
+          status: useSes ? getSesErrorStatus(e) : getPostmanErrorStatus(e),
           recipient: recipientEmail,
-          errorName: e instanceof Error ? e.name : undefined,
-          // The AWS error message is the actual reason (e.g. unverified
-          // identity, malformed address/header). e.message is non-enumerable,
-          // so it must be logged explicitly — `error: e` alone drops it.
-          errorMessage: e instanceof Error ? e.message : String(e),
-          httpStatus: (e as { $metadata?: { httpStatusCode?: number } })
-            ?.$metadata?.httpStatusCode,
-        })
+          error: e,
+        } satisfies PostmanPromiseRejected
       }
-      throw {
-        status: useSes ? getSesErrorStatus(e) : getPostmanErrorStatus(e),
-        recipient: recipientEmail,
-        error: e,
-      } satisfies PostmanPromiseRejected
-    }
-  })
+    }),
+  )
 
   const results = await Promise.allSettled(promises)
   const status: PostmanEmailSendStatus[] = []
