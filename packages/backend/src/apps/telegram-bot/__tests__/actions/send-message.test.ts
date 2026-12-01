@@ -7,19 +7,12 @@ import StepError from '@/errors/step'
 
 import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import sendMessageAction from '../../actions/send-message'
-import { sanitizeMarkdown } from '../../common/markdown-v1'
 
 const mocks = vi.hoisted(() => ({
   httpPost: vi.fn(),
   setActionItem: vi.fn(),
   updateStepParams: vi.fn(),
 }))
-
-vi.mock('../../common/markdown-v1', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../common/markdown-v1')>()
-  return { ...actual, sanitizeMarkdown: vi.fn(actual.sanitizeMarkdown) }
-})
 
 vi.mock('@/models/step', () => ({
   default: {
@@ -105,46 +98,34 @@ describe('send message', () => {
     )
   })
 
-  it('sends a message of exactly 4096 characters', async () => {
-    $.step.parameters.text = 'a'.repeat(4096)
-    $.step.parameters.chatId = '123'
-    $.step.parameters.disableNotification = null
-
-    mocks.httpPost.mockResolvedValueOnce({ data: { ok: true } })
-    await sendMessageAction.run!($)
-    expect(mocks.httpPost).toHaveBeenCalledWith(
-      '/sendMessage',
-      expect.objectContaining({ text: 'a'.repeat(4096) }),
-    )
-  })
-
+  // The sanitiser is linear, so a large modifier-heavy message is sanitised
+  // quickly and sent. Telegram rejects messages that are too long itself.
   it.each([
-    { pattern: 'plain text', text: 'a'.repeat(4097) },
     {
       pattern: 'alternating unescaped modifiers',
       text: '_*'.repeat(250_000),
+      expected: '\\_\\*'.repeat(250_000),
     },
     {
       pattern: 'escaped modifiers inside an open modifier',
       text: '*' + '\\_'.repeat(250_000) + '*',
+      expected: '*' + '_'.repeat(250_000) + '*',
     },
   ])(
-    'should throw config step error before sanitizing a message longer than 4096 characters of $pattern',
-    async ({ text }) => {
+    'should sanitize and send 500k characters of $pattern quickly',
+    async ({ text, expected }) => {
       $.step.parameters.text = text
       $.step.parameters.chatId = '123'
       $.step.parameters.disableNotification = null
 
+      mocks.httpPost.mockResolvedValueOnce({ data: { ok: true } })
       const start = performance.now()
-      const error = await sendMessageAction.run!($).catch((e) => e)
+      await sendMessageAction.run!($)
       expect(performance.now() - start).toBeLessThan(500)
-      expect(error).toBeInstanceOf(StepError)
-      expect(error).toMatchObject({
-        message: expect.stringContaining('Message too long'),
-        kind: 'config',
-      })
-      expect(sanitizeMarkdown).not.toHaveBeenCalled()
-      expect(mocks.httpPost).not.toHaveBeenCalled()
+      expect(mocks.httpPost).toHaveBeenCalledWith(
+        '/sendMessage',
+        expect.objectContaining({ text: expected }),
+      )
     },
   )
 
