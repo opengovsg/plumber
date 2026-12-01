@@ -1,7 +1,5 @@
 {
   "setup-worktree-unix": [
-    "pnpm install",
-    "cp \"$ROOT_WORKTREE_PATH/op-dev.json\" op-dev.json",
-    "codegraph init"
+    "hook=\"$(git rev-parse --path-format=absolute --git-common-dir)/plumber-hooks/setup-worktree\"; if [ -x \"$hook\" ]; then \"$hook\"; else echo 'Run pnpm run setup:git on develop-v2 to install the worktree setup script.' >&2; fi"
   ]
 }

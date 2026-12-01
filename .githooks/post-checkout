@@ -1,36 +1,17 @@
 #!/bin/sh
-# Sets up a new worktree with personal gitignored files from the main checkout, dependencies and a code index.
+# Sets up each new worktree through setup-worktree, installed next to this hook.
 # IMPORTANT: a non-zero exit makes `git worktree add` exit non-zero, though git keeps the worktree.
-FILES="op-dev.json"
+
+hooks_dir=$(cd "$(dirname "$0")" && pwd -P)
+installed="$(git rev-parse --path-format=absolute --git-common-dir)/plumber-hooks"
+if [ "$hooks_dir" != "$installed" ]; then
+  # This copy runs from the working tree, so any checked-out branch controls it.
+  echo "post-checkout: git hooks run from the working tree. Run \`pnpm run setup:git\` on develop-v2 to install them safely." >&2
+  exit 0
+fi
 
 # Only a new checkout has a null previous HEAD. Branch switches pass a real one.
 [ "$1" = "0000000000000000000000000000000000000000" ] || exit 0
-main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
-[ "$main" = "$(pwd -P)" ] && exit 0
 
-for f in $FILES; do
-  [ -e "$main/$f" ] && [ ! -e "$f" ] || continue
-  mkdir -p "$(dirname "$f")" && cp -R "$main/$f" "$f"
-done
-
-# Native modules build against the running Node, so install only on the repo's version.
-export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" && nvm use >/dev/null
-want=$(tr -d '[:space:]' < .nvmrc)
-have=$(node -v 2>/dev/null)
-if [ "${have#v}" != "${want#v}" ]; then
-  echo "post-checkout: needs Node $want from .nvmrc, found ${have:-none}. Run \`nvm install\`, then \`pnpm install\` and \`codegraph init\` in the worktree." >&2
-  exit 1
-fi
-
-# GUI tools that create worktrees may lack these on PATH, so warn instead of failing.
-run() {
-  if ! command -v "$1" >/dev/null 2>&1; then
-    echo "post-checkout: $1 not found. Run \`$*\` in the worktree yourself." >&2
-  elif ! "$@"; then
-    echo "post-checkout: \`$*\` failed. Run it in the worktree yourself." >&2
-  fi
-}
-run pnpm install
-run codegraph init
+"$hooks_dir/setup-worktree"
 exit 0

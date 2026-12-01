@@ -10,7 +10,7 @@ Plumber is a no-code solution that helps public officers automate their repetiti
 
 1. Install Docker and make sure it's running
 2. Install code dependencies by running `pnpm install`
-3. Enable the repo's git hooks by running `pnpm run setup:git`
+3. Install the repo's git hooks by running `pnpm run setup:git`. Re-run it whenever `.githooks/` changes on `develop-v2`
 4. Install global dependencies:
    1. [Codegraph](https://github.com/colbymchenry/codegraph)
 5. Install the [1Password desktop app](https://1password.com/downloads) and sign in
@@ -25,9 +25,13 @@ Plumber is a no-code solution that helps public officers automate their repetiti
 
 ### Worktrees
 
-`pnpm run setup:git` sets `core.hooksPath` to `.githooks` for the main checkout and all its worktrees. Git then ignores personal hooks in `.git/hooks`.
+`pnpm run setup:git` copies the hooks in `.githooks/` from `origin/develop-v2` into the git directory, then points `core.hooksPath` there. Git runs those copies for the main checkout and all its worktrees, and ignores personal hooks in `.git/hooks`.
 
-- `.githooks/post-checkout` sets up each new worktree.
+- Hooks never run from the working tree. A branch that changes `.githooks/`, such as a fork pull request, cannot change what runs. Re-run `pnpm run setup:git` to pick up hook changes after they merge.
+- Set `PLUMBER_HOOKS_REF` to install from another ref, for example to test a hook change.
+- The `post-checkout` hook sets up each new worktree. It copies `op-dev.json` from the main checkout and runs `pnpm install` and `codegraph init`. It does this only when the worktree's commit is already on `origin/develop-v2`, for example `git worktree add -b my-branch ../my-worktree origin/develop-v2`.
+- For any other commit, such as a pull request branch, the hook prints a command instead. Review the branch, then run that command to set up the worktree. `pnpm install` runs the branch's own install scripts, so only run it on code you trust.
+- Cursor worktrees run the same setup through `.cursor/worktrees.json`.
 - In a linked worktree, `pnpm run dev` uses its own ports from 13000 upward, so several worktrees can run the dev server at once. The worktree keeps those ports until `git worktree remove` deletes it. The main checkout keeps 3000/3001.
 - Export `PLUMBER_WORKTREE_PORT_BASE` to change the start port for new worktrees. Port assignment briefly listens on the port below it as a lock.
 
