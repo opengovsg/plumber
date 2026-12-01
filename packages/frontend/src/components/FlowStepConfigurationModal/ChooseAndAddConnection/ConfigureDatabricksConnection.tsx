@@ -25,6 +25,7 @@ import { DATABRICKS_APP_KEY } from '../constants'
 import { FlowStepConfigurationContext } from '../FlowStepConfigurationContext'
 import { useConnectionVerification } from '../hooks/useConnectionRegistration'
 import ConnectionHeader from './ConnectionHeader'
+import { pickDatabricksConnection } from './databricks-reconnect-connections'
 
 function NotOnboardedContent({
   onRecheck,
@@ -108,14 +109,20 @@ export default function ConfigureDatabricksConnection(
   const { data: appConnectionsData, loading: connectionsLoading } = useQuery(
     GET_APP_CONNECTIONS,
     {
-      variables: { key: DATABRICKS_APP_KEY, flowId },
+      variables: {
+        key: DATABRICKS_APP_KEY,
+        flowId,
+        ensureDatabricksNew: true,
+      },
     },
   )
 
+  // IMPORTANT: selectedConnectionId defaults to '', so ?? would skip the fallback.
   const connectionId =
-    selectedConnectionId ??
-    appConnectionsData?.getApp?.connections?.[0]?.id ??
-    ''
+    selectedConnectionId ||
+    (pickDatabricksConnection(appConnectionsData?.getApp?.connections ?? [])
+      ?.id ??
+      '')
 
   const { testResult, testResultLoading, testConnection } =
     useConnectionVerification({

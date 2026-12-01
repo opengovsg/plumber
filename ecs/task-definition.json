@@ -54,7 +54,12 @@
         }
       ],
       "essential": true,
+      "stopTimeout": 30,
       "environment": [
+        {
+          "name": "DD_DOGSTATSD_FLUSH_INCOMPLETE_BUCKETS",
+          "value": "true"
+        },
         {
           "name": "TZ",
           "value": "Asia/Singapore"
@@ -81,7 +86,11 @@
         },
         {
           "name": "DD_TAGS",
-          "value": "env:<ENVIRONMENT> service:plumber team:plumber"
+          "value": "env:<ENVIRONMENT> service:plumber team:plumber product:plumber"
+        },
+        {
+          "name": "DD_DOGSTATSD_TAGS",
+          "value": "product:plumber"
         }
       ],
       "mountPoints": [],

@@ -4,10 +4,10 @@ import IDBSQLClient, {
 } from '@databricks/sql/dist/contracts/IDBSQLClient'
 import { IGlobalVariable } from '@plumber/types'
 
-import { databricksConfig } from '@/config/app-env-vars/databricks'
 import logger from '@/helpers/logger'
 
 import { constructSchemaName } from '../common/construct-schema-name'
+import { resolveDatabricksConnection } from './resolve-connection'
 import { getDatabricksToken } from './token-persistence'
 
 interface CreateSessionOptions {
@@ -18,6 +18,9 @@ export const createSession = async (
   $: IGlobalVariable,
   options?: CreateSessionOptions,
 ) => {
+  const connection = resolveDatabricksConnection($)
+  const { credentials } = connection
+
   const client: DBSQLClient = new DBSQLClient({
     logger: {
       log(level: LogLevel, message: string) {
@@ -33,11 +36,11 @@ export const createSession = async (
     },
   })
 
-  const token = await getDatabricksToken()
+  const token = await getDatabricksToken(connection)
   const connectOptions = {
     authType: 'access-token',
-    host: databricksConfig.serverHostname,
-    path: databricksConfig.httpPath,
+    host: credentials.serverHostname,
+    path: credentials.httpPath,
     token,
   } satisfies ConnectionOptions
 
@@ -46,7 +49,7 @@ export const createSession = async (
     connectedClient = await client.connect(connectOptions)
     const session = await connectedClient.openSession({
       initialSchema: options?.skipSchema ? undefined : constructSchemaName($),
-      initialCatalog: databricksConfig.catalog,
+      initialCatalog: credentials.catalog,
     })
     const endSession = async () => {
       try {
@@ -57,7 +60,7 @@ export const createSession = async (
       }
     }
 
-    return { session, endSession }
+    return { session, endSession, credentials }
   } catch (error) {
     // Clean up the connected client if it was created
     if (connectedClient) {

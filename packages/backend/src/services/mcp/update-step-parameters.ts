@@ -4,6 +4,9 @@ import apps from '@/apps'
 import { parseFormIdFormat } from '@/apps/formsg/auth/verify-credentials'
 import type { FormSchema } from '@/apps/formsg/common/types'
 import { fetchFormSchema } from '@/apps/formsg/triggers/new-submission/fetch-form-schema'
+import { ForbiddenError } from '@/errors/graphql-errors'
+import { UserFacingError } from '@/errors/user-facing-error'
+import { assertStepTileAccess } from '@/helpers/assert-step-tile-access'
 import globalVariable from '@/helpers/global-variable'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
@@ -152,6 +155,22 @@ export async function updateStepParametersService({
       action.validateStepParameters?.(mergedParameters)
     }
 
+    try {
+      await assertStepTileAccess({
+        userId: user.id,
+        appKey: step.appKey,
+        parameters: mergedParameters,
+        trx,
+      })
+    } catch (error) {
+      if (error instanceof ForbiddenError) {
+        throw new UserFacingError(
+          'You do not have permission to use this Tile in the step',
+        )
+      }
+      throw error
+    }
+
     if (connectionId !== undefined) {
       // Scoped to this pipe, not "any connection the user can see": a
       // collaborator's broader accessible-connections set spans every flow
@@ -182,6 +201,7 @@ export async function updateStepParametersService({
       parameters: mergedParameters,
       version,
       status: 'incomplete',
+      updatedBy: user.id,
       ...(traceId && {
         config: appendStepAiBuilderEvent(
           step.config,

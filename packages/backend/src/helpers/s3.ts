@@ -8,10 +8,12 @@ import {
   DeleteObjectsCommand,
   GetObjectCommand,
   GetObjectTaggingCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3'
 import { createPresignedPost, PresignedPost } from '@aws-sdk/s3-presigned-post'
+import { MAX_ATTACHMENT_FILE_SIZE_BYTES } from '@plumber/shared'
 
 import appConfig from '@/config/app'
 import StepError from '@/errors/step'
@@ -54,107 +56,8 @@ export const MALWARE_SCAN_FAILURE = [
   MALWARE_SCAN_STATUS.FAILED,
 ]
 
-/**
- * File extensions blocked from being uploaded/attached (executables/scripts).
- * This mirrors the set SES refuses, so it is a block-list, not an allow-list:
- * anything not listed here is accepted (subject to the malware scan). It is the
- * single source of truth for both the upload gate (generatePresignedPost) and
- * the SES send-time attachment filter (postman filterAttachments). Keep in sync
- * with AWS's list: https://docs.aws.amazon.com/ses/latest/dg/attachments.html
- */
-export const SES_BLOCKED_EXTENSIONS = [
-  'ade',
-  'adp',
-  'app',
-  'asp',
-  'bas',
-  'bat',
-  'cer',
-  'chm',
-  'cmd',
-  'com',
-  'cpl',
-  'crt',
-  'csh',
-  'der',
-  'exe',
-  'fxp',
-  'gadget',
-  'hlp',
-  'hta',
-  'inf',
-  'ins',
-  'isp',
-  'its',
-  'js',
-  'jse',
-  'ksh',
-  'lib',
-  'lnk',
-  'mad',
-  'maf',
-  'mag',
-  'mam',
-  'maq',
-  'mar',
-  'mas',
-  'mat',
-  'mau',
-  'mav',
-  'maw',
-  'mda',
-  'mdb',
-  'mde',
-  'mdt',
-  'mdw',
-  'mdz',
-  'msc',
-  'msh',
-  'msh1',
-  'msh2',
-  'mshxml',
-  'msh1xml',
-  'msh2xml',
-  'msi',
-  'msp',
-  'mst',
-  'ops',
-  'pcd',
-  'pif',
-  'plg',
-  'prf',
-  'prg',
-  'reg',
-  'scf',
-  'scr',
-  'sct',
-  'shb',
-  'shs',
-  'sys',
-  'ps1',
-  'ps1xml',
-  'ps2',
-  'ps2xml',
-  'psc1',
-  'psc2',
-  'tmp',
-  'url',
-  'vb',
-  'vbe',
-  'vbs',
-  'vps',
-  'vsmacros',
-  'vss',
-  'vst',
-  'vsw',
-  'vxd',
-  'ws',
-  'wsc',
-  'wsf',
-  'wsh',
-  'xnk',
-]
-export const MAX_FILE_SIZE = 1024 * 1024 * 20 // 20MB
+// Kept as its own export so GatherSG tests can mock a smaller limit.
+export const MAX_FILE_SIZE = MAX_ATTACHMENT_FILE_SIZE_BYTES
 
 function throwAttachmentError(
   errorType: string | undefined,
@@ -393,6 +296,117 @@ export interface S3Object {
   data: Uint8Array
 }
 
+function assertMetadataMatches(
+  idData: S3IdData,
+  metadata: Record<string, string> | undefined,
+  metadataToCheck: Record<string, string>,
+): void {
+  for (const [key, expectedValue] of Object.entries(metadataToCheck)) {
+    // s3 converts metadata keys to lowercase
+    const storedValue = metadata?.[key.toLocaleLowerCase()]
+    if (storedValue !== expectedValue) {
+      throw new Error(
+        `S3 metadata mismatch for ${idData.objectKey}: expected ${key}=${expectedValue}, got ${storedValue}`,
+      )
+    }
+  }
+}
+
+async function assertManualUploadScanned(
+  idData: S3IdData,
+  metadata: Record<string, string> | undefined,
+): Promise<void> {
+  if (!metadata?.manualupload || !JSON.parse(metadata.manualupload)) {
+    return
+  }
+  const { isValid, scanStatus } = await checkObjectScanStatus(
+    idData.bucket,
+    idData.objectKey,
+  )
+  if (!isValid) {
+    throwAttachmentError(scanStatus, metadata)
+  }
+}
+
+async function assertObjectAccessible(
+  id: string,
+  idData: S3IdData,
+  metadata: Record<string, string> | undefined,
+  metadataToCheck: Record<string, string> | undefined,
+): Promise<void> {
+  // We ignore metadataToCheck for common S3 mock folder
+  if (
+    id.startsWith(COMMON_S3_MOCK_FOLDER_PREFIX) ||
+    !metadataToCheck ||
+    Object.keys(metadataToCheck).length === 0
+  ) {
+    return
+  }
+  assertMetadataMatches(idData, metadata, metadataToCheck)
+  await assertManualUploadScanned(idData, metadata)
+}
+
+function parseS3IdOrThrow(id: string): S3IdData {
+  const idData = parseS3Id(id)
+  if (!idData) {
+    throw new Error(`Invalid S3 ID: ${id}`)
+  }
+  return idData
+}
+
+export interface S3ObjectHead {
+  name: string
+  // Undefined only if S3 omits Content-Length.
+  sizeInBytes: number | undefined
+  read: () => Promise<Uint8Array>
+}
+
+/**
+ * Checks an object's metadata and size without downloading it.
+ *
+ * Lets callers enforce a byte budget before buffering. A HEAD holds no
+ * connection afterwards, so many checks cannot exhaust the S3 socket pool.
+ */
+export async function headObjectFromS3Id(
+  id: string,
+  metadataToCheck?: Record<string, string>,
+): Promise<S3ObjectHead> {
+  const idData = parseS3IdOrThrow(id)
+
+  const {
+    Metadata: metadata,
+    ContentLength: contentLength,
+    ETag: etag,
+  } = await s3Client.send(
+    new HeadObjectCommand({ Bucket: idData.bucket, Key: idData.objectKey }),
+  )
+
+  await assertObjectAccessible(id, idData, metadata, metadataToCheck)
+
+  return {
+    name: idData.objectName,
+    sizeInBytes: contentLength,
+    read: async () => {
+      // IfMatch makes S3 reject the read if the object changed after the
+      // size check.
+      const { Body: objectData } = await s3Client.send<
+        GetObjectCommandInput,
+        GetObjectCommandOutput
+      >(
+        new GetObjectCommand({
+          Bucket: idData.bucket,
+          Key: idData.objectKey,
+          IfMatch: etag,
+        }),
+      )
+      if (!objectData) {
+        throw new Error(`No object body for ${id}`)
+      }
+      return objectData.transformToByteArray()
+    },
+  }
+}
+
 /**
  * Obtains the object described by a Plumber S3 ID.
  *
@@ -403,10 +417,7 @@ export async function getObjectFromS3Id(
   id: string,
   metadataToCheck?: Record<string, string>,
 ): Promise<S3Object> {
-  const idData = parseS3Id(id)
-  if (!idData) {
-    throw new Error(`Invalid S3 ID: ${id}`)
-  }
+  const idData = parseS3IdOrThrow(id)
 
   const { Body: objectData, Metadata: metadata } = await s3Client.send<
     GetObjectCommandInput,
@@ -417,29 +428,12 @@ export async function getObjectFromS3Id(
     throw new Error(`No object body for ${id}`)
   }
 
-  /**
-   * We ignore metadataToCheck for common S3 mock folder
-   */
-  if (!id.startsWith(COMMON_S3_MOCK_FOLDER_PREFIX) && metadataToCheck) {
-    for (const [key, expectedValue] of Object.entries(metadataToCheck)) {
-      // s3 converts metadata keys to lowercase
-      const storedValue = metadata?.[key.toLocaleLowerCase()]
-      if (storedValue !== expectedValue) {
-        throw new Error(
-          `S3 metadata mismatch for ${idData.objectKey}: expected ${key}=${expectedValue}, got ${storedValue}`,
-        )
-      }
-
-      if (metadata?.manualupload && JSON.parse(metadata?.manualupload)) {
-        const { isValid, scanStatus } = await checkObjectScanStatus(
-          idData.bucket,
-          idData.objectKey,
-        )
-        if (!isValid) {
-          throwAttachmentError(scanStatus, metadata)
-        }
-      }
-    }
+  try {
+    await assertObjectAccessible(id, idData, metadata, metadataToCheck)
+  } catch (e) {
+    // An unread body holds its pooled connection open.
+    ;(objectData as { destroy?: () => void }).destroy?.()
+    throw e
   }
 
   return {

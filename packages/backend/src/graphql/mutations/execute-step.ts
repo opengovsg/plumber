@@ -1,6 +1,7 @@
 import { raw } from 'objection'
 
 import { BadUserInputError } from '@/errors/graphql-errors'
+import { assertStepTileAccess } from '@/helpers/assert-step-tile-access'
 import Flow from '@/models/flow'
 import {
   getMrfTestStartStep,
@@ -29,6 +30,13 @@ const executeStep: NonNullable<MutationResolvers['executeStep']> = async (
     .withGraphFetched('flow')
     .findById(stepId)
     .throwIfNotFound()
+
+  // A caller-specific denial must not replace the step's shared test result.
+  await assertStepTileAccess({
+    userId: context.currentUser.id,
+    appKey: stepToTest.appKey,
+    parameters: stepToTest.parameters,
+  })
 
   /**
    * If it is an MRF step, we need to test all steps starting from the trigger step

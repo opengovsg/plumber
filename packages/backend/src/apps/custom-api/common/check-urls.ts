@@ -11,14 +11,21 @@ import {
 } from './constants'
 import { isIpAllowed } from './ip-resolver'
 
+/**
+ * Matches the host form Node connects to.
+ *
+ * IMPORTANT: URL keeps brackets on IPv6 literals, which makes isIP return 0.
+ */
+export function normalizeHostname(hostname: string): string {
+  return hostname
+    .replace(/^\[(.*)\]$/, '$1')
+    .replace(/\.+$/, '')
+    .toLowerCase()
+}
+
 const checkUrls: TBeforeRequest = async ($, requestConfig) => {
   if (!requestConfig.baseURL) {
     throw new Error(INVALID_URL_ERROR)
-  }
-
-  // Prohibit calling ourselves to prevent self-DoS.
-  if (requestConfig.baseURL.toLowerCase().endsWith('plumber.gov.sg')) {
-    throw new Error(RECURSIVE_WEBHOOK_ERROR)
   }
 
   let url
@@ -26,6 +33,13 @@ const checkUrls: TBeforeRequest = async ($, requestConfig) => {
     url = new URL(requestConfig.baseURL)
   } catch {
     throw new Error(INVALID_URL_ERROR)
+  }
+
+  const hostname = normalizeHostname(url.hostname)
+
+  // Prohibit calling ourselves to prevent self-DoS.
+  if (hostname === 'plumber.gov.sg' || hostname.endsWith('.plumber.gov.sg')) {
+    throw new Error(RECURSIVE_WEBHOOK_ERROR)
   }
 
   // Not confident that this will not break pipes yet, so logging it for now
@@ -41,7 +55,7 @@ const checkUrls: TBeforeRequest = async ($, requestConfig) => {
   /**
    * If hostname is IP, dns lookup will not be called so we check for forbidden IPs here as well
    */
-  if (isIP(url.hostname) > 0 && !isIpAllowed(url.hostname)) {
+  if (isIP(hostname) > 0 && !isIpAllowed(hostname)) {
     throw new Error(DISALLOWED_IP_RESOLVED_ERROR)
   }
   return requestConfig

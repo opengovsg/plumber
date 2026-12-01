@@ -1,25 +1,14 @@
 import '@/config/datetime'
-import './load-app-env'
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
 import { URL } from 'node:url'
 
 import type { AwsCredentialIdentity } from '@aws-sdk/types'
 import { posthogHost, posthogProjectToken } from '@plumber/shared'
-import { z } from 'zod'
 
+import appEnvConfig from './load-app-env'
 import { requireEnv } from './require-env'
 
-// IMPORTANT: ECS runs `node` directly, so npm_package_version is unset there.
-const getVersion = (): string =>
-  process.env.npm_package_version ??
-  z
-    .object({ version: z.string() })
-    .parse(
-      JSON.parse(
-        readFileSync(path.resolve(__dirname, '../../../package.json'), 'utf8'),
-      ),
-    ).version
+// Set from the latest release tag at image build. package.json versions are not bumped.
+const getVersion = (): string => process.env.APP_VERSION || 'dev'
 
 export type CoreConfig = {
   port: string
@@ -52,6 +41,7 @@ export type CoreConfig = {
     privateKey: string
   }
   launchDarklySdkKey: string
+  launchDarklyOffline: boolean
   maxJobAttempts: number
   onboardingEmailWebhookUrl: string
   tilesPostgres: {
@@ -167,6 +157,10 @@ const coreConfig: CoreConfig = {
     'LAUNCH_DARKLY_SDK_KEY',
     process.env.LAUNCH_DARKLY_SDK_KEY,
   ),
+  // The .env-example SDK key fails LD auth, which blocks every flag read, including login.
+  // IMPORTANT: deployed environments must never skip LD, so only development honours it.
+  launchDarklyOffline:
+    appEnvConfig.isDev && process.env.LAUNCH_DARKLY_OFFLINE === 'true',
   maxJobAttempts: Number(process.env.MAX_JOB_ATTEMPTS ?? '10'),
   onboardingEmailWebhookUrl: process.env.ONBOARDING_EMAIL_WEBHOOK_URL || '',
   tilesPostgres: {

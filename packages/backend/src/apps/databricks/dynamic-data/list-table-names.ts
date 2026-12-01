@@ -4,7 +4,6 @@ import {
   IGlobalVariable,
 } from '@plumber/types'
 
-import { databricksConfig } from '@/config/app-env-vars/databricks'
 import logger from '@/helpers/logger'
 
 import { createSession } from '../auth/create-client'
@@ -16,10 +15,10 @@ const dynamicData: IDynamicData = {
   key: 'databricks-list-table-names',
 
   async run($: IGlobalVariable): Promise<DynamicDataOutput> {
-    const { session, endSession } = await createSession($)
+    const { session, endSession, credentials } = await createSession($)
     try {
       const operation = await session.getTables({
-        catalogName: databricksConfig.catalog,
+        catalogName: credentials.catalog,
         schemaName: constructSchemaName($),
         tableTypes: ['TABLE'],
       })

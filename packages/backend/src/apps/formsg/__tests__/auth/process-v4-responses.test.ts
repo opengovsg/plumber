@@ -107,6 +107,59 @@ describe('processResponsesV4', () => {
       ])
     })
 
+    it.each([
+      {
+        fieldType: 'yes_no',
+        answer: { choice: 'Yes' },
+        reason: 'unknown_answer_shape',
+      },
+      {
+        fieldType: 'date',
+        answer: { date: '29/03/2026' },
+        reason: 'unknown_answer_shape',
+      },
+      {
+        fieldType: 'decimal',
+        answer: { value: 3.1 },
+        reason: 'unknown_answer_shape',
+      },
+      {
+        fieldType: 'date',
+        answer: { value: '2026-03-29' },
+        reason: 'unparsable_date',
+      },
+      { fieldType: 'yes_no', answer: { value: 'Yes' }, reason: null },
+    ])(
+      'logs an unsupported $fieldType answer: $reason',
+      async ({ fieldType, answer, reason }) => {
+        mocks.loggerWarn.mockClear()
+        mocks.fetchFormSchema.mockResolvedValueOnce(
+          makeFormSchema([{ _id: 'f1', title: 'Q', fieldType }]),
+        )
+
+        await processResponsesV4($, 'formId', {
+          f1: v4Response(fieldType as FieldType, answer),
+        })
+
+        const logged = mocks.loggerWarn.mock.calls.filter(
+          ([, meta]) => meta?.event === 'formsg-unsupported-payload',
+        )
+        expect(logged.map(([, meta]) => meta)).toEqual(
+          reason
+            ? [
+                {
+                  event: 'formsg-unsupported-payload',
+                  reason,
+                  formId: 'formId',
+                  fieldId: 'f1',
+                  fieldType,
+                },
+              ]
+            : [],
+        )
+      },
+    )
+
     it('maps checkbox fields with answerArray from answer.value', async () => {
       mocks.fetchFormSchema.mockResolvedValueOnce(
         makeFormSchema([
@@ -1275,12 +1328,11 @@ describe('processResponsesV4', () => {
       ])
     })
 
-    it('does not restore statement, image, or section fields', async () => {
+    it('does not restore statement or image fields', async () => {
       mocks.fetchFormSchema.mockResolvedValueOnce(
         makeFormSchema([
           { _id: 'intro', title: 'Read this', fieldType: 'statement' },
           { _id: 'pic', title: 'Logo', fieldType: 'image' },
-          { _id: 'head', title: 'Details', fieldType: 'section' },
           { _id: 'q1', title: 'Short answer', fieldType: 'textfield' },
         ]),
       )
@@ -1295,6 +1347,113 @@ describe('processResponsesV4', () => {
           answer: '',
         },
       ])
+    })
+
+    it('restores section fields in the v2.1 header shape, in schema order', async () => {
+      mocks.fetchFormSchema.mockResolvedValueOnce(
+        makeFormSchema([
+          { _id: 'head1', title: 'a@example.com', fieldType: 'section' },
+          { _id: 'q1', title: 'Short answer', fieldType: 'textfield' },
+          { _id: 'head2', title: 'Details', fieldType: 'section' },
+          { _id: 'q2', title: 'Notes', fieldType: 'textfield' },
+        ]),
+      )
+
+      const result = await processResponsesV4($, 'formId', {
+        q1: v4Response('textfield', { value: 'first' }),
+        q2: v4Response('textfield', { value: 'second' }),
+      })
+
+      expect(result).toEqual([
+        {
+          _id: 'head1',
+          fieldType: 'section',
+          question: 'a@example.com',
+          answer: '',
+        },
+        {
+          _id: 'q1',
+          fieldType: 'textfield',
+          question: 'Short answer',
+          answer: 'first',
+        },
+        {
+          _id: 'head2',
+          fieldType: 'section',
+          question: 'Details',
+          answer: '',
+        },
+        {
+          _id: 'q2',
+          fieldType: 'textfield',
+          question: 'Notes',
+          answer: 'second',
+        },
+      ])
+    })
+
+    it('restores section fields for a migrated storage form (multi-respondent, no workflow)', async () => {
+      mocks.fetchFormSchema.mockResolvedValueOnce({
+        form: {
+          responseMode: 'multirespondent',
+          workflow: [],
+          form_fields: [
+            { _id: 'head', title: 'Details', fieldType: 'section' },
+            { _id: 'q1', title: 'Short answer', fieldType: 'textfield' },
+          ],
+        },
+      })
+
+      const result = await processResponsesV4($, 'formId', {
+        q1: v4Response('textfield', { value: 'first' }),
+      })
+
+      expect(result.map((field) => [field._id, field.answer])).toEqual([
+        ['head', ''],
+        ['q1', 'first'],
+      ])
+    })
+
+    it('does not restore section fields for a multi-respondent form with a workflow', async () => {
+      const workflow = [
+        {
+          _id: 'step0',
+          edit: ['head', 'q1'],
+          workflow_type: 'static' as const,
+        },
+      ]
+      mocks.fetchFormSchema.mockResolvedValueOnce({
+        form: {
+          responseMode: 'multirespondent',
+          workflow,
+          form_fields: [
+            { _id: 'head', title: 'Details', fieldType: 'section' },
+            { _id: 'q1', title: 'Short answer', fieldType: 'textfield' },
+          ],
+        },
+      })
+
+      const result = await processResponsesV4(
+        {
+          request: {
+            body: {
+              data: {
+                workflowContent: {
+                  workflow,
+                  workflowStep: 0,
+                  submittedSteps: [],
+                },
+              },
+            },
+          },
+        } as IGlobalVariable,
+        'formId',
+        {
+          q1: v4Response('textfield', { value: 'first' }),
+        },
+      )
+
+      expect(result.map((field) => field._id)).toEqual(['q1'])
     })
 
     it('restores omitted fields when multi-respondent mode has no workflow', async () => {
