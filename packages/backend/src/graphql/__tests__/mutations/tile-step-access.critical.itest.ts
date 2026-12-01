@@ -4,13 +4,19 @@ import { ForbiddenError } from '@/errors/graphql-errors'
 import { UserFacingError } from '@/errors/user-facing-error'
 import createStep from '@/graphql/mutations/create-step'
 import duplicateBranch from '@/graphql/mutations/duplicate-branch'
+import executeStep from '@/graphql/mutations/execute-step'
 import { getAiChatErrorMessage } from '@/helpers/ai/get-ai-chat-error-message'
+import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import TableCollaborator from '@/models/table-collaborators'
 import TableMetadata from '@/models/table-metadata'
+import { getTableOperations } from '@/models/tiles/factory'
+import { createTable } from '@/models/tiles/pg/table-functions'
 import User from '@/models/user'
+import { executeStepService } from '@/services/mcp/execute-step'
 import { updateStepParametersService } from '@/services/mcp/update-step-parameters'
+import testStep from '@/services/test-step'
 import Context from '@/types/express/context'
 
 import { generateMockCollaborator, generateMockUser } from './flow.mock'
@@ -19,7 +25,8 @@ import { generateMockContext } from './tiles/table.mock'
 /**
  * BUSINESS-CRITICAL TESTS. This file pins down the rule:
  *
- *   A user can only point a Tiles step at a Tile they own or edit.
+ *   A user can only point a Tiles step at, or run a Tiles step against, a
+ *   Tile they own or edit.
  *
  * Relaxing this rule is a security vulnerability: a pipe editor could read and
  * write rows in any Tile the pipe owner can edit. STOP and confirm with the
@@ -224,6 +231,69 @@ describe('Tiles step access', () => {
       expect((await tilesStep.$query()).parameters).toEqual({
         tableId: ownerOnlyTile.id,
       })
+    })
+  })
+
+  describe('test runs', () => {
+    const insertTilesStep = async (tableId: string) => {
+      await createTable(tableId, [])
+      return flow.$relatedQuery('steps').insertAndFetch({
+        appKey: 'tiles',
+        key: 'createTileRow',
+        type: 'action',
+        position: 3,
+        parameters: { tableId, rowData: [] },
+      })
+    }
+
+    const runAs = (user: User, stepId: string) =>
+      executeStep({}, { input: { stepId } }, { ...context, currentUser: user })
+
+    const rowCount = (tableId: string) =>
+      getTableOperations('pg').getTableRowCount({ tableId })
+
+    it("rejects the editor and keeps the owner's test result", async () => {
+      const step = await insertTilesStep(ownerOnlyTile.id)
+      const ownerResult = await runAs(owner, step.id)
+      expect(ownerResult.status).toBe('success')
+
+      await expect(runAs(editor, step.id)).rejects.toThrow(ForbiddenError)
+
+      expect(await ExecutionStep.query().findById(ownerResult.id)).toBeDefined()
+      expect(await rowCount(ownerOnlyTile.id)).toBe(1)
+    })
+
+    it("rejects the editor in the AI Builder and keeps the owner's test result", async () => {
+      const step = await insertTilesStep(ownerOnlyTile.id)
+      const ownerResult = await runAs(owner, step.id)
+
+      await expect(executeStepService(editor, step.id)).rejects.toThrow(
+        UserFacingError,
+      )
+
+      expect(await ExecutionStep.query().findById(ownerResult.id)).toBeDefined()
+    })
+
+    it('still fails in the action when a run skips the entry check', async () => {
+      const step = await insertTilesStep(ownerOnlyTile.id)
+
+      const { executionStep } = await testStep({
+        stepId: step.id,
+        loggedInUser: editor,
+      })
+
+      expect(executionStep.status).toBe('failure')
+      expect(executionStep.errorDetails).toMatchObject({
+        name: 'You do not have sufficient permissions for this tile',
+        kind: 'config',
+      })
+      expect(await rowCount(ownerOnlyTile.id)).toBe(0)
+    })
+
+    it('succeeds when the editor can edit the Tile', async () => {
+      const step = await insertTilesStep(sharedTile.id)
+
+      expect((await runAs(editor, step.id)).status).toBe('success')
     })
   })
 })

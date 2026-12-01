@@ -14,7 +14,7 @@ export async function assertStepTileAccess({
   userId: string
   appKey: string | null | undefined
   parameters: IJSONObject | null | undefined
-  trx: Transaction
+  trx?: Transaction
 }): Promise<void> {
   if (appKey !== 'tiles' || !parameters?.tableId) {
     return
