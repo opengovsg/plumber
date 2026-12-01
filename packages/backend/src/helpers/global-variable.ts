@@ -10,6 +10,8 @@ import { isEqual } from 'lodash'
 
 import appConfig from '@/config/app'
 import EarlyExitError from '@/errors/early-exit'
+import StepError from '@/errors/step'
+import { UserFacingError } from '@/errors/user-facing-error'
 import Connection from '@/models/connection'
 import Execution from '@/models/execution'
 import Flow from '@/models/flow'
@@ -17,7 +19,12 @@ import Step from '@/models/step'
 import User from '@/models/user'
 
 import createHttpClient from './http-client'
+import logger from './logger'
 import { retryOnTransientDbError } from './retry-on-transient-db-error'
+
+const FOREIGN_CONNECTION_NAME =
+  "This step's connection belongs to a different app."
+const FOREIGN_CONNECTION_SOLUTION = 'Choose a connection for this app.'
 
 type GlobalVariableOptions = {
   connection?: Connection
@@ -47,6 +54,36 @@ const globalVariable = async (
     loggedInUser,
     metadata,
   } = options
+
+  // IMPORTANT: system-added apps read tenant data from $.auth.data (e.g. the
+  // Databricks schema), so a foreign connection would act on another tenant.
+  if (
+    connection &&
+    app.auth?.connectionType === 'system-added' &&
+    connection.key !== app.key
+  ) {
+    logger.error('System-added app received a connection from another app', {
+      event: 'system-added-connection-mismatch',
+      appKey: app.key,
+      connectionKey: connection.key,
+      connectionId: connection.id,
+      connectionUserId: connection.userId,
+      stepId: step?.id,
+      flowId: flow?.id,
+      executionId: execution?.id,
+      userId: loggedInUser?.id ?? user?.id,
+    })
+    if (execution) {
+      throw new StepError({
+        name: FOREIGN_CONNECTION_NAME,
+        solution: FOREIGN_CONNECTION_SOLUTION,
+        kind: 'internal',
+      })
+    }
+    throw new UserFacingError(
+      `${FOREIGN_CONNECTION_NAME} ${FOREIGN_CONNECTION_SOLUTION}`,
+    )
+  }
 
   const nextStep = await retryOnTransientDbError(
     async () => step?.getNextStep(),
