@@ -72,6 +72,37 @@ export async function consumeTilePasswordAttempt(
   }
 }
 
+/**
+ * Refuses an IP whose block is already running, so a locked-out IP does not
+ * keep taking slots in the shared hash queue.
+ *
+ * IMPORTANT: this only reads. Refusing at exactly MAX_FAILED_ATTEMPTS would
+ * skip the consume that starts the block, so the threshold is above it.
+ */
+export async function assertTilePasswordNotBlocked(
+  tableId: string,
+  clientIp: string,
+): Promise<void> {
+  let consumedPoints: number
+  try {
+    const res = await tilePasswordLimiter.get(makeLockoutKey(tableId, clientIp))
+    consumedPoints = res?.consumedPoints ?? 0
+  } catch (error) {
+    logger.error('Error in tile view password lockout', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    // Fail closed, as consumeTilePasswordAttempt does.
+    throw new BaseError(
+      'Unable to verify the password right now. Please try again.',
+    )
+  }
+  if (consumedPoints > MAX_FAILED_ATTEMPTS) {
+    throw new RateLimitedError(
+      'Too many failed password attempts. Please try again later.',
+    )
+  }
+}
+
 export async function clearTilePasswordAttempts(
   tableId: string,
   clientIp: string,

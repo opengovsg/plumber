@@ -121,6 +121,24 @@ describe('verify table view password mutation', () => {
     )
   })
 
+  it('does not hash for a client whose block is already running', async () => {
+    const context = generateViewOnlyContext({
+      viewOnlyKey,
+      clientIp: '10.0.0.24',
+    })
+    await exhaustAttempts(table, context)
+    // This refusal goes through consume and starts the block.
+    await expect(verify(table, context, 'wrong-again')).rejects.toThrow(
+      RateLimitedError,
+    )
+    const hashSpy = vi.spyOn(scrypt, 'hashWithScrypt')
+
+    await expect(verify(table, context, VIEW_PASSWORD)).rejects.toThrow(
+      RateLimitedError,
+    )
+    expect(hashSpy).not.toHaveBeenCalled()
+  })
+
   it('resets the failed attempt count once the password is correct', async () => {
     const context = generateViewOnlyContext({
       viewOnlyKey,

@@ -6,6 +6,7 @@ import { ForbiddenError } from '@/errors/graphql-errors'
 import { generateViewToken, verifyTilePassword } from '@/helpers/auth-tiles'
 import { getClientIp } from '@/helpers/get-client-ip'
 import {
+  assertTilePasswordNotBlocked,
   clearTilePasswordAttempts,
   consumeTilePasswordAttempt,
 } from '@/helpers/tiles-password-lockout'
@@ -28,6 +29,7 @@ const verifyTableViewPassword: NonNullable<
   }
 
   const clientIp = getClientIp(context.req)
+  await assertTilePasswordNotBlocked(tableId, clientIp)
 
   const viewOnlyKeyBuffer = Buffer.from(table.viewOnlyKey)
   const tilesViewKeyBuffer = Buffer.from(context.tilesViewKey ?? '')
@@ -44,7 +46,7 @@ const verifyTableViewPassword: NonNullable<
       table.viewOnlyKey,
     ))
   // Charged before the result is used, so concurrent guesses cannot skip it.
-  // A locked-out client is refused here.
+  // The first refusal past the allowance starts the block here.
   await consumeTilePasswordAttempt(tableId, clientIp)
   if (!isCorrect) {
     throw new ForbiddenError('Invalid password')
