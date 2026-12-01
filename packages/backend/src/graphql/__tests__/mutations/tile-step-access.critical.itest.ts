@@ -6,6 +6,7 @@ import createStep from '@/graphql/mutations/create-step'
 import duplicateBranch from '@/graphql/mutations/duplicate-branch'
 import executeStep from '@/graphql/mutations/execute-step'
 import { getAiChatErrorMessage } from '@/helpers/ai/get-ai-chat-error-message'
+import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import TableCollaborator from '@/models/table-collaborators'
@@ -13,7 +14,9 @@ import TableMetadata from '@/models/table-metadata'
 import { getTableOperations } from '@/models/tiles/factory'
 import { createTable } from '@/models/tiles/pg/table-functions'
 import User from '@/models/user'
+import { executeStepService } from '@/services/mcp/execute-step'
 import { updateStepParametersService } from '@/services/mcp/update-step-parameters'
+import testStep from '@/services/test-step'
 import Context from '@/types/express/context'
 
 import { generateMockCollaborator, generateMockUser } from './flow.mock'
@@ -232,37 +235,65 @@ describe('Tiles step access', () => {
   })
 
   describe('test runs', () => {
-    const testRunAsEditor = async (tableId: string) => {
+    const insertTilesStep = async (tableId: string) => {
       await createTable(tableId, [])
-      const step = await flow.$relatedQuery('steps').insertAndFetch({
+      return flow.$relatedQuery('steps').insertAndFetch({
         appKey: 'tiles',
         key: 'createTileRow',
         type: 'action',
         position: 3,
         parameters: { tableId, rowData: [] },
       })
-      return executeStep({}, { input: { stepId: step.id } }, context)
     }
 
-    it('fails when the editor cannot edit the Tile', async () => {
-      const executionStep = await testRunAsEditor(ownerOnlyTile.id)
+    const runAs = (user: User, stepId: string) =>
+      executeStep({}, { input: { stepId } }, { ...context, currentUser: user })
+
+    const rowCount = (tableId: string) =>
+      getTableOperations('pg').getTableRowCount({ tableId })
+
+    it("rejects the editor and keeps the owner's test result", async () => {
+      const step = await insertTilesStep(ownerOnlyTile.id)
+      const ownerResult = await runAs(owner, step.id)
+      expect(ownerResult.status).toBe('success')
+
+      await expect(runAs(editor, step.id)).rejects.toThrow(ForbiddenError)
+
+      expect(await ExecutionStep.query().findById(ownerResult.id)).toBeDefined()
+      expect(await rowCount(ownerOnlyTile.id)).toBe(1)
+    })
+
+    it("rejects the editor in the AI Builder and keeps the owner's test result", async () => {
+      const step = await insertTilesStep(ownerOnlyTile.id)
+      const ownerResult = await runAs(owner, step.id)
+
+      await expect(executeStepService(editor, step.id)).rejects.toThrow(
+        UserFacingError,
+      )
+
+      expect(await ExecutionStep.query().findById(ownerResult.id)).toBeDefined()
+    })
+
+    it('still fails in the action when a run skips the entry check', async () => {
+      const step = await insertTilesStep(ownerOnlyTile.id)
+
+      const { executionStep } = await testStep({
+        stepId: step.id,
+        loggedInUser: editor,
+      })
 
       expect(executionStep.status).toBe('failure')
       expect(executionStep.errorDetails).toMatchObject({
         name: 'You do not have sufficient permissions for this tile',
         kind: 'config',
       })
-      expect(
-        await getTableOperations('pg').getTableRowCount({
-          tableId: ownerOnlyTile.id,
-        }),
-      ).toBe(0)
+      expect(await rowCount(ownerOnlyTile.id)).toBe(0)
     })
 
     it('succeeds when the editor can edit the Tile', async () => {
-      const executionStep = await testRunAsEditor(sharedTile.id)
+      const step = await insertTilesStep(sharedTile.id)
 
-      expect(executionStep.status).toBe('success')
+      expect((await runAs(editor, step.id)).status).toBe('success')
     })
   })
 })

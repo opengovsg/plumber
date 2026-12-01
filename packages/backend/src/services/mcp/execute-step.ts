@@ -1,6 +1,9 @@
 import type { IDataOutMetadata, IJSONObject } from '@plumber/types'
 import { raw } from 'objection'
 
+import { ForbiddenError } from '@/errors/graphql-errors'
+import { UserFacingError } from '@/errors/user-facing-error'
+import { assertStepTileAccess } from '@/helpers/assert-step-tile-access'
 import logger from '@/helpers/logger'
 import Flow from '@/models/flow'
 import type User from '@/models/user'
@@ -38,6 +41,22 @@ export async function executeStepService(
 
   if (requestedStep.flow.active) {
     throw new PublishedPipeError()
+  }
+
+  // A caller-specific denial must not replace the step's shared test result.
+  try {
+    await assertStepTileAccess({
+      userId: user.id,
+      appKey: requestedStep.appKey,
+      parameters: requestedStep.parameters,
+    })
+  } catch (error) {
+    if (error instanceof ForbiddenError) {
+      throw new UserFacingError(
+        'You do not have permission to use this Tile in the step',
+      )
+    }
+    throw error
   }
 
   // Same as the editor: an MRF form is tested as a whole, from its trigger.
