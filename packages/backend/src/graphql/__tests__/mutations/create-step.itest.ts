@@ -653,6 +653,55 @@ describe('createStep mutation integration tests', async () => {
     )
     expect(await testFlow.$relatedQuery('steps').resultSize()).toBe(3)
   })
+
+  describe('connection app key', () => {
+    let slackConnection: any
+
+    beforeEach(async () => {
+      slackConnection = await owner
+        .$relatedQuery('connections')
+        .insertAndFetch({
+          key: 'slack',
+          formattedData: { screenName: 'Test Slack' },
+          verified: true,
+          draft: false,
+        })
+    })
+
+    const createWithSlackConnection = (appKey: string, key: string) =>
+      createStep(
+        {},
+        {
+          input: {
+            flow: { id: testFlow.id, updatedAt: testFlowTimestampString },
+            previousStep: { id: existingSteps[0].id },
+            appKey,
+            key,
+            connection: { id: slackConnection.id },
+            parameters: {},
+          },
+        },
+        context,
+      )
+
+    it('accepts a connection of the same app', async () => {
+      const newStep = await createWithSlackConnection(
+        'slack',
+        'sendMessageToChannel',
+      )
+      const stored = await Step.query().findById(newStep!.id!)
+      expect(stored?.connectionId).toBe(slackConnection.id)
+    })
+
+    it('keeps accepting a legacy connection on an app without auth', async () => {
+      const newStep = await createWithSlackConnection(
+        'tiles',
+        'findMultipleRows',
+      )
+      const stored = await Step.query().findById(newStep!.id!)
+      expect(stored?.connectionId).toBe(slackConnection.id)
+    })
+  })
 })
 
 describe('createStep endStepId write rules', () => {
