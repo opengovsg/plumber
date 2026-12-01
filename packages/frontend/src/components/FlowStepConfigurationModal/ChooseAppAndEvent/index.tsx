@@ -14,6 +14,7 @@ import {
   useIfThenV2Initializer,
 } from '@/helpers/toolbox'
 
+import { pickDatabricksConnection } from '../ChooseAndAddConnection/databricks-reconnect-connections'
 import {
   APP_ALLOWING_EMPTY_CONNECTION,
   DATABRICKS_APP_KEY,
@@ -80,10 +81,17 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
       let systemConnection: { id?: string; verified?: boolean } | null = null
       if (configureScreen) {
         const { data: appConnectionsData } = await fetchAppConnections({
-          variables: { key: app.key, flowId },
+          variables: {
+            key: app.key,
+            flowId,
+            ensureDatabricksNew: app.key === DATABRICKS_APP_KEY,
+          },
         })
         const connections = appConnectionsData?.getApp?.connections ?? []
-        systemConnection = connections[0] ?? null
+        systemConnection =
+          app.key === DATABRICKS_APP_KEY
+            ? (pickDatabricksConnection(connections) ?? null)
+            : (connections[0] ?? null)
 
         if (connections.length > 1 && app.key === EXCEL_APP_KEY) {
           console.error(
