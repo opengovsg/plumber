@@ -1,5 +1,5 @@
-import { BadUserInputError, ForbiddenError } from '@/errors/graphql-errors'
-import App from '@/models/app'
+import { BadUserInputError } from '@/errors/graphql-errors'
+import { throwIfSystemAddedApp } from '@/helpers/system-added-connection'
 import Connection from '@/models/connection'
 import FlowConnections from '@/models/flow-connections'
 
@@ -16,14 +16,10 @@ const createConnection: NonNullable<
     throw new BadUserInputError('Missing input')
   }
 
-  const app = await App.findOneByKey(input.key)
-  // IMPORTANT: system-added connection data (e.g. the Databricks schema in
-  // screenName) must come only from server code.
-  if (app.auth?.connectionType === 'system-added') {
-    throw new ForbiddenError(
-      'Connections for this app cannot be added manually',
-    )
-  }
+  await throwIfSystemAddedApp(
+    input.key,
+    'Connections for this app cannot be added manually',
+  )
 
   const flow = await context.currentUser
     .withAccessibleFlows({ requiredRole: 'editor' })

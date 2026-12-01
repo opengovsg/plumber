@@ -1,5 +1,5 @@
 import { BadUserInputError, ForbiddenError } from '@/errors/graphql-errors'
-import App from '@/models/app'
+import { throwIfSystemAddedApp } from '@/helpers/system-added-connection'
 import { getConnection } from '@/services/connection'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
@@ -41,12 +41,10 @@ const updateConnection: NonNullable<
     )
   }
 
-  // IMPORTANT: system-added connection data (e.g. the Databricks schema in
-  // screenName) must come only from server code.
-  const app = await App.findOneByKey(connection.key)
-  if (app.auth?.connectionType === 'system-added') {
-    throw new ForbiddenError('This connection cannot be edited')
-  }
+  await throwIfSystemAddedApp(
+    connection.key,
+    'This connection cannot be edited',
+  )
 
   connection = await connection.$query().patchAndFetch({
     formattedData: {
