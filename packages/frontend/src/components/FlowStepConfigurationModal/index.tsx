@@ -50,6 +50,34 @@ function FlowStepConfigurationModalContent({
   return <InvalidModalScreen />
 }
 
+function FlowStepConfigurationModalShell({
+  isTrigger,
+  onClose,
+}: {
+  isTrigger: boolean
+  onClose: () => void
+}): JSX.Element {
+  const { modalState } = useContext(FlowStepConfigurationContext)
+
+  // A fixed height keeps the panel from resizing as search results change.
+  const hasFixedHeight = !isTrigger && modalState.currentScreen === 'choose-app'
+
+  return (
+    <ModalContent
+      maxW="600px"
+      h={hasFixedHeight ? 'min(600px, 85vh)' : 'auto'}
+      maxH="min(600px, 85vh)"
+      overflow="hidden"
+      borderRadius="lg"
+      py={8}
+      position="relative"
+    >
+      <FlowStepConfigurationModalContent onClose={onClose} />
+      <LoadingOverlay />
+    </ModalContent>
+  )
+}
+
 /**
  * This modal appears in two scenarios
  * 1. Adding a new step
@@ -91,18 +119,7 @@ export default function FlowStepConfigurationModal(
         autoFocus={false}
       >
         <ModalOverlay bg="base.canvas.overlay" />
-        <ModalContent
-          maxW="600px"
-          maxH="90vh"
-          h="auto"
-          overflow="hidden"
-          borderRadius="lg"
-          py={8}
-          position="relative"
-        >
-          <FlowStepConfigurationModalContent onClose={onClose} />
-          <LoadingOverlay />
-        </ModalContent>
+        <FlowStepConfigurationModalShell isTrigger={isTrigger} onClose={onClose} />
       </Modal>
     </FlowStepConfigurationContextProvider>
   )

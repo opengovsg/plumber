@@ -8,9 +8,9 @@ import { useNavigate } from 'react-router-dom'
 import AnnouncementModal from '@/components/AnnouncementModal'
 import { useAnnouncementModal } from '@/components/AnnouncementModal/useAnnouncementModal'
 import Container from '@/components/Container'
+import SearchEmptyState from '@/components/SearchEmptyState'
 import DebouncedSearchInput from '@/components/DebouncedSearchInput'
 import FlowRow from '@/components/FlowRow'
-import NoResultFound from '@/components/NoResultFound'
 import PageTitle from '@/components/PageTitle'
 import PrimarySpinner from '@/components/PrimarySpinner'
 import { useSurvey } from '@/components/Survey/SurveyProvider'
@@ -61,9 +61,9 @@ function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
 
   if (isEmptySearchResults) {
     return (
-      <NoResultFound
-        description="We couldn't find anything"
-        action="Try using different keywords or checking for typos."
+      <SearchEmptyState
+        title="No pipes found"
+        subtitle="Try different keywords or check for typos."
       />
     )
   }

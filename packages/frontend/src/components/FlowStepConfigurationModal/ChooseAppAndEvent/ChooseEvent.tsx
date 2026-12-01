@@ -63,7 +63,9 @@ export default function ChooseEvent(props: ChooseEventProps): JSX.Element {
         <Flex gap={2} flexDir="column" alignItems="flex-start">
           <BackButton onBack={onBack} />
           <Text textStyle="h3-semibold">{selectedApp.name}</Text>
-          <Text textStyle="body-1">{selectedApp.description}</Text>
+          <Text textStyle="body-1" color="base.content.medium">
+            {selectedApp.description}
+          </Text>
         </Flex>
       </ModalHeader>
       <ModalCloseButton mt={2} size="xs" colorScheme="secondary" />
@@ -100,11 +102,13 @@ export default function ChooseEvent(props: ChooseEventProps): JSX.Element {
                     }
                   }}
                 >
-                  <Flex gap={2}>
+                  <Flex alignItems="center" gap={2}>
                     <Text textStyle="subhead-1">{triggerOrAction.name}</Text>
                     {triggerOrAction?.isNew && <NewBadge />}
                   </Flex>
-                  <Text textStyle="body-2">{triggerOrAction.description}</Text>
+                  <Text textStyle="body-2" color="base.content.medium">
+                    {triggerOrAction.description}
+                  </Text>
                 </Box>
               )
             },

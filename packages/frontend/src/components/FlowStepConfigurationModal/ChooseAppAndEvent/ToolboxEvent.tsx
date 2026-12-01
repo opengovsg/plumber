@@ -1,10 +1,11 @@
-import { Flex, Icon, Text } from '@chakra-ui/react'
+import { Flex, Text } from '@chakra-ui/react'
 import { TouchableTooltip } from '@opengovsg/design-system-react'
 import type { IAction } from '@plumber/types'
 import { BiFilterAlt, BiGitRepoForked, BiQuestionMark } from 'react-icons/bi'
 import { SlLoop } from 'react-icons/sl'
 
 import { LAST_STEP_ONLY_REASON } from '../hooks/useIsAppSelectable'
+import AppLogoTile from './AppLogoTile'
 import { HighlightedText } from './HighlightedText'
 import NewBadge from './NewBadge'
 
@@ -22,6 +23,8 @@ interface ToolboxEventProps {
   // only rule.
   disabledReason?: string
   searchQuery: string
+  // 'list' drops the border so the row can sit inside an intent card.
+  variant?: 'card' | 'list'
 }
 
 export default function ToolboxEvent(props: ToolboxEventProps): JSX.Element {
@@ -31,7 +34,9 @@ export default function ToolboxEvent(props: ToolboxEventProps): JSX.Element {
     disabledReason = LAST_STEP_ONLY_REASON,
     onSelectAppEvent,
     searchQuery,
+    variant = 'card',
   } = props
+  const isList = variant === 'list'
   return (
     <TouchableTooltip
       label={isDisabled ? disabledReason : ''}
@@ -41,9 +46,9 @@ export default function ToolboxEvent(props: ToolboxEventProps): JSX.Element {
     >
       <Flex
         key={action.key}
-        p={4}
-        borderWidth="1px"
-        borderRadius="lg"
+        px={4}
+        py={4}
+        {...(!isList && { borderWidth: '1px', borderRadius: 'lg' })}
         onClick={() => !isDisabled && onSelectAppEvent()}
         opacity={isDisabled ? 0.5 : 1}
         _hover={{
@@ -53,11 +58,11 @@ export default function ToolboxEvent(props: ToolboxEventProps): JSX.Element {
         _active={{
           bg: 'interaction.muted.neutral.active',
         }}
-        _focus={{
+        _focusVisible={{
           outline: 'none',
           boxShadow: isDisabled
             ? 'none'
-            : '0 0 0 2px var(--chakra-colors-primary-500)',
+            : `${isList ? 'inset ' : ''}0 0 0 2px var(--chakra-colors-primary-500)`,
         }}
         tabIndex={isDisabled ? -1 : 0} // Make focusable unless disabled
         onKeyDown={(e) => {
@@ -67,25 +72,22 @@ export default function ToolboxEvent(props: ToolboxEventProps): JSX.Element {
         }}
       >
         <Flex alignItems="center" gap={4}>
-          <Icon
-            boxSize={8}
-            as={
-              TOOLBOX_ACTION_TO_ICON_MAP[
+          <AppLogoTile
+            icon={TOOLBOX_ACTION_TO_ICON_MAP[
                 action.key as keyof typeof TOOLBOX_ACTION_TO_ICON_MAP
-              ] ?? BiQuestionMark
-            }
-            color={isDisabled ? 'base.content.default' : 'primary.500'}
+              ] ?? BiQuestionMark}
+            isDisabled={isDisabled}
           />
 
-          <Flex flexDir="column" gap={1}>
-            <Flex gap={2}>
-              <HighlightedText
+          <Flex flexDir="column" alignItems="flex-start" gap="2px">
+            <Flex alignItems="center" gap={2}>
+              <Text textStyle="subhead-2" fontWeight="normal"><HighlightedText
                 searchQuery={searchQuery}
                 textToHighlight={action.name}
-              />
+              /></Text>
               {action?.isNew && <NewBadge />}
             </Flex>
-            <Text textStyle="body-2">
+            <Text textStyle="body-2" color="base.content.medium" textAlign="left">
               <HighlightedText
                 searchQuery={searchQuery}
                 textToHighlight={action.description ?? ''}

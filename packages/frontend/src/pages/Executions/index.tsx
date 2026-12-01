@@ -8,8 +8,8 @@ import { useNavigate } from 'react-router-dom'
 import Container from '@/components/Container'
 import DebouncedSearchInput from '@/components/DebouncedSearchInput'
 import FlowRow from '@/components/FlowRow'
-import NoResultFound from '@/components/NoResultFound'
 import PageTitle from '@/components/PageTitle'
+import SearchEmptyState from '@/components/SearchEmptyState'
 import PrimarySpinner from '@/components/PrimarySpinner'
 import * as URLS from '@/config/urls'
 import { GET_FLOWS } from '@/graphql/queries/get-flows'
@@ -48,9 +48,9 @@ function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
 
   if (isEmptySearchResults) {
     return (
-      <NoResultFound
-        description="We couldn't find anything"
-        action="Try using different keywords or checking for typos."
+      <SearchEmptyState
+        title="No executions found"
+        subtitle="Try different keywords or check for typos."
       />
     )
   }
