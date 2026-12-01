@@ -29,7 +29,11 @@ import Flow from '@/models/flow'
 import type User from '@/models/user'
 import { lookupStepDefinition } from '@/services/step-definition'
 
-import { addMrfActions, MrfStageStepsError } from './add-mrf-actions'
+import {
+  addMrfActions,
+  assertMrfActionsWithinLimits,
+  MrfStageStepsError,
+} from './add-mrf-actions'
 import { fetchPublicForm } from './fetch-public-form'
 import {
   getMrfExecutionPaths,
@@ -313,6 +317,9 @@ export async function createFlowWithStepsService({
   // An MRF pipe's actions wait until its stage steps exist, because the stage
   // steps are inserted straight after the trigger.
   const stepsToInsert = mrfWorkflow ? steps.slice(0, 1) : steps
+  if (mrfWorkflow) {
+    assertMrfActionsWithinLimits(steps.slice(1))
+  }
 
   const flow = await Flow.transaction(async (trx) => {
     const createdFlow = await Flow.query(trx).insertAndFetch({

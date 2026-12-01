@@ -1,5 +1,6 @@
 import { isIfThenStep } from '@/apps/toolbox/common/constants'
 import { UserFacingError } from '@/errors/user-facing-error'
+import { assertStepParametersWithinLimits } from '@/helpers/step-parameter-limits'
 import Step from '@/models/step'
 import type User from '@/models/user'
 
@@ -35,6 +36,24 @@ interface Tail {
 const MAX_ATTEMPTS = 3
 // Postgres serialization_failure, raised when a concurrent edit conflicts.
 const SERIALIZATION_FAILURE = '40001'
+
+/**
+ * Checks each action's parameters as addMrfActions will store them.
+ *
+ * IMPORTANT: addMrfActions runs after the pipe commits, so a rejection there leaves a partial pipe.
+ */
+export function assertMrfActionsWithinLimits(actions: McpStepInput[]): void {
+  let ifThenCount = 0
+  for (const action of actions) {
+    assertStepParametersWithinLimits({
+      ...(isIfThenStep(action) && {
+        depth: 0,
+        branchName: `Branch ${++ifThenCount}`,
+      }),
+      ...action.parameters,
+    })
+  }
+}
 
 /**
  * Adds a create_pipe request's actions to a pipe whose MRF stage steps
