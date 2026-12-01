@@ -1,5 +1,5 @@
 import { BadUserInputError } from '@/errors/graphql-errors'
-import App from '@/models/app'
+import { throwIfSystemAddedApp } from '@/helpers/system-added-connection'
 import Connection from '@/models/connection'
 import FlowConnections from '@/models/flow-connections'
 
@@ -16,7 +16,10 @@ const createConnection: NonNullable<
     throw new BadUserInputError('Missing input')
   }
 
-  await App.findOneByKey(input.key)
+  await throwIfSystemAddedApp(
+    input.key,
+    'Connections for this app cannot be added manually',
+  )
 
   const flow = await context.currentUser
     .withAccessibleFlows({ requiredRole: 'editor' })
