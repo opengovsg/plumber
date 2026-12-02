@@ -20,7 +20,8 @@ const STEP = {
   appKey: 'postman',
   key: 'sendTransactionalEmail',
 } as IStep
-const FLOW = { id: 'flow-1', role: 'owner', steps: [STEP] } as IFlow
+const FLOW_ID = '11111111-1111-4111-8111-111111111111'
+const FLOW = { id: FLOW_ID, role: 'owner', steps: [STEP] } as IFlow
 
 function OpenStepDrawer() {
   const { setCurrentStepId, onDrawerOpen } = useContext(EditorContext)
@@ -32,10 +33,13 @@ function OpenStepDrawer() {
 }
 
 function eventProperties() {
-  return (
-    addEditorEventContext({ uuid: 'uuid-1', event: 'click', properties: {} })
-      ?.properties ?? {}
-  )
+  const { $pathname: _pathname, ...rest } =
+    addEditorEventContext({
+      uuid: 'uuid-1',
+      event: 'click',
+      properties: { $pathname: `/editor/${FLOW_ID}` },
+    })?.properties ?? {}
+  return rest
 }
 
 let container: HTMLDivElement
@@ -84,7 +88,7 @@ describe('EditorProvider event context', () => {
     })
 
     expect(eventProperties()).toEqual({
-      flow_id: 'flow-1',
+      flow_id: FLOW_ID,
       step_id: 'step-1',
       step_app_key: 'postman',
       step_action_key: 'sendTransactionalEmail',
@@ -94,6 +98,7 @@ describe('EditorProvider event context', () => {
       root.unmount()
     })
 
-    expect(eventProperties()).toEqual({})
+    // The URL still names the pipe, but the drawer step is gone.
+    expect(eventProperties()).toEqual({ flow_id: FLOW_ID })
   })
 })

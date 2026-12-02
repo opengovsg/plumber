@@ -13,17 +13,27 @@ import {
   setEditorEventStep,
 } from '../editor-event-context'
 
+const FLOW_ID = '11111111-1111-4111-8111-111111111111'
+const OTHER_FLOW_ID = '22222222-2222-4222-8222-222222222222'
+const CANVAS = `/editor/${FLOW_ID}`
+
 function makeEvent(
   properties: CaptureResult['properties'] = {},
   event = '$autocapture',
+  pathname = CANVAS,
 ): CaptureResult {
-  return { uuid: 'uuid-1', event, properties }
+  return {
+    uuid: 'uuid-1',
+    event,
+    properties: { $pathname: pathname, ...properties },
+  }
 }
 
 function propertiesOf(event: CaptureResult): CaptureResult['properties'] {
   const result = addEditorEventContext(event)
   expect(result).not.toBeNull()
-  return result?.properties ?? {}
+  const { $pathname: _pathname, ...rest } = result?.properties ?? {}
+  return rest
 }
 
 const STEP = { id: 'step-1', appKey: 'postman', key: 'sendTransactionalEmail' }
@@ -35,77 +45,109 @@ afterEach(() => {
 })
 
 describe('addEditorEventContext', () => {
-  it('leaves events untouched when no context is set', () => {
-    expect(propertiesOf(makeEvent({ $current_url: '/flows' }))).toEqual({
-      $current_url: '/flows',
-    })
+  it('leaves events off the editor untouched', () => {
+    setEditorEventFlow(FLOW_ID)
+    setEditorEventStep(STEP)
+
+    expect(propertiesOf(makeEvent({}, '$pageview', '/flows'))).toEqual({})
+    expect(propertiesOf(makeEvent({}, '$pageview', '/editor/ai'))).toEqual({})
   })
 
   it('adds the pipe and the open step', () => {
-    setEditorEventFlow('flow-1')
+    setEditorEventFlow(FLOW_ID)
     setEditorEventStep(STEP)
 
     expect(propertiesOf(makeEvent())).toEqual({
-      flow_id: 'flow-1',
+      flow_id: FLOW_ID,
       step_id: 'step-1',
       step_app_key: 'postman',
       step_action_key: 'sendTransactionalEmail',
     })
   })
 
-  it('omits a step app or action that is not chosen yet', () => {
-    setEditorEventStep({ id: 'step-1', appKey: undefined, key: undefined })
-
-    expect(propertiesOf(makeEvent())).toEqual({ step_id: 'step-1' })
+  it('names the pipe from the URL before the editor sets its context', () => {
+    expect(propertiesOf(makeEvent({}, '$pageview'))).toEqual({
+      flow_id: FLOW_ID,
+    })
   })
 
-  it('stops adding context once cleared', () => {
-    setEditorEventFlow('flow-1')
+  it('drops the step and flags set for another pipe', () => {
+    setEditorEventFlow(OTHER_FLOW_ID)
+    setEditorEventStep(STEP)
+    setAiBuilderEventFlow(true)
+
+    expect(propertiesOf(makeEvent({}, '$pageview'))).toEqual({
+      flow_id: FLOW_ID,
+    })
+  })
+
+  it('names the pipe on its settings pages, without the drawer step', () => {
+    setEditorEventFlow(FLOW_ID)
+    setEditorEventStep(STEP)
+
+    expect(
+      propertiesOf(makeEvent({}, '$pageview', `${CANVAS}/notifications`)),
+    ).toEqual({ flow_id: FLOW_ID })
+  })
+
+  it('omits a step app or action that is not chosen yet', () => {
+    setEditorEventFlow(FLOW_ID)
+    setEditorEventStep({ id: 'step-1', appKey: undefined, key: undefined })
+
+    expect(propertiesOf(makeEvent())).toEqual({
+      flow_id: FLOW_ID,
+      step_id: 'step-1',
+    })
+  })
+
+  it('stops adding the step and flags once cleared', () => {
+    setEditorEventFlow(FLOW_ID)
     setEditorEventStep(STEP)
     setAiBuilderEventFlow(true)
     clearEditorEventStep()
 
     expect(propertiesOf(makeEvent())).toEqual({
-      flow_id: 'flow-1',
+      flow_id: FLOW_ID,
       is_ai_builder_flow: true,
       is_first_edit: true,
     })
 
-    clearEditorEventFlow()
     clearAiBuilderEventFlow()
 
-    expect(propertiesOf(makeEvent())).toEqual({})
+    expect(propertiesOf(makeEvent())).toEqual({ flow_id: FLOW_ID })
   })
 
   it('keeps a property the event already sets', () => {
-    setEditorEventFlow('flow-1')
+    setEditorEventFlow(FLOW_ID)
 
-    expect(propertiesOf(makeEvent({ flow_id: 'flow-2' }))).toEqual({
-      flow_id: 'flow-2',
+    expect(propertiesOf(makeEvent({ flow_id: OTHER_FLOW_ID }))).toEqual({
+      flow_id: OTHER_FLOW_ID,
     })
   })
 
   it('skips the open step when a card click names a different step', () => {
-    setEditorEventFlow('flow-1')
+    setEditorEventFlow(FLOW_ID)
     setEditorEventStep(STEP)
 
     expect(propertiesOf(makeEvent({ step_id: 'step-2' }))).toEqual({
-      flow_id: 'flow-1',
+      flow_id: FLOW_ID,
       step_id: 'step-2',
     })
   })
 
-  it('names the step a delete acted on, not the open one', () => {
-    setEditorEventFlow('flow-1')
-    setEditorEventStep(STEP)
+  it('keeps the pipe and step a delete names after the user navigates away', () => {
     const deleted = { id: 'step-2', appKey: 'tiles', key: 'createTileRow' }
 
     expect(
       propertiesOf(
-        makeEvent(getStepEventProperties(deleted), 'flow_step_deleted'),
+        makeEvent(
+          { flow_id: FLOW_ID, ...getStepEventProperties(deleted) },
+          'flow_step_deleted',
+          '/flows',
+        ),
       ),
     ).toEqual({
-      flow_id: 'flow-1',
+      flow_id: FLOW_ID,
       step_id: 'step-2',
       step_app_key: 'tiles',
       step_action_key: 'createTileRow',
@@ -113,13 +155,13 @@ describe('addEditorEventContext', () => {
   })
 
   it('leaves replay snapshots untouched', () => {
-    setEditorEventFlow('flow-1')
+    setEditorEventFlow(FLOW_ID)
 
     expect(propertiesOf(makeEvent({}, '$snapshot'))).toEqual({})
   })
 
   it('returns the event unchanged instead of throwing', () => {
-    setEditorEventFlow('flow-1')
+    setEditorEventFlow(FLOW_ID)
     const broken = new Proxy(
       {},
       {
@@ -128,7 +170,11 @@ describe('addEditorEventContext', () => {
         },
       },
     )
-    const event = makeEvent(broken)
+    const event: CaptureResult = {
+      uuid: 'uuid-1',
+      event: '$autocapture',
+      properties: broken,
+    }
 
     expect(addEditorEventContext(event)).toBe(event)
   })

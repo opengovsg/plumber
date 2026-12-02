@@ -30,6 +30,9 @@ if (projectToken && host) {
   })
   // Confetti reads this global to attach the PostHog distinct id to survey responses.
   window.posthog = posthog
+  // Older releases saved these with posthog.register, so browsers that ran them still send them on every event.
+  posthog.unregister('is_ai_builder_flow')
+  posthog.unregister('is_first_edit')
 }
 
 export default posthog

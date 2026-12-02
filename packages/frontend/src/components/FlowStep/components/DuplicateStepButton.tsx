@@ -64,8 +64,11 @@ export default function DuplicateStepButton(props: DuplicateStepButtonProps) {
     })
 
     const newStep = createdStep.data.createStep
-    // The source step, since the copy has the same app and action.
-    posthog.capture('flow_step_duplicated', getStepEventProperties(step))
+    // The source step, which has the copy's app and action. The pipe is the one clicked, since the user may have left it meanwhile.
+    posthog.capture('flow_step_duplicated', {
+      flow_id: flow.id,
+      ...getStepEventProperties(step),
+    })
     setCurrentStepId(newStep.id)
     onDrawerOpen()
   }, [flow, step, createStep, setCurrentStepId, onDrawerOpen, posthog])

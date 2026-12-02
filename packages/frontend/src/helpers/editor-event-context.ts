@@ -86,6 +86,17 @@ function fillMissing(
   }
 }
 
+const EDITOR_PATH =
+  /^\/editor\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(\/[^/]+)?\/?$/i
+
+// The canvas is the pipe page itself, not a settings page such as /share.
+function readEditorPath(
+  pathname: unknown,
+): { flowId: string; isCanvas: boolean } | null {
+  const match = typeof pathname === 'string' ? EDITOR_PATH.exec(pathname) : null
+  return match ? { flowId: match[1], isCanvas: match[2] === undefined } : null
+}
+
 export const addEditorEventContext: BeforeSendFn = (event) => {
   // IMPORTANT: posthog drops the event if this throws.
   try {
@@ -94,15 +105,26 @@ export const addEditorEventContext: BeforeSendFn = (event) => {
       return event
     }
     const properties: Record<string, unknown> = { ...event.properties }
-    fillMissing(properties, flowContext)
-    // A step card click names its own step, which may not be the open one.
-    if (
-      properties.step_id === undefined ||
-      properties.step_id === stepContext?.step_id
-    ) {
-      fillMissing(properties, stepContext)
+    const path = readEditorPath(
+      properties.$pathname ?? window.location.pathname,
+    )
+    if (!path) {
+      return event
     }
-    fillMissing(properties, aiBuilderContext)
+    if (properties.flow_id === undefined) {
+      properties.flow_id = path.flowId
+    }
+    // IMPORTANT: posthog captures a navigation's $pageview before React effects run, so context set for another page is stale.
+    if (path.isCanvas && flowContext?.flow_id === path.flowId) {
+      // A step card click names its own step, which may not be the open one.
+      if (
+        properties.step_id === undefined ||
+        properties.step_id === stepContext?.step_id
+      ) {
+        fillMissing(properties, stepContext)
+      }
+      fillMissing(properties, aiBuilderContext)
+    }
     return { ...event, properties }
   } catch {
     return event

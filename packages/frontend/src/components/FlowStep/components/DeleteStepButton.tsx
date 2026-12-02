@@ -112,7 +112,11 @@ export default function DeleteStepButton(props: DeleteStepButtonProps) {
       await client.refetchQueries({
         include: [GET_FLOW, GET_TEST_EXECUTION_STEPS],
       })
-      posthog.capture('flow_step_deleted', getStepEventProperties(step))
+      // The user may have left this pipe while the delete was pending.
+      posthog.capture('flow_step_deleted', {
+        flow_id: flow.id,
+        ...getStepEventProperties(step),
+      })
 
       // NOTE: this ensures that the drawer is closed and step headers
       // return to the original width when the drawer is closed
