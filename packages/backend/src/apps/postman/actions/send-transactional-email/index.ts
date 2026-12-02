@@ -2,8 +2,6 @@ import {
   MAX_TABLE_VARIABLE_BYTES_PER_STEP,
   MAX_TABLE_VARIABLE_COLUMNS,
   MAX_TABLE_VARIABLE_ROWS,
-} from '@plumber/shared'
-import {
   MAX_TOTAL_ATTACHMENT_SIZE_MB,
   SES_BLOCKED_EXTENSIONS,
 } from '@plumber/shared'
