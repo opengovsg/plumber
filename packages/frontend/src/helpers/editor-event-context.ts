@@ -48,16 +48,28 @@ export function clearAiBuilderEventFlow(): void {
   aiBuilderContext = null
 }
 
+// An event about a step the user acted on names it, so the open drawer's step does not stand in.
+export function getStepEventProperties(
+  step: Pick<IStep, 'id' | 'appKey' | 'key'>,
+): StepContext {
+  return {
+    step_id: step.id,
+    step_app_key: step.appKey ?? undefined,
+    step_action_key: step.key ?? undefined,
+  }
+}
+
 // PostHog autocapture turns each `data-ph-capture-attribute-<name>` on the
 // clicked element or its ancestors into a `<name>` event property.
 export function getStepCaptureAttributes(
   step: Pick<IStep, 'id' | 'appKey' | 'key'>,
 ): Record<string, string | undefined> {
-  return {
-    'data-ph-capture-attribute-step_id': step.id,
-    'data-ph-capture-attribute-step_app_key': step.appKey ?? undefined,
-    'data-ph-capture-attribute-step_action_key': step.key ?? undefined,
-  }
+  return Object.fromEntries(
+    Object.entries(getStepEventProperties(step)).map(([name, value]) => [
+      `data-ph-capture-attribute-${name}`,
+      value,
+    ]),
+  )
 }
 
 function fillMissing(

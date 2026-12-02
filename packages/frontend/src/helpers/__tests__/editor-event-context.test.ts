@@ -6,6 +6,8 @@ import {
   clearAiBuilderEventFlow,
   clearEditorEventFlow,
   clearEditorEventStep,
+  getStepCaptureAttributes,
+  getStepEventProperties,
   setAiBuilderEventFlow,
   setEditorEventFlow,
   setEditorEventStep,
@@ -93,6 +95,23 @@ describe('addEditorEventContext', () => {
     })
   })
 
+  it('names the step a delete acted on, not the open one', () => {
+    setEditorEventFlow('flow-1')
+    setEditorEventStep(STEP)
+    const deleted = { id: 'step-2', appKey: 'tiles', key: 'createTileRow' }
+
+    expect(
+      propertiesOf(
+        makeEvent(getStepEventProperties(deleted), 'flow_step_deleted'),
+      ),
+    ).toEqual({
+      flow_id: 'flow-1',
+      step_id: 'step-2',
+      step_app_key: 'tiles',
+      step_action_key: 'createTileRow',
+    })
+  })
+
   it('leaves replay snapshots untouched', () => {
     setEditorEventFlow('flow-1')
 
@@ -112,5 +131,15 @@ describe('addEditorEventContext', () => {
     const event = makeEvent(broken)
 
     expect(addEditorEventContext(event)).toBe(event)
+  })
+})
+
+describe('getStepCaptureAttributes', () => {
+  it('names each attribute after the event property it becomes', () => {
+    expect(getStepCaptureAttributes(STEP)).toEqual({
+      'data-ph-capture-attribute-step_id': 'step-1',
+      'data-ph-capture-attribute-step_app_key': 'postman',
+      'data-ph-capture-attribute-step_action_key': 'sendTransactionalEmail',
+    })
   })
 })
