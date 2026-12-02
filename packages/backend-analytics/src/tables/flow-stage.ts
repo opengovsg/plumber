@@ -19,6 +19,7 @@ const flowStageRowSchema = z.object({
   creator_user_id: z.string().nullable(),
   creation_path: z.enum(['duplicate', 'template', 'ai', 'manual']).nullable(),
   template_id: z.string().nullable(),
+  duplicated_from_flow_id: z.string().nullable(),
   created_at: z.date(),
   updated_at: z.date(),
   published_at: z.date().nullable(),
@@ -44,6 +45,7 @@ type FlowWithStage = BaseFlow & {
   creatorUserId: string | null
   creationPath: string | null
   templateId: string | null
+  duplicatedFromFlowId: string | null
   createdByAi: boolean
   aiTraceId: string | null
 }
@@ -57,6 +59,7 @@ export function toFlowStageRow(flow: FlowWithStage): unknown {
     creator_user_id: flow.creatorUserId,
     creation_path: flow.creationPath,
     template_id: flow.templateId,
+    duplicated_from_flow_id: flow.duplicatedFromFlowId,
     created_at: flow.createdAt,
     updated_at: flow.updatedAt,
     published_at: flow.publishedAt ?? null,
@@ -87,6 +90,9 @@ function fetchFlowPage(
       db.raw(CREATION_PATH_SQL, [DUPLICATE_TRACKED_FROM]),
       db.raw(
         "flows.config -> 'templateConfig' ->> 'templateId' AS template_id",
+      ),
+      db.raw(
+        "flows.config ->> 'duplicatedFromFlowId' AS duplicated_from_flow_id",
       ),
       db.raw(
         "coalesce(jsonb_typeof(flows.config -> 'aiBuilderConfig') = 'object', false) AS created_by_ai",
@@ -137,6 +143,7 @@ export const flowStageTable: SilverChangeTable<FlowStageRow> = {
     creator_user_id: 'STRING',
     creation_path: 'STRING',
     template_id: 'STRING',
+    duplicated_from_flow_id: 'STRING',
     created_at: 'TIMESTAMP',
     updated_at: 'TIMESTAMP',
     published_at: 'TIMESTAMP',

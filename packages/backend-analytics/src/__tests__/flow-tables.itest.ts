@@ -137,10 +137,14 @@ describe('pipe tables against the migrated schema', () => {
     })
     expect(byId.get(COPY_FLOW)).toMatchObject({
       creation_path: 'duplicate',
+      duplicated_from_flow_id: AI_FLOW,
       owner_user_id: NEW_OWNER,
       creator_user_id: CREATOR,
     })
-    expect(byId.get(MANUAL_FLOW)?.creation_path).toBe('manual')
+    expect(byId.get(MANUAL_FLOW)).toMatchObject({
+      creation_path: 'manual',
+      duplicated_from_flow_id: null,
+    })
     expect(byId.get(OLD_FLOW)?.creation_path).toBeNull()
   })
 
