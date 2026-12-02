@@ -1083,6 +1083,12 @@ importers:
         specifier: ^1.0.2
         version: 1.7.0
 
+  tools/posthog-views:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.6
+
   tools/seeds:
     dependencies:
       dotenv:

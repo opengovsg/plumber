@@ -33,7 +33,8 @@
     "login:e2e": "node scripts/with-human-dev-env.mjs --env e2e pnpm --filter @plumber/e2e run login",
     "login:e2e:local": "node scripts/with-human-dev-env.mjs --env e2e pnpm --filter @plumber/e2e run login:local",
     "prompt": "node scripts/with-human-dev-env.mjs node tools/langfuse/prompt.mjs",
-    "prompts:clone": "bash tools/langfuse/clone-prompts.sh"
+    "prompts:clone": "bash tools/langfuse/clone-prompts.sh",
+    "views:push": "node scripts/with-human-dev-env.mjs node tools/posthog-views/push.mjs"
   },
   "devDependencies": {
     "@1password/sdk": "0.5.0",
