@@ -21,7 +21,6 @@ const flowAccessRowSchema = z.object({
 export type FlowAccessRow = z.infer<typeof flowAccessRowSchema>
 
 type CollaboratorOnFlow = BaseFlowCollaborator & {
-  flowUpdatedAt: string
   flowDeletedAt: string | null
 }
 
@@ -72,7 +71,10 @@ export function toCollaboratorAccessRow(
     role: collaborator.role,
     created_at: collaborator.createdAt,
     // The pipe's deletion changes this row, so the later stamp orders it.
-    updated_at: laterOf(collaborator.updatedAt, collaborator.flowUpdatedAt),
+    updated_at: laterOf(
+      collaborator.updatedAt,
+      collaborator.flowDeletedAt ?? collaborator.updatedAt,
+    ),
     deleted_at: earlierOf(collaborator.deletedAt, collaborator.flowDeletedAt),
   }
 }
@@ -114,7 +116,6 @@ function fetchCollaboratorPage(
       'flow_collaborators.created_at',
       'flow_collaborators.updated_at',
       'flow_collaborators.deleted_at',
-      'flows.updated_at as flow_updated_at',
       'flows.deleted_at as flow_deleted_at',
     )
     .whereRaw(
@@ -123,19 +124,13 @@ function fetchCollaboratorPage(
     )
     .orderBy(['flow_collaborators.flow_id', 'flow_collaborators.user_id'])
     .limit(pageSize)
+  // IMPORTANT: a nested where callback starts a builder without withSoftDeleted, which hides removed collaborators.
+  // Only a pipe's deletion changes its collaborator rows, so an ordinary edit re-sends none.
   if (window) {
-    query.where((changed) =>
-      changed
-        .where((own) =>
-          own
-            .where('flow_collaborators.updated_at', '>=', window.start)
-            .where('flow_collaborators.updated_at', '<', window.end),
-        )
-        .orWhere((pipe) =>
-          pipe
-            .where('flows.updated_at', '>=', window.start)
-            .where('flows.updated_at', '<', window.end),
-        ),
+    query.whereRaw(
+      `((flow_collaborators.updated_at >= ? AND flow_collaborators.updated_at < ?)
+        OR (flows.deleted_at >= ? AND flows.deleted_at < ?))`,
+      [window.start, window.end, window.start, window.end],
     )
   }
   return query.castTo<CollaboratorOnFlow[]>()

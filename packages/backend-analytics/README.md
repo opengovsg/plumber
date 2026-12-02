@@ -79,12 +79,12 @@ The backend logger keeps every enumerable error field (`errorFields: 'all'`) and
 
 These tables write day files the same way as [flow_step](#flow_step), under the same rules and known gaps. A row's current state is its row with the latest `day`, then the latest `updated_at`.
 
-| Table                | Key                    | Changes when                                                                             |
-| -------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
-| `flow_transfer`      | `transfer_id`          | A transfer is requested, approved or rejected.                                           |
-| `flow_stage`         | `flow_id`              | The pipe is edited, published, turned on or off, deleted, or transferred to a new owner. |
-| `flow_access`        | `access_id`            | The pipe changes, or a collaborator is added, changes role or is removed.                |
-| `flow_ai_suggestion` | `flow_id` + `position` | The pipe changes. The file then holds the pipe's whole list.                             |
+| Table                | Key                    | Changes when                                                                                                                  |
+| -------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `flow_transfer`      | `transfer_id`          | A transfer is requested, approved or rejected.                                                                                |
+| `flow_stage`         | `flow_id`              | The pipe is edited, published, turned on or off, deleted, or transferred to a new owner.                                      |
+| `flow_access`        | `access_id`            | The owner row when the pipe changes. A collaborator row when it is added, changes role or is removed, or its pipe is deleted. |
+| `flow_ai_suggestion` | `flow_id` + `position` | The pipe changes. The file then holds the pipe's whole list.                                                                  |
 
 Approving a transfer patches the pipe's owner, so `flow_stage` re-exports the pipe with its new `owner_user_id` and `creator_user_id`. `flow_stage` has no first-test or first-run columns. Views take them from `execution_daily`. `duplicated_from_flow_id` is the pipe a copy was made from. Copies made before 3 Nov have none. Bump a table's `version` when its columns or query change. The next night writes a full copy of that table.
 

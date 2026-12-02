@@ -124,6 +124,14 @@ describe('pipe tables against the migrated schema', () => {
         updated_by: NEW_OWNER,
         deleted_at: new Date('2026-11-13T00:00:00.000Z'),
       },
+      // Unchanged since October, on a pipe edited on 10 Nov.
+      {
+        flow_id: MANUAL_FLOW,
+        user_id: VIEWER,
+        role: 'viewer',
+        updated_by: CREATOR,
+        updated_at: new Date('2026-10-01T00:00:00.000Z'),
+      },
     ])
   })
 
@@ -220,10 +228,24 @@ describe('pipe tables against the migrated schema', () => {
       await readPages(fetchFlowAccessPages(db, sgtDayWindow('2026-11-10')))
     ).flat()
 
+    // The edit to MANUAL_FLOW re-sends its owner row, not its unchanged viewer.
     expect(rows.map((row) => row.access_id)).toEqual([
       ownerAccessId(MANUAL_FLOW),
       collaboratorAccessId(COPY_FLOW, EDITOR),
     ])
+  })
+
+  it('flow_access re-sends every collaborator of a pipe deleted that day', async () => {
+    const rows = (
+      await readPages(fetchFlowAccessPages(db, sgtDayWindow('2026-11-12')))
+    ).flat()
+
+    expect(rows.map((row) => row.access_id)).toEqual([
+      collaboratorAccessId(COPY_FLOW, NEW_OWNER),
+      collaboratorAccessId(COPY_FLOW, EDITOR),
+      collaboratorAccessId(COPY_FLOW, VIEWER),
+    ])
+    expect(rows.every((row) => row.deleted_at !== null)).toBe(true)
   })
 
   it('flow_access pages owners and collaborators without gaps', async () => {
@@ -236,7 +258,10 @@ describe('pipe tables against the migrated schema', () => {
         collaboratorAccessId(COPY_FLOW, NEW_OWNER),
         collaboratorAccessId(COPY_FLOW, EDITOR),
       ],
-      [collaboratorAccessId(COPY_FLOW, VIEWER)],
+      [
+        collaboratorAccessId(COPY_FLOW, VIEWER),
+        collaboratorAccessId(MANUAL_FLOW, VIEWER),
+      ],
     ])
   })
 
