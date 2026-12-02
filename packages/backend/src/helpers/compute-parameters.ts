@@ -1,4 +1,4 @@
-import type { TableRenderer } from '@plumber/shared'
+import { MAX_TABLE_VARIABLE_COLUMNS, type TableRenderer } from '@plumber/shared'
 import type { IAction } from '@plumber/types'
 import get from 'lodash.get'
 
@@ -25,10 +25,15 @@ import Step from '../models/step'
 const variableRegExp =
   /({{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z-_ ]+)+(?:\|[a-fA-F0-9]+)?}})/g
 
-// Fits 100 M365 Excel column ids, which hex-encode header names of up to 255
-// characters. Saved modifiers peak at under 5,000 characters.
-const MAX_MODIFIER_HEX_LENGTH = 512 * 1024
 const TABLE_MODIFIER_HEX_PREFIX = hexEncode('table:')
+// M365 Excel column ids hex-encode header names of up to 255 characters, at
+// most 4 UTF-8 bytes each. They are the longest column ids.
+const MAX_COLUMN_ID_LENGTH = 255 * 4 * 2
+// Derived from the column limit, so raising it never rejects valid modifiers.
+// Each id and its comma are hex-encoded again inside the modifier.
+export const MAX_MODIFIER_HEX_LENGTH =
+  TABLE_MODIFIER_HEX_PREFIX.length +
+  MAX_TABLE_VARIABLE_COLUMNS * 2 * (MAX_COLUMN_ID_LENGTH + 1)
 
 // A symbol, so the flag is never saved with the step's data in or sent to the
 // frontend.
@@ -197,7 +202,7 @@ function findAndSubstituteVariables(
           // Handle FormSG tables where dataValue is a stringified JSON
           let tableData = dataValue
           const { renderer } = tableRenderContext
-          if (typeof dataValue === 'string' && !renderer.isLimitExceeded) {
+          if (typeof dataValue === 'string' && renderer.hasBudget) {
             const { parsedSources } = tableRenderContext
             if (!parsedSources.has(dataValue)) {
               try {

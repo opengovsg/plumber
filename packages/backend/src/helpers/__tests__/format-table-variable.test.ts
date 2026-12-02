@@ -357,4 +357,31 @@ describe('formatTable', () => {
       error: 'limit_exceeded',
     })
   })
+
+  it.each([
+    ['rows', { rows: new Array(2), columns: COLS }],
+    [
+      'columns',
+      { rows: ROWS, columns: Object.assign(new Array(2), { 0: COLS[0] }) },
+    ],
+  ])('returns invalid_structure for sparse %s', (_name, table) => {
+    expect(render(table, { selectedColumnIds: ['col1'] })).toMatchObject({
+      success: false,
+      error: 'invalid_structure',
+    })
+  })
+
+  it('has no budget left after a table exactly fills it', () => {
+    const table = { rows: ROWS, columns: COLS }
+    const rendered = render(table, { selectedColumnIds: ['col1'] })
+    const html = rendered.success ? rendered.html : ''
+    const renderer = createTableRenderer({
+      maxBytes: Buffer.byteLength(html),
+    })
+    expect(
+      render(table, { selectedColumnIds: ['col1'], renderer }).success,
+    ).toBe(true)
+    expect(renderer.hasBudget).toBe(false)
+    expect(renderer.isLimitExceeded).toBe(false)
+  })
 })

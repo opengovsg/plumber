@@ -1,11 +1,15 @@
 import { randomUUID } from 'crypto'
 
+import { MAX_TABLE_VARIABLE_COLUMNS } from '@plumber/shared'
 import type { IJSONObject } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
 import ExecutionStep from '@/models/execution-step'
 
-import computeParameters, { isTableLimitExceeded } from '../compute-parameters'
+import computeParameters, {
+  isTableLimitExceeded,
+  MAX_MODIFIER_HEX_LENGTH,
+} from '../compute-parameters'
 import { hexEncode } from '../hex-encoding'
 
 const randomStepID = randomUUID()
@@ -538,6 +542,26 @@ describe('compute parameters', () => {
       )
       expect(budgets).toHaveLength(3)
       expect(new Set(budgets).size).toBe(1)
+    })
+
+    it('accepts a modifier with the most columns of the longest column ids', () => {
+      const preprocessVariable = vi.fn((_key: string, value: unknown) => value)
+      const longestId = 'f'.repeat(255 * 4 * 2)
+      const ids = Array.from(
+        { length: MAX_TABLE_VARIABLE_COLUMNS },
+        (_, i) => `${i}`.padStart(3, '0') + longestId.slice(3),
+      )
+      const hex = hexEncode(`table:${ids.join(',')}`)
+      expect(hex.length).toBeLessThanOrEqual(MAX_MODIFIER_HEX_LENGTH)
+      computeParameters(
+        { body: `{{step.${randomStepID}.tableProp|${hex}}}` },
+        executionSteps,
+        preprocessVariable,
+      )
+      expect(preprocessVariable).toHaveBeenCalledWith(
+        'body',
+        expect.objectContaining({ selectedColumnIds: ids }),
+      )
     })
 
     it.each([

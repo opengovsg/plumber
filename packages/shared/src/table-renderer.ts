@@ -37,6 +37,8 @@ export interface TableRenderer {
   /** Fails the step for a table rejected before it reaches render. */
   markLimitExceeded(): void
   readonly isLimitExceeded: boolean
+  /** False once no further table can fit, so callers can skip parsing it. */
+  readonly hasBudget: boolean
 }
 
 interface TableRendererOptions {
@@ -155,22 +157,28 @@ function isTableData(
   if (!Array.isArray(rows) || !Array.isArray(columns)) {
     return false
   }
-  return (
-    columns.every(
-      (col) =>
-        typeof col === 'object' &&
-        col !== null &&
-        typeof col.id === 'string' &&
-        typeof col.name === 'string',
-    ) &&
-    rows.every(
-      (row) =>
-        typeof row === 'object' &&
-        row !== null &&
-        typeof row.data === 'object' &&
-        row.data !== null,
-    )
-  )
+  // IMPORTANT: for...of visits holes in sparse arrays, which every() skips.
+  for (const col of columns) {
+    if (
+      typeof col !== 'object' ||
+      col === null ||
+      typeof col.id !== 'string' ||
+      typeof col.name !== 'string'
+    ) {
+      return false
+    }
+  }
+  for (const row of rows) {
+    if (
+      typeof row !== 'object' ||
+      row === null ||
+      typeof row.data !== 'object' ||
+      row.data === null
+    ) {
+      return false
+    }
+  }
+  return true
 }
 
 export function createTableRenderer(
@@ -183,7 +191,8 @@ export function createTableRenderer(
   // Reused when one body references the same table many times.
   const preparedTables = new Map<object, PreparedTable | null>()
 
-  // The step fails on the first rejected table, so later tables skip all work.
+  // The step fails on the first rejected table, so later tables skip
+  // preparation and rendering.
   const limitExceeded = (message: string): TableRenderResult => {
     isLimitExceeded = true
     remainingBytes = 0
@@ -306,6 +315,9 @@ export function createTableRenderer(
     },
     get isLimitExceeded() {
       return isLimitExceeded
+    },
+    get hasBudget() {
+      return remainingBytes > 0
     },
   }
 }

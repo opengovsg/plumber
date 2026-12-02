@@ -17,7 +17,7 @@ import {
   renderTableVariableHtml,
 } from './tableVariableHtml'
 
-interface TableVariablePreviewData {
+export interface TableVariablePreviewData {
   columns: Array<{ id: string; name: string }>
   // All rows, so the preview matches the full table the email sends — not the
   // truncated `sampleRows` used by the in-editor pill.

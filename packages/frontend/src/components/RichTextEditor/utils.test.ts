@@ -4,7 +4,7 @@ import {
   MAX_TABLE_VARIABLE_ROWS,
 } from '@plumber/shared'
 import escapeHTML from 'escape-html'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { hexEncode } from '@/helpers/hex-encoding'
 import type { StepWithVariables, TableVariable } from '@/helpers/variables'
@@ -371,6 +371,42 @@ describe('substituteForPreview', () => {
         expect(substituteForPreview(makeInput('table:c1'), hugeInfo)).toEqual(
           OVER_LIMIT_NOTICE,
         )
+      })
+
+      describe('row adaptation', () => {
+        const token = `{{${TABLE_BASE_PATH}|${hexEncode('table:c1')}}}`
+        const infoWith = (rows: Array<Record<string, unknown>>) =>
+          new Map([
+            [
+              `{{${TABLE_BASE_PATH}}}`,
+              {
+                label: 'My table',
+                testRunValue: 'rows',
+                table: { columns: [{ id: 'c1', name: 'Name' }], rows },
+              },
+            ],
+          ]) as VariableInfoMap
+
+        it('adapts rows once when a table is referenced many times', () => {
+          const rows = [{ c1: 'x' }]
+          const mapSpy = vi.spyOn(rows, 'map')
+          const out = simpleSubstitute(token.repeat(3), infoWith(rows))
+          expect(out.match(/<table/g)).toHaveLength(3)
+          expect(mapSpy).toHaveBeenCalledTimes(1)
+        })
+
+        it('skips row adaptation once the budget runs out', () => {
+          const renderer = createTableRenderer({ maxBytes: 1 })
+          expect(
+            simpleSubstitute(token, infoWith([{ c1: 'x' }]), renderer),
+          ).toBe(OVER_LIMIT_NOTICE)
+          const rows = [{ c1: 'y' }]
+          const mapSpy = vi.spyOn(rows, 'map')
+          expect(simpleSubstitute(token, infoWith(rows), renderer)).toBe(
+            OVER_LIMIT_NOTICE,
+          )
+          expect(mapSpy).not.toHaveBeenCalled()
+        })
       })
 
       describe('byte counting', () => {

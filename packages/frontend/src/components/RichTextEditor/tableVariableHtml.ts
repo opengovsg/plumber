@@ -1,8 +1,12 @@
-import type { TableRenderer } from '@plumber/shared'
+import {
+  MAX_TABLE_VARIABLE_ROWS,
+  type TableRenderer,
+  type TableRow,
+} from '@plumber/shared'
 
 import { hexDecode } from '@/helpers/hex-encoding'
 
-import type { VariableInfoMap } from './utils'
+import type { TableVariablePreviewData, VariableInfoMap } from './utils'
 
 // The backend fails the step for these tables, so the preview says why.
 const TABLE_OVER_LIMIT_NOTICE =
@@ -15,6 +19,25 @@ export const HEX_MODIFIER_PATTERN = '[a-fA-F0-9]+'
 export const HEX_MODIFIER_SUFFIX_REGEX = new RegExp(
   `\\|(${HEX_MODIFIER_PATTERN})$`,
 )
+
+// One adapted object per source, so repeated references reuse the renderer's
+// cached preparation.
+const adaptedTables = new WeakMap<
+  TableVariablePreviewData,
+  { columns: TableVariablePreviewData['columns']; rows: TableRow[] }
+>()
+
+function adaptTable(tableData: TableVariablePreviewData) {
+  let adapted = adaptedTables.get(tableData)
+  if (!adapted) {
+    adapted = {
+      columns: tableData.columns,
+      rows: tableData.rows.map((data) => ({ data })),
+    }
+    adaptedTables.set(tableData, adapted)
+  }
+  return adapted
+}
 
 /**
  * Renders a table-variable node's `data-id` (e.g. `step.uuid.path|hexModifier`)
@@ -50,13 +73,12 @@ export function renderTableVariableHtml(
     .split(',')
     .filter(Boolean)
 
-  const result = renderer.render(
-    {
-      columns: tableData.columns,
-      rows: tableData.rows.map((data) => ({ data })),
-    },
-    selectedColumnIds,
-  )
+  // Checked before adapting rows, so a rejected table never walks its rows.
+  if (tableData.rows.length > MAX_TABLE_VARIABLE_ROWS || !renderer.hasBudget) {
+    renderer.markLimitExceeded()
+    return TABLE_OVER_LIMIT_NOTICE
+  }
+  const result = renderer.render(adaptTable(tableData), selectedColumnIds)
   if (result.success) {
     return result.html
   }
