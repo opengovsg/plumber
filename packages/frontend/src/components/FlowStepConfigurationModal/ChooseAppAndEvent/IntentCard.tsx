@@ -31,7 +31,6 @@ export default function IntentCard(props: IntentCardProps): JSX.Element {
 
   const uniqueLogoApps = getPreviewApps(apps)
   const previewApps = uniqueLogoApps.slice(0, MAX_PREVIEW_ICONS)
-  const hiddenCount = uniqueLogoApps.length - previewApps.length
 
   return (
     <Box
@@ -61,7 +60,7 @@ export default function IntentCard(props: IntentCardProps): JSX.Element {
           boxShadow: 'inset 0 0 0 2px var(--chakra-colors-primary-500)',
         }}
       >
-        <Flex flexDir="column" gap={1}>
+        <Flex flexDir="column" gap="2px">
           <Flex alignItems="center" gap={2}>
             <Text textStyle="subhead-1">{intent.title}</Text>
           </Flex>
@@ -85,19 +84,6 @@ export default function IntentCard(props: IntentCardProps): JSX.Element {
               hasBorder
             />
           ))}
-          {hiddenCount > 0 && (
-            <Flex
-              boxSize="30px"
-              alignItems="center"
-              justifyContent="center"
-              borderWidth="1px"
-              borderColor="base.divider.medium"
-              borderRadius="md"
-              bg="base.divider.subtle"
-            >
-              <Text textStyle="caption-1">{`+${hiddenCount}`}</Text>
-            </Flex>
-          )}
           <Icon
             as={BiChevronDown}
             boxSize={5}

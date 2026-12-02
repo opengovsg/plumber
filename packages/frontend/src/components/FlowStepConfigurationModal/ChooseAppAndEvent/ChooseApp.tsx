@@ -1,4 +1,5 @@
 import {
+  Box,
   Flex,
   Icon,
   InputGroup,
@@ -12,7 +13,14 @@ import {
 import { Input, ModalCloseButton } from '@opengovsg/design-system-react'
 import type { IAction, IApp, ITrigger } from '@plumber/types'
 import fuzzysort from 'fuzzysort'
-import { useCallback, useContext, useMemo, useState } from 'react'
+import {
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { BiSearch, BiSolidXCircle } from 'react-icons/bi'
 
 import * as URLS from '@/config/urls'
@@ -29,6 +37,8 @@ import AppRow from './AppRow'
 import FeedbackFooter from './FeedbackFooter'
 import IntentCard from './IntentCard'
 import ToolboxEvent from './ToolboxEvent'
+
+const BODY_PADDING_BOTTOM_PX = 16
 
 interface ChooseAppProps {
   apps: IApp[]
@@ -143,6 +153,16 @@ export default function ChooseApp(props: ChooseAppProps) {
     [showIntents, visibleApps],
   )
 
+  // Search results and expanded cards change the content height. Fixing the
+  // first measured height keeps the modal from resizing as the user types.
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [minBodyHeight, setMinBodyHeight] = useState<number>()
+  useLayoutEffect(() => {
+    if (showIntents && minBodyHeight === undefined && contentRef.current) {
+      setMinBodyHeight(contentRef.current.offsetHeight + BODY_PADDING_BOTTOM_PX)
+    }
+  }, [showIntents, minBodyHeight])
+
   const renderApp = (app: IApp, variant: 'card' | 'list' = 'card') => {
     // For toolbox app specifically, show all the toolbox actions
     if (app.key === TOOLBOX_APP_KEY) {
@@ -232,13 +252,21 @@ export default function ChooseApp(props: ChooseAppProps) {
        * to the next page */}
       <ModalBody
         pt={0}
-        pb={6}
+        pb={4}
+        // Capped so a short window scrolls instead of clipping the modal.
+        h={
+          minBodyHeight
+            ? `min(${minBodyHeight}px, calc(92vh - 176px))`
+            : undefined
+        }
+        flex={minBodyHeight ? 'none' : undefined}
         // Fades rows out at the bottom edge instead of cutting them off.
         sx={{
           maskImage:
-            'linear-gradient(to bottom, black calc(100% - 24px), transparent)',
+            'linear-gradient(to bottom, black calc(100% - 16px), transparent)',
         }}
       >
+        <Box ref={contentRef}>
         <Flex flexDir="column" gap={3}>
           {visibleApps.length === 0 ? (
             <SearchEmptyState
@@ -279,6 +307,7 @@ export default function ChooseApp(props: ChooseAppProps) {
           )}
         </Flex>
         {visibleApps.length > 0 && <FeedbackFooter inline />}
+        </Box>
       </ModalBody>
     </>
   )

@@ -51,25 +51,20 @@ function FlowStepConfigurationModalContent({
 }
 
 function FlowStepConfigurationModalShell({
-  isTrigger,
   onClose,
 }: {
-  isTrigger: boolean
   onClose: () => void
 }): JSX.Element {
   const { modalState } = useContext(FlowStepConfigurationContext)
 
-  // A fixed height keeps the panel from resizing as search results change.
-  const hasFixedHeight = !isTrigger && modalState.currentScreen === 'choose-app'
-
   return (
     <ModalContent
       maxW="600px"
-      h={hasFixedHeight ? 'min(600px, 85vh)' : 'auto'}
-      maxH="min(600px, 85vh)"
+      maxH="min(720px, 92vh)"
       overflow="hidden"
       borderRadius="lg"
-      py={8}
+      pt={8}
+      pb={modalState.currentScreen === 'choose-app' ? 4 : 8}
       position="relative"
     >
       <FlowStepConfigurationModalContent onClose={onClose} />
@@ -80,10 +75,8 @@ function FlowStepConfigurationModalShell({
 
 // Later screens hold unsaved input, so only the app list closes on an outside click.
 function FlowStepConfigurationModalFrame({
-  isTrigger,
   onClose,
 }: {
-  isTrigger: boolean
   onClose: () => void
 }): JSX.Element {
   const { modalState } = useContext(FlowStepConfigurationContext)
@@ -99,7 +92,7 @@ function FlowStepConfigurationModalFrame({
       autoFocus={false}
     >
       <ModalOverlay bg="base.canvas.overlay" />
-      <FlowStepConfigurationModalShell isTrigger={isTrigger} onClose={onClose} />
+      <FlowStepConfigurationModalShell onClose={onClose} />
     </Modal>
   )
 }
@@ -135,7 +128,7 @@ export default function FlowStepConfigurationModal(
       anchorPlacement={anchorPlacement}
       step={step}
     >
-      <FlowStepConfigurationModalFrame isTrigger={isTrigger} onClose={onClose} />
+      <FlowStepConfigurationModalFrame onClose={onClose} />
     </FlowStepConfigurationContextProvider>
   )
 }
