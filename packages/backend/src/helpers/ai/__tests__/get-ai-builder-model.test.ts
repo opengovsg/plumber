@@ -87,16 +87,13 @@ describe('getAiBuilderModel', () => {
         mocks.appConfig.isDev = true
       },
     ],
-  ])(
-    'records no exposure when %s',
-    async (_label, setup: () => void) => {
-      setup()
-      mocks.getFeatureFlag.mockResolvedValue('haiku')
+  ])('records no exposure when %s', async (_label, setup: () => void) => {
+    setup()
+    mocks.getFeatureFlag.mockResolvedValue('haiku')
 
-      const result = await getAiBuilderModel('user-1')
+    const result = await getAiBuilderModel('user-1')
 
-      expect(mocks.getFeatureFlag).not.toHaveBeenCalled()
-      expect(result.variant).toBe('control')
-    },
-  )
+    expect(mocks.getFeatureFlag).not.toHaveBeenCalled()
+    expect(result.variant).toBe('control')
+  })
 })

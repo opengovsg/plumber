@@ -31,7 +31,10 @@ async function evaluateVariant(
   let timeout: NodeJS.Timeout | undefined
   try {
     const value = await Promise.race([
-      posthogClient.getFeatureFlag(AI_BUILDER_MODEL_EXPERIMENT_FLAG, distinctId),
+      posthogClient.getFeatureFlag(
+        AI_BUILDER_MODEL_EXPERIMENT_FLAG,
+        distinctId,
+      ),
       new Promise<undefined>((resolve) => {
         timeout = setTimeout(() => resolve(undefined), FLAG_TIMEOUT_MS)
       }),
