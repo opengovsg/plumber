@@ -8,6 +8,7 @@ import {
   CreateRowInput,
   CreateRowsInput,
   DeleteRowsInput,
+  FirstMatchingRow,
   PatchRowInput,
   TableRowFilter,
   TableRowFilterOperator,
@@ -264,12 +265,51 @@ function addFiltersToQuery(
   }
 }
 
+export const findFirstMatchingRow = async ({
+  tableId,
+  filters,
+  order = 'asc',
+  scanLimit,
+}: {
+  tableId: string
+  filters?: TableRowFilter[]
+  order?: 'asc' | 'desc'
+  scanLimit?: number
+}): Promise<FirstMatchingRow | null> => {
+  const matches = tilesClient(tableId).select('rowId')
+  if (filters) {
+    addFiltersToQuery(matches, filters)
+  }
+  if (scanLimit) {
+    matches.orderBy('rowId', order).limit(scanLimit)
+  }
+  try {
+    // One statement keeps the count consistent with the returned row.
+    const row = await tilesClient
+      .from(matches.as('matches'))
+      .select(
+        'rowId',
+        tilesClient.raw('count(*) over () as ??', ['matchCount']),
+      )
+      .orderBy('rowId', order)
+      .first()
+    if (!row) {
+      return null
+    }
+    return { rowId: row.rowId, matchCount: Number(row.matchCount) }
+  } catch (e: unknown) {
+    logger.error(e)
+    throw e
+  }
+}
+
 export const getTableRows = async ({
   tableId,
   columnIds,
   filters,
   order = 'asc',
   scanLimit,
+  maxRows,
   stringifiedCursor,
 }: {
   tableId: string
@@ -280,17 +320,25 @@ export const getTableRows = async ({
    * Optional limit on the total number of rows scanned.
    */
   scanLimit?: number
+  /**
+   * Bounds memory when the caller uses only the first few rows.
+   */
+  maxRows?: number
   stringifiedCursor?: string
 }): Promise<{
   rows: TableRowOutput[]
   stringifiedCursor: string | null
 }> => {
+  if (stringifiedCursor && maxRows !== undefined) {
+    throw new Error('stringifiedCursor and maxRows cannot both be provided')
+  }
   const query = tilesClient(tableId).select(['rowId', ...(columnIds ?? [])])
   if (filters) {
     addFiltersToQuery(query, filters)
   }
-  if (scanLimit) {
-    query.limit(scanLimit)
+  const limit = Math.min(scanLimit || Infinity, maxRows ?? Infinity)
+  if (isFinite(limit)) {
+    query.limit(limit)
   }
   const offset = stringifiedCursor ? +stringifiedCursor : 0
   if (offset) {

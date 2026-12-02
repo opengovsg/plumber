@@ -147,6 +147,7 @@ const action: IRawAction = {
       filters,
       order: returnLastRowFirst ? 'desc' : 'asc',
       scanLimit,
+      maxRows: FIND_MULTIPLE_ROWS_LIMIT,
     })
 
     const columnData: TileColumnMetadata[] = []
@@ -160,13 +161,11 @@ const action: IRawAction = {
         })
       })
 
-    const slicedRows = rows.slice(0, FIND_MULTIPLE_ROWS_LIMIT)
-
     $.setActionItem({
       raw: {
-        rowsFound: slicedRows.length,
+        rowsFound: rows.length,
         data: {
-          rows: slicedRows,
+          rows,
           columns: columnData,
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },

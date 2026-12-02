@@ -48,6 +48,11 @@ export type TableRowFilter = {
 
 export type DatabaseType = 'pg' | 'ddb'
 
+export type FirstMatchingRow = {
+  rowId: string
+  matchCount: number
+}
+
 export interface TableOperations {
   createTableRow(input: CreateRowInput): Promise<TableRowItem>
   createTableRows(input: CreateRowsInput): Promise<string[]>
@@ -55,6 +60,12 @@ export interface TableOperations {
   patchTableRow(input: PatchRowInput): Promise<TableRowItem>
   deleteTableRows(input: DeleteRowsInput): Promise<void>
   getTableRowCount({ tableId }: { tableId: string }): Promise<number>
+  findFirstMatchingRow(params: {
+    tableId: string
+    filters?: TableRowFilter[]
+    order?: 'asc' | 'desc'
+    scanLimit?: number
+  }): Promise<FirstMatchingRow | null>
   getTableRows(params: {
     tableId: string
     columnIds?: string[]
@@ -62,6 +73,7 @@ export interface TableOperations {
     order?: 'asc' | 'desc'
     stringifiedCursor?: string | typeof DYNAMODB_DEFAULT_PAGINATION_CURSOR
     scanLimit?: number
+    maxRows?: number
   }): Promise<{
     rows: TableRowOutput[]
     stringifiedCursor?: string | null

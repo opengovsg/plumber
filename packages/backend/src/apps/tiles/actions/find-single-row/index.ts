@@ -135,14 +135,14 @@ const action: IRawAction = {
 
     const tableOperations = getTableOperations(table.db)
 
-    const { rows } = await tableOperations.getTableRows({
+    const firstMatch = await tableOperations.findFirstMatchingRow({
       tableId,
       filters,
       order: returnLastRow ? 'desc' : 'asc',
       scanLimit,
     })
 
-    if (!rows || !rows.length) {
+    if (!firstMatch) {
       const emptyRow = table.columns.reduce(
         (acc, c) => {
           acc[c.id] = ''
@@ -161,7 +161,7 @@ const action: IRawAction = {
       })
       return
     }
-    const rowIdToUse = rows[0].rowId
+    const rowIdToUse = firstMatch.rowId
 
     /**
      * We use raw row data instead of mapped column names as we want them to
@@ -183,7 +183,7 @@ const action: IRawAction = {
 
     $.setActionItem({
       raw: {
-        rowsFound: rows.length,
+        rowsFound: firstMatch.matchCount,
         rowId: rowIdToUse,
         row: rowToReturn.data,
       } satisfies FindSingleRowOutput,
