@@ -154,6 +154,27 @@ describe('addEditorEventContext', () => {
     })
   })
 
+  it('adds no context from the current pipe to an event that names another', () => {
+    setEditorEventFlow(FLOW_ID)
+    setEditorEventStep(STEP)
+    setAiBuilderEventFlow(true)
+    const deleted = { id: 'step-2', appKey: 'tiles', key: 'createTileRow' }
+
+    expect(
+      propertiesOf(
+        makeEvent(
+          { flow_id: OTHER_FLOW_ID, ...getStepEventProperties(deleted) },
+          'flow_step_deleted',
+        ),
+      ),
+    ).toEqual({
+      flow_id: OTHER_FLOW_ID,
+      step_id: 'step-2',
+      step_app_key: 'tiles',
+      step_action_key: 'createTileRow',
+    })
+  })
+
   it('leaves replay snapshots untouched', () => {
     setEditorEventFlow(FLOW_ID)
 

@@ -115,7 +115,12 @@ export const addEditorEventContext: BeforeSendFn = (event) => {
       properties.flow_id = path.flowId
     }
     // IMPORTANT: posthog captures a navigation's $pageview before React effects run, so context set for another page is stale.
-    if (path.isCanvas && flowContext?.flow_id === path.flowId) {
+    // An event that names another pipe, such as a delete that finished after the user moved on, keeps none of this pipe's context.
+    if (
+      path.isCanvas &&
+      flowContext?.flow_id === path.flowId &&
+      properties.flow_id === path.flowId
+    ) {
       // A step card click names its own step, which may not be the open one.
       if (
         properties.step_id === undefined ||
