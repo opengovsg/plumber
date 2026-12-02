@@ -2,6 +2,7 @@ import type { IJSONObject, IUserAddedConnectionAuth } from '@plumber/types'
 import { z, ZodError } from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
+import { isAllowedHeaderName } from '@/apps/custom-api/common/framing-headers'
 import { BadUserInputError } from '@/errors/graphql-errors'
 
 const CUSTOM_API_KEY = 'custom-api'
@@ -20,7 +21,9 @@ function serializeHeaders(value: unknown): string {
     return ''
   }
 
+  // The editor never shows stored headers, so users cannot delete the ones verifyCredentials now rejects.
   return Object.entries(value)
+    .filter(([key]) => isAllowedHeaderName(key))
     .map(([key, headerValue]) => `${key}=${String(headerValue)}`)
     .join('\n')
 }

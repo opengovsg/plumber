@@ -2,6 +2,10 @@ import { IGlobalVariable } from '@plumber/types'
 import { ZodError } from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
+import {
+  DISALLOWED_HEADERS_SOLUTION,
+  getDisallowedHeadersError,
+} from '../common/framing-headers'
 import { validateAuthData } from './auth-data'
 
 const verifyCredentials = async ($: IGlobalVariable) => {
@@ -30,6 +34,15 @@ const verifyCredentials = async ($: IGlobalVariable) => {
           },
           {} as Record<string, string>,
         )
+    }
+
+    const disallowedHeadersError = getDisallowedHeadersError(
+      Object.keys(headers),
+    )
+    if (disallowedHeadersError) {
+      throw new Error(
+        `${disallowedHeadersError}. ${DISALLOWED_HEADERS_SOLUTION}`,
+      )
     }
 
     await $.auth.set({

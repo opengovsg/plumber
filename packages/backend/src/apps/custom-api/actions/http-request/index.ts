@@ -16,6 +16,10 @@ import {
   RECURSIVE_WEBHOOK_ERROR,
   REDIRECT_STATUS_CODES,
 } from '../../common/constants'
+import {
+  DISALLOWED_HEADERS_SOLUTION,
+  getDisallowedHeadersError,
+} from '../../common/framing-headers'
 import { safeAxiosLookup } from '../../common/ip-resolver'
 import {
   getStaticSensitiveHeaderKeys,
@@ -54,6 +58,36 @@ async function requestWithDeadline(
   } finally {
     clearTimeout(timer)
   }
+}
+
+// Live runs strip these headers instead, so existing pipes keep running.
+function throwIfDisallowedHeaders($: IGlobalVariable) {
+  const rows = $.step.parameters.customHeaders
+  const stepHeaderNames = Array.isArray(rows)
+    ? rows
+        .map((row: { key?: string | null }) => row?.key?.trim() ?? '')
+        // requestSchema reports empty keys with its own error.
+        .filter((key: string) => key !== '')
+    : []
+  const connectionHeaders = $.auth?.data?.headers
+  const connectionHeaderNames =
+    connectionHeaders && typeof connectionHeaders === 'object'
+      ? Object.keys(connectionHeaders)
+      : []
+  const disallowedHeadersError = getDisallowedHeadersError([
+    ...stepHeaderNames,
+    ...connectionHeaderNames,
+  ])
+
+  if (!disallowedHeadersError) {
+    return
+  }
+
+  throw new StepError({
+    name: disallowedHeadersError,
+    solution: DISALLOWED_HEADERS_SOLUTION,
+    kind: 'config',
+  })
 }
 
 async function throwIfStaticSensitiveHeaders($: IGlobalVariable) {
@@ -339,6 +373,7 @@ const action: IRawAction = {
   },
 
   async testRun($) {
+    throwIfDisallowedHeaders($)
     await throwIfStaticSensitiveHeaders($)
     return run($)
   },

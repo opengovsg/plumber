@@ -114,6 +114,32 @@ describe('buildConnectionEditCandidate', () => {
     })
   })
 
+  it('drops disallowed stored Custom API headers when submitted headers are blank', () => {
+    const auth = createAuth([
+      {
+        key: 'headers',
+        label: 'Headers',
+        type: 'multiline',
+        required: false,
+      },
+    ])
+
+    expect(
+      buildConnectionEditCandidate({
+        appKey: 'custom-api',
+        auth,
+        storedData: {
+          headers: {
+            Host: 'other.example.com',
+            Authorization: 'Bearer old-token',
+            'X-A: b': 'c',
+          },
+        },
+        submittedData: { headers: '' },
+      }),
+    ).toEqual({ headers: 'Authorization=Bearer old-token' })
+  })
+
   it('uses new Custom API headers when provided', () => {
     const auth = createAuth([
       {

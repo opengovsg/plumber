@@ -192,6 +192,67 @@ describe('make http request', () => {
     expect(mocks.httpRequest).toHaveBeenCalled()
   })
 
+  it('fails check step with a config error when custom headers set framing headers', async () => {
+    $.step.parameters.method = 'POST'
+    $.step.parameters.url = 'http://test.local/endpoint'
+    $.step.parameters.customHeaders = [
+      { key: 'Accept', value: 'application/json' },
+      { key: 'content-length', value: '2' },
+      { key: 'Proxy-Authorization', value: 'Basic Zm9vOmJhcg==' },
+    ]
+
+    const error = await makeRequestAction.testRun!($).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(StepError)
+    expect(getName(error as StepError)).toBe(
+      'These headers are not allowed: "content-length", "Proxy-Authorization"',
+    )
+    expect((error as StepError).kind).toBe('config')
+    expect(mocks.httpRequest).not.toHaveBeenCalled()
+  })
+
+  it('fails check step with a config error when the connection sets framing headers', async () => {
+    $.step.parameters.method = 'GET'
+    $.step.parameters.url = 'http://test.local/endpoint'
+    $.auth.data = {
+      headers: { Authorization: 'Bearer abc', Host: 'other.example.com' },
+    }
+
+    const error = await makeRequestAction.testRun!($).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(StepError)
+    expect(getName(error as StepError)).toBe(
+      'These headers are not allowed: "Host"',
+    )
+    expect((error as StepError).kind).toBe('config')
+    expect(mocks.httpRequest).not.toHaveBeenCalled()
+  })
+
+  it('keeps a credential in a malformed connection header name out of the check step error', async () => {
+    $.step.parameters.method = 'GET'
+    $.step.parameters.url = 'http://test.local/endpoint'
+    $.auth.data = { headers: { 'Authorization: Bearer sk-live-secret': 'x' } }
+
+    const error = await makeRequestAction.testRun!($).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(StepError)
+    expect((error as StepError).message).not.toContain('sk-live-secret')
+    expect(getName(error as StepError)).toBe(
+      'Some header names contain spaces, colons or other symbols',
+    )
+  })
+
+  it('still sends live runs when custom headers set framing headers', async () => {
+    $.step.parameters.method = 'POST'
+    $.step.parameters.url = 'http://test.local/endpoint'
+    $.step.parameters.customHeaders = [{ key: 'Content-Length', value: '2' }]
+    mocks.httpRequest.mockResolvedValueOnce({ data: 'response' })
+
+    await makeRequestAction.run!($)
+
+    expect(mocks.httpRequest).toHaveBeenCalled()
+  })
+
   it('invokes the webhook with custom headers', async () => {
     $.step.parameters.method = 'POST'
     $.step.parameters.data = 'meep meep'
