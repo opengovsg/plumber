@@ -14,7 +14,7 @@
     ],
     "afterFileEdit": [
       {
-        "command": "./scripts/agent-hooks/format-file.sh",
+        "command": "./scripts/agent-hooks/format-file.sh --cursor",
         "timeout": 30
       }
     ]

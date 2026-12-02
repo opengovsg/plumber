@@ -92,7 +92,10 @@ biometric prompt that an agent cannot answer.
 - **Formatting and linting**: before committing, run `pnpm run format:fix` and `pnpm run lint:fix` (auto-fixes), then `pnpm run format`, `pnpm run lint` and `pnpm run typecheck`, fixing remaining errors. Scope to the workspace you touched: backend-only changes → `pnpm --filter backend run lint:fix`; frontend-only → `pnpm --filter frontend run lint:fix`; otherwise run the root commands.
 - **Production monitoring**: after completing a backend/frontend feature, offer to run the `setup-production-monitoring` skill to plan Datadog monitoring for it. For user-facing features, also offer `setup-feature-metrics` to set up PostHog success metrics.
 - **Commit messages**: keep the full message under 300 characters.
-- **Branches & PRs**: stack PRs with [gh-stack](https://github.com/github/gh-stack) (`gh stack`) and its `gh-stack` skill. Use Graphite (`gt`) and the `graphite` skill only if the user says they prefer it.
+- **Agent hooks**: [scripts/agent-hooks/](scripts/agent-hooks/) formats edited files under `packages/` and blocks `--no-verify` and `.env` reads. Claude Code, Codex and Cursor all run them. They need `jq`.
+  - Codex skips the hooks until you approve them in `/hooks`. It reads `.codex/hooks.json` from the main checkout, not from a linked worktree.
+  - Cursor CLI runs project hooks only in a trusted workspace (`cursor-agent --trust`).
+- **Branches & PRs**: stack PRs with [gh-stack](https://github.com/github/gh-stack) (`gh stack`) and its `gh-stack` skill. Install it with `gh extension install github/gh-stack`. Use Graphite (`gt`) and the `graphite` skill only if the user says they prefer it.
   - **Branch name prefixes**: `feat/<…>` for features, `fix/<…>` for bugfixes, `chore/<…>` for everything else.
   - **Before submitting** (do both, in this order):
     1. **Fix the branch name.** Rename a branch that lacks one of those prefixes, such as an auto-generated `claude/<slug>` worktree branch. Use `git branch -m <name>`, or `gt rename <name>` for a branch Graphite already tracks. You **MUST** ask the user for the branch name. Pick one yourself only when you cannot ask.
