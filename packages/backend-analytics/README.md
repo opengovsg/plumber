@@ -37,7 +37,7 @@ Each table is written on its own. A failed table logs `analytics.export.table.er
 
 A day file holds each changed step as it was at export time, not at the end of that day. So:
 
-- A missed night in the last 7 days is redone on the next run, but only to each step's current state. A step edited on both missed days appears once, on the later day. An older gap alerts and needs `--full`.
+- A missed night in the last 7 days is redone on the next run, but only to each step's current state. A step edited on both missed days appears once, on the later day. An older gap makes the next run write a full copy, since catch-up can no longer reach it.
 - Edits between exports are not kept anywhere. The mutation log records who edited a step and when, but not what changed.
 - `--full` writes only yesterday, and its completion file covers every earlier day. The full copy holds every step's current state, so nothing is lost beyond the point above.
 - A finished day is never rewritten. A rerun reads each step's current `updated_at`, so it would drop steps edited since. When a finished day's files change after its completion file, the next night writes a full copy instead.
