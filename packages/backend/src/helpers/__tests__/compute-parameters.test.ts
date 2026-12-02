@@ -1,11 +1,16 @@
 import { randomUUID } from 'crypto'
 
+import { MAX_TABLE_VARIABLE_COLUMNS } from '@plumber/shared'
 import type { IJSONObject } from '@plumber/types'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import ExecutionStep from '@/models/execution-step'
 
-import computeParameters from '../compute-parameters'
+import computeParameters, {
+  isTableLimitExceeded,
+  MAX_MODIFIER_HEX_LENGTH,
+} from '../compute-parameters'
+import { hexEncode } from '../hex-encoding'
 
 const randomStepID = randomUUID()
 
@@ -502,5 +507,86 @@ describe('compute parameters', () => {
     ])
     expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
     expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+  })
+
+  describe('table modifier', () => {
+    const tableVariable = (modifier: string) =>
+      `{{step.${randomStepID}.tableProp|${hexEncode(modifier)}}}`
+
+    it('dedupes selected column ids', () => {
+      const preprocessVariable = vi.fn((_key: string, value: unknown) => value)
+      computeParameters(
+        { body: tableVariable('table:name,name,name') },
+        executionSteps,
+        preprocessVariable,
+      )
+      expect(preprocessVariable).toHaveBeenCalledWith(
+        'body',
+        expect.objectContaining({ selectedColumnIds: ['name'] }),
+      )
+    })
+
+    it('shares one cell budget across every field in a step', () => {
+      const preprocessVariable = vi.fn((_key: string, value: unknown) => value)
+      computeParameters(
+        {
+          body: tableVariable('table:name'),
+          subject: [tableVariable('table:name')],
+          nested: { body: tableVariable('table:name') },
+        },
+        executionSteps,
+        preprocessVariable,
+      )
+      const budgets = preprocessVariable.mock.calls.map(
+        ([, marker]) => (marker as { renderer: unknown }).renderer,
+      )
+      expect(budgets).toHaveLength(3)
+      expect(new Set(budgets).size).toBe(1)
+    })
+
+    it('accepts a modifier with the most columns of the longest column ids', () => {
+      const preprocessVariable = vi.fn((_key: string, value: unknown) => value)
+      const longestId = 'f'.repeat(255 * 4 * 2)
+      const ids = Array.from(
+        { length: MAX_TABLE_VARIABLE_COLUMNS },
+        (_, i) => `${i}`.padStart(3, '0') + longestId.slice(3),
+      )
+      const hex = hexEncode(`table:${ids.join(',')}`)
+      expect(hex.length).toBeLessThanOrEqual(MAX_MODIFIER_HEX_LENGTH)
+      computeParameters(
+        { body: `{{step.${randomStepID}.tableProp|${hex}}}` },
+        executionSteps,
+        preprocessVariable,
+      )
+      expect(preprocessVariable).toHaveBeenCalledWith(
+        'body',
+        expect.objectContaining({ selectedColumnIds: ids }),
+      )
+    })
+
+    it.each([
+      ['lowercase', (hex: string) => hex],
+      ['uppercase', (hex: string) => hex.toUpperCase()],
+    ])(
+      'flags an oversized %s table modifier and empties the step budget',
+      (_case, toCase) => {
+        const preprocessVariable = vi.fn(
+          (_key: string, value: unknown) => value,
+        )
+        const hex = toCase(hexEncode(`table:${'name,'.repeat(70_000)}`))
+        const oversized = `{{step.${randomStepID}.tableProp|${hex}}}`
+        const result = computeParameters(
+          { body: `${oversized}${tableVariable('table:name')}` },
+          executionSteps,
+          preprocessVariable,
+        )
+        expect(isTableLimitExceeded(result)).toBe(true)
+        const [[, marker]] = preprocessVariable.mock.calls as [
+          string,
+          { renderer: { isLimitExceeded: boolean } },
+        ][]
+        expect(marker.renderer.isLimitExceeded).toBe(true)
+      },
+    )
   })
 })

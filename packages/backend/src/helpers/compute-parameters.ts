@@ -1,3 +1,4 @@
+import { MAX_TABLE_VARIABLE_COLUMNS, type TableRenderer } from '@plumber/shared'
 import type { IAction } from '@plumber/types'
 import get from 'lodash.get'
 
@@ -5,7 +6,8 @@ import {
   computeForEachParameters,
   ForEachContext,
 } from '@/helpers/compute-for-each-parameters'
-import { hexDecode } from '@/helpers/hex-encoding'
+import { createTableRenderer } from '@/helpers/format-table-variable'
+import { hexDecode, hexEncode } from '@/helpers/hex-encoding'
 import logger from '@/helpers/logger'
 import ExecutionStep from '@/models/execution-step'
 
@@ -23,14 +25,53 @@ import Step from '../models/step'
 const variableRegExp =
   /({{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z-_ ]+)+(?:\|[a-fA-F0-9]+)?}})/g
 
+const TABLE_MODIFIER_HEX_PREFIX = hexEncode('table:')
+// M365 Excel column ids hex-encode header names of up to 255 characters, at
+// most 4 UTF-8 bytes each. They are the longest column ids.
+const MAX_COLUMN_ID_LENGTH = 255 * 4 * 2
+// Derived from the column limit, so raising it never rejects valid modifiers.
+// Each id and its comma are hex-encoded again inside the modifier.
+export const MAX_MODIFIER_HEX_LENGTH =
+  TABLE_MODIFIER_HEX_PREFIX.length +
+  MAX_TABLE_VARIABLE_COLUMNS * 2 * (MAX_COLUMN_ID_LENGTH + 1)
+
+// A symbol, so the flag is never saved with the step's data in or sent to the
+// frontend.
+const TABLE_LIMIT_EXCEEDED = Symbol('table-limit-exceeded')
+
+/** Whether any table variable in these computed parameters hit a limit. */
+export function isTableLimitExceeded(parameters: object): boolean {
+  return TABLE_LIMIT_EXCEEDED in parameters
+}
+
+// A symbol, so upstream JSON data cannot pose as a marker.
+export const TABLE_VARIABLE_MARKER = Symbol('table-variable-marker')
+
 /**
  * Marker object returned when a table modifier is detected.
  * This is processed by the action's preprocessVariable function.
  */
 export interface TableVariableMarker {
-  __type: 'table'
+  [TABLE_VARIABLE_MARKER]: true
   data: unknown
   selectedColumnIds: string[]
+  renderer: TableRenderer
+}
+
+export function isTableVariableMarker(
+  value: unknown,
+): value is TableVariableMarker {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    TABLE_VARIABLE_MARKER in value
+  )
+}
+
+// One per computeParameters call, so nested fields and arrays share the limit.
+interface TableRenderContext {
+  renderer: TableRenderer
+  parsedSources: Map<string, unknown>
 }
 
 function findAndSubstituteVariables(
@@ -39,6 +80,7 @@ function findAndSubstituteVariables(
   parameterKey: string,
   rawValue: unknown,
   executionSteps: ExecutionStep[],
+  tableRenderContext: TableRenderContext,
   preprocessVariable?: IAction['preprocessVariable'],
   forEachContext?: ForEachContext,
   preserveArrayVariables = false,
@@ -49,6 +91,7 @@ function findAndSubstituteVariables(
         parameterKey,
         element,
         executionSteps,
+        tableRenderContext,
         preprocessVariable,
         forEachContext,
         preserveArrayVariables,
@@ -67,6 +110,7 @@ function findAndSubstituteVariables(
           k,
           v,
           executionSteps,
+          tableRenderContext,
           preprocessVariable,
           forEachContext,
           preserveArrayVariables,
@@ -106,6 +150,21 @@ function findAndSubstituteVariables(
         ? stepIdAndKeyPath.replace(/\|[a-fA-F0-9]+$/, '')
         : stepIdAndKeyPath
 
+      if (modifierMatch && modifierMatch[1].length > MAX_MODIFIER_HEX_LENGTH) {
+        logger.warn('Variable modifier exceeds length limit', {
+          event: 'variable-modifier-too-long',
+          length: modifierMatch[1].length,
+        })
+        if (
+          modifierMatch[1]
+            .slice(0, TABLE_MODIFIER_HEX_PREFIX.length)
+            .toLowerCase() === TABLE_MODIFIER_HEX_PREFIX
+        ) {
+          tableRenderContext.renderer.markLimitExceeded()
+        }
+        return part
+      }
+
       const [stepId, ...keyPaths] = cleanStepIdAndKeyPath.split('.')
       const executionStep = executionSteps.find((executionStep) => {
         return executionStep.stepId === stepId
@@ -137,24 +196,31 @@ function findAndSubstituteVariables(
         if (modifierType === 'table') {
           // Parse column IDs from modifier args (e.g., "col1,col2,col3")
           const selectedColumnIds = modifierArgs[0]
-            ? modifierArgs[0].split(',').filter(Boolean)
+            ? [...new Set(modifierArgs[0].split(',').filter(Boolean))]
             : []
 
           // Handle FormSG tables where dataValue is a stringified JSON
           let tableData = dataValue
-          if (typeof dataValue === 'string') {
-            try {
-              tableData = JSON.parse(dataValue)
-            } catch {
-              // Not valid JSON, keep as-is (will fail validation in formatTable)
+          const { renderer } = tableRenderContext
+          if (typeof dataValue === 'string' && renderer.hasBudget) {
+            const { parsedSources } = tableRenderContext
+            if (!parsedSources.has(dataValue)) {
+              try {
+                parsedSources.set(dataValue, JSON.parse(dataValue))
+              } catch {
+                // Not valid JSON, keep as-is (will fail validation in the renderer)
+                parsedSources.set(dataValue, dataValue)
+              }
             }
+            tableData = parsedSources.get(dataValue)
           }
 
           // Return marker object for preprocessVariable to handle
           const marker: TableVariableMarker = {
-            __type: 'table',
+            [TABLE_VARIABLE_MARKER]: true,
             data: tableData,
             selectedColumnIds,
+            renderer,
           }
 
           if (preprocessVariable) {
@@ -231,12 +297,18 @@ export default function computeParameters(
   forEachContext?: ForEachContext,
   preserveArrayVariables = false,
 ): Step['parameters'] {
-  return findAndSubstituteVariables(
+  const renderer = createTableRenderer()
+  const computed = findAndSubstituteVariables(
     '', // Dummy initial value; will never be used.
     parameters,
     executionSteps,
+    { renderer, parsedSources: new Map() },
     preprocessVariable,
     forEachContext,
     preserveArrayVariables,
   ) as Step['parameters']
+  if (renderer.isLimitExceeded) {
+    Object.defineProperty(computed, TABLE_LIMIT_EXCEEDED, { value: true })
+  }
+  return computed
 }
