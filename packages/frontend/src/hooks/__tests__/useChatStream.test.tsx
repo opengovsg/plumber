@@ -12,6 +12,8 @@ import { MAX_MESSAGES } from '@/pages/AiBuilder/constants'
 
 import { type Message, useChatStream } from '../useChatStream'
 
+const capture = vi.hoisted(() => vi.fn())
+vi.mock('posthog-js/react', () => ({ usePostHog: () => ({ capture }) }))
 vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
   useLocation: () => ({ pathname: '/ai-builder', state: {} }),
@@ -44,6 +46,7 @@ describe('useChatStream Retry', () => {
     root = createRoot(container)
     fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
+    capture.mockReset()
   })
 
   afterEach(() => {
@@ -111,8 +114,12 @@ describe('useChatStream Retry', () => {
     await waitForState(() => expect(hook.isStreaming).toBe(true))
     await act(async () => hook.cancelStream())
     await waitForState(() => expect(hook.canRetryLastTurn).toBe(true))
+    expect(capture).toHaveBeenCalledWith('ai_builder:stream_stopped')
 
     act(() => hook.retryLastTurn())
+    expect(capture).toHaveBeenCalledWith('ai_builder:retry_clicked', {
+      trace_id: undefined,
+    })
     await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(2))
     const retryBody = JSON.parse(fetchMock.mock.calls[1][1].body)
     expect(retryBody.messages).toHaveLength(MAX_MESSAGES)
@@ -146,5 +153,50 @@ describe('useChatStream Retry', () => {
 
     await act(async () => hook.cancelStream())
     await waitForState(() => expect(hook.isStreaming).toBe(false))
+  })
+
+  it('reports a step-limit pause once per turn', async () => {
+    function Probe() {
+      hook = useChatStream({})
+      return null
+    }
+    act(() => root.render(<Probe />))
+
+    fetchMock.mockImplementation(() => {
+      const stream = new ReadableStream<UIMessageChunk>({
+        start(controller) {
+          controller.enqueue({
+            type: 'start',
+            messageId: 'paused-turn',
+            messageMetadata: { traceId: 'trace-1' },
+          })
+          controller.enqueue({ type: 'text-start', id: 'text-1' })
+          controller.enqueue({
+            type: 'text-delta',
+            id: 'text-1',
+            delta: 'Working on it',
+          })
+          controller.enqueue({ type: 'text-end', id: 'text-1' })
+          controller.enqueue({
+            type: 'finish',
+            messageMetadata: { traceId: 'trace-1', finishReason: 'tool-calls' },
+          })
+          controller.close()
+        },
+      })
+      return Promise.resolve(createUIMessageStreamResponse({ stream }))
+    })
+
+    act(() => hook.sendMessage('Build a pipe'))
+    await waitForState(() => expect(hook.hasHitStepLimit).toBe(true))
+    act(() => root.render(<Probe />))
+
+    const stepLimitCalls = capture.mock.calls.filter(
+      ([event]) => event === 'ai_builder:step_limit_reached',
+    )
+    expect(stepLimitCalls).toEqual([
+      ['ai_builder:step_limit_reached', { trace_id: 'trace-1' }],
+    ])
+    expect(capture).not.toHaveBeenCalledWith('ai_builder:stream_stopped')
   })
 })

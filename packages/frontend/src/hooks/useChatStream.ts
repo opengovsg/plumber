@@ -8,7 +8,8 @@ import type {
 } from '@plumber/types'
 import type { FinishReason } from 'ai'
 import { DefaultChatTransport } from 'ai'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { usePostHog } from 'posthog-js/react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import { NOT_AUTHORISED } from '@/config/errors'
@@ -205,6 +206,7 @@ export function useChatStream(options: UseChatStreamOptions) {
   chatIdRef.current = chatId
 
   const [isLastTurnAborted, setIsLastTurnAborted] = useState(false)
+  const posthog = usePostHog()
 
   const {
     messages: aiMessages,
@@ -295,6 +297,7 @@ export function useChatStream(options: UseChatStreamOptions) {
       if (!title) {
         return
       }
+      posthog?.capture('ai_builder:error_shown', { error_message: title })
       toast({
         title,
         status: 'error',
@@ -573,6 +576,29 @@ export function useChatStream(options: UseChatStreamOptions) {
     )
   }, [aiMessages, status])
 
+  const lastAssistantTraceId = useMemo(
+    () =>
+      aiMessages.findLast((message) => message.role === 'assistant')?.metadata
+        ?.traceId,
+    [aiMessages],
+  )
+
+  // A restored chat starts at the step limit, so its turn must not be counted again.
+  const stepLimitTraceIdRef = useRef(
+    hasHitStepLimit ? lastAssistantTraceId : undefined,
+  )
+  useEffect(() => {
+    if (
+      hasHitStepLimit &&
+      stepLimitTraceIdRef.current !== lastAssistantTraceId
+    ) {
+      stepLimitTraceIdRef.current = lastAssistantTraceId
+      posthog?.capture('ai_builder:step_limit_reached', {
+        trace_id: lastAssistantTraceId,
+      })
+    }
+  }, [hasHitStepLimit, lastAssistantTraceId, posthog])
+
   const isStreaming = status === 'submitted' || status === 'streaming'
 
   // Counts the history the transport sends, since the backend's raw-message ceiling counts tool-only turns too.
@@ -592,10 +618,20 @@ export function useChatStream(options: UseChatStreamOptions) {
   const canRetryLastTurn = hasReachedLimit && isLastTurnAborted
 
   const retryLastTurn = useCallback(() => {
+    posthog?.capture('ai_builder:retry_clicked', {
+      trace_id: lastAssistantTraceId,
+    })
     setIsLastTurnAborted(false)
     setIsReady(false)
     sendMessage()
-  }, [sendMessage])
+  }, [lastAssistantTraceId, posthog, sendMessage])
+
+  const cancelStream = useCallback(() => {
+    if (status === 'submitted' || status === 'streaming') {
+      posthog?.capture('ai_builder:stream_stopped')
+    }
+    void stop()
+  }, [posthog, status, stop])
 
   const resetChat = useCallback(() => {
     setMessages([])
@@ -625,7 +661,7 @@ export function useChatStream(options: UseChatStreamOptions) {
     isReady,
     error: aiError?.message || null,
     sendMessage: sendMessageWrapper,
-    cancelStream: stop,
+    cancelStream,
     resetChat,
     hasReachedLimit,
     canRetryLastTurn,
