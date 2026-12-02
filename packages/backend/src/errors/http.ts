@@ -1,7 +1,6 @@
 import { IJSONObject } from '@plumber/types'
 import type {
   AxiosError,
-  AxiosRequestHeaders,
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from 'axios'
@@ -25,8 +24,45 @@ type SanitisedAxiosResponse = Omit<
   statusText?: string
   // Readonly because `retryAfter` is parsed from it. Change it with `setRetryAfter`.
   headers: Readonly<AxiosResponse['headers']>
-  config?: Omit<InternalAxiosRequestConfig, 'headers'> & {
-    headers?: AxiosRequestHeaders
+  config?: SanitisedRequestConfig
+}
+
+export type SanitisedRequestConfig = Pick<
+  InternalAxiosRequestConfig,
+  'method' | 'url' | 'baseURL'
+>
+
+function toOrigin(url: string): string | undefined {
+  try {
+    return new URL(url).origin
+  } catch {
+    return undefined
+  }
+}
+
+// Absolute URLs come from users (e.g. custom API), so their paths can hold secrets.
+function sanitiseUrl(url: string): string {
+  return toOrigin(url) ?? url.split(/[?#]/)[0]
+}
+
+/**
+ * Logged errors must not leak request bodies or credentials (e.g. the Telegram
+ * bot token in `baseURL`).
+ */
+function sanitiseRequestConfig(
+  config: InternalAxiosRequestConfig | undefined,
+): SanitisedRequestConfig | undefined {
+  if (!config) {
+    return undefined
+  }
+  return {
+    method: config.method,
+    url:
+      config.url === undefined || config.urlWasAbsolute === true
+        ? undefined
+        : sanitiseUrl(config.url),
+    baseURL:
+      config.baseURL === undefined ? undefined : toOrigin(config.baseURL),
   }
 }
 
@@ -68,7 +104,7 @@ export default class HttpError extends BaseError {
       data: error.response?.data,
       status: error.response?.status,
       statusText: error.response?.statusText,
-      config: error.config,
+      config: sanitiseRequestConfig(error.config),
       headers,
     }
 
@@ -77,12 +113,6 @@ export default class HttpError extends BaseError {
 
     // add resolved ip for debugging
     this.resolvedIp = error.request?.socket?.remoteAddress
-
-    // We can strip this completely; all relevant request headers should be in
-    // the pipe config.
-    if (this.response.config?.headers) {
-      this.response.config.headers = undefined
-    }
 
     this.retryAfter = parseRetryAfter(headers['retry-after'])
   }

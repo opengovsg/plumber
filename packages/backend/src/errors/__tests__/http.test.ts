@@ -39,7 +39,60 @@ describe('http error', () => {
     expect(httpError.response.headers).toStrictEqual({
       'retry-after': '10',
     })
-    expect(httpError.response.config?.headers).toBeUndefined()
+    expect(httpError.response.config).not.toHaveProperty('headers')
+  })
+
+  describe('request config', () => {
+    function makeError(config: Partial<InternalAxiosRequestConfig>) {
+      return new HttpError(
+        new AxiosError('test error', AxiosError.ERR_BAD_REQUEST, {
+          headers: new AxiosHeaders(),
+          ...config,
+        }),
+      )
+    }
+
+    it('drops the request body, params and auth', () => {
+      const httpError = makeError({
+        method: 'post',
+        url: '/v1/transactional/email/send',
+        data: JSON.stringify({ body: 'Your OTP is ABC123' }),
+        params: { token: 'query-secret' },
+        auth: { username: 'user', password: 'basic-secret' },
+      })
+
+      expect(httpError.response.config).toStrictEqual({
+        method: 'post',
+        url: '/v1/transactional/email/send',
+        baseURL: undefined,
+      })
+    })
+
+    it('keeps only the origin of the base URL', () => {
+      const httpError = makeError({
+        baseURL: 'https://api.telegram.org/bot123456:bot-token-secret',
+        url: '/sendMessage',
+      })
+
+      expect(httpError.response.config?.baseURL).toBe(
+        'https://api.telegram.org',
+      )
+      expect(JSON.stringify(httpError)).not.toContain('bot-token-secret')
+    })
+
+    it('strips the query string from a relative URL', () => {
+      const httpError = makeError({ url: '/items?key=query-secret#frag' })
+
+      expect(httpError.response.config?.url).toBe('/items')
+    })
+
+    it('keeps only the origin of an absolute URL', () => {
+      const httpError = makeError({
+        url: 'https://hooks.example.com/services/path-secret?key=query-secret',
+      })
+
+      expect(httpError.response.config?.url).toBe('https://hooks.example.com')
+    })
   })
 })
 

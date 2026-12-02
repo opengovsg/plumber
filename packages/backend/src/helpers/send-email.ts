@@ -1,7 +1,7 @@
 import axios from 'axios'
+import { z } from 'zod'
 
 import appConfig from '@/config/app'
-import HttpError from '@/errors/http'
 
 import logger from './logger'
 import { isSesEnabledForRecipient, sendEmailViaSes } from './ses-email-helper'
@@ -13,6 +13,8 @@ export interface PostmanEmailRequestBody {
   replyTo?: string
   cc?: string[]
 }
+
+const postmanErrorSchema = z.object({ message: z.string() })
 
 async function sendEmailViaPostman({
   subject,
@@ -43,10 +45,16 @@ async function sendEmailViaPostman({
   } catch (e) {
     let errorMsg = 'Error sending email. Please try again later.'
     if (axios.isAxiosError(e)) {
+      const postmanMessage = postmanErrorSchema.safeParse(e.response?.data).data
+        ?.message
+      // The request body holds the email content, e.g. a sign-in OTP.
       logger.error('Error sending email via Postman', {
-        error: new HttpError(e).response,
+        event: 'postman-email-failed',
+        status: e.response?.status,
+        errorCode: e.code,
+        postmanMessage,
       })
-      errorMsg = e.response?.data?.message ?? e.message
+      errorMsg = postmanMessage ?? e.message
 
       if (errorMsg.includes('blacklisted')) {
         logger.info('Blacklisted email', { email: recipient })
