@@ -18,7 +18,8 @@ WITH
     )
 SELECT
     f.user_id AS user_id,
-    f.agency AS agency,
+    -- A removed mapping leaves agency null, which PostHog would skip and keep the old agency.
+    coalesce(f.agency, 'unclassified') AS agency,
     f.agency_category AS agency_category,
     f.is_internal AS is_internal,
     formatDateTime(f.signup_day, '%Y-%m') AS signup_month,
