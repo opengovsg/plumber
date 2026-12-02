@@ -50,8 +50,8 @@ describe('dim_user against the migrated schema', () => {
       {
         id: DELETED,
         email: 'gone@tech.gov.sg',
-        deleted_at: new Date('2026-11-02T00:00:00.000Z'),
-        updated_at: new Date('2026-11-02T00:00:00.000Z'),
+        deleted_at: new Date('2026-11-10T10:00:00.000Z'),
+        updated_at: new Date('2026-11-10T10:00:00.000Z'),
       },
     ])
     // The sender has no login, so only the pipe they created and handed over proves the account.
@@ -92,7 +92,7 @@ describe('dim_user against the migrated schema', () => {
       agency_category: 'unclassified',
     })
     expect(byId.get(DELETED)?.deleted_at).toEqual(
-      new Date('2026-11-02T00:00:00.000Z'),
+      new Date('2026-11-10T10:00:00.000Z'),
     )
   })
 
@@ -101,8 +101,8 @@ describe('dim_user against the migrated schema', () => {
       fetchDimUserPages(db, sgtDayWindow('2026-11-10'), loadAgencyMapping()),
     )
 
-    // The sender's row is untouched, but their pipe proves the account that day.
-    expect(rows.map((row) => row.user_id)).toEqual([SENDER, UNPROVEN])
+    // The sender's row is untouched, but their pipe proves the account that day. A deletion that day counts too.
+    expect(rows.map((row) => row.user_id)).toEqual([SENDER, UNPROVEN, DELETED])
     expect(rows[0]).toMatchObject({ is_verified: true, updated_at: BEFORE })
   })
 

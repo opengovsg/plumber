@@ -219,10 +219,10 @@ OUT="$(mktemp -d)"
 pnpm --filter backend-archive run analytics:export-local --tables flow_transfer,dim_user --out "$OUT"
 ```
 
-`dim_user` holds email addresses. `mktemp -d` creates a private folder outside the repo, so `git add` cannot stage the files. The export writes them readable only by you. Check a file with DuckDB:
+`dim_user` holds email addresses. `mktemp -d` creates a private folder outside the repo, so `git add` cannot stage the files. The export writes them readable only by you. A change table such as `dim_user` writes day files, and a large full copy spans part files, so read them with a glob. Check them with DuckDB:
 
 ```bash
-duckdb -c "DESCRIBE SELECT * FROM read_parquet('$OUT/silver/dim_user/current.parquet')"
+duckdb -c "DESCRIBE SELECT * FROM read_parquet('$OUT/silver/dim_user/*.parquet')"
 ```
 
 Delete the folder after the upload:

@@ -144,15 +144,11 @@ function fetchUserPage(
     .where('users.id', '>', afterId)
     .orderBy('users.id')
     .limit(pageSize)
+  // IMPORTANT: a nested where callback starts a builder without withSoftDeleted, which hides deleted users.
   if (window) {
-    query.where((changed) =>
-      changed
-        .where((own) =>
-          own
-            .where('users.updated_at', '>=', window.start)
-            .where('users.updated_at', '<', window.end),
-        )
-        .orWhereRaw(CREATED_PIPE_ON_DAY_SQL, [window.start, window.end]),
+    query.whereRaw(
+      `((users.updated_at >= ? AND users.updated_at < ?) OR ${CREATED_PIPE_ON_DAY_SQL})`,
+      [window.start, window.end, window.start, window.end],
     )
   }
   return query.castTo<UserWithVerification[]>()
