@@ -248,4 +248,57 @@ describe('useChatStream Retry', () => {
       trace_id: undefined,
     })
   })
+
+  it('reports each retry with the trace of the attempt it retries', async () => {
+    function Probe() {
+      hook = useChatStream({})
+      return null
+    }
+    act(() => root.render(<Probe />))
+
+    const stoppableStream = (init: RequestInit, traceId?: string) => {
+      const stream = new ReadableStream<UIMessageChunk>({
+        start(controller) {
+          init.signal?.addEventListener('abort', () => {
+            controller.error(new DOMException('Stopped', 'AbortError'))
+          })
+          if (traceId) {
+            controller.enqueue({
+              type: 'start',
+              messageId: 'final-turn',
+              messageMetadata: { traceId },
+            })
+          }
+        },
+      })
+      return Promise.resolve(createUIMessageStreamResponse({ stream }))
+    }
+    fetchMock
+      .mockImplementationOnce((_input, init: RequestInit) =>
+        stoppableStream(init, 'trace-first-attempt'),
+      )
+      .mockImplementation((_input, init: RequestInit) => stoppableStream(init))
+
+    act(() => hook.sendMessage('Build a pipe'))
+    await waitForState(() => expect(hook.isStreaming).toBe(true))
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    await act(async () => hook.cancelStream())
+    await waitForState(() => expect(hook.isStreaming).toBe(false))
+
+    act(() => hook.retryLastTurn())
+    await waitForState(() => expect(hook.isStreaming).toBe(true))
+    await act(async () => hook.cancelStream())
+    await waitForState(() => expect(hook.isStreaming).toBe(false))
+
+    act(() => hook.retryLastTurn())
+
+    const retryTraces = capture.mock.calls
+      .filter(([event]) => event === 'ai_builder:retry_clicked')
+      .map(([, properties]) => properties.trace_id)
+    expect(retryTraces).toEqual(['trace-first-attempt', undefined])
+
+    await act(async () => hook.cancelStream())
+  })
 })

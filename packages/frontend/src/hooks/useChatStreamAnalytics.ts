@@ -1,6 +1,6 @@
 import type { ChatStatus } from 'ai'
 import { usePostHog } from 'posthog-js/react'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { CustomUIMessage } from './useChatStream'
 
@@ -17,13 +17,24 @@ export function useChatStreamAnalytics({
 }: UseChatStreamAnalyticsOptions) {
   const posthog = usePostHog()
 
-  // A turn stopped before its metadata arrived has no trace, and must not borrow an earlier turn's.
   const lastAssistantTraceId = useMemo(() => {
     const lastMessage = messages.at(-1)
     return lastMessage?.role === 'assistant'
       ? lastMessage.metadata?.traceId
       : undefined
   }, [messages])
+
+  // A retry reuses the previous attempt's assistant message, so its trace is stale until new metadata arrives.
+  const [staleTraceId, setStaleTraceId] = useState<string | undefined>()
+  const previousStatusRef = useRef(status)
+  useEffect(() => {
+    if (status === 'submitted' && previousStatusRef.current !== 'submitted') {
+      setStaleTraceId(lastAssistantTraceId)
+    }
+    previousStatusRef.current = status
+  }, [lastAssistantTraceId, status])
+  const attemptTraceId =
+    lastAssistantTraceId === staleTraceId ? undefined : lastAssistantTraceId
 
   // A restored chat starts at the step limit, so its turn must not be counted again.
   const stepLimitTraceIdRef = useRef(
@@ -43,9 +54,9 @@ export function useChatStreamAnalytics({
 
   const captureRetry = useCallback(() => {
     posthog?.capture('ai_builder:retry_clicked', {
-      trace_id: lastAssistantTraceId,
+      trace_id: attemptTraceId,
     })
-  }, [lastAssistantTraceId, posthog])
+  }, [attemptTraceId, posthog])
 
   // Leaving the page or starting a new chat also cancels, so only a live stream counts as a stop.
   const captureStop = useCallback(() => {
