@@ -118,9 +118,21 @@ const updateStepPositions: NonNullable<
 
     // Patch each step individually with its new position
     for (const stepPosition of stepPositions) {
+      const storedStep = allSteps.find((step) => step.id === stepPosition.id)
+      const storedApproval = storedStep?.config?.approval
+      const nextApproval = stepPosition.config
+        ? stepPosition.config.approval
+        : storedApproval
+      // The editor sends the whole reordered list, so only credit the editor
+      // for steps that actually moved.
+      const moved =
+        storedStep?.position !== stepPosition.position ||
+        nextApproval?.branch !== storedApproval?.branch ||
+        nextApproval?.stepId !== storedApproval?.stepId
+
       const patchData: PartialModelObject<Step> = {
         position: stepPosition.position,
-        updatedBy: context.currentUser.id,
+        ...(moved && { updatedBy: context.currentUser.id }),
       }
       if (stepPosition.config) {
         patchData.config = stepPosition.config.approval

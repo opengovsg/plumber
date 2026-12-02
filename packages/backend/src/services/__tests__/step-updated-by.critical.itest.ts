@@ -157,15 +157,17 @@ describe('steps.updated_by', () => {
     expect(await updatedByOf(existing.id)).toBe(editor.id)
   })
 
-  it('is replaced by updateStepPositions on every reordered step', async () => {
-    const [first, second] = await flow.$relatedQuery('steps').insertAndFetch(
-      [2, 3].map((position) => ({
-        ...emailStep,
-        type: 'action' as const,
-        position,
-        updatedBy: owner.id,
-      })),
-    )
+  it('is replaced by updateStepPositions only on steps that moved', async () => {
+    const [first, second, third] = await flow
+      .$relatedQuery('steps')
+      .insertAndFetch(
+        [2, 3, 4].map((position) => ({
+          ...emailStep,
+          type: 'action' as const,
+          position,
+          updatedBy: owner.id,
+        })),
+      )
 
     await updateStepPositions(
       {},
@@ -174,6 +176,7 @@ describe('steps.updated_by', () => {
           stepPositions: [
             { id: second.id, position: 2, type: 'action' as const },
             { id: first.id, position: 3, type: 'action' as const },
+            { id: third.id, position: 4, type: 'action' as const },
           ],
           flow: flowInput(),
         },
@@ -183,6 +186,7 @@ describe('steps.updated_by', () => {
 
     expect(await updatedByOf(first.id)).toBe(editor.id)
     expect(await updatedByOf(second.id)).toBe(editor.id)
+    expect(await updatedByOf(third.id)).toBe(owner.id)
   })
 
   describe('when creating a pipe', () => {
