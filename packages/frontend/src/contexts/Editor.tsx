@@ -31,6 +31,12 @@ import { UPDATE_STEP } from '@/graphql/mutations/update-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { GET_TEST_EXECUTION_STEPS } from '@/graphql/queries/get-test-execution-steps'
 import {
+  clearEditorEventFlow,
+  clearEditorEventStep,
+  setEditorEventFlow,
+  setEditorEventStep,
+} from '@/helpers/editor-event-context'
+import {
   isForEachStep,
   isIfThenStep,
   SELF_END_STEP_SENTINEL,
@@ -197,6 +203,29 @@ export const EditorProvider = ({
     onOpen: onDrawerOpen,
     onClose: onDrawerClose,
   } = useDisclosure()
+
+  useEffect(() => {
+    setEditorEventFlow(flowId)
+    return clearEditorEventFlow
+  }, [flowId])
+
+  const drawerStep = isDrawerOpen
+    ? steps.find((step) => step.id === currentStepId)
+    : undefined
+  const drawerStepId = drawerStep?.id
+  const drawerStepAppKey = drawerStep?.appKey
+  const drawerStepActionKey = drawerStep?.key
+  useEffect(() => {
+    if (!drawerStepId) {
+      return
+    }
+    setEditorEventStep({
+      id: drawerStepId,
+      appKey: drawerStepAppKey,
+      key: drawerStepActionKey,
+    })
+    return clearEditorEventStep
+  }, [drawerStepId, drawerStepAppKey, drawerStepActionKey])
 
   /**
    * CreateStep mutation

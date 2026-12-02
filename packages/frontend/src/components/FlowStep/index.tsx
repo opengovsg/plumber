@@ -245,7 +245,7 @@ export default function FlowStep(
   }
 
   return (
-    <FlowStepWrapper>
+    <FlowStepWrapper step={step}>
       {!app ? (
         <EmptyFlowStepHeader
           isNested={isNested}
