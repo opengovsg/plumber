@@ -8,8 +8,13 @@ interface RunBoundedExportParams {
   stop: AbortSignal
 }
 
+// An abort event never fires on a signal that is already aborted, so that case rejects at once.
 function rejectOnAbort(signal: AbortSignal): Promise<never> {
   return new Promise((_resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason)
+      return
+    }
     signal.addEventListener('abort', () => reject(signal.reason), {
       once: true,
     })
@@ -31,6 +36,8 @@ export async function runBoundedExport({
   const deadline = AbortSignal.timeout(deadlineMs)
   const signal = AbortSignal.any([stop, deadline])
   try {
+    // A SIGTERM during an earlier export aborts stop before this one starts. Never start the export then.
+    signal.throwIfAborted()
     await Promise.race([run(signal), rejectOnAbort(signal)])
     logger.info({
       event: `${event}.complete`,

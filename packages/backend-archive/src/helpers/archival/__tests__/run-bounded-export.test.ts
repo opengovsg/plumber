@@ -62,6 +62,28 @@ describe('runBoundedExport', () => {
     expect(received?.aborted).toBe(true)
   })
 
+  it('returns at once without starting the export when stop is already aborted', async () => {
+    const stopper = new AbortController()
+    stopper.abort()
+    const run = vi.fn(never)
+
+    const ok = await runBoundedExport({
+      event: 'analytics.pipeline_status',
+      run,
+      deadlineMs: 60_000,
+      stop: stopper.signal,
+    })
+
+    expect(ok).toBe(false)
+    expect(run).not.toHaveBeenCalled()
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'analytics.pipeline_status.error',
+        timedOut: false,
+      }),
+    )
+  })
+
   it('does not report a timeout when the export fails or is stopped', async () => {
     const stopper = new AbortController()
     const failed = runBoundedExport({
