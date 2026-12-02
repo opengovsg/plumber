@@ -221,15 +221,12 @@ describe('selectSilverTables', () => {
   it('splits the named tables into rebuilt and change tables', () => {
     const { tables, changeTables } = selectSilverTables([
       'flow_step',
+      'action_catalog',
       'dim_user',
-      'flow_transfer',
     ])
 
-    expect(tables.map((t) => t.name)).toEqual(['dim_user'])
-    expect(changeTables.map((t) => t.name)).toEqual([
-      'flow_step',
-      'flow_transfer',
-    ])
+    expect(tables.map((t) => t.name)).toEqual(['action_catalog'])
+    expect(changeTables.map((t) => t.name)).toEqual(['flow_step', 'dim_user'])
   })
 
   it('rejects an unknown table name', () => {

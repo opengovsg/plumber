@@ -10,12 +10,12 @@ It has no entry point of its own. The archival task in [`backend-archive`](../ba
 
 ## What the export writes
 
-Each table becomes one Parquet file at `silver/<table>/current.parquet`, replaced on every run, except the change tables and `flow_edit_daily` (below). The change tables are `flow_step`, `flow_transfer`, `flow_stage`, `flow_access` and `flow_ai_suggestion`.
+`action_catalog` becomes one Parquet file at `silver/action_catalog/current.parquet`, replaced on every run. `flow_edit_daily` has its own layout (below). Every other table is a [change table](#change-tables).
 
 | Table                | One row per                                                                                                               |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `flow_transfer`      | Pipe ownership transfer that changed on a Singapore day. See [Change tables](#change-tables).                             |
-| `dim_user`           | User, including soft-deleted users. Holds emails.                                                                         |
+| `dim_user`           | User that changed on a Singapore day, soft-deleted users included. Holds emails. See [Change tables](#change-tables).     |
 | `flow_stage`         | Pipe that changed on a Singapore day, with its creator, owner and creation path. See [Change tables](#change-tables).     |
 | `flow_access`        | User with access to a pipe that changed on a Singapore day: owner, editor or viewer. See [Change tables](#change-tables). |
 | `flow_ai_suggestion` | Step the AI Builder proposed for a pipe that changed on a Singapore day. Join `flow_step` on `step_id`, not position.     |
@@ -85,11 +85,13 @@ These tables write day files the same way as [flow_step](#flow_step), under the 
 | `flow_stage`         | `flow_id`              | The pipe is edited, published, turned on or off, deleted, or transferred to a new owner.                                      |
 | `flow_access`        | `access_id`            | The owner row when the pipe changes. A collaborator row when it is added, changes role or is removed, or its pipe is deleted. |
 | `flow_ai_suggestion` | `flow_id` + `position` | The pipe changes. The file then holds the pipe's whole list.                                                                  |
+| `dim_user`           | `user_id`              | The user's row changes, such as a login or a deletion, or the user creates a pipe.                                            |
 
 Approving a transfer patches the pipe's owner, so `flow_stage` re-exports the pipe with its new `owner_user_id` and `creator_user_id`. `flow_stage` has no first-test or first-run columns. Views take them from `execution_daily`. `duplicated_from_flow_id` is the pipe a copy was made from. Copies made before 3 Nov have none. Bump a table's `version` when its columns or query change. The next night writes a full copy of that table.
 
 - **`flow_access`.** The owner row's `access_id` is `<flow_id>:owner`, so the new owner's row replaces the old owner's. A collaborator row's is `<flow_id>:<user_id>`. A collaborator who becomes owner keeps their collaborator row, ended when the transfer was approved. Count current access from rows with no `deleted_at`.
 - **`flow_ai_suggestion`.** Take a pipe's list from its rows with the latest `day`. A list is saved once, when the AI Builder creates the pipe, so it never shrinks.
+- **`dim_user`.** A first pipe proves an account without touching the user's row, so the user's creation of a pipe also re-exports them. A transfer keeps each pipe's creator, so it changes no `is_verified`. See [Agency mapping](#agency-mapping) for version bumps.
 
 ---
 
@@ -104,7 +106,9 @@ Two files in `data/` map email domains to agencies. The export reads them at run
 
 A domain with no row falls back to its parent domain. `gt.tech.gov.sg` tries `tech.gov.sg`. The lookup never falls back to `gov.sg`, `edu.sg`, `com.sg` or `sg`. A domain that still has no match is `unclassified`. `dim_user` takes `agency`, `agency_name` and `agency_category` from this lookup. Its `is_internal` is true for every domain that maps to OGP.
 
-Each `dim_user` export logs two lists with verified-user counts:
+IMPORTANT: a day file re-reads only changed users, so a mapping change reaches the rest only through a full copy. After changing either file, bump `dimUserTable.version` and add the files' new hash in `dim-user.test.ts`. The test fails until you do. The next night syncs every user to PostHog once.
+
+Each `dim_user` file logs two lists with verified-user counts, over the users in that file. A day file lists the domains of that day's new and changed users:
 
 - `analytics.agency.unclassified`: domains with no match. Add a row for any you can identify.
 - `analytics.agency.fallback`: domains that matched only through a parent domain.
