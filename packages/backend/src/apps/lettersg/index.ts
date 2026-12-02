@@ -20,7 +20,7 @@ const app: IApp = {
   auth,
   actions,
   dynamicData,
-  category: 'communication',
+  category: 'send_message',
 }
 
 export default app

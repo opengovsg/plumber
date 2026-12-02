@@ -12,7 +12,7 @@ const app: IApp = {
   apiBaseUrl: '',
   primaryColor: '001F52',
   actions,
-  category: 'others',
+  category: 'control_flow',
 }
 
 export default app

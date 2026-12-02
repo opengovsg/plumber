@@ -22,7 +22,7 @@ const app: IApp = {
   triggers,
   dynamicData,
   queue,
-  category: 'data',
+  category: 'store_find_data',
 }
 
 export default app

@@ -12,7 +12,7 @@ const app: IApp = {
   apiBaseUrl: '',
   primaryColor: '',
   actions,
-  category: 'ai',
+  category: 'process_data',
   isNewApp: true,
 }
 export default app

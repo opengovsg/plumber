@@ -897,6 +897,8 @@ export interface IApp {
   isNewApp?: boolean
   demoVideoDetails?: DemoVideoDetails
   category?: AppCategory
+  // Index in the backend's action ranking. Only `/api/apps` sets it.
+  actionRank?: number
 
   /**
    * A callback that is invoked if there's an error for any HTTP request this
@@ -953,7 +955,13 @@ export interface IApp {
   }
 }
 
-export type AppCategory = 'data' | 'communication' | 'logic' | 'others' | 'ai'
+// Each value is one card in the Add a step modal.
+export type AppCategory =
+  | 'store_find_data'
+  | 'send_message'
+  | 'control_flow'
+  | 'process_data'
+  | 'connect_services'
 
 export type TBeforeRequest = (
   $: IGlobalVariable,

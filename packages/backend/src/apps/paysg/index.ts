@@ -16,7 +16,7 @@ const app: IApp = {
   beforeRequest: [addAuthHeader],
   auth,
   actions,
-  category: 'others',
+  category: 'connect_services',
 }
 
 export default app

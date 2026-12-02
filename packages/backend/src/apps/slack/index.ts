@@ -21,7 +21,7 @@ const app: IApp = {
   actions,
   dynamicData,
   queue: getGenericAppQueue('SLACK'),
-  category: 'communication',
+  category: 'send_message',
 }
 
 export default app

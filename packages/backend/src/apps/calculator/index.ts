@@ -12,7 +12,7 @@ const app: IApp = {
   primaryColor: '000000',
   actions,
   description: 'Add, subtract, multiply, or divide, or round numbers',
-  category: 'data',
+  category: 'process_data',
 }
 
 export default app

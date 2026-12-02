@@ -1,78 +1,59 @@
-import type { IApp } from '@plumber/types'
+import type { AppCategory, IApp } from '@plumber/types'
 
 export interface StepIntent {
-  key: string
+  key: AppCategory
   title: string
   description: string
-  appKeys: string[]
 }
 
-export const STEP_INTENTS: StepIntent[] = [
-  {
-    key: 'store-find-data',
+// The backend sets each app's category. Key order is the card order.
+const STEP_INTENT_COPY: Record<AppCategory, Omit<StepIntent, 'key'>> = {
+  store_find_data: {
     title: 'Save and update data',
     description: 'Track, log or look up records',
-    appKeys: ['tiles', 'm365-excel', 'databricks', 'gathersg'],
   },
-  {
-    key: 'send-message',
+  send_message: {
     title: 'Send a message',
     description: 'Notify or remind by email, SMS, letter or chat',
-    appKeys: ['postman', 'postman-sms', 'lettersg', 'telegram-bot', 'slack'],
   },
-  {
-    key: 'control-flow',
+  control_flow: {
     title: 'Choose when steps run',
     description: 'Add conditions, repeat for each row, or wait',
-    appKeys: ['toolbox', 'delay'],
   },
-  {
-    key: 'process-data',
+  process_data: {
     title: 'Work with your data',
     description: 'Calculate dates, format text or use AI',
-    appKeys: ['pair', 'aisay', 'formatter', 'calculator'],
   },
-  {
-    key: 'connect-services',
+  connect_services: {
     title: 'Connect other services',
     description: 'Take payments or call an API',
-    appKeys: ['paysg', 'custom-api'],
   },
-]
+}
 
-const FALLBACK_INTENT_KEY = 'connect-services'
+export const STEP_INTENTS: StepIntent[] = Object.entries(STEP_INTENT_COPY).map(
+  ([key, copy]) => ({ key: key as AppCategory, ...copy }),
+)
+
+const FALLBACK_INTENT_KEY: AppCategory = 'connect_services'
 
 export interface IntentWithApps {
   intent: StepIntent
   apps: IApp[]
 }
 
+const byActionRank = (a: IApp, b: IApp) =>
+  (a.actionRank ?? Infinity) - (b.actionRank ?? Infinity)
+
 /**
- * Apps missing from every intent land in the last intent, so a newly added
- * app stays reachable before this map is updated.
+ * Deprecated apps have no category, so a flag-enabled one lands in the last card.
  */
 export function groupAppsByIntent(apps: IApp[]): IntentWithApps[] {
-  const intentKeyByAppKey = new Map<string, string>()
-  for (const intent of STEP_INTENTS) {
-    for (const appKey of intent.appKeys) {
-      intentKeyByAppKey.set(appKey, intent.key)
-    }
-  }
-
-  return STEP_INTENTS.map((intent) => {
-    const appsInIntent = apps.filter(
-      (app) =>
-        (intentKeyByAppKey.get(app.key) ?? FALLBACK_INTENT_KEY) === intent.key,
-    )
-    const rank = (app: IApp) => {
-      const index = intent.appKeys.indexOf(app.key)
-      return index === -1 ? intent.appKeys.length : index
-    }
-    return {
-      intent,
-      apps: [...appsInIntent].sort((a, b) => rank(a) - rank(b)),
-    }
-  }).filter(({ apps }) => apps.length > 0)
+  return STEP_INTENTS.map((intent) => ({
+    intent,
+    apps: apps
+      .filter((app) => (app.category ?? FALLBACK_INTENT_KEY) === intent.key)
+      .sort(byActionRank),
+  })).filter(({ apps }) => apps.length > 0)
 }
 
 // Apps that share a logo with another app, so the card preview shows it once.

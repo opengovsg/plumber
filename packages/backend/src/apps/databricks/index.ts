@@ -18,7 +18,7 @@ const app: IApp = {
   primaryColor: '0059F7',
   actions,
   dynamicData,
-  category: 'data',
+  category: 'store_find_data',
 }
 
 export default app

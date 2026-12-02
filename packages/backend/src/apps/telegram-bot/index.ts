@@ -24,7 +24,7 @@ const app: IApp = {
   auth,
   actions,
   queue: getGenericAppQueue('TELEGRAM'),
-  category: 'communication',
+  category: 'send_message',
 }
 
 export default app

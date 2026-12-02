@@ -20,7 +20,7 @@ const app: IApp = {
   apiBaseUrl: '',
   primaryColor: '0059F7',
   actions,
-  category: 'others',
+  category: 'connect_services',
 }
 
 export default app

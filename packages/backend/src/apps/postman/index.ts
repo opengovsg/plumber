@@ -18,7 +18,7 @@ const app: IApp = {
     title: 'Setting up Email by Postman',
   },
   queue,
-  category: 'communication',
+  category: 'send_message',
 }
 
 export default app
