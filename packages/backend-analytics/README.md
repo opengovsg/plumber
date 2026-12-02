@@ -10,18 +10,18 @@ It has no entry point of its own. The archival task in [`backend-archive`](../ba
 
 ## What the export writes
 
-Each table becomes one Parquet file at `silver/<table>/current.parquet`, replaced on every run, except the change tables and `flow_edit_daily` (below). The change tables are `flow_step`, `flow_transfer` and `flow_stage`.
+Each table becomes one Parquet file at `silver/<table>/current.parquet`, replaced on every run, except the change tables and `flow_edit_daily` (below). The change tables are `flow_step`, `flow_transfer`, `flow_stage`, `flow_access` and `flow_ai_suggestion`.
 
-| Table                | One row per                                                                                                           |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `flow_transfer`      | Pipe ownership transfer that changed on a Singapore day. See [Change tables](#change-tables).                         |
-| `dim_user`           | User, including soft-deleted users. Holds emails.                                                                     |
-| `flow_stage`         | Pipe that changed on a Singapore day, with its creator, owner and creation path. See [Change tables](#change-tables). |
-| `flow_access`        | User with access to a pipe: owner, editor or viewer.                                                                  |
-| `flow_ai_suggestion` | Step the AI Builder proposed for a pipe. Join `flow_step` on `step_id`, not position.                                 |
-| `action_catalog`     | Trigger or action in the app registry, removed ones included.                                                         |
-| `flow_step`          | Step that changed on a Singapore day. See [flow_step](#flow_step).                                                    |
-| `flow_edit_daily`    | Pipe, user and edit operation on a Singapore day. See [flow_edit_daily](#flow_edit_daily).                            |
+| Table                | One row per                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `flow_transfer`      | Pipe ownership transfer that changed on a Singapore day. See [Change tables](#change-tables).                             |
+| `dim_user`           | User, including soft-deleted users. Holds emails.                                                                         |
+| `flow_stage`         | Pipe that changed on a Singapore day, with its creator, owner and creation path. See [Change tables](#change-tables).     |
+| `flow_access`        | User with access to a pipe that changed on a Singapore day: owner, editor or viewer. See [Change tables](#change-tables). |
+| `flow_ai_suggestion` | Step the AI Builder proposed for a pipe that changed on a Singapore day. Join `flow_step` on `step_id`, not position.     |
+| `action_catalog`     | Trigger or action in the app registry, removed ones included.                                                             |
+| `flow_step`          | Step that changed on a Singapore day. See [flow_step](#flow_step).                                                        |
+| `flow_edit_daily`    | Pipe, user and edit operation on a Singapore day. See [flow_edit_daily](#flow_edit_daily).                                |
 
 The export writes only when `APP_ENV` is `prod` or `staging`. Each environment has its own bucket. PostHog reads a bucket only if someone attaches it.
 
@@ -77,14 +77,19 @@ The backend logger keeps every enumerable error field (`errorFields: 'all'`) and
 
 ## Change tables
 
-`flow_transfer` and `flow_stage` write day files the same way as [flow_step](#flow_step), under the same rules and known gaps. Each picks rows by its own `updated_at`. A row's current state is its row with the latest `day`, then the latest `updated_at`.
+These tables write day files the same way as [flow_step](#flow_step), under the same rules and known gaps. A row's current state is its row with the latest `day`, then the latest `updated_at`.
 
-| Table           | Key           | Changes when                                                                             |
-| --------------- | ------------- | ---------------------------------------------------------------------------------------- |
-| `flow_transfer` | `transfer_id` | A transfer is requested, approved or rejected.                                           |
-| `flow_stage`    | `flow_id`     | The pipe is edited, published, turned on or off, deleted, or transferred to a new owner. |
+| Table                | Key                    | Changes when                                                                             |
+| -------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
+| `flow_transfer`      | `transfer_id`          | A transfer is requested, approved or rejected.                                           |
+| `flow_stage`         | `flow_id`              | The pipe is edited, published, turned on or off, deleted, or transferred to a new owner. |
+| `flow_access`        | `access_id`            | The pipe changes, or a collaborator is added, changes role or is removed.                |
+| `flow_ai_suggestion` | `flow_id` + `position` | The pipe changes. The file then holds the pipe's whole list.                             |
 
 Approving a transfer patches the pipe's owner, so `flow_stage` re-exports the pipe with its new `owner_user_id` and `creator_user_id`. `flow_stage` has no first-test or first-run columns. Views take them from `execution_daily`. `duplicated_from_flow_id` is the pipe a copy was made from. Copies made before 3 Nov have none. Bump a table's `version` when its columns or query change. The next night writes a full copy of that table.
+
+- **`flow_access`.** The owner row's `access_id` is `<flow_id>:owner`, so the new owner's row replaces the old owner's. A collaborator row's is `<flow_id>:<user_id>`. A collaborator who becomes owner keeps their collaborator row, ended when the transfer was approved. Count current access from rows with no `deleted_at`.
+- **`flow_ai_suggestion`.** Take a pipe's list from its rows with the latest `day`. A list is saved once, when the AI Builder creates the pipe, so it never shrinks.
 
 ---
 

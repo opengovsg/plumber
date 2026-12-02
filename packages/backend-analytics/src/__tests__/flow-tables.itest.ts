@@ -2,9 +2,13 @@ import type { Knex } from 'knex'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { sgtDayWindow } from '../sgt-day'
-import { flowAccessTable } from '../tables/flow-access'
-import { flowAiSuggestionTable } from '../tables/flow-ai-suggestion'
-import { fetchFlowStagePages, type FlowStageRow } from '../tables/flow-stage'
+import {
+  collaboratorAccessId,
+  fetchFlowAccessPages,
+  ownerAccessId,
+} from '../tables/flow-access'
+import { fetchFlowAiSuggestionPages } from '../tables/flow-ai-suggestion'
+import { fetchFlowStagePages } from '../tables/flow-stage'
 import { connectTestDb } from './helpers/test-db'
 
 const CREATOR = '00000000-0000-0000-0000-00000000000a'
@@ -18,11 +22,10 @@ const OLD_FLOW = '00000000-0000-0000-0000-0000000000f4'
 const SUGGESTED_STEP = '00000000-0000-0000-0000-0000000000e2'
 const COPY_DELETED_AT = new Date('2026-11-12T00:00:00.000Z')
 const MANUAL_UPDATED_AT = new Date('2026-11-10T08:00:00.000Z')
+const AI_UPDATED_AT = new Date('2026-11-11T08:00:00.000Z')
 
-async function readFlowStage(
-  pages: AsyncIterable<FlowStageRow[]>,
-): Promise<FlowStageRow[][]> {
-  const result: FlowStageRow[][] = []
+async function readPages<Row>(pages: AsyncIterable<Row[]>): Promise<Row[][]> {
+  const result: Row[][] = []
   for await (const page of pages) {
     result.push(page)
   }
@@ -50,6 +53,7 @@ describe('pipe tables against the migrated schema', () => {
         name: 'ai',
         user_id: CREATOR,
         created_at: after,
+        updated_at: AI_UPDATED_AT,
         config: {
           aiBuilderConfig: {
             traceId: 'trace-1',
@@ -102,6 +106,7 @@ describe('pipe tables against the migrated schema', () => {
         user_id: EDITOR,
         role: 'editor',
         updated_by: NEW_OWNER,
+        updated_at: MANUAL_UPDATED_AT,
       },
       // Approving a transfer to a collaborator soft-deletes their collaborator row.
       {
@@ -127,7 +132,7 @@ describe('pipe tables against the migrated schema', () => {
   })
 
   it('flow_stage reads the path, owner and creator of each pipe', async () => {
-    const rows = (await readFlowStage(fetchFlowStagePages(db, null))).flat()
+    const rows = (await readPages(fetchFlowStagePages(db, null))).flat()
     const byId = new Map(rows.map((row) => [row.flow_id, row]))
 
     expect(byId.get(AI_FLOW)).toMatchObject({
@@ -149,7 +154,7 @@ describe('pipe tables against the migrated schema', () => {
   })
 
   it('flow_stage reads the pipes that changed on a Singapore day', async () => {
-    const [rows] = await readFlowStage(
+    const [rows] = await readPages(
       fetchFlowStagePages(db, sgtDayWindow('2026-11-10')),
     )
 
@@ -162,7 +167,7 @@ describe('pipe tables against the migrated schema', () => {
   })
 
   it('flow_stage pages a full copy by pipe id without gaps', async () => {
-    const pages = await readFlowStage(fetchFlowStagePages(db, null, 3))
+    const pages = await readPages(fetchFlowStagePages(db, null, 3))
 
     expect(pages.map((page) => page.map((row) => row.flow_id))).toEqual([
       [AI_FLOW, COPY_FLOW, MANUAL_FLOW],
@@ -170,23 +175,32 @@ describe('pipe tables against the migrated schema', () => {
     ])
   })
 
-  it('flow_access keeps one row for an owner who was a collaborator', async () => {
-    const rows = await flowAccessTable.fetchRows(db)
+  it('flow_access ends the collaborator row of a collaborator who became owner', async () => {
+    const rows = (await readPages(fetchFlowAccessPages(db, null))).flat()
 
     expect(
       rows.filter(
         (row) => row.flow_id === COPY_FLOW && row.user_id === NEW_OWNER,
       ),
-    ).toEqual([expect.objectContaining({ role: 'owner' })])
+    ).toEqual([
+      expect.objectContaining({
+        access_id: ownerAccessId(COPY_FLOW),
+        role: 'owner',
+      }),
+      expect.objectContaining({
+        access_id: collaboratorAccessId(COPY_FLOW, NEW_OWNER),
+        role: 'editor',
+        deleted_at: new Date('2026-11-11T00:00:00.000Z'),
+      }),
+    ])
   })
 
   it('flow_access ends collaborator access when the pipe is deleted', async () => {
-    const rows = await flowAccessTable.fetchRows(db)
+    const rows = (await readPages(fetchFlowAccessPages(db, null))).flat()
     const copyRows = rows.filter((row) => row.flow_id === COPY_FLOW)
 
     expect(copyRows).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ user_id: NEW_OWNER, role: 'owner' }),
         expect.objectContaining({
           user_id: EDITOR,
           role: 'editor',
@@ -201,8 +215,33 @@ describe('pipe tables against the migrated schema', () => {
     )
   })
 
+  it('flow_access reads owners, then collaborators, that changed on a Singapore day', async () => {
+    const rows = (
+      await readPages(fetchFlowAccessPages(db, sgtDayWindow('2026-11-10')))
+    ).flat()
+
+    expect(rows.map((row) => row.access_id)).toEqual([
+      ownerAccessId(MANUAL_FLOW),
+      collaboratorAccessId(COPY_FLOW, EDITOR),
+    ])
+  })
+
+  it('flow_access pages owners and collaborators without gaps', async () => {
+    const pages = await readPages(fetchFlowAccessPages(db, null, 2))
+
+    expect(pages.map((page) => page.map((row) => row.access_id))).toEqual([
+      [ownerAccessId(AI_FLOW), ownerAccessId(COPY_FLOW)],
+      [ownerAccessId(MANUAL_FLOW), ownerAccessId(OLD_FLOW)],
+      [
+        collaboratorAccessId(COPY_FLOW, NEW_OWNER),
+        collaboratorAccessId(COPY_FLOW, EDITOR),
+      ],
+      [collaboratorAccessId(COPY_FLOW, VIEWER)],
+    ])
+  })
+
   it('flow_ai_suggestion reads one row per suggested step', async () => {
-    const rows = await flowAiSuggestionTable.fetchRows(db)
+    const rows = (await readPages(fetchFlowAiSuggestionPages(db, null))).flat()
 
     expect(rows).toEqual([
       expect.objectContaining({
@@ -211,6 +250,7 @@ describe('pipe tables against the migrated schema', () => {
         step_id: null,
         app_key: 'formsg',
         action_key: 'newSubmission',
+        updated_at: AI_UPDATED_AT,
       }),
       expect.objectContaining({
         flow_id: AI_FLOW,
@@ -218,5 +258,17 @@ describe('pipe tables against the migrated schema', () => {
         step_id: SUGGESTED_STEP,
       }),
     ])
+  })
+
+  it('flow_ai_suggestion re-reads the whole list of a pipe changed on a Singapore day', async () => {
+    const changed = await readPages(
+      fetchFlowAiSuggestionPages(db, sgtDayWindow('2026-11-11')),
+    )
+    const unchanged = await readPages(
+      fetchFlowAiSuggestionPages(db, sgtDayWindow('2026-11-10')),
+    )
+
+    expect(changed.flat().map((row) => row.position)).toEqual([1, 2])
+    expect(unchanged).toEqual([])
   })
 })
