@@ -21,7 +21,6 @@ import {
   isTableLimitExceeded,
   isTableVariableMarker,
 } from '@/helpers/compute-parameters'
-import { formatTable } from '@/helpers/format-table-variable'
 import logger from '@/helpers/logger'
 import Step from '@/models/step'
 
@@ -68,10 +67,7 @@ const action: IRawAction = {
         return ''
       }
 
-      const result = formatTable(value.data, {
-        selectedColumnIds: value.selectedColumnIds,
-        renderBudget: value.renderBudget,
-      })
+      const result = value.renderer.render(value.data, value.selectedColumnIds)
 
       if (result.success === false) {
         logger.warn('Table variable failed to render', {
@@ -82,7 +78,7 @@ const action: IRawAction = {
         return ''
       }
 
-      return result.output
+      return result.html
     }
 
     // Return unchanged for non-table values

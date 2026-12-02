@@ -60,7 +60,7 @@ const executionSteps = [
         selectedColumnIds: columnsOf(MAX_TABLE_VARIABLE_COLUMNS).map(
           (c) => c.id,
         ),
-        renderBudget: { bytes: 1e12 },
+        renderer: { isLimitExceeded: false },
       },
     },
   } as unknown as ExecutionStep,

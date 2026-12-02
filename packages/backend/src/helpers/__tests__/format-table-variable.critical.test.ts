@@ -10,9 +10,20 @@ import {
   MAX_TABLE_VARIABLE_COLUMNS,
   MAX_TABLE_VARIABLE_ROWS,
 } from '@plumber/shared'
+import type { TableRenderer } from '@plumber/shared'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createTableRenderBudget, formatTable } from '../format-table-variable'
+import { createTableRenderer } from '../format-table-variable'
+
+function render(
+  tableData: unknown,
+  {
+    selectedColumnIds,
+    renderer = createTableRenderer(),
+  }: { selectedColumnIds: string[]; renderer?: TableRenderer },
+) {
+  return renderer.render(tableData, selectedColumnIds)
+}
 import logger from '../logger'
 
 vi.mock('../logger', () => ({ default: { warn: vi.fn() } }))
@@ -54,7 +65,7 @@ describe('formatTable limits', () => {
 
   it('renders a table at the row and column limits', () => {
     const table = makeTable(MAX_TABLE_VARIABLE_ROWS, MAX_TABLE_VARIABLE_COLUMNS)
-    const result = formatTable(table, {
+    const result = render(table, {
       selectedColumnIds: table.columns.map((c) => c.id),
     })
     expect(result.success).toBe(true)
@@ -62,7 +73,7 @@ describe('formatTable limits', () => {
 
   it('rejects one id repeated many times against thousands of rows', () => {
     expect(
-      formatTable(makeTable(5000, 1), {
+      render(makeTable(5000, 1), {
         selectedColumnIds: Array(100_000).fill('c0'),
       }),
     ).toMatchObject({ success: false, error: 'limit_exceeded' })
@@ -71,7 +82,7 @@ describe('formatTable limits', () => {
   it('rejects too many distinct columns', () => {
     const table = makeTable(1, MAX_TABLE_VARIABLE_COLUMNS + 1)
     expect(
-      formatTable(table, {
+      render(table, {
         selectedColumnIds: table.columns.map((c) => c.id),
       }),
     ).toMatchObject({ success: false, error: 'limit_exceeded' })
@@ -79,7 +90,7 @@ describe('formatTable limits', () => {
 
   it('rejects too many rows', () => {
     expect(
-      formatTable(makeTable(MAX_TABLE_VARIABLE_ROWS + 1, 1), {
+      render(makeTable(MAX_TABLE_VARIABLE_ROWS + 1, 1), {
         selectedColumnIds: ['c0'],
       }),
     ).toMatchObject({ success: false, error: 'limit_exceeded' })
@@ -89,11 +100,11 @@ describe('formatTable limits', () => {
     const table = makeBigCellTable(4 * MB)
     const options = {
       selectedColumnIds: ['big'],
-      renderBudget: createTableRenderBudget(),
+      renderer: createTableRenderer(),
     }
-    expect(formatTable(table, options).success).toBe(true)
-    expect(formatTable(table, options).success).toBe(true)
-    expect(formatTable(table, options)).toMatchObject({
+    expect(render(table, options).success).toBe(true)
+    expect(render(table, options).success).toBe(true)
+    expect(render(table, options)).toMatchObject({
       success: false,
       error: 'limit_exceeded',
     })
@@ -101,18 +112,18 @@ describe('formatTable limits', () => {
 
   it('stops overlapping selections of a large cell at the byte budget', () => {
     const table = makeBigCellTable(4 * MB)
-    const renderBudget = createTableRenderBudget()
+    const renderer = createTableRenderer()
     const results = [
       ['big', 'a'],
       ['big', 'b'],
       ['a', 'big'],
     ].map(
       (selectedColumnIds) =>
-        formatTable(table, { selectedColumnIds, renderBudget }).success,
+        render(table, { selectedColumnIds, renderer }).success,
     )
     expect(results).toEqual([true, true, false])
     // Once exhausted, later tables are rejected before any rendering.
-    expect(renderBudget.bytes).toBeLessThan(4 * MB)
+    expect(renderer.isLimitExceeded).toBe(true)
   })
 
   describe('counts the bytes Postman sends', () => {
@@ -125,8 +136,8 @@ describe('formatTable limits', () => {
       ],
     }
     const options = { selectedColumnIds: ['c0', 'c1'] }
-    const rendered = formatTable(table, options)
-    const html = rendered.success ? rendered.output : ''
+    const rendered = render(table, options)
+    const html = rendered.success ? rendered.html : ''
     // Mirrors the body rewrites in sendEmail before the email is sent.
     const sentBytes = Buffer.byteLength(
       html
@@ -139,18 +150,13 @@ describe('formatTable limits', () => {
 
     it('renders a table that exactly fits the budget', () => {
       expect(html).toContain('O&#039;Brien')
-      const renderBudget = { ...createTableRenderBudget(), bytes: sentBytes }
-      expect(formatTable(table, { ...options, renderBudget }).success).toBe(
-        true,
-      )
+      const renderer = createTableRenderer({ maxBytes: sentBytes })
+      expect(render(table, { ...options, renderer }).success).toBe(true)
     })
 
     it('rejects a table one byte over the budget', () => {
-      const renderBudget = {
-        ...createTableRenderBudget(),
-        bytes: sentBytes - 1,
-      }
-      expect(formatTable(table, { ...options, renderBudget })).toMatchObject({
+      const renderer = createTableRenderer({ maxBytes: sentBytes - 1 })
+      expect(render(table, { ...options, renderer })).toMatchObject({
         success: false,
         error: 'limit_exceeded',
       })
@@ -159,15 +165,15 @@ describe('formatTable limits', () => {
 
   it('rejects a single table over the byte budget', () => {
     expect(
-      formatTable(makeBigCellTable(11 * MB), { selectedColumnIds: ['big'] }),
+      render(makeBigCellTable(11 * MB), { selectedColumnIds: ['big'] }),
     ).toMatchObject({ success: false, error: 'limit_exceeded' })
   })
 
   it('logs once when a step renders over 5 MB', () => {
     const table = makeBigCellTable(3 * MB)
-    const renderBudget = createTableRenderBudget()
+    const renderer = createTableRenderer()
     for (const selectedColumnIds of [['big'], ['big', 'a'], ['big', 'b']]) {
-      formatTable(table, { selectedColumnIds, renderBudget })
+      render(table, { selectedColumnIds, renderer })
     }
     expect(logger.warn).toHaveBeenCalledTimes(1)
     expect(logger.warn).toHaveBeenCalledWith(

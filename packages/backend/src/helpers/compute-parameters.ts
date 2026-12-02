@@ -1,3 +1,4 @@
+import type { TableRenderer } from '@plumber/shared'
 import type { IAction } from '@plumber/types'
 import get from 'lodash.get'
 
@@ -5,11 +6,7 @@ import {
   computeForEachParameters,
   ForEachContext,
 } from '@/helpers/compute-for-each-parameters'
-import {
-  createTableRenderBudget,
-  markTableLimitExceeded,
-  type TableRenderBudget,
-} from '@/helpers/format-table-variable'
+import { createTableRenderer } from '@/helpers/format-table-variable'
 import { hexDecode, hexEncode } from '@/helpers/hex-encoding'
 import logger from '@/helpers/logger'
 import ExecutionStep from '@/models/execution-step'
@@ -53,7 +50,7 @@ export interface TableVariableMarker {
   [TABLE_VARIABLE_MARKER]: true
   data: unknown
   selectedColumnIds: string[]
-  renderBudget: TableRenderBudget
+  renderer: TableRenderer
 }
 
 export function isTableVariableMarker(
@@ -68,7 +65,7 @@ export function isTableVariableMarker(
 
 // One per computeParameters call, so nested fields and arrays share the limit.
 interface TableRenderContext {
-  renderBudget: TableRenderBudget
+  renderer: TableRenderer
   parsedSources: Map<string, unknown>
 }
 
@@ -158,7 +155,7 @@ function findAndSubstituteVariables(
             .slice(0, TABLE_MODIFIER_HEX_PREFIX.length)
             .toLowerCase() === TABLE_MODIFIER_HEX_PREFIX
         ) {
-          markTableLimitExceeded(tableRenderContext.renderBudget)
+          tableRenderContext.renderer.markLimitExceeded()
         }
         return part
       }
@@ -199,15 +196,14 @@ function findAndSubstituteVariables(
 
           // Handle FormSG tables where dataValue is a stringified JSON
           let tableData = dataValue
-          const { renderBudget } = tableRenderContext
-          const hasBudget = renderBudget.bytes > 0
-          if (typeof dataValue === 'string' && hasBudget) {
+          const { renderer } = tableRenderContext
+          if (typeof dataValue === 'string' && !renderer.isLimitExceeded) {
             const { parsedSources } = tableRenderContext
             if (!parsedSources.has(dataValue)) {
               try {
                 parsedSources.set(dataValue, JSON.parse(dataValue))
               } catch {
-                // Not valid JSON, keep as-is (will fail validation in formatTable)
+                // Not valid JSON, keep as-is (will fail validation in the renderer)
                 parsedSources.set(dataValue, dataValue)
               }
             }
@@ -219,7 +215,7 @@ function findAndSubstituteVariables(
             [TABLE_VARIABLE_MARKER]: true,
             data: tableData,
             selectedColumnIds,
-            renderBudget,
+            renderer,
           }
 
           if (preprocessVariable) {
@@ -296,17 +292,17 @@ export default function computeParameters(
   forEachContext?: ForEachContext,
   preserveArrayVariables = false,
 ): Step['parameters'] {
-  const renderBudget = createTableRenderBudget()
+  const renderer = createTableRenderer()
   const computed = findAndSubstituteVariables(
     '', // Dummy initial value; will never be used.
     parameters,
     executionSteps,
-    { renderBudget, parsedSources: new Map() },
+    { renderer, parsedSources: new Map() },
     preprocessVariable,
     forEachContext,
     preserveArrayVariables,
   ) as Step['parameters']
-  if (renderBudget.isLimitExceeded) {
+  if (renderer.isLimitExceeded) {
     Object.defineProperty(computed, TABLE_LIMIT_EXCEEDED, { value: true })
   }
   return computed

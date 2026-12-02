@@ -534,7 +534,7 @@ describe('compute parameters', () => {
         preprocessVariable,
       )
       const budgets = preprocessVariable.mock.calls.map(
-        ([, marker]) => (marker as { renderBudget: unknown }).renderBudget,
+        ([, marker]) => (marker as { renderer: unknown }).renderer,
       )
       expect(budgets).toHaveLength(3)
       expect(new Set(budgets).size).toBe(1)
@@ -559,9 +559,9 @@ describe('compute parameters', () => {
         expect(isTableLimitExceeded(result)).toBe(true)
         const [[, marker]] = preprocessVariable.mock.calls as [
           string,
-          { renderBudget: { bytes: number } },
+          { renderer: { isLimitExceeded: boolean } },
         ][]
-        expect(marker.renderBudget.bytes).toBe(0)
+        expect(marker.renderer.isLimitExceeded).toBe(true)
       },
     )
   })

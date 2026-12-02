@@ -1,5 +1,5 @@
 import { PlacementWithLogical } from '@chakra-ui/react'
-import { MAX_TABLE_VARIABLE_BYTES_PER_STEP } from '@plumber/shared'
+import { createTableRenderer, type TableRenderer } from '@plumber/shared'
 import { Editor } from '@tiptap/react'
 import {
   HTMLElement as NodeHTMLElement,
@@ -15,7 +15,6 @@ import {
   HEX_MODIFIER_PATTERN,
   HEX_MODIFIER_SUFFIX_REGEX,
   renderTableVariableHtml,
-  type TableRenderBudget,
 } from './tableVariableHtml'
 
 interface TableVariablePreviewData {
@@ -71,9 +70,7 @@ export const GLOBAL_VARIABLE_REGEX = new RegExp(VARIABLE_REGEX, 'g')
 export function simpleSubstitute(
   original: string,
   varInfo: VariableInfoMap,
-  renderBudget: TableRenderBudget = {
-    bytes: MAX_TABLE_VARIABLE_BYTES_PER_STEP,
-  },
+  renderer: TableRenderer = createTableRenderer(),
 ): string {
   return original.replaceAll(GLOBAL_VARIABLE_REGEX, (match) => {
     const id = match.replace('{{', '').replace('}}', '')
@@ -81,7 +78,7 @@ export function simpleSubstitute(
     // HTML table, mirroring the backend's computeParameters. This keeps the
     // substituted body in sync with the test execution's dataIn so the step's
     // "set up successfully" check (matchParamsToDataIn) matches.
-    const tableHtml = renderTableVariableHtml(id, varInfo, renderBudget)
+    const tableHtml = renderTableVariableHtml(id, varInfo, renderer)
     if (tableHtml != null) {
       return tableHtml
     }
@@ -249,7 +246,7 @@ export function substituteForPreview(
   }
 
   const root = parse(html)
-  const renderBudget = { bytes: MAX_TABLE_VARIABLE_BYTES_PER_STEP }
+  const renderer = createTableRenderer()
 
   function processChildren(parent: NodeHTMLElement): void {
     const newChildren: Node[] = []
@@ -258,11 +255,7 @@ export function substituteForPreview(
         const dataType = child.getAttribute('data-type')
         const dataId = child.getAttribute('data-id')
         if (dataType === 'tableVariable' && dataId != null) {
-          const tableHtml = renderTableVariableHtml(
-            dataId,
-            varInfo,
-            renderBudget,
-          )
+          const tableHtml = renderTableVariableHtml(dataId, varInfo, renderer)
           if (tableHtml != null) {
             newChildren.push(...parse(tableHtml).childNodes)
             continue
@@ -284,7 +277,7 @@ export function substituteForPreview(
         newChildren.push(child)
       } else if (child instanceof TextNode) {
         newChildren.push(
-          new TextNode(simpleSubstitute(child.rawText, varInfo, renderBudget)),
+          new TextNode(simpleSubstitute(child.rawText, varInfo, renderer)),
         )
       } else {
         newChildren.push(child)

@@ -1,4 +1,5 @@
 import {
+  createTableRenderer,
   MAX_TABLE_VARIABLE_COLUMNS,
   MAX_TABLE_VARIABLE_ROWS,
 } from '@plumber/shared'
@@ -199,11 +200,8 @@ describe('substituteForPreview', () => {
     expect(substituteForPreview(input, varInfo)).toEqual('world')
   })
 
-  // These assert the table markup byte-for-byte on purpose: the preview renderer
-  // mirrors the backend's email table renderer (formatAsHtml in
-  // packages/backend/src/helpers/format-table-variable.ts). If the backend markup
-  // changes, update buildTableHtml and these expectations so the preview keeps
-  // matching the sent email.
+  // These pin the sent-email table markup byte-for-byte. The preview and the
+  // backend share one renderer (packages/shared/src/table-renderer.ts).
   describe('table variables (real editor HTML, no data-value)', () => {
     const TABLE_BASE_PATH = 'step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.data'
     const tableVarInfo: VariableInfoMap = new Map([
@@ -226,8 +224,8 @@ describe('substituteForPreview', () => {
       ],
     ])
 
-    // Rebuild the expected markup independently of buildTableHtml (don't import
-    // its constants) so these stay a byte-for-byte pin on the renderer's output.
+    // Rebuild the expected markup independently of the renderer (don't import
+    // its constants) so these stay a byte-for-byte pin on its output.
     const cell = 'border: 1px solid black; padding: 5px 10px; min-width: 100px;'
     const headerCell = (name: string) =>
       `<td style="${cell} background-color: #F3F4F6; font-weight: 600;"><p style="margin: 0;">${name}</p></td>`
@@ -410,14 +408,22 @@ describe('substituteForPreview', () => {
         })
 
         it('renders a table that exactly fits the budget', () => {
-          expect(simpleSubstitute(token, tricky, { bytes: sentBytes })).toBe(
-            html,
-          )
+          expect(
+            simpleSubstitute(
+              token,
+              tricky,
+              createTableRenderer({ maxBytes: sentBytes }),
+            ),
+          ).toBe(html)
         })
 
         it('rejects a table one byte over the budget', () => {
           expect(
-            simpleSubstitute(token, tricky, { bytes: sentBytes - 1 }),
+            simpleSubstitute(
+              token,
+              tricky,
+              createTableRenderer({ maxBytes: sentBytes - 1 }),
+            ),
           ).toBe(OVER_LIMIT_NOTICE)
         })
 
@@ -431,9 +437,13 @@ describe('substituteForPreview', () => {
             },
           })
           const info = infoFor([{ c1: 'x'.repeat(2000) }, laterRow])
-          expect(simpleSubstitute(token, info, { bytes: 1000 })).toBe(
-            OVER_LIMIT_NOTICE,
-          )
+          expect(
+            simpleSubstitute(
+              token,
+              info,
+              createTableRenderer({ maxBytes: 1000 }),
+            ),
+          ).toBe(OVER_LIMIT_NOTICE)
           expect(laterCellRead).toBe(false)
         })
       })
