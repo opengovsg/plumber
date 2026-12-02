@@ -23,8 +23,10 @@ const APP_RESPONSE_FIELDS = [
   'triggers',
   'actions',
 ] as const satisfies ReadonlyArray<keyof IApp>
-type AppResponse = Pick<IApp, (typeof APP_RESPONSE_FIELDS)[number]> &
-  Required<Pick<IApp, 'actionRank'>>
+type AppResponse = Pick<
+  IApp,
+  (typeof APP_RESPONSE_FIELDS)[number] | 'actionRank'
+>
 
 const router: Router = Router()
 
@@ -44,9 +46,11 @@ function sortApps(apps: IApp[]): IApp[] {
 // The list follows the trigger ranking for apps with triggers, so the action
 // picker needs each app's action rank to order itself.
 export function toAppResponse(app: IApp): AppResponse {
+  const rankIndex = ACTION_APPS_RANKING.indexOf(app.key)
   return {
     ...pick(app, APP_RESPONSE_FIELDS),
-    actionRank: ACTION_APPS_RANKING.indexOf(app.key),
+    // Unranked apps sort last in the picker instead of first.
+    actionRank: rankIndex === -1 ? undefined : rankIndex,
   }
 }
 

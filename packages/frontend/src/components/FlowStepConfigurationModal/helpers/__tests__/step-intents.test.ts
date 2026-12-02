@@ -29,4 +29,24 @@ describe('groupAppsByIntent', () => {
 
     expect(groups.map(({ intent }) => intent.key)).toEqual(['connect_services'])
   })
+
+  it('keeps apps with an older release category reachable', () => {
+    const groups = groupAppsByIntent([
+      app('postman', { category: 'communication' as IApp['category'] }),
+      app('tiles', { category: 'data' as IApp['category'] }),
+    ])
+
+    expect(
+      groups.map(({ intent, apps }) => [intent.key, apps.map((a) => a.key)]),
+    ).toEqual([['connect_services', ['postman', 'tiles']]])
+  })
+
+  it('sorts an unranked app after ranked apps', () => {
+    const groups = groupAppsByIntent([
+      app('new-app', { category: 'send_message' }),
+      app('slack', { category: 'send_message', actionRank: 14 }),
+    ])
+
+    expect(groups[0].apps.map((a) => a.key)).toEqual(['slack', 'new-app'])
+  })
 })

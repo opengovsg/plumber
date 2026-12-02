@@ -16,6 +16,7 @@ import fuzzysort from 'fuzzysort'
 import {
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -24,7 +25,7 @@ import {
 import { BiSearch, BiSolidXCircle } from 'react-icons/bi'
 
 import SearchEmptyState from '@/components/SearchEmptyState'
-import { getAppActionFlag, getAppFlag } from '@/config/flags'
+import { getAppFlag } from '@/config/flags'
 import * as URLS from '@/config/urls'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import { TOOLBOX_APP_KEY } from '@/helpers/toolbox'
@@ -94,13 +95,10 @@ export default function ChooseApp(props: ChooseAppProps) {
       return []
     }
 
-    const toolboxActions =
-      apps?.find((app) => app.key === TOOLBOX_APP_KEY)?.actions ?? []
-    const filteredToolboxActions = toolboxActions.filter((action) => {
-      // Filter away actions hidden behind feature flags
-      const ldToolboxActionFlag = getAppActionFlag(TOOLBOX_APP_KEY, action.key)
-      return getFlagValue(ldToolboxActionFlag, true)
-    })
+    const toolboxApp = apps?.find((app) => app.key === TOOLBOX_APP_KEY)
+    const filteredToolboxActions = toolboxApp
+      ? getSelectableActions(toolboxApp, getFlagValue)
+      : []
 
     const fuzzySearchToolboxActions = fuzzysort
       .go(searchQuery, filteredToolboxActions, {
@@ -153,6 +151,13 @@ export default function ChooseApp(props: ChooseAppProps) {
       toolboxActionsToDisplay[0]?.key as keyof typeof TOOLBOX_ACTION_TO_ICON_MAP
     ]
   const returningAppKey = modalState.returnFocusAppKey
+  // autoFocus runs on every mount, so a row remounted by search or a card
+  // toggle would steal focus. Clear the key once the first mount used it.
+  useEffect(() => {
+    if (returningAppKey) {
+      patchModalState({ returnFocusAppKey: null })
+    }
+  }, [returningAppKey, patchModalState])
 
   const showIntents = !isTrigger && !searchQuery
   const intentGroups = useMemo(

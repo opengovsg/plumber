@@ -44,14 +44,19 @@ export interface IntentWithApps {
 const byActionRank = (a: IApp, b: IApp) =>
   (a.actionRank ?? Infinity) - (b.actionRank ?? Infinity)
 
-/**
- * Deprecated apps have no category, so a flag-enabled one lands in the last card.
- */
+// Deprecated apps have no category. A server on an older release sends values
+// this build does not know. Both land in the last card so they stay reachable.
+function getIntentKey(app: IApp): AppCategory {
+  return app.category && app.category in STEP_INTENT_COPY
+    ? app.category
+    : FALLBACK_INTENT_KEY
+}
+
 export function groupAppsByIntent(apps: IApp[]): IntentWithApps[] {
   return STEP_INTENTS.map((intent) => ({
     intent,
     apps: apps
-      .filter((app) => (app.category ?? FALLBACK_INTENT_KEY) === intent.key)
+      .filter((app) => getIntentKey(app) === intent.key)
       .sort(byActionRank),
   })).filter(({ apps }) => apps.length > 0)
 }

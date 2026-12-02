@@ -7,13 +7,14 @@ import { toAppResponse } from '../apps'
 
 describe('toAppResponse', () => {
   it('sets actionRank from the action ranking for an app with triggers', () => {
-    expect(toAppResponse(apps.gathersg).actionRank).toBe(
-      ACTION_APPS_RANKING.indexOf('gathersg'),
-    )
+    const { actionRank } = toAppResponse(apps.gathersg)
+
+    expect(actionRank).toBeGreaterThanOrEqual(0)
+    expect(ACTION_APPS_RANKING[actionRank ?? -1]).toBe('gathersg')
   })
 
-  it('sets actionRank to -1 for a trigger-only app', () => {
-    expect(toAppResponse(apps.scheduler).actionRank).toBe(-1)
+  it('leaves actionRank unset for an app outside the action ranking', () => {
+    expect(toAppResponse(apps.scheduler).actionRank).toBeUndefined()
   })
 
   it('keeps the category', () => {
