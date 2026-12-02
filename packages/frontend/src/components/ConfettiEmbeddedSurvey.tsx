@@ -110,6 +110,7 @@ const ConfettiEmbeddedSurvey = forwardRef<
             respondent={respondent}
             isSurveyVisible={isSurveyVisible}
             metadata={metadata}
+            autoInjectAnalyticsMetadata
           >
             <ConfettiController>
               {({ questions, update, errors, submit }) => {
