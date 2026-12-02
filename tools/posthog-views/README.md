@@ -14,7 +14,7 @@ views/<name>.sql        # the view's HogQL
 
 PostHog never reads `bronze/`. The reader key can read only `silver/`.
 
-IMPORTANT: the views read `plumber_prod_silver`, which exists only after the change files (#2730 to #2732) and the execution tables (#2677, #2692, #2679) reach production. Until then a push fails, because PostHog checks every table a view names.
+IMPORTANT: the views read `plumber_prod_silver`. Push only after its first sync holds every table they name: the change files (#2730 to #2732), the execution tables (#2677, #2692, #2679) and `pipeline_status` (#2734). PostHog checks each table a view names, and the script stops at the first failure after earlier views have changed.
 
 ### Reading the imported tables
 
