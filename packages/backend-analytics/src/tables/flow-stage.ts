@@ -21,10 +21,8 @@ const flowStageRowSchema = z.object({
   template_id: z.string().nullable(),
   created_at: z.date(),
   updated_at: z.date(),
-  tested_at: z.date().nullable(),
   published_at: z.date().nullable(),
   is_active: z.boolean(),
-  flowed_at: z.date().nullable(),
   deleted_at: z.date().nullable(),
   created_by_ai: z.boolean(),
   ai_trace_id: z.string().nullable(),
@@ -50,7 +48,7 @@ type FlowWithStage = BaseFlow & {
   aiTraceId: string | null
 }
 
-// tested_at and flowed_at stay null until execution_daily exists.
+// First test and first real run come from execution_daily, in the views.
 // published_at is the current publish only. First publish comes from the publish events.
 export function toFlowStageRow(flow: FlowWithStage): unknown {
   return {
@@ -61,10 +59,8 @@ export function toFlowStageRow(flow: FlowWithStage): unknown {
     template_id: flow.templateId,
     created_at: flow.createdAt,
     updated_at: flow.updatedAt,
-    tested_at: null,
     published_at: flow.publishedAt ?? null,
     is_active: flow.active ?? false,
-    flowed_at: null,
     deleted_at: flow.deletedAt,
     created_by_ai: flow.createdByAi,
     ai_trace_id: flow.aiTraceId,
@@ -143,10 +139,8 @@ export const flowStageTable: SilverChangeTable<FlowStageRow> = {
     template_id: 'STRING',
     created_at: 'TIMESTAMP',
     updated_at: 'TIMESTAMP',
-    tested_at: 'TIMESTAMP',
     published_at: 'TIMESTAMP',
     is_active: 'BOOLEAN',
-    flowed_at: 'TIMESTAMP',
     deleted_at: 'TIMESTAMP',
     created_by_ai: 'BOOLEAN',
     ai_trace_id: 'STRING',

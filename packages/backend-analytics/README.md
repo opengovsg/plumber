@@ -84,7 +84,7 @@ The backend logger keeps every enumerable error field (`errorFields: 'all'`) and
 | `flow_transfer` | `transfer_id` | A transfer is requested, approved or rejected.                                           |
 | `flow_stage`    | `flow_id`     | The pipe is edited, published, turned on or off, deleted, or transferred to a new owner. |
 
-Approving a transfer patches the pipe's owner, so `flow_stage` re-exports the pipe with its new `owner_user_id` and `creator_user_id`. Bump a table's `version` when its columns or query change. The next night writes a full copy of that table.
+Approving a transfer patches the pipe's owner, so `flow_stage` re-exports the pipe with its new `owner_user_id` and `creator_user_id`. `flow_stage` has no first-test or first-run columns. Views take them from `execution_daily`. Bump a table's `version` when its columns or query change. The next night writes a full copy of that table.
 
 ---
 
