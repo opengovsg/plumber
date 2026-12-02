@@ -8,7 +8,7 @@ WITH
         WHERE event = 'started'
         GROUP BY flow_id
     ),
-    -- The publish event is exact from its release. Older pipes fall back to the current publish or the first real run.
+    -- A real run needs a published pipe, so every date here is on or after the first publish. The earliest is closest.
     publish_days AS (
         SELECT flow_id, min(day) AS first_publish_day
         FROM (

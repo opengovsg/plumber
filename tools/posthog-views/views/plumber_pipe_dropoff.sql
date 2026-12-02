@@ -24,8 +24,9 @@ SELECT
     count(st.step_id) AS step_count,
     -- Positions start at 1, so null means every step is complete.
     nullIf(minIf(st.position, st.status = 'incomplete'), 0) AS first_incomplete_position,
-    argMinIf(st.app_key, st.position, st.status = 'incomplete') AS first_incomplete_app_key,
-    argMinIf(st.action_key, st.position, st.status = 'incomplete') AS first_incomplete_action_key
+    -- IMPORTANT: argMinIf skips NULL values, so a tuple keeps the first incomplete step's own empty app or action.
+    argMinIf(tuple(st.app_key, st.action_key), st.position, st.status = 'incomplete').1 AS first_incomplete_app_key,
+    argMinIf(tuple(st.app_key, st.action_key), st.position, st.status = 'incomplete').2 AS first_incomplete_action_key
 FROM plumber_flow_stage AS s
 LEFT JOIN live_steps AS st ON st.flow_id = s.flow_id
 WHERE s.deleted_at IS NULL
