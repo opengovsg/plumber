@@ -229,15 +229,15 @@ An export written as one file set per Singapore day marks each finished day with
 
 PostHog never reads `bronze/`, so a dashboard cannot see the completion files. `pipeline_status` copies what they say into `silver/pipeline_status/current.parquet`, so a dashboard can mark history that is still filling in. The archival task writes it each night, after every other export.
 
-One row per job with a completion folder. It reads only file names, never the files or Postgres.
+One row per job with a completion folder, plus one per table a job writes beside its own output. It never reads Postgres. It checks completion files the same way the exporters do, so a day whose files changed after its completion file does not count. See [Tracking finished days](#tracking-finished-days).
 
-- `table_name`: the job, such as `flow_step` or `execution_daily`.
+- `table_name`: the table, such as `flow_step` or `execution_daily`. `mutation_log` also writes `flow_edit_daily`, which gets its own row counting only days from version 2, the first that wrote it.
 - `data_through`: the latest finished day.
 - `history_from`: the first day of the unbroken run of finished days that ends at `data_through`. Days before it may be missing.
 - `has_all_history`: true when that run reaches a full copy, which holds every earlier day. `history_from` is then null.
 - `checked_at`: when the export read the completion files.
 
-`data_through` and `history_from` are null for a job that has started but finished no day. A day written by an older version still counts as finished. A job appears without any code change once it writes its first completion file. A failure logs `analytics.pipeline_status.error` and makes the archival task exit 1, but archival still runs.
+`data_through` and `history_from` are null for a job that has started but finished no day. A day written by an older version still counts as finished. A job appears without any code change once it writes its first completion file. It runs under a 5-minute deadline that also stops on the task's SIGTERM, so a stalled S3 call cannot hold archival. A success logs `analytics.pipeline_status.complete`. A failure or timeout logs `analytics.pipeline_status.error` and makes the archival task exit 1, but archival still runs.
 
 ---
 

@@ -3,11 +3,10 @@ import type { S3Client } from '@aws-sdk/client-s3'
 import { s3CompletionStore } from './completion-stores'
 import {
   COMPLETION_PREFIX,
-  completionPrefix,
   type CompletionStore,
   type JobState,
   latestFullCopy,
-  readJobState,
+  loadJobState,
 } from './day-completion'
 import {
   EXPORT_APP_ENVS,
@@ -15,7 +14,9 @@ import {
   type SilverSink,
 } from './export-silver-tables'
 import logger from './logger'
-import { addSgtDays } from './sgt-day'
+import { MUTATION_LOG_TABLE } from './mutation-log/export-mutation-log'
+import { FLOW_EDIT_DAILY_TABLE } from './mutation-log/flow-edit-daily'
+import { addSgtDays, previousSgtDay } from './sgt-day'
 import {
   buildSilverKey,
   encodeSilverTable,
@@ -23,6 +24,19 @@ import {
 } from './silver-table'
 
 export const PIPELINE_STATUS_TABLE = 'pipeline_status'
+
+// Job names are table names. Anything else in the completion folder, such as a local export's source.json, is not a job.
+const JOB_NAME = /^[a-z0-9_]+$/
+
+/**
+ * Silver tables that a job writes beside its own output, and the first job version that wrote each.
+ *
+ * Dashboards look a table up by its own name, so each gets its own row.
+ */
+const DERIVED_TABLES: Record<string, { table: string; fromVersion: number }[]> =
+  {
+    [MUTATION_LOG_TABLE]: [{ table: FLOW_EDIT_DAILY_TABLE, fromVersion: 2 }],
+  }
 
 // A type, not an interface, so it satisfies SilverRow's index signature.
 export type PipelineStatusRow = {
@@ -84,19 +98,28 @@ export async function readPipelineStatus(
   const jobs = new Set<string>()
   for (const { key } of await store.list(COMPLETION_PREFIX)) {
     const job = key.slice(COMPLETION_PREFIX.length).split('/')[0]
-    if (job) {
+    if (JOB_NAME.test(job)) {
       jobs.add(job)
     }
   }
   const rows: PipelineStatusRow[] = []
   for (const job of [...jobs].sort()) {
-    const objects = await store.list(completionPrefix(job))
-    const state = readJobState(objects.map((object) => object.key))
-    if (state.completions.length > 0 || state.startDay) {
-      rows.push(toPipelineStatusRow(job, state, checkedAt))
+    // The exporters' own check drops a completion file whose outputs changed after it, such as a rewrite that stopped part-way.
+    const state = await loadJobState(store, job, previousSgtDay(checkedAt))
+    if (state.completions.length === 0 && !state.startDay) {
+      continue
+    }
+    rows.push(toPipelineStatusRow(job, state, checkedAt))
+    for (const { table, fromVersion } of DERIVED_TABLES[job] ?? []) {
+      const completions = state.completions.filter(
+        ({ version }) => version >= fromVersion,
+      )
+      rows.push(
+        toPipelineStatusRow(table, { ...state, completions }, checkedAt),
+      )
     }
   }
-  return rows
+  return rows.sort((a, b) => a.table_name.localeCompare(b.table_name))
 }
 
 interface WritePipelineStatusParams {

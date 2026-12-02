@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, utimes } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -103,23 +103,47 @@ describe('pipeline status files', () => {
     await sink(completionKey('execution_daily', day('2026-11-29')), body)
     await sink(completionKey('execution_daily', day('2026-11-30')), body)
     await sink(`${COMPLETION_PREFIX}empty/.keep`, Buffer.alloc(0))
+    // A local export claims its folder with this file. It is not a job.
+    await sink(`${COMPLETION_PREFIX}source.json`, body)
+    // Version 1 wrote only the bronze mutation log. flow_edit_daily starts at version 2.
+    await sink(completionKey('mutation_log', day('2026-11-27', 1)), body)
+    await sink(completionKey('mutation_log', day('2026-11-28', 1)), body)
+    await sink(completionKey('mutation_log', day('2026-11-29', 3)), body)
+    await sink(completionKey('mutation_log', day('2026-11-30', 3)), body)
+    // 30 Nov's file changed after its completion file, as when a rewrite stops part-way.
+    const output = 'silver/flow_stage/day=2026-11-30.parquet'
+    await sink(output, Buffer.from('parquet'))
+    await sink(completionKey('flow_stage', day('2026-11-29')), body)
+    await sink(
+      completionKey('flow_stage', day('2026-11-30')),
+      Buffer.from(JSON.stringify({ outputs: [output] })),
+    )
+    const later = new Date(Date.now() + 60_000)
+    await utimes(path.join(dir, output), later, later)
   })
 
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true })
   })
 
-  it('reads one row per job, sorted by name, skipping folders with no completion file', async () => {
+  it('reads one row per table, skipping folders and files that are not jobs', async () => {
     const rows = await readPipelineStatus(
       localDirCompletionStore(dir),
       CHECKED_AT,
     )
 
     expect(
-      rows.map(({ table_name, history_from }) => [table_name, history_from]),
+      rows.map(({ table_name, data_through, history_from }) => [
+        table_name,
+        data_through,
+        history_from,
+      ]),
     ).toEqual([
-      ['execution_daily', '2026-11-29'],
-      ['flow_step', null],
+      ['execution_daily', '2026-11-30', '2026-11-29'],
+      ['flow_edit_daily', '2026-11-30', '2026-11-29'],
+      ['flow_stage', '2026-11-29', '2026-11-29'],
+      ['flow_step', '2026-11-30', null],
+      ['mutation_log', '2026-11-30', '2026-11-27'],
     ])
   })
 

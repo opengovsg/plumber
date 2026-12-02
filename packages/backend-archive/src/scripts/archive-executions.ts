@@ -12,12 +12,14 @@ import { archivalConfig } from '@/helpers/archival/config'
 import { archivalDb, archivalDbReader } from '@/helpers/archival/db'
 import logger from '@/helpers/archival/logger'
 import { runArchivalLoop } from '@/helpers/archival/run-archival-loop'
-import { runMutationLogExport } from '@/helpers/archival/run-mutation-log-export'
+import { runBoundedExport } from '@/helpers/archival/run-bounded-export'
 import { archiveS3Client } from '@/helpers/archival/s3-client'
 
 const controller = new AbortController()
 // Archival waits for this export, so a stalled Logs Insights query must not hold it up past this.
 const MUTATION_LOG_DEADLINE_MS = 30 * 60 * 1_000
+// It lists and reads only completion files, which takes seconds. The deadline covers a stalled S3 call.
+const PIPELINE_STATUS_DEADLINE_MS = 5 * 60 * 1_000
 
 process.on('SIGTERM', () => {
   logger.info({ event: 'archival.run.sigterm' })
@@ -52,24 +54,10 @@ async function runAnalyticsExport(): Promise<boolean> {
   }
 }
 
-// Runs last, so it reads every completion file the other exports wrote tonight.
-async function runPipelineStatusExport(): Promise<boolean> {
-  try {
-    await exportPipelineStatus({
-      s3Client: archiveS3Client,
-      appEnv: archivalConfig.appEnv,
-      bucket: archivalConfig.analyticsBucket,
-    })
-    return true
-  } catch (err) {
-    logger.error({ event: 'analytics.pipeline_status.error', err })
-    return false
-  }
-}
-
 async function main(): Promise<void> {
   const analyticsExported = await runAnalyticsExport()
-  const mutationLogExported = await runMutationLogExport({
+  const mutationLogExported = await runBoundedExport({
+    event: 'analytics.mutation_log',
     run: (signal) =>
       exportMutationLog({
         db: archivalDbReader,
@@ -84,7 +72,18 @@ async function main(): Promise<void> {
     deadlineMs: MUTATION_LOG_DEADLINE_MS,
     stop: controller.signal,
   })
-  const statusExported = await runPipelineStatusExport()
+  // Runs last, so it reads every completion file the other exports wrote tonight.
+  const statusExported = await runBoundedExport({
+    event: 'analytics.pipeline_status',
+    run: () =>
+      exportPipelineStatus({
+        s3Client: archiveS3Client,
+        appEnv: archivalConfig.appEnv,
+        bucket: archivalConfig.analyticsBucket,
+      }),
+    deadlineMs: PIPELINE_STATUS_DEADLINE_MS,
+    stop: controller.signal,
+  })
   const exitCode =
     analyticsExported && mutationLogExported && statusExported ? 0 : 1
 

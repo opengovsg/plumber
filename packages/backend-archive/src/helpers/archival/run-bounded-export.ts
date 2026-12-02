@@ -1,6 +1,8 @@
 import logger from './logger'
 
-interface RunMutationLogExportParams {
+interface RunBoundedExportParams {
+  // Prefix of the logged events, such as analytics.mutation_log.
+  event: string
   run: (signal: AbortSignal) => Promise<void>
   deadlineMs: number
   stop: AbortSignal
@@ -15,29 +17,30 @@ function rejectOnAbort(signal: AbortSignal): Promise<never> {
 }
 
 /**
- * Runs the mutation log export under a deadline, so archival starts on time.
+ * Runs an export that archival waits for under a deadline, so archival starts on time.
  *
  * IMPORTANT: the race also stops the wait on a database or S3 call that ignores the signal.
  */
-export async function runMutationLogExport({
+export async function runBoundedExport({
+  event,
   run,
   deadlineMs,
   stop,
-}: RunMutationLogExportParams): Promise<boolean> {
+}: RunBoundedExportParams): Promise<boolean> {
   const startedAt = Date.now()
   const deadline = AbortSignal.timeout(deadlineMs)
   const signal = AbortSignal.any([stop, deadline])
   try {
     await Promise.race([run(signal), rejectOnAbort(signal)])
     logger.info({
-      event: 'analytics.mutation_log.complete',
+      event: `${event}.complete`,
       durationMs: Date.now() - startedAt,
       deadlineMs,
     })
     return true
   } catch (err) {
     logger.error({
-      event: 'analytics.mutation_log.error',
+      event: `${event}.error`,
       durationMs: Date.now() - startedAt,
       deadlineMs,
       timedOut: deadline.aborted,
