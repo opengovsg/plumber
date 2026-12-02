@@ -120,10 +120,13 @@ const handleChatStream = observe(
   ) => {
     const abortController = new AbortController()
     const context = getAuthenticatedContext(req)
-    const [allLdFlags, { variant: modelVariant, model }] = await Promise.all([
+    const [allLdFlags, aiBuilderModel] = await Promise.all([
       getAllLdFlags(context.currentUser.email),
       getAiBuilderModel(context.currentUser.id),
     ])
+    const { model } = aiBuilderModel
+    const modelVariant =
+      aiBuilderModel.enrolled === true ? aiBuilderModel.variant : undefined
     const aiBuilderFlag = getAiBuilderFlag(allLdFlags)
 
     // NOTE: we pass restricted apps into the system prompt so the assistant knows which apps the user cannot use
@@ -263,9 +266,12 @@ const handleChatStream = observe(
             {
               distinctId: context.currentUser.id,
               aiSessionId: chatId || rumSessionId || 'unknown',
-              properties: {
-                [`$feature/${AI_BUILDER_MODEL_EXPERIMENT_FLAG}`]: modelVariant,
-              },
+              properties: modelVariant
+                ? {
+                    [`$feature/${AI_BUILDER_MODEL_EXPERIMENT_FLAG}`]:
+                      modelVariant,
+                  }
+                : undefined,
             },
             () =>
               streamText({
@@ -298,7 +304,7 @@ const handleChatStream = observe(
                     environment: appConfig.appEnv,
                     promptName: chatPromptName,
                     promptVersion: version,
-                    modelVariant,
+                    ...(modelVariant ? { modelVariant } : {}),
                     ...promptTelemetryMetadata(prompt),
                     tags: [
                       'ai-builder',

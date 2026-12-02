@@ -7,12 +7,16 @@ const mocks = vi.hoisted(() => ({
     haikuModel: { modelId: 'haiku' } as { modelId: string } | undefined,
   },
   getFeatureFlag: vi.fn(),
+  capture: vi.fn(),
 }))
 
 vi.mock('@/config/app', () => ({ default: mocks.appConfig }))
 vi.mock('@/helpers/pair', () => mocks.pair)
 vi.mock('../posthog-client', () => ({
-  posthogClient: { getFeatureFlag: mocks.getFeatureFlag },
+  posthogClient: {
+    getFeatureFlag: mocks.getFeatureFlag,
+    capture: mocks.capture,
+  },
 }))
 
 import {
@@ -20,55 +24,86 @@ import {
   getAiBuilderModel,
 } from '../get-ai-builder-model'
 
+function expectExposure(variant: string) {
+  expect(mocks.capture).toHaveBeenCalledExactlyOnceWith({
+    distinctId: 'user-1',
+    event: '$feature_flag_called',
+    properties: {
+      $feature_flag: AI_BUILDER_MODEL_EXPERIMENT_FLAG,
+      $feature_flag_response: variant,
+      [`$feature/${AI_BUILDER_MODEL_EXPERIMENT_FLAG}`]: variant,
+    },
+  })
+}
+
 describe('getAiBuilderModel', () => {
   beforeEach(() => {
     mocks.appConfig.isDev = false
     mocks.pair.haikuModel = { modelId: 'haiku' }
     mocks.getFeatureFlag.mockReset()
-  })
-
-  it('serves Haiku to the haiku variant', async () => {
-    mocks.getFeatureFlag.mockResolvedValue('haiku')
-
-    const result = await getAiBuilderModel('user-1')
-
-    expect(mocks.getFeatureFlag).toHaveBeenCalledWith(
-      AI_BUILDER_MODEL_EXPERIMENT_FLAG,
-      'user-1',
-    )
-    expect(result).toEqual({ variant: 'haiku', model: mocks.pair.haikuModel })
+    mocks.capture.mockReset()
   })
 
   it.each([
-    ['control', 'control'],
+    ['haiku', () => mocks.pair.haikuModel],
+    ['control', () => mocks.pair.model],
+  ])(
+    'serves the %s variant and records its exposure',
+    async (variant, expectedModel) => {
+      mocks.getFeatureFlag.mockResolvedValue(variant)
+
+      const result = await getAiBuilderModel('user-1')
+
+      expect(mocks.getFeatureFlag).toHaveBeenCalledWith(
+        AI_BUILDER_MODEL_EXPERIMENT_FLAG,
+        'user-1',
+        { sendFeatureFlagEvents: false },
+      )
+      expect(result).toEqual({
+        enrolled: true,
+        variant,
+        model: expectedModel(),
+      })
+      expectExposure(variant)
+    },
+  )
+
+  it.each([
     ['an unknown variant', 'test'],
     ['an inactive flag', false],
     ['no result', undefined],
-  ])('serves Sonnet for %s', async (_label, flagValue) => {
+  ])('serves Sonnet unenrolled for %s', async (_label, flagValue) => {
     mocks.getFeatureFlag.mockResolvedValue(flagValue)
 
     const result = await getAiBuilderModel('user-1')
 
-    expect(result).toEqual({ variant: 'control', model: mocks.pair.model })
+    expect(result).toEqual({ enrolled: false, model: mocks.pair.model })
+    expect(mocks.capture).not.toHaveBeenCalled()
   })
 
-  it('serves Sonnet when the flag call fails', async () => {
+  it('serves Sonnet unenrolled when the flag call fails', async () => {
     mocks.getFeatureFlag.mockRejectedValue(new Error('network'))
 
     const result = await getAiBuilderModel('user-1')
 
-    expect(result.variant).toBe('control')
+    expect(result.enrolled).toBe(false)
+    expect(mocks.capture).not.toHaveBeenCalled()
   })
 
-  it('serves Sonnet when the flag call times out', async () => {
+  it('records no exposure when a late flag result arrives after the timeout', async () => {
     vi.useFakeTimers()
     try {
-      mocks.getFeatureFlag.mockReturnValue(new Promise(() => undefined))
+      mocks.getFeatureFlag.mockReturnValue(
+        new Promise((resolve) => setTimeout(() => resolve('haiku'), 1100)),
+      )
 
       const pending = getAiBuilderModel('user-1')
       await vi.advanceTimersByTimeAsync(1000)
+      const result = await pending
+      await vi.advanceTimersByTimeAsync(200)
 
-      expect((await pending).variant).toBe('control')
+      expect(result).toEqual({ enrolled: false, model: mocks.pair.model })
+      expect(mocks.capture).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()
     }
@@ -87,13 +122,14 @@ describe('getAiBuilderModel', () => {
         mocks.appConfig.isDev = true
       },
     ],
-  ])('records no exposure when %s', async (_label, setup: () => void) => {
+  ])('skips the flag when %s', async (_label, setup: () => void) => {
     setup()
     mocks.getFeatureFlag.mockResolvedValue('haiku')
 
     const result = await getAiBuilderModel('user-1')
 
     expect(mocks.getFeatureFlag).not.toHaveBeenCalled()
-    expect(result.variant).toBe('control')
+    expect(mocks.capture).not.toHaveBeenCalled()
+    expect(result.enrolled).toBe(false)
   })
 })

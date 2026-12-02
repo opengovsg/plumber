@@ -199,4 +199,53 @@ describe('useChatStream Retry', () => {
     ])
     expect(capture).not.toHaveBeenCalledWith('ai_builder:stream_stopped')
   })
+
+  it('leaves the retry trace empty when the stopped turn sent no metadata', async () => {
+    function Probe() {
+      hook = useChatStream({})
+      return null
+    }
+    act(() => root.render(<Probe />))
+
+    fetchMock
+      .mockImplementationOnce(() => {
+        const stream = new ReadableStream<UIMessageChunk>({
+          start(controller) {
+            controller.enqueue({
+              type: 'start',
+              messageId: 'earlier-turn',
+              messageMetadata: { traceId: 'trace-earlier' },
+            })
+            controller.enqueue({ type: 'finish' })
+            controller.close()
+          },
+        })
+        return Promise.resolve(createUIMessageStreamResponse({ stream }))
+      })
+      .mockImplementationOnce((_input, init: RequestInit) => {
+        const stream = new ReadableStream<UIMessageChunk>({
+          start(controller) {
+            init.signal?.addEventListener('abort', () => {
+              controller.error(new DOMException('Stopped', 'AbortError'))
+            })
+          },
+        })
+        return Promise.resolve(createUIMessageStreamResponse({ stream }))
+      })
+
+    act(() => hook.sendMessage('First'))
+    await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    await waitForState(() => expect(hook.isStreaming).toBe(false))
+    act(() => hook.sendMessage('Second'))
+    await waitForState(() => expect(hook.isStreaming).toBe(true))
+    await act(async () => hook.cancelStream())
+    await waitForState(() => expect(hook.isStreaming).toBe(false))
+
+    fetchMock.mockImplementation(() => new Promise(() => undefined))
+    act(() => hook.retryLastTurn())
+
+    expect(capture).toHaveBeenCalledWith('ai_builder:retry_clicked', {
+      trace_id: undefined,
+    })
+  })
 })

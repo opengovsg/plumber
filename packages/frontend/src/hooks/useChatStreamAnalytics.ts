@@ -17,12 +17,13 @@ export function useChatStreamAnalytics({
 }: UseChatStreamAnalyticsOptions) {
   const posthog = usePostHog()
 
-  const lastAssistantTraceId = useMemo(
-    () =>
-      messages.findLast((message) => message.role === 'assistant')?.metadata
-        ?.traceId,
-    [messages],
-  )
+  // A turn stopped before its metadata arrived has no trace, and must not borrow an earlier turn's.
+  const lastAssistantTraceId = useMemo(() => {
+    const lastMessage = messages.at(-1)
+    return lastMessage?.role === 'assistant'
+      ? lastMessage.metadata?.traceId
+      : undefined
+  }, [messages])
 
   // A restored chat starts at the step limit, so its turn must not be counted again.
   const stepLimitTraceIdRef = useRef(

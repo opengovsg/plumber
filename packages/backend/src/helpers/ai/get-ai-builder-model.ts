@@ -15,54 +15,77 @@ const variantSchema = z.enum(['control', 'haiku'])
 
 export type AiBuilderModelVariant = z.infer<typeof variantSchema>
 
-export type AiBuilderModel = {
-  variant: AiBuilderModelVariant
-  model: LanguageModelV2
-}
+export type AiBuilderModel =
+  | { enrolled: true; variant: AiBuilderModelVariant; model: LanguageModelV2 }
+  | { enrolled: false; model: LanguageModelV2 }
 
-const CONTROL: AiBuilderModel = { variant: 'control', model }
+const UNENROLLED: AiBuilderModel = { enrolled: false, model }
 
 async function evaluateVariant(
   distinctId: string,
-): Promise<AiBuilderModelVariant> {
+): Promise<AiBuilderModelVariant | undefined> {
   if (!posthogClient) {
-    return 'control'
+    return undefined
   }
   let timeout: NodeJS.Timeout | undefined
   try {
     const value = await Promise.race([
+      // IMPORTANT: a lookup that resolves after the timeout must not record an exposure for a model the turn did not use.
       posthogClient.getFeatureFlag(
         AI_BUILDER_MODEL_EXPERIMENT_FLAG,
         distinctId,
+        {
+          sendFeatureFlagEvents: false,
+        },
       ),
       new Promise<undefined>((resolve) => {
         timeout = setTimeout(() => resolve(undefined), FLAG_TIMEOUT_MS)
       }),
     ])
     const parsed = variantSchema.safeParse(value)
-    return parsed.success ? parsed.data : 'control'
+    return parsed.success ? parsed.data : undefined
   } catch (error) {
     logger.warn('Failed to evaluate AI Builder model experiment flag', {
       error: error instanceof Error ? error.message : String(error),
     })
-    return 'control'
+    return undefined
   } finally {
     clearTimeout(timeout)
   }
 }
 
+function recordExposure(distinctId: string, variant: AiBuilderModelVariant) {
+  posthogClient?.capture({
+    distinctId,
+    event: '$feature_flag_called',
+    properties: {
+      $feature_flag: AI_BUILDER_MODEL_EXPERIMENT_FLAG,
+      $feature_flag_response: variant,
+      [`$feature/${AI_BUILDER_MODEL_EXPERIMENT_FLAG}`]: variant,
+    },
+  })
+}
+
 /**
  * Picks the AI Builder chat model for a user from the PostHog experiment.
  *
- * IMPORTANT: evaluating the flag records the user's experiment exposure, so call it only when serving a chat turn.
+ * IMPORTANT: this records the user's experiment exposure, so call it only when serving a chat turn.
  */
 export async function getAiBuilderModel(
   distinctId: string,
 ): Promise<AiBuilderModel> {
   // All envs share one PostHog project, so local dev must not record exposures.
   if (!haikuModel || appConfig.isDev) {
-    return CONTROL
+    return UNENROLLED
   }
   const variant = await evaluateVariant(distinctId)
-  return variant === 'haiku' ? { variant, model: haikuModel } : CONTROL
+  if (variant === undefined) {
+    return UNENROLLED
+  }
+  recordExposure(distinctId, variant)
+  return {
+    enrolled: true,
+    variant,
+    model: variant === 'haiku' ? haikuModel : model,
+  }
 }
