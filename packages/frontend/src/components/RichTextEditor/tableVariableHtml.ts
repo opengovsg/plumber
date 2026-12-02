@@ -1,4 +1,5 @@
 import {
+  MAX_TABLE_VARIABLE_COLUMNS,
   MAX_TABLE_VARIABLE_ROWS,
   type TableRenderer,
   type TableRow,
@@ -74,7 +75,11 @@ export function renderTableVariableHtml(
     .filter(Boolean)
 
   // Checked before adapting rows, so a rejected table never walks its rows.
-  if (tableData.rows.length > MAX_TABLE_VARIABLE_ROWS || !renderer.hasBudget) {
+  if (
+    new Set(selectedColumnIds).size > MAX_TABLE_VARIABLE_COLUMNS ||
+    tableData.rows.length > MAX_TABLE_VARIABLE_ROWS ||
+    !renderer.hasBudget
+  ) {
     renderer.markLimitExceeded()
     return TABLE_OVER_LIMIT_NOTICE
   }
