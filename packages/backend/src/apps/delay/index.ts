@@ -5,8 +5,7 @@ import actions from './actions'
 const app: IApp = {
   name: 'Delay',
   key: 'delay',
-  description:
-    'Delay execution of the next step by a specified amount of time or until a specified date',
+  description: 'Steps only run after a set time or a fixed date later',
   iconUrl: '{BASE_URL}/apps/delay/assets/favicon.svg',
   authDocUrl: 'https://automatisch.io/docs/apps/delay/connection',
   baseUrl: '',

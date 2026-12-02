@@ -9,7 +9,7 @@ import {
   ModalHeader,
   Text,
 } from '@chakra-ui/react'
-import { Button, Input, ModalCloseButton } from '@opengovsg/design-system-react'
+import { Input, ModalCloseButton } from '@opengovsg/design-system-react'
 import type { IAction, IApp, ITrigger } from '@plumber/types'
 import fuzzysort from 'fuzzysort'
 import { useCallback, useContext, useMemo, useState } from 'react'
@@ -188,18 +188,11 @@ export default function ChooseApp(props: ChooseAppProps) {
           alignItems="flex-start"
           w={isTrigger ? '90%' : '100%'}
         >
-          <Flex flexDir="column" gap={1}>
-            <Text textStyle="h3-semibold">
-              {isTrigger
-                ? 'Choose how you want your workflow to start'
-                : 'Add a step'}
-            </Text>
-            {!isTrigger && (
-              <Text textStyle="body-1" color="base.content.medium">
-                Choose what you want to do, then pick the app.
-              </Text>
-            )}
-          </Flex>
+          <Text textStyle="h3-semibold" fontWeight="bold">
+            {isTrigger
+              ? 'Choose how you want your workflow to start'
+              : 'What happens next?'}
+          </Text>
 
           {/* Search bar only appears for actions until we have many more triggers */}
           {!isTrigger && (
@@ -237,15 +230,23 @@ export default function ChooseApp(props: ChooseAppProps) {
       {/* Returns first level modal view of apps: if an app only has one trigger or action,
        * it will be shown as a single item. Else, it will be shown as an expandable item
        * to the next page */}
-      <ModalBody pb={4}>
+      <ModalBody
+        pt={0}
+        pb={6}
+        // Fades rows out at the bottom edge instead of cutting them off.
+        sx={{
+          maskImage:
+            'linear-gradient(to bottom, black calc(100% - 24px), transparent)',
+        }}
+      >
         <Flex flexDir="column" gap={3}>
           {visibleApps.length === 0 ? (
             <SearchEmptyState
-              title="No apps found"
+              title="No steps found"
               subtitle={
                 searchQuery ? (
                   <>
-                    Try a different word, or{' '}
+                    Try another keyword, or{' '}
                     <Link
                       href={URLS.FEEDBACK_FORM_LINK}
                       isExternal
@@ -260,24 +261,13 @@ export default function ChooseApp(props: ChooseAppProps) {
                       textDecorationColor="base.divider.strong"
                       textUnderlineOffset="3px"
                     >
-                      let us know
-                    </Link>{' '}
-                    what you need.
+                      request a new step
+                    </Link>
+                    .
                   </>
                 ) : undefined
               }
-            >
-              {searchQuery && (
-                <Button
-                  variant="clear"
-                  size="sm"
-                  mt={2}
-                  onClick={() => setSearchQuery('')}
-                >
-                  Clear search
-                </Button>
-              )}
-            </SearchEmptyState>
+            />
           ) : showIntents ? (
             intentGroups.map(({ intent, apps: intentApps }) => (
               <IntentCard key={intent.key} intent={intent} apps={intentApps}>

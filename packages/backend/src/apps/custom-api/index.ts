@@ -10,7 +10,7 @@ import stripFramingHeaders from './common/strip-framing-headers'
 const app: IApp = {
   name: 'Custom API',
   key: 'custom-api',
-  description: 'Make a HTTP request',
+  description: "Send or get data from another system's API",
   iconUrl: '{BASE_URL}/apps/custom-api/assets/favicon.svg',
   authDocUrl: '',
   // stripFramingHeaders runs after addHeaders so it also removes headers from the connection.

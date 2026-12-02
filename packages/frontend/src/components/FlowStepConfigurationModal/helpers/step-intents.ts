@@ -5,39 +5,37 @@ export interface StepIntent {
   title: string
   description: string
   appKeys: string[]
-  includesAi?: boolean
 }
 
 export const STEP_INTENTS: StepIntent[] = [
   {
-    key: 'send-message',
-    title: 'Send a message',
-    description: 'Email, SMS, letters or chat',
-    appKeys: ['postman', 'postman-sms', 'lettersg', 'telegram-bot', 'slack'],
-  },
-  {
     key: 'store-find-data',
-    title: 'Store and find data',
-    description: 'Save, look up or update records',
+    title: 'Save and update data',
+    description: 'Track, log or look up records',
     appKeys: ['tiles', 'm365-excel', 'databricks', 'gathersg'],
   },
   {
-    key: 'process-data',
-    title: 'Process data',
-    description: 'Summarise, extract, format or calculate',
-    appKeys: ['pair', 'aisay', 'formatter', 'calculator'],
-    includesAi: true,
+    key: 'send-message',
+    title: 'Send a message',
+    description: 'Notify or remind by email, SMS, letter or chat',
+    appKeys: ['postman', 'postman-sms', 'lettersg', 'telegram-bot', 'slack'],
   },
   {
     key: 'control-flow',
-    title: 'Control the flow',
-    description: 'If-then, filter, repeat or wait',
+    title: 'Choose when steps run',
+    description: 'Add conditions, repeat for each row, or wait',
     appKeys: ['toolbox', 'delay'],
+  },
+  {
+    key: 'process-data',
+    title: 'Work with your data',
+    description: 'Calculate dates, format text or use AI',
+    appKeys: ['pair', 'aisay', 'formatter', 'calculator'],
   },
   {
     key: 'connect-services',
     title: 'Connect other services',
-    description: 'Take payments or call any API',
+    description: 'Take payments or call an API',
     appKeys: ['paysg', 'custom-api'],
   },
 ]

@@ -78,6 +78,32 @@ function FlowStepConfigurationModalShell({
   )
 }
 
+// Later screens hold unsaved input, so only the app list closes on an outside click.
+function FlowStepConfigurationModalFrame({
+  isTrigger,
+  onClose,
+}: {
+  isTrigger: boolean
+  onClose: () => void
+}): JSX.Element {
+  const { modalState } = useContext(FlowStepConfigurationContext)
+
+  return (
+    <Modal
+      isCentered
+      isOpen={true}
+      onClose={onClose}
+      closeOnOverlayClick={modalState.currentScreen === 'choose-app'}
+      size="xl"
+      scrollBehavior="inside"
+      autoFocus={false}
+    >
+      <ModalOverlay bg="base.canvas.overlay" />
+      <FlowStepConfigurationModalShell isTrigger={isTrigger} onClose={onClose} />
+    </Modal>
+  )
+}
+
 /**
  * This modal appears in two scenarios
  * 1. Adding a new step
@@ -109,18 +135,7 @@ export default function FlowStepConfigurationModal(
       anchorPlacement={anchorPlacement}
       step={step}
     >
-      <Modal
-        isCentered
-        isOpen={true}
-        onClose={onClose}
-        closeOnOverlayClick={false}
-        size="xl"
-        scrollBehavior="inside"
-        autoFocus={false}
-      >
-        <ModalOverlay bg="base.canvas.overlay" />
-        <FlowStepConfigurationModalShell isTrigger={isTrigger} onClose={onClose} />
-      </Modal>
+      <FlowStepConfigurationModalFrame isTrigger={isTrigger} onClose={onClose} />
     </FlowStepConfigurationContextProvider>
   )
 }

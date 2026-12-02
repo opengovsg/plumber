@@ -14,7 +14,6 @@ import { TOOLBOX_APP_KEY } from '@/helpers/toolbox'
 
 import { getPreviewApps, type StepIntent } from '../helpers/step-intents'
 import AppLogoTile from './AppLogoTile'
-import NewBadge from './NewBadge'
 import { TOOLBOX_ACTION_TO_ICON_MAP } from './ToolboxEvent'
 
 const MAX_PREVIEW_ICONS = 3
@@ -65,7 +64,6 @@ export default function IntentCard(props: IntentCardProps): JSX.Element {
         <Flex flexDir="column" gap={1}>
           <Flex alignItems="center" gap={2}>
             <Text textStyle="subhead-1">{intent.title}</Text>
-            {intent.includesAi && <NewBadge label="Includes AI" />}
           </Flex>
           <Text textStyle="body-2" color="base.content.medium">
             {intent.description}
@@ -89,9 +87,11 @@ export default function IntentCard(props: IntentCardProps): JSX.Element {
           ))}
           {hiddenCount > 0 && (
             <Flex
-              boxSize={7}
+              boxSize="30px"
               alignItems="center"
               justifyContent="center"
+              borderWidth="1px"
+              borderColor="base.divider.medium"
               borderRadius="md"
               bg="base.divider.subtle"
             >
@@ -101,6 +101,7 @@ export default function IntentCard(props: IntentCardProps): JSX.Element {
           <Icon
             as={BiChevronDown}
             boxSize={5}
+            color="base.content.medium"
             transition="transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)"
             transform={isOpen ? 'rotate(180deg)' : 'rotate(0deg)'}
           />
@@ -113,7 +114,6 @@ export default function IntentCard(props: IntentCardProps): JSX.Element {
           flexDir="column"
           borderTopWidth="1px"
           borderColor="base.divider.medium"
-          py={1}
         >
           {Children.toArray(children).map((child, index) => (
             <Fragment key={index}>

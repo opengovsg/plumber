@@ -88,7 +88,12 @@ export default function AppRow(props: AppRowProps): JSX.Element {
       </Flex>
 
       {triggersOrActions.length > 1 && (
-        <Icon as={BiChevronRight} boxSize={5} flexShrink={0} />
+        <Icon
+          as={BiChevronRight}
+          boxSize={5}
+          flexShrink={0}
+          color="base.content.medium"
+        />
       )}
     </Flex>
   )

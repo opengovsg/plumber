@@ -10,7 +10,7 @@ import triggers from './triggers'
 const app: IApp = {
   name: 'Ownself Gather',
   key: 'gathersg',
-  description: 'Case management system',
+  description: 'Create, update and look up cases',
   iconUrl: '{BASE_URL}/apps/gathersg/assets/favicon.svg',
   authDocUrl: 'https://guide.plumber.gov.sg/user-guides/actions/ownself-gather',
   baseUrl: '',

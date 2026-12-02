@@ -3,7 +3,7 @@ import type { ElementType } from 'react'
 import { BiArrowFromRight } from 'react-icons/bi'
 
 const SIZES = {
-  sm: { tile: 7, logo: 5 },
+  sm: { tile: '30px', logo: '22px' },
   md: { tile: 8, logo: 7 },
 }
 

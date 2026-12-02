@@ -11,7 +11,7 @@ const app: IApp = {
   apiBaseUrl: '',
   primaryColor: '000000',
   actions,
-  description: 'Perform calculations on numbers in your data',
+  description: 'Add, subtract, multiply, or divide, or round numbers',
   category: 'data',
 }
 

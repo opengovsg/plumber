@@ -20,8 +20,7 @@ export default function SearchEmptyState(
       flexDir="column"
       alignItems="center"
       justifyContent="center"
-      gap={3}
-      pt={6}
+      pt={8}
       pb={4}
       textAlign="center"
     >
@@ -31,7 +30,7 @@ export default function SearchEmptyState(
         boxSize="160px"
         fit="contain"
         // The artwork has empty space below it, which pushes the title away.
-        mb={-7}
+        mb={-4}
       />
       <Flex flexDir="column" alignItems="center" gap="6px">
         <Text textStyle="subhead-1">{title}</Text>
