@@ -45,7 +45,11 @@ export default function ToolboxEvent(props: ToolboxEventProps): JSX.Element {
       closeDelay={100}
     >
       <Flex
-        key={action.key}
+        as="button"
+        type="button"
+        aria-disabled={isDisabled}
+        w="100%"
+        textAlign="left"
         px={4}
         py={4}
         {...(!isList && { borderWidth: '1px', borderRadius: 'lg' })}
@@ -63,12 +67,6 @@ export default function ToolboxEvent(props: ToolboxEventProps): JSX.Element {
           boxShadow: isDisabled
             ? 'none'
             : `${isList ? 'inset ' : ''}0 0 0 2px var(--chakra-colors-primary-500)`,
-        }}
-        tabIndex={isDisabled ? -1 : 0} // Make focusable unless disabled
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            onSelectAppEvent()
-          }
         }}
       >
         <Flex alignItems="center" gap={4}>

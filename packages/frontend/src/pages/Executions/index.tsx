@@ -49,7 +49,7 @@ function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
   if (isEmptySearchResults) {
     return (
       <SearchEmptyState
-        title="No executions found"
+        title="No matching pipes found"
         subtitle="Try different keywords or check for typos."
       />
     )

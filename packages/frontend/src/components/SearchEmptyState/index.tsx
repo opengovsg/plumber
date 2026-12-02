@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import emptyStateHiding from '@/assets/empty-state-hiding.webp'
 
 interface SearchEmptyStateProps {
-  // Name what was searched, e.g. "No pipes found".
   title?: string
   subtitle?: ReactNode
   children?: ReactNode

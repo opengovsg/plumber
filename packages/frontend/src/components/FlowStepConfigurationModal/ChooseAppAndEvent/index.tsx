@@ -80,13 +80,14 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
       const configureScreen = SYSTEM_ADDED_CONFIGURE_SCREEN[app.key]
       let systemConnection: { id?: string; verified?: boolean } | null = null
       if (configureScreen) {
+        patchModalState({ isLoading: true })
         const { data: appConnectionsData } = await fetchAppConnections({
           variables: {
             key: app.key,
             flowId,
             ensureDatabricksNew: app.key === DATABRICKS_APP_KEY,
           },
-        })
+        }).finally(() => patchModalState({ isLoading: false }))
         const connections = appConnectionsData?.getApp?.connections ?? []
         systemConnection =
           app.key === DATABRICKS_APP_KEY

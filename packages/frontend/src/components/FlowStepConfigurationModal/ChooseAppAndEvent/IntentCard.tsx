@@ -1,32 +1,28 @@
-import {
-  Box,
-  Collapse,
-  Flex,
-  Icon,
-  Text,
-  useDisclosure,
-} from '@chakra-ui/react'
+import { Box, Collapse, Flex, Icon, Text } from '@chakra-ui/react'
 import type { IApp } from '@plumber/types'
 import { Children, Fragment, type ReactNode, useId } from 'react'
+import type { IconType } from 'react-icons'
 import { BiChevronDown } from 'react-icons/bi'
 
 import { TOOLBOX_APP_KEY } from '@/helpers/toolbox'
 
 import { getPreviewApps, type StepIntent } from '../helpers/step-intents'
 import AppLogoTile from './AppLogoTile'
-import { TOOLBOX_ACTION_TO_ICON_MAP } from './ToolboxEvent'
 
 const MAX_PREVIEW_ICONS = 3
 
 interface IntentCardProps {
   intent: StepIntent
   apps: IApp[]
+  isOpen: boolean
+  onToggle: () => void
+  // Toolbox shows one row per action, so its preview uses a visible action's icon.
+  toolboxIcon?: IconType
   children: ReactNode
 }
 
 export default function IntentCard(props: IntentCardProps): JSX.Element {
-  const { intent, apps, children } = props
-  const { isOpen, onToggle } = useDisclosure()
+  const { intent, apps, isOpen, onToggle, toolboxIcon, children } = props
   const panelId = useId()
 
   const uniqueLogoApps = getPreviewApps(apps)
@@ -74,12 +70,7 @@ export default function IntentCard(props: IntentCardProps): JSX.Element {
             <AppLogoTile
               key={app.key}
               src={app.iconUrl}
-              // Toolbox has no logo of its own, so lead with its If-then icon.
-              icon={
-                app.key === TOOLBOX_APP_KEY
-                  ? TOOLBOX_ACTION_TO_ICON_MAP.ifThen
-                  : undefined
-              }
+              icon={app.key === TOOLBOX_APP_KEY ? toolboxIcon : undefined}
               size="sm"
               hasBorder
             />

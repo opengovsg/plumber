@@ -74,6 +74,7 @@ function FlowStepConfigurationModalShell({
 }
 
 // Later screens hold unsaved input, so only the app list closes on an outside click.
+// A pending selection would add the step after the modal closed.
 function FlowStepConfigurationModalFrame({
   onClose,
 }: {
@@ -86,7 +87,9 @@ function FlowStepConfigurationModalFrame({
       isCentered
       isOpen={true}
       onClose={onClose}
-      closeOnOverlayClick={modalState.currentScreen === 'choose-app'}
+      closeOnOverlayClick={
+        modalState.currentScreen === 'choose-app' && !modalState.isLoading
+      }
       size="xl"
       scrollBehavior="inside"
       autoFocus={false}

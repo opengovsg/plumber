@@ -36,7 +36,7 @@ import { useIsAppSelectable } from '../hooks/useIsAppSelectable'
 import AppRow from './AppRow'
 import FeedbackFooter from './FeedbackFooter'
 import IntentCard from './IntentCard'
-import ToolboxEvent from './ToolboxEvent'
+import ToolboxEvent, { TOOLBOX_ACTION_TO_ICON_MAP } from './ToolboxEvent'
 
 const BODY_PADDING_BOTTOM_PX = 16
 
@@ -49,6 +49,7 @@ export default function ChooseApp(props: ChooseAppProps) {
   const { apps, onSelectAppEvent } = props
   const { getFlagValue } = useContext(LaunchDarklyContext)
   const {
+    modalState,
     patchModalState,
     isTrigger,
     isLastStep,
@@ -147,6 +148,12 @@ export default function ChooseApp(props: ChooseAppProps) {
       : fuzzySearchApps
   }, [apps, getFlagValue, isTrigger, searchQuery, toolboxActionsToDisplay])
 
+  const toolboxIcon =
+    TOOLBOX_ACTION_TO_ICON_MAP[
+      toolboxActionsToDisplay[0]?.key as keyof typeof TOOLBOX_ACTION_TO_ICON_MAP
+    ]
+  const returningAppKey = modalState.returnFocusAppKey
+
   const showIntents = !isTrigger && !searchQuery
   const intentGroups = useMemo(
     () => (showIntents ? groupAppsByIntent(visibleApps) : []),
@@ -193,6 +200,7 @@ export default function ChooseApp(props: ChooseAppProps) {
         triggersOrActions={triggersOrActions}
         isDisabled={appSelectableMap?.[app.key]?.isSelectable === false}
         searchQuery={searchQuery}
+        autoFocus={app.key === returningAppKey}
         variant={variant}
         onSelect={handleSelectOption}
       />
@@ -228,7 +236,7 @@ export default function ChooseApp(props: ChooseAppProps) {
                   borderColor: 'primary.500',
                   boxShadow: '0 0 0 1px var(--chakra-colors-primary-500)',
                 }}
-                autoFocus
+                autoFocus={!returningAppKey}
               />
               <InputRightElement>
                 {searchQuery && (
@@ -272,33 +280,46 @@ export default function ChooseApp(props: ChooseAppProps) {
               <SearchEmptyState
                 title="No steps found"
                 subtitle={
-                  searchQuery ? (
-                    <>
-                      Try another keyword, or{' '}
-                      <Link
-                        href={URLS.FEEDBACK_FORM_LINK}
-                        isExternal
-                        color="base.content.medium"
-                        sx={{
-                          '&, &:visited, &:focus': {
-                            color: 'base.content.medium',
-                          },
-                          '&:hover': { color: 'base.content.default' },
-                        }}
-                        textDecoration="underline"
-                        textDecorationColor="base.divider.strong"
-                        textUnderlineOffset="3px"
-                      >
-                        request a new step
-                      </Link>
-                      .
-                    </>
-                  ) : undefined
+                  <>
+                    {searchQuery ? 'Try another keyword, or ' : 'You can '}
+                    <Link
+                      href={URLS.FEEDBACK_FORM_LINK}
+                      isExternal
+                      color="base.content.medium"
+                      // Doubled `&` outranks the global Text theme's pink `a` color.
+                      sx={{
+                        '&&, &&:visited, &&:focus': {
+                          color: 'base.content.medium',
+                        },
+                        '&&:hover': { color: 'base.content.default' },
+                      }}
+                      textDecoration="underline"
+                      textDecorationColor="base.divider.strong"
+                      textUnderlineOffset="3px"
+                    >
+                      request a new step
+                    </Link>
+                    .
+                  </>
                 }
               />
             ) : showIntents ? (
               intentGroups.map(({ intent, apps: intentApps }) => (
-                <IntentCard key={intent.key} intent={intent} apps={intentApps}>
+                <IntentCard
+                  key={intent.key}
+                  intent={intent}
+                  apps={intentApps}
+                  isOpen={modalState.expandedIntentKey === intent.key}
+                  onToggle={() =>
+                    patchModalState({
+                      expandedIntentKey:
+                        modalState.expandedIntentKey === intent.key
+                          ? null
+                          : intent.key,
+                    })
+                  }
+                  toolboxIcon={toolboxIcon}
+                >
                   {intentApps.map((app) => renderApp(app, 'list'))}
                 </IntentCard>
               ))

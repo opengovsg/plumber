@@ -11,6 +11,7 @@ interface AppRowProps {
   triggersOrActions: (ITrigger | IAction)[]
   isDisabled: boolean
   searchQuery: string
+  autoFocus?: boolean
   // 'list' drops the border so the row can sit inside an intent card.
   variant?: 'card' | 'list'
   onSelect: (
@@ -25,6 +26,7 @@ export default function AppRow(props: AppRowProps): JSX.Element {
     triggersOrActions,
     isDisabled,
     searchQuery,
+    autoFocus,
     variant = 'card',
     onSelect,
   } = props
@@ -34,6 +36,12 @@ export default function AppRow(props: AppRowProps): JSX.Element {
 
   return (
     <Flex
+      as="button"
+      type="button"
+      aria-disabled={isDisabled}
+      autoFocus={autoFocus}
+      w="100%"
+      textAlign="left"
       px={4}
       py={4}
       gap={4}
@@ -56,12 +64,6 @@ export default function AppRow(props: AppRowProps): JSX.Element {
         boxShadow: isDisabled
           ? 'none'
           : `${isList ? 'inset ' : ''}0 0 0 2px var(--chakra-colors-primary-500)`,
-      }}
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && !isDisabled) {
-          onSelect(app, singleTriggerOrAction)
-        }
       }}
     >
       <Flex alignItems="center" gap={4} minW={0}>

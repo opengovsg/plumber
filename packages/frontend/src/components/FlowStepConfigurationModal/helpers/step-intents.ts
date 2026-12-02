@@ -64,7 +64,6 @@ export function groupAppsByIntent(apps: IApp[]): IntentWithApps[] {
       (app) =>
         (intentKeyByAppKey.get(app.key) ?? FALLBACK_INTENT_KEY) === intent.key,
     )
-    // Follow the order in `appKeys`, which is the order we want users to see.
     const rank = (app: IApp) => {
       const index = intent.appKeys.indexOf(app.key)
       return index === -1 ? intent.appKeys.length : index

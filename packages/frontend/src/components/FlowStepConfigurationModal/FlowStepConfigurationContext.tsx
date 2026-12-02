@@ -30,6 +30,8 @@ export const FlowStepConfigurationContext =
       selectedEvent: null,
       selectedConnectionId: '',
       isLoading: false,
+      expandedIntentKey: null,
+      returnFocusAppKey: null,
     },
     patchModalState: () => null,
     isTrigger: false,
@@ -51,6 +53,10 @@ export type ModalState = {
   selectedEvent: ITrigger | IAction | null
   selectedConnectionId: string
   isLoading: boolean
+  // Kept here because the app list unmounts on the event screen, and Back should
+  // restore the open intent and the focused app.
+  expandedIntentKey: string | null
+  returnFocusAppKey: string | null
 }
 
 interface FlowStepConfigurationContextProps {
@@ -82,6 +88,8 @@ export const FlowStepConfigurationContextProvider = ({
     selectedEvent: event ?? null,
     selectedConnectionId: step?.connection?.id ?? '',
     isLoading: false,
+    expandedIntentKey: null,
+    returnFocusAppKey: null,
   })
 
   const patchModalState = useCallback((newState: Partial<ModalState>) => {

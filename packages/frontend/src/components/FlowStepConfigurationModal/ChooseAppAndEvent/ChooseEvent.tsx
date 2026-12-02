@@ -46,12 +46,13 @@ export default function ChooseEvent(props: ChooseEventProps): JSX.Element {
 
   const onBack = useCallback(() => {
     patchModalState({
+      returnFocusAppKey: selectedApp?.key ?? null,
       selectedApp: null,
       selectedEvent: null,
       selectedConnectionId: '',
       currentScreen: 'choose-app',
     })
-  }, [patchModalState])
+  }, [patchModalState, selectedApp])
 
   if (!selectedApp) {
     return <InvalidModalScreen />
