@@ -1,10 +1,9 @@
-import { parseArgs } from 'node:util'
-
+import { parsePushArgs } from './lib/args.mjs'
 import { loadViews } from './lib/manifest.mjs'
 import { planViews } from './lib/plan.mjs'
 import { buildApi } from './lib/posthog-api.mjs'
 
-const USAGE = `Usage: pnpm run views:push [-- --apply] [-- --only <view>]
+const USAGE = `Usage: pnpm run views:push [--apply] [--only <view>]
   Without --apply, prints what would change and writes nothing.
   Needs POSTHOG_PERSONAL_API_KEY with the warehouse view read and write scopes.`
 
@@ -15,12 +14,7 @@ const DEFAULT_PROJECT_ID = '604173'
 const print = (line) => process.stdout.write(`${line}\n`)
 
 async function main() {
-  const { values } = parseArgs({
-    options: {
-      apply: { type: 'boolean', default: false },
-      only: { type: 'string' },
-    },
-  })
+  const values = parsePushArgs(process.argv.slice(2))
   const apiKey = process.env.POSTHOG_PERSONAL_API_KEY
   if (!apiKey) {
     throw new Error(USAGE)

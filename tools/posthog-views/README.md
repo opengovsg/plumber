@@ -12,7 +12,7 @@ views/<name>.sql        # the view's HogQL
 1. Create a PostHog personal API key with the data warehouse view read and write scopes.
 2. Add it to your 1Password dev environment as `POSTHOG_PERSONAL_API_KEY`.
 3. Run `pnpm run views:push`. It lists what would change and writes nothing.
-4. Run `pnpm run views:push -- --apply` to write. Add `--only <view>` to push one view.
+4. Run `pnpm run views:push --apply` to write. Add `--only <view>` to push one view.
 
 The script creates missing views, updates changed SQL or descriptions, and materializes or reschedules views to match `views.json`.
 
