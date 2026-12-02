@@ -9,7 +9,7 @@ import type {
 import type { FinishReason } from 'ai'
 import { DefaultChatTransport } from 'ai'
 import { usePostHog } from 'posthog-js/react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import { NOT_AUTHORISED } from '@/config/errors'
@@ -25,6 +25,8 @@ import {
   transformMessages,
 } from '@/pages/AiBuilder/helpers'
 import { getChatToastMessage } from '@/pages/AiBuilder/helpers/getChatToastMessage'
+
+import { useChatStreamAnalytics } from './useChatStreamAnalytics'
 
 export type DynamicPickerData =
   | { question: string; stepId: string; key: string }
@@ -576,28 +578,11 @@ export function useChatStream(options: UseChatStreamOptions) {
     )
   }, [aiMessages, status])
 
-  const lastAssistantTraceId = useMemo(
-    () =>
-      aiMessages.findLast((message) => message.role === 'assistant')?.metadata
-        ?.traceId,
-    [aiMessages],
-  )
-
-  // A restored chat starts at the step limit, so its turn must not be counted again.
-  const stepLimitTraceIdRef = useRef(
-    hasHitStepLimit ? lastAssistantTraceId : undefined,
-  )
-  useEffect(() => {
-    if (
-      hasHitStepLimit &&
-      stepLimitTraceIdRef.current !== lastAssistantTraceId
-    ) {
-      stepLimitTraceIdRef.current = lastAssistantTraceId
-      posthog?.capture('ai_builder:step_limit_reached', {
-        trace_id: lastAssistantTraceId,
-      })
-    }
-  }, [hasHitStepLimit, lastAssistantTraceId, posthog])
+  const { captureRetry, captureStop } = useChatStreamAnalytics({
+    messages: aiMessages,
+    status,
+    hasHitStepLimit,
+  })
 
   const isStreaming = status === 'submitted' || status === 'streaming'
 
@@ -618,20 +603,16 @@ export function useChatStream(options: UseChatStreamOptions) {
   const canRetryLastTurn = hasReachedLimit && isLastTurnAborted
 
   const retryLastTurn = useCallback(() => {
-    posthog?.capture('ai_builder:retry_clicked', {
-      trace_id: lastAssistantTraceId,
-    })
+    captureRetry()
     setIsLastTurnAborted(false)
     setIsReady(false)
     sendMessage()
-  }, [lastAssistantTraceId, posthog, sendMessage])
+  }, [captureRetry, sendMessage])
 
   const cancelStream = useCallback(() => {
-    if (status === 'submitted' || status === 'streaming') {
-      posthog?.capture('ai_builder:stream_stopped')
-    }
+    captureStop()
     void stop()
-  }, [posthog, status, stop])
+  }, [captureStop, stop])
 
   const resetChat = useCallback(() => {
     setMessages([])
