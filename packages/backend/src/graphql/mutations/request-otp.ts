@@ -3,6 +3,7 @@ import { customAlphabet } from 'nanoid/async'
 import appConfig from '@/config/app'
 import BaseError from '@/errors/base'
 import { BadUserInputError } from '@/errors/graphql-errors'
+import { UserFacingError } from '@/errors/user-facing-error'
 import { getOrCreateUser } from '@/helpers/auth'
 import { validateAndParseEmail } from '@/helpers/email-validator'
 import { OTP_EMAIL_SUBJECT, renderOtpEmailHtml } from '@/helpers/otp-email'
@@ -38,7 +39,7 @@ const requestOtp: NonNullable<MutationResolvers['requestOtp']> = async (
     user.otpSentAt &&
     Date.now() - user.otpSentAt.getTime() < OTP_RESEND_TIMEOUT_IN_MS
   ) {
-    throw new BaseError(
+    throw new UserFacingError(
       `Please wait ${Math.floor(
         (OTP_RESEND_TIMEOUT_IN_MS - Date.now() + user.otpSentAt.getTime()) /
           1000,
@@ -46,11 +47,27 @@ const requestOtp: NonNullable<MutationResolvers['requestOtp']> = async (
     )
   }
   const otp = await generateOtpAsync()
-  await user.$query().patch({
-    otpHash: user.hashOtp(otp),
-    otpAttempts: 0,
-    otpSentAt: new Date(),
-  })
+  const otpHash = await user.hashOtp(otp)
+  // Concurrent requests can all pass the check above, so the update re-checks
+  // the cooldown and only one of them sends an OTP.
+  const cooldownCutoff = new Date(Date.now() - OTP_RESEND_TIMEOUT_IN_MS)
+  const updatedCount = await user
+    .$query()
+    .patch({
+      otpHash,
+      otpAttempts: 0,
+      otpSentAt: new Date(),
+    })
+    .where((builder) =>
+      builder
+        .whereNull('otp_sent_at')
+        .orWhere('otp_sent_at', '<=', cooldownCutoff),
+    )
+  if (updatedCount === 0) {
+    throw new UserFacingError(
+      `Please wait ${OTP_RESEND_TIMEOUT_IN_MS / 1000} seconds before requesting a new OTP`,
+    )
+  }
 
   if (appConfig.isDev) {
     // adding a delay so that the otp is printed after the dd trace log
