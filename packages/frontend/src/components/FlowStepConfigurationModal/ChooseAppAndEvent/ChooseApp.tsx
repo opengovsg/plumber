@@ -23,9 +23,9 @@ import {
 } from 'react'
 import { BiSearch, BiSolidXCircle } from 'react-icons/bi'
 
-import * as URLS from '@/config/urls'
 import SearchEmptyState from '@/components/SearchEmptyState'
 import { getAppActionFlag, getAppFlag } from '@/config/flags'
+import * as URLS from '@/config/urls'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import { TOOLBOX_APP_KEY } from '@/helpers/toolbox'
 
@@ -267,46 +267,46 @@ export default function ChooseApp(props: ChooseAppProps) {
         }}
       >
         <Box ref={contentRef}>
-        <Flex flexDir="column" gap={3}>
-          {visibleApps.length === 0 ? (
-            <SearchEmptyState
-              title="No steps found"
-              subtitle={
-                searchQuery ? (
-                  <>
-                    Try another keyword, or{' '}
-                    <Link
-                      href={URLS.FEEDBACK_FORM_LINK}
-                      isExternal
-                      color="base.content.medium"
-                      sx={{
-                        '&, &:visited, &:focus': {
-                          color: 'base.content.medium',
-                        },
-                        '&:hover': { color: 'base.content.default' },
-                      }}
-                      textDecoration="underline"
-                      textDecorationColor="base.divider.strong"
-                      textUnderlineOffset="3px"
-                    >
-                      request a new step
-                    </Link>
-                    .
-                  </>
-                ) : undefined
-              }
-            />
-          ) : showIntents ? (
-            intentGroups.map(({ intent, apps: intentApps }) => (
-              <IntentCard key={intent.key} intent={intent} apps={intentApps}>
-                {intentApps.map((app) => renderApp(app, 'list'))}
-              </IntentCard>
-            ))
-          ) : (
-            visibleApps.map((app) => renderApp(app))
-          )}
-        </Flex>
-        {visibleApps.length > 0 && <FeedbackFooter inline />}
+          <Flex flexDir="column" gap={3}>
+            {visibleApps.length === 0 ? (
+              <SearchEmptyState
+                title="No steps found"
+                subtitle={
+                  searchQuery ? (
+                    <>
+                      Try another keyword, or{' '}
+                      <Link
+                        href={URLS.FEEDBACK_FORM_LINK}
+                        isExternal
+                        color="base.content.medium"
+                        sx={{
+                          '&, &:visited, &:focus': {
+                            color: 'base.content.medium',
+                          },
+                          '&:hover': { color: 'base.content.default' },
+                        }}
+                        textDecoration="underline"
+                        textDecorationColor="base.divider.strong"
+                        textUnderlineOffset="3px"
+                      >
+                        request a new step
+                      </Link>
+                      .
+                    </>
+                  ) : undefined
+                }
+              />
+            ) : showIntents ? (
+              intentGroups.map(({ intent, apps: intentApps }) => (
+                <IntentCard key={intent.key} intent={intent} apps={intentApps}>
+                  {intentApps.map((app) => renderApp(app, 'list'))}
+                </IntentCard>
+              ))
+            ) : (
+              visibleApps.map((app) => renderApp(app))
+            )}
+          </Flex>
+          {visibleApps.length > 0 && <FeedbackFooter inline />}
         </Box>
       </ModalBody>
     </>

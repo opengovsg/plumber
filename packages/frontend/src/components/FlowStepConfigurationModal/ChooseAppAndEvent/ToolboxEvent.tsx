@@ -73,21 +73,29 @@ export default function ToolboxEvent(props: ToolboxEventProps): JSX.Element {
       >
         <Flex alignItems="center" gap={4}>
           <AppLogoTile
-            icon={TOOLBOX_ACTION_TO_ICON_MAP[
+            icon={
+              TOOLBOX_ACTION_TO_ICON_MAP[
                 action.key as keyof typeof TOOLBOX_ACTION_TO_ICON_MAP
-              ] ?? BiQuestionMark}
+              ] ?? BiQuestionMark
+            }
             isDisabled={isDisabled}
           />
 
           <Flex flexDir="column" alignItems="flex-start" gap="2px">
             <Flex alignItems="center" gap={2}>
-              <Text textStyle="subhead-2" fontWeight="normal"><HighlightedText
-                searchQuery={searchQuery}
-                textToHighlight={action.name}
-              /></Text>
+              <Text textStyle="subhead-2" fontWeight="normal">
+                <HighlightedText
+                  searchQuery={searchQuery}
+                  textToHighlight={action.name}
+                />
+              </Text>
               {action?.isNew && <NewBadge />}
             </Flex>
-            <Text textStyle="body-2" color="base.content.medium" textAlign="left">
+            <Text
+              textStyle="body-2"
+              color="base.content.medium"
+              textAlign="left"
+            >
               <HighlightedText
                 searchQuery={searchQuery}
                 textToHighlight={action.description ?? ''}

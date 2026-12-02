@@ -13,7 +13,10 @@ interface AppRowProps {
   searchQuery: string
   // 'list' drops the border so the row can sit inside an intent card.
   variant?: 'card' | 'list'
-  onSelect: (app: IApp, singleTriggerOrAction: ITrigger | IAction | null) => void
+  onSelect: (
+    app: IApp,
+    singleTriggerOrAction: ITrigger | IAction | null,
+  ) => void
 }
 
 export default function AppRow(props: AppRowProps): JSX.Element {
@@ -64,13 +67,14 @@ export default function AppRow(props: AppRowProps): JSX.Element {
       <Flex alignItems="center" gap={4} minW={0}>
         <AppLogoTile src={app.iconUrl} isDisabled={isDisabled} />
 
-        
         <Flex flexDir="column" alignItems="flex-start" gap="2px" minW={0}>
           <Flex alignItems="center" gap={2}>
-            <Text textStyle="subhead-2" fontWeight="normal"><HighlightedText
-              searchQuery={searchQuery}
-              textToHighlight={app.name}
-            /></Text>
+            <Text textStyle="subhead-2" fontWeight="normal">
+              <HighlightedText
+                searchQuery={searchQuery}
+                textToHighlight={app.name}
+              />
+            </Text>
             {app.isNewApp && <NewBadge />}
           </Flex>
           <Text
