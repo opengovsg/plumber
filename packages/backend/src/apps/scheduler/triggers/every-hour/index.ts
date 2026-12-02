@@ -9,9 +9,9 @@ import getNextCronDateTime from '../../common/get-next-cron-date-time'
 import getDataOutMetadata from '../get-data-out-metadata'
 
 const trigger: IRawTrigger = {
-  name: 'Schedule hourly',
+  name: 'Hourly',
   key: 'everyHour',
-  description: 'Triggers every hour',
+  description: 'Pipe runs every hour',
   arguments: [
     {
       label: 'Trigger on weekends?',

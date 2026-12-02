@@ -118,9 +118,7 @@ export function StepsList({ isNested }: StepsListProps) {
   const hasExactlyOneEmptyActionStep =
     actionStepsToDisplay.length === 1 && !actionStepsToDisplay[0].appKey
   // Kept for backwards compatibility with pipes created with an empty step.
-  const shouldShowEmptyAction = hasNoActionSteps
-  const shouldDisableTriggerAddButton =
-    hasExactlyOneEmptyActionStep || hasNoActionSteps
+  const shouldDisableTriggerAddButton = hasExactlyOneEmptyActionStep
 
   // A for-each swallows every later step, so it stays outside the
   // reorderable set and is always last.
@@ -164,7 +162,9 @@ export function StepsList({ isNested }: StepsListProps) {
           addButtonProps={{
             isHidden: readOnly,
             isDisabled: shouldDisableTriggerAddButton,
-            showEmptyAction: shouldShowEmptyAction,
+            // A full-size empty action card drew new users away from setting
+            // the trigger first, so only the + button invites the next step.
+            showEmptyAction: false,
           }}
         />
       )}
