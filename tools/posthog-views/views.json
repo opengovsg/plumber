@@ -82,7 +82,12 @@
     },
     {
       "name": "plumber_person_run_properties",
-      "description": "One row per live user who owns a pipe with a real run: first and last real run day and used_action_keys. Read by a second person-property source keyed by user_id, with missing_row_behavior remove, so a user who leaves the view loses these properties. Do not rename a column: the mapping is create-only.",
+      "description": "One row per live user who owns a pipe with a real run start: the first and last real run day. Read by a person-property source keyed by user_id, with missing_row_behavior remove, so a user who leaves the view loses these properties. Do not rename a column: the mapping is create-only.",
+      "syncFrequency": "24hour"
+    },
+    {
+      "name": "plumber_person_action_properties",
+      "description": "One row per live user who owns a real run's step: used_action_keys, the sorted, comma-joined app_key:action_key of those steps. Read by a person-property source keyed by user_id, with missing_row_behavior remove. Do not rename a column: the mapping is create-only.",
       "syncFrequency": "24hour"
     }
   ]
