@@ -9,7 +9,8 @@
       },
       {
         "command": "./scripts/agent-hooks/guard-shell.sh --cursor",
-        "timeout": 10
+        "timeout": 10,
+        "failClosed": true
       }
     ],
     "afterFileEdit": [

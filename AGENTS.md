@@ -95,6 +95,7 @@ biometric prompt that an agent cannot answer.
 - **Agent hooks**: [scripts/agent-hooks/](scripts/agent-hooks/) formats edited files under `packages/` and blocks `--no-verify` and `.env` reads. Claude Code, Codex and Cursor all run them. They need `jq`.
   - Codex skips the hooks until you approve them in `/hooks`. It reads `.codex/hooks.json` from the main checkout, not from a linked worktree.
   - Cursor CLI runs project hooks only in a trusted workspace (`cursor-agent --trust`).
+  - IMPORTANT: these hooks add friction. They are not a gate, because an agent can run without them. CI's required checks are the gate.
 - **Branches & PRs**: stack PRs with [gh-stack](https://github.com/github/gh-stack) (`gh stack`) and its `gh-stack` skill. Install it with `gh extension install github/gh-stack`. Use Graphite (`gt`) and the `graphite` skill only if the user says they prefer it.
   - **Branch name prefixes**: `feat/<…>` for features, `fix/<…>` for bugfixes, `chore/<…>` for everything else.
   - **Before submitting** (do both, in this order):
