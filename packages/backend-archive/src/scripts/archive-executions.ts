@@ -2,6 +2,7 @@ import {
   createLogsClient,
   EXECUTION_HISTORY_BUDGET_MS,
   exportMutationLog,
+  exportPipelineStatus,
   exportSilverTables,
   loadExecutionArchivalFloor,
   previousSgtDay,
@@ -51,6 +52,21 @@ async function runAnalyticsExport(): Promise<boolean> {
   }
 }
 
+// Runs last, so it reads every completion file the other exports wrote tonight.
+async function runPipelineStatusExport(): Promise<boolean> {
+  try {
+    await exportPipelineStatus({
+      s3Client: archiveS3Client,
+      appEnv: archivalConfig.appEnv,
+      bucket: archivalConfig.analyticsBucket,
+    })
+    return true
+  } catch (err) {
+    logger.error({ event: 'analytics.pipeline_status.error', err })
+    return false
+  }
+}
+
 async function main(): Promise<void> {
   const analyticsExported = await runAnalyticsExport()
   const mutationLogExported = await runMutationLogExport({
@@ -68,7 +84,9 @@ async function main(): Promise<void> {
     deadlineMs: MUTATION_LOG_DEADLINE_MS,
     stop: controller.signal,
   })
-  const exitCode = analyticsExported && mutationLogExported ? 0 : 1
+  const statusExported = await runPipelineStatusExport()
+  const exitCode =
+    analyticsExported && mutationLogExported && statusExported ? 0 : 1
 
   if (!archivalConfig.archiveEnabled) {
     logger.info({ event: 'archival.run.disabled' })

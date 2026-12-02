@@ -10,7 +10,7 @@ It has no entry point of its own. The archival task in [`backend-archive`](../ba
 
 ## What the export writes
 
-`action_catalog` becomes one Parquet file at `silver/action_catalog/current.parquet`, replaced on every run. `flow_edit_daily` and the execution tables have their own layouts (below). Every other table is a [change table](#change-tables).
+`action_catalog` becomes one Parquet file at `silver/action_catalog/current.parquet`, replaced on every run. `flow_edit_daily`, the execution tables and `pipeline_status` have their own layouts (below). Every other table is a [change table](#change-tables).
 
 | Table                  | One row per                                                                                                               |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -25,6 +25,7 @@ It has no entry point of its own. The archival task in [`backend-archive`](../ba
 | `execution_daily`      | Pipe and run event on a Singapore day. See [Execution tables](#execution-tables).                                         |
 | `execution_step_daily` | Step attempt outcome on a Singapore day. See [Execution tables](#execution-tables).                                       |
 | `execution_inflight`   | Group of open runs on a snapshot night. See [Execution tables](#execution-tables).                                        |
+| `pipeline_status`      | Day table, with how far its finished days reach. See [pipeline_status](#pipeline_status).                                 |
 
 The export writes only when `APP_ENV` is `prod` or `staging`. Each environment has its own bucket. PostHog reads a bucket only if someone attaches it.
 
@@ -221,6 +222,22 @@ An export written as one file set per Singapore day marks each finished day with
 - A day that fails does not hold back later days. It stays unmarked for the next run, logs `analytics.export.day.error`, and the run still fails.
 - A job's first run writes `bronze/_completion/<job>/start=YYYY-MM-DD.json` before it starts. The date is the earliest day the run writes: yesterday at night, or the earliest requested day in a backfill. Days before that marker and the first completion file are history, so the first night after release never rewrites history. A first day that fails is still owed. A full copy covers every earlier day.
 - Each run logs `analytics.export.coverage` per job, even when the export fails: `missingDays` in the last 30 days, `firstMissing`, `lastMissing` and `staleDays`. `staleDays` includes a full copy from an older version. A Datadog monitor alerts when `missingDays` is above zero. When the completion files cannot be listed, the run logs `analytics.export.coverage.unavailable` instead.
+
+---
+
+## pipeline_status
+
+PostHog never reads `bronze/`, so a dashboard cannot see the completion files. `pipeline_status` copies what they say into `silver/pipeline_status/current.parquet`, so a dashboard can mark history that is still filling in. The archival task writes it each night, after every other export.
+
+One row per job with a completion folder. It reads only file names, never the files or Postgres.
+
+- `table_name`: the job, such as `flow_step` or `execution_daily`.
+- `data_through`: the latest finished day.
+- `history_from`: the first day of the unbroken run of finished days that ends at `data_through`. Days before it may be missing.
+- `has_all_history`: true when that run reaches a full copy, which holds every earlier day. `history_from` is then null.
+- `checked_at`: when the export read the completion files.
+
+`data_through` and `history_from` are null for a job that has started but finished no day. A day written by an older version still counts as finished. A job appears without any code change once it writes its first completion file. A failure logs `analytics.pipeline_status.error` and makes the archival task exit 1, but archival still runs.
 
 ---
 
