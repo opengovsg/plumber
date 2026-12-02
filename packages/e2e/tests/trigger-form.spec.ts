@@ -52,7 +52,7 @@ test.describe.serial('Trigger FormSG', () => {
 
     // choose empty trigger step to pop open modal
     await page
-      .locator('p:has-text("Choose how you want your workflow to start")')
+      .locator('p:has-text("Choose how your workflow starts")')
       .click({ force: true }) // NOTE: set force to true as the element is pulsing
 
     // choose app and connection to FormSG

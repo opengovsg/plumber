@@ -219,7 +219,7 @@ export default function ChooseApp(props: ChooseAppProps) {
         >
           <Text textStyle="h3-semibold" fontWeight="bold">
             {isTrigger
-              ? 'Choose how you want your workflow to start'
+              ? 'Choose how your workflow starts'
               : 'What happens next?'}
           </Text>
 
