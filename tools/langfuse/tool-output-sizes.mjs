@@ -130,15 +130,17 @@ function toModelCall(observation) {
     return { id: observation.id, exact: uncached + reads + writes }
   }
   const usage = observation.usageDetails ?? {}
-  if (!NORMALIZED_INPUT_KEYS.some((key) => key in usage)) {
+  const lowerBound = NORMALIZED_INPUT_KEYS.reduce(
+    (sum, key) => sum + (Number(usage[key]) || 0),
+    0,
+  )
+  // Aborted or failed calls carry no response attributes and zero usage.
+  if (lowerBound === 0) {
     return { id: observation.id, missing: true }
   }
   return {
     id: observation.id,
-    lowerBound: NORMALIZED_INPUT_KEYS.reduce(
-      (sum, key) => sum + (Number(usage[key]) || 0),
-      0,
-    ),
+    lowerBound,
     attributeKeys: Object.keys(attributes),
   }
 }
@@ -287,7 +289,9 @@ function reportModelCalls(rows) {
       lowerBound.map((row) => row.lowerBound),
     ),
   })
-  console.log(`Skipped: ${missing} model calls with no usage.`)
+  console.log(
+    `Skipped: ${missing} model calls with no usage (aborted or failed).`,
+  )
   if (lowerBound.length > 0) {
     console.log(
       'Metadata attribute keys on a lower-bound row:',
