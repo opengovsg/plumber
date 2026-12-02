@@ -9,6 +9,7 @@ import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import BackButton from '../BackButton'
 import { FlowStepConfigurationContext } from '../FlowStepConfigurationContext'
 import { getSelectableActions } from '../helpers/selectable-actions'
+import { getIntentKey } from '../helpers/step-intents'
 import InvalidModalScreen from '../InvalidModalScreen'
 import FeedbackFooter from './FeedbackFooter'
 import NewBadge from './NewBadge'
@@ -47,6 +48,8 @@ export default function ChooseEvent(props: ChooseEventProps): JSX.Element {
   const onBack = useCallback(() => {
     patchModalState({
       returnFocusAppKey: selectedApp?.key ?? null,
+      // An app picked from search may sit in a closed card, where its row cannot take focus.
+      expandedIntentKey: selectedApp ? getIntentKey(selectedApp) : null,
       selectedApp: null,
       selectedEvent: null,
       selectedConnectionId: '',

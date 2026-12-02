@@ -46,7 +46,7 @@ const byActionRank = (a: IApp, b: IApp) =>
 
 // Deprecated apps have no category. A server on an older release sends values
 // this build does not know. Both land in the last card so they stay reachable.
-function getIntentKey(app: IApp): AppCategory {
+export function getIntentKey(app: IApp): AppCategory {
   return app.category && app.category in STEP_INTENT_COPY
     ? app.category
     : FALLBACK_INTENT_KEY

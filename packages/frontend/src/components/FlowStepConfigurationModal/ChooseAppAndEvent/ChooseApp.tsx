@@ -31,6 +31,7 @@ import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import { TOOLBOX_APP_KEY } from '@/helpers/toolbox'
 
 import { FlowStepConfigurationContext } from '../FlowStepConfigurationContext'
+import { searchApps } from '../helpers/search-apps'
 import { getSelectableActions } from '../helpers/selectable-actions'
 import { groupAppsByIntent } from '../helpers/step-intents'
 import { useIsAppSelectable } from '../hooks/useIsAppSelectable'
@@ -127,18 +128,13 @@ export default function ChooseApp(props: ChooseAppProps) {
       (app) => app.key !== TOOLBOX_APP_KEY,
     )
 
-    const fuzzySearchApps = fuzzysort
-      .go(searchQuery, nonToolboxApps, {
-        all: true,
-        keys: ['name', 'description'],
-        threshold: -1000,
-      })
-      .map((result) => result.obj)
-      .filter(
-        (app) =>
-          (isTrigger ? app.triggers : getSelectableActions(app, getFlagValue))
-            ?.length,
-      )
+    const fuzzySearchApps = searchApps(searchQuery, nonToolboxApps, (app) =>
+      getSelectableActions(app, getFlagValue),
+    ).filter(
+      (app) =>
+        (isTrigger ? app.triggers : getSelectableActions(app, getFlagValue))
+          ?.length,
+    )
 
     // Add toolbox app back if there are toolbox actions after search and filter
     return toolboxApp && toolboxActionsToDisplay.length > 0
