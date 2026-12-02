@@ -1,8 +1,13 @@
 import { BaseFlow } from '@plumber/backend-models'
+import type { Knex } from 'knex'
 import { z } from 'zod'
 
-import type { SilverTable } from '../silver-table'
+import type { SgtDayWindow } from '../sgt-day'
+import type { SilverChangeTable } from '../silver-change-tables'
 import { FIRST_APPROVED_TRANSFER, flowCreatorSql } from './flow-creator'
+import { pageById } from './page-by-id'
+
+export const FLOW_STAGE_PAGE_SIZE = 50_000
 
 // Duplicates made before PLU-1033 shipped in v1.101.0 on 3 Nov 2026 carry no marker.
 // A pipe from before this time with no marker could be manual or a copy, so its path stays null.
@@ -15,6 +20,7 @@ const flowStageRowSchema = z.object({
   creation_path: z.enum(['duplicate', 'template', 'ai', 'manual']).nullable(),
   template_id: z.string().nullable(),
   created_at: z.date(),
+  updated_at: z.date(),
   tested_at: z.date().nullable(),
   published_at: z.date().nullable(),
   is_active: z.boolean(),
@@ -54,6 +60,7 @@ export function toFlowStageRow(flow: FlowWithStage): unknown {
     creation_path: flow.creationPath,
     template_id: flow.templateId,
     created_at: flow.createdAt,
+    updated_at: flow.updatedAt,
     tested_at: null,
     published_at: flow.publishedAt ?? null,
     is_active: flow.active ?? false,
@@ -64,8 +71,70 @@ export function toFlowStageRow(flow: FlowWithStage): unknown {
   }
 }
 
-export const flowStageTable: SilverTable<FlowStageRow> = {
+function fetchFlowPage(
+  db: Knex,
+  window: SgtDayWindow | null,
+  afterId: string,
+  pageSize: number,
+) {
+  const query = BaseFlow.query(db)
+    .withSoftDeleted()
+    .select(
+      'flows.id',
+      'flows.user_id',
+      'flows.created_at',
+      'flows.updated_at',
+      'flows.published_at',
+      'flows.active',
+      'flows.deleted_at',
+      db.raw(`${flowCreatorSql('flows')} AS creator_user_id`),
+      db.raw(CREATION_PATH_SQL, [DUPLICATE_TRACKED_FROM]),
+      db.raw(
+        "flows.config -> 'templateConfig' ->> 'templateId' AS template_id",
+      ),
+      db.raw(
+        "coalesce(jsonb_typeof(flows.config -> 'aiBuilderConfig') = 'object', false) AS created_by_ai",
+      ),
+      db.raw("flows.config -> 'aiBuilderConfig' ->> 'traceId' AS ai_trace_id"),
+    )
+    .leftJoin(
+      db.raw(FIRST_APPROVED_TRANSFER),
+      'first_transfer.flow_id',
+      'flows.id',
+    )
+    .where('flows.id', '>', afterId)
+    .orderBy('flows.id')
+    .limit(pageSize)
+  // Approving a transfer patches the pipe's owner, so updated_at also covers a creator change.
+  if (window) {
+    query
+      .where('flows.updated_at', '>=', window.start)
+      .where('flows.updated_at', '<', window.end)
+  }
+  return query.castTo<FlowWithStage[]>()
+}
+
+export async function* fetchFlowStagePages(
+  db: Knex,
+  window: SgtDayWindow | null,
+  pageSize = FLOW_STAGE_PAGE_SIZE,
+): AsyncGenerator<FlowStageRow[]> {
+  for await (const page of pageById<FlowWithStage>(
+    (afterId, size) => fetchFlowPage(db, window, afterId, size),
+    pageSize,
+  )) {
+    yield z.array(flowStageRowSchema).parse(page.map(toFlowStageRow))
+  }
+}
+
+/**
+ * Pipes whose updated_at falls on the day, soft deletes included. A pipe's current state is its row with the latest day, then updated_at.
+ *
+ * IMPORTANT: a migration or script that writes pipes directly skips updated_at. Re-baseline with --full after one.
+ */
+export const flowStageTable: SilverChangeTable<FlowStageRow> = {
   name: 'flow_stage',
+  version: 1,
   columns: {
     flow_id: 'STRING',
     owner_user_id: 'STRING',
@@ -73,6 +142,7 @@ export const flowStageTable: SilverTable<FlowStageRow> = {
     creation_path: 'STRING',
     template_id: 'STRING',
     created_at: 'TIMESTAMP',
+    updated_at: 'TIMESTAMP',
     tested_at: 'TIMESTAMP',
     published_at: 'TIMESTAMP',
     is_active: 'BOOLEAN',
@@ -81,35 +151,5 @@ export const flowStageTable: SilverTable<FlowStageRow> = {
     created_by_ai: 'BOOLEAN',
     ai_trace_id: 'STRING',
   },
-  fetchRows: async (db) => {
-    const flows = await BaseFlow.query(db)
-      .withSoftDeleted()
-      .select(
-        'flows.id',
-        'flows.user_id',
-        'flows.created_at',
-        'flows.published_at',
-        'flows.active',
-        'flows.deleted_at',
-        db.raw(`${flowCreatorSql('flows')} AS creator_user_id`),
-        db.raw(CREATION_PATH_SQL, [DUPLICATE_TRACKED_FROM]),
-        db.raw(
-          "flows.config -> 'templateConfig' ->> 'templateId' AS template_id",
-        ),
-        db.raw(
-          "coalesce(jsonb_typeof(flows.config -> 'aiBuilderConfig') = 'object', false) AS created_by_ai",
-        ),
-        db.raw(
-          "flows.config -> 'aiBuilderConfig' ->> 'traceId' AS ai_trace_id",
-        ),
-      )
-      .leftJoin(
-        db.raw(FIRST_APPROVED_TRANSFER),
-        'first_transfer.flow_id',
-        'flows.id',
-      )
-      .orderBy(['flows.created_at', 'flows.id'])
-      .castTo<FlowWithStage[]>()
-    return z.array(flowStageRowSchema).parse(flows.map(toFlowStageRow))
-  },
+  fetchPages: (db, window) => fetchFlowStagePages(db, window),
 }

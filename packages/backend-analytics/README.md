@@ -10,18 +10,18 @@ It has no entry point of its own. The archival task in [`backend-archive`](../ba
 
 ## What the export writes
 
-Each table becomes one Parquet file at `silver/<table>/current.parquet`, replaced on every run, except `flow_step` and `flow_edit_daily` (below).
+Each table becomes one Parquet file at `silver/<table>/current.parquet`, replaced on every run, except the change tables and `flow_edit_daily` (below). The change tables are `flow_step`, `flow_transfer` and `flow_stage`.
 
-| Table                | One row per                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------ |
-| `flow_transfer`      | Pipe ownership transfer.                                                                   |
-| `dim_user`           | User, including soft-deleted users. Holds emails.                                          |
-| `flow_stage`         | Pipe, with its creator, owner and creation path.                                           |
-| `flow_access`        | User with access to a pipe: owner, editor or viewer.                                       |
-| `flow_ai_suggestion` | Step the AI Builder proposed for a pipe. Join `flow_step` on `step_id`, not position.      |
-| `action_catalog`     | Trigger or action in the app registry, removed ones included.                              |
-| `flow_step`          | Step that changed on a Singapore day. See [flow_step](#flow_step).                         |
-| `flow_edit_daily`    | Pipe, user and edit operation on a Singapore day. See [flow_edit_daily](#flow_edit_daily). |
+| Table                | One row per                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `flow_transfer`      | Pipe ownership transfer that changed on a Singapore day. See [Change tables](#change-tables).                         |
+| `dim_user`           | User, including soft-deleted users. Holds emails.                                                                     |
+| `flow_stage`         | Pipe that changed on a Singapore day, with its creator, owner and creation path. See [Change tables](#change-tables). |
+| `flow_access`        | User with access to a pipe: owner, editor or viewer.                                                                  |
+| `flow_ai_suggestion` | Step the AI Builder proposed for a pipe. Join `flow_step` on `step_id`, not position.                                 |
+| `action_catalog`     | Trigger or action in the app registry, removed ones included.                                                         |
+| `flow_step`          | Step that changed on a Singapore day. See [flow_step](#flow_step).                                                    |
+| `flow_edit_daily`    | Pipe, user and edit operation on a Singapore day. See [flow_edit_daily](#flow_edit_daily).                            |
 
 The export writes only when `APP_ENV` is `prod` or `staging`. Each environment has its own bucket. PostHog reads a bucket only if someone attaches it.
 
@@ -72,6 +72,19 @@ The analytics and archival loggers share `redactLogFields` in `src/log-format.ts
 It drops every other error field. An AWS SDK error holds the raw HTTP response in `$response` and copies its error body onto itself. Like the backend logger, it masks any key that looks like a secret as `[REDACTED]`, using `SECRET_KEY_REGEXP`. Any class instance other than an error, a `Date` or a `Buffer` is written as `[ClassName]`.
 
 The backend logger keeps every enumerable error field (`errorFields: 'all'`) and cuts lists at 100 items. Analytics keeps lists whole, since `analytics.agency.unclassified` lists every unmatched domain.
+
+---
+
+## Change tables
+
+`flow_transfer` and `flow_stage` write day files the same way as [flow_step](#flow_step), under the same rules and known gaps. Each picks rows by its own `updated_at`. A row's current state is its row with the latest `day`, then the latest `updated_at`.
+
+| Table           | Key           | Changes when                                                                             |
+| --------------- | ------------- | ---------------------------------------------------------------------------------------- |
+| `flow_transfer` | `transfer_id` | A transfer is requested, approved or rejected.                                           |
+| `flow_stage`    | `flow_id`     | The pipe is edited, published, turned on or off, deleted, or transferred to a new owner. |
+
+Approving a transfer patches the pipe's owner, so `flow_stage` re-exports the pipe with its new `owner_user_id` and `creator_user_id`. Bump a table's `version` when its columns or query change. The next night writes a full copy of that table.
 
 ---
 

@@ -225,8 +225,11 @@ describe('selectSilverTables', () => {
       'flow_transfer',
     ])
 
-    expect(tables.map((t) => t.name)).toEqual(['flow_transfer', 'dim_user'])
-    expect(changeTables.map((t) => t.name)).toEqual(['flow_step'])
+    expect(tables.map((t) => t.name)).toEqual(['dim_user'])
+    expect(changeTables.map((t) => t.name)).toEqual([
+      'flow_step',
+      'flow_transfer',
+    ])
   })
 
   it('rejects an unknown table name', () => {
