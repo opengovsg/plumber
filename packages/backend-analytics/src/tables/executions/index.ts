@@ -250,13 +250,14 @@ function stepAttemptsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
 
 // IMPORTANT: executions has no index on status, so this scans the table once a night on the reader.
 // Test runs never get a status, so they would pile up here as open forever.
-function inflightQuery(trx: Knex.Transaction, asOf: Date) {
+// IMPORTANT: the cutoff and ages read the statement's own start time. An earlier timestamp would drop runs started since and misplace runs that moved on.
+function inflightQuery(trx: Knex.Transaction, asOf: Date | null) {
   const lastStep = BaseExecutionStep.query(trx)
     .withSoftDeleted()
     .alias('es')
     .select('es.step_id', 'es.app_key', 'es.key', 'es.status')
     .whereColumn('es.execution_id', 'e.id')
-    .where('es.created_at', '<', asOf)
+    .whereColumn('es.created_at', '<', 'snapshot.at')
     .orderBy([
       { column: 'es.created_at', order: 'desc' },
       { column: 'es.id', order: 'desc' },
@@ -266,6 +267,13 @@ function inflightQuery(trx: Knex.Transaction, asOf: Date) {
   return BaseExecution.query(trx)
     .withSoftDeleted()
     .alias('e')
+    .with(
+      'snapshot',
+      trx.raw(
+        'SELECT coalesce(CAST(? AS timestamptz), statement_timestamp()) AS at',
+        [asOf],
+      ),
+    )
     .select(
       'e.flow_id',
       trx.raw(
@@ -274,18 +282,16 @@ function inflightQuery(trx: Knex.Transaction, asOf: Date) {
       trx.raw('coalesce(ls.app_key, s.app_key) AS last_app_key'),
       trx.raw('coalesce(ls.key, s.key) AS last_action_key'),
       'ls.status as last_step_status',
-      trx.raw(
-        `${timeBucketSql('(CAST(:as_of AS timestamptz) - e.created_at)')} AS age_bucket`,
-        { as_of: asOf },
-      ),
+      trx.raw(`${timeBucketSql('(snapshot.at - e.created_at)')} AS age_bucket`),
     )
     .count('* as count')
+    .joinRaw('CROSS JOIN snapshot')
     .joinRaw('LEFT JOIN LATERAL ? AS ls ON true', [lastStep])
     .leftJoin('steps as s', 's.id', 'ls.step_id')
     .leftJoin('flows as f', 'f.id', 'e.flow_id')
     .whereNull('e.status')
     .where('e.test_run', false)
-    .where('e.created_at', '<', asOf)
+    .whereColumn('e.created_at', '<', 'snapshot.at')
     .groupByRaw('1, 2, 3, 4, 5, 6')
     .toKnexQuery()
 }
@@ -356,9 +362,10 @@ export async function fetchExecutionStepDaily(
     .parse(await readRows(db, (trx) => stepAttemptsQuery(trx, query)))
 }
 
+// Tests pin `asOf`. The nightly snapshot leaves it unset, so it reads at query time.
 export async function fetchExecutionInflight(
   db: Knex,
-  asOf: Date,
+  asOf: Date | null = null,
 ): Promise<ExecutionInflightRow[]> {
   return z
     .array(executionInflightRowSchema)

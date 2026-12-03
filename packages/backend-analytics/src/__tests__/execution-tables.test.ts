@@ -188,7 +188,7 @@ describe('writeExecutionTables', () => {
       'Analytics tables failed: execution_daily',
     )
 
-    expect(snapshot.fetchSnapshot).toHaveBeenCalledWith(db, NOW)
+    expect(snapshot.fetchSnapshot).toHaveBeenCalledWith(db)
   })
 
   it('takes the snapshot once per night', async () => {

@@ -59,7 +59,7 @@ export interface ExecutionSnapshotTable<Row extends SilverRow> {
   name: string
   version: number
   columns: ParquetColumns<Row>
-  fetchSnapshot: (db: Knex, asOf: Date) => Promise<Row[]>
+  fetchSnapshot: (db: Knex) => Promise<Row[]>
 }
 
 export const executionDailyTable: ExecutionDayTable<SilverRow> = {
@@ -241,7 +241,6 @@ async function writeExecutionSnapshotTable(
     sink,
     store,
     yesterday,
-    now,
     source = 'nightly',
   }: WriteExecutionTablesParams,
   table: ExecutionSnapshotTable<SilverRow>,
@@ -256,8 +255,7 @@ async function writeExecutionSnapshotTable(
     if (written) {
       return
     }
-    // Statuses can only be read as they are now, so the whole snapshot reads at export time.
-    const rows = await table.fetchSnapshot(db, now)
+    const rows = await table.fetchSnapshot(db)
     const key = await writeDayFile({
       sink,
       table,
