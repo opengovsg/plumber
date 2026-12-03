@@ -4,6 +4,7 @@ import adminQueryResolvers from './admin/queries'
 import customResolvers from './custom-resolvers'
 import mutationResolvers from './mutation-resolvers'
 import queryResolvers from './query-resolvers'
+import Timestamp from './scalars/timestamp'
 
 export default {
   Query: queryResolvers,
@@ -11,4 +12,5 @@ export default {
   AdminQuery: adminQueryResolvers,
   AdminMutation: adminMutationResolvers,
   ...customResolvers,
+  Timestamp,
 } satisfies Resolvers

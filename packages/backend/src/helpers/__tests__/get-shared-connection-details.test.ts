@@ -65,7 +65,7 @@ describe(getConnectionDetails, () => {
     config: {},
     iconUrl: 'https://example.com/icon.svg',
     webhookUrl: 'https://example.com/webhook',
-    createdAt: '2023-01-01T00:00:00Z',
+    createdAt: new Date('2023-01-01T00:00:00Z'),
     ...overrides,
   })
 

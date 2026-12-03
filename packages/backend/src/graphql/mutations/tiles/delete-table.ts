@@ -22,7 +22,7 @@ const deleteTable: NonNullable<MutationResolvers['deleteTable']> = async (
 
     await table.$relatedQuery('columns', trx).delete()
     await TableCollaborator.query().where({ table_id: params.input.id }).patch({
-      deletedAt: new Date().toISOString(),
+      deletedAt: new Date(),
     })
 
     // remove the table from the flow connections table

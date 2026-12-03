@@ -49,6 +49,13 @@ const config: CodegenConfig = {
             output: 'any',
           },
         },
+        // Resolvers return model Dates. The Timestamp scalar serializes them to epoch-ms strings.
+        Timestamp: {
+          type: {
+            input: 'never',
+            output: 'Date',
+          },
+        },
       },
 
       typesPluginsConfig: {
@@ -119,6 +126,7 @@ const config: CodegenConfig = {
           JSONObject: 'type-fest#JsonObject',
           JSONPrimitive: 'type-fest#JsonPrimitive',
           Any: 'any',
+          Timestamp: 'string',
         },
       },
     },

@@ -5,9 +5,9 @@ import { AjvValidator, Model, snakeCaseMappers } from 'objection'
 import ExtendedQueryBuilder from './query-builder'
 
 class Base extends Model {
-  createdAt!: string
-  updatedAt!: string
-  deletedAt!: string | null
+  createdAt!: Date
+  updatedAt!: Date
+  deletedAt!: Date | null
 
   QueryBuilderType!: ExtendedQueryBuilder<this>
   static QueryBuilder = ExtendedQueryBuilder
@@ -32,15 +32,15 @@ class Base extends Model {
   async $beforeInsert(queryContext: QueryContext): Promise<void> {
     await super.$beforeInsert(queryContext)
 
-    this.createdAt = new Date().toISOString()
-    this.updatedAt = new Date().toISOString()
+    this.createdAt = new Date()
+    this.updatedAt = new Date()
   }
 
   async $beforeUpdate(
     opts: ModelOptions,
     queryContext: QueryContext,
   ): Promise<void> {
-    this.updatedAt = new Date().toISOString()
+    this.updatedAt = new Date()
 
     await super.$beforeUpdate(opts, queryContext)
   }

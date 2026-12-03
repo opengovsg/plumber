@@ -24,7 +24,7 @@ const updateFlow: NonNullable<MutationResolvers['updateFlow']> = async (
 
   return await flow.$query().patchAndFetch({
     name: input.name,
-    updatedAt: new Date().toISOString(),
+    updatedAt: new Date(),
     updatedBy: context.currentUser.id,
   })
 }

@@ -50,7 +50,7 @@ describe(generatePresignedPost, () => {
           ...VALID_PARAMS,
           flow: {
             id: mockFlow.id,
-            updatedAt: mockFlow.updatedAt,
+            updatedAt: String(mockFlow.updatedAt.getTime()),
           },
         },
       },
@@ -91,7 +91,7 @@ describe(generatePresignedPost, () => {
           ...VALID_PARAMS,
           flow: {
             id: VALID_PARAMS.flow.id,
-            updatedAt: mockFlow.updatedAt,
+            updatedAt: String(mockFlow.updatedAt.getTime()),
           },
         },
       },
@@ -176,7 +176,10 @@ describe(generatePresignedPost, () => {
           input: {
             ...VALID_PARAMS,
             filename,
-            flow: { id: mockFlow.id, updatedAt: mockFlow.updatedAt },
+            flow: {
+              id: mockFlow.id,
+              updatedAt: String(mockFlow.updatedAt.getTime()),
+            },
           },
         },
         context,

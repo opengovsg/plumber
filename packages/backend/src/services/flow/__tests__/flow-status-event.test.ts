@@ -14,7 +14,7 @@ vi.mock(import('@/helpers/server-events'), () => ({
 const flow = fromPartial<Flow>({
   id: 'flow-1',
   userId: 'owner-1',
-  createdAt: '2026-11-01T02:00:00.000Z',
+  createdAt: new Date('2026-11-01T02:00:00.000Z'),
 })
 
 beforeEach(() => {

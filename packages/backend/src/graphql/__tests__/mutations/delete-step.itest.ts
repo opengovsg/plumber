@@ -48,7 +48,9 @@ describe('deleteStep mutation', () => {
       name: 'Test Flow',
       // additional flow properties as needed
     })
-    defaultFlowInput = { flow: { updatedAt: testFlow.updatedAt } }
+    defaultFlowInput = {
+      flow: { updatedAt: String(testFlow.updatedAt.getTime()) },
+    }
 
     await generateMockCollaborator(testFlow.id, editor.id, owner.id, 'editor')
     await generateMockCollaborator(testFlow.id, viewer.id, owner.id, 'viewer')
@@ -334,7 +336,9 @@ describe('deleteStep mutation', () => {
       blockFlow = await owner.$relatedQuery('flows').insertAndFetch({
         name: 'Block Flow',
       })
-      blockFlowInput = { flow: { updatedAt: blockFlow.updatedAt } }
+      blockFlowInput = {
+        flow: { updatedAt: String(blockFlow.updatedAt.getTime()) },
+      }
     })
 
     it('deletes the whole block when only the marked if-then id is sent', async () => {
@@ -524,7 +528,9 @@ describe('deleteStep mutation', () => {
       blockFlow = await owner.$relatedQuery('flows').insertAndFetch({
         name: 'Upgrade Flow',
       })
-      blockFlowInput = { flow: { updatedAt: blockFlow.updatedAt } }
+      blockFlowInput = {
+        flow: { updatedAt: String(blockFlow.updatedAt.getTime()) },
+      }
     })
 
     it('pins other legacy if-then blocks when deleting an unrelated step, and composes with repair', async () => {
