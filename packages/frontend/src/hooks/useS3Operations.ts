@@ -22,7 +22,8 @@ import { UPDATE_STEP } from '@/graphql/mutations/update-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 
 interface UseS3UploadOptions {
-  maxFiles?: number
+  /** Whether a new upload fits the current selection. Defaults to a count check. */
+  canAutoSelect?: (file: File) => boolean
   onError?: (filename: string, type: string, errorMessage: string) => void
   onSuccess?: (filename: string) => void
 }
@@ -170,17 +171,11 @@ export const useS3Operations = (
 
         const currentAttachments = getValues(name) || []
 
-        /**
-         * we update the attachments in the step parameters based on the maxNumFiles
-         * if maxNumFiles is 1, we replace the existing attachments with the new one
-         * if the number of attachments is equal to maxNumFiles, we keep the existing selection
-         * else, we add the new attachment to the existing attachments
-         */
         const updatedAttachments = []
-        if (
-          currentAttachments.length >=
-          (options.maxFiles ?? MAX_ATTACHMENT_COUNT)
-        ) {
+        const canAutoSelect =
+          options.canAutoSelect?.(file) ??
+          currentAttachments.length < MAX_ATTACHMENT_COUNT
+        if (!canAutoSelect) {
           updatedAttachments.push(...currentAttachments)
         } else {
           updatedAttachments.push(...currentAttachments, s3Id)

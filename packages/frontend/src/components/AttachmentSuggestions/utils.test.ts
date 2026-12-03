@@ -48,6 +48,27 @@ describe('validateFiles', () => {
 })
 
 describe('validateFileExtension', () => {
+  it('blocks a file that pushes the selection past the 20MB total', () => {
+    const MB = 1024 * 1024
+    const selected = Array.from({ length: 10 }, (_, i) => ({
+      ...makeFile(`s3:bucket:flow/${i}.pdf`),
+      size: 2 * MB,
+    }))
+    const upload = { ...makeFile('s3:bucket:flow/new.pdf'), size: 1 * MB }
+
+    const result = validateFiles(
+      upload,
+      [...selected, upload],
+      selected.map((file) => file.name),
+      50,
+    )
+
+    expect(result).toEqual({
+      isValid: false,
+      error: 'Total size of attachments exceeds 20MB',
+    })
+  })
+
   it('blocks a file with a blocked extension', () => {
     const result = validateFileExtension(new File([''], 'blocked.exe'))
     expect(result.isValid).toBe(false)

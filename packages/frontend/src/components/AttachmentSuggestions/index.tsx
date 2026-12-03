@@ -125,7 +125,10 @@ function AttachmentSuggestions(props: AttachmentSuggestionsProps) {
 
   const { deleteUploadedFile, isDeleting, uploadToS3, isUploading } =
     useS3Operations(name, getValues, refetchFlow, uploadedItems, {
-      maxFiles,
+      // An upload that breaks the picker's limits stays available to select
+      // later, instead of saving a selection that fails at check step.
+      canAutoSelect: (file: File) =>
+        validateFiles(file, options, getValues(name) ?? [], maxFiles).isValid,
       onError: (filename: string, type: string, errorMessage: string) => {
         setError(name, {
           type: type,
