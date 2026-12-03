@@ -15,7 +15,7 @@ import {
   BxsInfoCircle,
   Infobox,
 } from '@opengovsg/design-system-react'
-import type { IBaseTrigger, IStep, ITriggerInstructions } from '@plumber/types'
+import type { IBaseTrigger, ITriggerInstructions } from '@plumber/types'
 import {
   forwardRef,
   useContext,
@@ -31,6 +31,7 @@ import type { CheckStepButtonExtensionProps } from '@/app-extensions'
 import { getExtension } from '@/app-extensions'
 import { TOP_NAV_HEIGHT_NUM } from '@/config/layout'
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { validateStepParams } from '@/helpers/validateStepParams'
 import { useStepMetadata } from '@/hooks/useStepMetadata'
 
@@ -55,7 +56,7 @@ interface FlowStepTestControllerProps {
   isSaving: boolean
   isTestResultOpen: boolean
   isValid: boolean
-  step: IStep
+  step: EditorStep
   hasDeletedVars: boolean
   handleSave: () => void
   handleSaveAndTest: (testRunMetadata?: Record<string, unknown>) => void

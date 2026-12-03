@@ -1,6 +1,6 @@
 import { Flex } from '@chakra-ui/react'
-import type { IStep } from '@plumber/types'
 
+import type { EditorStep } from '@/graphql/editor-flow'
 import { useStepMetadata } from '@/hooks/useStepMetadata'
 
 import Step from './Step'
@@ -8,7 +8,7 @@ import StepHeader from './StepHeader'
 import { editorRightDrawerStyles as styles } from './styles'
 
 interface EditorRightDrawerProps {
-  step?: IStep
+  step?: EditorStep
 }
 
 export default function EditorRightDrawer(props: EditorRightDrawerProps) {

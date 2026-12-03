@@ -1,5 +1,5 @@
 import { Flex, Icon, Image } from '@chakra-ui/react'
-import type { IApp, IStep } from '@plumber/types'
+import type { IApp } from '@plumber/types'
 import {
   BiArrowFromRight,
   BiSolidCheckCircle,
@@ -17,7 +17,7 @@ interface AppIconProps {
   isNested?: boolean
   isTestSuccessful?: boolean
   shouldTestStepAgain?: boolean
-  step?: IStep
+  step?: { key?: string | null }
 }
 
 export default function StepAppIcon(props: AppIconProps) {

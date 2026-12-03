@@ -1,6 +1,5 @@
 import { ApolloError, useQuery } from '@apollo/client'
 import { Box, Center, Divider, Flex, Show } from '@chakra-ui/react'
-import type { IFlow } from '@plumber/types'
 import type { ElementType, ReactNode } from 'react'
 import { useMemo, useState } from 'react'
 import { BiLink, BiMailSend, BiTransfer, BiUserPlus } from 'react-icons/bi'
@@ -12,6 +11,7 @@ import { NOT_FOUND } from '@/config/errors'
 import { CONTENT_MAX_HEIGHT, TOP_NAV_HEIGHT } from '@/config/layout'
 import * as URLS from '@/config/urls'
 import { EditorSettingsProvider } from '@/contexts/EditorSettings'
+import { parseEditorFlow } from '@/graphql/editor-flow'
 import { GET_FLOW_WITH_COLLABORATORS } from '@/graphql/queries/get-flow'
 import { parseGraphqlError } from '@/helpers/parseGraphqlError'
 import useAuthentication from '@/hooks/useAuthentication'
@@ -38,7 +38,7 @@ export interface EditorSettingsLayoutProps {
 
 export default function EditorSettingsLayout(
   props: EditorSettingsLayoutProps,
-): React.ReactElement {
+): React.ReactElement | null {
   const { children } = props
 
   const { currentUser } = useAuthentication()
@@ -46,10 +46,14 @@ export default function EditorSettingsLayout(
   const { flowId } = useParams()
 
   const { data, loading, error } = useQuery(GET_FLOW_WITH_COLLABORATORS, {
-    variables: { id: flowId },
+    skip: !flowId,
+    variables: { id: flowId ?? '' },
   })
 
-  const flow: IFlow = data?.getFlow
+  const flow = useMemo(
+    () => (data?.getFlow ? parseEditorFlow(data.getFlow) : undefined),
+    [data],
+  )
 
   const [isDrawerOpen, setDrawerOpen] = useState(false)
 
@@ -132,6 +136,10 @@ export default function EditorSettingsLayout(
     parseGraphqlError(error).code === NOT_FOUND
   ) {
     return <InvalidEditorPage />
+  }
+
+  if (!flow) {
+    return null
   }
 
   return (

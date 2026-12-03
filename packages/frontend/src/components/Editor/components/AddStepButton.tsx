@@ -1,11 +1,11 @@
 import { Box, Divider, useDisclosure } from '@chakra-ui/react'
 import { IconButton, TouchableTooltip } from '@opengovsg/design-system-react'
-import type { IStep } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { BiPlus } from 'react-icons/bi'
 
 import EmptyFlowStepHeader from '@/components/EmptyFlowStepHeader'
 import FlowStepConfigurationModal from '@/components/FlowStepConfigurationModal'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { useIsTriggerFirstPipe } from '@/hooks/useIsTriggerFirstPipe'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
@@ -16,7 +16,7 @@ interface AddStepButtonProps {
   isDisabled: boolean
   isLastStep: boolean
   showEmptyAction: boolean
-  step: IStep
+  step: EditorStep
 }
 
 export const AddStepButton = (props: AddStepButtonProps): JSX.Element => {

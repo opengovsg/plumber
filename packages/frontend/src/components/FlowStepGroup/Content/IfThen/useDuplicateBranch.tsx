@@ -1,13 +1,13 @@
 import { useMutation } from '@apollo/client'
 import { useDisclosure } from '@chakra-ui/react'
-import type { IStep } from '@plumber/types'
 import { useCallback, useContext, useMemo, useState } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { DUPLICATE_BRANCH } from '@/graphql/mutations/duplicate-branch'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 
-export default function useDuplicateBranch(branchSteps: IStep[]) {
+export default function useDuplicateBranch(branchSteps: EditorStep[]) {
   const {
     isOpen: duplicateConfirmationIsOpen,
     onOpen: openDuplicateConfirmationImpl,

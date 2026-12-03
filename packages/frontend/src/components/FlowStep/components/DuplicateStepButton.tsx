@@ -1,13 +1,13 @@
 import { useMutation } from '@apollo/client'
 import { Tooltip } from '@chakra-ui/react'
 import { IconButton } from '@opengovsg/design-system-react'
-import type { IStep } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { useCallback, useContext, useRef } from 'react'
 import { BiDuplicate } from 'react-icons/bi'
 
 import UnsavedChangesAlert from '@/components/Editor/components/UnsavedChangesAlert'
-import { EditorContext } from '@/contexts/Editor'
+import { EditorContext, type SavedStep } from '@/contexts/Editor'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { CREATE_STEP } from '@/graphql/mutations/create-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { getStepEventProperties } from '@/helpers/editor-event-context'
@@ -15,7 +15,7 @@ import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
 interface DuplicateStepButtonProps {
   isNested?: boolean
-  step: IStep
+  step: EditorStep
   /** Skip FlowStep's hover-reveal CSS, since the parent controls visibility. */
   alwaysVisible?: boolean
 }
@@ -30,7 +30,7 @@ export default function DuplicateStepButton(props: DuplicateStepButtonProps) {
   // TODO: use onCreateStep from EditorContext instead
   const [createStep] = useMutation(CREATE_STEP, { refetchQueries: [GET_FLOW] })
   // The `step` prop lags behind a save made from the unsaved changes dialog.
-  const savedStepRef = useRef<IStep | null>(null)
+  const savedStepRef = useRef<SavedStep | null>(null)
 
   const onDuplicateStep = useCallback(async () => {
     const savedStep = savedStepRef.current

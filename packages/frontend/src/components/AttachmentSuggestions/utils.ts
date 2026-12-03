@@ -6,8 +6,10 @@ import {
   MAX_TOTAL_ATTACHMENT_SIZE_MB,
   SES_BLOCKED_EXTENSIONS,
 } from '@plumber/shared'
-import type { IFlow, TDataOutMetadatumType } from '@plumber/types'
+import type { TDataOutMetadatumType } from '@plumber/types'
 import type { FieldValues } from 'react-hook-form'
+
+import type { EditorFlow } from '@/graphql/editor-flow'
 
 import type { CheckboxVariable } from './components/Checkbox'
 
@@ -63,7 +65,7 @@ export const createUpdateFlowConfigInput = (
 })
 
 export const createUpdateStep = (
-  flow: IFlow,
+  flow: EditorFlow,
   formValues: FieldValues,
   updatedAttachments: string[],
 ) => {

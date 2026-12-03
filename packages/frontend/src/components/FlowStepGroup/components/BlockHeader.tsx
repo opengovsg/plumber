@@ -1,5 +1,4 @@
 import { Flex, Icon, Text, Tooltip } from '@chakra-ui/react'
-import type { IStep } from '@plumber/types'
 import type { ReactNode } from 'react'
 import {
   useCallback,
@@ -12,6 +11,7 @@ import {
 import { BiSolidCheckCircle } from 'react-icons/bi'
 
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { getStepCaptureAttributes } from '@/helpers/editor-event-context'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
@@ -32,7 +32,7 @@ const COMPLETED_BADGE_OVERHANG_PX = COMPLETED_BADGE_SIZE_PX / 2
 interface BlockHeaderProps {
   badgeLabel: string
   previewParts: ConditionPreviewPart[]
-  step: IStep
+  step: EditorStep
   /**
    * Owned by the caller: `step.status` alone reads `completed` on a block
    * that has no steps to run.

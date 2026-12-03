@@ -1,10 +1,10 @@
 import { useMutation } from '@apollo/client'
 import { CloseButton, Flex, Text, useDisclosure } from '@chakra-ui/react'
-import type { IStep } from '@plumber/types'
 import { useContext, useRef } from 'react'
 
 import EditableInput from '@/components/EditableInput'
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { RENAME_STEP } from '@/graphql/mutations/rename-step'
 import { useStepMetadata } from '@/hooks/useStepMetadata'
 
@@ -12,7 +12,7 @@ import UnsavedChangesAlert from '../Editor/components/UnsavedChangesAlert'
 import { editorRightDrawerStyles as styles } from './styles'
 
 interface StepHeaderProps {
-  step: IStep
+  step: EditorStep
 }
 
 export default function StepHeader(props: StepHeaderProps) {

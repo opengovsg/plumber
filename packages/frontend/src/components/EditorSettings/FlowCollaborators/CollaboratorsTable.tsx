@@ -13,7 +13,7 @@ import {
   useDisclosure,
 } from '@chakra-ui/react'
 import { IconButton, Tag, useToast } from '@opengovsg/design-system-react'
-import type { IFlow, IFlowCollaborator, IFlowCollabRole } from '@plumber/types'
+import type { IFlowCollaborator, IFlowCollabRole } from '@plumber/types'
 import { useCallback, useContext, useRef, useState } from 'react'
 import { BiLogOut, BiTrash } from 'react-icons/bi'
 import { useNavigate } from 'react-router-dom'
@@ -24,12 +24,13 @@ import PrimarySpinner from '@/components/PrimarySpinner'
 import * as URLS from '@/config/urls'
 import { AuthenticationContext } from '@/contexts/Authentication'
 import { EditorSettingsContext } from '@/contexts/EditorSettings'
+import type { EditorFlow } from '@/graphql/editor-flow'
 import { DELETE_FLOW_COLLABORATOR } from '@/graphql/mutations/delete-flow-collaborator'
 import { GET_FLOW_WITH_COLLABORATORS } from '@/graphql/queries/get-flow'
 
 interface TableRowProps {
   collaborator: IFlowCollaborator
-  flow: IFlow
+  flow: EditorFlow
   hasEditPermission: boolean
   onRoleChange: (role: IFlowCollabRole) => void
 }

@@ -1,4 +1,3 @@
-import type { IStep } from '@plumber/types'
 import type { BeforeSendFn } from 'posthog-js'
 import { matchPath } from 'react-router-dom'
 
@@ -8,6 +7,13 @@ type StepContext = {
   step_id: string
   step_app_key?: string
   step_action_key?: string
+}
+
+// Both GET_FLOW steps (null when unset) and shared IStep rows (missing when unset) fit.
+export interface StepIdentity {
+  id: string
+  appKey?: string | null
+  key?: string | null
 }
 
 type AiBuilderContext = {
@@ -29,9 +35,7 @@ export const clearEditorEventFlow = (): void => {
   flowContext = null
 }
 
-export const setEditorEventStep = (
-  step: Pick<IStep, 'id' | 'appKey' | 'key'>,
-): void => {
+export const setEditorEventStep = (step: StepIdentity): void => {
   stepContext = {
     step_id: step.id,
     step_app_key: step.appKey ?? undefined,
@@ -52,9 +56,7 @@ export const clearAiBuilderEventFlow = (): void => {
 }
 
 // An event about a step the user acted on names it, so the open drawer's step does not stand in.
-export const getStepEventProperties = (
-  step: Pick<IStep, 'id' | 'appKey' | 'key'>,
-): StepContext => ({
+export const getStepEventProperties = (step: StepIdentity): StepContext => ({
   step_id: step.id,
   step_app_key: step.appKey ?? undefined,
   step_action_key: step.key ?? undefined,
@@ -63,7 +65,7 @@ export const getStepEventProperties = (
 // PostHog autocapture turns each `data-ph-capture-attribute-<name>` on the
 // clicked element or its ancestors into a `<name>` event property.
 export const getStepCaptureAttributes = (
-  step: Pick<IStep, 'id' | 'appKey' | 'key'>,
+  step: StepIdentity,
 ): Record<string, string | undefined> =>
   Object.fromEntries(
     Object.entries(getStepEventProperties(step)).map(([name, value]) => [

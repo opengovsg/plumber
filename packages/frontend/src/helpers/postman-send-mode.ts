@@ -1,4 +1,4 @@
-import type { IStep } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 
 import type { LaunchDarklyContextData } from '@/contexts/LaunchDarkly'
 
@@ -28,7 +28,12 @@ export function getPausedTabNotice(
   return COMBINED_SEND_PAUSED_NOTICE
 }
 
-type StepLike = Pick<IStep, 'appKey' | 'key' | 'parameters'>
+// Accepts both GET_FLOW steps, whose keys are nullable, and IStep.
+interface StepLike {
+  appKey?: string | null
+  key?: string | null
+  parameters?: IJSONObject | null
+}
 
 function getSendMode(step: StepLike | undefined): string | undefined {
   if (step?.appKey !== 'postman' || step.key !== 'sendTransactionalEmail') {

@@ -1,7 +1,7 @@
-import type { IStep } from '@plumber/types'
 import { useContext } from 'react'
 
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { isForEachStep, TOOLBOX_ACTIONS } from '@/helpers/toolbox'
 
 import {
@@ -52,8 +52,8 @@ export const getIfThenV2Selectability = ({
 }: {
   isLastStep: boolean
   anchorPlacement?: AnchorPlacement
-  anchorStep?: IStep
-  actionSteps: IStep[]
+  anchorStep?: EditorStep
+  actionSteps: EditorStep[]
   groupingActions: Set<string>
 }): Record<string, AppSelectability> => {
   const isInsideIfThenBlock = isAnchorInsideIfThenBlock({
@@ -89,7 +89,7 @@ export const useIsAppSelectable = ({
   anchorPlacement,
 }: {
   isLastStep: boolean
-  step?: IStep
+  step?: EditorStep
   prevStepId?: string
   anchorPlacement?: AnchorPlacement
 }): Record<string, AppSelectability> => {

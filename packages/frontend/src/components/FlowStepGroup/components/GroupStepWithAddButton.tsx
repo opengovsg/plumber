@@ -1,15 +1,15 @@
-import type { IStep } from '@plumber/types'
 import { useContext } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
 import { FlowStep } from '@/exports/components'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { isOnlyContinueIfStep } from '@/helpers/toolbox'
 
 import { HoverAddStepButton } from '../Content/IfThen/HoverAddStepButton'
 import OnlyContinueIf from '../Content/OnlyContinueIf'
 
 interface GroupStepWithAddButtonProps {
-  step: IStep
+  step: EditorStep
   canAddStep: boolean
   isLastStep: boolean
   isOverlay?: boolean

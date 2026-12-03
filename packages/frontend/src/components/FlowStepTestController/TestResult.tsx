@@ -1,10 +1,11 @@
 import { Box, Collapse, Text } from '@chakra-ui/react'
 import { Infobox } from '@opengovsg/design-system-react'
-import type { IAction, IStep, ITrigger } from '@plumber/types'
+import type { IAction, ITrigger } from '@plumber/types'
 import { useContext } from 'react'
 
 import VariablesList from '@/components/VariablesList'
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { TOOLBOX_ACTIONS } from '@/helpers/toolbox'
 import type { Variable } from '@/helpers/variables'
 
@@ -25,7 +26,7 @@ const getNoOutputMessage = (
 }
 
 interface TestResultsProps {
-  step: IStep
+  step: EditorStep
   selectedActionOrTrigger: ITrigger | IAction | undefined
   // if null, the step probably hasnt been tested yet
   variables: Variable[] | null

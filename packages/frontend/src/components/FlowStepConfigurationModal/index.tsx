@@ -1,6 +1,8 @@
 import { Modal, ModalContent, ModalOverlay } from '@chakra-ui/react'
-import type { IAction, IApp, IStep, ITrigger } from '@plumber/types'
+import type { IAction, IApp, ITrigger } from '@plumber/types'
 import { useContext } from 'react'
+
+import type { EditorStep } from '@/graphql/editor-flow'
 
 import ChooseAndAddConnection from './ChooseAndAddConnection'
 import ChooseAppAndEvent from './ChooseAppAndEvent'
@@ -17,10 +19,10 @@ interface FlowStepConfigurationModalProps {
   isTrigger: boolean
   isLastStep: boolean
   // for updating of an existing step
-  step?: IStep
+  step?: EditorStep
   app?: IApp
   event?: ITrigger | IAction
-  prevStep?: IStep
+  prevStep?: EditorStep
   // Set only when launched from an if-then block's add-after affordance.
   previousBlockId?: string
   // Set only by launchers whose anchor step misrepresents where their new step

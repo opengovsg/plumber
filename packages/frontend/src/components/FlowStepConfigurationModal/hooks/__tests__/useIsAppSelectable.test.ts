@@ -1,7 +1,8 @@
-import type { IStep } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
+import type { EditorStep } from '@/graphql/editor-flow'
 import { TOOLBOX_ACTIONS } from '@/helpers/toolbox'
+import { buildEditorStep } from '@/test/build-editor-step'
 
 import {
   FOR_EACH_INSIDE_BLOCK_REASON,
@@ -16,25 +17,22 @@ import {
 // trigger.
 //
 
-const plain = (id: string): IStep =>
-  ({ id, appKey: 'postman', key: 'sendTransactionalEmail' }) as IStep
+const plain = (id: string): EditorStep =>
+  buildEditorStep({ id, appKey: 'postman', key: 'sendTransactionalEmail' })
 
 // The endStepId marker is what makes an if-then V2, so every block here
 // carries one. A marker pointing at the if-then itself is an empty block.
-const ifThen = (id: string, endStepId: string): IStep => {
-  const marker: Partial<IStep> = { config: { endStepId } }
-
-  return {
+const ifThen = (id: string, endStepId: string): EditorStep =>
+  buildEditorStep({
     id,
     appKey: 'toolbox',
     key: 'ifThen',
     parameters: { depth: '0' },
-    ...marker,
-  } as IStep
-}
+    config: { endStepId },
+  })
 
-const forEach = (id: string): IStep =>
-  ({ id, appKey: 'toolbox', key: 'forEach' }) as IStep
+const forEach = (id: string): EditorStep =>
+  buildEditorStep({ id, appKey: 'toolbox', key: 'forEach' })
 
 const GROUPING_ACTIONS = new Set(['toolbox-ifThen', 'toolbox-forEach'])
 

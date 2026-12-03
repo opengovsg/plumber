@@ -1,7 +1,6 @@
 import { useMutation } from '@apollo/client'
 import { Flex, useDisclosure } from '@chakra-ui/react'
 import { IconButton } from '@opengovsg/design-system-react'
-import type { IStep } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import type { MouseEventHandler } from 'react'
 import { useCallback, useContext, useRef } from 'react'
@@ -11,6 +10,7 @@ import UnsavedChangesAlert from '@/components/Editor/components/UnsavedChangesAl
 import MenuAlertDialog from '@/components/MenuAlertDialog'
 import { EditorContext } from '@/contexts/Editor'
 import client from '@/graphql/client'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { CREATE_STEP } from '@/graphql/mutations/create-step'
 import { DELETE_STEP } from '@/graphql/mutations/delete-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
@@ -26,7 +26,7 @@ import { findAdjacentSteps, shouldCreateEmptyStep } from '../utils'
 interface DeleteStepButtonProps {
   isNested?: boolean
   isDeletingStep?: boolean
-  step: IStep
+  step: EditorStep
   stepName: string
   displayPosition?: number
   /** Skip FlowStep's hover-reveal CSS, since the parent controls visibility. */

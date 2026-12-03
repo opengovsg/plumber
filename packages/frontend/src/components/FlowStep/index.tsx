@@ -1,11 +1,11 @@
 import { Box, CircularProgress, Flex, useDisclosure } from '@chakra-ui/react'
 import { Infobox } from '@opengovsg/design-system-react'
-import type { IStep } from '@plumber/types'
 import { useCallback, useContext, useMemo } from 'react'
 import { BiInfoCircle, BiSolidErrorCircle } from 'react-icons/bi'
 
 import { EditorContext } from '@/contexts/Editor'
 import { MarkdownRenderer } from '@/exports/components'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { getFlowStepHeaderWidth } from '@/helpers/editor'
 import { replacePlaceholdersForHelpMessage } from '@/helpers/flow-templates'
 import { validateStepParams } from '@/helpers/validateStepParams'
@@ -36,7 +36,7 @@ import {
 } from './styles'
 
 interface FlowStepProps {
-  step: IStep
+  step: EditorStep
   isLastStep: boolean
   isNested?: boolean
   allowReorder?: boolean

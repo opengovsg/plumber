@@ -1,5 +1,5 @@
 import { useMutation } from '@apollo/client'
-import type { IStep, IStepApprovalBranch } from '@plumber/types'
+import type { IStepApprovalBranch } from '@plumber/types'
 import { useCallback, useContext } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
@@ -7,6 +7,7 @@ import type {
   StepEnumType,
   StepPositionInput,
 } from '@/graphql/__generated__/graphql'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { UPDATE_STEP_POSITIONS } from '@/graphql/mutations/update-step-positions'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 
@@ -26,10 +27,10 @@ const useReorderSteps = (flowId: string) => {
       mrfApprovalSteps,
       approvalBranches,
     }: {
-      reorderedSteps: IStep[]
-      allSteps: IStep[]
-      mrfSteps: IStep[]
-      mrfApprovalSteps: IStep[]
+      reorderedSteps: EditorStep[]
+      allSteps: EditorStep[]
+      mrfSteps: EditorStep[]
+      mrfApprovalSteps: EditorStep[]
       approvalBranches: { [stepId: string]: IStepApprovalBranch }
     }): StepPositionInput[] => {
       // Seed from the earliest position in the reordered set so a subset that
@@ -57,7 +58,7 @@ const useReorderSteps = (flowId: string) => {
               (step) =>
                 step.config?.approval?.branch === 'reject' &&
                 step.config?.approval?.stepId === currentApprovalBranch?.stepId,
-            ) as IStep[]
+            ) as EditorStep[]
 
             stepsInRejectBranch.forEach((step) => {
               allReorderedSteps.push({
@@ -170,7 +171,7 @@ const useReorderSteps = (flowId: string) => {
             )
 
             // Update steps with new positions
-            const updatedSteps = flow.steps.map((step: IStep) => {
+            const updatedSteps = flow.steps.map((step: EditorStep) => {
               const updatedStep = updatedStepMap.get(step.id)
 
               return updatedStep === undefined
@@ -183,7 +184,9 @@ const useReorderSteps = (flowId: string) => {
             })
 
             // Sort steps by position to maintain proper order
-            updatedSteps.sort((a: IStep, b: IStep) => a.position - b.position)
+            updatedSteps.sort(
+              (a: EditorStep, b: EditorStep) => a.position - b.position,
+            )
 
             // Write the updated data back to the cache
             cache.writeQuery({
