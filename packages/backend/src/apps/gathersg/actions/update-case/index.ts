@@ -12,7 +12,10 @@ import StepError, { GenericSolution } from '@/errors/step'
 import { ensureZodEnumValue } from '@/helpers/zod-utils'
 import Step from '@/models/step'
 
-import { uploadCaseAttachments } from '../../common/attachment'
+import {
+  MAX_ATTACHMENTS_PER_FIELD,
+  uploadCaseAttachments,
+} from '../../common/attachment'
 import { resolveCaseIdentifier } from '../../common/case-identifier'
 import {
   fieldTypeEnum,
@@ -251,6 +254,7 @@ const action: IRawAction = {
           required: true,
           variables: true,
           variableTypes: ['file'],
+          maxFiles: MAX_ATTACHMENTS_PER_FIELD,
           hiddenIf: {
             fieldKey: 'field',
             op: 'is_empty',

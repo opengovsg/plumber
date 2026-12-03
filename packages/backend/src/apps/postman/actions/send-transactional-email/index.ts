@@ -22,7 +22,10 @@ import {
 import logger from '@/helpers/logger'
 import Step from '@/models/step'
 
-import { POSTMAN_ACCEPTED_EXTENSIONS } from '../../common/constants'
+import {
+  POSTMAN_ACCEPTED_EXTENSIONS,
+  POSTMAN_MAX_ATTACHMENT_COUNT,
+} from '../../common/constants'
 import { dataOutSchema } from '../../common/data-out-validator'
 import {
   resolveSesRouting,
@@ -347,6 +350,21 @@ async function sendEmail(
       name: 'Total attachment size exceeded',
       solution: `Check that the attachments do not exceed ${MAX_TOTAL_ATTACHMENT_SIZE_MB}MB in total.`,
       kind: 'config',
+    })
+  }
+
+  // Plumber picks the route, so a step within the editor's limit can still
+  // land on Postman. That makes this an internal failure, not a config one.
+  if (
+    !useSes &&
+    recipientsToSend.length > 0 &&
+    attachmentFiles.length > POSTMAN_MAX_ATTACHMENT_COUNT
+  ) {
+    await notifyInvalidAttachments(notifyInvalidAttachmentsParams)
+    throw new StepError({
+      name: 'Too many attachments',
+      solution: `This email can send at most ${POSTMAN_MAX_ATTACHMENT_COUNT} attachments right now. Remove some attachments and try again.`,
+      kind: 'internal',
     })
   }
 

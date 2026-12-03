@@ -973,6 +973,40 @@ describe('send transactional email', () => {
       expect($.http.post).toHaveBeenCalledTimes(1)
     })
 
+    it('fails as an internal error when more than 10 attachments would go via Postman', async () => {
+      $.step.parameters.destinationEmail = 'a@open.gov.sg'
+      mocks.filterAttachments.mockReturnValueOnce({
+        attachmentFiles: Array.from({ length: 11 }, (_, i) => ({
+          fileName: `f${i}.pdf`,
+          data: new Uint8Array([1]),
+        })),
+        invalidAttachments: [],
+        submissionId: null,
+      })
+
+      const error = await sendTransactionalEmail.run!($).catch((e) => e)
+      expect(error).toBeInstanceOf(StepError)
+      expect(error.message).toContain('Too many attachments')
+      expect(error.kind).toBe('internal')
+      expect($.http.post).not.toHaveBeenCalled()
+    })
+
+    it('sends more than 10 attachments via SES', async () => {
+      mocks.getLdFlagValue.mockResolvedValue(true)
+      $.step.parameters.destinationEmail = 'a@open.gov.sg'
+      mocks.filterAttachments.mockReturnValueOnce({
+        attachmentFiles: Array.from({ length: 15 }, (_, i) => ({
+          fileName: `f${i}.pdf`,
+          data: new Uint8Array([1]),
+        })),
+        invalidAttachments: [],
+        submissionId: null,
+      })
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+      expect(mocks.sesSend).toHaveBeenCalledTimes(1)
+    })
+
     it('sends at most 3 raw SES emails at a time', async () => {
       mocks.getLdFlagValue.mockResolvedValue(true)
       $.step.parameters.destinationEmail = Array.from(

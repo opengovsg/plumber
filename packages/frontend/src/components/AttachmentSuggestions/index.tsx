@@ -125,6 +125,7 @@ function AttachmentSuggestions(props: AttachmentSuggestionsProps) {
 
   const { deleteUploadedFile, isDeleting, uploadToS3, isUploading } =
     useS3Operations(name, getValues, refetchFlow, uploadedItems, {
+      maxFiles,
       onError: (filename: string, type: string, errorMessage: string) => {
         setError(name, {
           type: type,

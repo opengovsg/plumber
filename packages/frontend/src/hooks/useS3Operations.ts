@@ -22,6 +22,7 @@ import { UPDATE_STEP } from '@/graphql/mutations/update-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 
 interface UseS3UploadOptions {
+  maxFiles?: number
   onError?: (filename: string, type: string, errorMessage: string) => void
   onSuccess?: (filename: string) => void
 }
@@ -176,7 +177,10 @@ export const useS3Operations = (
          * else, we add the new attachment to the existing attachments
          */
         const updatedAttachments = []
-        if (currentAttachments.length >= MAX_ATTACHMENT_COUNT) {
+        if (
+          currentAttachments.length >=
+          (options.maxFiles ?? MAX_ATTACHMENT_COUNT)
+        ) {
           updatedAttachments.push(...currentAttachments)
         } else {
           updatedAttachments.push(...currentAttachments, s3Id)

@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto'
 
+import { MAX_ATTACHMENT_COUNT } from '@plumber/shared'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BLOCK_END_STEP_ID } from '@/apps/toolbox/common/constants'
@@ -597,12 +598,14 @@ describe('createFlowWithStepsService', () => {
             key: 'sendTransactionalEmail',
             type: 'action',
             position: 2,
-            parameters: { attachments: Array(11).fill('s3:b:1/a.pdf') },
+            parameters: {
+              attachments: Array(MAX_ATTACHMENT_COUNT + 1).fill('s3:b:1/a.pdf'),
+            },
           },
         ],
         traceId: 'trace-invalid-params',
       }),
-    ).rejects.toThrow('You can attach at most 10 files.')
+    ).rejects.toThrow(`You can attach at most ${MAX_ATTACHMENT_COUNT} files.`)
 
     expect(await Flow.query().where('user_id', user.id)).toEqual([])
   })

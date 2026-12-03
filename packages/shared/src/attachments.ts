@@ -1,8 +1,9 @@
 const MB = 1024 * 1024
 
-// Frontend picker limit for any attachment field. Postman also enforces it on
-// save and at send time.
-export const MAX_ATTACHMENT_COUNT = 10
+// Default limit for an attachment field, enforced by the editor and by the
+// email step on save and at send time. The 20MB total limit, checked before
+// any download, bounds memory, so this only caps the number of S3 requests.
+export const MAX_ATTACHMENT_COUNT = 20
 
 export const MAX_ATTACHMENT_FILE_SIZE_MB = 20
 export const MAX_ATTACHMENT_FILE_SIZE_BYTES = MAX_ATTACHMENT_FILE_SIZE_MB * MB
