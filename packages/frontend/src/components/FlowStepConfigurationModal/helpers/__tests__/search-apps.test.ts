@@ -19,7 +19,7 @@ const app = (
 const excel = app(
   'm365-excel',
   'M365 Excel',
-  'Create, find or update rows in Excel on SharePoint or OneDrive',
+  'Create, find or update rows in Excel on SharePoint',
   // Same order as the backend, which decides the joined-string score.
   [
     'Create table row',

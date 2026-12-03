@@ -9,7 +9,7 @@ import queue from './queue'
 const app: IApp = {
   name: 'SMS by Postman',
   key: 'postman-sms',
-  description: 'Send an SMS to a mobile number',
+  description: 'Send an SMS with gov.sg sender ID',
   iconUrl: '{BASE_URL}/apps/postman-sms/assets/favicon.svg',
   beforeRequest,
   requestErrorHandler,
