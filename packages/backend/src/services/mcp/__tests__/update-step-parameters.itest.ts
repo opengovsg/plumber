@@ -1269,6 +1269,39 @@ describe('Databricks connection verification', () => {
     expect(dbStep?.connectionId).toBeNull()
   })
 
+  it('does not bind when the editor changes the step during the check', async () => {
+    let finishCheck: (verified: boolean) => void = () => undefined
+    mocks.databricksIsStillVerified.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        finishCheck = resolve
+      }),
+    )
+
+    const pending = updateStepParametersService({
+      user,
+      pipeId,
+      stepId: actionStepId,
+      parameters: {},
+      connectionId,
+    })
+    await vi.waitFor(() =>
+      expect(mocks.databricksIsStillVerified).toHaveBeenCalled(),
+    )
+    await Step.knex().table('steps').where('id', actionStepId).update({
+      app_key: 'postman',
+      key: 'sendTransactionalEmail',
+    })
+    finishCheck(true)
+    const result = await pending
+
+    expect(result.connectionError).toBe(
+      'This step changed while Plumber was checking your Databricks access. Try again.',
+    )
+    expect(result.step.connectionId).toBeNull()
+    const dbStep = await Step.query().findById(actionStepId)
+    expect(dbStep?.connectionId).toBeNull()
+  })
+
   it('keeps the published-pipe error when the pipe is published during the check', async () => {
     mocks.databricksIsStillVerified.mockImplementationOnce(async () => {
       await Flow.knex().table('flows').where('id', pipeId).update({

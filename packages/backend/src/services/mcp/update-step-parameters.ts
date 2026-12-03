@@ -88,6 +88,9 @@ const DATABRICKS_NOT_ONBOARDED_MESSAGE =
 const DATABRICKS_VERIFY_FAILED_MESSAGE =
   "Plumber couldn't check your Databricks access. Try again in a few minutes."
 
+const DATABRICKS_STEP_CHANGED_MESSAGE =
+  'This step changed while Plumber was checking your Databricks access. Try again.'
+
 // A cold token cache waits on Databricks OAuth and SQL with no timeout of their own.
 const DATABRICKS_VERIFY_TIMEOUT_MS = 20_000
 
@@ -353,10 +356,17 @@ export async function updateStepParametersService({
       } else if (!verified) {
         result.connectionError = DATABRICKS_NOT_ONBOARDED_MESSAGE
       } else {
-        await Step.query()
-          .patchAndFetchById(stepId, { connectionId })
-          .throwIfNotFound()
-        result.step.connectionId = connectionId
+        // The step lock ends before the check, so the editor may have changed the step's app meanwhile.
+        const patchedCount = await Step.query().patch({ connectionId }).where({
+          'steps.id': stepId,
+          'steps.app_key': DATABRICKS_APP_KEY,
+          'steps.key': step.key,
+        })
+        if (patchedCount === 0) {
+          result.connectionError = DATABRICKS_STEP_CHANGED_MESSAGE
+        } else {
+          result.step.connectionId = connectionId
+        }
       }
     } else {
       await Step.query()
