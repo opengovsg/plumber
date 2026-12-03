@@ -1,76 +1,43 @@
-/* oxlint-disable max-classes-per-file -- this test mocks two classes: WorkerPro and UnrecoverableError */
-import type { IActionBatchQueue } from '@plumber/types'
+import type { IActionBatchQueue, IActionJobData } from '@plumber/types'
+import { JobPro } from '@taskforcesh/bullmq-pro'
+import type { WorkerPro } from '@taskforcesh/bullmq-pro'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { M365_BATCH_SIZE } from '@/config/workers'
 import StepError from '@/errors/step'
+import { buildIdleWorkerPro, lastWorkerProcessor } from '@/test/idle-worker-pro'
 
 import { makeActionBatchWorker } from '../helpers/make-action-batch-worker'
 
-const mocks = vi.hoisted(() => {
-  const workerOn = vi.fn()
+const mocks = vi.hoisted(() => ({
+  workerConstructor:
+    vi.fn<(typeof import('@taskforcesh/bullmq-pro'))['WorkerPro']>(),
+  prepareActionExecution:
+    vi.fn<(typeof import('@/services/action'))['prepareActionExecution']>(),
+  handleFailedJob:
+    vi.fn<
+      (typeof import('@/workers/helpers/handle-failed-job'))['handleFailedJob']
+    >(),
+  recordLateScheduledStart:
+    vi.fn<
+      (typeof import('@/workers/helpers/record-late-scheduled-start'))['recordLateScheduledStart']
+    >(),
+}))
 
-  return {
-    // BullMQ worker mocks
-    workerConstructor: vi.fn(
-      class WorkerPro {
-        on = workerOn
-        close = vi.fn()
-      },
-    ),
-    workerOn,
+vi.mock(import('@taskforcesh/bullmq-pro'), async (importOriginal) => {
+  const original = await importOriginal()
 
-    // Misc mocks
-    processOn: vi.fn(),
-    prepareActionExecution:
-      vi.fn<(typeof import('@/services/action'))['prepareActionExecution']>(),
-    handleFailedJob:
-      vi.fn<
-        (typeof import('@/workers/helpers/handle-failed-job'))['handleFailedJob']
-      >(),
-    recordLateScheduledStart:
-      vi.fn<
-        (typeof import('@/workers/helpers/record-late-scheduled-start'))['recordLateScheduledStart']
-      >(),
-  }
+  // IMPORTANT: a class implementation would get the mock's prototype and lose the worker's methods.
+  // oxlint-disable-next-line eslint/prefer-arrow-callback -- the source calls the mock with `new`, which an arrow function rejects.
+  mocks.workerConstructor.mockImplementation(function buildWorker(...args) {
+    return buildIdleWorkerPro(original.WorkerPro, ...args)
+  })
+
+  return { ...original, WorkerPro: mocks.workerConstructor }
 })
 
 vi.mock(import('@/workers/helpers/record-late-scheduled-start'), () => ({
   recordLateScheduledStart: mocks.recordLateScheduledStart,
-}))
-
-vi.mock(import('@/queues/action'), () => ({
-  makeActionJobId: vi.fn<(queueName: string, bullMqJobId: string) => string>(),
-}))
-
-vi.mock(import('@taskforcesh/bullmq-pro'), () => ({
-  WorkerPro: mocks.workerConstructor,
-  UnrecoverableError: class UnrecoverableError extends Error {},
-}))
-
-vi.mock(import('node:process'), async () => {
-  const process = await vi.importActual<typeof import('process')>('process')
-
-  return {
-    default: {
-      ...process,
-      on: mocks.processOn,
-    },
-  }
-})
-
-vi.mock(import('@/config/redis'), async (importActual) => ({
-  ...(await importActual<typeof import('@/config/redis')>()),
-  createRedisClient: vi.fn(() => 'mock redis client'),
-}))
-
-vi.mock(import('@/helpers/tracer'), () => ({
-  default: {
-    wrap: vi.fn<(typeof import('@/helpers/tracer'))['default']['wrap']>(
-      (_name: string, processor: unknown) => processor,
-    ),
-    scope: () => ({ active: () => ({ addTags: vi.fn() }) }),
-  },
 }))
 
 vi.mock(import('@/services/action'), async (importActual) => ({
@@ -82,20 +49,8 @@ vi.mock(import('@/workers/helpers/handle-failed-job'), () => ({
   handleFailedJob: mocks.handleFailedJob,
 }))
 
-vi.mock(import('@/apps'), () => ({
-  default: {},
-}))
-
-vi.mock(import('@/helpers/generate-error-email'), () => ({
-  isErrorEmailAlreadySent: vi.fn<(flowId: string) => Promise<boolean>>(),
-  sendErrorEmail:
-    vi.fn<
-      (typeof import('@/helpers/generate-error-email'))['sendErrorEmail']
-    >(),
-}))
-
 const batchConfig: IActionBatchQueue = {
-  getGroupConfigForJob: vi.fn(),
+  getGroupConfigForJob: vi.fn<IActionBatchQueue['getGroupConfigForJob']>(),
   queueRateLimit: {
     max: 1,
     duration: 5000,
@@ -108,13 +63,48 @@ const workerParams = {
   batchConfig,
 }
 
+// Mirrors WorkerPro's own batch: a container job with empty data that holds the member jobs.
+const buildBatchJob = (
+  worker: WorkerPro<IActionJobData>,
+  members: JobPro<IActionJobData>[],
+): JobPro<IActionJobData> => {
+  const batchJob = JobPro.fromJSON<IActionJobData>(worker, {
+    id: members.map(({ id }) => id).join(','),
+    name: 'batch',
+    data: '',
+    delay: '0',
+    opts: '{}',
+    progress: '0',
+    priority: '0',
+    timestamp: `${Date.now()}`,
+    failedReason: '',
+    returnvalue: '',
+  })
+
+  batchJob.setBatch(members)
+
+  return batchJob
+}
+
 describe(makeActionBatchWorker, () => {
-  afterEach(() => {
+  const workers: WorkerPro<IActionJobData>[] = []
+
+  const startWorker = (
+    params: Parameters<typeof makeActionBatchWorker>[0] = workerParams,
+  ): WorkerPro<IActionJobData> => {
+    const worker = makeActionBatchWorker(params)
+    workers.push(worker)
+
+    return worker
+  }
+
+  afterEach(async () => {
+    await Promise.all(workers.splice(0).map((worker) => worker.close()))
     vi.restoreAllMocks()
   })
 
   it('creates a batch worker for the specified queue name', () => {
-    makeActionBatchWorker(workerParams)
+    startWorker()
 
     expect(mocks.workerConstructor).toHaveBeenCalledWith(
       workerParams.queueName,
@@ -124,7 +114,7 @@ describe(makeActionBatchWorker, () => {
   })
 
   it('configures batch processing with group affinity', () => {
-    makeActionBatchWorker(workerParams)
+    startWorker()
 
     expect(mocks.workerConstructor).toHaveBeenCalledWith(
       expect.anything(),
@@ -139,16 +129,20 @@ describe(makeActionBatchWorker, () => {
   })
 
   it('sets group.concurrency equal to batch.size (throughput cap)', () => {
-    makeActionBatchWorker(workerParams)
+    startWorker()
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const workerOptions = (mocks.workerConstructor.mock.calls[0] as any[])[2]
-    expect(workerOptions.group.concurrency).toBe(M365_BATCH_SIZE)
-    expect(workerOptions.group.concurrency).toBe(workerOptions.batch.size)
+    expect(mocks.workerConstructor).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({
+        group: { concurrency: M365_BATCH_SIZE },
+        batch: expect.objectContaining({ size: M365_BATCH_SIZE }),
+      }),
+    )
   })
 
   it('applies the batch config queue rate limit as the worker limiter', () => {
-    makeActionBatchWorker(workerParams)
+    startWorker()
 
     expect(mocks.workerConstructor).toHaveBeenCalledWith(
       expect.anything(),
@@ -163,10 +157,18 @@ describe(makeActionBatchWorker, () => {
   })
 
   it('registers worker event handlers', () => {
-    makeActionBatchWorker(workerParams)
+    const worker = startWorker()
 
-    // registerWorkerEventHandlers attaches listeners via worker.on
-    expect(mocks.workerOn).toHaveBeenCalled()
+    expect(worker.eventNames()).toStrictEqual(
+      expect.arrayContaining([
+        'active',
+        'completed',
+        'failed',
+        'ready',
+        'closed',
+        'error',
+      ]),
+    )
   })
 
   it('attaches a StepError as the cause of an isolated job failure', async () => {
@@ -178,25 +180,21 @@ describe(makeActionBatchWorker, () => {
 
     mocks.prepareActionExecution.mockRejectedValue(stepError)
 
-    const batchJob = {
-      id: 'job-1',
-      data: { flowId: 'flow-1', executionId: 'execution-1', stepId: 'step-1' },
-      opts: {},
-      setAsFailed: vi.fn(),
-    }
+    const worker = startWorker()
 
-    makeActionBatchWorker(workerParams)
+    const batchJob = new JobPro<IActionJobData>(
+      worker,
+      'action',
+      { flowId: 'flow-1', executionId: 'execution-1', stepId: 'step-1' },
+      {},
+      'job-1',
+    )
 
-    const processor = (
-      mocks.workerConstructor.mock.calls.at(-1) as unknown as [
-        string,
-        (job: unknown) => Promise<void>,
-      ]
-    )[1]
+    await lastWorkerProcessor(mocks.workerConstructor)(
+      buildBatchJob(worker, [batchJob]),
+    )
 
-    await processor({ getBatch: () => [batchJob] })
-
-    const [failedJob, failedJobError] = mocks.handleFailedJob.mock.calls[0]
+    const [[failedJob, failedJobError]] = mocks.handleFailedJob.mock.calls
     expect(failedJob).toBe(batchJob)
     expect(failedJobError.cause).toBe(stepError)
     expect(Object.keys(failedJobError)).not.toContain('cause')
@@ -211,34 +209,38 @@ describe(makeActionBatchWorker, () => {
       { name: 'with a queue-wide rate limit', config: batchConfig },
       {
         name: 'without a queue-wide rate limit',
-        config: { getGroupConfigForJob: vi.fn() },
+        config: {
+          getGroupConfigForJob:
+            vi.fn<IActionBatchQueue['getGroupConfigForJob']>(),
+        },
       },
     ])(
       'records late scheduled starts for every member before preparing the batch $name',
       async ({ config }) => {
+        mocks.prepareActionExecution.mockRejectedValue(new Error('no step'))
+        const worker = startWorker({ ...workerParams, batchConfig: config })
+
         const members = [
           { id: '1', group: { id: 'file-1' } },
           { id: '2', group: undefined },
-        ].map(({ id, group }) => ({
-          id,
-          data: {
-            flowId: 'flow-1',
-            executionId: `execution-${id}`,
-            stepId: 'step-1',
-          },
-          opts: group ? { group } : {},
-          setAsFailed: vi.fn(),
-        }))
+        ].map(
+          ({ id, group }) =>
+            new JobPro<IActionJobData>(
+              worker,
+              'action',
+              {
+                flowId: 'flow-1',
+                executionId: `execution-${id}`,
+                stepId: 'step-1',
+              },
+              group ? { group } : {},
+              id,
+            ),
+        )
 
-        mocks.prepareActionExecution.mockRejectedValue(new Error('no step'))
-        makeActionBatchWorker({ ...workerParams, batchConfig: config })
-
-        const calls = mocks.workerConstructor.mock.calls as unknown as [
-          string,
-          (job: unknown) => Promise<void>,
-        ][]
-
-        await calls.at(-1)![1]({ getBatch: () => members })
+        await lastWorkerProcessor(mocks.workerConstructor)(
+          buildBatchJob(worker, members),
+        )
 
         for (const member of members) {
           expect(mocks.recordLateScheduledStart).toHaveBeenCalledWith({
