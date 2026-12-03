@@ -1,5 +1,4 @@
 import { Divider, Flex, IconButton, useDisclosure } from '@chakra-ui/react'
-import type { IStep } from '@plumber/types'
 import { useContext, useState } from 'react'
 import { BiPlus } from 'react-icons/bi'
 
@@ -9,6 +8,7 @@ import FlowStepConfigurationModal from '@/components/FlowStepConfigurationModal'
 import type { AnchorPlacement } from '@/components/FlowStepConfigurationModal/helpers/anchor-placement'
 import { NESTED_DRAG_HANDLE_WIDTH } from '@/components/SortableList/components/SortableItem'
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { useStepMetadata } from '@/hooks/useStepMetadata'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
@@ -18,11 +18,11 @@ interface HoverAddStepButtonProps {
   isDisabled: boolean
   isDrawerOpen: boolean
   isLastStep: boolean
-  prevStep: IStep
+  prevStep: EditorStep
   showEmptyAction?: boolean
   // Drops the vertical connector above an empty-state add card.
   hideLeadingConnector?: boolean
-  step: IStep
+  step: EditorStep
   allowReorder?: boolean
   // Set only when this button stands in for AddAfterBlockButton (an if-then
   // V2 block nested in a for-each body), to pin/upgrade the block's marker

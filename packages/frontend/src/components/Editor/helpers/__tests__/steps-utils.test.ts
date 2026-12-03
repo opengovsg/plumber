@@ -1,5 +1,8 @@
-import type { IStep } from '@plumber/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { EditorStep } from '@/graphql/editor-flow'
+import { buildEditorStep } from '@/test/build-editor-step'
+import type { EditorStepFields } from '@/test/build-editor-step'
 
 import {
   buildStepsList,
@@ -18,43 +21,42 @@ import {
 // fixtures never include a trigger.
 //
 
-const plain = (id: string): IStep =>
-  ({ id, appKey: 'postman', key: 'sendTransactionalEmail' }) as IStep
+const plain = (id: string): EditorStep =>
+  buildEditorStep({ id, appKey: 'postman', key: 'sendTransactionalEmail' })
 
-const ifThen = (id: string, extra: Partial<IStep> = {}): IStep =>
-  ({
+const ifThen = (id: string, extra: EditorStepFields = {}): EditorStep =>
+  buildEditorStep({
     id,
     appKey: 'toolbox',
     key: 'ifThen',
     parameters: { depth: '0' },
     ...extra,
-  }) as IStep
+  })
 
-const markedIfThen = (id: string, endStepId: string): IStep =>
+const markedIfThen = (id: string, endStepId: string): EditorStep =>
   ifThen(id, { config: { endStepId } })
 
-// A marker-less if-then exactly as GraphQL delivers one: a response carries
-// every field the query selected, so the key is present and null. IStepConfig
-// describes the backend's own DB shape, where the key is simply absent, hence
-// the cast.
-const nullMarkerIfThen = (id: string): IStep =>
-  ifThen(id, { config: { endStepId: null } as unknown as IStep['config'] })
+// A marker-less if-then exactly as GraphQL delivers one: the key is present and null.
+const nullMarkerIfThen = (id: string): EditorStep =>
+  ifThen(id, { config: { endStepId: null } })
 
-const forEach = (id: string): IStep =>
-  ({ id, appKey: 'toolbox', key: 'forEach' }) as IStep
+const forEach = (id: string): EditorStep =>
+  buildEditorStep({ id, appKey: 'toolbox', key: 'forEach' })
 
-const mrfSubmission = (id: string): IStep =>
-  ({ id, appKey: 'formsg', key: 'mrfSubmission' }) as IStep
+const mrfSubmission = (id: string): EditorStep =>
+  buildEditorStep({ id, appKey: 'formsg', key: 'mrfSubmission' })
 
-const approvalStep = (id: string): IStep =>
-  ({
-    ...plain(id),
+const approvalStep = (id: string): EditorStep =>
+  buildEditorStep({
+    id,
+    appKey: 'postman',
+    key: 'sendTransactionalEmail',
     config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
-  }) as IStep
+  })
 
 // A leftover blank child from the if-then V1 branch initializer: neither
 // appKey nor key ever set.
-const blank = (id: string): IStep => ({ id }) as IStep
+const blank = (id: string): EditorStep => buildEditorStep({ id })
 
 // The set of grouping actions (`groupsLaterSteps`) is exactly if-then and
 // for-each today.
@@ -644,10 +646,12 @@ describe(isIfThenBlockRegionConfined, () => {
       },
     })
 
-    const otherBranchStep = {
-      ...plain('otherBranch'),
+    const otherBranchStep = buildEditorStep({
+      id: 'otherBranch',
+      appKey: 'postman',
+      key: 'sendTransactionalEmail',
       config: { approval: { branch: 'reject', stepId: 'otherApprovalStep' } },
-    } as IStep
+    })
 
     const steps = [approvalIfThen, otherBranchStep]
 

@@ -1,7 +1,8 @@
-import type { IExecutionStep, IStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 import { createContext, useContext, useMemo } from 'react'
 
 import { getEligibleVariableStepIds } from '@/components/Editor/helpers/steps-utils'
+import type { EditorStep } from '@/graphql/editor-flow'
 
 import { EditorContext } from './Editor'
 import { StepsToDisplayContext } from './StepsToDisplay'
@@ -12,7 +13,7 @@ export const StepExecutionsContext = createContext<{
 
 interface StepExecutionsProviderProps {
   children: React.ReactNode
-  currentStep: IStep
+  currentStep: EditorStep
 }
 
 export const StepExecutionsProvider = ({

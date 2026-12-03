@@ -1,13 +1,12 @@
-import type { IStep } from '@plumber/types'
-
+import type { EditorStep } from '@/graphql/editor-flow'
 import { isIfThenStep } from '@/helpers/toolbox'
 
 const findAdjacentSteps = (
-  steps: IStep[],
+  steps: EditorStep[],
   position: number,
 ): {
-  previousStep: IStep | undefined
-  nextStep: IStep | undefined
+  previousStep: EditorStep | undefined
+  nextStep: EditorStep | undefined
 } => ({
   previousStep: steps.find((s) => s.position === position - 1),
   nextStep: steps.find((s) => s.position === position + 1),
@@ -27,7 +26,10 @@ const findAdjacentSteps = (
  * marker-less if-then arrives over GraphQL with `endStepId: null` rather than
  * the key being absent.
  */
-const shouldCreateEmptyStep = (prev?: IStep, next?: IStep): boolean => {
+const shouldCreateEmptyStep = (
+  prev?: EditorStep,
+  next?: EditorStep,
+): boolean => {
   if (!prev || !isIfThenStep(prev)) {
     return false
   }

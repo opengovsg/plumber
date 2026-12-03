@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 import { ThemeProvider } from '@opengovsg/design-system-react'
-import type { IApp, IFlow, IJSONObject, IStep } from '@plumber/types'
+import type { IApp, IJSONObject } from '@plumber/types'
+import { fromAny, fromPartial } from '@total-typescript/shoehorn'
 import type { ContextType } from 'react'
 import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorFlow } from '@/graphql/editor-flow'
+import { buildEditorStep } from '@/test/build-editor-step'
 
 import { DATABRICKS_APP_KEY } from '../../FlowStepConfigurationModal/constants'
 import ChooseConnectionSubstep from '../index'
@@ -74,27 +77,22 @@ const renderDrawer = async (
   formattedData: IJSONObject,
   generation?: string | null,
 ): Promise<void> => {
-  const step: IStep = {
+  const step = buildEditorStep({
     id: 'step-1',
     appKey: DATABRICKS_APP_KEY,
     key: DATABRICKS_APP_KEY,
-    type: 'action',
-    position: 1,
     flowId: 'flow',
-    iconUrl: '',
-    webhookUrl: '',
     status: 'completed',
-    flow: { role: 'owner' } as IFlow,
-    executionSteps: [],
-    config: {},
-    createdAt: '2026-10-22T00:00:00Z',
-    parameters: {},
     connection: {
       id: 'connection',
-      formattedData,
-      generation,
+      verified: null,
+      generation: generation ?? null,
+      createdAt: null,
+      // Some cases pass a shape parseEditorFlow would reject.
+      formattedData: fromAny(formattedData),
+      environment: null,
     },
-  }
+  })
 
   await act(async () => {
     root.render(
@@ -103,7 +101,7 @@ const renderDrawer = async (
           value={
             {
               readOnly: false,
-              flow: { role: 'owner' } as IFlow,
+              flow: fromPartial<EditorFlow>({ role: 'owner' }),
             } as ContextType<typeof EditorContext>
           }
         >

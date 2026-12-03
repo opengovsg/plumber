@@ -8,18 +8,17 @@ import {
   Button,
   useToast,
 } from '@chakra-ui/react'
-import type { IStep } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { useContext, useState } from 'react'
 
-import { EditorContext } from '@/contexts/Editor'
+import { EditorContext, type SavedStep } from '@/contexts/Editor'
 
 export interface UnsavedChangesAlertProps {
   cancelRef: React.RefObject<HTMLButtonElement>
   isOpen: boolean
   onClose: () => void
   /** Receives the saved step when the user chose Save and continue. */
-  onLeave?: (savedStep?: IStep) => void
+  onLeave?: (savedStep?: SavedStep) => void
   /** Keeps the user editing if the saved step is incomplete, e.g. before publishing. */
   requiresCompleteStep?: boolean
 }
@@ -59,13 +58,13 @@ export default function UnsavedChangesAlert({
     handleLeave()
   }
 
-  const handleLeave = (savedStep?: IStep) => {
+  const handleLeave = (savedStep?: SavedStep) => {
     onLeave?.(savedStep)
     onClose()
   }
 
   const handleSaveAndLeave = async () => {
-    let savedStep: IStep | undefined
+    let savedStep: SavedStep | undefined
     try {
       setIsSaving(true)
       savedStep = await saveDirtyStepRef.current?.()

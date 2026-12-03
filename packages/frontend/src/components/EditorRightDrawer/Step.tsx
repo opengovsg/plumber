@@ -1,13 +1,14 @@
 import { Flex, useDisclosure } from '@chakra-ui/react'
-import type { IStep } from '@plumber/types'
 import { useCallback, useContext, useMemo } from 'react'
 
 import ChooseConnectionSubstep from '@/components/ChooseConnectionSubstep'
 import FlowSubstep from '@/components/FlowSubstep'
 import Form from '@/components/Form'
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorStepUpdate } from '@/contexts/Editor'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import { StepExecutionsProvider } from '@/contexts/StepExecutions'
+import type { EditorStep } from '@/graphql/editor-flow'
 import {
   generateValidationSchema,
   withDefaultParameters,
@@ -18,7 +19,7 @@ import FlowStepConfigurationModal from '../FlowStepConfigurationModal'
 import LearnFromGuideInfobox from './LearnFromGuideInfobox'
 
 interface StepProps {
-  step: IStep
+  step: EditorStep
 }
 
 export default function Step(props: StepProps): React.ReactElement | null {
@@ -38,7 +39,7 @@ export default function Step(props: StepProps): React.ReactElement | null {
 
   const handleSubmit = useCallback(
     (val: any) => {
-      onUpdateStep(val as IStep)
+      onUpdateStep(val as EditorStepUpdate)
     },
     [onUpdateStep],
   )

@@ -1,5 +1,5 @@
 import { Box, Stack, useDisclosure, usePrevious } from '@chakra-ui/react'
-import type { IAction, IStep, ISubstep, ITrigger } from '@plumber/types'
+import type { IAction, ISubstep, ITrigger } from '@plumber/types'
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 
@@ -7,6 +7,7 @@ import FlowStepTestController from '@/components/FlowStepTestController'
 import InputCreator from '@/components/InputCreator'
 import { EditorContext } from '@/contexts/Editor'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
+import type { EditorStep } from '@/graphql/editor-flow'
 import {
   hasDirtyFields,
   isInputVisibleForStep,
@@ -18,7 +19,7 @@ interface FlowSubstepProps {
   hasConnection: boolean
   isTrigger: boolean
   substep: ISubstep
-  step: IStep
+  step: EditorStep
   selectedActionOrTrigger?: ITrigger | IAction
 }
 
@@ -46,7 +47,7 @@ const FlowSubstep = (props: FlowSubstepProps): JSX.Element => {
   const [isSaving, setIsSaving] = useState(false)
 
   const [isValid, setIsValid] = useState<boolean>(
-    validateSubstep(substep, formContext.getValues() as IStep),
+    validateSubstep(substep, formContext.getValues() as EditorStep),
   )
 
   const [hasDeletedVars, setHasDeletedVars] = useState(false)
@@ -91,7 +92,7 @@ const FlowSubstep = (props: FlowSubstepProps): JSX.Element => {
 
   useEffect(() => {
     const validate = (step: unknown) => {
-      const typedStep = step as IStep
+      const typedStep = step as EditorStep
       const validationResult = validateSubstep(substep, typedStep)
 
       const { shouldTestStepAgain: hasMissingRef } = validateStepParams(
@@ -114,7 +115,7 @@ const FlowSubstep = (props: FlowSubstepProps): JSX.Element => {
   const saveStep = useCallback(async () => {
     try {
       setIsSaving(true)
-      const currentStep = formContext.getValues() as IStep
+      const currentStep = formContext.getValues() as EditorStep
       const isSubStepValid = validateSubstep(substep, currentStep)
 
       const result = await onUpdateStep({

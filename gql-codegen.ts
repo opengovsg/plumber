@@ -114,6 +114,10 @@ const config: CodegenConfig = {
     //
     'packages/frontend/src/graphql/__generated__/': {
       preset: 'client',
+      // Consumers read fragment fields directly from query results, so they are not masked.
+      presetConfig: {
+        fragmentMasking: false,
+      },
       config: {
         // Add some stricter type checking.
         defaultScalarType: 'unknown',

@@ -1,7 +1,9 @@
 // generate a context for the flow step configuration modal
 
-import type { IAction, IApp, IStep, ITrigger } from '@plumber/types'
+import type { IAction, IApp, ITrigger } from '@plumber/types'
 import { createContext, useCallback, useState } from 'react'
+
+import type { EditorStep } from '@/graphql/editor-flow'
 
 import type { AnchorPlacement } from './helpers/anchor-placement'
 
@@ -10,9 +12,9 @@ interface FlowStepConfigurationContextValue {
   patchModalState: (modalState: Partial<ModalState>) => void
   isTrigger: boolean
   isLastStep: boolean
-  prevStep?: IStep
+  prevStep?: EditorStep
   prevStepId?: string
-  step?: IStep
+  step?: EditorStep
   // Set only when the modal is launched from an if-then block's add-after
   // affordance. Sent on the CREATE_STEP so the backend places the new step
   // after the named block and (for an if-then V1 block) pins its extent.
@@ -60,12 +62,12 @@ export interface ModalState {
 }
 
 interface FlowStepConfigurationContextProps {
-  step?: IStep
+  step?: EditorStep
   app?: IApp
   event?: ITrigger | IAction
   isTrigger: boolean
   isLastStep: boolean
-  prevStep?: IStep
+  prevStep?: EditorStep
   previousBlockId?: string
   anchorPlacement?: AnchorPlacement
   children: React.ReactNode

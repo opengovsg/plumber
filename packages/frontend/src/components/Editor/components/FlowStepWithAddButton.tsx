@@ -1,10 +1,10 @@
-import type { IStep } from '@plumber/types'
 import { useContext } from 'react'
 
 import OnlyContinueIf from '@/components/FlowStepGroup/Content/OnlyContinueIf'
 import { SortableItemContext } from '@/components/SortableList/components/SortableItem'
 import { MrfContext } from '@/contexts/MrfContext'
 import { FlowStep } from '@/exports/components'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { isOnlyContinueIfStep } from '@/helpers/toolbox'
 
 import { AddStepButton } from './AddStepButton'
@@ -21,7 +21,7 @@ export default function FlowStepWithAddButton({
     showEmptyAction = false,
   },
 }: {
-  step: IStep
+  step: EditorStep
   isLastStep: boolean
   isNested?: boolean
   allowReorder: boolean

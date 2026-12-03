@@ -1,4 +1,4 @@
-import type { IConnection } from '@plumber/types'
+import type { IJSONValue } from '@plumber/types'
 
 import { DATABRICKS_APP_KEY } from '../constants'
 import { databricksGeneration } from './databricks-reconnect-connections'
@@ -13,8 +13,16 @@ export type ConnectionDropdownOption = {
 // For FormSG, it will generate a label with the form title and the description with the form id
 // Note: doing this on the frontend instead because of backwards compatibility whereby
 // only re-verifying the connection on the backend will update the connection formattedData (inconsistency)
+// Takes only the fields it reads, so both a GET_FLOW step connection and an IConnection fit.
+interface ConnectionOptionSource {
+  id?: string | null
+  description?: string | null
+  formattedData?: { screenName?: IJSONValue; env?: IJSONValue } | null
+  generation?: string | null
+}
+
 export const optionGenerator = (
-  connection: Partial<IConnection>,
+  connection: ConnectionOptionSource,
   appKey: string,
 ): ConnectionDropdownOption => {
   const screenName = connection?.formattedData?.screenName as string

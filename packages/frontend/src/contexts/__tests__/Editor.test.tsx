@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { MockedProvider } from '@apollo/client/testing'
-import type { IFlow, IStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { useContext, useEffect } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ThemeProvider from '@/components/ThemeProvider'
+import type { EditorFlow } from '@/graphql/editor-flow'
 import { addEditorEventContext } from '@/helpers/editor-event-context'
+import { buildEditorStep } from '@/test/build-editor-step'
 
 import { EditorContext, EditorProvider } from '../Editor'
 
@@ -15,13 +17,17 @@ vi.mock('@/hooks/useApps', () => ({
   useApps: () => ({ data: [], loading: false, error: null }),
 }))
 
-const STEP = {
+const STEP = buildEditorStep({
   id: 'step-1',
   appKey: 'postman',
   key: 'sendTransactionalEmail',
-} as IStep
+})
 const FLOW_ID = '11111111-1111-4111-8111-111111111111'
-const FLOW = { id: FLOW_ID, role: 'owner', steps: [STEP] } as IFlow
+const FLOW = fromPartial<EditorFlow>({
+  id: FLOW_ID,
+  role: 'owner',
+  steps: [STEP],
+})
 
 const OpenStepDrawer = () => {
   const { setCurrentStepId, onDrawerOpen } = useContext(EditorContext)

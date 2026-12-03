@@ -1,31 +1,31 @@
-import type { IStep } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
+import type { EditorStep } from '@/graphql/editor-flow'
 import {
   extractBranchesWithSteps,
   isOnlyContinueIfStep,
 } from '@/helpers/toolbox'
+import { buildEditorStep } from '@/test/build-editor-step'
+import type { EditorStepFields } from '@/test/build-editor-step'
 
-const makeStep = (overrides: Partial<IStep> = {}): IStep =>
-  ({
+const makeStep = (overrides: EditorStepFields = {}): EditorStep =>
+  buildEditorStep({
     id: 'step-1',
     type: 'action',
     position: 2,
     appKey: 'toolbox',
     key: 'onlyContinueIf',
-    parameters: {},
-    config: {},
     ...overrides,
-  }) as IStep
+  })
 
-const makeIfThenV1Step = (overrides: Partial<IStep> = {}): IStep =>
+const makeIfThenV1Step = (overrides: EditorStepFields = {}): EditorStep =>
   makeStep({
     key: 'ifThen',
     parameters: { depth: '0', branchName: 'Branch 1' },
     ...overrides,
   })
 
-const makeIfThenV2Step = (id: string, endStepId: string = id): IStep =>
+const makeIfThenV2Step = (id: string, endStepId: string = id): EditorStep =>
   makeStep({
     id,
     key: 'ifThen',

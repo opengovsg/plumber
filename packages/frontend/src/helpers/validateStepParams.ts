@@ -1,11 +1,7 @@
-import type {
-  IExecutionStep,
-  IJSONObject,
-  IStep,
-  ISubstep,
-} from '@plumber/types'
+import type { IExecutionStep, IJSONObject, ISubstep } from '@plumber/types'
 
 import { GLOBAL_VARIABLE_REGEX } from '@/components/RichTextEditor/utils'
+import type { EditorStep } from '@/graphql/editor-flow'
 
 const FORMSG_FIELD_PATH_PREFIX = 'fields.'
 
@@ -118,7 +114,7 @@ export const hasMissingStepReference = (
 }
 
 export const validateStepParams = (
-  step: IStep,
+  step: EditorStep,
   testExecutionSteps: IExecutionStep[],
   substeps: ISubstep[],
 ) => {
