@@ -127,9 +127,10 @@ export async function getDynamicDataService({
   //   step.flow.role === 'viewer' ||
   //   APP_CONNECTION_FIELDS[step.appKey]?.editorReadOnly
 
-  const command = app.dynamicData?.find((data) => data.key === key) as
-    | IDynamicData
-    | undefined
+  // IMPORTANT: actions run only through dynamicAction, which needs the editor role.
+  const command = app.dynamicData?.find(
+    (data) => data.key === key && !('type' in data && data.type === 'action'),
+  ) as IDynamicData | undefined
 
   if (!command) {
     throw new UserFacingError(

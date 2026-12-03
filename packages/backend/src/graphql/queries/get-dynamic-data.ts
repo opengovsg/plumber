@@ -50,6 +50,17 @@ const getDynamicData: NonNullable<QueryResolvers['getDynamicData']> = async (
     step.flow.role === 'viewer' ||
     APP_CONNECTION_FIELDS[step.appKey]?.editorReadOnly
 
+  // IMPORTANT: actions run only through dynamicAction, which needs the editor role.
+  const command = app.dynamicData?.find(
+    (data) =>
+      data.key === dynamicDataKey &&
+      !('type' in data && data.type === 'action'),
+  ) as IDynamicData | undefined
+
+  if (!command) {
+    throw new BadUserInputError(`Dynamic data ${dynamicDataKey} not found`)
+  }
+
   const $ = await globalVariable({
     connection,
     app,
@@ -57,14 +68,6 @@ const getDynamicData: NonNullable<QueryResolvers['getDynamicData']> = async (
     step,
     user: shouldUseOwnerUser ? step.flow.user : context.currentUser,
   })
-
-  const command = app.dynamicData?.find(
-    (data) => data.key === dynamicDataKey,
-  ) as IDynamicData | undefined
-
-  if (!command) {
-    throw new BadUserInputError(`Dynamic data ${dynamicDataKey} not found`)
-  }
 
   for (const parameterKey in parameters) {
     const parameterValue = parameters[parameterKey]
