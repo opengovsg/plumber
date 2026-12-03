@@ -7,6 +7,7 @@ import {
   buildRequestMessages,
   extractTextContent,
   isSilentStreamPhase,
+  normalizeMarkdownHeadings,
 } from './helpers'
 
 const buildMessage = (parts: CustomUIMessage['parts']): CustomUIMessage =>
@@ -222,5 +223,19 @@ describe('buildRequestMessages', () => {
 
     expect(result).toHaveLength(MAX_MESSAGES)
     expect(result.at(-1)?.id).toBe('a-stopped')
+  })
+})
+
+describe('normalizeMarkdownHeadings', () => {
+  it('leaves a heading at the start of a line intact', () => {
+    expect(normalizeMarkdownHeadings('##### Step 1: New form submission')).toBe(
+      '##### Step 1: New form submission',
+    )
+  })
+
+  it('moves a heading glued to earlier text onto its own line', () => {
+    expect(normalizeMarkdownHeadings('Got it.##### Step 1: Send email')).toBe(
+      'Got it.\n##### Step 1: Send email',
+    )
   })
 })

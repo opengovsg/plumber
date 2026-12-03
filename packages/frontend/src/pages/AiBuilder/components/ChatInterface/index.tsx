@@ -206,12 +206,21 @@ export default function ChatInterface(props: ChatInterfaceProps) {
           />
 
           <Box
-            borderTop="1px"
-            borderColor="gray.200"
             bg="white"
             w="full"
             flexShrink={0}
             position="relative"
+            // Fades replies out as they scroll under the input.
+            _before={{
+              content: '""',
+              position: 'absolute',
+              bottom: '100%',
+              left: 0,
+              right: 0,
+              h: 8,
+              bgGradient: 'linear(to-b, transparent, white)',
+              pointerEvents: 'none',
+            }}
           >
             <Box
               maxW="3xl"

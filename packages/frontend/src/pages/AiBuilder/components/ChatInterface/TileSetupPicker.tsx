@@ -2,7 +2,6 @@ import {
   Box,
   Button,
   Flex,
-  Icon,
   Input,
   Table,
   Tbody,
@@ -15,12 +14,12 @@ import {
 import { IconButton } from '@opengovsg/design-system-react'
 import { useState } from 'react'
 import { BiTrash } from 'react-icons/bi'
-import { FaArrowCircleUp, FaPlus } from 'react-icons/fa'
-import { FaCircleStop } from 'react-icons/fa6'
+import { FaPlus } from 'react-icons/fa'
 
 import type { TileSetupData } from '@/hooks/useChatStream'
 
 import { initialTileSetupState } from './helpers/tileSetupReply'
+import SendButton from './SendButton'
 
 interface TileSetupPickerProps {
   data: TileSetupData
@@ -141,27 +140,13 @@ export default function TileSetupPicker({
         </Button>
 
         <Box borderTop="1px" borderColor="gray.100" mt={4} pt={3}>
-          <Flex justify="flex-end" align="center" h="24px">
-            {isStreaming ? (
-              <Icon
-                as={FaCircleStop}
-                fontSize="24px"
-                color="red.500"
-                cursor="pointer"
-                onClick={cancelStream}
-                _hover={{ color: 'red.600' }}
-              />
-            ) : (
-              canSave && (
-                <Icon
-                  as={FaArrowCircleUp}
-                  fontSize="24px"
-                  color="primary.500"
-                  onClick={() => onSave(state.name, state.columns)}
-                  cursor="pointer"
-                />
-              )
-            )}
+          <Flex justify="flex-end">
+            <SendButton
+              onClick={() => onSave(state.name, state.columns)}
+              isDisabled={!canSave}
+              isStreaming={isStreaming}
+              onStop={cancelStream}
+            />
           </Flex>
         </Box>
       </Box>

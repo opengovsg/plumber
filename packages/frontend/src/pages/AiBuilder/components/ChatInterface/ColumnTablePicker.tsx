@@ -2,7 +2,6 @@ import {
   Box,
   Checkbox,
   Flex,
-  Icon,
   Input,
   Table,
   Tbody,
@@ -13,8 +12,6 @@ import {
   Tr,
 } from '@chakra-ui/react'
 import { useState } from 'react'
-import { FaArrowCircleUp } from 'react-icons/fa'
-import { FaCircleStop } from 'react-icons/fa6'
 
 import type { ColumnTableData } from '@/hooks/useChatStream'
 
@@ -22,6 +19,7 @@ import {
   buildEditableRows,
   type EditableColumnRow,
 } from './helpers/columnTableReply'
+import SendButton from './SendButton'
 
 interface ColumnTablePickerProps {
   data: ColumnTableData
@@ -105,25 +103,12 @@ export default function ColumnTablePicker({
         </Box>
 
         <Box borderTop="1px" borderColor="gray.100" mt={4} pt={3}>
-          <Flex justify="flex-end" align="center" h="24px">
-            {isStreaming ? (
-              <Icon
-                as={FaCircleStop}
-                fontSize="24px"
-                color="red.500"
-                cursor="pointer"
-                onClick={cancelStream}
-                _hover={{ color: 'red.600' }}
-              />
-            ) : (
-              <Icon
-                as={FaArrowCircleUp}
-                fontSize="24px"
-                color="primary.500"
-                onClick={() => onSave(rows)}
-                cursor="pointer"
-              />
-            )}
+          <Flex justify="flex-end">
+            <SendButton
+              onClick={() => onSave(rows)}
+              isStreaming={isStreaming}
+              onStop={cancelStream}
+            />
           </Flex>
         </Box>
       </Box>

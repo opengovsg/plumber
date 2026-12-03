@@ -1,10 +1,10 @@
-import { Box, Button, Flex, Icon, Input, Spinner, Text } from '@chakra-ui/react'
+import { Box, Button, Flex, Input, Spinner, Text } from '@chakra-ui/react'
 import { usePostHog } from 'posthog-js/react'
 import { useEffect, useRef, useState } from 'react'
-import { FaArrowCircleUp } from 'react-icons/fa'
-import { FaCircleStop } from 'react-icons/fa6'
 
 import { AI_BUILDER_INLINE_CONNECT_APP_KEYS } from '@/pages/AiBuilder/constants'
+
+import SendButton from './SendButton'
 
 interface DynamicPickerOption {
   name: string
@@ -407,28 +407,12 @@ export default function DynamicPicker({
                 </Button>
               )}
             </Flex>
-            <Flex align="center" h="24px">
-              {isStreaming ? (
-                <Icon
-                  as={FaCircleStop}
-                  fontSize="24px"
-                  color="red.500"
-                  cursor="pointer"
-                  onClick={handleCancel}
-                  _hover={{ color: 'red.600' }}
-                />
-              ) : (
-                selectedOption && (
-                  <Icon
-                    as={FaArrowCircleUp}
-                    fontSize="24px"
-                    color="primary.500"
-                    onClick={handleSubmit}
-                    cursor="pointer"
-                  />
-                )
-              )}
-            </Flex>
+            <SendButton
+              onClick={handleSubmit}
+              isDisabled={!selectedOption}
+              isStreaming={isStreaming}
+              onStop={handleCancel}
+            />
           </Flex>
         </Box>
       </Box>
