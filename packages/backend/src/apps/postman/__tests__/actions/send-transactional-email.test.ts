@@ -1011,23 +1011,24 @@ describe('send transactional email', () => {
       expect(mocks.sesSend).toHaveBeenCalledTimes(1)
     })
 
-    it('rejects with ATTACHMENT-SIZE-EXCEEDED when the SES email exceeds 30MB', async () => {
+    it('fails with an email size error when the body pushes an SES email over 30MB', async () => {
       mocks.getLdFlagValue.mockResolvedValue(true)
       $.step.parameters.destinationEmail = 'a@open.gov.sg'
-      // 16MB of attachments is under the 20MB total but over 30MB once
-      // base64-encoded alongside a 9MB body.
-      $.step.parameters.body = 'a'.repeat(9 * 1024 * 1024)
+      // The attachment is well within 20MB. The body alone breaks 30MB.
+      $.step.parameters.body = 'a'.repeat(31 * 1024 * 1024)
       mocks.filterAttachments.mockReturnValueOnce({
         attachmentFiles: [
-          { fileName: 'big.pdf', data: new Uint8Array(16 * 1024 * 1024) },
+          { fileName: 'small.pdf', data: new Uint8Array(1024 * 1024) },
         ],
         invalidAttachments: [],
         submissionId: null,
       })
 
-      await expect(sendTransactionalEmail.run!($)).rejects.toThrow(
-        'Total attachment size exceeded',
-      )
+      const error = await sendTransactionalEmail.run!($).catch((e) => e)
+      expect(error).toBeInstanceOf(StepError)
+      expect(error.message).toContain('Email size exceeded')
+      expect(error.message).not.toContain('Total attachment size exceeded')
+      expect(error.kind).toBe('config')
       expect(mocks.sesSend).not.toHaveBeenCalled()
     })
 

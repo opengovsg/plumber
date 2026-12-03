@@ -145,6 +145,17 @@ describe('throwPostmanStepError', () => {
       )
     })
 
+    it('tags SES EmailSizeExceededError as a config email size error', () => {
+      const error = makeNamedError('EmailSizeExceededError', 'too big')
+      const thrown = catchThrown({
+        status: 'ATTACHMENT-SIZE-EXCEEDED',
+        error: error as HttpError,
+      })
+
+      expect(thrown).toMatchObject({ kind: 'config', cause: error })
+      expect(readName(thrown as StepError)).toBe('Email size exceeded')
+    })
+
     it('tags invalid attachments in a test run as a config StepError', () => {
       const error = makeHttpError({ status: 503 })
 
@@ -392,6 +403,11 @@ describe('getSesErrorStatus', () => {
     'Email address is on the account suppression list.',
   ])('returns BLACKLISTED for MessageRejected "%s"', (message) => {
     expect(getSesErrorStatus(makeMessageRejected(message))).toBe('BLACKLISTED')
+  })
+
+  it('returns ATTACHMENT-SIZE-EXCEEDED for EmailSizeExceededError', () => {
+    const error = makeNamedError('EmailSizeExceededError', 'too big')
+    expect(getSesErrorStatus(error)).toBe('ATTACHMENT-SIZE-EXCEEDED')
   })
 
   it('returns ATTACHMENT-SIZE-EXCEEDED for AttachmentSizeExceededError', () => {
