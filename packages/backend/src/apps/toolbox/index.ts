@@ -15,7 +15,7 @@ const app: IApp = {
   stepTransformer,
   description:
     "Use Plumber's built in tools like If-then and Only continue if to add more functionality to your pipes",
-  category: 'logic',
+  category: 'control_flow',
 }
 
 export default app

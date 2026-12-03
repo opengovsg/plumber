@@ -9,6 +9,7 @@ import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import BackButton from '../BackButton'
 import { FlowStepConfigurationContext } from '../FlowStepConfigurationContext'
 import { getSelectableActions } from '../helpers/selectable-actions'
+import { getIntentKey } from '../helpers/step-intents'
 import InvalidModalScreen from '../InvalidModalScreen'
 import FeedbackFooter from './FeedbackFooter'
 import NewBadge from './NewBadge'
@@ -46,12 +47,15 @@ export default function ChooseEvent(props: ChooseEventProps): JSX.Element {
 
   const onBack = useCallback(() => {
     patchModalState({
+      returnFocusAppKey: selectedApp?.key ?? null,
+      // An app picked from search may sit in a closed card, where its row cannot take focus.
+      expandedIntentKey: selectedApp ? getIntentKey(selectedApp) : null,
       selectedApp: null,
       selectedEvent: null,
       selectedConnectionId: '',
       currentScreen: 'choose-app',
     })
-  }, [patchModalState])
+  }, [patchModalState, selectedApp])
 
   if (!selectedApp) {
     return <InvalidModalScreen />
@@ -63,7 +67,9 @@ export default function ChooseEvent(props: ChooseEventProps): JSX.Element {
         <Flex gap={2} flexDir="column" alignItems="flex-start">
           <BackButton onBack={onBack} />
           <Text textStyle="h3-semibold">{selectedApp.name}</Text>
-          <Text textStyle="body-1">{selectedApp.description}</Text>
+          <Text textStyle="body-1" color="base.content.medium">
+            {selectedApp.description}
+          </Text>
         </Flex>
       </ModalHeader>
       <ModalCloseButton mt={2} size="xs" colorScheme="secondary" />
@@ -100,11 +106,13 @@ export default function ChooseEvent(props: ChooseEventProps): JSX.Element {
                     }
                   }}
                 >
-                  <Flex gap={2}>
+                  <Flex alignItems="center" gap={2}>
                     <Text textStyle="subhead-1">{triggerOrAction.name}</Text>
                     {triggerOrAction?.isNew && <NewBadge />}
                   </Flex>
-                  <Text textStyle="body-2">{triggerOrAction.description}</Text>
+                  <Text textStyle="body-2" color="base.content.medium">
+                    {triggerOrAction.description}
+                  </Text>
                 </Box>
               )
             },

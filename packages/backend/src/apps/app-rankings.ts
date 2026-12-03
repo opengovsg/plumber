@@ -1,6 +1,7 @@
 /**
  * App rankings determine the order apps appear in dropdowns.
  * Triggers and actions have separate rankings.
+ * The Add a step modal keeps this order within each card.
  *
  * Remember to update these rankings when adding new apps.
  */
@@ -41,16 +42,16 @@ export const ACTION_APPS_RANKING = [
   m365ExcelApp.key,
   databricksApp.key,
   toolboxApp.key,
+  pairApp.key,
+  aisayApp.key,
   formatterApp.key,
   calculatorApp.key,
   delayApp.key,
   paysgApp.key,
-  lettersgApp.key,
   postmanSmsApp.key,
+  lettersgApp.key,
   telegramBotApp.key,
   slackApp.key,
-  pairApp.key,
-  aisayApp.key,
   gathersgApp.key,
   customApiApp.key,
   vaultWorkspaceApp.key,

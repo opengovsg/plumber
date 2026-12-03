@@ -50,6 +50,56 @@ function FlowStepConfigurationModalContent({
   return <InvalidModalScreen />
 }
 
+function FlowStepConfigurationModalShell({
+  onClose,
+}: {
+  onClose: () => void
+}): JSX.Element {
+  const { modalState } = useContext(FlowStepConfigurationContext)
+
+  return (
+    <ModalContent
+      maxW="600px"
+      maxH="min(720px, 92vh)"
+      overflow="hidden"
+      borderRadius="lg"
+      pt={8}
+      pb={modalState.currentScreen === 'choose-app' ? 4 : 8}
+      position="relative"
+    >
+      <FlowStepConfigurationModalContent onClose={onClose} />
+      <LoadingOverlay />
+    </ModalContent>
+  )
+}
+
+// Later screens hold unsaved input, so only the app list closes on an outside click.
+// A pending selection would add the step after the modal closed.
+function FlowStepConfigurationModalFrame({
+  onClose,
+}: {
+  onClose: () => void
+}): JSX.Element {
+  const { modalState } = useContext(FlowStepConfigurationContext)
+
+  return (
+    <Modal
+      isCentered
+      isOpen={true}
+      onClose={onClose}
+      closeOnOverlayClick={
+        modalState.currentScreen === 'choose-app' && !modalState.isLoading
+      }
+      size="xl"
+      scrollBehavior="inside"
+      autoFocus={false}
+    >
+      <ModalOverlay bg="base.canvas.overlay" />
+      <FlowStepConfigurationModalShell onClose={onClose} />
+    </Modal>
+  )
+}
+
 /**
  * This modal appears in two scenarios
  * 1. Adding a new step
@@ -81,29 +131,7 @@ export default function FlowStepConfigurationModal(
       anchorPlacement={anchorPlacement}
       step={step}
     >
-      <Modal
-        isCentered
-        isOpen={true}
-        onClose={onClose}
-        closeOnOverlayClick={false}
-        size="xl"
-        scrollBehavior="inside"
-        autoFocus={false}
-      >
-        <ModalOverlay bg="base.canvas.overlay" />
-        <ModalContent
-          maxW="600px"
-          maxH="90vh"
-          h="auto"
-          overflow="hidden"
-          borderRadius="lg"
-          py={8}
-          position="relative"
-        >
-          <FlowStepConfigurationModalContent onClose={onClose} />
-          <LoadingOverlay />
-        </ModalContent>
-      </Modal>
+      <FlowStepConfigurationModalFrame onClose={onClose} />
     </FlowStepConfigurationContextProvider>
   )
 }

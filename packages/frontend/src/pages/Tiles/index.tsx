@@ -5,9 +5,9 @@ import { useEffect } from 'react'
 
 import Container from '@/components/Container'
 import DebouncedSearchInput from '@/components/DebouncedSearchInput'
-import NoResultFound from '@/components/NoResultFound'
 import PageTitle from '@/components/PageTitle'
 import PrimarySpinner from '@/components/PrimarySpinner'
+import SearchEmptyState from '@/components/SearchEmptyState'
 import { PaginatedTables, TableMetadata } from '@/graphql/__generated__/graphql'
 import { GET_TABLE_CONNECTIONS } from '@/graphql/queries/tiles/get-table-connections'
 import { GET_TABLES } from '@/graphql/queries/tiles/get-tables'
@@ -57,9 +57,9 @@ function TilesContent({
   }
   if (isEmptySearchResults) {
     return (
-      <NoResultFound
-        description="We couldn't find anything"
-        action="Try using different keywords or checking for typos."
+      <SearchEmptyState
+        title="No tiles found"
+        subtitle="Try different keywords or check for typos."
       />
     )
   }
