@@ -3,8 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import StepError from '@/errors/step'
+import { getStepContext } from '@/helpers/compute-for-each-parameters'
+import logger from '@/helpers/logger'
 
-import { processAction, setActionOutputError } from '../action'
+import {
+  processAction,
+  setActionOutputError,
+  UNPUBLISHED_PIPE_RUN_EVENT,
+} from '../action'
 
 const mocks = vi.hoisted(() => {
   const executionStep = {
@@ -38,6 +44,7 @@ const mocks = vi.hoisted(() => {
   }
   const flow = {
     id: 'flow-id',
+    active: true,
     config: null as IFlowConfig | null,
     user: { email: 'test@example.com' },
     steps: [] as unknown[],
@@ -150,6 +157,8 @@ const OPTIONS = {
 
 describe('processAction', () => {
   beforeEach(() => {
+    vi.mocked(logger.warn).mockClear()
+    mocks.flow.active = true
     mocks.flow.config = null
     mocks.executionStep.isFailed = false
     mocks.executionStep.status = 'success'
@@ -214,6 +223,61 @@ describe('processAction', () => {
 
       expect(result.executionError).toBeInstanceOf(StepError)
       expect(result.executionError).toMatchObject({ kind: 'internal' })
+    })
+  })
+
+  describe('Blocked run', () => {
+    it('records the blocked failure without waiting on a contended file lock', async () => {
+      vi.mocked(getStepContext).mockReturnValueOnce({
+        forEachStepPosition: -1,
+        stepPositions: {},
+        isForEachStep: true,
+        isLastStep: false,
+      })
+      mocks.globalVariable.mockReturnValueOnce({
+        step: { parameters: {} },
+        actionOutput: { data: null, error: null },
+        execution: { id: 'execution-id' },
+        app: {
+          key: 'webhook',
+          queue: { getLockKey: () => 'lock-key' },
+        },
+      } as unknown as ReturnType<typeof mocks.globalVariable>)
+
+      const result = await processAction(OPTIONS)
+
+      expect(result.executionError).toBeInstanceOf(StepError)
+      expect(result.executionError).toMatchObject({ kind: 'config' })
+    })
+  })
+
+  describe('Unpublished pipe', () => {
+    it('runs the action and logs a warning', async () => {
+      mocks.flow.active = false
+      const actionCommand = { run: vi.fn(), preprocessVariable: undefined }
+      mocks.step.getActionCommand.mockReturnValueOnce(actionCommand)
+
+      const result = await processAction(OPTIONS)
+
+      expect(actionCommand.run).toHaveBeenCalledOnce()
+      expect(result.executionError).toBeNull()
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          event: UNPUBLISHED_PIPE_RUN_EVENT,
+          flowId: 'flow-id',
+          stepId: 'step-id',
+        }),
+      )
+    })
+
+    it('does not log a test run', async () => {
+      mocks.flow.active = false
+
+      await processAction({ ...OPTIONS, testRun: true })
+
+      expect(logger.warn).not.toHaveBeenCalledWith(
+        expect.objectContaining({ event: UNPUBLISHED_PIPE_RUN_EVENT }),
+      )
     })
   })
 })

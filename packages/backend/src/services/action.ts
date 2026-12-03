@@ -15,7 +15,7 @@ import {
 import FileLockContentionError from '@/errors/file-lock-contention'
 import HttpError from '@/errors/http'
 import PartialStepError from '@/errors/partial-error'
-import StepError from '@/errors/step'
+import StepError, { type StepErrorOptions } from '@/errors/step'
 import {
   ForEachContext,
   getStepContext,
@@ -170,6 +170,51 @@ export type PreparedActionExecution = {
   computedParameters: ReturnType<typeof computeParameters>
   metadata: TestRunStepMetadata
   testRun: boolean
+  blockedRunReason: BlockedRunReason | null
+}
+
+/**
+ * Old jobs outlive unpublishing, so they can reach draft steps that skipped publish validation.
+ */
+export type BlockedRunReason = 'nested-for-each'
+
+export const UNPUBLISHED_PIPE_RUN_EVENT = 'action-ran-on-unpublished-pipe'
+
+/**
+ * Logs instead of failing, so unpublishing keeps its old runtime behaviour for users.
+ */
+export function logUnpublishedPipeRun(details: {
+  flowId: string
+  executionId: string
+  stepId: string
+  appKey?: string
+  actionKey?: string
+  jobId?: string
+}): void {
+  logger.warn({
+    message: 'Live action job ran on an unpublished pipe',
+    event: UNPUBLISHED_PIPE_RUN_EVENT,
+    ...details,
+  })
+}
+
+function getReasonIfBlocked({
+  testRun,
+  forEachContext,
+  metadata,
+}: Pick<
+  PreparedActionExecution,
+  'testRun' | 'forEachContext' | 'metadata'
+>): BlockedRunReason | null {
+  if (testRun) {
+    return null
+  }
+  // IMPORTANT: a position of -1 on a for-each step means its branch holds another for-each.
+  const isNestedForEach =
+    forEachContext.isForEachStep &&
+    (metadata.iteration !== undefined ||
+      forEachContext.forEachStepPosition === -1)
+  return isNestedForEach ? 'nested-for-each' : null
 }
 
 /**
@@ -271,6 +316,17 @@ export async function prepareActionExecution(
 
   $.step.parameters = computedParameters
 
+  if (!testRun && flow.active !== true) {
+    logUnpublishedPipeRun({
+      flowId,
+      executionId,
+      stepId,
+      appKey: step.appKey,
+      actionKey: step.key,
+      jobId: options.jobId,
+    })
+  }
+
   return {
     step,
     flow,
@@ -281,6 +337,11 @@ export async function prepareActionExecution(
     computedParameters,
     metadata,
     testRun,
+    blockedRunReason: getReasonIfBlocked({
+      testRun,
+      forEachContext,
+      metadata,
+    }),
   }
 }
 
@@ -449,6 +510,19 @@ export const resolveLockKey = async (
 ): Promise<string | null> =>
   $.app.queue?.getLockKey ? $.app.queue.getLockKey($) : null
 
+const BLOCKED_RUN_ERRORS: Record<BlockedRunReason, StepErrorOptions> = {
+  'nested-for-each': {
+    name: 'Only one "Repeat for each item" step is allowed',
+    solution:
+      'Remove the extra "Repeat for each item" step, publish the pipe, then retry this step.',
+    kind: 'config',
+  },
+}
+
+export function makeBlockedRunError(reason: BlockedRunReason): StepError {
+  return new StepError(BLOCKED_RUN_ERRORS[reason])
+}
+
 export const processAction = async (options: ProcessActionOptions) => {
   const { flowId, stepId, executionId, jobId } = options
 
@@ -497,6 +571,13 @@ export const processAction = async (options: ProcessActionOptions) => {
       },
       executionError,
     }
+  }
+
+  // A blocked job skips the lock, so lock contention cannot requeue it without recording its failure.
+  if (prepared.blockedRunReason) {
+    const blockedRunError = makeBlockedRunError(prepared.blockedRunReason)
+    setActionOutputError($, blockedRunError)
+    return recordAndResolve({}, blockedRunError)
   }
 
   const runAction = async () => {

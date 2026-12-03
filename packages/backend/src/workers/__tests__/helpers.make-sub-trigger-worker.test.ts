@@ -2,6 +2,8 @@ import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError, { getStepErrorKind } from '@/errors/step'
+import { UNPUBLISHED_PIPE_RUN_EVENT } from '@/services/action'
+import { spyOnLogger } from '@/test/spy-on-logger'
 
 import { makeSubTriggerWorker } from '../helpers/make-sub-trigger-worker'
 
@@ -13,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   actionRun: vi.fn(),
   globalVariable: vi.fn(async () => ({ actionOutput: {} })),
   recordLateScheduledStart: vi.fn(),
+  flow: { id: 'flow-id', active: true },
 }))
 
 vi.mock('@taskforcesh/bullmq-pro', async (importActual) => ({
@@ -57,7 +60,7 @@ vi.mock('@/models/flow', () => {
     findById: () => flowQuery,
     withGraphJoined: () => flowQuery,
     withGraphFetched: () => flowQuery,
-    throwIfNotFound: async () => ({ id: 'flow-id' }),
+    throwIfNotFound: async () => mocks.flow,
   }
   return { default: { query: () => flowQuery } }
 })
@@ -100,6 +103,8 @@ describe('makeSubTriggerWorker', () => {
 
   afterEach(() => {
     vi.clearAllMocks()
+    vi.restoreAllMocks()
+    mocks.flow.active = true
   })
 
   const job = {
@@ -147,5 +152,21 @@ describe('makeSubTriggerWorker', () => {
     expect(thrown).toBeInstanceOf(UnrecoverableError)
     expect(thrown.cause).toBeUndefined()
     expect(getStepErrorKind(thrown.cause)).toBe('internal')
+  })
+
+  it('runs the action and logs a warning when the pipe is unpublished', async () => {
+    mocks.flow.active = false
+    const logger = spyOnLogger()
+    mocks.actionRun.mockRejectedValueOnce(new Error('stop here'))
+
+    await processor(job).catch(() => undefined)
+
+    expect(mocks.actionRun).toHaveBeenCalledOnce()
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: UNPUBLISHED_PIPE_RUN_EVENT,
+        flowId: 'flow-id',
+      }),
+    )
   })
 })
