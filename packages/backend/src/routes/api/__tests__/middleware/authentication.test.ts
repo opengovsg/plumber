@@ -1,6 +1,8 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { NextFunction, Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type User from '@/models/user'
 import type { UnauthenticatedContext } from '@/types/express/context'
 
 import {
@@ -56,10 +58,10 @@ describe('API Authentication Middleware', () => {
       const mockContext: UnauthenticatedContext = {
         req: mockReq as Request,
         res: mockRes as Response,
-        currentUser: {
+        currentUser: fromPartial<User>({
           id: 'test-user-id',
           email: 'test@plumber.gov.sg',
-        } as any,
+        }),
         isAdminOperation: false,
       }
 
@@ -97,10 +99,10 @@ describe('API Authentication Middleware', () => {
       const mockContext: UnauthenticatedContext = {
         req: mockReq as Request,
         res: mockRes as Response,
-        currentUser: {
+        currentUser: fromPartial<User>({
           id: 'admin-user-id',
           email: 'admin@plumber.gov.sg',
-        } as any,
+        }),
         isAdminOperation: true,
       }
 
@@ -143,10 +145,10 @@ describe('API Authentication Middleware', () => {
       mockReq.context = {
         req: mockReq as Request,
         res: mockRes as Response,
-        currentUser: {
+        currentUser: fromPartial<User>({
           id: 'test-user-id',
           email: 'test@plumber.gov.sg',
-        } as any,
+        }),
         isAdminOperation: false,
       }
 
@@ -190,10 +192,10 @@ describe('API Authentication Middleware', () => {
       mockReq.context = {
         req: mockReq as Request,
         res: mockRes as Response,
-        currentUser: {
+        currentUser: fromPartial<User>({
           id: 'admin-user-id',
           email: 'admin@plumber.gov.sg',
-        } as any,
+        }),
         isAdminOperation: true,
       }
 
@@ -209,10 +211,10 @@ describe('API Authentication Middleware', () => {
       const mockContext = {
         req: mockReq as Request,
         res: mockRes as Response,
-        currentUser: {
+        currentUser: fromPartial<User>({
           id: 'test-user-id',
           email: 'test@plumber.gov.sg',
-        } as any,
+        }),
         isAdminOperation: false,
       }
 
@@ -250,10 +252,10 @@ describe('API Authentication Middleware', () => {
       const mockContext = {
         req: mockReq as Request,
         res: mockRes as Response,
-        currentUser: {
+        currentUser: fromPartial<User>({
           id: 'admin-user-id',
           email: 'admin@plumber.gov.sg',
-        } as any,
+        }),
         isAdminOperation: true,
       }
 
@@ -271,10 +273,10 @@ describe('API Authentication Middleware', () => {
       mockReq.context = {
         req: mockReq as Request,
         res: mockRes as Response,
-        currentUser: {
+        currentUser: fromPartial<User>({
           id: 'admin-user-id',
           email: 'admin@plumber.gov.sg',
-        } as any,
+        }),
         isAdminOperation: true,
       }
 
@@ -291,10 +293,10 @@ describe('API Authentication Middleware', () => {
       mockReq.context = {
         req: mockReq as Request,
         res: mockRes as Response,
-        currentUser: {
+        currentUser: fromPartial<User>({
           id: 'user-id',
           email: 'user@example.com',
-        } as any,
+        }),
         isAdminOperation: false,
       }
 
@@ -319,10 +321,10 @@ describe('API Authentication Middleware', () => {
       mockReq.context = {
         req: mockReq as Request,
         res: mockRes as Response,
-        currentUser: {
+        currentUser: fromPartial<User>({
           id: 'user-id',
           email: 'user@example.com',
-        } as any,
+        }),
         isAdminOperation: false,
       }
 

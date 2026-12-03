@@ -1,4 +1,4 @@
-import type { IStepConfig } from '@plumber/types'
+import type { IJSONObject, IStepConfig } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -15,7 +15,7 @@ interface Fixture {
   id: string
   appKey?: string
   key?: string
-  parameters?: Record<string, any>
+  parameters?: IJSONObject
   position: number
   config?: IStepConfig
 }

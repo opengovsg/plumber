@@ -372,7 +372,7 @@ describe('dynamodb table row functions', () => {
     })
 
     it('empty filter should work with empty string, null and undefined', async () => {
-      const dataArray: any[] = []
+      const dataArray: Parameters<typeof createTableRows>[0]['dataArray'] = []
 
       ;['', null, 123, 'abc'].forEach((value, index) => {
         dataArray.push({

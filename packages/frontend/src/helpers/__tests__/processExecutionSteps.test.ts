@@ -1,4 +1,5 @@
-import type { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep, IJSONObject } from '@plumber/types'
+import { fromAny, fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import { TOOLBOX_ACTIONS, TOOLBOX_APP_KEY } from '@/helpers/toolbox'
@@ -10,13 +11,13 @@ describe(processExecutionSteps, () => {
     appKey: string,
     key: string,
     status: 'success' | 'failure' = 'success',
-    metadata: Record<string, any> = {},
-    errorDetails: Record<string, any> = {},
+    metadata: IExecutionStep['metadata'] = {},
+    errorDetails: IJSONObject = {},
   ): IExecutionStep => ({
     id: 'executionStepId',
     executionId: 'executionId',
     stepId: 'stepId',
-    step: {} as any,
+    step: fromPartial({}),
     dataIn: {},
     dataOut: {},
     errorDetails,
@@ -29,7 +30,7 @@ describe(processExecutionSteps, () => {
   })
 
   it('should handle undefined executionSteps', () => {
-    const result = processExecutionSteps(undefined as any)
+    const result = processExecutionSteps(fromAny(undefined))
     expect(result).toStrictEqual({
       groupingStep: {},
       groupStats: { success: 0, failure: 0, waiting: 0, 'partial-success': 0 },
@@ -105,13 +106,18 @@ describe(processExecutionSteps, () => {
         },
       }),
       createMockStep('app2', 'action2', 'success', { iteration: 1 }),
-      createMockStep('app3', 'action3', 'success', {
-        iteration: 1,
-        isLastStep: true,
-        errorDetails: {
-          message: 'Error',
-        },
-      }),
+      createMockStep(
+        'app3',
+        'action3',
+        'success',
+        fromAny({
+          iteration: 1,
+          isLastStep: true,
+          errorDetails: {
+            message: 'Error',
+          },
+        }),
+      ),
       createMockStep('app2', 'action2', 'failure', { iteration: 2 }),
       createMockStep('app3', 'action3', 'failure', {
         iteration: 2,
@@ -133,12 +139,17 @@ describe(processExecutionSteps, () => {
   it('should handle incomplete iterations', () => {
     const steps = [
       createMockStep('trigger1', 'action1'),
-      createMockStep(TOOLBOX_APP_KEY, TOOLBOX_ACTIONS.ForEach, 'success', {
-        iterations: 1,
-        iterationStatus: {
-          iteration_1: 'waiting',
-        },
-      }),
+      createMockStep(
+        TOOLBOX_APP_KEY,
+        TOOLBOX_ACTIONS.ForEach,
+        'success',
+        fromAny({
+          iterations: 1,
+          iterationStatus: {
+            iteration_1: 'waiting',
+          },
+        }),
+      ),
       createMockStep('app2', 'action2', 'success', { iteration: 1 }),
       // No isLastStep flag, so iteration is incomplete
     ]

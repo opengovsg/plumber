@@ -80,7 +80,7 @@ const AttachmentSuggestions = (props: AttachmentSuggestionsProps) => {
     (
       variable: CheckboxVariable,
       checked: boolean,
-      onChange: (value: any) => void,
+      onChange: (value: unknown) => void,
     ) => {
       // NOTE: we use name instead of value to accommodate variables
       // We also add curly braces to check for attachments that are variables
@@ -151,7 +151,10 @@ const AttachmentSuggestions = (props: AttachmentSuggestionsProps) => {
   }
 
   const onDeleteConfirm = async () => {
-    await deleteUploadedFile(selectedFile)
+    if (selectedFile) {
+      await deleteUploadedFile(selectedFile)
+    }
+
     onDialogClose()
   }
 

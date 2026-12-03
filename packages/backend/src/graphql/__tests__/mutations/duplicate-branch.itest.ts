@@ -1,3 +1,5 @@
+import type { IStepConfig } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { MockInstance } from 'vitest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,7 +29,7 @@ describe('duplicateBranch endStepId remap', () => {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
-      config?: Record<string, any>
+      config?: IStepConfig
     }[],
   ): Promise<Step[]> =>
     testFlow.$relatedQuery('steps').insertAndFetch(
@@ -63,9 +65,11 @@ describe('duplicateBranch endStepId remap', () => {
     })
 
     loggerInfoSpy = vi.spyOn(logger, 'info')
-    vi.spyOn(Flow.prototype, 'patchLastUpdated').mockResolvedValue({
-      updatedAt: testFlow.updatedAt,
-    } as any)
+    vi.spyOn(Flow.prototype, 'patchLastUpdated').mockResolvedValue(
+      fromPartial({
+        updatedAt: testFlow.updatedAt,
+      }),
+    )
   })
 
   it('remaps an intra-selection marker DB-derived, ignoring the client-sent value', async () => {

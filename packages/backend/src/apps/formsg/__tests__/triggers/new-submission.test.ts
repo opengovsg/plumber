@@ -5,6 +5,7 @@ import type {
   IGlobalVariable,
   IJSONObject,
 } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
@@ -173,7 +174,7 @@ describe('new submission trigger', () => {
     }
 
     beforeEach(() => {
-      mocks.getMockData.mockResolvedValue(mockData)
+      mocks.getMockData.mockResolvedValue(fromPartial(mockData))
       mocks.getFormDetailsFromGlobalVariable.mockReturnValue({
         formId: '123',
       })

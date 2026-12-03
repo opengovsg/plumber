@@ -1,6 +1,8 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FORMSG_WEBHOOK_VERIFICATION_MESSAGE } from '@/apps/formsg/common/webhook-settings'
+import type User from '@/models/user'
 
 import { verifyConnectionRegistrationService } from '../verify-connection-registration'
 
@@ -33,23 +35,22 @@ vi.mock('@/models/flow', () => ({
   },
 }))
 
-const makeUser = () =>
-  ({
-    id: 'user-1',
-    email: 'test@example.com',
-    withAccessibleSteps: vi.fn().mockReturnValue({
-      findOne: vi.fn().mockResolvedValue({
-        id: 'step-1',
-        appKey: 'formsg',
-        flowId: 'flow-1',
-      }),
+const makeUser = () => ({
+  id: 'user-1',
+  email: 'test@example.com',
+  withAccessibleSteps: vi.fn().mockReturnValue({
+    findOne: vi.fn().mockResolvedValue({
+      id: 'step-1',
+      appKey: 'formsg',
+      flowId: 'flow-1',
     }),
-    withAccessibleConnections: vi.fn().mockReturnValue({
-      findOne: vi
-        .fn()
-        .mockResolvedValue({ id: 'conn-1', key: 'formsg', userId: 'user-1' }),
-    }),
-  }) as any
+  }),
+  withAccessibleConnections: vi.fn().mockReturnValue({
+    findOne: vi
+      .fn()
+      .mockResolvedValue({ id: 'conn-1', key: 'formsg', userId: 'user-1' }),
+  }),
+})
 
 describe(verifyConnectionRegistrationService, () => {
   let user: ReturnType<typeof makeUser>
@@ -67,7 +68,7 @@ describe(verifyConnectionRegistrationService, () => {
     })
 
     const result = await verifyConnectionRegistrationService(
-      user,
+      fromPartial<User>(user),
       'step-1',
       'conn-1',
     )
@@ -82,7 +83,7 @@ describe(verifyConnectionRegistrationService, () => {
     })
 
     const result = await verifyConnectionRegistrationService(
-      user,
+      fromPartial<User>(user),
       'step-1',
       'conn-1',
     )
@@ -100,7 +101,7 @@ describe(verifyConnectionRegistrationService, () => {
     })
 
     const result = await verifyConnectionRegistrationService(
-      user,
+      fromPartial<User>(user),
       'step-1',
       'conn-1',
     )
@@ -117,7 +118,7 @@ describe(verifyConnectionRegistrationService, () => {
     })
 
     const result = await verifyConnectionRegistrationService(
-      user,
+      fromPartial<User>(user),
       'step-1',
       'conn-1',
     )
@@ -132,7 +133,11 @@ describe(verifyConnectionRegistrationService, () => {
     })
 
     await expect(
-      verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),
+      verifyConnectionRegistrationService(
+        fromPartial<User>(user),
+        'step-1',
+        'conn-1',
+      ),
     ).rejects.toThrow(FORMSG_WEBHOOK_VERIFICATION_MESSAGE.UNAUTHORIZED)
   })
 
@@ -143,7 +148,11 @@ describe(verifyConnectionRegistrationService, () => {
       })
 
       await expect(
-        verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),
+        verifyConnectionRegistrationService(
+          fromPartial<User>(user),
+          'step-1',
+          'conn-1',
+        ),
       ).rejects.toThrow('Step not found')
     })
 
@@ -153,7 +162,11 @@ describe(verifyConnectionRegistrationService, () => {
       })
 
       await expect(
-        verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),
+        verifyConnectionRegistrationService(
+          fromPartial<User>(user),
+          'step-1',
+          'conn-1',
+        ),
       ).rejects.toThrow('Connection not found')
     })
 
@@ -167,7 +180,11 @@ describe(verifyConnectionRegistrationService, () => {
       })
 
       await expect(
-        verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),
+        verifyConnectionRegistrationService(
+          fromPartial<User>(user),
+          'step-1',
+          'conn-1',
+        ),
       ).rejects.toThrow(
         'You cannot use a personal connection that you do not own',
       )
@@ -181,7 +198,11 @@ describe(verifyConnectionRegistrationService, () => {
       })
 
       await expect(
-        verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),
+        verifyConnectionRegistrationService(
+          fromPartial<User>(user),
+          'step-1',
+          'conn-1',
+        ),
       ).rejects.toThrow('Connection app does not match step app')
     })
 
@@ -201,7 +222,11 @@ describe(verifyConnectionRegistrationService, () => {
       })
 
       await expect(
-        verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),
+        verifyConnectionRegistrationService(
+          fromPartial<User>(user),
+          'step-1',
+          'conn-1',
+        ),
       ).rejects.toThrow(
         'App does not support connection registration verification',
       )
@@ -211,7 +236,11 @@ describe(verifyConnectionRegistrationService, () => {
       mocks.flowFindById.mockResolvedValue(null)
 
       await expect(
-        verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),
+        verifyConnectionRegistrationService(
+          fromPartial<User>(user),
+          'step-1',
+          'conn-1',
+        ),
       ).rejects.toThrow('Flow not found')
     })
   })

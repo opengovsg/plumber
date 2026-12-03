@@ -1,4 +1,7 @@
-export const shallowCompare = (obj1: any, obj2: any): boolean => {
+export const shallowCompare = (
+  obj1: Record<string, unknown> | null | undefined,
+  obj2: Record<string, unknown> | null | undefined,
+): boolean => {
   // Check if both objects are null or undefined
   if (obj1 == null || obj2 == null) {
     return true

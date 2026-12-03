@@ -25,7 +25,7 @@ import { INTERRUPTED_BODY_MESSAGE } from '../../common/stream-response'
 const mocks = vi.hoisted(() => ({
   httpRequest: vi.fn(),
   isUrlAllowed: vi.fn(() => true),
-  stepQueryResult: vi.fn<() => any>(() => ({
+  stepQueryResult: vi.fn<() => unknown>(() => ({
     config: {},
   })),
   addInterceptors:
@@ -484,7 +484,7 @@ describe('make http request', () => {
 
   it.each(['not a number', '33', undefined, null])(
     'should use default timeout if admin override is %s',
-    async (testOverride: any) => {
+    async (testOverride) => {
       $.step.parameters.method = 'GET'
       $.step.parameters.url = 'http://test.local/endpoint'
 
@@ -1024,7 +1024,7 @@ describe('make http request', () => {
     // NOTE: caters for existing users that are sending strings in the data field
     it.each(['[1, 2, 3]', 'meep meep'])(
       'should not throw error if data is string',
-      async (testData: any) => {
+      async (testData) => {
         $.step.parameters.method = 'POST'
         $.step.parameters.data = testData
         $.step.parameters.url = 'http://test.local/endpoint?1234'
@@ -1036,7 +1036,7 @@ describe('make http request', () => {
           expect.objectContaining({
             url: $.step.parameters.url,
             method: $.step.parameters.method,
-            data: $.step.parameters.data as any,
+            data: $.step.parameters.data,
             responseType: 'stream',
           }),
         )
@@ -1053,7 +1053,7 @@ describe('make http request', () => {
       '',
     ])(
       'should not throw error if data is valid JSON or null or empty string',
-      async (testJSON: any) => {
+      async (testJSON) => {
         $.step.parameters.method = 'POST'
         $.step.parameters.data = testJSON
 
@@ -1065,7 +1065,7 @@ describe('make http request', () => {
           expect.objectContaining({
             url: $.step.parameters.url,
             method: $.step.parameters.method,
-            data: $.step.parameters.data as any,
+            data: $.step.parameters.data,
             responseType: 'stream',
           }),
         )
@@ -1079,19 +1079,16 @@ describe('make http request', () => {
       '{"name": "zuck""}',
       '{"name": "zuck", "age": "40}',
       '{ this looks like json but isnt }',
-    ])(
-      'should throw error if data is not valid JSON',
-      async (testJSON: any) => {
-        $.step.parameters.method = 'POST'
-        $.step.parameters.data = testJSON
-        $.step.parameters.url = 'http://test.local/endpoint?1234'
+    ])('should throw error if data is not valid JSON', async (testJSON) => {
+      $.step.parameters.method = 'POST'
+      $.step.parameters.data = testJSON
+      $.step.parameters.url = 'http://test.local/endpoint?1234'
 
-        mocks.httpRequest.mockReturnValue('mock response')
-        await expect(makeRequestAction.run!($)).rejects.toThrow(
-          'Invalid JSON data',
-        )
-      },
-    )
+      mocks.httpRequest.mockReturnValue('mock response')
+      await expect(makeRequestAction.run!($)).rejects.toThrow(
+        'Invalid JSON data',
+      )
+    })
   })
 
   describe('escaping variables should maintain original type', () => {

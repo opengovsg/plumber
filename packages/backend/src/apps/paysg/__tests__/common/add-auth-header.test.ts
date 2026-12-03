@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -20,11 +21,11 @@ describe('Add auth headers', async () => {
       },
     } as unknown as IGlobalVariable
 
-    const requestConfig = {
+    const requestConfig = fromPartial<InternalAxiosRequestConfig>({
       headers: {
         set: vi.fn(),
       },
-    } as unknown as InternalAxiosRequestConfig<any> // cant be bothered casting
+    })
 
     const actual = await addAuthHeader($, requestConfig)
 
@@ -48,7 +49,7 @@ describe('Add auth headers', async () => {
       },
     } as unknown as IGlobalVariable
 
-    await expect(addAuthHeader($, {} as any)).rejects.toThrow(
+    await expect(addAuthHeader($, fromPartial({}))).rejects.toThrow(
       'Missing API key or payment service ID',
     )
   })
@@ -66,7 +67,7 @@ describe('Add auth headers', async () => {
       },
     } as unknown as IGlobalVariable
 
-    await expect(addAuthHeader($, {} as any)).rejects.toThrow(
+    await expect(addAuthHeader($, fromPartial({}))).rejects.toThrow(
       'Missing API key or payment service ID',
     )
   })
@@ -85,11 +86,11 @@ describe('Add auth headers', async () => {
       },
     } as unknown as IGlobalVariable
 
-    const requestConfig = {
+    const requestConfig = fromPartial<InternalAxiosRequestConfig>({
       headers: {
         set: vi.fn(),
       },
-    } as unknown as InternalAxiosRequestConfig<any> // cant be bothered casting
+    })
 
     await expect(addAuthHeader($, requestConfig)).rejects.toThrow(
       'API key has unrecognized prefix!',

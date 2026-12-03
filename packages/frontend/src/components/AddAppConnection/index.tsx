@@ -37,7 +37,7 @@ interface AddAppConnectionProps {
 }
 
 interface Response {
-  [key: string]: any
+  [key: string]: unknown
 }
 
 const LABEL_FIELD_KEYS = new Set(['screenName', 'label'])

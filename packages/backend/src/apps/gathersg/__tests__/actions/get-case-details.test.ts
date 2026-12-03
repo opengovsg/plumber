@@ -248,38 +248,43 @@ describe('get case details', () => {
     const MOCK_ATTACHMENT_UUID_2 = 'attach-uuid-2'
     const MOCK_ATTACHMENT_NAME_2 = 'receipt.png'
 
-    httpGet.mockImplementation(async (path: string, options?: any) => {
-      if (path === '/cases/:caseUuid') {
-        return {
-          data: {
-            traceId: 'trace-1',
+    httpGet.mockImplementation(
+      async (
+        path: string,
+        options?: { urlPathParams?: { attachmentUuid?: string } },
+      ) => {
+        if (path === '/cases/:caseUuid') {
+          return {
             data: {
-              fields: {},
-              attachments: {
-                [MOCK_ATTACHMENT_UUID]: {
-                  name: MOCK_ATTACHMENT_NAME,
-                  mimeType: 'application/pdf',
-                  size: 10,
-                },
-                [MOCK_ATTACHMENT_UUID_2]: {
-                  name: MOCK_ATTACHMENT_NAME_2,
-                  mimeType: 'image/png',
-                  size: 20,
+              traceId: 'trace-1',
+              data: {
+                fields: {},
+                attachments: {
+                  [MOCK_ATTACHMENT_UUID]: {
+                    name: MOCK_ATTACHMENT_NAME,
+                    mimeType: 'application/pdf',
+                    size: 10,
+                  },
+                  [MOCK_ATTACHMENT_UUID_2]: {
+                    name: MOCK_ATTACHMENT_NAME_2,
+                    mimeType: 'image/png',
+                    size: 20,
+                  },
                 },
               },
             },
-          },
+          }
         }
-      }
 
-      if (path === '/cases/:caseUuid/attachments/:attachmentUuid') {
-        const uuid = options?.urlPathParams?.attachmentUuid
+        if (path === '/cases/:caseUuid/attachments/:attachmentUuid') {
+          const uuid = options?.urlPathParams?.attachmentUuid
 
-        return { data: Buffer.from(`content-${uuid}`) }
-      }
+          return { data: Buffer.from(`content-${uuid}`) }
+        }
 
-      throw new Error(`Unexpected path: ${path}`)
-    })
+        throw new Error(`Unexpected path: ${path}`)
+      },
+    )
 
     mocks.putObject
       .mockResolvedValueOnce(
@@ -312,14 +317,20 @@ describe('get case details', () => {
     const { attachments } = call.raw.data
     expect(attachments).toHaveLength(2)
     expect(
-      attachments.find((a: any) => a.attachmentUuid === MOCK_ATTACHMENT_UUID),
+      attachments.find(
+        (a: { attachmentUuid: string }) =>
+          a.attachmentUuid === MOCK_ATTACHMENT_UUID,
+      ),
     ).toMatchObject({
       attachmentUuid: MOCK_ATTACHMENT_UUID,
       name: MOCK_ATTACHMENT_NAME,
       mimeType: 'application/pdf',
     })
     expect(
-      attachments.find((a: any) => a.attachmentUuid === MOCK_ATTACHMENT_UUID_2),
+      attachments.find(
+        (a: { attachmentUuid: string }) =>
+          a.attachmentUuid === MOCK_ATTACHMENT_UUID_2,
+      ),
     ).toMatchObject({
       attachmentUuid: MOCK_ATTACHMENT_UUID_2,
       name: MOCK_ATTACHMENT_NAME_2,

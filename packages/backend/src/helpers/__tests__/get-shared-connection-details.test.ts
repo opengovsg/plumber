@@ -1,4 +1,5 @@
 import type { IStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '@/models/app'
@@ -18,36 +19,42 @@ describe(getConnectionDetails, () => {
     vi.clearAllMocks()
 
     // Default mock: all apps have connections (matches pre-existing behavior)
-    vi.mocked(App.getAllAppsWithConnections).mockResolvedValue([
-      { key: 'aisay', auth: {} },
-      { key: 'custom-api', auth: {} },
-      { key: 'formsg', auth: {} },
-      { key: 'slack', auth: {} },
-      { key: 'lettersg', auth: {} },
-      { key: 'm365-excel', auth: {} },
-      { key: 'paysg', auth: {} },
-      { key: 'postman-sms', auth: {} },
-      { key: 'slack', auth: {} },
-      { key: 'telegram-bot', auth: {} },
-    ] as any)
+    vi.mocked(App.getAllAppsWithConnections).mockResolvedValue(
+      fromPartial([
+        { key: 'aisay', auth: {} },
+        { key: 'custom-api', auth: {} },
+        { key: 'formsg', auth: {} },
+        { key: 'slack', auth: {} },
+        { key: 'lettersg', auth: {} },
+        { key: 'm365-excel', auth: {} },
+        { key: 'paysg', auth: {} },
+        { key: 'postman-sms', auth: {} },
+        { key: 'slack', auth: {} },
+        { key: 'telegram-bot', auth: {} },
+      ]),
+    )
 
     // Default mock: all connections exist (optimistic path)
-    vi.mocked(Connection.query).mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      whereIn: vi.fn().mockImplementation((_, ids) =>
-        // Return all requested IDs as existing
-        Promise.resolve(ids.map((id: string) => ({ id }))),
-      ),
-    } as any)
+    vi.mocked(Connection.query).mockReturnValue(
+      fromPartial({
+        select: vi.fn().mockReturnThis(),
+        whereIn: vi.fn().mockImplementation((_, ids) =>
+          // Return all requested IDs as existing
+          Promise.resolve(ids.map((id: string) => ({ id }))),
+        ),
+      }),
+    )
 
     // Default mock: all tables exist (optimistic path)
-    vi.mocked(TableMetadata.query).mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      whereIn: vi.fn().mockImplementation((_, ids) =>
-        // Return all requested IDs as existing
-        Promise.resolve(ids.map((id: string) => ({ id }))),
-      ),
-    } as any)
+    vi.mocked(TableMetadata.query).mockReturnValue(
+      fromPartial({
+        select: vi.fn().mockReturnThis(),
+        whereIn: vi.fn().mockImplementation((_, ids) =>
+          // Return all requested IDs as existing
+          Promise.resolve(ids.map((id: string) => ({ id }))),
+        ),
+      }),
+    )
   })
 
   const createMockStep = (overrides: Partial<IStep> = {}): IStep => ({
@@ -60,7 +67,7 @@ describe(getConnectionDetails, () => {
     position: 1,
     parameters: {},
     connection: undefined,
-    flow: {} as any,
+    flow: fromPartial({}),
     executionSteps: [],
     config: {},
     iconUrl: 'https://example.com/icon.svg',
@@ -369,14 +376,16 @@ describe(getConnectionDetails, () => {
       ]
 
       // Mock Connection.query to return only the existing connection
-      vi.mocked(Connection.query).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        whereIn: vi.fn().mockResolvedValue([
-          { id: 'existing-connection-id' },
-          // deleted-connection-id is not returned
-          // deleted-excel-connection-id is not returned
-        ]),
-      } as any)
+      vi.mocked(Connection.query).mockReturnValue(
+        fromPartial({
+          select: vi.fn().mockReturnThis(),
+          whereIn: vi.fn().mockResolvedValue([
+            { id: 'existing-connection-id' },
+            // deleted-connection-id is not returned
+            // deleted-excel-connection-id is not returned
+          ]),
+        }),
+      )
 
       const result = await getConnectionDetails(steps)
 
@@ -409,14 +418,16 @@ describe(getConnectionDetails, () => {
       ]
 
       // Mock TableMetadata.query to return only the existing table
-      vi.mocked(TableMetadata.query).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        whereIn: vi.fn().mockResolvedValue([
-          { id: 'existing-table-id' },
-          // deleted-table-id is not returned
-          // another-deleted-table-id is not returned
-        ]),
-      } as any)
+      vi.mocked(TableMetadata.query).mockReturnValue(
+        fromPartial({
+          select: vi.fn().mockReturnThis(),
+          whereIn: vi.fn().mockResolvedValue([
+            { id: 'existing-table-id' },
+            // deleted-table-id is not returned
+            // another-deleted-table-id is not returned
+          ]),
+        }),
+      )
 
       const result = await getConnectionDetails(steps)
 
@@ -453,16 +464,22 @@ describe(getConnectionDetails, () => {
       ]
 
       // Mock Connection.query to return only the existing connection
-      vi.mocked(Connection.query).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        whereIn: vi.fn().mockResolvedValue([{ id: 'existing-connection-id' }]),
-      } as any)
+      vi.mocked(Connection.query).mockReturnValue(
+        fromPartial({
+          select: vi.fn().mockReturnThis(),
+          whereIn: vi
+            .fn()
+            .mockResolvedValue([{ id: 'existing-connection-id' }]),
+        }),
+      )
 
       // Mock TableMetadata.query to return only the existing table
-      vi.mocked(TableMetadata.query).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        whereIn: vi.fn().mockResolvedValue([{ id: 'existing-table-id' }]),
-      } as any)
+      vi.mocked(TableMetadata.query).mockReturnValue(
+        fromPartial({
+          select: vi.fn().mockReturnThis(),
+          whereIn: vi.fn().mockResolvedValue([{ id: 'existing-table-id' }]),
+        }),
+      )
 
       const result = await getConnectionDetails(steps)
 
@@ -536,7 +553,7 @@ describe(getConnectionDetails, () => {
     it('should handle steps with unknown appKey', async () => {
       const steps: IStep[] = [
         createMockStep({
-          appKey: 'unknown-app' as any,
+          appKey: 'unknown-app',
           connectionId: 'unknown-app-connection-id',
           parameters: { someParam: 'value' },
         }),
