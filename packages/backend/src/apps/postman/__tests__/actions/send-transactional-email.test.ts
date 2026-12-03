@@ -35,6 +35,21 @@ const mocks = vi.hoisted(() => ({
   getSuppressedEmails: vi.fn(async () => [] as string[]),
 }))
 
+// Building a real 30MB email is slow enough to time out on CI runners.
+const { TEST_SES_MAX_EMAIL_SIZE_BYTES } = vi.hoisted(() => ({
+  TEST_SES_MAX_EMAIL_SIZE_BYTES: 256 * 1024,
+}))
+
+vi.mock('../../common/constants', async () => {
+  const actual = await vi.importActual<typeof import('../../common/constants')>(
+    '../../common/constants',
+  )
+  return {
+    ...actual,
+    SES_MAX_EMAIL_SIZE_BYTES: TEST_SES_MAX_EMAIL_SIZE_BYTES,
+  }
+})
+
 vi.mock('@/helpers/launch-darkly', () => ({
   getLdFlagValue: mocks.getLdFlagValue,
 }))
@@ -1011,14 +1026,15 @@ describe('send transactional email', () => {
       expect(mocks.sesSend).toHaveBeenCalledTimes(1)
     })
 
-    it('fails with an email size error when the body pushes an SES email over 30MB', async () => {
+    it('fails with an email size error when the body pushes an SES email over the size limit', async () => {
       mocks.getLdFlagValue.mockResolvedValue(true)
       $.step.parameters.destinationEmail = 'a@open.gov.sg'
-      // The attachment is well within 20MB. The body alone breaks 30MB.
-      $.step.parameters.body = 'a'.repeat(31 * 1024 * 1024)
+      // The attachment is well within the attachment total. The body alone
+      // breaks the (mocked) email size limit.
+      $.step.parameters.body = 'a'.repeat(TEST_SES_MAX_EMAIL_SIZE_BYTES + 1)
       mocks.filterAttachments.mockReturnValueOnce({
         attachmentFiles: [
-          { fileName: 'small.pdf', data: new Uint8Array(1024 * 1024) },
+          { fileName: 'small.pdf', data: new Uint8Array(1024) },
         ],
         invalidAttachments: [],
         submissionId: null,
