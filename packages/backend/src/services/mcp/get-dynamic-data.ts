@@ -1,5 +1,4 @@
 import type {
-  IDynamicData,
   IField,
   IJSONObject,
   IRawAction,
@@ -8,6 +7,7 @@ import type {
 
 import apps from '@/apps'
 import { UserFacingError } from '@/errors/user-facing-error'
+import { findDynamicDataQuery } from '@/helpers/find-dynamic-data-query'
 import { APP_CONNECTION_FIELDS } from '@/helpers/get-shared-connection-details'
 import globalVariable from '@/helpers/global-variable'
 import type Step from '@/models/step'
@@ -127,10 +127,7 @@ export async function getDynamicDataService({
   //   step.flow.role === 'viewer' ||
   //   APP_CONNECTION_FIELDS[step.appKey]?.editorReadOnly
 
-  // IMPORTANT: actions run only through dynamicAction, which needs the editor role.
-  const command = app.dynamicData?.find(
-    (data) => data.key === key && !('type' in data && data.type === 'action'),
-  ) as IDynamicData | undefined
+  const command = findDynamicDataQuery(app, key)
 
   if (!command) {
     throw new UserFacingError(
