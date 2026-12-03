@@ -193,6 +193,7 @@ Each night, after yesterday's files and the open-run snapshot, the export writes
 - It stops between days on the task's SIGTERM, so a deploy ends the run cleanly.
 - Each night logs `analytics.execution_history.progress` per table: `writtenDays`, `remainingDays` and `firstMissing`.
 - It runs only when the indexes are usable, like the day tables.
+- A final day that another export finished during this read is left to that export, and logs `analytics.export.day.superseded`. Archival may have deleted some of the day's runs mid-read.
 
 ### Known gaps
 

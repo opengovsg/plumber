@@ -8,9 +8,11 @@ import {
   type JobState,
   loadJobState,
   markDayComplete,
+  parseCompletionKey,
   planDays,
   readJobState,
   runWithCoverage,
+  type StoredObject,
   writeEachDay,
 } from './day-completion'
 import type { SilverSink } from './export-silver-tables'
@@ -172,22 +174,35 @@ interface DayItem {
   final: boolean
 }
 
+function dayMarkers(objects: StoredObject[], day: string): string {
+  return objects
+    .filter((object) => parseCompletionKey(object.key)?.day === day)
+    .map((object) => `${object.key}@${object.lastModified.getTime()}`)
+    .sort()
+    .join(',')
+}
+
 async function writeExecutionDay({
   db,
   sink,
+  store,
   table,
   day,
   final,
   now,
   source,
+  plannedMarkers,
 }: {
   db: Knex
   sink: SilverSink
+  store: CompletionStore
   table: ExecutionDayTable<SilverRow>
   day: string
   final: boolean
   now: Date
   source: CompletionSource
+  // The table's completion files when this day was planned.
+  plannedMarkers: StoredObject[]
 }): Promise<void> {
   const asOf = final ? finalAsOf(day) : now
   if (asOf > now) {
@@ -196,6 +211,19 @@ async function writeExecutionDay({
     )
   }
   const rows = await table.fetchDay(db, { window: sgtDayWindow(day), asOf })
+  // IMPORTANT: archival deletes a day's runs once any completion file covers it. A writer that finished the day during
+  // this read can let rows vanish mid-read, so this read must not replace that writer's file.
+  if (final) {
+    const current = await store.list(completionPrefix(table.name))
+    if (dayMarkers(current, day) !== dayMarkers(plannedMarkers, day)) {
+      logger.warn({
+        event: 'analytics.export.day.superseded',
+        job: table.name,
+        day,
+      })
+      return
+    }
+  }
   const key = await writeDayFile({ sink, table, day, rows, final })
   if (final) {
     await markDayComplete({
@@ -220,6 +248,8 @@ async function writeExecutionDayTable(
   table: ExecutionDayTable<SilverRow>,
   plan: (state: JobState) => DayItem[],
 ): Promise<void> {
+  // Listed before planning, so no completion file in it can be newer than the plan.
+  const plannedMarkers = await store.list(completionPrefix(table.name))
   await runWithCoverage(
     {
       job: table.name,
@@ -236,7 +266,17 @@ async function writeExecutionDayTable(
         items: plan(state),
         dayOf: (item) => item.day,
         write: ({ day, final }) =>
-          writeExecutionDay({ db, sink, table, day, final, now, source }),
+          writeExecutionDay({
+            db,
+            sink,
+            store,
+            table,
+            day,
+            final,
+            now,
+            source,
+            plannedMarkers,
+          }),
       })
     },
   )
@@ -385,13 +425,13 @@ export async function writeExecutionHistory({
     ...history.filter((day) => day >= recentFrom),
     ...history.filter((day) => day < recentFrom),
   ]
-  const missing = await Promise.all(
-    dayTables.map(async (table) => {
-      const objects = await store.list(completionPrefix(table.name))
-      const { newestVersion } = readJobState(objects.map((o) => o.key))
-      return new Set(history.filter((day) => !newestVersion.has(day)))
-    }),
+  const listings = await Promise.all(
+    dayTables.map((table) => store.list(completionPrefix(table.name))),
   )
+  const missing = listings.map((objects) => {
+    const { newestVersion } = readJobState(objects.map((o) => o.key))
+    return new Set(history.filter((day) => !newestVersion.has(day)))
+  })
   const written = dayTables.map(() => 0)
   const failed: string[] = []
   // Checked before every table write, since each write can take a whole query timeout.
@@ -416,11 +456,13 @@ export async function writeExecutionHistory({
           await writeExecutionDay({
             db,
             sink,
+            store,
             table,
             day,
             final: true,
             now,
             source: 'backfill',
+            plannedMarkers: listings[i],
           })
           missing[i].delete(day)
           written[i]++

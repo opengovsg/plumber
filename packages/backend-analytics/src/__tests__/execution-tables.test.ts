@@ -10,6 +10,7 @@ import {
   checkCoverage,
   type CompletionSource,
   loadJobState,
+  markDayComplete,
   readJobState,
 } from '../day-completion'
 import {
@@ -179,6 +180,32 @@ describe('writeExecutionTables', () => {
     ])
   })
 
+  it('leaves a final day to a writer that finished it during the read', async () => {
+    const table = dayTable()
+    // The nightly run finishes the day, and archival deletes its runs, while this manual read is in flight.
+    vi.mocked(table.fetchDay).mockImplementation(async () => {
+      await markDayComplete({
+        sink: localDirSink(dir!),
+        job: 'execution_daily',
+        completion: { day: '2026-11-09', version: 1, full: false },
+        source: 'nightly',
+        outputs: [],
+      })
+      return []
+    })
+
+    await write([table], [], 'backfill')
+
+    expect(
+      await readdir(path.join(dir!, 'silver/execution_daily')).catch(() => []),
+    ).toEqual([])
+    expect(logger.warn).toHaveBeenCalledWith({
+      event: 'analytics.export.day.superseded',
+      job: 'execution_daily',
+      day: '2026-11-09',
+    })
+  })
+
   it('refuses the snapshot outside the nightly run', async () => {
     const snapshot = snapshotTable()
 
@@ -346,6 +373,29 @@ describe('writeExecutionHistory', () => {
     })
     return () => now
   }
+
+  it('skips a history day that another writer finished during the read', async () => {
+    const bucket = memoryBucket()
+    const table = day('execution_daily')
+    const lastDay = '2026-11-09'
+    bucket.seed(
+      'execution_daily',
+      sgtDaysBetween(EXECUTION_HISTORY_START, '2026-11-08'),
+    )
+    vi.mocked(table.fetchDay).mockImplementation(async () => {
+      bucket.seed('execution_daily', [lastDay])
+      return []
+    })
+
+    await history(bucket, [table])
+
+    expect(
+      await bucket.store.lastModified(
+        `bronze/_completion/execution_daily/day=${lastDay}.v1.json`,
+      ),
+    ).toEqual(new Date(0))
+    expect(await bucket.store.list('silver/')).toEqual([])
+  })
 
   it('writes every table for a day before the next, at the final time', async () => {
     const bucket = memoryBucket()
