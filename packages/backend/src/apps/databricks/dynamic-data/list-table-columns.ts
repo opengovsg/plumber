@@ -7,7 +7,6 @@ import {
 import logger from '@/helpers/logger'
 
 import { createSession } from '../auth/create-client'
-import { constructSchemaName } from '../common/construct-schema-name'
 import { DatabrickColumnRes } from '../common/types'
 
 const dynamicData: IDynamicData = {
@@ -24,12 +23,13 @@ const dynamicData: IDynamicData = {
         },
       }
     }
-    const { session, endSession, credentials } = await createSession($)
+    const { session, endSession, credentials, schemaName } =
+      await createSession($)
     try {
       const operation = await session.getColumns({
         tableName: $.step.parameters.tableName as string,
         catalogName: credentials.catalog,
-        schemaName: constructSchemaName($),
+        schemaName,
       })
       const columns = (await operation.fetchAll({
         maxRows: 1000,

@@ -7,7 +7,6 @@ import {
 import logger from '@/helpers/logger'
 
 import { createSession } from '../auth/create-client'
-import { constructSchemaName } from '../common/construct-schema-name'
 import { DatabrickTableRes } from '../common/types'
 
 const dynamicData: IDynamicData = {
@@ -15,11 +14,12 @@ const dynamicData: IDynamicData = {
   key: 'databricks-list-table-names',
 
   async run($: IGlobalVariable): Promise<DynamicDataOutput> {
-    const { session, endSession, credentials } = await createSession($)
+    const { session, endSession, credentials, schemaName } =
+      await createSession($)
     try {
       const operation = await session.getTables({
         catalogName: credentials.catalog,
-        schemaName: constructSchemaName($),
+        schemaName,
         tableTypes: ['TABLE'],
       })
       const tables = (await operation.fetchAll({
