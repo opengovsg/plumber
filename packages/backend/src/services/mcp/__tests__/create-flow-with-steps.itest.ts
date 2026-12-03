@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MAX_EMAIL_ATTACHMENT_COUNT } from '@/apps/postman/common/constants'
 import { BLOCK_END_STEP_ID } from '@/apps/toolbox/common/constants'
+import { BadUserInputError } from '@/errors/graphql-errors'
+import { STEP_PARAMETERS_TOO_LARGE_MESSAGE } from '@/helpers/step-parameter-limits'
 import Flow from '@/models/flow'
 import User from '@/models/user'
 
@@ -850,6 +852,86 @@ describe('createFlowWithStepsService', () => {
 
       expect(error).toBeInstanceOf(MrfStageStepsError)
       expect((error as Error).message).toContain('The pipe was not created')
+      expect(await Flow.query().where('user_id', user.id)).toHaveLength(0)
+    })
+
+    it('keeps the size limit message when a stage step is too large', async () => {
+      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      mocks.createMrfSteps.mockRejectedValueOnce(
+        new BadUserInputError(STEP_PARAMETERS_TOO_LARGE_MESSAGE),
+      )
+      const user = await newUser()
+
+      const error = await createFlowWithStepsService({
+        user,
+        name: 'MRF Pipe',
+        steps: [formsgTrigger],
+        traceId: 'trace-stage-too-large',
+        formUrl: FORM_URL,
+      }).catch((e: unknown) => e)
+
+      expect(error).toBeInstanceOf(BadUserInputError)
+      expect((error as Error).message).toBe(STEP_PARAMETERS_TOO_LARGE_MESSAGE)
+      expect(await Flow.query().where('user_id', user.id)).toHaveLength(0)
+    })
+
+    it('creates no pipe when a supplied MRF action is too large', async () => {
+      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      const user = await newUser()
+      const tooManyKeys = Object.fromEntries(
+        Array.from({ length: 5_001 }, (_, i) => [`key${i}`, 'v']),
+      )
+
+      const error = await createFlowWithStepsService({
+        user,
+        name: 'MRF Pipe',
+        steps: [
+          formsgTrigger,
+          {
+            appKey: 'postman',
+            key: 'sendTransactionalEmail',
+            type: 'action',
+            position: 2,
+            mrfStage: 2,
+            parameters: tooManyKeys,
+          },
+        ],
+        traceId: 'trace-action-too-large',
+        formUrl: FORM_URL,
+      }).catch((e: unknown) => e)
+
+      expect(error).toBeInstanceOf(BadUserInputError)
+      expect((error as Error).message).toBe(STEP_PARAMETERS_TOO_LARGE_MESSAGE)
+      expect(await Flow.query().where('user_id', user.id)).toHaveLength(0)
+    })
+
+    it('creates no pipe when an MRF If step only exceeds the limit after its defaults', async () => {
+      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      const user = await newUser()
+      // depth and branchName defaults take it to 5,001 properties.
+      const nearLimit = Object.fromEntries(
+        Array.from({ length: 4_999 }, (_, i) => [`key${i}`, 'v']),
+      )
+
+      const error = await createFlowWithStepsService({
+        user,
+        name: 'MRF Pipe',
+        steps: flattenNestedSteps([
+          { appKey: 'formsg', key: 'newSubmission' },
+          {
+            appKey: 'toolbox',
+            key: 'ifThen',
+            mrfStage: 2,
+            parameters: nearLimit,
+            steps: [{ appKey: 'postman', key: 'sendTransactionalEmail' }],
+          },
+        ]),
+        traceId: 'trace-if-too-large',
+        formUrl: FORM_URL,
+      }).catch((e: unknown) => e)
+
+      expect(error).toBeInstanceOf(BadUserInputError)
+      expect((error as Error).message).toBe(STEP_PARAMETERS_TOO_LARGE_MESSAGE)
       expect(await Flow.query().where('user_id', user.id)).toHaveLength(0)
     })
 
