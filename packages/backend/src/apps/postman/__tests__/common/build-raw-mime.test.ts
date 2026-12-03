@@ -1,6 +1,8 @@
+import { MAX_TOTAL_ATTACHMENT_SIZE_BYTES } from '@plumber/shared'
 import { describe, expect, it } from 'vitest'
 
 import { buildRawEmail, withRecipient } from '../../common/build-raw-mime'
+import { SES_MAX_EMAIL_SIZE_BYTES } from '../../common/constants'
 
 const baseInput = {
   from: 'HR <hr@plumber.gov.sg>',
@@ -118,5 +120,23 @@ describe('withRecipient', () => {
     )
     expect(forAlice).toMatch(/^To: alice@open\.gov\.sg\r\n/)
     expect(forBob).toMatch(/^To: bob@open\.gov\.sg\r\n/)
+  })
+})
+
+describe('attachment and email size limits', () => {
+  // Guards that an email at the attachment limit never fails the email size limit.
+  it('fits the maximum attachment total in an email under the SES size limit', async () => {
+    const half = MAX_TOTAL_ATTACHMENT_SIZE_BYTES / 2
+    const raw = await buildRawEmail({
+      ...baseInput,
+      to: undefined,
+      html: `<p>${'a'.repeat(100 * 1024)}</p>`,
+      attachments: [
+        { fileName: 'a.pdf', data: new Uint8Array(half) },
+        { fileName: 'b.pdf', data: new Uint8Array(half) },
+      ],
+    })
+
+    expect(raw.byteLength).toBeLessThan(SES_MAX_EMAIL_SIZE_BYTES)
   })
 })

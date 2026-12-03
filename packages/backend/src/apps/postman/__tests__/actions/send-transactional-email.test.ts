@@ -35,7 +35,7 @@ const mocks = vi.hoisted(() => ({
   getSuppressedEmails: vi.fn(async () => [] as string[]),
 }))
 
-// Building a real 30MB email is slow enough to time out on CI runners.
+// Encoding a 30MB HTML body is slow enough to time out on CI runners.
 const { TEST_SES_MAX_EMAIL_SIZE_BYTES } = vi.hoisted(() => ({
   TEST_SES_MAX_EMAIL_SIZE_BYTES: 256 * 1024,
 }))
