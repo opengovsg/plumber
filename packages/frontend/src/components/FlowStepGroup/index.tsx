@@ -1,15 +1,15 @@
 import { Flex } from '@chakra-ui/react'
-import type { IStep } from '@plumber/types'
 import { useContext } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { getFlowStepHeaderWidth } from '@/helpers/editor'
 
 import { MIN_FLOW_STEP_WIDTH } from '../Editor/constants'
 import ForEach from './Content/ForEach'
 
 interface FlowStepGroupProps {
-  groupedSteps: IStep[][]
+  groupedSteps: EditorStep[][]
 }
 
 export default function FlowStepGroup(props: FlowStepGroupProps) {

@@ -1,5 +1,6 @@
-import type { IApp, IExecutionStep, IJSONObject, IStep } from '@plumber/types'
+import type { IApp, IExecutionStep, IJSONObject } from '@plumber/types'
 
+import type { EditorStep } from '@/graphql/editor-flow'
 import type { Variable } from '@/helpers/variables'
 import { extractVariables } from '@/helpers/variables'
 
@@ -16,7 +17,7 @@ interface UseTestDetailsResult {
 }
 
 export const useTestDetails = (
-  step: IStep,
+  step: EditorStep,
   currentTestExecutionStep: IExecutionStep | null,
   allApps: IApp[],
 ): UseTestDetailsResult => {

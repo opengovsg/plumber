@@ -1,16 +1,16 @@
 import { Flex, Icon, Text } from '@chakra-ui/react'
-import type { IStep } from '@plumber/types'
 import { useContext } from 'react'
 import { BiInfoCircle } from 'react-icons/bi'
 
 import { SUPPORT_FORM_LINK } from '@/config/urls'
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { getFlowStepHeaderWidth } from '@/helpers/editor'
 
 import DeleteStepButton from '../FlowStep/components/DeleteStepButton'
 
 interface ErrorFlowStepHeaderProps {
-  step: IStep
+  step: EditorStep
   isNested?: boolean
 }
 

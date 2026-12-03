@@ -3,13 +3,16 @@
 // Rule: A new step drawer has no prefix.
 // Rule: The href stays the schema name when the label is prefixed.
 import { ThemeProvider } from '@opengovsg/design-system-react'
-import type { IApp, IFlow, IStep } from '@plumber/types'
+import type { IApp } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { ContextType } from 'react'
 import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorFlow } from '@/graphql/editor-flow'
+import { buildEditorStep } from '@/test/build-editor-step'
 
 import { DATABRICKS_APP_KEY } from '../../FlowStepConfigurationModal/constants'
 import ChooseConnectionSubstep from '../index'
@@ -64,30 +67,24 @@ afterEach(() => {
 })
 
 const renderDrawer = async (generation?: 'legacy' | 'new') => {
-  const step: IStep = {
+  const step = buildEditorStep({
     id: 'step-1',
     appKey: DATABRICKS_APP_KEY,
     key: 'run-sql',
-    type: 'action',
-    position: 1,
     flowId: 'flow',
-    iconUrl: '',
-    webhookUrl: '',
     status: 'completed',
-    flow: { role: 'owner' } as IFlow,
-    executionSteps: [],
-    config: {},
-    createdAt: '2026-10-22T00:00:00Z',
-    parameters: {},
     connection: {
       id: 'connection',
-      ...(generation ? { generation } : {}),
+      verified: null,
+      generation: generation ?? null,
+      createdAt: null,
       formattedData: {
         screenName: SCHEMA,
         env: ENV,
       },
+      environment: null,
     },
-  }
+  })
 
   await act(async () => {
     root.render(
@@ -96,7 +93,7 @@ const renderDrawer = async (generation?: 'legacy' | 'new') => {
           value={
             {
               readOnly: false,
-              flow: { role: 'owner' } as IFlow,
+              flow: fromPartial<EditorFlow>({ role: 'owner' }),
             } as ContextType<typeof EditorContext>
           }
         >

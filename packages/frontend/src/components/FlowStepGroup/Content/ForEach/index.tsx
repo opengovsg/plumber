@@ -1,6 +1,5 @@
 import { Flex } from '@chakra-ui/react'
 import { IconButton } from '@opengovsg/design-system-react'
-import type { IStep } from '@plumber/types'
 import { useCallback, useContext, useMemo } from 'react'
 import { BiTrash } from 'react-icons/bi'
 
@@ -13,6 +12,7 @@ import { SortableList } from '@/components/SortableList'
 import { EditorContext } from '@/contexts/Editor'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
 import type { StepEnumType } from '@/graphql/__generated__/graphql'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { TOOLBOX_ACTIONS } from '@/helpers/toolbox'
 import useReorderSteps from '@/hooks/useReorderSteps'
 
@@ -31,7 +31,7 @@ import {
 } from '../IfThen/styles'
 
 interface ForEachProps {
-  groupedSteps: IStep[][]
+  groupedSteps: EditorStep[][]
 }
 
 /** A for-each loop drawn as a REPEAT condition block. */

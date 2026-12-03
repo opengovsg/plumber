@@ -1,22 +1,23 @@
-import type { IFlow } from '@plumber/types'
 import type { ReactElement } from 'react'
 import { createContext } from 'react'
 
+import type { EditorFlow } from '@/graphql/editor-flow'
+
 interface IEditorSettingsContext {
-  flow: IFlow
+  flow: EditorFlow
   hasEditPermission: boolean
   hasCollaborators: boolean
 }
 
 export const EditorSettingsContext = createContext<IEditorSettingsContext>({
-  flow: {} as IFlow,
+  flow: {} as EditorFlow,
   hasEditPermission: false,
   hasCollaborators: false,
 } as IEditorSettingsContext)
 
 interface EditorSettingsProviderProps {
   children: React.ReactNode
-  flow: IFlow
+  flow: EditorFlow
 }
 
 export const EditorSettingsProvider = (

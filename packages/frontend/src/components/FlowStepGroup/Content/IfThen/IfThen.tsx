@@ -1,7 +1,6 @@
 import { useMutation } from '@apollo/client'
 import { Box, Flex, useDisclosure } from '@chakra-ui/react'
 import { IconButton } from '@opengovsg/design-system-react'
-import type { IStep } from '@plumber/types'
 import { useCallback, useContext, useMemo, useRef } from 'react'
 import type { MouseEventHandler } from 'react'
 import { BiDuplicate, BiTrash } from 'react-icons/bi'
@@ -20,6 +19,7 @@ import { NESTED_DRAG_HANDLE_WIDTH } from '@/components/SortableList/components/S
 import { EditorContext } from '@/contexts/Editor'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
 import type { StepEnumType } from '@/graphql/__generated__/graphql'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { DELETE_STEP } from '@/graphql/mutations/delete-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { getFlowStepHeaderWidth } from '@/helpers/editor'
@@ -51,7 +51,7 @@ interface IfThenProps {
 
 interface ReorderItem {
   id: string
-  step: IStep
+  step: EditorStep
   index: number
 }
 

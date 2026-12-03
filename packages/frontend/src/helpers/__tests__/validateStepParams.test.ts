@@ -1,6 +1,9 @@
 import type { IExecutionStep, IStep, ISubstep } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
+import type { EditorStep } from '@/graphql/editor-flow'
+import { buildEditorStep } from '@/test/build-editor-step'
+
 import { validateStepParams } from '../validateStepParams'
 
 const TRIGGER_STEP_ID = '11111111-1111-4111-8111-111111111111'
@@ -26,12 +29,8 @@ const buildExecutionStep = (
     metadata,
   }) as IExecutionStep
 
-const buildActionStep = (parameters: IStep['parameters']): IStep =>
-  ({
-    id: ACTION_STEP_ID,
-    position: 2,
-    parameters,
-  }) as IStep
+const buildActionStep = (parameters: EditorStep['parameters']): EditorStep =>
+  buildEditorStep({ id: ACTION_STEP_ID, position: 2, parameters })
 
 const SUBSTEPS = [
   {
