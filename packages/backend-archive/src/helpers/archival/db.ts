@@ -58,8 +58,8 @@ function redactDatabaseError(
   const identifiers = {
     routine: err.routine,
     table: err.table,
-    // Some errors, such as an invalid timestamp, name no table, so the statement's own target tells the writes apart.
-    target: err.table ? undefined : writeTarget(query.sql),
+    // Some errors, such as an invalid timestamp or a denied read, name no table, so the statement's own target tells queries apart.
+    target: err.table ? undefined : statementTarget(query.sql),
     column: err.column,
     constraint: err.constraint,
   }
@@ -77,9 +77,12 @@ function redactDatabaseError(
 
 const WRITE_TARGET =
   /^\s*(?:insert\s+into|update|delete\s+from)\s+"?([\w.]+)"?/i
+// IMPORTANT: only a quoted name counts, since raw fragments such as `extract(epoch from created_at)` also contain `from`.
+// A join reports its first table, which may not be the one that failed.
+const READ_TARGET = /^\s*select\b[\s\S]*?\bfrom\s+"([\w.]+)"/i
 
-function writeTarget(sql: string | undefined): string | undefined {
-  return sql?.match(WRITE_TARGET)?.[1]
+function statementTarget(sql: string | undefined): string | undefined {
+  return (sql?.match(WRITE_TARGET) ?? sql?.match(READ_TARGET))?.[1]
 }
 
 // knex emits this before it rejects the query, so the rewrite reaches every caller.

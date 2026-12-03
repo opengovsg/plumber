@@ -18,6 +18,17 @@ function invalidUuidError(): pg.DatabaseError {
   return err
 }
 
+function permissionDeniedError(): pg.DatabaseError {
+  const err = new pg.DatabaseError(
+    'permission denied for table users',
+    0,
+    'error',
+  )
+  err.code = '42501'
+  err.routine = 'aclcheck_error'
+  return err
+}
+
 async function queryError(
   query: PromiseLike<unknown>,
 ): Promise<pg.DatabaseError> {
@@ -30,7 +41,10 @@ async function queryError(
 }
 
 describe('archival db query errors', () => {
+  let failWith: () => pg.DatabaseError
+
   beforeEach(() => {
+    failWith = invalidUuidError
     // Transactions run queries on a client built from the prototype, so stub it there.
     const clientPrototype = Object.getPrototypeOf(archivalDb.client)
     vi.spyOn(clientPrototype, '_query').mockImplementation(
@@ -39,7 +53,7 @@ describe('archival db query errors', () => {
         query: { sql: string; response?: unknown },
       ) => {
         if (/^(UPDATE|select|insert)/.test(query.sql)) {
-          throw invalidUuidError()
+          throw failWith()
         }
         query.response = { rows: [], rowCount: 0 }
         return query
@@ -88,7 +102,42 @@ describe('archival db query errors', () => {
 
     expectRedacted(err)
     expect(err.message).toBe(
-      'PostgreSQL select failed with SQLSTATE 22P02 (routine=string_to_uuid)',
+      'PostgreSQL select failed with SQLSTATE 22P02 (routine=string_to_uuid target=executions)',
+    )
+  })
+
+  it('names the table each denied lookup reads', async () => {
+    failWith = permissionDeniedError
+
+    const userErr = await queryError(
+      archivalDb('users')
+        .whereRaw('lower(email) = ?', [PRIVATE_VALUE])
+        .select('id', 'email'),
+    )
+    const stepErr = await queryError(
+      archivalDb('steps')
+        .whereIn('id', [PRIVATE_VALUE])
+        .select('id', 'flow_id'),
+    )
+
+    expect(userErr.message).toBe(
+      'PostgreSQL select failed with SQLSTATE 42501 (routine=aclcheck_error target=users)',
+    )
+    expect(stepErr.message).toBe(
+      'PostgreSQL select failed with SQLSTATE 42501 (routine=aclcheck_error target=steps)',
+    )
+  })
+
+  it('skips an unquoted from inside a raw select', async () => {
+    const err = await queryError(
+      archivalDbReader.raw(
+        'select extract(epoch from created_at) from executions where id = ?',
+        [PRIVATE_VALUE],
+      ),
+    )
+
+    expect(err.message).toBe(
+      'PostgreSQL raw failed with SQLSTATE 22P02 (routine=string_to_uuid)',
     )
   })
 
