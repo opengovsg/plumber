@@ -154,7 +154,7 @@ describe(processResponsesV3, () => {
       ])
     })
 
-    it.each(['email', 'mobile'])(
+    it.each(['email', 'mobile'] as const)(
       'maps %s fields with answer from answer.value',
       async (fieldType) => {
         mocks.fetchFormSchema.mockResolvedValueOnce(

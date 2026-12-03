@@ -92,6 +92,13 @@ const VALID_TABLE_DATA = {
   inputSource: FOR_EACH_INPUT_SOURCE.TILES,
 }
 
+const PROCESSED_COLUMNS: Record<string, ProcessedColumn> = Object.fromEntries(
+  VALID_TABLE_DATA.columns.map((column, index) => [
+    column.id,
+    { ...column, order: index + 1 },
+  ]),
+)
+
 describe('For each action', () => {
   let $: IGlobalVariable
 
@@ -252,7 +259,7 @@ describe('For each action', () => {
 
       const processedResult = {
         rows: validTableData.rows,
-        columns: validTableData.columns,
+        columns: PROCESSED_COLUMNS,
         inputSource: FOR_EACH_INPUT_SOURCE.TILES,
       }
 
@@ -289,7 +296,7 @@ describe('For each action', () => {
 
       const processedResult = {
         rows: excelData.rows,
-        columns: validTableData.columns,
+        columns: PROCESSED_COLUMNS,
         inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
       }
 
@@ -322,7 +329,7 @@ describe('For each action', () => {
 
       const processedResult = {
         rows: VALID_TABLE_DATA.rows,
-        columns: VALID_TABLE_DATA.columns,
+        columns: PROCESSED_COLUMNS,
         inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
       }
 
@@ -348,7 +355,7 @@ describe('For each action', () => {
 
     it('should handle FormSG Table field with no row data', async () => {
       const mockTableFieldData = {
-        rows: [] as any[],
+        rows: [],
         columns: VALID_TABLE_DATA.columns,
       }
 
@@ -362,8 +369,8 @@ describe('For each action', () => {
       })
 
       const processedResult = {
-        rows: [] as any[],
-        columns: VALID_TABLE_DATA.columns,
+        rows: [],
+        columns: PROCESSED_COLUMNS,
         inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
       }
 
@@ -390,7 +397,7 @@ describe('For each action', () => {
 
     it('should handle table input with empty rows', async () => {
       const emptyTableData = {
-        rows: [] as any[],
+        rows: [],
         columns: validTableData.columns,
         inputSource: FOR_EACH_INPUT_SOURCE.TILES,
       }
@@ -398,8 +405,8 @@ describe('For each action', () => {
       $.step.parameters.items = emptyTableData
 
       const processedResult = {
-        rows: [] as any[],
-        columns: validTableData.columns,
+        rows: [],
+        columns: PROCESSED_COLUMNS,
         inputSource: FOR_EACH_INPUT_SOURCE.TILES,
       }
 
@@ -515,7 +522,7 @@ describe('For each action', () => {
 
     it('should handle table input with empty rows', async () => {
       const emptyTableData = {
-        rows: [] as any[],
+        rows: [],
         columns: VALID_TABLE_DATA.columns,
         inputSource: FOR_EACH_INPUT_SOURCE.TILES,
       }
@@ -523,7 +530,7 @@ describe('For each action', () => {
       $.step.parameters.items = emptyTableData
 
       const processedResult = {
-        rows: [] as any[],
+        rows: [],
         columns: newColumns,
         inputSource: FOR_EACH_INPUT_SOURCE.TILES,
       }
@@ -582,7 +589,7 @@ describe('For each action', () => {
 
     it('should handle FormSG Table field with no row data', async () => {
       const mockTableFieldData = {
-        rows: [] as any[],
+        rows: [],
         columns: VALID_TABLE_DATA.columns,
       }
 
@@ -592,7 +599,7 @@ describe('For each action', () => {
       $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
 
       const processedResult = {
-        rows: [] as any[],
+        rows: [],
         columns: newColumns,
         inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
       }

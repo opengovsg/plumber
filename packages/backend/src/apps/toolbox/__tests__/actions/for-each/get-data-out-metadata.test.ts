@@ -1,3 +1,5 @@
+import type { IExecutionStep, IJSONObject } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import getDataOutMetadata from '../../../actions/for-each/get-data-out-metadata'
@@ -17,21 +19,23 @@ const GENERIC_TABLE_EXPECTED_RESULT = {
 }
 
 describe(getDataOutMetadata, () => {
-  const createMockExecutionStep = (dataOut: any) => ({
-    id: 'execution-step-id',
-    executionId: 'execution-id',
-    stepId: 'step-id',
-    step: {} as any,
-    dataIn: {},
-    dataOut,
-    errorDetails: {},
-    status: 'success' as const,
-    appKey: 'toolbox',
-    key: 'forEach',
-    createdAt: '2023-01-01T00:00:00Z',
-    updatedAt: '2023-01-01T00:00:00Z',
-    metadata: {},
-  })
+  const createMockExecutionStep = (
+    dataOut: IJSONObject | null | undefined,
+  ): IExecutionStep =>
+    fromPartial({
+      id: 'execution-step-id',
+      executionId: 'execution-id',
+      stepId: 'step-id',
+      dataIn: {},
+      dataOut,
+      errorDetails: {},
+      status: 'success' as const,
+      appKey: 'toolbox',
+      key: 'forEach',
+      createdAt: '2023-01-01T00:00:00Z',
+      updatedAt: '2023-01-01T00:00:00Z',
+      metadata: {},
+    })
 
   describe('when dataOut is null or undefined', () => {
     it('should return null when dataOut is null', async () => {
@@ -155,7 +159,7 @@ describe(getDataOutMetadata, () => {
       const dataOut = {
         iterations: 0,
         inputSource: FOR_EACH_INPUT_SOURCE.STRING_ARRAY,
-        items: [] as any[],
+        items: [],
       }
 
       const executionStep = createMockExecutionStep(dataOut)
@@ -267,7 +271,7 @@ describe(getDataOutMetadata, () => {
               value: 'items.rows.__ITERATION__.data.col1',
             },
           ],
-          rows: [] as any[],
+          rows: [],
           inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
         },
       }
@@ -580,7 +584,7 @@ describe(getDataOutMetadata, () => {
               value: 'items.rows.__ITERATION__.rowId',
             },
           ],
-          rows: [] as any[],
+          rows: [],
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },
       }
@@ -785,7 +789,7 @@ describe(getDataOutMetadata, () => {
     it('should return null when inputSource is null', async () => {
       const dataOut = {
         iterations: 1,
-        inputSource: null as any,
+        inputSource: null,
         items: ['some', 'data'],
       }
 

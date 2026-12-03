@@ -155,7 +155,7 @@ describe('decrypt form response', () => {
       ? mocks.cryptoDecryptWithAttachments
       : mocks.cryptoDecrypt
 
-    const mockDecryptedSubmission = (submission: any) =>
+    const mockDecryptedSubmission = (submission: unknown) =>
       hasFileProcessingActions
         ? mocks.cryptoDecryptWithAttachments.mockResolvedValueOnce({
             attachments: {},

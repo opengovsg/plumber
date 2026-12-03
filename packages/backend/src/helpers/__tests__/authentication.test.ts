@@ -1,4 +1,5 @@
 import { makeExecutableSchema } from '@graphql-tools/schema'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { GraphQLResolveInfo, GraphQLSchema } from 'graphql'
 import { applyMiddleware } from 'graphql-middleware'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -35,13 +36,15 @@ describe('GraphQL Authentication', () => {
         id: 'test-user-id',
       })
 
-      const result = await setCurrentUserContext({
-        req: {
-          headers: {
-            'x-plumber-admin-token': 'test-token',
+      const result = await setCurrentUserContext(
+        fromPartial({
+          req: {
+            headers: {
+              'x-plumber-admin-token': 'test-token',
+            },
           },
-        },
-      } as unknown as any)
+        }),
+      )
 
       expect(mocks.parseAdminToken).toHaveBeenCalled()
       expect(mocks.getAdminTokenUser).toHaveBeenCalled()
@@ -49,7 +52,7 @@ describe('GraphQL Authentication', () => {
     })
 
     it('does not invoke admin-related functions if admin header not set', async () => {
-      await setCurrentUserContext({ req: { headers: {} } } as unknown as any)
+      await setCurrentUserContext(fromPartial({ req: { headers: {} } }))
       expect(mocks.parseAdminToken).not.toHaveBeenCalled()
       expect(mocks.getAdminTokenUser).not.toHaveBeenCalled()
     })
@@ -58,10 +61,12 @@ describe('GraphQL Authentication', () => {
       mocks.getLoggedInUser.mockResolvedValueOnce({ id: 'user-1' })
       const res = { locals: {} as Record<string, unknown> }
 
-      await setCurrentUserContext({
-        req: { headers: {} },
-        res,
-      } as unknown as any)
+      await setCurrentUserContext(
+        fromPartial({
+          req: { headers: {} },
+          res,
+        }),
+      )
 
       expect(res.locals.requestLogUserId).toBe('user-1')
     })
@@ -70,10 +75,12 @@ describe('GraphQL Authentication', () => {
       mocks.getLoggedInUser.mockResolvedValueOnce(null)
       const res = { locals: {} as Record<string, unknown> }
 
-      await setCurrentUserContext({
-        req: { headers: {} },
-        res,
-      } as unknown as any)
+      await setCurrentUserContext(
+        fromPartial({
+          req: { headers: {} },
+          res,
+        }),
+      )
 
       expect(res.locals.requestLogUserId).toBeUndefined()
     })

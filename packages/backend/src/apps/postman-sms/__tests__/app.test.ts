@@ -1,4 +1,5 @@
 import type { IActionJobData, IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { AxiosPromise } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -160,7 +161,7 @@ describe('Postman SMS app', () => {
       status: 429,
       statusText: 'Too Many Requests',
       headers: {},
-      config: {} as any,
+      config: fromPartial({}),
     })
 
     try {

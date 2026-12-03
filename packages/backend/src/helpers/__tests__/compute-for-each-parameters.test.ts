@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import type { IExecutionStep } from '@plumber/types'
+import { fromAny } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -660,7 +661,7 @@ describe(computeForEachParameters, () => {
       executionSteps: mockExecutionStepsCheckbox,
       executionStep,
       stepId: randomAction1StepId,
-      forEachContext: undefined as any,
+      forEachContext: fromAny(undefined),
     })
 
     expect(result).toBe(keyPath) // returns keyPath when context is missing

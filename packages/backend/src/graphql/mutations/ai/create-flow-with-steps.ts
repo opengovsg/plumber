@@ -111,17 +111,19 @@ const createFlowWithSteps: NonNullable<
     // Keep the first step as the trigger; only action steps are rehydrated from validatedActions.
     const normalizedSteps = [steps[0], ...normalizedActionSteps]
 
-    const stepsToInsert = normalizedSteps.map((step: IStep) => ({
-      version: getStepVersion(step.appKey, step.key),
-      type: step.type,
-      appKey: step.appKey,
-      key: step.key,
+    // The contiguity check above guarantees step.position === index + 1.
+    const stepsToInsert = normalizedSteps.map((step, index) => ({
+      version: getStepVersion(step.appKey ?? undefined, step.key ?? undefined),
+      type: step.type ?? undefined,
+      appKey: step.appKey ?? undefined,
+      key: step.key ?? undefined,
       config: {
-        ...step?.config,
+        // GraphQL input types every config field as nullable.
+        ...(step?.config as IStep['config']),
         ...createStepAiBuilderConfig(aiBuilderConfig.traceId, 'create_pipe'),
       },
       parameters: step?.parameters || {},
-      position: step.position,
+      position: index + 1,
       updatedBy: context.currentUser.id,
     }))
 

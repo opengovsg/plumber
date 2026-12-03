@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import type { IJSONObject, IStepConfig } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
@@ -56,8 +57,8 @@ const createMockStep = async (
   context: Context,
   flowId: string,
   position: number,
-  params: Record<string, any>,
-  config: Record<string, any> = {},
+  params: IJSONObject,
+  config: IStepConfig = {},
 ) =>
   generateMockStep(
     context,

@@ -1,5 +1,6 @@
 import './SortableItem.css'
 import type {
+  DraggableAttributes,
   DraggableSyntheticListeners,
   UniqueIdentifier,
 } from '@dnd-kit/core'
@@ -15,7 +16,7 @@ interface Props {
 }
 
 interface Context {
-  attributes: Record<string, any>
+  attributes: Partial<DraggableAttributes>
   listeners: DraggableSyntheticListeners
   ref(node: HTMLElement | null): void
   isDragging: boolean

@@ -27,14 +27,14 @@ const processMutation = async (
   return responseData
 }
 
-const parseUrlSearchParams = (event: any) => {
+const parseUrlSearchParams = (event: MessageEvent<{ payload: string }>) => {
   const searchParams = new URLSearchParams(event.data.payload)
 
   return getObjectOfEntries(searchParams.entries())
 }
 
-const getObjectOfEntries = (iterator: any) => {
-  const result: any = {}
+const getObjectOfEntries = (iterator: Iterable<[string, string]>) => {
+  const result: Record<string, string> = {}
 
   for (const [key, value] of iterator) {
     result[key] = value
@@ -95,7 +95,7 @@ const processOpenWithPopup = (
 export const processStep = async (
   step: IAuthenticationStep,
   variables: IJSONObject,
-): Promise<any> => {
+): Promise<unknown> => {
   if (step.type === AuthenticationSteps.Mutation) {
     return processMutation(step, variables)
   } else if (step.type === AuthenticationSteps.OpenWithPopup) {

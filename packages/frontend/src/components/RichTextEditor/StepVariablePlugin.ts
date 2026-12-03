@@ -5,7 +5,7 @@ import { ReactNodeViewRenderer } from '@tiptap/react'
 import { VariableBadge } from './VariableBadge'
 
 export interface VariableOptions {
-  HTMLAttributes: Record<string, any>
+  HTMLAttributes: Record<string, unknown>
 }
 
 const key = 'variable'

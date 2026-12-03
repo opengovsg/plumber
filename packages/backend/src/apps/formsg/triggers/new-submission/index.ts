@@ -158,7 +158,8 @@ const trigger: IRawTrigger = {
     // we use mock data
     const testData = shouldUseMockData
       ? await getMockData($, formSchema)
-      : lastSubmittedTestExecutionStep?.dataOut
+      : // A past submission exists here, so dataOut is set.
+        (lastSubmittedTestExecutionStep?.dataOut ?? {})
 
     // If for some reason the submission time is not available, use the createdAt time
     const lastFormSubmissionTime =

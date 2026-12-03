@@ -67,7 +67,7 @@ const getDataOutMetadata = async (
 
   const emailMetadata = createEmailMetadata(dataOut?.email)
 
-  const attachmentsMetadata: Record<string, any> = {}
+  const attachmentsMetadata: IDataOutMetadata = {}
   const attachmentKeys: string[] = []
 
   if (dataOut?.attachments) {
@@ -83,7 +83,7 @@ const getDataOutMetadata = async (
   }
 
   // handle hex-encoded field names from dataOut
-  const fieldsMetadata: Record<string, any> = {}
+  const fieldsMetadata: IDataOutMetadata = {}
 
   if (dataOut?.fields) {
     for (const key of Object.keys(dataOut.fields)) {

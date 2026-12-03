@@ -370,7 +370,7 @@ export const findFirstMatchingRow = async ({
     let rowId: string | null = null
     let matchCount = 0
     let remainingScanLimit = scanLimit ?? Infinity
-    let cursor: any = null
+    let cursor: unknown = null
 
     // Counts in the same pass so a lookup reads the Tile once.
     do {
@@ -382,7 +382,8 @@ export const findFirstMatchingRow = async ({
 
       const response = await query.go({
         order,
-        cursor,
+        // electrodb types cursor as a string, but pager: 'raw' takes DynamoDB's raw LastEvaluatedKey.
+        cursor: cursor as string | null,
         params: {
           ProjectionExpression,
           ExpressionAttributeNames,
@@ -465,7 +466,7 @@ export const getTableRows = async ({
     const rowLimit = maxRows ?? Infinity
     let remainingScanLimit = scanLimit ?? Infinity
 
-    let cursor: any =
+    let cursor: unknown =
       stringifiedCursor &&
       stringifiedCursor !== DYNAMODB_DEFAULT_PAGINATION_CURSOR
         ? JSON.parse(stringifiedCursor)
@@ -486,7 +487,8 @@ export const getTableRows = async ({
       const response = await query.go({
         order,
         pages: 'all', // this is ignored, we need to paginate manually
-        cursor,
+        // electrodb types cursor as a string, but pager: 'raw' takes DynamoDB's raw LastEvaluatedKey.
+        cursor: cursor as string | null,
         params: {
           ProjectionExpression,
           ExpressionAttributeNames,
