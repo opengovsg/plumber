@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import axios from 'axios'
 import jwt from 'jsonwebtoken'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -328,15 +329,19 @@ describe('Auth helpers', () => {
     afterEach(() => {
       vi.clearAllMocks()
       vi.restoreAllMocks()
+      appConfig.isProd = false
+      appConfig.onboardingEmailWebhookUrl = 'https://test-webhook.com'
     })
 
     it('does not send email if user has logged in before', async () => {
-      const mockUser = {
+      appConfig.isProd = true
+
+      const mockUser = fromPartial<User>({
         id: 'test-id',
         email: 'test@example.com',
         lastLoginAt: new Date(),
-        createdAt: new Date(),
-      } as unknown as User
+        createdAt: new Date('2025-03-11'), // After release date
+      })
 
       mocks.findById.mockResolvedValueOnce(mockUser)
 
@@ -345,11 +350,14 @@ describe('Auth helpers', () => {
     })
 
     it('does not send email if user was created before release date', async () => {
-      const mockUser = {
+      appConfig.isProd = true
+
+      const mockUser = fromPartial<User>({
         id: 'test-id',
         email: 'test@example.com',
+        lastLoginAt: null,
         createdAt: new Date('2024-01-01'), // Before release date
-      } as unknown as User
+      })
 
       mocks.findById.mockResolvedValueOnce(mockUser)
 
@@ -358,11 +366,12 @@ describe('Auth helpers', () => {
     })
 
     it('does not send email in non-prod environment', async () => {
-      const mockUser = {
+      const mockUser = fromPartial<User>({
         id: 'test-id',
         email: 'test@example.com',
+        lastLoginAt: null,
         createdAt: new Date('2025-03-11'), // After release date
-      } as unknown as User
+      })
 
       mocks.findById.mockResolvedValueOnce(mockUser)
 
@@ -373,12 +382,12 @@ describe('Auth helpers', () => {
     it('sends email in prod for eligible users', async () => {
       appConfig.isProd = true
 
-      const mockUser = {
+      const mockUser = fromPartial<User>({
         id: 'test-id',
         email: 'test@example.com',
         lastLoginAt: null,
         createdAt: new Date('2025-03-11'), // After release date
-      } as unknown as User
+      })
 
       mocks.findById.mockResolvedValueOnce(mockUser)
       vi.mocked(axios.post).mockResolvedValueOnce({ data: {} })
@@ -397,12 +406,12 @@ describe('Auth helpers', () => {
       vi.mocked(appConfig).isProd = true
       vi.mocked(appConfig).onboardingEmailWebhookUrl = ''
 
-      const mockUser = {
+      const mockUser = fromPartial<User>({
         id: 'test-id',
         email: 'test@example.com',
         lastLoginAt: null,
         createdAt: new Date('2025-03-11'), // After release date
-      } as unknown as User
+      })
 
       mocks.findById.mockResolvedValueOnce(mockUser)
 
