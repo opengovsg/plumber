@@ -21,6 +21,7 @@ import EmailSuppressionEntry from '@/models/email-suppression-entry'
 
 import { AttachmentSizeExceededError } from './attachment-size'
 import { buildRawEmail, withRecipient } from './build-raw-mime'
+import { SES_MAX_EMAIL_SIZE_BYTES } from './constants'
 import {
   PostmanEmailDataOut,
   PostmanEmailSendStatus,
@@ -358,6 +359,10 @@ export async function sendTransactionalEmails(
           attachments: email.attachments,
           headers: { 'X-Plumber-Transport': 'ses' },
         })
+        if (sharedRawMessage.byteLength > SES_MAX_EMAIL_SIZE_BYTES) {
+          sharedRawMessage = undefined
+          attachmentBuildError = new AttachmentSizeExceededError()
+        }
       } catch (e) {
         attachmentBuildError = e
       }

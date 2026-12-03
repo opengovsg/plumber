@@ -118,7 +118,7 @@ export const transactionalEmailFields: IField[] = [
   {
     label: 'Attachments',
     key: 'attachments',
-    description: `Check supported file types [here](${POSTMAN_SUPPORTED_ATTACHMENTS_GUIDE_URL}).\nYou can attach up to ${MAX_EMAIL_ATTACHMENT_COUNT} files, and their total size cannot exceed ${MAX_TOTAL_ATTACHMENT_SIZE_MB}MB.`, // TODO: update the guide on the supported file types
+    description: `Check supported file types [here](${POSTMAN_SUPPORTED_ATTACHMENTS_GUIDE_URL}).\nPlease note that the total size of all attachments cannot exceed ${MAX_TOTAL_ATTACHMENT_SIZE_MB}MB.`, // TODO: update the guide on the supported file types
     type: 'attachment' as const,
     required: false,
     variables: true,

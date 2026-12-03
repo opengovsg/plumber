@@ -319,13 +319,15 @@ async function sendEmail(
     invalidAttachments,
     submissionId,
     isRetryWithoutAttachments,
-    totalSizeExceeded,
+    limitExceeded,
   } = await filterAttachments({
     $,
     attachmentsList: result.data.attachments,
     isPartialRetry,
     lastExecutionStep: lastExecutionStep ?? null,
     extensionPolicy,
+    // Postman's API limit. SES limits the email by size instead.
+    maxAttachmentCount: useSes ? undefined : POSTMAN_MAX_ATTACHMENT_COUNT,
   })
 
   const defaultSendEmailParams = {
@@ -343,8 +345,10 @@ async function sendEmail(
     isRetryWithoutAttachments,
   }
 
-  // No recipients means nothing is sent, so the size limit cannot apply.
-  if (totalSizeExceeded && recipientsToSend.length > 0) {
+  // No recipients means nothing is sent, so no limit can apply.
+  const hasRecipients = recipientsToSend.length > 0
+
+  if (limitExceeded === 'totalSize' && hasRecipients) {
     await notifyInvalidAttachments(notifyInvalidAttachmentsParams)
     throw new StepError({
       name: 'Total attachment size exceeded',
@@ -355,11 +359,7 @@ async function sendEmail(
 
   // Plumber picks the route, so a step within the editor's limit can still
   // land on Postman. That makes this an internal failure, not a config one.
-  if (
-    !useSes &&
-    recipientsToSend.length > 0 &&
-    attachmentFiles.length > POSTMAN_MAX_ATTACHMENT_COUNT
-  ) {
+  if (limitExceeded === 'attachmentCount' && hasRecipients) {
     await notifyInvalidAttachments(notifyInvalidAttachmentsParams)
     throw new StepError({
       name: 'Too many attachments',
