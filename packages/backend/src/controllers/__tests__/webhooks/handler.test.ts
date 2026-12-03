@@ -168,6 +168,30 @@ describe('webhook handler', () => {
     })
   })
 
+  it('rejects a body with a huge sparse array before storing it', async () => {
+    const list: unknown[] = []
+    list[2 ** 32 - 2] = 'x'
+    request.body = { list }
+
+    await webhookHandler(request, mocks.response)
+
+    expect(mocks.response.sendStatus).toHaveBeenCalledWith(400)
+    expect(mocks.processTrigger).not.toHaveBeenCalled()
+  })
+
+  it('rejects a deeply nested body before storing it', async () => {
+    let body: unknown = 'leaf'
+    for (let i = 0; i < 5000; i++) {
+      body = { child: body }
+    }
+    request.body = body
+
+    await webhookHandler(request, mocks.response)
+
+    expect(mocks.response.sendStatus).toHaveBeenCalledWith(400)
+    expect(mocks.processTrigger).not.toHaveBeenCalled()
+  })
+
   describe('trigger execution', () => {
     beforeEach(() => {
       mocks.flow.active = true

@@ -23,7 +23,7 @@ export type CoreConfig = {
   enableBullMQDashboard: boolean
   s3CommonBucket: string
   adminUserEmail: string
-  requestBodySizeLimit: string
+  requestBodySizeLimitBytes: number
   posthog: {
     projectToken: string
     host: string
@@ -131,7 +131,7 @@ const coreConfig: CoreConfig = {
   adminUserEmail: requireEnv('ADMIN_USER_EMAIL', process.env.ADMIN_USER_EMAIL),
   enableBullMQDashboard: process.env.ENABLE_BULLMQ_DASHBOARD === 'true',
   s3CommonBucket: requireEnv('S3_COMMON_BUCKET', process.env.S3_COMMON_BUCKET),
-  requestBodySizeLimit: '1mb',
+  requestBodySizeLimitBytes: 1024 * 1024,
   posthog: {
     projectToken: posthogProjectToken,
     host: posthogHost,
