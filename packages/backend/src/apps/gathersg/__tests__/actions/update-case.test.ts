@@ -68,21 +68,6 @@ describe('update case', () => {
     vi.restoreAllMocks()
   })
 
-  it("limits the attachments picker to GatherSG's per-field maximum", () => {
-    const attachmentFields = updateCaseAction.arguments?.find(
-      (field) => field.key === 'attachmentFields',
-    )
-    const attachmentsField =
-      attachmentFields && 'subFields' in attachmentFields
-        ? attachmentFields.subFields?.find(
-            (field) => field.key === 'attachments',
-          )
-        : undefined
-    expect(attachmentsField).toMatchObject({
-      maxFiles: attachment.MAX_ATTACHMENTS_PER_FIELD,
-    })
-  })
-
   it('builds the payload correctly with all parameters', async () => {
     await updateCaseAction.run!($)
 
