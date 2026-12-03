@@ -4,6 +4,7 @@ import { z } from 'zod'
 import appConfig from '@/config/app'
 import logger from '@/helpers/logger'
 import { haikuModel, model } from '@/helpers/pair'
+import { captureServerEvent } from '@/helpers/server-events'
 
 import { posthogClient } from './posthog-client'
 
@@ -55,7 +56,7 @@ async function evaluateVariant(
 }
 
 function recordExposure(distinctId: string, variant: AiBuilderModelVariant) {
-  posthogClient?.capture({
+  captureServerEvent({
     distinctId,
     event: '$feature_flag_called',
     properties: {

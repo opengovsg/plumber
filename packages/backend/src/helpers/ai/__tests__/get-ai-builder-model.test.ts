@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  appConfig: { isDev: false },
+  appConfig: { isDev: false, appEnv: 'staging' },
   pair: {
     model: { modelId: 'sonnet' },
     haikuModel: { modelId: 'haiku' } as { modelId: string } | undefined,
@@ -32,6 +32,7 @@ function expectExposure(variant: string) {
       $feature_flag: AI_BUILDER_MODEL_EXPERIMENT_FLAG,
       $feature_flag_response: variant,
       [`$feature/${AI_BUILDER_MODEL_EXPERIMENT_FLAG}`]: variant,
+      environment: 'staging',
     },
   })
 }
