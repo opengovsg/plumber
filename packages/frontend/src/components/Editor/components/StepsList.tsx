@@ -15,6 +15,7 @@ import { EditorContext } from '@/contexts/Editor'
 import { MrfContext } from '@/contexts/MrfContext'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
 import { FlowStepGroup } from '@/exports/components'
+import { getLoggableErrorCode } from '@/helpers/getLoggableErrorCode'
 import { extractBranchesWithSteps } from '@/helpers/toolbox'
 import useReorderSteps from '@/hooks/useReorderSteps'
 
@@ -56,9 +57,8 @@ export function StepsList({ isNested }: StepsListProps) {
         await handleReorderUpdate(allReorderedSteps)
       } catch (error) {
         console.error(
-          'Error updating step positions: ',
-          error,
-          JSON.stringify(allReorderedSteps),
+          'Error updating step positions. Code:',
+          getLoggableErrorCode(error),
         )
       }
     },

@@ -12,6 +12,7 @@ import {
   isInputVisibleForStep,
   validateSubstep,
 } from '@/helpers/editor'
+import { getLoggableErrorCode } from '@/helpers/getLoggableErrorCode'
 import { validateStepParams } from '@/helpers/validateStepParams'
 
 type FlowSubstepProps = {
@@ -119,7 +120,7 @@ function FlowSubstep(props: FlowSubstepProps): JSX.Element {
       }
       return result
     } catch (error) {
-      console.error('Error saving step', error)
+      console.error('Error saving step. Code:', getLoggableErrorCode(error))
       throw error // Re-throw the error so calling functions know saveStep failed
     } finally {
       setIsSaving(false)

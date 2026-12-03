@@ -13,6 +13,7 @@ import { SortableList } from '@/components/SortableList'
 import { EditorContext } from '@/contexts/Editor'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
 import { StepEnumType } from '@/graphql/__generated__/graphql'
+import { getLoggableErrorCode } from '@/helpers/getLoggableErrorCode'
 import { TOOLBOX_ACTIONS } from '@/helpers/toolbox'
 import useReorderSteps from '@/hooks/useReorderSteps'
 
@@ -103,9 +104,8 @@ export default function ForEach(props: ForEachProps) {
       handleReorderUpdate(stepPositions)
     } catch (error) {
       console.error(
-        'Error updating step positions: ',
-        error,
-        JSON.stringify(stepPositions),
+        'Error updating step positions. Code:',
+        getLoggableErrorCode(error),
       )
     }
   }

@@ -8,6 +8,7 @@ import client from '@/graphql/client'
 import { GET_APP_CONNECTIONS } from '@/graphql/queries/get-app-connections'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { getMrfApprovalConfig } from '@/helpers/formsg'
+import { getLoggableErrorCode } from '@/helpers/getLoggableErrorCode'
 import {
   TOOLBOX_ACTIONS,
   TOOLBOX_APP_KEY,
@@ -171,7 +172,10 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
         onDrawerOpen()
         setCurrentStepId(newStepId)
       } catch (error) {
-        console.error('Error selecting app and event', error)
+        console.error(
+          'Error selecting app and event. Code:',
+          getLoggableErrorCode(error),
+        )
       } finally {
         patchModalState({ isLoading: false })
       }

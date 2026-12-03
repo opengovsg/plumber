@@ -20,6 +20,7 @@ import { GENERATE_PRESIGNED_POST } from '@/graphql/mutations/generate-presigned-
 import { UPDATE_FLOW_CONFIG } from '@/graphql/mutations/update-flow-config'
 import { UPDATE_STEP } from '@/graphql/mutations/update-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
+import { getLoggableErrorCode } from '@/helpers/getLoggableErrorCode'
 
 interface UseS3UploadOptions {
   /** Whether a new upload fits the current selection. Defaults to a count check. */
@@ -99,7 +100,7 @@ export const useS3Operations = (
       options.onSuccess?.(filename)
       return true
     } catch (error) {
-      console.error('Error deleting file:', error)
+      console.error('Error deleting file. Code:', getLoggableErrorCode(error))
       triggerToast(`Failed to delete file`, 'error')
       setIsDeleting(false)
       const errorMessage = error instanceof Error ? error.message : ''
@@ -204,7 +205,7 @@ export const useS3Operations = (
         throw new Error('Failed to upload file')
       }
     } catch (error) {
-      console.error('Error uploading to S3: ', error)
+      console.error('Error uploading to S3. Code:', getLoggableErrorCode(error))
       triggerToast(`Failed to upload ${file.name}`, 'error')
       setIsUploading(false)
       const errorMessage = error instanceof Error ? error.message : ''

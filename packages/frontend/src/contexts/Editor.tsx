@@ -30,6 +30,7 @@ import { EXECUTE_STEP } from '@/graphql/mutations/execute-step'
 import { UPDATE_STEP } from '@/graphql/mutations/update-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { GET_TEST_EXECUTION_STEPS } from '@/graphql/queries/get-test-execution-steps'
+import { getLoggableErrorCode } from '@/helpers/getLoggableErrorCode'
 import {
   isForEachStep,
   isIfThenStep,
@@ -347,7 +348,7 @@ export const EditorProvider = ({
           },
         })
       } catch (e) {
-        console.error(e)
+        console.error('Error executing step. Code:', getLoggableErrorCode(e))
       }
     },
     [executeStep, currentStepId],
