@@ -265,7 +265,7 @@ export interface IFlowAiBuilderSuggestion {
   position: number
   appKey: string | null
   key: string | null
-  // The step created from this suggestion. Pipes created before this field existed lack it.
+  // The step created from this suggestion. Missing on pipes created before this field existed, and on MRF actions whose build rolled back.
   stepId?: string
 }
 
