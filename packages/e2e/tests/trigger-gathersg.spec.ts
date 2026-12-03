@@ -12,6 +12,7 @@ import {
   MAILSENDER,
   PIPE_IDS,
 } from '../config'
+import { chooseActionApp } from '../utils/choose-action-app'
 import { checkGmail } from '../utils/gmail-check'
 import { richTextType } from '../utils/richtext-type'
 import { wait } from '../utils/timeout'
@@ -117,7 +118,7 @@ test.describe.serial('Trigger GatherSG', () => {
 
     // choose empty action step and select email by postman
     await page.locator('div[data-test="flow-step"]').nth(1).click()
-    await portal.locator('span:has-text("Email by Postman")').click()
+    await chooseActionApp(portal, 'Send a message', 'Email by Postman')
 
     await waitForAnimationEnd(sideDrawer)
 
