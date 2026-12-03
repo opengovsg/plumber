@@ -45,9 +45,10 @@ async function createUser(): Promise<{ user: User; schemaName: string }> {
 async function insertConnection(
   userId: string | null,
   screenName: string,
+  key = 'databricks',
 ): Promise<Connection> {
   return Connection.query().insertAndFetch({
-    key: 'databricks',
+    key,
     userId,
     formattedData: { screenName },
     verified: true,
@@ -129,6 +130,17 @@ describe('Databricks schema resolution', () => {
       expect.objectContaining({ initialSchema: schemaName }),
     )
     expect(result.schemaName).toBe(schemaName)
+  })
+
+  it('refuses a connection of another app', async () => {
+    const { user: collaborator } = await createUser()
+    // Collaborator-added connections are ownerless with editable data.
+    const connection = await insertConnection(null, 'victim_schema', 'slack')
+
+    await expect(
+      createSession(makeGlobalVariable(connection, collaborator)),
+    ).rejects.toThrow('Not connected to databricks')
+    expect(mocks.openSession).not.toHaveBeenCalled()
   })
 
   it('checks that the derived schema exists', async () => {
