@@ -2,7 +2,7 @@
  * Business rule: a system-added app must refuse to use a connection whose key
  * differs from the app's key.
  */
-import type { IActionJobData } from '@plumber/types'
+import type { IActionJobData, IGlobalVariable } from '@plumber/types'
 import { type JobPro, UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -106,7 +106,7 @@ describe('system-added connection use', () => {
   }
 
   async function seedActionStep(
-    action: typeof DATABRICKS_ACTION | typeof EXCEL_ACTION,
+    action: { appKey: string; key: string; parameters: object },
     connectionKey: string,
     { withForEach = false } = {},
   ): Promise<Step> {
@@ -159,15 +159,16 @@ describe('system-added connection use', () => {
     })
   }
 
-  async function runAction(step: Step) {
+  async function runAction(step: Step, { testRun = false } = {}) {
     const execution = await Execution.query().insertAndFetch({
       flowId: flow.id,
-      testRun: false,
+      testRun,
     })
     return processAction({
       flowId: flow.id,
       stepId: step.id,
       executionId: execution.id,
+      testRun,
     })
   }
 
@@ -287,6 +288,52 @@ describe('system-added connection use', () => {
       })
       const finalExecution = await Execution.query().findById(execution.id)
       expect(finalExecution?.status).toBe('failure')
+    })
+  })
+
+  describe('test run', () => {
+    it('refuses a databricks step bound to a slack connection with a readable error', async () => {
+      const step = await seedDatabricksStep('slack')
+
+      await expect(runAction(step, { testRun: true })).rejects.toThrow(
+        new UserFacingError(`${GUARD_NAME} ${GUARD_SOLUTION}`),
+      )
+      expect(mocks.createSession).not.toHaveBeenCalled()
+    })
+  })
+
+  // Old app versions let a step switch apps and keep its old connection.
+  describe('legacy steps with a connection from another app', () => {
+    it('runs a step of an app without auth', async () => {
+      const step = await seedActionStep(
+        {
+          appKey: 'calculator',
+          key: 'roundToDecimalPlaces',
+          parameters: { value: '1.25', op: 'roundOff', toDecimalPlaces: '1' },
+        },
+        'slack',
+      )
+
+      const result = await runAction(step)
+
+      expect(result.executionStep.status).toBe('success')
+    })
+
+    it('runs a user-added app step with the old connection data', async () => {
+      const step = await seedActionStep(
+        { appKey: 'telegram-bot', key: 'sendMessage', parameters: {} },
+        'slack',
+      )
+      const run = vi.fn(async () => ({}))
+      vi.spyOn(Step.prototype, 'getActionCommand').mockResolvedValue({
+        run,
+      } as never)
+
+      const result = await runAction(step)
+
+      expect(result.executionStep.status).toBe('success')
+      const [$] = run.mock.calls[0] as unknown as [IGlobalVariable]
+      expect($.auth.data).toEqual({ screenName: 'victim_schema' })
     })
   })
 

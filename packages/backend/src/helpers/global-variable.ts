@@ -73,7 +73,9 @@ const globalVariable = async (
       executionId: execution?.id,
       userId: loggedInUser?.id ?? user?.id,
     })
-    if (execution) {
+    // Test runs surface this error in the editor or MCP, where a StepError's
+    // JSON message is unreadable.
+    if (execution && !testRun) {
       throw new StepError({
         name: FOREIGN_CONNECTION_NAME,
         solution: FOREIGN_CONNECTION_SOLUTION,

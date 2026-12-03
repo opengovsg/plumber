@@ -134,6 +134,15 @@ describe('globalVariable system-added connection guard', () => {
     expect(readFormattedData).not.toHaveBeenCalled()
   })
 
+  it('throws UserFacingError inside a test run', async () => {
+    const { connection } = makeConnection('slack')
+    const execution = { id: 'execution-id' } as unknown as Execution
+
+    await expect(
+      globalVariable({ app: databricks, connection, execution, testRun: true }),
+    ).rejects.toThrow(new UserFacingError(`${GUARD_NAME} ${GUARD_SOLUTION}`))
+  })
+
   describe('refusal log', () => {
     const step = { id: 'step-id' } as unknown as Step
     const flow = { id: 'flow-id' } as unknown as Flow
