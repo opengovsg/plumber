@@ -23,7 +23,7 @@ describe(classifyCollaboratorUpsert, () => {
   it('adds a removed collaborator again instead of changing their role', () => {
     expect(
       classifyCollaboratorUpsert(
-        { role: 'viewer', deletedAt: '2026-11-01T00:00:00.000Z' },
+        { role: 'viewer', deletedAt: new Date('2026-11-01T00:00:00.000Z') },
         'editor',
       ),
     ).toStrictEqual({ type: 'added', role: 'editor' })

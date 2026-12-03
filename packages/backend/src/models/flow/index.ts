@@ -260,7 +260,7 @@ class Flow extends BaseFlow {
     trx?: Transaction
   }) {
     return await this.$query(trx).patchAndFetchById(flowId, {
-      updatedAt: new Date().toISOString(),
+      updatedAt: new Date(),
       updatedBy,
     })
   }

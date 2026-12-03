@@ -115,7 +115,7 @@ describe('access loaders', () => {
     it('returns undefined for a soft-deleted collaborator', async () => {
       await FlowCollaborator.query()
         .where({ flow_id: flow.id, user_id: users.editor.id })
-        .patch({ deletedAt: new Date().toISOString() })
+        .patch({ deletedAt: new Date() })
 
       await expect(
         loadAccessibleFlow({

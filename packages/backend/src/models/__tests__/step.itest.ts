@@ -238,7 +238,7 @@ describe('step model', () => {
         await Execution.query()
           .findById(executionId)
           .patch({
-            createdAt: new Date(stepCreatedAt - 10_000 + i).toISOString(),
+            createdAt: new Date(stepCreatedAt - 10_000 + i),
           })
       }
 

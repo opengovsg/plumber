@@ -14,6 +14,16 @@ import type HttpError from '@/errors/http'
 
 export type IHttpClient = AxiosInstance
 
+/**
+ * The backend sets `value: Date` through module augmentation, because pg reads
+ * timestamptz columns as `Date`. GraphQL sends them as epoch-millisecond
+ * strings, so the frontend keeps the default `string`.
+ */
+export interface ITimestampOverride {}
+export type ITimestamp = ITimestampOverride extends { value: infer T }
+  ? T
+  : string
+
 export type IJSONPrimitive = JsonPrimitive
 export type IJSONValue = IJSONPrimitive | IJSONObject | IJSONArray | JsonValue
 export type IJSONArray = Array<IJSONValue> | JsonArray
@@ -44,8 +54,8 @@ export interface IConnection {
   count?: number
   flowCount?: number
   appData?: IApp
-  createdAt: string
-  updatedAt: string
+  createdAt: ITimestamp
+  updatedAt: ITimestamp
   description?: string
   environment?: IConnectionEnvironment | null
   generation?: string | null
@@ -138,8 +148,8 @@ export interface IExecutionStep {
   status: 'success' | 'failure'
   appKey?: string | null
   jobId?: string | null
-  createdAt: string
-  updatedAt: string
+  createdAt: ITimestamp
+  updatedAt: ITimestamp
   metadata: IExecutionStepMetadata
   key?: string | null
   iconUrl?: string | null
@@ -175,8 +185,8 @@ export interface IExecution {
   testRun: boolean
   status: 'success' | 'failure' | null
   executionSteps: IExecutionStep[]
-  updatedAt: string
-  createdAt: string
+  updatedAt: ITimestamp
+  createdAt: ITimestamp
 }
 
 export type IStepApprovalBranch = 'approve' | 'reject'
@@ -236,7 +246,7 @@ export interface IStep {
   appData?: IApp
   retryable?: boolean
   jobId?: string | null
-  createdAt: string
+  createdAt: ITimestamp
 }
 
 export interface IFlowConfig {
@@ -303,8 +313,8 @@ export interface IFlow {
   userId: string
   active: boolean
   steps: IStep[]
-  createdAt: string
-  updatedAt: string
+  createdAt: ITimestamp
+  updatedAt: ITimestamp
   remoteWebhookId?: string | null
   lastInternalId: () => Promise<string | null | undefined>
   config: IFlowConfig | null
@@ -317,8 +327,8 @@ export interface IFlow {
 export interface IUser {
   id: string
   email: string
-  createdAt: string
-  updatedAt: string
+  createdAt: ITimestamp
+  updatedAt: ITimestamp
   // TODO: remove these unused properties?
   connections?: IConnection[]
   flows?: IFlow[]

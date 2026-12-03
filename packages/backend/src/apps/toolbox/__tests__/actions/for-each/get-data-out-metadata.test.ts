@@ -28,8 +28,8 @@ describe(getDataOutMetadata, () => {
     status: 'success' as const,
     appKey: 'toolbox',
     key: 'forEach',
-    createdAt: '2023-01-01T00:00:00Z',
-    updatedAt: '2023-01-01T00:00:00Z',
+    createdAt: new Date('2023-01-01T00:00:00Z'),
+    updatedAt: new Date('2023-01-01T00:00:00Z'),
     metadata: {},
   })
 

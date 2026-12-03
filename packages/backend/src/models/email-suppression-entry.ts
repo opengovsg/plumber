@@ -138,7 +138,7 @@ class EmailSuppressionEntry extends Base {
         reasonDetail: reasonDetail ?? null,
         sesMessageId: sesMessageId ?? null,
         lastWhitelistedAt: null,
-        updatedAt: new Date().toISOString(),
+        updatedAt: new Date(),
         // whitelist_count is intentionally not updated here — it tracks
         // successful whitelists (see whitelistEmails), not re-suppressions.
         // undelete: re-suppression should always be visible to suppression checks

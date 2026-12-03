@@ -95,7 +95,7 @@ describe.each([['ddb'], ['pg']] as const)(
       $.user = editor
       await TableMetadata.query()
         .patch({
-          deletedAt: new Date().toISOString(),
+          deletedAt: new Date(),
         })
         .where({ id: $.step.parameters.tableId })
       await expect(createRowAction.run!($)).rejects.toMatchObject({
