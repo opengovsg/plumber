@@ -1,5 +1,5 @@
 import { useQuery } from '@apollo/client'
-import type { IApp, IExecution } from '@plumber/types'
+import type { IApp, IExecution, IJSONObject } from '@plumber/types'
 import { useMemo } from 'react'
 
 import { GroupStatusType } from '@/components/ExecutionGroup/GroupStatusFilter'
@@ -19,7 +19,7 @@ const ERROR_NAME_DELAY_PAUSED = 'Delay until timestamp entered is in the past'
 export interface UseExecutionStepStatusProps {
   appKey: string
   status?: string
-  errorDetails?: any
+  errorDetails?: IJSONObject | null
   execution?: IExecution
   jobId?: string
 }

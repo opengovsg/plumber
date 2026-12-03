@@ -1,3 +1,5 @@
+import type { IExecutionStep, IJSONObject } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import { HEX_ENCODED_FIELD_PREFIX } from '../../../common/constants'
@@ -9,33 +11,35 @@ const DEFAULT_CASE_DATA = {
   timestamp: Date.now(),
 }
 
-const createMockExecutionStep = (dataOut: any) => ({
-  id: 'execution-step-id',
-  executionId: 'execution-id',
-  stepId: 'step-id',
-  step: {} as any,
-  dataIn: {},
-  dataOut: {
-    ...DEFAULT_CASE_DATA,
-    ...(dataOut ? dataOut : {}),
-  },
-  errorDetails: {},
-  status: 'success' as const,
-  appKey: 'gathersg',
-  key: 'new-instant-workflow',
-  createdAt: '2026-01-01T00:00:00Z',
-  updatedAt: '2026-01-01T00:00:00Z',
-  metadata: {},
-})
+const createMockExecutionStep = (dataOut?: IJSONObject): IExecutionStep =>
+  fromPartial({
+    id: 'execution-step-id',
+    executionId: 'execution-id',
+    stepId: 'step-id',
+    dataIn: {},
+    dataOut: {
+      ...DEFAULT_CASE_DATA,
+      ...(dataOut ? dataOut : {}),
+    },
+    errorDetails: {},
+    status: 'success' as const,
+    appKey: 'gathersg',
+    key: 'new-instant-workflow',
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
+    metadata: {},
+  })
 
 describe(getDataOutMetadata, () => {
   it('should return null if dataOut is missing', async () => {
-    const result = await getDataOutMetadata({} as any)
+    const result = await getDataOutMetadata(fromPartial({}))
     expect(result).toBeNull()
   })
 
   it('should return null if dataOut schema validation fails', async () => {
-    const executionStep = { dataOut: { invalid: 'data' } } as any
+    const executionStep = fromPartial<IExecutionStep>({
+      dataOut: { invalid: 'data' },
+    })
 
     const result = await getDataOutMetadata(executionStep)
     expect(result).toBeNull()

@@ -1,4 +1,4 @@
-import type { FormField } from '@opengovsg/formsg-sdk/dist/types'
+import type { FormField, FormFieldsV3 } from '@opengovsg/formsg-sdk/dist/types'
 import type { IGlobalVariable } from '@plumber/types'
 import { DateTime } from 'luxon'
 
@@ -17,7 +17,7 @@ const CHECKBOX_OTHERS_MARKER = '!!FORMSG_INTERNAL_CHECKBOX_OTHERS_VALUE!!'
 export const processResponsesV3 = async (
   $: IGlobalVariable,
   formId: string,
-  responsesV3: Record<string, any>,
+  responsesV3: FormFieldsV3,
 ): Promise<FormField[]> => {
   const formSchemaFields: Record<string, FormSchemaField> = {}
 

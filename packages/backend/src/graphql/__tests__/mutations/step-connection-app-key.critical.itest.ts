@@ -4,6 +4,7 @@
  */
 import { randomUUID } from 'crypto'
 
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -82,10 +83,12 @@ describe('step connection app key', () => {
       parameters: {},
     })
 
-    vi.spyOn(Flow.prototype, 'patchLastUpdated').mockResolvedValue({
-      ...testFlow,
-      updatedAt: testFlow.updatedAt,
-    } as any)
+    vi.spyOn(Flow.prototype, 'patchLastUpdated').mockResolvedValue(
+      fromPartial<Flow>({
+        ...testFlow,
+        updatedAt: testFlow.updatedAt,
+      }),
+    )
   })
 
   afterEach(() => {

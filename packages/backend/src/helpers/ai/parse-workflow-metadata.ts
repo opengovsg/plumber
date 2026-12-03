@@ -1,4 +1,4 @@
-import type { IFlowSteps } from '@plumber/types'
+import type { IFlowSteps, IFlowStepsAction } from '@plumber/types'
 import { parse as parseYaml } from 'yaml'
 import z from 'zod'
 import { fromZodError } from 'zod-validation-error'
@@ -52,7 +52,25 @@ const formatWorkflowError = (
   return fromZodError(error).message
 }
 
-const isIfThenMetadataStep = (step: any): boolean =>
+// Fields come from LLM-written YAML. The workflow schema validates them afterwards.
+interface WorkflowMetadataStep {
+  appKey: string
+  key: string
+  description?: unknown
+  stepName?: unknown
+  branchName?: unknown
+  isApproval?: IFlowStepsAction['isApproval']
+  approvalBranch?: IFlowStepsAction['approvalBranch']
+  ifThenChildCount?: IFlowStepsAction['ifThenChildCount']
+  steps?: unknown
+}
+
+const rawWorkflowDataSchema = z.object({
+  name: z.unknown().optional(),
+  steps: z.array(z.unknown()).min(1),
+})
+
+const isIfThenMetadataStep = (step: WorkflowMetadataStep): boolean =>
   step?.appKey === TOOLBOX_APP_KEY && step?.key === TOOLBOX_ACTIONS.IF_THEN
 
 /**
@@ -60,16 +78,19 @@ const isIfThenMetadataStep = (step: any): boolean =>
  * as `ifThenChildCount`. A nested if-then is kept so the schema rules reject
  * it and name the offending step.
  */
-export const flattenWorkflowMetadataSteps = (rawSteps: any[]): any[] => {
-  const flattened: any[] = []
+export const flattenWorkflowMetadataSteps = (
+  rawSteps: unknown[],
+): WorkflowMetadataStep[] => {
+  const flattened: WorkflowMetadataStep[] = []
 
   for (const rawStep of rawSteps) {
+    // Kept so the workflow schema rejects it and names the offending step.
     if (!rawStep || typeof rawStep !== 'object') {
-      flattened.push(rawStep)
+      flattened.push(rawStep as WorkflowMetadataStep)
       continue
     }
 
-    const { steps: nestedSteps, ...step } = rawStep
+    const { steps: nestedSteps, ...step } = rawStep as WorkflowMetadataStep
 
     // IMPORTANT: Only an absent `steps` falls back to the legacy flat block.
     // A malformed one would silently move the If block boundary.
@@ -116,28 +137,28 @@ const parseRawWorkflowData = (text: string): IFlowSteps => {
     throw new BadUserInputError('Unable to generate the workflow.')
   }
 
-  let parsed: any
+  let parsedYaml: unknown
 
   try {
-    parsed = parseYaml(match[1].trim())
+    parsedYaml = parseYaml(match[1].trim())
   } catch {
     throw new BadUserInputError('Unable to generate the workflow.')
   }
 
-  if (
-    !parsed?.steps ||
-    !Array.isArray(parsed.steps) ||
-    parsed.steps.length === 0
-  ) {
+  const parsedResult = rawWorkflowDataSchema.safeParse(parsedYaml)
+
+  if (parsedResult.success === false) {
     throw new BadUserInputError('Unable to generate the workflow.')
   }
+
+  const parsed = parsedResult.data
 
   const [firstStep, ...remainingSteps] = flattenWorkflowMetadataSteps(
     parsed.steps,
   )
 
   const hasMrfStage = remainingSteps.some(
-    (step: any) => step?.appKey === 'formsg' && step?.key === 'mrfSubmission',
+    (step) => step?.appKey === 'formsg' && step?.key === 'mrfSubmission',
   )
 
   return {
@@ -149,11 +170,11 @@ const parseRawWorkflowData = (text: string): IFlowSteps => {
       description: String(firstStep.description ?? ''),
       // Other triggers keep the app's own name in the preview.
       ...(hasMrfStage &&
-        firstStep.stepName && {
+        Boolean(firstStep.stepName) && {
           config: { stepName: String(firstStep.stepName).slice(0, 64) },
         }),
     },
-    actions: remainingSteps.map((step: any) => {
+    actions: remainingSteps.map((step) => {
       const isIfThen = isIfThenMetadataStep(step)
 
       return {

@@ -501,7 +501,7 @@ describe('inputSchema', () => {
       {
         description: 'table',
         toData: (columns: ReturnType<typeof makeColumns>) => ({
-          rows: [] as any[],
+          rows: [] as unknown[],
           columns,
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         }),
