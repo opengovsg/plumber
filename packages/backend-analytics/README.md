@@ -156,6 +156,8 @@ The nightly run does not write these tables yet. The execution tables count runs
 | `execution_step_daily` | `day`, `flow_id`, `step_id`, `owner_user_id`, `app_key`, `action_key`, `test_run`, `status`, `error_kind`, `retried`, `count` |
 | `execution_inflight`   | `day`, `flow_id`, `owner_user_id`, `last_app_key`, `last_action_key`, `last_step_status`, `age_bucket`, `count`               |
 
+`owner_user_id` is the pipe's owner when the run started, so every row of one run keeps one owner across a transfer.
+
 `execution_daily` events:
 
 - `started` lands on the day the run was created.

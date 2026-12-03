@@ -19,6 +19,15 @@ const sgtDayStart = (column: string) =>
 
 export const FINAL_LAG_DAYS = 2
 
+// A run's rows land in files written days apart, so the live owner would split one run across a transfer.
+// Approval sets the transfer's updated_at, so the first approval after the run started names the owner it started under.
+const ownerAtStartSql = (flowId: string, startedAt: string) => `coalesce((
+    SELECT t.old_owner_id FROM flow_transfers t
+    WHERE t.flow_id = ${flowId} AND t.status = 'approved' AND t.updated_at > ${startedAt}
+    ORDER BY t.updated_at, t.id
+    LIMIT 1
+  ), f.user_id)`
+
 // One list for run durations and open-run ages, so their charts line up and a view can merge buckets.
 const TIME_BUCKETS = [
   { below: '1 minute', label: '<1m' },
@@ -124,7 +133,7 @@ SELECT
     ELSE 'failed'
   END AS event,
   o.flow_id,
-  f.user_id AS owner_user_id,
+  ${ownerAtStartSql('o.flow_id', 'o.started_at')} AS owner_user_id,
   o.test_run,
   ${timeBucketSql('(o.last_at - o.started_at)')} AS duration_bucket,
   count(*) AS count
@@ -137,7 +146,7 @@ const STARTED_RUNS_SQL = `SELECT
   to_char(e.created_at AT TIME ZONE '${SGT}', 'YYYY-MM-DD') AS start_day,
   'started' AS event,
   e.flow_id,
-  f.user_id AS owner_user_id,
+  ${ownerAtStartSql('e.flow_id', 'e.created_at')} AS owner_user_id,
   e.test_run,
   NULL AS duration_bucket,
   count(*) AS count
@@ -163,7 +172,7 @@ attempts AS (
 SELECT
   e.flow_id,
   a.step_id,
-  f.user_id AS owner_user_id,
+  ${ownerAtStartSql('e.flow_id', 'e.created_at')} AS owner_user_id,
   coalesce(a.app_key, s.app_key) AS app_key,
   coalesce(a.key, s.key) AS action_key,
   e.test_run,
@@ -190,7 +199,7 @@ const INFLIGHT_SQL = `WITH open_runs AS (
 )
 SELECT
   o.flow_id,
-  f.user_id AS owner_user_id,
+  ${ownerAtStartSql('o.flow_id', 'o.created_at')} AS owner_user_id,
   coalesce(ls.app_key, s.app_key) AS last_app_key,
   coalesce(ls.key, s.key) AS last_action_key,
   ls.status AS last_step_status,

@@ -454,3 +454,107 @@ describe('execution tables against the migrated schema', () => {
     )
   })
 })
+
+describe('execution owner across a pipe transfer', () => {
+  const OLD_OWNER = '00000000-0000-0000-0000-0000000000a1'
+  const NEW_OWNER = '00000000-0000-0000-0000-0000000000a2'
+  const MOVED_FLOW = '00000000-0000-0000-0000-0000000000f9'
+  const BEFORE = '00000000-0000-0000-0000-0000000000b1'
+  const AFTER = '00000000-0000-0000-0000-0000000000b2'
+  const START_DAY = '2026-11-20'
+  const FINISH_DAY = '2026-11-21'
+  let db: Knex
+
+  beforeAll(async () => {
+    db = connectTestDb()
+    await db.raw(
+      'TRUNCATE users, flows, steps, executions, execution_steps, flow_transfers CASCADE',
+    )
+    await db('users').insert([
+      { id: OLD_OWNER, email: 'old-owner@tech.gov.sg' },
+      { id: NEW_OWNER, email: 'new-owner@tech.gov.sg' },
+    ])
+    await db('flows').insert({
+      id: MOVED_FLOW,
+      name: 'moved',
+      user_id: NEW_OWNER,
+    })
+    await db('steps').insert({
+      id: STEP_1,
+      flow_id: MOVED_FLOW,
+      type: 'action',
+      position: 2,
+      app_key: 'postman',
+      key: 'sendTransactionalEmail',
+      status: 'completed',
+    })
+    await db('flow_transfers').insert([
+      {
+        flow_id: MOVED_FLOW,
+        old_owner_id: OLD_OWNER,
+        new_owner_id: NEW_OWNER,
+        status: 'approved',
+        created_at: sgt('2026-11-20T11:00:00'),
+        updated_at: sgt('2026-11-20T12:00:00'),
+      },
+      // Only an approval moves the pipe.
+      {
+        flow_id: MOVED_FLOW,
+        old_owner_id: NEW_OWNER,
+        new_owner_id: OLD_OWNER,
+        status: 'rejected',
+        created_at: sgt('2026-11-20T09:00:00'),
+        updated_at: sgt('2026-11-20T09:30:00'),
+      },
+    ])
+    await db('executions').insert([
+      {
+        id: BEFORE,
+        flow_id: MOVED_FLOW,
+        status: 'success',
+        test_run: false,
+        created_at: sgt('2026-11-20T10:00:00'),
+      },
+      {
+        id: AFTER,
+        flow_id: MOVED_FLOW,
+        status: 'success',
+        test_run: false,
+        created_at: sgt('2026-11-20T13:00:00'),
+      },
+    ])
+    await db('execution_steps').insert([
+      {
+        execution_id: BEFORE,
+        step_id: STEP_1,
+        status: 'success',
+        metadata: {},
+        created_at: sgt('2026-11-21T09:00:00'),
+      },
+      {
+        execution_id: AFTER,
+        step_id: STEP_1,
+        status: 'success',
+        metadata: {},
+        created_at: sgt('2026-11-21T09:00:00'),
+      },
+    ])
+  })
+
+  afterAll(async () => {
+    await db.destroy()
+  })
+
+  it('keeps every row of a run with the owner it started under', async () => {
+    const started = await fetchExecutionDaily(db, final(START_DAY))
+    const finished = await fetchExecutionDaily(db, final(FINISH_DAY))
+    const steps = await fetchExecutionStepDaily(db, final(FINISH_DAY))
+
+    const owners = (rows: { owner_user_id: string | null }[]) =>
+      rows.map((row) => row.owner_user_id).sort()
+    expect(started.every((row) => row.event === 'started')).toBe(true)
+    expect(owners(started)).toEqual([OLD_OWNER, NEW_OWNER])
+    expect(owners(finished)).toEqual([OLD_OWNER, NEW_OWNER])
+    expect(owners(steps)).toEqual([OLD_OWNER, NEW_OWNER])
+  })
+})
