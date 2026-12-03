@@ -79,10 +79,10 @@ describe('globalVariable execution', () => {
   })
 
   it('exposes the execution start time as an ISO string', async () => {
-    const execution = {
+    const execution = fromPartial<Execution>({
       id: 'execution-id',
       createdAt: new Date('2026-01-02T03:04:05.000Z'),
-    } as unknown as Execution
+    })
 
     const $ = await globalVariable({ app, execution })
 
