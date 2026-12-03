@@ -96,7 +96,9 @@ overrides:
   'vite': '8.2.2'
   'immutable': '4.3.9'
   'picomatch': '4.0.4'
-  'shell-quote': '1.9.0'
+  'shell-quote': '1.11.0'
+  'tinypool': '2.1.2'
+  'cross-spawn': '7.1.2'
   'form-data': '4.0.6'
   # Express 4 and 5 need different majors, so pin each line separately.
   'body-parser@1': '1.20.9'
