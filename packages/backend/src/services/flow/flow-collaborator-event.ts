@@ -15,7 +15,7 @@ export type FlowCollaboratorChange =
 
 interface ExistingCollaborator {
   role: IFlowCollabRole
-  deletedAt: string | null
+  deletedAt: Date | null
 }
 
 /**

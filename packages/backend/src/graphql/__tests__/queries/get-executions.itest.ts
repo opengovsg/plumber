@@ -85,7 +85,9 @@ const createExecutionSteps = async (
       )
 
       if (attempt.createdAt) {
-        await executionStep.$query().patch({ createdAt: attempt.createdAt })
+        await executionStep
+          .$query()
+          .patch({ createdAt: new Date(attempt.createdAt) })
       }
 
       allSteps.push(executionStep)
@@ -366,7 +368,9 @@ describe(getExecutions, () => {
       )
 
       // Update the first step's created_at to be earlier
-      await firstStep.$query().patch({ createdAt: '2023-01-01T10:00:00Z' })
+      await firstStep
+        .$query()
+        .patch({ createdAt: new Date('2023-01-01T10:00:00Z') })
 
       const retryStep = await ExecutionStep.query().insertAndFetch(
         createExecutionStepData(execution.id, testSteps[0].id, {
@@ -379,7 +383,9 @@ describe(getExecutions, () => {
       )
 
       // Update the retry step's created_at to be later
-      await retryStep.$query().patch({ createdAt: '2023-01-01T11:00:00Z' })
+      await retryStep
+        .$query()
+        .patch({ createdAt: new Date('2023-01-01T11:00:00Z') })
 
       await ExecutionStep.query().insertAndFetch(
         createExecutionStepData(execution.id, testSteps[1].id, {
@@ -548,7 +554,7 @@ describe(getExecutions, () => {
           createExecutionData({ internalId: `exec-${createdAt}` }),
         )
 
-      await execution.$query().patch({ createdAt })
+      await execution.$query().patch({ createdAt: new Date(createdAt) })
 
       return execution
     }

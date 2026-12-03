@@ -421,8 +421,8 @@ type Connection {
   generation: String
   verified: Boolean
   app: App
-  createdAt: String
-  updatedAt: String
+  createdAt: Timestamp
+  updatedAt: Timestamp
   flowCount: Int
   description: String
   editableLabel: String
@@ -452,8 +452,8 @@ type ExecutionStep {
   dataOut: JSONObject
   dataOutMetadata: JSONObject
   errorDetails: JSONObject
-  createdAt: String
-  updatedAt: String
+  createdAt: Timestamp
+  updatedAt: Timestamp
   metadata: ExecutionStepMetadata!
   key: String
 }
@@ -500,8 +500,8 @@ type Flow {
   name: String
   active: Boolean
   steps: [Step]
-  createdAt: String
-  updatedAt: String
+  createdAt: Timestamp
+  updatedAt: Timestamp
   config: FlowConfig
   userId: String
   pendingTransfer: FlowTransfer
@@ -574,8 +574,8 @@ type SharedFlowConnection {
 type Execution {
   id: String
   testRun: Boolean
-  createdAt: String
-  updatedAt: String
+  createdAt: Timestamp
+  updatedAt: Timestamp
   status: String
   flow: Flow
   executionSteps: [ExecutionStep]
@@ -820,6 +820,10 @@ The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](
 scalar JSONObject
 scalar JSONPrimitive
 scalar Any
+"""
+A model timestamp, sent as epoch milliseconds in a string (e.g. "1796270706000").
+"""
+scalar Timestamp
 
 input PreviousStepInput {
   id: String
@@ -868,7 +872,7 @@ type Step {
   status: String
   executionSteps: [ExecutionStep]
   config: StepConfig
-  createdAt: String
+  createdAt: Timestamp
   flowId: String
 }
 
@@ -989,8 +993,8 @@ type TestConnectionResult {
 type User {
   id: String
   email: String
-  createdAt: String
-  updatedAt: String
+  createdAt: Timestamp
+  updatedAt: Timestamp
 }
 
 type PageInfo {

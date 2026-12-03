@@ -150,7 +150,7 @@ const updateStepPositions: NonNullable<
     const updatedFlow = await flow
       .$query(trx)
       .patchAndFetch({
-        updatedAt: new Date().toISOString(),
+        updatedAt: new Date(),
       })
       .withGraphFetched('steps')
       .orderBy('steps.position', 'asc')
