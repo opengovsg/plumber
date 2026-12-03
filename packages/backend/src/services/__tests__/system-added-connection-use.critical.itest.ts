@@ -18,6 +18,7 @@ import Step from '@/models/step'
 import User from '@/models/user'
 import * as actionQueueModule from '@/queues/action'
 import { processAction } from '@/services/action'
+import testStep from '@/services/test-step'
 import Context from '@/types/express/context'
 import { makeActionWorker } from '@/workers/helpers/make-action-worker'
 
@@ -159,16 +160,15 @@ describe('system-added connection use', () => {
     })
   }
 
-  async function runAction(step: Step, { testRun = false } = {}) {
+  async function runAction(step: Step) {
     const execution = await Execution.query().insertAndFetch({
       flowId: flow.id,
-      testRun,
+      testRun: false,
     })
     return processAction({
       flowId: flow.id,
       stepId: step.id,
       executionId: execution.id,
-      testRun,
     })
   }
 
@@ -295,7 +295,7 @@ describe('system-added connection use', () => {
     it('refuses a databricks step bound to a slack connection with a readable error', async () => {
       const step = await seedDatabricksStep('slack')
 
-      await expect(runAction(step, { testRun: true })).rejects.toThrow(
+      await expect(testStep({ stepId: step.id })).rejects.toThrow(
         new UserFacingError(`${GUARD_NAME} ${GUARD_SOLUTION}`),
       )
       expect(mocks.createSession).not.toHaveBeenCalled()
