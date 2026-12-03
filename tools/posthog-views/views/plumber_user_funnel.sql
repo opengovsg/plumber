@@ -17,6 +17,8 @@ WITH
                 toDate(toTimeZone(timestamp, 'Asia/Singapore')) AS day
             FROM events
             WHERE event = 'flow_publish_succeeded' AND properties.environment = 'prod'
+                -- The server events start on 17 Nov 2026, so the bound only saves a scan of older events.
+                AND timestamp >= toDateTime('2026-11-01')
             UNION ALL
             SELECT flow_id, toDate(toTimeZone(published_at, 'Asia/Singapore')) AS day
             FROM plumber_flow_published_spell
