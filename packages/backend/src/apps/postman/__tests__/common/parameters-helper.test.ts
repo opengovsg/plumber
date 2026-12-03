@@ -31,13 +31,14 @@ const $ = {
   execution: { testRun: false },
 } as unknown as IGlobalVariable
 
-function run(attachmentsList: string[]) {
+function run(attachmentsList: string[], maxAttachmentCount?: number) {
   return filterAttachments({
     $,
     attachmentsList,
     isPartialRetry: false,
     lastExecutionStep: null,
     extensionPolicy: { mode: 'allow', extensions: ['pdf'] },
+    maxAttachmentCount,
   })
 }
 
@@ -83,7 +84,7 @@ describe('filterAttachments', () => {
 
     const result = await run(['s3:b:1/a.pdf', 's3:b:1/b.pdf'])
 
-    expect(result.totalSizeExceeded).toBe(true)
+    expect(result.limitExceeded).toBe('totalSize')
     expect(result.attachmentFiles).toEqual([])
     for (const obj of Object.values(objects)) {
       expect(obj.read).not.toHaveBeenCalled()
@@ -95,7 +96,7 @@ describe('filterAttachments', () => {
 
     const result = await run(['s3:b:1/a.pdf'])
 
-    expect(result.totalSizeExceeded).toBe(true)
+    expect(result.limitExceeded).toBe('totalSize')
     expect(objects['s3:b:1/a.pdf'].read).not.toHaveBeenCalled()
   })
 
@@ -105,8 +106,35 @@ describe('filterAttachments', () => {
 
     const result = await run(['s3:b:1/big.pdf', 's3:b:1/virus.exe'])
 
-    expect(result.totalSizeExceeded).toBe(true)
+    expect(result.limitExceeded).toBe('totalSize')
     expect(result.invalidAttachments).toEqual(['virus.exe'])
+  })
+
+  it('rejects before reading any attachment when there are more than the maximum count', async () => {
+    objects['s3:b:1/a.pdf'] = makeObject('a.pdf', MB)
+    objects['s3:b:1/b.pdf'] = makeObject('b.pdf', MB)
+    objects['s3:b:1/c.exe'] = makeObject('c.exe', MB)
+
+    const result = await run(
+      ['s3:b:1/a.pdf', 's3:b:1/b.pdf', 's3:b:1/c.exe'],
+      1,
+    )
+
+    expect(result.limitExceeded).toBe('attachmentCount')
+    expect(result.invalidAttachments).toEqual(['c.exe'])
+    for (const obj of Object.values(objects)) {
+      expect(obj.read).not.toHaveBeenCalled()
+    }
+  })
+
+  it('counts only supported attachments towards the maximum count', async () => {
+    objects['s3:b:1/a.pdf'] = makeObject('a.pdf', MB)
+    objects['s3:b:1/c.exe'] = makeObject('c.exe', MB)
+
+    const result = await run(['s3:b:1/a.pdf', 's3:b:1/c.exe'], 1)
+
+    expect(result.limitExceeded).toBeNull()
+    expect(result.attachmentFiles.map((f) => f.fileName)).toEqual(['a.pdf'])
   })
 
   it('excludes unsupported attachments from the size total without reading them', async () => {

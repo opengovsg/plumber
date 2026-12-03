@@ -1,7 +1,4 @@
-import {
-  MAX_ATTACHMENT_COUNT,
-  MAX_TOTAL_ATTACHMENT_SIZE_MB,
-} from '@plumber/shared'
+import { MAX_TOTAL_ATTACHMENT_SIZE_MB } from '@plumber/shared'
 import { IField } from '@plumber/types'
 import { uniq } from 'lodash'
 import { z } from 'zod'
@@ -10,7 +7,10 @@ import appConfig from '@/config/app'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import { parseS3Id } from '@/helpers/s3'
 
-import { POSTMAN_SUPPORTED_ATTACHMENTS_GUIDE_URL } from './constants'
+import {
+  MAX_EMAIL_ATTACHMENT_COUNT,
+  POSTMAN_SUPPORTED_ATTACHMENTS_GUIDE_URL,
+} from './constants'
 
 // Keep the RFC 5321 mailbox length cap. Skip the 64-char local-part cap so
 // plus-tagged routing addresses still parse.
@@ -18,7 +18,7 @@ const MAX_MAILBOX_LENGTH = 254
 
 // A variable placeholder or S3 ID. S3 caps object keys at 1024 bytes.
 const MAX_ATTACHMENT_VALUE_LENGTH = 2048
-const ATTACHMENTS_LIMIT_MESSAGE = `You can attach at most ${MAX_ATTACHMENT_COUNT} files.`
+const ATTACHMENTS_LIMIT_MESSAGE = `You can attach at most ${MAX_EMAIL_ATTACHMENT_COUNT} files.`
 
 // zod's default email pattern, with the local part widened to the character
 // set email-validator (our previous library) allowed. The other built-in
@@ -123,6 +123,7 @@ export const transactionalEmailFields: IField[] = [
     required: false,
     variables: true,
     variableTypes: ['file'],
+    maxFiles: MAX_EMAIL_ATTACHMENT_COUNT,
   },
 ]
 
@@ -187,7 +188,7 @@ export const transactionalEmailSchema = z.object({
     ),
   attachments: z
     .array(z.string())
-    .max(MAX_ATTACHMENT_COUNT, ATTACHMENTS_LIMIT_MESSAGE)
+    .max(MAX_EMAIL_ATTACHMENT_COUNT, ATTACHMENTS_LIMIT_MESSAGE)
     .transform((array, context) => {
       const result: string[] = []
       for (const value of array) {
@@ -216,7 +217,7 @@ const transactionalEmailStepParametersSchema = z
         z.string().max(MAX_ATTACHMENT_VALUE_LENGTH, 'Invalid attachment.'),
         { error: 'Attachments must be a list.' },
       )
-      .max(MAX_ATTACHMENT_COUNT, ATTACHMENTS_LIMIT_MESSAGE)
+      .max(MAX_EMAIL_ATTACHMENT_COUNT, ATTACHMENTS_LIMIT_MESSAGE)
       .nullish(),
   })
   .passthrough()

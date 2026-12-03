@@ -354,6 +354,45 @@ function parseS3IdOrThrow(id: string): S3IdData {
   return idData
 }
 
+export class ObjectSizeExceededError extends Error {
+  constructor(id: string, maxBytes: number) {
+    super(
+      `S3 object ${id} sent more than its checked size of ${maxBytes} bytes`,
+    )
+    this.name = 'ObjectSizeExceededError'
+  }
+}
+
+/**
+ * Reads an object body into one buffer of the checked size.
+ *
+ * IMPORTANT: stops the download once the body exceeds that size, so memory
+ * stays within the size check even if S3 sends more than it reported.
+ */
+async function readBodyWithinLimit(
+  id: string,
+  body: unknown,
+  maxBytes: number,
+): Promise<Uint8Array> {
+  if (
+    typeof (body as AsyncIterable<Uint8Array>)?.[Symbol.asyncIterator] !==
+    'function'
+  ) {
+    throw new Error(`Object body for ${id} is not a stream`)
+  }
+  const buffer = new Uint8Array(maxBytes)
+  let length = 0
+  for await (const chunk of body as AsyncIterable<Uint8Array>) {
+    if (length + chunk.byteLength > maxBytes) {
+      ;(body as { destroy?: () => void }).destroy?.()
+      throw new ObjectSizeExceededError(id, maxBytes)
+    }
+    buffer.set(chunk, length)
+    length += chunk.byteLength
+  }
+  return buffer.subarray(0, length)
+}
+
 export interface S3ObjectHead {
   name: string
   // Undefined only if S3 omits Content-Length.
@@ -402,7 +441,10 @@ export async function headObjectFromS3Id(
       if (!objectData) {
         throw new Error(`No object body for ${id}`)
       }
-      return objectData.transformToByteArray()
+      if (contentLength === undefined) {
+        throw new Error(`No object size for ${id}`)
+      }
+      return readBodyWithinLimit(id, objectData, contentLength)
     },
   }
 }
