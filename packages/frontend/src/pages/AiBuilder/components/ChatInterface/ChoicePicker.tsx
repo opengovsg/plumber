@@ -7,15 +7,17 @@ import {
   useRef,
   useState,
 } from 'react'
+import type { IconType } from 'react-icons'
 import {
-  FaArrowCircleUp,
   FaChevronLeft,
   FaChevronRight,
   FaExclamationTriangle,
 } from 'react-icons/fa'
-import { FaCircleStop } from 'react-icons/fa6'
 
 import { type ClarificationQuestion } from '@/hooks/useChatStream'
+import { COMPOSER_BORDER_RADIUS } from '@/pages/AiBuilder/constants'
+
+import SendButton from './SendButton'
 
 interface ChoicePickerProps {
   clarification: ClarificationQuestion[]
@@ -27,6 +29,38 @@ interface ChoicePickerProps {
   onBack: () => void
   onNext: () => void
   cancelStream: () => void
+}
+
+function PagerButton({
+  icon,
+  label,
+  isDisabled,
+  onClick,
+}: {
+  icon: IconType
+  label: string
+  isDisabled: boolean
+  onClick: () => void
+}) {
+  return (
+    <Flex
+      as="button"
+      type="button"
+      aria-label={label}
+      align="center"
+      justify="center"
+      boxSize="24px"
+      borderRadius="full"
+      color={isDisabled ? 'gray.300' : 'gray.600'}
+      cursor={isDisabled ? 'default' : 'pointer'}
+      transition="background-color 0.15s ease"
+      _hover={isDisabled ? undefined : { bg: 'blackAlpha.50' }}
+      disabled={isDisabled}
+      onClick={onClick}
+    >
+      <Icon as={icon} boxSize="10px" />
+    </Flex>
+  )
 }
 
 export default function ChoicePicker({
@@ -99,12 +133,13 @@ export default function ChoicePicker({
         bg={isWarning ? 'red.50' : 'white'}
         border="1px"
         borderColor={isWarning ? 'red.300' : 'gray.200'}
-        borderRadius="16px"
+        borderRadius={COMPOSER_BORDER_RADIUS}
         boxShadow="0 2px 4px rgba(0,0,0,0.1)"
-        p={4}
+        // 20px inset keeps the 10px option corners concentric with the card.
+        p={5}
         w="full"
       >
-        <Flex justify="space-between" align="flex-start" mb={2}>
+        <Flex justify="space-between" align="flex-start" mb={3}>
           <Flex align="flex-start" gap={2}>
             {isWarning && (
               <Icon
@@ -115,30 +150,36 @@ export default function ChoicePicker({
                 mt="3px"
               />
             )}
-            <Text fontWeight={isWarning ? 'semibold' : 'normal'}>
+            <Text
+              fontWeight={isWarning ? 'semibold' : 'medium'}
+              color={isWarning ? undefined : 'base.content.strong'}
+            >
               {currentQ.question}
             </Text>
           </Flex>
           {isMulti && (
-            <Flex align="center" gap={2} ml={3} flexShrink={0}>
-              <Icon
-                as={FaChevronLeft}
-                fontSize="12px"
-                color={canGoBack ? 'gray.500' : 'gray.200'}
-                cursor={canGoBack && !isStreaming ? 'pointer' : 'default'}
-                onClick={canGoBack && !isStreaming ? onBack : undefined}
-                aria-label="Previous question"
+            <Flex align="center" gap={0.5} ml={3} mt="-2px" flexShrink={0}>
+              <PagerButton
+                icon={FaChevronLeft}
+                label="Previous question"
+                isDisabled={!canGoBack || isStreaming}
+                onClick={onBack}
               />
-              <Text fontSize="sm" color="gray.400" whiteSpace="nowrap">
-                {currentQuestionIdx + 1} / {clarification.length}
+              <Text
+                textStyle="subhead-2"
+                fontWeight={500}
+                color="gray.600"
+                whiteSpace="nowrap"
+                sx={{ fontVariantNumeric: 'tabular-nums' }}
+                aria-live="polite"
+              >
+                {currentQuestionIdx + 1} of {clarification.length}
               </Text>
-              <Icon
-                as={FaChevronRight}
-                fontSize="12px"
-                color={canGoNext ? 'gray.500' : 'gray.200'}
-                cursor={canGoNext && !isStreaming ? 'pointer' : 'default'}
-                onClick={canGoNext && !isStreaming ? onNext : undefined}
-                aria-label="Next question"
+              <PagerButton
+                icon={FaChevronRight}
+                label="Next question"
+                isDisabled={!canGoNext || isStreaming}
+                onClick={onNext}
               />
             </Flex>
           )}
@@ -154,7 +195,10 @@ export default function ChoicePicker({
                   variant="outline"
                   justifyContent="flex-start"
                   h="auto"
+                  borderRadius="10px"
                   py={2}
+                  pl="9px"
+                  pr={4}
                   isDisabled={isStreaming}
                   onClick={() => onOptionClick(optIdx)}
                   borderColor={isSelected ? 'primary.500' : 'gray.200'}
@@ -169,6 +213,8 @@ export default function ChoicePicker({
                     variant="subtle"
                     size="sm"
                     flexShrink={0}
+                    w="22px"
+                    justifyContent="center"
                   >
                     {optIdx + 1}
                   </Badge>
@@ -196,7 +242,10 @@ export default function ChoicePicker({
               resize="none"
               border="none"
               bg="transparent"
-              p={0}
+              px={0}
+              // Matches the send button's height so one line sits centred beside it.
+              py="6px"
+              lineHeight="24px"
               color="gray.900"
               _placeholder={{ color: 'gray.400' }}
               _focus={{ outline: 'none', boxShadow: 'none' }}
@@ -207,28 +256,12 @@ export default function ChoicePicker({
               onInput={handleResize}
               isDisabled={isStreaming}
             />
-            <Flex align="flex-end" gap={2} flexShrink={0} h="24px">
-              {isStreaming ? (
-                <Icon
-                  as={FaCircleStop}
-                  fontSize="24px"
-                  color="red.500"
-                  cursor="pointer"
-                  onClick={cancelStream}
-                  _hover={{ color: 'red.600' }}
-                />
-              ) : (
-                input.trim() && (
-                  <Icon
-                    as={FaArrowCircleUp}
-                    fontSize="24px"
-                    color="primary.500"
-                    onClick={handleSubmit}
-                    cursor="pointer"
-                  />
-                )
-              )}
-            </Flex>
+            <SendButton
+              onClick={handleSubmit}
+              isDisabled={!input.trim()}
+              isStreaming={isStreaming}
+              onStop={cancelStream}
+            />
           </Flex>
         </Box>
       </Box>

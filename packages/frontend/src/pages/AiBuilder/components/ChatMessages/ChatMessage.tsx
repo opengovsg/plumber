@@ -49,7 +49,7 @@ const UserMessage = memo(({ message }: ChatMessageProps) => {
         color="gray.900"
         px={4}
         py={3}
-        borderRadius="lg"
+        borderRadius="xl"
       >
         <Text whiteSpace="pre-wrap">{displayText}</Text>
       </Box>

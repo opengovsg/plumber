@@ -1,10 +1,14 @@
-import { Box, Button, Flex, Icon, Input, Spinner, Text } from '@chakra-ui/react'
+import { Box, Button, Flex, Input, Spinner, Text } from '@chakra-ui/react'
+import { Badge } from '@opengovsg/design-system-react'
 import { usePostHog } from 'posthog-js/react'
 import { useEffect, useRef, useState } from 'react'
-import { FaArrowCircleUp } from 'react-icons/fa'
-import { FaCircleStop } from 'react-icons/fa6'
 
-import { AI_BUILDER_INLINE_CONNECT_APP_KEYS } from '@/pages/AiBuilder/constants'
+import {
+  AI_BUILDER_INLINE_CONNECT_APP_KEYS,
+  COMPOSER_BORDER_RADIUS,
+} from '@/pages/AiBuilder/constants'
+
+import SendButton from './SendButton'
 
 interface DynamicPickerOption {
   name: string
@@ -237,12 +241,14 @@ export default function DynamicPicker({
         bg="white"
         border="1px"
         borderColor="gray.200"
-        borderRadius="16px"
+        borderRadius={COMPOSER_BORDER_RADIUS}
         boxShadow="0 2px 4px rgba(0,0,0,0.1)"
-        p={4}
+        p={5}
         w="full"
       >
-        <Text mb={2}>{question}</Text>
+        <Text fontWeight="medium" color="base.content.strong" mb={3}>
+          {question}
+        </Text>
 
         {hasOptions && (
           <Input
@@ -251,6 +257,7 @@ export default function DynamicPicker({
             onChange={(e) => setQuery(e.target.value)}
             mb={2}
             borderColor="gray.200"
+            borderRadius="10px"
           />
         )}
 
@@ -319,13 +326,17 @@ export default function DynamicPicker({
                 No results for &apos;{query}&apos;
               </Text>
             ) : (
-              filtered.map((opt) => (
+              filtered.map((opt, optIdx) => (
                 <Button
                   key={opt.value}
                   variant="outline"
                   justifyContent="flex-start"
                   h="auto"
+                  borderRadius="10px"
                   py={2}
+                  pl="9px"
+                  pr={4}
+                  gap={2}
                   isDisabled={isStreaming}
                   onClick={() => handleOptionClick(opt)}
                   borderColor={
@@ -340,6 +351,16 @@ export default function DynamicPicker({
                   _hover={{ borderColor: 'primary.300', bg: 'primary.50' }}
                   _active={{ bg: 'primary.100' }}
                 >
+                  <Badge
+                    colorScheme="secondary"
+                    variant="subtle"
+                    size="sm"
+                    flexShrink={0}
+                    w="22px"
+                    justifyContent="center"
+                  >
+                    {optIdx + 1}
+                  </Badge>
                   <Text textAlign="left" whiteSpace="normal" color="gray.800">
                     {opt.name}
                   </Text>
@@ -407,28 +428,12 @@ export default function DynamicPicker({
                 </Button>
               )}
             </Flex>
-            <Flex align="center" h="24px">
-              {isStreaming ? (
-                <Icon
-                  as={FaCircleStop}
-                  fontSize="24px"
-                  color="red.500"
-                  cursor="pointer"
-                  onClick={handleCancel}
-                  _hover={{ color: 'red.600' }}
-                />
-              ) : (
-                selectedOption && (
-                  <Icon
-                    as={FaArrowCircleUp}
-                    fontSize="24px"
-                    color="primary.500"
-                    onClick={handleSubmit}
-                    cursor="pointer"
-                  />
-                )
-              )}
-            </Flex>
+            <SendButton
+              onClick={handleSubmit}
+              isDisabled={!selectedOption}
+              isStreaming={isStreaming}
+              onStop={handleCancel}
+            />
           </Flex>
         </Box>
       </Box>

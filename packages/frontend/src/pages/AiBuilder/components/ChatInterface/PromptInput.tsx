@@ -1,4 +1,4 @@
-import { Box, Flex, Icon, Image, Text, Textarea } from '@chakra-ui/react'
+import { Box, Flex, Image, Text, Textarea } from '@chakra-ui/react'
 import { usePostHog } from 'posthog-js/react'
 import {
   type FormEvent,
@@ -8,8 +8,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import { FaArrowCircleUp } from 'react-icons/fa'
-import { FaCircleStop } from 'react-icons/fa6'
 
 import {
   type ClarificationQuestion,
@@ -25,7 +23,11 @@ import SecretKeyWarningDialog from '@/pages/AiBuilder/components/ChatInterface/S
 import TileSetupPicker from '@/pages/AiBuilder/components/ChatInterface/TileSetupPicker'
 import ConnectFormPopover from '@/pages/AiBuilder/components/ConnectFormPopover'
 import IdeaButtons from '@/pages/AiBuilder/components/IdeaButtons'
-import { AI_CHAT_IDEAS, type AiChatIdea } from '@/pages/AiBuilder/constants'
+import {
+  AI_CHAT_IDEAS,
+  type AiChatIdea,
+  COMPOSER_BORDER_RADIUS,
+} from '@/pages/AiBuilder/constants'
 import {
   buildNoOptionsFoundMessage,
   containsSecretKey,
@@ -34,6 +36,7 @@ import {
 import { buildColumnTableReply } from './helpers/columnTableReply'
 import { isTilesListTablesPicker } from './helpers/isTilesListTablesPicker'
 import { buildTileSetupReply } from './helpers/tileSetupReply'
+import SendButton from './SendButton'
 
 interface PromptInputProps {
   isStreaming: boolean
@@ -61,7 +64,10 @@ interface PromptInputProps {
   attachedForm?: { label: string; isConnected?: boolean } | null
 }
 
+const STREAMING_PLACEHOLDER = 'Generating a reply…'
+
 // Display-only chip anchoring the conversation's form to the composer.
+// It matches the "Connect your form" pill's box, so the row keeps its height once a form connects.
 function FormChip({
   form,
 }: {
@@ -70,11 +76,13 @@ function FormChip({
   return (
     <Flex
       align="center"
-      gap={1.5}
+      gap={2}
+      h="36px"
       bg="gray.50"
+      border="1px"
+      borderColor="transparent"
       borderRadius="full"
       px={2.5}
-      py={1}
       maxW="full"
     >
       <Image
@@ -82,16 +90,11 @@ function FormChip({
         boxSize="14px"
         alt="FormSG"
       />
-      <Text textStyle="caption-1" noOfLines={1} color="gray.700">
+      <Text fontSize="sm" fontWeight="medium" noOfLines={1} color="gray.700">
         {form.label}
       </Text>
       {form.isConnected === false && (
-        <Text
-          textStyle="caption-1"
-          color="gray.400"
-          flexShrink={0}
-          whiteSpace="nowrap"
-        >
+        <Text fontSize="sm" color="gray.400" flexShrink={0} whiteSpace="nowrap">
           · not connected
         </Text>
       )}
@@ -185,6 +188,8 @@ export default function PromptInput({
     // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
+  const shownPlaceholder = isStreaming ? STREAMING_PLACEHOLDER : placeholder
+
   // The resize handler above only fires on typed input, but a long
   // placeholder wraps onto multiple lines too — without this, the fixed
   // single-row height overflows and shows a spurious scrollbar. Measure the
@@ -196,10 +201,10 @@ export default function PromptInput({
       return
     }
     const original = el.value
-    el.value = placeholder
+    el.value = shownPlaceholder
     handleResize({ currentTarget: el } as FormEvent<HTMLTextAreaElement>)
     el.value = original
-  }, [placeholder, input])
+  }, [shownPlaceholder, input])
 
   // Builds the combined Q:/A: message from an explicit answers map (rather
   // than reading `selectedAnswers` state) since state from the same tick
@@ -357,7 +362,7 @@ export default function PromptInput({
         bg="white"
         border="1px"
         borderColor="gray.200"
-        borderRadius="16px"
+        borderRadius={COMPOSER_BORDER_RADIUS}
         boxShadow="0 1px 2px rgba(31, 41, 55, 0.04), 0 4px 16px rgba(31, 41, 55, 0.08)"
         p={2}
         w="full"
@@ -370,7 +375,7 @@ export default function PromptInput({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyPress}
-            placeholder={placeholder}
+            placeholder={shownPlaceholder}
             w="full"
             resize="none"
             border="none"
@@ -407,7 +412,7 @@ export default function PromptInput({
           />
         </Flex>
 
-        <Flex px={2} pb={1} pt={1} align="center" gap={2}>
+        <Flex px={1} pb={1} pt={1} align="center" gap={2}>
           {showChipsRow &&
             (attachedForm?.isConnected ? (
               <FormChip form={attachedForm} />
@@ -424,29 +429,13 @@ export default function PromptInput({
               <FormChip form={attachedForm} />
             ) : null)}
 
-          <Flex ml="auto" pr={1} align="center" flexShrink={0}>
-            {isStreaming ? (
-              <Icon
-                as={FaCircleStop}
-                fontSize="24px"
-                color="red.500"
-                cursor="pointer"
-                onClick={cancelStream}
-                _hover={{ color: 'red.600' }}
-              />
-            ) : (
-              <Icon
-                as={FaArrowCircleUp}
-                fontSize="24px"
-                color={
-                  input?.trim()
-                    ? 'primary.500'
-                    : 'interaction.support.disabled-content'
-                }
-                onClick={handleSubmit}
-                cursor={input?.trim() ? 'pointer' : 'default'}
-              />
-            )}
+          <Flex ml="auto" alignSelf="flex-end" flexShrink={0}>
+            <SendButton
+              onClick={handleSubmit}
+              isDisabled={!input?.trim()}
+              isStreaming={isStreaming}
+              onStop={cancelStream}
+            />
           </Flex>
         </Flex>
       </Flex>

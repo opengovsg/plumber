@@ -64,3 +64,6 @@ export const AI_BUILDER_INLINE_CONNECT_APP_KEYS = [
 
 export type AiBuilderInlineConnectAppKey =
   (typeof AI_BUILDER_INLINE_CONNECT_APP_KEYS)[number]
+
+// Concentric with the 36px pills inside the composer, which sit 12px from its edge.
+export const COMPOSER_BORDER_RADIUS = '30px'
