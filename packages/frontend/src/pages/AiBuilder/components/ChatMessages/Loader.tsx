@@ -15,38 +15,90 @@ const SHAPES = [
 // A round stroke softens every corner by the same radius.
 const CORNER_STROKE = 2.8
 
-// The stagger is long enough for the shapes to read as a wave, with a short rest before it repeats.
-const CYCLE = '1.5s'
-const STAGGER_S = 0.18
+const CYCLE_MS = 3000
+const STAGGER_MS = 180
 
-// Equal rise and fall reads as gravity. A small rebound keeps the landing from feeling stiff.
-const hop = keyframes`
-  0% { translate: 0 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
-  20% { translate: 0 -8px; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
-  40% { translate: 0 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
-  47% { translate: 0 -1.5px; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
-  54%, 100% { translate: 0 0; }
-`
+const EASE_OUT = 'cubic-bezier(0.33, 1, 0.68, 1)'
+const EASE_IN = 'cubic-bezier(0.32, 0, 0.67, 0)'
+const SPIN_EASE = 'cubic-bezier(0.3, 0, 0.3, 1)'
+const SETTLE_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
 
-// The turn starts on take-off and overshoots at contact, then settles.
-const spin = keyframes`
-  0% { rotate: 0deg; animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
-  40% { rotate: calc(var(--roll) + 6deg); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-  54%, 100% { rotate: var(--roll); }
-`
+type Point = [timeMs: number, value: string, easing?: string]
 
-const squash = keyframes`
-  0%, 38% { scale: 1; }
-  41% { scale: 1.1 0.88; }
-  48% { scale: 0.97 1.03; }
-  56%, 100% { scale: 1; }
-`
+function toKeyframes(property: string, points: Point[]) {
+  const frames = points
+    .map(([time, value, easing]) => {
+      const percent = ((time / CYCLE_MS) * 100).toFixed(2)
+      const timing = easing ? ` animation-timing-function: ${easing};` : ''
+      return `${percent}% { ${property}: ${value};${timing} }`
+    })
+    .join('\n')
+  return keyframes`${frames}`
+}
 
-// Reduced motion keeps a sense of progress without movement.
+// One hop: equal rise and fall read as gravity, and a small rebound softens the landing.
+function hopPoints(start: number): Point[] {
+  return [
+    [start, '0 0', EASE_OUT],
+    [start + 300, '0 -8px', EASE_IN],
+    [start + 600, '0 0', EASE_OUT],
+    [start + 705, '0 -1.5px', EASE_IN],
+    [start + 810, '0 0'],
+  ]
+}
+
+function spinPoints(start: number, from: string, to: string): Point[] {
+  const overshoot = to === '0deg' ? '-6deg' : `calc(${to} + 6deg)`
+  return [
+    [start, from, SPIN_EASE],
+    [start + 600, overshoot, SETTLE_EASE],
+    [start + 810, to],
+  ]
+}
+
+function squashPoints(start: number): Point[] {
+  return [
+    [start + 570, '1'],
+    [start + 615, '1.1 0.88'],
+    [start + 720, '0.97 1.03'],
+    [start + 840, '1'],
+  ]
+}
+
+// The wave rolls forward from the first shape, then back from the last, so each shape returns to rest.
+function buildTracks(index: number) {
+  const forward = index * STAGGER_MS
+  const backward = CYCLE_MS / 2 + (SHAPES.length - 1 - index) * STAGGER_MS
+  return [
+    toKeyframes('translate', [
+      [0, '0 0'],
+      ...hopPoints(forward),
+      ...hopPoints(backward),
+      [CYCLE_MS, '0 0'],
+    ]),
+    toKeyframes('rotate', [
+      [0, '0deg'],
+      ...spinPoints(forward, '0deg', 'var(--roll)'),
+      ...spinPoints(backward, 'var(--roll)', '0deg'),
+      [CYCLE_MS, '0deg'],
+    ]),
+    toKeyframes('scale', [
+      [0, '1'],
+      ...squashPoints(forward),
+      ...squashPoints(backward),
+      [CYCLE_MS, '1'],
+    ]),
+  ]
+}
+
+const SHAPE_TRACKS = SHAPES.map((_, index) => buildTracks(index))
+
+// Shown where the roll can't run, or the user prefers less motion.
 const pulse = keyframes`
   0%, 100% { opacity: 0.45; }
   30% { opacity: 1; }
 `
+const PULSE_CYCLE = '1.5s'
 
 export default function Loader() {
   return (
@@ -59,33 +111,38 @@ export default function Loader() {
       color="gray.400"
       aria-hidden
     >
-      {SHAPES.map(({ d, roll: angle }, index) => (
-        <Box
-          key={d}
-          as="svg"
-          viewBox="0 0 16 16"
-          boxSize="16px"
-          overflow="visible"
-          transformOrigin="center"
-          animation={[hop, spin, squash]
-            .map((track) => `${track} ${CYCLE} ${index * STAGGER_S}s infinite`)
-            .join(', ')}
-          sx={{
-            '--roll': angle,
-            '@media (prefers-reduced-motion: reduce)': {
-              animation: `${pulse} ${CYCLE} ease-in-out ${index * STAGGER_S}s infinite`,
-            },
-          }}
-        >
-          <path
-            d={d}
-            fill="currentColor"
-            stroke="currentColor"
-            strokeWidth={CORNER_STROKE}
-            strokeLinejoin="round"
-          />
-        </Box>
-      ))}
+      {SHAPES.map(({ d, roll: angle }, index) => {
+        const fadeAnimation = `${pulse} ${PULSE_CYCLE} ease-in-out ${(index * STAGGER_MS) / 1000}s infinite`
+        return (
+          <Box
+            key={d}
+            as="svg"
+            viewBox="0 0 16 16"
+            boxSize="16px"
+            overflow="visible"
+            transformOrigin="center"
+            animation={SHAPE_TRACKS[index]
+              .map((track) => `${track} ${CYCLE_MS}ms infinite`)
+              .join(', ')}
+            sx={{
+              '--roll': angle,
+              // Browsers before Chrome 104 can't run the roll, so they get the fade too.
+              '@supports not (rotate: 0deg)': { animation: fadeAnimation },
+              '@media (prefers-reduced-motion: reduce)': {
+                animation: fadeAnimation,
+              },
+            }}
+          >
+            <path
+              d={d}
+              fill="currentColor"
+              stroke="currentColor"
+              strokeWidth={CORNER_STROKE}
+              strokeLinejoin="round"
+            />
+          </Box>
+        )
+      })}
     </Box>
   )
 }

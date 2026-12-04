@@ -8,8 +8,11 @@ import {
   useState,
 } from 'react'
 import type { IconType } from 'react-icons'
-import { FaExclamationTriangle } from 'react-icons/fa'
-import { LuChevronLeft, LuChevronRight } from 'react-icons/lu'
+import {
+  FaChevronLeft,
+  FaChevronRight,
+  FaExclamationTriangle,
+} from 'react-icons/fa'
 
 import { type ClarificationQuestion } from '@/hooks/useChatStream'
 import { COMPOSER_BORDER_RADIUS } from '@/pages/AiBuilder/constants'
@@ -46,7 +49,7 @@ function PagerButton({
       aria-label={label}
       align="center"
       justify="center"
-      boxSize="28px"
+      boxSize="24px"
       borderRadius="full"
       color={isDisabled ? 'gray.300' : 'gray.600'}
       cursor={isDisabled ? 'default' : 'pointer'}
@@ -55,7 +58,7 @@ function PagerButton({
       disabled={isDisabled}
       onClick={onClick}
     >
-      <Icon as={icon} boxSize="16px" />
+      <Icon as={icon} boxSize="10px" />
     </Flex>
   )
 }
@@ -136,44 +139,50 @@ export default function ChoicePicker({
         p={5}
         w="full"
       >
-        {isMulti && (
-          <Flex justify="space-between" align="center" mb={2}>
-            <Text textStyle="caption-1" fontWeight={600} color="gray.600">
-              Question {currentQuestionIdx + 1} of {clarification.length}
+        <Flex justify="space-between" align="flex-start" mb={3}>
+          <Flex align="flex-start" gap={2}>
+            {isWarning && (
+              <Icon
+                as={FaExclamationTriangle}
+                color="red.500"
+                fontSize="16px"
+                flexShrink={0}
+                mt="3px"
+              />
+            )}
+            <Text
+              fontWeight={isWarning ? 'semibold' : 'medium'}
+              color={isWarning ? undefined : 'base.content.strong'}
+            >
+              {currentQ.question}
             </Text>
-            <Flex gap={1}>
+          </Flex>
+          {isMulti && (
+            <Flex align="center" gap={0.5} ml={3} mt="-2px" flexShrink={0}>
               <PagerButton
-                icon={LuChevronLeft}
+                icon={FaChevronLeft}
                 label="Previous question"
                 isDisabled={!canGoBack || isStreaming}
                 onClick={onBack}
               />
+              <Text
+                textStyle="subhead-2"
+                fontWeight={500}
+                color="gray.600"
+                whiteSpace="nowrap"
+                sx={{ fontVariantNumeric: 'tabular-nums' }}
+                aria-live="polite"
+              >
+                {currentQuestionIdx + 1} of {clarification.length}
+              </Text>
               <PagerButton
-                icon={LuChevronRight}
+                icon={FaChevronRight}
                 label="Next question"
                 isDisabled={!canGoNext || isStreaming}
                 onClick={onNext}
               />
             </Flex>
-          </Flex>
-        )}
-
-        <Flex align="flex-start" gap={2} mb={3}>
-          {isWarning && (
-            <Icon
-              as={FaExclamationTriangle}
-              color="red.500"
-              fontSize="16px"
-              flexShrink={0}
-              mt="3px"
-            />
           )}
-          <Text
-            fontWeight={isWarning ? 'semibold' : 'medium'}
-            color={isWarning ? undefined : 'base.content.strong'}
-          >
-            {currentQ.question}
-          </Text>
         </Flex>
 
         {currentQ.options.length > 0 && (

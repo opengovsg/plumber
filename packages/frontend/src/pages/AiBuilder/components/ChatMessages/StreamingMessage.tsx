@@ -14,7 +14,7 @@ interface StreamingMessageProps {
 export const WorkingIndicator = ({ label }: { label: string }) => (
   <Flex gap={2} w="full" alignItems="center" role="status">
     <Loader />
-    <Text as="span" textStyle="subhead-2" fontWeight={500} color="gray.600">
+    <Text as="span" textStyle="subhead-2" fontWeight={400} color="gray.600">
       {label}
     </Text>
   </Flex>
@@ -33,7 +33,7 @@ const StreamingMessage = ({
           </ChakraStreamdown>
           {showWorkingIndicator && (
             <Box mt={2}>
-              <WorkingIndicator label="Working" />
+              <WorkingIndicator label="Working…" />
             </Box>
           )}
         </Box>
@@ -41,7 +41,7 @@ const StreamingMessage = ({
     )
   }
 
-  return <WorkingIndicator label="Thinking" />
+  return <WorkingIndicator label="Thinking…" />
 }
 
 export default StreamingMessage
