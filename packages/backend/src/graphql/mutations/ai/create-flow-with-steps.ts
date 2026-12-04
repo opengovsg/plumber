@@ -7,6 +7,7 @@ import { getAllLdFlags, getRestrictedAppKeys } from '@/helpers/launch-darkly'
 import logger from '@/helpers/logger'
 import Flow from '@/models/flow'
 import { createStepAiBuilderConfig } from '@/services/mcp/step-ai-builder-config'
+import { prepareStepParametersForSave } from '@/services/step-definition'
 
 import { MutationResolvers } from '../../__generated__/types.generated'
 import { getActionStepsSchema } from './schemas/action-steps-schema'
@@ -77,6 +78,28 @@ const createFlowWithSteps: NonNullable<
     throw new Error('Pipe contains invalid action steps')
   }
 
+  const normalizedActionSteps = validatedActions.data.map(
+    (actionStep, index) => ({
+      ...steps[index + 1],
+      ...actionStep,
+    }),
+  )
+  // Keep the first step as the trigger; only action steps are rehydrated from validatedActions.
+  const normalizedSteps = [steps[0], ...normalizedActionSteps].map(
+    (step: IStep) => ({
+      ...step,
+      parameters:
+        step.appKey && step.key
+          ? prepareStepParametersForSave(
+              step.appKey,
+              step.key,
+              step.type,
+              step.parameters || {},
+            )
+          : step.parameters,
+    }),
+  )
+
   return Flow.transaction(async (trx) => {
     const flow = await context.currentUser.$relatedQuery('flows', trx).insert({
       name: trimmedFlowName,
@@ -94,14 +117,6 @@ const createFlowWithSteps: NonNullable<
       },
     })
 
-    const normalizedActionSteps = validatedActions.data.map(
-      (actionStep, index) => ({
-        ...steps[index + 1],
-        ...actionStep,
-      }),
-    )
-    // Keep the first step as the trigger; only action steps are rehydrated from validatedActions.
-    const normalizedSteps = [steps[0], ...normalizedActionSteps]
     const stepsToInsert = normalizedSteps.map((step: IStep) => {
       return {
         version: getStepVersion(step.appKey, step.key),

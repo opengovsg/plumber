@@ -5,6 +5,7 @@ import { NotFoundError } from 'objection'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
+import { MAX_EMAIL_ATTACHMENT_COUNT } from '@/apps/postman/common/constants'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import createStep from '@/graphql/mutations/create-step'
 import Flow from '@/models/flow'
@@ -174,6 +175,44 @@ describe('createStep mutation integration tests', async () => {
     ])
     // Also, check the ordering.
     expect(steps.map((step) => step.position)).toEqual([1, 2, 3, 4])
+  })
+
+  it('saves a null attachment field as an empty list', async () => {
+    const newStep = await createStep(
+      {},
+      {
+        input: {
+          ...genericNewStepParams.input,
+          parameters: { subject: 'hi', attachments: null },
+        },
+      },
+      context,
+    )
+
+    expect(newStep!.parameters).toMatchObject({
+      subject: 'hi',
+      attachments: [],
+    })
+  })
+
+  it('rejects more attachments than the email step allows', async () => {
+    await expect(
+      createStep(
+        {},
+        {
+          input: {
+            ...genericNewStepParams.input,
+            parameters: {
+              attachments: Array(MAX_EMAIL_ATTACHMENT_COUNT + 1).fill(
+                's3:b:1/a.pdf',
+              ),
+            },
+          },
+        },
+        context,
+      ),
+    ).rejects.toThrow(BadUserInputError)
+    expect(await testFlow.$relatedQuery('steps')).toHaveLength(3)
   })
 
   it('should not shift steps if the previous step is the last step', async () => {
