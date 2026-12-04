@@ -3,7 +3,7 @@ import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { describe, it } from 'node:test'
 
-import { loadViews, parseManifest } from './manifest.mjs'
+import { loadViews, parseManifest, selectViews } from './manifest.mjs'
 
 const TOOL_DIR = path.join(import.meta.dirname, '..')
 
@@ -45,5 +45,22 @@ describe('the committed views', () => {
     for (const v of views) {
       assert.ok(v.sql.length > 0, `${v.name}.sql is empty`)
     }
+  })
+})
+
+describe('selectViews', () => {
+  const views = [view(), view({ name: 'plumber_other' })]
+
+  it('keeps every view without --only, even when there are none', () => {
+    assert.deepEqual(selectViews(views, undefined), views)
+    assert.deepEqual(selectViews([], undefined), [])
+  })
+
+  it('keeps the named view, and rejects a name the manifest lacks', () => {
+    assert.deepEqual(selectViews(views, 'plumber_other'), [views[1]])
+    assert.throws(
+      () => selectViews(views, 'plumber_missing'),
+      /No view named plumber_missing/,
+    )
   })
 })

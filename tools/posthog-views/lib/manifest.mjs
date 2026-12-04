@@ -53,3 +53,14 @@ export async function loadViews(dir) {
     })),
   )
 }
+
+export function selectViews(views, only) {
+  if (only === undefined) {
+    return views
+  }
+  const selected = views.filter((view) => view.name === only)
+  if (selected.length === 0) {
+    throw new Error(`No view named ${only} in views.json`)
+  }
+  return selected
+}

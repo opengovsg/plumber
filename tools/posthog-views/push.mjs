@@ -1,5 +1,5 @@
 import { parsePushArgs } from './lib/args.mjs'
-import { loadViews } from './lib/manifest.mjs'
+import { loadViews, selectViews } from './lib/manifest.mjs'
 import { planViews } from './lib/plan.mjs'
 import { buildApi } from './lib/posthog-api.mjs'
 
@@ -20,11 +20,10 @@ async function main() {
     throw new Error(USAGE)
   }
 
-  const desired = (await loadViews(import.meta.dirname)).filter(
-    (view) => values.only === undefined || view.name === values.only,
-  )
+  const desired = selectViews(await loadViews(import.meta.dirname), values.only)
   if (desired.length === 0) {
-    throw new Error(`No view named ${values.only} in views.json`)
+    print('views.json has no views.')
+    return
   }
 
   const api = buildApi({
