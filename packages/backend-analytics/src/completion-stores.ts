@@ -27,7 +27,9 @@ function isMissingFile(err: unknown): boolean {
 export function s3CompletionStore(
   s3Client: S3Client,
   bucket: string,
+  signal?: AbortSignal,
 ): CompletionStore {
+  const options = { abortSignal: signal }
   return {
     list: async (prefix) => {
       const objects: StoredObject[] = []
@@ -39,6 +41,7 @@ export function s3CompletionStore(
             Prefix: prefix,
             ContinuationToken: token,
           }),
+          options,
         )
         for (const { Key, LastModified } of page.Contents ?? []) {
           if (Key && LastModified) {
@@ -53,6 +56,7 @@ export function s3CompletionStore(
       try {
         const object = await s3Client.send(
           new GetObjectCommand({ Bucket: bucket, Key: key }),
+          options,
         )
         const bytes = await object.Body?.transformToByteArray()
         return bytes ? Buffer.from(bytes) : null
@@ -67,6 +71,7 @@ export function s3CompletionStore(
       try {
         const head = await s3Client.send(
           new HeadObjectCommand({ Bucket: bucket, Key: key }),
+          options,
         )
         return head.LastModified ?? null
       } catch (err) {

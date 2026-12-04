@@ -75,11 +75,12 @@ async function main(): Promise<void> {
   // Runs last, so it reads every completion file the other exports wrote tonight.
   const statusExported = await runBoundedExport({
     event: 'analytics.pipeline_status',
-    run: () =>
+    run: (signal) =>
       exportPipelineStatus({
         s3Client: archiveS3Client,
         appEnv: archivalConfig.appEnv,
         bucket: archivalConfig.analyticsBucket,
+        signal,
       }),
     deadlineMs: PIPELINE_STATUS_DEADLINE_MS,
     stop: controller.signal,

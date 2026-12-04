@@ -53,7 +53,11 @@ export const EXPORT_APP_ENVS: ReadonlySet<string> = new Set(['prod', 'staging'])
 
 export type SilverSink = (key: string, body: Buffer) => Promise<void>
 
-export function s3Sink(s3Client: S3Client, bucket: string): SilverSink {
+export function s3Sink(
+  s3Client: S3Client,
+  bucket: string,
+  signal?: AbortSignal,
+): SilverSink {
   return async (key, body) => {
     await s3Client.send(
       new PutObjectCommand({
@@ -64,6 +68,7 @@ export function s3Sink(s3Client: S3Client, bucket: string): SilverSink {
           ? 'application/json'
           : 'application/vnd.apache.parquet',
       }),
+      { abortSignal: signal },
     )
   }
 }

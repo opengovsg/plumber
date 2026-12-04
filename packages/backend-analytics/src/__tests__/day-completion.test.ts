@@ -163,6 +163,24 @@ describe('loadJobState', () => {
     ).toEqual([done('2026-09-01')])
     expect(read).not.toHaveBeenCalled()
   })
+
+  it('checks completions older than the coverage window when asked', async () => {
+    const store = memoryStore({
+      [output('2026-09-01')]: { at: '2026-11-05T03:00:00Z' },
+      [marker('2026-09-01', 1)]: {
+        at: '2026-09-02T01:00:00Z',
+        body: { outputs: [output('2026-09-01')] },
+      },
+    })
+
+    expect(
+      (
+        await loadJobState(store, 'mutation_log', '2026-11-10', {
+          checkAll: true,
+        })
+      ).completions,
+    ).toEqual([])
+  })
 })
 
 describe('planDays', () => {

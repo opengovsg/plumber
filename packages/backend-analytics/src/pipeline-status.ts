@@ -104,8 +104,10 @@ export async function readPipelineStatus(
   }
   const rows: PipelineStatusRow[] = []
   for (const job of [...jobs].sort()) {
-    // The exporters' own check drops a completion file whose outputs changed after it, such as a rewrite that stopped part-way.
-    const state = await loadJobState(store, job, previousSgtDay(checkedAt))
+    // IMPORTANT: check every completion file. A backfill can overwrite a day older than the coverage window and stop before its new completion file.
+    const state = await loadJobState(store, job, previousSgtDay(checkedAt), {
+      checkAll: true,
+    })
     if (state.completions.length === 0 && !state.startDay) {
       continue
     }
@@ -126,15 +128,19 @@ interface WritePipelineStatusParams {
   sink: SilverSink
   store: CompletionStore
   now?: Date
+  signal?: AbortSignal
 }
 
 export async function writePipelineStatus({
   sink,
   store,
   now = new Date(),
+  signal,
 }: WritePipelineStatusParams): Promise<void> {
   const rows = await readPipelineStatus(store, now)
   const key = buildSilverKey(PIPELINE_STATUS_TABLE)
+  // Archival stops waiting at the deadline, so a late read must not then replace the snapshot.
+  signal?.throwIfAborted()
   await sink(key, encodeSilverTable({ columns: PIPELINE_STATUS_COLUMNS }, rows))
   logger.info({
     event: 'analytics.pipeline_status.written',
@@ -152,6 +158,7 @@ interface ExportPipelineStatusParams {
   appEnv: string
   bucket: string | undefined
   now?: Date
+  signal?: AbortSignal
 }
 
 /**
@@ -164,6 +171,7 @@ export async function exportPipelineStatus({
   appEnv,
   bucket,
   now,
+  signal,
 }: ExportPipelineStatusParams): Promise<void> {
   if (!EXPORT_APP_ENVS.has(appEnv)) {
     logger.info({ event: 'analytics.pipeline_status.skipped', appEnv })
@@ -173,8 +181,9 @@ export async function exportPipelineStatus({
     throw new Error(`ANALYTICS_BUCKET must be set in ${appEnv}`)
   }
   await writePipelineStatus({
-    sink: s3Sink(s3Client, bucket),
-    store: s3CompletionStore(s3Client, bucket),
+    sink: s3Sink(s3Client, bucket, signal),
+    store: s3CompletionStore(s3Client, bucket, signal),
     now,
+    signal,
   })
 }

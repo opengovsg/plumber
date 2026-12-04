@@ -111,15 +111,19 @@ async function isCurrent(
   return modified.every((date) => date !== null && date <= writtenAt)
 }
 
+// Bounds the S3 reads in flight when a job has years of completion files.
+const CHECK_CONCURRENCY = 16
+
 /**
  * Reads a job's completion files and drops each one whose outputs changed after it was written.
  *
- * Only files in the coverage window, plus the latest full copy, are checked, so the reads stay bounded.
+ * By default only files in the coverage window, plus the latest full copy, are checked, so the reads stay bounded.
  */
 export async function loadJobState(
   store: CompletionStore,
   job: string,
   yesterday: string,
+  { checkAll = false }: { checkAll?: boolean } = {},
 ): Promise<JobState> {
   const objects = await store.list(completionPrefix(job))
   const state = readJobState(objects.map((object) => object.key))
@@ -128,21 +132,30 @@ export async function loadJobState(
   )
   const checkFrom = addSgtDays(yesterday, -(COVERAGE_DAYS - 1))
   const lastFull = latestFullCopy(state.completions)
-  const completions: DayCompletion[] = []
-  for (const completion of state.completions) {
+  const keep = async (completion: DayCompletion): Promise<boolean> => {
+    if (!checkAll && completion.day < checkFrom && completion !== lastFull) {
+      return true
+    }
     const key = completionKey(job, completion)
     const written = writtenAt.get(key)
-    const checked = completion.day >= checkFrom || completion === lastFull
-    if (!checked || (written && (await isCurrent(store, key, written)))) {
-      completions.push(completion)
-    } else {
+    return written !== undefined && (await isCurrent(store, key, written))
+  }
+  const completions: DayCompletion[] = []
+  for (let i = 0; i < state.completions.length; i += CHECK_CONCURRENCY) {
+    const batch = state.completions.slice(i, i + CHECK_CONCURRENCY)
+    const kept = await Promise.all(batch.map(keep))
+    batch.forEach((completion, j) => {
+      if (kept[j]) {
+        completions.push(completion)
+        return
+      }
       logger.warn({
         event: 'analytics.export.completion.outdated',
         job,
         day: completion.day,
         version: completion.version,
       })
-    }
+    })
   }
   return { ...state, completions }
 }

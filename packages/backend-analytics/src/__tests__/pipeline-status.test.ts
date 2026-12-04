@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, utimes } from 'node:fs/promises'
+import { access, mkdtemp, readFile, rm, utimes } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -19,6 +19,7 @@ import {
   toPipelineStatusRow,
   writePipelineStatus,
 } from '../pipeline-status'
+import { addSgtDays } from '../sgt-day'
 
 vi.mock('../logger')
 
@@ -145,6 +146,51 @@ describe('pipeline status files', () => {
       ['flow_step', '2026-11-30', null],
       ['mutation_log', '2026-11-30', '2026-11-27'],
     ])
+  })
+
+  it('ends history after a day older than the coverage window that a rewrite left outdated', async () => {
+    const sink = localDirSink(dir)
+    const outdated = '2026-10-15'
+    const output = `bronze/execution_backfill/day=${outdated}.parquet`
+    await sink(output, Buffer.from('parquet'))
+    for (let d = '2026-10-10'; d <= '2026-11-30'; d = addSgtDays(d, 1)) {
+      const outputs = d === outdated ? [output] : []
+      await sink(
+        completionKey('execution_backfill', day(d)),
+        Buffer.from(JSON.stringify({ outputs })),
+      )
+    }
+    const later = new Date(Date.now() + 60_000)
+    await utimes(path.join(dir, output), later, later)
+
+    const rows = await readPipelineStatus(
+      localDirCompletionStore(dir),
+      CHECKED_AT,
+    )
+
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        table_name: 'execution_backfill',
+        history_from: '2026-10-16',
+      }),
+    )
+  })
+
+  it('does not write the rows once the export is aborted', async () => {
+    const controller = new AbortController()
+    controller.abort()
+
+    await expect(
+      writePipelineStatus({
+        sink: localDirSink(dir),
+        store: localDirCompletionStore(dir),
+        now: CHECKED_AT,
+        signal: controller.signal,
+      }),
+    ).rejects.toThrow()
+    await expect(
+      access(path.join(dir, 'silver/pipeline_status/current.parquet')),
+    ).rejects.toThrow()
   })
 
   it('writes the rows to silver for PostHog', async () => {
