@@ -1,73 +1,50 @@
-import type { NextFunction, Request, Response } from 'express'
-import { RateLimiterRes } from 'rate-limiter-flexible'
+import type { Request, Response } from 'express'
+import { RateLimiterRedis, RateLimiterRes } from 'rate-limiter-flexible'
+import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { logger } from '@/helpers/logger'
+import User from '@/models/user'
+import { buildExpressResponse } from '@/test/express-response'
+import { runExpressMiddleware } from '@/test/run-express-middleware'
 
 import { rateLimitApi } from '../../middleware/rate-limit'
 
-const mocks = vi.hoisted(() => ({
-  rateLimiterRedis: {
-    consume: vi.fn(),
-  },
-  logger: {
-    warn: vi.fn(),
-    error: vi.fn(),
-  },
-  createRedisClient:
-    vi.fn<(typeof import('@/config/redis'))['createRedisClient']>(),
-}))
-
-vi.mock(import('rate-limiter-flexible'), async (importOriginal) => {
-  const actual = await importOriginal<typeof import('rate-limiter-flexible')>()
-
-  return {
-    ...actual,
-    RateLimiterRedis: vi.fn(
-      class {
-        consume = mocks.rateLimiterRedis.consume
-      },
-    ),
-  }
-})
-
-vi.mock(import('@/helpers/logger'), () => ({
-  default: mocks.logger,
-}))
-
-vi.mock(import('@/config/redis'), () => ({
-  createRedisClient: mocks.createRedisClient,
-  REDIS_DB_INDEX: {
-    RATE_LIMIT: 'rate-limit',
-  },
-}))
+const setRemoteAddress = (req: Request, remoteAddress: string) => {
+  Object.defineProperty(req.socket, 'remoteAddress', {
+    value: remoteAddress,
+    configurable: true,
+  })
+}
 
 describe('Rate Limiting Middleware', () => {
-  let mockReq: Partial<Request>
-  let mockRes: Partial<Response>
-  let mockNext: NextFunction
+  let mockReq: Request
+  let mockRes: Response
+  let resStatus: MockInstance<Response['status']>
+  let resJson: MockInstance<Response['json']>
+  let consume: MockInstance<RateLimiterRedis['consume']>
+  let logWarn: MockInstance<typeof logger.warn>
+  let logError: MockInstance<typeof logger.error>
 
   beforeEach(() => {
-    mockReq = {
-      headers: {},
-      socket: {
-        remoteAddress: '127.0.0.1',
-      } as any,
-      context: {
-        currentUser: {
-          id: 'test-user-id',
-          email: 'test@plumber.gov.sg',
-        } as any,
-        isAdminOperation: false,
-      } as any,
+    mockRes = buildExpressResponse()
+    mockReq = mockRes.req
+    setRemoteAddress(mockReq, '127.0.0.1')
+    mockReq.context = {
+      req: mockReq,
+      res: mockRes,
+      currentUser: User.fromDatabaseJson({
+        id: 'test-user-id',
+        email: 'test@plumber.gov.sg',
+      }),
+      isAdminOperation: false,
     }
 
-    mockRes = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as Partial<Response>
-
-    mockNext = vi.fn()
-
-    vi.clearAllMocks()
+    resStatus = vi.spyOn(mockRes, 'status')
+    resJson = vi.spyOn(mockRes, 'json')
+    consume = vi.spyOn(RateLimiterRedis.prototype, 'consume')
+    logWarn = vi.spyOn(logger, 'warn').mockReturnValue(logger)
+    logError = vi.spyOn(logger, 'error').mockReturnValue(logger)
   })
 
   afterEach(() => {
@@ -77,50 +54,42 @@ describe('Rate Limiting Middleware', () => {
 
   describe(rateLimitApi, () => {
     it('should allow request when under rate limit', async () => {
-      mocks.rateLimiterRedis.consume.mockResolvedValueOnce({})
+      const outcome = await runExpressMiddleware(rateLimitApi, mockReq, mockRes)
 
-      await rateLimitApi(mockReq as Request, mockRes as Response, mockNext)
-
-      expect(mocks.rateLimiterRedis.consume).toHaveBeenCalledWith(
-        'test-user-id',
-      )
-      expect(mockNext).toHaveBeenCalledOnce()
-      expect(mockRes.status).not.toHaveBeenCalled()
+      expect(consume).toHaveBeenCalledWith('test-user-id')
+      expect(outcome).toStrictEqual({ nextCalls: 1, nextErrors: [] })
+      expect(resStatus).not.toHaveBeenCalled()
     })
 
     it('should use user ID for rate limiting when user is authenticated', async () => {
-      mocks.rateLimiterRedis.consume.mockResolvedValueOnce({})
+      const outcome = await runExpressMiddleware(rateLimitApi, mockReq, mockRes)
 
-      await rateLimitApi(mockReq as Request, mockRes as Response, mockNext)
-
-      expect(mocks.rateLimiterRedis.consume).toHaveBeenCalledWith(
-        'test-user-id',
-      )
-      expect(mockNext).toHaveBeenCalledOnce()
+      expect(consume).toHaveBeenCalledWith('test-user-id')
+      expect(outcome).toStrictEqual({ nextCalls: 1, nextErrors: [] })
     })
 
     it('should use IP address when user is not authenticated', async () => {
       mockReq.context = {
+        req: mockReq,
+        res: mockRes,
         currentUser: null,
         isAdminOperation: false,
-      } as any
-      mockReq.socket = {
-        remoteAddress: '192.168.1.1',
-      } as any
+      }
+      setRemoteAddress(mockReq, '192.168.1.1')
 
-      mocks.rateLimiterRedis.consume.mockResolvedValueOnce({})
+      const outcome = await runExpressMiddleware(rateLimitApi, mockReq, mockRes)
 
-      await rateLimitApi(mockReq as Request, mockRes as Response, mockNext)
-
-      expect(mocks.rateLimiterRedis.consume).toHaveBeenCalledWith('192.168.1.1')
-      expect(mockNext).toHaveBeenCalledOnce()
+      expect(consume).toHaveBeenCalledWith('192.168.1.1')
+      expect(outcome).toStrictEqual({ nextCalls: 1, nextErrors: [] })
     })
 
     it('should key off cf-connecting-ip when the request is proxied through Cloudflare', async () => {
       mockReq.context = {
+        req: mockReq,
+        res: mockRes,
         currentUser: null,
         isAdminOperation: false,
-      } as any
+      }
       // 173.245.48.1 is the Cloudflare edge appended by the ALB (orange cloud),
       // so cf-connecting-ip is authoritative; the X-Forwarded-For junk is ignored.
       mockReq.headers = {
@@ -128,14 +97,10 @@ describe('Rate Limiting Middleware', () => {
         'x-forwarded-for': '198.51.100.99, 173.245.48.1',
       }
 
-      mocks.rateLimiterRedis.consume.mockResolvedValueOnce({})
+      const outcome = await runExpressMiddleware(rateLimitApi, mockReq, mockRes)
 
-      await rateLimitApi(mockReq as Request, mockRes as Response, mockNext)
-
-      expect(mocks.rateLimiterRedis.consume).toHaveBeenCalledWith(
-        '203.0.113.42',
-      )
-      expect(mockNext).toHaveBeenCalledOnce()
+      expect(consume).toHaveBeenCalledWith('203.0.113.42')
+      expect(outcome).toStrictEqual({ nextCalls: 1, nextErrors: [] })
     })
 
     it('should return 429 when rate limit is exceeded', async () => {
@@ -143,16 +108,16 @@ describe('Rate Limiting Middleware', () => {
         msBeforeNext: 5000,
       })
 
-      mocks.rateLimiterRedis.consume.mockRejectedValueOnce(rateLimitError)
+      consume.mockRejectedValueOnce(rateLimitError)
 
-      await rateLimitApi(mockReq as Request, mockRes as Response, mockNext)
+      const outcome = await runExpressMiddleware(rateLimitApi, mockReq, mockRes)
 
-      expect(mockRes.status).toHaveBeenCalledWith(429)
-      expect(mockRes.json).toHaveBeenCalledWith({
+      expect(resStatus).toHaveBeenCalledWith(429)
+      expect(resJson).toHaveBeenCalledWith({
         error: 'Too many requests',
         message: 'Rate limit exceeded. Please try again later.',
       })
-      expect(mockNext).not.toHaveBeenCalled()
+      expect(outcome).toStrictEqual({ nextCalls: 0, nextErrors: [] })
     })
 
     it('should log rate limit violations', async () => {
@@ -160,11 +125,11 @@ describe('Rate Limiting Middleware', () => {
         msBeforeNext: 3000,
       })
 
-      mocks.rateLimiterRedis.consume.mockRejectedValueOnce(rateLimitError)
+      consume.mockRejectedValueOnce(rateLimitError)
 
-      await rateLimitApi(mockReq as Request, mockRes as Response, mockNext)
+      await runExpressMiddleware(rateLimitApi, mockReq, mockRes)
 
-      expect(mocks.logger.warn).toHaveBeenCalledWith(
+      expect(logWarn).toHaveBeenCalledWith(
         'API endpoint rate limited',
         expect.objectContaining({
           event: 'api-rate-limited',
@@ -176,34 +141,32 @@ describe('Rate Limiting Middleware', () => {
 
     it('should handle errors gracefully and continue', async () => {
       const genericError = new Error('Redis connection failed')
-      mocks.rateLimiterRedis.consume.mockRejectedValueOnce(genericError)
+      consume.mockRejectedValueOnce(genericError)
 
-      await rateLimitApi(mockReq as Request, mockRes as Response, mockNext)
+      const outcome = await runExpressMiddleware(rateLimitApi, mockReq, mockRes)
 
-      expect(mocks.logger.error).toHaveBeenCalledWith(
+      expect(logError).toHaveBeenCalledWith(
         'Error in rate limiting middleware',
         { error: genericError },
       )
-      expect(mockNext).toHaveBeenCalledOnce()
-      expect(mockRes.status).not.toHaveBeenCalled()
+      expect(outcome).toStrictEqual({ nextCalls: 1, nextErrors: [] })
+      expect(resStatus).not.toHaveBeenCalled()
     })
 
     it('should use IP fallback when no user is available', async () => {
       mockReq.context = {
+        req: mockReq,
+        res: mockRes,
         currentUser: null,
         isAdminOperation: false,
-      } as any
-      mockReq.socket = {
-        remoteAddress: '10.0.0.1',
-      } as any
+      }
+      setRemoteAddress(mockReq, '10.0.0.1')
       mockReq.headers = {}
 
-      mocks.rateLimiterRedis.consume.mockResolvedValueOnce({})
+      const outcome = await runExpressMiddleware(rateLimitApi, mockReq, mockRes)
 
-      await rateLimitApi(mockReq as Request, mockRes as Response, mockNext)
-
-      expect(mocks.rateLimiterRedis.consume).toHaveBeenCalledWith('10.0.0.1')
-      expect(mockNext).toHaveBeenCalledOnce()
+      expect(consume).toHaveBeenCalledWith('10.0.0.1')
+      expect(outcome).toStrictEqual({ nextCalls: 1, nextErrors: [] })
     })
   })
 })
