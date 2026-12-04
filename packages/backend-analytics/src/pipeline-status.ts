@@ -108,7 +108,8 @@ export async function readPipelineStatus(
     const state = await loadJobState(store, job, previousSgtDay(checkedAt), {
       checkAll: true,
     })
-    if (state.completions.length === 0 && !state.startDay) {
+    // A job whose every completion file is outdated still gets a row, so it shows as having no data.
+    if (state.newestVersion.size === 0 && !state.startDay) {
       continue
     }
     rows.push(toPipelineStatusRow(job, state, checkedAt))

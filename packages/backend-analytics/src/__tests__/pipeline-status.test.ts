@@ -176,6 +176,31 @@ describe('pipeline status files', () => {
     )
   })
 
+  it('keeps a row for a job whose only completion file is outdated', async () => {
+    await localDirSink(dir)(
+      completionKey('execution_inflight', day('2026-11-30')),
+      Buffer.from(
+        JSON.stringify({
+          outputs: ['silver/execution_inflight/day=2026-11-30.parquet'],
+        }),
+      ),
+    )
+
+    const rows = await readPipelineStatus(
+      localDirCompletionStore(dir),
+      CHECKED_AT,
+    )
+
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        table_name: 'execution_inflight',
+        data_through: null,
+        history_from: null,
+        has_all_history: false,
+      }),
+    )
+  })
+
   it('does not write the rows once the export is aborted', async () => {
     const controller = new AbortController()
     controller.abort()

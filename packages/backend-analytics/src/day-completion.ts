@@ -33,10 +33,16 @@ export interface StoredObject {
   lastModified: Date
 }
 
+export interface StoredFile {
+  body: Buffer
+  lastModified: Date
+}
+
 // The bucket or local folder an export writes to, as completion tracking reads it.
 export interface CompletionStore {
   list(prefix: string): Promise<StoredObject[]>
-  read(key: string): Promise<Buffer | null>
+  // IMPORTANT: return the body and time of one revision, so a file replaced after the listing is checked as itself.
+  read(key: string): Promise<StoredFile | null>
   lastModified(key: string): Promise<Date | null>
 }
 
@@ -98,17 +104,16 @@ function parseCompletionBody(body: Buffer): { outputs: string[] } | null {
 async function isCurrent(
   store: CompletionStore,
   key: string,
-  writtenAt: Date,
 ): Promise<boolean> {
-  const body = await store.read(key)
-  const parsed = body ? parseCompletionBody(body) : null
-  if (!parsed) {
+  const file = await store.read(key)
+  const parsed = file ? parseCompletionBody(file.body) : null
+  if (!file || !parsed) {
     return false
   }
   const modified = await Promise.all(
     parsed.outputs.map((output) => store.lastModified(output)),
   )
-  return modified.every((date) => date !== null && date <= writtenAt)
+  return modified.every((date) => date !== null && date <= file.lastModified)
 }
 
 // Bounds the S3 reads in flight when a job has years of completion files.
@@ -127,18 +132,13 @@ export async function loadJobState(
 ): Promise<JobState> {
   const objects = await store.list(completionPrefix(job))
   const state = readJobState(objects.map((object) => object.key))
-  const writtenAt = new Map(
-    objects.map((object) => [object.key, object.lastModified]),
-  )
   const checkFrom = addSgtDays(yesterday, -(COVERAGE_DAYS - 1))
   const lastFull = latestFullCopy(state.completions)
   const keep = async (completion: DayCompletion): Promise<boolean> => {
     if (!checkAll && completion.day < checkFrom && completion !== lastFull) {
       return true
     }
-    const key = completionKey(job, completion)
-    const written = writtenAt.get(key)
-    return written !== undefined && (await isCurrent(store, key, written))
+    return isCurrent(store, completionKey(job, completion))
   }
   const completions: DayCompletion[] = []
   for (let i = 0; i < state.completions.length; i += CHECK_CONCURRENCY) {
