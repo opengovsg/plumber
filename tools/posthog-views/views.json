@@ -1,3 +1,64 @@
 {
-  "views": []
+  "views": [
+    {
+      "name": "plumber_dim_user",
+      "description": "One row per Plumber user, at their latest state, soft-deleted users included. Filter deleted_at IS NULL for current users. Agency comes from the email domain. Holds emails.",
+      "syncFrequency": "24hour"
+    },
+    {
+      "name": "plumber_flow_stage",
+      "description": "One row per pipe, at its latest state, deleted pipes included. published_at is the current publish only. creation_path and duplicated_from_flow_id start on 3 Nov 2026. Join plumber_dim_user on owner_user_id or creator_user_id.",
+      "syncFrequency": "24hour"
+    },
+    {
+      "name": "plumber_flow_step_current",
+      "description": "One row per saved step, at its latest state, deleted steps included. Filter deleted_at IS NULL for current steps. Join plumber_flow_stage on flow_id.",
+      "syncFrequency": "24hour"
+    },
+    {
+      "name": "plumber_flow_transfer",
+      "description": "One row per pipe ownership transfer, at its latest status. Join plumber_flow_stage on flow_id.",
+      "syncFrequency": null
+    },
+    {
+      "name": "plumber_flow_access",
+      "description": "One row per access grant: a pipe's owner row, or a collaborator row. Rows with a deleted_at have ended. The owner row is the current owner. Join plumber_flow_transfer for handovers.",
+      "syncFrequency": "24hour"
+    },
+    {
+      "name": "plumber_flow_ai_suggestion",
+      "description": "One row per step the AI Builder proposed for a pipe. Join plumber_flow_step_current on step_id, never position. A pipe without rows is unknown, not zero, if it was built before v1.104.0, which started saving suggestions.",
+      "syncFrequency": null
+    },
+    {
+      "name": "plumber_action_catalog",
+      "description": "One row per app trigger or action, removed ones included, with its display name. launched_at is typed by hand.",
+      "syncFrequency": null
+    },
+    {
+      "name": "plumber_flow_edit_daily",
+      "description": "One row per user, pipe, edit operation and Singapore day, from the mutation log. Starts on 24 Nov 2026. Join plumber_dim_user on user_id.",
+      "syncFrequency": null
+    },
+    {
+      "name": "plumber_execution_daily",
+      "description": "One row per pipe, event and Singapore day, with a count. Events are started, succeeded, failed and retry_succeeded. Real runs have test_run false. Check plumber_pipeline_status before trusting older days.",
+      "syncFrequency": "24hour"
+    },
+    {
+      "name": "plumber_execution_step_daily",
+      "description": "One row per step, app-action, status and Singapore day, with a count of attempts. error_kind is config, third-party or internal for classified failures. Check plumber_pipeline_status before trusting older days.",
+      "syncFrequency": "24hour"
+    },
+    {
+      "name": "plumber_execution_inflight",
+      "description": "A nightly snapshot of open real runs, grouped by the last step that ran and by age. One file per day: filter one day.",
+      "syncFrequency": null
+    },
+    {
+      "name": "plumber_pipeline_status",
+      "description": "One row per exported table: the latest finished day, and the first day of the unbroken history before it. Use it to mark partial history on a chart.",
+      "syncFrequency": null
+    }
+  ]
 }
