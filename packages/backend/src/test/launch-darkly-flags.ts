@@ -11,6 +11,25 @@ export const setLdFlag = async (key: string, value: IJSONValue) => {
   )
 }
 
+// Plumber's LaunchDarkly user keys are emails (see getLdFlagValue).
+export const setLdFlagOnlyForUsers = async (
+  key: string,
+  userKeys: string[],
+) => {
+  flagKeysSet.add(key)
+
+  const flag = launchDarklyTestData
+    .flag(key)
+    .booleanFlag()
+    .variationForAll(false)
+
+  for (const userKey of userKeys) {
+    flag.variationForUser(userKey, true)
+  }
+
+  await launchDarklyTestData.update(flag)
+}
+
 export const setLdFlags = async (flags: Record<string, IJSONValue>) => {
   for (const [key, value] of Object.entries(flags)) {
     await setLdFlag(key, value)
