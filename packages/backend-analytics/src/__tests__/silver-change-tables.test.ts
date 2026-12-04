@@ -291,6 +291,16 @@ describe('writeSilverChangeTables', () => {
     }
     expect(await rows('day=2026-11-08.part-1.parquet')).toEqual([])
     expect(await rows('day=2026-11-08.parquet')).toHaveLength(2)
+    const completion = await readFile(
+      path.join(
+        dir,
+        'bronze/_completion/flow_step/day=2026-11-08.v1.full.json',
+      ),
+    )
+    expect(JSON.parse(completion.toString()).outputs).toEqual([
+      'silver/flow_step/day=2026-11-08.parquet',
+      'silver/flow_step/day=2026-11-08.part-1.parquet',
+    ])
   })
 
   it('writes a new full copy after a finished day file changes', async () => {

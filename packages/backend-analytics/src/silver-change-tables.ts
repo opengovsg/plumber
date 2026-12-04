@@ -148,6 +148,7 @@ async function writeChangeFile({
 const PART_KEY = /\/day=(\d{4}-\d{2}-\d{2})\.part-(\d+)\.parquet$/
 
 // PostHog imports every file in the folder, and the export role cannot delete. So an empty file replaces a part from a longer earlier attempt.
+// It joins the outputs, so a later write into it marks the day outdated.
 async function emptyLeftoverParts({
   store,
   table,
@@ -165,7 +166,7 @@ async function emptyLeftoverParts({
   for (const { key } of await store.list(`${SILVER_PREFIX}${table.name}/`)) {
     const match = PART_KEY.exec(key)
     if (match && match[1] === day && !written.has(key)) {
-      await write([], Number(match[2]))
+      outputs.push(await write([], Number(match[2])))
     }
   }
 }
