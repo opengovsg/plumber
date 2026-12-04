@@ -162,7 +162,10 @@ export default function ChooseApp(props: ChooseAppProps) {
       : fuzzySearchApps
   }, [apps, getFlagValue, isTrigger, searchQuery, toolboxActionsToDisplay])
 
-  const resultCount = visibleApps.length
+  // The toolbox shows one row per matching action, not one row for the app.
+  const resultCount =
+    visibleApps.filter((app) => app.key !== TOOLBOX_APP_KEY).length +
+    toolboxActionsToDisplay.length
   // Flag or app list changes alter the result count without a new search.
   const lastReportedQueryRef = useRef<string | null>(null)
   useEffect(() => {
