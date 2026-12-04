@@ -1,9 +1,10 @@
 import type { Knex } from 'knex'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { sgtDayWindow } from '../sgt-day'
 import { flowAccessTable } from '../tables/flow-access'
 import { flowAiSuggestionTable } from '../tables/flow-ai-suggestion'
-import { flowStageTable } from '../tables/flow-stage'
+import { fetchFlowStagePages, type FlowStageRow } from '../tables/flow-stage'
 import { connectTestDb } from './helpers/test-db'
 
 const CREATOR = '00000000-0000-0000-0000-00000000000a'
@@ -16,6 +17,17 @@ const MANUAL_FLOW = '00000000-0000-0000-0000-0000000000f3'
 const OLD_FLOW = '00000000-0000-0000-0000-0000000000f4'
 const SUGGESTED_STEP = '00000000-0000-0000-0000-0000000000e2'
 const COPY_DELETED_AT = new Date('2026-11-12T00:00:00.000Z')
+const MANUAL_UPDATED_AT = new Date('2026-11-10T08:00:00.000Z')
+
+async function readFlowStage(
+  pages: AsyncIterable<FlowStageRow[]>,
+): Promise<FlowStageRow[][]> {
+  const result: FlowStageRow[][] = []
+  for await (const page of pages) {
+    result.push(page)
+  }
+  return result
+}
 
 describe('pipe tables against the migrated schema', () => {
   let db: Knex
@@ -66,6 +78,7 @@ describe('pipe tables against the migrated schema', () => {
         name: 'manual',
         user_id: CREATOR,
         created_at: after,
+        updated_at: MANUAL_UPDATED_AT,
         config: {},
       },
       // Created before duplicates were marked, so its path is unknown.
@@ -114,7 +127,7 @@ describe('pipe tables against the migrated schema', () => {
   })
 
   it('flow_stage reads the path, owner and creator of each pipe', async () => {
-    const rows = await flowStageTable.fetchRows(db)
+    const rows = (await readFlowStage(fetchFlowStagePages(db, null))).flat()
     const byId = new Map(rows.map((row) => [row.flow_id, row]))
 
     expect(byId.get(AI_FLOW)).toMatchObject({
@@ -124,11 +137,37 @@ describe('pipe tables against the migrated schema', () => {
     })
     expect(byId.get(COPY_FLOW)).toMatchObject({
       creation_path: 'duplicate',
+      duplicated_from_flow_id: AI_FLOW,
       owner_user_id: NEW_OWNER,
       creator_user_id: CREATOR,
     })
-    expect(byId.get(MANUAL_FLOW)?.creation_path).toBe('manual')
+    expect(byId.get(MANUAL_FLOW)).toMatchObject({
+      creation_path: 'manual',
+      duplicated_from_flow_id: null,
+    })
     expect(byId.get(OLD_FLOW)?.creation_path).toBeNull()
+  })
+
+  it('flow_stage reads the pipes that changed on a Singapore day', async () => {
+    const [rows] = await readFlowStage(
+      fetchFlowStagePages(db, sgtDayWindow('2026-11-10')),
+    )
+
+    expect(rows).toEqual([
+      expect.objectContaining({
+        flow_id: MANUAL_FLOW,
+        updated_at: MANUAL_UPDATED_AT,
+      }),
+    ])
+  })
+
+  it('flow_stage pages a full copy by pipe id without gaps', async () => {
+    const pages = await readFlowStage(fetchFlowStagePages(db, null, 3))
+
+    expect(pages.map((page) => page.map((row) => row.flow_id))).toEqual([
+      [AI_FLOW, COPY_FLOW, MANUAL_FLOW],
+      [OLD_FLOW],
+    ])
   })
 
   it('flow_access keeps one row for an owner who was a collaborator', async () => {

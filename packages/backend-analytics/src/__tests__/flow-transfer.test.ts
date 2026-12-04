@@ -19,6 +19,7 @@ describe('toFlowTransferRow', () => {
     const row = toFlowTransferRow(transfer)
 
     expect(row).toEqual({
+      transfer_id: 'transfer-1',
       flow_id: 'flow-1',
       old_owner_user_id: 'user-old',
       new_owner_user_id: 'user-new',

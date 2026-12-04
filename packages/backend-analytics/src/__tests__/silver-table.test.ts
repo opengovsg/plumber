@@ -20,6 +20,7 @@ function toArrayBuffer(buffer: Buffer): ArrayBuffer {
 
 const rows: FlowTransferRow[] = [
   {
+    transfer_id: 'transfer-1',
     flow_id: 'flow-1',
     old_owner_user_id: 'user-old',
     new_owner_user_id: 'user-new',
@@ -28,6 +29,7 @@ const rows: FlowTransferRow[] = [
     updated_at: new Date('2026-10-02T03:00:00.000Z'),
   },
   {
+    transfer_id: 'transfer-2',
     flow_id: 'flow-2',
     old_owner_user_id: 'user-a',
     new_owner_user_id: 'user-b',

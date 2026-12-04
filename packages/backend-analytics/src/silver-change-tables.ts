@@ -6,6 +6,7 @@ import {
   type DayCompletion,
   type JobState,
   latestFullCopy,
+  MAX_CATCH_UP_DAYS,
   markDayComplete,
   planDays,
   runWithCoverage,
@@ -13,7 +14,12 @@ import {
 } from './day-completion'
 import type { SilverSink } from './export-silver-tables'
 import logger from './logger'
-import { type SgtDayWindow, sgtDayWindow } from './sgt-day'
+import {
+  addSgtDays,
+  type SgtDayWindow,
+  sgtDayWindow,
+  sgtDaysAfter,
+} from './sgt-day'
 import {
   buildSilverDayKey,
   encodeSilverTable,
@@ -42,22 +48,43 @@ export interface ChangeFilePlan {
   full: boolean
 }
 
-// A day whose newest completion file was dropped cannot be rewritten alone, so a full copy repairs it. A later full copy already covers it.
-function hasOutdatedDay(state: JobState, baseline: DayCompletion): boolean {
+// A finished day is never rewritten alone, so a full copy repairs a later day that lost its newest completion file or that an older checkout wrote.
+function hasOutdatedDay(
+  state: JobState,
+  baseline: DayCompletion,
+  version: number,
+): boolean {
   const current = new Map<string, number>()
-  for (const { day, version } of state.completions) {
-    current.set(day, Math.max(version, current.get(day) ?? 0))
+  for (const completion of state.completions) {
+    current.set(
+      completion.day,
+      Math.max(completion.version, current.get(completion.day) ?? 0),
+    )
   }
   return [...state.newestVersion].some(
-    ([day, version]) => day > baseline.day && (current.get(day) ?? 0) < version,
+    ([day, newest]) =>
+      day > baseline.day && (current.get(day) ?? 0) < Math.max(newest, version),
+  )
+}
+
+// A missed day older than the catch-up window is never redone alone, so only a full copy repairs it.
+function hasGapBeforeCatchUp(
+  state: JobState,
+  baseline: DayCompletion,
+  yesterday: string,
+): boolean {
+  const windowStart = addSgtDays(yesterday, -(MAX_CATCH_UP_DAYS - 1))
+  const finished = new Set(state.completions.map(({ day }) => day))
+  return sgtDaysAfter(baseline.day, addSgtDays(windowStart, -1)).some(
+    (day) => !finished.has(day),
   )
 }
 
 /**
  * Picks the day files to write from the completion files.
  *
- * A missed day is written to each row's current state only. With no full copy yet, with `full`,
- * or after a version bump, a full copy of yesterday covers every earlier day.
+ * A missed day is written to each row's current state only. With no full copy yet, with `full`, after a version bump,
+ * after an older checkout wrote a later day, or with a missed day older than the catch-up window, a full copy of yesterday covers every earlier day.
  */
 export function planChangeFiles(
   state: JobState,
@@ -70,7 +97,8 @@ export function planChangeFiles(
     full ||
     !baseline ||
     baseline.version < version ||
-    hasOutdatedDay(state, baseline)
+    hasOutdatedDay(state, baseline, version) ||
+    hasGapBeforeCatchUp(state, baseline, yesterday)
   ) {
     return [{ day: yesterday, full: true }]
   }

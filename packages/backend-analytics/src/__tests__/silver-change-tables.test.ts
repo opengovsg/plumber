@@ -62,16 +62,56 @@ describe('planChangeFiles', () => {
       [{ day: '2026-11-10', full: true }],
     ],
     [
-      'a finished day from an older version, which is never rewritten',
+      'a full copy over a day an older checkout wrote after the baseline',
       [{ ...baseline, version: 2 }, done],
       false,
       2,
-      [{ day: '2026-11-10', full: false }],
+      [{ day: '2026-11-10', full: true }],
+    ],
+    [
+      'a day file when an older version wrote only days before the baseline',
+      [
+        { ...done, day: '2026-11-07' },
+        { ...baseline, version: 2 },
+      ],
+      false,
+      2,
+      [
+        { day: '2026-11-09', full: false },
+        { day: '2026-11-10', full: false },
+      ],
     ],
   ])('plans %s', (_case, completions, full, version, expected) => {
     expect(
       planChangeFiles(state(completions), '2026-11-10', full, version),
     ).toEqual(expected)
+  })
+
+  it('plans a full copy when a missed day is older than the catch-up window', () => {
+    // 11 Nov is missing. Through 20 Nov, catch-up reaches back only to 14 Nov.
+    const days = ['2026-11-09', '2026-11-10', '2026-11-12', '2026-11-13']
+    const completions = [
+      baseline,
+      ...days.map((day) => ({ day, version: 1, full: false })),
+    ]
+    expect(planChangeFiles(state(completions), '2026-11-20', false, 1)).toEqual(
+      [{ day: '2026-11-20', full: true }],
+    )
+  })
+
+  it('writes only the missed days that catch-up still reaches', () => {
+    const days = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12']
+    const completions = [
+      baseline,
+      ...days.map((day) => ({ day, version: 1, full: false })),
+    ]
+    expect(planChangeFiles(state(completions), '2026-11-15', false, 1)).toEqual(
+      [
+        { day: '2026-11-13', full: false },
+        { day: '2026-11-14', full: false },
+        { day: '2026-11-15', full: false },
+      ],
+    )
   })
 
   it('plans a full copy when a finished day was dropped as outdated', () => {
