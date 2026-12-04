@@ -1,0 +1,55 @@
+#!/bin/sh
+# Formats and lints staged files so commits pass the CI format and lint jobs.
+# IMPORTANT: `--no-verify` skips this hook, so CI stays the enforcing check.
+
+cd "$(git rev-parse --show-toplevel)" || exit 0
+bin="$PWD/node_modules/.bin"
+
+# A missing install must not block commits from tools that run without dependencies.
+if [ ! -x "$bin/oxfmt" ] || [ ! -x "$bin/oxlint" ]; then
+  echo "pre-commit: oxfmt or oxlint not found, so format and lint checks were skipped. Run \`pnpm install\`." >&2
+  exit 0
+fi
+
+tmp=$(mktemp -d) || exit 0
+trap 'rm -rf "$tmp"' EXIT
+
+git -c core.quotepath=off diff --cached --name-only --diff-filter=ACMR > "$tmp/staged"
+[ -s "$tmp/staged" ] || exit 0
+git -c core.quotepath=off diff --name-only > "$tmp/unstaged"
+
+# Formatting a file with unstaged edits and re-staging it would commit those edits.
+grep -vxFf "$tmp/unstaged" "$tmp/staged" > "$tmp/whole"
+grep -xFf "$tmp/unstaged" "$tmp/staged" > "$tmp/partial"
+
+run_on() { # $1=list file, then the command
+  list=$1
+  shift
+  tr '\n' '\0' < "$list" | xargs -0 "$@"
+}
+
+status=0
+
+if [ -s "$tmp/whole" ]; then
+  run_on "$tmp/whole" "$bin/oxfmt" --write --no-error-on-unmatched-pattern > "$tmp/fmt.log" 2>&1 \
+    || { cat "$tmp/fmt.log" >&2; status=1; }
+  run_on "$tmp/whole" git add --
+fi
+
+if [ -s "$tmp/partial" ]; then
+  if ! run_on "$tmp/partial" "$bin/oxfmt" --list-different --no-error-on-unmatched-pattern > "$tmp/diff.log" 2>&1; then
+    echo "pre-commit: these files have unstaged edits and are not formatted:" >&2
+    cat "$tmp/diff.log" >&2
+    echo >&2
+    echo "Run \`pnpm exec oxfmt --write <file>\`, then stage the file again." >&2
+    status=1
+  fi
+fi
+
+if ! run_on "$tmp/staged" "$bin/oxlint" --no-error-on-unmatched-pattern > "$tmp/lint.log" 2>&1; then
+  cat "$tmp/lint.log" >&2
+  echo "pre-commit: oxlint failed. Run \`pnpm run lint:fix\`, then fix the remaining errors." >&2
+  status=1
+fi
+
+exit $status
