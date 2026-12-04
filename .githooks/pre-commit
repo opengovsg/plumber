@@ -1,7 +1,10 @@
 #!/bin/sh
 # Formats and lints staged files so commits pass the CI format and lint jobs.
 # IMPORTANT: `--no-verify` skips this hook, so CI stays the enforcing check.
+#
+# Paths stay NUL-delimited from `git -z` to the tools, because Git C-quotes some filenames otherwise.
 
+self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(git rev-parse --show-toplevel)" || exit 0
 bin="$PWD/node_modules/.bin"
 
@@ -11,43 +14,77 @@ if [ ! -x "$bin/oxfmt" ] || [ ! -x "$bin/oxlint" ]; then
   exit 0
 fi
 
-tmp=$(mktemp -d) || exit 0
-trap 'rm -rf "$tmp"' EXIT
+# Per-path helper, run once per staged path through xargs. Sorts the path into whole or partial.
+if [ "$1" = "--classify" ]; then
+  if git --literal-pathspecs diff --quiet -- "$2"; then
+    printf '%s\0' "$2" >> "$HOOK_TMP/whole"
+  else
+    printf '%s\0' "$2" >> "$HOOK_TMP/partial"
+  fi
+  exit 0
+fi
 
-git -c core.quotepath=off diff --cached --name-only --diff-filter=ACMR > "$tmp/staged"
-[ -s "$tmp/staged" ] || exit 0
-git -c core.quotepath=off diff --name-only > "$tmp/unstaged"
+# Per-path helper for files with unstaged edits. Checks the staged version, not the working copy.
+if [ "$1" = "--check-index" ]; then
+  path=$2
+  git show ":$path" > "$HOOK_TMP/index" || exit 0
+  # A non-zero exit means oxfmt does not support the file type, so there is nothing to compare.
+  if "$bin/oxfmt" --stdin-filepath="$path" < "$HOOK_TMP/index" > "$HOOK_TMP/formatted" 2>/dev/null \
+    && ! cmp -s "$HOOK_TMP/index" "$HOOK_TMP/formatted"; then
+    printf '%s\0' "$path" >> "$HOOK_TMP/unformatted"
+  fi
+  # A sibling copy keeps the nearest oxlint config, tsconfig and filename globs.
+  copy="$(dirname "$path")/.pre-commit-lint.$(basename "$path")"
+  cp "$HOOK_TMP/index" "$copy" && printf '%s\0' "$copy" >> "$HOOK_TMP/lint-copies"
+  exit 0
+fi
+
+HOOK_TMP=$(mktemp -d) || exit 0
+export HOOK_TMP
+cleanup() {
+  [ -s "$HOOK_TMP/lint-copies" ] && xargs -0 rm -f < "$HOOK_TMP/lint-copies"
+  rm -rf "$HOOK_TMP"
+}
+trap cleanup EXIT
+
+git diff --cached --name-only --diff-filter=ACMR -z > "$HOOK_TMP/staged"
+[ -s "$HOOK_TMP/staged" ] || exit 0
+: > "$HOOK_TMP/whole"
+: > "$HOOK_TMP/partial"
+: > "$HOOK_TMP/lint-copies"
 
 # Formatting a file with unstaged edits and re-staging it would commit those edits.
-grep -vxFf "$tmp/unstaged" "$tmp/staged" > "$tmp/whole"
-grep -xFf "$tmp/unstaged" "$tmp/staged" > "$tmp/partial"
-
-run_on() { # $1=list file, then the command
-  list=$1
-  shift
-  tr '\n' '\0' < "$list" | xargs -0 "$@"
-}
+xargs -0 -n1 "$self" --classify < "$HOOK_TMP/staged"
 
 status=0
 
-if [ -s "$tmp/whole" ]; then
-  run_on "$tmp/whole" "$bin/oxfmt" --write --no-error-on-unmatched-pattern > "$tmp/fmt.log" 2>&1 \
-    || { cat "$tmp/fmt.log" >&2; status=1; }
-  run_on "$tmp/whole" git add --
+if [ -s "$HOOK_TMP/whole" ]; then
+  if ! xargs -0 "$bin/oxfmt" --write --no-error-on-unmatched-pattern < "$HOOK_TMP/whole" > "$HOOK_TMP/fmt.log" 2>&1; then
+    cat "$HOOK_TMP/fmt.log" >&2
+    status=1
+  fi
+  if ! xargs -0 git --literal-pathspecs add -- < "$HOOK_TMP/whole"; then
+    echo "pre-commit: could not stage the formatted files." >&2
+    status=1
+  fi
 fi
 
-if [ -s "$tmp/partial" ]; then
-  if ! run_on "$tmp/partial" "$bin/oxfmt" --list-different --no-error-on-unmatched-pattern > "$tmp/diff.log" 2>&1; then
-    echo "pre-commit: these files have unstaged edits and are not formatted:" >&2
-    cat "$tmp/diff.log" >&2
-    echo >&2
+if [ -s "$HOOK_TMP/partial" ]; then
+  : > "$HOOK_TMP/unformatted"
+  xargs -0 -n1 "$self" --check-index < "$HOOK_TMP/partial"
+  if [ -s "$HOOK_TMP/unformatted" ]; then
+    echo "pre-commit: these files have unstaged edits and the staged version is not formatted:" >&2
+    tr '\0' '\n' < "$HOOK_TMP/unformatted" >&2
     echo "Run \`pnpm exec oxfmt --write <file>\`, then stage the file again." >&2
     status=1
   fi
 fi
 
-if ! run_on "$tmp/staged" "$bin/oxlint" --no-error-on-unmatched-pattern > "$tmp/lint.log" 2>&1; then
-  cat "$tmp/lint.log" >&2
+# Files with unstaged edits are linted as .pre-commit-lint.<name> copies of the staged version.
+{ cat "$HOOK_TMP/whole"; cat "$HOOK_TMP/lint-copies"; } > "$HOOK_TMP/lint-list"
+if [ -s "$HOOK_TMP/lint-list" ] \
+  && ! xargs -0 "$bin/oxlint" --no-error-on-unmatched-pattern < "$HOOK_TMP/lint-list" > "$HOOK_TMP/lint.log" 2>&1; then
+  cat "$HOOK_TMP/lint.log" >&2
   echo "pre-commit: oxlint failed. Run \`pnpm run lint:fix\`, then fix the remaining errors." >&2
   status=1
 fi
