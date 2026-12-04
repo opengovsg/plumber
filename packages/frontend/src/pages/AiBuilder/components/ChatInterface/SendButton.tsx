@@ -30,7 +30,7 @@ export default function SendButton({
       align="center"
       justify="center"
       flexShrink={0}
-      boxSize="36px"
+      boxSize="32px"
       borderRadius="full"
       bg={
         isStop
@@ -49,9 +49,9 @@ export default function SendButton({
       onClick={isStop ? onStop : onClick}
     >
       {isStop ? (
-        <Icon as={FaStop} boxSize="12px" />
+        <Icon as={FaStop} boxSize="11px" />
       ) : (
-        <Icon as={LuArrowUp} boxSize="18px" strokeWidth={2.25} />
+        <Icon as={LuArrowUp} boxSize="16px" strokeWidth={2.25} />
       )}
     </Flex>
   )

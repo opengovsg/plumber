@@ -429,7 +429,7 @@ export default function PromptInput({
               <FormChip form={attachedForm} />
             ) : null)}
 
-          <Flex ml="auto" align="center" flexShrink={0}>
+          <Flex ml="auto" alignSelf="flex-end" flexShrink={0}>
             <SendButton
               onClick={handleSubmit}
               isDisabled={!input?.trim()}

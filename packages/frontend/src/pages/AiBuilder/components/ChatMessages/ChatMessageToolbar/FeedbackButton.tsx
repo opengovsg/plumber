@@ -104,6 +104,8 @@ export const FeedbackButton = ({
         <IconButton
           variant="clear"
           colorScheme="secondary"
+          color="gray.500"
+          _hover={{ color: 'secondary.500' }}
           aria-label={feedbackType === 'positive' ? 'Thumbs up' : 'Thumbs down'}
           icon={
             <Icon as={icon} color={isSubmitted ? 'primary.500' : undefined} />
