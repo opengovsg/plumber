@@ -2,6 +2,7 @@
 # Formats and lints staged files so commits pass the CI format and lint jobs.
 # IMPORTANT: `--no-verify` skips this hook, so CI stays the enforcing check.
 #
+# Every check runs in a private snapshot of the index, so the result matches the commit and not the working tree.
 # Paths stay NUL-delimited from `git -z` to the tools, because Git C-quotes some filenames otherwise.
 
 self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
@@ -24,15 +25,11 @@ if [ "$1" = "--classify" ]; then
   exit 0
 fi
 
-# Per-path helper for files with unstaged edits. Checks the staged version, not the working copy.
-if [ "$1" = "--check-index" ]; then
-  path=$2
-  git show ":$path" > "$HOOK_TMP/index" || exit 0
-  # A non-zero exit means oxfmt does not support the file type, so there is nothing to compare.
-  if "$bin/oxfmt" --stdin-filepath="$path" < "$HOOK_TMP/index" > "$HOOK_TMP/formatted" 2>/dev/null \
-    && ! cmp -s "$HOOK_TMP/index" "$HOOK_TMP/formatted"; then
-    printf '%s\0' "$path" >> "$HOOK_TMP/unformatted"
-  fi
+# Per-path helper that copies a formatted snapshot file back and stages it.
+if [ "$1" = "--sync" ]; then
+  [ -L "$2" ] && exit 0
+  cmp -s "$HOOK_TMP/snapshot/$2" "$2" && exit 0
+  cp "$HOOK_TMP/snapshot/$2" "$2" && git --literal-pathspecs add -- "$2" || printf 'x' >> "$HOOK_TMP/sync-failed"
   exit 0
 fi
 
@@ -48,54 +45,56 @@ git diff --cached --name-only --diff-filter=ACMR -z > "$HOOK_TMP/staged"
 # Formatting a file with unstaged edits and re-staging it would commit those edits.
 xargs -0 -n1 "$self" --classify < "$HOOK_TMP/staged"
 
+# `git commit -- <paths>` uses a temporary index. A re-stage there leaves the main index stale, so only check.
+check_only=0
+case "$(basename "${GIT_INDEX_FILE:-}")" in next-index-*) check_only=1 ;; esac
+
+snap="$HOOK_TMP/snapshot"
+mkdir "$snap"
+{ cat "$HOOK_TMP/staged"
+  git ls-files -z -- ':(glob)**/.oxlintrc.json' ':(glob)**/tsconfig*.json' .oxfmtrc.json .gitignore .prettierignore
+} | git checkout-index --prefix="$snap/" -z --stdin
+ln -s "$PWD/node_modules" "$snap/node_modules"
+
 status=0
+failed=0
 
-if [ -s "$HOOK_TMP/whole" ]; then
-  if ! xargs -0 "$bin/oxfmt" --write --no-error-on-unmatched-pattern < "$HOOK_TMP/whole" > "$HOOK_TMP/fmt.log" 2>&1; then
-    cat "$HOOK_TMP/fmt.log" >&2
-    status=1
-  fi
-  if ! xargs -0 git --literal-pathspecs add -- < "$HOOK_TMP/whole"; then
-    echo "pre-commit: could not stage the formatted files." >&2
-    status=1
-  fi
-fi
-
-if [ -s "$HOOK_TMP/partial" ]; then
-  : > "$HOOK_TMP/unformatted"
-  xargs -0 -n1 "$self" --check-index < "$HOOK_TMP/partial"
-  if [ -s "$HOOK_TMP/unformatted" ]; then
-    echo "pre-commit: these files have unstaged edits and the staged version is not formatted:" >&2
-    tr '\0' '\n' < "$HOOK_TMP/unformatted" >&2
-    echo "Run \`pnpm exec oxfmt --write <file>\`, then stage the file again." >&2
-    status=1
-  fi
-fi
-
-lint() { # $1=directory to lint in, $2=NUL-delimited list of paths
-  [ -s "$2" ] || return 0
-  if ! (cd "$1" && xargs -0 "$bin/oxlint" --no-error-on-unmatched-pattern < "$2") > "$HOOK_TMP/lint.log" 2>&1; then
-    cat "$HOOK_TMP/lint.log" >&2
-    status=1
-    lint_failed=1
-  fi
+run_in_snapshot() { # $1=log file, $2=NUL-delimited list of paths, then the command
+  log=$1
+  list=$2
+  shift 2
+  (cd "$snap" && xargs -0 "$@" < "$list") > "$log" 2>&1
 }
 
-lint_failed=0
-lint "$PWD" "$HOOK_TMP/whole"
-
-# Files with unstaged edits are linted from a private snapshot of the index.
-# The snapshot keeps the original relative paths, so file-specific rules still match, and includes the configs.
-if [ -s "$HOOK_TMP/partial" ]; then
-  snap="$HOOK_TMP/snapshot"
-  mkdir "$snap"
-  { cat "$HOOK_TMP/partial"
-    git ls-files -z -- ':(glob)**/.oxlintrc.json' ':(glob)**/tsconfig*.json'
-  } | git checkout-index --prefix="$snap/" -z --stdin
-  ln -s "$PWD/node_modules" "$snap/node_modules"
-  lint "$snap" "$HOOK_TMP/partial"
+if [ "$check_only" = 0 ] && [ -s "$HOOK_TMP/whole" ]; then
+  if ! run_in_snapshot "$HOOK_TMP/fmt.log" "$HOOK_TMP/whole" "$bin/oxfmt" --write --no-error-on-unmatched-pattern; then
+    cat "$HOOK_TMP/fmt.log" >&2
+    failed=1
+  fi
+  xargs -0 -n1 "$self" --sync < "$HOOK_TMP/whole"
+  if [ -e "$HOOK_TMP/sync-failed" ]; then
+    echo "pre-commit: could not write and stage the formatted files." >&2
+    failed=1
+  fi
+  to_check="$HOOK_TMP/partial"
+else
+  cat "$HOOK_TMP/whole" "$HOOK_TMP/partial" > "$HOOK_TMP/to-check"
+  to_check="$HOOK_TMP/to-check"
 fi
 
-[ "$lint_failed" = 1 ] && echo "pre-commit: oxlint failed. Run \`pnpm run lint:fix\`, then fix the remaining errors." >&2
+if [ -s "$to_check" ]; then
+  if ! run_in_snapshot "$HOOK_TMP/fmt-check.log" "$to_check" "$bin/oxfmt" --check --no-error-on-unmatched-pattern; then
+    cat "$HOOK_TMP/fmt-check.log" >&2
+    echo "pre-commit: the staged version of these files is not formatted. Run \`pnpm exec oxfmt --write <file>\`, stage the file again, then retry." >&2
+    failed=1
+  fi
+fi
 
+if ! run_in_snapshot "$HOOK_TMP/lint.log" "$HOOK_TMP/staged" "$bin/oxlint" --no-error-on-unmatched-pattern; then
+  cat "$HOOK_TMP/lint.log" >&2
+  echo "pre-commit: oxlint failed. Run \`pnpm run lint:fix\`, then fix the remaining errors." >&2
+  failed=1
+fi
+
+[ "$failed" = 1 ] && status=1
 exit $status
