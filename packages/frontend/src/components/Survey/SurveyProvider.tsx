@@ -148,6 +148,7 @@ function ConfettiPrompt({
         // History was already checked, so skip the widget's second fetch.
         isSurveyVisible
         metadata={metadata}
+        autoInjectAnalyticsMetadata
         onDismiss={() => actOn('dismissed')}
         // An undefined result means the response was not saved.
         onFinished={(result?: FinishResult) => {
