@@ -14,7 +14,10 @@ import { CREATE_STEP } from '@/graphql/mutations/create-step'
 import { DELETE_STEP } from '@/graphql/mutations/delete-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { GET_TEST_EXECUTION_STEPS } from '@/graphql/queries/get-test-execution-steps'
-import { getStepEventProperties } from '@/helpers/editor-event-context'
+import {
+  getStepCaptureAttributes,
+  getStepEventProperties,
+} from '@/helpers/editor-event-context'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
 import { findAdjacentSteps, shouldCreateEmptyStep } from '../utils'
@@ -171,6 +174,7 @@ export default function DeleteStepButton(props: DeleteStepButtonProps) {
         onClick={onDelete}
         isLoading={isDeletingStep || isCreatingStep}
         customBody={customBody}
+        captureAttributes={getStepCaptureAttributes(step)}
       />
 
       <UnsavedChangesAlert

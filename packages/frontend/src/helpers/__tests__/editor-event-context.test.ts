@@ -82,6 +82,40 @@ describe('addEditorEventContext', () => {
     })
   })
 
+  it('reads the editor URLs React Router opens', () => {
+    setEditorEventFlow(FLOW_ID)
+    setEditorEventStep(STEP)
+    const canvas = {
+      flow_id: FLOW_ID,
+      step_id: 'step-1',
+      step_app_key: 'postman',
+      step_action_key: 'sendTransactionalEmail',
+    }
+
+    expect(
+      propertiesOf(
+        makeEvent({}, '$autocapture', `/editor/%31${FLOW_ID.slice(1)}`),
+      ),
+    ).toEqual(canvas)
+    expect(propertiesOf(makeEvent({}, '$autocapture', `${CANVAS}//`))).toEqual(
+      canvas,
+    )
+    expect(
+      propertiesOf(makeEvent({}, '$pageview', `${CANVAS}/share//`)),
+    ).toEqual({ flow_id: FLOW_ID })
+  })
+
+  it('names no pipe on an editor URL with no matching route', () => {
+    setEditorEventFlow(FLOW_ID)
+
+    expect(propertiesOf(makeEvent({}, '$pageview', `${CANVAS}/typo`))).toEqual(
+      {},
+    )
+    expect(
+      propertiesOf(makeEvent({}, '$pageview', `${CANVAS}/share/extra`)),
+    ).toEqual({})
+  })
+
   it('names the pipe from the URL before the editor sets its context', () => {
     expect(propertiesOf(makeEvent({}, '$pageview'))).toEqual({
       flow_id: FLOW_ID,

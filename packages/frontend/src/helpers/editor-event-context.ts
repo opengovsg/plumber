@@ -1,5 +1,8 @@
 import type { IStep } from '@plumber/types'
 import type { BeforeSendFn } from 'posthog-js'
+import { matchPath } from 'react-router-dom'
+
+import * as URLS from '@/config/urls'
 
 type StepContext = {
   step_id: string
@@ -86,18 +89,46 @@ function fillMissing(
   }
 }
 
-const EDITOR_PATH =
-  /^\/editor\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(\/[^/]+)?\/?$/i
+// The canvas comes first. The rest are settings pages such as /share.
+const EDITOR_PAGES = [
+  URLS.FLOW_EDITOR,
+  URLS.FLOW_EDITOR_NOTIFICATIONS,
+  URLS.FLOW_EDITOR_SHARE,
+  URLS.FLOW_EDITOR_CONNECTIONS,
+  URLS.FLOW_EDITOR_TRANSFERS,
+].map((page) => page(':flowId'))
 
-// The canvas is the pipe page itself, not a settings page such as /share.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// React Router decodes each segment before matching, so an encoded pipe ID still opens the editor.
+function decodePath(pathname: string): string {
+  return pathname
+    .split('/')
+    .map((segment) => {
+      try {
+        return decodeURIComponent(segment).replace(/\//g, '%2F')
+      } catch {
+        return segment
+      }
+    })
+    .join('/')
+}
+
 // An uppercase pipe ID in the URL opens the same pipe, but the editor sets the lowercase ID the API returns.
 function readEditorPath(
   pathname: unknown,
 ): { flowId: string; isCanvas: boolean } | null {
-  const match = typeof pathname === 'string' ? EDITOR_PATH.exec(pathname) : null
-  return match
-    ? { flowId: match[1].toLowerCase(), isCanvas: match[2] === undefined }
-    : null
+  if (typeof pathname !== 'string') {
+    return null
+  }
+  const decoded = decodePath(pathname)
+  for (const [index, page] of EDITOR_PAGES.entries()) {
+    const flowId = matchPath(page, decoded)?.params.flowId
+    if (flowId && UUID.test(flowId)) {
+      return { flowId: flowId.toLowerCase(), isCanvas: index === 0 }
+    }
+  }
+  return null
 }
 
 export const addEditorEventContext: BeforeSendFn = (event) => {
