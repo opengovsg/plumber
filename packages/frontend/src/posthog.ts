@@ -2,6 +2,12 @@ import posthog from 'posthog-js'
 
 import appConfig from '@/config/app'
 
+declare global {
+  interface Window {
+    posthog?: typeof posthog
+  }
+}
+
 const projectToken = appConfig.posthogProjectToken
 const host = appConfig.posthogHost
 
@@ -20,6 +26,8 @@ if (projectToken && host) {
       sampleRate: 0.1,
     },
   })
+  // Confetti reads this global to attach the PostHog distinct id to survey responses.
+  window.posthog = posthog
 }
 
 export default posthog
