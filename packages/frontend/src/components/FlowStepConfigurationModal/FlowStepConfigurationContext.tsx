@@ -33,6 +33,7 @@ export const FlowStepConfigurationContext =
       expandedIntentKey: null,
       returnFocusAppKey: null,
       pickSource: null,
+      appListBodyHeight: null,
     },
     patchModalState: () => null,
     isTrigger: false,
@@ -63,6 +64,9 @@ export type ModalState = {
   // Kept here because the connection screens create the step after the picker unmounts.
   // Only the picker sets it, so a null value means the step was not added from the picker.
   pickSource: PickSource | null
+  // Measured once with every intent collapsed. Re-measuring after Back would
+  // include the restored open intent and pin the modal too tall.
+  appListBodyHeight: number | null
 }
 
 interface FlowStepConfigurationContextProps {
@@ -97,6 +101,7 @@ export const FlowStepConfigurationContextProvider = ({
     expandedIntentKey: null,
     returnFocusAppKey: null,
     pickSource: null,
+    appListBodyHeight: null,
   })
 
   const patchModalState = useCallback((newState: Partial<ModalState>) => {
