@@ -33,7 +33,7 @@ Each table is written on its own. A failed table logs `analytics.export.table.er
 
 ## flow_step
 
-`flow_step` writes one file per Singapore day at `silver/flow_step/day=YYYY-MM-DD.parquet`, holding only the steps whose `updated_at` falls on that day. PostHog bills each row it imports, so a nightly full copy would bill every step daily. The first run writes a full copy, which spans `day=YYYY-MM-DD.part-N.parquet` files of 50,000 steps plus the unnumbered file. [Tracking finished days](#tracking-finished-days) covers missed nights. Every row carries the file's `day`. A step's current state is its row with the latest `day`, then the latest `updated_at`.
+`flow_step` writes one file per Singapore day at `silver/flow_step/day=YYYY-MM-DD.parquet`, holding only the steps whose `updated_at` falls on that day. PostHog bills each row it imports, so a nightly full copy would bill every step daily. The first run writes a full copy, which spans `day=YYYY-MM-DD.part-N.parquet` files of 50,000 steps plus the unnumbered file. A retry that needs fewer pages overwrites the earlier attempt's extra parts with empty files, since the export cannot delete. [Tracking finished days](#tracking-finished-days) covers missed nights. Every row carries the file's `day`. A step's current state is its row with the latest `day`, then the latest `updated_at`.
 
 A day file holds each changed step as it was at export time, not at the end of that day. So:
 

@@ -245,6 +245,54 @@ describe('writeSilverChangeTables', () => {
     ])
   })
 
+  it('empties a part that a longer failed attempt left behind', async () => {
+    dir = await mkdtemp(path.join(tmpdir(), 'change-tables-'))
+    let pages = [[{ id: 'step-1' }], [{ id: 'step-2' }]]
+    const table: SilverChangeTable<{ id: string }> = {
+      name: 'flow_step',
+      version: 1,
+      columns: { id: 'STRING' },
+      async *fetchPages() {
+        yield* pages
+      },
+    }
+    const sink = localDirSink(dir)
+    let failLastFile = true
+    const write = () =>
+      writeSilverChangeTables({
+        db: {} as Knex,
+        sink: (key, body) => {
+          if (
+            failLastFile &&
+            key === 'silver/flow_step/day=2026-11-08.parquet'
+          ) {
+            throw new Error('upload failed')
+          }
+          return sink(key, body)
+        },
+        store: localDirCompletionStore(dir!),
+        tables: [table],
+        yesterday: '2026-11-08',
+      })
+
+    await expect(write()).rejects.toThrow('Analytics tables failed: flow_step')
+    failLastFile = false
+    pages = [[{ id: 'step-1' }, { id: 'step-2' }]]
+    await write()
+
+    const rows = async (name: string) => {
+      const file = await readFile(path.join(dir!, 'silver/flow_step', name))
+      return parquetReadObjects({
+        file: file.buffer.slice(
+          file.byteOffset,
+          file.byteOffset + file.byteLength,
+        ) as ArrayBuffer,
+      })
+    }
+    expect(await rows('day=2026-11-08.part-1.parquet')).toEqual([])
+    expect(await rows('day=2026-11-08.parquet')).toHaveLength(2)
+  })
+
   it('writes a new full copy after a finished day file changes', async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'change-tables-'))
     const fulls: boolean[] = []
