@@ -13,6 +13,7 @@ import {
 import { Input, ModalCloseButton } from '@opengovsg/design-system-react'
 import type { IAction, IApp, ITrigger } from '@plumber/types'
 import fuzzysort from 'fuzzysort'
+import { usePostHog } from 'posthog-js/react'
 import {
   useCallback,
   useContext,
@@ -30,8 +31,12 @@ import * as URLS from '@/config/urls'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import { TOOLBOX_APP_KEY } from '@/helpers/toolbox'
 
-import { FlowStepConfigurationContext } from '../FlowStepConfigurationContext'
+import {
+  FlowStepConfigurationContext,
+  type PickSource,
+} from '../FlowStepConfigurationContext'
 import { searchApps } from '../helpers/search-apps'
+import { getReportableSearchQuery } from '../helpers/search-query'
 import { getSelectableActions } from '../helpers/selectable-actions'
 import { groupAppsByIntent } from '../helpers/step-intents'
 import { useIsAppSelectable } from '../hooks/useIsAppSelectable'
@@ -41,14 +46,20 @@ import IntentCard from './IntentCard'
 import ToolboxEvent, { TOOLBOX_ACTION_TO_ICON_MAP } from './ToolboxEvent'
 
 const BODY_PADDING_BOTTOM_PX = 16
+const SEARCH_EVENT_DEBOUNCE_MS = 1000
 
 interface ChooseAppProps {
   apps: IApp[]
-  onSelectAppEvent: (app: IApp, triggerOrAction: ITrigger | IAction) => void
+  onSelectAppEvent: (
+    app: IApp,
+    triggerOrAction: ITrigger | IAction,
+    pickSource: PickSource,
+  ) => void
 }
 
 export default function ChooseApp(props: ChooseAppProps) {
   const { apps, onSelectAppEvent } = props
+  const posthog = usePostHog()
   const { getFlagValue } = useContext(LaunchDarklyContext)
   const {
     modalState,
@@ -69,25 +80,34 @@ export default function ChooseApp(props: ChooseAppProps) {
 
   const [searchQuery, setSearchQuery] = useState('')
 
+  const showIntents = !isTrigger && !searchQuery
+  const pickSource: PickSource = searchQuery
+    ? 'search'
+    : showIntents
+      ? 'card'
+      : 'list'
+
   const onSelectApp = useCallback(
     (app: IApp) => {
       patchModalState({
         selectedApp: app,
         currentScreen: 'choose-event',
+        pickSource,
       })
     },
-    [patchModalState],
+    [patchModalState, pickSource],
   )
 
   const handleSelectOption = useCallback(
     (app: IApp, singleTriggerOrAction: ITrigger | IAction | null) => {
       if (singleTriggerOrAction) {
-        onSelectAppEvent(app, singleTriggerOrAction)
+        patchModalState({ pickSource })
+        onSelectAppEvent(app, singleTriggerOrAction, pickSource)
       } else {
         onSelectApp(app)
       }
     },
-    [onSelectApp, onSelectAppEvent],
+    [onSelectApp, onSelectAppEvent, patchModalState, pickSource],
   )
 
   const toolboxActionsToDisplay = useMemo(() => {
@@ -142,6 +162,26 @@ export default function ChooseApp(props: ChooseAppProps) {
       : fuzzySearchApps
   }, [apps, getFlagValue, isTrigger, searchQuery, toolboxActionsToDisplay])
 
+  const resultCount = visibleApps.length
+  // Flag or app list changes alter the result count without a new search.
+  const lastReportedQueryRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!searchQuery || searchQuery === lastReportedQueryRef.current) {
+      return
+    }
+    const timeoutId = setTimeout(() => {
+      lastReportedQueryRef.current = searchQuery
+      const reportableQuery =
+        resultCount === 0 ? getReportableSearchQuery(searchQuery) : undefined
+      posthog.capture('flow_editor:add_step_searched', {
+        query_length: searchQuery.length,
+        result_count: resultCount,
+        ...(reportableQuery && { query: reportableQuery }),
+      })
+    }, SEARCH_EVENT_DEBOUNCE_MS)
+    return () => clearTimeout(timeoutId)
+  }, [searchQuery, resultCount, posthog])
+
   const toolboxIcon =
     TOOLBOX_ACTION_TO_ICON_MAP[
       toolboxActionsToDisplay[0]?.key as keyof typeof TOOLBOX_ACTION_TO_ICON_MAP
@@ -155,7 +195,6 @@ export default function ChooseApp(props: ChooseAppProps) {
     }
   }, [returningAppKey, patchModalState])
 
-  const showIntents = !isTrigger && !searchQuery
   const intentGroups = useMemo(
     () => (showIntents ? groupAppsByIntent(visibleApps) : []),
     [showIntents, visibleApps],
@@ -178,7 +217,10 @@ export default function ChooseApp(props: ChooseAppProps) {
         <ToolboxEvent
           key={action.key}
           action={action}
-          onSelectAppEvent={() => onSelectAppEvent(app, action)}
+          onSelectAppEvent={() => {
+            patchModalState({ pickSource })
+            onSelectAppEvent(app, action, pickSource)
+          }}
           isDisabled={appSelectableMap?.[action.key]?.isSelectable === false}
           disabledReason={appSelectableMap?.[action.key]?.disabledReason}
           searchQuery={searchQuery}
@@ -286,6 +328,14 @@ export default function ChooseApp(props: ChooseAppProps) {
                     <Link
                       href={URLS.FEEDBACK_FORM_LINK}
                       isExternal
+                      onClick={() =>
+                        posthog.capture(
+                          'flow_editor:add_step_request_clicked',
+                          {
+                            from: 'empty_state',
+                          },
+                        )
+                      }
                       color="base.content.medium"
                       // Doubled `&` outranks the global Text theme's pink `a` color.
                       sx={{
@@ -311,14 +361,16 @@ export default function ChooseApp(props: ChooseAppProps) {
                   intent={intent}
                   apps={intentApps}
                   isOpen={modalState.expandedIntentKey === intent.key}
-                  onToggle={() =>
+                  onToggle={() => {
+                    const expanded = modalState.expandedIntentKey !== intent.key
                     patchModalState({
-                      expandedIntentKey:
-                        modalState.expandedIntentKey === intent.key
-                          ? null
-                          : intent.key,
+                      expandedIntentKey: expanded ? intent.key : null,
                     })
-                  }
+                    posthog.capture('flow_editor:add_step_card_toggled', {
+                      category: intent.key,
+                      expanded,
+                    })
+                  }}
                   toolboxIcon={toolboxIcon}
                 >
                   {intentApps.map((app) => renderApp(app, 'list'))}
