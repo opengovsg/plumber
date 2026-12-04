@@ -32,6 +32,7 @@ export const FlowStepConfigurationContext =
       isLoading: false,
       expandedIntentKey: null,
       returnFocusAppKey: null,
+      pickSource: null,
     },
     patchModalState: () => null,
     isTrigger: false,
@@ -47,6 +48,8 @@ export type ModalScreen =
   | 'configure-excel-connection'
   | 'configure-databricks-connection'
 
+export type PickSource = 'card' | 'search' | 'list'
+
 export type ModalState = {
   currentScreen: ModalScreen
   selectedApp: IApp | null
@@ -57,6 +60,9 @@ export type ModalState = {
   // restore the open intent and the focused app.
   expandedIntentKey: string | null
   returnFocusAppKey: string | null
+  // Kept here because the connection screens create the step after the picker unmounts.
+  // Only the picker sets it, so a null value means the step was not added from the picker.
+  pickSource: PickSource | null
 }
 
 interface FlowStepConfigurationContextProps {
@@ -90,6 +96,7 @@ export const FlowStepConfigurationContextProvider = ({
     isLoading: false,
     expandedIntentKey: null,
     returnFocusAppKey: null,
+    pickSource: null,
   })
 
   const patchModalState = useCallback((newState: Partial<ModalState>) => {
