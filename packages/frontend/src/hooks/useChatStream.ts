@@ -8,6 +8,7 @@ import type {
 } from '@plumber/types'
 import type { FinishReason } from 'ai'
 import { DefaultChatTransport } from 'ai'
+import { usePostHog } from 'posthog-js/react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
@@ -24,6 +25,8 @@ import {
   transformMessages,
 } from '@/pages/AiBuilder/helpers'
 import { getChatToastMessage } from '@/pages/AiBuilder/helpers/getChatToastMessage'
+
+import { useChatStreamAnalytics } from './useChatStreamAnalytics'
 
 export type DynamicPickerData =
   | { question: string; stepId: string; key: string }
@@ -205,6 +208,7 @@ export function useChatStream(options: UseChatStreamOptions) {
   chatIdRef.current = chatId
 
   const [isLastTurnAborted, setIsLastTurnAborted] = useState(false)
+  const posthog = usePostHog()
 
   const {
     messages: aiMessages,
@@ -295,6 +299,7 @@ export function useChatStream(options: UseChatStreamOptions) {
       if (!title) {
         return
       }
+      posthog?.capture('ai_builder:error_shown', { error_message: title })
       toast({
         title,
         status: 'error',
@@ -573,6 +578,12 @@ export function useChatStream(options: UseChatStreamOptions) {
     )
   }, [aiMessages, status])
 
+  const { captureRetry, captureStop } = useChatStreamAnalytics({
+    messages: aiMessages,
+    status,
+    hasHitStepLimit,
+  })
+
   const isStreaming = status === 'submitted' || status === 'streaming'
 
   // Counts the history the transport sends, since the backend's raw-message ceiling counts tool-only turns too.
@@ -592,10 +603,16 @@ export function useChatStream(options: UseChatStreamOptions) {
   const canRetryLastTurn = hasReachedLimit && isLastTurnAborted
 
   const retryLastTurn = useCallback(() => {
+    captureRetry()
     setIsLastTurnAborted(false)
     setIsReady(false)
     sendMessage()
-  }, [sendMessage])
+  }, [captureRetry, sendMessage])
+
+  const cancelStream = useCallback(() => {
+    captureStop()
+    void stop()
+  }, [captureStop, stop])
 
   const resetChat = useCallback(() => {
     setMessages([])
@@ -625,7 +642,7 @@ export function useChatStream(options: UseChatStreamOptions) {
     isReady,
     error: aiError?.message || null,
     sendMessage: sendMessageWrapper,
-    cancelStream: stop,
+    cancelStream,
     resetChat,
     hasReachedLimit,
     canRetryLastTurn,

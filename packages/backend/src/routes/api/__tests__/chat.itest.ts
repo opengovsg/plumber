@@ -71,6 +71,7 @@ vi.mock('@/helpers/logger', () => ({
 
 vi.mock('@/helpers/pair', () => ({
   model: { modelId: 'test-model' },
+  haikuModel: undefined,
 }))
 
 vi.mock('@/helpers/mcp-bridge-tools', () => ({

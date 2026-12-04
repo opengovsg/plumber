@@ -33,10 +33,13 @@ function withFallback(modelId: string): LanguageModelV2 {
 
 const model = withFallback(appConfig.bedrock.model)
 const imageModel = withFallback(appConfig.bedrock.imageModel)
+const haikuModel = appConfig.bedrock.haikuModel
+  ? withFallback(appConfig.bedrock.haikuModel)
+  : undefined
 
 // IMPORTANT: the SDK's default JSON tool forces tool_choice, which Claude Sonnet 5.5 rejects with a 400.
 const structuredOutputProviderOptions = {
   anthropic: { structuredOutputMode: 'outputFormat' as const },
 }
 
-export { imageModel, model, structuredOutputProviderOptions }
+export { haikuModel, imageModel, model, structuredOutputProviderOptions }
