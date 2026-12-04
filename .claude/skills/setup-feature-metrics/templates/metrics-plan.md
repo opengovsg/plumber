@@ -20,7 +20,7 @@ Render the plan in chat with this structure. Fill every section. Write
 - **Mode**: early access / A/B experiment / general release
 - **Reason**: \<why this mode\>
 - **Cost**: \<the mode's blind spot for this feature\>
-- **Flag key**: `<slug>`
+- **Flag key**: `<flag key from the user, or the slug when none existed>`
 
 ### Reversibility
 

@@ -13,8 +13,10 @@ Read `.claude/skills/setup-feature-metrics/references/posthog-setup.md`
 first. Follow its access rules and load `posthog:querying-posthog-data`
 before any query.
 
-The prompt gives you a feature description, a slug and the flag keys the
-code reads. It may also list specific questions. Return a fact sheet with
+The prompt gives you a feature description, a slug, the flag key the user
+selected, the flag keys the code reads and the metric the user is
+measuring. It may also list specific questions. Find the events that feed
+that metric and give its baseline. Return a fact sheet with
 these sections:
 
 1. **Existing objects**: early access features, flags, experiments,

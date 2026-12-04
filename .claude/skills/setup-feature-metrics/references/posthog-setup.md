@@ -32,7 +32,8 @@ Early access features have no dedicated skill. Run
 ## Conventions
 
 - **Slug**: one kebab-case slug per feature, such as `community-templates`.
-- **Flag key**: the slug. Early access flags are boolean. An experiment
+- **Flag key**: the key the user gave in step 1. When no flag exists yet,
+  use the slug. Early access flags are boolean. An experiment
   creates its own multivariate flag from the key.
 - **Names**: `<Feature>: <metric>` for insights, `<Feature> metrics` for the
   dashboard.
@@ -43,9 +44,14 @@ Early access features have no dedicated skill. Run
 
 ## Order
 
-1. **Check for duplicates.** Search `system.feature_flags`,
-   `system.experiments` and `system.dashboards` for the slug. Update an
-   existing object instead of creating a second one.
+1. **Check for duplicates.** Match each object by its own key:
+   - Flags, early access features and experiments: search
+     `system.feature_flags` and `system.experiments` for an exact match
+     on the selected flag key. An object on another flag of the same
+     feature is a different experiment. Never update it.
+   - Dashboards: search `system.dashboards` for the slug.
+
+   Update an existing match instead of creating a second one.
 2. **Create the rollout object.**
    - Early access: `early-access-feature-create` with stage `draft`.
    - A/B experiment: `experiment-create` as a draft, then add metrics with
