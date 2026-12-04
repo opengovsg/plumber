@@ -9,5 +9,9 @@ export function parsePushArgs(argv) {
       only: { type: 'string' },
     },
   })
+  // An unset shell variable gives `--only ""`, which would otherwise push every view.
+  if (values.only?.trim() === '') {
+    throw new Error('--only needs a view name')
+  }
   return { ...values }
 }

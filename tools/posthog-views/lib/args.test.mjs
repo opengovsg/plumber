@@ -16,6 +16,11 @@ describe('parsePushArgs', () => {
     assert.deepEqual(parsePushArgs([]), { apply: false })
   })
 
+  it('rejects an empty view name', () => {
+    assert.throws(() => parsePushArgs(['--only', '']), /needs a view name/)
+    assert.throws(() => parsePushArgs(['--only=']), /needs a view name/)
+  })
+
   it('rejects an unknown flag', () => {
     assert.throws(() => parsePushArgs(['--force']))
   })

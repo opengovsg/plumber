@@ -14,7 +14,8 @@ const pageSchema = z.object({
   next: z.string().nullish(),
 })
 
-const historySchema = z.object({
+// Only the detail response carries the SQL and the history id that PostHog checks a query edit against.
+const viewDetailSchema = remoteViewSchema.extend({
   latest_history_id: z.union([z.string(), z.number()]).nullish(),
 })
 
@@ -43,16 +44,30 @@ export function buildApi({ host, projectId, apiKey, fetchImpl = fetch }) {
     return json
   }
 
+  async function listViews(search) {
+    const views = []
+    let url = `${base}?${new URLSearchParams({ search })}`
+    while (url) {
+      const page = pageSchema.parse(await request('GET', url))
+      views.push(...page.results)
+      url = page.next ?? null
+    }
+    return views
+  }
+
   return {
-    async listViews(search) {
-      const views = []
-      let url = `${base}?${new URLSearchParams({ search })}`
-      while (url) {
-        const page = pageSchema.parse(await request('GET', url))
-        views.push(...page.results)
-        url = page.next ?? null
-      }
-      return views
+    listViews,
+    // The list response leaves out each view's SQL, so a plan needs the detail of every view it compares.
+    async readViews(names) {
+      const wanted = new Set(names)
+      const listed = (await listViews('plumber_')).filter((view) =>
+        wanted.has(view.name),
+      )
+      return Promise.all(
+        listed.map(async (view) =>
+          viewDetailSchema.parse(await request('GET', `${base}${view.id}/`)),
+        ),
+      )
     },
     async createView({ name, description, sql }) {
       return remoteViewSchema.parse(
@@ -63,15 +78,12 @@ export function buildApi({ host, projectId, apiKey, fetchImpl = fetch }) {
         }),
       )
     },
-    async updateView(id, { description, sql }) {
-      // PostHog rejects a query edit without the latest history id, to catch concurrent edits.
-      const { latest_history_id } = historySchema.parse(
-        await request('GET', `${base}${id}/`),
-      )
+    // PostHog rejects the edit if the view changed after the plan read `historyId`, so a concurrent edit is never overwritten.
+    async updateView(id, { description, sql }, historyId) {
       await request('PATCH', `${base}${id}/`, {
         description,
         query: { kind: 'HogQLQuery', query: sql },
-        edited_history_id: latest_history_id,
+        edited_history_id: historyId,
       })
     },
     async materializeView(id, syncFrequency) {

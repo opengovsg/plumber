@@ -18,7 +18,12 @@ export function planViews(desired, remote) {
       normalizeSql(current.query?.query ?? '') !== view.sql ||
       (current.description ?? '') !== view.description
     ) {
-      steps.push({ kind: 'update', view, id: current.id })
+      steps.push({
+        kind: 'update',
+        view,
+        id: current.id,
+        historyId: current.latest_history_id,
+      })
     }
     if (view.syncFrequency === null) {
       if (current.is_materialized === true) {

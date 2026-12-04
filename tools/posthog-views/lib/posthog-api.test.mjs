@@ -57,19 +57,45 @@ describe('buildApi', () => {
     )
   })
 
-  it('sends the latest history id with a query edit', async () => {
+  it('reads the SQL and history id of each listed view from its detail', async () => {
+    const { api } = fakePostHog({
+      [`GET ${BASE}?search=plumber_`]: {
+        json: {
+          results: [
+            { id: 'a', name: 'plumber_a' },
+            { id: 'b', name: 'plumber_b' },
+          ],
+          next: null,
+        },
+      },
+      [`GET ${BASE}a/`]: {
+        json: { ...view('a'), latest_history_id: 7 },
+      },
+    })
+
+    const views = await api.readViews(['plumber_a', 'plumber_missing'])
+
+    assert.deepEqual(views, [{ ...view('a'), latest_history_id: 7 }])
+  })
+
+  it('sends the history id it is given with a query edit', async () => {
     const { api, calls } = fakePostHog({
-      [`GET ${BASE}a/`]: { json: { latest_history_id: 7 } },
       [`PATCH ${BASE}a/`]: { json: {} },
     })
 
-    await api.updateView('a', { description: 'd', sql: 'SELECT 2' })
+    await api.updateView('a', { description: 'd', sql: 'SELECT 2' }, 7)
 
-    assert.deepEqual(calls.at(-1).body, {
-      description: 'd',
-      query: { kind: 'HogQLQuery', query: 'SELECT 2' },
-      edited_history_id: 7,
-    })
+    assert.deepEqual(calls, [
+      {
+        url: `${BASE}a/`,
+        method: 'PATCH',
+        body: {
+          description: 'd',
+          query: { kind: 'HogQLQuery', query: 'SELECT 2' },
+          edited_history_id: 7,
+        },
+      },
+    ])
   })
 
   it('names the status and PostHog detail on failure, never the API key', async () => {

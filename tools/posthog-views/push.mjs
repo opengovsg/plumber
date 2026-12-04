@@ -21,7 +21,7 @@ async function main() {
   }
 
   const desired = (await loadViews(import.meta.dirname)).filter(
-    (view) => !values.only || view.name === values.only,
+    (view) => values.only === undefined || view.name === values.only,
   )
   if (desired.length === 0) {
     throw new Error(`No view named ${values.only} in views.json`)
@@ -32,7 +32,10 @@ async function main() {
     projectId: process.env.POSTHOG_PROJECT_ID ?? DEFAULT_PROJECT_ID,
     apiKey,
   })
-  const steps = planViews(desired, await api.listViews('plumber_'))
+  const steps = planViews(
+    desired,
+    await api.readViews(desired.map((view) => view.name)),
+  )
   if (steps.length === 0) {
     print('PostHog already matches the repo.')
     return
@@ -55,7 +58,7 @@ async function main() {
         await api.materializeView(created.id, view.syncFrequency)
       }
     } else if (step.kind === 'update') {
-      await api.updateView(step.id, view)
+      await api.updateView(step.id, view, step.historyId)
     } else if (step.kind === 'materialize') {
       await api.materializeView(step.id, view.syncFrequency)
     } else if (step.kind === 'reschedule') {

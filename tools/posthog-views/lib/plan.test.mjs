@@ -19,6 +19,7 @@ const remote = (overrides) => ({
   },
   sync_frequency: '24hour',
   is_materialized: true,
+  latest_history_id: 7,
   ...overrides,
 })
 
@@ -42,6 +43,11 @@ describe('planViews', () => {
       kinds(planViews([desired], [remote({ description: 'Old.' })])),
       ['update'],
     )
+  })
+
+  it('updates against the history id the plan compared', () => {
+    const [step] = planViews([desired], [remote({ description: 'Old.' })])
+    assert.equal(step.historyId, 7)
   })
 
   it('materializes an unmaterialized view, and reschedules one on another cadence', () => {
