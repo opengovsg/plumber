@@ -30,8 +30,6 @@ import { writeEachTable } from './write-each-table'
 
 export const SILVER_TABLES: SilverTable<SilverRow>[] = [
   dimUserTable,
-  flowAccessTable,
-  flowAiSuggestionTable,
   actionCatalogTable,
 ]
 
@@ -39,6 +37,8 @@ export const SILVER_CHANGE_TABLES: SilverChangeTable<SilverRow>[] = [
   flowStepTable,
   flowTransferTable,
   flowStageTable,
+  flowAccessTable,
+  flowAiSuggestionTable,
 ]
 
 // IMPORTANT: every environment shares one PostHog project, but each has its own

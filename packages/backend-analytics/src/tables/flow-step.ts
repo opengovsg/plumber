@@ -6,7 +6,7 @@ import { z } from 'zod'
 import type { SgtDayWindow } from '../sgt-day'
 import type { SilverChangeTable } from '../silver-change-tables'
 import { readActionCatalog, resourceParameters } from './action-catalog'
-import { FIRST_UUID } from './page-by-id'
+import { FIRST_UUID, pageAfter } from './page-by-id'
 
 // One page per file. A full copy of 705k steps peaked at 1.2 GB in one file, against the task's 2 GB.
 export const FLOW_STEP_PAGE_SIZE = 50_000
@@ -205,17 +205,13 @@ export async function* fetchFlowStepPages(
   ),
 ): AsyncGenerator<FlowStepRow[]> {
   const parameterJson = JSON.stringify(parameterByAction)
-  let after = { flowId: FIRST_UUID, stepId: FIRST_UUID }
-  for (;;) {
-    const page = await fetchStepPage(db, window, after, pageSize, parameterJson)
-    if (page.length > 0) {
-      yield z.array(flowStepRowSchema).parse(page.map(toFlowStepRow))
-    }
-    if (page.length < pageSize) {
-      return
-    }
-    const last = page[page.length - 1]
-    after = { flowId: last.flowId, stepId: last.id }
+  for await (const page of pageAfter(
+    (after, size) => fetchStepPage(db, window, after, size, parameterJson),
+    (step) => ({ flowId: step.flowId, stepId: step.id }),
+    { flowId: FIRST_UUID, stepId: FIRST_UUID },
+    pageSize,
+  )) {
+    yield z.array(flowStepRowSchema).parse(page.map(toFlowStepRow))
   }
 }
 
