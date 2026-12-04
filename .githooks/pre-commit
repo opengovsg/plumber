@@ -26,10 +26,16 @@ if [ "$1" = "--classify" ]; then
 fi
 
 # Per-path helper that copies a formatted snapshot file back and stages it.
+# "./" keeps leading-dash filenames from parsing as options.
 if [ "$1" = "--sync" ]; then
-  [ -L "$2" ] && exit 0
-  cmp -s "$HOOK_TMP/snapshot/$2" "$2" && exit 0
-  cp "$HOOK_TMP/snapshot/$2" "$2" && git --literal-pathspecs add -- "$2" || printf 'x' >> "$HOOK_TMP/sync-failed"
+  [ -L "./$2" ] && exit 0
+  cmp -s "$HOOK_TMP/snapshot/$2" "./$2" && exit 0
+  # The file was classified before formatting ran, so an edit saved since then must not be overwritten.
+  if ! git --literal-pathspecs diff --quiet -- "$2"; then
+    printf '%s\n' "$2" >> "$HOOK_TMP/sync-changed"
+    exit 0
+  fi
+  cp "$HOOK_TMP/snapshot/$2" "./$2" && git --literal-pathspecs add -- "$2" || printf 'x' >> "$HOOK_TMP/sync-failed"
   exit 0
 fi
 
@@ -63,7 +69,7 @@ run_in_snapshot() { # $1=log file, $2=NUL-delimited list of paths, then the comm
   log=$1
   list=$2
   shift 2
-  (cd "$snap" && xargs -0 "$@" < "$list") > "$log" 2>&1
+  (cd "$snap" && xargs -0 printf './%s\0' < "$list" | xargs -0 "$@") > "$log" 2>&1
 }
 
 if [ "$check_only" = 0 ] && [ -s "$HOOK_TMP/whole" ]; then
@@ -74,6 +80,12 @@ if [ "$check_only" = 0 ] && [ -s "$HOOK_TMP/whole" ]; then
   xargs -0 -n1 "$self" --sync < "$HOOK_TMP/whole"
   if [ -e "$HOOK_TMP/sync-failed" ]; then
     echo "pre-commit: could not write and stage the formatted files." >&2
+    failed=1
+  fi
+  if [ -e "$HOOK_TMP/sync-changed" ]; then
+    echo "pre-commit: these files changed while the hook ran, so it left them unformatted:" >&2
+    cat "$HOOK_TMP/sync-changed" >&2
+    echo "Run \`pnpm exec oxfmt --write <file>\`, stage the file again, then retry." >&2
     failed=1
   fi
   to_check="$HOOK_TMP/partial"
