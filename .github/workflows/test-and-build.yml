@@ -69,6 +69,9 @@ jobs:
     name: Complexity (FTA)
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -79,7 +82,42 @@ jobs:
         with:
           npm-taskforcesh-token: ${{ secrets.NPM_TASKFORCESH_TOKEN }}
       - run: pnpm run fta:changed
-      - run: echo "✅ FTA check passed."
+        env:
+          FTA_REPORT_FILE: ${{ runner.temp }}/fta-report.md
+      # Dependabot pushes get a read-only token, so they cannot comment.
+      - name: Post FTA results on the PR
+        if: ${{ !cancelled() && github.actor != 'dependabot[bot]' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          REPORT_FILE: ${{ runner.temp }}/fta-report.md
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ ! -f "$REPORT_FILE" ]; then
+            echo "No FTA report was written. Skipping the PR comment."
+            exit 0
+          fi
+          # Matching the head SHA stops fork PRs with the same branch name, and
+          # reruns of older commits, from receiving this report.
+          pr="$(gh pr list --head "$BRANCH" --state open \
+            --json number,headRefOid,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository == false and .headRefOid == env.GITHUB_SHA) | .number' | head -n 1)"
+          if [ -z "$pr" ]; then
+            echo "No open PR in this repository has head $GITHUB_SHA on $BRANCH. Skipping the PR comment."
+            exit 0
+          fi
+          marker='<!-- fta-report -->'
+          printf '\n[Workflow run](%s) for %s\n\n%s\n' "$RUN_URL" "$GITHUB_SHA" "$marker" >> "$REPORT_FILE"
+          comment_id="$(gh api --paginate "repos/${GH_REPO}/issues/${pr}/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"${marker}\"))) | .id" | head -n 1)"
+          if [ -n "$comment_id" ]; then
+            gh api --method PATCH "repos/${GH_REPO}/issues/comments/${comment_id}" -F body=@"$REPORT_FILE" > /dev/null
+            echo "Updated FTA comment ${comment_id} on PR #${pr}."
+          else
+            gh api --method POST "repos/${GH_REPO}/issues/${pr}/comments" -F body=@"$REPORT_FILE" > /dev/null
+            echo "Posted FTA comment on PR #${pr}."
+          fi
 
   typecheck:
     name: Typecheck
