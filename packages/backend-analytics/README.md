@@ -43,7 +43,7 @@ A day file holds each changed step as it was at export time, not at the end of t
 - A finished day is never rewritten. A rerun reads each step's current `updated_at`, so it would drop steps edited since. When a finished day's files change after its completion file, the next night writes a full copy instead.
 - Approving a transfer rewrites the pipe's steps. Shared connections point at duplicated copies, and M365 Excel steps lose their connection. Those steps appear in that day's file with their new `connection_id`.
 
-Bump `flowStepTable.version` when its columns or query change, or when an existing catalog `resource_parameter` changes. The next night writes a full copy instead of a day file. That syncs every step to PostHog once, about 705k rows, so batch such changes.
+Bump `flowStepTable.version` when its columns or query change, or when an existing catalog `resource_parameter` changes. The next night writes a full copy instead of a day file. That syncs every step to PostHog once, about 705k rows, so batch such changes. A rollback can let an older checkout write days after that full copy. The next run on the newer version then writes another full copy.
 
 Columns read from `steps.config`, none of which holds user content:
 

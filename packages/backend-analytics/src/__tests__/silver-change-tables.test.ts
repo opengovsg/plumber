@@ -62,11 +62,24 @@ describe('planChangeFiles', () => {
       [{ day: '2026-11-10', full: true }],
     ],
     [
-      'a finished day from an older version, which is never rewritten',
+      'a full copy over a day an older checkout wrote after the baseline',
       [{ ...baseline, version: 2 }, done],
       false,
       2,
-      [{ day: '2026-11-10', full: false }],
+      [{ day: '2026-11-10', full: true }],
+    ],
+    [
+      'a day file when an older version wrote only days before the baseline',
+      [
+        { ...done, day: '2026-11-07' },
+        { ...baseline, version: 2 },
+      ],
+      false,
+      2,
+      [
+        { day: '2026-11-09', full: false },
+        { day: '2026-11-10', full: false },
+      ],
     ],
   ])('plans %s', (_case, completions, full, version, expected) => {
     expect(
