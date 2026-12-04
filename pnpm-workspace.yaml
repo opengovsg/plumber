@@ -98,6 +98,10 @@ overrides:
   'picomatch': '4.0.4'
   'tinypool': '2.1.2'
   'form-data': '4.0.6'
+  # bullmq pins uuid 11.1.0 and dockerode asks for ^10. Both lack the v3, v5 and v6 buffer bounds check.
+  # Stay on 11.x. uuid 13 and later are ESM-only, and both parents call require().
+  'bullmq>uuid': '11.1.1'
+  'dockerode>uuid': '11.1.1'
   # Express 4 and 5 need different majors, so pin each line separately.
   'body-parser@1': '1.20.9'
   'body-parser@2': '2.4.0'
