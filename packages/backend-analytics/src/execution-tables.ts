@@ -59,7 +59,7 @@ export interface ExecutionSnapshotTable<Row extends SilverRow> {
   name: string
   version: number
   columns: ParquetColumns<Row>
-  fetchSnapshot: (db: Knex, asOf: Date) => Promise<Row[]>
+  fetchSnapshot: (db: Knex) => Promise<Row[]>
 }
 
 export const executionDailyTable: ExecutionDayTable<SilverRow> = {
@@ -189,7 +189,11 @@ async function writeExecutionDayTable(
       )
       const items = [
         ...final.map((day) => ({ day, final: true })),
-        ...provisional.map((day) => ({ day, final: false })),
+        // IMPORTANT: a final file shares its provisional file's key. A manual run's provisional upload could land after it.
+        ...(source === 'nightly' ? provisional : []).map((day) => ({
+          day,
+          final: false,
+        })),
       ]
       await writeEachDay({
         job: table.name,
@@ -237,7 +241,6 @@ async function writeExecutionSnapshotTable(
     sink,
     store,
     yesterday,
-    now,
     source = 'nightly',
   }: WriteExecutionTablesParams,
   table: ExecutionSnapshotTable<SilverRow>,
@@ -252,8 +255,7 @@ async function writeExecutionSnapshotTable(
     if (written) {
       return
     }
-    // Statuses can only be read as they are now, so the whole snapshot reads at export time.
-    const rows = await table.fetchSnapshot(db, now)
+    const rows = await table.fetchSnapshot(db)
     const key = await writeDayFile({
       sink,
       table,
@@ -287,7 +289,14 @@ export async function writeExecutionTables(
   const {
     dayTables = EXECUTION_DAY_TABLES,
     snapshotTables = EXECUTION_SNAPSHOT_TABLES,
+    source = 'nightly',
   } = params
+  if (source !== 'nightly' && snapshotTables.length > 0) {
+    // A manual run would file daytime open runs under yesterday, and its completion file would stop the nightly snapshot.
+    throw new Error(
+      `${snapshotTables.map((table) => table.name).join(', ')} is written by the nightly run only`,
+    )
+  }
   const errors: Error[] = []
   await writeEachTable(dayTables, (table) =>
     writeExecutionDayTable(params, table),

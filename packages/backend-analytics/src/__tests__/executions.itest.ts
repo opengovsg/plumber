@@ -558,3 +558,44 @@ describe('execution owner across a pipe transfer', () => {
     expect(owners(steps)).toEqual([OLD_OWNER, NEW_OWNER])
   })
 })
+
+describe('execution_inflight snapshot time', () => {
+  const SNAPSHOT_OWNER = '00000000-0000-0000-0000-0000000000c1'
+  const SNAPSHOT_FLOW = '00000000-0000-0000-0000-0000000000fc'
+  let db: Knex
+
+  beforeAll(async () => {
+    db = connectTestDb()
+    await db.raw('TRUNCATE users, flows, executions, execution_steps CASCADE')
+    await db('users').insert({ id: SNAPSHOT_OWNER, email: 'snap@tech.gov.sg' })
+    await db('flows').insert({
+      id: SNAPSHOT_FLOW,
+      name: 'snapshot',
+      user_id: SNAPSHOT_OWNER,
+    })
+  })
+
+  afterAll(async () => {
+    await db.destroy()
+  })
+
+  it('counts a run that started after the export began', async () => {
+    // The nightly export starts long before the snapshot query runs.
+    await db('executions').insert({
+      flow_id: SNAPSHOT_FLOW,
+      test_run: false,
+      status: null,
+      created_at: db.fn.now(),
+    })
+
+    expect(await fetchExecutionInflight(db)).toEqual([
+      expect.objectContaining({
+        flow_id: SNAPSHOT_FLOW,
+        owner_user_id: SNAPSHOT_OWNER,
+        last_step_status: null,
+        age_bucket: '<1m',
+        count: 1,
+      }),
+    ])
+  })
+})
