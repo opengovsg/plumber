@@ -1,5 +1,6 @@
 import { IStepConfig } from '@plumber/types'
 
+import apps from '@/apps'
 import { fixupEndStepOnCreateStep } from '@/apps/toolbox/actions/if-then/infra/handle-create-step'
 import {
   extractSelfEndStepIntent,
@@ -85,13 +86,23 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
        * Editor can only use existing connections that have been shared to the pipe
        * (TODO: phase 2) Editor will be able to add their own connections
        */
-      await getConnection({
+      const connection = await getConnection({
         context,
         connectionId: input.connection.id,
         flowId: flow.id,
         includeOwnConnections: flow.role === 'owner',
         trx,
       })
+
+      // Legacy steps can retain a connection after switching to an app without
+      // auth.
+      if (
+        input.appKey &&
+        apps[input.appKey]?.auth &&
+        (!connection || connection.key !== input.appKey)
+      ) {
+        throw new BadUserInputError('Connection not found')
+      }
     }
 
     if (
