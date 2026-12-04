@@ -59,6 +59,21 @@
       "name": "plumber_pipeline_status",
       "description": "One row per exported table: the latest finished day, and the first day of the unbroken history before it. Use it to mark partial history on a chart.",
       "syncFrequency": null
+    },
+    {
+      "name": "plumber_flow_published_spell",
+      "description": "One row per time a pipe was live, from published_at to ended_at. ended_at is null while still live. Unpublish events start on 17 Nov 2026, so earlier spells are missing, except one still live.",
+      "syncFrequency": null
+    },
+    {
+      "name": "plumber_user_funnel",
+      "description": "One row per live user: sign-up, first created, tested, published and flowed day, last real run, and lifecycle_stage. Active means a real run in the current Singapore quarter. Wait for full execution history before trusting first-run days.",
+      "syncFrequency": "24hour"
+    },
+    {
+      "name": "plumber_pipe_dropoff",
+      "description": "One row per live pipe that never published or ran, with its first incomplete step. Shows where in the editor people stop. Filter publish_history_complete for confirmed drop-offs: an older pipe published and unpublished before 17 Nov 2026 has no record of it.",
+      "syncFrequency": "24hour"
     }
   ]
 }
