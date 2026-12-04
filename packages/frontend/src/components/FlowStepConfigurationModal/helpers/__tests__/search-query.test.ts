@@ -15,6 +15,8 @@ describe('getReportableSearchQuery', () => {
     ['an email', 'jane.tan@example.com'],
     ['an NRIC', 'S1234567D'],
     ['a phone number', 'call 91234567'],
+    ['a spaced phone number', '+65 9123 4567'],
+    ['a hyphenated phone number', '9123-4567'],
     ['only spaces', '   '],
   ])('drops %s', (_label, query) => {
     expect(getReportableSearchQuery(query)).toBeUndefined()
