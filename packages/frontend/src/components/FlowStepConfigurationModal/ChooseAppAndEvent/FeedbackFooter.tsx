@@ -1,4 +1,5 @@
 import { Flex, Link, ModalFooter, Text } from '@chakra-ui/react'
+import { usePostHog } from 'posthog-js/react'
 
 import * as URLS from '@/config/urls'
 
@@ -9,6 +10,7 @@ interface FeedbackFooterProps {
 
 export default function FeedbackFooter(props: FeedbackFooterProps) {
   const { inline = false } = props
+  const posthog = usePostHog()
   const content = (
     <>
       <Text textStyle="caption-1" fontWeight="normal">
@@ -17,6 +19,11 @@ export default function FeedbackFooter(props: FeedbackFooterProps) {
       <Link
         href={URLS.FEEDBACK_FORM_LINK}
         isExternal
+        onClick={() =>
+          posthog.capture('flow_editor:add_step_request_clicked', {
+            from: 'footer',
+          })
+        }
         color="interaction.links.neutral-default"
       >
         <Text textStyle="caption-1" fontWeight="normal">
