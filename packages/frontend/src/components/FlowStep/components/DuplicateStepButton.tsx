@@ -10,6 +10,7 @@ import UnsavedChangesAlert from '@/components/Editor/components/UnsavedChangesAl
 import { EditorContext } from '@/contexts/Editor'
 import { CREATE_STEP } from '@/graphql/mutations/create-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
+import { getStepEventProperties } from '@/helpers/editor-event-context'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
 interface DuplicateStepButtonProps {
@@ -63,7 +64,11 @@ export default function DuplicateStepButton(props: DuplicateStepButtonProps) {
     })
 
     const newStep = createdStep.data.createStep
-    posthog.capture('flow_step_duplicated')
+    // The source step, which has the copy's app and action. The pipe is the one clicked, since the user may have left it meanwhile.
+    posthog.capture('flow_step_duplicated', {
+      flow_id: flow.id,
+      ...getStepEventProperties(step),
+    })
     setCurrentStepId(newStep.id)
     onDrawerOpen()
   }, [flow, step, createStep, setCurrentStepId, onDrawerOpen, posthog])

@@ -37,6 +37,8 @@ interface MenuAlertDialogProps {
   onClick: (() => void) | MouseEventHandler
   isLoading: boolean
   customBody?: string
+  // The dialog renders outside the card that opened it, so autocapture cannot read the card's attributes.
+  captureAttributes?: Record<string, string | undefined>
 }
 
 interface AlertDialogContent {
@@ -118,6 +120,7 @@ export default function MenuAlertDialog(props: MenuAlertDialogProps) {
     onClick,
     isLoading,
     customBody,
+    captureAttributes,
   } = props
   const { header, body, buttonText, buttonColorScheme } = getAlertDialogContent(
     dialogHeader,
@@ -132,7 +135,7 @@ export default function MenuAlertDialog(props: MenuAlertDialogProps) {
       onClose={onDialogClose}
     >
       <AlertDialogOverlay>
-        <AlertDialogContent>
+        <AlertDialogContent {...captureAttributes}>
           <AlertDialogHeader>{header}</AlertDialogHeader>
 
           <AlertDialogBody>

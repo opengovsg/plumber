@@ -14,6 +14,10 @@ import { CREATE_STEP } from '@/graphql/mutations/create-step'
 import { DELETE_STEP } from '@/graphql/mutations/delete-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { GET_TEST_EXECUTION_STEPS } from '@/graphql/queries/get-test-execution-steps'
+import {
+  getStepCaptureAttributes,
+  getStepEventProperties,
+} from '@/helpers/editor-event-context'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
 import { findAdjacentSteps, shouldCreateEmptyStep } from '../utils'
@@ -111,7 +115,11 @@ export default function DeleteStepButton(props: DeleteStepButtonProps) {
       await client.refetchQueries({
         include: [GET_FLOW, GET_TEST_EXECUTION_STEPS],
       })
-      posthog.capture('flow_step_deleted')
+      // The user may have left this pipe while the delete was pending.
+      posthog.capture('flow_step_deleted', {
+        flow_id: flow.id,
+        ...getStepEventProperties(step),
+      })
 
       // NOTE: this ensures that the drawer is closed and step headers
       // return to the original width when the drawer is closed
@@ -166,6 +174,7 @@ export default function DeleteStepButton(props: DeleteStepButtonProps) {
         onClick={onDelete}
         isLoading={isDeletingStep || isCreatingStep}
         customBody={customBody}
+        captureAttributes={getStepCaptureAttributes(step)}
       />
 
       <UnsavedChangesAlert
