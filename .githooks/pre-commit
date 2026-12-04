@@ -33,25 +33,17 @@ if [ "$1" = "--check-index" ]; then
     && ! cmp -s "$HOOK_TMP/index" "$HOOK_TMP/formatted"; then
     printf '%s\0' "$path" >> "$HOOK_TMP/unformatted"
   fi
-  # A sibling copy keeps the nearest oxlint config, tsconfig and filename globs.
-  copy="$(dirname "$path")/.pre-commit-lint.$(basename "$path")"
-  cp "$HOOK_TMP/index" "$copy" && printf '%s\0' "$copy" >> "$HOOK_TMP/lint-copies"
   exit 0
 fi
 
 HOOK_TMP=$(mktemp -d) || exit 0
 export HOOK_TMP
-cleanup() {
-  [ -s "$HOOK_TMP/lint-copies" ] && xargs -0 rm -f < "$HOOK_TMP/lint-copies"
-  rm -rf "$HOOK_TMP"
-}
-trap cleanup EXIT
+trap 'rm -rf "$HOOK_TMP"' EXIT
 
 git diff --cached --name-only --diff-filter=ACMR -z > "$HOOK_TMP/staged"
 [ -s "$HOOK_TMP/staged" ] || exit 0
 : > "$HOOK_TMP/whole"
 : > "$HOOK_TMP/partial"
-: > "$HOOK_TMP/lint-copies"
 
 # Formatting a file with unstaged edits and re-staging it would commit those edits.
 xargs -0 -n1 "$self" --classify < "$HOOK_TMP/staged"
@@ -80,13 +72,30 @@ if [ -s "$HOOK_TMP/partial" ]; then
   fi
 fi
 
-# Files with unstaged edits are linted as .pre-commit-lint.<name> copies of the staged version.
-{ cat "$HOOK_TMP/whole"; cat "$HOOK_TMP/lint-copies"; } > "$HOOK_TMP/lint-list"
-if [ -s "$HOOK_TMP/lint-list" ] \
-  && ! xargs -0 "$bin/oxlint" --no-error-on-unmatched-pattern < "$HOOK_TMP/lint-list" > "$HOOK_TMP/lint.log" 2>&1; then
-  cat "$HOOK_TMP/lint.log" >&2
-  echo "pre-commit: oxlint failed. Run \`pnpm run lint:fix\`, then fix the remaining errors." >&2
-  status=1
+lint() { # $1=directory to lint in, $2=NUL-delimited list of paths
+  [ -s "$2" ] || return 0
+  if ! (cd "$1" && xargs -0 "$bin/oxlint" --no-error-on-unmatched-pattern < "$2") > "$HOOK_TMP/lint.log" 2>&1; then
+    cat "$HOOK_TMP/lint.log" >&2
+    status=1
+    lint_failed=1
+  fi
+}
+
+lint_failed=0
+lint "$PWD" "$HOOK_TMP/whole"
+
+# Files with unstaged edits are linted from a private snapshot of the index.
+# The snapshot keeps the original relative paths, so file-specific rules still match, and includes the configs.
+if [ -s "$HOOK_TMP/partial" ]; then
+  snap="$HOOK_TMP/snapshot"
+  mkdir "$snap"
+  { cat "$HOOK_TMP/partial"
+    git ls-files -z -- ':(glob)**/.oxlintrc.json' ':(glob)**/tsconfig*.json'
+  } | git checkout-index --prefix="$snap/" -z --stdin
+  ln -s "$PWD/node_modules" "$snap/node_modules"
+  lint "$snap" "$HOOK_TMP/partial"
 fi
+
+[ "$lint_failed" = 1 ] && echo "pre-commit: oxlint failed. Run \`pnpm run lint:fix\`, then fix the remaining errors." >&2
 
 exit $status
