@@ -6,6 +6,17 @@
         "command": "./.cursor/hooks/require-nvm.sh",
         "timeout": 10,
         "loop_limit": 3
+      },
+      {
+        "command": "./scripts/agent-hooks/guard-shell.sh --cursor",
+        "timeout": 10,
+        "failClosed": true
+      }
+    ],
+    "afterFileEdit": [
+      {
+        "command": "./scripts/agent-hooks/format-file.sh --cursor",
+        "timeout": 30
       }
     ]
   }
