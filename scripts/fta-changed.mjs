@@ -12,6 +12,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 const baseRef = process.argv[2] ?? 'origin/develop-v2'
 const reportFile = process.env.FTA_REPORT_FILE
+// Keeps the PR comment under GitHub's 65,536-character limit.
+const maxReportRows = 100
 const { score_cap: scoreCap } = JSON.parse(readFileSync('fta.json', 'utf8'))
 
 function git(...args) {
@@ -67,17 +69,25 @@ const summary =
     ? `${failures.length} changed file(s) exceed the FTA score cap of ${scoreCap}. Split or simplify them.`
     : `All ${changedResults.length} changed file(s) are within the FTA score cap of ${scoreCap}.`
 
+const omittedCount = Math.max(changedResults.length - maxReportRows, 0)
+
 writeReport([
   `${failures.length > 0 ? '❌' : '✅'} ${summary}`,
   '',
   '| | Score | Assessment | File |',
   '| --- | ---: | --- | --- |',
-  ...changedResults.map(
+  ...changedResults.slice(0, maxReportRows).map(
     ({ file_name, fta_score, assessment }) =>
       `| ${fta_score > scoreCap ? '❌' : '✅'} | ${fta_score.toFixed(
         2,
       )} | ${assessment} | \`${file_name}\` |`,
   ),
+  ...(omittedCount > 0
+    ? [
+        '',
+        `${omittedCount} lower-scoring file(s) omitted. See the workflow run log for all results.`,
+      ]
+    : []),
 ])
 
 if (failures.length > 0) {

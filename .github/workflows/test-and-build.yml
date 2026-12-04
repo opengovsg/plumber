@@ -98,9 +98,13 @@ jobs:
             echo "No FTA report was written. Skipping the PR comment."
             exit 0
           fi
-          pr="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
+          # Matching the head SHA stops fork PRs with the same branch name, and
+          # reruns of older commits, from receiving this report.
+          pr="$(gh pr list --head "$BRANCH" --state open \
+            --json number,headRefOid,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository == false and .headRefOid == env.GITHUB_SHA) | .number' | head -n 1)"
           if [ -z "$pr" ]; then
-            echo "No open PR for $BRANCH. Skipping the PR comment."
+            echo "No open PR in this repository has head $GITHUB_SHA on $BRANCH. Skipping the PR comment."
             exit 0
           fi
           marker='<!-- fta-report -->'
