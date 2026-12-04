@@ -90,11 +90,14 @@ const EDITOR_PATH =
   /^\/editor\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(\/[^/]+)?\/?$/i
 
 // The canvas is the pipe page itself, not a settings page such as /share.
+// An uppercase pipe ID in the URL opens the same pipe, but the editor sets the lowercase ID the API returns.
 function readEditorPath(
   pathname: unknown,
 ): { flowId: string; isCanvas: boolean } | null {
   const match = typeof pathname === 'string' ? EDITOR_PATH.exec(pathname) : null
-  return match ? { flowId: match[1], isCanvas: match[2] === undefined } : null
+  return match
+    ? { flowId: match[1].toLowerCase(), isCanvas: match[2] === undefined }
+    : null
 }
 
 export const addEditorEventContext: BeforeSendFn = (event) => {

@@ -65,6 +65,23 @@ describe('addEditorEventContext', () => {
     })
   })
 
+  it('reads an uppercase pipe ID in the URL as the same pipe', () => {
+    const flowId = 'abcdef12-3456-4789-8abc-def123456789'
+    setEditorEventFlow(flowId)
+    setEditorEventStep(STEP)
+
+    expect(
+      propertiesOf(
+        makeEvent({}, '$autocapture', `/editor/${flowId.toUpperCase()}`),
+      ),
+    ).toEqual({
+      flow_id: flowId,
+      step_id: 'step-1',
+      step_app_key: 'postman',
+      step_action_key: 'sendTransactionalEmail',
+    })
+  })
+
   it('names the pipe from the URL before the editor sets its context', () => {
     expect(propertiesOf(makeEvent({}, '$pageview'))).toEqual({
       flow_id: FLOW_ID,
