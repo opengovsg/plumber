@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   openSession: vi.fn(),
   getDatabricksToken: vi.fn(),
   DBSQLClient: vi.fn(),
+  resolveSchemaName: vi.fn(),
 }))
 
 vi.mock('@databricks/sql', () => ({
@@ -34,6 +35,10 @@ vi.mock('../../auth/token-persistence', () => ({
   getDatabricksToken: mocks.getDatabricksToken,
 }))
 
+vi.mock('../../common/construct-schema-name', () => ({
+  resolveSchemaName: mocks.resolveSchemaName,
+}))
+
 vi.mock('../../auth/resolve-credentials', () => ({
   resolveDatabricksCredentials: (generation: 'legacy' | 'new') =>
     generation === 'new' ? CREATED : LEGACY,
@@ -41,7 +46,7 @@ vi.mock('../../auth/resolve-credentials', () => ({
 
 function withGeneration(generation: unknown): IGlobalVariable {
   return {
-    auth: { data: { generation, screenName: 'user_example_com' } },
+    auth: { data: { generation } },
   } as unknown as IGlobalVariable
 }
 
@@ -57,6 +62,7 @@ describe('createSession', () => {
     })
     mocks.openSession.mockResolvedValue({ close: vi.fn() })
     mocks.getDatabricksToken.mockResolvedValue('token-value')
+    mocks.resolveSchemaName.mockResolvedValue('user_example_com')
   })
 
   it.each([
@@ -84,6 +90,7 @@ describe('createSession', () => {
         initialCatalog: credentials.catalog,
       })
       expect(result.credentials).toEqual(credentials)
+      expect(result.schemaName).toBe('user_example_com')
     },
   )
 
