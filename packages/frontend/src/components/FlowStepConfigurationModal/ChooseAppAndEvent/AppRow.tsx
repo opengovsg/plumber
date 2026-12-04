@@ -71,7 +71,11 @@ export default function AppRow(props: AppRowProps): JSX.Element {
 
         <Flex flexDir="column" alignItems="flex-start" gap="2px" minW={0}>
           <Flex alignItems="center" gap={2}>
-            <Text textStyle="subhead-2" fontWeight="normal">
+            {/* Standalone rows match the intent card titles. Nested rows stay smaller to read as children. */}
+            <Text
+              textStyle={isList ? 'subhead-2' : 'subhead-1'}
+              fontWeight={isList ? 'normal' : undefined}
+            >
               <HighlightedText
                 searchQuery={searchQuery}
                 textToHighlight={app.name}
