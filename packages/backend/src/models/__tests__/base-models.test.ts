@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import BaseExecutionStep from '@/models/execution-step/base'
 import BaseExecution from '@/models/execution/base'
 import BaseFlowCollaborator from '@/models/flow-collaborators/base'
 import BaseFlowTransfer from '@/models/flow-transfers/base'
@@ -17,6 +18,7 @@ const ALLOWED_STATICS = [
 // Behavior on a base model would silently differ from the full model's hooks and overrides.
 describe.each([
   ['BaseExecution', BaseExecution],
+  ['BaseExecutionStep', BaseExecutionStep],
   ['BaseFlow', BaseFlow],
   ['BaseFlowCollaborator', BaseFlowCollaborator],
   ['BaseFlowTransfer', BaseFlowTransfer],

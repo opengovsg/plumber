@@ -1,4 +1,4 @@
-import { BaseExecution } from '@plumber/backend-models'
+import { BaseExecution, BaseExecutionStep } from '@plumber/backend-models'
 import type { Knex } from 'knex'
 import { z } from 'zod'
 
@@ -55,225 +55,279 @@ export interface ExecutionDayQuery {
 }
 
 // A run waiting on a Delay or an MRF submission saves each step when it runs, so its later steps land on later days.
-const DAY_RUNS_CTE = `day_runs AS (
-  SELECT DISTINCT execution_id
-  FROM execution_steps
-  WHERE created_at >= :start AND created_at < :end
-)`
+const runsOnDay = (trx: Knex.Transaction, { window }: ExecutionDayQuery) =>
+  BaseExecutionStep.query(trx)
+    .withSoftDeleted()
+    .distinct('execution_id')
+    .where('created_at', '>=', window.start)
+    .where('created_at', '<', window.end)
+    .toKnexQuery()
 
 // A per-run lookup keeps each read on the execution_id index, however many runs the day has.
-const runAttemptsSql = (from: string) => `day_runs d
-  CROSS JOIN LATERAL (
-    SELECT es.id, es.step_id, es.metadata ->> 'iteration' AS iteration, es.status, es.created_at, es.app_key, es.key,
-      es.error_details ->> 'kind' AS error_kind
-    FROM execution_steps es
-    WHERE es.execution_id = d.execution_id AND es.created_at >= ${from} AND es.created_at < :as_of
-  ) a`
+const runAttempts = (
+  trx: Knex.Transaction,
+  { asOf }: ExecutionDayQuery,
+  from?: Date,
+) => {
+  const attempts = BaseExecutionStep.query(trx)
+    .withSoftDeleted()
+    .alias('es')
+    .select(
+      'es.id',
+      'es.step_id',
+      trx.raw(`es.metadata ->> 'iteration' AS iteration`),
+      'es.status',
+      'es.created_at',
+      'es.app_key',
+      'es.key',
+      trx.raw(`es.error_details ->> 'kind' AS error_kind`),
+    )
+    .whereColumn('es.execution_id', 'd.execution_id')
+    .where('es.created_at', '<', asOf)
+  if (from) {
+    attempts.where('es.created_at', '>=', from)
+  }
+  return attempts.toKnexQuery()
+}
+
+const NEXT_ATTEMPT_AT = `lead(a.created_at) OVER (PARTITION BY d.execution_id, a.step_id, a.iteration ORDER BY a.created_at, a.id) AS next_attempt_at`
 
 // IMPORTANT: a retry reopens a failed run. A manual retry is allowed for 30 days, and an automatic one can wait days. When an earlier final file already holds
 // its failure, the retry's outcome replaces that row instead of adding one.
 // For-each iterations keep saving rows after one fails, so a failure is any attempt not yet retried, not the last row.
-const FINISHED_RUNS_SQL = `WITH ${DAY_RUNS_CTE},
-attempts AS (
-  SELECT
-    d.execution_id,
-    a.id,
-    a.status,
-    a.created_at,
-    lead(a.created_at) OVER (PARTITION BY d.execution_id, a.step_id, a.iteration ORDER BY a.created_at, a.id) AS next_attempt_at,
-    lead(a.created_at) OVER (PARTITION BY d.execution_id ORDER BY a.created_at, a.id) AS next_at,
-    row_number() OVER (PARTITION BY d.execution_id ORDER BY a.created_at DESC, a.id DESC) AS rank_desc
-  FROM ${runAttemptsSql("'-infinity'")}
-),
-failure_state AS (
-  SELECT
-    *,
-    max(CASE WHEN status = 'failure' THEN coalesce(next_attempt_at, 'infinity') END)
-      OVER (PARTITION BY execution_id ORDER BY created_at, id ROWS UNBOUNDED PRECEDING) > created_at AS failed_here
-  FROM attempts
-),
-runs AS (
-  SELECT
-    execution_id,
-    max(created_at) FILTER (WHERE rank_desc = 1) AS last_at,
-    coalesce(bool_or(failed_here) FILTER (WHERE rank_desc = 1), false) AS failed_at_last,
-    coalesce(bool_or(failed_here) FILTER (
-      WHERE rank_desc > 1
-        AND next_at >= ${sgtDayStart('created_at')} + interval '${FINAL_LAG_DAYS} days'
-    ), false) AS failure_counted
-  FROM failure_state
-  GROUP BY execution_id
-),
-outcomes AS (
-  SELECT
-    r.*,
-    e.flow_id,
-    e.test_run,
-    e.created_at AS started_at,
-    CASE
-      WHEN NOT later.has_rows AND e.status = 'success' THEN 'success'
-      WHEN r.failed_at_last THEN 'failure'
-      WHEN NOT later.has_rows AND e.status = 'failure' THEN 'failure'
-    END AS outcome
-  FROM runs r
-  JOIN executions e ON e.id = r.execution_id
-  -- Rows after as_of mean the database has moved on, so its current status is not the status at as_of.
-  CROSS JOIN LATERAL (
-    SELECT EXISTS (
-      SELECT 1 FROM execution_steps x
-      WHERE x.execution_id = r.execution_id AND x.created_at >= :as_of
-    ) AS has_rows
-  ) later
-  WHERE r.last_at >= :start AND r.last_at < :end AND NOT e.test_run
-)
-SELECT
-  to_char(o.started_at AT TIME ZONE '${SGT}', 'YYYY-MM-DD') AS start_day,
-  CASE
-    WHEN o.outcome = 'success' AND o.failure_counted THEN 'retry_succeeded'
-    WHEN o.outcome = 'success' THEN 'succeeded'
-    ELSE 'failed'
-  END AS event,
-  o.flow_id,
-  ${ownerAtStartSql('o.flow_id', 'o.started_at')} AS owner_user_id,
-  o.test_run,
-  ${timeBucketSql('(o.last_at - o.started_at)')} AS duration_bucket,
-  count(*) AS count
-FROM outcomes o
-LEFT JOIN flows f ON f.id = o.flow_id
-WHERE o.outcome = 'success' OR (o.outcome = 'failure' AND NOT o.failure_counted)
-GROUP BY 1, 2, 3, 4, 5, 6`
+function finishedRunsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
+  const { window, asOf } = query
+  const attempts = trx
+    .from('day_runs as d')
+    .select(
+      'd.execution_id',
+      'a.id',
+      'a.status',
+      'a.created_at',
+      trx.raw(NEXT_ATTEMPT_AT),
+      trx.raw(
+        'lead(a.created_at) OVER (PARTITION BY d.execution_id ORDER BY a.created_at, a.id) AS next_at',
+      ),
+      trx.raw(
+        'row_number() OVER (PARTITION BY d.execution_id ORDER BY a.created_at DESC, a.id DESC) AS rank_desc',
+      ),
+    )
+    .joinRaw('CROSS JOIN LATERAL ? AS a', [runAttempts(trx, query)])
+  const failureState = trx.from('attempts').select(
+    '*',
+    trx.raw(`max(CASE WHEN status = 'failure' THEN coalesce(next_attempt_at, 'infinity') END)
+      OVER (PARTITION BY execution_id ORDER BY created_at, id ROWS UNBOUNDED PRECEDING) > created_at AS failed_here`),
+  )
+  const runs = trx
+    .from('failure_state')
+    .select(
+      'execution_id',
+      trx.raw('max(created_at) FILTER (WHERE rank_desc = 1) AS last_at'),
+      trx.raw(
+        'coalesce(bool_or(failed_here) FILTER (WHERE rank_desc = 1), false) AS failed_at_last',
+      ),
+      trx.raw(`coalesce(bool_or(failed_here) FILTER (
+        WHERE rank_desc > 1
+          AND next_at >= ${sgtDayStart('created_at')} + interval '${FINAL_LAG_DAYS} days'
+      ), false) AS failure_counted`),
+    )
+    .groupBy('execution_id')
+  // Rows after as_of mean the database has moved on, so its current status is not the status at as_of.
+  const laterRows = BaseExecutionStep.query(trx)
+    .withSoftDeleted()
+    .alias('x')
+    .select(trx.raw('1'))
+    .whereColumn('x.execution_id', 'r.execution_id')
+    .where('x.created_at', '>=', asOf)
+    .toKnexQuery()
+  const outcomes = BaseExecution.query(trx)
+    .withSoftDeleted()
+    .alias('e')
+    .select(
+      'r.*',
+      'e.flow_id',
+      'e.test_run',
+      'e.created_at as started_at',
+      trx.raw(`CASE
+        WHEN NOT later.has_rows AND e.status = 'success' THEN 'success'
+        WHEN r.failed_at_last THEN 'failure'
+        WHEN NOT later.has_rows AND e.status = 'failure' THEN 'failure'
+      END AS outcome`),
+    )
+    .join('runs as r', 'r.execution_id', 'e.id')
+    .joinRaw('CROSS JOIN LATERAL (SELECT EXISTS ? AS has_rows) later', [
+      laterRows,
+    ])
+    .where('r.last_at', '>=', window.start)
+    .where('r.last_at', '<', window.end)
+    .where('e.test_run', false)
+    .toKnexQuery()
+  return trx
+    .with('day_runs', runsOnDay(trx, query))
+    .with('attempts', attempts)
+    .with('failure_state', failureState)
+    .with('runs', runs)
+    .with('outcomes', outcomes)
+    .from('outcomes as o')
+    .select(
+      trx.raw(
+        `to_char(o.started_at AT TIME ZONE '${SGT}', 'YYYY-MM-DD') AS start_day`,
+      ),
+      trx.raw(`CASE
+        WHEN o.outcome = 'success' AND o.failure_counted THEN 'retry_succeeded'
+        WHEN o.outcome = 'success' THEN 'succeeded'
+        ELSE 'failed'
+      END AS event`),
+      'o.flow_id',
+      trx.raw(
+        `${ownerAtStartSql('o.flow_id', 'o.started_at')} AS owner_user_id`,
+      ),
+      'o.test_run',
+      trx.raw(
+        `${timeBucketSql('(o.last_at - o.started_at)')} AS duration_bucket`,
+      ),
+    )
+    .count('* as count')
+    .leftJoin('flows as f', 'f.id', 'o.flow_id')
+    .where((where) =>
+      where
+        .where('o.outcome', 'success')
+        .orWhere((failed) =>
+          failed
+            .where('o.outcome', 'failure')
+            .where('o.failure_counted', false),
+        ),
+    )
+    .groupByRaw('1, 2, 3, 4, 5, 6')
+}
 
 // Rows saved before execution_steps had app_key (Mar 2023) or key (Jun 2025) take the step's current app-action.
-const STEP_ATTEMPTS_SQL = `WITH ${DAY_RUNS_CTE},
-attempts AS (
-  SELECT
-    d.execution_id,
-    a.step_id,
-    a.app_key,
-    a.key,
-    a.status,
-    a.error_kind,
-    a.created_at,
-    lead(a.created_at) OVER (PARTITION BY d.execution_id, a.step_id, a.iteration ORDER BY a.created_at, a.id) AS next_attempt_at
-  FROM ${runAttemptsSql(':start')}
-)
-SELECT
-  e.flow_id,
-  a.step_id,
-  ${ownerAtStartSql('e.flow_id', 'e.created_at')} AS owner_user_id,
-  coalesce(a.app_key, s.app_key) AS app_key,
-  coalesce(a.key, s.key) AS action_key,
-  e.test_run,
-  a.status,
-  -- Only a StepError saves a kind, since 27 Oct 2026. A JSON error body can carry its own kind key, so only known kinds pass.
-  CASE
-    WHEN a.status = 'failure' AND a.error_kind IN ('config', 'third-party', 'internal') THEN a.error_kind
-  END AS error_kind,
-  a.next_attempt_at IS NOT NULL AS retried,
-  count(*) AS count
-FROM attempts a
-JOIN executions e ON e.id = a.execution_id
-LEFT JOIN flows f ON f.id = e.flow_id
-LEFT JOIN steps s ON s.id = a.step_id
-WHERE a.created_at < :end
-GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9`
+function stepAttemptsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
+  const attempts = trx
+    .from('day_runs as d')
+    .select(
+      'd.execution_id',
+      'a.step_id',
+      'a.app_key',
+      'a.key',
+      'a.status',
+      'a.error_kind',
+      'a.created_at',
+      trx.raw(NEXT_ATTEMPT_AT),
+    )
+    .joinRaw('CROSS JOIN LATERAL ? AS a', [
+      runAttempts(trx, query, query.window.start),
+    ])
+  return BaseExecution.query(trx)
+    .withSoftDeleted()
+    .alias('e')
+    .with('day_runs', runsOnDay(trx, query))
+    .with('attempts', attempts)
+    .select(
+      'e.flow_id',
+      'a.step_id',
+      trx.raw(
+        `${ownerAtStartSql('e.flow_id', 'e.created_at')} AS owner_user_id`,
+      ),
+      trx.raw('coalesce(a.app_key, s.app_key) AS app_key'),
+      trx.raw('coalesce(a.key, s.key) AS action_key'),
+      'e.test_run',
+      'a.status',
+      // Only a StepError saves a kind, since 27 Oct 2026. A JSON error body can carry its own kind key, so only known kinds pass.
+      trx.raw(`CASE
+        WHEN a.status = 'failure' AND a.error_kind IN ('config', 'third-party', 'internal') THEN a.error_kind
+      END AS error_kind`),
+      trx.raw('a.next_attempt_at IS NOT NULL AS retried'),
+    )
+    .count('* as count')
+    .join('attempts as a', 'a.execution_id', 'e.id')
+    .leftJoin('flows as f', 'f.id', 'e.flow_id')
+    .leftJoin('steps as s', 's.id', 'a.step_id')
+    .where('a.created_at', '<', query.window.end)
+    .groupByRaw('1, 2, 3, 4, 5, 6, 7, 8, 9')
+    .toKnexQuery()
+}
 
 // IMPORTANT: executions has no index on status, so this scans the table once a night on the reader.
 // Test runs never get a status, so they would pile up here as open forever.
-const INFLIGHT_SQL = `WITH open_runs AS (
-  SELECT id, flow_id, created_at
-  FROM executions
-  WHERE status IS NULL AND NOT test_run AND created_at < :as_of
-)
-SELECT
-  o.flow_id,
-  ${ownerAtStartSql('o.flow_id', 'o.created_at')} AS owner_user_id,
-  coalesce(ls.app_key, s.app_key) AS last_app_key,
-  coalesce(ls.key, s.key) AS last_action_key,
-  ls.status AS last_step_status,
-  ${timeBucketSql('(CAST(:as_of AS timestamptz) - o.created_at)')} AS age_bucket,
-  count(*) AS count
-FROM open_runs o
-LEFT JOIN LATERAL (
-  SELECT es.step_id, es.app_key, es.key, es.status
-  FROM execution_steps es
-  WHERE es.execution_id = o.id AND es.created_at < :as_of
-  ORDER BY es.created_at DESC, es.id DESC
-  LIMIT 1
-) ls ON true
-LEFT JOIN steps s ON s.id = ls.step_id
-LEFT JOIN flows f ON f.id = o.flow_id
-GROUP BY 1, 2, 3, 4, 5, 6`
-
-function bindings({ window, asOf }: ExecutionDayQuery) {
-  return { start: window.start, end: window.end, as_of: asOf }
+function inflightQuery(trx: Knex.Transaction, asOf: Date) {
+  const lastStep = BaseExecutionStep.query(trx)
+    .withSoftDeleted()
+    .alias('es')
+    .select('es.step_id', 'es.app_key', 'es.key', 'es.status')
+    .whereColumn('es.execution_id', 'e.id')
+    .where('es.created_at', '<', asOf)
+    .orderBy([
+      { column: 'es.created_at', order: 'desc' },
+      { column: 'es.id', order: 'desc' },
+    ])
+    .limit(1)
+    .toKnexQuery()
+  return BaseExecution.query(trx)
+    .withSoftDeleted()
+    .alias('e')
+    .select(
+      'e.flow_id',
+      trx.raw(
+        `${ownerAtStartSql('e.flow_id', 'e.created_at')} AS owner_user_id`,
+      ),
+      trx.raw('coalesce(ls.app_key, s.app_key) AS last_app_key'),
+      trx.raw('coalesce(ls.key, s.key) AS last_action_key'),
+      'ls.status as last_step_status',
+      trx.raw(
+        `${timeBucketSql('(CAST(:as_of AS timestamptz) - e.created_at)')} AS age_bucket`,
+        { as_of: asOf },
+      ),
+    )
+    .count('* as count')
+    .joinRaw('LEFT JOIN LATERAL ? AS ls ON true', [lastStep])
+    .leftJoin('steps as s', 's.id', 'ls.step_id')
+    .leftJoin('flows as f', 'f.id', 'e.flow_id')
+    .whereNull('e.status')
+    .where('e.test_run', false)
+    .where('e.created_at', '<', asOf)
+    .groupByRaw('1, 2, 3, 4, 5, 6')
+    .toKnexQuery()
 }
+
+const startedRunsQuery = (
+  trx: Knex.Transaction,
+  { window }: ExecutionDayQuery,
+) =>
+  BaseExecution.query(trx)
+    .withSoftDeleted()
+    .alias('e')
+    .select(
+      trx.raw(
+        `to_char(e.created_at AT TIME ZONE '${SGT}', 'YYYY-MM-DD') AS start_day`,
+      ),
+      trx.raw(`'started' AS event`),
+      'e.flow_id',
+      trx.raw(
+        `${ownerAtStartSql('e.flow_id', 'e.created_at')} AS owner_user_id`,
+      ),
+      'e.test_run',
+      trx.raw('NULL AS duration_bucket'),
+    )
+    .count('* as count')
+    .leftJoin('flows as f', 'f.id', 'e.flow_id')
+    .where('e.created_at', '>=', window.start)
+    .where('e.created_at', '<', window.end)
+    .groupByRaw('1, 2, 3, 4, 5, 6')
+    .toKnexQuery()
 
 // The export runs before archival in one task, so a slow query must not hold archival up all night.
 export const EXECUTION_QUERY_TIMEOUT_MS = 10 * 60 * 1_000
 
-function withTimeout<T>(
+// Knex returns the rows in the snake_case the row schemas read.
+// IMPORTANT: every model read keeps soft-deleted rows. Deleting a flow soft-deletes its runs, and they still happened.
+function readRows(
   db: Knex,
-  read: (trx: Knex.Transaction) => Promise<T>,
-): Promise<T> {
+  build: (trx: Knex.Transaction) => Knex.QueryBuilder,
+): Promise<unknown[]> {
   return db.transaction(async (trx) => {
     await trx.raw(`SET LOCAL statement_timeout = ${EXECUTION_QUERY_TIMEOUT_MS}`)
-    return read(trx)
-  })
-}
-
-async function rawRows(
-  db: Knex,
-  sql: string,
-  values: Record<string, Date>,
-): Promise<unknown[]> {
-  return withTimeout(db, async (trx) => {
-    const { rows } = await trx.raw<{ rows: unknown[] }>(sql, values)
-    return rows
-  })
-}
-
-interface StartedRun {
-  startDay: string
-  flowId: string
-  ownerUserId: string | null
-  testRun: boolean
-  count: string
-}
-
-// A soft-deleted run still started.
-function fetchStartedRuns(
-  db: Knex,
-  { window }: ExecutionDayQuery,
-): Promise<unknown[]> {
-  return withTimeout(db, async (trx) => {
-    const runs = await BaseExecution.query(trx)
-      .withSoftDeleted()
-      .select(
-        trx.raw(
-          `to_char(executions.created_at AT TIME ZONE '${SGT}', 'YYYY-MM-DD') AS start_day`,
-        ),
-        'executions.flow_id',
-        trx.raw(
-          `${ownerAtStartSql('executions.flow_id', 'executions.created_at')} AS owner_user_id`,
-        ),
-        'executions.test_run',
-      )
-      .count('* as count')
-      .leftJoin('flows as f', 'f.id', 'executions.flow_id')
-      .where('executions.created_at', '>=', window.start)
-      .where('executions.created_at', '<', window.end)
-      .groupByRaw('1, 2, 3, 4')
-      .castTo<StartedRun[]>()
-    return runs.map((run) => ({
-      start_day: run.startDay,
-      event: 'started',
-      flow_id: run.flowId,
-      owner_user_id: run.ownerUserId,
-      test_run: run.testRun,
-      duration_bucket: null,
-      count: run.count,
-    }))
+    return build(trx)
   })
 }
 
@@ -286,10 +340,9 @@ export async function fetchExecutionDaily(
   db: Knex,
   query: ExecutionDayQuery,
 ): Promise<ExecutionDailyRow[]> {
-  const values = bindings(query)
   const [started, finished] = await Promise.all([
-    fetchStartedRuns(db, query),
-    rawRows(db, FINISHED_RUNS_SQL, values),
+    readRows(db, (trx) => startedRunsQuery(trx, query)),
+    readRows(db, (trx) => finishedRunsQuery(trx, query)),
   ])
   return z.array(executionDailyRowSchema).parse([...started, ...finished])
 }
@@ -300,7 +353,7 @@ export async function fetchExecutionStepDaily(
 ): Promise<ExecutionStepDailyRow[]> {
   return z
     .array(executionStepDailyRowSchema)
-    .parse(await rawRows(db, STEP_ATTEMPTS_SQL, bindings(query)))
+    .parse(await readRows(db, (trx) => stepAttemptsQuery(trx, query)))
 }
 
 export async function fetchExecutionInflight(
@@ -309,5 +362,5 @@ export async function fetchExecutionInflight(
 ): Promise<ExecutionInflightRow[]> {
   return z
     .array(executionInflightRowSchema)
-    .parse(await rawRows(db, INFLIGHT_SQL, { as_of: asOf }))
+    .parse(await readRows(db, (trx) => inflightQuery(trx, asOf)))
 }
