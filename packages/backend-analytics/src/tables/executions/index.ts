@@ -1,3 +1,4 @@
+import { BaseExecution } from '@plumber/backend-models'
 import type { Knex } from 'knex'
 import { z } from 'zod'
 
@@ -142,19 +143,6 @@ LEFT JOIN flows f ON f.id = o.flow_id
 WHERE o.outcome = 'success' OR (o.outcome = 'failure' AND NOT o.failure_counted)
 GROUP BY 1, 2, 3, 4, 5, 6`
 
-const STARTED_RUNS_SQL = `SELECT
-  to_char(e.created_at AT TIME ZONE '${SGT}', 'YYYY-MM-DD') AS start_day,
-  'started' AS event,
-  e.flow_id,
-  ${ownerAtStartSql('e.flow_id', 'e.created_at')} AS owner_user_id,
-  e.test_run,
-  NULL AS duration_bucket,
-  count(*) AS count
-FROM executions e
-LEFT JOIN flows f ON f.id = e.flow_id
-WHERE e.created_at >= :start AND e.created_at < :end
-GROUP BY 1, 2, 3, 4, 5, 6`
-
 // Rows saved before execution_steps had app_key (Mar 2023) or key (Jun 2025) take the step's current app-action.
 const STEP_ATTEMPTS_SQL = `WITH ${DAY_RUNS_CTE},
 attempts AS (
@@ -224,15 +212,68 @@ function bindings({ window, asOf }: ExecutionDayQuery) {
 // The export runs before archival in one task, so a slow query must not hold archival up all night.
 export const EXECUTION_QUERY_TIMEOUT_MS = 10 * 60 * 1_000
 
+function withTimeout<T>(
+  db: Knex,
+  read: (trx: Knex.Transaction) => Promise<T>,
+): Promise<T> {
+  return db.transaction(async (trx) => {
+    await trx.raw(`SET LOCAL statement_timeout = ${EXECUTION_QUERY_TIMEOUT_MS}`)
+    return read(trx)
+  })
+}
+
 async function rawRows(
   db: Knex,
   sql: string,
   values: Record<string, Date>,
 ): Promise<unknown[]> {
-  return db.transaction(async (trx) => {
-    await trx.raw(`SET LOCAL statement_timeout = ${EXECUTION_QUERY_TIMEOUT_MS}`)
+  return withTimeout(db, async (trx) => {
     const { rows } = await trx.raw<{ rows: unknown[] }>(sql, values)
     return rows
+  })
+}
+
+interface StartedRun {
+  startDay: string
+  flowId: string
+  ownerUserId: string | null
+  testRun: boolean
+  count: string
+}
+
+// A soft-deleted run still started.
+function fetchStartedRuns(
+  db: Knex,
+  { window }: ExecutionDayQuery,
+): Promise<unknown[]> {
+  return withTimeout(db, async (trx) => {
+    const runs = await BaseExecution.query(trx)
+      .withSoftDeleted()
+      .select(
+        trx.raw(
+          `to_char(executions.created_at AT TIME ZONE '${SGT}', 'YYYY-MM-DD') AS start_day`,
+        ),
+        'executions.flow_id',
+        trx.raw(
+          `${ownerAtStartSql('executions.flow_id', 'executions.created_at')} AS owner_user_id`,
+        ),
+        'executions.test_run',
+      )
+      .count('* as count')
+      .leftJoin('flows as f', 'f.id', 'executions.flow_id')
+      .where('executions.created_at', '>=', window.start)
+      .where('executions.created_at', '<', window.end)
+      .groupByRaw('1, 2, 3, 4')
+      .castTo<StartedRun[]>()
+    return runs.map((run) => ({
+      start_day: run.startDay,
+      event: 'started',
+      flow_id: run.flowId,
+      owner_user_id: run.ownerUserId,
+      test_run: run.testRun,
+      duration_bucket: null,
+      count: run.count,
+    }))
   })
 }
 
@@ -247,7 +288,7 @@ export async function fetchExecutionDaily(
 ): Promise<ExecutionDailyRow[]> {
   const values = bindings(query)
   const [started, finished] = await Promise.all([
-    rawRows(db, STARTED_RUNS_SQL, values),
+    fetchStartedRuns(db, query),
     rawRows(db, FINISHED_RUNS_SQL, values),
   ])
   return z.array(executionDailyRowSchema).parse([...started, ...finished])
