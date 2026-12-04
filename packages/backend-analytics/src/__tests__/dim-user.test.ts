@@ -1,12 +1,17 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { BaseUser } from '@plumber/backend-models'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { buildAgencyMapping } from '../agency/agency-mapping'
+import { AGENCY_DATA_DIR, buildAgencyMapping } from '../agency/agency-mapping'
 import logger from '../logger'
 import {
   addAgency,
   createDimUserTable,
   type DimUserRow,
+  dimUserTable,
   toDimUserSqlRow,
 } from '../tables/dim-user'
 
@@ -41,6 +46,7 @@ function sqlRow(email: string, isVerified = true): SqlRow {
     email,
     is_verified: isVerified,
     signup_at: signupAt,
+    updated_at: signupAt,
     last_login_at: null,
     deleted_at: null,
   }
@@ -121,6 +127,7 @@ describe('toDimUserSqlRow', () => {
       email: 'officer@tech.gov.sg',
       is_verified: true,
       created_at: signupAt,
+      updated_at: signupAt,
       deleted_at: null,
     }) as Parameters<typeof toDimUserSqlRow>[0]
 
@@ -129,8 +136,28 @@ describe('toDimUserSqlRow', () => {
       email: 'officer@tech.gov.sg',
       is_verified: true,
       signup_at: signupAt,
+      updated_at: signupAt,
       last_login_at: null,
       deleted_at: null,
     })
+  })
+})
+
+// IMPORTANT: day files never re-read unchanged users, so only a version bump re-maps them.
+// After changing an agency file, bump dimUserTable.version and add its hash. Never edit an existing entry.
+const AGENCY_FILES_HASH_BY_VERSION: Record<number, string> = {
+  1: '3761d0dbf03beb05dd98334d99003dcb3bbae04405e57b86c9d919d5d53e1b03',
+}
+
+describe('dimUserTable.version', () => {
+  it('changes whenever the agency files change', () => {
+    const hash = createHash('sha256')
+    for (const file of ['agencies.csv', 'agency-domains.csv']) {
+      hash.update(readFileSync(path.join(AGENCY_DATA_DIR, file)))
+    }
+
+    expect(AGENCY_FILES_HASH_BY_VERSION[dimUserTable.version]).toBe(
+      hash.digest('hex'),
+    )
   })
 })
