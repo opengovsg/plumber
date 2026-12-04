@@ -1,7 +1,6 @@
-import { IDynamicData } from '@plumber/types'
-
 import apps from '@/apps'
 import { BadUserInputError } from '@/errors/graphql-errors'
+import { findDynamicDataQuery } from '@/helpers/find-dynamic-data-query'
 import { APP_CONNECTION_FIELDS } from '@/helpers/get-shared-connection-details'
 import globalVariable from '@/helpers/global-variable'
 import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
@@ -51,6 +50,12 @@ const getDynamicData: NonNullable<QueryResolvers['getDynamicData']> = async (
     step.flow.role === 'viewer' ||
     APP_CONNECTION_FIELDS[step.appKey]?.editorReadOnly
 
+  const command = findDynamicDataQuery(app, dynamicDataKey)
+
+  if (!command) {
+    throw new BadUserInputError(`Dynamic data ${dynamicDataKey} not found`)
+  }
+
   const $ = await globalVariable({
     connection,
     app,
@@ -58,14 +63,6 @@ const getDynamicData: NonNullable<QueryResolvers['getDynamicData']> = async (
     step,
     user: shouldUseOwnerUser ? step.flow.user : context.currentUser,
   })
-
-  const command = app.dynamicData?.find(
-    (data) => data.key === dynamicDataKey,
-  ) as IDynamicData | undefined
-
-  if (!command) {
-    throw new BadUserInputError(`Dynamic data ${dynamicDataKey} not found`)
-  }
 
   for (const parameterKey in parameters) {
     const parameterValue = parameters[parameterKey]
