@@ -168,7 +168,6 @@ export async function createStepInTransaction(
     updatedBy: user.id,
     appKey,
     key,
-    parameters: isIfThen ? { depth: 0 } : {},
     config: {
       ...(approval && { approval }),
       ...(traceId && createStepAiBuilderConfig(traceId, 'create_step')),
