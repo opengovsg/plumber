@@ -32,6 +32,7 @@ export const FlowStepConfigurationContext =
       isLoading: false,
       expandedIntentKey: null,
       returnFocusAppKey: null,
+      appListBodyHeight: null,
     },
     patchModalState: () => null,
     isTrigger: false,
@@ -57,6 +58,9 @@ export type ModalState = {
   // restore the open intent and the focused app.
   expandedIntentKey: string | null
   returnFocusAppKey: string | null
+  // Measured once with every intent collapsed. Re-measuring after Back would
+  // include the restored open intent and pin the modal too tall.
+  appListBodyHeight: number | null
 }
 
 interface FlowStepConfigurationContextProps {
@@ -90,6 +94,7 @@ export const FlowStepConfigurationContextProvider = ({
     isLoading: false,
     expandedIntentKey: null,
     returnFocusAppKey: null,
+    appListBodyHeight: null,
   })
 
   const patchModalState = useCallback((newState: Partial<ModalState>) => {
