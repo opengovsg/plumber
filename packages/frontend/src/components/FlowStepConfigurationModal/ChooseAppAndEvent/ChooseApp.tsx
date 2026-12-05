@@ -164,12 +164,21 @@ export default function ChooseApp(props: ChooseAppProps) {
   // Search results and expanded cards change the content height. Fixing the
   // first measured height keeps the modal from resizing as the user types.
   const contentRef = useRef<HTMLDivElement>(null)
-  const [minBodyHeight, setMinBodyHeight] = useState<number>()
+  const minBodyHeight = modalState.appListBodyHeight
+  const hasExpandedIntent = modalState.expandedIntentKey !== null
   useLayoutEffect(() => {
-    if (showIntents && minBodyHeight === undefined && contentRef.current) {
-      setMinBodyHeight(contentRef.current.offsetHeight + BODY_PADDING_BOTTOM_PX)
+    if (
+      showIntents &&
+      minBodyHeight === null &&
+      !hasExpandedIntent &&
+      contentRef.current
+    ) {
+      patchModalState({
+        appListBodyHeight:
+          contentRef.current.offsetHeight + BODY_PADDING_BOTTOM_PX,
+      })
     }
-  }, [showIntents, minBodyHeight])
+  }, [showIntents, minBodyHeight, hasExpandedIntent, patchModalState])
 
   const renderApp = (app: IApp, variant: 'card' | 'list' = 'card') => {
     // For toolbox app specifically, show all the toolbox actions
@@ -219,7 +228,7 @@ export default function ChooseApp(props: ChooseAppProps) {
         >
           <Text textStyle="h3-semibold" fontWeight="bold">
             {isTrigger
-              ? 'Choose how you want your workflow to start'
+              ? 'Choose how your workflow starts'
               : 'What happens next?'}
           </Text>
 

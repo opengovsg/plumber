@@ -70,7 +70,7 @@ export function AddStepButton(props: AddStepButtonProps): JSX.Element {
             </>
           )}
           {/* Top vertical line */}
-          <Box h={4}>
+          <Box h={isLastStep ? 8 : 4}>
             <Divider orientation="vertical" />
           </Box>
           <TouchableTooltip
