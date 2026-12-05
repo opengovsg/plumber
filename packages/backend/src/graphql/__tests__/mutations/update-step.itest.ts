@@ -145,6 +145,22 @@ describe('updateStep mutation', () => {
     })
   })
 
+  it('saves a null attachment field as an empty list', async () => {
+    const input = {
+      ...genericInputParams,
+      parameters: { subject: 'hi', attachments: null },
+    }
+
+    await updateStep({}, { input }, context)
+
+    expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(
+      mockStepId,
+      expect.objectContaining({
+        parameters: { subject: 'hi', attachments: [] },
+      }),
+    )
+  })
+
   it('should update step with a connection', async () => {
     const connectionId = mockConnectionId
     const input = {

@@ -1,4 +1,4 @@
-import { IStepConfig } from '@plumber/types'
+import { IJSONObject, IStepConfig } from '@plumber/types'
 
 import { fixupEndStepOnCreateStep } from '@/apps/toolbox/actions/if-then/infra/handle-create-step'
 import {
@@ -17,6 +17,7 @@ import {
   createActionStepCore,
   InvalidApprovalConfigError,
 } from '@/services/create-action-step'
+import { prepareStepParametersForSave } from '@/services/step-definition'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
@@ -62,6 +63,16 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
     }
   }
 
+  const parameters =
+    input.appKey && input.key && input.parameters
+      ? prepareStepParametersForSave(
+          input.appKey,
+          input.key,
+          'action',
+          input.parameters as IJSONObject,
+        )
+      : input.parameters
+
   return await Step.transaction(async (trx) => {
     await trx.raw('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;')
 
@@ -100,7 +111,7 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
         flowId: flow.id,
         appKey: input.appKey,
         connectionId: input.connection?.id,
-        parameters: input.parameters,
+        parameters,
         trx,
       }))
     ) {
@@ -126,7 +137,7 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
         updatedBy: context.currentUser.id,
         appKey: input.appKey ?? undefined,
         key: input.key ?? undefined,
-        parameters: input.parameters ?? undefined,
+        parameters: parameters ?? undefined,
         config: newStepConfig,
         connectionId: input.connection?.id ?? undefined,
       })

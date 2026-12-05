@@ -114,6 +114,87 @@ describe('updateStepParametersService', () => {
     )
   })
 
+  it('saves a null attachment field as an empty list', async () => {
+    const user = await User.query().insertAndFetch({
+      id: randomUUID(),
+      email: `update-params-null-attachments-${randomUUID()}@example.com`,
+    })
+    const flow = await createFlowWithStepsService({
+      user,
+      name: 'Null attachments pipe',
+      steps: [
+        {
+          appKey: 'formsg',
+          key: 'newSubmission',
+          type: 'trigger',
+          position: 1,
+        },
+        {
+          appKey: 'postman',
+          key: 'sendTransactionalEmail',
+          type: 'action',
+          position: 2,
+        },
+      ],
+      traceId: 'trace-null-attachments',
+    })
+    const actionStep = flow.steps.find((s) => s.type === 'action')!
+
+    const result = await updateStepParametersService({
+      user,
+      pipeId: flow.id,
+      stepId: actionStep.id,
+      parameters: { subject: 'Hello', attachments: null },
+    })
+
+    expect(result.step.parameters).toMatchObject({
+      subject: 'Hello',
+      attachments: [],
+    })
+  })
+
+  it('fixes a null attachment field already stored on the step', async () => {
+    const user = await User.query().insertAndFetch({
+      id: randomUUID(),
+      email: `update-params-stored-null-${randomUUID()}@example.com`,
+    })
+    const flow = await createFlowWithStepsService({
+      user,
+      name: 'Stored null attachments pipe',
+      steps: [
+        {
+          appKey: 'formsg',
+          key: 'newSubmission',
+          type: 'trigger',
+          position: 1,
+        },
+        {
+          appKey: 'postman',
+          key: 'sendTransactionalEmail',
+          type: 'action',
+          position: 2,
+        },
+      ],
+      traceId: 'trace-stored-null',
+    })
+    const actionStep = flow.steps.find((s) => s.type === 'action')!
+    await Step.query().patchAndFetchById(actionStep.id, {
+      parameters: { attachments: null },
+    })
+
+    const result = await updateStepParametersService({
+      user,
+      pipeId: flow.id,
+      stepId: actionStep.id,
+      parameters: { subject: 'Hello' },
+    })
+
+    expect(result.step.parameters).toMatchObject({
+      subject: 'Hello',
+      attachments: [],
+    })
+  })
+
   it('sets status to incomplete after parameter update', async () => {
     const user = await User.query().insertAndFetch({
       id: randomUUID(),

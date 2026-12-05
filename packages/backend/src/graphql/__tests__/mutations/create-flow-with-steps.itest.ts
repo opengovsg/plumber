@@ -1,6 +1,9 @@
+import type { IJSONObject } from '@plumber/types'
 import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { MAX_EMAIL_ATTACHMENT_COUNT } from '@/apps/postman/common/constants'
+import { BadUserInputError } from '@/errors/graphql-errors'
 import { StepEnumType } from '@/graphql/__generated__/types.generated'
 import createFlowWithSteps from '@/graphql/mutations/ai/create-flow-with-steps'
 import * as launchDarkly from '@/helpers/launch-darkly'
@@ -277,6 +280,67 @@ describe('createFlowWithSteps mutation integration tests', () => {
       expect(steps[1]?.type).toBe('action')
       expect(steps[2]?.type).toBe('action')
       expect(steps[3]?.type).toBe('action')
+    })
+  })
+
+  describe('step parameters', () => {
+    const emailStep = (parameters: IJSONObject) => ({
+      input: {
+        flowName: 'Email Flow',
+        steps: [
+          {
+            type: 'trigger' as StepEnumType,
+            appKey: 'scheduler',
+            key: 'everyHour',
+            position: 1,
+          },
+          {
+            type: 'action' as StepEnumType,
+            appKey: 'postman',
+            key: 'sendTransactionalEmail',
+            position: 2,
+            parameters,
+          },
+        ],
+        aiBuilderConfig: { traceId: '123' },
+      },
+    })
+
+    it('saves a null attachment field as an empty list', async () => {
+      const result = await createFlowWithSteps(
+        {},
+        emailStep({ subject: 'hi', attachments: null }),
+        context,
+      )
+      const steps = await Step.query()
+        .where('flow_id', result!.id!)
+        .orderBy('position', 'asc')
+
+      expect(steps[1].parameters).toMatchObject({
+        subject: 'hi',
+        attachments: [],
+      })
+    })
+
+    it('rejects more attachments than the email step allows and saves nothing', async () => {
+      const flowCountBefore = await context.currentUser
+        .$relatedQuery('flows')
+        .resultSize()
+
+      await expect(
+        createFlowWithSteps(
+          {},
+          emailStep({
+            attachments: Array(MAX_EMAIL_ATTACHMENT_COUNT + 1).fill(
+              's3:b:1/a.pdf',
+            ),
+          }),
+          context,
+        ),
+      ).rejects.toThrow(BadUserInputError)
+      expect(
+        await context.currentUser.$relatedQuery('flows').resultSize(),
+      ).toBe(flowCountBefore)
     })
   })
 
