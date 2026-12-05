@@ -9,6 +9,7 @@ import {
 } from '@/graphql/__generated__/graphql'
 import { UPDATE_STEP_POSITIONS } from '@/graphql/mutations/update-step-positions'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
+import { getLoggableErrorCode } from '@/helpers/getLoggableErrorCode'
 
 const useReorderSteps = (flowId: string) => {
   const { flow } = useContext(EditorContext)
@@ -190,9 +191,8 @@ const useReorderSteps = (flowId: string) => {
     } catch (error) {
       // Fallback error handling (in case onError doesn't trigger)
       console.error(
-        'Error updating step positions: ',
-        error,
-        JSON.stringify(stepPositions),
+        'Error updating step positions. Code:',
+        getLoggableErrorCode(error),
       )
     }
   }

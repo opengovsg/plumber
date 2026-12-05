@@ -15,6 +15,7 @@ import * as yup from 'yup'
 
 import CollaboratorRoleSelect from '@/components/CollaboratorRoleSelect'
 import MenuAlertDialog from '@/components/MenuAlertDialog'
+import { getLoggableErrorCode } from '@/helpers/getLoggableErrorCode'
 
 const inputSchema = yup
   .object({
@@ -62,7 +63,10 @@ const AddNewCollaborator = ({
           setIsAdding(false)
         }
       } catch (error) {
-        console.error(error)
+        console.error(
+          'Error adding collaborator. Code:',
+          getLoggableErrorCode(error),
+        )
       }
     },
     [onAdd, onOpen, role, getValues, resetField],
@@ -75,7 +79,10 @@ const AddNewCollaborator = ({
       await onAdd(email, role)
       resetField('email')
     } catch (error) {
-      console.error(error)
+      console.error(
+        'Error adding collaborator. Code:',
+        getLoggableErrorCode(error),
+      )
     } finally {
       onClose()
       setIsAdding(false)

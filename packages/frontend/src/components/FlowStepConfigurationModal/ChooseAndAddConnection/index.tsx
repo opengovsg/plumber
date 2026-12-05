@@ -8,6 +8,7 @@ import client from '@/graphql/client'
 import { GET_APP_CONNECTIONS } from '@/graphql/queries/get-app-connections'
 import { GET_DYNAMIC_DATA } from '@/graphql/queries/get-dynamic-data'
 import { getMrfApprovalConfig } from '@/helpers/formsg'
+import { getLoggableErrorCode } from '@/helpers/getLoggableErrorCode'
 
 import { DATABRICKS_APP_KEY, EXCEL_APP_KEY } from '../constants'
 import { FlowStepConfigurationContext } from '../FlowStepConfigurationContext'
@@ -139,7 +140,10 @@ export default function ChooseAndAddConnection(
           executeTestStep({ stepId: newStepId })
         }
       } catch (error) {
-        console.error('Error selecting app and event', error)
+        console.error(
+          'Error selecting app and event. Code:',
+          getLoggableErrorCode(error),
+        )
       } finally {
         patchModalState({ isLoading: false })
       }

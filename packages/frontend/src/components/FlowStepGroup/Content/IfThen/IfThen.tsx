@@ -28,6 +28,7 @@ import { StepEnumType } from '@/graphql/__generated__/graphql'
 import { DELETE_STEP } from '@/graphql/mutations/delete-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { getFlowStepHeaderWidth } from '@/helpers/editor'
+import { getLoggableErrorCode } from '@/helpers/getLoggableErrorCode'
 import useReorderSteps from '@/hooks/useReorderSteps'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
@@ -208,9 +209,8 @@ export default function IfThen({
       handleReorderUpdate(stepPositions)
     } catch (error) {
       console.error(
-        'Error updating step positions: ',
-        error,
-        JSON.stringify(stepPositions),
+        'Error updating step positions. Code:',
+        getLoggableErrorCode(error),
       )
     }
   }

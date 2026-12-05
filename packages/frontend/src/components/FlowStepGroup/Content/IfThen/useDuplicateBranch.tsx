@@ -6,6 +6,7 @@ import { useCallback, useContext, useMemo, useState } from 'react'
 import { EditorContext } from '@/contexts/Editor'
 import { DUPLICATE_BRANCH } from '@/graphql/mutations/duplicate-branch'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
+import { getLoggableErrorCode } from '@/helpers/getLoggableErrorCode'
 
 export default function useDuplicateBranch(branchSteps: IStep[]) {
   const {
@@ -78,7 +79,10 @@ export default function useDuplicateBranch(branchSteps: IStep[]) {
         onDrawerOpen()
       }
     } catch (err) {
-      console.error('Error duplicating branch', err)
+      console.error(
+        'Error duplicating branch. Code:',
+        getLoggableErrorCode(err),
+      )
     } finally {
       setIsDuplicatingBranch(false)
     }
