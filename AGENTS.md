@@ -87,6 +87,7 @@ biometric prompt that an agent cannot answer.
 - **Formatting and linting**: before committing, run `pnpm run format:fix` and `pnpm run lint:fix` (auto-fixes), then `pnpm run format`, `pnpm run lint` and `pnpm run typecheck`, fixing remaining errors. Scope to the workspace you touched: backend-only changes → `pnpm --filter backend run lint:fix`; frontend-only → `pnpm --filter frontend run lint:fix`; otherwise run the root commands.
 - **Production monitoring**: after completing a backend/frontend feature, offer to run the `setup-production-monitoring` skill to plan Datadog monitoring for it. For user-facing features, also offer `setup-feature-metrics` to set up PostHog success metrics.
 - **Commit messages**: keep the full message under 300 characters.
+- **Pre-commit hook**: `.githooks/pre-commit` formats staged files, re-stages them, then lints them. Run `pnpm run setup:git` once to enable it. Fix hook errors instead of passing `--no-verify`. CI runs the same checks.
 - **Branches & PRs**: managed via Graphite (`gt`); use the `graphite` skill.
   - **Branch name prefixes**: `feat/<…>` for features, `fix/<…>` for bugfixes, `chore/<…>` for everything else.
   - **Before `gt submit`** (do both, in this order):
