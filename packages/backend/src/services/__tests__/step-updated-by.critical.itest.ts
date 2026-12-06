@@ -168,6 +168,11 @@ describe('steps.updated_by', () => {
           updatedBy: owner.id,
         })),
       )
+    // Bypasses the model hook so a bump to updated_at is detectable.
+    const pastUpdatedAt = new Date('2026-01-01T00:00:00.000Z')
+    await Step.knexQuery()
+      .where('id', third.id)
+      .update({ updated_at: pastUpdatedAt })
 
     await updateStepPositions(
       {},
@@ -186,7 +191,9 @@ describe('steps.updated_by', () => {
 
     expect(await updatedByOf(first.id)).toBe(editor.id)
     expect(await updatedByOf(second.id)).toBe(editor.id)
-    expect(await updatedByOf(third.id)).toBe(owner.id)
+    const untouched = (await Step.query().findById(third.id))!
+    expect(untouched.updatedBy).toBe(owner.id)
+    expect(new Date(untouched.updatedAt)).toEqual(pastUpdatedAt)
   })
 
   describe('when creating a pipe', () => {
