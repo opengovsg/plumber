@@ -46,6 +46,9 @@ const requestOtp: NonNullable<MutationResolvers['requestOtp']> = async (
     )
   }
   const otp = await generateOtpAsync()
+  // Hashed before the reservation, so a full hash queue spends no cooldown and
+  // sends nothing.
+  const otpHash = await user.hashOtp(otp)
   const otpSentAt = new Date()
   // Clears the previous OTP, whose lifetime would otherwise restart from the new otpSentAt.
   // IMPORTANT: matching the otpSentAt read above lets only one concurrent request send an OTP.
@@ -77,10 +80,7 @@ const requestOtp: NonNullable<MutationResolvers['requestOtp']> = async (
 
   // A failed send's error path may leak the OTP, so only a delivered OTP becomes valid.
   // IMPORTANT: the otpSentAt match stops a slow older send from replacing a newer OTP.
-  await user
-    .$query()
-    .patch({ otpHash: user.hashOtp(otp) })
-    .where('otp_sent_at', otpSentAt)
+  await user.$query().patch({ otpHash }).where('otp_sent_at', otpSentAt)
   return true
 }
 
