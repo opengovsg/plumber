@@ -111,7 +111,8 @@ class Step extends BaseStep {
     iteration?: number
   }) {
     const query = this.$relatedQuery('executionSteps')
-      .orderBy('created_at', 'desc')
+      // IMPORTANT: the expression stops Postgres from walking execution_steps_created_at_index backwards to find this step's rows.
+      .orderByRaw("execution_steps.created_at + interval '0' desc")
       .limit(1)
       .where(true)
       .first()
