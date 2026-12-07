@@ -1028,6 +1028,24 @@ describe('make http request', () => {
       )
       expect(error.kind).toBe('config')
     })
+
+    it('points an invalid header name at the header, not the URL', async () => {
+      const httpError = makeHttpError({
+        message: 'Header name must be a valid HTTP token ["X Note"]',
+        code: 'ERR_INVALID_HTTP_TOKEN',
+      })
+      mocks.httpRequest.mockRejectedValueOnce(httpError)
+
+      const error = await runAndCatch()
+
+      expect(getName(error)).toBe(
+        'Invalid custom header: Header name must be a valid HTTP token ["X Note"]',
+      )
+      expect(getSolution(error)).toBe(
+        'Remove spaces and special characters from your custom header names.',
+      )
+      expect(error).toMatchObject({ kind: 'config', cause: httpError })
+    })
   })
 
   describe('tests that data is valid JSON', () => {

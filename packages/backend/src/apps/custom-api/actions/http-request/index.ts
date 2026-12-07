@@ -115,6 +115,14 @@ function describeRequestFailure(
   err: Error,
   httpError: HttpError | undefined,
 ): { name: string; solution: string } {
+  // Node rejects the header name before sending, so the URL is not at fault.
+  if (httpError?.code === 'ERR_INVALID_HTTP_TOKEN') {
+    return {
+      name: `Invalid custom header: ${httpError.message}`,
+      solution:
+        'Remove spaces and special characters from your custom header names.',
+    }
+  }
   if (httpError && httpError.response.status === undefined) {
     return {
       name: `Could not reach the URL: ${httpError.message}`,
