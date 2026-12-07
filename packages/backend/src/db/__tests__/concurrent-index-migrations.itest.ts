@@ -16,9 +16,13 @@ type Migration = {
 async function getIndex(
   client: Knex,
   indexName: string,
-): Promise<{ indisvalid: boolean; oid: number; def: string } | undefined> {
+): Promise<
+  | { indisvalid: boolean; oid: number; def: string; predicate: string | null }
+  | undefined
+> {
   const { rows } = await client.raw(
-    `SELECT i.indisvalid, i.indexrelid::int AS oid, pg_get_indexdef(i.indexrelid) AS def
+    `SELECT i.indisvalid, i.indexrelid::int AS oid, pg_get_indexdef(i.indexrelid) AS def,
+       pg_get_expr(i.indpred, i.indrelid) AS predicate
      FROM pg_index i
      JOIN pg_class c ON c.oid = i.indexrelid
      WHERE c.relname = ?`,
@@ -79,9 +83,12 @@ describe.each([
     indexName: 'flow_transfers_approved_flow_id_updated_at_index',
     table: 'flow_transfers',
     columns: '(flow_id, updated_at, id)',
+    predicate: "((status)::text = 'approved'::text)",
   },
 ])('$indexName migration', (testCase) => {
   const { migration, indexName, table, columns } = testCase
+  // A full index would let queries without the predicate's filter change plans.
+  const predicate = 'predicate' in testCase ? testCase.predicate : null
   let client: Knex
 
   beforeEach(async () => {
@@ -101,6 +108,7 @@ describe.each([
     expect(await getIndex(client, indexName)).toMatchObject({
       indisvalid: true,
       def: expect.stringContaining(`${table} USING btree ${columns}`),
+      predicate,
     })
   })
 
@@ -113,7 +121,10 @@ describe.each([
 
     await migration.up(client)
 
-    expect((await getIndex(client, indexName))?.indisvalid).toBe(true)
+    expect(await getIndex(client, indexName)).toMatchObject({
+      indisvalid: true,
+      predicate,
+    })
   })
 
   it('keeps an existing valid index', async () => {
