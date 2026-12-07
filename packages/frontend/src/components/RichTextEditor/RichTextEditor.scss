@@ -227,6 +227,22 @@
     vertical-align: text-bottom;
   }
 
+  // The text caret has no height inside hidden email separators, so a drawn
+  // caret replaces it.
+  &.email-fake-caret-active {
+    caret-color: transparent;
+  }
+
+  .email-fake-caret {
+    display: inline-block;
+    width: 1px;
+    height: 1.25em;
+    margin-left: -1px;
+    vertical-align: text-bottom;
+    background: currentColor;
+    animation: email-caret-blink 1s step-end infinite;
+  }
+
   &:focus-visible {
     outline: none;
   }
@@ -403,5 +419,11 @@
   .ProseMirror {
     width: 100%;
     white-space: nowrap;
+  }
+}
+
+@keyframes email-caret-blink {
+  50% {
+    opacity: 0;
   }
 }

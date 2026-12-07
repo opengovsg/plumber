@@ -1,10 +1,28 @@
 import { Extension } from '@tiptap/core'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 const EMAIL_REGEX = /[^\s,;]+@[^\s,;]+\.[^\s,;]+/g
 const SEPARATOR_AFTER_REGEX = /^\s*[,;]/
+
+function createFakeCaret(): HTMLElement {
+  const caret = document.createElement('span')
+  caret.className = 'email-fake-caret'
+  return caret
+}
+
+function hasFakeCaret(doc: ProseMirrorNode, pos: number): boolean {
+  const $pos = doc.resolve(pos)
+  const textBefore = $pos.parent.textBetween(
+    0,
+    $pos.parentOffset,
+    undefined,
+    '\ufffc',
+  )
+  return /[,;]\s*$/.test(textBefore)
+}
 
 // True once the user finishes an email with a separator key. Any edit resets it.
 const emailCapsuleKey = new PluginKey<boolean>('emailCapsule')
@@ -39,6 +57,9 @@ export const EmailCapsule = Extension.create({
           decorations: (state) => {
             const { doc } = state
             const isFinishedByKey = emailCapsuleKey.getState(state) === true
+            const { selection } = state
+            const caretPos =
+              selection.empty && editor.isFocused ? selection.from : null
             const decorations: Decoration[] = []
             doc.descendants((node, pos) => {
               if (!node.isText || !node.text) {
@@ -69,6 +90,16 @@ export const EmailCapsule = Extension.create({
               // are hidden, so the gap after a capsule is only its margin.
               for (const match of node.text.matchAll(/[,;]\s*/g)) {
                 const from = pos + match.index
+                // Browsers draw no caret inside zero-size text, so a drawn
+                // caret stands in for it.
+                if (from + match[0].length === caretPos) {
+                  decorations.push(
+                    Decoration.widget(caretPos, createFakeCaret, {
+                      side: -1,
+                      key: 'email-fake-caret',
+                    }),
+                  )
+                }
                 decorations.push(
                   Decoration.inline(from, from + match[0].length, {
                     style: 'font-size: 0;',
@@ -78,6 +109,12 @@ export const EmailCapsule = Extension.create({
             })
             return DecorationSet.create(doc, decorations)
           },
+          attributes: (state): Record<string, string> =>
+            state.selection.empty &&
+            editor.isFocused &&
+            hasFakeCaret(state.doc, state.selection.from)
+              ? { class: 'email-fake-caret-active' }
+              : {},
         },
       }),
     ]
