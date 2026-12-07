@@ -85,7 +85,7 @@ describe.each([
     indexName: 'execution_steps_created_at_brin_index',
     table: 'execution_steps',
     method: 'brin',
-    columns: '(created_at)',
+    columns: '(created_at timestamptz_minmax_multi_ops)',
   },
 ])('$indexName migration', (testCase) => {
   const { migration, indexName, table, columns } = testCase

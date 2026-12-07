@@ -71,11 +71,12 @@ export async function up(knex: Knex): Promise<void> {
     STEP_ID_CREATED_AT_INDEX,
     '(step_id, created_at)',
   )
+  // minmax_multi keeps a block range selective after archival frees space that new rows then fill.
   // IMPORTANT: without autosummarize, every query reads all pages added since the last vacuum.
   await createIndexConcurrently(
     knex,
     CREATED_AT_BRIN_INDEX,
-    'USING brin (created_at) WITH (autosummarize = on)',
+    'USING brin (created_at timestamptz_minmax_multi_ops) WITH (autosummarize = on)',
   )
 }
 
