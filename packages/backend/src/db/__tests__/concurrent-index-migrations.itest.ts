@@ -7,6 +7,7 @@ import * as executionsCreatedAtId from '../migrations/20261122120000_add-executi
 import * as flowsTestExecutionId from '../migrations/20261122120100_add-flows-test-execution-id-index'
 import * as executionStepsCreatedAt from '../migrations/20261125120000_add-execution-steps-created-at-index'
 import * as executionStepsStepIdCreatedAtAndBrin from '../migrations/20261207120000_add-execution-steps-step-id-created-at-and-brin-indexes'
+import * as dropExecutionStepsCreatedAtAndStepId from '../migrations/20261207120100_drop-execution-steps-created-at-and-step-id-indexes'
 
 type Migration = {
   up: (client: Knex) => Promise<void>
@@ -131,5 +132,38 @@ describe.each([
     await migration.up(client)
 
     expect(await getIndex(client, indexName)).toEqual(existing)
+  })
+})
+
+describe('drop execution_steps created_at and step_id indexes migration', () => {
+  const migration = dropExecutionStepsCreatedAtAndStepId as Migration
+  const indexNames = [
+    'execution_steps_created_at_index',
+    'execution_steps_step_id_index',
+  ]
+  let client: Knex
+
+  beforeEach(async () => {
+    client = knex(config as Knex.Config)
+    await migration.down(client)
+  })
+
+  afterEach(async () => {
+    await migration.up(client)
+    await client.destroy()
+  })
+
+  it('drops both indexes', async () => {
+    await migration.up(client)
+
+    for (const indexName of indexNames) {
+      expect(await getIndex(client, indexName)).toBeUndefined()
+    }
+  })
+
+  it('recreates both indexes as valid on rollback', async () => {
+    for (const indexName of indexNames) {
+      expect((await getIndex(client, indexName))?.indisvalid).toBe(true)
+    }
   })
 })
