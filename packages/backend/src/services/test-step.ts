@@ -1,6 +1,7 @@
 import type { TestRunStepMetadata } from '@plumber/types'
 
 import { UserFacingError } from '@/errors/user-facing-error'
+import { isCheckStepBlocked } from '@/helpers/check-step-block'
 import { getTestExecutionSteps } from '@/helpers/get-test-execution-steps'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
@@ -10,9 +11,6 @@ import type User from '@/models/user'
 import { processAction } from '@/services/action'
 import { processFlow } from '@/services/flow'
 import { processTrigger } from '@/services/trigger'
-
-// IMPORTANT: temporary block. Trigger test runs hold DB connections for minutes since execution_steps_created_at_index changed their query plan.
-const IS_TEST_STEP_BLOCKED = true
 
 export interface TestStepOptions {
   stepId: string
@@ -33,7 +31,7 @@ export interface TestStepResult {
  * - This allows us to test steps from a if-then branch without having to test other branches
  */
 const testStep = async (options: TestStepOptions): Promise<TestStepResult> => {
-  if (IS_TEST_STEP_BLOCKED) {
+  if (await isCheckStepBlocked(options.loggedInUser?.email ?? null)) {
     throw new UserFacingError(
       'Checking steps is temporarily unavailable. Please try again later.',
     )
