@@ -3,12 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { getStepIdNDistinct } from '../migrations/20261207120000_add-execution-steps-step-id-created-at-and-brin-indexes'
 
 describe('getStepIdNDistinct', () => {
-  it('returns the negative fraction of rows that are distinct steps', () => {
-    expect(getStepIdNDistinct(742_769, 475_205_088)).toBe(-0.001563)
+  it('returns the step count', () => {
+    expect(getStepIdNDistinct(742_769, 475_205_088)).toBe(742_769)
   })
 
-  it('caps at -1 when there are more steps than rows', () => {
-    expect(getStepIdNDistinct(500, 100)).toBe(-1)
+  it('keeps the step count when archival shrinks the table', () => {
+    expect(getStepIdNDistinct(742_769, 47_520_508)).toBe(742_769)
+  })
+
+  it('caps at the row count when there are more steps than rows', () => {
+    expect(getStepIdNDistinct(500, 100.4)).toBe(100)
   })
 
   it('skips a table that has never been analyzed', () => {

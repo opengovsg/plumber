@@ -17,8 +17,8 @@ export function getStepIdNDistinct(
   if (stepCount <= 0 || reltuples <= 0) {
     return null
   }
-  // A negative n_distinct is a fraction of the row count, so it scales as the table grows.
-  return -Math.min(1, Number((stepCount / reltuples).toPrecision(4)))
+  // IMPORTANT: a positive count, because archival deletes rows but keeps their steps, and a negative fraction would shrink with the rows.
+  return Math.min(stepCount, Math.floor(reltuples))
 }
 
 async function createIndexConcurrently(
