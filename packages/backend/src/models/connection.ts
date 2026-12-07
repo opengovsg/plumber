@@ -21,6 +21,7 @@ class Connection extends Base {
   count?: number
   flowCount?: number
   flow?: Flow
+  user?: User
   description?: string
 
   static tableName = 'connections'
