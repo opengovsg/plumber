@@ -13,6 +13,7 @@ import User from '@/models/user'
 
 import { checkSchemaExists } from '../../auth/check-schema-exists'
 import { createSession } from '../../auth/create-client'
+import isStillVerified from '../../auth/is-still-verified'
 
 const mocks = vi.hoisted(() => ({
   openSession: vi.fn(),
@@ -154,6 +155,19 @@ describe('Databricks schema resolution', () => {
     expect(mocks.openSession).toHaveBeenCalledWith(
       expect.objectContaining({ initialSchema: undefined }),
     )
+    expect(mocks.getSchemas).toHaveBeenCalledWith(
+      expect.objectContaining({ schemaName }),
+    )
+  })
+
+  it('rechecks a verified connection whose stored schema is not the derived one', async () => {
+    const { user: owner, schemaName } = await createUser()
+    const connection = await insertConnection(owner.id, 'victim_schema')
+    mocks.getSchemas.mockResolvedValue({ fetchAll: async () => [] })
+
+    await expect(
+      isStillVerified(makeGlobalVariable(connection, owner)),
+    ).resolves.toBe(false)
     expect(mocks.getSchemas).toHaveBeenCalledWith(
       expect.objectContaining({ schemaName }),
     )
