@@ -114,27 +114,21 @@ const globalVariable = async (
         ? new Date(execution.createdAt).toISOString()
         : undefined,
     },
-    /**
-     * This function is mainly used in testRuns for triggers
-     * specify sameExection as true, if you want to get the last execution step of the SAME execution
-     * (e.g. for retries that require the context from the last execution step)
-     *
-     * For-each case: add the iteration number to get the correct execution step for steps in the for-each
-     */
     getLastExecutionStep: async (
       options: Parameters<IGlobalVariable['getLastExecutionStep']>[0],
     ) => {
-      if (options?.sameExecution && !execution?.id) {
-        throw new Error('Execution ID is required to get last execution step')
+      if (options && 'sameExecution' in options) {
+        if (!execution?.id) {
+          throw new Error('Execution ID is required to get last execution step')
+        }
+        return (
+          await step?.getLastExecutionStep({
+            executionId: execution.id,
+            iteration: options.iteration,
+          })
+        )?.toJSON()
       }
-      return (
-        await step?.getLastExecutionStep({
-          executionId: options?.sameExecution ? execution?.id : undefined,
-          testRunOnly: options?.testRunOnly,
-          additionalFilter: options?.additionalFilter,
-          iteration: options?.iteration,
-        })
-      )?.toJSON()
+      return (await step?.getLastExecutionStep(options))?.toJSON()
     },
     triggerOutput: {
       data: [],

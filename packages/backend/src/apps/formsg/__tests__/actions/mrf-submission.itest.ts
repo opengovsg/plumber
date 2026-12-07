@@ -76,15 +76,9 @@ describe('mrf-submission action (integration)', () => {
         testRun: false,
       },
       setActionItem: vi.fn(),
-      getLastExecutionStep: async (
-        options: Partial<{
-          sameExecution: boolean
-          testRunOnly?: boolean
-        }>,
-      ) => {
+      getLastExecutionStep: async () => {
         const result = await step.getLastExecutionStep({
-          executionId: options?.sameExecution ? execution.id : undefined,
-          testRunOnly: options?.testRunOnly,
+          executionId: execution.id,
         })
         return result?.toJSON()
       },

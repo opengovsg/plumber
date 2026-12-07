@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import Step from '@/models/step'
 
 import Execution from '../execution'
+import ExecutionStep from '../execution-step'
 import Flow from '../flow'
 import User from '../user'
 import { explainQuery, indexNames, pathToFirstScan } from './explain-query'
@@ -118,7 +119,7 @@ describe('step model', () => {
         id: randomUUID(),
         flowId,
         status: 'success',
-        testRun: false,
+        testRun: true,
         executionSteps: [
           {
             id: randomUUID(),
@@ -135,21 +136,22 @@ describe('step model', () => {
         ],
       })
       const lastExecutionStep = await step.getLastExecutionStep({
+        testRunOnly: true,
         additionalFilter: (qb) =>
           qb.andWhereRaw(
             "(metadata->>'isMock')::boolean IS DISTINCT FROM true",
           ),
       })
       expect(lastExecutionStep).toHaveProperty('id', executionStepIds[2])
-      const newExecutionId = randomUUID()
+      const newExecutionStepId = randomUUID()
       await Execution.query().insertGraph({
         id: randomUUID(),
         flowId,
         status: 'success',
-        testRun: false,
+        testRun: true,
         executionSteps: [
           {
-            id: newExecutionId,
+            id: newExecutionStepId,
             appKey: 'formsg',
             stepId,
             status: 'success',
@@ -163,20 +165,34 @@ describe('step model', () => {
         ],
       })
       const lastExecutionStep2 = await step.getLastExecutionStep({
+        testRunOnly: true,
         additionalFilter: (qb) =>
           qb.andWhereRaw(
             "(metadata->>'isMock')::boolean IS DISTINCT FROM true",
           ),
       })
-      expect(lastExecutionStep2).toHaveProperty('id', newExecutionId)
+      expect(lastExecutionStep2).toHaveProperty('id', newExecutionStepId)
     })
 
-    it('should support additional filter: filter mock execution steps', async () => {
+    it('should return the execution step of the given for-each iteration', async () => {
+      const iterationStepIds = [randomUUID(), randomUUID()]
+      for (const [i, id] of iterationStepIds.entries()) {
+        await ExecutionStep.query().insert({
+          id,
+          executionId: executionIds[0],
+          stepId,
+          appKey: 'formsg',
+          status: 'success',
+          dataOut: {},
+          metadata: { iteration: i + 1 },
+        })
+      }
+
       const lastExecutionStep = await step.getLastExecutionStep({
-        additionalFilter: (qb) =>
-          qb.andWhereRaw("(metadata->>'isMock')::boolean = true"),
+        executionId: executionIds[0],
+        iteration: 1,
       })
-      expect(lastExecutionStep).toHaveProperty('id', executionStepIds[1])
+      expect(lastExecutionStep).toHaveProperty('id', iterationStepIds[0])
     })
 
     it('should skip newer test executions that do not match the additional filter', async () => {
@@ -268,6 +284,15 @@ describe('step model', () => {
     it('should never walk execution_steps_created_at_index for a trigger test run', async () => {
       const plan = await explainQuery(
         () => step.getLastExecutionStep({ testRunOnly: true }),
+        NO_SORT,
+      )
+
+      expect(indexNames(plan)).not.toContain('execution_steps_created_at_index')
+    })
+
+    it('should never walk execution_steps_created_at_index within an execution', async () => {
+      const plan = await explainQuery(
+        () => step.getLastExecutionStep({ executionId: executionIds[0] }),
         NO_SORT,
       )
 

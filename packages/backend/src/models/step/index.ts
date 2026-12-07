@@ -28,6 +28,13 @@ import BaseStep from './base'
 // App servers stamp created_at with their own clocks, which can drift apart.
 const CLOCK_SKEW_MARGIN_MS = 60_000
 
+export type LastExecutionStepOptions =
+  | { executionId: string; iteration?: number }
+  | {
+      testRunOnly: true
+      additionalFilter?: (qb: RelatedQueryBuilder<ExecutionStep>) => void
+    }
+
 export interface StepContext {
   shouldBypassBeforeUpdateHook?: boolean
 }
@@ -105,39 +112,34 @@ class Step extends BaseStep {
     return apps[this.appKey]
   }
 
-  async getLastExecutionStep({
-    executionId,
-    testRunOnly,
-    additionalFilter,
-    iteration,
-  }: {
-    executionId?: string
-    testRunOnly?: boolean
-    additionalFilter?: (qb: RelatedQueryBuilder<ExecutionStep>) => void
-    iteration?: number
-  }) {
-    if (testRunOnly && this.isTrigger && !executionId && !iteration) {
-      return this.getLastTestRunTriggerExecutionStep(additionalFilter)
+  async getLastExecutionStep(options: LastExecutionStepOptions) {
+    if (options && 'executionId' in options && options.executionId) {
+      return this.getLastExecutionStepInExecution(
+        options.executionId,
+        options.iteration,
+      )
     }
+    if (options && 'testRunOnly' in options && options.testRunOnly === true) {
+      if (!this.isTrigger) {
+        throw new Error('Only a trigger can read its last test run')
+      }
+      return this.getLastTestRunTriggerExecutionStep(options.additionalFilter)
+    }
+    // IMPORTANT: a read filtered on step_id alone can walk the whole table.
+    throw new Error(
+      'getLastExecutionStep needs an execution ID or a trigger test run',
+    )
+  }
 
+  private async getLastExecutionStepInExecution(
+    executionId: string,
+    iteration?: number,
+  ) {
     const query = this.$relatedQuery('executionSteps')
-      // IMPORTANT: the expression stops Postgres from walking execution_steps_created_at_index backwards to find this step's rows.
-      .orderByRaw("execution_steps.created_at + interval '0' desc")
+      .where('execution_id', executionId)
+      .orderByRaw(NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX)
       .limit(1)
-      .where(true)
       .first()
-    if (testRunOnly) {
-      query.withGraphJoined('execution').andWhere('test_run', true)
-    }
-    if (executionId) {
-      query.andWhere('execution_id', executionId)
-    }
-    if (additionalFilter) {
-      // Objection's query builder generics can't express the exact shape of
-      // `query` after chaining orderBy/limit/where/first(), so this is a
-      // trusted-caller escape hatch rather than a real null/undefined case.
-      additionalFilter(query as unknown as RelatedQueryBuilder<ExecutionStep>)
-    }
     if (iteration) {
       query.andWhere(
         raw(`(execution_steps.metadata ->> 'iteration')::int = ?`, [iteration]),

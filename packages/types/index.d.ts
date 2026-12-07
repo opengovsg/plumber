@@ -306,7 +306,6 @@ export interface IFlow {
   createdAt: string
   updatedAt: string
   remoteWebhookId?: string | null
-  lastInternalId: () => Promise<string | null | undefined>
   config: IFlowConfig | null
   pendingTransfer?: IFlowTransfer
   template?: ITemplate
@@ -1336,6 +1335,21 @@ export type IHttpClientParams = {
   requestErrorHandler?: TRequestErrorHandler
 }
 
+// Both shapes bound the read, so it never searches all of a step's rows.
+export type ILastExecutionStepOptions =
+  | {
+      sameExecution: true
+      // Selects one for-each iteration.
+      iteration?: number
+    }
+  | {
+      // Triggers only.
+      testRunOnly: true
+      additionalFilter?: (
+        qb: RelatedQueryBuilder<ExecutionStep, ExecutionStep>,
+      ) => void
+    }
+
 export type IGlobalVariable = {
   auth: {
     set: (args: IJSONObject) => Promise<null>
@@ -1371,14 +1385,7 @@ export type IGlobalVariable = {
     parameters: IJSONObject
   }
   getLastExecutionStep: (
-    options?: Partial<{
-      sameExecution: boolean
-      testRunOnly: boolean
-      additionalFilter?: (
-        qb: RelatedQueryBuilder<ExecutionStep, ExecutionStep>,
-      ) => void
-      iteration?: number
-    }>,
+    options: ILastExecutionStepOptions,
   ) => Promise<IExecutionStep | undefined>
   execution: {
     id: string

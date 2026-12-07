@@ -1,9 +1,10 @@
 import type { IApp, IJSONObject } from '@plumber/types'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import globalVariable from '@/helpers/global-variable'
 import Connection from '@/models/connection'
 import type Execution from '@/models/execution'
+import type Step from '@/models/step'
 
 describe('globalVariable auth persistence', () => {
   const app = {
@@ -90,5 +91,51 @@ describe('globalVariable execution', () => {
     const $ = await globalVariable({ app })
 
     expect($.execution.createdAt).toBeUndefined()
+  })
+})
+
+describe('globalVariable getLastExecutionStep', () => {
+  const app = {
+    apiBaseUrl: '',
+    beforeRequest: [],
+  } as unknown as IApp
+  const execution = { id: 'execution-id' } as unknown as Execution
+  const getLastExecutionStep = vi.fn()
+  const step = {
+    getLastExecutionStep,
+    getNextStep: vi.fn(),
+  } as unknown as Step
+
+  beforeEach(() => {
+    getLastExecutionStep.mockReset().mockResolvedValue(undefined)
+  })
+
+  it('reads within the current execution for sameExecution', async () => {
+    const $ = await globalVariable({ app, execution, step })
+
+    await $.getLastExecutionStep({ sameExecution: true, iteration: 2 })
+
+    expect(getLastExecutionStep).toHaveBeenCalledWith({
+      executionId: 'execution-id',
+      iteration: 2,
+    })
+  })
+
+  it('throws for sameExecution without an execution', async () => {
+    const $ = await globalVariable({ app, step })
+
+    await expect(
+      $.getLastExecutionStep({ sameExecution: true }),
+    ).rejects.toThrow('Execution ID is required')
+    expect(getLastExecutionStep).not.toHaveBeenCalled()
+  })
+
+  it('passes test run options to the step', async () => {
+    const $ = await globalVariable({ app, execution, step })
+    const options = { testRunOnly: true as const, additionalFilter: vi.fn() }
+
+    await $.getLastExecutionStep(options)
+
+    expect(getLastExecutionStep).toHaveBeenCalledWith(options)
   })
 })

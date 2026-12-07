@@ -108,15 +108,6 @@ class Flow extends BaseFlow {
     }
   }
 
-  async lastInternalId() {
-    const lastExecution = await this.$relatedQuery('executions')
-      .orderBy('created_at', 'desc')
-      .limit(1)
-      .first()
-
-    return lastExecution ? (lastExecution as Execution).internalId : null
-  }
-
   async lastInternalIds(itemCount = 50) {
     const lastExecutions = await this.$relatedQuery('executions')
       .select('internal_id')
