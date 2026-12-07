@@ -75,7 +75,7 @@ describe('requestOtp', () => {
     })
 
     // A newer request reserved and activated its own OTP while the older send hung.
-    const newerOtpHash = user.hashOtp('NEWER2')
+    const newerOtpHash = await user.hashOtp('NEWER2')
     await User.query()
       .findById(user.id)
       .patch({

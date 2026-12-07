@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { RateLimitedError } from '@/errors/graphql-errors/rate-limited'
 import requestOtp from '@/graphql/mutations/request-otp'
 import type Context from '@/types/express/context'
 
@@ -11,7 +12,7 @@ const mocks = vi.hoisted(() => {
     patch,
     user: {
       otpSentAt: null,
-      hashOtp: (otp: string) => `hash:${otp}`,
+      hashOtp: vi.fn(async (otp: string) => `hash:${otp}`),
       $query: () => ({ patch }),
     },
     sendEmail: vi.fn(),
@@ -49,6 +50,17 @@ describe('requestOtp', () => {
     expect(mocks.patch).toHaveBeenCalledWith(
       expect.objectContaining({ otpHash: null, otpSentAt: expect.any(Date) }),
     )
+  })
+
+  it('spends no cooldown and sends nothing when the hash queue is full', async () => {
+    mocks.user.hashOtp.mockRejectedValueOnce(
+      new RateLimitedError('Too many requests. Please try again shortly.'),
+    )
+
+    await expect(callRequestOtp()).rejects.toBeInstanceOf(RateLimitedError)
+
+    expect(mocks.patch).not.toHaveBeenCalled()
+    expect(mocks.sendEmail).not.toHaveBeenCalled()
   })
 
   it('stores the OTP hash only after the email sends', async () => {
