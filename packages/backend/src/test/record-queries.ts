@@ -34,8 +34,36 @@ const WHITESPACE = /\s+/gu
 
 const installedClients = new WeakSet<Knex.Client>()
 
-const commandOf = (sql: string): string =>
-  SQL_COMMAND.exec(sql)?.groups?.command?.toUpperCase() ?? ''
+const MAIN_COMMANDS = new Set(['SELECT', 'INSERT', 'UPDATE', 'DELETE'])
+const LEADING_WORD = /^\s*(?<word>\w+)/u
+
+// Postgres reports a WITH query's command as its main statement's, and Knex returns rows only for SELECT.
+const mainCommandOfWith = (sql: string): string | undefined => {
+  let depth = 0
+
+  for (const [index, char] of [...sql].entries()) {
+    if (char === '(') {
+      depth += 1
+    } else if (char === ')') {
+      depth -= 1
+
+      const next = LEADING_WORD.exec(sql.slice(index + 1))?.groups?.word
+      const command = next?.toUpperCase()
+
+      if (depth === 0 && command !== undefined && MAIN_COMMANDS.has(command)) {
+        return command
+      }
+    }
+  }
+
+  return undefined
+}
+
+const commandOf = (sql: string): string => {
+  const command = SQL_COMMAND.exec(sql)?.groups?.command?.toUpperCase() ?? ''
+
+  return command === 'WITH' ? (mainCommandOfWith(sql) ?? command) : command
+}
 
 const statementOf = (sql: string): string =>
   sql.replaceAll(IDENTIFIER_QUOTE, '').replaceAll(WHITESPACE, ' ').trim()
