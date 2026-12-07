@@ -265,14 +265,26 @@ describe('step model', () => {
       )
     })
 
-    it('should never walk execution_steps_created_at_index for a trigger test run', async () => {
-      const plan = await explainQuery(
-        () => step.getLastExecutionStep({ testRunOnly: true }),
-        NO_SORT,
-      )
+    it.each([
+      { name: 'a trigger test run', options: { testRunOnly: true } },
+      { name: 'the same execution', options: { executionId: executionIds[1] } },
+      {
+        name: 'an iteration in the same execution',
+        options: { executionId: executionIds[1], iteration: 1 },
+      },
+    ])(
+      'should never walk execution_steps_created_at_index for $name',
+      async ({ options }) => {
+        const plan = await explainQuery(
+          () => step.getLastExecutionStep(options),
+          NO_SORT,
+        )
 
-      expect(indexNames(plan)).not.toContain('execution_steps_created_at_index')
-    })
+        expect(indexNames(plan)).not.toContain(
+          'execution_steps_created_at_index',
+        )
+      },
+    )
 
     // Combining with the step_id index re-reads every row of the step for each test execution.
     it('should look up each test execution by execution_id alone', async () => {

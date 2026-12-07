@@ -58,7 +58,7 @@ class ExecutionStep extends BaseExecutionStep {
     return ExecutionStep.query()
       .where('execution_id', executionId)
       .where('status', 'failure')
-      .orderBy('created_at', 'desc')
+      .orderByRaw(NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX)
       .first()
   }
 
