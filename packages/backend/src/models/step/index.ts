@@ -6,6 +6,7 @@ import {
   type Pojo,
   type QueryContext,
   raw,
+  ref,
   RelatedQueryBuilder,
   type StaticHookArguments,
   Transaction,
@@ -110,6 +111,10 @@ class Step extends BaseStep {
     additionalFilter?: (qb: RelatedQueryBuilder<ExecutionStep>) => void
     iteration?: number
   }) {
+    if (testRunOnly && this.isTrigger && !executionId && !iteration) {
+      return this.getLastTestRunTriggerExecutionStep(additionalFilter)
+    }
+
     const query = this.$relatedQuery('executionSteps')
       .orderBy('created_at', 'desc')
       .limit(1)
@@ -133,6 +138,41 @@ class Step extends BaseStep {
       )
     }
     const lastExecutionStep = await query
+    if (lastExecutionStep?.appKey !== this.appKey) {
+      return undefined
+    }
+    return lastExecutionStep
+  }
+
+  /**
+   * Reads test executions first, so Postgres cannot walk all of execution_steps looking for rare test-run rows.
+   */
+  private async getLastTestRunTriggerExecutionStep(
+    additionalFilter?: (qb: RelatedQueryBuilder<ExecutionStep>) => void,
+  ) {
+    const lastInExecution = ExecutionStep.query()
+      .where('execution_steps.execution_id', ref('executions.id'))
+      .where('execution_steps.step_id', this.id)
+      .orderBy('execution_steps.created_at', 'desc')
+      .limit(1)
+    if (additionalFilter) {
+      additionalFilter(
+        lastInExecution as unknown as RelatedQueryBuilder<ExecutionStep>,
+      )
+    }
+
+    const lastExecutionStep = await ExecutionStep.query()
+      .select('execution_steps.*')
+      .from('executions')
+      .joinRaw('CROSS JOIN LATERAL (?) AS execution_steps', [
+        lastInExecution.toKnexQuery(),
+      ])
+      .where('executions.flow_id', this.flowId)
+      .where('executions.test_run', true)
+      .whereNull('executions.deleted_at')
+      .orderBy('executions.created_at', 'desc')
+      .limit(1)
+      .first()
     if (lastExecutionStep?.appKey !== this.appKey) {
       return undefined
     }

@@ -2,11 +2,26 @@ import { randomUUID } from 'crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { client } from '@/config/database'
 import Step from '@/models/step'
 
 import Execution from '../execution'
 import Flow from '../flow'
 import User from '../user'
+
+interface PlanNode {
+  'Node Type': string
+  'Relation Name'?: string
+  'Index Name'?: string
+  Plans?: PlanNode[]
+}
+
+// Follows outer children down to the scan that drives the plan.
+function firstScan(node: PlanNode): PlanNode {
+  return node['Relation Name'] || !node.Plans?.length
+    ? node
+    : firstScan(node.Plans[0])
+}
 
 const flowId = randomUUID()
 const stepId = randomUUID()
@@ -171,6 +186,80 @@ describe('step model', () => {
           qb.andWhereRaw("(metadata->>'isMock')::boolean = true"),
       })
       expect(lastExecutionStep).toHaveProperty('id', executionStepIds[1])
+    })
+
+    it('should skip newer test executions that do not match the additional filter', async () => {
+      const lastExecutionStep = await step.getLastExecutionStep({
+        testRunOnly: true,
+        additionalFilter: (qb) =>
+          qb.andWhereRaw("(metadata->>'isMock')::boolean = true"),
+      })
+      expect(lastExecutionStep).toHaveProperty('id', executionStepIds[1])
+    })
+
+    it('should skip newer test executions without an execution step for this step', async () => {
+      // Testing an action before the trigger creates a test execution with no trigger row.
+      await Execution.query().insert({ flowId, testRun: true })
+
+      const lastExecutionStep = await step.getLastExecutionStep({
+        testRunOnly: true,
+      })
+      expect(lastExecutionStep).toHaveProperty('id', executionStepIds[2])
+    })
+
+    it('should return undefined when no test execution has an execution step for this step', async () => {
+      const otherTrigger = await Step.query()
+        .insert({
+          flowId,
+          key: 'catchRawWebhook',
+          appKey: 'webhook',
+          type: 'trigger',
+          position: 1,
+          parameters: {},
+        })
+        .returning('*')
+
+      const lastExecutionStep = await otherTrigger.getLastExecutionStep({
+        testRunOnly: true,
+      })
+      expect(lastExecutionStep).toBeUndefined()
+    })
+
+    /**
+     * Ordering by execution_steps.created_at let Postgres walk
+     * execution_steps_created_at_index across the whole table.
+     */
+    it('should find the last test execution step by reading executions first', async () => {
+      const queries: { sql: string; bindings: readonly unknown[] }[] = []
+      const recordQuery = (query: (typeof queries)[number]) => {
+        queries.push(query)
+      }
+      client.on('query', recordQuery)
+      try {
+        await step.getLastExecutionStep({ testRunOnly: true })
+      } finally {
+        client.off('query', recordQuery)
+      }
+      expect(queries).toHaveLength(1)
+
+      const plan = await client.transaction(async (trx) => {
+        // Tiny test tables make sequential scans cheapest, which hides the plan shape.
+        await trx.raw('SET LOCAL enable_seqscan = off')
+        const result = await trx.raw<{
+          rows: { 'QUERY PLAN': [{ Plan: PlanNode }] }[]
+        }>(
+          // knex.raw binds `?` placeholders, but the query event reports pg's `$n`.
+          `EXPLAIN (FORMAT JSON) ${queries[0].sql.replace(/\$\d+/g, '?')}`,
+          queries[0].bindings,
+        )
+        return result.rows[0]['QUERY PLAN'][0].Plan
+      })
+
+      expect(plan['Node Type']).toBe('Limit')
+      expect(firstScan(plan)).toMatchObject({
+        'Relation Name': 'executions',
+        'Index Name': 'executions_flow_id_test_run_created_at_index',
+      })
     })
   })
 
