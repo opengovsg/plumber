@@ -183,6 +183,7 @@ describe('system-added connection use', () => {
         getTables: mocks.getTables,
       },
       endSession: mocks.endSession,
+      credentials: { catalog: 'itest_catalog' },
     })
     vi.spyOn(actionQueueModule, 'enqueueActionJob').mockResolvedValue(
       undefined as never,
