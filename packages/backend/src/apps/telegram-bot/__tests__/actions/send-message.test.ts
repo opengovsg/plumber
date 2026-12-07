@@ -98,6 +98,37 @@ describe('send message', () => {
     )
   })
 
+  // The sanitiser is linear, so a large modifier-heavy message is sanitised
+  // quickly and sent. Telegram rejects messages that are too long itself.
+  it.each([
+    {
+      pattern: 'alternating unescaped modifiers',
+      text: '_*'.repeat(250_000),
+      expected: '\\_\\*'.repeat(250_000),
+    },
+    {
+      pattern: 'escaped modifiers inside an open modifier',
+      text: '*' + '\\_'.repeat(250_000) + '*',
+      expected: '*' + '_'.repeat(250_000) + '*',
+    },
+  ])(
+    'should sanitize and send 500k characters of $pattern quickly',
+    async ({ text, expected }) => {
+      $.step.parameters.text = text
+      $.step.parameters.chatId = '123'
+      $.step.parameters.disableNotification = null
+
+      mocks.httpPost.mockResolvedValueOnce({ data: { ok: true } })
+      const start = performance.now()
+      await sendMessageAction.run!($)
+      expect(performance.now() - start).toBeLessThan(500)
+      expect(mocks.httpPost).toHaveBeenCalledWith(
+        '/sendMessage',
+        expect.objectContaining({ text: expected }),
+      )
+    },
+  )
+
   it.each([
     { errorDescription: 'read ECONNRESET' },
     { errorDescription: 'connect ETIMEDOUT 127.0.0.1:3002' },

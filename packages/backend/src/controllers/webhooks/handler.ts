@@ -7,6 +7,7 @@ import { RateLimiterRedis, RateLimiterRes } from 'rate-limiter-flexible'
 import { z } from 'zod'
 
 import { createRedisClient, REDIS_DB_INDEX } from '@/config/redis'
+import { checkWebhookBodyShape } from '@/helpers/check-webhook-body-shape'
 import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
 import globalVariable from '@/helpers/global-variable'
 import logger from '@/helpers/logger'
@@ -54,6 +55,17 @@ export default async (request: IRequest, response: Response) => {
   } catch {
     logger.info(`Invalid webhook flow id ${request.params.flowId}, not uuid`)
     return response.sendStatus(404)
+  }
+
+  // Storing the body as dataOut clones and serialises it, which costs O(array length) and recurses per level.
+  const bodyShape = checkWebhookBodyShape(request.body)
+  if (bodyShape !== 'ok') {
+    logger.warn('Rejected webhook body with an unsupported shape', {
+      event: 'webhook-body-shape-rejected',
+      flowId,
+      bodyShape,
+    })
+    return response.sendStatus(400)
   }
 
   const flow = await retryOnTransientDbError(

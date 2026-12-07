@@ -10,6 +10,13 @@ import RetriableError from '@/errors/retriable-error'
 
 import { processUrlPathParams } from './process-url-path-params'
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    // Absolute URLs come from users (e.g. custom API), so `HttpError` must not keep their paths.
+    urlWasAbsolute?: boolean
+  }
+}
+
 const removeBaseUrlForAbsoluteUrls = (
   requestConfig: InternalAxiosRequestConfig,
 ): InternalAxiosRequestConfig => {
@@ -17,6 +24,7 @@ const removeBaseUrlForAbsoluteUrls = (
     const url = new URL(requestConfig.url ?? '')
     requestConfig.baseURL = url.origin
     requestConfig.url = url.pathname + url.search
+    requestConfig.urlWasAbsolute = true
 
     return requestConfig
   } catch {

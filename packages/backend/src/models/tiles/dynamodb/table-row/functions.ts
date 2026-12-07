@@ -9,6 +9,7 @@ import {
   CreateRowInput,
   CreateRowsInput,
   DeleteRowsInput,
+  FirstMatchingRow,
   PatchRowInput,
   TableRowFilter,
   TableRowFilterOperator,
@@ -314,6 +315,60 @@ export const getTableRowCount = async ({
   }
 }
 
+export const findFirstMatchingRow = async ({
+  tableId,
+  filters,
+  order = 'asc',
+  scanLimit,
+}: {
+  tableId: string
+  filters?: TableRowFilter[]
+  order?: 'asc' | 'desc'
+  scanLimit?: number
+}): Promise<FirstMatchingRow | null> => {
+  try {
+    const { ProjectionExpression, ExpressionAttributeNames } =
+      generateProjectionExpressions({ filters, indexUsed: 'byCreatedAt' })
+    let rowId: string | null = null
+    let matchCount = 0
+    let remainingScanLimit = scanLimit ?? Infinity
+    let cursor: any = null
+    // Counts in the same pass so a lookup reads the Tile once.
+    do {
+      const query = TableRow.query.byCreatedAt({ tableId })
+      if (filters?.length) {
+        addFiltersToQuery(query, filters)
+      }
+      const response = await query.go({
+        order,
+        cursor,
+        params: {
+          ProjectionExpression,
+          ExpressionAttributeNames,
+          ...(isFinite(remainingScanLimit)
+            ? { Limit: remainingScanLimit }
+            : {}),
+        },
+        data: 'raw',
+        pager: 'raw',
+        ignoreOwnership: true,
+      })
+      const data = response.data as unknown as QueryCommandOutput & {
+        Items: { rowId: string }[]
+      }
+      if (rowId === null && data.Items.length) {
+        rowId = data.Items[0].rowId
+      }
+      matchCount += data.Count ?? 0
+      remainingScanLimit -= data.ScannedCount ?? 0
+      cursor = data.LastEvaluatedKey
+    } while (cursor && remainingScanLimit > 0)
+    return rowId === null ? null : { rowId, matchCount }
+  } catch (e: unknown) {
+    handleDynamoDBError(e)
+  }
+}
+
 export const getTableRows = async ({
   tableId,
   columnIds,
@@ -321,6 +376,7 @@ export const getTableRows = async ({
   order = 'asc',
   stringifiedCursor,
   scanLimit,
+  maxRows,
 }: {
   tableId: string
   columnIds?: string[]
@@ -335,12 +391,19 @@ export const getTableRows = async ({
    * Optional limit on the total number of rows scanned.
    */
   scanLimit?: number
+  /**
+   * Bounds memory when the caller uses only the first few rows.
+   */
+  maxRows?: number
 }): Promise<{
   rows: TableRowOutput[]
   stringifiedCursor?: string
 }> => {
   if (stringifiedCursor && scanLimit) {
     throw new Error('stringifiedCursor and scanLimit cannot both be provided')
+  }
+  if (stringifiedCursor && maxRows !== undefined) {
+    throw new Error('stringifiedCursor and maxRows cannot both be provided')
   }
 
   try {
@@ -351,7 +414,8 @@ export const getTableRows = async ({
         filters,
         indexUsed: 'byCreatedAt',
       })
-    const tableRows = []
+    const tableRows: TableRowOutput[] = []
+    const rowLimit = maxRows ?? Infinity
     let remainingScanLimit = scanLimit ?? Infinity
     let cursor: any =
       stringifiedCursor &&
@@ -363,6 +427,10 @@ export const getTableRows = async ({
       if (filters?.length) {
         addFiltersToQuery(query, filters)
       }
+      // DynamoDB's Limit counts items scanned before filtering, so only unfiltered pages can stop at rowLimit.
+      const pageLimit = filters?.length
+        ? remainingScanLimit
+        : Math.min(remainingScanLimit, rowLimit - tableRows.length)
       const response = await query.go({
         order,
         pages: 'all', // this is ignored, we need to paginate manually
@@ -370,9 +438,7 @@ export const getTableRows = async ({
         params: {
           ProjectionExpression,
           ExpressionAttributeNames,
-          ...(isFinite(remainingScanLimit)
-            ? { Limit: remainingScanLimit }
-            : {}),
+          ...(isFinite(pageLimit) ? { Limit: pageLimit } : {}),
         },
         // use data:'raw' to bypass electrodb formatting, since we're using ProjectionExpression to select nested attributes
         // ref: https://electrodb.dev/en/queries/get/#execution-options
@@ -385,11 +451,17 @@ export const getTableRows = async ({
       const data = response.data as unknown as QueryCommandOutput & {
         Items: TableRowOutput[]
       }
-      tableRows.push(...data.Items)
+      const items: TableRowOutput[] = data.Items
+      tableRows.push(...items.slice(0, rowLimit - tableRows.length))
       remainingScanLimit -= data.ScannedCount ?? 0
       cursor = data.LastEvaluatedKey
       // loop only if cursor is
-    } while (cursor && !stringifiedCursor && remainingScanLimit > 0)
+    } while (
+      cursor &&
+      !stringifiedCursor &&
+      remainingScanLimit > 0 &&
+      tableRows.length < rowLimit
+    )
 
     return {
       rows: tableRows.map((row) => ({

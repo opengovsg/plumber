@@ -12,6 +12,7 @@ import {
   MAILSENDER,
   TRIGGER_FORM_ID,
 } from '../config'
+import { chooseActionApp } from '../utils/choose-action-app'
 import { getPopperFor } from '../utils/get-popper'
 import { checkGmail } from '../utils/gmail-check'
 import { richTextType } from '../utils/richtext-type'
@@ -189,7 +190,7 @@ test.describe.serial('Trigger FormSG', () => {
 
     // choose empty action step and select email by postman
     await page.locator('div[data-test="flow-step"]').nth(1).click()
-    await portal.locator('span:has-text("Email by Postman")').click()
+    await chooseActionApp(portal, 'Send a message', 'Email by Postman')
 
     const subjectFormField = sideDrawer.locator(
       'div[data-test="text-input-group"]:has-text("Subject")',

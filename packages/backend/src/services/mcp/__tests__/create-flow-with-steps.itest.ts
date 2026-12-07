@@ -2,7 +2,10 @@ import { randomUUID } from 'crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { MAX_EMAIL_ATTACHMENT_COUNT } from '@/apps/postman/common/constants'
 import { BLOCK_END_STEP_ID } from '@/apps/toolbox/common/constants'
+import { BadUserInputError } from '@/errors/graphql-errors'
+import { STEP_PARAMETERS_TOO_LARGE_MESSAGE } from '@/helpers/step-parameter-limits'
 import Flow from '@/models/flow'
 import User from '@/models/user'
 
@@ -178,9 +181,24 @@ describe('createFlowWithStepsService', () => {
       aiBuilderConfig: {
         traceId: 'trace-id-123',
         suggested: [
-          { position: 1, appKey: 'formsg', key: 'newSubmission' },
-          { position: 2, appKey: 'postman', key: 'sendTransactionalEmail' },
-          { position: 3, appKey: 'slack', key: 'sendMessageToChannel' },
+          {
+            position: 1,
+            appKey: 'formsg',
+            key: 'newSubmission',
+            stepId: triggerStep.id,
+          },
+          {
+            position: 2,
+            appKey: 'postman',
+            key: 'sendTransactionalEmail',
+            stepId: firstActionStep.id,
+          },
+          {
+            position: 3,
+            appKey: 'slack',
+            key: 'sendMessageToChannel',
+            stepId: secondActionStep.id,
+          },
         ],
       },
     })
@@ -329,7 +347,9 @@ describe('createFlowWithStepsService', () => {
     const [, ifThen, , sms, email] = result.steps
     expect(ifThen.config.endStepId).toBe(sms.id)
     expect(email.config.endStepId).toBeUndefined()
-    expect(result.config?.aiBuilderConfig?.suggested).toHaveLength(5)
+    expect(
+      result.config?.aiBuilderConfig?.suggested?.map((s) => s.stepId),
+    ).toEqual(result.steps.map((s) => s.id))
   })
 
   it('pins a flat if-then without ifThenChildCount to its derived extent', async () => {
@@ -476,8 +496,8 @@ describe('createFlowWithStepsService', () => {
     expect(result.steps[0].key).toBeNull()
     expect(result.steps[1].key).toBeNull()
     expect(result.config?.aiBuilderConfig?.suggested).toEqual([
-      { position: 1, appKey: 'webhook', key: null },
-      { position: 2, appKey: 'slack', key: null },
+      { position: 1, appKey: 'webhook', key: null, stepId: result.steps[0].id },
+      { position: 2, appKey: 'slack', key: null, stepId: result.steps[1].id },
     ])
   })
 
@@ -517,9 +537,24 @@ describe('createFlowWithStepsService', () => {
     expect(result.config?.aiBuilderConfig).toEqual({
       traceId: 'trace-snapshot-params',
       suggested: [
-        { position: 1, appKey: 'formsg', key: 'newSubmission' },
-        { position: 2, appKey: 'toolbox', key: 'ifThen' },
-        { position: 3, appKey: 'postman', key: 'sendTransactionalEmail' },
+        {
+          position: 1,
+          appKey: 'formsg',
+          key: 'newSubmission',
+          stepId: result.steps[0].id,
+        },
+        {
+          position: 2,
+          appKey: 'toolbox',
+          key: 'ifThen',
+          stepId: result.steps[1].id,
+        },
+        {
+          position: 3,
+          appKey: 'postman',
+          key: 'sendTransactionalEmail',
+          stepId: result.steps[2].id,
+        },
       ],
     })
   })
@@ -597,12 +632,18 @@ describe('createFlowWithStepsService', () => {
             key: 'sendTransactionalEmail',
             type: 'action',
             position: 2,
-            parameters: { attachments: Array(11).fill('s3:b:1/a.pdf') },
+            parameters: {
+              attachments: Array(MAX_EMAIL_ATTACHMENT_COUNT + 1).fill(
+                's3:b:1/a.pdf',
+              ),
+            },
           },
         ],
         traceId: 'trace-invalid-params',
       }),
-    ).rejects.toThrow('You can attach at most 10 files.')
+    ).rejects.toThrow(
+      `You can attach at most ${MAX_EMAIL_ATTACHMENT_COUNT} files.`,
+    )
 
     expect(await Flow.query().where('user_id', user.id)).toEqual([])
   })
@@ -708,9 +749,10 @@ describe('createFlowWithStepsService', () => {
 
     it("creates the form's stage steps along with the trigger", async () => {
       mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      const user = await newUser()
 
       const result = await createFlowWithStepsService({
-        user: await newUser(),
+        user,
         name: 'MRF Pipe',
         steps: [formsgTrigger],
         traceId: 'trace-mrf',
@@ -718,6 +760,11 @@ describe('createFlowWithStepsService', () => {
       })
 
       expect(result.steps.map((s) => s.position)).toEqual([1, 2, 3])
+      expect(result.steps.map((s) => s.updatedBy)).toEqual([
+        user.id,
+        user.id,
+        user.id,
+      ])
       expect(result.steps.map((s) => s.config?.stepName)).toEqual([
         'Requestor',
         'Approval',
@@ -840,6 +887,86 @@ describe('createFlowWithStepsService', () => {
       expect(await Flow.query().where('user_id', user.id)).toHaveLength(0)
     })
 
+    it('keeps the size limit message when a stage step is too large', async () => {
+      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      mocks.createMrfSteps.mockRejectedValueOnce(
+        new BadUserInputError(STEP_PARAMETERS_TOO_LARGE_MESSAGE),
+      )
+      const user = await newUser()
+
+      const error = await createFlowWithStepsService({
+        user,
+        name: 'MRF Pipe',
+        steps: [formsgTrigger],
+        traceId: 'trace-stage-too-large',
+        formUrl: FORM_URL,
+      }).catch((e: unknown) => e)
+
+      expect(error).toBeInstanceOf(BadUserInputError)
+      expect((error as Error).message).toBe(STEP_PARAMETERS_TOO_LARGE_MESSAGE)
+      expect(await Flow.query().where('user_id', user.id)).toHaveLength(0)
+    })
+
+    it('creates no pipe when a supplied MRF action is too large', async () => {
+      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      const user = await newUser()
+      const tooManyKeys = Object.fromEntries(
+        Array.from({ length: 5_001 }, (_, i) => [`key${i}`, 'v']),
+      )
+
+      const error = await createFlowWithStepsService({
+        user,
+        name: 'MRF Pipe',
+        steps: [
+          formsgTrigger,
+          {
+            appKey: 'postman',
+            key: 'sendTransactionalEmail',
+            type: 'action',
+            position: 2,
+            mrfStage: 2,
+            parameters: tooManyKeys,
+          },
+        ],
+        traceId: 'trace-action-too-large',
+        formUrl: FORM_URL,
+      }).catch((e: unknown) => e)
+
+      expect(error).toBeInstanceOf(BadUserInputError)
+      expect((error as Error).message).toBe(STEP_PARAMETERS_TOO_LARGE_MESSAGE)
+      expect(await Flow.query().where('user_id', user.id)).toHaveLength(0)
+    })
+
+    it('creates no pipe when an MRF If step only exceeds the limit after its defaults', async () => {
+      mocks.fetchPublicForm.mockResolvedValue(mrfForm)
+      const user = await newUser()
+      // depth and branchName defaults take it to 5,001 properties.
+      const nearLimit = Object.fromEntries(
+        Array.from({ length: 4_999 }, (_, i) => [`key${i}`, 'v']),
+      )
+
+      const error = await createFlowWithStepsService({
+        user,
+        name: 'MRF Pipe',
+        steps: flattenNestedSteps([
+          { appKey: 'formsg', key: 'newSubmission' },
+          {
+            appKey: 'toolbox',
+            key: 'ifThen',
+            mrfStage: 2,
+            parameters: nearLimit,
+            steps: [{ appKey: 'postman', key: 'sendTransactionalEmail' }],
+          },
+        ]),
+        traceId: 'trace-if-too-large',
+        formUrl: FORM_URL,
+      }).catch((e: unknown) => e)
+
+      expect(error).toBeInstanceOf(BadUserInputError)
+      expect((error as Error).message).toBe(STEP_PARAMETERS_TOO_LARGE_MESSAGE)
+      expect(await Flow.query().where('user_id', user.id)).toHaveLength(0)
+    })
+
     it('rolls back the pipe when a stage step write fails partway', async () => {
       mocks.fetchPublicForm.mockResolvedValue(mrfForm)
       const real = mocks.createMrfSteps.getMockImplementation()!
@@ -915,6 +1042,13 @@ describe('createFlowWithStepsService', () => {
           branch: 'reject',
           stepId: approvalStep.id,
         })
+        // Suggested position 2 is the approve email, not the stage step saved there.
+        expect(result.config?.aiBuilderConfig?.suggested).toEqual([
+          expect.objectContaining({ position: 1, stepId: result.steps[0].id }),
+          expect.objectContaining({ position: 2, stepId: result.steps[2].id }),
+          expect.objectContaining({ position: 3, stepId: result.steps[3].id }),
+          expect.objectContaining({ position: 4, stepId: result.steps[5].id }),
+        ])
       })
 
       it('places actions on two approval stages whatever order they are listed in', async () => {
@@ -1291,6 +1425,13 @@ describe('createFlowWithStepsService', () => {
             'mrfSubmission',
             'mrfSubmission',
             'newSubmission',
+          ])
+          expect(
+            flow.config?.aiBuilderConfig?.suggested?.map((s) => s.stepId),
+          ).toEqual([
+            steps.find((s) => s.key === 'newSubmission')?.id,
+            undefined,
+            undefined,
           ])
         })
 

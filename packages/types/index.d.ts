@@ -48,6 +48,7 @@ export interface IConnection {
   updatedAt: string
   description?: string
   environment?: IConnectionEnvironment | null
+  generation?: string | null
 }
 
 /**
@@ -250,11 +251,7 @@ export interface IFlowConfig {
   // AI Builder config
   aiBuilderConfig?: {
     traceId: string // trace id on Rome (Langfuse)
-    suggested?: Array<{
-      position: number
-      appKey: string | null
-      key: string | null
-    }>
+    suggested?: IFlowAiBuilderSuggestion[]
   }
   isForceClogged?: boolean
   // Set to true to prevent the archival job from archiving executions for this
@@ -262,6 +259,14 @@ export interface IFlowConfig {
   // rehydration CLI to protect restored executions from same-night re-archival;
   // clear with: UPDATE flows SET config = config - 'archiveDisabled' WHERE id = '<id>'
   archiveDisabled?: true
+}
+
+export interface IFlowAiBuilderSuggestion {
+  position: number
+  appKey: string | null
+  key: string | null
+  // The step created from this suggestion. Missing on pipes created before this field existed, and on MRF actions whose build rolled back.
+  stepId?: string
 }
 
 export type NotificationRecipients = 'editor' | 'viewer'
@@ -896,6 +901,8 @@ export interface IApp {
   isNewApp?: boolean
   demoVideoDetails?: DemoVideoDetails
   category?: AppCategory
+  // Index in the backend's action ranking. Only `/api/apps` sets it.
+  actionRank?: number
 
   /**
    * A callback that is invoked if there's an error for any HTTP request this
@@ -952,7 +959,13 @@ export interface IApp {
   }
 }
 
-export type AppCategory = 'data' | 'communication' | 'logic' | 'others' | 'ai'
+// Each value is one card in the Add a step modal.
+export type AppCategory =
+  | 'store_find_data'
+  | 'send_message'
+  | 'control_flow'
+  | 'process_data'
+  | 'connect_services'
 
 export type TBeforeRequest = (
   $: IGlobalVariable,

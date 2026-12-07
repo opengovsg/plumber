@@ -71,7 +71,7 @@ export default function OnlyContinueIf({
   )
 
   return (
-    <FlowStepWrapper>
+    <FlowStepWrapper step={step}>
       <Flex flexDir="column" w="100%" alignItems="center">
         <Flex
           pos="relative"

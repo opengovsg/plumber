@@ -154,14 +154,25 @@ export const server = new ApolloServer<UnauthenticatedContext>({
 
 let graphqlInstance: RequestHandler | undefined
 
-const graphqlRouteHandler: RequestHandler = async (...args) => {
+/**
+ * Starts Apollo before the HTTP listener opens.
+ *
+ * IMPORTANT: Apollo rejects a second `start()` call, so starting it per request
+ * fails concurrent requests and cannot recover from a failed start.
+ */
+export async function initializeGraphqlInstance(): Promise<void> {
+  await server.start()
+  graphqlInstance = expressMiddleware<UnauthenticatedContext>(server, {
+    context: setCurrentUserContext,
+  })
+}
+
+const graphqlRouteHandler: RequestHandler = (req, res, next) => {
   if (!graphqlInstance) {
-    await server.start()
-    graphqlInstance = expressMiddleware<UnauthenticatedContext>(server, {
-      context: setCurrentUserContext,
-    })
+    next(new Error('GraphQL instance is not initialized'))
+    return
   }
-  return graphqlInstance(...args)
+  graphqlInstance(req, res, next)
 }
 
 export default graphqlRouteHandler

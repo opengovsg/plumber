@@ -40,19 +40,29 @@ export async function getDefaultReplyTo(flowId: string): Promise<string> {
   return flow.user.email
 }
 
+export interface FilterAttachmentsResult {
+  attachmentFiles: { fileName: string; data: Uint8Array }[]
+  invalidAttachments: string[]
+  submissionId: string | null
+  isRetryWithoutAttachments: boolean
+  limitExceeded: 'attachmentCount' | 'totalSize' | null
+}
+
 export async function filterAttachments({
   $,
   attachmentsList,
   isPartialRetry,
   lastExecutionStep,
   extensionPolicy,
+  maxAttachmentCount,
 }: {
   $: IGlobalVariable
   attachmentsList: string[]
   isPartialRetry: boolean
   lastExecutionStep: IExecutionStep | null
   extensionPolicy: AttachmentExtensionPolicy
-}) {
+  maxAttachmentCount?: number
+}): Promise<FilterAttachmentsResult> {
   let submissionId: string | null = null
   const invalidAttachments: string[] = []
   const attachmentFiles: { fileName: string; data: Uint8Array }[] = []
@@ -126,21 +136,30 @@ export async function filterAttachments({
     }
   }
 
-  // Checked before reading any body, so oversized attachments never reach
-  // memory. An unknown size counts as too large.
+  // Limits are checked before reading any body, and returned rather than
+  // thrown, so the caller can still report the invalid attachments found above.
+  if (maxAttachmentCount !== undefined && toRead.length > maxAttachmentCount) {
+    return {
+      attachmentFiles: [],
+      invalidAttachments,
+      submissionId,
+      isRetryWithoutAttachments,
+      limitExceeded: 'attachmentCount',
+    }
+  }
+
+  // An unknown size counts as too large.
   const totalSizeInBytes = toRead.reduce(
     (sum, obj) => sum + (obj.sizeInBytes ?? Infinity),
     0,
   )
-  // Returned rather than thrown, so the caller can still report the invalid
-  // attachments found above.
   if (totalSizeInBytes > MAX_TOTAL_ATTACHMENT_SIZE_BYTES) {
     return {
       attachmentFiles: [],
       invalidAttachments,
       submissionId,
       isRetryWithoutAttachments,
-      totalSizeExceeded: true,
+      limitExceeded: 'totalSize',
     }
   }
 
@@ -159,7 +178,7 @@ export async function filterAttachments({
       invalidAttachments,
       submissionId,
       isRetryWithoutAttachments,
-      totalSizeExceeded: false,
+      limitExceeded: null,
     }
   }
 
@@ -168,6 +187,6 @@ export async function filterAttachments({
     invalidAttachments,
     submissionId,
     isRetryWithoutAttachments,
-    totalSizeExceeded: false,
+    limitExceeded: null,
   }
 }

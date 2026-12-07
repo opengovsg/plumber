@@ -3,6 +3,11 @@ import { usePostHog } from 'posthog-js/react'
 import { useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
+import {
+  clearAiBuilderEventFlow,
+  setAiBuilderEventFlow,
+} from '@/helpers/editor-event-context'
+
 /**
  * Tags every event captured while viewing an AI-builder-created flow, so
  * analytics on this flow stay attributable even on visits after the
@@ -18,14 +23,8 @@ export function useCaptureAiBuilderFlow(flow: IFlow | undefined): void {
     if (!aiBuilderTraceId) {
       return
     }
-    posthog.register({
-      is_ai_builder_flow: true,
-      is_first_edit: !!isFromAiBuilder,
-    })
+    setAiBuilderEventFlow(isFromAiBuilder)
     posthog.capture('ai_builder:editing_flow')
-    return () => {
-      posthog.unregister('is_first_edit')
-      posthog.unregister('is_ai_builder_flow')
-    }
+    return clearAiBuilderEventFlow
   }, [aiBuilderTraceId, isFromAiBuilder, posthog])
 }

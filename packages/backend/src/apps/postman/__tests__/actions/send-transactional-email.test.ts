@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
       attachmentFiles: { fileName: string; data: Uint8Array }[]
       invalidAttachments: string[]
       submissionId: string | null
-      totalSizeExceeded?: boolean
+      limitExceeded?: 'attachmentCount' | 'totalSize' | null
     } => {
       return {
         attachmentFiles: [],
@@ -34,6 +34,21 @@ const mocks = vi.hoisted(() => ({
   sesSend: vi.fn(async () => ({})),
   getSuppressedEmails: vi.fn(async () => [] as string[]),
 }))
+
+// Encoding a 30MB HTML body is slow enough to time out on CI runners.
+const { TEST_SES_MAX_EMAIL_SIZE_BYTES } = vi.hoisted(() => ({
+  TEST_SES_MAX_EMAIL_SIZE_BYTES: 256 * 1024,
+}))
+
+vi.mock('../../common/constants', async () => {
+  const actual = await vi.importActual<typeof import('../../common/constants')>(
+    '../../common/constants',
+  )
+  return {
+    ...actual,
+    SES_MAX_EMAIL_SIZE_BYTES: TEST_SES_MAX_EMAIL_SIZE_BYTES,
+  }
+})
 
 vi.mock('@/helpers/launch-darkly', () => ({
   getLdFlagValue: mocks.getLdFlagValue,
@@ -973,6 +988,66 @@ describe('send transactional email', () => {
       expect($.http.post).toHaveBeenCalledTimes(1)
     })
 
+    it('fails as an internal error when more than 10 attachments would go via Postman', async () => {
+      $.step.parameters.destinationEmail = 'a@open.gov.sg'
+      mocks.filterAttachments.mockResolvedValueOnce({
+        attachmentFiles: [],
+        invalidAttachments: [],
+        submissionId: null,
+        limitExceeded: 'attachmentCount',
+      })
+
+      const error = await sendTransactionalEmail.run!($).catch((e) => e)
+      expect(mocks.filterAttachments).toHaveBeenCalledWith(
+        expect.objectContaining({ maxAttachmentCount: 10 }),
+      )
+      expect(error).toBeInstanceOf(StepError)
+      expect(error.message).toContain('Too many attachments')
+      expect(error.kind).toBe('internal')
+      expect($.http.post).not.toHaveBeenCalled()
+    })
+
+    it('sends more than 10 attachments via SES', async () => {
+      mocks.getLdFlagValue.mockResolvedValue(true)
+      $.step.parameters.destinationEmail = 'a@open.gov.sg'
+      mocks.filterAttachments.mockReturnValueOnce({
+        attachmentFiles: Array.from({ length: 15 }, (_, i) => ({
+          fileName: `f${i}.pdf`,
+          data: new Uint8Array([1]),
+        })),
+        invalidAttachments: [],
+        submissionId: null,
+      })
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+      expect(mocks.filterAttachments).toHaveBeenCalledWith(
+        expect.objectContaining({ maxAttachmentCount: undefined }),
+      )
+      expect(mocks.sesSend).toHaveBeenCalledTimes(1)
+    })
+
+    it('fails with an email size error when the body pushes an SES email over the size limit', async () => {
+      mocks.getLdFlagValue.mockResolvedValue(true)
+      $.step.parameters.destinationEmail = 'a@open.gov.sg'
+      // The attachment is well within the attachment total. The body alone
+      // breaks the (mocked) email size limit.
+      $.step.parameters.body = 'a'.repeat(TEST_SES_MAX_EMAIL_SIZE_BYTES + 1)
+      mocks.filterAttachments.mockReturnValueOnce({
+        attachmentFiles: [
+          { fileName: 'small.pdf', data: new Uint8Array(1024) },
+        ],
+        invalidAttachments: [],
+        submissionId: null,
+      })
+
+      const error = await sendTransactionalEmail.run!($).catch((e) => e)
+      expect(error).toBeInstanceOf(StepError)
+      expect(error.message).toContain('Email size exceeded')
+      expect(error.message).not.toContain('Total attachment size exceeded')
+      expect(error.kind).toBe('config')
+      expect(mocks.sesSend).not.toHaveBeenCalled()
+    })
+
     it('sends at most 3 raw SES emails at a time', async () => {
       mocks.getLdFlagValue.mockResolvedValue(true)
       $.step.parameters.destinationEmail = Array.from(
@@ -1055,7 +1130,7 @@ describe('send transactional email', () => {
         attachmentFiles: [],
         invalidAttachments: [],
         submissionId: null,
-        totalSizeExceeded: true,
+        limitExceeded: 'totalSize',
       })
 
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
@@ -1069,7 +1144,7 @@ describe('send transactional email', () => {
         attachmentFiles: [],
         invalidAttachments: ['virus.exe'],
         submissionId: 'abc',
-        totalSizeExceeded: true,
+        limitExceeded: 'totalSize',
       })
 
       const error = await sendTransactionalEmail.run!($).catch((e) => e)

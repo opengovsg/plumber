@@ -37,7 +37,15 @@ morgan.token('cf-connecting-ip', (req: Request) => {
     return req.headers['cf-connecting-ip'] as string
   }
 })
+// Routers rewrite req.url while handling a request, so match the original path.
+function isGraphqlRequest(req: Request): boolean {
+  return /^\/graphql\/?$/.test(req.originalUrl.split('?')[0])
+}
+
 morgan.token('graphql-query', (req: Request) => {
+  if (!isGraphqlRequest(req)) {
+    return undefined
+  }
   if (typeof req.body.query === 'string') {
     return req.body.query
       .replace(/\s+/g, ' ')
@@ -55,6 +63,9 @@ const SENSITIVE_MUTATIONS = [
 ]
 
 morgan.token('graphql-variables', (req: Request) => {
+  if (!isGraphqlRequest(req)) {
+    return undefined
+  }
   if (req.body.variables) {
     // redact sensitive graphql variables related to connections
     if (typeof req.body.query === 'string') {
@@ -66,7 +77,12 @@ morgan.token('graphql-variables', (req: Request) => {
         return '[redacted]'
       }
     }
-    return JSON.stringify(req.body.variables).replace(/"/g, "'")
+    // IMPORTANT: morgan runs this after the response, outside Express error handling, so a throw crashes the server.
+    try {
+      return JSON.stringify(req.body.variables).replace(/"/g, "'")
+    } catch {
+      return '[unserializable]'
+    }
   }
 })
 

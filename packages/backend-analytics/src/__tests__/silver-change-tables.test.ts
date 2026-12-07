@@ -62,16 +62,56 @@ describe('planChangeFiles', () => {
       [{ day: '2026-11-10', full: true }],
     ],
     [
-      'a finished day from an older version, which is never rewritten',
+      'a full copy over a day an older checkout wrote after the baseline',
       [{ ...baseline, version: 2 }, done],
       false,
       2,
-      [{ day: '2026-11-10', full: false }],
+      [{ day: '2026-11-10', full: true }],
+    ],
+    [
+      'a day file when an older version wrote only days before the baseline',
+      [
+        { ...done, day: '2026-11-07' },
+        { ...baseline, version: 2 },
+      ],
+      false,
+      2,
+      [
+        { day: '2026-11-09', full: false },
+        { day: '2026-11-10', full: false },
+      ],
     ],
   ])('plans %s', (_case, completions, full, version, expected) => {
     expect(
       planChangeFiles(state(completions), '2026-11-10', full, version),
     ).toEqual(expected)
+  })
+
+  it('plans a full copy when a missed day is older than the catch-up window', () => {
+    // 11 Nov is missing. Through 20 Nov, catch-up reaches back only to 14 Nov.
+    const days = ['2026-11-09', '2026-11-10', '2026-11-12', '2026-11-13']
+    const completions = [
+      baseline,
+      ...days.map((day) => ({ day, version: 1, full: false })),
+    ]
+    expect(planChangeFiles(state(completions), '2026-11-20', false, 1)).toEqual(
+      [{ day: '2026-11-20', full: true }],
+    )
+  })
+
+  it('writes only the missed days that catch-up still reaches', () => {
+    const days = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12']
+    const completions = [
+      baseline,
+      ...days.map((day) => ({ day, version: 1, full: false })),
+    ]
+    expect(planChangeFiles(state(completions), '2026-11-15', false, 1)).toEqual(
+      [
+        { day: '2026-11-13', full: false },
+        { day: '2026-11-14', full: false },
+        { day: '2026-11-15', full: false },
+      ],
+    )
   })
 
   it('plans a full copy when a finished day was dropped as outdated', () => {
@@ -202,6 +242,64 @@ describe('writeSilverChangeTables', () => {
     expect(await listKeys()).toEqual([
       'bronze/_completion/flow_step/day=2026-11-08.v1.full.json',
       'bronze/_completion/flow_step/start=2026-11-08.json',
+    ])
+  })
+
+  it('empties a part that a longer failed attempt left behind', async () => {
+    dir = await mkdtemp(path.join(tmpdir(), 'change-tables-'))
+    let pages = [[{ id: 'step-1' }], [{ id: 'step-2' }]]
+    const table: SilverChangeTable<{ id: string }> = {
+      name: 'flow_step',
+      version: 1,
+      columns: { id: 'STRING' },
+      async *fetchPages() {
+        yield* pages
+      },
+    }
+    const sink = localDirSink(dir)
+    let failLastFile = true
+    const write = () =>
+      writeSilverChangeTables({
+        db: {} as Knex,
+        sink: (key, body) => {
+          if (
+            failLastFile &&
+            key === 'silver/flow_step/day=2026-11-08.parquet'
+          ) {
+            throw new Error('upload failed')
+          }
+          return sink(key, body)
+        },
+        store: localDirCompletionStore(dir!),
+        tables: [table],
+        yesterday: '2026-11-08',
+      })
+
+    await expect(write()).rejects.toThrow('Analytics tables failed: flow_step')
+    failLastFile = false
+    pages = [[{ id: 'step-1' }, { id: 'step-2' }]]
+    await write()
+
+    const rows = async (name: string) => {
+      const file = await readFile(path.join(dir!, 'silver/flow_step', name))
+      return parquetReadObjects({
+        file: file.buffer.slice(
+          file.byteOffset,
+          file.byteOffset + file.byteLength,
+        ) as ArrayBuffer,
+      })
+    }
+    expect(await rows('day=2026-11-08.part-1.parquet')).toEqual([])
+    expect(await rows('day=2026-11-08.parquet')).toHaveLength(2)
+    const completion = await readFile(
+      path.join(
+        dir,
+        'bronze/_completion/flow_step/day=2026-11-08.v1.full.json',
+      ),
+    )
+    expect(JSON.parse(completion.toString()).outputs).toEqual([
+      'silver/flow_step/day=2026-11-08.parquet',
+      'silver/flow_step/day=2026-11-08.part-1.parquet',
     ])
   })
 

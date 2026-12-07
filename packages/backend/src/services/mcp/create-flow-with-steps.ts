@@ -1,4 +1,4 @@
-import type { IJSONObject } from '@plumber/types'
+import type { IFlowAiBuilderSuggestion, IJSONObject } from '@plumber/types'
 import z from 'zod'
 
 import { createMrfSteps } from '@/apps/formsg/triggers/new-submission/create-mrf-steps'
@@ -12,6 +12,7 @@ import {
   pinEndStep,
   validateEndStepWrite,
 } from '@/apps/toolbox/common/validate-end-step'
+import { BadUserInputError } from '@/errors/graphql-errors'
 import { UserFacingError } from '@/errors/user-facing-error'
 import { getActionStepsSchema } from '@/graphql/mutations/ai/schemas/action-steps-schema'
 import {
@@ -28,7 +29,11 @@ import Flow from '@/models/flow'
 import type User from '@/models/user'
 import { lookupStepDefinition } from '@/services/step-definition'
 
-import { addMrfActions, MrfStageStepsError } from './add-mrf-actions'
+import {
+  addMrfActions,
+  assertMrfActionsWithinLimits,
+  MrfStageStepsError,
+} from './add-mrf-actions'
 import { fetchPublicForm } from './fetch-public-form'
 import {
   getMrfExecutionPaths,
@@ -312,6 +317,14 @@ export async function createFlowWithStepsService({
   // An MRF pipe's actions wait until its stage steps exist, because the stage
   // steps are inserted straight after the trigger.
   const stepsToInsert = mrfWorkflow ? steps.slice(0, 1) : steps
+  if (mrfWorkflow) {
+    assertMrfActionsWithinLimits(steps.slice(1))
+  }
+  const suggested: IFlowAiBuilderSuggestion[] = steps.map((step) => ({
+    position: step.position,
+    appKey: step.appKey,
+    key: step.key ?? null,
+  }))
 
   const flow = await Flow.transaction(async (trx) => {
     const createdFlow = await Flow.query(trx).insertAndFetch({
@@ -319,14 +332,7 @@ export async function createFlowWithStepsService({
       name: trimmedName,
       active: false,
       config: {
-        aiBuilderConfig: {
-          traceId,
-          suggested: steps.map((step) => ({
-            position: step.position,
-            appKey: step.appKey,
-            key: step.key ?? null,
-          })),
-        },
+        aiBuilderConfig: { traceId, suggested },
       },
     })
 
@@ -348,9 +354,17 @@ export async function createFlowWithStepsService({
             ...(step.parameters ?? {}),
           } as IJSONObject,
           position: step.position,
+          updatedBy: user.id,
         }
       }),
     )
+
+    // Analytics matches suggestions to saved steps by id, because MRF stage
+    // steps shift positions.
+    for (const [index, insertedStep] of insertedSteps.entries()) {
+      suggested[index].stepId = insertedStep.id
+    }
+    await Flow.saveAiBuilderSuggestions(createdFlow.id, suggested, trx)
 
     // Markers point forward, so they need every step's id first.
     for (const [index, step] of stepsToInsert.entries()) {
@@ -386,8 +400,13 @@ export async function createFlowWithStepsService({
           { flow: { id: createdFlow.id }, step: { id: insertedSteps[0].id } },
           mrfWorkflow,
           trx,
+          user.id,
         )
       } catch (error) {
+        // A retry cannot fix an oversized step, so keep the cap message.
+        if (error instanceof BadUserInputError) {
+          throw error
+        }
         logger.error('create_pipe: could not create the MRF stage steps', {
           error: error instanceof Error ? error.message : String(error),
         })
@@ -404,6 +423,7 @@ export async function createFlowWithStepsService({
       flowId: flow.id,
       actions: steps.slice(1),
       traceId,
+      suggested,
     })
     // Re-read, since createMrfSteps added steps and reordered positions.
     const withMrfSteps = await flow.$query().withGraphFetched('steps')
@@ -411,5 +431,6 @@ export async function createFlowWithStepsService({
     return withMrfSteps
   }
 
-  return flow.$fetchGraph('steps')
+  // Re-read, since the suggestions gained step ids after the insert.
+  return flow.$query().withGraphFetched('steps')
 }

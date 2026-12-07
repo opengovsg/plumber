@@ -11,6 +11,7 @@ import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
 
+import { SES_MAX_EMAIL_SIZE_MB } from './constants'
 import { PostmanEmailSendStatus } from './data-out-validator'
 import { createRequestBlacklistFormLink } from './send-blacklist-email'
 
@@ -81,7 +82,10 @@ export function getSesErrorStatus(error: unknown): PostmanEmailSendStatus {
   // Pre-send size guard on the SES path: SES has no structured size error, so we
   // enforce the 20MB total ourselves and surface it like Postman's
   // `attachment_limit` → ATTACHMENT-SIZE-EXCEEDED.
-  if (error.name === 'AttachmentSizeExceededError') {
+  if (
+    error.name === 'AttachmentSizeExceededError' ||
+    error.name === 'EmailSizeExceededError'
+  ) {
     return 'ATTACHMENT-SIZE-EXCEEDED'
   }
 
@@ -261,6 +265,14 @@ export function throwPostmanStepError({
         cause: error,
       })
     case 'ATTACHMENT-SIZE-EXCEEDED':
+      if (error instanceof Error && error.name === 'EmailSizeExceededError') {
+        throw new StepError({
+          name: 'Email size exceeded',
+          solution: `Check that the whole email, including its body, tables and attachments, does not exceed ${SES_MAX_EMAIL_SIZE_MB}MB.`,
+          kind: 'config',
+          cause: error,
+        })
+      }
       throw new StepError({
         name: 'Total attachment size exceeded',
         solution: 'Check that the attachments do not exceed 20MB in total.',

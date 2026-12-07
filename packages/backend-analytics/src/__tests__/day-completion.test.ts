@@ -52,7 +52,10 @@ const memoryStore = (
     if (body === undefined) {
       return null
     }
-    return Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))
+    return {
+      body: Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)),
+      lastModified: new Date(objects[key].at),
+    }
   },
   lastModified: async (key) =>
     objects[key] ? new Date(objects[key].at) : null,
@@ -162,6 +165,51 @@ describe('loadJobState', () => {
       (await loadJobState(store, 'mutation_log', '2026-11-10')).completions,
     ).toEqual([done('2026-09-01')])
     expect(read).not.toHaveBeenCalled()
+  })
+
+  it('checks a completion replaced after the listing against its own time', async () => {
+    const day = '2026-11-10'
+    const store = memoryStore({
+      [output(day)]: { at: '2026-11-11T05:00:00Z' },
+      [marker(day, 1)]: {
+        at: '2026-11-11T05:00:05Z',
+        body: { outputs: [output(day)] },
+      },
+    })
+    const listed = await store.list('')
+    const stale = {
+      ...store,
+      // The listing ran before the backfill replaced this day's completion file.
+      list: async (prefix: string) =>
+        listed
+          .filter(({ key }) => key.startsWith(prefix))
+          .map((object) => ({
+            ...object,
+            lastModified: new Date('2026-11-11T01:00:05Z'),
+          })),
+    }
+
+    expect(
+      (await loadJobState(stale, 'mutation_log', day)).completions,
+    ).toEqual([done(day)])
+  })
+
+  it('checks completions older than the coverage window when asked', async () => {
+    const store = memoryStore({
+      [output('2026-09-01')]: { at: '2026-11-05T03:00:00Z' },
+      [marker('2026-09-01', 1)]: {
+        at: '2026-09-02T01:00:00Z',
+        body: { outputs: [output('2026-09-01')] },
+      },
+    })
+
+    expect(
+      (
+        await loadJobState(store, 'mutation_log', '2026-11-10', {
+          checkAll: true,
+        })
+      ).completions,
+    ).toEqual([])
   })
 })
 
@@ -324,6 +372,34 @@ describe('runWithCoverage', () => {
         lastMissing: '2026-11-10',
       }),
     )
+    expect(logger.warn).toHaveBeenCalledWith({
+      event: 'analytics.export.coverage.refresh_failed',
+      job: 'mutation_log',
+      err: expect.objectContaining({ message: 'listing failed' }),
+    })
+  })
+
+  it('logs a completion read that fails after the listing succeeds', async () => {
+    const key = completionKey('mutation_log', {
+      day: '2026-11-09',
+      version: 1,
+      full: false,
+    })
+    const store = {
+      ...memoryStore({ [key]: { at: '2026-11-10T00:00:00Z' } }),
+      read: vi
+        .fn()
+        .mockResolvedValueOnce(null)
+        .mockRejectedValueOnce(new Error('read failed')),
+    }
+
+    await runWithCoverage({ ...options(store.list), store }, async () => {})
+
+    expect(logger.warn).toHaveBeenCalledWith({
+      event: 'analytics.export.coverage.refresh_failed',
+      job: 'mutation_log',
+      err: expect.objectContaining({ message: 'read failed' }),
+    })
   })
 
   it('marks the first run before it starts, so a failed first day is still owed', async () => {

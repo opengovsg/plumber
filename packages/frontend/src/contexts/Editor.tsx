@@ -14,6 +14,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 
@@ -29,6 +30,12 @@ import { EXECUTE_STEP } from '@/graphql/mutations/execute-step'
 import { UPDATE_STEP } from '@/graphql/mutations/update-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { GET_TEST_EXECUTION_STEPS } from '@/graphql/queries/get-test-execution-steps'
+import {
+  clearEditorEventFlow,
+  clearEditorEventStep,
+  setEditorEventFlow,
+  setEditorEventStep,
+} from '@/helpers/editor-event-context'
 import {
   isForEachStep,
   isIfThenStep,
@@ -82,6 +89,7 @@ interface IEditorContextValue {
   onUpdateStep: (step: IStep, onCompleted?: () => void) => Promise<IStep>
   allApps: IApp[]
   resetForm: () => void
+  saveDirtyStepRef: React.MutableRefObject<(() => Promise<IStep>) | null>
   resetTimestamp: number
   isLoading: boolean
   hasFlowTransfer: boolean
@@ -113,6 +121,7 @@ export const EditorContext = createContext<IEditorContextValue>({
   setShouldWarnOnLeave: () => null,
   allApps: [],
   resetForm: () => null,
+  saveDirtyStepRef: { current: null },
   resetTimestamp: 0,
   isLoading: true,
   hasFlowTransfer: false,
@@ -134,6 +143,7 @@ export const EditorProvider = ({
   children,
 }: EditorProviderProps) => {
   const isMobile = useIsMobile()
+  const saveDirtyStepRef = useRef<(() => Promise<IStep>) | null>(null)
 
   // flow transfer phase 1: add check to prevent user from publishing pipe after submitting request
   const requestedEmail = flow?.pendingTransfer?.newOwner.email ?? ''
@@ -193,6 +203,29 @@ export const EditorProvider = ({
     onOpen: onDrawerOpen,
     onClose: onDrawerClose,
   } = useDisclosure()
+
+  useEffect(() => {
+    setEditorEventFlow(flowId)
+    return clearEditorEventFlow
+  }, [flowId])
+
+  const drawerStep = isDrawerOpen
+    ? steps.find((step) => step.id === currentStepId)
+    : undefined
+  const drawerStepId = drawerStep?.id
+  const drawerStepAppKey = drawerStep?.appKey
+  const drawerStepActionKey = drawerStep?.key
+  useEffect(() => {
+    if (!drawerStepId) {
+      return
+    }
+    setEditorEventStep({
+      id: drawerStepId,
+      appKey: drawerStepAppKey,
+      key: drawerStepActionKey,
+    })
+    return clearEditorEventStep
+  }, [drawerStepId, drawerStepAppKey, drawerStepActionKey])
 
   /**
    * CreateStep mutation
@@ -397,6 +430,7 @@ export const EditorProvider = ({
         setCurrentStepId,
         setShouldWarnOnLeave,
         resetForm,
+        saveDirtyStepRef,
         resetTimestamp,
         isLoading:
           isLoadingAllApps ||

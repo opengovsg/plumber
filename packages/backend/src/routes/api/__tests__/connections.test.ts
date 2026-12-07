@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   listConnectionsService: vi.fn(),
+  listDatabricksConnectionsForNewStep: vi.fn(),
 }))
 
 vi.mock('@/services/mcp/list-connections', () => ({
@@ -13,6 +14,11 @@ vi.mock('@/services/mcp/list-connections', () => ({
 // real setter pulls in the whole model layer and blows the first test's timeout.
 vi.mock('@/helpers/authentication', () => ({
   setCurrentUserContext: vi.fn(),
+}))
+
+vi.mock('@/apps/databricks/auth/list-for-new-step', () => ({
+  listDatabricksConnectionsForNewStep:
+    mocks.listDatabricksConnectionsForNewStep,
 }))
 
 async function executeGetHandler(
@@ -75,6 +81,28 @@ describe('GET /api/connections', () => {
         { name: 'My FormSG', value: 'conn-1' },
         { name: 'Other FormSG', value: 'conn-2' },
       ],
+    })
+  })
+
+  it('uses the new-step list for databricks and leaves other apps on the shared list', async () => {
+    mockReq.query = { appKey: 'databricks' }
+    mocks.listDatabricksConnectionsForNewStep.mockResolvedValue([
+      {
+        id: 'new-1',
+        appKey: 'databricks',
+        verified: false,
+        label: 'Schema',
+      },
+    ])
+
+    await executeGetHandler(mockReq, mockRes)
+
+    expect(mocks.listDatabricksConnectionsForNewStep).toHaveBeenCalledWith(
+      mockReq.context!.currentUser,
+    )
+    expect(mocks.listConnectionsService).not.toHaveBeenCalled()
+    expect(mockRes.json).toHaveBeenCalledWith({
+      data: [{ name: 'Schema', value: 'new-1' }],
     })
   })
 

@@ -10,7 +10,7 @@ import dynamicData from './dynamic-data'
 const app: IApp = {
   name: 'Slack',
   key: 'slack',
-  description: 'Send a message in a channel',
+  description: 'Message a Slack channel',
   iconUrl: '{BASE_URL}/apps/slack/assets/favicon.svg',
   authDocUrl: 'https://guide.plumber.gov.sg/user-guides/actions/slack',
   baseUrl: 'https://slack.com',
@@ -21,7 +21,7 @@ const app: IApp = {
   actions,
   dynamicData,
   queue: getGenericAppQueue('SLACK'),
-  category: 'communication',
+  category: 'send_message',
 }
 
 export default app

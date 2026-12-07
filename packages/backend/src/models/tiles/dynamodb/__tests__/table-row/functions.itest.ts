@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   generateMockContext,
@@ -13,12 +13,14 @@ import Context from '@/types/express/context'
 import {
   createTableRow,
   createTableRows,
+  findFirstMatchingRow,
   getRawRowById,
   getTableRowCount,
   getTableRows,
   patchTableRow,
   updateTableRow,
 } from '../../table-row/functions'
+import { TableRow } from '../../table-row/model'
 
 describe('dynamodb table row functions', () => {
   let dummyTable: TableMetadata
@@ -133,6 +135,88 @@ describe('dynamodb table row functions', () => {
           expect(rows).toHaveLength(SCAN_LIMIT)
         },
       )
+
+      describe.each([
+        ['no filter', false],
+        ['a filter matching every row', true],
+      ])('with %s', (_, withFilter) => {
+        const getFilters = () =>
+          withFilter
+            ? [
+                {
+                  columnId: dummyColumnIds[0],
+                  operator: TableRowFilterOperator.BeginsWith,
+                  value: 'test_',
+                },
+              ]
+            : undefined
+
+        afterEach(() => {
+          vi.restoreAllMocks()
+        })
+
+        it(
+          'should stop fetching once maxRows rows are found',
+          { timeout: 60000 },
+          async () => {
+            const querySpy = vi.spyOn(TableRow.query, 'byCreatedAt')
+            const { rows: allRows } = await getTableRows({
+              tableId: dummyTable.id,
+              filters: getFilters(),
+            })
+            const pagesForAllRows = querySpy.mock.calls.length
+            querySpy.mockClear()
+
+            const { rows } = await getTableRows({
+              tableId: dummyTable.id,
+              filters: getFilters(),
+              maxRows: 500,
+            })
+
+            expect(rows).toEqual(allRows.slice(0, 500))
+            expect(pagesForAllRows).toBeGreaterThan(1)
+            expect(querySpy).toHaveBeenCalledTimes(1)
+          },
+        )
+
+        it(
+          'should return the first match and count every match in one pass',
+          { timeout: 60000 },
+          async () => {
+            const querySpy = vi.spyOn(TableRow.query, 'byCreatedAt')
+            const { rows: allRows } = await getTableRows({
+              tableId: dummyTable.id,
+              filters: getFilters(),
+            })
+            const pagesForAllRows = querySpy.mock.calls.length
+            querySpy.mockClear()
+
+            const firstMatch = await findFirstMatchingRow({
+              tableId: dummyTable.id,
+              filters: getFilters(),
+            })
+
+            expect(firstMatch).toEqual({
+              rowId: allRows[0].rowId,
+              matchCount: TEN_THOUSAND,
+            })
+            expect(querySpy).toHaveBeenCalledTimes(pagesForAllRows)
+          },
+        )
+
+        it(
+          'should count only matching rows within the scan limit',
+          { timeout: 60000 },
+          async () => {
+            const firstMatch = await findFirstMatchingRow({
+              tableId: dummyTable.id,
+              filters: getFilters(),
+              scanLimit: 5789,
+            })
+            expect(firstMatch?.matchCount).toBe(5789)
+          },
+        )
+      })
     })
 
     it('should get relevant rows based on a single filter', async () => {
@@ -284,6 +368,79 @@ describe('dynamodb table row functions', () => {
         ],
       })
       expect(rows.length).toEqual(3)
+    })
+
+    describe('findFirstMatchingRow', () => {
+      const lessThan = (value: string) => [
+        {
+          columnId: 'a',
+          operator: TableRowFilterOperator.LessThan,
+          value,
+        },
+      ]
+
+      beforeEach(async () => {
+        const dataArray = []
+        for (let i = 0; i < 1000; i++) {
+          dataArray.push({ a: `${i}` })
+        }
+        await createTableRows({ tableId: dummyTable.id, dataArray })
+      })
+
+      it.each(['asc', 'desc'] as const)(
+        'should return the first match in %s order with every match counted',
+        async (order) => {
+          const { rows } = await getTableRows({
+            tableId: dummyTable.id,
+            filters: lessThan('500'),
+            order,
+          })
+
+          const firstMatch = await findFirstMatchingRow({
+            tableId: dummyTable.id,
+            filters: lessThan('500'),
+            order,
+          })
+
+          expect(firstMatch).toEqual({ rowId: rows[0].rowId, matchCount: 500 })
+        },
+      )
+
+      it('should scan from the same end of the Tile as the lookup order', async () => {
+        const ascMatch = await findFirstMatchingRow({
+          tableId: dummyTable.id,
+          filters: lessThan('10'),
+          order: 'asc',
+          scanLimit: 100,
+        })
+        const descMatch = await findFirstMatchingRow({
+          tableId: dummyTable.id,
+          filters: lessThan('10'),
+          order: 'desc',
+          scanLimit: 100,
+        })
+
+        expect(ascMatch?.matchCount).toBe(10)
+        expect(descMatch).toBeNull()
+      })
+
+      it('should return null when no row matches', async () => {
+        const firstMatch = await findFirstMatchingRow({
+          tableId: dummyTable.id,
+          filters: lessThan('-1'),
+        })
+        expect(firstMatch).toBeNull()
+      })
+    })
+
+    it('should reject maxRows combined with a cursor, even when it is 0', async () => {
+      await expect(
+        getTableRows({
+          tableId: dummyTable.id,
+          stringifiedCursor: 'start',
+          maxRows: 0,
+        }),
+      ).rejects.toThrow('stringifiedCursor and maxRows cannot both be provided')
     })
 
     it('should get relevant rows based on composite filters', async () => {

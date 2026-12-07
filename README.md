@@ -10,7 +10,7 @@ Plumber is a no-code solution that helps public officers automate their repetiti
 
 1. Install Docker and make sure it's running
 2. Install code dependencies by running `pnpm install`
-3. Enable the repo's git hooks by running `pnpm run setup:git`
+3. Install the repo's git hooks by running `pnpm run setup:git`
 4. Install global dependencies:
    1. [Codegraph](https://github.com/colbymchenry/codegraph)
 5. Install the [1Password desktop app](https://1password.com/downloads) and sign in
@@ -25,9 +25,10 @@ Plumber is a no-code solution that helps public officers automate their repetiti
 
 ### Worktrees
 
-`pnpm run setup:git` sets `core.hooksPath` to `.githooks` for the main checkout and all its worktrees. Git then ignores personal hooks in `.git/hooks`.
+`pnpm run setup:git` copies `origin/develop-v2`'s `.githooks` into `.git/plumber-hooks` and points `core.hooksPath` there. Git then runs that copy, not the hooks of whichever branch is checked out. Run `git fetch`, then re-run it, whenever `develop-v2` changes `.githooks`. The hook warns you when its copy is out of date. `git config core.hooksPath` should then end in `/plumber-hooks`.
 
-- `.githooks/post-checkout` sets up each new worktree.
+- `.githooks/post-checkout` sets up each new worktree. It copies `op-dev.json`, then runs `pnpm install` and `codegraph init`.
+- It sets up a worktree only when its commit is already on `origin/develop-v2`. For other refs (e.g. a PR branch), it skips setup. Read the code first, then do these steps yourself.
 - In a linked worktree, `pnpm run dev` uses its own ports from 13000 upward, so several worktrees can run the dev server at once. The worktree keeps those ports until `git worktree remove` deletes it. The main checkout keeps 3000/3001.
 - Export `PLUMBER_WORKTREE_PORT_BASE` to change the start port for new worktrees. Port assignment briefly listens on the port below it as a lock.
 

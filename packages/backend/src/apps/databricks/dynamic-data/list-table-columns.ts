@@ -4,7 +4,6 @@ import {
   IGlobalVariable,
 } from '@plumber/types'
 
-import { databricksConfig } from '@/config/app-env-vars/databricks'
 import logger from '@/helpers/logger'
 
 import { createSession } from '../auth/create-client'
@@ -25,11 +24,11 @@ const dynamicData: IDynamicData = {
         },
       }
     }
-    const { session, endSession } = await createSession($)
+    const { session, endSession, credentials } = await createSession($)
     try {
       const operation = await session.getColumns({
         tableName: $.step.parameters.tableName as string,
-        catalogName: databricksConfig.catalog,
+        catalogName: credentials.catalog,
         schemaName: constructSchemaName($),
       })
       const columns = (await operation.fetchAll({

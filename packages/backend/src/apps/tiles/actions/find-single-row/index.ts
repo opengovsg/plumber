@@ -3,11 +3,11 @@ import { IRawAction } from '@plumber/types'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
 import Step from '@/models/step'
-import TableCollaborator from '@/models/table-collaborators'
 import TableMetadata from '@/models/table-metadata'
 import { getTableOperations } from '@/models/tiles/factory'
 import { TableRowFilter } from '@/models/tiles/types'
 
+import { assertTileAccess } from '../../common/assert-tile-access'
 import { LOOKUP_CONDITIONS_SUBFIELDS } from '../../common/constants'
 import {
   validateDynamoDbFilterOperators,
@@ -102,10 +102,7 @@ const action: IRawAction = {
       })
     }
 
-    if (!$.user) {
-      throw new Error('Flow is missing an owner')
-    }
-    await TableCollaborator.hasAccess($.user.id, tableId, 'editor', $)
+    await assertTileAccess($, tableId)
 
     // Check that filters are valid
     try {
@@ -138,14 +135,14 @@ const action: IRawAction = {
 
     const tableOperations = getTableOperations(table.db)
 
-    const { rows } = await tableOperations.getTableRows({
+    const firstMatch = await tableOperations.findFirstMatchingRow({
       tableId,
       filters,
       order: returnLastRow ? 'desc' : 'asc',
       scanLimit,
     })
 
-    if (!rows || !rows.length) {
+    if (!firstMatch) {
       const emptyRow = table.columns.reduce(
         (acc, c) => {
           acc[c.id] = ''
@@ -164,7 +161,7 @@ const action: IRawAction = {
       })
       return
     }
-    const rowIdToUse = rows[0].rowId
+    const rowIdToUse = firstMatch.rowId
 
     /**
      * We use raw row data instead of mapped column names as we want them to
@@ -186,7 +183,7 @@ const action: IRawAction = {
 
     $.setActionItem({
       raw: {
-        rowsFound: rows.length,
+        rowsFound: firstMatch.matchCount,
         rowId: rowIdToUse,
         row: rowToReturn.data,
       } satisfies FindSingleRowOutput,

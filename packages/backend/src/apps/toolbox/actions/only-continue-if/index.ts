@@ -12,7 +12,7 @@ import { getStepIdToSkipTo } from '../../common/get-step-id-to-skip-to'
 const action: IRawAction = {
   name: 'Only continue if',
   key: 'onlyContinueIf',
-  description: 'Only runs later actions if specified conditions are met',
+  description: 'Only run later steps when conditions are met',
   arguments: [
     {
       label: 'Conditions',

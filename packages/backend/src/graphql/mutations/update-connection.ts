@@ -1,4 +1,5 @@
 import { BadUserInputError, ForbiddenError } from '@/errors/graphql-errors'
+import { throwIfSystemAddedApp } from '@/helpers/system-added-connection'
 import { getConnection } from '@/services/connection'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
@@ -39,6 +40,11 @@ const updateConnection: NonNullable<
       'You cannot update a personal connection that you do not own',
     )
   }
+
+  await throwIfSystemAddedApp(
+    connection.key,
+    'This connection cannot be edited',
+  )
 
   connection = await connection.$query().patchAndFetch({
     formattedData: {

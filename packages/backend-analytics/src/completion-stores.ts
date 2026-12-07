@@ -12,6 +12,7 @@ import { z } from 'zod'
 import {
   COMPLETION_PREFIX,
   type CompletionStore,
+  type StoredFile,
   type StoredObject,
 } from './day-completion'
 
@@ -27,7 +28,9 @@ function isMissingFile(err: unknown): boolean {
 export function s3CompletionStore(
   s3Client: S3Client,
   bucket: string,
+  signal?: AbortSignal,
 ): CompletionStore {
+  const options = { abortSignal: signal }
   return {
     list: async (prefix) => {
       const objects: StoredObject[] = []
@@ -39,6 +42,7 @@ export function s3CompletionStore(
             Prefix: prefix,
             ContinuationToken: token,
           }),
+          options,
         )
         for (const { Key, LastModified } of page.Contents ?? []) {
           if (Key && LastModified) {
@@ -53,9 +57,12 @@ export function s3CompletionStore(
       try {
         const object = await s3Client.send(
           new GetObjectCommand({ Bucket: bucket, Key: key }),
+          options,
         )
         const bytes = await object.Body?.transformToByteArray()
-        return bytes ? Buffer.from(bytes) : null
+        return bytes && object.LastModified
+          ? { body: Buffer.from(bytes), lastModified: object.LastModified }
+          : null
       } catch (err) {
         if (isMissingS3Object(err)) {
           return null
@@ -67,6 +74,7 @@ export function s3CompletionStore(
       try {
         const head = await s3Client.send(
           new HeadObjectCommand({ Bucket: bucket, Key: key }),
+          options,
         )
         return head.LastModified ?? null
       } catch (err) {
@@ -111,9 +119,12 @@ export function localDirCompletionStore(dir: string): CompletionStore {
       }
       return objects
     },
-    read: async (key) => {
+    read: async (key): Promise<StoredFile | null> => {
       try {
-        return await readFile(path.join(dir, key))
+        const file = path.join(dir, key)
+        // Stat first, so a rewrite between the two calls drops the file instead of trusting it.
+        const { mtime } = await stat(file)
+        return { body: await readFile(file), lastModified: mtime }
       } catch (err) {
         if (isMissingFile(err)) {
           return null

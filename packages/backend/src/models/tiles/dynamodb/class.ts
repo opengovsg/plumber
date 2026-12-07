@@ -12,6 +12,7 @@ export class DynamoDBTableOperations implements TableOperations {
   patchTableRow = tableRowFunctions.patchTableRow
   deleteTableRows = tableRowFunctions.deleteTableRows
   getTableRowCount = tableRowFunctions.getTableRowCount
+  findFirstMatchingRow = tableRowFunctions.findFirstMatchingRow
   getTableRows = tableRowFunctions.getTableRows
   getRawRowById = tableRowFunctions.getRawRowById
 

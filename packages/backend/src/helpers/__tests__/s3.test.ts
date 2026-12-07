@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto'
+import { Readable } from 'stream'
 
 import { GetObjectCommand, ObjectIdentifier } from '@aws-sdk/client-s3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,6 +12,7 @@ import {
   getObjectFromS3Id,
   getPresignedPost,
   headObjectFromS3Id,
+  ObjectSizeExceededError,
   MALWARE_SCAN_STATUS,
   parseS3Id,
   putObject,
@@ -179,15 +181,29 @@ describe('s3', () => {
         `s3:${COMMON_S3_BUCKET}:abcd/my file.txt`,
       )
       mocks.s3Client.send.mockResolvedValueOnce({
-        Body: { transformToByteArray: vi.fn(() => 'file data bytes') },
+        Body: Readable.from([Buffer.alloc(100, 1), Buffer.alloc(23, 2)]),
       })
 
-      await expect(obj.read()).resolves.toBe('file data bytes')
+      const data = await obj.read()
+      expect(data.byteLength).toBe(123)
+      expect(data[0]).toBe(1)
+      expect(data[122]).toBe(2)
       expect(vi.mocked(GetObjectCommand)).toHaveBeenLastCalledWith({
         Bucket: COMMON_S3_BUCKET,
         Key: 'abcd/my file.txt',
         IfMatch: '"etag-1"',
       })
+    })
+
+    it('stops the download when the body exceeds the checked size', async () => {
+      const obj = await headObjectFromS3Id(
+        `s3:${COMMON_S3_BUCKET}:abcd/my file.txt`,
+      )
+      const body = Readable.from([Buffer.alloc(100), Buffer.alloc(100)])
+      mocks.s3Client.send.mockResolvedValueOnce({ Body: body })
+
+      await expect(obj.read()).rejects.toThrow(ObjectSizeExceededError)
+      expect(body.destroyed).toBe(true)
     })
 
     it('throws when the metadata does not match', async () => {

@@ -1,10 +1,13 @@
-import { PassThrough } from 'stream'
+import { pipeline } from 'stream/promises'
 
 import { AxiosError, AxiosResponse } from 'axios'
 
 import HttpError from '@/errors/http'
 
 import { createSizeMonitor } from './size-monitor'
+
+export const INTERRUPTED_BODY_MESSAGE =
+  'The connection closed before the response body finished'
 
 export const streamResponse = async (response: AxiosResponse) => {
   if (response.data && typeof response.data.pipe === 'function') {
@@ -13,51 +16,42 @@ export const streamResponse = async (response: AxiosResponse) => {
 
     // Create a size monitor stream
     const sizeMonitor = createSizeMonitor(compressedSize)
-
-    // Create a pass-through stream to collect the data
-    const dataCollector = new PassThrough()
     const chunks: Buffer[] = []
 
-    dataCollector.on('data', (chunk: Buffer) => {
-      chunks.push(chunk)
-    })
-
-    // Wait for the stream to complete and convert to the expected format
-    await new Promise((resolve, reject) => {
-      // Handle errors from the size monitor
-      sizeMonitor.on('error', (error) => {
-        // Destroy the response stream to prevent further processing
-        response.data.destroy()
-        dataCollector.destroy()
-
-        reject(new HttpError(error as AxiosError))
-      })
-
-      // Handle data collector errors
-      dataCollector.on('error', (error) => {
-        reject(new HttpError(error as AxiosError))
-      })
-
-      // Handle successful completion
-      dataCollector.on('end', () => {
-        try {
-          const fullData = Buffer.concat(chunks)
-
-          // Try to parse as JSON first
-          try {
-            response.data = JSON.parse(fullData.toString('utf8'))
-          } catch {
-            response.data = fullData.toString('utf8')
+    // IMPORTANT: axios `timeout` stops once headers arrive, so only the
+    // request's signal can abort a stalled body.
+    const signal = response.config?.signal
+    try {
+      await pipeline(
+        response.data,
+        sizeMonitor,
+        async (source: AsyncIterable<Buffer>) => {
+          for await (const chunk of source) {
+            chunks.push(chunk)
           }
-          resolve(undefined)
-        } catch (error) {
-          reject(new HttpError(error as AxiosError))
-        }
-      })
+        },
+        signal instanceof AbortSignal ? { signal } : {},
+      )
+    } catch (error) {
+      // IMPORTANT: a fixed message, because "ECONNRESET" in the original would make a sent POST retriable.
+      if ((error as AxiosError).response?.status === undefined) {
+        throw new HttpError({ message: INTERRUPTED_BODY_MESSAGE } as AxiosError)
+      }
+      throw new HttpError(error as AxiosError)
+    }
 
-      // Pipe the response through the size monitor and data collector
-      response.data.pipe(sizeMonitor).pipe(dataCollector)
-    })
+    try {
+      const fullData = Buffer.concat(chunks)
+
+      // Try to parse as JSON first
+      try {
+        response.data = JSON.parse(fullData.toString('utf8'))
+      } catch {
+        response.data = fullData.toString('utf8')
+      }
+    } catch (error) {
+      throw new HttpError(error as AxiosError)
+    }
   }
 
   return response

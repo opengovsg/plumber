@@ -4,11 +4,11 @@ import { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
 import Step from '@/models/step'
-import TableCollaborator from '@/models/table-collaborators'
 import TableMetadata from '@/models/table-metadata'
 import { getTableOperations } from '@/models/tiles/factory'
 import { TableRowFilter } from '@/models/tiles/types'
 
+import { assertTileAccess } from '../../common/assert-tile-access'
 import {
   FIND_MULTIPLE_ROWS_LIMIT,
   LOOKUP_CONDITIONS_SUBFIELDS,
@@ -108,10 +108,7 @@ const action: IRawAction = {
       })
     }
 
-    if (!$.user) {
-      throw new Error('Flow is missing an owner')
-    }
-    await TableCollaborator.hasAccess($.user.id, tableId, 'editor', $)
+    await assertTileAccess($, tableId)
 
     // Check that filters are valid
     try {
@@ -150,6 +147,7 @@ const action: IRawAction = {
       filters,
       order: returnLastRowFirst ? 'desc' : 'asc',
       scanLimit,
+      maxRows: FIND_MULTIPLE_ROWS_LIMIT,
     })
 
     const columnData: TileColumnMetadata[] = []
@@ -163,13 +161,11 @@ const action: IRawAction = {
         })
       })
 
-    const slicedRows = rows.slice(0, FIND_MULTIPLE_ROWS_LIMIT)
-
     $.setActionItem({
       raw: {
-        rowsFound: slicedRows.length,
+        rowsFound: rows.length,
         data: {
-          rows: slicedRows,
+          rows,
           columns: columnData,
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },

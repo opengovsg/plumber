@@ -1,4 +1,7 @@
 import {
+  MAX_TABLE_VARIABLE_BYTES_PER_STEP,
+  MAX_TABLE_VARIABLE_COLUMNS,
+  MAX_TABLE_VARIABLE_ROWS,
   MAX_TOTAL_ATTACHMENT_SIZE_MB,
   SES_BLOCKED_EXTENSIONS,
 } from '@plumber/shared'
@@ -12,12 +15,17 @@ import { z, ZodSafeParseError } from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
 import StepError from '@/errors/step'
-import { TableVariableMarker } from '@/helpers/compute-parameters'
-import { formatTable } from '@/helpers/format-table-variable'
+import {
+  isTableLimitExceeded,
+  isTableVariableMarker,
+} from '@/helpers/compute-parameters'
 import logger from '@/helpers/logger'
 import Step from '@/models/step'
 
-import { POSTMAN_ACCEPTED_EXTENSIONS } from '../../common/constants'
+import {
+  POSTMAN_ACCEPTED_EXTENSIONS,
+  POSTMAN_MAX_ATTACHMENT_COUNT,
+} from '../../common/constants'
 import { dataOutSchema } from '../../common/data-out-validator'
 import {
   resolveSesRouting,
@@ -41,18 +49,6 @@ import getDataOutMetadata from './get-data-out-metadata'
 const sendEmailTestRunMetadataSchema = z
   .object({ useConfiguredEmails: z.boolean().optional() })
   .default({ useConfiguredEmails: false })
-/**
- * Type guard to check if a value is a TableVariableMarker
- */
-function isTableMarker(value: unknown): value is TableVariableMarker {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    '__type' in value &&
-    (value as TableVariableMarker).__type === 'table'
-  )
-}
-
 const action: IRawAction = {
   name: 'Send email',
   key: 'sendTransactionalEmail',
@@ -62,7 +58,7 @@ const action: IRawAction = {
 
   preprocessVariable(key: string, value: unknown) {
     // Handle table variable markers - convert to HTML table
-    if (isTableMarker(value)) {
+    if (isTableVariableMarker(value)) {
       // Only allow table rendering in the body field
       if (key !== 'body') {
         logger.warn('Table variable used in unsupported field', {
@@ -72,9 +68,7 @@ const action: IRawAction = {
         return ''
       }
 
-      const result = formatTable(value.data, {
-        selectedColumnIds: value.selectedColumnIds,
-      })
+      const result = value.renderer.render(value.data, value.selectedColumnIds)
 
       if (result.success === false) {
         logger.warn('Table variable failed to render', {
@@ -85,7 +79,7 @@ const action: IRawAction = {
         return ''
       }
 
-      return result.output
+      return result.html
     }
 
     // Return unchanged for non-table values
@@ -239,6 +233,14 @@ async function sendEmail(
     attachments,
   } = getSendEmailParams($, testRunMetadata)
 
+  if (isTableLimitExceeded($.step.parameters)) {
+    throw new StepError({
+      name: 'Tables in this email are too large',
+      solution: `Each table can have up to ${MAX_TABLE_VARIABLE_COLUMNS} columns and ${MAX_TABLE_VARIABLE_ROWS} rows. All tables in one email can add up to ${MAX_TABLE_VARIABLE_BYTES_PER_STEP / (1024 * 1024)} MB. Remove columns or rows, or shorten long cell values, then try again.`,
+      kind: 'config',
+    })
+  }
+
   const result = transactionalEmailSchema.safeParse({
     destinationEmail,
     destinationEmailCc,
@@ -317,13 +319,15 @@ async function sendEmail(
     invalidAttachments,
     submissionId,
     isRetryWithoutAttachments,
-    totalSizeExceeded,
+    limitExceeded,
   } = await filterAttachments({
     $,
     attachmentsList: result.data.attachments,
     isPartialRetry,
     lastExecutionStep: lastExecutionStep ?? null,
     extensionPolicy,
+    // Postman's API limit. SES limits the email by size instead.
+    maxAttachmentCount: useSes ? undefined : POSTMAN_MAX_ATTACHMENT_COUNT,
   })
 
   const defaultSendEmailParams = {
@@ -341,13 +345,26 @@ async function sendEmail(
     isRetryWithoutAttachments,
   }
 
-  // No recipients means nothing is sent, so the size limit cannot apply.
-  if (totalSizeExceeded && recipientsToSend.length > 0) {
+  // No recipients means nothing is sent, so no limit can apply.
+  const hasRecipients = recipientsToSend.length > 0
+
+  if (limitExceeded === 'totalSize' && hasRecipients) {
     await notifyInvalidAttachments(notifyInvalidAttachmentsParams)
     throw new StepError({
       name: 'Total attachment size exceeded',
       solution: `Check that the attachments do not exceed ${MAX_TOTAL_ATTACHMENT_SIZE_MB}MB in total.`,
       kind: 'config',
+    })
+  }
+
+  // Plumber picks the route, so a step within the editor's limit can still
+  // land on Postman. That makes this an internal failure, not a config one.
+  if (limitExceeded === 'attachmentCount' && hasRecipients) {
+    await notifyInvalidAttachments(notifyInvalidAttachmentsParams)
+    throw new StepError({
+      name: 'Too many attachments',
+      solution: `This email can send at most ${POSTMAN_MAX_ATTACHMENT_COUNT} attachments right now. Remove some attachments and try again.`,
+      kind: 'internal',
     })
   }
 

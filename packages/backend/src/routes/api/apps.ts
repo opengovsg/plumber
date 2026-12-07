@@ -3,6 +3,7 @@ import { Router } from 'express'
 import { pick } from 'lodash'
 
 import { ACTION_APPS_RANKING, TRIGGER_APPS_RANKING } from '@/apps/app-rankings'
+import { forwardAsyncErrors } from '@/helpers/forward-async-errors'
 import App from '@/models/app'
 
 // Fields returned to the frontend — update this to add/remove fields
@@ -23,7 +24,10 @@ const APP_RESPONSE_FIELDS = [
   'triggers',
   'actions',
 ] as const satisfies ReadonlyArray<keyof IApp>
-type AppResponse = Pick<IApp, (typeof APP_RESPONSE_FIELDS)[number]>
+type AppResponse = Pick<
+  IApp,
+  (typeof APP_RESPONSE_FIELDS)[number] | 'actionRank'
+>
 
 const router: Router = Router()
 
@@ -40,6 +44,17 @@ function sortApps(apps: IApp[]): IApp[] {
   })
 }
 
+// The list follows the trigger ranking for apps with triggers, so the action
+// picker needs each app's action rank to order itself.
+export function toAppResponse(app: IApp): AppResponse {
+  const rankIndex = ACTION_APPS_RANKING.indexOf(app.key)
+  return {
+    ...pick(app, APP_RESPONSE_FIELDS),
+    // Unranked apps sort last in the picker instead of first.
+    actionRank: rankIndex === -1 ? undefined : rankIndex,
+  }
+}
+
 let cachedAppsResponse: AppResponse[] | null = null
 
 async function getAppsResponse(): Promise<AppResponse[]> {
@@ -47,9 +62,7 @@ async function getAppsResponse(): Promise<AppResponse[]> {
     return cachedAppsResponse
   }
   const apps = await App.findAll()
-  cachedAppsResponse = sortApps(apps).map((app) =>
-    pick(app, APP_RESPONSE_FIELDS),
-  )
+  cachedAppsResponse = sortApps(apps).map(toAppResponse)
   return cachedAppsResponse
 }
 
@@ -59,9 +72,12 @@ async function getAppsResponse(): Promise<AppResponse[]> {
  * Returns list of available apps with their triggers and actions.
  * This endpoint is cached in-memory since apps data is static at runtime.
  */
-router.get('/', async (_req, res) => {
-  const data = await getAppsResponse()
-  res.json({ data })
-})
+router.get(
+  '/',
+  forwardAsyncErrors(async (_req, res) => {
+    const data = await getAppsResponse()
+    res.json({ data })
+  }),
+)
 
 export default router

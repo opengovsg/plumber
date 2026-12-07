@@ -20,6 +20,7 @@ import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import { enqueueActionJob } from '@/queues/action'
+import { logUnpublishedPipeRun } from '@/services/action'
 
 import { getJobQueueTimingTags } from './job-queue-timing'
 import { recordLateScheduledStart } from './record-late-scheduled-start'
@@ -103,6 +104,17 @@ export function makeSubTriggerWorker(
         throw new UnrecoverableError(
           `Action command has no run() for step: ${stepId}`,
         )
+      }
+
+      if (flow.active !== true) {
+        logUnpublishedPipeRun({
+          flowId,
+          executionId,
+          stepId,
+          appKey: step.appKey,
+          actionKey: step.key,
+          jobId: job.id,
+        })
       }
 
       try {

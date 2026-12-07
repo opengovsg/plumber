@@ -34,13 +34,13 @@ app.use(
     verify(req, _res, buf) {
       ;(req as IRequest).rawBody = buf
     },
-    limit: appConfig.requestBodySizeLimit,
+    limit: appConfig.requestBodySizeLimitBytes,
   }),
 )
 app.use(
   express.urlencoded({
     extended: false,
-    limit: appConfig.requestBodySizeLimit,
+    limit: appConfig.requestBodySizeLimitBytes,
     verify(req, _res, buf) {
       ;(req as IRequest).rawBody = buf
     },

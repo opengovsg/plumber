@@ -1,6 +1,6 @@
 import type { IApp, StepErrorKind } from '@plumber/types'
-import type { AxiosRequestConfig } from 'axios'
 
+import type { SanitisedRequestConfig } from '@/errors/http'
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
@@ -159,7 +159,7 @@ const EXCEL_504_ERROR_MESSAGE = {
 
 // Unlike other 5xx, a workbook write's 504 is config: Graph times out on the
 // user's slow formulas.
-function get504Kind(config: AxiosRequestConfig | undefined): StepErrorKind {
+function get504Kind(config: SanitisedRequestConfig | undefined): StepErrorKind {
   // Excludes the OAuth token renewal, which any action can trigger.
   const isWorkbookCall =
     getLastHitGraphApiType(config?.url ?? '') === GraphApiType.Excel

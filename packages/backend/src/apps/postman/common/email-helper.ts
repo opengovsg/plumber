@@ -19,8 +19,12 @@ import {
 } from '@/helpers/ses-email-helper'
 import EmailSuppressionEntry from '@/models/email-suppression-entry'
 
-import { AttachmentSizeExceededError } from './attachment-size'
+import {
+  AttachmentSizeExceededError,
+  EmailSizeExceededError,
+} from './attachment-size'
 import { buildRawEmail, withRecipient } from './build-raw-mime'
+import { SES_MAX_EMAIL_SIZE_BYTES } from './constants'
 import {
   PostmanEmailDataOut,
   PostmanEmailSendStatus,
@@ -358,6 +362,10 @@ export async function sendTransactionalEmails(
           attachments: email.attachments,
           headers: { 'X-Plumber-Transport': 'ses' },
         })
+        if (sharedRawMessage.byteLength > SES_MAX_EMAIL_SIZE_BYTES) {
+          sharedRawMessage = undefined
+          attachmentBuildError = new EmailSizeExceededError()
+        }
       } catch (e) {
         attachmentBuildError = e
       }
@@ -371,7 +379,8 @@ export async function sendTransactionalEmails(
   if (
     useSes &&
     attachmentBuildError &&
-    !(attachmentBuildError instanceof AttachmentSizeExceededError)
+    !(attachmentBuildError instanceof AttachmentSizeExceededError) &&
+    !(attachmentBuildError instanceof EmailSizeExceededError)
   ) {
     logger.error('Email send failed via SES', {
       event: 'postman-step-ses-email-failed',
