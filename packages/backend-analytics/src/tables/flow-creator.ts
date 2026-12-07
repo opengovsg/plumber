@@ -1,4 +1,3 @@
-// One pass over flow_transfers. A lookup per pipe scans the table once per pipe, because no index covers approved transfers.
 export const FIRST_APPROVED_TRANSFER = `(
   SELECT DISTINCT ON (flow_id) flow_id, old_owner_id
   FROM flow_transfers

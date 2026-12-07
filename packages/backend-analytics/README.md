@@ -206,9 +206,9 @@ Each execution query runs with a 10-minute `statement_timeout`, since archival w
 
 ### Indexes
 
-`execution_daily` and `execution_step_daily` read by `created_at`, through `executions_created_at_id_index` and `execution_steps_created_at_index`.
+`execution_daily` and `execution_step_daily` read by `created_at`, through `executions_created_at_id_index` and `execution_steps_created_at_index`. Every execution table looks up the owner at the run's start through `flow_transfers_approved_flow_id_updated_at_index`.
 
-IMPORTANT: the run does not check for these indexes. Build both before deploying. Without them, each day query scans its whole table and hits the 10-minute timeout. `execution_inflight` scans `executions` for null statuses, since the table has no status index.
+IMPORTANT: the run does not check for these indexes. Build all three before deploying. Without them, each day query scans its whole table and hits the 10-minute timeout. `execution_inflight` scans `executions` for null statuses, since the table has no status index.
 
 ## Tracking finished days
 
