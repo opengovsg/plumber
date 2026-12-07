@@ -589,8 +589,6 @@ describe('chat handler continuation', () => {
       traceId: 'trace-123',
       model: 'mock-model',
       finishReason: 'tool-calls',
-      lastCallInputUsage: 0,
-      peakCallInputUsage: 0,
     })
     expect(
       messageMetadata({ part: { type: 'text-delta', text: 'Working' } }),
