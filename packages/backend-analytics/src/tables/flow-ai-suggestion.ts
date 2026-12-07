@@ -22,7 +22,7 @@ export type FlowAiSuggestionRow = z.infer<typeof flowAiSuggestionRowSchema>
 
 // Diffing these against flow_step shows how much users change what the AI Builder proposed.
 // IMPORTANT: the browser builder saves suggestions only from #2576. An AI pipe with no rows here is unknown, not zero.
-// IMPORTANT: join flow_step on step_id, never position. An MRF pipe's stage steps shift every saved position. A null step_id predates step id capture.
+// IMPORTANT: join flow_step on step_id, never position. An MRF pipe's stage steps shift every saved position. A null step_id predates step id capture, or marks an MRF action whose build rolled back.
 const HAS_SUGGESTIONS_SQL =
   "jsonb_typeof(flows.config -> 'aiBuilderConfig' -> 'suggested') = 'array'"
 
