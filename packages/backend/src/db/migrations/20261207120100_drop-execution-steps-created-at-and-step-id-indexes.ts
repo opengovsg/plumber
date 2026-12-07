@@ -37,6 +37,7 @@ export async function up(knex: Knex): Promise<void> {
   await knex.raw(`DROP INDEX CONCURRENTLY IF EXISTS ${STEP_ID_INDEX}`)
 }
 
+// IMPORTANT: redeploy the expression-sort getLastExecutionStep and drain this release first. The plain sort can walk the restored created_at btree backwards.
 export async function down(knex: Knex): Promise<void> {
   await createIndexConcurrently(knex, STEP_ID_INDEX, '(step_id)')
   await createIndexConcurrently(knex, CREATED_AT_INDEX, '(created_at)')
