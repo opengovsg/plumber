@@ -61,15 +61,16 @@ export const EmailCapsule = Extension.create({
                     class: 'email-capsule',
                     // Matches the variable badge, apart from the colour.
                     style:
-                      'background: var(--chakra-colors-primary-100); border-radius: 50px; padding: 4px 12px; margin: 0 2px; font-size: 0.875rem; font-weight: 500; line-height: 16px; color: #666C7A;',
+                      'background: var(--chakra-colors-primary-100); border-radius: 50px; padding: 4px 12px; margin: 0 3px; font-size: 0.875rem; font-weight: 500; line-height: 16px; color: #666C7A;',
                   }),
                 )
               }
-              // The comma stays in the saved text but is hidden from view.
-              for (const match of node.text.matchAll(/[,;]/g)) {
+              // The separator and its trailing space stay in the saved text but
+              // are hidden, so the gap after a capsule is only its margin.
+              for (const match of node.text.matchAll(/[,;]\s*/g)) {
                 const from = pos + match.index
                 decorations.push(
-                  Decoration.inline(from, from + 1, {
+                  Decoration.inline(from, from + match[0].length, {
                     style: 'font-size: 0;',
                   }),
                 )
