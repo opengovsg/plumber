@@ -589,10 +589,42 @@ describe('chat handler continuation', () => {
       traceId: 'trace-123',
       model: 'mock-model',
       finishReason: 'tool-calls',
+      lastCallInputUsage: 0,
+      peakCallInputUsage: 0,
     })
     expect(
       messageMetadata({ part: { type: 'text-delta', text: 'Working' } }),
     ).not.toHaveProperty('finishReason')
+  })
+
+  it('reports the last and peak model call input in finish metadata', async () => {
+    const handler = router.stack[0].route!.stack[0].handle
+    await handler(
+      makeReq() as unknown as Request,
+      makeRes() as unknown as Response,
+      vi.fn(),
+    )
+
+    const toUIMessageStream =
+      vi.mocked(streamText).mock.results[0].value.toUIMessageStream
+    const { messageMetadata } = toUIMessageStream.mock.calls[0][0]
+    messageMetadata({
+      part: {
+        type: 'finish-step',
+        usage: { inputTokens: 10, cachedInputTokens: 1000 },
+        providerMetadata: { anthropic: { cacheCreationInputTokens: 90 } },
+      },
+    })
+    messageMetadata({
+      part: {
+        type: 'finish-step',
+        usage: { inputTokens: 5, cachedInputTokens: 600 },
+      },
+    })
+
+    expect(
+      messageMetadata({ part: { type: 'finish', finishReason: 'stop' } }),
+    ).toMatchObject({ lastCallInputUsage: 605, peakCallInputUsage: 1100 })
   })
 })
 

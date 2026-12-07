@@ -2,6 +2,7 @@ import type { ModelMessage } from 'ai'
 import { describe, expect, it } from 'vitest'
 
 import {
+  callInputUsage,
   createCacheBreakpointPreparer,
   sumCacheWriteInputTokens,
 } from './cache-breakpoints'
@@ -101,5 +102,20 @@ describe('sumCacheWriteInputTokens', () => {
         { providerMetadata: { anthropic: { cacheCreationInputTokens: 20 } } },
       ]),
     ).toBe(120)
+  })
+})
+
+describe('callInputUsage', () => {
+  it('adds uncached input, cache reads and cache writes', () => {
+    expect(
+      callInputUsage({
+        usage: { inputTokens: 900, cachedInputTokens: 50_000 },
+        providerMetadata: { anthropic: { cacheCreationInputTokens: 4000 } },
+      }),
+    ).toBe(54_900)
+  })
+
+  it('treats missing counts as zero', () => {
+    expect(callInputUsage({ usage: {} })).toBe(0)
   })
 })

@@ -56,6 +56,7 @@ import { connectionLabel } from '@/services/mcp/list-connections'
 import { getAuthenticatedContext } from '../middleware/authentication'
 import { buildChatSystemMessages } from './build-chat-system-messages'
 import {
+  callInputUsage,
   createCacheBreakpointPreparer,
   sortToolsByName,
   sumCacheWriteInputTokens,
@@ -308,6 +309,13 @@ const handleChatStream = observe(
                       inputUsage: event.totalUsage.inputTokens,
                       cacheReadUsage: event.totalUsage.cachedInputTokens,
                       cacheWriteUsage: sumCacheWriteInputTokens(event.steps),
+                      lastCallInputUsage: event.steps.length
+                        ? callInputUsage(event.steps[event.steps.length - 1])
+                        : 0,
+                      peakCallInputUsage: Math.max(
+                        0,
+                        ...event.steps.map(callInputUsage),
+                      ),
                     })
 
                     updateActiveObservation({ output: event })
@@ -445,19 +453,33 @@ const handleChatStream = observe(
               }),
           )
 
+          let lastCallInputUsage = 0
+          let peakCallInputUsage = 0
           // Merge text stream into the response with metadata
           writer.merge(
             result.toUIMessageStream({
               onError: getAiChatErrorMessage,
               // finishReason 'tool-calls' means stopWhen cut the model off
               // mid-task. The UI uses it to offer Continue.
-              messageMetadata: ({ part }) => ({
-                traceId,
-                model: model.modelId,
-                ...(part.type === 'finish' && {
-                  finishReason: part.finishReason,
-                }),
-              }),
+              messageMetadata: ({ part }) => {
+                if (part.type === 'finish-step') {
+                  lastCallInputUsage = callInputUsage(part)
+                  peakCallInputUsage = Math.max(
+                    peakCallInputUsage,
+                    lastCallInputUsage,
+                  )
+                }
+                return {
+                  traceId,
+                  model: model.modelId,
+                  // The compaction trigger reads per-call prompt size, not the turn total.
+                  ...(part.type === 'finish' && {
+                    finishReason: part.finishReason,
+                    lastCallInputUsage,
+                    peakCallInputUsage,
+                  }),
+                }
+              },
             }),
           )
         },
