@@ -273,6 +273,19 @@ describe('step model', () => {
 
       expect(indexNames(plan)).not.toContain('execution_steps_created_at_index')
     })
+
+    // Combining with the step_id index re-reads every row of the step for each test execution.
+    it('should look up each test execution by execution_id alone', async () => {
+      const plan = await explainQuery(
+        () => step.getLastExecutionStep({ testRunOnly: true }),
+        NO_SEQSCAN,
+      )
+
+      expect(indexNames(plan)).toEqual([
+        'executions_flow_id_test_run_created_at_index',
+        'execution_steps_execution_id_index',
+      ])
+    })
   })
 
   describe('patchLastUpdated', () => {

@@ -157,7 +157,8 @@ class Step extends BaseStep {
   ) {
     const lastInExecution = ExecutionStep.query()
       .where('execution_steps.execution_id', ref('executions.id'))
-      .where('execution_steps.step_id', this.id)
+      // Casting hides the step_id index, which re-reads every row of the step for each test execution.
+      .whereRaw('execution_steps.step_id::text = ?', [this.id])
       .orderByRaw(NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX)
       .limit(1)
     if (additionalFilter) {
