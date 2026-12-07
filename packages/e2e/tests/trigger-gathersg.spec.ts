@@ -116,8 +116,8 @@ test.describe.serial('Trigger GatherSG', () => {
   test('Can be published', async () => {
     const portal = page.locator('div[class="chakra-portal"]') // should only have one
 
-    // choose empty action step and select email by postman
-    await page.locator('div[data-test="flow-step"]').nth(1).click()
+    // add an action step and select email by postman
+    await page.getByRole('button', { name: 'Add Step', exact: true }).click()
     await chooseActionApp(portal, 'Send a message', 'Email by Postman')
 
     await waitForAnimationEnd(sideDrawer)

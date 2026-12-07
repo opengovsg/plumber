@@ -57,6 +57,7 @@ export default function EmptyFlowStepHeader(
           borderRadius="full"
           px={4}
           flexShrink={0}
+          aria-label="Add trigger"
           bg="secondary.100"
           borderColor="secondary.100"
           color="secondary.700"
