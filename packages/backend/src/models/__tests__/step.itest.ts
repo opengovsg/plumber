@@ -7,6 +7,12 @@ import Step from '@/models/step'
 import Execution from '../execution'
 import Flow from '../flow'
 import User from '../user'
+import { explainQuery, indexNames, pathToFirstScan } from './explain-query'
+
+// Tiny test tables make sequential scans cheapest, which hides the plan shape.
+const NO_SEQSCAN = ['enable_seqscan = off']
+// Makes walking execution_steps_created_at_index look cheapest, as it did in prod.
+const NO_SORT = [...NO_SEQSCAN, 'enable_sort = off']
 
 const flowId = randomUUID()
 const stepId = randomUUID()
@@ -171,6 +177,114 @@ describe('step model', () => {
           qb.andWhereRaw("(metadata->>'isMock')::boolean = true"),
       })
       expect(lastExecutionStep).toHaveProperty('id', executionStepIds[1])
+    })
+
+    it('should skip newer test executions that do not match the additional filter', async () => {
+      const lastExecutionStep = await step.getLastExecutionStep({
+        testRunOnly: true,
+        additionalFilter: (qb) =>
+          qb.andWhereRaw("(metadata->>'isMock')::boolean = true"),
+      })
+      expect(lastExecutionStep).toHaveProperty('id', executionStepIds[1])
+    })
+
+    it('should skip newer test executions without an execution step for this step', async () => {
+      // Testing an action before the trigger creates a test execution with no trigger row.
+      await Execution.query().insert({ flowId, testRun: true })
+
+      const lastExecutionStep = await step.getLastExecutionStep({
+        testRunOnly: true,
+      })
+      expect(lastExecutionStep).toHaveProperty('id', executionStepIds[2])
+    })
+
+    it('should return undefined when no test execution has an execution step for this step', async () => {
+      const otherTrigger = await Step.query()
+        .insert({
+          flowId,
+          key: 'catchRawWebhook',
+          appKey: 'webhook',
+          type: 'trigger',
+          position: 1,
+          parameters: {},
+        })
+        .returning('*')
+
+      const lastExecutionStep = await otherTrigger.getLastExecutionStep({
+        testRunOnly: true,
+      })
+      expect(lastExecutionStep).toBeUndefined()
+    })
+
+    it('should still find test executions created just before the trigger', async () => {
+      // App servers stamp created_at with their own clocks, which can drift apart.
+      const stepCreatedAt = new Date(step.createdAt).getTime()
+      for (const [i, executionId] of executionIds.entries()) {
+        await Execution.query()
+          .findById(executionId)
+          .patch({
+            createdAt: new Date(stepCreatedAt - 10_000 + i).toISOString(),
+          })
+      }
+
+      const lastExecutionStep = await step.getLastExecutionStep({
+        testRunOnly: true,
+      })
+      expect(lastExecutionStep).toHaveProperty('id', executionStepIds[2])
+    })
+
+    /**
+     * Ordering by execution_steps.created_at let Postgres walk
+     * execution_steps_created_at_index across the whole table.
+     */
+    it('should find the last test execution step by reading executions first', async () => {
+      const plan = await explainQuery(
+        () => step.getLastExecutionStep({ testRunOnly: true }),
+        NO_SEQSCAN,
+      )
+      const path = pathToFirstScan(plan)
+
+      expect(plan['Node Type']).toBe('Limit')
+      expect(path.map((node) => node['Node Type'])).not.toContain('Sort')
+      expect(path.at(-1)).toMatchObject({
+        'Relation Name': 'executions',
+        'Index Name': 'executions_flow_id_test_run_created_at_index',
+        'Scan Direction': 'Backward',
+      })
+    })
+
+    // Replacing a trigger creates a new step that the flow's older test executions cannot contain.
+    it('should not read test executions created before the trigger', async () => {
+      const plan = await explainQuery(
+        () => step.getLastExecutionStep({ testRunOnly: true }),
+        NO_SEQSCAN,
+      )
+
+      expect(pathToFirstScan(plan).at(-1)?.['Index Cond']).toContain(
+        'created_at >=',
+      )
+    })
+
+    it('should never walk execution_steps_created_at_index for a trigger test run', async () => {
+      const plan = await explainQuery(
+        () => step.getLastExecutionStep({ testRunOnly: true }),
+        NO_SORT,
+      )
+
+      expect(indexNames(plan)).not.toContain('execution_steps_created_at_index')
+    })
+
+    // Combining with the step_id index re-reads every row of the step for each test execution.
+    it('should look up each test execution by execution_id alone', async () => {
+      const plan = await explainQuery(
+        () => step.getLastExecutionStep({ testRunOnly: true }),
+        NO_SEQSCAN,
+      )
+
+      expect(indexNames(plan)).toEqual([
+        'executions_flow_id_test_run_created_at_index',
+        'execution_steps_execution_id_index',
+      ])
     })
   })
 

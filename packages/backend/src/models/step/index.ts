@@ -6,6 +6,7 @@ import {
   type Pojo,
   type QueryContext,
   raw,
+  ref,
   RelatedQueryBuilder,
   type StaticHookArguments,
   Transaction,
@@ -18,9 +19,14 @@ import { assertStepParametersWithinLimits } from '@/helpers/step-parameter-limit
 
 import Base from '../base'
 import Connection from '../connection'
-import ExecutionStep from '../execution-step'
+import ExecutionStep, {
+  NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX,
+} from '../execution-step'
 import Flow from '../flow'
 import BaseStep from './base'
+
+// App servers stamp created_at with their own clocks, which can drift apart.
+const CLOCK_SKEW_MARGIN_MS = 60_000
 
 export interface StepContext {
   shouldBypassBeforeUpdateHook?: boolean
@@ -110,6 +116,10 @@ class Step extends BaseStep {
     additionalFilter?: (qb: RelatedQueryBuilder<ExecutionStep>) => void
     iteration?: number
   }) {
+    if (testRunOnly && this.isTrigger && !executionId && !iteration) {
+      return this.getLastTestRunTriggerExecutionStep(additionalFilter)
+    }
+
     const query = this.$relatedQuery('executionSteps')
       // IMPORTANT: the expression stops Postgres from walking execution_steps_created_at_index backwards to find this step's rows.
       .orderByRaw("execution_steps.created_at + interval '0' desc")
@@ -134,6 +144,50 @@ class Step extends BaseStep {
       )
     }
     const lastExecutionStep = await query
+    if (lastExecutionStep?.appKey !== this.appKey) {
+      return undefined
+    }
+    return lastExecutionStep
+  }
+
+  /**
+   * Reads test executions first, so Postgres cannot walk all of execution_steps looking for rare test-run rows.
+   */
+  private async getLastTestRunTriggerExecutionStep(
+    additionalFilter?: (qb: RelatedQueryBuilder<ExecutionStep>) => void,
+  ) {
+    const lastInExecution = ExecutionStep.query()
+      .where('execution_steps.execution_id', ref('executions.id'))
+      // Casting hides the step_id index, which re-reads every row of the step for each test execution.
+      .whereRaw('execution_steps.step_id::text = ?', [this.id])
+      .orderByRaw(NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX)
+      .limit(1)
+    if (additionalFilter) {
+      additionalFilter(
+        lastInExecution as unknown as RelatedQueryBuilder<ExecutionStep>,
+      )
+    }
+
+    const lastExecutionStep = await ExecutionStep.query()
+      .select('execution_steps.*')
+      .from('executions')
+      .joinRaw('CROSS JOIN LATERAL (?) AS execution_steps', [
+        lastInExecution.toKnexQuery(),
+      ])
+      .where('executions.flow_id', this.flowId)
+      .where('executions.test_run', true)
+      // Older test executions cannot contain this step, e.g. after a trigger is replaced.
+      .where(
+        'executions.created_at',
+        '>=',
+        new Date(
+          new Date(this.createdAt).getTime() - CLOCK_SKEW_MARGIN_MS,
+        ).toISOString(),
+      )
+      .whereNull('executions.deleted_at')
+      .orderBy('executions.created_at', 'desc')
+      .limit(1)
+      .first()
     if (lastExecutionStep?.appKey !== this.appKey) {
       return undefined
     }
