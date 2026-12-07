@@ -1,6 +1,5 @@
 import { init } from '@launchdarkly/node-server-sdk'
 import { IJSONValue } from '@plumber/types'
-import { memoize } from 'lodash'
 
 import apps from '@/apps'
 import appConfig from '@/config/app'
@@ -10,12 +9,37 @@ const client = init(appConfig.launchDarklySdkKey, {
   offline: appConfig.launchDarklyOffline,
 })
 
-// No top level awaits means that the 1st call _might_ need to wait a bit longer
-// for init... :(
-const getClient = memoize(async () => {
-  await client.waitForInitialization()
+// The client normally starts in under a second.
+const INIT_TIMEOUT_MS = 5_000
+
+/**
+ * Bounds the wait for the client to start, so a LaunchDarkly outage during startup fails flag reads instead of hanging them.
+ *
+ * IMPORTANT: do not memoize this. The SDK keeps connecting after a timeout, and later calls must see it recover.
+ */
+async function getClient() {
+  if (client.initialized()) {
+    return client
+  }
+  let timer: NodeJS.Timeout | undefined = undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new Error(
+            `LaunchDarkly client did not start within ${INIT_TIMEOUT_MS} ms`,
+          ),
+        ),
+      INIT_TIMEOUT_MS,
+    )
+  })
+  try {
+    await Promise.race([client.waitForInitialization(), timeout])
+  } finally {
+    clearTimeout(timer)
+  }
   return client
-})
+}
 
 export async function getLdFlagValue<T extends IJSONValue>(
   flag: string,
