@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { constructSchemaNameFromEmail } from '@/apps/databricks/common/construct-schema-name'
 import { BadUserInputError } from '@/errors/graphql-errors'
+import { NotFoundError } from '@/errors/graphql-errors/not-found'
 import { UserFacingError } from '@/errors/user-facing-error'
 import dynamicAction from '@/graphql/mutations/dynamic-action'
 import getDynamicData from '@/graphql/queries/get-dynamic-data'
@@ -144,6 +145,23 @@ describe('dynamic data action entries', () => {
         "Dynamic data key 'databricks-createTable' not found for app 'databricks'",
       ),
     )
+    expect(mocks.openSession).not.toHaveBeenCalled()
+  })
+
+  it('refuses databricks-createTable through dynamicAction for a viewer', async () => {
+    await expect(
+      dynamicAction(
+        {},
+        {
+          input: {
+            stepId,
+            key: 'databricks-createTable',
+            parameters: { tableName: 'new_table' },
+          },
+        },
+        contextFor(viewer),
+      ),
+    ).rejects.toThrow(new NotFoundError('Step not found'))
     expect(mocks.openSession).not.toHaveBeenCalled()
   })
 
