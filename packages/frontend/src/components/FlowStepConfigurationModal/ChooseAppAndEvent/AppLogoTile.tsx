@@ -5,6 +5,7 @@ import { BiArrowFromRight } from 'react-icons/bi'
 const SIZES = {
   sm: { tile: '30px', logo: '22px' },
   md: { tile: 8, logo: 7 },
+  compact: { tile: 7, logo: '22px' },
 }
 
 interface AppLogoTileProps {

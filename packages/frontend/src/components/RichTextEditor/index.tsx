@@ -30,9 +30,18 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import clsx from 'clsx'
 import escapeHtml from 'escape-html'
-import { useCallback, useContext, useEffect, useMemo, useRef } from 'react'
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 
+import HelpTooltip from '@/components/HelpTooltip'
 import { EditorContext } from '@/contexts/Editor'
 import { StepExecutionsContext } from '@/contexts/StepExecutions'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
@@ -53,9 +62,9 @@ import { TableVariable } from './TableVariablePlugin'
 import {
   checkAutoFocus,
   genVariableInfoMap,
-  getPopoverPlacement,
   GLOBAL_VARIABLE_REGEX,
   removeProblematicWhitespace,
+  scrollPanelIntoView,
   singleLineEditorScroll,
   substituteOldTemplates,
 } from './utils'
@@ -113,6 +122,9 @@ interface EditorProps {
   triggerContainerClassName?: string
   getVariableStepName?: (variableId: string) => string | undefined
 }
+// Tells users that picking a variable is optional.
+const DEFAULT_VARIABLE_PLACEHOLDER = 'Type, or insert a variable'
+
 const Editor = ({
   onChange,
   initialValue,
@@ -166,7 +178,11 @@ const Editor = ({
 
   const extensions: Array<any> = [
     Placeholder.configure({
-      placeholder,
+      placeholder:
+        placeholder ??
+        (editable && variablesEnabled && stepsWithVariables.length > 0
+          ? DEFAULT_VARIABLE_PLACEHOLDER
+          : undefined),
     }),
     // Registered even display-only, so variable spans render as chips.
     StepVariable,
@@ -281,6 +297,11 @@ const Editor = ({
     }
   }, [defaultValue, editor, isRich, onChange])
 
+  const {
+    isOpen: isSuggestionsOpen,
+    onOpen: openSuggestions,
+    onClose: closeSuggestions,
+  } = useDisclosure()
   const handleVariableClick = useCallback(
     (variable: Variable) => {
       // if the selection is a node, means the user clicked on a variable
@@ -312,16 +333,43 @@ const Editor = ({
         requestAnimationFrame(() => {
           singleLineEditorScroll(editor)
         })
+        // Stacked rows sit close together, so the panel would cover the next row.
+        closeSuggestions()
       }
     },
-    [editor, isMulticol, singleVariableSelection],
+    [editor, isMulticol, singleVariableSelection, closeSuggestions],
   )
 
-  const {
-    isOpen: isSuggestionsOpen,
-    onOpen: openSuggestions,
-    onClose: closeSuggestions,
-  } = useDisclosure()
+  const fieldRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const isPanelVisible = isSuggestionsOpen && variablesEnabled
+
+  // In two-column rows the field is narrow and sits mid-row. The panel spans
+  // the whole form so its edges line up with the inputs above and below.
+  const [formBox, setFormBox] = useState<{ skid: number; width: number }>()
+  useLayoutEffect(() => {
+    const field = fieldRef.current
+    const form = field?.closest('form')
+    if (!isPanelVisible || !isMulticol || !field || !form) {
+      return
+    }
+    const fieldRect = field.getBoundingClientRect()
+    const formRect = form.getBoundingClientRect()
+    setFormBox({ skid: formRect.left - fieldRect.left, width: formRect.width })
+  }, [isPanelVisible, isMulticol])
+
+  useEffect(() => {
+    if (!isPanelVisible) {
+      return
+    }
+    // Waits for the lazy-mounted panel to mount and get positioned.
+    const timeout = setTimeout(() => {
+      if (fieldRef.current && panelRef.current) {
+        scrollPanelIntoView(fieldRef.current, panelRef.current)
+      }
+    }, 150)
+    return () => clearTimeout(timeout)
+  }, [isPanelVisible])
 
   const suggestionsContextValue = useMemo(
     () => ({
@@ -342,15 +390,19 @@ const Editor = ({
     <RichTextEditorContext.Provider value={suggestionsContextValue}>
       <Popover
         autoFocus={editable ? false : true}
-        gutter={2}
+        gutter={6}
         matchWidth={isMulticol ? false : true}
         isLazy
         lazyBehavior="unmount"
         onClose={closeSuggestions}
         isOpen={isSuggestionsOpen && variablesEnabled}
-        placement={getPopoverPlacement(editor)}
+        placement="bottom-start"
+        offset={isMulticol && formBox ? [formBox.skid, 6] : undefined}
+        // Stays below the field even when there is little room.
+        flip={false}
       >
         <div
+          ref={fieldRef}
           className={clsx(
             'editor',
             isMulticol && 'editor--single-line',
@@ -406,7 +458,16 @@ const Editor = ({
               />
               <Portal>
                 <PopoverContent
-                  w={isMobile ? '100%' : isMulticol ? '55vw' : '100%'}
+                  ref={panelRef}
+                  w={
+                    isMobile
+                      ? '100%'
+                      : isMulticol
+                        ? formBox
+                          ? `${formBox.width}px`
+                          : '55vw'
+                        : '100%'
+                  }
                   motionProps={POPOVER_MOTION_PROPS}
                   onFocus={(e) => {
                     // Go back to previous focus when clicking on suggestions to resume typing
@@ -501,14 +562,27 @@ const RichTextEditor = ({
   return (
     <FormControl flex={1} data-test="text-input-group">
       {label && (
-        <FormLabel
-          isRequired={required}
-          description={description}
-          tooltipText={tooltipText}
+        <FormLabel.Label
+          requiredIndicator={<Box />}
+          display="flex"
+          flexDir="column"
           style={{ whiteSpace: 'pre-wrap' }}
         >
-          {label}
-        </FormLabel>
+          <Box>
+            {label}
+            <FormLabel.OptionalIndicator isRequired={required} />
+            {tooltipText && (
+              <HelpTooltip
+                label={tooltipText}
+                ariaLabel="More about this field"
+                ml={2}
+              />
+            )}
+          </Box>
+          {description && (
+            <FormLabel.Description>{description}</FormLabel.Description>
+          )}
+        </FormLabel.Label>
       )}
       <Controller
         rules={{ required }}

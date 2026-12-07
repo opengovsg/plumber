@@ -23,7 +23,11 @@ export const VISIBLE_VARIABLE_TYPES: TDataOutMetadatumType[] = [
 
 export interface StepWithVariables {
   id: string
+  /** Includes the step number. Used as a key, so do not display it. */
   name: string
+  /** Step name without the number, for display. */
+  displayName?: string
+  iconUrl?: string
   output: Variable[]
   addNew?: boolean
 }
@@ -89,6 +93,7 @@ const process = (
     displayedValue = null,
     isCollapsedByDefault = false,
     isHiddenFromList = false,
+    isFixed = false,
     value: metadataValue = null,
   } = metadata
 
@@ -113,6 +118,7 @@ const process = (
         order,
         isCollapsedByDefault,
         isHiddenFromList, // only applies to text type for now
+        isFixed,
       },
     ]
   }
@@ -260,6 +266,9 @@ export function extractVariables(
           id: executionStep.stepId,
 
           name: `${stepOrder}. ${stepName}`,
+          displayName: stepName,
+          iconUrl: allApps?.find((app) => app.key === executionStep.step.appKey)
+            ?.iconUrl,
           output: variables,
         }
       })

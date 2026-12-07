@@ -1,10 +1,11 @@
-import { Collapse, Text } from '@chakra-ui/react'
+import { Collapse, Flex, Text } from '@chakra-ui/react'
 import { memo, useState } from 'react'
 
 import VariablesList from '@/components/VariablesList'
 import { StepWithVariables, Variable } from '@/helpers/variables'
 
 import SuggestionsWrapper from '../SuggestionsWrapper'
+import VariablesExplainer from './VariablesExplainer'
 
 interface SuggestionsProps {
   data: StepWithVariables[]
@@ -29,16 +30,36 @@ function Suggestions(props: SuggestionsProps) {
 
   if (isEmpty) {
     return (
-      <Text p={4} opacity={0.5} textStyle="body-1" color="base.content.medium">
+      <Text p={4} textStyle="body-1" color="base.content.medium">
         {noVariablesMessage ??
           'No variables available - complete earlier steps to use them here'}
       </Text>
     )
   }
 
+  const topBar = (
+    <Flex
+      px={4}
+      py={3}
+      alignItems="center"
+      gap={2}
+      borderBottom="1px solid"
+      borderColor="base.divider.medium"
+    >
+      <Text textStyle="subhead-1" color="base.content.strong">
+        Use variables from earlier steps{' '}
+        <Text as="span" textStyle="body-2" color="base.content.medium">
+          (optional)
+        </Text>
+      </Text>
+      <VariablesExplainer />
+    </Flex>
+  )
+
   return (
     <SuggestionsWrapper
       suggestionType="variables"
+      topBar={topBar}
       leftPanelData={data}
       currentTab={current}
       onTabChange={setCurrent}

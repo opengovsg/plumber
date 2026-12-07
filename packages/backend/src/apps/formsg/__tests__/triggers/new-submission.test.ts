@@ -626,6 +626,12 @@ describe('new submission trigger', () => {
       )
     })
 
+    it('flags question variables as fixed text', async () => {
+      const metadata = (await trigger.getDataOutMetadata!(executionStep))!
+      expect(metadata.fields.textFieldId.question.isFixed).toBe(true)
+      expect(metadata.fields.textFieldId.answer.isFixed).toBeUndefined()
+    })
+
     it('should handle null dataOut', async () => {
       executionStep.dataOut = null as unknown as IJSONObject
 
