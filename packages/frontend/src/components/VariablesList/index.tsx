@@ -23,14 +23,23 @@ import VariableItemWithModal from './VariableItemWithModal'
 
 const VARIABLES_WITH_MODALS = new Set(['table', 'html', 'email'])
 const VARIABLE_ITEM_HEIGHT = 77
-const SUGGESTION_VARIABLE_ITEM_HEIGHT = 61
+export const SUGGESTION_VARIABLE_ITEM_HEIGHT = 61
 
 const VariableTag = ({
   type,
+  isFixed,
 }: {
   type?: TDataOutMetadatumType
+  isFixed?: boolean
 }): JSX.Element | null => {
   const { label, tooltip } = useMemo(() => {
+    if (isFixed) {
+      return {
+        label: 'Fixed text',
+        tooltip:
+          'This text is the same in every submission, so it is not data. You can type it directly instead.',
+      }
+    }
     switch (type) {
       case 'array':
       case 'table': {
@@ -77,7 +86,7 @@ const VariableTag = ({
         }
       }
     }
-  }, [type])
+  }, [type, isFixed])
 
   if (!label) {
     return null
@@ -90,7 +99,7 @@ const VariableTag = ({
       hasArrow
       motionProps={POPOVER_MOTION_PROPS}
     >
-      <Tag size="xs" variant="outline">
+      <Tag size="xs" variant="subtle" colorScheme="secondary">
         {label}
       </Tag>
     </Tooltip>
@@ -196,8 +205,8 @@ export const VariableItem = ({
               gap={2}
               isTruncated
             >
-              {variable.label ?? variable.name}{' '}
-              <VariableTag type={variable.type} />
+              <span>{variable.label ?? variable.name}</span>{' '}
+              <VariableTag type={variable.type} isFixed={variable.isFixed} />
             </Text>
           </Flex>
           <Flex flexDirection="column" gap={1}>
@@ -351,7 +360,7 @@ export default function VariablesList(props: VariablesListProps) {
         })}
       </Box>
       {collapsedVariables.length > 0 && (
-        <Accordion allowMultiple border="transparent" py={2}>
+        <Accordion defaultIndex={[]} allowMultiple border="transparent" py={2}>
           <AccordionItem p={0}>
             {({ isExpanded }) => (
               <>
@@ -370,8 +379,20 @@ export default function VariablesList(props: VariablesListProps) {
                   flex={1}
                   justifyContent="center"
                   borderRadius="md"
+                  textStyle="subhead-2"
+                  color="base.content.medium"
+                  gap={1}
+                  py={2}
                 >
-                  <Box as="span">{isExpanded ? 'Show less' : 'Show more'}</Box>
+                  <Box as="span">
+                    {collapsedVariables.every((v) => v.isFixed)
+                      ? isExpanded
+                        ? 'Hide fixed text'
+                        : 'Show fixed text'
+                      : isExpanded
+                        ? 'Show less'
+                        : 'Show more'}
+                  </Box>
                   <AccordionIcon />
                 </AccordionButton>
               </>

@@ -1,4 +1,3 @@
-import type { PlacementWithLogical } from '@chakra-ui/react'
 import { createTableRenderer } from '@plumber/shared'
 import type { TableRenderer } from '@plumber/shared'
 import type { Editor } from '@tiptap/react'
@@ -330,27 +329,6 @@ export const substituteForPreview = (
   return root.outerHTML
 }
 
-export const getPopoverPlacement = (
-  editor: Editor | null,
-): PlacementWithLogical => {
-  if (typeof window === 'undefined' || editor == null) {
-    return 'bottom-start'
-  }
-
-  const editorElement = editor?.view.dom as HTMLElement
-
-  if (!editorElement) {
-    return 'bottom-start'
-  }
-
-  const rect = editorElement.getBoundingClientRect()
-  const spaceBelow = window.innerHeight - rect.bottom
-  const spaceAbove = rect.top
-
-  // If there's more space above than below, show the popover above
-  return spaceAbove > spaceBelow ? 'top-start' : 'bottom-start'
-}
-
 export const checkAutoFocus = (
   name: string,
   getValues: UseFormGetValues<FieldValues>,
@@ -461,4 +439,42 @@ export const removeProblematicWhitespace = (text: string): string => {
       // oxlint-disable-next-line no-control-regex
       .replaceAll('\0', '')
   )
+}
+
+const VIEWPORT_MARGIN = 16
+
+function getScrollParent(element: HTMLElement): HTMLElement | null {
+  let parent = element.parentElement
+  while (parent) {
+    const { overflowY } = getComputedStyle(parent)
+    if (
+      (overflowY === 'auto' || overflowY === 'scroll') &&
+      parent.scrollHeight > parent.clientHeight
+    ) {
+      return parent
+    }
+    parent = parent.parentElement
+  }
+  return null
+}
+
+/**
+ * Scrolls the field up just enough to bring the whole suggestions panel into
+ * view. Never pushes the field itself out of view.
+ */
+export function scrollPanelIntoView(field: HTMLElement, panel: HTMLElement) {
+  const overflow =
+    panel.getBoundingClientRect().bottom + VIEWPORT_MARGIN - window.innerHeight
+  const room = field.getBoundingClientRect().top - VIEWPORT_MARGIN
+  const delta = Math.min(overflow, room)
+  if (delta <= 0) {
+    return
+  }
+
+  const scrollParent = getScrollParent(field)
+  if (scrollParent) {
+    scrollParent.scrollBy({ top: delta, behavior: 'smooth' })
+  } else {
+    window.scrollBy({ top: delta, behavior: 'smooth' })
+  }
 }
