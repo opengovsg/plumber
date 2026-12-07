@@ -5,23 +5,44 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({
-  createBedrockAnthropic: vi.fn((_settings: unknown) => vi.fn(() => ({}))),
-  fromNodeProviderChain: vi.fn(() => 'task-role-credential-provider'),
-  appConfig: {
-    isDev: false,
-    bedrock: {
-      region: 'ap-southeast-1',
-      model: 'test-model',
-      imageModel: 'test-image-model',
-      devApiKey: 'dev-api-key-from-1password' as string | undefined,
-    },
-  },
-}))
+const mocks = vi.hoisted(() => {
+  const taskRoleCredentialProvider =
+    vi.fn<
+      ReturnType<
+        (typeof import('@aws-sdk/credential-providers'))['fromNodeProviderChain']
+      >
+    >()
 
-vi.mock(import('@ai-sdk/amazon-bedrock/anthropic'), () => ({
-  createBedrockAnthropic: mocks.createBedrockAnthropic,
-}))
+  return {
+    taskRoleCredentialProvider,
+    createBedrockAnthropic:
+      vi.fn<
+        (typeof import('@ai-sdk/amazon-bedrock/anthropic'))['createBedrockAnthropic']
+      >(),
+    fromNodeProviderChain: vi.fn<
+      (typeof import('@aws-sdk/credential-providers'))['fromNodeProviderChain']
+    >(() => taskRoleCredentialProvider),
+    appConfig: {
+      isDev: false,
+      bedrock: {
+        region: 'ap-southeast-1',
+        model: 'test-model',
+        imageModel: 'test-image-model',
+        fallbackModel: 'test-fallback-model',
+        devApiKey: 'dev-api-key-from-1password' as string | undefined,
+      },
+    },
+  }
+})
+
+vi.mock(import('@ai-sdk/amazon-bedrock/anthropic'), async (importOriginal) => {
+  const original = await importOriginal()
+  mocks.createBedrockAnthropic.mockImplementation(
+    original.createBedrockAnthropic,
+  )
+
+  return { ...original, createBedrockAnthropic: mocks.createBedrockAnthropic }
+})
 
 vi.mock(import('@aws-sdk/credential-providers'), () => ({
   fromNodeProviderChain: mocks.fromNodeProviderChain,
@@ -46,7 +67,7 @@ describe('Bedrock auth', () => {
     await expect(loadProviderSettings(false)).resolves.toStrictEqual({
       region: 'ap-southeast-1',
       apiKey: '',
-      credentialProvider: 'task-role-credential-provider',
+      credentialProvider: mocks.taskRoleCredentialProvider,
     })
   })
 
