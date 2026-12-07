@@ -216,6 +216,17 @@
     }
   }
 
+  // Chrome hides the caret after a variable chip when this separator image has
+  // no size.
+  img.ProseMirror-separator {
+    display: inline !important;
+    border: none !important;
+    margin: 0 !important;
+    width: 1px !important;
+    height: 1em !important;
+    vertical-align: text-bottom;
+  }
+
   &:focus-visible {
     outline: none;
   }

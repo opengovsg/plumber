@@ -44,6 +44,7 @@ import {
 } from '@/helpers/variables'
 import { POPOVER_MOTION_PROPS } from '@/theme/constants'
 
+import { EmailCapsule, markEmailFinished } from './EmailCapsuleExtension'
 import { MenuBar } from './MenuBar'
 import ImageResize from './ResizableImageExtension'
 import { RichTextEditorContext } from './RichTextEditorContext'
@@ -52,10 +53,14 @@ import Suggestions from './Suggestions'
 import { TableVariable } from './TableVariablePlugin'
 import {
   checkAutoFocus,
+  EMAIL_SEPARATOR_REGEX,
   genVariableInfoMap,
+  deleteEmailSeparator,
   getPopoverPlacement,
   GLOBAL_VARIABLE_REGEX,
+  insertEmailSeparator,
   removeProblematicWhitespace,
+  separatePastedEmails,
   singleLineEditorScroll,
   substituteOldTemplates,
 } from './utils'
@@ -100,6 +105,8 @@ interface EditorProps {
   variablesEnabled?: boolean
   isRich?: boolean
   isSingleLine?: boolean
+  isEmailList?: boolean
+  isSingleEmail?: boolean
   variableTypes?: TDataOutMetadatumType[]
   parentType?: string
   autoFocus?: boolean
@@ -122,6 +129,8 @@ const Editor = ({
   variablesEnabled,
   isRich,
   isSingleLine,
+  isEmailList,
+  isSingleEmail,
   variableTypes,
   parentType,
   singleVariableSelection,
@@ -171,6 +180,7 @@ const Editor = ({
     // Registered even display-only, so variable spans render as chips.
     StepVariable,
     TableVariable,
+    ...(isEmailList || isSingleEmail ? [EmailCapsule] : []),
     ImageResize.configure({
       inline: true,
       resizable: !isDisplayOnly,
@@ -245,6 +255,38 @@ const Editor = ({
       transformPastedHTML: (html) => {
         return substituteOldTemplates(html, varInfo)
       },
+      transformPastedText: (text) =>
+        isEmailList ? separatePastedEmails(text) : text,
+      handleTextInput: (view, from, to, text) => {
+        if (!EMAIL_SEPARATOR_REGEX.test(text)) {
+          return false
+        }
+        if (isSingleEmail) {
+          markEmailFinished(view)
+          return true
+        }
+        return isEmailList ? insertEmailSeparator(view, from, to) : false
+      },
+      handleKeyDown: (view, event) => {
+        if (!isEmailList && !isSingleEmail) {
+          return false
+        }
+        if (isEmailList && event.key === 'Backspace') {
+          return deleteEmailSeparator(view)
+        }
+        if (event.key !== 'Enter' || event.shiftKey) {
+          return false
+        }
+        const { from, to } = view.state.selection
+        event.preventDefault()
+        if (isSingleEmail) {
+          markEmailFinished(view)
+        } else {
+          insertEmailSeparator(view, from, to)
+        }
+        return true
+      },
+
       // Variable nodes are selectable atoms for editing; suppress that
       // click-to-select in display-only mode so chips aren't "clickable".
       handleClickOn: (_view, _pos, node) =>
@@ -447,6 +489,8 @@ interface RichTextEditorProps {
   variablesEnabled?: boolean
   isRich?: boolean
   isSingleLine?: boolean
+  isEmailList?: boolean
+  isSingleEmail?: boolean
   tooltipText?: string
   variableTypes?: TDataOutMetadatumType[]
   parentType?: string
@@ -470,6 +514,8 @@ const RichTextEditor = ({
   variablesEnabled,
   isRich,
   isSingleLine,
+  isEmailList,
+  isSingleEmail,
   tooltipText,
   variableTypes,
   parentType,
@@ -526,6 +572,8 @@ const RichTextEditor = ({
             variablesEnabled={variablesEnabled}
             isRich={isRich}
             isSingleLine={isSingleLine}
+            isEmailList={isEmailList}
+            isSingleEmail={isSingleEmail}
             variableTypes={variableTypes}
             parentType={parentType}
             autoFocus={shouldAutoFocus}
