@@ -6,6 +6,7 @@ import * as executionStepsAppKeyKey from '../migrations/20250804015323_add_compo
 import * as executionsCreatedAtId from '../migrations/20261122120000_add-executions-created-at-id-index'
 import * as flowsTestExecutionId from '../migrations/20261122120100_add-flows-test-execution-id-index'
 import * as executionStepsCreatedAt from '../migrations/20261125120000_add-execution-steps-created-at-index'
+import * as executionStepsStepIdCreatedAtAndBrin from '../migrations/20261207120000_add-execution-steps-step-id-created-at-and-brin-indexes'
 
 type Migration = {
   up: (client: Knex) => Promise<void>
@@ -73,8 +74,22 @@ describe.each([
     table: 'execution_steps',
     columns: '(created_at)',
   },
+  {
+    migration: executionStepsStepIdCreatedAtAndBrin as Migration,
+    indexName: 'execution_steps_step_id_created_at_index',
+    table: 'execution_steps',
+    columns: '(step_id, created_at)',
+  },
+  {
+    migration: executionStepsStepIdCreatedAtAndBrin as Migration,
+    indexName: 'execution_steps_created_at_brin_index',
+    table: 'execution_steps',
+    method: 'brin',
+    columns: '(created_at)',
+  },
 ])('$indexName migration', (testCase) => {
   const { migration, indexName, table, columns } = testCase
+  const method = testCase.method ?? 'btree'
   let client: Knex
 
   beforeEach(async () => {
@@ -93,14 +108,14 @@ describe.each([
 
     expect(await getIndex(client, indexName)).toMatchObject({
       indisvalid: true,
-      def: expect.stringContaining(`${table} USING btree ${columns}`),
+      def: expect.stringContaining(`${table} USING ${method} ${columns}`),
     })
   })
 
   it('rebuilds an invalid index left by a failed concurrent build', async () => {
     await failConcurrentIndexBuild(
       table,
-      `CREATE INDEX CONCURRENTLY ${indexName} ON ${table} ${columns}`,
+      `CREATE INDEX CONCURRENTLY ${indexName} ON ${table} USING ${method} ${columns}`,
     )
     expect((await getIndex(client, indexName))?.indisvalid).toBe(false)
 
