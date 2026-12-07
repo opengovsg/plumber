@@ -7,6 +7,12 @@ import Execution from '../execution'
 import Step from '../step'
 import BaseExecutionStep from './base'
 
+/**
+ * Sorts newest first without letting Postgres walk execution_steps_created_at_index across the whole table.
+ */
+export const NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX =
+  "execution_steps.created_at + interval '0' desc"
+
 class ExecutionStep extends BaseExecutionStep {
   step!: Step
   execution?: Execution

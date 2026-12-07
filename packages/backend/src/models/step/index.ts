@@ -19,9 +19,14 @@ import { assertStepParametersWithinLimits } from '@/helpers/step-parameter-limit
 
 import Base from '../base'
 import Connection from '../connection'
-import ExecutionStep from '../execution-step'
+import ExecutionStep, {
+  NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX,
+} from '../execution-step'
 import Flow from '../flow'
 import BaseStep from './base'
+
+// App servers stamp created_at with their own clocks, which can drift apart.
+const CLOCK_SKEW_MARGIN_MS = 60_000
 
 export interface StepContext {
   shouldBypassBeforeUpdateHook?: boolean
@@ -153,7 +158,7 @@ class Step extends BaseStep {
     const lastInExecution = ExecutionStep.query()
       .where('execution_steps.execution_id', ref('executions.id'))
       .where('execution_steps.step_id', this.id)
-      .orderBy('execution_steps.created_at', 'desc')
+      .orderByRaw(NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX)
       .limit(1)
     if (additionalFilter) {
       additionalFilter(
@@ -169,6 +174,14 @@ class Step extends BaseStep {
       ])
       .where('executions.flow_id', this.flowId)
       .where('executions.test_run', true)
+      // Older test executions cannot contain this step, e.g. after a trigger is replaced.
+      .where(
+        'executions.created_at',
+        '>=',
+        new Date(
+          new Date(this.createdAt).getTime() - CLOCK_SKEW_MARGIN_MS,
+        ).toISOString(),
+      )
       .whereNull('executions.deleted_at')
       .orderBy('executions.created_at', 'desc')
       .limit(1)
