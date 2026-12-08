@@ -81,7 +81,7 @@ describe('action catalog', () => {
   }
 
   const toCsvCell = (value: string) =>
-    /[",]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value
+    /[",]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value
 
   const catalogKey = (row: CatalogRow) => `${row.app_key}.${row.action_key}`
 

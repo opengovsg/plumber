@@ -594,7 +594,7 @@ describe('Auth helpers', () => {
       // Same namespaced key scheme as invalidateAuthCookie's write, or a
       // logout's denylist entry would never be found on lookup.
       expect(redisExists).toHaveBeenCalledWith(
-        expect.stringMatching(/^auth-deny:/),
+        expect.stringMatching(/^auth-deny:/u),
       )
     })
 
@@ -635,7 +635,7 @@ describe('Auth helpers', () => {
       expect(keys).toHaveLength(1)
       const [key] = keys
       expect(key).not.toBe(token)
-      expect(key).toMatch(/^auth-deny:/)
+      expect(key).toMatch(/^auth-deny:/u)
       await expect(denylistClient.get(key)).resolves.toBe('1')
       const ttl = await denylistClient.ttl(key)
       expect(ttl).toBeGreaterThan(0)

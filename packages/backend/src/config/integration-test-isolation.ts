@@ -6,7 +6,7 @@ const isolationSchema = z.object({
   REDIS_APP_DATA_DB: z.coerce.number().int().min(0).max(15).optional(),
   DYNAMODB_TABLE_SUFFIX: z
     .string()
-    .regex(/^w\d+$/)
+    .regex(/^w\d+$/u)
     .optional(),
 })
 

@@ -7,7 +7,7 @@ export const COMMUNITY_SEARCH_LIMIT = 20
 const BUILT_IN_IDS = new Set(TEMPLATES.map(({ id }) => id))
 
 const words = (text: string): Set<string> =>
-  new Set(text.toLowerCase().match(/[a-z0-9]+/g) ?? [])
+  new Set(text.toLowerCase().match(/[a-z0-9]+/gu) ?? [])
 
 const score = (template: ITemplate, queryWords: Set<string>): number => {
   const appKeys = template.steps.map(({ appKey }) => appKey ?? '').join(' ')

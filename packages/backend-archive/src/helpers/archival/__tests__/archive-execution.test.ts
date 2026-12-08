@@ -118,7 +118,7 @@ describe(archiveExecution, () => {
     const [put] = s3.puts
 
     expect(put.Bucket).toBe('plumber-archive-test')
-    expect(put.Key).toMatch(new RegExp(`^${S3_PREFIX_EXECUTIONS}/`))
+    expect(put.Key).toMatch(new RegExp(`^${S3_PREFIX_EXECUTIONS}/`, 'u'))
   })
 
   it('test-run executions use test-executions/ key prefix', async () => {
@@ -133,7 +133,7 @@ describe(archiveExecution, () => {
 
     const [put] = s3.puts
 
-    expect(put.Key).toMatch(new RegExp(`^${S3_PREFIX_TEST_EXECUTIONS}/`))
+    expect(put.Key).toMatch(new RegExp(`^${S3_PREFIX_TEST_EXECUTIONS}/`, 'u'))
   })
 
   it('returns archived and deletes from DB on success', async () => {

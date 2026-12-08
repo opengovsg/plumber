@@ -119,7 +119,7 @@ const confirmDatabase = async (rl, environment, database, host) => {
       'Continue? [y/N] ',
   )
 
-  if (!/^y(es)?$/i.test(answer.trim())) {
+  if (!/^y(es)?$/iu.test(answer.trim())) {
     fail('aborted.')
   }
 }

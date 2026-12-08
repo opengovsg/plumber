@@ -17,7 +17,7 @@ describe('reconciler Redis clients', () => {
 
     const filesCreatingClients = [...reached]
       .filter((file) =>
-        /createRedisClient\(|new Redis\(/.test(fs.readFileSync(file, 'utf-8')),
+        /createRedisClient\(|new Redis\(/u.test(fs.readFileSync(file, 'utf-8')),
       )
       .map((file) => path.relative(SRC_DIR, file))
 

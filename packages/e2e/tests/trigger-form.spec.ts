@@ -118,7 +118,7 @@ test.describe.serial('Trigger FormSG', () => {
       .innerText()
 
     const responseIdMatches = responseIdContainer.match(
-      /Response ID: ([a-z0-9]+)/,
+      /Response ID: ([a-z0-9]+)/u,
     )
 
     if (!responseIdMatches || !responseIdMatches[1]) {
@@ -293,7 +293,7 @@ test.describe.serial('Trigger FormSG', () => {
     })
 
     const checkStepEmail = checkStepEmails.find((email) =>
-      /End to End FormSG Trigger Submission/.exec(email.subject),
+      /End to End FormSG Trigger Submission/u.exec(email.subject),
     )
 
     if (!checkStepEmail) {
@@ -344,7 +344,7 @@ test.describe.serial('Trigger FormSG', () => {
       .innerText()
 
     const responseIdMatches = responseIdContainer.match(
-      /Response ID: ([a-z0-9]+)/,
+      /Response ID: ([a-z0-9]+)/u,
     )
 
     if (!responseIdMatches || !responseIdMatches[1]) {
@@ -361,7 +361,7 @@ test.describe.serial('Trigger FormSG', () => {
     })
 
     const emailsWithSubmission = emails.filter((email) =>
-      /End to End FormSG Trigger Submission/.exec(email.subject),
+      /End to End FormSG Trigger Submission/u.exec(email.subject),
     )
 
     const firstEmail = emailsWithSubmission[0]

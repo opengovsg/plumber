@@ -26,7 +26,7 @@ import {
 export const PIPELINE_STATUS_TABLE = 'pipeline_status'
 
 // Job names are table names. Anything else in the completion folder, such as a local export's source.json, is not a job.
-const JOB_NAME = /^[a-z0-9_]+$/
+const JOB_NAME = /^[a-z0-9_]+$/u
 
 /**
  * Silver tables that a job writes beside its own output, and the first job version that wrote each.

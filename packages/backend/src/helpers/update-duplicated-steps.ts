@@ -3,7 +3,7 @@ import type { IJSONObject } from '@plumber/types'
 import type { Step } from '@/graphql/__generated__/types.generated'
 
 // Lookbehind so that overlapping "step.<id>." occurrences are still matched.
-const stepIdInVariableRegExp = /(?<=step\.)[^.]+(?=\.)/g
+const stepIdInVariableRegExp = /(?<=step\.)[^.]+(?=\.)/gu
 
 export const updateStepIdForKey = (
   value: string,

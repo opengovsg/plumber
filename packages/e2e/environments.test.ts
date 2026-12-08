@@ -46,12 +46,12 @@ void test('UAT selects a separate fixture for every staging pipe and form', () =
 
   for (const id of Object.values(uat.pipes)) {
     assert.ok(!Object.values(staging.pipes).includes(id))
-    assert.match(id, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/)
+    assert.match(id, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u)
   }
 
   for (const id of Object.values(uat.forms)) {
     assert.ok(!Object.values(staging.forms).includes(id))
-    assert.match(id, /^[a-f0-9]{24}$/)
+    assert.match(id, /^[a-f0-9]{24}$/u)
   }
 })
 
@@ -64,7 +64,7 @@ void test('UAT rejects a staging URL override', () => {
         BASE_URL: 'https://staging.plumber.gov.sg',
         WEBHOOK_TESTER_HOSTNAME: observationUrl,
       }),
-    /UAT tests must target uat.plumber.gov.sg/,
+    /UAT tests must target uat.plumber.gov.sg/u,
   )
 })
 
@@ -85,14 +85,14 @@ void test('preserves the existing production fixture selection', () => {
 void test('rejects an unknown environment instead of falling back to staging', () => {
   assert.throws(
     () => getEnvironmentConfig({ ...env, E2E_ENV: 'typo' }),
-    /Unsupported E2E_ENV/,
+    /Unsupported E2E_ENV/u,
   )
 })
 
 void test('requires a private manifest without a hardcoded fallback', () => {
   assert.throws(
     () => getEnvironmentConfig({}),
-    /E2E_FIXTURE_MANIFEST is required/,
+    /E2E_FIXTURE_MANIFEST is required/u,
   )
 })
 

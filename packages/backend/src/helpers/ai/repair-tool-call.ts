@@ -5,7 +5,7 @@ import logger from '@/helpers/logger'
 
 // Only markup characters may follow the name. A suffix like `:preview` could
 // be a different intent, and repairing it could run a real-send tool.
-const NAME_WITH_TRAILING_MARKUP = /^([a-zA-Z0-9_-]+)[\s"'/<>]*$/
+const NAME_WITH_TRAILING_MARKUP = /^([a-zA-Z0-9_-]+)[\s"'/<>]*$/u
 
 const resolveRegisteredToolName = (
   toolName: string,

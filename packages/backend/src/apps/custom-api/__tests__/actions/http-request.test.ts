@@ -150,7 +150,7 @@ describe('make http request', () => {
     ]
 
     await expect(makeRequestAction.testRun?.($)).rejects.toThrow(
-      /Do not store secrets in Custom Headers/,
+      /Do not store secrets in Custom Headers/u,
     )
     expect(mocks.httpRequest).not.toHaveBeenCalled()
   })

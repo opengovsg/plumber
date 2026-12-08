@@ -5,7 +5,7 @@ export interface TileSetupData {
 }
 
 export const parseTileSetupBlock = (text: string): TileSetupData | null => {
-  const match = text.match(/<!--\s*TILE_SETUP_DATA\s*([\s\S]*?)\s*-->/)
+  const match = text.match(/<!--\s*TILE_SETUP_DATA\s*([\s\S]*?)\s*-->/u)
 
   if (!match) {
     return null

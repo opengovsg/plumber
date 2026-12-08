@@ -24,7 +24,7 @@ const APP_DISPLAY_NAMES: Record<string, string> = Object.fromEntries(
  * Escapes special regex characters in a string
  */
 const escapeRegex = (str: string): string =>
-  str.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  str.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
 /**
  * Builds a system prompt with restricted apps removed
@@ -49,13 +49,16 @@ export const buildSystemPrompt = (
       appKey,
       displayName,
       // Match app key in backticks: `m365-excel`
-      backticks: new RegExp(`\\\`${escapeRegex(appKey)}\\\``),
+      backticks: new RegExp(`\`${escapeRegex(appKey)}\``, 'u'),
       // Match display name in table cell: | M365 Excel | (flexible spacing)
-      tableCell: new RegExp(`\\|[^|]*${escapeRegex(displayName)}[^|]*\\|`, 'i'),
+      tableCell: new RegExp(
+        `\\|[^|]*${escapeRegex(displayName)}[^|]*\\|`,
+        'iu',
+      ),
       // Match logic rule bullet: - M365 Excel: or * M365 Excel:
       logicRule: new RegExp(
         `^\\s*[-*]\\s*${escapeRegex(displayName)}\\s*:`,
-        'i',
+        'iu',
       ),
     }
   })
@@ -73,7 +76,7 @@ export const buildSystemPrompt = (
     }
 
     // Check if this is a table row
-    const isTableRow = /^\|.*\|$/.test(trimmed)
+    const isTableRow = /^\|.*\|$/u.test(trimmed)
 
     // Check if line should be removed
     let shouldRemove = false
