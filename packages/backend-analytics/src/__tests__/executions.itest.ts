@@ -288,6 +288,21 @@ describe('execution tables against the migrated schema', () => {
     )
   })
 
+  // Test data is too small for Postgres to choose the seq scan, so this pins the fence instead.
+  it('reads each finished run behind an OFFSET 0 fence', async () => {
+    const statements: string[] = []
+    const record = (query: { sql: string }) => statements.push(query.sql)
+    db.on('query', record)
+    await fetchExecutionDaily(db, final(DAY))
+    db.off('query', record)
+
+    expect(
+      statements.filter((sql) =>
+        /CROSS JOIN LATERAL \(\(select .+ OFFSET 0\) AS a/s.test(sql),
+      ),
+    ).toHaveLength(1)
+  })
+
   it('puts a run that waited on a Delay on the day it finished', async () => {
     expect(events(await fetchExecutionDaily(db, final('2026-11-13')))).toEqual([
       {
