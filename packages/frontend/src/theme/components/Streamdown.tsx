@@ -72,18 +72,19 @@ function CodeBlock(props: React.ComponentProps<'pre'>) {
 const SSR_SAFE =
   '/* emotion-disable-server-rendering-unsafe-selector-warning-please-do-not-use-this-the-warning-exists-for-a-reason */'
 const HEADING = ':is(h1, h2, h3, h4, h5, h6)'
+const TITLE = `:is(h1, h2, h3, h4):not(${HEADING} ~ *)`
 const REPLY_STYLES = {
   [`& > div > :first-child${SSR_SAFE}`]: { mt: 0 },
   [`& > div > :last-child${SSR_SAFE}`]: { mb: 0 },
-  // The reply's first heading is its title, whatever level the AI wrote it at.
-  [`& > div > ${HEADING}:not(${HEADING} ~ *), & > div > ${HEADING}:not(${HEADING} ~ *) > span`]:
-    {
-      fontSize: '1.25rem',
-      lineHeight: '1.75rem',
-      fontWeight: 600,
-      letterSpacing: '-0.014em',
-      mb: 2,
-    },
+  // The reply's first heading is its title. h5 and h6 are excluded because
+  // the AI writes "##### Step N" headings that must share one size.
+  [`& > div > ${TITLE}, & > div > ${TITLE} > span`]: {
+    fontSize: '1.25rem',
+    lineHeight: '1.75rem',
+    fontWeight: 600,
+    letterSpacing: '-0.014em',
+    mb: 2,
+  },
 }
 
 interface ChakraStreamdownProps {
@@ -196,7 +197,14 @@ export function ChakraStreamdown({
           fontFamily="body"
           fontSize="0.875em"
           fontWeight={500}
-          sx={{ 'pre &': { bg: 'transparent', border: 'none', p: 0 } }}
+          sx={{
+            'pre &': {
+              bg: 'transparent',
+              border: 'none',
+              p: 0,
+              fontFamily: 'mono',
+            },
+          }}
           {...props}
         />
       ),
