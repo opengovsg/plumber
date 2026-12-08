@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { AxiosError } from 'axios'
 import type { InternalAxiosRequestConfig } from 'axios'
 import MockAdapter from 'axios-mock-adapter'
@@ -16,12 +17,12 @@ import requestErrorHandler from '../../common/request-error-handler'
 const makeGlobal = (
   beforeRequest: Parameters<typeof createHttpClient>[0]['beforeRequest'] = [],
 ): IGlobalVariable => {
-  const $ = {
+  const $ = fromPartial<IGlobalVariable>({
     step: {
       parameters: { templateId: '123', letterParams: [] },
     },
     app,
-  } as unknown as IGlobalVariable
+  })
 
   $.http = createHttpClient({
     $,

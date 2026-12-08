@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
@@ -31,7 +32,7 @@ const STUB_PARAMS = {
   },
 }
 
-const STUB_CONTEXT = {
+const STUB_CONTEXT = fromPartial<Context>({
   res: {
     cookie: vi.fn(),
     clearCookie: vi.fn(),
@@ -39,7 +40,7 @@ const STUB_CONTEXT = {
   req: {
     cookies: {},
   },
-} as unknown as Context
+})
 
 vi.mock(import('@/helpers/launch-darkly'), () => ({
   getLdFlagValue: mocks.getLdFlagValue,

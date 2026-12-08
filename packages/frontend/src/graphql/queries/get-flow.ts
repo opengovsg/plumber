@@ -1,6 +1,6 @@
-import { gql } from '@apollo/client'
+import { graphql } from '@/graphql/__generated__'
 
-export const FLOW_FIELDS = gql`
+export const FLOW_FIELDS = graphql(`
   fragment DefaultFlowFields on Flow {
     id
     name
@@ -80,9 +80,9 @@ export const FLOW_FIELDS = gql`
     }
     role
   }
-`
+`)
 
-export const GET_FLOW = gql`
+export const GET_FLOW = graphql(`
   query GetFlow($id: String!) {
     getFlow(id: $id) {
       ...DefaultFlowFields
@@ -92,10 +92,9 @@ export const GET_FLOW = gql`
       }
     }
   }
-  ${FLOW_FIELDS}
-`
+`)
 
-export const GET_FLOW_WITH_COLLABORATORS = gql`
+export const GET_FLOW_WITH_COLLABORATORS = graphql(`
   query GetFlowWithCollaborators($id: String!) {
     getFlow(id: $id) {
       ...DefaultFlowFields
@@ -105,5 +104,4 @@ export const GET_FLOW_WITH_COLLABORATORS = gql`
       }
     }
   }
-  ${FLOW_FIELDS}
-`
+`)

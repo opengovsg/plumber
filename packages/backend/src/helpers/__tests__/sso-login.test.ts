@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Request, Response } from 'express'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -15,10 +16,10 @@ describe('sso login cookie', () => {
     const { setSsoLoginCookie, consumeSsoLoginCookie } =
       await import('../sso-login')
 
-    const res = {
+    const res = fromPartial<Response>({
       cookie: vi.fn(),
       clearCookie: vi.fn(),
-    } as unknown as Response
+    })
 
     const transaction = {
       state: 'state',
@@ -42,9 +43,9 @@ describe('sso login cookie', () => {
 
     const token = (res.cookie as ReturnType<typeof vi.fn>).mock.calls[0][1]
 
-    const req = {
+    const req = fromPartial<Request>({
       cookies: { 'plumber-sso-login': token },
-    } as unknown as Request
+    })
 
     expect(consumeSsoLoginCookie(req, res)).toMatchObject(transaction)
     expect(res.clearCookie).toHaveBeenCalledWith(

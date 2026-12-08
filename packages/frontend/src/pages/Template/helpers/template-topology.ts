@@ -1,9 +1,10 @@
-import type { IStep, ITemplateStep } from '@plumber/types'
+import type { ITemplateStep } from '@plumber/types'
 
 import {
   buildStepsList,
   type StepsListItem,
 } from '@/components/Editor/helpers/steps-utils'
+import type { EditorStep } from '@/graphql/editor-flow'
 
 export interface TemplatePreviewItem {
   type: 'step' | 'ifThenBlock' | 'forEachBlock'
@@ -23,18 +24,27 @@ export const buildTemplatePreview = (
     ordered.map((step) => [`<<step_id_${step.position}>>`, step]),
   )
   // The editor's read model only inspects identity, parameters, and config.
-  const steps = ordered.map(
-    (step) =>
-      ({
-        id: `<<step_id_${step.position}>>`,
-        position: step.position,
-        appKey: step.appKey,
-        key: step.eventKey,
-        parameters: step.parameters ?? {},
-        config: step.config ?? {},
-      }) as IStep,
-  )
-  const rejectionSteps = new Map<string, IStep[]>()
+  const steps = ordered.map((step): EditorStep => ({
+    id: `<<step_id_${step.position}>>`,
+    type: 'action',
+    key: step.eventKey ?? null,
+    appKey: step.appKey ?? null,
+    iconUrl: null,
+    webhookUrl: null,
+    status: 'incomplete',
+    position: step.position,
+    createdAt: '',
+    flowId: '',
+    parameters: step.parameters ?? {},
+    connection: null,
+    config: {
+      stepName: step.config?.stepName ?? null,
+      endStepId: step.config?.endStepId ?? null,
+      templateConfig: null,
+      approval: step.config?.approval ?? null,
+    },
+  }))
+  const rejectionSteps = new Map<string, EditorStep[]>()
   for (const step of steps) {
     const ownerId = step.config.approval?.stepId
     if (ownerId) {

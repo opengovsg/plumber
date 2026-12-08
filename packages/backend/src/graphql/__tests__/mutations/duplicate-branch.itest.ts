@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { MockInstance } from 'vitest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,6 +7,7 @@ import logger from '@/helpers/logger'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 // Real-DB integration tests for the DB-derived endStepId remap when a branch
@@ -30,16 +32,18 @@ describe('duplicateBranch endStepId remap', () => {
       config?: Record<string, any>
     }[],
   ): Promise<Step[]> =>
-    testFlow.$relatedQuery('steps').insertAndFetch(
-      specs.map((spec, index) => ({
-        key: spec.key ?? undefined,
-        appKey: spec.appKey ?? undefined,
-        type: spec.type,
-        position: index + 1,
-        parameters: {},
-        config: spec.config ?? {},
-      })),
-    ) as unknown as Promise<Step[]>
+    fromPartial<Promise<Step[]>>(
+      testFlow.$relatedQuery('steps').insertAndFetch(
+        specs.map((spec, index) => ({
+          key: spec.key ?? undefined,
+          appKey: spec.appKey ?? undefined,
+          type: spec.type,
+          position: index + 1,
+          parameters: {},
+          config: spec.config ?? {},
+        })),
+      ),
+    )
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()
@@ -50,12 +54,7 @@ describe('duplicateBranch endStepId remap', () => {
     await Flow.query().delete()
 
     owner = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
-      req: null,
-      currentUser: owner,
-      res: null,
-      isAdminOperation: false,
-    } as unknown as Context
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Branch Flow',

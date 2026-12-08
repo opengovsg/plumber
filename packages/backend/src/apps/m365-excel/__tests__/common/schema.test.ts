@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
@@ -16,14 +17,14 @@ describe('validate dynamic fields', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       step: {
         position: 2,
       },
       app: {
         name: 'test-app',
       },
-    } as unknown as IGlobalVariable
+    })
   })
 
   const parametersSchema = z.object({

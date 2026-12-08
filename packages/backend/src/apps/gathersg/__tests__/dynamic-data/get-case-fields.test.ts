@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import { getTestExecutionSteps } from '@/helpers/get-test-execution-steps'
@@ -37,7 +38,7 @@ describe(getCaseFields, () => {
       },
     })
 
-    const $ = {
+    const $ = fromPartial<IGlobalVariable>({
       step: {
         parameters: {
           caseType: MOCK_CASE_TYPE_UUID,
@@ -46,7 +47,7 @@ describe(getCaseFields, () => {
       http: {
         get: httpGet,
       },
-    } as unknown as IGlobalVariable
+    })
 
     const result = await getCaseFields.run($)
 
@@ -68,7 +69,7 @@ describe(getCaseFields, () => {
     const httpGet = vi.fn<IGlobalVariable['http']['get']>()
     vi.mocked(getTestExecutionSteps).mockResolvedValue([])
 
-    const $ = {
+    const $ = fromPartial<IGlobalVariable>({
       flow: { id: 'flow-id-123' },
       step: {
         parameters: {
@@ -76,7 +77,7 @@ describe(getCaseFields, () => {
         },
       },
       http: { get: httpGet },
-    } as unknown as IGlobalVariable
+    })
 
     const result = await getCaseFields.run($)
 
@@ -106,10 +107,10 @@ describe(getCaseFields, () => {
         },
       })
 
-    const $ = {
+    const $ = fromPartial<IGlobalVariable>({
       step: { parameters: { caseUuid: '261007-00001' } },
       http: { get: httpGet, post: httpPost },
-    } as unknown as IGlobalVariable
+    })
 
     const result = await getCaseFields.run($)
 
@@ -140,10 +141,10 @@ describe(getCaseFields, () => {
 
     const httpGet = vi.fn<IGlobalVariable['http']['get']>()
 
-    const $ = {
+    const $ = fromPartial<IGlobalVariable>({
       step: { parameters: { caseUuid: '261007-00001' } },
       http: { get: httpGet, post: httpPost },
-    } as unknown as IGlobalVariable
+    })
 
     const result = await getCaseFields.run($)
 

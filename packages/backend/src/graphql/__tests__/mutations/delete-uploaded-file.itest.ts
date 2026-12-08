@@ -83,7 +83,7 @@ describe('deleteFromS3', () => {
     await expect(
       deleteUploadedFile(
         {},
-        { id: mockS3Id, flowUpdatedAt: mockFlow.updatedAt },
+        { id: mockS3Id, flowUpdatedAt: String(mockFlow.updatedAt.getTime()) },
         context,
       ),
     ).resolves.toBe(true)
@@ -102,7 +102,7 @@ describe('deleteFromS3', () => {
     await expect(
       deleteUploadedFile(
         {},
-        { id: mockS3Id, flowUpdatedAt: mockFlow.updatedAt },
+        { id: mockS3Id, flowUpdatedAt: String(mockFlow.updatedAt.getTime()) },
         context,
       ),
     ).resolves.toBe(true)
@@ -121,7 +121,7 @@ describe('deleteFromS3', () => {
 
     await deleteUploadedFile(
       {},
-      { id: fileToDelete, flowUpdatedAt: mockFlow.updatedAt },
+      { id: fileToDelete, flowUpdatedAt: String(mockFlow.updatedAt.getTime()) },
       context,
     )
     const postDeleteSteps = await Step.query().where({ flow_id: mockFlowId })
@@ -138,7 +138,7 @@ describe('deleteFromS3', () => {
     await expect(
       deleteUploadedFile(
         {},
-        { id: mockS3Id, flowUpdatedAt: mockFlow.updatedAt },
+        { id: mockS3Id, flowUpdatedAt: String(mockFlow.updatedAt.getTime()) },
         context,
       ),
     ).rejects.toThrow(ForbiddenError)
@@ -157,7 +157,7 @@ describe('deleteFromS3', () => {
     await expect(
       deleteUploadedFile(
         {},
-        { id: mockS3Id, flowUpdatedAt: mockFlow.updatedAt },
+        { id: mockS3Id, flowUpdatedAt: String(mockFlow.updatedAt.getTime()) },
         context,
       ),
     ).rejects.toThrow(ForbiddenError)

@@ -13,7 +13,7 @@ describe('flow model', () => {
       const flow = new Flow()
       const updatedAt = new Date('2023-01-01T00:00:00.000Z')
 
-      flow.updatedAt = updatedAt.toISOString()
+      flow.updatedAt = updatedAt
 
       const clientUpdatedAt = String(updatedAt.getTime())
 
@@ -26,7 +26,7 @@ describe('flow model', () => {
       const flow = new Flow()
       const updatedAt = new Date('2023-01-01T00:00:00.000Z')
 
-      flow.updatedAt = updatedAt.toISOString()
+      flow.updatedAt = updatedAt
 
       const mismatched = String(updatedAt.getTime() + 1)
 
@@ -42,7 +42,7 @@ describe('flow model', () => {
       const flow = new Flow()
       const updatedAt = new Date('2023-01-01T00:00:00.000Z')
 
-      flow.updatedAt = updatedAt.toISOString()
+      flow.updatedAt = updatedAt
 
       expect(() =>
         flow.assertNotUpdatedSince('not-a-number', updatedBy),

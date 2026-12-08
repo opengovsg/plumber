@@ -1,7 +1,6 @@
 import { ApolloError, useMutation, useQuery } from '@apollo/client'
 import { Box, Flex, HStack, Icon, useDisclosure } from '@chakra-ui/react'
-import type { IFlow } from '@plumber/types'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Helmet } from 'react-helmet'
 import { BiChevronLeft } from 'react-icons/bi'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -16,6 +15,7 @@ import { NOT_FOUND } from '@/config/errors'
 import { TOP_NAV_HEIGHT } from '@/config/layout'
 import * as URLS from '@/config/urls'
 import { EditorProvider } from '@/contexts/Editor'
+import { parseEditorFlow } from '@/graphql/editor-flow'
 import { UPDATE_FLOW } from '@/graphql/mutations/update-flow'
 import { UPDATE_FLOW_STATUS } from '@/graphql/mutations/update-flow-status'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
@@ -65,10 +65,15 @@ export default function EditorLayout() {
   const unpublishCancelRef = useRef(null)
 
   const { data, loading, error } = useQuery(GET_FLOW, {
-    variables: { id: flowId },
+    skip: !flowId,
+    variables: { id: flowId ?? '' },
   })
 
-  const flow: IFlow = data?.getFlow
+  const flow = useMemo(
+    () => (data?.getFlow ? parseEditorFlow(data.getFlow) : undefined),
+    [data],
+  )
+
   const { requestSurvey, queueAbandonedSeq, clearAbandonedSeq } = useSurvey()
 
   const handleClose = useCallback(() => {

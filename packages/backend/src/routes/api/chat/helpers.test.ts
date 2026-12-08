@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type User from '@/models/user'
@@ -121,7 +122,7 @@ describe(extractCandidateFormConnection, () => {
 })
 
 describe(resolveEstablishedFormConnection, () => {
-  const user = { id: 'user-1' } as unknown as User
+  const user = fromPartial<User>({ id: 'user-1' })
 
   beforeEach(() => {
     mocks.listConnectionsService.mockReset()

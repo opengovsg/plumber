@@ -1,11 +1,5 @@
 import { yupResolver } from '@hookform/resolvers/yup'
-import type {
-  IField,
-  IJSONObject,
-  IJSONValue,
-  IStep,
-  ISubstep,
-} from '@plumber/types'
+import type { IField, IJSONObject, IJSONValue, ISubstep } from '@plumber/types'
 import type { FieldValues, UseFormReturn } from 'react-hook-form'
 import { BiQuestionMark } from 'react-icons/bi'
 import type { BaseSchema } from 'yup'
@@ -15,6 +9,7 @@ import type { ObjectShape } from 'yup/lib/object'
 import { TOOLBOX_ACTION_TO_ICON_MAP } from '@/components/FlowStepConfigurationModal/ChooseAppAndEvent/ToolboxEvent'
 import { getInputFlag } from '@/config/flags'
 import type { LaunchDarklyContextData } from '@/contexts/LaunchDarkly'
+import type { EditorStep } from '@/graphql/editor-flow'
 import {
   areRowsComplete,
   isGroupedMultiRowComplete,
@@ -51,7 +46,7 @@ const isValidArgValue = (value: IJSONValue): boolean =>
 export const isInputVisibleForStep = (
   actionOrTriggerKey: string | undefined,
   argKey: string,
-  step: IStep,
+  step: EditorStep,
   getFlagValue: LaunchDarklyContextData['getFlagValue'],
 ): boolean => {
   // Branch names only made sense for if-then V1's sibling branches.
@@ -73,11 +68,11 @@ export const isInputVisibleForStep = (
 // the `defaultValues` passed to `useForm`, makes the default available
 // synchronously from the very first render.
 export const withDefaultParameters = (
-  step: IStep,
+  step: EditorStep,
   substeps: ISubstep[],
   actionOrTriggerKey: string | undefined,
   getFlagValue: LaunchDarklyContextData['getFlagValue'],
-): IStep => {
+): EditorStep => {
   const defaultParameters: IJSONObject = {}
 
   for (const substep of substeps ?? []) {
@@ -112,7 +107,10 @@ export const withDefaultParameters = (
   }
 }
 
-export const validateSubstep = (substep: ISubstep, step: IStep): boolean => {
+export const validateSubstep = (
+  substep: ISubstep,
+  step: EditorStep,
+): boolean => {
   if (!substep) {
     return true
   }

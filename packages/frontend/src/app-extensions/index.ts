@@ -11,8 +11,8 @@ const APP_EXTENSIONS: Record<string, FrontEndAppExtension> = {
 }
 
 export const getExtension = (
-  appKey?: string,
-  stepKey?: string,
+  appKey?: string | null,
+  stepKey?: string | null,
 ): FrontEndAppExtension | null => {
   if (!appKey || !stepKey) {
     return null

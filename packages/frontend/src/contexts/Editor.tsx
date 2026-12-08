@@ -4,8 +4,7 @@ import { useIsMobile } from '@opengovsg/design-system-react'
 import type {
   IApp,
   IExecutionStep,
-  IFlow,
-  IStep,
+  IJSONObject,
   IStepConfig,
 } from '@plumber/types'
 import type { ReactNode } from 'react'
@@ -21,8 +20,12 @@ import {
 import PrimarySpinner from '@/components/PrimarySpinner'
 import type { VariableInfoMap } from '@/components/RichTextEditor/utils'
 import { genVariableInfoMap } from '@/components/RichTextEditor/utils'
-import type { ExecutionStep } from '@/graphql/__generated__/graphql'
+import type {
+  ExecutionStep,
+  UpdateStepMutation,
+} from '@/graphql/__generated__/graphql'
 import client from '@/graphql/client'
+import type { EditorFlow, EditorStep } from '@/graphql/editor-flow'
 import { CREATE_STEP } from '@/graphql/mutations/create-step'
 import { EXECUTE_STEP } from '@/graphql/mutations/execute-step'
 import { UPDATE_STEP } from '@/graphql/mutations/update-step'
@@ -49,8 +52,24 @@ interface OnCreateStepOptions {
   previousBlockId?: string
 }
 
+// The fields onUpdateStep sends. Callers pass a GET_FLOW step or form values with a new connection.
+export interface EditorStepUpdate {
+  id: string
+  key: string | null
+  appKey: string | null
+  parameters: IJSONObject
+  connection: { id?: string | null } | null
+  config: { stepName?: string | null } | null
+  status?: string
+}
+
+// UPDATE_STEP's result. Lets a caller act on a save before GET_FLOW refetches.
+export type SavedStep = NonNullable<UpdateStepMutation['updateStep']> & {
+  id: string
+}
+
 interface IEditorContextValue {
-  flow: IFlow
+  flow: EditorFlow
   flowId: string
   readOnly: boolean
   testExecutionSteps: IExecutionStep[]
@@ -84,18 +103,21 @@ interface IEditorContextValue {
     connectionId?: string,
     config?: IStepConfig,
     options?: OnCreateStepOptions,
-  ) => Promise<IStep>
-  onUpdateStep: (step: IStep, onCompleted?: () => void) => Promise<IStep>
+  ) => Promise<{ id: string }>
+  onUpdateStep: (
+    step: EditorStepUpdate,
+    onCompleted?: () => void,
+  ) => Promise<SavedStep>
   allApps: IApp[]
   resetForm: () => void
-  saveDirtyStepRef: React.MutableRefObject<(() => Promise<IStep>) | null>
+  saveDirtyStepRef: React.MutableRefObject<(() => Promise<SavedStep>) | null>
   resetTimestamp: number
   isLoading: boolean
   hasFlowTransfer: boolean
 }
 
 export const EditorContext = createContext<IEditorContextValue>({
-  flow: {} as IFlow,
+  flow: {} as EditorFlow,
   flowId: '',
   currentStepId: null,
   hasEditPermission: false,
@@ -111,10 +133,10 @@ export const EditorContext = createContext<IEditorContextValue>({
   readOnly: false,
   testExecutionSteps: [],
   varInfoMap: new Map(),
-  onCreateStep: () => Promise.resolve({} as IStep),
+  onCreateStep: () => Promise.resolve({ id: '' }),
   onDrawerClose: () => null,
   onDrawerOpen: () => null,
-  onUpdateStep: () => Promise.resolve({} as IStep),
+  onUpdateStep: () => Promise.resolve({ id: '' }),
   executeTestStep: () => Promise.resolve(),
   setCurrentStepId: () => null,
   setShouldWarnOnLeave: () => null,
@@ -128,7 +150,7 @@ export const EditorContext = createContext<IEditorContextValue>({
 
 interface EditorProviderProps {
   children: ReactNode
-  flow: IFlow
+  flow: EditorFlow
   shouldWarnOnLeave: boolean
   setShouldWarnOnLeave: (shouldWarnOnLeave: boolean) => void
   resetFormRef?: React.MutableRefObject<(() => void) | null>
@@ -142,7 +164,7 @@ export const EditorProvider = ({
   children,
 }: EditorProviderProps) => {
   const isMobile = useIsMobile()
-  const saveDirtyStepRef = useRef<(() => Promise<IStep>) | null>(null)
+  const saveDirtyStepRef = useRef<(() => Promise<SavedStep>) | null>(null)
 
   // flow transfer phase 1: add check to prevent user from publishing pipe after submitting request
   const requestedEmail = flow?.pendingTransfer?.newOwner.email ?? ''
@@ -162,7 +184,7 @@ export const EditorProvider = ({
     steps.length <= 2 && steps.every((s) => s.key === null && s.appKey === null)
 
   const hasForEach = flow?.steps.some((step) => isForEachStep(step))
-  const hasIfThen = flow?.steps.some((step: IStep) => isIfThenStep(step))
+  const hasIfThen = flow?.steps.some((step: EditorStep) => isIfThenStep(step))
 
   const { data, loading: isLoadingTestExecutionSteps } = useQuery<{
     getTestExecutionSteps: IExecutionStep[]
@@ -288,7 +310,7 @@ export const EditorProvider = ({
       // we refetch GET_FLOW after everything is completed
       await client.refetchQueries({ include: [GET_FLOW] })
 
-      return newStep as IStep
+      return { id: newStep.id }
     },
     [createStep, flow, flowId],
   )
@@ -299,7 +321,7 @@ export const EditorProvider = ({
   const [updateStep, { loading: isUpdatingStep }] = useMutation(UPDATE_STEP)
 
   const onUpdateStep = useCallback(
-    async (step: IStep, onCompleted?: () => void) => {
+    async (step: EditorStepUpdate, onCompleted?: () => void) => {
       const mutationInput: Record<string, unknown> = {
         id: step.id,
         key: step.key,
@@ -329,7 +351,14 @@ export const EditorProvider = ({
         onCompleted: () => onCompleted?.(),
       })
 
-      return updatedStep.data?.updateStep as IStep
+      const savedStep = updatedStep.data?.updateStep
+      const id = savedStep?.id
+
+      if (!id) {
+        throw new Error(`updateStep returned no step for ${step.id}`)
+      }
+
+      return { ...savedStep, id }
     },
     [flow, flowId, updateStep],
   )

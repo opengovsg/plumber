@@ -1,15 +1,16 @@
 import { randomUUID } from 'node:crypto'
 
+import { fromAny, fromPartial } from '@total-typescript/shoehorn'
+import type { Request } from 'express'
+
 import { hashTilePassword } from '@/helpers/auth-tiles'
 import type TableMetadata from '@/models/table-metadata'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 export const VIEW_PASSWORD = 'correct-horse-battery'
 
-/**
- * `getClientIp` reads `req.headers`, so the shared table mock's `req: null`
- * cannot drive the per-IP lockout.
- */
+/** `getClientIp` reads the client IP from `req.headers`, which drives the per-IP lockout. */
 export const generateViewOnlyContext = ({
   viewOnlyKey,
   clientIp,
@@ -17,13 +18,15 @@ export const generateViewOnlyContext = ({
   viewOnlyKey: string
   clientIp: string
 }): Context =>
-  ({
-    req: { headers: { 'x-forwarded-for': clientIp }, socket: {} },
-    res: null,
-    currentUser: null,
-    isAdminOperation: false,
+  makeGraphqlContext({
+    req: fromPartial<Request>({
+      headers: { 'x-forwarded-for': clientIp },
+      socket: {},
+    }),
+    // IMPORTANT: anonymous viewers call this mutation, but codegen types every resolver with the authenticated Context.
+    currentUser: fromAny(null),
     tilesViewKey: viewOnlyKey,
-  }) as unknown as Context
+  })
 
 export const enableViewPassword = async (
   table: TableMetadata,

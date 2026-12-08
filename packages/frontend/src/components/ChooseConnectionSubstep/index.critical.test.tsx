@@ -1,18 +1,21 @@
 import { ThemeProvider } from '@opengovsg/design-system-react'
 // Rule: Reconnect is enabled only on the first MRF trigger and disabled on subsequent sub-trigger steps.
 // @vitest-environment jsdom
-import type { IApp, IFlow, IStep } from '@plumber/types'
+import type { IApp } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { ContextType } from 'react'
 import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorFlow } from '@/graphql/editor-flow'
 import {
   FORMSG_APP_KEY,
   FORMSG_TRIGGER_KEY,
   MRF_ACTION_KEY,
 } from '@/helpers/formsg'
+import { buildEditorStep } from '@/test/build-editor-step'
 
 import ChooseConnectionSubstep from './index'
 
@@ -79,28 +82,27 @@ describe('MRF connection editing', () => {
   ] as const)('$label', async ({ key, type, position, disabled }) => {
     const onReconnect = vi.fn<() => void>()
 
-    const step: IStep = {
+    const step = buildEditorStep({
       id: `step-${position}`,
       appKey: FORMSG_APP_KEY,
       key,
       type,
       position,
       flowId: 'flow',
-      iconUrl: '',
-      webhookUrl: '',
       status: 'completed',
-      flow: { role: 'owner' } as IFlow,
-      executionSteps: [],
-      config: {},
-      createdAt: '2026-10-22T00:00:00Z',
       parameters: { mrf: {} },
       connection: {
         id: 'connection',
+        verified: null,
+        generation: null,
+        createdAt: null,
         formattedData: {
           screenName: '654ab1234abc1a012345f1e0 - Leave application',
+          env: null,
         },
+        environment: null,
       },
-    }
+    })
 
     await act(async () => {
       root.render(
@@ -109,7 +111,7 @@ describe('MRF connection editing', () => {
             value={
               {
                 readOnly: false,
-                flow: { role: 'owner' } as IFlow,
+                flow: fromPartial<EditorFlow>({ role: 'owner' }),
               } as ContextType<typeof EditorContext>
             }
           >

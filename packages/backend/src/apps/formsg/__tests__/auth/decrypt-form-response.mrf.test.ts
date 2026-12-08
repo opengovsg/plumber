@@ -1,4 +1,5 @@
 import type { IGlobalVariable, IRequest } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
@@ -105,7 +106,7 @@ const makeWorkflowContent = (
 type GlobalVariableWithRequest = IGlobalVariable & { request: IRequest }
 
 const makeGlobalVariable = (): GlobalVariableWithRequest =>
-  ({
+  fromPartial<GlobalVariableWithRequest>({
     request: {
       query: {
         formId: 'something',
@@ -153,7 +154,7 @@ const makeGlobalVariable = (): GlobalVariableWithRequest =>
       updatedAt: `${Date.now()}`,
     },
     app: apps.formsg,
-  }) as unknown as GlobalVariableWithRequest
+  })
 
 describe('decrypt form response - MRF specific', () => {
   let $: GlobalVariableWithRequest

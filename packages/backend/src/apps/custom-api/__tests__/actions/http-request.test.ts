@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net'
 import { Readable } from 'node:stream'
 
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { AxiosError, AxiosRequestConfig } from 'axios'
 import axios from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -59,7 +60,7 @@ describe('make http request', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {},
@@ -72,12 +73,12 @@ describe('make http request', () => {
         parameters: {},
         version: 1,
       },
-      http: {
+      http: fromPartial<IGlobalVariable['http']>({
         request: mocks.httpRequest,
-      } as unknown as IGlobalVariable['http'],
+      }),
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {

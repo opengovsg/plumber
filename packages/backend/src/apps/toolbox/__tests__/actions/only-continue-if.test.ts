@@ -1,4 +1,5 @@
 import type { IGlobalVariable, IJSONObject } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -90,7 +91,7 @@ describe('Only continue if', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       flow: {
         id: 'fake-pipe',
       },
@@ -105,7 +106,7 @@ describe('Only continue if', () => {
         name: 'Toolbox',
       },
       setActionItem: mocks.setActionItem,
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {

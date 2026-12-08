@@ -1,12 +1,14 @@
 import { Flex } from '@chakra-ui/react'
 import { useIsMobile } from '@opengovsg/design-system-react'
-import type { IStep } from '@plumber/types'
 
-import { getStepCaptureAttributes } from '@/helpers/editor-event-context'
+import {
+  getStepCaptureAttributes,
+  type StepIdentity,
+} from '@/helpers/editor-event-context'
 
 interface FlowStepWrapperProps {
   children: React.ReactNode
-  step: IStep
+  step: StepIdentity
 }
 
 export default function FlowStepWrapper(props: FlowStepWrapperProps) {

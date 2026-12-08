@@ -6,6 +6,7 @@ import type {
 } from '@plumber/types'
 import { UnrecoverableError, WorkerPro } from '@taskforcesh/bullmq-pro'
 import type { JobPro } from '@taskforcesh/bullmq-pro'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Span } from 'dd-trace'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -28,16 +29,16 @@ const mocks = vi.hoisted(() => ({
 
 const MOCK_CONTEXT = {
   isQueueDelayable: false,
-  span: {
+  span: fromPartial<Span>({
     addTags: mocks.addSpanTags,
-  } as unknown as Span,
-  worker: {
+  }),
+  worker: fromPartial<WorkerPro<IActionJobData>>({
     rateLimit: mocks.workerRateLimit,
     rateLimitGroup: mocks.workerRateLimitGroup,
-  } as unknown as WorkerPro<IActionJobData>,
-  job: {
+  }),
+  job: fromPartial<JobPro<IActionJobData>>({
     attemptsMade: 1,
-  } as unknown as JobPro<IActionJobData>,
+  }),
 } satisfies Parameters<typeof handleFailedStepAndThrow>[0]['context']
 
 // oxlint-disable-next-line unicorn/throw-new-error -- BullMQ exposes RateLimitError as a factory function, not a class
@@ -292,13 +293,13 @@ describe('action helper functions', () => {
       })
 
       it("delays the job's group if delayType is group", () => {
-        const job = {
+        const job = fromPartial<JobPro<IActionJobData>>({
           opts: {
             group: {
               id: 'test-group',
             },
           },
-        } as unknown as JobPro<IActionJobData>
+        })
 
         try {
           handleFailedStepAndThrow({
@@ -403,10 +404,10 @@ describe('action helper functions', () => {
               executionError: error,
               context: {
                 ...MOCK_CONTEXT,
-                job: {
+                job: fromPartial<JobPro<IActionJobData>>({
                   attemptsMade: MAXIMUM_JOB_ATTEMPTS - 1,
                   attemptsStarted: MAXIMUM_JOB_ATTEMPTS,
-                } as unknown as JobPro<IActionJobData>,
+                }),
               },
             })
           } catch (error_) {

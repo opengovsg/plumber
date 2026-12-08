@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import app from '../..'
@@ -12,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 describe('Verify credentials', () => {
   let $: IGlobalVariable
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
@@ -21,11 +22,11 @@ describe('Verify credentials', () => {
           screenName: 'my screen name',
         },
       },
-      http: {
+      http: fromPartial<IGlobalVariable['http']>({
         get: mocks.httpGet,
-      } as unknown as IGlobalVariable['http'],
+      }),
       app,
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {

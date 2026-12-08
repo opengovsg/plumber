@@ -1,4 +1,5 @@
 import type { IExecutionStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -41,14 +42,14 @@ const createExecutionStep = (
     }
   >,
 ): IExecutionStep =>
-  ({
+  fromPartial<IExecutionStep>({
     stepId: 'test-step-id',
     dataOut: {
       fields,
       submissionId: 'sub-123',
       formId: 'form-123',
     },
-  }) as unknown as IExecutionStep
+  })
 
 describe('getDataOutMetadata - MRF field filtering', () => {
   beforeEach(() => {

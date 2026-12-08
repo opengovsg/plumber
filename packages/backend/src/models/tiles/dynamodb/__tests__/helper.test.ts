@@ -1,3 +1,4 @@
+import { fromAny } from '@total-typescript/shoehorn'
 import { ElectroError } from 'electrodb'
 import { describe, expect, it } from 'vitest'
 
@@ -49,9 +50,9 @@ describe('dynamodb helpers', () => {
         undefined,
         null: null,
         date: new Date(),
-      } as unknown as Record<string, string> // for bypassing type checks
+      }
 
-      expect(autoMarshallDataObj(rawValue)).toStrictEqual(rawValue)
+      expect(autoMarshallDataObj(fromAny(rawValue))).toStrictEqual(rawValue)
     })
   })
 

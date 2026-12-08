@@ -1,5 +1,6 @@
 import type { IActionJobData } from '@plumber/types'
 import type { JobPro } from '@taskforcesh/bullmq-pro'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError, { DEFAULT_DELAY_MS } from '@/errors/retriable-error'
@@ -148,10 +149,10 @@ describe('Backoff', () => {
       vi.spyOn(Date, 'now').mockReturnValue(123_456_789)
       const updateData = vi.fn().mockResolvedValue(undefined)
 
-      const job = {
+      const job = fromPartial<JobPro<IActionJobData>>({
         data: { flowId: 'flow-id', executionId: 'exec-id', stepId: 'step-id' },
         updateData,
-      } as unknown as JobPro<IActionJobData>
+      })
 
       await expect(
         exponentialBackoffWithJitter(1, undefined, err, job),
@@ -192,10 +193,10 @@ describe('Backoff', () => {
       const updateErr = new Error('redis down')
       const updateData = vi.fn().mockRejectedValue(updateErr)
 
-      const job = {
+      const job = fromPartial<JobPro<IActionJobData>>({
         data: { flowId: 'flow-id', executionId: 'exec-id', stepId: 'step-id' },
         updateData,
-      } as unknown as JobPro<IActionJobData>
+      })
 
       await expect(
         exponentialBackoffWithJitter(1, undefined, err, job),

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import type { Request, Response } from 'express'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { NotFoundError } from 'objection'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,6 +11,7 @@ import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 import { generateMockCollaborator, generateMockUser } from './flow.mock'
@@ -53,12 +54,7 @@ describe('createStep mutation integration tests', async () => {
     await Flow.query().delete()
 
     const testUser = await User.query().findOne({ email: 'tester@open.gov.sg' })
-    context = {
-      req: null as unknown as Request,
-      currentUser: testUser!,
-      res: null as unknown as Response,
-      isAdminOperation: false,
-    }
+    context = makeGraphqlContext({ currentUser: testUser! })
     owner = testUser!
 
     // Create a test connection
@@ -679,16 +675,18 @@ describe('createStep endStepId write rules', () => {
       parameters?: Record<string, any>
     }[],
   ): Promise<Step[]> =>
-    testFlow.$relatedQuery('steps').insertAndFetch(
-      specs.map((spec, index) => ({
-        key: spec.key ?? undefined,
-        appKey: spec.appKey ?? undefined,
-        type: spec.type,
-        position: index + 1,
-        parameters: spec.parameters ?? {},
-        config: spec.config ?? {},
-      })),
-    ) as unknown as Promise<Step[]>
+    fromPartial<Promise<Step[]>>(
+      testFlow.$relatedQuery('steps').insertAndFetch(
+        specs.map((spec, index) => ({
+          key: spec.key ?? undefined,
+          appKey: spec.appKey ?? undefined,
+          type: spec.type,
+          position: index + 1,
+          parameters: spec.parameters ?? {},
+          config: spec.config ?? {},
+        })),
+      ),
+    )
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()
@@ -700,12 +698,7 @@ describe('createStep endStepId write rules', () => {
     await Flow.query().delete()
 
     owner = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
-      req: null as unknown as Request,
-      currentUser: owner,
-      res: null as unknown as Response,
-      isAdminOperation: false,
-    } as unknown as Context
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'endStep Test Flow',

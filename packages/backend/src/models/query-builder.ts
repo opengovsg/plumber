@@ -37,7 +37,7 @@ class ExtendedQueryBuilder<M extends Model, R = M[]> extends QueryBuilder<
 
   delete() {
     return this.patch({
-      [DELETED_COLUMN_NAME]: new Date().toISOString(),
+      [DELETED_COLUMN_NAME]: new Date(),
     } as unknown as PartialModelObject<M>)
   }
 

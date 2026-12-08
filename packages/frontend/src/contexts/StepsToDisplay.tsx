@@ -1,19 +1,20 @@
-import type { IApp, IStep } from '@plumber/types'
+import type { IApp } from '@plumber/types'
 import type { ReactNode } from 'react'
 import { createContext, useContext, useEffect, useMemo } from 'react'
 
+import type { EditorStep } from '@/graphql/editor-flow'
 import { filterStepsByApprovalBranch } from '@/helpers/formsg'
 
 import { EditorContext } from './Editor'
 import { MrfContext } from './MrfContext'
 
 export interface StepToDisplayContextValue {
-  triggerStep: IStep | null
+  triggerStep: EditorStep | null
   appsWithActions: IApp[]
   groupingActions: Set<string> | null
   stepIdToOrder: Record<string, number>
   // The MRF-filtered steps to display with the trigger dropped.
-  actionStepsToDisplay: IStep[]
+  actionStepsToDisplay: EditorStep[]
 }
 
 export const StepsToDisplayContext = createContext<StepToDisplayContextValue>({

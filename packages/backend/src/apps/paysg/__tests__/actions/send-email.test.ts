@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import app from '../..'
@@ -13,7 +14,7 @@ describe('send payment email', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
@@ -32,12 +33,12 @@ describe('send payment email', () => {
         },
         version: 1,
       },
-      http: {
+      http: fromPartial<IGlobalVariable['http']>({
         post: mocks.httpPost,
-      } as unknown as IGlobalVariable['http'],
+      }),
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {

@@ -1,37 +1,38 @@
 import type { IExecutionStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import getDataOutMetadata from '../../triggers/get-data-out-metadata'
 
 describe('Test getDataOutMetadata', () => {
   it('pretty_date to convert to Date', async () => {
-    const testExecutionStep = {
+    const testExecutionStep = fromPartial<IExecutionStep>({
       dataOut: {
         pretty_date: {},
       },
-    } as unknown as IExecutionStep
+    })
 
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata!.pretty_date.label).toStrictEqual('Date')
   })
 
   it('pretty_time to convert to Time', async () => {
-    const testExecutionStep = {
+    const testExecutionStep = fromPartial<IExecutionStep>({
       dataOut: {
         pretty_time: {},
       },
-    } as unknown as IExecutionStep
+    })
 
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata!.pretty_time.label).toStrictEqual('Time')
   })
 
   it('ISO_date_time to convert to date and time', async () => {
-    const testExecutionStep = {
+    const testExecutionStep = fromPartial<IExecutionStep>({
       dataOut: {
         ISO_date_time: {},
       },
-    } as unknown as IExecutionStep
+    })
 
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata!.ISO_date_time.label).toStrictEqual(
@@ -40,11 +41,11 @@ describe('Test getDataOutMetadata', () => {
   })
 
   it('pretty_day_of_week to convert to day of the week', async () => {
-    const testExecutionStep = {
+    const testExecutionStep = fromPartial<IExecutionStep>({
       dataOut: {
         pretty_day_of_week: {},
       },
-    } as unknown as IExecutionStep
+    })
 
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata!.pretty_day_of_week.label).toStrictEqual(
@@ -53,11 +54,11 @@ describe('Test getDataOutMetadata', () => {
   })
 
   it('default keys to remain untouched', async () => {
-    const testExecutionStep = {
+    const testExecutionStep = fromPartial<IExecutionStep>({
       dataOut: {
         someDefaultKey: {},
       },
-    } as unknown as IExecutionStep
+    })
 
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata!.someDefaultKey.label).toStrictEqual('someDefaultKey')

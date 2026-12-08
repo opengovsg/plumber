@@ -1,4 +1,5 @@
 import { createBedrockAnthropic } from '@ai-sdk/amazon-bedrock/anthropic'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { generateObject } from 'ai'
 import { describe, expect, it, vi } from 'vitest'
 import z from 'zod'
@@ -36,7 +37,7 @@ describe(structuredOutputProviderOptions, () => {
       providerOptions: structuredOutputProviderOptions,
     })
 
-    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const [, init] = fromPartial<[string, RequestInit]>(fetchMock.mock.calls[0])
     const body = JSON.parse(init.body as string)
     expect(object).toStrictEqual({ answer: 'ok' })
     expect(body.tool_choice).toBeUndefined()

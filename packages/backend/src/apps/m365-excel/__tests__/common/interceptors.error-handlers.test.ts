@@ -1,6 +1,7 @@
 // Avoid cyclic imports when importing m365ExcelApp
 import '@/apps'
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { AxiosError } from 'axios'
 import type {
   AxiosPromise,
@@ -29,12 +30,12 @@ const mockAxiosAdapterToThrowOnce = (
       AxiosError.ERR_BAD_RESPONSE,
       config,
       null,
-      {
+      fromPartial<AxiosResponse>({
         status,
         headers,
         data,
         config,
-      } as unknown as AxiosResponse,
+      }),
     )
   })
 }
@@ -88,7 +89,7 @@ describe('M365 request error handlers', () => {
   let http: IHttpClient
 
   beforeEach(() => {
-    const $ = {
+    const $ = fromPartial<IGlobalVariable>({
       auth: {
         data: {
           tenantKey: 'test-tenant',
@@ -100,7 +101,7 @@ describe('M365 request error handlers', () => {
       app: {
         name: 'M365 Excel',
       },
-    } as unknown as IGlobalVariable
+    })
 
     http = createHttpClient({
       $,
@@ -334,7 +335,7 @@ describe('M365 request error handlers', () => {
     'throws a StepError immediately on a 504 from %s %s (test run), with kind %s',
     async (method, url, kind) => {
       // Create http client with testRun: true
-      const $testRun = {
+      const $testRun = fromPartial<IGlobalVariable>({
         auth: {
           data: {
             tenantKey: 'test-tenant',
@@ -349,7 +350,7 @@ describe('M365 request error handlers', () => {
         execution: {
           testRun: true,
         },
-      } as unknown as IGlobalVariable
+      })
 
       const httpTestRun = createHttpClient({
         $: $testRun,

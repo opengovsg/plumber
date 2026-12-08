@@ -1,4 +1,3 @@
-import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { StepEnumType } from '@/graphql/__generated__/types.generated'
@@ -7,6 +6,7 @@ import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
 import { setLdFlag } from '@/test/launch-darkly-flags'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 describe('createFlowWithSteps mutation integration tests', () => {
@@ -24,12 +24,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
     })
 
     testUser = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
-      req: null as unknown as Request,
-      currentUser: testUser,
-      res: null as unknown as Response,
-      isAdminOperation: false,
-    }
+    context = makeGraphqlContext({ currentUser: testUser })
   })
 
   afterEach(() => {

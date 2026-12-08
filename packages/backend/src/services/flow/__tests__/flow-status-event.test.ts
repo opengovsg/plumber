@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { captureServerEvent } from '@/helpers/server-events'
@@ -10,11 +11,11 @@ vi.mock(import('@/helpers/server-events'), () => ({
     vi.fn<(typeof import('@/helpers/server-events'))['captureServerEvent']>(),
 }))
 
-const flow = {
+const flow = fromPartial<Flow>({
   id: 'flow-1',
   userId: 'owner-1',
-  createdAt: '2026-11-01T02:00:00.000Z',
-} as unknown as Flow
+  createdAt: new Date('2026-11-01T02:00:00.000Z'),
+})
 
 beforeEach(() => {
   vi.mocked(captureServerEvent).mockClear()

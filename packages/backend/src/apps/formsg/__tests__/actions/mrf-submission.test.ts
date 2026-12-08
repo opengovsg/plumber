@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -49,7 +50,7 @@ const testRun = action.testRun!
 const createMockGlobalVariable = (
   overrides: Partial<Record<string, unknown>> = {},
 ): IGlobalVariable =>
-  ({
+  fromPartial<IGlobalVariable>({
     step: {
       id: 'current-step-id',
       position: 2,
@@ -69,7 +70,7 @@ const createMockGlobalVariable = (
     setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
     getLastExecutionStep: vi.fn<IGlobalVariable['getLastExecutionStep']>(),
     ...overrides,
-  }) as unknown as IGlobalVariable
+  })
 
 describe('mrf-submission action', () => {
   beforeEach(() => {

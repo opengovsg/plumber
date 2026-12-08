@@ -218,7 +218,7 @@ describe(getFlow, () => {
       await FlowCollaborator.query()
         .where('flow_id', mockFlow.id)
         .where('user_id', editor.id)
-        .patch({ deletedAt: new Date().toISOString() })
+        .patch({ deletedAt: new Date() })
 
       context.currentUser = editor
 

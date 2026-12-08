@@ -1,18 +1,18 @@
 import { useMutation } from '@apollo/client'
 import { useDisclosure } from '@chakra-ui/react'
-import type { IStep } from '@plumber/types'
 import type { MouseEventHandler } from 'react'
 import { useCallback, useContext, useRef } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { DELETE_STEP } from '@/graphql/mutations/delete-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { TOOLBOX_ACTIONS } from '@/helpers/toolbox'
 
 const useDeleteStepConfirmation = (
   type: string,
-  groupedSteps: IStep[][],
-  branchSteps?: IStep[],
+  groupedSteps: EditorStep[][],
+  branchSteps?: EditorStep[],
 ) => {
   const { flow } = useContext(EditorContext)
   const { isOpen, onOpen, onClose } = useDisclosure()

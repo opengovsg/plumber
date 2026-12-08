@@ -1,12 +1,14 @@
 import type {
-  IStep,
+  IJSONObject,
   IStepApprovalBranch,
   IStepApprovalConfig,
 } from '@plumber/types'
 import get from 'lodash/get'
 
+import type { EditorStep } from '@/graphql/editor-flow'
 import { getItem, setItem } from '@/helpers/storage'
 import { isOnlyContinueIfStep } from '@/helpers/toolbox'
+import type { StepAppEvent } from '@/helpers/toolbox'
 
 export const MRF_ACTION_KEY = 'mrfSubmission'
 export const FORMSG_APP_KEY = 'formsg'
@@ -37,13 +39,15 @@ export const shouldWarnMrfOnlyContinueIf = ({
   step,
   mrfSteps,
 }: {
-  step: IStep
-  mrfSteps: IStep[]
+  step: EditorStep
+  mrfSteps: EditorStep[]
 }): boolean =>
   isOnlyContinueIfStep(step) &&
   mrfSteps.some((mrfStep) => mrfStep.position > step.position)
 
-export const isMrfApprovalStep = (step: IStep): boolean =>
+export const isMrfApprovalStep = (
+  step: StepAppEvent & { parameters?: IJSONObject },
+): boolean =>
   step.appKey === FORMSG_APP_KEY &&
   step.key === MRF_ACTION_KEY &&
   !!get(step.parameters, 'mrf.approvalField', false)
@@ -53,7 +57,12 @@ export const isMrfApprovalStep = (step: IStep): boolean =>
  * "If rejected" on an approval step hides every later step that is not in that
  * step's reject path.
  */
-export const filterStepsByApprovalBranch = <T extends IStep>(
+interface ApprovalBranchStep {
+  id: string
+  config?: { approval?: IStepApprovalConfig | null } | null
+}
+
+export const filterStepsByApprovalBranch = <T extends ApprovalBranchStep>(
   steps: T[],
   approvalBranches: Record<string, IStepApprovalBranch>,
 ): T[] => {
@@ -91,7 +100,7 @@ export const getMrfApprovalConfig = ({
   previousStep,
   approvalBranches,
 }: {
-  previousStep: IStep
+  previousStep: EditorStep
   approvalBranches: Record<string, IStepApprovalBranch>
 }): IStepApprovalConfig | undefined => {
   /**

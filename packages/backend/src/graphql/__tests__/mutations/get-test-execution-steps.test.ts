@@ -1,9 +1,10 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import getTestExecutionSteps from '@/graphql/queries/get-test-execution-steps'
 import type Context from '@/types/express/context'
 
-const context = {
+const context = fromPartial<Context>({
   currentUser: {
     withAccessibleFlows: vi.fn(() => ({
       withGraphFetched: vi.fn(() => ({
@@ -35,7 +36,7 @@ const context = {
       })),
     })),
   },
-} as unknown as Context
+})
 
 vi.mock(import('@/helpers/get-test-execution-steps'), () => ({
   getTestExecutionSteps: vi.fn(() => [

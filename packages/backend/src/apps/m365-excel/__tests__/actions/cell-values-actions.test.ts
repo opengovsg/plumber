@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -18,11 +19,11 @@ vi.mock(import('../../common/workbook-session'), () => ({
 }))
 
 const makeGlobalVariable = (parameters: Record<string, unknown>) =>
-  ({
+  fromPartial<IGlobalVariable>({
     step: { id: 'step-id', parameters },
     execution: { id: 'execution-id', testRun: false },
     setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-  }) as unknown as IGlobalVariable
+  })
 
 const catchStepError = async (
   promise: Promise<unknown>,

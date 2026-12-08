@@ -1,4 +1,5 @@
 import { trace } from '@opentelemetry/api'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Request, Response } from 'express'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -173,6 +174,8 @@ const makeRes = () => ({
 
 import { createMcpBridgeTools } from '@/helpers/mcp-bridge-tools'
 
+type BridgeTools = ReturnType<typeof createMcpBridgeTools>
+
 // Runs the route's support URL transform over a model reply that writes the placeholder.
 const streamSupportLink = async (): Promise<string> => {
   const [[{ experimental_transform }]] = vi.mocked(streamText).mock.calls
@@ -221,15 +224,18 @@ describe('chat handler — GitBook MCP integration', () => {
       get_page: vi.fn(),
     }
 
-    const mockBridgeTools = { list_apps: vi.fn() }
+    const mockBridgeTools = fromPartial<BridgeTools>({
+      list_apps: { description: 'List apps' },
+    })
+
     const mockClose = vi.fn().mockResolvedValue(undefined)
-    vi.mocked(experimental_createMCPClient).mockResolvedValue({
-      tools: vi.fn().mockResolvedValue(mockGitbookTools),
-      close: mockClose,
-    } as unknown as Awaited<ReturnType<typeof experimental_createMCPClient>>)
-    vi.mocked(createMcpBridgeTools).mockReturnValue(
-      mockBridgeTools as unknown as ReturnType<typeof createMcpBridgeTools>,
+    vi.mocked(experimental_createMCPClient).mockResolvedValue(
+      fromPartial<Awaited<ReturnType<typeof experimental_createMCPClient>>>({
+        tools: vi.fn().mockResolvedValue(mockGitbookTools),
+        close: mockClose,
+      }),
     )
+    vi.mocked(createMcpBridgeTools).mockReturnValue(mockBridgeTools)
 
     const handler = router.stack[0].route!.stack[0].handle
     // oxlint-disable-next-line typescript/no-explicit-any
@@ -260,13 +266,14 @@ describe('chat handler — GitBook MCP integration', () => {
   })
 
   it('calls streamText with only bridge tools and logs error when GitBook MCP client fails', async () => {
-    const mockBridgeTools = { plumber_tool: vi.fn() }
+    const mockBridgeTools = fromPartial<BridgeTools>({
+      list_apps: { description: 'List apps' },
+    })
+
     vi.mocked(experimental_createMCPClient).mockRejectedValue(
       new Error('connection refused'),
     )
-    vi.mocked(createMcpBridgeTools).mockReturnValue(
-      mockBridgeTools as unknown as ReturnType<typeof createMcpBridgeTools>,
-    )
+    vi.mocked(createMcpBridgeTools).mockReturnValue(mockBridgeTools)
 
     const handler = router.stack[0].route!.stack[0].handle
     // oxlint-disable-next-line typescript/no-explicit-any
@@ -326,16 +333,20 @@ describe('chat handler — GitBook MCP integration', () => {
   })
 
   it('passes tools to streamText in name order', async () => {
-    vi.mocked(createMcpBridgeTools).mockReturnValueOnce({
-      update_step: vi.fn(),
-      create_pipe: vi.fn(),
-    } as unknown as ReturnType<typeof createMcpBridgeTools>)
-    vi.mocked(experimental_createMCPClient).mockResolvedValueOnce({
-      tools: vi
-        .fn()
-        .mockResolvedValue({ search_docs: vi.fn(), get_page: vi.fn() }),
-      close: vi.fn().mockResolvedValue(undefined),
-    } as unknown as Awaited<ReturnType<typeof experimental_createMCPClient>>)
+    vi.mocked(createMcpBridgeTools).mockReturnValueOnce(
+      fromPartial<BridgeTools>({
+        update_step_parameters: { description: 'Update step parameters' },
+        create_pipe: { description: 'Create pipe' },
+      }),
+    )
+    vi.mocked(experimental_createMCPClient).mockResolvedValueOnce(
+      fromPartial<Awaited<ReturnType<typeof experimental_createMCPClient>>>({
+        tools: vi
+          .fn()
+          .mockResolvedValue({ search_docs: vi.fn(), get_page: vi.fn() }),
+        close: vi.fn().mockResolvedValue(undefined),
+      }),
+    )
     const handler = router.stack[0].route!.stack[0].handle
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await handler(makeReq() as any, makeRes() as any, vi.fn())
@@ -345,13 +356,15 @@ describe('chat handler — GitBook MCP integration', () => {
       'create_pipe',
       'get_page',
       'search_docs',
-      'update_step',
+      'update_step_parameters',
     ])
   })
 })
 
 describe('chat handler — GitBook MCP disabled', () => {
-  const mockBridgeTools = { plumber_tool: vi.fn() }
+  const mockBridgeTools = fromPartial<BridgeTools>({
+    list_apps: { description: 'List apps' },
+  })
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -364,13 +377,13 @@ describe('chat handler — GitBook MCP disabled', () => {
         disabledMcpServers: ['gitbook'],
       },
     })
-    vi.mocked(createMcpBridgeTools).mockReturnValue(
-      mockBridgeTools as unknown as ReturnType<typeof createMcpBridgeTools>,
+    vi.mocked(createMcpBridgeTools).mockReturnValue(mockBridgeTools)
+    vi.mocked(experimental_createMCPClient).mockResolvedValue(
+      fromPartial<Awaited<ReturnType<typeof experimental_createMCPClient>>>({
+        tools: vi.fn().mockResolvedValue({ search_documentation: vi.fn() }),
+        close: vi.fn().mockResolvedValue(undefined),
+      }),
     )
-    vi.mocked(experimental_createMCPClient).mockResolvedValue({
-      tools: vi.fn().mockResolvedValue({ search_documentation: vi.fn() }),
-      close: vi.fn().mockResolvedValue(undefined),
-    } as unknown as Awaited<ReturnType<typeof experimental_createMCPClient>>)
   })
 
   it('does not call the GitBook MCP client and streams with bridge tools only', async () => {
@@ -411,49 +424,51 @@ describe('chat handler — GitBook MCP disabled', () => {
     const handler = router.stack[0].route!.stack[0].handle
     const res = makeRes()
     await handler(
-      makeReq({
-        messages: [
-          {
-            role: 'user',
-            parts: [
-              {
-                type: 'text',
-                text: 'what data classification can plumber handle?',
-              },
-            ],
-          },
-          {
-            role: 'assistant',
-            parts: [
-              { type: 'step-start' },
-              {
-                type: 'dynamic-tool',
-                toolCallId: 'tool-123',
-                toolName: 'searchDocumentation',
-                state: 'output-available',
-                input: { query: 'data classification' },
-                output: {
-                  content: [
-                    {
-                      type: 'text',
-                      text: 'Plumber handles Restricted and Sensitive-Normal.',
-                    },
-                  ],
+      fromPartial<Request>(
+        makeReq({
+          messages: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  type: 'text',
+                  text: 'what data classification can plumber handle?',
                 },
-              },
-              {
-                type: 'text',
-                text: 'Plumber handles Restricted and Sensitive-Normal data.',
-              },
-            ],
-          },
-          {
-            role: 'user',
-            parts: [{ type: 'text', text: 'thanks' }],
-          },
-        ],
-      }) as unknown as Request,
-      res as unknown as Response,
+              ],
+            },
+            {
+              role: 'assistant',
+              parts: [
+                { type: 'step-start' },
+                {
+                  type: 'dynamic-tool',
+                  toolCallId: 'tool-123',
+                  toolName: 'searchDocumentation',
+                  state: 'output-available',
+                  input: { query: 'data classification' },
+                  output: {
+                    content: [
+                      {
+                        type: 'text',
+                        text: 'Plumber handles Restricted and Sensitive-Normal.',
+                      },
+                    ],
+                  },
+                },
+                {
+                  type: 'text',
+                  text: 'Plumber handles Restricted and Sensitive-Normal data.',
+                },
+              ],
+            },
+            {
+              role: 'user',
+              parts: [{ type: 'text', text: 'thanks' }],
+            },
+          ],
+        }),
+      ),
+      fromPartial<Response>(res),
       vi.fn(),
     )
 
@@ -492,40 +507,45 @@ describe('chat handler continuation', () => {
     const pipeId = '123e4567-e89b-12d3-a456-426614174000'
     const handler = router.stack[0].route!.stack[0].handle
     await handler(
-      makeReq({
-        messages: [
-          {
-            role: 'user',
-            parts: [{ type: 'text', text: 'Create a pipe' }],
-          },
-          {
-            role: 'assistant',
-            parts: [
-              { type: 'step-start' },
-              {
-                type: 'tool-create_pipe',
-                toolCallId: 'create-1',
-                state: 'output-available',
-                input: { name: 'My pipe', steps: [] },
-                output: { pipeId },
-              },
-              {
-                type: 'tool-get_flow',
-                toolCallId: 'interrupted-1',
-                state: 'input-available',
-                input: { pipeId },
-              },
-            ],
-          },
-          {
-            role: 'user',
-            parts: [
-              { type: 'text', text: 'Please continue from where you stopped.' },
-            ],
-          },
-        ],
-      }) as unknown as Request,
-      makeRes() as unknown as Response,
+      fromPartial<Request>(
+        makeReq({
+          messages: [
+            {
+              role: 'user',
+              parts: [{ type: 'text', text: 'Create a pipe' }],
+            },
+            {
+              role: 'assistant',
+              parts: [
+                { type: 'step-start' },
+                {
+                  type: 'tool-create_pipe',
+                  toolCallId: 'create-1',
+                  state: 'output-available',
+                  input: { name: 'My pipe', steps: [] },
+                  output: { pipeId },
+                },
+                {
+                  type: 'tool-get_flow',
+                  toolCallId: 'interrupted-1',
+                  state: 'input-available',
+                  input: { pipeId },
+                },
+              ],
+            },
+            {
+              role: 'user',
+              parts: [
+                {
+                  type: 'text',
+                  text: 'Please continue from where you stopped.',
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+      fromPartial<Response>(makeRes()),
       vi.fn(),
     )
 
@@ -570,8 +590,8 @@ describe('chat handler continuation', () => {
   it('allows 20 model steps and signals tool-call pauses in finish metadata', async () => {
     const handler = router.stack[0].route!.stack[0].handle
     await handler(
-      makeReq() as unknown as Request,
-      makeRes() as unknown as Response,
+      fromPartial<Request>(makeReq()),
+      fromPartial<Response>(makeRes()),
       vi.fn(),
     )
 
@@ -629,21 +649,25 @@ FIELD: columns
 - ID: col1, NAME: Name, DRAFT: John, INCLUDE: true
 -->`
 
-    vi.mocked(streamText).mockImplementationOnce((({
-      onFinish,
-    }: {
-      onFinish?: (event: { text: string }) => Promise<void>
-    }) => {
-      if (onFinish) {
-        mocks.onFinishPromise = onFinish({
-          text: columnTableText,
-          ...mocks.finishUsage,
-        })
-      }
+    vi.mocked(streamText).mockImplementationOnce(
+      fromPartial<typeof streamText>(
+        ({
+          onFinish,
+        }: {
+          onFinish?: (event: { text: string }) => Promise<void>
+        }) => {
+          if (onFinish) {
+            mocks.onFinishPromise = onFinish({
+              text: columnTableText,
+              ...mocks.finishUsage,
+            })
+          }
 
-      return { toUIMessageStream: vi.fn().mockReturnValue({}) }
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }) as unknown as typeof streamText)
+          return { toUIMessageStream: vi.fn().mockReturnValue({}) }
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        },
+      ),
+    )
 
     const handler = router.stack[0].route!.stack[0].handle
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -708,9 +732,9 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
       (_user, _traceId, onPipeChange) => {
         onPipeChange?.('pipe-1')
 
-        return { plumber_tool: vi.fn() } as unknown as ReturnType<
-          typeof createMcpBridgeTools
-        >
+        return fromPartial<BridgeTools>({
+          list_apps: { description: 'List apps' },
+        })
       },
     )
   })
@@ -924,18 +948,22 @@ describe('chat handler — observation span lifecycle', () => {
         return {} as ReturnType<typeof createMcpBridgeTools>
       },
     )
-    vi.mocked(streamText).mockImplementationOnce((({
-      onFinish,
-      onError,
-    }: {
-      onFinish: (event: object) => Promise<void>
-      onError: (event: { error: unknown }) => void
-    }) => {
-      onError({ error: new Error('boom') })
-      mocks.onFinishPromise = onFinish({ text: '', ...mocks.finishUsage })
+    vi.mocked(streamText).mockImplementationOnce(
+      fromPartial<typeof streamText>(
+        ({
+          onFinish,
+          onError,
+        }: {
+          onFinish: (event: object) => Promise<void>
+          onError: (event: { error: unknown }) => void
+        }) => {
+          onError({ error: new Error('boom') })
+          mocks.onFinishPromise = onFinish({ text: '', ...mocks.finishUsage })
 
-      return { toUIMessageStream: vi.fn().mockReturnValue({}) }
-    }) as unknown as typeof streamText)
+          return { toUIMessageStream: vi.fn().mockReturnValue({}) }
+        },
+      ),
+    )
     mockDrain(Promise.resolve())
 
     const handled = startHandler()

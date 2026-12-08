@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto'
 
-import type { Request, Response } from 'express'
-
 import Step from '@/models/step'
 import TableCollaborator from '@/models/table-collaborators'
 import TableColumnMetadata from '@/models/table-column-metadata'
@@ -10,16 +8,15 @@ import { createTableColumns } from '@/models/tiles/pg/table-column-functions'
 import { createTable } from '@/models/tiles/pg/table-functions'
 import type { DatabaseType } from '@/models/tiles/types'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
-export const generateMockContext = async (): Promise<Context> => ({
-  req: null as unknown as Request,
-  res: null as unknown as Response,
-  currentUser: (await User.query().findOne({
-    email: 'tester@open.gov.sg',
-  }))!,
-  isAdminOperation: false,
-})
+export const generateMockContext = async (): Promise<Context> =>
+  makeGraphqlContext({
+    currentUser: (await User.query().findOne({
+      email: 'tester@open.gov.sg',
+    }))!,
+  })
 
 export const generateMockTable = async ({
   userId,

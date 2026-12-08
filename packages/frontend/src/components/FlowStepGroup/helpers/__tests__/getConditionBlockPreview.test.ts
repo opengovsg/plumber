@@ -1,4 +1,5 @@
 import type { IJSONObject } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -13,9 +14,9 @@ const OTHER_STEP_ID = '0191b4ee-1a2b-4c3d-8e9f-000000000000'
 const variable = (path: string) => `{{step.${STEP_ID}.${path}}}`
 
 const conditions = (rows: Record<string, unknown>[][]): IJSONObject =>
-  ({
+  fromPartial<IJSONObject>({
     conditions: rows.map((groupRows) => ({ rows: groupRows })),
-  }) as unknown as IJSONObject
+  })
 
 const asText = (parts: ConditionPreviewPart[]): string =>
   parts
@@ -34,9 +35,11 @@ describe(getConditionBlockPreviewParts, () => {
       { type: 'text', text: 'Specify condition' },
     ])
     expect(
-      getConditionBlockPreviewParts({
-        conditions: [],
-      } as unknown as IJSONObject),
+      getConditionBlockPreviewParts(
+        fromPartial<IJSONObject>({
+          conditions: [],
+        }),
+      ),
     ).toStrictEqual([{ type: 'text', text: 'Specify condition' }])
   })
 
@@ -320,9 +323,11 @@ describe(getConditionBlockPreviewParts, () => {
   it('tolerates a group with no rows array', () => {
     expect(
       asText(
-        getConditionBlockPreviewParts({
-          conditions: [{}],
-        } as unknown as IJSONObject),
+        getConditionBlockPreviewParts(
+          fromPartial<IJSONObject>({
+            conditions: [{}],
+          }),
+        ),
       ),
     ).toBe('Specify condition')
   })
@@ -330,9 +335,11 @@ describe(getConditionBlockPreviewParts, () => {
   it('tolerates conditions that are not an array', () => {
     expect(
       asText(
-        getConditionBlockPreviewParts({
-          conditions: 'nonsense',
-        } as unknown as IJSONObject),
+        getConditionBlockPreviewParts(
+          fromPartial<IJSONObject>({
+            conditions: 'nonsense',
+          }),
+        ),
       ),
     ).toBe('Specify condition')
   })
@@ -451,17 +458,19 @@ describe(getForEachBlockPreviewParts, () => {
     expect(getForEachBlockPreviewParts(undefined)).toStrictEqual(prompt)
     expect(getForEachBlockPreviewParts({} as IJSONObject)).toStrictEqual(prompt)
     expect(
-      getForEachBlockPreviewParts({ items: '   ' } as unknown as IJSONObject),
+      getForEachBlockPreviewParts(fromPartial<IJSONObject>({ items: '   ' })),
     ).toStrictEqual(prompt)
     expect(
-      getForEachBlockPreviewParts({ items: 12 } as unknown as IJSONObject),
+      getForEachBlockPreviewParts(fromPartial<IJSONObject>({ items: 12 })),
     ).toStrictEqual(prompt)
   })
 
   it('reads as a sentence with "item" and the list name emphasised', () => {
-    const parts = getForEachBlockPreviewParts({
-      items: variable('Rows'),
-    } as unknown as IJSONObject)
+    const parts = getForEachBlockPreviewParts(
+      fromPartial<IJSONObject>({
+        items: variable('Rows'),
+      }),
+    )
 
     expect(asText(parts)).toBe('For every item in Rows')
     expect(parts).toStrictEqual([
@@ -480,9 +489,11 @@ describe(getForEachBlockPreviewParts, () => {
   it('accepts a plain list name', () => {
     expect(
       asText(
-        getForEachBlockPreviewParts({
-          items: 'my rows',
-        } as unknown as IJSONObject),
+        getForEachBlockPreviewParts(
+          fromPartial<IJSONObject>({
+            items: 'my rows',
+          }),
+        ),
       ),
     ).toBe('For every item in my rows')
   })

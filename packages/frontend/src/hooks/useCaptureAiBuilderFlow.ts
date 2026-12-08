@@ -1,8 +1,8 @@
-import type { IFlow } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
+import type { EditorFlow } from '@/graphql/editor-flow'
 import {
   clearAiBuilderEventFlow,
   setAiBuilderEventFlow,
@@ -13,7 +13,7 @@ import {
  * analytics on this flow stay attributable even on visits after the
  * initial AI builder hand-off.
  */
-export const useCaptureAiBuilderFlow = (flow: IFlow | undefined): void => {
+export const useCaptureAiBuilderFlow = (flow: EditorFlow | undefined): void => {
   const posthog = usePostHog()
   const [searchParams] = useSearchParams()
   const isFromAiBuilder = searchParams.get('from') === 'ai-builder'

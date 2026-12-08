@@ -8,6 +8,7 @@ import {
 } from '@aws-sdk/client-sesv2'
 import type { IGlobalVariable } from '@plumber/types'
 import { ServiceException } from '@smithy/smithy-client'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import type HttpError from '@/errors/http'
@@ -28,12 +29,12 @@ vi.mock(import('../../common/send-blacklist-email'), () => ({
 }))
 
 const makeGlobal = (testRun = false): IGlobalVariable =>
-  ({
+  fromPartial<IGlobalVariable>({
     user: { email: 'tester@open.gov.sg' },
     execution: { id: 'execution-1', testRun },
     step: { id: 'step-1' },
     flow: { id: 'flow-1' },
-  }) as unknown as IGlobalVariable
+  })
 
 const makeNamedError = (
   name: string,

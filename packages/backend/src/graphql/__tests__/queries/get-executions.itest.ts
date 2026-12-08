@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 
-import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import appConfig from '@/config/app'
@@ -10,6 +9,7 @@ import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 const DEFAULT_LIMIT = 10
@@ -85,7 +85,9 @@ const createExecutionSteps = async (
       )
 
       if (attempt.createdAt) {
-        await executionStep.$query().patch({ createdAt: attempt.createdAt })
+        await executionStep
+          .$query()
+          .patch({ createdAt: new Date(attempt.createdAt) })
       }
 
       allSteps.push(executionStep)
@@ -121,12 +123,7 @@ describe(getExecutions, () => {
 
     // Get test user
     testUser = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
-      req: null as unknown as Request,
-      currentUser: testUser,
-      res: null as unknown as Response,
-      isAdminOperation: false,
-    }
+    context = makeGraphqlContext({ currentUser: testUser })
 
     // Create a test flow
     testFlow = await testUser.$relatedQuery('flows').insertAndFetch({
@@ -371,7 +368,9 @@ describe(getExecutions, () => {
       )
 
       // Update the first step's created_at to be earlier
-      await firstStep.$query().patch({ createdAt: '2023-01-01T10:00:00Z' })
+      await firstStep
+        .$query()
+        .patch({ createdAt: new Date('2023-01-01T10:00:00Z') })
 
       const retryStep = await ExecutionStep.query().insertAndFetch(
         createExecutionStepData(execution.id, testSteps[0].id, {
@@ -384,7 +383,9 @@ describe(getExecutions, () => {
       )
 
       // Update the retry step's created_at to be later
-      await retryStep.$query().patch({ createdAt: '2023-01-01T11:00:00Z' })
+      await retryStep
+        .$query()
+        .patch({ createdAt: new Date('2023-01-01T11:00:00Z') })
 
       await ExecutionStep.query().insertAndFetch(
         createExecutionStepData(execution.id, testSteps[1].id, {
@@ -553,7 +554,7 @@ describe(getExecutions, () => {
           createExecutionData({ internalId: `exec-${createdAt}` }),
         )
 
-      await execution.$query().patch({ createdAt })
+      await execution.$query().patch({ createdAt: new Date(createdAt) })
 
       return execution
     }

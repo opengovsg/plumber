@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { fromPartial } from '@total-typescript/shoehorn'
 import { NotFoundError } from 'objection'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +11,7 @@ import logger from '@/helpers/logger'
 import type Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 describe('updateStepPositions mutation', () => {
@@ -33,32 +35,30 @@ describe('updateStepPositions mutation', () => {
     const owner = await User.query()
       .findOne({ email: 'tester@open.gov.sg' })
       .throwIfNotFound()
-    context = {
-      req: null,
-      currentUser: owner,
-      res: null,
-      isAdminOperation: false,
-    } as unknown as Context
+
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Reorder Flow',
       updatedBy: owner.id,
     })
 
-    steps = (await testFlow.$relatedQuery('steps').insertAndFetch(
-      [
-        { appKey: 'formsg', key: 'newSubmission', type: 'trigger' },
-        { appKey: 'postman', key: 'sendTransactionalEmail', type: 'action' },
-        { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
-        { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
-        { appKey: 'slack', key: 'findMessage', type: 'action' },
-      ].map((step, index) => ({
-        ...step,
-        type: step.type as 'trigger' | 'action',
-        position: index + 1,
-        parameters: {},
-      })),
-    )) as unknown as Step[]
+    steps = fromPartial<Step[]>(
+      await testFlow.$relatedQuery('steps').insertAndFetch(
+        [
+          { appKey: 'formsg', key: 'newSubmission', type: 'trigger' },
+          { appKey: 'postman', key: 'sendTransactionalEmail', type: 'action' },
+          { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
+          { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
+          { appKey: 'slack', key: 'findMessage', type: 'action' },
+        ].map((step, index) => ({
+          ...step,
+          type: step.type as 'trigger' | 'action',
+          position: index + 1,
+          parameters: {},
+        })),
+      ),
+    )
   })
 
   it('should successfully update step positions', async () => {
@@ -81,7 +81,7 @@ describe('updateStepPositions mutation', () => {
       context,
     )
 
-    expect(await positionsById()).toStrictEqual({
+    await expect(positionsById()).resolves.toStrictEqual({
       [trigger.id]: 1,
       [s4.id]: 2,
       [s1.id]: 3,
@@ -109,6 +109,7 @@ describe('updateStepPositions mutation', () => {
 
   it('should throw an error if the steps are not action steps', async () => {
     const [trigger, s1] = steps
+
     const input = {
       stepPositions: [
         { id: trigger.id, position: 1, type: 'trigger' as const },
@@ -128,6 +129,7 @@ describe('updateStepPositions mutation', () => {
 
   it('should throw an error if the step positions are not contiguous', async () => {
     const [, s1, s2] = steps
+
     const input = {
       stepPositions: [
         { id: s1.id, position: 2, type: 'action' as const },
@@ -147,6 +149,7 @@ describe('updateStepPositions mutation', () => {
 
   it('should throw an error if the step positions are out of bounds', async () => {
     const [, s1, s2] = steps
+
     const input = {
       stepPositions: [
         { id: s1.id, position: 5, type: 'action' as const },
@@ -170,6 +173,7 @@ describe('updateStepPositions mutation', () => {
       .where('flow_id', testFlow.id)
       .patch({ status: 'completed' })
     testFlow = await testFlow.$query().patchAndFetch({ active: true })
+
     const input = {
       stepPositions: [
         { id: s1.id, position: 2, type: 'action' as const },
@@ -189,6 +193,7 @@ describe('updateStepPositions mutation', () => {
 
   it('should throw an error if steps are missing from database', async () => {
     const [, s1] = steps
+
     const input = {
       stepPositions: [
         { id: s1.id, position: 2, type: 'action' as const },
@@ -228,16 +233,18 @@ describe('updateStepPositions endStepId repair', () => {
       parameters?: Record<string, any>
     }[],
   ): Promise<Step[]> =>
-    testFlow.$relatedQuery('steps').insertAndFetch(
-      specs.map((spec, index) => ({
-        key: spec.key ?? undefined,
-        appKey: spec.appKey ?? undefined,
-        type: spec.type,
-        position: index + 1,
-        parameters: spec.parameters ?? {},
-        config: spec.config ?? {},
-      })),
-    ) as unknown as Promise<Step[]>
+    fromPartial<Promise<Step[]>>(
+      testFlow.$relatedQuery('steps').insertAndFetch(
+        specs.map((spec, index) => ({
+          key: spec.key ?? undefined,
+          appKey: spec.appKey ?? undefined,
+          type: spec.type,
+          position: index + 1,
+          parameters: spec.parameters ?? {},
+          config: spec.config ?? {},
+        })),
+      ),
+    )
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()
@@ -253,12 +260,7 @@ describe('updateStepPositions endStepId repair', () => {
     vi.restoreAllMocks()
 
     owner = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
-      req: null,
-      currentUser: owner,
-      res: null,
-      isAdminOperation: false,
-    } as unknown as Context
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Reorder Flow',

@@ -1,5 +1,6 @@
 import type { S3Client } from '@aws-sdk/client-s3'
 import { ListObjectsV2Command } from '@aws-sdk/client-s3'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import { S3_PREFIX_EXECUTIONS } from '../build-s3-key'
@@ -10,7 +11,7 @@ const baseOpts = { bucket: 'plumber-archive-executions-test' }
 const makeMockS3 = (pages: { keys: string[]; hasMore: boolean }[]) => {
   let pageIdx = 0
 
-  return {
+  return fromPartial<S3Client>({
     send: vi.fn().mockImplementation(() => {
       const page = pages[pageIdx++]
 
@@ -19,7 +20,7 @@ const makeMockS3 = (pages: { keys: string[]; hasMore: boolean }[]) => {
         NextContinuationToken: page.hasMore ? `token-${pageIdx}` : undefined,
       })
     }),
-  } as unknown as S3Client
+  })
 }
 
 describe(listArchivedExecutions, () => {

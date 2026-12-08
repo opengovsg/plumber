@@ -1,7 +1,8 @@
 import { Text } from '@chakra-ui/react'
 import type { InfoboxProps } from '@opengovsg/design-system-react'
-import type { IExecutionStep, IJSONObject, IStep } from '@plumber/types'
+import type { IExecutionStep, IJSONObject } from '@plumber/types'
 
+import type { EditorStep } from '@/graphql/editor-flow'
 import type { Variable } from '@/helpers/variables'
 
 import type { VariableInfoMap } from '../RichTextEditor/utils'
@@ -61,7 +62,7 @@ const getInputSource = (data: unknown): InputSource | null => {
 // and users were shown the EmptyFlowStepHeader to "add" a new step.
 // it should already be handled by the ErrorFlowStepHeader, but just in case
 export const isSameAppAndAppKey = (
-  step: IStep,
+  step: EditorStep,
   executionStep: IExecutionStep | null,
 ): boolean => {
   if (!executionStep) {
@@ -432,7 +433,7 @@ const getForEachIterationCount = (
 
 export const getForEachDataMessage = (
   testExecutionSteps: IExecutionStep[],
-  step: IStep,
+  step: EditorStep,
 ): string => {
   const numberOfItems = getForEachIterationCount(testExecutionSteps, step.id)
 

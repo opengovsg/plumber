@@ -44,6 +44,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
     allApps,
     onDrawerOpen,
     setCurrentStepId,
+    flow,
     flowId,
   } = useContext(EditorContext)
 
@@ -159,7 +160,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
             app.key === TOOLBOX_APP_KEY &&
             triggerOrAction.key === TOOLBOX_ACTIONS.IfThen
           ) {
-            const ifThen = await initializeIfThenV2(step)
+            const ifThen = await initializeIfThenV2(step, flow.updatedAt)
             newStepId = ifThen.id
           } else {
             const updatedStep = await onUpdateStep({
@@ -189,6 +190,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
     },
     [
       fetchAppConnections,
+      flow.updatedAt,
       flowId,
       patchModalState,
       prevStep,

@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Transaction } from 'objection'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -22,7 +23,7 @@ const input = {
 } as const
 
 const fakeTransaction = (executionPromise: Promise<unknown>): Transaction =>
-  ({ executionPromise }) as unknown as Transaction
+  fromPartial<Transaction>({ executionPromise })
 
 beforeEach(() => {
   vi.mocked(captureServerEvent).mockClear()

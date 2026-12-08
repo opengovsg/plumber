@@ -32,7 +32,7 @@ export const captureFlowStatusChange = ({
 
   const properties = {
     owner_user_id: flow.userId,
-    flow_created_at: flow.createdAt,
+    flow_created_at: flow.createdAt.toISOString(),
     source,
   }
 

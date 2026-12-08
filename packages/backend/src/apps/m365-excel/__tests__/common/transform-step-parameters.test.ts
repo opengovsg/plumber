@@ -1,4 +1,5 @@
 import type { IJSONObject } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import { stepTransformer } from '../../common/transform-step-parameters'
@@ -291,13 +292,13 @@ describe('transformStepParameters', () => {
     it('handles undefined filters by falling back to old params', () => {
       const result = transformStepParameters(
         'getTableRow',
-        {
+        fromPartial<IJSONObject>({
           fileId: 'file123',
           tableId: 'table456',
           lookupColumn: 'Email',
           lookupValue: 'test@example.com',
           filters: undefined,
-        } as unknown as IJSONObject,
+        }),
         1,
       )
 

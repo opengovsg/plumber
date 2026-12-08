@@ -1,4 +1,5 @@
 import type { IExecutionStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -30,7 +31,7 @@ const DELETED_CHILD_FIELD_KEY = `childrenbirthrecords_${DELETED_FIELD_ID}_childn
 const createExecutionStep = (
   metadata: IExecutionStep['metadata'],
 ): IExecutionStep =>
-  ({
+  fromPartial<IExecutionStep>({
     stepId: 'test-step-id',
     metadata,
     dataOut: {
@@ -69,7 +70,7 @@ const createExecutionStep = (
       submissionId: 'sub-123',
       formId: 'form-123',
     },
-  }) as unknown as IExecutionStep
+  })
 
 describe('getDataOutMetadata - deleted questions', () => {
   beforeEach(() => {

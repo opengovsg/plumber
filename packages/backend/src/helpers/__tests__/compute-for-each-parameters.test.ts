@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import type { IExecutionStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -20,7 +21,7 @@ const randomForEachStepId = randomUUID()
 const randomAction1StepId = randomUUID()
 const randomAction2StepId = randomUUID()
 
-const mockTriggerExecutionStep = {
+const mockTriggerExecutionStep = fromPartial<IExecutionStep>({
   stepId: triggerId,
   appKey: 'test-app',
   key: 'test-action',
@@ -45,9 +46,9 @@ const mockTriggerExecutionStep = {
       ],
     },
   },
-} as unknown as IExecutionStep
+})
 
-const mockForEachCheckboxExecutionStep = {
+const mockForEachCheckboxExecutionStep = fromPartial<IExecutionStep>({
   stepId: randomForEachStepId,
   appKey: TOOLBOX_APP_KEY,
   key: TOOLBOX_ACTIONS.FOR_EACH,
@@ -58,9 +59,9 @@ const mockForEachCheckboxExecutionStep = {
     iterations: 4,
     inputSource: 'checkbox',
   },
-} as unknown as IExecutionStep
+})
 
-const mockForEachTableExecutionStep = {
+const mockForEachTableExecutionStep = fromPartial<IExecutionStep>({
   stepId: randomForEachStepId,
   appKey: TOOLBOX_APP_KEY,
   key: TOOLBOX_ACTIONS.FOR_EACH,
@@ -184,9 +185,9 @@ const mockForEachTableExecutionStep = {
     iterations: 4,
     inputSource: 'tiles',
   },
-} as unknown as IExecutionStep
+})
 
-const mockExecutionStepsAfterForEach = [
+const mockExecutionStepsAfterForEach = fromPartial<IExecutionStep[]>([
   {
     stepId: randomAction1StepId,
     appKey: 'test-app',
@@ -243,7 +244,7 @@ const mockExecutionStepsAfterForEach = [
     },
     metadata: { iteration: 3 },
   },
-] as unknown as IExecutionStep[]
+])
 
 const mockExecutionStepsCheckbox: IExecutionStep[] = [
   mockTriggerExecutionStep,
@@ -257,7 +258,7 @@ const mockExecutionStepsTable: IExecutionStep[] = [
   ...mockExecutionStepsAfterForEach,
 ]
 
-const mockFlow = {
+const mockFlow = fromPartial<Flow>({
   steps: [
     {
       id: triggerId,
@@ -288,11 +289,11 @@ const mockFlow = {
       config: {},
     },
   ],
-} as unknown as Flow
+})
 
 describe(getStepContext, () => {
   it('should return correct context when no for-each step exists', () => {
-    const flowWithoutForEach = {
+    const flowWithoutForEach = fromPartial<Flow>({
       steps: [
         {
           id: triggerId,
@@ -302,7 +303,7 @@ describe(getStepContext, () => {
           config: {},
         },
       ],
-    } as unknown as Flow
+    })
 
     const context = getStepContext(
       flowWithoutForEach,
@@ -378,7 +379,7 @@ describe(getStepContext, () => {
     const rejectStep2Id = randomUUID()
 
     // Flow: approve for-each(1) → approve(2) → approve(3) → reject for-each(4) → reject(5) → reject(6)
-    const mockMrfFlow = {
+    const mockMrfFlow = fromPartial<Flow>({
       steps: [
         {
           id: mrfStepId,
@@ -423,7 +424,7 @@ describe(getStepContext, () => {
           config: { approval: { branch: 'reject', stepId: 'mrf1' } },
         },
       ],
-    } as unknown as Flow
+    })
 
     it('last approval-branch step is isLastStep, not the rejection-branch steps that follow', () => {
       const approveStep2 = mockMrfFlow.steps[2]
@@ -456,9 +457,9 @@ describe(getStepContext, () => {
     })
 
     it('rejection-branch step returns forEachStepPosition -1 when no rejection for-each exists', () => {
-      const flowWithOnlyApproveForEach = {
+      const flowWithOnlyApproveForEach = fromPartial<Flow>({
         steps: mockMrfFlow.steps.filter((s) => s.id !== rejectForEachStepId),
-      } as unknown as Flow
+      })
 
       const rejectStep1 = mockMrfFlow.steps[4]
       const context = getStepContext(flowWithOnlyApproveForEach, rejectStep1)

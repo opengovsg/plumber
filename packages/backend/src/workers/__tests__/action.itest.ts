@@ -1,6 +1,7 @@
 import type { IActionJobData } from '@plumber/types'
 import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import type { JobPro } from '@taskforcesh/bullmq-pro'
+import { fromAny } from '@total-typescript/shoehorn'
 import {
   afterAll,
   afterEach,
@@ -9,9 +10,9 @@ import {
   describe,
   expect,
   it,
-  type MockInstance,
   vi,
 } from 'vitest'
+import type { MockInstance } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
 import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
@@ -445,7 +446,7 @@ describe('Action worker', () => {
 
       const jobFailed = new Promise<void>((resolve) => {
         mainActionWorker.on('failed', async (job) => {
-          failedJob = job as unknown as JobPro<IActionJobData>
+          failedJob = fromAny(job)
           resolve()
         })
       })

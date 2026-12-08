@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock(import('@ai-sdk/mcp'), () => ({
@@ -35,7 +36,7 @@ describe(connectGitbookMcp, () => {
     )
 
     vi.mocked(experimental_createMCPClient).mockResolvedValue(
-      client as unknown as McpClient,
+      fromPartial<McpClient>(client),
     )
 
     await expect(connectGitbookMcp()).resolves.toStrictEqual({
@@ -64,7 +65,7 @@ describe(connectGitbookMcp, () => {
     await assertion
 
     const lateClient = makeClient(() => Promise.resolve({}))
-    connect(lateClient as unknown as McpClient)
+    connect(fromPartial<McpClient>(lateClient))
     await vi.runAllTimersAsync()
 
     expect(lateClient.close).toHaveBeenCalledOnce()
@@ -85,7 +86,7 @@ describe(connectGitbookMcp, () => {
     await assertion
 
     const lateClient = makeClient(() => Promise.reject(new Error('HTTP 504')))
-    connect(lateClient as unknown as McpClient)
+    connect(fromPartial<McpClient>(lateClient))
     await vi.runAllTimersAsync()
 
     expect(lateClient.close).toHaveBeenCalledOnce()
@@ -94,7 +95,7 @@ describe(connectGitbookMcp, () => {
   it('times out and closes the client when listing tools hangs', async () => {
     const client = makeClient(() => new Promise(() => {}))
     vi.mocked(experimental_createMCPClient).mockResolvedValue(
-      client as unknown as McpClient,
+      fromPartial<McpClient>(client),
     )
 
     const result = connectGitbookMcp()
@@ -112,7 +113,7 @@ describe(connectGitbookMcp, () => {
   it('closes the client when listing tools fails', async () => {
     const client = makeClient(() => Promise.reject(new Error('HTTP 504')))
     vi.mocked(experimental_createMCPClient).mockResolvedValue(
-      client as unknown as McpClient,
+      fromPartial<McpClient>(client),
     )
 
     await expect(connectGitbookMcp()).rejects.toThrow('HTTP 504')

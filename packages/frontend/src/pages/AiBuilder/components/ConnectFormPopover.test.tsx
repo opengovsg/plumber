@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 // @vitest-environment jsdom
 import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
@@ -38,16 +39,18 @@ const waitFor = async (
 }
 
 const stubMatchMedia = (): void => {
-  window.matchMedia = ((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia
+  window.matchMedia = fromPartial<typeof window.matchMedia>(
+    (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  )
 }
 
 const renderPopover = async (): Promise<void> => {

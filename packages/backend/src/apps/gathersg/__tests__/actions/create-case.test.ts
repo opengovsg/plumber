@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import logger from '@/helpers/logger'
@@ -42,7 +43,7 @@ describe('create case', () => {
       data: { data: { caseRef: '261007-00001', uuid: 'case-uuid-1' } },
     }))
 
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       app,
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
@@ -59,12 +60,12 @@ describe('create case', () => {
           ],
         },
       },
-      http: {
+      http: fromPartial<IGlobalVariable['http']>({
         get: httpGet,
         post: httpPost,
-      } as unknown as IGlobalVariable['http'],
+      }),
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-    } as unknown as IGlobalVariable
+    })
   })
 
   it('creates a case', async () => {

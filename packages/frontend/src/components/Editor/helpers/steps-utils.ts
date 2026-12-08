@@ -1,5 +1,4 @@
-import type { IStep } from '@plumber/types'
-
+import type { EditorStep } from '@/graphql/editor-flow'
 import { FORMSG_APP_KEY, MRF_ACTION_KEY } from '@/helpers/formsg'
 import { isIfThenStep } from '@/helpers/toolbox'
 
@@ -10,7 +9,7 @@ export type StepsListItem = SingleStep | IfThenBlock | ForEachBlock
 
 export interface SingleStep {
   type: 'step'
-  step: IStep
+  step: EditorStep
 }
 
 /**
@@ -29,10 +28,10 @@ export interface SingleStep {
  */
 export interface IfThenBlock {
   type: 'ifThenBlock'
-  ifThenStep: IStep
-  children: IStep[]
+  ifThenStep: EditorStep
+  children: EditorStep[]
   endStepId: string
-  endStep: IStep
+  endStep: EditorStep
   isExplicit: boolean
   isDangling: boolean
 }
@@ -43,7 +42,7 @@ export interface IfThenBlock {
  */
 export interface ForEachBlock {
   type: 'forEachBlock'
-  forEachStep: IStep
+  forEachStep: EditorStep
   children: StepsListItem[]
 }
 
@@ -52,7 +51,7 @@ export interface ForEachBlock {
  * the flow editor and the backend do. Nesting never shipped for if-then V2
  * blocks, so this is inert defense.
  */
-const parseDepth = (step: IStep): number => {
+const parseDepth = (step: EditorStep): number => {
   const depth = Number.parseInt(step.parameters?.depth as string)
 
   return isNaN(depth) ? 0 : depth
@@ -63,10 +62,10 @@ const parseDepth = (step: IStep): number => {
  * ever written for rejection branches, so its `stepId` identifies the branch
  * on its own.
  */
-const getRejectionBranchId = (step: IStep): string | null =>
+const getRejectionBranchId = (step: EditorStep): string | null =>
   step.config?.approval?.stepId ?? null
 
-const isMrfSubmissionStep = (step: IStep): boolean =>
+const isMrfSubmissionStep = (step: EditorStep): boolean =>
   step.appKey === FORMSG_APP_KEY && step.key === MRF_ACTION_KEY
 
 /**
@@ -79,9 +78,9 @@ const isMrfSubmissionStep = (step: IStep): boolean =>
  * `flow.steps`. The region clamp is what makes both agree.
  */
 export const deriveIfThenV1EndStep = (
-  actionSteps: IStep[],
-  ifThenStep: IStep,
-): IStep => {
+  actionSteps: EditorStep[],
+  ifThenStep: EditorStep,
+): EditorStep => {
   const startIndex = actionSteps.findIndex((step) => step.id === ifThenStep.id)
   const currDepth = parseDepth(ifThenStep)
 
@@ -114,10 +113,10 @@ export const deriveIfThenV1EndStep = (
  * confinement check reasons about the same extent the block renders.
  */
 const resolveBlockEndStep = (
-  flowSteps: IStep[],
-  ifThenStep: IStep,
+  flowSteps: EditorStep[],
+  ifThenStep: EditorStep,
   startIndex: number,
-): IStep => {
+): EditorStep => {
   const markerId = ifThenStep.config?.endStepId
 
   if (markerId != null) {
@@ -141,8 +140,8 @@ const resolveBlockEndStep = (
  * full-flow range.
  */
 export const isIfThenBlockRegionConfined = (
-  flowSteps: IStep[],
-  ifThenStep: IStep,
+  flowSteps: EditorStep[],
+  ifThenStep: EditorStep,
 ): boolean => {
   const startIndex = flowSteps.findIndex((step) => step.id === ifThenStep.id)
 
@@ -173,7 +172,7 @@ export const isIfThenBlockRegionConfined = (
  * later steps (`groupsLaterSteps`): if-then and for-each today.
  */
 export const buildStepsList = (
-  actionSteps: IStep[],
+  actionSteps: EditorStep[],
   groupingActions: Set<string>,
 ): StepsListItem[] => {
   const items: StepsListItem[] = []
@@ -219,7 +218,7 @@ export const buildStepsList = (
  * missing.)
  */
 const buildIfThenBlock = (
-  actionSteps: IStep[],
+  actionSteps: EditorStep[],
   startIndex: number,
 ): { item: IfThenBlock; nextIndex: number } => {
   const ifThenStep = actionSteps[startIndex]
@@ -270,8 +269,8 @@ const buildIfThenBlock = (
 }
 
 const getIfThenV1EndIndex = (
-  actionSteps: IStep[],
-  ifThenStep: IStep,
+  actionSteps: EditorStep[],
+  ifThenStep: EditorStep,
 ): number => {
   const endStep = deriveIfThenV1EndStep(actionSteps, ifThenStep)
 
@@ -284,8 +283,8 @@ const getIfThenV1EndIndex = (
  * bodies so a step inside an if-then nested under a for-each still counts.
  */
 export const isStepInsideIfThenBlock = (
-  step: IStep,
-  actionSteps: IStep[],
+  step: EditorStep,
+  actionSteps: EditorStep[],
   groupingActions: Set<string>,
 ): boolean => {
   const isInIfThenBlock = (items: StepsListItem[]): boolean =>
@@ -312,7 +311,7 @@ export const isStepInsideIfThenBlock = (
  * Takes the full `flow.steps`, not the MRF-filtered display list: a block on
  * an approval branch that is not on screen must still block publish.
  */
-export const hasEmptyIfThenV2Block = (flowSteps: IStep[]): boolean =>
+export const hasEmptyIfThenV2Block = (flowSteps: EditorStep[]): boolean =>
   flowSteps.some(
     (step) => isIfThenStep(step) && step.config?.endStepId === step.id,
   )
@@ -322,8 +321,8 @@ export const hasEmptyIfThenV2Block = (flowSteps: IStep[]): boolean =>
  * for-each step itself is not "inside" its own body.
  */
 export const isStepInsideForEachBody = (
-  step: IStep,
-  actionSteps: IStep[],
+  step: EditorStep,
+  actionSteps: EditorStep[],
   groupingActions: Set<string>,
 ): boolean => {
   const bodyContainsStep = (items: StepsListItem[]): boolean =>
@@ -357,7 +356,7 @@ export const isStepInsideForEachBody = (
  * omits both fields together, for exactly this case, so a step is never
  * mid-configuration with just one of them unset.
  */
-export const isBlankPlaceholderStep = (step: IStep): boolean =>
+export const isBlankPlaceholderStep = (step: EditorStep): boolean =>
   !step.appKey && !step.key
 
 /**
@@ -373,7 +372,7 @@ export const isBlankPlaceholderStep = (step: IStep): boolean =>
  * buildStepsList expects. Callers add the trigger's id back themselves.
  */
 export const getEligibleVariableStepIds = (
-  actionSteps: IStep[],
+  actionSteps: EditorStep[],
   groupingActions: Set<string>,
   targetStepId: string,
 ): string[] => {

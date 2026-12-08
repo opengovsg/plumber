@@ -1,20 +1,21 @@
-import type { IStep, IStepApprovalBranch } from '@plumber/types'
+import type { IStepApprovalBranch } from '@plumber/types'
 import { isEqual } from 'lodash'
 import get from 'lodash/get'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 
+import type { EditorStep } from '@/graphql/editor-flow'
 import { FORMSG_APP_KEY, MRF_ACTION_KEY } from '@/helpers/formsg'
 
 import { EditorContext } from './Editor'
 
 interface MrfContextReturnValue {
-  mrfSteps: IStep[]
-  mrfApprovalSteps: IStep[]
+  mrfSteps: EditorStep[]
+  mrfApprovalSteps: EditorStep[]
   approvalBranches: {
     [stepId: string]: IStepApprovalBranch
   }
   setApprovalBranch: (stepId: string, branch: IStepApprovalBranch) => void
-  disabledMrfStepToDisplay: IStep | null
+  disabledMrfStepToDisplay: EditorStep | null
 }
 
 export const MrfContext = createContext<MrfContextReturnValue>({
@@ -30,7 +31,7 @@ interface MrfContextProviderProps {
 }
 
 const generateDefaultApprovalBranches = (
-  mrfApprovalSteps: IStep[],
+  mrfApprovalSteps: EditorStep[],
 ): Record<string, IStepApprovalBranch> =>
   mrfApprovalSteps.reduce(
     (acc, step) => {
@@ -45,7 +46,7 @@ export const MrfContextProvider = ({ children }: MrfContextProviderProps) => {
   const { flow } = useContext(EditorContext)
 
   const [disabledMrfStepToDisplay, setDisabledMrfStepToDisplay] =
-    useState<IStep | null>(null)
+    useState<EditorStep | null>(null)
 
   const mrfSteps = useMemo(
     () =>

@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import logout from '@/graphql/mutations/logout'
@@ -9,14 +10,14 @@ const mocks = vi.hoisted(() => ({
   deleteAuthCookie: vi.fn(),
 }))
 
-const STUB_CONTEXT = {
+const STUB_CONTEXT = fromPartial<Context>({
   res: {
     clearCookie: vi.fn(),
   },
   req: {
     cookies: { 'plumber.sid': 'stub-token' },
   },
-} as unknown as Context
+})
 
 vi.mock(import('@/helpers/auth'), () => ({
   getParsedAuthCookie: mocks.getParsedAuthCookie,

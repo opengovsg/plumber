@@ -1,6 +1,7 @@
 import https from 'node:https'
 import { Writable } from 'node:stream'
 
+import { fromAny } from '@total-typescript/shoehorn'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as winston from 'winston'
 
@@ -80,7 +81,7 @@ const injectTraceContext = <T extends object>(
   })
 
 describe(redactSecrets, () => {
-  const globalAgent = https.globalAgent as unknown as Record<string, unknown>
+  const globalAgent: Record<string, unknown> = fromAny(https.globalAgent)
   const originalSockets = globalAgent.sockets
 
   afterEach(() => {

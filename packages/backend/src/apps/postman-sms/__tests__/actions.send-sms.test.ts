@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { AxiosPromise } from 'axios'
 import { Settings as LuxonSettings } from 'luxon'
 import {
@@ -10,7 +11,6 @@ import {
   it,
   vi,
 } from 'vitest'
-import z from 'zod'
 
 import createHttpClient from '@/helpers/http-client'
 
@@ -35,10 +35,12 @@ const mocks = vi.hoisted(() => ({
   })),
   setActionItem: vi.fn(),
   logError: vi.fn(),
-  authDataParseResult: vi.fn(() => ({
+  authDataParseResult: vi.fn<
+    (typeof import('../auth/schema'))['authDataSchema']['safeParse']
+  >(() => ({
     success: true,
     data: {
-      env: 'test',
+      screenName: 'test-connection',
       campaignId: 'test-campaign',
       apiKey: 'test-api-key',
     },
@@ -88,7 +90,7 @@ describe('Send SMS Action', () => {
       requestErrorHandler: undefined,
     })
 
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       app: {
         name: 'postman-sms',
       },
@@ -103,7 +105,7 @@ describe('Send SMS Action', () => {
       },
       http,
       setActionItem: mocks.setActionItem,
-    } as unknown as IGlobalVariable
+    })
   })
 
   beforeEach(() => {
@@ -120,7 +122,7 @@ describe('Send SMS Action', () => {
     mocks.authDataParseResult.mockReturnValue({
       success: true,
       data: {
-        env: 'test',
+        screenName: 'test-connection',
         campaignId: 'my-campaign-id',
         apiKey: 'test-key',
       },
@@ -191,17 +193,11 @@ describe('Send SMS Action', () => {
   it('throws an internal StepError for malformed connection data', async () => {
     $.step.parameters.recipient = '+6512345678'
     $.step.parameters.message = '12345'
-    mocks.authDataParseResult.mockReturnValueOnce({
-      success: false,
-      error: new z.ZodError([
-        {
-          code: 'custom',
-          path: ['campaignId'],
-          message: 'Required',
-          input: undefined,
-        },
-      ]),
-    } as unknown as ReturnType<typeof mocks.authDataParseResult>)
+
+    const { authDataSchema } =
+      await vi.importActual<typeof import('../auth/schema')>('../auth/schema')
+
+    mocks.authDataParseResult.mockReturnValueOnce(authDataSchema.safeParse({}))
     await expect(sendSmsAction.run($)).rejects.toMatchObject({
       name: 'StepError',
       kind: 'internal',

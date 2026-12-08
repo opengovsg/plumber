@@ -185,7 +185,7 @@ describe('table collaborators model', () => {
       it('should restore soft-deleted collaborator with the new role', async () => {
         // Soft delete the editor
         await TableCollaborator.query()
-          .patch({ deletedAt: new Date().toISOString() })
+          .patch({ deletedAt: new Date() })
           .where({ user_id: editor.id, table_id: tableId })
 
         // Verify soft deleted
@@ -217,7 +217,7 @@ describe('table collaborators model', () => {
       it('should restore soft-deleted collaborator with same role', async () => {
         // Soft delete the viewer
         await TableCollaborator.query()
-          .patch({ deletedAt: new Date().toISOString() })
+          .patch({ deletedAt: new Date() })
           .where({ user_id: viewer.id, table_id: tableId })
 
         // Try to add back as viewer (same role)
@@ -241,7 +241,7 @@ describe('table collaborators model', () => {
       it('should restore soft-deleted collaborator with upgraded role', async () => {
         // Soft delete the viewer
         await TableCollaborator.query()
-          .patch({ deletedAt: new Date().toISOString() })
+          .patch({ deletedAt: new Date() })
           .where({ user_id: viewer.id, table_id: tableId })
 
         // Verify soft deleted

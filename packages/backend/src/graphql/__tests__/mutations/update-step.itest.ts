@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { fromPartial } from '@total-typescript/shoehorn'
 import { NotFoundError } from 'objection'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,6 +14,7 @@ import FlowConnections from '@/models/flow-connections'
 import Step from '@/models/step'
 import TableCollaborator from '@/models/table-collaborators'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 import { generateMockCollaborator, generateMockUser } from './flow.mock'
@@ -87,23 +89,26 @@ describe('updateStep mutation', () => {
 
     connection = await createConnection('postman')
 
-    const [, action] = (await testFlow.$relatedQuery('steps').insertAndFetch([
-      {
-        appKey: 'formsg',
-        key: 'newSubmission',
-        type: 'trigger',
-        position: 1,
-        parameters: {},
-      },
-      {
-        appKey: 'postman',
-        key: 'sendTransactionalEmail',
-        type: 'action',
-        position: 2,
-        status: 'completed',
-        parameters: { testParam: 'value' },
-      },
-    ])) as unknown as Step[]
+    const [, action] = fromPartial<Step[]>(
+      await testFlow.$relatedQuery('steps').insertAndFetch([
+        {
+          appKey: 'formsg',
+          key: 'newSubmission',
+          type: 'trigger',
+          position: 1,
+          parameters: {},
+        },
+        {
+          appKey: 'postman',
+          key: 'sendTransactionalEmail',
+          type: 'action',
+          position: 2,
+          status: 'completed',
+          parameters: { testParam: 'value' },
+        },
+      ]),
+    )
+
     step = action
   })
 
@@ -154,7 +159,7 @@ describe('updateStep mutation', () => {
       connection: { id: null },
     })
 
-    expect(await reloadStep()).toMatchObject({
+    await expect(reloadStep()).resolves.toMatchObject({
       key: 'sendMessage',
       appKey: 'telegram-bot',
       connectionId: null,
@@ -253,7 +258,7 @@ describe('updateStep mutation', () => {
 
         await run({ parameters: { updatedParam: 'newValue' } }, user)
 
-        expect(await reloadStep()).toMatchObject({
+        await expect(reloadStep()).resolves.toMatchObject({
           connectionId: connection.id,
           parameters: { updatedParam: 'newValue' },
           status: 'completed',
@@ -294,7 +299,7 @@ describe('updateStep mutation', () => {
     it('transforms parameters and sets latest version when app has a stepTransformer', async () => {
       await runLegacyLookup(1)
 
-      expect(await reloadStep()).toMatchObject({
+      await expect(reloadStep()).resolves.toMatchObject({
         parameters: transformLookupConditionsToFilters(legacyLookup),
         version: 2,
       })
@@ -305,7 +310,7 @@ describe('updateStep mutation', () => {
       // re-transformed even though it uses the legacy shape.
       await runLegacyLookup(2)
 
-      expect(await reloadStep()).toMatchObject({
+      await expect(reloadStep()).resolves.toMatchObject({
         parameters: legacyLookup,
         version: 2,
       })
@@ -418,6 +423,7 @@ describe('updateStep mutation', () => {
         userId: owner.id,
         databaseType: 'pg',
       })
+
       observeFlowConnections()
 
       await run({
@@ -440,6 +446,7 @@ describe('updateStep mutation', () => {
       const tileRoles = await TableCollaborator.query()
         .where({ table_id: table.id })
         .whereIn('user_id', [editor.id, viewer.id])
+
       expect(
         Object.fromEntries(tileRoles.map(({ userId, role }) => [userId, role])),
       ).toStrictEqual({ [editor.id]: 'editor', [viewer.id]: 'viewer' })
@@ -464,16 +471,18 @@ describe('updateStep endStepId config merge', () => {
       parameters?: Record<string, any>
     }[],
   ): Promise<Step[]> =>
-    testFlow.$relatedQuery('steps').insertAndFetch(
-      specs.map((spec, index) => ({
-        key: spec.key ?? undefined,
-        appKey: spec.appKey ?? undefined,
-        type: spec.type,
-        position: index + 1,
-        parameters: spec.parameters ?? {},
-        config: spec.config ?? {},
-      })),
-    ) as unknown as Promise<Step[]>
+    fromPartial<Promise<Step[]>>(
+      testFlow.$relatedQuery('steps').insertAndFetch(
+        specs.map((spec, index) => ({
+          key: spec.key ?? undefined,
+          appKey: spec.appKey ?? undefined,
+          type: spec.type,
+          position: index + 1,
+          parameters: spec.parameters ?? {},
+          config: spec.config ?? {},
+        })),
+      ),
+    )
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()
@@ -482,12 +491,7 @@ describe('updateStep endStepId config merge', () => {
     vi.restoreAllMocks()
 
     owner = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
-      req: null,
-      currentUser: owner,
-      res: null,
-      isAdminOperation: false,
-    } as unknown as Context
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'endStep Update Flow',

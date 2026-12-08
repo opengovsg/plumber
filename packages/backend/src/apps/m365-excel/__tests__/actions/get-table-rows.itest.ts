@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
@@ -50,7 +51,7 @@ describe(getTableRowsAction, () => {
     context = await generateMockContext()
 
     // Setup mock global variable
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       user: context.currentUser,
       flow: {
         id: '123',
@@ -71,7 +72,7 @@ describe(getTableRowsAction, () => {
       http: {
         request: vi.fn<IGlobalVariable['http']['request']>(),
       },
-    } as unknown as IGlobalVariable
+    })
 
     // Simulate the Step model's afterFind hook, which transforms parameters
     // before they reach the action's run function in real execution.

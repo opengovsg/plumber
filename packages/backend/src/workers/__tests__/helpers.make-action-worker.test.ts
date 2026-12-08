@@ -1,4 +1,5 @@
 import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -244,10 +245,9 @@ describe(makeActionWorker, () => {
     }
 
     const getProcessor = () => {
-      const calls = mocks.workerConstructor.mock.calls as unknown as [
-        string,
-        (job: unknown) => Promise<void>,
-      ][]
+      const calls = fromPartial<[string, (job: unknown) => Promise<void>][]>(
+        mocks.workerConstructor.mock.calls,
+      )
 
       return calls.at(-1)![1]
     }

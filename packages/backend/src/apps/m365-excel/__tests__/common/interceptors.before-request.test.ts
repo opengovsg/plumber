@@ -1,6 +1,7 @@
 // Avoid cyclic imports when importing m365ExcelApp
 import '@/apps'
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { AxiosPromise, InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -63,7 +64,7 @@ describe('M365 before request interceptors', () => {
   let http: IHttpClient
 
   beforeEach(() => {
-    const $ = {
+    const $ = fromPartial<IGlobalVariable>({
       auth: {
         data: {
           tenantKey: 'test-tenant',
@@ -78,7 +79,7 @@ describe('M365 before request interceptors', () => {
       execution: {
         id: 'test-exec-id',
       },
-    } as unknown as IGlobalVariable
+    })
 
     http = createHttpClient({
       $,

@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import startSsoLogin from '@/graphql/mutations/start-sso-login'
@@ -32,12 +33,12 @@ vi.mock(import('@/helpers/sso-login'), () => ({
   setSsoLoginCookie: mocks.setSsoLoginCookie,
 }))
 
-const STUB_CONTEXT = {
+const STUB_CONTEXT = fromPartial<Context>({
   res: {
     cookie: vi.fn(),
   },
   req: {},
-} as unknown as Context
+})
 
 describe('Start SSO login', () => {
   afterEach(() => {

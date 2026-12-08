@@ -1,6 +1,7 @@
 import type { IActionJobData, StepErrorKind } from '@plumber/types'
 import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import type { JobPro } from '@taskforcesh/bullmq-pro'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
@@ -46,12 +47,12 @@ vi.mock(import('@/helpers/generate-error-email'), () => ({
   sendErrorEmail: vi.fn(),
 }))
 
-const JOB = {
+const JOB = fromPartial<JobPro<IActionJobData>>({
   id: 'job-1',
   data: { flowId: 'flow-1', executionId: 'execution-1', stepId: 'step-1' },
   attemptsMade: 1,
   attemptsStarted: 1,
-} as unknown as JobPro<IActionJobData>
+})
 
 const makeFailedJobError = (cause?: unknown): UnrecoverableError => {
   const err = new UnrecoverableError('step failed')
@@ -106,7 +107,7 @@ describe('handleFailedJob failure log', () => {
     const lastAttemptJob = { ...JOB, attemptsMade: MAXIMUM_JOB_ATTEMPTS }
 
     await handleFailedJob(
-      lastAttemptJob as unknown as JobPro<IActionJobData>,
+      fromPartial<JobPro<IActionJobData>>(lastAttemptJob),
       stepError,
       'queue',
     )
@@ -150,7 +151,7 @@ describe('handleFailedJob failure log', () => {
     const lastAttemptJob = { ...JOB, attemptsMade: MAXIMUM_JOB_ATTEMPTS }
 
     await handleFailedJob(
-      lastAttemptJob as unknown as JobPro<IActionJobData>,
+      fromPartial<JobPro<IActionJobData>>(lastAttemptJob),
       retriableError,
       'queue',
     )
@@ -178,7 +179,7 @@ describe('handleFailedJob failure log', () => {
     const retriedJob = { ...JOB, attemptsMade: MAXIMUM_JOB_ATTEMPTS - 2 }
 
     await handleFailedJob(
-      retriedJob as unknown as JobPro<IActionJobData>,
+      fromPartial<JobPro<IActionJobData>>(retriedJob),
       new Error('transient'),
       'queue',
     )

@@ -1,5 +1,4 @@
 import { Center, Flex } from '@chakra-ui/react'
-import type { IStep } from '@plumber/types'
 import { useCallback, useContext, useMemo } from 'react'
 
 import { buildStepsList } from '@/components/Editor/helpers/steps-utils'
@@ -15,6 +14,7 @@ import { EditorContext } from '@/contexts/Editor'
 import { MrfContext } from '@/contexts/MrfContext'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
 import { FlowStepGroup } from '@/exports/components'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { extractBranchesWithSteps } from '@/helpers/toolbox'
 import useReorderSteps from '@/hooks/useReorderSteps'
 
@@ -44,7 +44,7 @@ export const StepsList = ({ isNested }: StepsListProps) => {
   )
 
   const handleReorderSteps = useCallback(
-    async (reorderedSteps: IStep[]) => {
+    async (reorderedSteps: EditorStep[]) => {
       const allSteps = flow.steps
 
       const allReorderedSteps = calculateReorderedSteps({

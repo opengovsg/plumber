@@ -1,4 +1,5 @@
 import type { IStep, IStepConfig } from '@plumber/types'
+import { fromAny, fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -23,7 +24,7 @@ vi.mock(import('@/helpers/logger'), () => ({
 import { validateApprovalConfig } from '../validate-approval-config'
 
 const createMockStep = (overrides: Partial<IStep> = {}): IStep =>
-  ({
+  fromPartial<IStep>({
     id: 'step-id',
     flowId: 'flow-id',
     type: 'action',
@@ -33,7 +34,7 @@ const createMockStep = (overrides: Partial<IStep> = {}): IStep =>
     parameters: {},
     config: {},
     ...overrides,
-  }) as unknown as IStep
+  })
 
 describe(validateApprovalConfig, () => {
   beforeEach(() => {
@@ -44,7 +45,7 @@ describe(validateApprovalConfig, () => {
     it('should return valid with position 1 when prevStep is null', async () => {
       const result = await validateApprovalConfig(
         {} as IStepConfig,
-        null as unknown as IStep,
+        fromAny(null),
       )
 
       expect(result).toStrictEqual({

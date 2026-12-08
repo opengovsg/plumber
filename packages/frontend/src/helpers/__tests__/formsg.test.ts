@@ -1,6 +1,6 @@
-import type { IStep } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { EditorStep } from '@/graphql/editor-flow'
 import {
   dismissMrfApprovalHint,
   filterStepsByApprovalBranch,
@@ -10,6 +10,7 @@ import {
   shouldWarnMrfOnlyContinueIf,
 } from '@/helpers/formsg'
 import * as storage from '@/helpers/storage'
+import { buildEditorStep } from '@/test/build-editor-step'
 
 describe('MRF approval hint dismissal', () => {
   let store: Record<string, string>
@@ -42,23 +43,23 @@ describe('MRF approval hint dismissal', () => {
 })
 
 describe(shouldWarnMrfOnlyContinueIf, () => {
-  const onlyContinueIfStep = {
+  const onlyContinueIfStep = buildEditorStep({
     id: 'oci',
     appKey: 'toolbox',
     key: 'onlyContinueIf',
     position: 3,
-  } as IStep
+  })
 
   const subtriggerAt = (position: number) =>
-    ({
+    buildEditorStep({
       id: `mrf-${position}`,
       appKey: 'formsg',
       key: 'mrfSubmission',
       position,
-    }) as IStep
+    })
 
   it('is false when the step is not "Only continue if"', () => {
-    const step = { ...onlyContinueIfStep, key: 'ifThen' } as IStep
+    const step = { ...onlyContinueIfStep, key: 'ifThen' }
     expect(
       shouldWarnMrfOnlyContinueIf({ step, mrfSteps: [subtriggerAt(5)] }),
     ).toBe(false)
@@ -90,13 +91,13 @@ describe(shouldWarnMrfOnlyContinueIf, () => {
 })
 
 describe(isMrfApprovalStep, () => {
-  const mrfStep = (parameters: IStep['parameters']) =>
-    ({
+  const mrfStep = (parameters: EditorStep['parameters']) =>
+    buildEditorStep({
       id: 'mrf',
       appKey: 'formsg',
       key: 'mrfSubmission',
       parameters,
-    }) as IStep
+    })
 
   it('is true for an MRF step with an approval field', () => {
     expect(
@@ -110,23 +111,25 @@ describe(isMrfApprovalStep, () => {
 
   it('is false for a step from another app', () => {
     expect(
-      isMrfApprovalStep({
-        id: 'x',
-        appKey: 'postman',
-        key: 'sendTransactionalEmail',
-        type: 'action',
-        position: 2,
-        parameters: { mrf: { approvalField: 'field-1' } },
-      } as unknown as IStep),
+      isMrfApprovalStep(
+        buildEditorStep({
+          id: 'x',
+          appKey: 'postman',
+          key: 'sendTransactionalEmail',
+          type: 'action',
+          position: 2,
+          parameters: { mrf: { approvalField: 'field-1' } },
+        }),
+      ),
     ).toBe(false)
   })
 })
 
 describe(filterStepsByApprovalBranch, () => {
-  const plain = (id: string) => ({ id, config: {} }) as IStep
+  const plain = (id: string) => buildEditorStep({ id })
 
   const rejectOf = (id: string, stepId: string) =>
-    ({ id, config: { approval: { branch: 'reject', stepId } } }) as IStep
+    buildEditorStep({ id, config: { approval: { branch: 'reject', stepId } } })
 
   const steps = [
     plain('trigger'),
@@ -135,7 +138,7 @@ describe(filterStepsByApprovalBranch, () => {
     rejectOf('rejected-email', 'approval'),
   ]
 
-  const ids = (list: IStep[]) => list.map((step) => step.id)
+  const ids = (list: EditorStep[]) => list.map((step) => step.id)
 
   it('hides the reject path when the approval step is on "approve"', () => {
     expect(
