@@ -52,7 +52,7 @@ test.describe.serial('Trigger FormSG', () => {
 
     // choose empty trigger step to pop open modal
     await page
-      .locator('p:has-text("Choose how your workflow starts")')
+      .locator('p:has-text("Choose how you want your workflow to start")')
       .click({ force: true }) // NOTE: set force to true as the element is pulsing
 
     // choose app and connection to FormSG
@@ -188,8 +188,8 @@ test.describe.serial('Trigger FormSG', () => {
   test('Can be published', async () => {
     const portal = page.locator('div[class="chakra-portal"]') // should only have one
 
-    // add an action step and select email by postman
-    await page.getByRole('button', { name: 'Add Step', exact: true }).click()
+    // choose empty action step and select email by postman
+    await page.locator('div[data-test="flow-step"]').nth(1).click()
     await chooseActionApp(portal, 'Send a message', 'Email by Postman')
 
     const subjectFormField = sideDrawer.locator(

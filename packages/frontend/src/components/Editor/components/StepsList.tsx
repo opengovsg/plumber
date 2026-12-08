@@ -16,6 +16,7 @@ import { MrfContext } from '@/contexts/MrfContext'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
 import { FlowStepGroup } from '@/exports/components'
 import { extractBranchesWithSteps } from '@/helpers/toolbox'
+import { useIsTriggerFirstPipe } from '@/hooks/useIsTriggerFirstPipe'
 import useReorderSteps from '@/hooks/useReorderSteps'
 
 import { EDITOR_RIGHT_DRAWER_WIDTH } from '../constants'
@@ -33,7 +34,11 @@ export function StepsList({ isNested }: StepsListProps) {
     groupingActions,
     actionStepsToDisplay,
   } = useContext(StepsToDisplayContext)
-  const { flow, isDrawerOpen, isMobile, readOnly } = useContext(EditorContext)
+  const { flow, isDrawerOpen, isMobile, readOnly, isEmptyPipe } =
+    useContext(EditorContext)
+  const isTriggerFirstPipe = useIsTriggerFirstPipe(
+    isEmptyPipe && !readOnly && !isNested,
+  )
   const { mrfSteps, mrfApprovalSteps, approvalBranches } =
     useContext(MrfContext)
 
@@ -118,7 +123,11 @@ export function StepsList({ isNested }: StepsListProps) {
   const hasExactlyOneEmptyActionStep =
     actionStepsToDisplay.length === 1 && !actionStepsToDisplay[0].appKey
   // Kept for backwards compatibility with pipes created with an empty step.
-  const shouldDisableTriggerAddButton = hasExactlyOneEmptyActionStep
+  // A full-size empty action card drew new users away from setting the
+  // trigger first, so the trigger-first arm shows only the + button.
+  const shouldShowEmptyAction = !isTriggerFirstPipe && hasNoActionSteps
+  const shouldDisableTriggerAddButton =
+    hasExactlyOneEmptyActionStep || shouldShowEmptyAction
 
   // A for-each swallows every later step, so it stays outside the
   // reorderable set and is always last.
@@ -162,9 +171,7 @@ export function StepsList({ isNested }: StepsListProps) {
           addButtonProps={{
             isHidden: readOnly,
             isDisabled: shouldDisableTriggerAddButton,
-            // A full-size empty action card drew new users away from setting
-            // the trigger first, so only the + button invites the next step.
-            showEmptyAction: false,
+            showEmptyAction: shouldShowEmptyAction,
           }}
         />
       )}

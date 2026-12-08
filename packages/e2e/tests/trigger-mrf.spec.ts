@@ -98,7 +98,7 @@ test.describe.serial('MRF Pipe Setup', () => {
 
     // choose empty trigger step to pop open modal
     await page
-      .locator('p:has-text("Choose how your workflow starts")')
+      .locator('p:has-text("Choose how you want your workflow to start")')
       .click({ force: true }) // NOTE: set force to true as the element is pulsing
 
     // choose app and connection to FormSG

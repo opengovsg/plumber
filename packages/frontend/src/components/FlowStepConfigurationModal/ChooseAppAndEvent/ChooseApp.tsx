@@ -30,6 +30,7 @@ import { getAppFlag } from '@/config/flags'
 import * as URLS from '@/config/urls'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import { TOOLBOX_APP_KEY } from '@/helpers/toolbox'
+import { useIsTriggerFirstPipe } from '@/hooks/useIsTriggerFirstPipe'
 
 import {
   FlowStepConfigurationContext,
@@ -61,6 +62,7 @@ export default function ChooseApp(props: ChooseAppProps) {
   const { apps, onSelectAppEvent } = props
   const posthog = usePostHog()
   const { getFlagValue } = useContext(LaunchDarklyContext)
+  const isTriggerFirstPipe = useIsTriggerFirstPipe()
   const {
     modalState,
     patchModalState,
@@ -273,7 +275,9 @@ export default function ChooseApp(props: ChooseAppProps) {
         >
           <Text textStyle="h3-semibold" fontWeight="bold">
             {isTrigger
-              ? 'Choose how your workflow starts'
+              ? isTriggerFirstPipe
+                ? 'Choose how your workflow starts'
+                : 'Choose how you want your workflow to start'
               : 'What happens next?'}
           </Text>
 
