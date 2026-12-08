@@ -57,8 +57,8 @@ export const processData = (
       dataRows: dataOut.data.rows,
       columns: processColumns(dataOut.data.columns),
     }
-  } catch (error) {
-    console.error('Failed to validate execution step data:', error)
+  } catch {
+    console.error('Failed to validate execution step data')
     return {
       rowsFound: '0',
       dataRows: [],
