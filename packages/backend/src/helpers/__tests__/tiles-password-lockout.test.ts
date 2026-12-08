@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   consume: vi.fn(),
   deleteKey: vi.fn(),
+  get: vi.fn(),
 }))
 
 vi.mock('@/config/redis', () => ({
@@ -23,6 +24,7 @@ vi.mock('rate-limiter-flexible', async (importOriginal) => {
     RateLimiterRedis: class {
       consume = mocks.consume
       delete = mocks.deleteKey
+      get = mocks.get
     },
   }
 })
@@ -31,8 +33,10 @@ import BaseError from '@/errors/base'
 import { RateLimitedError } from '@/errors/graphql-errors/rate-limited'
 
 import {
+  assertTilePasswordNotBlocked,
   clearTilePasswordAttempts,
   consumeTilePasswordAttempt,
+  MAX_FAILED_ATTEMPTS,
 } from '../tiles-password-lockout'
 
 const TABLE_ID = 'table-1'
@@ -81,6 +85,47 @@ describe('tiles password lockout', () => {
       await expect(
         consumeTilePasswordAttempt(TABLE_ID, CLIENT_IP),
       ).rejects.not.toThrow(RateLimitedError)
+    })
+  })
+
+  describe('assertTilePasswordNotBlocked', () => {
+    it('allows a caller with no recorded attempts', async () => {
+      mocks.get.mockResolvedValue(null)
+
+      await expect(
+        assertTilePasswordNotBlocked(TABLE_ID, CLIENT_IP),
+      ).resolves.toBeUndefined()
+      expect(mocks.get).toHaveBeenCalledWith(`${TABLE_ID}:${CLIENT_IP}`)
+    })
+
+    it('allows a caller who has spent the allowance but is not yet blocked', async () => {
+      // The next consume must run, because it is what starts the block.
+      mocks.get.mockResolvedValue(
+        new RateLimiterRes(0, 60_000, MAX_FAILED_ATTEMPTS),
+      )
+
+      await expect(
+        assertTilePasswordNotBlocked(TABLE_ID, CLIENT_IP),
+      ).resolves.toBeUndefined()
+    })
+
+    it('refuses a blocked caller without charging', async () => {
+      mocks.get.mockResolvedValue(
+        new RateLimiterRes(0, 600_000, MAX_FAILED_ATTEMPTS + 1),
+      )
+
+      await expect(
+        assertTilePasswordNotBlocked(TABLE_ID, CLIENT_IP),
+      ).rejects.toThrow(RateLimitedError)
+      expect(mocks.consume).not.toHaveBeenCalled()
+    })
+
+    it('fails closed when the counter cannot be read', async () => {
+      mocks.get.mockRejectedValue(new Error('Redis connection is not ready'))
+
+      await expect(
+        assertTilePasswordNotBlocked(TABLE_ID, CLIENT_IP),
+      ).rejects.toThrow(BaseError)
     })
   })
 
