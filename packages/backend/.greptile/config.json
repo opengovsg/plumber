@@ -1,0 +1,130 @@
+{
+  "instructions": "The backend is an Express and Apollo GraphQL server plus BullMQ workers, using Knex and Objection on Postgres, DynamoDB and Redis. The web server (src/server.ts) and the worker process (src/worker.ts) deploy separately and share most code.",
+  "rules": [
+    {
+      "id": "no-axios-error-leak",
+      "rule": "Never re-throw or log an axios error. It carries the request URL, headers and response body, which can hold credentials. Convert it to a new Error naming only the HTTP status code and error.message. Do not attach the original as cause.",
+      "severity": "high"
+    },
+    {
+      "id": "no-hard-delete-users-flows",
+      "rule": "Never hard-delete rows from the users or flows tables. Soft-delete with .delete(). Flag migrations that add a foreign key which would cascade a hard delete of these rows.",
+      "severity": "high"
+    },
+    {
+      "id": "worker-imports",
+      "rule": "Only src/worker.ts may import the src/workers/* entry points. Flag imports of them from server code or shared modules.",
+      "scope": ["src/**"],
+      "severity": "high"
+    },
+    {
+      "id": "error-families",
+      "rule": "The backend has three error families: BaseError (errors/base.ts), StepError (errors/step.ts) and UserFacingError (errors/user-facing-error.ts). Flag any new error base class outside these families. Classes in errors/graphql-errors/ extending GraphQLError are allowed.",
+      "scope": ["src/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "step-error-entry-point",
+      "rule": "Throw StepError only from a step's entry point, such as an action's run or runBatch. Shared helpers return a typed result or throw a non-StepError instead. Outside a step, user-visible failures in GraphQL resolvers and REST endpoints throw UserFacingError.",
+      "scope": ["src/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "step-error-kind",
+      "rule": "Every StepError and RetriableError needs an explicit kind chosen by the thrower: config, third-party or internal. Never derive kind later from messages or status codes. Choose config only with high confidence, and require a unit test at every config site. Rate limits (429) and unexpected response formats are internal. 5xx and network errors are third-party. In custom-api, every failure is config unless it is clearly a Plumber bug.",
+      "scope": ["src/**"],
+      "severity": "high"
+    },
+    {
+      "id": "library-error-boundary",
+      "rule": "Use library error types (Apollo/GraphQL, BullMQ, Zod, Objection) only at that library's boundary: when the library needs them to change behavior, such as UnrecoverableError, or when the library creates them itself.",
+      "scope": ["src/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "prefer-rest-endpoints",
+      "rule": "Prefer new REST endpoints over new root GraphQL query or mutation fields when exposing new functionality.",
+      "scope": ["src/graphql/**"],
+      "severity": "low"
+    },
+    {
+      "id": "test-file-naming",
+      "rule": "*.test.ts files are unit tests and must not touch a real database. *.itest.ts files are integration tests that use real Postgres, Redis or DynamoDB via testcontainers. Flag a unit test that connects to a database, or an integration test named *.test.ts.",
+      "scope": ["src/**/*.test.ts", "src/**/*.itest.ts"],
+      "severity": "medium"
+    },
+    {
+      "id": "itest-mock-hygiene",
+      "rule": "In integration tests, restore every vi.spyOn in afterEach, since unrestored spies leak into later files in the shared module graph. Keep vi.mock, vi.resetModules and vi.stubEnv calls in test files, not shared helpers.",
+      "scope": ["src/**/*.itest.ts", "test/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "app-category-and-catalog",
+      "rule": "A new app with a user-visible action needs a category and must be registered in src/apps/index.ts. Adding, renaming or removing a trigger or action must update packages/backend-analytics/data/action-catalog.csv in the same PR, with resource_parameter filled in.",
+      "scope": ["src/apps/**"],
+      "severity": "high"
+    },
+    {
+      "id": "large-table-index-plan-review",
+      "rule": "When adding, removing or changing indexes on executions or execution_steps, identify existing queries whose plans could change. Require before-and-after plan evidence using production-representative volumes and distributions. Include selective lookups, latest-row queries and queries filtering through joins. If evidence is missing, request it rather than claiming the migration is safe. Do not infer production query plans from the diff alone.",
+      "severity": "high"
+    },
+    {
+      "id": "bounded-execution-history-lookups",
+      "rule": "Flag new or materially changed latest-row queries on execution_steps that can scan global history before finding a selectively filtered row. LIMIT 1 does not bound the work. Require a selective indexed access path or a query structure that restricts candidate executions before reading their steps. Check old matches, missing matches and high-volume steps. Do not flag ordering alone without examining the filters and access path.",
+      "severity": "high"
+    },
+    {
+      "id": "preserve-query-plan-guards",
+      "rule": "Treat changes to intentional query-plan protections as performance-sensitive, not cosmetic refactors. Removing LATERAL dependencies, index-avoiding expressions, casts or candidate bounds requires an alternative protection and representative plan evidence. Functional tests alone do not establish equivalent performance. Preserve the protection's purpose, not necessarily its exact SQL expression.",
+      "severity": "high"
+    },
+    {
+      "id": "database-timeout-containment",
+      "rule": "For new or materially changed request-driven history queries, verify that an effective database-side statement timeout bounds execution. Check inherited connection settings before requesting a local timeout. Do not treat HTTP timeouts, Promise.race or connection acquisition timeouts as query cancellation. Flag changes that remove timeout protection or apply application timeouts to shared migration or administrative sessions.",
+      "severity": "high"
+    },
+    {
+      "id": "execution-query-worst-case-evidence",
+      "rule": "For execution-history query changes, require coverage of no matching row, an old matching row and high-volume steps. For performance claims, require plan evidence with representative data skew. Small integration fixtures and an ANALYZE run alone do not prove production performance.",
+      "severity": "medium"
+    },
+    {
+      "id": "iteration-scoped-execution-context",
+      "rule": "For new or materially changed loop execution-context queries, fetch only outputs visible to the current iteration and required enclosing context. Do not load unrelated outputs from earlier iterations. Apply iteration filtering before materialising large outputs, not afterwards in JavaScript. Identify the changed query and the unrelated outputs it can load.",
+      "severity": "high"
+    },
+    {
+      "id": "execution-context-memory-bound",
+      "rule": "Changes to execution-context queries must not load an execution's entire output history when only a subset is needed. Identify bounds on returned rows and payload bytes. Require regression coverage showing that context size does not grow with unrelated prior iterations. Report a concrete growth path or missing regression coverage, not unchanged architectural limitations.",
+      "severity": "high"
+    },
+    {
+      "id": "resource-failure-retry-containment",
+      "rule": "Changes to stalled-job or resource-failure recovery must not introduce unlimited reprocessing of the same job. Verify bounded recovery attempts and terminal failure handling. Distinguish transient infrastructure failures from deterministic oversized workloads. Do not assume application code can catch process-level OOM. Identify the changed recovery path that permits repeated failures.",
+      "severity": "high"
+    },
+    {
+      "id": "bounded-history-cleanup",
+      "rule": "New or materially changed interactive step or flow operations must not synchronously mutate unbounded execution history. For potentially large cleanup operations, require bounded batches with short transactions or deferred processing that also bounds database work. Moving one enormous transaction into a worker is insufficient. Check ORM hooks and cascades as well as explicit mutations.",
+      "severity": "high"
+    },
+    {
+      "id": "duplicate-heavy-mutation-protection",
+      "rule": "New or materially changed expensive cleanup or mutation requests must prevent overlapping duplicate work for the same target. Require idempotency, job deduplication or an equivalent concurrency guard. A disabled frontend button alone does not protect the backend. Identify how repeated requests can duplicate expensive work.",
+      "severity": "high"
+    },
+    {
+      "id": "execution-list-query-plan-review",
+      "rule": "For new or materially changed execution-list queries, inspect ownership joins, text filters, ordering and pagination together. Do not assume a small LIMIT makes the query cheap. Request representative plan evidence when the query can scan global execution history. Identify the relevant query and access-path concern without inferring production plans from the diff alone.",
+      "severity": "high"
+    },
+    {
+      "id": "unit-tests-for-new-code",
+      "rule": "New backend code should come with unit tests (*.test.ts). Flag new non-trivial logic with no tests.",
+      "scope": ["src/**"],
+      "severity": "low"
+    }
+  ]
+}
