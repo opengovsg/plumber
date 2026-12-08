@@ -1,22 +1,18 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import logout from '@/graphql/mutations/logout'
+import User from '@/models/user'
+import { buildExpressResponse } from '@/test/express-response'
 import type Context from '@/types/express/context'
 
 const mocks = vi.hoisted(() => ({
-  getParsedAuthCookie: vi.fn(),
-  invalidateAuthCookie: vi.fn(),
-  deleteAuthCookie: vi.fn(),
+  getParsedAuthCookie:
+    vi.fn<(typeof import('@/helpers/auth'))['getParsedAuthCookie']>(),
+  invalidateAuthCookie:
+    vi.fn<(typeof import('@/helpers/auth'))['invalidateAuthCookie']>(),
+  deleteAuthCookie:
+    vi.fn<(typeof import('@/helpers/auth'))['deleteAuthCookie']>(),
 }))
-
-const STUB_CONTEXT = {
-  res: {
-    clearCookie: vi.fn(),
-  },
-  req: {
-    cookies: { 'plumber.sid': 'stub-token' },
-  },
-} as unknown as Context
 
 vi.mock(import('@/helpers/auth'), () => ({
   getParsedAuthCookie: mocks.getParsedAuthCookie,
@@ -25,6 +21,20 @@ vi.mock(import('@/helpers/auth'), () => ({
 }))
 
 describe(logout, () => {
+  let context: Context
+
+  beforeEach(() => {
+    const res = buildExpressResponse()
+
+    res.req.cookies = { 'plumber.sid': 'stub-token' }
+    context = {
+      req: res.req,
+      res,
+      currentUser: User.fromJson({ id: 'user-1' }, { skipValidation: true }),
+      isAdminOperation: false,
+    }
+  })
+
   afterEach(() => {
     vi.clearAllMocks()
   })
@@ -42,7 +52,7 @@ describe(logout, () => {
       callOrder.push('delete')
     })
 
-    const result = await logout({}, {}, STUB_CONTEXT)
+    const result = await logout({}, {}, context)
 
     expect(callOrder).toStrictEqual(['invalidate', 'delete'])
     expect(result).toStrictEqual({ isSso: true })
@@ -52,7 +62,7 @@ describe(logout, () => {
     mocks.getParsedAuthCookie.mockReturnValueOnce({ userId: 'user-1' })
     mocks.invalidateAuthCookie.mockRejectedValueOnce(new Error('redis down'))
 
-    await expect(logout({}, {}, STUB_CONTEXT)).rejects.toThrow('redis down')
+    await expect(logout({}, {}, context)).rejects.toThrow('redis down')
     expect(mocks.deleteAuthCookie).not.toHaveBeenCalled()
   })
 })

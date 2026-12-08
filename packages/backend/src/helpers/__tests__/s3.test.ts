@@ -1,8 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
 
-import type { ObjectIdentifier } from '@aws-sdk/client-s3'
 import { GetObjectCommand } from '@aws-sdk/client-s3'
+import type {
+  ObjectIdentifier,
+  ServiceInputTypes,
+  ServiceOutputTypes,
+} from '@aws-sdk/client-s3'
+import { sdkStreamMixin } from '@smithy/smithy-client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -21,34 +26,52 @@ import {
   validateObjectKey,
 } from '../s3'
 
+// Same contract as backend-archive's answeringS3Client, which this package cannot import.
+type S3Answer = (command: {
+  input: ServiceInputTypes
+}) => Promise<ServiceOutputTypes>
+
 const mocks = vi.hoisted(() => ({
-  s3Client: {
-    send: vi.fn(),
-  },
+  answerS3Command: vi.fn<S3Answer>(),
   createPresignedPost:
     vi.fn<
       (typeof import('@aws-sdk/s3-presigned-post'))['createPresignedPost']
     >(),
-  PutObjectCommand: vi.fn().mockImplementation((input) => ({ input })),
-  GetObjectTaggingCommand: vi.fn(),
 }))
 
-vi.mock(import('@aws-sdk/client-s3'), () => ({
-  // Mocking constructor; cannot use arrow functions
-  S3Client: class {
-    send = mocks.s3Client.send
-  },
-  PutObjectCommand: mocks.PutObjectCommand,
-  GetObjectCommand: vi.fn(),
-  HeadObjectCommand: vi.fn(),
-  DeleteObjectCommand: vi.fn(),
-  DeleteObjectsCommand: vi.fn(),
-  GetObjectTaggingCommand: mocks.GetObjectTaggingCommand,
-}))
+vi.mock(import('@aws-sdk/client-s3'), async (importOriginal) => {
+  const original = await importOriginal()
+
+  return {
+    ...original,
+    // s3.ts builds its client at import, so every real client answers from the test instead of calling AWS.
+    S3Client: class extends original.S3Client {
+      constructor(...config: ConstructorParameters<typeof original.S3Client>) {
+        super(...config)
+        this.middlewareStack.add(
+          () => async (command: { input: ServiceInputTypes }) => ({
+            output: await mocks.answerS3Command(command),
+            response: {},
+          }),
+          {
+            step: 'initialize',
+            priority: 'high',
+            name: 'answerS3CommandInTest',
+          },
+        )
+      }
+    },
+  }
+})
 
 vi.mock(import('@aws-sdk/s3-presigned-post'), () => ({
   createPresignedPost: mocks.createPresignedPost,
 }))
+
+const FILE_DATA = 'file data bytes'
+
+const objectBody = (data: string) =>
+  sdkStreamMixin(Readable.from([Buffer.from(data)]))
 
 describe('s3', () => {
   afterEach(() => {
@@ -95,7 +118,7 @@ describe('s3', () => {
         objectKey: 'abcd/my file.txt',
         body: 'file data bytes',
       })
-      expect(mocks.s3Client.send).toHaveBeenCalledOnce()
+      expect(mocks.answerS3Command).toHaveBeenCalledOnce()
     })
 
     it('returns a valid S3 ID', async () => {
@@ -111,10 +134,9 @@ describe('s3', () => {
 
   describe(getObjectFromS3Id, () => {
     beforeEach(() => {
-      mocks.s3Client.send.mockResolvedValueOnce({
-        Body: {
-          transformToByteArray: vi.fn<() => string>(() => 'file data bytes'),
-        },
+      mocks.answerS3Command.mockResolvedValueOnce({
+        $metadata: {},
+        Body: objectBody(FILE_DATA),
         Metadata: {
           flowid: 'flow-id',
           stepid: 'step-id',
@@ -125,7 +147,7 @@ describe('s3', () => {
 
     it('should fetch object from S3 successfully when no metadata is provided', async () => {
       await getObjectFromS3Id(`s3:${COMMON_S3_BUCKET}:abcd/my file.txt`)
-      expect(mocks.s3Client.send).toHaveBeenCalledOnce()
+      expect(mocks.answerS3Command).toHaveBeenCalledOnce()
     })
 
     it('should return object body if provided metadata matches subset of stored metadata', async () => {
@@ -138,7 +160,7 @@ describe('s3', () => {
 
       expect(result).toStrictEqual({
         name: 'my file.txt',
-        data: 'file data bytes',
+        data: new TextEncoder().encode(FILE_DATA),
       })
     })
 
@@ -159,14 +181,15 @@ describe('s3', () => {
         }),
       ).resolves.toStrictEqual({
         name: 'my file.txt',
-        data: 'file data bytes',
+        data: new TextEncoder().encode(FILE_DATA),
       })
     })
   })
 
   describe(headObjectFromS3Id, () => {
     beforeEach(() => {
-      mocks.s3Client.send.mockResolvedValueOnce({
+      mocks.answerS3Command.mockResolvedValueOnce({
+        $metadata: {},
         ContentLength: 123,
         ETag: '"etag-1"',
         Metadata: { flowid: 'flow-id' },
@@ -181,7 +204,7 @@ describe('s3', () => {
 
       expect(obj.name).toBe('my file.txt')
       expect(obj.sizeInBytes).toBe(123)
-      expect(mocks.s3Client.send).toHaveBeenCalledOnce()
+      expect(mocks.answerS3Command).toHaveBeenCalledOnce()
     })
 
     it('pins the read to the checked ETag', async () => {
@@ -189,15 +212,21 @@ describe('s3', () => {
         `s3:${COMMON_S3_BUCKET}:abcd/my file.txt`,
       )
 
-      mocks.s3Client.send.mockResolvedValueOnce({
-        Body: Readable.from([Buffer.alloc(100, 1), Buffer.alloc(23, 2)]),
+      mocks.answerS3Command.mockResolvedValueOnce({
+        $metadata: {},
+        Body: sdkStreamMixin(
+          Readable.from([Buffer.alloc(100, 1), Buffer.alloc(23, 2)]),
+        ),
       })
 
       const data = await obj.read()
       expect(data.byteLength).toBe(123)
       expect(data[0]).toBe(1)
       expect(data[122]).toBe(2)
-      expect(vi.mocked(GetObjectCommand)).toHaveBeenLastCalledWith({
+
+      const [read] = mocks.answerS3Command.mock.lastCall ?? []
+      expect(read).toBeInstanceOf(GetObjectCommand)
+      expect(read?.input).toStrictEqual({
         Bucket: COMMON_S3_BUCKET,
         Key: 'abcd/my file.txt',
         IfMatch: '"etag-1"',
@@ -209,11 +238,14 @@ describe('s3', () => {
         `s3:${COMMON_S3_BUCKET}:abcd/my file.txt`,
       )
 
-      const body = Readable.from([Buffer.alloc(100), Buffer.alloc(100)])
-      mocks.s3Client.send.mockResolvedValueOnce({ Body: body })
+      const stream = Readable.from([Buffer.alloc(100), Buffer.alloc(100)])
+      mocks.answerS3Command.mockResolvedValueOnce({
+        $metadata: {},
+        Body: sdkStreamMixin(stream),
+      })
 
       await expect(obj.read()).rejects.toThrow(ObjectSizeExceededError)
-      expect(body.destroyed).toBe(true)
+      expect(stream.destroyed).toBe(true)
     })
 
     it('throws when the metadata does not match', async () => {
@@ -227,8 +259,12 @@ describe('s3', () => {
 
   describe('getObjectFromS3Id on a metadata mismatch', () => {
     it('destroys the unread body', async () => {
-      const body = { transformToByteArray: vi.fn(), destroy: vi.fn() }
-      mocks.s3Client.send.mockResolvedValueOnce({
+      const stream = Readable.from([Buffer.from(FILE_DATA)])
+      const destroy = vi.spyOn(stream, 'destroy')
+      const body = sdkStreamMixin(stream)
+      const transformToByteArray = vi.spyOn(body, 'transformToByteArray')
+      mocks.answerS3Command.mockResolvedValueOnce({
+        $metadata: {},
         Body: body,
         Metadata: { flowid: 'flow-id' },
       })
@@ -238,15 +274,16 @@ describe('s3', () => {
           flowId: 'wrong',
         }),
       ).rejects.toThrow('S3 metadata mismatch')
-      expect(body.destroy).toHaveBeenCalledOnce()
-      expect(body.transformToByteArray).not.toHaveBeenCalled()
+      expect(destroy).toHaveBeenCalledOnce()
+      expect(transformToByteArray).not.toHaveBeenCalled()
     })
   })
 
   describe('getObjectFromS3Id on a manual upload that failed its scan', () => {
     beforeEach(() => {
-      mocks.s3Client.send.mockResolvedValueOnce({
-        Body: { transformToByteArray: vi.fn() },
+      mocks.answerS3Command.mockResolvedValueOnce({
+        $metadata: {},
+        Body: objectBody(''),
         Metadata: {
           flowid: 'flow-id',
           filename: 'my file.txt',
@@ -262,7 +299,8 @@ describe('s3', () => {
       [MALWARE_SCAN_STATUS.FAILED, 'third-party'],
       [undefined, 'internal'],
     ])('throws scan status %s as a %s StepError', async (status, kind) => {
-      mocks.s3Client.send.mockResolvedValueOnce({
+      mocks.answerS3Command.mockResolvedValueOnce({
+        $metadata: {},
         TagSet: [{ Key: 'GuardDutyMalwareScanStatus', Value: status }],
       })
 
@@ -274,7 +312,8 @@ describe('s3', () => {
     })
 
     it('throws an internal scan failed StepError when the scan tag is missing', async () => {
-      mocks.s3Client.send.mockResolvedValueOnce({
+      mocks.answerS3Command.mockResolvedValueOnce({
+        $metadata: {},
         TagSet: [{ Key: 'AttachmentType', Value: 'manual' }],
       })
 
@@ -291,7 +330,10 @@ describe('s3', () => {
     })
 
     it('throws an internal StepError while the scan is pending', async () => {
-      mocks.s3Client.send.mockResolvedValueOnce({ TagSet: [] })
+      mocks.answerS3Command.mockResolvedValueOnce({
+        $metadata: {},
+        TagSet: [],
+      })
 
       await expect(
         getObjectFromS3Id(`s3:${COMMON_S3_BUCKET}:abcd/my file.txt`, {
@@ -354,7 +396,7 @@ describe('s3', () => {
     })
 
     it('should return true when deletion is successful', async () => {
-      mocks.s3Client.send.mockResolvedValueOnce({
+      mocks.answerS3Command.mockResolvedValueOnce({
         $metadata: { httpStatusCode: 200 },
       })
 
@@ -366,7 +408,7 @@ describe('s3', () => {
     })
 
     it('should throw error when deletion returns non-200 status', async () => {
-      mocks.s3Client.send.mockResolvedValueOnce({
+      mocks.answerS3Command.mockResolvedValueOnce({
         $metadata: { httpStatusCode: 500 },
       })
       await expect(
@@ -375,7 +417,7 @@ describe('s3', () => {
     })
 
     it('should throw error when bucket does not exist', async () => {
-      mocks.s3Client.send.mockRejectedValueOnce(
+      mocks.answerS3Command.mockRejectedValueOnce(
         new Error('NoSuchBucket: The specified bucket does not exist'),
       )
       await expect(
@@ -394,7 +436,7 @@ describe('s3', () => {
     })
 
     it('should throw error when access is denied', async () => {
-      mocks.s3Client.send.mockRejectedValueOnce(
+      mocks.answerS3Command.mockRejectedValueOnce(
         new Error('AccessDenied: Access Denied'),
       )
       await expect(
@@ -405,7 +447,8 @@ describe('s3', () => {
 
   describe(checkObjectScanStatus, () => {
     it('should return true when attachment scan result is NO_THREATS_FOUND', async () => {
-      mocks.s3Client.send.mockResolvedValueOnce({
+      mocks.answerS3Command.mockResolvedValueOnce({
+        $metadata: {},
         TagSet: [
           {
             Key: 'GuardDutyMalwareScanStatus',
@@ -419,12 +462,13 @@ describe('s3', () => {
         'abcd/my file.txt',
       )
 
-      expect(mocks.s3Client.send).toHaveBeenCalledOnce()
+      expect(mocks.answerS3Command).toHaveBeenCalledOnce()
       expect(result).toStrictEqual({ isValid: true })
     })
 
     it('should return error when attachment scan result is in progress', async () => {
-      mocks.s3Client.send.mockResolvedValueOnce({
+      mocks.answerS3Command.mockResolvedValueOnce({
+        $metadata: {},
         TagSet: [],
       })
 
@@ -433,7 +477,7 @@ describe('s3', () => {
         'abcd/my file.txt',
       )
 
-      expect(mocks.s3Client.send).toHaveBeenCalledOnce()
+      expect(mocks.answerS3Command).toHaveBeenCalledOnce()
       expect(result).toStrictEqual({
         isValid: false,
         scanStatus: MALWARE_SCAN_STATUS.PENDING,
@@ -449,7 +493,8 @@ describe('s3', () => {
 
     testTagValues.forEach((status) => {
       it(`should return false and throw error when attachment scan result is ${status}`, async () => {
-        mocks.s3Client.send.mockResolvedValueOnce({
+        mocks.answerS3Command.mockResolvedValueOnce({
+          $metadata: {},
           TagSet: [
             {
               Key: 'GuardDutyMalwareScanStatus',
@@ -463,7 +508,7 @@ describe('s3', () => {
           'abcd/my file.txt',
         )
 
-        expect(mocks.s3Client.send).toHaveBeenCalledOnce()
+        expect(mocks.answerS3Command).toHaveBeenCalledOnce()
         expect(result).toStrictEqual({
           isValid: false,
           scanStatus: status,

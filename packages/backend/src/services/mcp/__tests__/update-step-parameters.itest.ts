@@ -1,76 +1,73 @@
 import { randomUUID } from 'node:crypto'
 
+import { http, HttpResponse } from 'msw'
+import type { MockInstance } from 'vitest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { getApiBaseUrl, getSdk } from '@/apps/formsg/common/form-env'
+import { FORMSG_WEBHOOK_VERIFICATION_MESSAGE } from '@/apps/formsg/common/webhook-settings'
+import appConfig from '@/config/app'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import Connection from '@/models/connection'
 import FlowCollaborator from '@/models/flow-collaborators'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { server } from '@/test/msw/server'
 
 import { createFlowWithStepsService } from '../create-flow-with-steps'
+import * as registerConnectionModule from '../register-connection'
 import { updateStepParametersService } from '../update-step-parameters'
+import * as verifyConnectionRegistrationModule from '../verify-connection-registration'
 
-const mocks = vi.hoisted(() => ({
-  verifyConnectionRegistrationService:
-    vi.fn<
-      (typeof import('../verify-connection-registration'))['verifyConnectionRegistrationService']
-    >(),
-  registerConnectionService:
-    vi.fn<
-      (typeof import('../register-connection'))['registerConnectionService']
-    >(),
-  fetchFormSchema: vi.fn(),
-  globalVariable: vi.fn().mockResolvedValue({}),
-  parseFormIdFormat: vi.fn().mockReturnValue('abc123'),
+// The .env-example private key is a placeholder that cannot sign the OAuth client assertion.
+vi.mock(import('@/apps/m365-excel/common/oauth/token-cache'), () => ({
+  getAccessToken: vi
+    .fn<
+      (typeof import('@/apps/m365-excel/common/oauth/token-cache'))['getAccessToken']
+    >()
+    .mockResolvedValue('itest-access-token'),
 }))
 
-vi.mock(import('../verify-connection-registration'), () => ({
-  verifyConnectionRegistrationService:
-    mocks.verifyConnectionRegistrationService,
-}))
+const FORM_ID = 'abc123abc123abc123abc123'
+const FORMSG_API_BASE_URL = getApiBaseUrl('prod')
+const FORMSG_SETTINGS_URL = `${FORMSG_API_BASE_URL}/public/v1/admin/forms/${FORM_ID}/settings`
+const GRAPH_DRIVE_URL = 'https://graph.microsoft.com/v1.0/sites/:siteId/drive'
 
-vi.mock(import('../register-connection'), () => ({
-  registerConnectionService: mocks.registerConnectionService,
-}))
+let verifyConnectionRegistrationService: MockInstance<
+  typeof verifyConnectionRegistrationModule.verifyConnectionRegistrationService
+>
 
-vi.mock(import('@/helpers/global-variable'), () => ({
-  default: mocks.globalVariable,
-}))
-
-vi.mock(
-  import('@/apps/formsg/triggers/new-submission/fetch-form-schema'),
-  () => ({
-    fetchFormSchema: mocks.fetchFormSchema,
-  }),
-)
-
-vi.mock(
-  import('@/apps/formsg/auth/verify-credentials'),
-  async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('@/apps/formsg/auth/verify-credentials')
-      >()
-
-    return {
-      ...actual,
-      parseFormIdFormat: mocks.parseFormIdFormat,
-    }
-  },
-)
+let registerConnectionService: MockInstance<
+  typeof registerConnectionModule.registerConnectionService
+>
 
 beforeEach(() => {
-  mocks.verifyConnectionRegistrationService.mockReset()
-  mocks.registerConnectionService.mockReset()
-  mocks.fetchFormSchema.mockReset()
+  verifyConnectionRegistrationService = vi.spyOn(
+    verifyConnectionRegistrationModule,
+    'verifyConnectionRegistrationService',
+  )
+  registerConnectionService = vi.spyOn(
+    registerConnectionModule,
+    'registerConnectionService',
+  )
+
+  return () => {
+    vi.restoreAllMocks()
+  }
 })
 
-describe(updateStepParametersService, () => {
-  beforeEach(() => {
-    // Return no LD flags so no apps are restricted
-  })
+const answerWebhookVerification = (
+  response: { webhookUrl: string } | { status: number },
+) =>
+  server.use(
+    http.post(FORMSG_SETTINGS_URL, () =>
+      'webhookUrl' in response
+        ? HttpResponse.json({ webhook: { url: response.webhookUrl } })
+        : HttpResponse.json({}, { status: response.status }),
+    ),
+  )
 
+describe(updateStepParametersService, () => {
   it('saves only field keys defined in the action schema, silently dropping unknown keys', async () => {
     const user = await User.query().insertAndFetch({
       id: randomUUID(),
@@ -772,11 +769,25 @@ describe('connection registration for FormSG (per-step)', () => {
   let triggerStepId: string
   let pipeId: string
   let connectionId: string
+  let formFields: { _id: string; title: string; fieldType: string }[]
+  let webhookRegistrations: unknown[]
 
   beforeEach(async () => {
-    mocks.verifyConnectionRegistrationService.mockReset()
-    mocks.registerConnectionService.mockReset()
-    mocks.fetchFormSchema.mockReset()
+    const { publicKey, secretKey } = getSdk('prod').crypto.generate()
+    formFields = []
+    webhookRegistrations = []
+    server.use(
+      http.get(`${FORMSG_API_BASE_URL}/v3/forms/${FORM_ID}`, () =>
+        HttpResponse.json({
+          form: { title: 'Test form', publicKey, form_fields: formFields },
+        }),
+      ),
+      http.patch(FORMSG_SETTINGS_URL, async ({ request }) => {
+        webhookRegistrations.push(await request.json())
+
+        return HttpResponse.json({})
+      }),
+    )
 
     user = await User.query().insertAndFetch({
       id: randomUUID(),
@@ -812,15 +823,18 @@ describe('connection registration for FormSG (per-step)', () => {
       userId: user.id,
       verified: true,
       draft: false,
-      formattedData: { formId: 'https://form.gov.sg/abc123abc123abc123abc123' },
+      formattedData: {
+        formId: `https://form.gov.sg/${FORM_ID}`,
+        privateKey: secretKey,
+      },
     })
 
     connectionId = connection.id
   })
 
   it('VERIFIED: persists connectionId without re-registering', async () => {
-    mocks.verifyConnectionRegistrationService.mockResolvedValue({
-      status: 'VERIFIED',
+    answerWebhookVerification({
+      webhookUrl: `${appConfig.webhookUrl}/webhooks/${pipeId}`,
     })
 
     const result = await updateStepParametersService({
@@ -833,20 +847,14 @@ describe('connection registration for FormSG (per-step)', () => {
 
     expect(result.connectionRegistered).toBe(true)
     expect(result.step.connectionId).toBe(connectionId)
-    expect(mocks.registerConnectionService).not.toHaveBeenCalled()
+    expect(registerConnectionService).not.toHaveBeenCalled()
 
     const dbStep = await Step.query().findById(triggerStepId)
     expect(dbStep?.connectionId).toBe(connectionId)
   })
 
   it('UNREGISTERED: auto-registers and marks connectionRegistered', async () => {
-    mocks.verifyConnectionRegistrationService.mockResolvedValue({
-      status: 'UNREGISTERED',
-    })
-    mocks.registerConnectionService.mockResolvedValue({
-      registered: true,
-      message: 'ok',
-    })
+    answerWebhookVerification({ webhookUrl: '' })
 
     const result = await updateStepParametersService({
       user,
@@ -858,28 +866,27 @@ describe('connection registration for FormSG (per-step)', () => {
 
     expect(result.connectionRegistered).toBe(true)
     expect(result.step.connectionId).toBe(connectionId)
-    expect(mocks.registerConnectionService).toHaveBeenCalledWith(
+    expect(registerConnectionService).toHaveBeenCalledWith(
       user,
       triggerStepId,
       connectionId,
     )
+    expect(webhookRegistrations).toStrictEqual([
+      {
+        webhook: {
+          url: `${appConfig.webhookUrl}/webhooks/${pipeId}`,
+          isRetryEnabled: true,
+        },
+        userEmail: user.email,
+      },
+    ])
   })
 
   it('ANOTHER_ENDPOINT: sets connectionConflict, does NOT persist connectionId, returns formFields', async () => {
-    const conflictMsg =
-      'The form is currently connected to a different endpoint.'
-
-    mocks.verifyConnectionRegistrationService.mockResolvedValue({
-      status: 'ANOTHER_ENDPOINT',
-      message: conflictMsg,
-    })
-    mocks.fetchFormSchema.mockResolvedValue({
-      form: {
-        form_fields: [
-          { _id: 'field-1', title: 'Applicant name', fieldType: 'textfield' },
-        ],
-      },
-    })
+    answerWebhookVerification({ webhookUrl: 'https://example.com/webhook' })
+    formFields = [
+      { _id: 'field-1', title: 'Applicant name', fieldType: 'textfield' },
+    ]
 
     const result = await updateStepParametersService({
       user,
@@ -890,7 +897,9 @@ describe('connection registration for FormSG (per-step)', () => {
     })
 
     expect(result.connectionConflict).toBe(true)
-    expect(result.connectionConflictMessage).toBe(conflictMsg)
+    expect(result.connectionConflictMessage).toBe(
+      FORMSG_WEBHOOK_VERIFICATION_MESSAGE.ANOTHER_ENDPOINT,
+    )
     expect(result.step.connectionId).toBeNull()
     expect(result.formFields).toStrictEqual([
       { id: 'field-1', title: 'Applicant name', fieldType: 'textfield' },
@@ -901,12 +910,9 @@ describe('connection registration for FormSG (per-step)', () => {
   })
 
   it('ANOTHER_PIPE: sets connectionConflict, does NOT persist connectionId', async () => {
-    const conflictMsg = 'The form is being used in another pipe.'
-    mocks.verifyConnectionRegistrationService.mockResolvedValue({
-      status: 'ANOTHER_PIPE',
-      message: conflictMsg,
+    answerWebhookVerification({
+      webhookUrl: 'https://plumber.gov.sg/webhooks/another-pipe',
     })
-    mocks.fetchFormSchema.mockResolvedValue({ form: { form_fields: [] } })
 
     const result = await updateStepParametersService({
       user,
@@ -917,19 +923,15 @@ describe('connection registration for FormSG (per-step)', () => {
     })
 
     expect(result.connectionConflict).toBe(true)
-    expect(result.connectionConflictMessage).toBe(conflictMsg)
+    expect(result.connectionConflictMessage).toBe(
+      FORMSG_WEBHOOK_VERIFICATION_MESSAGE.ANOTHER_PIPE,
+    )
     expect(result.step.connectionId).toBeNull()
   })
 
   it('verify throws: sets connectionError, does NOT persist connectionId, returns formFields', async () => {
-    mocks.verifyConnectionRegistrationService.mockRejectedValue(
-      new Error("We couldn't verify your form connection"),
-    )
-    mocks.fetchFormSchema.mockResolvedValue({
-      form: {
-        form_fields: [{ _id: 'field-2', title: 'Email', fieldType: 'email' }],
-      },
-    })
+    answerWebhookVerification({ status: 403 })
+    formFields = [{ _id: 'field-2', title: 'Email', fieldType: 'email' }]
 
     const result = await updateStepParametersService({
       user,
@@ -954,27 +956,40 @@ describe('connection registration for M365-Excel (global)', () => {
   let user: User
   let actionStepId: string
   let pipeId: string
-  let connectionId: string
+  let connection: Connection
+  let graphRequestPaths: string[]
+
+  const createConnection = (formattedData: Record<string, string>) =>
+    Connection.query().insertAndFetch({
+      id: randomUUID(),
+      key: 'm365-excel',
+      userId: user.id,
+      verified: true,
+      draft: false,
+      formattedData,
+    })
 
   beforeEach(async () => {
-    mocks.verifyConnectionRegistrationService.mockReset()
-    mocks.registerConnectionService.mockReset()
+    graphRequestPaths = []
+    server.use(
+      http.post(`${GRAPH_DRIVE_URL}/root/children`, ({ request }) => {
+        graphRequestPaths.push(new URL(request.url).pathname)
+
+        return HttpResponse.json({ id: 'itest-folder' })
+      }),
+      http.post(`${GRAPH_DRIVE_URL}/items/:folderId/invite`, ({ request }) => {
+        graphRequestPaths.push(new URL(request.url).pathname)
+
+        return HttpResponse.json({ value: [] })
+      }),
+    )
 
     user = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `m365-reg-${randomUUID()}@example.com`,
     })
 
-    const connection = await Connection.query().insertAndFetch({
-      id: randomUUID(),
-      key: 'm365-excel',
-      userId: user.id,
-      verified: true,
-      draft: false,
-      formattedData: {},
-    })
-
-    connectionId = connection.id
+    connection = await createConnection({ tenantKey: 'local-dev' })
 
     const flow = await createFlowWithStepsService({
       user,
@@ -1001,34 +1016,32 @@ describe('connection registration for M365-Excel (global)', () => {
   })
 
   it('folder not created: auto-registers, sets connectionId', async () => {
-    mocks.verifyConnectionRegistrationService.mockResolvedValue({
-      status: 'UNREGISTERED',
-    })
-    mocks.registerConnectionService.mockResolvedValue({
-      registered: true,
-      message: 'ok',
-    })
-
     const result = await updateStepParametersService({
       user,
       pipeId,
       stepId: actionStepId,
       parameters: {},
-      connectionId,
+      connectionId: connection.id,
     })
 
     expect(result.connectionRegistered).toBe(true)
-    expect(result.step.connectionId).toBe(connectionId)
-    expect(mocks.registerConnectionService).toHaveBeenCalledWith(
+    expect(result.step.connectionId).toBe(connection.id)
+    expect(registerConnectionService).toHaveBeenCalledWith(
       user,
       actionStepId,
-      connectionId,
+      connection.id,
     )
+
+    const updatedConnection = await Connection.query().findById(connection.id)
+    expect(updatedConnection?.formattedData).toMatchObject({
+      folderId: 'itest-folder',
+    })
   })
 
   it('folder already exists: skips register, persists connectionId directly', async () => {
-    mocks.verifyConnectionRegistrationService.mockResolvedValue({
-      status: 'VERIFIED',
+    const registeredConnection = await createConnection({
+      tenantKey: 'local-dev',
+      folderId: 'existing-folder',
     })
 
     const result = await updateStepParametersService({
@@ -1036,20 +1049,26 @@ describe('connection registration for M365-Excel (global)', () => {
       pipeId,
       stepId: actionStepId,
       parameters: {},
-      connectionId,
+      connectionId: registeredConnection.id,
     })
 
     expect(result.connectionRegistered).toBe(true)
-    expect(result.step.connectionId).toBe(connectionId)
-    expect(mocks.registerConnectionService).not.toHaveBeenCalled()
+    expect(result.step.connectionId).toBe(registeredConnection.id)
+    expect(registerConnectionService).not.toHaveBeenCalled()
+    expect(graphRequestPaths).toStrictEqual([])
 
     const dbStep = await Step.query().findById(actionStepId)
-    expect(dbStep?.connectionId).toBe(connectionId)
+    expect(dbStep?.connectionId).toBe(registeredConnection.id)
   })
 
   it('registration fails: sets connectionError, does not persist connectionId', async () => {
-    mocks.verifyConnectionRegistrationService.mockRejectedValue(
-      new Error('M365 folder creation failed'),
+    server.use(
+      http.post(`${GRAPH_DRIVE_URL}/items/:folderId/invite`, () =>
+        HttpResponse.json(
+          { error: { code: 'noResolvedUsers' } },
+          { status: 400 },
+        ),
+      ),
     )
 
     const result = await updateStepParametersService({
@@ -1057,10 +1076,12 @@ describe('connection registration for M365-Excel (global)', () => {
       pipeId,
       stepId: actionStepId,
       parameters: {},
-      connectionId,
+      connectionId: connection.id,
     })
 
-    expect(result.connectionError).toContain('M365 folder creation failed')
+    expect(result.connectionError).toContain(
+      'Group emails or shared mailboxes are not supported',
+    )
     expect(result.step.connectionId).toBeNull()
 
     const dbStep = await Step.query().findById(actionStepId)
@@ -1118,8 +1139,8 @@ describe('no connectionRegistrationType — connectionId set directly', () => {
     expect(result.connectionConflict).toBeUndefined()
     expect(result.connectionError).toBeUndefined()
     expect(result.step.connectionId).toBe(connection.id)
-    expect(mocks.verifyConnectionRegistrationService).not.toHaveBeenCalled()
-    expect(mocks.registerConnectionService).not.toHaveBeenCalled()
+    expect(verifyConnectionRegistrationService).not.toHaveBeenCalled()
+    expect(registerConnectionService).not.toHaveBeenCalled()
 
     const dbStep = await Step.query().findById(actionStep.id)
     expect(dbStep?.connectionId).toBe(connection.id)

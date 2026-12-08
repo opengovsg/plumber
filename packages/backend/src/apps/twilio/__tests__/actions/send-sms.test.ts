@@ -7,7 +7,7 @@ import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import sendSmsAction from '../../actions/send-sms'
 
 const mocks = vi.hoisted(() => ({
-  httpPost: vi.fn(),
+  httpPost: vi.fn<IGlobalVariable['http']['post']>(),
 }))
 
 const twilioErrorBody = (code: number, message: string) => ({

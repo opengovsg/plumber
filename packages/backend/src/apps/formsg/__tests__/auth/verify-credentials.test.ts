@@ -11,7 +11,12 @@ import {
 
 const mocks = vi.hoisted(() => ({
   // note: do not mock implementation here as it does not reset for each test
-  cryptoValid: vi.fn(),
+  cryptoValid:
+    vi.fn<
+      ReturnType<
+        (typeof import('@opengovsg/formsg-sdk'))['default']
+      >['crypto']['valid']
+    >(),
 }))
 
 vi.mock(import('@opengovsg/formsg-sdk'), () => ({
@@ -115,7 +120,7 @@ describe('verify credentials', () => {
     })
 
     it('should throw an error if form is not public', async () => {
-      $.http.get = vi.fn().mockRejectedValueOnce({
+      $.http.get = vi.fn<IHttpClient['get']>().mockRejectedValueOnce({
         response: {
           status: 404,
           data: {
@@ -134,7 +139,7 @@ describe('verify credentials', () => {
     })
 
     it('should throw an error if form is not found', async () => {
-      $.http.get = vi.fn().mockRejectedValueOnce({
+      $.http.get = vi.fn<IHttpClient['get']>().mockRejectedValueOnce({
         response: {
           status: 404,
         },
@@ -150,7 +155,7 @@ describe('verify credentials', () => {
     })
 
     it('should throw an error if form is not storage mode', async () => {
-      $.http.get = vi.fn().mockResolvedValueOnce({
+      $.http.get = vi.fn<IHttpClient['get']>().mockResolvedValueOnce({
         data: {
           form: {
             title: 'Test Form',

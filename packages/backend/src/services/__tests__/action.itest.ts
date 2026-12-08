@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -8,17 +9,11 @@ import * as computeParametersModule from '@/helpers/compute-parameters'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 import User from '@/models/user'
-import * as actionQueueModule from '@/queues/action'
-import * as getForEachMetadataModule from '@/services/helpers/get-for-each-metadata'
 import { spyOnLogger } from '@/test/spy-on-logger'
 
 import { processAction } from '../action'
-
-const computeParameters = vi.fn()
-const getForEachMetadata = vi.fn()
-const enqueueActionJob = vi.fn()
 
 describe('processAction - priorExecutionSteps filtering', () => {
   let flow: Flow
@@ -28,19 +23,10 @@ describe('processAction - priorExecutionSteps filtering', () => {
   let actionStep1: Step
   let actionStep2: Step
 
-  beforeEach(async () => {
-    vi.clearAllMocks()
-    computeParameters.mockReturnValue({})
+  let computeParameters: MockInstance<typeof computeParametersModule.default>
 
-    vi.spyOn(computeParametersModule, 'default').mockImplementation(
-      computeParameters as never,
-    )
-    vi.spyOn(getForEachMetadataModule, 'default').mockImplementation(
-      getForEachMetadata as never,
-    )
-    vi.spyOn(actionQueueModule, 'enqueueActionJob').mockImplementation(
-      enqueueActionJob as never,
-    )
+  beforeEach(async () => {
+    computeParameters = vi.spyOn(computeParametersModule, 'default')
     spyOnLogger()
 
     const user = await User.query().findOne({ email: 'tester@open.gov.sg' })
@@ -50,15 +36,15 @@ describe('processAction - priorExecutionSteps filtering', () => {
       name: 'test-for-each-flow',
       steps: [
         {
-          appKey: 'mock-app',
-          key: 'mock-trigger',
+          appKey: 'scheduler',
+          key: 'everyHour',
           type: 'trigger',
           position: 1,
           status: 'completed',
         },
         {
-          appKey: 'mock-app',
-          key: 'mock-action-before',
+          appKey: 'formatter',
+          key: 'dateTime',
           type: 'action',
           position: 2,
           status: 'completed',
@@ -71,15 +57,15 @@ describe('processAction - priorExecutionSteps filtering', () => {
           status: 'completed',
         },
         {
-          appKey: 'mock-app',
-          key: 'mock-action-1',
+          appKey: 'formatter',
+          key: 'dateTime',
           type: 'action',
           position: 4,
           status: 'completed',
         },
         {
-          appKey: 'mock-app',
-          key: 'mock-action-2',
+          appKey: 'formatter',
+          key: 'dateTime',
           type: 'action',
           position: 5,
           status: 'completed',
@@ -92,27 +78,9 @@ describe('processAction - priorExecutionSteps filtering', () => {
       flowId: flow.id,
       testRun: false,
     })
-
-    vi.spyOn(Step.prototype, 'getApp').mockResolvedValue({
-      key: 'mock-app',
-      apiBaseUrl: null,
-      beforeRequest: [],
-      requestErrorHandler: null,
-    } as any)
-
-    vi.spyOn(Step.prototype, 'getActionCommand').mockResolvedValue({
-      run: vi.fn().mockResolvedValue({}),
-      preprocessVariable: undefined,
-    } as any)
-
-    vi.spyOn(Step.prototype, 'getNextStep').mockResolvedValue(undefined)
-    vi.spyOn(Step.prototype, 'getTriggerCommand').mockResolvedValue({
-      type: 'polling',
-    } as any)
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
     vi.restoreAllMocks()
   })
 
@@ -140,7 +108,7 @@ describe('processAction - priorExecutionSteps filtering', () => {
       stepId: actionBeforeStep.id,
     })
 
-    const capturedSteps: ExecutionStep[] = computeParameters.mock.calls[0][1]
+    const [[, capturedSteps]] = computeParameters.mock.calls
     const capturedIds = capturedSteps.map((s) => s.id).sort()
 
     expect(capturedIds).toStrictEqual(
@@ -167,7 +135,7 @@ describe('processAction - priorExecutionSteps filtering', () => {
       metadata: { iteration: 2 },
     })
 
-    const capturedSteps: ExecutionStep[] = computeParameters.mock.calls[0][1]
+    const [[, capturedSteps]] = computeParameters.mock.calls
     const capturedIds = capturedSteps.map((s) => s.id).sort()
 
     // action-before and for-each (no iteration) + action1 iteration 2 only
@@ -194,7 +162,7 @@ describe('processAction - priorExecutionSteps filtering', () => {
       metadata: { iteration: 2 },
     })
 
-    const capturedSteps: ExecutionStep[] = computeParameters.mock.calls[0][1]
+    const [[, capturedSteps]] = computeParameters.mock.calls
     const capturedIds = capturedSteps.map((s) => s.id).sort()
 
     // action2 should see: action-before, for-each, and action1 iter 2 only
@@ -223,7 +191,7 @@ describe('processAction - priorExecutionSteps filtering', () => {
 
     expect(computeParameters).toHaveBeenCalledOnce()
 
-    const capturedSteps: ExecutionStep[] = computeParameters.mock.calls[0][1]
+    const [[, capturedSteps]] = computeParameters.mock.calls
     const capturedIds = capturedSteps.map((s) => s.id).sort()
 
     // without an iteration to scope to, the filter should be skipped and all

@@ -6,7 +6,7 @@ import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import verifyCredentials from '../../auth/verify-credentials'
 
 const mocks = vi.hoisted(() => ({
-  httpGet: vi.fn(),
+  httpGet: vi.fn<IGlobalVariable['http']['get']>(),
 }))
 
 describe('Verify credentials', () => {

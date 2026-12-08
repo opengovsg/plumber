@@ -6,7 +6,7 @@ import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import action from '../../actions/create-payment-form-submission-subscription'
 
 const mocks = vi.hoisted(() => ({
-  httpPost: vi.fn(async () => ({})),
+  httpPost: vi.fn<IGlobalVariable['http']['post']>().mockResolvedValue({}),
 }))
 
 describe('create payment form submission subscription', () => {
@@ -88,7 +88,7 @@ describe('create payment form submission subscription', () => {
     'throws a $kind StepError with the HttpError as cause on a $status response',
     async ({ status, kind }) => {
       const httpError = makeHttpError({ status })
-      mocks.httpPost.mockRejectedValueOnce(httpError as never)
+      mocks.httpPost.mockRejectedValueOnce(httpError)
 
       await expect(action.run!($)).rejects.toMatchObject({
         kind,

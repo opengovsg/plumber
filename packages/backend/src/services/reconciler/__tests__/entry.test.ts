@@ -8,36 +8,31 @@ import {
   it,
   vi,
 } from 'vitest'
+import type { MockInstance } from 'vitest'
+import type { Logger } from 'winston'
 
-const mocks = vi.hoisted(() => {
-  const finishListeners: (() => void)[] = []
+import type { createRedisClient } from '@/config/redis'
 
-  return {
-    finishListeners,
-    runChecksOnce: vi.fn<
-      (typeof import('@/services/reconciler/run-checks'))['runChecksOnce']
-    >(async (): Promise<boolean> => true),
-    createReconcilerChecks: vi.fn(() => ['scheduler pipes check']),
-    redisQuit: vi.fn(async () => 'OK'),
-    appDataRedisQuit: vi.fn(async () => 'OK'),
-    logReconcilerRedisErrors: vi.fn(),
-    knexDestroy: vi.fn<
-      (typeof import('@/config/database'))['client']['destroy']
-    >(async () => {}),
-    logInfo: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
-    logError: vi.fn(),
-    logOnce: vi.fn((event: string, listener: () => void) => {
-      if (event === 'finish') {
-        finishListeners.push(listener)
-      }
-    }),
-    logEnd: vi.fn(() => {
-      for (const listener of finishListeners.splice(0)) {
-        listener()
-      }
-    }),
-  }
-})
+const mocks = vi.hoisted(() => ({
+  runChecksOnce: vi.fn<
+    (typeof import('@/services/reconciler/run-checks'))['runChecksOnce']
+  >(() => Promise.resolve(true)),
+  createReconcilerChecks:
+    vi.fn<
+      (typeof import('@/services/reconciler/checks'))['createReconcilerChecks']
+    >(),
+  createReconcilerRedisClient:
+    vi.fn<
+      (typeof import('@/services/reconciler/redis'))['createReconcilerRedisClient']
+    >(),
+  logReconcilerRedisErrors:
+    vi.fn<
+      (typeof import('@/services/reconciler/redis'))['logReconcilerRedisErrors']
+    >(),
+  knexDestroy: vi.fn<(typeof import('@/config/database'))['client']['destroy']>(
+    async () => {},
+  ),
+}))
 
 vi.mock(import('@/helpers/tracer'), () => ({ default: {} }))
 
@@ -47,28 +42,22 @@ vi.mock(import('@/config/database'), () => ({
   client: { destroy: mocks.knexDestroy },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
-  default: {
-    info: mocks.logInfo,
-    error: mocks.logError,
-    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
-    once: mocks.logOnce,
-    end: mocks.logEnd,
-  },
-}))
-
-vi.mock(import('@/services/reconciler/redis'), () => ({
-  createReconcilerRedisClient: vi.fn(() => ({ quit: mocks.redisQuit })),
+vi.mock(import('@/services/reconciler/redis'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  createReconcilerRedisClient: mocks.createReconcilerRedisClient,
   logReconcilerRedisErrors: mocks.logReconcilerRedisErrors,
 }))
 
-vi.mock(import('@/helpers/redis-app-data'), () => ({
-  redisAppDataClient: { quit: mocks.appDataRedisQuit },
-}))
+// Wraps the real factory, so the test sees which Redis clients the checks get.
+vi.mock(import('@/services/reconciler/checks'), async (importOriginal) => {
+  const actual = await importOriginal()
 
-vi.mock(import('@/services/reconciler/checks'), () => ({
-  createReconcilerChecks: mocks.createReconcilerChecks,
-}))
+  return {
+    createReconcilerChecks: mocks.createReconcilerChecks.mockImplementation(
+      actual.createReconcilerChecks,
+    ),
+  }
+})
 
 vi.mock(import('@/services/reconciler/run-checks'), () => ({
   runChecksOnce: mocks.runChecksOnce,
@@ -81,15 +70,57 @@ const CLOSE_WAIT_MILLIS = 20_000
 
 const never = <T>(): Promise<T> => new Promise<T>(() => {})
 
+type RedisClient = ReturnType<typeof createRedisClient>
+
+interface StartedReconciler {
+  logger: Logger
+  redisAppDataClient: RedisClient
+  logError: MockInstance<Logger['error']>
+  endLogger: MockInstance<Logger['end']>
+  quitJobsRedis: MockInstance<RedisClient['quit']>
+  quitAppDataRedis: MockInstance<RedisClient['quit']>
+}
+
 describe('reconciler entry', () => {
   const handlers = new Map<string, Handler>()
   let processOn: ReturnType<typeof vi.spyOn>
   let processExit: ReturnType<typeof vi.spyOn>
 
-  const startReconciler = async (): Promise<void> => {
+  // Loads the reconciler's real logger and Redis clients first, so a test can stub them before the run starts.
+  const startReconciler = async (
+    arrange?: (reconciler: StartedReconciler) => void,
+  ): Promise<StartedReconciler> => {
     handlers.clear()
     vi.resetModules()
+
+    const { default: logger } = await import('@/helpers/logger')
+    const { redisAppDataClient } = await import('@/helpers/redis-app-data')
+
+    const reconcilerRedis = await vi.importActual<
+      typeof import('@/services/reconciler/redis')
+    >('@/services/reconciler/redis')
+
+    logger.silent = true
+    mocks.logReconcilerRedisErrors.mockImplementation(
+      reconcilerRedis.logReconcilerRedisErrors,
+    )
+
+    const jobsRedis = reconcilerRedis.createReconcilerRedisClient()
+    mocks.createReconcilerRedisClient.mockReturnValueOnce(jobsRedis)
+
+    const reconciler: StartedReconciler = {
+      logger,
+      redisAppDataClient,
+      logError: vi.spyOn(logger, 'error'),
+      endLogger: vi.spyOn(logger, 'end'),
+      quitJobsRedis: vi.spyOn(jobsRedis, 'quit'),
+      quitAppDataRedis: vi.spyOn(redisAppDataClient, 'quit'),
+    }
+
+    arrange?.(reconciler)
     await import('@/reconciler')
+
+    return reconciler
   }
 
   beforeAll(() => {
@@ -118,24 +149,25 @@ describe('reconciler entry', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.clearAllMocks()
-    mocks.finishListeners.length = 0
   })
 
   it('exits 0 after the checks succeed, the connections close and the logger flushes', async () => {
-    await startReconciler()
+    const { endLogger, quitJobsRedis, quitAppDataRedis } =
+      await startReconciler()
+
     await vi.advanceTimersByTimeAsync(0)
 
     expect(mocks.runChecksOnce).toHaveBeenCalledWith({
-      checks: ['scheduler pipes check'],
+      checks: mocks.createReconcilerChecks.mock.results[0]?.value,
     })
     expect(processExit).toHaveBeenCalledOnce()
     expect(processExit).toHaveBeenCalledWith(0)
 
-    expect(mocks.appDataRedisQuit).toHaveBeenCalled()
+    expect(quitAppDataRedis).toHaveBeenCalled()
 
     const [destroyOrder] = mocks.knexDestroy.mock.invocationCallOrder
-    const [quitOrder] = mocks.redisQuit.mock.invocationCallOrder
-    const [endOrder] = mocks.logEnd.mock.invocationCallOrder
+    const [quitOrder] = quitJobsRedis.mock.invocationCallOrder
+    const [endOrder] = endLogger.mock.invocationCallOrder
     const [exitOrder] = processExit.mock.invocationCallOrder
     expect(destroyOrder).toBeLessThan(quitOrder)
     expect(quitOrder).toBeLessThan(endOrder)
@@ -145,11 +177,11 @@ describe('reconciler entry', () => {
   it('exits 1 when a check fails', async () => {
     mocks.runChecksOnce.mockResolvedValueOnce(false)
 
-    await startReconciler()
+    const { endLogger } = await startReconciler()
     await vi.advanceTimersByTimeAsync(0)
 
     expect(mocks.knexDestroy).toHaveBeenCalled()
-    expect(mocks.logEnd).toHaveBeenCalled()
+    expect(endLogger).toHaveBeenCalled()
     expect(processExit).toHaveBeenCalledOnce()
     expect(processExit).toHaveBeenCalledWith(1)
   })
@@ -157,54 +189,51 @@ describe('reconciler entry', () => {
   it('exits 1 and logs the deadline when the run passes it', async () => {
     mocks.runChecksOnce.mockReturnValueOnce(never())
 
-    await startReconciler()
+    const { logError, quitJobsRedis, endLogger } = await startReconciler()
     await vi.advanceTimersByTimeAsync(RUN_DEADLINE_MILLIS - 1)
     expect(processExit).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(1)
 
-    expect(mocks.logError).toHaveBeenCalledWith(
+    expect(logError).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({ event: 'reconciler-run-deadline' }),
     )
-    expect(mocks.redisQuit).toHaveBeenCalled()
-    expect(mocks.logEnd).toHaveBeenCalled()
+    expect(quitJobsRedis).toHaveBeenCalled()
+    expect(endLogger).toHaveBeenCalled()
     expect(processExit).toHaveBeenCalledWith(1)
   })
 
   it('counts missed runs on the app data Redis and logs its errors', async () => {
-    await startReconciler()
+    const { redisAppDataClient } = await startReconciler()
     await vi.advanceTimersByTimeAsync(0)
 
     expect(mocks.createReconcilerChecks).toHaveBeenCalledWith(
-      expect.objectContaining({
-        markerRedis: expect.objectContaining({
-          quit: mocks.appDataRedisQuit,
-        }),
-      }),
+      expect.objectContaining({ markerRedis: redisAppDataClient }),
     )
     expect(mocks.logReconcilerRedisErrors).toHaveBeenCalledWith(
-      expect.objectContaining({ quit: mocks.appDataRedisQuit }),
+      redisAppDataClient,
     )
   })
 
   it('exits after the close wait when closing a connection hangs', async () => {
-    mocks.redisQuit.mockReturnValueOnce(never())
+    const { endLogger } = await startReconciler(({ quitJobsRedis }) => {
+      quitJobsRedis.mockReturnValueOnce(never())
+    })
 
-    await startReconciler()
     await vi.advanceTimersByTimeAsync(CLOSE_WAIT_MILLIS - 1)
     expect(processExit).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(1)
 
-    expect(mocks.logEnd).toHaveBeenCalled()
+    expect(endLogger).toHaveBeenCalled()
     expect(processExit).toHaveBeenCalledWith(0)
   })
 
   it('exits 1 at the deadline when the logger never flushes', async () => {
-    mocks.logEnd.mockReturnValueOnce(undefined)
-
-    await startReconciler()
+    await startReconciler(({ endLogger, logger }) => {
+      endLogger.mockReturnValueOnce(logger)
+    })
     await vi.advanceTimersByTimeAsync(0)
     expect(processExit).not.toHaveBeenCalled()
 
@@ -217,12 +246,12 @@ describe('reconciler entry', () => {
     'exits 1 on %s',
     async (event) => {
       mocks.runChecksOnce.mockReturnValueOnce(never())
-      await startReconciler()
+      const { logError, endLogger } = await startReconciler()
 
       handlers.get(event)?.(new Error('boom'))
       await vi.advanceTimersByTimeAsync(0)
 
-      expect(mocks.logError).toHaveBeenCalledWith(
+      expect(logError).toHaveBeenCalledWith(
         expect.any(String),
         expect.objectContaining({
           event: 'reconciler-fatal-error',
@@ -230,7 +259,7 @@ describe('reconciler entry', () => {
           errorMessage: 'boom',
         }),
       )
-      expect(mocks.logEnd).toHaveBeenCalled()
+      expect(endLogger).toHaveBeenCalled()
       expect(processExit).toHaveBeenCalledOnce()
       expect(processExit).toHaveBeenCalledWith(1)
     },
@@ -238,24 +267,25 @@ describe('reconciler entry', () => {
 
   it('exits 1 on SIGTERM', async () => {
     mocks.runChecksOnce.mockReturnValueOnce(never())
-    await startReconciler()
+    const { logError, quitJobsRedis } = await startReconciler()
 
     handlers.get('SIGTERM')?.()
     await vi.advanceTimersByTimeAsync(0)
 
-    expect(mocks.logError).toHaveBeenCalledWith(
+    expect(logError).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({ event: 'reconciler-stopped' }),
     )
     expect(mocks.knexDestroy).toHaveBeenCalled()
-    expect(mocks.redisQuit).toHaveBeenCalled()
+    expect(quitJobsRedis).toHaveBeenCalled()
     expect(processExit).toHaveBeenCalledOnce()
     expect(processExit).toHaveBeenCalledWith(1)
   })
 
   it('exits 1 when a run that succeeded fails while closing connections', async () => {
-    mocks.redisQuit.mockReturnValueOnce(never())
-    await startReconciler()
+    await startReconciler(({ quitJobsRedis }) => {
+      quitJobsRedis.mockReturnValueOnce(never())
+    })
     await vi.advanceTimersByTimeAsync(0)
 
     handlers.get('SIGTERM')?.()

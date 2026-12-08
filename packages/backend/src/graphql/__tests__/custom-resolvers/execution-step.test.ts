@@ -1,11 +1,15 @@
+import type { QueryResultRow } from 'pg'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import resolver from '@/graphql/custom-resolvers/execution-step'
-import type ExecutionStep from '@/models/execution-step'
+import ExecutionStep from '@/models/execution-step'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 import type Context from '@/types/express/context'
 
+const STEP_ID = '9b0f5b8e-2c4a-4d43-9d0e-6a1f3c2b7e51'
+
 const mocks = vi.hoisted(() => ({
-  $relatedQuery: vi.fn(),
   triggers: [
     {
       key: 'trigger1',
@@ -47,27 +51,37 @@ vi.mock(import('@/models/app'), () => ({
 
 describe('execution step', () => {
   let executionStep: ExecutionStep
+  let stepQueries: QueryRecording
+  // The step the execution step ran, as its row.
+  let stepRow: QueryResultRow
 
   beforeEach(() => {
-    executionStep = {
-      $relatedQuery: mocks.$relatedQuery,
-      appKey: 'testApp',
-    } as unknown as ExecutionStep
+    executionStep = ExecutionStep.fromJson(
+      { stepId: STEP_ID, appKey: 'testApp' },
+      { skipValidation: true },
+    )
+    stepQueries = recordModelQueries(({ statement, bindings }) =>
+      statement.startsWith('select steps.* from steps') &&
+      bindings.includes(STEP_ID)
+        ? { rows: [stepRow] }
+        : undefined,
+    )
   })
 
   afterEach(() => {
+    stepQueries.restore()
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
 
   describe('dataOut metadata', () => {
     it('gets metadata from the appropriate trigger', async () => {
-      mocks.$relatedQuery.mockReturnValueOnce({
-        appKey: 'testApp',
+      stepRow = {
+        id: STEP_ID,
+        app_key: 'testApp',
         key: 'trigger1',
-        isTrigger: true,
-        isAction: false,
-      })
+        type: 'trigger',
+      }
 
       const result = await resolver.dataOutMetadata(
         executionStep,
@@ -79,12 +93,12 @@ describe('execution step', () => {
     })
 
     it('gets metadata from the appropriate action', async () => {
-      mocks.$relatedQuery.mockReturnValueOnce({
-        appKey: 'testApp',
+      stepRow = {
+        id: STEP_ID,
+        app_key: 'testApp',
         key: 'action1',
-        isTrigger: false,
-        isAction: true,
-      })
+        type: 'action',
+      }
 
       const result = await resolver.dataOutMetadata(
         executionStep,
@@ -114,12 +128,12 @@ describe('execution step', () => {
             }),
           },
         ]
-        mocks.$relatedQuery.mockReturnValueOnce({
-          appKey: 'testApp',
+        stepRow = {
+          id: STEP_ID,
+          app_key: 'testApp',
           key: 'same-key',
-          isTrigger,
-          isAction: !isTrigger,
-        })
+          type: isTrigger ? 'trigger' : 'action',
+        }
 
         const result = await resolver.dataOutMetadata(
           executionStep,
@@ -136,12 +150,12 @@ describe('execution step', () => {
     it.each([true, false])(
       'returns null if there is no matching action or trigger',
       async (isTrigger) => {
-        mocks.$relatedQuery.mockReturnValueOnce({
-          appKey: 'testApp',
+        stepRow = {
+          id: STEP_ID,
+          app_key: 'testApp',
           key: 'does-not-exist',
-          isTrigger,
-          isAction: !isTrigger,
-        })
+          type: isTrigger ? 'trigger' : 'action',
+        }
 
         const result = await resolver.dataOutMetadata(
           executionStep,
@@ -154,12 +168,12 @@ describe('execution step', () => {
     )
 
     it('should return null if appKey is different', async () => {
-      mocks.$relatedQuery.mockReturnValueOnce({
-        appKey: 'differentApp',
+      stepRow = {
+        id: STEP_ID,
+        app_key: 'differentApp',
         key: 'trigger1',
-        isTrigger: true,
-        isAction: false,
-      })
+        type: 'trigger',
+      }
 
       const result = await resolver.dataOutMetadata(
         executionStep,

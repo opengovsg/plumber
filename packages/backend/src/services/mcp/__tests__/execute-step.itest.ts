@@ -5,49 +5,38 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import apps from '@/apps'
 import { getStepVersion } from '@/helpers/get-step-version'
 import Execution from '@/models/execution'
+import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
+import type { TestStepOptions } from '@/services/test-step'
 
 import { createFlowWithStepsService } from '../create-flow-with-steps'
 import { executeStepService } from '../execute-step'
 
 const mocks = vi.hoisted(() => ({
-  testStep: vi.fn(),
+  testStep: vi.fn<(typeof import('@/services/test-step'))['default']>(),
 }))
 
 vi.mock(import('@/services/test-step'), () => ({
   default: mocks.testStep,
 }))
 
-const makeExecutionStep = (
-  overrides: Partial<{
-    id: string
-    status: 'success' | 'failure'
-    dataOut: Record<string, unknown> | null
-    errorDetails: Record<string, unknown> | null
-  }> = {},
-) => {
-  const base: {
-    id: string
-    status: 'success' | 'failure'
-    dataOut: Record<string, unknown> | null
-    errorDetails: Record<string, unknown> | null
-  } = {
-    id: randomUUID(),
-    status: 'success',
-    dataOut: { submissionId: 'abc123' },
-    errorDetails: null,
-    ...overrides,
-  }
-
-  return {
-    ...base,
-    get isFailed(): boolean {
-      return this.status === 'failure'
-    },
-  }
-}
+const insertExecutionStep = ({
+  executionId,
+  stepId,
+  status = 'success',
+  dataOut = { submissionId: 'abc123' },
+  errorDetails = null,
+}: Pick<ExecutionStep, 'executionId' | 'stepId'> &
+  Partial<Pick<ExecutionStep, 'status' | 'dataOut' | 'errorDetails'>>) =>
+  ExecutionStep.query().insertAndFetch({
+    executionId,
+    stepId,
+    status,
+    dataOut,
+    errorDetails,
+  })
 
 describe(executeStepService, () => {
   let user: User
@@ -89,7 +78,12 @@ describe(executeStepService, () => {
       flowId: flow.id,
     })
 
-    const execStep = makeExecutionStep({ dataOut: { output: 'data' } })
+    const execStep = await insertExecutionStep({
+      executionId: execution.id,
+      stepId: actionStep!.id,
+      dataOut: { output: 'data' },
+    })
+
     mocks.testStep.mockResolvedValueOnce({
       executionStep: execStep,
       executionId: execution.id,
@@ -134,7 +128,9 @@ describe(executeStepService, () => {
       flowId: flow.id,
     })
 
-    const execStep = makeExecutionStep({
+    const execStep = await insertExecutionStep({
+      executionId: execution.id,
+      stepId: actionStep!.id,
       status: 'failure',
       dataOut: null,
       errorDetails: { message: 'Invalid credentials' },
@@ -166,7 +162,12 @@ describe(executeStepService, () => {
       flowId: flow.id,
     })
 
-    const execStep = makeExecutionStep({ dataOut: { output: 'data' } })
+    const execStep = await insertExecutionStep({
+      executionId: execution.id,
+      stepId: actionStep!.id,
+      dataOut: { output: 'data' },
+    })
+
     mocks.testStep.mockResolvedValueOnce({
       executionStep: execStep,
       executionId: execution.id,
@@ -220,17 +221,20 @@ describe(executeStepService, () => {
     let stageIds: string[]
     let executionId: string
 
-    const succeeds = () =>
-      ({ executionStep: makeExecutionStep(), executionId }) as never
+    const succeeds = async ({ stepId }: TestStepOptions) => ({
+      executionStep: await insertExecutionStep({ executionId, stepId }),
+      executionId,
+    })
 
-    const fails = () =>
-      ({
-        executionStep: makeExecutionStep({
-          status: 'failure',
-          errorDetails: { error: 'boom' },
-        }),
+    const fails = async ({ stepId }: TestStepOptions) => ({
+      executionStep: await insertExecutionStep({
         executionId,
-      }) as never
+        stepId,
+        status: 'failure',
+        errorDetails: { error: 'boom' },
+      }),
+      executionId,
+    })
 
     const statusOf = async (id: string) =>
       (await Step.query().findById(id))!.status
@@ -268,7 +272,7 @@ describe(executeStepService, () => {
     })
 
     it('completes every stage step once the trigger passes', async () => {
-      mocks.testStep.mockImplementation(async () => succeeds())
+      mocks.testStep.mockImplementation(succeeds)
 
       const result = await executeStepService(user, triggerId)
 
@@ -284,7 +288,7 @@ describe(executeStepService, () => {
     })
 
     it('starts from the trigger when a stage step is tested', async () => {
-      mocks.testStep.mockImplementation(async () => succeeds())
+      mocks.testStep.mockImplementation(succeeds)
 
       const result = await executeStepService(user, stageIds[1])
 
@@ -329,16 +333,15 @@ describe(executeStepService, () => {
         })
       const executionStepIds = new Map<string, string>()
       mocks.testStep.mockImplementation(async ({ stepId }) => {
-        const executionStep = {
-          ...makeExecutionStep({
-            dataOut: { submissionId: `submission-${stepId}`, fields },
-          }),
+        const executionStep = await insertExecutionStep({
+          executionId,
           stepId,
-        }
+          dataOut: { submissionId: `submission-${stepId}`, fields },
+        })
 
         executionStepIds.set(stepId, executionStep.id)
 
-        return { executionStep, executionId } as never
+        return { executionStep, executionId }
       })
 
       const result = await executeStepService(user, stageIds[0])
@@ -357,8 +360,8 @@ describe(executeStepService, () => {
 
     it('returns the failing stage when an earlier stage blocks the requested one', async () => {
       mocks.testStep
-        .mockImplementationOnce(async () => succeeds())
-        .mockImplementationOnce(async () => fails())
+        .mockImplementationOnce(succeeds)
+        .mockImplementationOnce(fails)
 
       const result = await executeStepService(user, stageIds[1])
 
@@ -371,8 +374,8 @@ describe(executeStepService, () => {
 
     it('stops at the first stage step that fails', async () => {
       mocks.testStep
-        .mockImplementationOnce(async () => succeeds())
-        .mockImplementationOnce(async () => fails())
+        .mockImplementationOnce(succeeds)
+        .mockImplementationOnce(fails)
 
       const result = await executeStepService(user, triggerId)
 
@@ -386,7 +389,7 @@ describe(executeStepService, () => {
     })
 
     it('leaves the stage steps alone when the trigger fails', async () => {
-      mocks.testStep.mockImplementation(async () => fails())
+      mocks.testStep.mockImplementation(fails)
 
       const result = await executeStepService(user, triggerId)
 

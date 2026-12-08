@@ -1,3 +1,4 @@
+import { Redis } from 'ioredis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createReconcilerChecks } from '..'
@@ -21,9 +22,10 @@ vi.mock(import('@/helpers/redis-app-data'), () => ({
     vi.fn<(typeof import('@/helpers/redis-app-data'))['makeRedisAppDataKey']>(),
 }))
 
+// Unit tests swap ioredis for ioredis-mock, so these clients stay in memory.
 const REDIS_CLIENTS = {
-  jobsRedis: { zrange: vi.fn(), hmget: vi.fn(), zcount: vi.fn() },
-  markerRedis: { pipeline: vi.fn() },
+  jobsRedis: new Redis(),
+  markerRedis: new Redis(),
 }
 
 describe(createReconcilerChecks, () => {

@@ -7,10 +7,13 @@ import type { AxiosError, AxiosRequestConfig } from 'axios'
 import axios from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import apps from '@/apps'
 import HttpError from '@/errors/http'
 import StepError from '@/errors/step'
+import type Step from '@/models/step'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
-import app from '../..'
 import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import makeRequestAction from '../../actions/http-request'
 import {
@@ -23,11 +26,10 @@ import {
 import { INTERRUPTED_BODY_MESSAGE } from '../../common/stream-response'
 
 const mocks = vi.hoisted(() => ({
-  httpRequest: vi.fn(),
-  isUrlAllowed: vi.fn(() => true),
-  stepQueryResult: vi.fn<() => any>(() => ({
-    config: {},
-  })),
+  httpRequest: vi.fn<IGlobalVariable['http']['request']>(),
+  // Never called: the mocked $.http.request receives it only as the axios lookup option.
+  isUrlAllowed:
+    vi.fn<(typeof import('../../common/ip-resolver'))['safeAxiosLookup']>(),
   addInterceptors:
     vi.fn<(typeof import('../../common/add-interceptors'))['default']>(),
 }))
@@ -45,27 +47,34 @@ vi.mock(import('../../common/add-interceptors'), () => ({
   default: mocks.addInterceptors,
 }))
 
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: () => ({
-      findById: () => ({
-        throwIfNotFound: mocks.stepQueryResult,
-      }),
-    }),
-  },
-}))
+// Loading the app through @/apps avoids the custom-api -> Step -> @/apps import cycle.
+const app = apps['custom-api']
+const STEP_ID = 'herp-derp'
+
+// The stored step row the action reads for its headers check and timeout override.
+type StoredStep = Pick<Step, 'config'> & Partial<Pick<Step, 'parameters'>>
 
 describe('make http request', () => {
   let $: IGlobalVariable
+  let storedStep: StoredStep
+  let stepQueries: QueryRecording
 
   beforeEach(() => {
+    storedStep = { config: {} }
+    stepQueries = recordModelQueries(({ statement, bindings }) =>
+      statement.startsWith('select steps.* from steps') &&
+      bindings.includes(STEP_ID)
+        ? { rows: [{ id: STEP_ID, ...storedStep }] }
+        : undefined,
+    )
+
     $ = {
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {},
       },
       step: {
-        id: 'herp-derp',
+        id: STEP_ID,
         appKey: 'webhook',
         key: 'catchRawWebhook',
         position: 1,
@@ -81,6 +90,7 @@ describe('make http request', () => {
   })
 
   afterEach(() => {
+    stepQueries.restore()
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
@@ -177,7 +187,7 @@ describe('make http request', () => {
     $.step.parameters.customHeaders = [
       { key: 'Authorization', value: 'Bearer resolved-token' },
     ]
-    mocks.stepQueryResult.mockReturnValue({
+    storedStep = {
       config: {},
       parameters: {
         customHeaders: [
@@ -188,7 +198,7 @@ describe('make http request', () => {
           },
         ],
       },
-    })
+    }
     mocks.httpRequest.mockResolvedValueOnce({ data: 'response' })
 
     await makeRequestAction.testRun?.($)
@@ -324,7 +334,6 @@ describe('make http request', () => {
   })
 
   it('should follow redirect once', async () => {
-    mocks.isUrlAllowed.mockResolvedValueOnce(false)
     $.step.parameters.method = 'POST'
     $.step.parameters.data = 'meep meep'
     $.step.parameters.url = 'http://test.local/endpoint?1234'
@@ -339,7 +348,6 @@ describe('make http request', () => {
   })
 
   it('should follow redirect with GET if 301 or 302 without body and content-type header', async () => {
-    mocks.isUrlAllowed.mockResolvedValueOnce(false)
     $.step.parameters.method = 'POST'
     $.step.parameters.data = 'meep meep'
     $.step.parameters.customHeaders = [
@@ -380,7 +388,6 @@ describe('make http request', () => {
   })
 
   it('should follow redirect with same method if 307 or 308', async () => {
-    mocks.isUrlAllowed.mockResolvedValueOnce(false)
     $.step.parameters.method = 'POST'
     $.step.parameters.data = 'meep meep'
     $.step.parameters.url = 'http://test.local/endpoint?1234'
@@ -411,7 +418,6 @@ describe('make http request', () => {
   })
 
   it('should not redirect if no header location', async () => {
-    mocks.isUrlAllowed.mockResolvedValueOnce(false)
     $.step.parameters.method = 'POST'
     $.step.parameters.data = 'meep meep'
     $.step.parameters.url = 'http://test.local/endpoint?1234'
@@ -462,13 +468,13 @@ describe('make http request', () => {
     $.step.parameters.url = 'http://test.local/endpoint'
 
     // Set up the mock for this specific test
-    mocks.stepQueryResult.mockResolvedValueOnce({
+    storedStep = {
       config: {
         adminOverride: {
           customApiTimeout: 360_000,
         },
       },
-    })
+    }
     mocks.httpRequest.mockResolvedValueOnce({ data: 'response' })
 
     await makeRequestAction.run!($)
@@ -487,13 +493,13 @@ describe('make http request', () => {
       $.step.parameters.method = 'GET'
       $.step.parameters.url = 'http://test.local/endpoint'
 
-      mocks.stepQueryResult.mockResolvedValueOnce({
+      storedStep = {
         config: {
           adminOverride: {
             customApiTimeout: testOverride,
           },
         },
-      })
+      }
       mocks.httpRequest.mockResolvedValueOnce({ data: 'response' })
 
       await makeRequestAction.run!($)
@@ -511,13 +517,13 @@ describe('make http request', () => {
     $.step.parameters.method = 'GET'
     $.step.parameters.url = 'http://test.local/endpoint'
     const testTimeout = 1000
-    mocks.stepQueryResult.mockResolvedValueOnce({
+    storedStep = {
       config: {
         adminOverride: {
           customApiTimeout: testTimeout,
         },
       },
-    })
+    }
 
     const timeoutError = makeHttpError({
       message: `timeout of ${testTimeout}ms exceeded`,
@@ -541,9 +547,9 @@ describe('make http request', () => {
       vi.useFakeTimers()
       $.step.parameters.method = 'GET'
       $.step.parameters.url = 'http://test.local/endpoint'
-      mocks.stepQueryResult.mockResolvedValueOnce({
+      storedStep = {
         config: { adminOverride: { customApiTimeout: testTimeout } },
-      })
+      }
     })
 
     afterEach(() => {
@@ -596,10 +602,9 @@ describe('make http request', () => {
     })
 
     it('does not arm a deadline when the timeout override is 0', async () => {
-      mocks.stepQueryResult.mockReset()
-      mocks.stepQueryResult.mockResolvedValueOnce({
+      storedStep = {
         config: { adminOverride: { customApiTimeout: 0 } },
-      })
+      }
       let finishRequest!: () => void
       mocks.httpRequest.mockImplementationOnce(
         () =>
@@ -641,9 +646,9 @@ describe('make http request', () => {
       vi.useFakeTimers()
       $.step.parameters.method = 'POST'
       $.step.parameters.url = 'http://test.local/endpoint'
-      mocks.stepQueryResult.mockResolvedValueOnce({
+      storedStep = {
         config: { adminOverride: { customApiTimeout: testTimeout } },
-      })
+      }
     })
 
     afterEach(() => {
@@ -781,9 +786,9 @@ describe('make http request', () => {
     beforeEach(async () => {
       $.step.parameters.method = 'POST'
       $.step.parameters.data = '{"a": 1}'
-      mocks.stepQueryResult.mockResolvedValueOnce({
+      storedStep = {
         config: { adminOverride: { customApiTimeout: testTimeout } },
-      })
+      }
 
       const { default: realAddInterceptors } = await vi.importActual<
         typeof import('../../common/add-interceptors')

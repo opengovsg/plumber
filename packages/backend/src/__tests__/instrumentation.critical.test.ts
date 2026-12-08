@@ -5,14 +5,57 @@ import { diag } from '@opentelemetry/api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  langfuse: vi.fn(),
+  langfuse:
+    vi.fn<
+      (
+        ...args: ConstructorParameters<
+          (typeof import('@langfuse/otel'))['LangfuseSpanProcessor']
+        >
+      ) => void
+    >(),
   error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
-  sdk: vi.fn(),
-  start: vi.fn(),
-  shutdown: vi.fn().mockResolvedValue(undefined),
-  posthogProcessor: vi.fn(),
-  posthogClient: vi.fn(),
+  // instrumentation.ts always passes options, so the recorded call keeps them required.
+  sdk: vi.fn<
+    (
+      options: NonNullable<
+        ConstructorParameters<
+          (typeof import('@opentelemetry/sdk-node'))['NodeSDK']
+        >[0]
+      >,
+    ) => void
+  >(),
+  start:
+    vi.fn<
+      InstanceType<
+        (typeof import('@opentelemetry/sdk-node'))['NodeSDK']
+      >['start']
+    >(),
+  shutdown: vi
+    .fn<
+      InstanceType<
+        (typeof import('@opentelemetry/sdk-node'))['NodeSDK']
+      >['shutdown']
+    >()
+    .mockResolvedValue(undefined),
+  posthogProcessor:
+    vi.fn<
+      (
+        ...args: ConstructorParameters<
+          (typeof import('@posthog/ai/otel'))['PostHogSpanProcessor']
+        >
+      ) => void
+    >(),
+  // Records the fake client instance first, so tests can match it to the processor's client.
+  posthogClient:
+    vi.fn<
+      (
+        client: unknown,
+        ...args: ConstructorParameters<
+          (typeof import('posthog-node'))['PostHog']
+        >
+      ) => void
+    >(),
   config: {
     appEnv: 'staging',
     posthog: { projectToken: '', host: '' },
@@ -38,16 +81,16 @@ vi.mock(import('@/config/app'), () => ({ default: mocks.config }))
 
 vi.mock(import('@langfuse/otel'), () => ({
   LangfuseSpanProcessor: class {
-    constructor(options: unknown) {
-      mocks.langfuse(options)
+    constructor(...args: Parameters<typeof mocks.langfuse>) {
+      mocks.langfuse(...args)
     }
   },
 }))
 
 vi.mock(import('@opentelemetry/sdk-node'), () => ({
   NodeSDK: class {
-    constructor(options: unknown) {
-      mocks.sdk(options)
+    constructor(...args: Parameters<typeof mocks.sdk>) {
+      mocks.sdk(...args)
     }
     start = mocks.start
     shutdown = mocks.shutdown
@@ -56,15 +99,17 @@ vi.mock(import('@opentelemetry/sdk-node'), () => ({
 
 vi.mock(import('@posthog/ai/otel'), () => ({
   PostHogSpanProcessor: class {
-    constructor(options: unknown) {
-      mocks.posthogProcessor(options)
+    constructor(...args: Parameters<typeof mocks.posthogProcessor>) {
+      mocks.posthogProcessor(...args)
     }
   },
 }))
 
 vi.mock(import('posthog-node'), () => ({
   PostHog: class {
-    constructor(...args: unknown[]) {
+    constructor(
+      ...args: ConstructorParameters<(typeof import('posthog-node'))['PostHog']>
+    ) {
       mocks.posthogClient(this, ...args)
     }
   },

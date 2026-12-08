@@ -1,25 +1,17 @@
+// Avoid cyclic imports when importing the toolbox actions
+import '@/apps'
 import type { IGlobalVariable, IJSONObject } from '@plumber/types'
+import type { QueryResultRow } from 'pg'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import onlyContinueIfAction from '../../actions/only-continue-if'
 
 const mocks = vi.hoisted(() => ({
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-  stepQueryResult: vi.fn(),
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      where: vi.fn(() => ({
-        orderBy: vi.fn(() => ({
-          throwIfNotFound: mocks.stepQueryResult,
-        })),
-      })),
-    })),
-  },
 }))
 
 // Wraps a single condition row into the v2 grouped shape (one OR-group).
@@ -88,8 +80,20 @@ const MOCK_FLOW = [
 
 describe('Only continue if', () => {
   let $: IGlobalVariable
+  // The pipe's steps. Left unset, any steps query fails the test.
+  let flowSteps: QueryResultRow[] | undefined
+  let stepQueries: QueryRecording
 
   beforeEach(() => {
+    flowSteps = undefined
+    stepQueries = recordModelQueries(({ statement, bindings }) =>
+      flowSteps &&
+      statement.startsWith('select steps.* from steps') &&
+      bindings.includes('fake-pipe')
+        ? { rows: flowSteps }
+        : undefined,
+    )
+
     $ = {
       flow: {
         id: 'fake-pipe',
@@ -109,6 +113,7 @@ describe('Only continue if', () => {
   })
 
   afterEach(() => {
+    stepQueries.restore()
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
@@ -155,7 +160,7 @@ describe('Only continue if', () => {
       ],
     }
 
-    mocks.stepQueryResult.mockResolvedValueOnce(MOCK_FLOW)
+    flowSteps = MOCK_FLOW
 
     const result = await onlyContinueIfAction.run!($)
     expect(result).toStrictEqual({
@@ -174,7 +179,7 @@ describe('Only continue if', () => {
       text: 0,
     })
 
-    mocks.stepQueryResult.mockResolvedValueOnce(MOCK_FLOW)
+    flowSteps = MOCK_FLOW
 
     const result = await onlyContinueIfAction.run!($)
     expect(result).toStrictEqual({
@@ -200,7 +205,7 @@ describe('Only continue if', () => {
 
     // getStepIdToSkipTo queries to find the governing (legacy) if-then, then
     // the legacy engine queries again — so both reads need the same flow.
-    mocks.stepQueryResult.mockResolvedValue(MOCK_FLOW)
+    flowSteps = MOCK_FLOW
 
     const result = await onlyContinueIfAction.run!($)
     expect(result).toStrictEqual({
@@ -226,7 +231,7 @@ describe('Only continue if', () => {
 
     // getStepIdToSkipTo queries to find the governing (legacy) if-then, then
     // the legacy engine queries again — so both reads need the same flow.
-    mocks.stepQueryResult.mockResolvedValue(MOCK_FLOW)
+    flowSteps = MOCK_FLOW
 
     const result = await onlyContinueIfAction.run!($)
     expect(result).toStrictEqual({

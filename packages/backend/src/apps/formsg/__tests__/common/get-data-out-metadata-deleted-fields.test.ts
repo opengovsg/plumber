@@ -1,21 +1,11 @@
-import type { IExecutionStep } from '@plumber/types'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { IExecutionStep, IJSONObject } from '@plumber/types'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({
-  stepParameters: {} as Record<string, unknown>,
-}))
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        throwIfNotFound: vi.fn(() => ({ parameters: mocks.stepParameters })),
-      })),
-    })),
-  },
-}))
-
-vi.mock(import('@/helpers/s3'), () => ({
+vi.mock(import('@/helpers/s3'), async (importOriginal) => ({
+  ...(await importOriginal()),
   parseS3Id: vi.fn<(typeof import('@/helpers/s3'))['parseS3Id']>(() => null),
 }))
 
@@ -72,8 +62,22 @@ const createExecutionStep = (
   }) as unknown as IExecutionStep
 
 describe('getDataOutMetadata - deleted questions', () => {
+  // The stored parameters of the trigger step that produced the execution step.
+  let stepParameters: IJSONObject
+  let stepQueries: QueryRecording
+
   beforeEach(() => {
-    mocks.stepParameters = {}
+    stepParameters = {}
+    stepQueries = recordModelQueries(({ statement, bindings }) =>
+      statement.startsWith('select steps.* from steps') &&
+      bindings.includes('test-step-id')
+        ? { rows: [{ id: 'test-step-id', parameters: stepParameters }] }
+        : undefined,
+    )
+  })
+
+  afterEach(() => {
+    stepQueries.restore()
   })
 
   it('hides answers to questions absent from formFieldIds', async () => {
@@ -103,7 +107,7 @@ describe('getDataOutMetadata - deleted questions', () => {
   })
 
   it('hides a deleted children parent that an MRF step still lists', async () => {
-    mocks.stepParameters = {
+    stepParameters = {
       mrf: {
         defaultStepName: 'Step 2',
         formWorkflowStepId: 'wf-step-002',

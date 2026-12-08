@@ -1,59 +1,46 @@
-import type { IGlobalVariable } from '@plumber/types'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { IGlobalVariable, IJSONObject } from '@plumber/types'
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { z } from 'zod'
 
+import { getM365TenantInfo } from '@/config/app-env-vars/m365'
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
+import createHttpClient from '@/helpers/http-client'
+import { logger } from '@/helpers/logger'
+import { errorOnUnhandledInternetRequest } from '@/test/msw/unhandled-frame'
 
 import createTableRowAction from '../../actions/create-table-row'
+import { validateCanAccessFile } from '../../common/file-privacy'
+import { validateFileSharedWithFlow } from '../../common/flow-shared-files'
+import { constructMsGraphValuesArrayForRowWrite } from '../../common/workbook-helpers/tables'
+import WorkbookSession from '../../common/workbook-session'
+import { clearSessionIdFromRedis } from '../../common/workbook-session/redis'
 
-// Mock dependencies
-const mocks = vi.hoisted(() => ({
-  acquire: vi.fn(),
-  request: vi.fn(),
-  // runBatch authorizes file access ONCE per batch (every job in a batch shares
-  // one connection). Default: access granted; the denial test overrides it.
+// runBatch authorizes file access ONCE per batch (every job in a batch shares
+// one connection). Default: access granted; the denial test overrides it.
+vi.mock(import('../../common/file-privacy'), () => ({
   validateCanAccessFile:
     vi.fn<
       (typeof import('../../common/file-privacy'))['validateCanAccessFile']
     >(),
+}))
+
+vi.mock(import('../../common/flow-shared-files'), () => ({
   validateFileSharedWithFlow:
     vi.fn<
       (typeof import('../../common/flow-shared-files'))['validateFileSharedWithFlow']
     >(),
-  parseAuthData: vi.fn(),
-  constructRow: vi.fn(),
-  loggerError: vi.fn(),
-  realConstructRow:
-    undefined as unknown as (typeof import('../../common/workbook-helpers/tables'))['constructMsGraphValuesArrayForRowWrite'],
-}))
-
-vi.mock(import('@/helpers/logger'), () => ({
-  default: {
-    error: mocks.loggerError,
-    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
-    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
-  },
-}))
-
-vi.mock(import('../../common/workbook-session'), () => ({
-  default: {
-    acquire: mocks.acquire,
-  },
-}))
-
-vi.mock(import('../../common/file-privacy'), () => ({
-  validateCanAccessFile: mocks.validateCanAccessFile,
-}))
-
-vi.mock('../../common/flow-shared-files', () => ({
-  validateFileSharedWithFlow: mocks.validateFileSharedWithFlow,
-}))
-
-// runBatch passes auth data (via parseAuthData) to validateCanAccessFile.
-// Both are mocked here, so the stub `$`'s auth need not be real.
-vi.mock(import('../../common/auth-data'), () => ({
-  parseAuthData: mocks.parseAuthData,
 }))
 
 vi.mock(
@@ -64,11 +51,11 @@ vi.mock(
         typeof import('../../common/workbook-helpers/tables')
       >()
 
-    mocks.realConstructRow = actual.constructMsGraphValuesArrayForRowWrite
-
     return {
       ...actual,
-      constructMsGraphValuesArrayForRowWrite: mocks.constructRow,
+      constructMsGraphValuesArrayForRowWrite: vi.fn<
+        typeof actual.constructMsGraphValuesArrayForRowWrite
+      >(actual.constructMsGraphValuesArrayForRowWrite),
     }
   },
 )
@@ -77,12 +64,21 @@ vi.mock(
 // Redis-backed rate limiter at import time, so stub the whole module out.
 vi.mock(import('../../FOR_RELEASE_PERIOD_ONLY'), () => ({
   RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024:
-    vi.fn<(userEmail: string, $?: IGlobalVariable) => Promise<undefined>>(),
+    vi.fn<
+      (typeof import('../../FOR_RELEASE_PERIOD_ONLY'))['RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024']
+    >(),
 }))
 
 // 0-indexed header row => header sits at sheet row HEADER_ROW_INDEX + 1 (= 10).
 const HEADER_ROW_INDEX = 9
 const TABLE_COLUMNS = ['Name', 'Age']
+
+const TENANT_KEY = 'sg-govt'
+const AUTH_DATA = { tenantKey: TENANT_KEY, folderId: 'FOLDER' }
+const MALFORMED_AUTH_DATA = { folderId: 'FOLDER' }
+
+const GRAPH_WORKBOOK_URL =
+  'https://graph.microsoft.com/v1.0/sites/:sharePointSiteId/drive/items/:fileId/workbook'
 
 // `identity` overrides the access identity (pipe owner + connection + auth
 // data) that runBatch asserts is uniform across a batch. Defaults make every
@@ -93,19 +89,15 @@ const makeGlobalVariable = (
   identity: {
     email?: string
     connectionId?: string
-    tenantKey?: string
-    folderId?: string
+    authData?: IJSONObject | null
     flowId?: string
   } = {},
-): IGlobalVariable =>
-  ({
+): IGlobalVariable => {
+  const $ = {
     user: { email: identity.email ?? 'tester@open.gov.sg' },
     auth: {
       connectionId: identity.connectionId ?? 'conn-default',
-      data: {
-        tenantKey: identity.tenantKey ?? 'tenant',
-        folderId: identity.folderId ?? 'FOLDER',
-      },
+      data: identity.authData === undefined ? AUTH_DATA : identity.authData,
     },
     flow: { id: identity.flowId ?? 'flow-id' },
     step: {
@@ -120,7 +112,37 @@ const makeGlobalVariable = (
       testRun: false,
     },
     setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-  }) as unknown as IGlobalVariable
+  } as unknown as IGlobalVariable
+
+  $.http = createHttpClient({
+    $,
+    baseURL: 'https://graph.microsoft.com',
+    beforeRequest: [],
+  })
+
+  return $
+}
+
+const rowWriteSchema = z.object({
+  index: z.number().nullable(),
+  values: z.array(z.array(z.string().nullable())),
+})
+
+let headerReads: number
+let rowWrites: z.infer<typeof rowWriteSchema>[]
+
+const graphServer = setupServer(
+  http.post(`${GRAPH_WORKBOOK_URL}/createSession`, () =>
+    HttpResponse.json({ id: 'session-id' }),
+  ),
+)
+
+const answerHeaderRead = (values: string[][]) =>
+  http.get(`${GRAPH_WORKBOOK_URL}/tables/:tableId/headerRowRange`, () => {
+    headerReads += 1
+
+    return HttpResponse.json({ rowIndex: HEADER_ROW_INDEX, values })
+  })
 
 const rowParameters = (name: string, age: string) => ({
   fileId: 'file-1',
@@ -131,39 +153,62 @@ const rowParameters = (name: string, age: string) => ({
   ],
 })
 
-// Returns the config object passed to each POST /rows request.
-const postCalls = () =>
-  mocks.request.mock.calls.filter(([, method]) => method === 'post')
-
-const getCalls = () =>
-  mocks.request.mock.calls.filter(([, method]) => method === 'get')
-
 // First-inserted-row table-index returned by the POST (Approach A).
 const mockGraph = (firstRowIndex: number) => {
-  mocks.request.mockImplementation(
-    async (_endpoint: string, method: string) => {
-      if (method === 'get') {
-        return { data: { rowIndex: HEADER_ROW_INDEX, values: [TABLE_COLUMNS] } }
-      }
+  graphServer.use(
+    answerHeaderRead([TABLE_COLUMNS]),
+    http.post(
+      `${GRAPH_WORKBOOK_URL}/tables/:tableId/rows`,
+      async ({ request }) => {
+        rowWrites.push(rowWriteSchema.parse(await request.json()))
 
-      return { data: { index: firstRowIndex } }
-    },
+        return HttpResponse.json({ index: firstRowIndex })
+      },
+    ),
   )
 }
 
-describe('createTableRow runBatch', () => {
+const spyOnAcquire = () => vi.spyOn(WorkbookSession, 'acquire')
+const spyOnLoggerError = () => vi.spyOn(logger, 'error').mockReturnValue(logger)
+
+// The spy's calls expose only winston's last overload, so parse them.
+const errorLogCall = z.tuple([z.string(), z.record(z.string(), z.unknown())])
+
+let acquire: ReturnType<typeof spyOnAcquire>
+let loggerError: ReturnType<typeof spyOnLoggerError>
+
+const registerGraphHooks = () => {
+  beforeAll(() => {
+    graphServer.listen({
+      onUnhandledFrame: (unhandled) =>
+        errorOnUnhandledInternetRequest(unhandled),
+    })
+  })
+
   beforeEach(() => {
     vi.resetAllMocks()
-    mocks.acquire.mockResolvedValue({ request: mocks.request })
-    mocks.validateCanAccessFile.mockResolvedValue(undefined)
-    mocks.validateFileSharedWithFlow.mockResolvedValue(undefined)
-    mocks.parseAuthData.mockReturnValue({
-      status: 'ok',
-      data: { tenantKey: 'tenant', folderId: 'FOLDER' },
-    })
-    mocks.constructRow.mockImplementation(mocks.realConstructRow)
+    headerReads = 0
+    rowWrites = []
+    acquire = spyOnAcquire()
+    loggerError = spyOnLoggerError()
+    vi.mocked(validateCanAccessFile).mockResolvedValue(undefined)
+    vi.mocked(validateFileSharedWithFlow).mockResolvedValue(undefined)
     mockGraph(0)
   })
+
+  afterEach(async () => {
+    graphServer.resetHandlers()
+    vi.restoreAllMocks()
+    await clearSessionIdFromRedis(getM365TenantInfo(TENANT_KEY), 'file-1')
+  })
+
+  afterAll(() => {
+    graphServer.close()
+  })
+}
+
+describe('createTableRow runBatch', () => {
+  registerGraphHooks()
 
   it('issues a single multi-row POST and a single header fetch for the whole batch', async () => {
     mockGraph(3)
@@ -177,16 +222,17 @@ describe('createTableRow runBatch', () => {
     await createTableRowAction.runBatch!(jobs)
 
     // Header read once, rows written in a single POST.
-    expect(getCalls()).toHaveLength(1)
-    expect(postCalls()).toHaveLength(1)
-
-    const [, , postConfig] = postCalls()[0]
-    expect(postConfig.data.index).toBeNull()
+    expect(headerReads).toBe(1)
     // Each job contributes one ordered row, in batch order.
-    expect(postConfig.data.values).toStrictEqual([
-      ['Alice', '30'],
-      ['Bob', '40'],
-      ['Carol', '50'],
+    expect(rowWrites).toStrictEqual([
+      {
+        index: null,
+        values: [
+          ['Alice', '30'],
+          ['Bob', '40'],
+          ['Carol', '50'],
+        ],
+      },
     ])
   })
 
@@ -222,21 +268,18 @@ describe('createTableRow runBatch', () => {
 
     await createTableRowAction.runBatch!([job])
 
-    const [, , postConfig] = postCalls()[0]
-    expect(postConfig.data.values[0][0]).toBe(`'=HYPERLINK("http://evil")`)
+    const [{ values }] = rowWrites
+    expect(values[0][0]).toBe(`'=HYPERLINK("http://evil")`)
   })
 
   it('throws and sets no action items if the POST fails (all-or-none)', async () => {
-    mocks.request.mockImplementation(
-      async (_endpoint: string, method: string) => {
-        if (method === 'get') {
-          return {
-            data: { rowIndex: HEADER_ROW_INDEX, values: [TABLE_COLUMNS] },
-          }
-        }
-
-        throw new Error('Graph POST failed')
-      },
+    graphServer.use(
+      http.post(`${GRAPH_WORKBOOK_URL}/tables/:tableId/rows`, () =>
+        HttpResponse.json(
+          { error: { code: 'serviceNotAvailable' } },
+          { status: 503 },
+        ),
+      ),
     )
 
     const jobs = [
@@ -245,7 +288,7 @@ describe('createTableRow runBatch', () => {
     ]
 
     await expect(createTableRowAction.runBatch!(jobs)).rejects.toThrow(
-      'Graph POST failed',
+      'Microsoft Excel is unavailable',
     )
     expect(jobs[0].$.setActionItem).not.toHaveBeenCalled()
     expect(jobs[1].$.setActionItem).not.toHaveBeenCalled()
@@ -273,9 +316,9 @@ describe('createTableRow runBatch', () => {
     })
 
     // One POST carrying only the valid job's row.
-    expect(postCalls()).toHaveLength(1)
-    const [, , postConfig] = postCalls()[0]
-    expect(postConfig.data.values).toStrictEqual([['Alice', '30']])
+    expect(rowWrites).toStrictEqual([
+      { index: null, values: [['Alice', '30']] },
+    ])
 
     expect(jobs[0].$.setActionItem).toHaveBeenCalled()
     expect(jobs[1].$.setActionItem).not.toHaveBeenCalled()
@@ -315,11 +358,14 @@ describe('createTableRow runBatch', () => {
     expect(results[2]).toStrictEqual({ status: 'success' })
 
     // One POST carrying only the two valid rows; the un-buildable row is excluded.
-    expect(postCalls()).toHaveLength(1)
-    const [, , postConfig] = postCalls()[0]
-    expect(postConfig.data.values).toStrictEqual([
-      ['Alice', '30'],
-      ['Carol', '50'],
+    expect(rowWrites).toStrictEqual([
+      {
+        index: null,
+        values: [
+          ['Alice', '30'],
+          ['Carol', '50'],
+        ],
+      },
     ])
 
     // sheetRowNumber uses the position in the WRITTEN set, not the batch index:
@@ -349,8 +395,8 @@ describe('createTableRow runBatch', () => {
 
     expect(results[0].status).toBe('failed')
     // No valid jobs => no session, no POST.
-    expect(mocks.acquire).not.toHaveBeenCalled()
-    expect(postCalls()).toHaveLength(0)
+    expect(acquire).not.toHaveBeenCalled()
+    expect(rowWrites).toHaveLength(0)
     expect(jobs[0].$.setActionItem).not.toHaveBeenCalled()
   })
 
@@ -364,14 +410,15 @@ describe('createTableRow runBatch', () => {
     await createTableRowAction.runBatch!(jobs)
 
     // One access check authorizes the entire batch (every job shares one
-    // connection), and all three rows land in the single POST.
-    expect(mocks.validateCanAccessFile).toHaveBeenCalledOnce()
-    expect(postCalls()).toHaveLength(1)
-    expect(postCalls()[0][2].data.values).toHaveLength(3)
+    // connection), and all three rows land in the single POST. acquire makes
+    // the second check, as defensive depth for the session.
+    expect(validateCanAccessFile).toHaveBeenCalledTimes(2)
+    expect(rowWrites).toHaveLength(1)
+    expect(rowWrites[0].values).toHaveLength(3)
   })
 
   it('fails the whole batch when the shared file-access check is denied', async () => {
-    mocks.validateCanAccessFile.mockReset()
+    vi.mocked(validateCanAccessFile).mockReset()
 
     const denial = new StepError({
       name: 'You need write access to use this file in your pipe.',
@@ -379,7 +426,7 @@ describe('createTableRow runBatch', () => {
       kind: 'config',
     })
 
-    mocks.validateCanAccessFile.mockRejectedValue(denial)
+    vi.mocked(validateCanAccessFile).mockRejectedValue(denial)
 
     const jobs = [
       { $: makeGlobalVariable(rowParameters('Alice', '30')) },
@@ -390,11 +437,11 @@ describe('createTableRow runBatch', () => {
 
     // The batch shares one connection, so access is checked once and a denial
     // isolates every job - no session, no POST, no outputs.
-    expect(mocks.validateCanAccessFile).toHaveBeenCalledOnce()
+    expect(validateCanAccessFile).toHaveBeenCalledOnce()
     expect(results.every((r) => r.status === 'failed')).toBe(true)
     results.forEach((r) => expect((r as { error: unknown }).error).toBe(denial))
-    expect(mocks.acquire).not.toHaveBeenCalled()
-    expect(postCalls()).toHaveLength(0)
+    expect(acquire).not.toHaveBeenCalled()
+    expect(rowWrites).toHaveLength(0)
     jobs.forEach((job) => expect(job.$.setActionItem).not.toHaveBeenCalled())
   })
 
@@ -407,7 +454,7 @@ describe('createTableRow runBatch', () => {
     })
 
     it('fails every job and never touches Graph when the file is not shared with the pipe', async () => {
-      mocks.validateFileSharedWithFlow.mockRejectedValue(notShared)
+      vi.mocked(validateFileSharedWithFlow).mockRejectedValue(notShared)
       const jobs = [
         { $: makeGlobalVariable(rowParameters('Alice', '30')) },
         { $: makeGlobalVariable(rowParameters('Bob', '40')) },
@@ -418,14 +465,15 @@ describe('createTableRow runBatch', () => {
       results.forEach((r) => {
         expect(r).toStrictEqual({ status: 'failed', error: notShared })
       })
-      expect(mocks.validateCanAccessFile).not.toHaveBeenCalled()
-      expect(mocks.acquire).not.toHaveBeenCalled()
-      expect(mocks.request).not.toHaveBeenCalled()
+      expect(validateCanAccessFile).not.toHaveBeenCalled()
+      expect(acquire).not.toHaveBeenCalled()
+      expect(headerReads).toBe(0)
+      expect(rowWrites).toHaveLength(0)
       jobs.forEach((job) => expect(job.$.setActionItem).not.toHaveBeenCalled())
     })
 
     it('checks each pipe once and writes only the rows of pipes that share the file', async () => {
-      mocks.validateFileSharedWithFlow.mockImplementation(
+      vi.mocked(validateFileSharedWithFlow).mockImplementation(
         async ($: IGlobalVariable) => {
           if ($.flow.id === 'unshared-flow') {
             throw notShared
@@ -455,51 +503,60 @@ describe('createTableRow runBatch', () => {
         'failed',
         'success',
       ])
-      expect(mocks.validateFileSharedWithFlow).toHaveBeenCalledTimes(2)
-      expect(postCalls()).toHaveLength(1)
-      expect(postCalls()[0][2].data.values).toStrictEqual([
-        ['Bob', '40'],
-        ['Dave', '60'],
+      // The last check is WorkbookSession.acquire's own, for the pipe it opens the session with.
+      expect(
+        vi
+          .mocked(validateFileSharedWithFlow)
+          .mock.calls.map(([{ flow }]) => flow.id),
+      ).toStrictEqual(['unshared-flow', 'flow-id', 'flow-id'])
+      expect(rowWrites).toStrictEqual([
+        {
+          index: null,
+          values: [
+            ['Bob', '40'],
+            ['Dave', '60'],
+          ],
+        },
       ])
       // The session must come from a job whose pipe shares the file.
-      expect(mocks.acquire).toHaveBeenCalledWith(jobs[1].$, 'file-1')
+      expect(acquire).toHaveBeenCalledWith(jobs[1].$, 'file-1')
       expect(jobs[0].$.setActionItem).not.toHaveBeenCalled()
       expect(jobs[2].$.setActionItem).not.toHaveBeenCalled()
     })
 
     it('rethrows a non-StepError so the whole batch retries', async () => {
       const dbError = new Error('connection terminated')
-      mocks.validateFileSharedWithFlow.mockRejectedValue(dbError)
+      vi.mocked(validateFileSharedWithFlow).mockRejectedValue(dbError)
       const jobs = [{ $: makeGlobalVariable(rowParameters('Alice', '30')) }]
 
       await expect(createTableRowAction.runBatch!(jobs)).rejects.toBe(dbError)
-      expect(mocks.request).not.toHaveBeenCalled()
+      expect(rowWrites).toHaveLength(0)
     })
   })
 
   it.each([
     [
       'a plain Error from the access check',
-      () => mocks.validateCanAccessFile.mockRejectedValue(new Error('boom')),
+      () => {
+        vi.mocked(validateCanAccessFile).mockRejectedValue(new Error('boom'))
+
+        return AUTH_DATA
+      },
       'boom',
     ],
     [
       'malformed auth data',
-      () =>
-        mocks.parseAuthData.mockReturnValue({
-          status: 'malformed',
-          error: z.object({ a: z.string() }).safeParse(undefined).error,
-        }),
-      '✖ Invalid input: expected object, received undefined',
+      () => MALFORMED_AUTH_DATA,
+      '✖ Invalid input: expected string, received undefined\n  → at tenantKey',
     ],
   ])(
     'wraps %s in an internal StepError for every job',
     async (_, arrange, expectedMessage) => {
-      arrange()
+      const authData = arrange()
 
       const jobs = [
-        { $: makeGlobalVariable(rowParameters('Alice', '30')) },
-        { $: makeGlobalVariable(rowParameters('Bob', '40')) },
+        { $: makeGlobalVariable(rowParameters('Alice', '30'), { authData }) },
+        { $: makeGlobalVariable(rowParameters('Bob', '40'), { authData }) },
       ]
 
       const results = await createTableRowAction.runBatch!(jobs)
@@ -515,16 +572,16 @@ describe('createTableRow runBatch', () => {
           error: expectedMessage,
         })
       })
-      expect(mocks.acquire).not.toHaveBeenCalled()
+      expect(acquire).not.toHaveBeenCalled()
     },
   )
 
   it('fails every job with a config StepError when the connection is missing', async () => {
-    mocks.parseAuthData.mockReturnValue({ status: 'missing' })
-
     const jobs = [
-      { $: makeGlobalVariable(rowParameters('Alice', '30')) },
-      { $: makeGlobalVariable(rowParameters('Bob', '40')) },
+      {
+        $: makeGlobalVariable(rowParameters('Alice', '30'), { authData: null }),
+      },
+      { $: makeGlobalVariable(rowParameters('Bob', '40'), { authData: null }) },
     ]
 
     const results = await createTableRowAction.runBatch!(jobs)
@@ -535,30 +592,27 @@ describe('createTableRow runBatch', () => {
       expect(error).toBeInstanceOf(StepError)
       expect(error.kind).toBe('config')
     })
-    expect(mocks.validateCanAccessFile).not.toHaveBeenCalled()
-    expect(mocks.loggerError).not.toHaveBeenCalled()
+    expect(validateCanAccessFile).not.toHaveBeenCalled()
+    expect(loggerError).not.toHaveBeenCalled()
   })
 
   it('logs malformed auth data once with its own event', async () => {
-    mocks.parseAuthData.mockReturnValue({
-      status: 'malformed',
-      error: z.object({ a: z.string() }).safeParse(undefined).error,
-    })
+    const authData = MALFORMED_AUTH_DATA
 
     await createTableRowAction.runBatch!([
-      { $: makeGlobalVariable(rowParameters('Alice', '30')) },
-      { $: makeGlobalVariable(rowParameters('Bob', '40')) },
+      { $: makeGlobalVariable(rowParameters('Alice', '30'), { authData }) },
+      { $: makeGlobalVariable(rowParameters('Bob', '40'), { authData }) },
     ])
 
-    expect(mocks.loggerError).toHaveBeenCalledOnce()
-    expect(mocks.loggerError.mock.calls[0][1]).toMatchObject({
+    expect(loggerError).toHaveBeenCalledOnce()
+    expect(errorLogCall.parse(loggerError.mock.calls[0])[1]).toMatchObject({
       event: 'm365-excel-malformed-auth-data',
       errorName: 'ZodError',
     })
   })
 
   it('logs one diagnostic for an unexpected access-check error shared by the batch', async () => {
-    mocks.validateCanAccessFile.mockRejectedValue(new Error('boom'))
+    vi.mocked(validateCanAccessFile).mockRejectedValue(new Error('boom'))
 
     const jobs = [
       { $: makeGlobalVariable(rowParameters('Alice', '30')) },
@@ -567,8 +621,8 @@ describe('createTableRow runBatch', () => {
 
     await createTableRowAction.runBatch!(jobs)
 
-    expect(mocks.loggerError).toHaveBeenCalledOnce()
-    const [, fields] = mocks.loggerError.mock.calls[0]
+    expect(loggerError).toHaveBeenCalledOnce()
+    const [, fields] = errorLogCall.parse(loggerError.mock.calls[0])
     expect(fields).toStrictEqual({
       event: 'm365-excel-create-table-row-unexpected-error',
       errorName: 'Error',
@@ -580,7 +634,7 @@ describe('createTableRow runBatch', () => {
   })
 
   it('does not log a StepError from the access check', async () => {
-    mocks.validateCanAccessFile.mockRejectedValue(
+    vi.mocked(validateCanAccessFile).mockRejectedValue(
       new StepError({ name: 'Denied', solution: 'Fix it', kind: 'config' }),
     )
 
@@ -588,13 +642,19 @@ describe('createTableRow runBatch', () => {
       { $: makeGlobalVariable(rowParameters('Alice', '30')) },
     ])
 
-    expect(mocks.loggerError).not.toHaveBeenCalled()
+    expect(loggerError).not.toHaveBeenCalled()
   })
 
   it('wraps a non-StepError row-build failure in an internal StepError', async () => {
     const buildError = new Error('unexpected')
-    mocks.constructRow
-      .mockImplementationOnce(mocks.realConstructRow)
+
+    const { constructMsGraphValuesArrayForRowWrite: realConstructRow } =
+      await vi.importActual<
+        typeof import('../../common/workbook-helpers/tables')
+      >('../../common/workbook-helpers/tables')
+
+    vi.mocked(constructMsGraphValuesArrayForRowWrite)
+      .mockImplementationOnce(realConstructRow)
       .mockImplementationOnce(() => {
         throw buildError
       })
@@ -618,12 +678,12 @@ describe('createTableRow runBatch', () => {
   })
 
   it('rethrows a transient access-check error so the whole batch retries', async () => {
-    mocks.validateCanAccessFile.mockReset()
+    vi.mocked(validateCanAccessFile).mockReset()
     // A transient Graph error surfaces as RetriableError (via the m365 http
     // interceptor). Since one check now covers the whole batch, isolating would
     // permanently fail every job on one blip - so it must THROW and let the
     // worker retry the batch, NOT isolate.
-    mocks.validateCanAccessFile.mockRejectedValue(
+    vi.mocked(validateCanAccessFile).mockRejectedValue(
       new RetriableError({
         error: 'Encountered HTTP 503 from MS',
         delayInMs: 'default',
@@ -641,8 +701,8 @@ describe('createTableRow runBatch', () => {
       RetriableError,
     )
     // No isolation, no write: the throw routes to the worker's retry path.
-    expect(mocks.acquire).not.toHaveBeenCalled()
-    expect(postCalls()).toHaveLength(0)
+    expect(acquire).not.toHaveBeenCalled()
+    expect(rowWrites).toHaveLength(0)
   })
 
   // Group affinity should make a mixed-identity batch impossible (the identity
@@ -653,8 +713,11 @@ describe('createTableRow runBatch', () => {
   it.each([
     ['connection', { connectionId: 'conn-other' }],
     ['user email', { email: 'someone-else@open.gov.sg' }],
-    ['tenant', { tenantKey: 'other-tenant' }],
-    ['Plumber folder', { folderId: 'OTHER-FOLDER' }],
+    ['tenant', { authData: { ...AUTH_DATA, tenantKey: 'sg-moe' } }],
+    [
+      'Plumber folder',
+      { authData: { ...AUTH_DATA, folderId: 'OTHER-FOLDER' } },
+    ],
   ])(
     'throws if the batch mixes a different %s',
     async (_dimension, identityOverride) => {
@@ -666,8 +729,8 @@ describe('createTableRow runBatch', () => {
       await expect(createTableRowAction.runBatch!(jobs)).rejects.toThrow(
         /different access identities/,
       )
-      expect(mocks.validateCanAccessFile).not.toHaveBeenCalled()
-      expect(mocks.acquire).not.toHaveBeenCalled()
+      expect(validateCanAccessFile).not.toHaveBeenCalled()
+      expect(acquire).not.toHaveBeenCalled()
     },
   )
 
@@ -686,13 +749,11 @@ describe('createTableRow runBatch', () => {
     await expect(createTableRowAction.runBatch!(jobs)).rejects.toThrow(
       /different files or tables/,
     )
-    expect(mocks.acquire).not.toHaveBeenCalled()
+    expect(acquire).not.toHaveBeenCalled()
   })
 
   it('fails the whole batch with a config StepError when the header row is empty', async () => {
-    mocks.request.mockImplementation(async () => ({
-      data: { rowIndex: HEADER_ROW_INDEX, values: [[]] },
-    }))
+    graphServer.use(answerHeaderRead([[]]))
 
     const jobs = [{ $: makeGlobalVariable(rowParameters('Alice', '30')) }]
 
@@ -702,37 +763,24 @@ describe('createTableRow runBatch', () => {
 
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({ kind: 'config' })
-    expect(postCalls()).toHaveLength(0)
+    expect(rowWrites).toHaveLength(0)
   })
 
   it('is a no-op for an empty batch', async () => {
     await expect(createTableRowAction.runBatch!([])).resolves.toStrictEqual([])
-    expect(mocks.acquire).not.toHaveBeenCalled()
+    expect(acquire).not.toHaveBeenCalled()
   })
 })
 
 describe('createTableRow run (single-row delegation)', () => {
-  beforeEach(() => {
-    vi.resetAllMocks()
-    mocks.acquire.mockResolvedValue({ request: mocks.request })
-    mocks.validateCanAccessFile.mockResolvedValue(undefined)
-    mocks.validateFileSharedWithFlow.mockResolvedValue(undefined)
-    mocks.parseAuthData.mockReturnValue({
-      status: 'ok',
-      data: { tenantKey: 'tenant', folderId: 'FOLDER' },
-    })
-    mocks.constructRow.mockImplementation(mocks.realConstructRow)
-    mockGraph(0)
-  })
+  registerGraphHooks()
 
   it('delegates to runBatch and produces one row with the right sheetRowNumber', async () => {
     const $ = makeGlobalVariable(rowParameters('Solo', '99'))
 
     await createTableRowAction.run!($)
 
-    expect(postCalls()).toHaveLength(1)
-    const [, , postConfig] = postCalls()[0]
-    expect(postConfig.data.values).toStrictEqual([['Solo', '99']])
+    expect(rowWrites).toStrictEqual([{ index: null, values: [['Solo', '99']] }])
     // 9 + 1 + (0 + 0) + 1 = 11
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: { sheetRowNumber: 11, success: true },
@@ -746,11 +794,11 @@ describe('createTableRow run (single-row delegation)', () => {
         'Ask the pipe owner to select this file in this step, then try again.',
       kind: 'config',
     })
-    mocks.validateFileSharedWithFlow.mockRejectedValue(notShared)
+    vi.mocked(validateFileSharedWithFlow).mockRejectedValue(notShared)
     const $ = makeGlobalVariable(rowParameters('Solo', '99'))
 
     await expect(createTableRowAction.run!($)).rejects.toBe(notShared)
-    expect(mocks.request).not.toHaveBeenCalled()
+    expect(rowWrites).toHaveLength(0)
     expect($.setActionItem).not.toHaveBeenCalled()
   })
 })

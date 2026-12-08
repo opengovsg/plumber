@@ -7,75 +7,41 @@
  * Each late execution counts once per `rate_limited` tag, so dropping
  * rate-limited lateness from the SLO never hides other lateness.
  */
+import type { IActionJobData } from '@plumber/types'
+import { JobPro } from '@taskforcesh/bullmq-pro'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import bulkRetryExecutions from '@/graphql/mutations/bulk-retry-executions'
 import bulkRetryIterations from '@/graphql/mutations/bulk-retry-iterations'
+import { redisAppDataClient } from '@/helpers/redis-app-data'
+import User from '@/models/user'
+import { mainActionQueue } from '@/queues/action'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import { advanceAfterStep } from '../helpers/advance-after-step'
 
 const NOW = new Date('2026-10-20T00:00:00.000Z').getTime()
 
-const mocks = vi.hoisted(() => {
-  // Stands in for any Objection query chain and resolves to `value` when awaited.
-  const queryResolving = (value: unknown): unknown => {
-    const query: unknown = new Proxy((): void => undefined, {
-      get: (_target, prop): unknown =>
-        prop === 'then'
-          ? (resolve: (v: unknown) => void) => resolve(value)
-          : (): unknown => query,
-    })
-
-    return query
-  }
-
-  // Mimics Redis SET with NX, the only Redis behavior the rule depends on.
-  const redisStore = new Map<string, string>()
-
-  const redisSet = vi.fn(async (key: string, value: string, ...args) => {
-    if (args.includes('NX') && redisStore.has(key)) {
-      return null
-    }
-
-    redisStore.set(key, value)
-
-    return 'OK'
-  })
-
-  return {
-    queryResolving,
-    redisStore,
-    redisSet,
-    incrementMetric: vi.fn(),
-    enqueueActionJob: vi.fn(),
-    getActionJob: vi.fn(),
-    delayAsMilliseconds: vi.fn(),
-    executionStepQuery: vi.fn(),
-  }
-})
-
-vi.mock(import('@/queues/action'), () => ({
-  enqueueActionJob: mocks.enqueueActionJob,
-  getActionJob: mocks.getActionJob,
-  makeActionJobId: (queueName: string, jobId: string) =>
-    `${queueName}:${jobId}`,
+const mocks = vi.hoisted(() => ({
+  incrementMetric:
+    vi.fn<(typeof import('@/helpers/metrics'))['incrementMetric']>(),
+  enqueueActionJob:
+    vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
+  getActionJob: vi.fn<(typeof import('@/queues/action'))['getActionJob']>(),
+  delayAsMilliseconds:
+    vi.fn<(typeof import('@/helpers/delay-as-milliseconds'))['default']>(),
 }))
 
-vi.mock(import('@/helpers/redis-app-data'), () => ({
-  redisAppDataClient: { set: mocks.redisSet },
-  makeRedisAppDataKey: (app: string, key: string) => `${app}:${key}`,
+// IMPORTANT: BullMQ's Lua scripts do not run on the unit tests' ioredis-mock, so enqueueing and job lookup stay faked.
+vi.mock(import('@/queues/action'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  enqueueActionJob: mocks.enqueueActionJob,
+  getActionJob: mocks.getActionJob,
 }))
 
 vi.mock(import('@/helpers/metrics'), () => ({
   incrementMetric: mocks.incrementMetric,
-}))
-
-vi.mock(import('@/models/execution'), () => ({
-  default: { query: () => mocks.queryResolving([{ id: 'execution-1' }]) },
-}))
-
-vi.mock(import('@/models/execution-step'), () => ({
-  default: { query: mocks.executionStepQuery },
 }))
 
 vi.mock(import('@/helpers/delay-as-milliseconds'), () => ({
@@ -87,11 +53,11 @@ beforeEach(() => {
   vi.setSystemTime(NOW)
 })
 
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers()
   vi.clearAllMocks()
   vi.unstubAllEnvs()
-  mocks.redisStore.clear()
+  await redisAppDataClient.flushall()
 })
 
 describe('recordLateScheduledStart', () => {
@@ -105,6 +71,13 @@ describe('recordLateScheduledStart', () => {
       await import('../helpers/record-late-scheduled-start')
 
     return recordLateScheduledStart
+  }
+
+  const hasRedisKey = async (key: string) => {
+    const { redisAppDataClient: client } =
+      await import('@/helpers/redis-app-data')
+
+    return (await client.exists(key)) === 1
   }
 
   const makeJob = ({
@@ -133,7 +106,7 @@ describe('recordLateScheduledStart', () => {
     mocks.incrementMetric.mock.calls.filter(
       ([name, tags]) =>
         name === 'plumber.executions.late_after_delay' &&
-        tags.rate_limited === String(rateLimited),
+        tags?.rate_limited === String(rateLimited),
     ).length
 
   it('counts a job starting 300,001 ms after scheduledAt once', async () => {
@@ -177,9 +150,9 @@ describe('recordLateScheduledStart', () => {
     }
 
     expect(mocks.incrementMetric).toHaveBeenCalledOnce()
-    expect(mocks.redisStore.has('delay:late-execution:execution-3:false')).toBe(
-      true,
-    )
+    await expect(
+      hasRedisKey('delay:late-execution:execution-3:false'),
+    ).resolves.toBe(true)
   })
 
   it('does not count a job without scheduledAt', async () => {
@@ -350,7 +323,7 @@ describe(advanceAfterStep, () => {
 })
 
 describe('bulk retry', () => {
-  const jobData = {
+  const jobData: IActionJobData = {
     flowId: 'flow-1',
     executionId: 'execution-1',
     stepId: 'step-1',
@@ -358,36 +331,86 @@ describe('bulk retry', () => {
     scheduledAt: NOW - 3 * 24 * 60 * 60 * 1000,
   }
 
+  let modelQueries: QueryRecording
+
   beforeEach(() => {
-    mocks.executionStepQuery.mockReturnValue(
-      mocks.queryResolving([
-        {
-          id: 'execution-step-1',
-          executionId: 'execution-1',
-          status: 'failure',
-          jobId: 'old-job-1',
-          appKey: 'slack',
-          key: 'sendMessage',
-          metadata: { iteration: 1 },
-          $query: () => mocks.queryResolving(1),
-        },
-      ]),
-    )
-    mocks.getActionJob.mockResolvedValue({
-      id: 'old-job-1',
-      name: 'execution-1-step-1',
-      data: jobData,
-      getState: vi.fn().mockResolvedValue('failed'),
-      remove: vi.fn(),
+    modelQueries = recordModelQueries(({ statement }) => {
+      if (statement.startsWith('select executions.id from executions')) {
+        return { rows: [{ id: 'execution-1' }] }
+      }
+
+      if (
+        statement.startsWith(
+          'select distinct on (execution_id) id, execution_id, status, job_id from execution_steps',
+        )
+      ) {
+        return {
+          rows: [
+            {
+              id: 'execution-step-1',
+              execution_id: 'execution-1',
+              status: 'failure',
+              job_id: 'old-job-1',
+            },
+          ],
+        }
+      }
+
+      if (statement.startsWith('with latest_attempts as')) {
+        return {
+          rows: [
+            {
+              id: 'execution-step-1',
+              execution_id: 'execution-1',
+              step_id: 'step-1',
+              status: 'failure',
+              job_id: 'old-job-1',
+              app_key: 'slack',
+              key: 'sendMessage',
+              metadata: { iteration: 1 },
+            },
+          ],
+        }
+      }
+
+      const isRetryPatch =
+        statement.startsWith('update executions set') ||
+        statement.startsWith('update execution_steps set')
+
+      return isRetryPatch ? { rowCount: 1 } : undefined
     })
-    mocks.enqueueActionJob.mockResolvedValue({ id: 'new-job-1' })
+
+    const oldJob = new JobPro<IActionJobData>(
+      mainActionQueue,
+      'execution-1-step-1',
+      jobData,
+      {},
+      'old-job-1',
+    )
+
+    vi.spyOn(oldJob, 'getState').mockResolvedValue('failed')
+    vi.spyOn(oldJob, 'remove').mockResolvedValue()
+    mocks.getActionJob.mockResolvedValue(oldJob)
+    mocks.enqueueActionJob.mockResolvedValue(
+      new JobPro<IActionJobData>(
+        mainActionQueue,
+        'execution-1-step-1',
+        jobData,
+        {},
+        'new-job-1',
+      ),
+    )
+  })
+
+  afterEach(() => {
+    modelQueries.restore()
   })
 
   const context = {
-    currentUser: {
+    currentUser: User.fromJson({
+      id: '8f1e2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b',
       email: 'user@example.gov.sg',
-      $relatedQuery: () => mocks.queryResolving([{ id: 'execution-1' }]),
-    },
+    }),
   }
 
   it.each([

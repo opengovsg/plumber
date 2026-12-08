@@ -1,17 +1,38 @@
 import { ValidationError } from 'objection'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { z } from 'zod/v4'
 
+import { UserFacingError } from '@/errors/user-facing-error'
+import Flow from '@/models/flow'
+import Step from '@/models/step'
+import { MrfPipeStepsError } from '@/services/mcp/add-mrf-actions'
+import { addTileColumnsService } from '@/services/mcp/add-tile-columns'
+import { listAppsService } from '@/services/mcp/apps'
+import { createFlowWithStepsService } from '@/services/mcp/create-flow-with-steps'
+import { createStepService } from '@/services/mcp/create-step'
+import { createTileService } from '@/services/mcp/create-tile'
+import { deleteStepService } from '@/services/mcp/delete-step'
+import { executeStepService } from '@/services/mcp/execute-step'
+import { getFlowService } from '@/services/mcp/get-flow'
+import { getFormSchemaService } from '@/services/mcp/get-form-schema'
+import { listColumnsService } from '@/services/mcp/list-columns'
+import { PublishedPipeError } from '@/services/mcp/published-pipe-error'
+import { registerConnectionService } from '@/services/mcp/register-connection'
+import { unpublishPipeService } from '@/services/mcp/unpublish-pipe'
+import { updateStepParametersService } from '@/services/mcp/update-step-parameters'
+
+import { createMcpBridgeTools } from '../mcp-bridge-tools'
+
 vi.mock(import('@/services/mcp/apps'), () => ({
-  listAppsService: vi.fn().mockReturnValue([]),
+  listAppsService:
+    vi.fn<(typeof import('@/services/mcp/apps'))['listAppsService']>(),
 }))
 
 vi.mock(import('@/services/mcp/list-columns'), () => ({
-  listColumnsService: vi.fn().mockResolvedValue({
-    columns: [],
-    alreadyConfigured: [],
-    truncated: false,
-  }),
+  listColumnsService:
+    vi.fn<
+      (typeof import('@/services/mcp/list-columns'))['listColumnsService']
+    >(),
 }))
 
 vi.mock(import('@/services/mcp/create-tile'), () => ({
@@ -43,20 +64,23 @@ vi.mock(
     ...(await importOriginal<
       typeof import('@/services/mcp/create-flow-with-steps')
     >()),
-    createFlowWithStepsService: vi
-      .fn()
-      .mockResolvedValue({ id: 'f1', name: 'My Pipe', steps: [] }),
+    createFlowWithStepsService:
+      vi.fn<
+        (typeof import('@/services/mcp/create-flow-with-steps'))['createFlowWithStepsService']
+      >(),
   }),
 )
 
 vi.mock(import('@/services/mcp/update-step-parameters'), () => ({
-  updateStepParametersService: vi
-    .fn()
-    .mockResolvedValue({ step: { id: 's1', parameters: {} } }),
+  updateStepParametersService:
+    vi.fn<
+      (typeof import('@/services/mcp/update-step-parameters'))['updateStepParametersService']
+    >(),
 }))
 
 vi.mock(import('@/services/mcp/create-step'), () => ({
-  createStepService: vi.fn().mockResolvedValue({ id: 's2', appKey: 'slack' }),
+  createStepService:
+    vi.fn<(typeof import('@/services/mcp/create-step'))['createStepService']>(),
 }))
 
 vi.mock(import('@/services/mcp/get-flow'), () => ({
@@ -66,7 +90,8 @@ vi.mock(import('@/services/mcp/get-flow'), () => ({
 }))
 
 vi.mock(import('@/services/mcp/delete-step'), () => ({
-  deleteStepService: vi.fn().mockResolvedValue({ id: 'f1', steps: [] }),
+  deleteStepService:
+    vi.fn<(typeof import('@/services/mcp/delete-step'))['deleteStepService']>(),
 }))
 
 vi.mock(import('@/services/mcp/execute-step'), () => ({
@@ -93,9 +118,10 @@ vi.mock(import('@/services/mcp/get-form-schema'), () => ({
 }))
 
 vi.mock(import('@/services/mcp/register-connection'), () => ({
-  registerConnectionService: vi
-    .fn()
-    .mockResolvedValue({ connectionRegistered: true }),
+  registerConnectionService:
+    vi.fn<
+      (typeof import('@/services/mcp/register-connection'))['registerConnectionService']
+    >(),
 }))
 
 vi.mock(import('@/services/mcp/unpublish-pipe'), () => ({
@@ -118,29 +144,44 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-import { UserFacingError } from '@/errors/user-facing-error'
-import { MrfPipeStepsError } from '@/services/mcp/add-mrf-actions'
-import { addTileColumnsService } from '@/services/mcp/add-tile-columns'
-import { listAppsService } from '@/services/mcp/apps'
-import { createFlowWithStepsService } from '@/services/mcp/create-flow-with-steps'
-import { createStepService } from '@/services/mcp/create-step'
-import { createTileService } from '@/services/mcp/create-tile'
-import { deleteStepService } from '@/services/mcp/delete-step'
-import { executeStepService } from '@/services/mcp/execute-step'
-import { getFlowService } from '@/services/mcp/get-flow'
-import { getFormSchemaService } from '@/services/mcp/get-form-schema'
-import { listColumnsService } from '@/services/mcp/list-columns'
-import { PublishedPipeError } from '@/services/mcp/published-pipe-error'
-import { registerConnectionService } from '@/services/mcp/register-connection'
-import { unpublishPipeService } from '@/services/mcp/unpublish-pipe'
-import { updateStepParametersService } from '@/services/mcp/update-step-parameters'
-
-import { createMcpBridgeTools } from '../mcp-bridge-tools'
-
 const mockUser = { id: 'u1' } as any
 const mockTraceId = 'trace-123'
 
+type OnStepUpdate = NonNullable<Parameters<typeof createMcpBridgeTools>[3]>
+
 describe(createMcpBridgeTools, () => {
+  beforeEach(() => {
+    vi.mocked(listAppsService).mockResolvedValue([])
+    vi.mocked(listColumnsService).mockResolvedValue({
+      columns: [],
+      alreadyConfigured: [],
+      truncated: false,
+      valueRequired: false,
+    })
+    vi.mocked(createFlowWithStepsService).mockResolvedValue(
+      Flow.fromJson(
+        { id: 'f1', name: 'My Pipe', steps: [] },
+        { skipValidation: true },
+      ),
+    )
+    vi.mocked(updateStepParametersService).mockResolvedValue({
+      step: Step.fromJson(
+        { id: 's1', parameters: {} },
+        { skipValidation: true },
+      ),
+    })
+    vi.mocked(createStepService).mockResolvedValue(
+      Step.fromJson({ id: 's2', appKey: 'slack' }, { skipValidation: true }),
+    )
+    vi.mocked(deleteStepService).mockResolvedValue(
+      Flow.fromJson({ id: 'f1', steps: [] }, { skipValidation: true }),
+    )
+    vi.mocked(registerConnectionService).mockResolvedValue({
+      registered: true,
+      message: 'Connection registered',
+    })
+  })
+
   it('contains list_apps and create_pipe tools', () => {
     const tools = createMcpBridgeTools(mockUser, mockTraceId)
     expect(Object.keys(tools)).toStrictEqual([
@@ -205,7 +246,7 @@ describe(createMcpBridgeTools, () => {
       }),
     )
     const onPipeChange = vi.fn<(pipeId: string) => void>()
-    const onStepUpdate = vi.fn()
+    const onStepUpdate = vi.fn<OnStepUpdate>()
 
     const tools = createMcpBridgeTools(
       mockUser,
@@ -903,10 +944,13 @@ describe(createMcpBridgeTools, () => {
   describe('onStepUpdate callback', () => {
     it('is called with step_id and saved parameters after update_step_parameters succeeds', async () => {
       vi.mocked(updateStepParametersService).mockResolvedValueOnce({
-        step: { id: 'step-1', parameters: { subject: 'Hello' } } as any,
+        step: Step.fromJson(
+          { id: 'step-1', parameters: { subject: 'Hello' } },
+          { skipValidation: true },
+        ),
       })
 
-      const onStepUpdate = vi.fn()
+      const onStepUpdate = vi.fn<OnStepUpdate>()
 
       const tools = createMcpBridgeTools(
         mockUser,

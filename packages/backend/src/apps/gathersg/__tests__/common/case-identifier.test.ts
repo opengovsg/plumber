@@ -9,7 +9,7 @@ import {
 const MOCK_CASE_UUID = 'Aa1Bb2Cc3Dd4Ee5Ff6Gg7H'
 const MOCK_CASE_REF = '261007-00001'
 
-const makeGlobal = (post: ReturnType<typeof vi.fn>): IGlobalVariable =>
+const makeGlobal = (post: IGlobalVariable['http']['post']): IGlobalVariable =>
   ({
     http: { post },
   }) as unknown as IGlobalVariable
@@ -40,7 +40,7 @@ describe(caseIdentifierSchema, () => {
 
 describe(resolveCaseIdentifier, () => {
   it('returns a case uuid without searching', async () => {
-    const post = vi.fn()
+    const post = vi.fn<IGlobalVariable['http']['post']>()
 
     await expect(
       resolveCaseIdentifier(makeGlobal(post), MOCK_CASE_UUID),
@@ -49,7 +49,7 @@ describe(resolveCaseIdentifier, () => {
   })
 
   it('returns the uuid from a nested search page', async () => {
-    const post = vi.fn().mockResolvedValue({
+    const post = vi.fn<IGlobalVariable['http']['post']>().mockResolvedValue({
       data: {
         data: {
           total: 1,
@@ -64,7 +64,7 @@ describe(resolveCaseIdentifier, () => {
   })
 
   it('throws when total reports more matches than the page', async () => {
-    const post = vi.fn().mockResolvedValue({
+    const post = vi.fn<IGlobalVariable['http']['post']>().mockResolvedValue({
       data: {
         total: 2,
         data: [{ uuid: MOCK_CASE_UUID }],
@@ -80,7 +80,7 @@ describe(resolveCaseIdentifier, () => {
   })
 
   it('throws when search returns no case', async () => {
-    const post = vi.fn().mockResolvedValue({
+    const post = vi.fn<IGlobalVariable['http']['post']>().mockResolvedValue({
       data: { data: [] },
     })
 
@@ -95,7 +95,7 @@ describe(resolveCaseIdentifier, () => {
   })
 
   it('throws when the search response shape is unexpected', async () => {
-    const post = vi.fn().mockResolvedValue({
+    const post = vi.fn<IGlobalVariable['http']['post']>().mockResolvedValue({
       data: { cases: [{ uuid: MOCK_CASE_UUID }] },
     })
 

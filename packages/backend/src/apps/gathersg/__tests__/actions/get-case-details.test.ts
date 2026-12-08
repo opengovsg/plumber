@@ -110,9 +110,11 @@ describe('get case details', () => {
       },
       http: {
         get: httpGet,
-        post: vi.fn(async () => {
-          throw new Error('search should not run for a case uuid')
-        }),
+        post: vi
+          .fn<IGlobalVariable['http']['post']>()
+          .mockRejectedValue(
+            new Error('search should not run for a case uuid'),
+          ),
       } as unknown as IGlobalVariable['http'],
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
     } as unknown as IGlobalVariable
@@ -362,11 +364,11 @@ describe('get case details', () => {
   })
 
   it('throws when a case ref matches more than one case', async () => {
-    $.http.post = vi.fn(async () => ({
+    vi.spyOn($.http, 'post').mockResolvedValue({
       data: {
         data: [{ uuid: MOCK_CASE_UUID }, { uuid: 'abcdefghijklmnopqrstuv' }],
       },
-    })) as unknown as typeof $.http.post
+    })
     $.step.parameters.caseUuid = MOCK_CASE_REF
 
     await expect(getCaseDetailsAction.run!($)).rejects.toThrow(
@@ -376,9 +378,9 @@ describe('get case details', () => {
   })
 
   it('throws when a case ref matches no case', async () => {
-    $.http.post = vi.fn(async () => ({
+    vi.spyOn($.http, 'post').mockResolvedValue({
       data: { data: [], total: 0 },
-    })) as unknown as typeof $.http.post
+    })
     $.step.parameters.caseUuid = MOCK_CASE_REF
 
     await expect(getCaseDetailsAction.run!($)).rejects.toThrow(

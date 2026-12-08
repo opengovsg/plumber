@@ -1,6 +1,7 @@
 import type { IActionJobData } from '@plumber/types'
 import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import type { JobPro } from '@taskforcesh/bullmq-pro'
+import { http, HttpResponse } from 'msw'
 import {
   afterAll,
   afterEach,
@@ -16,49 +17,62 @@ import {
 import RetriableError from '@/errors/retriable-error'
 import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
 import logger from '@/helpers/logger'
+import Execution from '@/models/execution'
+import ExecutionStep from '@/models/execution-step'
+import Flow from '@/models/flow'
+import type Step from '@/models/step'
+import User from '@/models/user'
 import {
   actionQueuesByName,
   enqueueActionJob,
   mainActionQueue,
 } from '@/queues/action'
+import type { processAction } from '@/services/action'
+import { server } from '@/test/msw/server'
 import { spyOnSpanTags } from '@/test/spy-on-span-tags'
 import { appActionWorkers, mainActionWorker } from '@/workers/action'
 
 import { backupWorker, flushQueue, restoreWorker } from './test-helpers'
 import type { WorkerState } from './test-helpers'
 
+// Running the action is the network boundary, so the worker gets a typed processAction result instead.
 const mocks = vi.hoisted(() => ({
-  processAction: vi.fn(async () => ({})),
-  exponentialBackoffWithJitter: vi.fn(() => 1),
-  handleFailedStepAndThrow: vi.fn(),
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(),
-    })),
-  },
-}))
-
-vi.mock(import('@/models/execution'), () => ({
-  default: {
-    setStatus:
-      vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
-  },
+  processAction: vi.fn<(typeof import('@/services/action'))['processAction']>(),
 }))
 
 vi.mock(import('@/services/action'), () => ({
   processAction: mocks.processAction,
 }))
 
-vi.mock(import('@/helpers/actions'), () => ({
-  handleFailedStepAndThrow: mocks.handleFailedStepAndThrow,
-}))
+type ProcessActionResult = Awaited<ReturnType<typeof processAction>>
 
-vi.mock(import('@/helpers/backoff'), () => ({
-  exponentialBackoffWithJitter: mocks.exponentialBackoffWithJitter,
-}))
+let actionStep: Step
+let execution: Execution
+let jobData: IActionJobData
+
+const processActionResult = ({
+  executionError = null,
+}: {
+  executionError?: Error | null
+} = {}): ProcessActionResult => ({
+  flowId: actionStep.flowId,
+  stepId: actionStep.id,
+  executionId: execution.id,
+  executionStep: ExecutionStep.fromJson(
+    {
+      executionId: execution.id,
+      stepId: actionStep.id,
+      status: executionError ? 'failure' : 'success',
+      dataOut: executionError ? null : {},
+      errorDetails: executionError ? { error: executionError.message } : null,
+    },
+    { skipValidation: true },
+  ),
+  computedParameters: {},
+  nextStep: null,
+  nextStepMetadata: {},
+  executionError,
+})
 
 let logInfo: MockInstance<typeof logger.info>
 let logError: MockInstance<typeof logger.error>
@@ -72,16 +86,57 @@ describe('Action worker', () => {
     await mainActionWorker.waitUntilReady()
   })
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks()
     logInfo = vi.spyOn(logger, 'info')
     logError = vi.spyOn(logger, 'error')
     addSpanTags = spyOnSpanTags()
     mocks.processAction.mockReset()
-    mocks.processAction.mockResolvedValue({})
-    mocks.handleFailedStepAndThrow.mockReset()
-    mocks.exponentialBackoffWithJitter.mockReset()
-    mocks.exponentialBackoffWithJitter.mockReturnValue(1)
+
+    // Permanent failures send the pipe owner an error email.
+    server.use(
+      http.post('https://api.postman.gov.sg/v1/transactional/email/send', () =>
+        HttpResponse.json({}),
+      ),
+    )
+
+    const user = await User.query()
+      .findOne({ email: 'tester@open.gov.sg' })
+      .throwIfNotFound()
+
+    const flow = await Flow.query().insertGraphAndFetch({
+      userId: user.id,
+      name: 'action worker flow',
+      steps: [
+        {
+          appKey: 'webhook',
+          key: 'catchRawWebhook',
+          type: 'trigger',
+          position: 1,
+          status: 'completed',
+        },
+        {
+          appKey: 'formatter',
+          key: 'dateTime',
+          type: 'action',
+          position: 2,
+          status: 'completed',
+        },
+      ],
+    })
+
+    ;[, actionStep] = flow.steps
+
+    execution = await Execution.query().insertAndFetch({
+      flowId: flow.id,
+      testRun: false,
+    })
+
+    jobData = {
+      flowId: flow.id,
+      executionId: execution.id,
+      stepId: actionStep.id,
+    }
   })
 
   afterEach(async () => {
@@ -112,13 +167,11 @@ describe('Action worker', () => {
     })
 
     it('does not retry successful executions', async () => {
-      mocks.processAction.mockResolvedValueOnce({
-        executionStep: { isFailed: false, nextStep: null },
-      })
+      mocks.processAction.mockResolvedValueOnce(processActionResult())
 
-      const jobProcessed = new Promise<void>((resolve) => {
-        mainActionWorker.on('completed', async (_) => {
-          resolve()
+      const jobProcessed = new Promise<IActionJobData>((resolve) => {
+        mainActionWorker.on('completed', (job) => {
+          resolve(job.data)
         })
       })
 
@@ -126,39 +179,36 @@ describe('Action worker', () => {
         appKey: null,
         actionKey: null,
         jobName: 'test-job',
-        jobData: {
-          flowId: 'test-flow-id',
-          executionId: 'test-exec-id',
-          stepId: 'test-step-id',
-        },
+        jobData,
         jobOptions: DEFAULT_JOB_OPTIONS,
       })
-      await jobProcessed
 
-      expect(mocks.handleFailedStepAndThrow).not.toHaveBeenCalled()
-      expect(mocks.exponentialBackoffWithJitter).not.toHaveBeenCalled()
+      const completedJobData = await jobProcessed
+
+      expect(mocks.processAction).toHaveBeenCalledOnce()
+      // Only our custom backoff strategy stamps retryTimestamp.
+      expect(completedJobData.retryTimestamp).toBeUndefined()
     })
 
     it('retries retriable executions using our custom backoff strategy', async () => {
       // Override max attempts to reduce test running time.
       const maxAttempts = 3
 
-      mocks.processAction.mockResolvedValue({
-        executionStep: { isFailed: true },
-      })
-      mocks.handleFailedStepAndThrow.mockRejectedValue(
-        new RetriableError({
-          error: 'test retriable error',
-          delayInMs: 10,
-          delayType: 'step',
-          kind: 'internal',
+      mocks.processAction.mockResolvedValue(
+        processActionResult({
+          executionError: new RetriableError({
+            error: 'test retriable error',
+            delayInMs: 10,
+            delayType: 'step',
+            kind: 'internal',
+          }),
         }),
       )
 
-      const jobProcessed = new Promise<void>((resolve) => {
-        mainActionWorker.on('failed', async (job) => {
+      const jobProcessed = new Promise<IActionJobData>((resolve) => {
+        mainActionWorker.on('failed', (job) => {
           if (job?.attemptsMade === maxAttempts) {
-            resolve()
+            resolve(job.data)
           }
         })
       })
@@ -167,33 +217,31 @@ describe('Action worker', () => {
         appKey: null,
         actionKey: null,
         jobName: 'test-job',
-        jobData: {
-          flowId: 'test-flow-id',
-          executionId: 'test-exec-id',
-          stepId: 'test-step-id',
-        },
+        jobData,
         jobOptions: {
           ...DEFAULT_JOB_OPTIONS,
           attempts: maxAttempts,
         },
       })
-      await jobProcessed
 
-      expect(mocks.exponentialBackoffWithJitter).toHaveBeenCalled()
+      const failedJobData = await jobProcessed
+
+      expect(mocks.processAction).toHaveBeenCalledTimes(maxAttempts)
+      // Only our custom backoff strategy stamps retryTimestamp.
+      expect(failedJobData.retryTimestamp).toBeTypeOf('number')
     }, 20_000)
 
     it('does not retry non-executable executions', async () => {
-      mocks.processAction.mockResolvedValueOnce({
-        executionStep: { isFailed: true },
-      })
-      mocks.handleFailedStepAndThrow.mockRejectedValue(
-        new UnrecoverableError('not retriable error'),
+      mocks.processAction.mockResolvedValueOnce(
+        processActionResult({
+          executionError: new Error('not retriable error'),
+        }),
       )
 
-      const jobProcessed = new Promise<void>((resolve) => {
-        mainActionWorker.on('failed', async (_job, err) => {
-          if (err instanceof UnrecoverableError) {
-            resolve()
+      const jobProcessed = new Promise<IActionJobData>((resolve) => {
+        mainActionWorker.on('failed', (job, err) => {
+          if (job && err instanceof UnrecoverableError) {
+            resolve(job.data)
           }
         })
       })
@@ -202,25 +250,21 @@ describe('Action worker', () => {
         appKey: null,
         actionKey: null,
         jobName: 'test-job',
-        jobData: {
-          flowId: 'test-flow-id',
-          executionId: 'test-exec-id',
-          stepId: 'test-step-id',
-        },
+        jobData,
         jobOptions: DEFAULT_JOB_OPTIONS,
       })
-      await jobProcessed
 
-      // Should not be called, since it was not retried.
-      expect(mocks.exponentialBackoffWithJitter).not.toHaveBeenCalled()
+      const failedJobData = await jobProcessed
+
+      // Should not be retried.
+      expect(mocks.processAction).toHaveBeenCalledOnce()
+      expect(failedJobData.retryTimestamp).toBeUndefined()
     })
   })
 
   describe('Event listeners', () => {
     it('logs job starts and completions', async () => {
-      mocks.processAction.mockResolvedValueOnce({
-        executionStep: { isFailed: false, nextStep: null },
-      })
+      mocks.processAction.mockResolvedValueOnce(processActionResult())
 
       const jobProcessed = new Promise<void>((resolve) => {
         mainActionWorker.on('completed', async (_) => {
@@ -230,33 +274,25 @@ describe('Action worker', () => {
 
       const job = await mainActionQueue.add(
         'test-job',
-        {
-          flowId: 'test-flow-id',
-          executionId: 'test-exec-id',
-          stepId: 'test-step-id',
-        },
+        jobData,
         DEFAULT_JOB_OPTIONS,
       )
 
       await jobProcessed
 
       expect(logInfo).toHaveBeenCalledWith(
-        `[action] JOB ID: ${job.id} - FLOW ID: test-flow-id has started!`,
+        `[action] JOB ID: ${job.id} - FLOW ID: ${jobData.flowId} has started!`,
         expect.anything(),
       )
       expect(logInfo).toHaveBeenCalledWith(
-        `[action] JOB ID: ${job.id} - FLOW ID: test-flow-id has completed!`,
+        `[action] JOB ID: ${job.id} - FLOW ID: ${jobData.flowId} has completed!`,
         expect.anything(),
       )
     })
 
     it('logs an error on job failure', async () => {
-      mocks.processAction.mockResolvedValueOnce({
-        executionStep: { isFailed: true },
-      })
-      mocks.handleFailedStepAndThrow.mockRejectedValue(
-        new UnrecoverableError('some error'),
-      )
+      // A failed prerequisite (e.g. a missing step) makes the worker give up at once.
+      mocks.processAction.mockRejectedValueOnce(new Error('some error'))
 
       const jobProcessed = new Promise<void>((resolve) => {
         mainActionWorker.on('failed', async (_) => {
@@ -266,11 +302,7 @@ describe('Action worker', () => {
 
       const job = await mainActionQueue.add(
         'test-job',
-        {
-          flowId: 'test-flow-id',
-          executionId: 'test-exec-id',
-          stepId: 'test-step-id',
-        },
+        jobData,
         DEFAULT_JOB_OPTIONS,
       )
 
@@ -279,7 +311,7 @@ describe('Action worker', () => {
       // The log waits on the appKey lookup, so it lands after the `failed` event.
       await vi.waitFor(() =>
         expect(logError).toHaveBeenCalledWith(
-          `[action] JOB ID: ${job.id} - FLOW ID: test-flow-id has failed to start with some error`,
+          `[action] JOB ID: ${job.id} - FLOW ID: ${jobData.flowId} has failed to start with some error`,
           expect.anything(),
         ),
       )
@@ -290,9 +322,7 @@ describe('Action worker', () => {
         throw new Error('callback error')
       })
 
-      mocks.processAction.mockResolvedValueOnce({
-        executionStep: { isFailed: false, nextStep: null },
-      })
+      mocks.processAction.mockResolvedValueOnce(processActionResult())
 
       const jobProcessed = new Promise<void>((resolve) => {
         mainActionWorker.on('error', async (_) => {
@@ -304,11 +334,7 @@ describe('Action worker', () => {
         appKey: null,
         actionKey: null,
         jobName: 'test-job',
-        jobData: {
-          flowId: 'test-flow-id',
-          executionId: 'test-exec-id',
-          stepId: 'test-step-id',
-        },
+        jobData,
         jobOptions: DEFAULT_JOB_OPTIONS,
       })
       await jobProcessed
@@ -335,9 +361,7 @@ describe('Action worker', () => {
     })
 
     it('correctly records job enqueue time, delay and time in job queue for non-delayed jobs', async () => {
-      mocks.processAction.mockResolvedValueOnce({
-        executionStep: { isFailed: false, nextStep: null },
-      })
+      mocks.processAction.mockResolvedValueOnce(processActionResult())
 
       const jobProcessed = new Promise<void>((resolve) => {
         mainActionWorker.on('completed', async (_) => {
@@ -354,11 +378,7 @@ describe('Action worker', () => {
         appKey: null,
         actionKey: null,
         jobName: 'test-job',
-        jobData: {
-          flowId: 'test-flow-id',
-          executionId: 'test-exec-id',
-          stepId: 'test-step-id',
-        },
+        jobData,
         jobOptions: DEFAULT_JOB_OPTIONS,
       })
       await jobProcessed
@@ -382,9 +402,7 @@ describe('Action worker', () => {
     ])(
       'correctly records job enqueue time, delay and time in job queue for delayed jobs',
       async ({ delay }) => {
-        mocks.processAction.mockResolvedValueOnce({
-          executionStep: { isFailed: false, nextStep: null },
-        })
+        mocks.processAction.mockResolvedValueOnce(processActionResult())
 
         const jobProcessed = new Promise<void>((resolve) => {
           mainActionWorker.on('completed', async (_) => {
@@ -401,11 +419,7 @@ describe('Action worker', () => {
           appKey: null,
           actionKey: null,
           jobName: 'test-job',
-          jobData: {
-            flowId: 'test-flow-id',
-            executionId: 'test-exec-id',
-            stepId: 'test-step-id',
-          },
+          jobData,
           jobOptions: {
             ...DEFAULT_JOB_OPTIONS,
             delay,
@@ -431,11 +445,10 @@ describe('Action worker', () => {
       // Job originally created 3 days before it's manually retried.
       vi.setSystemTime(startTime - DAYS_STALE_MS)
 
-      mocks.processAction.mockResolvedValueOnce({
-        executionStep: { isFailed: true },
-      })
-      mocks.handleFailedStepAndThrow.mockRejectedValueOnce(
-        new UnrecoverableError('not retriable error'),
+      mocks.processAction.mockResolvedValueOnce(
+        processActionResult({
+          executionError: new Error('not retriable error'),
+        }),
       )
 
       // WorkerPro's 'failed' event is typed with base bullmq's Job (not
@@ -454,11 +467,7 @@ describe('Action worker', () => {
         appKey: null,
         actionKey: null,
         jobName: 'test-job',
-        jobData: {
-          flowId: 'test-flow-id',
-          executionId: 'test-exec-id',
-          stepId: 'test-step-id',
-        },
+        jobData,
         jobOptions: DEFAULT_JOB_OPTIONS,
       })
       await jobFailed
@@ -471,9 +480,7 @@ describe('Action worker', () => {
         retryTimestamp: Date.now(),
       })
 
-      mocks.processAction.mockResolvedValueOnce({
-        executionStep: { isFailed: false, nextStep: null },
-      })
+      mocks.processAction.mockResolvedValueOnce(processActionResult())
 
       const jobProcessed = new Promise<void>((resolve) => {
         mainActionWorker.on('completed', async (_) => {

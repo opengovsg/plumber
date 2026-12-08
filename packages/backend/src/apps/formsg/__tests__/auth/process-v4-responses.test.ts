@@ -11,18 +11,23 @@ import type {
 import { adaptV3ToV4 } from '@opengovsg/formsg-sdk/adapters'
 import type { IGlobalVariable } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { processResponsesV3 } from '../../auth/helpers/process-v3-responses'
 import { processResponsesV4 } from '../../auth/helpers/process-v4-responses'
+import type { FormSchema, FormSchemaField } from '../../common/types'
 import {
   exampleV4Submission,
   makeExampleV4FormSchema,
 } from './v4-submission.mock'
 
 const mocks = vi.hoisted(() => ({
-  fetchFormSchema: vi.fn(),
-  loggerError: vi.fn(),
-  loggerWarn: vi.fn(),
+  fetchFormSchema:
+    vi.fn<
+      (typeof import('../../triggers/new-submission/fetch-form-schema'))['fetchFormSchema']
+    >(),
+  loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  loggerWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
@@ -36,18 +41,26 @@ vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
+// The rest are FormSchema's required fields. 'encrypt' keeps the single-respondent path.
 const makeFormSchema = (
-  fields: {
-    _id: string
-    title: string
-    fieldType: string
-    columns?: { title: string; _id: string }[]
-    childrenSubFields?: string[]
-  }[],
-) => ({
+  fields: FormSchemaField[],
+  mrf: Partial<Pick<FormSchema['form'], 'responseMode' | 'workflow'>> = {},
+): FormSchema => ({
   form: {
+    _id: 'formId',
+    title: 'Test form',
+    publicKey: 'publicKey',
+    responseMode: 'encrypt',
+    status: 'PUBLIC',
+    authType: 'NIL',
+    isSubmitterIdCollectionEnabled: false,
     form_fields: fields,
+    ...mrf,
   },
+})
+
+const unsupportedPayloadLog = z.looseObject({
+  event: z.literal('formsg-unsupported-payload'),
 })
 
 // question and provenance are part of every v4 response, but processResponsesV4
@@ -140,11 +153,12 @@ describe(processResponsesV4, () => {
           f1: v4Response(fieldType as FieldType, answer),
         })
 
-        const logged = mocks.loggerWarn.mock.calls.filter(
-          ([, meta]) => meta?.event === 'formsg-unsupported-payload',
-        )
+        // logger.warn is overloaded, so the call tuple is typed with only the last overload's arity.
+        const logged = mocks.loggerWarn.mock.calls
+          .map((call) => call.at(1))
+          .filter((meta) => unsupportedPayloadLog.safeParse(meta).success)
 
-        expect(logged.map(([, meta]) => meta)).toStrictEqual(
+        expect(logged).toStrictEqual(
           reason
             ? [
                 {
@@ -1187,7 +1201,9 @@ describe(processResponsesV4, () => {
   })
   describe('real v4 submission', () => {
     it('maps every field of the shared real submission', async () => {
-      mocks.fetchFormSchema.mockResolvedValueOnce(makeExampleV4FormSchema())
+      mocks.fetchFormSchema.mockResolvedValueOnce(
+        makeFormSchema(makeExampleV4FormSchema().form.form_fields),
+      )
 
       const result = await processResponsesV4(
         $,
@@ -1460,16 +1476,18 @@ describe(processResponsesV4, () => {
     })
 
     it('restores omitted fields when multi-respondent mode has no workflow', async () => {
-      mocks.fetchFormSchema.mockResolvedValueOnce({
-        form: {
-          responseMode: 'multirespondent',
-          workflow: [],
-          form_fields: [
+      mocks.fetchFormSchema.mockResolvedValueOnce(
+        makeFormSchema(
+          [
             { _id: 'q1', title: 'Short answer', fieldType: 'textfield' },
             { _id: 'q2', title: 'Notes', fieldType: 'textfield' },
           ],
-        },
-      })
+          {
+            responseMode: 'multirespondent',
+            workflow: [],
+          },
+        ),
+      )
 
       const result = await processResponsesV4($, 'formId', {
         q2: v4Response('textfield', { value: 'kept' }),
@@ -1501,17 +1519,19 @@ describe(processResponsesV4, () => {
         },
       ]
 
-      mocks.fetchFormSchema.mockResolvedValueOnce({
-        form: {
-          responseMode: 'multirespondent',
-          workflow,
-          form_fields: [
+      mocks.fetchFormSchema.mockResolvedValueOnce(
+        makeFormSchema(
+          [
             { _id: 'q1', title: 'Short answer', fieldType: 'textfield' },
             { _id: 'q2', title: 'Notes', fieldType: 'textfield' },
             { _id: 'q3', title: 'Later question', fieldType: 'textfield' },
           ],
-        },
-      })
+          {
+            responseMode: 'multirespondent',
+            workflow,
+          },
+        ),
+      )
 
       const result = await processResponsesV4(
         {
@@ -1540,16 +1560,18 @@ describe(processResponsesV4, () => {
     })
 
     it('warns and restores nothing when the MRF workflow is unparsable', async () => {
-      mocks.fetchFormSchema.mockResolvedValueOnce({
-        form: {
-          responseMode: 'multirespondent',
-          workflow: [{ _id: 'step0', edit: ['q1'], workflow_type: 'static' }],
-          form_fields: [
+      mocks.fetchFormSchema.mockResolvedValueOnce(
+        makeFormSchema(
+          [
             { _id: 'q1', title: 'Short answer', fieldType: 'textfield' },
             { _id: 'q2', title: 'Notes', fieldType: 'textfield' },
           ],
-        },
-      })
+          {
+            responseMode: 'multirespondent',
+            workflow: [{ _id: 'step0', edit: ['q1'], workflow_type: 'static' }],
+          },
+        ),
+      )
 
       const result = await processResponsesV4(
         {

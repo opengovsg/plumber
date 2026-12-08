@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { PutObjectCommand } from '@aws-sdk/client-s3'
-import type { S3Client } from '@aws-sdk/client-s3'
 import type { Knex } from 'knex'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -23,6 +22,7 @@ import {
 import logger from '../logger'
 import type { SilverChangeTable } from '../silver-change-tables'
 import type { SilverTable } from '../silver-table'
+import { answeringS3Client } from '../test/answering-s3-client'
 
 vi.mock(import('../logger'))
 
@@ -39,7 +39,11 @@ const testTable: SilverTable<TestRow> = {
   ]),
 }
 
-const makeS3 = () => ({ send: vi.fn().mockResolvedValue({}) })
+const makeS3 = () => {
+  const client = answeringS3Client(() => ({ $metadata: {} }))
+
+  return { client, send: vi.spyOn(client, 'send') }
+}
 
 const db = {} as Knex
 
@@ -55,7 +59,7 @@ describe(exportSilverTables, () => {
 
       await exportSilverTables({
         db,
-        s3Client: s3 as unknown as S3Client,
+        s3Client: s3.client,
         appEnv,
         bucket: 'analytics-bucket',
         tables: [testTable],
@@ -76,7 +80,7 @@ describe(exportSilverTables, () => {
 
       await exportSilverTables({
         db,
-        s3Client: s3 as unknown as S3Client,
+        s3Client: s3.client,
         appEnv,
         bucket: 'analytics-bucket',
         tables: [testTable],
@@ -102,7 +106,7 @@ describe(exportSilverTables, () => {
     await expect(
       exportSilverTables({
         db,
-        s3Client: s3 as unknown as S3Client,
+        s3Client: s3.client,
         appEnv: 'prod',
         bucket: undefined,
         tables: [testTable],
@@ -304,7 +308,7 @@ describe(loadExecutionArchivalFloor, () => {
 
       await expect(
         loadExecutionArchivalFloor({
-          s3Client: s3 as unknown as S3Client,
+          s3Client: s3.client,
           appEnv,
           bucket: undefined,
         }),
@@ -316,7 +320,7 @@ describe(loadExecutionArchivalFloor, () => {
   it('fails without a bucket in prod, so archival stops', async () => {
     await expect(
       loadExecutionArchivalFloor({
-        s3Client: makeS3() as unknown as S3Client,
+        s3Client: makeS3().client,
         appEnv: 'prod',
         bucket: undefined,
       }),
@@ -328,7 +332,7 @@ describe(loadExecutionArchivalFloor, () => {
 
     await expect(
       loadExecutionArchivalFloor({
-        s3Client: s3 as unknown as S3Client,
+        s3Client: s3.client,
         appEnv: 'prod',
         bucket: 'analytics-bucket',
         now: new Date('2026-11-10T17:00:00.000Z'),

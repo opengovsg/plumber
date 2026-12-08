@@ -1,5 +1,6 @@
-import type { Request, Response } from 'express'
 import { describe, expect, it, vi } from 'vitest'
+
+import { buildExpressResponse } from '@/test/express-response'
 
 const TEST_SECRET = 'sample-app-secret-key'
 
@@ -15,10 +16,9 @@ describe('sso login cookie', () => {
     const { setSsoLoginCookie, consumeSsoLoginCookie } =
       await import('../sso-login')
 
-    const res = {
-      cookie: vi.fn(),
-      clearCookie: vi.fn(),
-    } as unknown as Response
+    const res = buildExpressResponse()
+    const setCookie = vi.spyOn(res, 'cookie')
+    const clearCookie = vi.spyOn(res, 'clearCookie')
 
     const transaction = {
       state: 'state',
@@ -34,22 +34,17 @@ describe('sso login cookie', () => {
       secure: true,
     }
 
-    expect(res.cookie).toHaveBeenCalledWith(
+    expect(setCookie).toHaveBeenCalledWith(
       'plumber-sso-login',
       expect.any(String),
       expect.objectContaining(cookieOptions),
     )
 
-    const token = (res.cookie as ReturnType<typeof vi.fn>).mock.calls[0][1]
-
-    const req = {
-      cookies: { 'plumber-sso-login': token },
-    } as unknown as Request
+    const [[, token]] = setCookie.mock.calls
+    const { req } = res
+    req.cookies = { 'plumber-sso-login': token }
 
     expect(consumeSsoLoginCookie(req, res)).toMatchObject(transaction)
-    expect(res.clearCookie).toHaveBeenCalledWith(
-      'plumber-sso-login',
-      cookieOptions,
-    )
+    expect(clearCookie).toHaveBeenCalledWith('plumber-sso-login', cookieOptions)
   })
 })

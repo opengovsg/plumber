@@ -1,4 +1,5 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { JobPro } from '@taskforcesh/bullmq-pro'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   actionBatchQueues,
@@ -11,18 +12,10 @@ import {
 } from '@/queues/action'
 
 const mocks = vi.hoisted(() => ({
-  // Return a distinct stub per queue so routing tests can assert which queue's
-  // `add` was called.
-  makeActionQueue: vi.fn((params: { queueName: string }) => ({
-    name: params.queueName,
-    add: vi.fn(async () => ({ id: 'stub-job-id' })),
-    getJob: vi.fn<() => Promise<{ id: string }>>(async () => ({
-      id: 'stub-found-job',
-    })),
-    // Needed so the module's SIGTERM handler (which calls q?.close()) doesn't
-    // throw on teardown now that the mock returns a real object.
-    close: vi.fn<() => Promise<void>>(async () => {}),
-  })),
+  makeActionQueue:
+    vi.fn<
+      (typeof import('@/queues/helpers/make-action-queue'))['makeActionQueue']
+    >(),
   appGetGroupConfig: vi.fn<() => Promise<{ id: string }>>(async () => ({
     id: 'file-1',
   })),
@@ -31,9 +24,37 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock(import('@/queues/helpers/make-action-queue'), () => ({
-  makeActionQueue: mocks.makeActionQueue,
-}))
+vi.mock(
+  import('@/queues/helpers/make-action-queue'),
+  async (importOriginal) => {
+    const { makeActionQueue } = await importOriginal()
+
+    // Real queues on the in-memory Redis, so routing tests can assert which queue's add ran.
+    // add and getJob answer here, because ioredis-mock cannot run BullMQ's Lua scripts.
+    mocks.makeActionQueue.mockImplementation((params) => {
+      const queue = makeActionQueue(params)
+
+      vi.spyOn(queue, 'add').mockImplementation((name, data, opts) =>
+        Promise.resolve(new JobPro(queue, name, data, opts, 'stub-job-id')),
+      )
+      vi.spyOn(queue, 'getJob').mockImplementation((jobId) =>
+        Promise.resolve(
+          new JobPro(
+            queue,
+            'found-job',
+            { flowId: 'flow-1', executionId: 'exec-1', stepId: 'step-1' },
+            {},
+            jobId,
+          ),
+        ),
+      )
+
+      return queue
+    })
+
+    return { makeActionQueue: mocks.makeActionQueue }
+  },
+)
 
 vi.mock(import('@/apps'), () => ({
   default: {
@@ -84,10 +105,6 @@ vi.mock(import('@/apps'), () => ({
 }))
 
 describe('action queues', () => {
-  afterAll(() => {
-    vi.restoreAllMocks()
-  })
-
   it('creates the main action queue', () => {
     expect(mocks.makeActionQueue).toHaveBeenCalledWith({
       queueName: MAIN_ACTION_QUEUE_NAME,

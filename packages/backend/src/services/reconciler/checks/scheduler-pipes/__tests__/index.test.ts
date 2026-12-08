@@ -1,3 +1,4 @@
+import { Redis } from 'ioredis'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createSchedulerPipesCheck, SCHEDULE_ENTRIES_KEY } from '..'
@@ -74,8 +75,10 @@ const pipe = (flowId: string) => ({
 })
 
 describe(createSchedulerPipesCheck, () => {
-  const zrange = vi.fn()
-  const hmget = vi.fn()
+  // Unit tests swap ioredis for ioredis-mock, so the client stays in memory.
+  const jobsRedis = new Redis()
+  const zrange = vi.spyOn(jobsRedis, 'zrange')
+  const hmget = vi.spyOn(jobsRedis, 'hmget')
   let markerRedis = createFakeMarkerRedis()
 
   beforeEach(() => {
@@ -93,7 +96,7 @@ describe(createSchedulerPipesCheck, () => {
 
   const makeCheck = () =>
     createSchedulerPipesCheck({
-      jobsRedis: { zrange, hmget },
+      jobsRedis,
       markerRedis: markerRedis.client,
       config: { missedRunGraceSeconds: 900 },
     })

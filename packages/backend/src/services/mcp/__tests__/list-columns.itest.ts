@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
 // packages/backend/src/services/mcp/__tests__/list-columns.itest.ts
-import type { IApp, IJSONObject } from '@plumber/types'
+import type { IApp, IDynamicData, IJSONObject } from '@plumber/types'
+import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { Template } from '@/apps/lettersg/dynamic-data/types'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
@@ -11,22 +13,21 @@ import TableColumnMetadata from '@/models/table-column-metadata'
 import { createTableColumns } from '@/models/tiles/pg/table-column-functions'
 import { createTable } from '@/models/tiles/pg/table-functions'
 import User from '@/models/user'
+import { server } from '@/test/msw/server'
 
 import { listColumnsService } from '../list-columns'
 
-// LetterSG's getTemplateFields and Databricks' databricks-list-table-columns
-// both call live external APIs — stub just their `run` functions so the test
-// still exercises the real, unmodified action/field schemas (subFields,
-// required flags, dependency params) for createLetter/createDatabricksTableRow.
+// Databricks' databricks-list-table-columns speaks Thrift through the
+// Databricks SQL driver, which MSW cannot answer. Stub just its `run` so the
+// test still exercises the real createDatabricksTableRow field schema.
 const mocks = vi.hoisted(() => ({
-  getTemplateFieldsRun: vi.fn(),
-  listTableColumnsRun: vi.fn(),
+  listTableColumnsRun: vi.fn<IDynamicData['run']>(),
 }))
 
 vi.mock(import('@/apps'), async (importOriginal) => {
   const real = await importOriginal<{ default: Record<string, IApp> }>()
 
-  const replaceRun = (app: IApp, key: string, run: typeof vi.fn) => ({
+  const replaceRun = (app: IApp, key: string, run: IDynamicData['run']) => ({
     ...app,
     dynamicData: app.dynamicData?.map((d) =>
       d.key === key ? { ...d, run } : d,
@@ -36,11 +37,6 @@ vi.mock(import('@/apps'), async (importOriginal) => {
   return {
     default: {
       ...real.default,
-      lettersg: replaceRun(
-        real.default.lettersg,
-        'getTemplateFields',
-        mocks.getTemplateFieldsRun,
-      ),
       databricks: replaceRun(
         real.default.databricks,
         'databricks-list-table-columns',
@@ -157,12 +153,28 @@ describe(listColumnsService, () => {
   })
 
   it("supports LetterSG's createLetter action, and flags its value as required", async () => {
-    mocks.getTemplateFieldsRun.mockResolvedValue({
-      data: [
-        { name: 'Recipient Name', value: 'Recipient Name' },
-        { name: 'Amount', value: 'Amount' },
-      ],
-    })
+    const apiKey = `test_${randomUUID()}`
+    const templateRequests: { templateId: string; authorization: string }[] = []
+
+    server.use(
+      http.get(
+        'https://staging.letters.gov.sg/api/v1/templates/:templateId',
+        ({ params, request }) => {
+          templateRequests.push({
+            templateId: String(params.templateId),
+            authorization: request.headers.get('authorization') ?? '',
+          })
+
+          return HttpResponse.json({
+            templateId: String(params.templateId),
+            fields: ['Recipient Name', 'Amount'],
+            name: 'Test Template',
+            createdAt: '2024-01-01T00:00:00.000Z',
+            updatedAt: '2024-01-01T00:00:00.000Z',
+          } satisfies Template)
+        },
+      ),
+    )
 
     const connection = await Connection.query().insertAndFetch({
       id: randomUUID(),
@@ -170,7 +182,7 @@ describe(listColumnsService, () => {
       userId: user.id,
       verified: true,
       draft: false,
-      formattedData: {},
+      formattedData: { apiKey },
     })
 
     const { step } = await setupFlowAndStep(
@@ -192,7 +204,9 @@ describe(listColumnsService, () => {
       truncated: false,
       valueRequired: true,
     })
-    expect(mocks.getTemplateFieldsRun).toHaveBeenCalledOnce()
+    expect(templateRequests).toStrictEqual([
+      { templateId: 'template-1', authorization: `Bearer ${apiKey}` },
+    ])
   })
 
   it("supports Databricks' createDatabricksTableRow action, and its value is not required", async () => {

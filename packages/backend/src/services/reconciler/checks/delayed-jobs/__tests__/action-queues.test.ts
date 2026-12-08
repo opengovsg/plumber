@@ -7,17 +7,26 @@ import { ACTION_QUEUES } from '../action-queues'
 import type { ActionQueue } from '../action-queues'
 
 const mocks = vi.hoisted(() => ({
-  makeActionQueue: vi.fn(
-    (params: { queueName: string; redisConnectionPrefix?: string }) => ({
-      name: params.queueName,
-      close: vi.fn(async () => {}),
-    }),
-  ),
+  makeActionQueue:
+    vi.fn<
+      (typeof import('@/queues/helpers/make-action-queue'))['makeActionQueue']
+    >(),
 }))
 
-vi.mock(import('@/queues/helpers/make-action-queue'), () => ({
-  makeActionQueue: mocks.makeActionQueue,
-}))
+// Wraps the real factory, so the test sees every queue @/queues/action creates on the in-memory Redis.
+vi.mock(
+  import('@/queues/helpers/make-action-queue'),
+  async (importOriginal) => {
+    const actual = await importOriginal()
+
+    return {
+      ...actual,
+      makeActionQueue: mocks.makeActionQueue.mockImplementation(
+        actual.makeActionQueue,
+      ),
+    }
+  },
+)
 
 const sortByName = (queues: ActionQueue[]): ActionQueue[] =>
   [...queues].sort((a, b) => a.name.localeCompare(b.name))

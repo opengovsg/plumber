@@ -4,9 +4,13 @@ import type { IGlobalVariable } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
 import { processResponsesV3 } from '../../auth/helpers/process-v3-responses'
+import type { FormSchema, FormSchemaField } from '../../common/types'
 
 const mocks = vi.hoisted(() => ({
-  fetchFormSchema: vi.fn(),
+  fetchFormSchema:
+    vi.fn<
+      (typeof import('../../triggers/new-submission/fetch-form-schema'))['fetchFormSchema']
+    >(),
   loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
@@ -20,15 +24,16 @@ vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
-const makeFormSchema = (
-  fields: {
-    _id: string
-    title: string
-    fieldType: string
-    columns?: { title: string; _id: string }[]
-  }[],
-) => ({
+// processResponsesV3 reads only form_fields. The rest are FormSchema's required fields.
+const makeFormSchema = (fields: FormSchemaField[]): FormSchema => ({
   form: {
+    _id: 'formId',
+    title: 'Test form',
+    publicKey: 'publicKey',
+    responseMode: 'encrypt',
+    status: 'PUBLIC',
+    authType: 'NIL',
+    isSubmitterIdCollectionEnabled: false,
     form_fields: fields,
   },
 })

@@ -6,7 +6,7 @@ import StepError from '@/errors/step'
 
 const mocks = vi.hoisted(() => ({
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-  generateObject: vi.fn(),
+  generateObject: vi.fn<(typeof import('ai'))['generateObject']>(),
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
@@ -20,7 +20,7 @@ vi.mock(import('@/helpers/pair'), () => ({
 }))
 
 vi.mock(import('ai'), async (importOriginal) => ({
-  ...(await importOriginal<typeof import('ai')>()),
+  ...(await importOriginal()),
   generateObject: mocks.generateObject,
 }))
 

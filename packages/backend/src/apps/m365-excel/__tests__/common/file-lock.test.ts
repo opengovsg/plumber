@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getLockKey } from '../../common/file-lock'
 
 const mocks = vi.hoisted(() => ({
-  getTenant: vi.fn(),
+  getTenant:
+    vi.fn<(typeof import('@/config/app-env-vars/m365'))['getM365TenantInfo']>(),
   loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
@@ -35,7 +36,15 @@ const makeGlobalVariable = (
 describe('m365-excel getLockKey', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    mocks.getTenant.mockReturnValue({ id: 'TENANT-1' })
+    mocks.getTenant.mockReturnValue({
+      label: 'Test tenant',
+      id: 'TENANT-1',
+      sharePointSiteId: 'site-id',
+      clientId: 'client-id',
+      clientThumbprint: 'thumbprint',
+      clientPrivateKey: 'private-key',
+      allowedSensitivityLabelGuids: new Set(),
+    })
   })
 
   it('derives <tenant>:<fileId> for a file-bound action', async () => {

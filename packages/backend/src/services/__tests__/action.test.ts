@@ -1,10 +1,15 @@
-import type { IFlowConfig, IGlobalVariable } from '@plumber/types'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { IFlowConfig, IRawAction } from '@plumber/types'
+import type { QueryResultRow } from 'pg'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
+// Avoid cyclic imports when loading the m365-excel app
+import apps from '@/apps'
 import StepError from '@/errors/step'
-import { getStepContext } from '@/helpers/compute-for-each-parameters'
-import logger from '@/helpers/logger'
+import globalVariable from '@/helpers/global-variable'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
+import { spyOnLogger } from '@/test/spy-on-logger'
 
 import {
   processAction,
@@ -12,168 +17,162 @@ import {
   UNPUBLISHED_PIPE_RUN_EVENT,
 } from '../action'
 
-const mocks = vi.hoisted(() => {
-  const executionStep = {
-    id: 'exec-step-id',
-    isFailed: false,
-    status: 'success',
-  }
+const mocks = vi.hoisted(() => ({
+  getStepContext:
+    vi.fn<
+      (typeof import('@/helpers/compute-for-each-parameters'))['getStepContext']
+    >(),
+}))
 
-  const execution = {
-    id: 'execution-id',
-    $relatedQuery: vi.fn(() => ({
-      insertAndFetch: vi.fn(() => ({
-        onConflict: vi.fn(() => ({
-          ignore: vi.fn<
-            () => () => { id: string; isFailed: boolean; status: string }
-          >(() => () => executionStep),
-        })),
-      })),
-    })),
-  }
+// Wraps the real step context, so a test can place the step in a for-each.
+vi.mock(
+  import('@/helpers/compute-for-each-parameters'),
+  async (importOriginal) => {
+    const actual = await importOriginal()
 
-  const step = {
-    id: 'step-id',
-    appKey: 'webhook',
-    parameters: {},
-    key: 'new-submission',
-    config: {},
-    getApp: vi.fn<() => { key: string }>(() => ({ key: 'webhook' })),
-    getActionCommand: vi.fn(() => ({
-      run: vi.fn(),
-      preprocessVariable: undefined,
-    })),
-    getNextStep: vi.fn<() => null>(() => null),
-    $relatedQuery: vi.fn<() => null>(() => null),
-  }
-
-  const flow = {
-    id: 'flow-id',
-    active: true,
-    config: null as IFlowConfig | null,
-    user: { email: 'test@example.com' },
-    steps: [] as unknown[],
-  }
-
-  return {
-    step,
-    flow,
-    execution,
-    executionStep,
-    globalVariable: vi.fn(() => ({
-      step: { parameters: {} },
-      actionOutput: { data: null, error: null },
-      execution: { id: 'execution-id' },
-      app: { key: 'webhook' },
-    })),
-  }
-})
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        throwIfNotFound: vi.fn(() => mocks.step),
-      })),
-    })),
+    return {
+      ...actual,
+      getStepContext: mocks.getStepContext.mockImplementation(
+        actual.getStepContext,
+      ),
+    }
   },
-}))
+)
 
-vi.mock(import('@/models/flow'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        withGraphJoined: vi.fn(() => ({
-          withGraphFetched: vi.fn(() => ({
-            throwIfNotFound: vi.fn(() => mocks.flow),
-          })),
-        })),
-      })),
-    })),
-  },
-}))
-
-vi.mock(import('@/models/execution'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        throwIfNotFound: vi.fn(() => mocks.execution),
-      })),
-    })),
-  },
-}))
-
-vi.mock(import('@/models/execution-step'), () => {
-  const chainable: Record<string, unknown> = {}
-  chainable.where = vi.fn(() => chainable)
-  chainable.then = (onFulfilled: (value: unknown[]) => unknown) =>
-    onFulfilled([])
-
-  return {
-    default: {
-      query: vi.fn(() => chainable),
-    },
-  }
-})
-
-vi.mock(import('@/helpers/compute-for-each-parameters'), () => ({
-  getStepContext: vi.fn(() => ({
-    forEachStepPosition: -1,
-    stepPositions: [],
-    isForEachStep: false,
-    isLastStep: false,
-  })),
-}))
-
-vi.mock(import('@/helpers/compute-parameters'), () => ({
-  default: vi.fn(() => ({})),
-}))
-
-vi.mock(import('@/helpers/global-variable'), () => ({
-  default: mocks.globalVariable,
-}))
-
-vi.mock(import('@/helpers/logger'), () => ({
-  default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
-}))
-
-vi.mock(import('@/services/helpers/get-for-each-metadata'), () => ({
-  default: vi.fn(),
-}))
-
-vi.mock(import('@/queues/action'), () => ({
-  enqueueActionJob:
-    vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
-}))
-
+// IMPORTANT: ioredis-mock cannot run redlock's Lua scripts, so this stands in for a lock that another worker holds.
 vi.mock(import('@/helpers/distributed-lock'), () => ({
-  withLock: vi.fn(
-    (
-      lockKey: string,
-      _fn: unknown,
-      opts: { onContention: (lockKey: string) => unknown },
-    ) => opts.onContention(lockKey),
-  ),
+  withLock: async (lockKey, _run, { onContention }) =>
+    await onContention(lockKey),
 }))
+
+const FLOW_ID = 'flow-id'
+const STEP_ID = 'step-id'
+const EXECUTION_ID = 'execution-id'
 
 const OPTIONS = {
-  flowId: 'flow-id',
-  stepId: 'step-id',
-  executionId: 'execution-id',
+  flowId: FLOW_ID,
+  stepId: STEP_ID,
+  executionId: EXECUTION_ID,
+}
+
+const m365Excel = apps['m365-excel']
+
+const STEP_ROW = {
+  id: STEP_ID,
+  flow_id: FLOW_ID,
+  type: 'action',
+  app_key: m365Excel.key,
+  key: 'getCellValues',
+  position: 2,
+  parameters: {},
+  config: {},
+}
+
+const INSERT_COLUMNS = /\((?<columns>[^)]*)\) values/u
+
+// Echoes an insert's row back, as Postgres does for `returning *`.
+const insertedRow = (sql: string, bindings: readonly unknown[]) => {
+  const columns = INSERT_COLUMNS.exec(sql)?.groups?.columns.split(', ') ?? []
+
+  return Object.fromEntries(
+    columns.map((column, i) => [column.replaceAll('"', ''), bindings[i]]),
+  )
+}
+
+const findStepAction = (): IRawAction => {
+  const action = m365Excel.actions?.find(({ key }) => key === STEP_ROW.key)
+
+  if (!action) {
+    throw new Error(`m365-excel has no ${STEP_ROW.key} action`)
+  }
+
+  return action
 }
 
 describe(processAction, () => {
+  let modelQueries: QueryRecording
+  let flowConfig: IFlowConfig | null
+  let flowActive: boolean
+  // insertAndFetch re-reads the execution step it inserted.
+  let insertedExecutionSteps: QueryResultRow[]
+
   beforeEach(() => {
-    vi.mocked(logger.warn).mockClear()
-    mocks.flow.active = true
-    mocks.flow.config = null
-    mocks.executionStep.isFailed = false
-    mocks.executionStep.status = 'success'
+    flowConfig = null
+    flowActive = true
+    insertedExecutionSteps = []
+    vi.spyOn(findStepAction(), 'run').mockResolvedValue(undefined)
+
+    modelQueries = recordModelQueries(({ sql, statement, bindings }) => {
+      if (statement.startsWith('select flows.* from flows')) {
+        const flowRow: QueryResultRow = {
+          id: FLOW_ID,
+          active: flowActive,
+          config: flowConfig,
+          user_id: 'user-id',
+        }
+
+        return { rows: bindings.includes(FLOW_ID) ? [flowRow] : [] }
+      }
+
+      if (statement.startsWith('select users.* from users')) {
+        return {
+          rows: bindings.includes('user-id')
+            ? [{ id: 'user-id', email: 'test@example.com' }]
+            : [],
+        }
+      }
+
+      if (statement.startsWith('select executions.* from executions')) {
+        return {
+          rows: bindings.includes(EXECUTION_ID)
+            ? [{ id: EXECUTION_ID, flow_id: FLOW_ID, test_run: false }]
+            : [],
+        }
+      }
+
+      if (statement.startsWith('insert into execution_steps')) {
+        const row = insertedRow(sql, bindings)
+        insertedExecutionSteps.push(row)
+
+        return { rows: [row] }
+      }
+
+      // Also answers the prior execution steps lookup: none succeeded yet.
+      if (
+        statement.startsWith('select execution_steps.* from execution_steps')
+      ) {
+        return {
+          rows: insertedExecutionSteps.filter(({ id }) =>
+            bindings.includes(id),
+          ),
+        }
+      }
+
+      if (!statement.startsWith('select steps.* from steps')) {
+        return
+      }
+
+      if (statement.includes(' steps.id = ')) {
+        return { rows: bindings.includes(STEP_ID) ? [STEP_ROW] : [] }
+      }
+
+      // The step is the pipe's last step, so no step follows it.
+      if (bindings.includes(STEP_ROW.position + 1)) {
+        return { rows: [] }
+      }
+
+      return { rows: bindings.includes(FLOW_ID) ? [STEP_ROW] : [] }
+    })
+  })
+
+  afterEach(() => {
+    modelQueries.restore()
+    vi.restoreAllMocks()
   })
 
   describe('Force clogging', () => {
     it('throws an UnrecoverableError when flow.config.isForceClogged is true', async () => {
-      mocks.flow.config = { isForceClogged: true }
+      flowConfig = { isForceClogged: true }
 
       await expect(processAction(OPTIONS)).rejects.toThrow(
         'Pipe flow-id has been force clogged',
@@ -181,14 +180,14 @@ describe(processAction, () => {
     })
 
     it('does not throw UnrecoverableError when flow.config.isForceClogged is false', async () => {
-      mocks.flow.config = { isForceClogged: false }
+      flowConfig = { isForceClogged: false }
 
       const result = await processAction(OPTIONS)
       expect(result.executionError).toBeNull()
     })
 
     it('does not throw error when flow has no config', async () => {
-      mocks.flow.config = null
+      flowConfig = null
 
       const result = await processAction(OPTIONS)
       expect(result.executionError).toBeNull()
@@ -197,35 +196,34 @@ describe(processAction, () => {
 
   describe('Action run', () => {
     it('runs the action as a method of its action command', async () => {
-      const actionCommand = {
-        run: vi.fn(function run(this: unknown) {
-          if (this !== actionCommand) {
-            throw new Error('run was called without its action command')
-          }
-        }),
-        preprocessVariable: undefined as undefined,
-      }
+      const action = findStepAction()
 
-      mocks.step.getActionCommand.mockReturnValueOnce(actionCommand)
+      const run = vi
+        .spyOn(action, 'run')
+        .mockImplementation(function runOnAction(this: IRawAction) {
+          return this === action
+            ? Promise.resolve()
+            : Promise.reject(
+                new Error('run was called without its action command'),
+              )
+        })
 
       const result = await processAction(OPTIONS)
 
-      expect(actionCommand.run).toHaveBeenCalledOnce()
+      expect(run).toHaveBeenCalledOnce()
       expect(result.executionError).toBeNull()
     })
   })
 
   describe('Test run file lock contention', () => {
     it('records an internal StepError', async () => {
-      mocks.globalVariable.mockReturnValueOnce({
-        step: { parameters: {} },
-        actionOutput: { data: null, error: null },
-        execution: { id: 'execution-id' },
-        app: {
-          key: 'webhook',
-          queue: { getLockKey: () => 'lock-key' },
-        },
-      } as unknown as ReturnType<typeof mocks.globalVariable>)
+      const { queue } = m365Excel
+
+      if (!queue) {
+        throw new Error('m365-excel has no queue config')
+      }
+
+      vi.spyOn(queue, 'getLockKey').mockResolvedValue('lock-key')
 
       const result = await processAction({ ...OPTIONS, testRun: true })
 
@@ -236,21 +234,20 @@ describe(processAction, () => {
 
   describe('Blocked run', () => {
     it('records the blocked failure without waiting on a contended file lock', async () => {
-      vi.mocked(getStepContext).mockReturnValueOnce({
+      mocks.getStepContext.mockReturnValueOnce({
         forEachStepPosition: -1,
         stepPositions: {},
         isForEachStep: true,
         isLastStep: false,
       })
-      mocks.globalVariable.mockReturnValueOnce({
-        step: { parameters: {} },
-        actionOutput: { data: null, error: null },
-        execution: { id: 'execution-id' },
-        app: {
-          key: 'webhook',
-          queue: { getLockKey: () => 'lock-key' },
-        },
-      } as unknown as ReturnType<typeof mocks.globalVariable>)
+
+      const { queue } = m365Excel
+
+      if (!queue) {
+        throw new Error('m365-excel has no queue config')
+      }
+
+      vi.spyOn(queue, 'getLockKey').mockResolvedValue('lock-key')
 
       const result = await processAction(OPTIONS)
 
@@ -261,25 +258,26 @@ describe(processAction, () => {
 
   describe('Unpublished pipe', () => {
     it('runs the action and logs a warning', async () => {
-      mocks.flow.active = false
-      const actionCommand = { run: vi.fn(), preprocessVariable: undefined }
-      mocks.step.getActionCommand.mockReturnValueOnce(actionCommand)
+      flowActive = false
+      const logger = spyOnLogger()
+      const run = vi.spyOn(findStepAction(), 'run').mockResolvedValue(undefined)
 
       const result = await processAction(OPTIONS)
 
-      expect(actionCommand.run).toHaveBeenCalledOnce()
+      expect(run).toHaveBeenCalledOnce()
       expect(result.executionError).toBeNull()
       expect(logger.warn).toHaveBeenCalledWith(
         expect.objectContaining({
           event: UNPUBLISHED_PIPE_RUN_EVENT,
-          flowId: 'flow-id',
-          stepId: 'step-id',
+          flowId: FLOW_ID,
+          stepId: STEP_ID,
         }),
       )
     })
 
     it('does not log a test run', async () => {
-      mocks.flow.active = false
+      flowActive = false
+      const logger = spyOnLogger()
 
       await processAction({ ...OPTIONS, testRun: true })
 
@@ -291,11 +289,6 @@ describe(processAction, () => {
 })
 
 describe(setActionOutputError, () => {
-  const makeGlobalVariable = (): IGlobalVariable =>
-    ({
-      actionOutput: { data: null, error: null },
-    }) as unknown as IGlobalVariable
-
   it.each<[string, Error]>([
     [
       'an array',
@@ -304,16 +297,16 @@ describe(setActionOutputError, () => {
     ['a number', new Error('404')],
     ['a string', new Error('"x"')],
     ['null', new Error('null')],
-  ])('stores the raw message when it parses to %s', (_, error: Error) => {
-    const $ = makeGlobalVariable()
+  ])('stores the raw message when it parses to %s', async (_, error: Error) => {
+    const $ = await globalVariable({ app: m365Excel })
 
     setActionOutputError($, error)
 
     expect($.actionOutput.error).toStrictEqual({ error: error.message })
   })
 
-  it('stores the parsed object when the message is a JSON object', () => {
-    const $ = makeGlobalVariable()
+  it('stores the parsed object when the message is a JSON object', async () => {
+    const $ = await globalVariable({ app: m365Excel })
 
     const error = new StepError({
       name: 'Bad input',
@@ -329,8 +322,8 @@ describe(setActionOutputError, () => {
   it.each([
     ['an object', { a: 1 }],
     ['an array', [1]],
-  ])('drops a parsed message field that is %s', (_, message: unknown) => {
-    const $ = makeGlobalVariable()
+  ])('drops a parsed message field that is %s', async (_, message) => {
+    const $ = await globalVariable({ app: m365Excel })
 
     setActionOutputError(
       $,
@@ -340,8 +333,8 @@ describe(setActionOutputError, () => {
     expect($.actionOutput.error).toStrictEqual({ kind: 'internal' })
   })
 
-  it('keeps a parsed message field that is a string', () => {
-    const $ = makeGlobalVariable()
+  it('keeps a parsed message field that is a string', async () => {
+    const $ = await globalVariable({ app: m365Excel })
 
     setActionOutputError(
       $,

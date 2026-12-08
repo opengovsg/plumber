@@ -16,22 +16,29 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
+type DoGenerate = LanguageModelV2['doGenerate']
+
+type DoStream = LanguageModelV2['doStream']
+
 const usage = { inputTokens: 1, outputTokens: 1, totalTokens: 2 }
 
-const generated = (text: string, finishReason: 'stop' | 'content-filter') => ({
-  content: [{ type: 'text' as const, text }],
+const generated = (
+  text: string,
+  finishReason: 'stop' | 'content-filter',
+): Awaited<ReturnType<DoGenerate>> => ({
+  content: [{ type: 'text', text }],
   finishReason,
   usage,
-  warnings: [] as never[],
+  warnings: [],
 })
 
-const streamed = (text: string) => ({
+const streamed = (text: string): Awaited<ReturnType<DoStream>> => ({
   stream: simulateReadableStream({
     chunks: [
-      { type: 'text-start' as const, id: '1' },
-      { type: 'text-delta' as const, id: '1', delta: text },
-      { type: 'text-end' as const, id: '1' },
-      { type: 'finish' as const, finishReason: 'stop' as const, usage },
+      { type: 'text-start', id: '1' },
+      { type: 'text-delta', id: '1', delta: text },
+      { type: 'text-end', id: '1' },
+      { type: 'finish', finishReason: 'stop', usage },
     ],
   }),
 })
@@ -45,19 +52,19 @@ const fail = (statusCode: number) => async () => {
   })
 }
 
-type Call = () => Promise<unknown>
+const mockModel = (
+  doGenerate: DoGenerate,
+  doStream: DoStream,
+): LanguageModelV2 => ({
+  specificationVersion: 'v2',
+  provider: 'mock',
+  modelId: 'mock',
+  supportedUrls: {},
+  doGenerate: vi.fn<DoGenerate>(doGenerate),
+  doStream: vi.fn<DoStream>(doStream),
+})
 
-const mockModel = (doGenerate: Call, doStream: Call) =>
-  ({
-    specificationVersion: 'v2',
-    provider: 'mock',
-    modelId: 'mock',
-    supportedUrls: {},
-    doGenerate: vi.fn(doGenerate),
-    doStream: vi.fn(doStream),
-  }) as LanguageModelV2
-
-const setup = (primary: { generate?: Call; stream?: Call }) => {
+const setup = (primary: { generate?: DoGenerate; stream?: DoStream }) => {
   const fallback = mockModel(
     async () => generated('fallback', 'stop'),
     async () => streamed('fallback'),

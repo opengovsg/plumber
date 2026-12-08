@@ -1,16 +1,5 @@
-import { RateLimiterRes } from 'rate-limiter-flexible'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-// vi.mock factories are hoisted above plain const declarations.
-const mocks = vi.hoisted(() => ({
-  consume: vi.fn(),
-  deleteKey: vi.fn(),
-}))
-
-vi.mock(import('@/config/redis'), () => ({
-  createRedisClient: () => ({}),
-  REDIS_DB_INDEX: { RATE_LIMIT: 1 },
-}))
+import { RateLimiterRedis } from 'rate-limiter-flexible'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
@@ -19,46 +8,45 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-vi.mock(import('rate-limiter-flexible'), async (importOriginal) => {
-  const actual = await importOriginal<typeof import('rate-limiter-flexible')>()
-
-  return {
-    ...actual,
-    RateLimiterRedis: class {
-      consume = mocks.consume
-      delete = mocks.deleteKey
-    },
-  }
-})
-
 import BaseError from '@/errors/base'
 import { RateLimitedError } from '@/errors/graphql-errors/rate-limited'
 
 import {
   clearTilePasswordAttempts,
   consumeTilePasswordAttempt,
+  MAX_FAILED_ATTEMPTS,
 } from '../tiles-password-lockout'
 
 const TABLE_ID = 'table-1'
 const CLIENT_IP = '1.2.3.4'
 
 describe('tiles password lockout', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks()
+    // Unit tests swap ioredis for ioredis-mock, so the limiter counts in memory.
+    await clearTilePasswordAttempts(TABLE_ID, CLIENT_IP)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   describe(consumeTilePasswordAttempt, () => {
     it('resolves while the caller is within the allowance', async () => {
-      mocks.consume.mockResolvedValue(new RateLimiterRes(19, 0, 1))
+      const consume = vi.spyOn(RateLimiterRedis.prototype, 'consume')
 
       await expect(
         consumeTilePasswordAttempt(TABLE_ID, CLIENT_IP),
       ).resolves.toBeUndefined()
-      expect(mocks.consume).toHaveBeenCalledWith(`${TABLE_ID}:${CLIENT_IP}`)
+      expect(consume).toHaveBeenCalledWith(`${TABLE_ID}:${CLIENT_IP}`)
     })
 
     it('throws RateLimitedError once the allowance is spent', async () => {
-      mocks.consume.mockRejectedValue(new RateLimiterRes(0, 60_000, 21))
+      await Promise.all(
+        Array.from({ length: MAX_FAILED_ATTEMPTS }, () =>
+          consumeTilePasswordAttempt(TABLE_ID, CLIENT_IP),
+        ),
+      )
 
       await expect(
         consumeTilePasswordAttempt(TABLE_ID, CLIENT_IP),
@@ -66,7 +54,7 @@ describe('tiles password lockout', () => {
     })
 
     it('fails closed when the counter is unavailable', async () => {
-      mocks.consume.mockRejectedValue(
+      vi.spyOn(RateLimiterRedis.prototype, 'consume').mockRejectedValue(
         new Error('Redis connection is not ready'),
       )
 
@@ -76,7 +64,7 @@ describe('tiles password lockout', () => {
     })
 
     it('does not report a counter outage as a rate limit', async () => {
-      mocks.consume.mockRejectedValue(
+      vi.spyOn(RateLimiterRedis.prototype, 'consume').mockRejectedValue(
         new Error('Redis connection is not ready'),
       )
 
@@ -90,7 +78,7 @@ describe('tiles password lockout', () => {
 
   describe(clearTilePasswordAttempts, () => {
     it('swallows a counter outage', async () => {
-      mocks.deleteKey.mockRejectedValue(
+      vi.spyOn(RateLimiterRedis.prototype, 'delete').mockRejectedValue(
         new Error('Redis connection is not ready'),
       )
 

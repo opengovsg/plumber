@@ -7,7 +7,7 @@ import { structuredOutputProviderOptions } from '../pair'
 
 describe(structuredOutputProviderOptions, () => {
   it('requests structured output without forcing tool_choice', async () => {
-    const fetchMock = vi.fn(
+    const fetchMock = vi.fn<typeof fetch>(
       async () =>
         new Response(
           JSON.stringify({
@@ -36,8 +36,8 @@ describe(structuredOutputProviderOptions, () => {
       providerOptions: structuredOutputProviderOptions,
     })
 
-    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
-    const body = JSON.parse(init.body as string)
+    const [[, init]] = fetchMock.mock.calls
+    const body = JSON.parse(z.string().parse(init?.body))
     expect(object).toStrictEqual({ answer: 'ok' })
     expect(body.tool_choice).toBeUndefined()
     expect(body.output_config.format.type).toBe('json_schema')

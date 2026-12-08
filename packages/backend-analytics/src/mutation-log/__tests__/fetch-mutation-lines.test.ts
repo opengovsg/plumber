@@ -1,4 +1,5 @@
 import {
+  CloudWatchLogsClient,
   GetQueryResultsCommand,
   StartQueryCommand,
   StopQueryCommand,
@@ -8,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock(import('../../logger'))
 
+import { answeringLogsClient } from '../../test/answering-logs-client'
 import {
   fetchMcpToolLines,
   fetchMutationLines,
@@ -40,14 +42,14 @@ const fakeClient = (
   const queries = new Map<string, number[]>()
   const ranges: [number, number][] = []
 
-  const send = vi.fn(async (command: unknown) => {
+  const client = answeringLogsClient((command) => {
     if (command instanceof StartQueryCommand) {
       const { startTime = 0, endTime = 0 } = command.input
       ranges.push([startTime, endTime])
       const queryId = `q${ranges.length}`
       queries.set(queryId, rowsFor(startTime, endTime))
 
-      return { queryId }
+      return { queryId, $metadata: {} }
     }
 
     if (command instanceof GetQueryResultsCommand) {
@@ -56,27 +58,28 @@ const fakeClient = (
       if (!queries.has(`${id}-polled`)) {
         queries.set(`${id}-polled`, [])
 
-        return { status: 'Running' }
+        return { status: 'Running', $metadata: {} }
       }
 
       return {
         status: 'Complete',
         results: queries.get(id)?.map(row),
         statistics: { bytesScanned: BYTES_PER_QUERY },
+        $metadata: {},
       }
     }
 
     throw new Error('unexpected command')
   })
 
-  return { client: { send } as never, ranges }
+  return { client, ranges }
 }
 
 const noSleep = async () => {}
 
-const stoppedQueries = (
-  send: ReturnType<typeof vi.fn>,
-): (string | undefined)[] =>
+const stoppedQueries = (send: {
+  mock: { calls: unknown[][] }
+}): (string | undefined)[] =>
   send.mock.calls
     .map(([command]) => command)
     .filter((command) => command instanceof StopQueryCommand)
@@ -163,16 +166,18 @@ describe(fetchMutationLines, () => {
   it('fails with a TimeoutError when the query runs too long', async () => {
     vi.useFakeTimers()
 
-    const send = vi.fn(async (command: unknown) =>
+    const client = answeringLogsClient((command) =>
       command instanceof StartQueryCommand
-        ? { queryId: 'q1' }
-        : { status: 'Running' },
+        ? { queryId: 'q1', $metadata: {} }
+        : { status: 'Running', $metadata: {} },
     )
+
+    const send = vi.spyOn(client, 'send')
 
     try {
       await expect(
         fetchMutationLines({
-          client: { send } as never,
+          client,
           logGroup: 'server',
           startMs: START,
           endMs: END,
@@ -191,15 +196,17 @@ describe(fetchMutationLines, () => {
   })
 
   it('fails when the query does not complete', async () => {
-    const send = vi.fn(async (command: unknown) =>
+    const client = answeringLogsClient((command) =>
       command instanceof StartQueryCommand
-        ? { queryId: 'q1' }
-        : { status: 'Failed' },
+        ? { queryId: 'q1', $metadata: {} }
+        : { status: 'Failed', $metadata: {} },
     )
+
+    const send = vi.spyOn(client, 'send')
 
     await expect(
       fetchMutationLines({
-        client: { send } as never,
+        client,
         logGroup: 'server',
         startMs: START,
         endMs: END,
@@ -210,18 +217,32 @@ describe(fetchMutationLines, () => {
   })
 
   it('stops a stalled request when the signal aborts', async () => {
-    const send = vi.fn(
-      (_command: unknown, { abortSignal }: { abortSignal?: AbortSignal }) =>
-        new Promise((_resolve, reject) =>
-          abortSignal?.addEventListener('abort', () =>
-            reject(abortSignal.reason),
-          ),
-        ),
-    )
+    // The abort signal reaches only the request handler, so the request stalls there.
+    const client = new CloudWatchLogsClient({
+      region: 'ap-southeast-1',
+      credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
+      requestHandler: {
+        handle: (
+          _request: unknown,
+          { abortSignal }: { abortSignal?: AbortSignal } = {},
+        ) =>
+          new Promise((_resolve, reject) => {
+            if (abortSignal?.aborted) {
+              reject(abortSignal.reason)
+
+              return
+            }
+
+            abortSignal?.addEventListener('abort', () =>
+              reject(abortSignal.reason),
+            )
+          }),
+      },
+    })
 
     await expect(
       fetchMutationLines({
-        client: { send } as never,
+        client,
         logGroup: 'server',
         startMs: START,
         endMs: END,
@@ -231,15 +252,17 @@ describe(fetchMutationLines, () => {
   })
 
   it('stops polling a running query when the signal aborts', async () => {
-    const send = vi.fn(async (command: unknown) =>
+    const client = answeringLogsClient((command) =>
       command instanceof StartQueryCommand
-        ? { queryId: 'q1' }
-        : { status: 'Running' },
+        ? { queryId: 'q1', $metadata: {} }
+        : { status: 'Running', $metadata: {} },
     )
+
+    const send = vi.spyOn(client, 'send')
 
     await expect(
       fetchMutationLines({
-        client: { send } as never,
+        client,
         logGroup: 'server',
         startMs: START,
         endMs: END,
@@ -250,21 +273,21 @@ describe(fetchMutationLines, () => {
   })
 
   it('keeps the original error when StopQuery fails', async () => {
-    const send = vi.fn(async (command: unknown) => {
+    const client = answeringLogsClient((command) => {
       if (command instanceof StartQueryCommand) {
-        return { queryId: 'q1' }
+        return { queryId: 'q1', $metadata: {} }
       }
 
       if (command instanceof StopQueryCommand) {
         throw new TypeError('stop failed')
       }
 
-      return { status: 'Running' }
+      return { status: 'Running', $metadata: {} }
     })
 
     await expect(
       fetchMutationLines({
-        client: { send } as never,
+        client,
         logGroup: 'server',
         startMs: START,
         endMs: END,
@@ -284,22 +307,29 @@ describe(fetchMcpToolLines, () => {
   it('queries Plumber edit tools and returns each whole event', async () => {
     const event = '{"message":{"event":"mcp-tool","tool":"delete_step"}}'
 
-    const send = vi.fn(async (command: unknown) =>
-      command instanceof StartQueryCommand
-        ? { queryId: 'q1' }
-        : {
-            status: 'Complete',
-            results: [
-              [
-                { field: '@timestamp', value: insightsTimestamp(START) },
-                { field: '@message', value: event },
-              ],
-            ],
-          },
-    )
+    const queryStrings: (string | undefined)[] = []
+
+    const client = answeringLogsClient((command) => {
+      if (command instanceof StartQueryCommand) {
+        queryStrings.push(command.input.queryString)
+
+        return { queryId: 'q1', $metadata: {} }
+      }
+
+      return {
+        status: 'Complete',
+        results: [
+          [
+            { field: '@timestamp', value: insightsTimestamp(START) },
+            { field: '@message', value: event },
+          ],
+        ],
+        $metadata: {},
+      }
+    })
 
     const { lines, bytesScanned } = await fetchMcpToolLines({
-      client: { send } as never,
+      client,
       logGroup: 'server',
       startMs: START,
       endMs: END,
@@ -311,8 +341,7 @@ describe(fetchMcpToolLines, () => {
     ])
     // The fake client returns no statistics.
     expect(bytesScanned).toBeNull()
-    const [start] = send.mock.calls[0] as [StartQueryCommand]
-    expect(start.input.queryString).toBe(MCP_TOOL_LOG_QUERY)
+    expect(queryStrings).toStrictEqual([MCP_TOOL_LOG_QUERY])
     expect(MCP_TOOL_LOG_QUERY).toContain("`message.source` = 'plumber'")
     expect(MCP_TOOL_LOG_QUERY).toContain("'update_step_parameters'")
   })

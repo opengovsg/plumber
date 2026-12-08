@@ -1,19 +1,8 @@
-import type { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep, IJSONObject } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({
-  stepParameters: {} as Record<string, unknown>,
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        throwIfNotFound: vi.fn(() => ({ parameters: mocks.stepParameters })),
-      })),
-    })),
-  },
-}))
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
@@ -23,7 +12,8 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-vi.mock(import('@/helpers/s3'), () => ({
+vi.mock(import('@/helpers/s3'), async (importOriginal) => ({
+  ...(await importOriginal()),
   parseS3Id: vi.fn<(typeof import('@/helpers/s3'))['parseS3Id']>(() => null),
 }))
 
@@ -50,19 +40,35 @@ const createExecutionStep = (
     },
   }) as unknown as IExecutionStep
 
+// The stored parameters of the trigger step that produced the execution step.
+let stepParameters: IJSONObject
+let stepQueries: QueryRecording
+
+const answerStepQueries = () => {
+  stepParameters = {}
+  stepQueries = recordModelQueries(({ statement, bindings }) =>
+    statement.startsWith('select steps.* from steps') &&
+    bindings.includes('test-step-id')
+      ? { rows: [{ id: 'test-step-id', parameters: stepParameters }] }
+      : undefined,
+  )
+}
+
 describe('getDataOutMetadata - MRF field filtering', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    answerStepQueries()
   })
 
   afterEach(() => {
+    stepQueries.restore()
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
 
   describe('when parameters.mrf is set', () => {
     beforeEach(() => {
-      mocks.stepParameters = {
+      stepParameters = {
         mrf: {
           defaultStepName: 'Step 2',
           formWorkflowStepId: 'wf-step-002',
@@ -136,7 +142,7 @@ describe('getDataOutMetadata - MRF field filtering', () => {
     })
 
     it('should mark approval field answer type as approval', async () => {
-      mocks.stepParameters = {
+      stepParameters = {
         mrf: {
           defaultStepName: 'Step 2',
           formWorkflowStepId: 'wf-step-002',
@@ -167,7 +173,7 @@ describe('getDataOutMetadata - MRF field filtering', () => {
     })
 
     it('should not mark non-approval fields as approval', async () => {
-      mocks.stepParameters = {
+      stepParameters = {
         mrf: {
           defaultStepName: 'Step 2',
           formWorkflowStepId: 'wf-step-002',
@@ -254,7 +260,7 @@ describe('getDataOutMetadata - MRF field filtering', () => {
     })
 
     it('should hide all fields when mrf.fields is empty', async () => {
-      mocks.stepParameters = {
+      stepParameters = {
         mrf: {
           defaultStepName: 'Step 2',
           formWorkflowStepId: 'wf-step-002',
@@ -338,7 +344,7 @@ describe('getDataOutMetadata - MRF field filtering', () => {
 
   describe('when parameters.mrf is absent', () => {
     beforeEach(() => {
-      mocks.stepParameters = {}
+      stepParameters = {}
     })
 
     it('should not apply MRF filtering', async () => {
@@ -379,10 +385,11 @@ describe('getDataOutMetadata - MRF field filtering', () => {
 describe('getDataOutMetadata - children field numbering', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    mocks.stepParameters = {}
+    answerStepQueries()
   })
 
   afterEach(() => {
+    stepQueries.restore()
     vi.restoreAllMocks()
   })
 

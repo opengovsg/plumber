@@ -7,7 +7,7 @@ import getChatIds, {
 } from '../../dynamic-data/get-chat-ids'
 
 const mocks = vi.hoisted(() => ({
-  httpGet: vi.fn(),
+  httpGet: vi.fn<IGlobalVariable['http']['get']>(),
 }))
 
 describe('get chat ids', () => {

@@ -5,42 +5,44 @@ import apps from '@/apps'
 
 import { decryptFormResponse } from '../../auth/decrypt-form-response'
 import type {
+  FormSchema,
   FormSchemaField,
   FormsgPayloadWorkflowContent,
 } from '../../common/types'
 import { NricFilter } from '../../triggers/new-submission'
 
 // mocks hoisted here so that they can be used in import mocks
-const mocks = vi.hoisted(() => {
-  const webhooksAuthenticate = vi.fn()
-  const cryptoV3Decrypt = vi.fn()
-
-  const mockSdk = {
-    webhooks: {
-      authenticate: webhooksAuthenticate,
-    },
-    cryptoV3: {
-      decrypt: cryptoV3Decrypt,
-    },
-  }
-
-  return {
-    webhooksAuthenticate,
-    cryptoV3Decrypt,
-    consoleError:
-      vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
-    consoleWarn: vi.fn(),
-    getSdk: vi.fn(() => mockSdk),
-    parseFormEnv: vi.fn(() => 'prod'),
-    storeAttachmentInS3: vi.fn(() => 'mock-s3-id'),
-    // Only form_fields is read downstream, so fixtures supply just that.
-    fetchFormSchema: vi.fn(
-      async (): Promise<{ form: { form_fields: FormSchemaField[] } } | null> =>
-        null,
-    ),
-    decryptFormAttachmentsV3OrV4: vi.fn(() => ({})),
-  }
-})
+const mocks = vi.hoisted(() => ({
+  webhooksAuthenticate:
+    vi.fn<
+      ReturnType<
+        (typeof import('../../common/form-env'))['getSdk']
+      >['webhooks']['authenticate']
+    >(),
+  cryptoV3Decrypt:
+    vi.fn<
+      ReturnType<
+        (typeof import('../../common/form-env'))['getSdk']
+      >['cryptoV3']['decrypt']
+    >(),
+  consoleError:
+    vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  consoleWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+  getSdk: vi.fn<(typeof import('../../common/form-env'))['getSdk']>(),
+  parseFormEnv: vi.fn<(typeof import('../../common/form-env'))['parseFormEnv']>(
+    () => 'prod',
+  ),
+  storeAttachmentInS3: vi.fn<
+    (typeof import('../../auth/helpers/store-attachment-in-s3'))['default']
+  >(() => Promise.resolve('mock-s3-id')),
+  fetchFormSchema:
+    vi.fn<
+      (typeof import('../../triggers/new-submission/fetch-form-schema'))['fetchFormSchema']
+    >(),
+  decryptFormAttachmentsV3OrV4: vi.fn<
+    (typeof import('../../auth/decrypt-form-attachments-v3-or-v4'))['decryptFormAttachmentsV3OrV4']
+  >(() => Promise.resolve({})),
+}))
 
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
@@ -49,10 +51,16 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-vi.mock(import('../../common/form-env'), () => ({
-  getSdk: mocks.getSdk,
-  parseFormEnv: mocks.parseFormEnv,
-}))
+vi.mock(import('../../common/form-env'), async (importOriginal) => {
+  const actual = await importOriginal()
+  // A real SDK keeps getSdk's full type. Only its two crypto calls are replaced.
+  const sdk = actual.getSdk('prod')
+  sdk.webhooks.authenticate = mocks.webhooksAuthenticate
+  sdk.cryptoV3.decrypt = mocks.cryptoV3Decrypt
+  mocks.getSdk.mockReturnValue(sdk)
+
+  return { getSdk: mocks.getSdk, parseFormEnv: mocks.parseFormEnv }
+})
 
 vi.mock(import('../../auth/helpers/store-attachment-in-s3'), () => ({
   default: mocks.storeAttachmentInS3,
@@ -65,6 +73,20 @@ vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
 vi.mock(import('../../auth/decrypt-form-attachments-v3-or-v4'), () => ({
   decryptFormAttachmentsV3OrV4: mocks.decryptFormAttachmentsV3OrV4,
 }))
+
+// Only form_fields and responseMode are read. 'encrypt' keeps the single-respondent path.
+const formSchema = (formFields: FormSchemaField[]): FormSchema => ({
+  form: {
+    _id: 'formId123',
+    title: 'MRF form',
+    publicKey: 'publicKey',
+    responseMode: 'encrypt',
+    status: 'PUBLIC',
+    authType: 'NIL',
+    isSubmitterIdCollectionEnabled: false,
+    form_fields: formFields,
+  },
+})
 
 const MOCK_WORKFLOW: FormsgPayloadWorkflowContent['workflow'] = [
   {
@@ -159,6 +181,8 @@ describe('decrypt form response - MRF specific', () => {
   let $: GlobalVariableWithRequest
 
   beforeEach(() => {
+    // An empty schema takes the same path as a fetch that found no fields.
+    mocks.fetchFormSchema.mockResolvedValue(formSchema([]))
     $ = makeGlobalVariable()
   })
 
@@ -220,12 +244,13 @@ describe('decrypt form response - MRF specific', () => {
     it('should call cryptoV3.decrypt and processResponsesV3 for v3 submissions', async () => {
       const v3Responses = {
         field1: {
-          fieldType: 'textfield',
+          fieldType: 'textfield' as const,
           answer: 'hello',
         },
       }
 
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: v3Responses,
         verified: undefined,
       })
@@ -264,7 +289,7 @@ describe('decrypt form response - MRF specific', () => {
       await decryptFormResponse($)
 
       expect(mocks.decryptFormAttachmentsV3OrV4).toHaveBeenCalledWith(
-        mocks.getSdk(),
+        mocks.getSdk('prod'),
         'mock-secret-key',
         {
           attachField1:
@@ -302,7 +327,7 @@ describe('decrypt form response - MRF specific', () => {
       await decryptFormResponse($)
 
       expect(mocks.decryptFormAttachmentsV3OrV4).toHaveBeenCalledWith(
-        mocks.getSdk(),
+        mocks.getSdk('stg'),
         'mock-secret-key',
         {
           attachField1:
@@ -386,6 +411,7 @@ describe('decrypt form response - MRF specific', () => {
       $.flow.hasFileProcessingActions = true
 
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: {
           field1: { fieldType: 'textfield', answer: 'hello' },
         },
@@ -405,6 +431,7 @@ describe('decrypt form response - MRF specific', () => {
       }
 
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: {
           field1: { fieldType: 'textfield', answer: 'hello' },
         },
@@ -424,6 +451,7 @@ describe('decrypt form response - MRF specific', () => {
     it('should produce a request body identical to the v3 path for equivalent content', async () => {
       const $v3 = makeGlobalVariable()
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: {
           field1: { fieldType: 'textfield', answer: 'hello' },
           field2: { fieldType: 'checkbox', answer: { value: ['a', 'b'] } },
@@ -434,22 +462,26 @@ describe('decrypt form response - MRF specific', () => {
 
       // the same submission content, v4-shaped
       const $v4 = makeGlobalVariable()
+
+      // A variable, because the SDK's v3 response type has no v4 `question`.
+      const v4Responses = {
+        field1: {
+          fieldType: 'textfield' as const,
+          answer: { value: 'hello' },
+          question: 'Your name',
+          provenance: V4_PROVENANCE,
+        },
+        field2: {
+          fieldType: 'checkbox' as const,
+          answer: { value: ['a', 'b'] },
+          question: 'Hobbies',
+          provenance: V4_PROVENANCE,
+        },
+      }
+
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
         submissionSecretKey: 'mock-secret-key',
-        responses: {
-          field1: {
-            fieldType: 'textfield',
-            answer: { value: 'hello' },
-            question: 'Your name',
-            provenance: V4_PROVENANCE,
-          },
-          field2: {
-            fieldType: 'checkbox',
-            answer: { value: ['a', 'b'] },
-            question: 'Hobbies',
-            provenance: V4_PROVENANCE,
-          },
-        },
+        responses: v4Responses,
         verified: undefined,
       })
       await decryptFormResponse($v4)
@@ -463,21 +495,19 @@ describe('decrypt form response - MRF specific', () => {
       const COL_2_ID = Buffer.from('Col 2').toString('hex')
 
       const mockTableSchema = () => {
-        mocks.fetchFormSchema.mockResolvedValueOnce({
-          form: {
-            form_fields: [
-              {
-                _id: 'tbl',
-                title: 'Items',
-                fieldType: 'table',
-                columns: [
-                  { title: 'Name (optional', _id: 'col1' },
-                  { title: 'Qty', _id: 'col2' },
-                ],
-              },
-            ],
-          },
-        })
+        mocks.fetchFormSchema.mockResolvedValueOnce(
+          formSchema([
+            {
+              _id: 'tbl',
+              title: 'Items',
+              fieldType: 'table',
+              columns: [
+                { title: 'Name (optional', _id: 'col1' },
+                { title: 'Qty', _id: 'col2' },
+              ],
+            },
+          ]),
+        )
       }
 
       it.each([
@@ -491,15 +521,20 @@ describe('decrypt form response - MRF specific', () => {
         'gives %s v4 table the schema columns when a title has an unmatched bracket',
         async (_, answer, rows) => {
           mockTableSchema()
-          mocks.cryptoV3Decrypt.mockReturnValueOnce({
-            responses: {
-              tbl: {
-                fieldType: 'table',
-                question: 'Items',
-                answer,
-                provenance: V4_PROVENANCE,
-              },
+
+          // A variable, because the SDK's v3 response type has no v4 `question`.
+          const tableResponses = {
+            tbl: {
+              fieldType: 'table' as const,
+              question: 'Items',
+              answer,
+              provenance: V4_PROVENANCE,
             },
+          }
+
+          mocks.cryptoV3Decrypt.mockReturnValueOnce({
+            submissionSecretKey: 'mock-secret-key',
+            responses: tableResponses,
             verified: undefined,
           })
 
@@ -520,6 +555,7 @@ describe('decrypt form response - MRF specific', () => {
       it('keeps parsing the question for a v3 table', async () => {
         mockTableSchema()
         mocks.cryptoV3Decrypt.mockReturnValueOnce({
+          submissionSecretKey: 'mock-secret-key',
           responses: {
             tbl: {
               fieldType: 'table',
@@ -546,6 +582,7 @@ describe('decrypt form response - MRF specific', () => {
       const workflowContent = makeWorkflowContent(0)
       $.request.body.data.workflowContent = workflowContent
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: {},
         verified: undefined,
       })
@@ -568,6 +605,7 @@ describe('decrypt form response - MRF specific', () => {
       const workflowContent = makeWorkflowContent(1)
       $.request.body.data.workflowContent = workflowContent
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: {},
         verified: undefined,
       })
@@ -590,6 +628,7 @@ describe('decrypt form response - MRF specific', () => {
       const workflowContent = makeWorkflowContent(2)
       $.request.body.data.workflowContent = workflowContent
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: {},
         verified: undefined,
       })
@@ -626,7 +665,8 @@ describe('decrypt form response - MRF specific', () => {
         await decryptFormResponse($)
 
         expect(
-          mocks.consoleWarn.mock.calls.map(([, meta]) => meta),
+          // logger.warn is overloaded, so the call tuple is typed with only the last overload's arity.
+          mocks.consoleWarn.mock.calls.map((call) => call.at(1)),
         ).toStrictEqual(
           reason
             ? [
@@ -645,6 +685,7 @@ describe('decrypt form response - MRF specific', () => {
     it('should keep mapping a later step verified key to its base key', async () => {
       $.request.body.data.workflowContent = makeWorkflowContent(1)
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: {},
         verified: { 'cpUen (Step 2)': '201912345A' },
       })
@@ -659,6 +700,7 @@ describe('decrypt form response - MRF specific', () => {
     it('should map "uinFin (Step 1)" to uinFin and sgidUinFin', async () => {
       $.request.body.data.workflowContent = makeWorkflowContent(1)
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: {},
         verified: { 'uinFin (Step 1)': 'S1234567A' },
       })
@@ -674,6 +716,7 @@ describe('decrypt form response - MRF specific', () => {
     it('should map "cpUen (Step 1)" and "cpUid (Step 1)" to cpUen and cpUid', async () => {
       $.request.body.data.workflowContent = makeWorkflowContent(1)
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: {},
         verified: {
           'cpUen (Step 1)': '201912345A',
@@ -692,6 +735,7 @@ describe('decrypt form response - MRF specific', () => {
     it('should still map plain cpUen and cpUid keys correctly', async () => {
       $.request.body.data.workflowContent = makeWorkflowContent(0)
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: {},
         verified: { cpUen: '201912345A', cpUid: 'S1234567D' },
       })
@@ -708,6 +752,7 @@ describe('decrypt form response - MRF specific', () => {
       $.step.parameters.nricFilter = NricFilter.Mask
       $.request.body.data.workflowContent = makeWorkflowContent(1)
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: {},
         verified: { 'uinFin (Step 1)': 'S1234567A' },
       })
@@ -723,6 +768,7 @@ describe('decrypt form response - MRF specific', () => {
     it('should still map plain uinFin key correctly', async () => {
       $.request.body.data.workflowContent = makeWorkflowContent(0)
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
+        submissionSecretKey: 'mock-secret-key',
         responses: {},
         verified: { uinFin: 'S1234567A' },
       })
@@ -747,6 +793,7 @@ describe('decrypt form response - MRF specific', () => {
         $.request.body.data.encryptedSubmissionSecretKey = 'encrypted-key'
 
         mocks.cryptoV3Decrypt.mockReturnValueOnce({
+          submissionSecretKey: 'mock-secret-key',
           responses: {
             attachmentField1: {
               fieldType: 'attachment',
@@ -781,6 +828,7 @@ describe('decrypt form response - MRF specific', () => {
         $.request.body.data.encryptedSubmissionSecretKey = 'encrypted-key'
 
         mocks.cryptoV3Decrypt.mockReturnValueOnce({
+          submissionSecretKey: 'mock-secret-key',
           responses: {
             attachmentField1: {
               fieldType: 'attachment',

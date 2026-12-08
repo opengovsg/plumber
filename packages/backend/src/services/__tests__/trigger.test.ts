@@ -1,90 +1,120 @@
 import type { IFlowConfig } from '@plumber/types'
 import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { QueryResultRow } from 'pg'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import { processTrigger } from '../trigger'
 
-const mocks = vi.hoisted(() => {
-  const executionStep = { id: 'exec-step-id', isFailed: false }
-
-  const execution = {
-    id: 'execution-id',
-    $relatedQuery: vi.fn(() => ({
-      insertAndFetch: vi.fn(() => ({
-        onConflict: vi.fn(() => ({
-          ignore: vi.fn<() => { id: string; isFailed: boolean }>(
-            () => executionStep,
-          ),
-        })),
-      })),
-    })),
-  }
-
-  const flow = {
-    id: 'flow-id',
-    config: null as IFlowConfig | null,
-  }
-
-  return {
-    step: {
-      id: 'step-id',
-      appKey: 'webhook',
-      parameters: {},
-      key: 'new-submission',
-      config: {},
-      flow,
-    },
-    flow,
-    execution,
-    shouldTriggerProceed: vi.fn(() => ({ shouldExecute: true })),
-    incrementMetric: vi.fn(),
-  }
-})
+const mocks = vi.hoisted(() => ({
+  shouldTriggerProceed:
+    vi.fn<
+      (typeof import('@/services/helpers/should-trigger-proceed'))['shouldTriggerProceed']
+    >(),
+  incrementMetric:
+    vi.fn<(typeof import('@/helpers/metrics'))['incrementMetric']>(),
+}))
 
 vi.mock(import('@/helpers/metrics'), () => ({
   incrementMetric: mocks.incrementMetric,
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        withGraphFetched: vi.fn(() => ({
-          throwIfNotFound: vi.fn(() => mocks.step),
-        })),
-      })),
-    })),
-  },
 }))
 
 vi.mock(import('@/services/helpers/should-trigger-proceed'), () => ({
   shouldTriggerProceed: mocks.shouldTriggerProceed,
 }))
 
-vi.mock(import('@/models/execution'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      insert: vi.fn(() => ({
-        onConflict: vi.fn(() => ({
-          ignore: vi.fn(() => mocks.execution),
-        })),
-      })),
-    })),
-    transaction: vi.fn((callback) => callback('mock-trx')),
-  },
-}))
+const FLOW_ID = 'fad50966-f810-43d0-a2c2-20759c611a82'
+const STEP_ID = '0b1f7a3e-6c2d-4e8f-9a1b-3c5d7e9f1a2b'
+
+const STEP_ROW = {
+  id: STEP_ID,
+  flow_id: FLOW_ID,
+  type: 'trigger',
+  app_key: 'webhook',
+  key: 'new-submission',
+  position: 1,
+  parameters: {},
+  config: {},
+}
+
+const INSERT_COLUMNS = /\((?<columns>[^)]*)\) values/u
+
+// Echoes an insert's row back, as Postgres does for `returning *`.
+const insertedRow = (sql: string, bindings: readonly unknown[]) => {
+  const columns = INSERT_COLUMNS.exec(sql)?.groups?.columns.split(', ') ?? []
+
+  return Object.fromEntries(
+    columns.map((column, i) => [column.replaceAll('"', ''), bindings[i]]),
+  )
+}
 
 describe(processTrigger, () => {
+  let modelQueries: QueryRecording
+  let flowConfig: IFlowConfig | null
+  // insertAndFetch re-reads the execution step it inserted.
+  let insertedExecutionSteps: QueryResultRow[]
+
   beforeEach(() => {
-    mocks.flow.config = null
+    flowConfig = null
     mocks.incrementMetric.mockClear()
+    insertedExecutionSteps = []
+    mocks.shouldTriggerProceed.mockResolvedValue({
+      flowId: FLOW_ID,
+      stepId: STEP_ID,
+      executionId: null,
+      executionStep: null,
+      shouldExecute: true,
+    })
+
+    modelQueries = recordModelQueries(({ sql, statement, bindings }) => {
+      if (['BEGIN;', 'COMMIT;', 'ROLLBACK'].includes(statement)) {
+        return { rows: [] }
+      }
+
+      if (statement.startsWith('select steps.* from steps')) {
+        return { rows: bindings.includes(STEP_ID) ? [STEP_ROW] : [] }
+      }
+
+      if (statement.startsWith('select flows.* from flows')) {
+        const flowRow: QueryResultRow = { id: FLOW_ID, config: flowConfig }
+
+        return { rows: bindings.includes(FLOW_ID) ? [flowRow] : [] }
+      }
+
+      if (statement.startsWith('insert into executions')) {
+        return { rows: [insertedRow(sql, bindings)] }
+      }
+
+      if (statement.startsWith('insert into execution_steps')) {
+        const row = insertedRow(sql, bindings)
+        insertedExecutionSteps.push(row)
+
+        return { rows: [row] }
+      }
+
+      if (
+        statement.startsWith('select execution_steps.* from execution_steps')
+      ) {
+        return {
+          rows: insertedExecutionSteps.filter(({ id }) =>
+            bindings.includes(id),
+          ),
+        }
+      }
+    })
+  })
+
+  afterEach(() => {
+    modelQueries.restore()
   })
 
   describe('execution end count', () => {
-    const getCountedOutcomes = (): string[] =>
+    const getCountedOutcomes = (): unknown[] =>
       mocks.incrementMetric.mock.calls
         .filter(([name]) => name === 'plumber.executions.ended')
-        .map(([, tags]) => tags.outcome)
+        .map(([, tags]) => tags?.outcome)
 
     it.each([
       {
@@ -98,15 +128,15 @@ describe(processTrigger, () => {
         outcome: 'failure-internal',
       },
     ])('counts a trigger error with $label', async ({ error, outcome }) => {
-      await processTrigger({ flowId: 'flow-id', stepId: 'step-id', error })
+      await processTrigger({ flowId: FLOW_ID, stepId: STEP_ID, error })
 
       expect(getCountedOutcomes()).toStrictEqual([outcome])
     })
 
     it('does not count a trigger error in a test run', async () => {
       await processTrigger({
-        flowId: 'flow-id',
-        stepId: 'step-id',
+        flowId: FLOW_ID,
+        stepId: STEP_ID,
         error: { kind: 'config' },
         testRun: true,
       })
@@ -115,7 +145,7 @@ describe(processTrigger, () => {
     })
 
     it('does not count a trigger without an error', async () => {
-      await processTrigger({ flowId: 'flow-id', stepId: 'step-id' })
+      await processTrigger({ flowId: FLOW_ID, stepId: STEP_ID })
 
       expect(getCountedOutcomes()).toStrictEqual([])
     })
@@ -123,26 +153,26 @@ describe(processTrigger, () => {
 
   describe('Force clogging', () => {
     it('throws UnrecoverableError when flow.config.isForceClogged is true', async () => {
-      mocks.flow.config = { isForceClogged: true }
+      flowConfig = { isForceClogged: true }
 
       await expect(
-        processTrigger({ flowId: 'flow-id', stepId: 'step-id' }),
+        processTrigger({ flowId: FLOW_ID, stepId: STEP_ID }),
       ).rejects.toThrow(UnrecoverableError)
     })
 
     it('does not throw when flow.config.isForceClogged is false', async () => {
-      mocks.flow.config = { isForceClogged: false }
+      flowConfig = { isForceClogged: false }
 
       await expect(
-        processTrigger({ flowId: 'flow-id', stepId: 'step-id' }),
+        processTrigger({ flowId: FLOW_ID, stepId: STEP_ID }),
       ).resolves.toMatchObject({ shouldExecute: true })
     })
 
     it('does not throw when flow has no config', async () => {
-      mocks.flow.config = null
+      flowConfig = null
 
       await expect(
-        processTrigger({ flowId: 'flow-id', stepId: 'step-id' }),
+        processTrigger({ flowId: FLOW_ID, stepId: STEP_ID }),
       ).resolves.toMatchObject({ shouldExecute: true })
     })
   })

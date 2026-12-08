@@ -1,4 +1,6 @@
+import type { Span } from 'dd-trace'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { recordLateScheduledStart } from '../record-late-scheduled-start'
 
@@ -13,9 +15,9 @@ const mocks = vi.hoisted(() => ({
     vi.fn<
       (name: string, tags?: Record<string, string>, value?: number) => void
     >(),
-  setTag: vi.fn(),
+  setTag: vi.fn<Span['setTag']>(),
   loggerWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
-  loggerError: vi.fn(),
+  loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/helpers/redis-app-data'), () => ({
@@ -39,6 +41,9 @@ vi.mock(import('@/queues/action'), () => ({
   makeActionJobId: (queueName: string, jobId: string) =>
     `${queueName}:${jobId}`,
 }))
+
+// The typed error calls only expose winston's last overload, (infoObject: object).
+const errorLogCall = z.tuple([z.string(), z.record(z.string(), z.unknown())])
 
 const makeJob = (latenessMs: number) =>
   ({
@@ -138,7 +143,9 @@ describe(recordLateScheduledStart, () => {
         errorMessage: 'connection lost',
       }),
     )
-    expect(mocks.loggerError.mock.calls[0][1]).not.toHaveProperty('err')
+    expect(
+      errorLogCall.parse(mocks.loggerError.mock.calls[0])[1],
+    ).not.toHaveProperty('err')
     expect(mocks.incrementMetric).not.toHaveBeenCalled()
   })
 })

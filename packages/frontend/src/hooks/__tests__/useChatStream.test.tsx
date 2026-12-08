@@ -3,7 +3,9 @@ import type { UIMessageChunk } from 'ai'
 // @vitest-environment jsdom
 import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
+import type { Mock } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { MAX_MESSAGES } from '@/pages/AiBuilder/constants'
 
@@ -11,16 +13,25 @@ import { useChatStream } from '../useChatStream'
 import type { Message } from '../useChatStream'
 
 vi.mock(import('react-router-dom'), () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () =>
+    vi.fn<ReturnType<(typeof import('react-router-dom'))['useNavigate']>>(),
   useLocation: () => ({ pathname: '/ai-builder', state: {} }),
 }))
 
 vi.mock(import('@opengovsg/design-system-react'), () => ({
-  useToast: () => vi.fn(),
+  useToast: () =>
+    vi.fn<
+      ReturnType<(typeof import('@opengovsg/design-system-react'))['useToast']>
+    >(),
 }))
 
 vi.mock(import('@/hooks/useSessionExpiredToast'), () => ({
-  useSessionExpiredToast: () => vi.fn(),
+  useSessionExpiredToast: () =>
+    vi.fn<
+      ReturnType<
+        (typeof import('@/hooks/useSessionExpiredToast'))['useSessionExpiredToast']
+      >
+    >(),
 }))
 
 vi.mock(import('@/pages/AiBuilder/AiBuilderContext'), () => ({
@@ -28,7 +39,12 @@ vi.mock(import('@/pages/AiBuilder/AiBuilderContext'), () => ({
     output: {},
     chatId: 'chat-1',
     ddSessionId: '',
-    refetchTestExecutionSteps: vi.fn(),
+    refetchTestExecutionSteps:
+      vi.fn<
+        ReturnType<
+          (typeof import('@/pages/AiBuilder/AiBuilderContext'))['useAiBuilderContext']
+        >['refetchTestExecutionSteps']
+      >(),
   }),
 }))
 
@@ -36,7 +52,7 @@ describe('useChatStream Retry', () => {
   let root: ReturnType<typeof createRoot>
   let container: HTMLDivElement
   let hook: ReturnType<typeof useChatStream>
-  let fetchMock: ReturnType<typeof vi.fn>
+  let fetchMock: Mock<typeof fetch>
 
   beforeEach(() => {
     ;(
@@ -45,7 +61,7 @@ describe('useChatStream Retry', () => {
     container = document.createElement('div')
     document.body.append(container)
     root = createRoot(container)
-    fetchMock = vi.fn()
+    fetchMock = vi.fn<typeof fetch>()
     vi.stubGlobal('fetch', fetchMock)
   })
 
@@ -83,10 +99,10 @@ describe('useChatStream Retry', () => {
 
     act(() => root.render(<Probe />))
 
-    fetchMock.mockImplementation((_input, init: RequestInit) => {
+    fetchMock.mockImplementation((_input, init) => {
       const stream = new ReadableStream<UIMessageChunk>({
         start(controller) {
-          init.signal?.addEventListener('abort', () => {
+          init?.signal?.addEventListener('abort', () => {
             controller.error(new DOMException('Stopped', 'AbortError'))
           })
           controller.enqueue({ type: 'start', messageId: 'stopped-turn' })
@@ -121,7 +137,11 @@ describe('useChatStream Retry', () => {
 
     act(() => hook.retryLastTurn())
     await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(2))
-    const retryBody = JSON.parse(fetchMock.mock.calls[1][1].body)
+
+    const retryBody = JSON.parse(
+      z.string().parse(fetchMock.mock.calls[1][1]?.body),
+    )
+
     expect(retryBody.messages).toHaveLength(MAX_MESSAGES)
     expect(retryBody.messages.at(-1)).toMatchObject({
       id: 'stopped-turn',

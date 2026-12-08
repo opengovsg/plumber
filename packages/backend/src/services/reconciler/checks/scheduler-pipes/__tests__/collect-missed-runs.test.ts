@@ -1,4 +1,6 @@
+import { Redis } from 'ioredis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { collectMissedRuns } from '../collect-missed-runs'
 import { MISSED_RUN_MARKER_TTL_SECONDS } from '../missed-runs'
@@ -6,9 +8,9 @@ import { MISSED_RUN_MARKER_TTL_SECONDS } from '../missed-runs'
 const mocks = vi.hoisted(() => ({
   fetchLatestExecutionTimes:
     vi.fn<
-      (flowIds: string[], sinceMillis: number) => Promise<Map<string, number>>
+      (typeof import('../fetch-latest-execution-times'))['fetchLatestExecutionTimes']
     >(),
-  logError: vi.fn(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('../fetch-latest-execution-times'), () => ({
@@ -22,6 +24,9 @@ vi.mock(import('@/helpers/logger'), () => ({
     error: mocks.logError,
   },
 }))
+
+// The typed error calls only expose winston's last overload, (infoObject: object).
+const errorLogCall = z.tuple([z.string(), z.record(z.string(), z.unknown())])
 
 const FLOW_OVERDUE = '1c8e8b7d-4b0d-4b44-8a28-1e5e2e1b2b22'
 const FLOW_MISSING = '2d7d7c6c-3a9c-4a33-9b17-2d4d1d2c3c33'
@@ -39,7 +44,9 @@ const pipe = (flowId: string, overrides = {}) => ({
 })
 
 describe(collectMissedRuns, () => {
-  const hmget = vi.fn()
+  // Unit tests swap ioredis for ioredis-mock, so the client stays in memory.
+  const jobsRedis = new Redis()
+  const hmget = vi.spyOn(jobsRedis, 'hmget')
 
   afterEach(() => {
     vi.resetAllMocks()
@@ -49,7 +56,7 @@ describe(collectMissedRuns, () => {
     input: Partial<Parameters<typeof collectMissedRuns>[0]> = {},
   ) =>
     collectMissedRuns({
-      jobsRedis: { hmget },
+      jobsRedis,
       missingPipes: [pipe(FLOW_MISSING)],
       overduePipes: [
         {
@@ -136,7 +143,9 @@ describe(collectMissedRuns, () => {
         errorMessage: expect.any(String),
       }),
     )
-    expect(mocks.logError.mock.calls[0][1]).not.toHaveProperty('error')
+    expect(
+      errorLogCall.parse(mocks.logError.mock.calls[0])[1],
+    ).not.toHaveProperty('error')
   })
 
   it('skips an overdue pipe whose schedule does not parse and counts the rest', async () => {

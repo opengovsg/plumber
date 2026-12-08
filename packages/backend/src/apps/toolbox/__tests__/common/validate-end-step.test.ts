@@ -1,11 +1,14 @@
+// Avoid cyclic imports when importing Step
+import '@/apps'
 import type { IStepConfig } from '@plumber/types'
-import type { Transaction } from 'objection'
-import { raw } from 'objection'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import logger from '@/helpers/logger'
-import type Flow from '@/models/flow'
+import Flow from '@/models/flow'
+import Step from '@/models/step'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import { BLOCK_END_STEP_ID } from '../../common/constants'
 import {
@@ -14,30 +17,6 @@ import {
   validateEndStepWrite,
   validateFlowBlocks,
 } from '../../common/validate-end-step'
-
-const stepPatchMocks = vi.hoisted(() => ({
-  patchCalls: [] as { id: string; patch: unknown }[],
-  deleteCalls: [] as string[],
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: () => ({
-      findById: (id: string) => ({
-        patch: (patch: unknown) => {
-          stepPatchMocks.patchCalls.push({ id, patch })
-
-          return Promise.resolve()
-        },
-        delete: () => {
-          stepPatchMocks.deleteCalls.push(id)
-
-          return Promise.resolve()
-        },
-      }),
-    }),
-  },
-}))
 
 interface Fixture {
   id: string
@@ -90,6 +69,25 @@ const mrfSubmission = (id: string, position: number): Fixture => ({
 const FLOW_ID = 'flow1'
 
 const REJECTION_BRANCH = { branch: 'reject', stepId: 'mrf' } as const
+
+// The first binding of every write is the updated_at timestamp.
+const pinWrite = (ifThenStepId: string, endStepId: string) => ({
+  statement: expect.stringContaining(
+    `config = jsonb_set(config, '{${BLOCK_END_STEP_ID}}', `,
+  ),
+  bindings: [expect.any(String), JSON.stringify(endStepId), ifThenStepId],
+})
+
+// Step deletes are soft, so they compile to an update of deleted_at.
+const deleteWrite = (stepId: string) => ({
+  statement: expect.stringContaining('update steps set deleted_at = '),
+  bindings: [expect.any(String), expect.any(String), stepId],
+})
+
+const shiftWrite = (threshold: number) => ({
+  statement: expect.stringContaining('position = position - 1'),
+  bindings: [expect.any(String), threshold, FLOW_ID],
+})
 
 describe(validateEndStepWrite, () => {
   let loggerErrorSpy: MockInstance
@@ -645,52 +643,63 @@ describe(validateFlowBlocks, () => {
 })
 
 describe(upgradeIfThenV1Blocks, () => {
-  const trx = {} as Transaction
+  let recording: QueryRecording | undefined
 
-  const flowPositionPatchMocks = {
-    patchCalls: [] as { threshold: number; patch: unknown }[],
-  }
+  afterEach(() => {
+    recording?.restore()
+    recording = undefined
+  })
 
   // `stepsAfterBlankRemoval` stands in for what a real DB re-fetch would
   // return after the blank-cleanup deletes and compacts positions. Only
   // consulted by tests that actually trigger a cleanup.
-  const fakeFlow = (stepsAfterBlankRemoval: Fixture[] = []): Flow =>
-    ({
-      id: FLOW_ID,
-      $relatedQuery: vi.fn<Flow['$relatedQuery']>(() => ({
-        orderBy: vi.fn().mockResolvedValue(stepsAfterBlankRemoval),
-        where: vi.fn((_column: string, _operator: string, value: number) => ({
-          patch: vi.fn((patch: unknown) => {
-            flowPositionPatchMocks.patchCalls.push({
-              threshold: value,
-              patch,
-            })
+  const runUpgrade = async (
+    flowSteps: Fixture[],
+    {
+      stepsAfterBlankRemoval = [],
+      excludeStepIds,
+    }: {
+      stepsAfterBlankRemoval?: Fixture[]
+      excludeStepIds?: Set<string>
+    } = {},
+  ) => {
+    recording = recordModelQueries(({ statement }) => {
+      if (statement.startsWith('select steps.* from steps')) {
+        return { rows: stepsAfterBlankRemoval }
+      }
 
-            return Promise.resolve()
-          }),
-        })),
-      })),
-    }) as unknown as Flow
+      // Step's update hook checks that the pipe is not published.
+      if (
+        statement.startsWith('select count(*) as count from (select steps.*')
+      ) {
+        return { rows: [{ count: 0 }] }
+      }
 
-  const pinPatch = (endStepId: string) => ({
-    config: raw(`jsonb_set(config, '{${BLOCK_END_STEP_ID}}', ?::jsonb)`, [
-      JSON.stringify(endStepId),
-    ]),
-  })
+      const isWrite =
+        statement.startsWith('update steps') ||
+        statement.startsWith('delete from steps')
 
-  const shiftPatch = () => ({ position: raw('position - 1') })
+      return isWrite || ['BEGIN;', 'COMMIT;', 'ROLLBACK'].includes(statement)
+        ? {}
+        : undefined
+    })
+
+    const flow = Flow.fromJson({ id: FLOW_ID }, { skipValidation: true })
+
+    await Step.knex().transaction((trx) =>
+      upgradeIfThenV1Blocks(trx, flow, flowSteps, excludeStepIds),
+    )
+
+    return recording.queries
+      .filter(({ statement }) => statement.startsWith('update steps'))
+      .map(({ statement, bindings }) => ({ statement, bindings }))
+  }
 
   // A leftover blank child from the V1 branch initializer.
   const blank = (id: string, position: number): Fixture => ({
     id,
     position,
     config: {},
-  })
-
-  beforeEach(() => {
-    stepPatchMocks.patchCalls.length = 0
-    stepPatchMocks.deleteCalls.length = 0
-    flowPositionPatchMocks.patchCalls.length = 0
   })
 
   it('does nothing when there are no V1 if-thens', async () => {
@@ -700,9 +709,9 @@ describe(upgradeIfThenV1Blocks, () => {
       plain('s3', 3),
     ]
 
-    await upgradeIfThenV1Blocks(trx, fakeFlow(), flowSteps)
+    const writes = await runUpgrade(flowSteps)
 
-    expect(stepPatchMocks.patchCalls).toHaveLength(0)
+    expect(writes).toStrictEqual([])
   })
 
   it('pins every V1 if-then block to its own independently-derived endStep', async () => {
@@ -713,11 +722,11 @@ describe(upgradeIfThenV1Blocks, () => {
     const trailing = plain('trailing', 6)
     const flowSteps = [trigger(1), ifThenA, childA, ifThenB, childB, trailing]
 
-    await upgradeIfThenV1Blocks(trx, fakeFlow(), flowSteps)
+    const writes = await runUpgrade(flowSteps)
 
-    expect(stepPatchMocks.patchCalls).toStrictEqual([
-      { id: 'ifThenA', patch: pinPatch('childA') },
-      { id: 'ifThenB', patch: pinPatch('trailing') },
+    expect(writes).toStrictEqual([
+      pinWrite('ifThenA', 'childA'),
+      pinWrite('ifThenB', 'trailing'),
     ])
   })
 
@@ -725,9 +734,11 @@ describe(upgradeIfThenV1Blocks, () => {
     const block = ifThen('block', 2)
     const flowSteps = [trigger(1), block, plain('s3', 3)]
 
-    await upgradeIfThenV1Blocks(trx, fakeFlow(), flowSteps, new Set(['block']))
+    const writes = await runUpgrade(flowSteps, {
+      excludeStepIds: new Set(['block']),
+    })
 
-    expect(stepPatchMocks.patchCalls).toHaveLength(0)
+    expect(writes).toStrictEqual([])
   })
 
   it('pins a rejection-branch block to its last member inside the branch', async () => {
@@ -743,11 +754,9 @@ describe(upgradeIfThenV1Blocks, () => {
       plain('mainAfter', 6),
     ]
 
-    await upgradeIfThenV1Blocks(trx, fakeFlow(), flowSteps)
+    const writes = await runUpgrade(flowSteps)
 
-    expect(stepPatchMocks.patchCalls).toStrictEqual([
-      { id: 'block', patch: pinPatch('rejectChild') },
-    ])
+    expect(writes).toStrictEqual([pinWrite('block', 'rejectChild')])
   })
 
   it('pins a block whose region ends immediately after it to itself', async () => {
@@ -760,27 +769,24 @@ describe(upgradeIfThenV1Blocks, () => {
       plain('topLevel', 4),
     ]
 
-    await upgradeIfThenV1Blocks(trx, fakeFlow(), flowSteps)
+    const writes = await runUpgrade(flowSteps)
 
-    expect(stepPatchMocks.patchCalls).toStrictEqual([
-      { id: 'block', patch: pinPatch('block') },
-    ])
+    expect(writes).toStrictEqual([pinWrite('block', 'block')])
   })
 
   it('deletes a lone blank member and self-references the emptied block', async () => {
     const block = ifThen('block', 2)
     const child = blank('child', 3)
     const flowSteps = [trigger(1), block, child]
-    const flow = fakeFlow([trigger(1), block])
 
-    await upgradeIfThenV1Blocks(trx, flow, flowSteps)
+    const writes = await runUpgrade(flowSteps, {
+      stepsAfterBlankRemoval: [trigger(1), block],
+    })
 
-    expect(stepPatchMocks.deleteCalls).toStrictEqual(['child'])
-    expect(flowPositionPatchMocks.patchCalls).toStrictEqual([
-      { threshold: 3, patch: shiftPatch() },
-    ])
-    expect(stepPatchMocks.patchCalls).toStrictEqual([
-      { id: 'block', patch: pinPatch('block') },
+    expect(writes).toStrictEqual([
+      deleteWrite('child'),
+      shiftWrite(3),
+      pinWrite('block', 'block'),
     ])
   })
 
@@ -789,13 +795,15 @@ describe(upgradeIfThenV1Blocks, () => {
     const real = plain('real', 3)
     const child = blank('child', 4)
     const flowSteps = [trigger(1), block, real, child]
-    const flow = fakeFlow([trigger(1), block, real])
 
-    await upgradeIfThenV1Blocks(trx, flow, flowSteps)
+    const writes = await runUpgrade(flowSteps, {
+      stepsAfterBlankRemoval: [trigger(1), block, real],
+    })
 
-    expect(stepPatchMocks.deleteCalls).toStrictEqual(['child'])
-    expect(stepPatchMocks.patchCalls).toStrictEqual([
-      { id: 'block', patch: pinPatch('real') },
+    expect(writes).toStrictEqual([
+      deleteWrite('child'),
+      shiftWrite(4),
+      pinWrite('block', 'real'),
     ])
   })
 
@@ -805,20 +813,17 @@ describe(upgradeIfThenV1Blocks, () => {
     const real = plain('real', 4)
     const secondBlank = blank('secondBlank', 5)
     const flowSteps = [trigger(1), block, firstBlank, real, secondBlank]
-    const flow = fakeFlow([trigger(1), block, { ...real, position: 3 }])
 
-    await upgradeIfThenV1Blocks(trx, flow, flowSteps)
+    const writes = await runUpgrade(flowSteps, {
+      stepsAfterBlankRemoval: [trigger(1), block, { ...real, position: 3 }],
+    })
 
-    expect(stepPatchMocks.deleteCalls).toStrictEqual([
-      'secondBlank',
-      'firstBlank',
-    ])
-    expect(flowPositionPatchMocks.patchCalls).toStrictEqual([
-      { threshold: 5, patch: shiftPatch() },
-      { threshold: 3, patch: shiftPatch() },
-    ])
-    expect(stepPatchMocks.patchCalls).toStrictEqual([
-      { id: 'block', patch: pinPatch('real') },
+    expect(writes).toStrictEqual([
+      deleteWrite('secondBlank'),
+      shiftWrite(5),
+      deleteWrite('firstBlank'),
+      shiftWrite(3),
+      pinWrite('block', 'real'),
     ])
   })
 
@@ -826,14 +831,12 @@ describe(upgradeIfThenV1Blocks, () => {
     const block = ifThen('block', 2)
     const child = blank('child', 3)
     const flowSteps = [trigger(1), block, child]
-    const flow = fakeFlow()
 
-    await upgradeIfThenV1Blocks(trx, flow, flowSteps, new Set(['child']))
+    const writes = await runUpgrade(flowSteps, {
+      excludeStepIds: new Set(['child']),
+    })
 
-    expect(stepPatchMocks.deleteCalls).toStrictEqual([])
-    expect(stepPatchMocks.patchCalls).toStrictEqual([
-      { id: 'block', patch: pinPatch('child') },
-    ])
+    expect(writes).toStrictEqual([pinWrite('block', 'child')])
   })
 
   it('re-derives a later block correctly after an earlier blank removal shifts positions', async () => {
@@ -843,19 +846,20 @@ describe(upgradeIfThenV1Blocks, () => {
     const childB = plain('childB', 5)
     const flowSteps = [trigger(1), ifThenA, blankA, ifThenB, childB]
 
-    const flow = fakeFlow([
-      trigger(1),
-      ifThenA,
-      { ...ifThenB, position: 3 },
-      { ...childB, position: 4 },
-    ])
+    const writes = await runUpgrade(flowSteps, {
+      stepsAfterBlankRemoval: [
+        trigger(1),
+        ifThenA,
+        { ...ifThenB, position: 3 },
+        { ...childB, position: 4 },
+      ],
+    })
 
-    await upgradeIfThenV1Blocks(trx, flow, flowSteps)
-
-    expect(stepPatchMocks.deleteCalls).toStrictEqual(['blankA'])
-    expect(stepPatchMocks.patchCalls).toStrictEqual([
-      { id: 'ifThenA', patch: pinPatch('ifThenA') },
-      { id: 'ifThenB', patch: pinPatch('childB') },
+    expect(writes).toStrictEqual([
+      deleteWrite('blankA'),
+      shiftWrite(3),
+      pinWrite('ifThenA', 'ifThenA'),
+      pinWrite('ifThenB', 'childB'),
     ])
   })
 })

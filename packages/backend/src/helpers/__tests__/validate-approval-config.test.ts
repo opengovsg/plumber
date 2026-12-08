@@ -1,18 +1,6 @@
 import type { IStep, IStepConfig } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({
-  stepQueryWhere: vi.fn(),
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: () => ({
-      where: mocks.stepQueryWhere,
-    }),
-  },
-}))
-
 vi.mock(import('@/helpers/logger'), () => ({
   default: {
     error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),

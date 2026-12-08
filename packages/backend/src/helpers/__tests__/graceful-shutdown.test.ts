@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  shutdownTelemetry: vi.fn<() => Promise<void>>(),
-  flushServerEvents: vi.fn<() => Promise<void>>(),
+  shutdownTelemetry:
+    vi.fn<(typeof import('@/instrumentation'))['shutdownTelemetry']>(),
+  flushServerEvents:
+    vi.fn<(typeof import('@/helpers/server-events'))['flushServerEvents']>(),
   info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
   error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
@@ -21,6 +23,8 @@ vi.mock(import('@/helpers/logger'), () => ({
 }))
 
 import { registerGracefulShutdown } from '../graceful-shutdown'
+
+type Drain = Parameters<typeof registerGracefulShutdown>[1][number]
 
 // Avoids SIGTERM and SIGINT, which the test runner may handle itself.
 const SIGNALS: NodeJS.Signals[] = ['SIGUSR2', 'SIGHUP']
@@ -43,14 +47,14 @@ describe(registerGracefulShutdown, () => {
   it('flushes telemetry only after every drain settles', async () => {
     let finishSlowDrain = () => {}
 
-    const slowDrain = vi.fn(
+    const slowDrain = vi.fn<Drain>(
       () =>
         new Promise<void>((resolve) => {
           finishSlowDrain = resolve
         }),
     )
 
-    const fastDrain = vi.fn().mockResolvedValue(undefined)
+    const fastDrain = vi.fn<Drain>().mockResolvedValue(undefined)
     registerGracefulShutdown(SIGNALS, [slowDrain, fastDrain])
 
     process.emit('SIGUSR2')
@@ -84,7 +88,7 @@ describe(registerGracefulShutdown, () => {
   })
 
   it('shuts down once when several signals arrive', async () => {
-    const drain = vi.fn().mockResolvedValue(undefined)
+    const drain = vi.fn<Drain>().mockResolvedValue(undefined)
     registerGracefulShutdown(SIGNALS, [drain])
 
     process.emit('SIGUSR2')
@@ -104,7 +108,7 @@ describe(registerGracefulShutdown, () => {
       order.push('telemetry')
     })
 
-    const drain = vi.fn(async () => {
+    const drain = vi.fn<Drain>(async () => {
       order.push('drain')
     })
 

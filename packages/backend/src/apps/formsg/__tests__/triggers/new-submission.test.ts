@@ -8,16 +8,44 @@ import type {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
+import ExecutionStep from '@/models/execution-step'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import { ADDRESS_LABELS } from '../../common/constants'
-import type { FormSchema, ParsedMrfWorkflowStep } from '../../common/types'
+import type {
+  FormSchema,
+  ParsedMrfWorkflow,
+  ParsedMrfWorkflowStep,
+} from '../../common/types'
 import trigger from '../../triggers/new-submission'
 
 const PLUMBER_SUPPORT_SOLUTION =
   'This should not happen. Please contact [Plumber support](https://go.gov.sg/plumber-support) for assistance.'
 
 const pushTriggerItemMock = vi.fn<IGlobalVariable['pushTriggerItem']>()
-const getLastExecutionStepMock = vi.fn()
+
+const getLastExecutionStepMock =
+  vi.fn<IGlobalVariable['getLastExecutionStep']>()
+
+const pastSubmission = (
+  fields: Pick<ExecutionStep, 'dataOut' | 'createdAt'>,
+): ExecutionStep =>
+  ExecutionStep.fromJson(
+    { stepId: '123', status: 'success', ...fields },
+    { skipValidation: true },
+  )
+
+// getDataOutMetadata reads the trigger step's stored parameters.
+let stepQueries: QueryRecording
+
+const answerStepQueries = () => {
+  stepQueries = recordModelQueries(({ statement, bindings }) =>
+    statement.startsWith('select steps.* from steps')
+      ? { rows: [{ id: bindings[0], parameters: {} }] }
+      : undefined,
+  )
+}
 
 const mockFormSchema: FormSchema = {
   form: {
@@ -38,14 +66,25 @@ const mocks = vi.hoisted(() => ({
     vi.fn<
       (typeof import('../../triggers/new-submission/get-mock-data'))['default']
     >(),
-  getFormDetailsFromGlobalVariable: vi.fn(),
-  fetchFormSchema: vi.fn((): FormSchema => mockFormSchema),
-  removeMrfSteps: vi.fn(),
+  getFormDetailsFromGlobalVariable:
+    vi.fn<
+      (typeof import('../../common/webhook-settings'))['getFormDetailsFromGlobalVariable']
+    >(),
+  fetchFormSchema: vi.fn<
+    (typeof import('../../triggers/new-submission/fetch-form-schema'))['fetchFormSchema']
+  >(() => Promise.resolve(mockFormSchema)),
+  removeMrfSteps:
+    vi.fn<
+      (typeof import('../../triggers/new-submission/remove-mrf-steps'))['removeMrfSteps']
+    >(),
   createMrfSteps:
     vi.fn<
       (typeof import('../../triggers/new-submission/create-mrf-steps'))['createMrfSteps']
     >(),
-  parseWorkflowData: vi.fn(),
+  parseWorkflowData:
+    vi.fn<
+      (typeof import('../../triggers/new-submission/get-workflow-data'))['parseWorkflowData']
+    >(),
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
@@ -89,21 +128,13 @@ vi.mock(import('../../common/webhook-settings'), () => ({
   getFormDetailsFromGlobalVariable: mocks.getFormDetailsFromGlobalVariable,
 }))
 
-vi.mock(import('../../../../models/step'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        throwIfNotFound: vi.fn(() => ({ parameters: {} })),
-      })),
-    })),
-  },
-}))
-
 describe('new submission trigger', () => {
   let executionStep: IExecutionStep
 
   beforeEach(() => {
+    answerStepQueries()
     executionStep = {
+      stepId: '123',
       dataOut: {
         fields: {
           textFieldId: {
@@ -132,6 +163,7 @@ describe('new submission trigger', () => {
   })
 
   afterEach(() => {
+    stepQueries.restore()
     vi.clearAllMocks()
   })
 
@@ -175,7 +207,10 @@ describe('new submission trigger', () => {
     beforeEach(() => {
       mocks.getMockData.mockResolvedValue(mockData)
       mocks.getFormDetailsFromGlobalVariable.mockReturnValue({
+        userEmail: 'test@test.com',
+        webhookUrl: 'https://plumber.gov.sg/webhooks/flow-id',
         formId: '123',
+        env: 'prod',
       })
     })
 
@@ -202,7 +237,7 @@ describe('new submission trigger', () => {
     })
 
     it('should use mock data if preferMock is true and there is no past submission', async () => {
-      getLastExecutionStepMock.mockResolvedValue(null)
+      getLastExecutionStepMock.mockResolvedValue(undefined)
       await trigger.testRun!($, { preferMock: true })
       expect(pushTriggerItemMock).toHaveBeenCalledWith({
         raw: mockData,
@@ -216,10 +251,12 @@ describe('new submission trigger', () => {
     })
 
     it('should use mock data if preferMock is true even though there is past submission', async () => {
-      getLastExecutionStepMock.mockResolvedValue({
-        dataOut: actualData,
-        createdAt: '2025-06-16 07:06:30.155+00',
-      })
+      getLastExecutionStepMock.mockResolvedValue(
+        pastSubmission({
+          dataOut: actualData,
+          createdAt: '2025-06-16 07:06:30.155+00',
+        }),
+      )
       await trigger.testRun!($, { preferMock: true })
       expect(pushTriggerItemMock).toHaveBeenCalledWith({
         raw: mockData,
@@ -235,7 +272,7 @@ describe('new submission trigger', () => {
     })
 
     it('should use mock data if testRunMetadata is undefined and there is no past submission', async () => {
-      getLastExecutionStepMock.mockResolvedValue(null)
+      getLastExecutionStepMock.mockResolvedValue(undefined)
       await trigger.testRun!($, undefined)
       expect(pushTriggerItemMock).toHaveBeenCalledWith({
         raw: mockData,
@@ -249,10 +286,12 @@ describe('new submission trigger', () => {
     })
 
     it('should use last test submission if testRunMetadata is undefined and there is past submission', async () => {
-      getLastExecutionStepMock.mockResolvedValue({
-        dataOut: actualData,
-        createdAt: '2025-06-16 07:06:30.155+00',
-      })
+      getLastExecutionStepMock.mockResolvedValue(
+        pastSubmission({
+          dataOut: actualData,
+          createdAt: '2025-06-16 07:06:30.155+00',
+        }),
+      )
       await trigger.testRun!($, undefined)
       expect(pushTriggerItemMock).toHaveBeenCalledWith({
         raw: actualData,
@@ -268,10 +307,12 @@ describe('new submission trigger', () => {
     })
 
     it('should use last test submission if preferMock is false and there is past submission', async () => {
-      getLastExecutionStepMock.mockResolvedValue({
-        dataOut: actualData,
-        createdAt: '2025-06-16 07:06:30.155+00',
-      })
+      getLastExecutionStepMock.mockResolvedValue(
+        pastSubmission({
+          dataOut: actualData,
+          createdAt: '2025-06-16 07:06:30.155+00',
+        }),
+      )
       await trigger.testRun!($, { preferMock: false })
       expect(pushTriggerItemMock).toHaveBeenCalledWith({
         raw: actualData,
@@ -287,7 +328,7 @@ describe('new submission trigger', () => {
     })
 
     it('should use mock data if preferMock is false and there is no past submission', async () => {
-      getLastExecutionStepMock.mockResolvedValue(null)
+      getLastExecutionStepMock.mockResolvedValue(undefined)
       await trigger.testRun!($, { preferMock: false })
       expect(pushTriggerItemMock).toHaveBeenCalledWith({
         raw: mockData,
@@ -301,10 +342,12 @@ describe('new submission trigger', () => {
     })
 
     it('should store the createdAt time if submissionTime is not available', async () => {
-      getLastExecutionStepMock.mockResolvedValue({
-        dataOut: { ...actualData, submissionTime: undefined },
-        createdAt: '2025-06-16 07:06:30.155+00',
-      })
+      getLastExecutionStepMock.mockResolvedValue(
+        pastSubmission({
+          dataOut: { ...actualData, submissionTime: undefined },
+          createdAt: '2025-06-16 07:06:30.155+00',
+        }),
+      )
       await trigger.testRun!($, { preferMock: false })
 
       expect(pushTriggerItemMock).toHaveBeenCalledWith({
@@ -321,7 +364,7 @@ describe('new submission trigger', () => {
     })
 
     it('should record the form field ids so the editor can flag deleted questions', async () => {
-      getLastExecutionStepMock.mockResolvedValue(null)
+      getLastExecutionStepMock.mockResolvedValue(undefined)
       mocks.fetchFormSchema.mockResolvedValueOnce({
         form: {
           ...mockFormSchema.form,
@@ -346,13 +389,13 @@ describe('new submission trigger', () => {
     })
 
     it('should call remove MRF steps function if the form is storage mode', async () => {
-      getLastExecutionStepMock.mockResolvedValue(null)
+      getLastExecutionStepMock.mockResolvedValue(undefined)
       await trigger.testRun!($, { preferMock: false })
       expect(mocks.removeMrfSteps).toHaveBeenCalledOnce()
     })
 
     describe('MRF multirespondent flow', () => {
-      const mrfWorkflowData = {
+      const mrfWorkflowData: ParsedMrfWorkflow = {
         trigger: {
           defaultStepName: 'Step 1',
           type: 'static',
@@ -363,7 +406,7 @@ describe('new submission trigger', () => {
       }
 
       it('should call createMrfSteps for multirespondent forms with workflow', async () => {
-        getLastExecutionStepMock.mockResolvedValue(null)
+        getLastExecutionStepMock.mockResolvedValue(undefined)
         mocks.fetchFormSchema.mockResolvedValueOnce({
           form: {
             ...mockFormSchema.form,
@@ -387,7 +430,7 @@ describe('new submission trigger', () => {
       })
 
       it('should throw StepError when createMrfSteps fails', async () => {
-        getLastExecutionStepMock.mockResolvedValue(null)
+        getLastExecutionStepMock.mockResolvedValue(undefined)
         mocks.fetchFormSchema.mockResolvedValueOnce({
           form: {
             responseMode: 'multirespondent',
@@ -430,7 +473,7 @@ describe('new submission trigger', () => {
       })
 
       it('should throw StepError when removeMrfSteps fails', async () => {
-        getLastExecutionStepMock.mockResolvedValue(null)
+        getLastExecutionStepMock.mockResolvedValue(undefined)
         mocks.removeMrfSteps.mockRejectedValueOnce(new Error('db error'))
 
         const error = await trigger.testRun!($, { preferMock: true }).catch(
@@ -445,7 +488,7 @@ describe('new submission trigger', () => {
       })
 
       it('should call removeMrfSteps for multirespondent forms with empty workflow', async () => {
-        getLastExecutionStepMock.mockResolvedValue(null)
+        getLastExecutionStepMock.mockResolvedValue(undefined)
         mocks.fetchFormSchema.mockResolvedValueOnce({
           form: {
             ...mockFormSchema.form,
@@ -461,7 +504,7 @@ describe('new submission trigger', () => {
       })
 
       it('should call removeMrfSteps for multirespondent forms with undefined workflow', async () => {
-        getLastExecutionStepMock.mockResolvedValue(null)
+        getLastExecutionStepMock.mockResolvedValue(undefined)
         mocks.fetchFormSchema.mockResolvedValueOnce({
           form: {
             ...mockFormSchema.form,
@@ -732,7 +775,9 @@ describe('new submission trigger for answer array fields', () => {
   let executionStep: IExecutionStep
 
   beforeEach(() => {
+    answerStepQueries()
     executionStep = {
+      stepId: '123',
       dataOut: {
         fields: {
           textFieldId1: {
@@ -821,6 +866,10 @@ describe('new submission trigger for answer array fields', () => {
         },
       },
     } as unknown as IExecutionStep
+  })
+
+  afterEach(() => {
+    stepQueries.restore()
   })
 
   describe('dataOut metadata', () => {

@@ -1,5 +1,7 @@
-import type { Knex } from 'knex'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+
+import { recordingKnex } from '@/test/recording-knex'
+import type { KnexAnswer, RecordedQuery } from '@/test/recording-knex'
 
 import { restoreExecution } from '../restore-execution'
 import type { ArchivedPayload } from '../types'
@@ -35,123 +37,109 @@ const mockPayload: ArchivedPayload = {
   ],
 }
 
-const makeInsertChain = (returning: object[]) => ({
-  onConflict: vi.fn().mockReturnThis(),
-  ignore: vi.fn().mockReturnThis(),
-  returning: vi.fn().mockResolvedValue(returning),
-})
+const INSERT_EXECUTION = 'insert into executions '
+const INSERT_STEPS = 'insert into execution_steps '
 
-const makeMockKnex = ({ executionExists = false, stepExists = false } = {}) => {
-  const rawFn = vi.fn().mockResolvedValue([])
+const DECREMENT_COUNT =
+  'update flows set archived_execution_count = archived_execution_count - '
 
-  const execChain = makeInsertChain(executionExists ? [] : [{ id: 'exec-1' }])
-  const stepChain = makeInsertChain(stepExists ? [] : [{ id: 'step-1' }])
-
-  const insertExecFn = vi.fn().mockReturnValue(execChain)
-  const insertStepFn = vi.fn().mockReturnValue(stepChain)
-
-  const decrementFn = vi.fn().mockResolvedValue(1)
-
-  const flowsWhereChain = {
-    where: vi.fn().mockReturnThis(),
-    decrement: decrementFn,
-  }
-
-  const flowsWhereFn = vi.fn().mockReturnValue(flowsWhereChain)
-
-  const trx = (table: string) => {
-    if (table === 'flows') {
-      return { where: flowsWhereFn }
+// Postgres returns no row from `on conflict do nothing` when the row already exists.
+const answerInserts =
+  ({ executionExists = false, stepExists = false } = {}): KnexAnswer =>
+  ({ statement }) => {
+    if (statement.startsWith(INSERT_EXECUTION)) {
+      return { rows: executionExists ? [] : [{ id: 'exec-1' }] }
     }
 
-    return { insert: table === 'executions' ? insertExecFn : insertStepFn }
+    if (statement.startsWith(INSERT_STEPS)) {
+      return { rows: stepExists ? [] : [{ id: 'step-1' }] }
+    }
+
+    return {}
   }
 
-  const trxWithRaw = Object.assign(trx, { raw: rawFn })
-
-  const knexClient = {
-    transaction: vi.fn(async (cb: (trx: unknown) => Promise<void>) =>
-      cb(trxWithRaw),
-    ),
-    _insertExecFn: insertExecFn,
-    _insertStepFn: insertStepFn,
-    _rawFn: rawFn,
-    _flowsWhereFn: flowsWhereFn,
-    _decrementFn: decrementFn,
-  } as unknown as Knex & {
-    _insertExecFn: ReturnType<typeof vi.fn>
-    _insertStepFn: ReturnType<typeof vi.fn>
-    _rawFn: ReturnType<typeof vi.fn>
-    _flowsWhereFn: ReturnType<typeof vi.fn>
-    _decrementFn: ReturnType<typeof vi.fn>
-  }
-
-  return knexClient
-}
+const startingWith = (queries: RecordedQuery[], prefix: string) =>
+  queries.filter(({ statement }) => statement.startsWith(prefix))
 
 describe(restoreExecution, () => {
   it('inserts execution and steps when neither exist', async () => {
-    const knex = makeMockKnex()
-    const result = await restoreExecution(mockPayload, knex)
+    const { db, queries } = recordingKnex(answerInserts())
+    const result = await restoreExecution(mockPayload, db)
     expect(result.executionInserted).toBe(true)
     expect(result.stepsInserted).toBe(1)
-    expect((knex as any)._insertExecFn).toHaveBeenCalledOnce()
-    expect((knex as any)._insertStepFn).toHaveBeenCalledOnce()
+    expect(startingWith(queries, INSERT_EXECUTION)).toHaveLength(1)
+    expect(startingWith(queries, INSERT_STEPS)).toHaveLength(1)
   })
 
   it('reports executionInserted=false when execution already exists', async () => {
-    const knex = makeMockKnex({ executionExists: true })
-    const result = await restoreExecution(mockPayload, knex)
+    const { db, queries } = recordingKnex(
+      answerInserts({ executionExists: true }),
+    )
+
+    const result = await restoreExecution(mockPayload, db)
     expect(result.executionInserted).toBe(false)
-    expect((knex as any)._insertExecFn).toHaveBeenCalledOnce()
+    expect(startingWith(queries, INSERT_EXECUTION)).toHaveLength(1)
   })
 
   it('reports stepsInserted=0 when steps already exist', async () => {
-    const knex = makeMockKnex({ stepExists: true })
-    const result = await restoreExecution(mockPayload, knex)
+    const { db, queries } = recordingKnex(answerInserts({ stepExists: true }))
+    const result = await restoreExecution(mockPayload, db)
     expect(result.stepsInserted).toBe(0)
-    expect((knex as any)._insertStepFn).toHaveBeenCalledOnce()
+    expect(startingWith(queries, INSERT_STEPS)).toHaveLength(1)
   })
 
   it('runs inside a transaction', async () => {
-    const knex = makeMockKnex()
-    await restoreExecution(mockPayload, knex)
-    expect(knex.transaction).toHaveBeenCalledOnce()
+    const { db, queries } = recordingKnex(answerInserts())
+    await restoreExecution(mockPayload, db)
+    const statements = queries.map(({ statement }) => statement)
+    expect(
+      statements.filter((statement) => statement === 'BEGIN;'),
+    ).toHaveLength(1)
+    expect(statements[0]).toBe('BEGIN;')
+    expect(statements.at(-1)).toBe('COMMIT;')
   })
 
   it('sets archiveDisabled on the flow config before restoring', async () => {
-    const knex = makeMockKnex()
-    await restoreExecution(mockPayload, knex)
-    const rawCall = (knex as any)._rawFn.mock.calls[0]
-    expect(rawCall[0]).toContain('UPDATE flows')
-    expect(rawCall[1][0]).toBe(JSON.stringify({ archiveDisabled: true }))
-    expect(rawCall[1][1]).toBe('flow-1')
-    expect((knex as any)._rawFn).toHaveBeenCalledBefore(
-      (knex as any)._insertExecFn,
+    const { db, queries } = recordingKnex(answerInserts())
+    await restoreExecution(mockPayload, db)
+    const statements = queries.map(({ statement }) => statement)
+
+    const rawIndex = statements.findIndex((statement) =>
+      statement.startsWith('UPDATE flows SET config'),
+    )
+
+    const rawCall = queries[rawIndex]
+    expect(rawCall.statement).toContain('UPDATE flows')
+    expect(rawCall.bindings[0]).toBe(JSON.stringify({ archiveDisabled: true }))
+    expect(rawCall.bindings[1]).toBe('flow-1')
+    expect(rawIndex).toBeLessThan(
+      statements.findIndex((statement) =>
+        statement.startsWith(INSERT_EXECUTION),
+      ),
     )
   })
 
   it('handles empty steps array', async () => {
-    const knex = makeMockKnex()
-    const result = await restoreExecution({ ...mockPayload, steps: [] }, knex)
+    const { db, queries } = recordingKnex(answerInserts())
+    const result = await restoreExecution({ ...mockPayload, steps: [] }, db)
     expect(result.stepsInserted).toBe(0)
-    expect((knex as any)._insertStepFn).not.toHaveBeenCalled()
+    expect(startingWith(queries, INSERT_STEPS)).toStrictEqual([])
   })
 
   it('decrements archived_execution_count when the execution is newly inserted', async () => {
-    const knex = makeMockKnex()
-    await restoreExecution(mockPayload, knex)
-    expect((knex as any)._flowsWhereFn).toHaveBeenCalledWith('id', 'flow-1')
-    expect((knex as any)._decrementFn).toHaveBeenCalledWith(
-      'archived_execution_count',
-      1,
-    )
+    const { db, queries } = recordingKnex(answerInserts())
+    await restoreExecution(mockPayload, db)
+    const [decrement] = startingWith(queries, DECREMENT_COUNT)
+    expect(decrement.statement).toContain('where id = ')
+    expect(decrement.bindings).toStrictEqual([1, 'flow-1', 0])
   })
 
   it('does not decrement archived_execution_count when the execution already existed', async () => {
-    const knex = makeMockKnex({ executionExists: true })
-    await restoreExecution(mockPayload, knex)
-    expect((knex as any)._flowsWhereFn).not.toHaveBeenCalled()
-    expect((knex as any)._decrementFn).not.toHaveBeenCalled()
+    const { db, queries } = recordingKnex(
+      answerInserts({ executionExists: true }),
+    )
+
+    await restoreExecution(mockPayload, db)
+    expect(startingWith(queries, DECREMENT_COUNT)).toStrictEqual([])
   })
 })

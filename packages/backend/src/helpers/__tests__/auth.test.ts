@@ -1,10 +1,18 @@
 import axios from 'axios'
+import Redis from 'ioredis'
 import jwt from 'jsonwebtoken'
+import type { PartialModelObject } from 'objection'
+import type { QueryResultRow } from 'pg'
+import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import appConfig from '@/config/app'
 import { BLOCK_NEW_LOGINS_FLAG } from '@/config/flags'
-import type User from '@/models/user'
+import { REDIS_DB_INDEX } from '@/config/redis'
+import User from '@/models/user'
+import { buildExpressResponse } from '@/test/express-response'
+import { recordModelQueries } from '@/test/record-queries'
+import type { KnexAnswer, QueryRecording } from '@/test/record-queries'
 
 import {
   getAdminTokenUser,
@@ -17,39 +25,23 @@ import {
 } from '../auth'
 import { getLdFlagValue } from '../launch-darkly'
 
-const mockPatchWhere = vi.fn()
-
 const mocks = vi.hoisted(() => ({
-  whereUser: vi.fn(() => ({
-    first: vi.fn(() => ({
-      throwIfNotFound: vi.fn<() => { id: string }>(() => ({
-        id: 'test-user-id',
-      })),
-    })),
-  })),
-  findOne: vi.fn(),
-  insertAndFetch: vi.fn(),
-  patch: vi.fn(() => ({
-    where: mockPatchWhere,
-  })),
-  findById: vi.fn(),
-  redisExists: vi.fn(),
-  redisSet: vi.fn(),
-  createRedisClient: vi.fn(),
   loggerError: vi.fn<(typeof import('../logger'))['default']['error']>(),
+  createRedisClient:
+    vi.fn<(typeof import('@/config/redis'))['createRedisClient']>(),
 }))
 
-vi.mock(import('@/models/user'), () => ({
-  default: {
-    query: vi.fn(() => ({
-      where: mocks.whereUser,
-      findOne: mocks.findOne,
-      insertAndFetch: mocks.insertAndFetch,
-      patch: mocks.patch,
-      findById: mocks.findById,
-    })),
-  },
-}))
+// Wraps the real factory, so the test can reach the denylist client auth creates at import.
+vi.mock(import('@/config/redis'), async (importOriginal) => {
+  const actual = await importOriginal()
+
+  return {
+    ...actual,
+    createRedisClient: mocks.createRedisClient.mockImplementation(
+      actual.createRedisClient,
+    ),
+  }
+})
 
 vi.mock(import('axios'), () => ({
   default: {
@@ -57,24 +49,19 @@ vi.mock(import('axios'), () => ({
   },
 }))
 
-vi.mock(import('@/config/app'), () => ({
-  default: {
-    isProd: false,
-    onboardingEmailWebhookUrl: 'https://test-webhook.com',
-    adminJwtSecretKey: 'test-secret-key',
-    sessionSecretKey: 'test-session-secret',
-  },
-}))
+vi.mock(import('@/config/app'), async (importOriginal) => {
+  const { default: actualConfig } = await importOriginal()
 
-vi.mock(import('@/config/redis'), () => ({
-  createRedisClient: mocks.createRedisClient.mockReturnValue({
-    exists: mocks.redisExists,
-    set: mocks.redisSet,
-  }),
-  REDIS_DB_INDEX: {
-    AUTH_TOKEN_DENYLIST: 'auth-token-denylist',
-  },
-}))
+  return {
+    default: {
+      ...actualConfig,
+      isProd: false,
+      onboardingEmailWebhookUrl: 'https://test-webhook.com',
+      adminJwtSecretKey: 'test-secret-key',
+      sessionSecretKey: 'test-session-secret',
+    },
+  }
+})
 
 vi.mock(import('../logger'), () => ({
   default: {
@@ -88,8 +75,132 @@ vi.mock(import('../launch-darkly'), () => ({
     vi.fn<(typeof import('../launch-darkly'))['getLdFlagValue']>(),
 }))
 
+// A request carrying the given auth cookie, or none.
+const requestWithAuthCookie = (token?: string) => {
+  const { req } = buildExpressResponse()
+
+  req.cookies = token ? { 'plumber.sid': token } : {}
+
+  return req
+}
+
+const signToken = (payload: jwt.JwtPayload, options?: jwt.SignOptions) =>
+  jwt.sign(payload, appConfig.sessionSecretKey, options)
+
+const asUser = (json: PartialModelObject<User>) =>
+  User.fromJson(json, { skipValidation: true })
+
+// Builds a user the way a query does, where a user who never logged in has a null last_login_at.
+const userFromRow = (row: QueryResultRow) => User.fromDatabaseJson(row)
+
+const rowsOf = (answer: QueryResultRow[] | QueryResultRow | Error) => {
+  if (answer instanceof Error) {
+    throw answer
+  }
+
+  return { rows: Array.isArray(answer) ? answer : [answer] }
+}
+
+const emailLookup = (email: string) => ({
+  statement:
+    'select users.* from users where users.deleted_at is null and email = $1',
+  bindings: [email],
+})
+
+const insertOf = (email: string) => ({
+  statement:
+    'insert into users (created_at, email, updated_at) values ($1, $2, $3) returning id',
+  bindings: [expect.any(String), email, expect.any(String)],
+})
+
+// Unit tests swap ioredis for ioredis-mock, so this in-memory client holds the real denylist.
+const getDenylistClient = (): Redis => {
+  const { calls, results } = mocks.createRedisClient.mock
+
+  const result =
+    results[
+      calls.findIndex(([db]) => db === REDIS_DB_INDEX.AUTH_TOKEN_DENYLIST)
+    ]
+
+  if (result?.type !== 'return' || !(result.value instanceof Redis)) {
+    throw new TypeError('auth did not create its denylist Redis client')
+  }
+
+  return result.value
+}
+
+const denylistClient = getDenylistClient()
+
+const denylistKeys = () => denylistClient.keys('*')
+
 describe('Auth helpers', () => {
+  // Answers the users queries of the current test. Anything it leaves unanswered fails with its SQL.
+  let answerUserQuery: KnexAnswer
+  let userQueries: QueryRecording
+  let redisExists: MockInstance<Redis['exists']>
+  let redisSet: MockInstance<Redis['set']>
+
+  const statementsStartingWith = (prefix: string) =>
+    userQueries.queries
+      .filter(({ statement }) => statement.startsWith(prefix))
+      .map(({ statement, bindings }) => ({ statement, bindings }))
+
+  const userSelects = () => statementsStartingWith('select users.* from users')
+
+  const userInserts = () => statementsStartingWith('insert into users')
+
+  // Answers the lookup by email with `found`, and an insert and its re-fetch with `inserted`. An Error fails that query.
+  const answerUsers = ({
+    found = [],
+    inserted,
+  }: {
+    found?: QueryResultRow[] | Error
+    inserted?: QueryResultRow | Error
+  }) => {
+    answerUserQuery = ({ statement }) => {
+      if (statement.startsWith('insert into users') && inserted) {
+        return rowsOf(inserted)
+      }
+
+      if (statement.startsWith('select users.* from users')) {
+        if (statement.includes(' email = ')) {
+          return rowsOf(found)
+        }
+
+        if (inserted) {
+          return rowsOf(inserted)
+        }
+      }
+    }
+  }
+
+  // Answers the lookup by id with `rows`, or fails it with an Error.
+  const answerUserLookup = (rows: QueryResultRow[] | Error) => {
+    answerUserQuery = ({ statement }) => {
+      if (statement.startsWith('select users.* from users')) {
+        return rowsOf(rows)
+      }
+    }
+  }
+
+  // Answers the last-login update as if it changed `rowCount` rows.
+  const answerUpdate = (rowCount: number) => {
+    answerUserQuery = ({ statement }) =>
+      statement.startsWith('update users set') ? { rowCount } : undefined
+  }
+
+  beforeEach(async () => {
+    await denylistClient.flushall()
+
+    answerUserQuery = (): undefined => {}
+
+    userQueries = recordModelQueries((query) => answerUserQuery(query))
+    redisExists = vi.spyOn(denylistClient, 'exists')
+    redisSet = vi.spyOn(denylistClient, 'set')
+  })
+
   afterEach(() => {
+    userQueries.restore()
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
@@ -151,14 +262,19 @@ describe('Auth helpers', () => {
 
   describe(getAdminTokenUser, () => {
     it('queries for the user with the email in the token', async () => {
+      answerUsers({ found: [{ id: 'test-user-id' }] })
+
       const result = await getAdminTokenUser({
         userEmail: 'coffee@plumber.local',
       })
 
-      expect(mocks.whereUser).toHaveBeenCalledWith(
-        'email',
-        'coffee@plumber.local',
-      )
+      expect(userSelects()).toStrictEqual([
+        {
+          statement:
+            'select users.* from users where users.deleted_at is null and email = $1',
+          bindings: ['coffee@plumber.local'],
+        },
+      ])
       expect(result!.id).toStrictEqual('test-user-id')
     })
   })
@@ -176,36 +292,43 @@ describe('Auth helpers', () => {
       const email = 'barista@coffee.com'
       const existingUser = { id: 'test-user-id', email }
 
-      mocks.findOne.mockResolvedValueOnce(existingUser)
+      answerUsers({ found: [existingUser] })
 
       const result = await getOrCreateUser(email)
 
-      expect(mocks.findOne).toHaveBeenCalledOnce()
-      expect(mocks.findOne).toHaveBeenCalledWith({ email: email.toLowerCase() })
+      expect(userSelects()).toStrictEqual([emailLookup(email.toLowerCase())])
 
-      expect(mocks.insertAndFetch).not.toHaveBeenCalled() // Ensure no new user was created
+      expect(userInserts()).toStrictEqual([]) // Ensure no new user was created
 
-      expect(result).toStrictEqual(existingUser)
+      expect(result).toStrictEqual(asUser(existingUser))
     })
 
     it('should create a new user if none exists', async () => {
       const email = 'chef@kitchen.com'
       const newUser = { id: 'new-user-id', email }
 
-      mocks.findOne.mockResolvedValueOnce(null) // Simulate no user found
-      mocks.insertAndFetch.mockResolvedValueOnce(newUser) // Simulate new user creation
+      answerUsers({ inserted: newUser }) // Simulate no user found, then the new user
 
       const user = await getOrCreateUser(email)
 
-      expect(mocks.findOne).toHaveBeenCalledOnce()
-      expect(mocks.findOne).toHaveBeenCalledWith({ email: email.toLowerCase() })
+      expect(userSelects()).toStrictEqual([
+        emailLookup(email.toLowerCase()),
+        {
+          statement:
+            'select users.* from users where users.deleted_at is null and users.id in ($1)',
+          bindings: ['new-user-id'],
+        },
+      ])
 
-      expect(mocks.insertAndFetch).toHaveBeenCalledOnce()
-      expect(mocks.insertAndFetch).toHaveBeenCalledWith({
-        email: email.toLowerCase(),
-      })
+      expect(userInserts()).toStrictEqual([insertOf(email.toLowerCase())])
 
-      expect(user).toStrictEqual(newUser)
+      expect(user).toStrictEqual(
+        asUser({
+          ...newUser,
+          createdAt: expect.any(String),
+          updatedAt: expect.any(String),
+        }),
+      )
     })
 
     it('should trim and lowercase the email before querying', async () => {
@@ -213,48 +336,41 @@ describe('Auth helpers', () => {
       const formattedEmail = 'barista@coffee.com'
       const user = { id: 'test-user-id', email: formattedEmail }
 
-      mocks.findOne.mockResolvedValueOnce(user)
+      answerUsers({ found: [user] })
 
       const result = await getOrCreateUser(email)
 
-      expect(mocks.findOne).toHaveBeenCalledOnce()
-      expect(mocks.findOne).toHaveBeenCalledWith({ email: formattedEmail })
+      expect(userSelects()).toStrictEqual([emailLookup(formattedEmail)])
 
-      expect(result).toStrictEqual(user)
+      expect(result).toStrictEqual(asUser(user))
     })
 
     it('should handle errors from User.query().findOne', async () => {
       const email = 'barista@coffee.com'
 
-      mocks.findOne.mockRejectedValueOnce(new Error('Database error'))
+      answerUsers({ found: new Error('Database error') })
 
       await expect(getOrCreateUser(email)).rejects.toThrow('Database error')
 
-      expect(mocks.findOne).toHaveBeenCalledOnce()
-      expect(mocks.findOne).toHaveBeenCalledWith({ email: email.toLowerCase() })
+      expect(userSelects()).toStrictEqual([emailLookup(email.toLowerCase())])
 
-      expect(mocks.insertAndFetch).not.toHaveBeenCalled() // Ensure no insert attempt was made
+      expect(userInserts()).toStrictEqual([]) // Ensure no insert attempt was made
     })
 
     it('should handle errors from User.query().insertAndFetch', async () => {
       const email = 'example@domain.com'
 
-      mocks.findOne.mockResolvedValueOnce(null) // Simulate no user found
-      mocks.insertAndFetch.mockRejectedValueOnce(new Error('Insert error'))
+      answerUsers({ inserted: new Error('Insert error') }) // Simulate no user found, then a failed insert
 
       await expect(getOrCreateUser(email)).rejects.toThrow('Insert error')
 
-      expect(mocks.findOne).toHaveBeenCalledOnce()
-      expect(mocks.findOne).toHaveBeenCalledWith({ email: email.toLowerCase() })
+      expect(userSelects()).toStrictEqual([emailLookup(email.toLowerCase())])
 
-      expect(mocks.insertAndFetch).toHaveBeenCalledOnce()
-      expect(mocks.insertAndFetch).toHaveBeenCalledWith({
-        email: email.toLowerCase(),
-      })
+      expect(userInserts()).toStrictEqual([insertOf(email.toLowerCase())])
     })
 
     it('should reject a new login with the message served by LD', async () => {
-      mocks.findOne.mockResolvedValueOnce(null)
+      answerUsers({})
       vi.mocked(getLdFlagValue).mockResolvedValue(
         'Logins are paused while we migrate your agency.',
       )
@@ -263,12 +379,11 @@ describe('Auth helpers', () => {
         'Logins are paused while we migrate your agency.',
       )
 
-      expect(mocks.insertAndFetch).not.toHaveBeenCalled()
+      expect(userInserts()).toStrictEqual([])
     })
 
     it('should evaluate the block flag against the lowercased email', async () => {
-      mocks.findOne.mockResolvedValueOnce(null)
-      mocks.insertAndFetch.mockResolvedValueOnce({ id: 'new-user-id' })
+      answerUsers({ inserted: { id: 'new-user-id' } })
 
       await getOrCreateUser('  Chef@KITCHEN.com  ')
 
@@ -280,9 +395,8 @@ describe('Auth helpers', () => {
     })
 
     it('should not consult LD for an existing user', async () => {
-      mocks.findOne.mockResolvedValueOnce({
-        id: 'test-user-id',
-        email: 'barista@coffee.com',
+      answerUsers({
+        found: [{ id: 'test-user-id', email: 'barista@coffee.com' }],
       })
 
       await getOrCreateUser('barista@coffee.com')
@@ -298,14 +412,17 @@ describe('Auth helpers', () => {
 
     it('patch with correct id and date', async () => {
       const userId = 'test-user-id'
-      mocks.patch().where.mockResolvedValueOnce(1)
+      answerUpdate(1)
 
       await updateLastLogin(userId)
 
-      expect(mocks.patch).toHaveBeenCalledWith({
-        lastLoginAt: expect.any(Date),
-      })
-      expect(mocks.patch().where).toHaveBeenCalledWith({ id: userId })
+      expect(statementsStartingWith('update users set')).toStrictEqual([
+        {
+          statement:
+            'update users set last_login_at = $1, updated_at = $2 where users.deleted_at is null and id = $3',
+          bindings: [expect.any(Date), expect.any(String), userId],
+        },
+      ])
     })
 
     it('throws error with no user id', async () => {
@@ -313,7 +430,7 @@ describe('Auth helpers', () => {
     })
 
     it('throws error with non-existent user id', async () => {
-      mocks.patch().where.mockResolvedValueOnce(0)
+      answerUpdate(0)
       await expect(updateLastLogin('non-existent-id')).rejects.toThrow(
         'No user found',
       )
@@ -331,40 +448,34 @@ describe('Auth helpers', () => {
     })
 
     it('does not send email if user has logged in before', async () => {
-      const mockUser = {
+      const mockUser = userFromRow({
         id: 'test-id',
         email: 'test@example.com',
-        lastLoginAt: new Date(),
-        createdAt: new Date(),
-      } as unknown as User
-
-      mocks.findById.mockResolvedValueOnce(mockUser)
+        last_login_at: new Date(),
+        created_at: new Date(),
+      })
 
       await sendOnboardingEmail(mockUser)
       expect(axios.post).not.toHaveBeenCalled()
     })
 
     it('does not send email if user was created before release date', async () => {
-      const mockUser = {
+      const mockUser = userFromRow({
         id: 'test-id',
         email: 'test@example.com',
-        createdAt: new Date('2024-01-01'), // Before release date
-      } as unknown as User
-
-      mocks.findById.mockResolvedValueOnce(mockUser)
+        created_at: new Date('2024-01-01'), // Before release date
+      })
 
       await sendOnboardingEmail(mockUser)
       expect(axios.post).not.toHaveBeenCalled()
     })
 
     it('does not send email in non-prod environment', async () => {
-      const mockUser = {
+      const mockUser = userFromRow({
         id: 'test-id',
         email: 'test@example.com',
-        createdAt: new Date('2025-03-11'), // After release date
-      } as unknown as User
-
-      mocks.findById.mockResolvedValueOnce(mockUser)
+        created_at: new Date('2025-03-11'), // After release date
+      })
 
       await sendOnboardingEmail(mockUser)
       expect(axios.post).not.toHaveBeenCalled()
@@ -373,14 +484,13 @@ describe('Auth helpers', () => {
     it('sends email in prod for eligible users', async () => {
       appConfig.isProd = true
 
-      const mockUser = {
+      const mockUser = userFromRow({
         id: 'test-id',
         email: 'test@example.com',
-        lastLoginAt: null,
-        createdAt: new Date('2025-03-11'), // After release date
-      } as unknown as User
+        last_login_at: null,
+        created_at: new Date('2025-03-11'), // After release date
+      })
 
-      mocks.findById.mockResolvedValueOnce(mockUser)
       vi.mocked(axios.post).mockResolvedValueOnce({ data: {} })
 
       await sendOnboardingEmail(mockUser)
@@ -397,14 +507,12 @@ describe('Auth helpers', () => {
       vi.mocked(appConfig).isProd = true
       vi.mocked(appConfig).onboardingEmailWebhookUrl = ''
 
-      const mockUser = {
+      const mockUser = userFromRow({
         id: 'test-id',
         email: 'test@example.com',
-        lastLoginAt: null,
-        createdAt: new Date('2025-03-11'), // After release date
-      } as unknown as User
-
-      mocks.findById.mockResolvedValueOnce(mockUser)
+        last_login_at: null,
+        created_at: new Date('2025-03-11'), // After release date
+      })
 
       await sendOnboardingEmail(mockUser)
       expect(axios.post).not.toHaveBeenCalled()
@@ -414,33 +522,29 @@ describe('Auth helpers', () => {
   describe(getLoggedInUser, () => {
     const USER_ID = '9b2f4c1e-3a5d-4e7f-8b6a-1c2d3e4f5a6b'
 
-    const signToken = (payload: object, options?: jwt.SignOptions) =>
-      jwt.sign(payload, appConfig.sessionSecretKey, options)
-
-    beforeEach(() => {
-      mocks.findById.mockReset()
-      mocks.redisExists.mockReset()
-    })
+    const userLookup = {
+      statement: expect.stringContaining(' and users.id = $1'),
+      bindings: [USER_ID],
+    }
 
     it('returns null when there is no auth cookie', async () => {
-      const req = { cookies: {} } as any
+      const req = requestWithAuthCookie()
 
       const result = await getLoggedInUser(req)
 
       expect(result).toBeNull()
-      expect(mocks.findById).not.toHaveBeenCalled()
+      expect(userSelects()).toStrictEqual([])
     })
 
     it('returns the user for a valid, non-revoked token', async () => {
       const token = signToken({ userId: USER_ID })
-      const req = { cookies: { 'plumber.sid': token } } as any
-      mocks.redisExists.mockResolvedValueOnce(0)
-      mocks.findById.mockResolvedValueOnce({ id: USER_ID })
+      const req = requestWithAuthCookie(token)
+      answerUserLookup([{ id: USER_ID }])
 
       const result = await getLoggedInUser(req)
 
-      expect(mocks.findById).toHaveBeenCalledWith(USER_ID)
-      expect(result).toStrictEqual({ id: USER_ID })
+      expect(userSelects()).toStrictEqual([userLookup])
+      expect(result).toStrictEqual(asUser({ id: USER_ID }))
     })
 
     it.each([
@@ -453,58 +557,55 @@ describe('Auth helpers', () => {
     ])(
       'returns null for %s signed with the session key',
       async (_name, payload) => {
-        const req = { cookies: { 'plumber.sid': signToken(payload) } } as any
-        mocks.redisExists.mockResolvedValueOnce(0)
+        const req = requestWithAuthCookie(signToken(payload))
 
         await expect(getLoggedInUser(req)).resolves.toBeNull()
-        expect(mocks.findById).not.toHaveBeenCalled()
+        expect(userSelects()).toStrictEqual([])
       },
     )
 
     it('returns null when the user no longer exists', async () => {
       const token = signToken({ userId: USER_ID })
-      const req = { cookies: { 'plumber.sid': token } } as any
-      mocks.redisExists.mockResolvedValueOnce(0)
-      mocks.findById.mockResolvedValueOnce(undefined)
+      const req = requestWithAuthCookie(token)
+      answerUserLookup([])
 
       await expect(getLoggedInUser(req)).resolves.toBeNull()
     })
 
     it('propagates a failed user lookup', async () => {
       const token = signToken({ userId: USER_ID })
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = requestWithAuthCookie(token)
       const error = new Error('Database unavailable')
-      mocks.redisExists.mockResolvedValueOnce(0)
-      mocks.findById.mockRejectedValueOnce(error)
+      answerUserLookup(error)
 
       await expect(getLoggedInUser(req)).rejects.toBe(error)
     })
 
     it('returns null for a token revoked by a prior logout', async () => {
-      const token = signToken({ userId: USER_ID })
-      const req = { cookies: { 'plumber.sid': token } } as any
-      mocks.redisExists.mockResolvedValueOnce(1)
+      const token = signToken({ userId: USER_ID }, { expiresIn: 120 })
+      const req = requestWithAuthCookie(token)
+      await invalidateAuthCookie(req)
 
       const result = await getLoggedInUser(req)
 
       expect(result).toBeNull()
-      expect(mocks.findById).not.toHaveBeenCalled()
+      expect(userSelects()).toStrictEqual([])
       // Same namespaced key scheme as invalidateAuthCookie's write, or a
       // logout's denylist entry would never be found on lookup.
-      expect(mocks.redisExists).toHaveBeenCalledWith(
+      expect(redisExists).toHaveBeenCalledWith(
         expect.stringMatching(/^auth-deny:/),
       )
     })
 
     it('fails open and logs when the denylist lookup errors', async () => {
       const token = signToken({ userId: USER_ID })
-      const req = { cookies: { 'plumber.sid': token } } as any
-      mocks.redisExists.mockRejectedValueOnce(new Error('redis down'))
-      mocks.findById.mockResolvedValueOnce({ id: USER_ID })
+      const req = requestWithAuthCookie(token)
+      redisExists.mockRejectedValueOnce(new Error('redis down'))
+      answerUserLookup([{ id: USER_ID }])
 
       const result = await getLoggedInUser(req)
 
-      expect(result).toStrictEqual({ id: USER_ID })
+      expect(result).toStrictEqual(asUser({ id: USER_ID }))
       expect(mocks.loggerError).toHaveBeenCalledWith(
         'Failed to check auth token denylist',
         expect.objectContaining({
@@ -515,40 +616,39 @@ describe('Auth helpers', () => {
   })
 
   describe(invalidateAuthCookie, () => {
-    const signToken = (payload: object, options?: jwt.SignOptions) =>
-      jwt.sign(payload, appConfig.sessionSecretKey, options)
-
     it('does nothing when there is no auth cookie', async () => {
-      const req = { cookies: {} } as any
+      const req = requestWithAuthCookie()
 
       await invalidateAuthCookie(req)
 
-      expect(mocks.redisSet).not.toHaveBeenCalled()
+      await expect(denylistKeys()).resolves.toStrictEqual([])
     })
 
     it('denylists a namespaced hash of the token, not the raw token, with a TTL matching its remaining lifetime', async () => {
       const token = signToken({ userId: 'user-1' }, { expiresIn: 120 })
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = requestWithAuthCookie(token)
 
       await invalidateAuthCookie(req)
 
-      expect(mocks.redisSet).toHaveBeenCalledOnce()
-      const [key, value, mode, ttl] = mocks.redisSet.mock.calls[0]
+      const keys = await denylistKeys()
+      expect(keys).toHaveLength(1)
+      const [key] = keys
       expect(key).not.toBe(token)
       expect(key).toMatch(/^auth-deny:/)
-      expect(value).toBe('1')
-      expect(mode).toBe('EX')
+      await expect(denylistClient.get(key)).resolves.toBe('1')
+      const ttl = await denylistClient.ttl(key)
       expect(ttl).toBeGreaterThan(0)
       expect(ttl).toBeLessThanOrEqual(120)
     })
 
     it('does not attempt to denylist an already-expired token', async () => {
       const token = signToken({ userId: 'user-1' }, { expiresIn: -10 })
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = requestWithAuthCookie(token)
 
       await invalidateAuthCookie(req)
 
-      expect(mocks.redisSet).not.toHaveBeenCalled()
+      expect(redisSet).not.toHaveBeenCalled()
+      await expect(denylistKeys()).resolves.toStrictEqual([])
     })
 
     it('does not attempt to denylist a token with an invalid signature', async () => {
@@ -556,17 +656,18 @@ describe('Auth helpers', () => {
         expiresIn: 120,
       })
 
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = requestWithAuthCookie(token)
 
       await invalidateAuthCookie(req)
 
-      expect(mocks.redisSet).not.toHaveBeenCalled()
+      expect(redisSet).not.toHaveBeenCalled()
+      await expect(denylistKeys()).resolves.toStrictEqual([])
     })
 
     it('propagates the error when the denylist write fails, so the caller does not report success', async () => {
       const token = signToken({ userId: 'user-1' }, { expiresIn: 120 })
-      const req = { cookies: { 'plumber.sid': token } } as any
-      mocks.redisSet.mockRejectedValueOnce(new Error('redis down'))
+      const req = requestWithAuthCookie(token)
+      redisSet.mockRejectedValueOnce(new Error('redis down'))
 
       await expect(invalidateAuthCookie(req)).rejects.toThrow('redis down')
       expect(mocks.loggerError).toHaveBeenCalledWith(

@@ -1,12 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { IApp } from '@plumber/types'
+import type { QueryResultRow } from 'pg'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FORMSG_WEBHOOK_VERIFICATION_MESSAGE } from '@/apps/formsg/common/webhook-settings'
+import User from '@/models/user'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 import { verifyConnectionRegistrationService } from '../verify-connection-registration'
 
 const mocks = vi.hoisted(() => ({
-  verifyConnectionRegistration: vi.fn(),
-  flowFindById: vi.fn(),
+  verifyConnectionRegistration:
+    vi.fn<
+      NonNullable<NonNullable<IApp['auth']>['verifyConnectionRegistration']>
+    >(),
 }))
 
 vi.mock(import('@/apps'), () => ({
@@ -21,43 +28,47 @@ vi.mock(import('@/apps'), () => ({
   },
 }))
 
-vi.mock(import('@/helpers/global-variable'), () => ({
-  default: vi.fn().mockResolvedValue({}),
-}))
-
-vi.mock(import('@/models/flow'), () => ({
-  default: {
-    query: vi.fn().mockReturnValue({
-      findById: mocks.flowFindById,
-    }),
-  },
-}))
-
-const makeUser = () =>
-  ({
+describe(verifyConnectionRegistrationService, () => {
+  const user = User.fromDatabaseJson({
     id: 'user-1',
     email: 'test@example.com',
-    withAccessibleSteps: vi.fn().mockReturnValue({
-      findOne: vi.fn().mockResolvedValue({
-        id: 'step-1',
-        appKey: 'formsg',
-        flowId: 'flow-1',
-      }),
-    }),
-    withAccessibleConnections: vi.fn().mockReturnValue({
-      findOne: vi
-        .fn()
-        .mockResolvedValue({ id: 'conn-1', key: 'formsg', userId: 'user-1' }),
-    }),
-  }) as any
+  })
 
-describe(verifyConnectionRegistrationService, () => {
-  let user: ReturnType<typeof makeUser>
+  let modelQueries: QueryRecording
+  // The rows the user's access-checked lookups find. Undefined when none matches.
+  let stepRow: QueryResultRow | undefined
+  let connectionRow: QueryResultRow | undefined
+  let flowRow: QueryResultRow | undefined
 
   beforeEach(() => {
     vi.clearAllMocks()
-    user = makeUser()
-    mocks.flowFindById.mockResolvedValue({ id: 'flow-1', name: 'Test' })
+    stepRow = { id: 'step-1', app_key: 'formsg', flow_id: 'flow-1' }
+    connectionRow = { id: 'conn-1', key: 'formsg', user_id: 'user-1' }
+    flowRow = { id: 'flow-1', name: 'Test' }
+
+    // The step and connection lookups are only answered when they check access for user-1.
+    modelQueries = recordModelQueries(({ statement, bindings }) => {
+      const isUsersLookup = (id: string) =>
+        bindings.includes(id) && bindings.includes('user-1')
+
+      if (statement.startsWith('select steps.* from steps')) {
+        return { rows: stepRow && isUsersLookup('step-1') ? [stepRow] : [] }
+      }
+
+      if (statement.startsWith('select connections.* from connections')) {
+        return {
+          rows: connectionRow && isUsersLookup('conn-1') ? [connectionRow] : [],
+        }
+      }
+
+      if (statement.startsWith('select flows.*')) {
+        return { rows: flowRow && bindings.includes('flow-1') ? [flowRow] : [] }
+      }
+    })
+  })
+
+  afterEach(() => {
+    modelQueries.restore()
   })
 
   it('returns VERIFIED when registrationVerified is true', async () => {
@@ -114,6 +125,7 @@ describe(verifyConnectionRegistrationService, () => {
   it('returns UNREGISTERED when registrationVerified is false and message is undefined', async () => {
     mocks.verifyConnectionRegistration.mockResolvedValue({
       registrationVerified: false,
+      message: undefined,
     })
 
     const result = await verifyConnectionRegistrationService(
@@ -138,9 +150,7 @@ describe(verifyConnectionRegistrationService, () => {
 
   describe('guard branches', () => {
     it('throws when step is not found', async () => {
-      user.withAccessibleSteps.mockReturnValue({
-        findOne: vi.fn().mockResolvedValue(null),
-      })
+      stepRow = undefined
 
       await expect(
         verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),
@@ -148,9 +158,7 @@ describe(verifyConnectionRegistrationService, () => {
     })
 
     it('throws when connection is not found', async () => {
-      user.withAccessibleConnections.mockReturnValue({
-        findOne: vi.fn().mockResolvedValue(null),
-      })
+      connectionRow = undefined
 
       await expect(
         verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),
@@ -158,13 +166,7 @@ describe(verifyConnectionRegistrationService, () => {
     })
 
     it('throws when connection belongs to another user', async () => {
-      user.withAccessibleConnections.mockReturnValue({
-        findOne: vi.fn().mockResolvedValue({
-          id: 'conn-1',
-          key: 'formsg',
-          userId: 'other-user',
-        }),
-      })
+      connectionRow = { id: 'conn-1', key: 'formsg', user_id: 'other-user' }
 
       await expect(
         verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),
@@ -174,11 +176,7 @@ describe(verifyConnectionRegistrationService, () => {
     })
 
     it('throws when connection app does not match step app', async () => {
-      user.withAccessibleConnections.mockReturnValue({
-        findOne: vi
-          .fn()
-          .mockResolvedValue({ id: 'conn-1', key: 'slack', userId: 'user-1' }),
-      })
+      connectionRow = { id: 'conn-1', key: 'slack', user_id: 'user-1' }
 
       await expect(
         verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),
@@ -187,18 +185,8 @@ describe(verifyConnectionRegistrationService, () => {
 
     it('throws when app does not support connection registration verification', async () => {
       // Use an appKey not present in the mocked apps registry
-      user.withAccessibleSteps.mockReturnValue({
-        findOne: vi.fn().mockResolvedValue({
-          id: 'step-1',
-          appKey: 'slack',
-          flowId: 'flow-1',
-        }),
-      })
-      user.withAccessibleConnections.mockReturnValue({
-        findOne: vi
-          .fn()
-          .mockResolvedValue({ id: 'conn-1', key: 'slack', userId: 'user-1' }),
-      })
+      stepRow = { id: 'step-1', app_key: 'slack', flow_id: 'flow-1' }
+      connectionRow = { id: 'conn-1', key: 'slack', user_id: 'user-1' }
 
       await expect(
         verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),
@@ -208,7 +196,7 @@ describe(verifyConnectionRegistrationService, () => {
     })
 
     it('throws when flow is not found', async () => {
-      mocks.flowFindById.mockResolvedValue(null)
+      flowRow = undefined
 
       await expect(
         verifyConnectionRegistrationService(user, 'step-1', 'conn-1'),

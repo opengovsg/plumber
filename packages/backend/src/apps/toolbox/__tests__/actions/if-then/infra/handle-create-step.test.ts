@@ -1,36 +1,15 @@
+// Avoid cyclic imports when importing the toolbox helpers
+import '@/apps'
 import type { IStepConfig } from '@plumber/types'
-import type { Transaction } from 'objection'
-import { raw } from 'objection'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { fixupEndStepOnCreateStep } from '@/apps/toolbox/actions/if-then/infra/handle-create-step'
 import { BLOCK_END_STEP_ID } from '@/apps/toolbox/common/constants'
-import type Flow from '@/models/flow'
-import type Step from '@/models/step'
-
-const stepPatchMocks = vi.hoisted(() => ({
-  patchCalls: [] as { id: string; patch: unknown }[],
-  deleteCalls: [] as string[],
-}))
-
-vi.mock(import('@/models/step'), () => ({
-  default: {
-    query: () => ({
-      findById: (id: string) => ({
-        patch: (patch: unknown) => {
-          stepPatchMocks.patchCalls.push({ id, patch })
-
-          return Promise.resolve()
-        },
-        delete: () => {
-          stepPatchMocks.deleteCalls.push(id)
-
-          return Promise.resolve()
-        },
-      }),
-    }),
-  },
-}))
+import Flow from '@/models/flow'
+import Step from '@/models/step'
+import { buildStep } from '@/test/build-step'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 interface Fixture {
   id: string
@@ -74,51 +53,80 @@ const ifThen = (
 
 const FLOW_ID = 'flow1'
 
-describe(fixupEndStepOnCreateStep, () => {
-  const trx = {} as Transaction
+const PIN_END_STEP = `config = jsonb_set(config, '{${BLOCK_END_STEP_ID}}', `
+const SHIFT_POSITIONS = 'position = position - 1'
+const SOFT_DELETE = 'update steps set deleted_at = '
 
-  const flowPositionPatchMocks = {
-    patchCalls: [] as { threshold: number; patch: unknown }[],
-  }
+// The writes fixupEndStepOnCreateStep makes, as compiled statements.
+const writesOf = (recording: QueryRecording) =>
+  recording.queries
+    .filter(
+      ({ statement }) =>
+        statement.startsWith('update steps') ||
+        statement.startsWith('delete from steps'),
+    )
+    .map(({ statement, bindings }) => ({ statement, bindings }))
+
+describe(fixupEndStepOnCreateStep, () => {
+  let recording: QueryRecording | undefined
+
+  afterEach(() => {
+    recording?.restore()
+    recording = undefined
+  })
 
   // `stepsAfterBlankRemoval` stands in for what a real DB re-fetch would
   // return after the blank-cleanup deletes and compacts positions.
-  // The mock returns `initialSteps` for the first fetch, then this for every
-  // fetch after.
-  const fakeFlow = (
-    initialSteps: Fixture[],
-    stepsAfterBlankRemoval: Fixture[] = initialSteps,
-  ): Flow => {
-    const orderByMock = vi
-      .fn()
-      .mockResolvedValueOnce(initialSteps)
-      .mockResolvedValue(stepsAfterBlankRemoval)
+  // The first steps read returns `initialSteps`, every later read this.
+  const runFixup = async ({
+    initialSteps,
+    stepsAfterBlankRemoval = initialSteps,
+    previousStepId,
+  }: {
+    initialSteps: Fixture[]
+    stepsAfterBlankRemoval?: Fixture[]
+    previousStepId: string
+  }): Promise<QueryRecording> => {
+    let stepReads = 0
 
-    return {
-      id: FLOW_ID,
-      $relatedQuery: vi.fn<Flow['$relatedQuery']>(() => ({
-        orderBy: orderByMock,
-        where: vi.fn((_column: string, _operator: string, value: number) => ({
-          patch: vi.fn((patch: unknown) => {
-            flowPositionPatchMocks.patchCalls.push({
-              threshold: value,
-              patch,
-            })
+    recording = recordModelQueries(({ statement }) => {
+      if (statement.startsWith('select steps.* from steps')) {
+        stepReads += 1
 
-            return Promise.resolve()
-          }),
-        })),
-      })),
-    } as unknown as Flow
+        return { rows: stepReads === 1 ? initialSteps : stepsAfterBlankRemoval }
+      }
+
+      // Step's update hook checks that the pipe is not published.
+      if (
+        statement.startsWith('select count(*) as count from (select steps.*')
+      ) {
+        return { rows: [{ count: 0 }] }
+      }
+
+      const isWrite =
+        statement.startsWith('update steps') ||
+        statement.startsWith('delete from steps')
+
+      return isWrite || ['BEGIN;', 'COMMIT;', 'ROLLBACK'].includes(statement)
+        ? {}
+        : undefined
+    })
+
+    const flow = Flow.fromJson({ id: FLOW_ID }, { skipValidation: true })
+
+    await Step.knex().transaction((trx) =>
+      fixupEndStepOnCreateStep({
+        trx,
+        flow,
+        previousBlockId: 'block',
+        previousStep: buildStep({ id: previousStepId }),
+        newStep: buildStep({ id: 'newStep' }),
+        wantsSelfEndStep: false,
+      }),
+    )
+
+    return recording
   }
-
-  const pinPatch = (endStepId: string) => ({
-    config: raw(`jsonb_set(config, '{${BLOCK_END_STEP_ID}}', ?::jsonb)`, [
-      JSON.stringify(endStepId),
-    ]),
-  })
-
-  const shiftPatch = () => ({ position: raw('position - 1') })
 
   // A leftover blank child from the V1 branch initializer.
   const blank = (id: string, position: number): Fixture => ({
@@ -127,40 +135,33 @@ describe(fixupEndStepOnCreateStep, () => {
     config: {},
   })
 
-  beforeEach(() => {
-    stepPatchMocks.patchCalls.length = 0
-    stepPatchMocks.deleteCalls.length = 0
-    flowPositionPatchMocks.patchCalls.length = 0
-  })
-
   it('deletes a leftover V1 blank placeholder before pinning a block reached via add-after-block', async () => {
     const block = ifThen('block', 2)
     const blankChild = blank('blankChild', 3)
     const newStep = plain('newStep', 4)
 
-    const flow = fakeFlow(
-      [trigger(1), block, blankChild, newStep],
-      [trigger(1), block, { ...newStep, position: 3 }],
-    )
-
-    await fixupEndStepOnCreateStep({
-      trx,
-      flow,
-      previousBlockId: 'block',
-      previousStep: { id: 'blankChild' } as unknown as Step,
-      newStep: { id: 'newStep' } as unknown as Step,
-      wantsSelfEndStep: false,
+    const queries = await runFixup({
+      initialSteps: [trigger(1), block, blankChild, newStep],
+      stepsAfterBlankRemoval: [trigger(1), block, { ...newStep, position: 3 }],
+      previousStepId: 'blankChild',
     })
 
     // The placeholder is deleted, so the block (with no other member left)
     // self-references instead of adopting the deleted placeholder as its
     // endStep.
-    expect(stepPatchMocks.deleteCalls).toStrictEqual(['blankChild'])
-    expect(flowPositionPatchMocks.patchCalls).toStrictEqual([
-      { threshold: 3, patch: shiftPatch() },
-    ])
-    expect(stepPatchMocks.patchCalls).toStrictEqual([
-      { id: 'block', patch: pinPatch('block') },
+    expect(writesOf(queries)).toStrictEqual([
+      {
+        statement: expect.stringContaining(SOFT_DELETE),
+        bindings: [expect.any(String), expect.any(String), 'blankChild'],
+      },
+      {
+        statement: expect.stringContaining(SHIFT_POSITIONS),
+        bindings: [expect.any(String), 3, FLOW_ID],
+      },
+      {
+        statement: expect.stringContaining(PIN_END_STEP),
+        bindings: [expect.any(String), JSON.stringify('block'), 'block'],
+      },
     ])
   })
 
@@ -168,20 +169,17 @@ describe(fixupEndStepOnCreateStep, () => {
     const block = ifThen('block', 2)
     const real = plain('real', 3)
     const newStep = plain('newStep', 4)
-    const flow = fakeFlow([trigger(1), block, real, newStep])
 
-    await fixupEndStepOnCreateStep({
-      trx,
-      flow,
-      previousBlockId: 'block',
-      previousStep: { id: 'real' } as unknown as Step,
-      newStep: { id: 'newStep' } as unknown as Step,
-      wantsSelfEndStep: false,
+    const queries = await runFixup({
+      initialSteps: [trigger(1), block, real, newStep],
+      previousStepId: 'real',
     })
 
-    expect(stepPatchMocks.deleteCalls).toStrictEqual([])
-    expect(stepPatchMocks.patchCalls).toStrictEqual([
-      { id: 'block', patch: pinPatch('real') },
+    expect(writesOf(queries)).toStrictEqual([
+      {
+        statement: expect.stringContaining(PIN_END_STEP),
+        bindings: [expect.any(String), JSON.stringify('real'), 'block'],
+      },
     ])
   })
 })

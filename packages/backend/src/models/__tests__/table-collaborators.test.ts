@@ -1,23 +1,36 @@
 import type { IGlobalVariable } from '@plumber/types'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { QueryResultRow } from 'pg'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import StepError from '@/errors/step'
 import TableCollaborator from '@/models/table-collaborators'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
 
 const $ = {} as IGlobalVariable
 
-const mockCollaborator = (
-  collaborator: Partial<TableCollaborator> | undefined,
-) => {
-  vi.spyOn(TableCollaborator, 'query').mockReturnValue({
-    findOne: vi.fn().mockResolvedValue(collaborator),
-  } as never)
+let collaboratorQueries: QueryRecording | undefined
+
+// Answers only the lookup of user-id on table-id, so a lookup of anything else fails with its SQL.
+const mockCollaborator = (collaborator: QueryResultRow | undefined) => {
+  collaboratorQueries = recordModelQueries(({ statement, bindings }) => {
+    const isCollaboratorLookup =
+      statement.startsWith(
+        'select table_collaborators.* from table_collaborators',
+      ) &&
+      bindings.includes('user-id') &&
+      bindings.includes('table-id')
+
+    const rows = collaborator ? [collaborator] : []
+
+    return isCollaboratorLookup ? { rows } : undefined
+  })
 }
 
 describe('TableCollaborator.hasAccess', () => {
   afterEach(() => {
-    vi.restoreAllMocks()
+    collaboratorQueries?.restore()
   })
 
   it.each([

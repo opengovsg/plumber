@@ -20,18 +20,16 @@ const MOCK_CASE_FIELDS = [
 ]
 
 const mocks = vi.hoisted(() => ({
-  httpPatch: vi.fn(() => ({
-    data: MOCK_RESPONSE,
-  })),
-  httpGet: vi.fn(() => ({
-    data: { data: { fields: {} } },
-  })),
+  httpPatch: vi.fn<IGlobalVariable['http']['patch']>(),
+  httpGet: vi.fn<IGlobalVariable['http']['get']>(),
 }))
 
 describe('update case', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
+    mocks.httpPatch.mockResolvedValue({ data: MOCK_RESPONSE })
+    mocks.httpGet.mockResolvedValue({ data: { data: { fields: {} } } })
     $ = {
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
@@ -55,9 +53,11 @@ describe('update case', () => {
       http: {
         patch: mocks.httpPatch,
         get: mocks.httpGet,
-        post: vi.fn(async () => {
-          throw new Error('search should not run for a case uuid')
-        }),
+        post: vi
+          .fn<IGlobalVariable['http']['post']>()
+          .mockRejectedValue(
+            new Error('search should not run for a case uuid'),
+          ),
       } as unknown as IGlobalVariable['http'],
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
@@ -196,11 +196,11 @@ describe('update case', () => {
   })
 
   it('throws when a case ref matches more than one case', async () => {
-    $.http.post = vi.fn(async () => ({
+    vi.spyOn($.http, 'post').mockResolvedValue({
       data: {
         data: [{ uuid: MOCK_CASE_UUID }, { uuid: 'abcdefghijklmnopqrstuv' }],
       },
-    })) as unknown as typeof $.http.post
+    })
     $.step.parameters.caseUuid = '261007-00001'
     mocks.httpPatch.mockClear()
 
@@ -520,7 +520,7 @@ describe('update case', () => {
     vi.spyOn(attachment, 'uploadCaseAttachments').mockResolvedValue([
       'new-uuid',
     ])
-    mocks.httpGet.mockReturnValueOnce({
+    mocks.httpGet.mockResolvedValueOnce({
       data: {
         data: { fields: { photos: ['existing-uuid-1', 'existing-uuid-2'] } },
       },
@@ -583,7 +583,7 @@ describe('update case', () => {
     vi.spyOn(attachment, 'uploadCaseAttachments')
       .mockResolvedValueOnce(['photo-uuid'])
       .mockResolvedValueOnce(['doc-uuid'])
-    mocks.httpGet.mockReturnValueOnce({
+    mocks.httpGet.mockResolvedValueOnce({
       data: {
         data: {
           fields: {
@@ -933,7 +933,7 @@ describe('update case', () => {
     })
 
     it('tags a PATCH response without traceId as internal', async () => {
-      mocks.httpPatch.mockReturnValueOnce({ data: {} } as never)
+      mocks.httpPatch.mockResolvedValueOnce({ data: {} })
 
       await expect(updateCaseAction.run!($)).rejects.toMatchObject({
         kind: 'internal',
@@ -946,7 +946,7 @@ describe('update case', () => {
         data: '<html>Gateway Timeout</html>',
       })
 
-      mocks.httpPatch.mockRejectedValueOnce(error as never)
+      mocks.httpPatch.mockRejectedValueOnce(error)
 
       await expect(updateCaseAction.run!($)).rejects.toMatchObject({
         kind: 'third-party',

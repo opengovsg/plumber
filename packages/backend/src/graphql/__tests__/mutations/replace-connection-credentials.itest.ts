@@ -1,68 +1,44 @@
-import type { IGlobalVariable, IJSONObject } from '@plumber/types'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { beforeEach, describe, expect, it } from 'vitest'
 
+import HttpError from '@/errors/http'
 import replaceConnectionCredentials from '@/graphql/mutations/replace-connection-credentials'
-import globalVariable from '@/helpers/global-variable'
 import Connection from '@/models/connection'
 import type User from '@/models/user'
+import { server } from '@/test/msw/server'
 import type Context from '@/types/express/context'
 
 import { generateMockUser } from './flow.mock'
 import { generateMockContext } from './tiles/table.mock'
 
-const mocks = vi.hoisted(() => ({
-  verifyCredentials: vi.fn(),
-}))
-
-vi.mock(import('@/helpers/global-variable'), () => ({
-  default: vi.fn(async (): Promise<IGlobalVariable> => {
-    const $ = {
-      auth: {
-        data: {} as IJSONObject,
-        set: async (updates: IJSONObject): Promise<null> => {
-          $.auth.data = {
-            ...$.auth.data,
-            ...updates,
-          }
-
-          return null
-        },
-      },
-    }
-
-    return $ as unknown as IGlobalVariable
-  }),
-}))
-
-vi.mock(import('@/models/app'), () => ({
-  default: {
-    findOneByKey: vi.fn().mockResolvedValue({
-      key: 'telegram-bot',
-      auth: {
-        connectionType: 'user-added',
-        supportsConnectionEdit: true,
-        fields: [
-          {
-            key: 'token',
-            label: 'Bot token',
-            type: 'string',
-            required: true,
-          },
-        ],
-        verifyCredentials: mocks.verifyCredentials,
-      },
-    }),
-  },
-}))
+const VALID_BOT_PATH = 'botnew-token'
 
 describe(replaceConnectionCredentials, () => {
   let context: Context
   let owner: User
   let otherUser: User
   let connection: Connection
+  let getMeBotPaths: string[]
 
   beforeEach(async () => {
-    vi.clearAllMocks()
+    getMeBotPaths = []
+    server.use(
+      http.get('https://api.telegram.org/:botPath/getMe', ({ params }) => {
+        getMeBotPaths.push(String(params.botPath))
+
+        if (params.botPath !== VALID_BOT_PATH) {
+          return HttpResponse.json(
+            { ok: false, error_code: 401, description: 'Unauthorized' },
+            { status: 401 },
+          )
+        }
+
+        return HttpResponse.json({
+          ok: true,
+          result: { first_name: 'New bot' },
+        })
+      }),
+    )
     await Connection.query().delete()
 
     context = await generateMockContext()
@@ -82,13 +58,6 @@ describe(replaceConnectionCredentials, () => {
   })
 
   it('replaces credentials only after verification succeeds', async () => {
-    mocks.verifyCredentials.mockImplementationOnce(
-      async ($: IGlobalVariable) => {
-        expect($.auth.data).toStrictEqual({ token: 'new-token' })
-        await $.auth.set({ screenName: 'New bot' })
-      },
-    )
-
     await replaceConnectionCredentials(
       {},
       {
@@ -100,10 +69,7 @@ describe(replaceConnectionCredentials, () => {
       context,
     )
 
-    expect(vi.mocked(globalVariable)).toHaveBeenCalledWith({
-      app: expect.objectContaining({ key: 'telegram-bot' }),
-      user: owner,
-    })
+    expect(getMeBotPaths).toStrictEqual([VALID_BOT_PATH])
 
     const updated = await Connection.query().findById(connection.id)
     expect(updated!.formattedData).toStrictEqual({
@@ -114,7 +80,6 @@ describe(replaceConnectionCredentials, () => {
   })
 
   it('leaves the stored connection unchanged when verification fails', async () => {
-    mocks.verifyCredentials.mockRejectedValueOnce(new Error('Invalid token'))
     const before = await Connection.query().findById(connection.id)
 
     await expect(
@@ -128,7 +93,8 @@ describe(replaceConnectionCredentials, () => {
         },
         context,
       ),
-    ).rejects.toThrow('Invalid token')
+    ).rejects.toThrow(HttpError)
+    expect(getMeBotPaths).toStrictEqual(['botinvalid-token'])
 
     const after = await Connection.query().findById(connection.id)
     expect(after!.formattedData).toStrictEqual(before!.formattedData)
@@ -150,7 +116,7 @@ describe(replaceConnectionCredentials, () => {
       ),
     ).rejects.toThrow('Bot token is required')
 
-    expect(mocks.verifyCredentials).not.toHaveBeenCalled()
+    expect(getMeBotPaths).toStrictEqual([])
   })
 
   it('does not allow a user to edit another user connection', async () => {
@@ -168,6 +134,6 @@ describe(replaceConnectionCredentials, () => {
         context,
       ),
     ).rejects.toThrow('Connection not found')
-    expect(mocks.verifyCredentials).not.toHaveBeenCalled()
+    expect(getMeBotPaths).toStrictEqual([])
   })
 })

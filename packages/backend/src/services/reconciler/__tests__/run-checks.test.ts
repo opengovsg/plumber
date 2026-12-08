@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { runChecksOnce } from '../run-checks'
 import type { ReconcilerCheck } from '../run-checks'
 
 const mocks = vi.hoisted(() => ({
-  logError: vi.fn(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock(import('@/helpers/logger'), () => ({
@@ -14,6 +15,9 @@ vi.mock(import('@/helpers/logger'), () => ({
     info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   },
 }))
+
+// The typed error calls only expose winston's last overload, (infoObject: object).
+const errorLogCall = z.tuple([z.string(), z.record(z.string(), z.unknown())])
 
 const makeCheck = (
   name: string,
@@ -66,7 +70,9 @@ describe(runChecksOnce, () => {
         errorMessage: 'boom',
       }),
     )
-    expect(mocks.logError.mock.calls[0][1]).not.toHaveProperty('error')
+    expect(
+      errorLogCall.parse(mocks.logError.mock.calls[0])[1],
+    ).not.toHaveProperty('error')
   })
 
   it('runs the other checks when a check throws synchronously', async () => {

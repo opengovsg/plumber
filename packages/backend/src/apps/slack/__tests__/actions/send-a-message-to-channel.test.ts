@@ -6,7 +6,7 @@ import StepError from '@/errors/step'
 import sendMessageToChannelAction from '../../actions/send-a-message-to-channel'
 
 const mocks = vi.hoisted(() => ({
-  httpPost: vi.fn(),
+  httpPost: vi.fn<IGlobalVariable['http']['post']>(),
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
 }))
 
