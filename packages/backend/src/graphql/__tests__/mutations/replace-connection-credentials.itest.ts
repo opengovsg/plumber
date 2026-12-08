@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   verifyCredentials: vi.fn(),
 }))
 
-vi.mock(import('@/helpers/global-variable'), () => ({
+vi.mock('@/helpers/global-variable', () => ({
   default: vi.fn(async (): Promise<IGlobalVariable> => {
     const $ = {
       auth: {
@@ -34,7 +34,7 @@ vi.mock(import('@/helpers/global-variable'), () => ({
   }),
 }))
 
-vi.mock(import('@/models/app'), () => ({
+vi.mock('@/models/app', () => ({
   default: {
     findOneByKey: vi.fn().mockResolvedValue({
       key: 'telegram-bot',

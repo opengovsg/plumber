@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   cryptoValid: vi.fn(),
 }))
 
-vi.mock(import('@opengovsg/formsg-sdk'), () => ({
+vi.mock('@opengovsg/formsg-sdk', () => ({
   default: () => ({
     crypto: {
       valid: mocks.cryptoValid,

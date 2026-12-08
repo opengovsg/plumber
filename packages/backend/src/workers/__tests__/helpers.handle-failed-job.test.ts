@@ -17,18 +17,18 @@ const mocks = vi.hoisted(() => ({
   findFlowById: vi.fn(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     info: mocks.loggerInfo,
     error: mocks.loggerError,
   },
 }))
 
-vi.mock(import('@/models/execution'), () => ({
+vi.mock('@/models/execution', () => ({
   default: { setStatus: mocks.setStatus },
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: () => ({
       findById: mocks.findStepById,
@@ -37,11 +37,11 @@ vi.mock(import('@/models/step'), () => ({
   },
 }))
 
-vi.mock(import('@/models/flow'), () => ({
+vi.mock('@/models/flow', () => ({
   default: { query: () => ({ findById: mocks.findFlowById }) },
 }))
 
-vi.mock(import('@/helpers/generate-error-email'), () => ({
+vi.mock('@/helpers/generate-error-email', () => ({
   isErrorEmailAlreadySent: vi.fn(),
   sendErrorEmail: vi.fn(),
 }))

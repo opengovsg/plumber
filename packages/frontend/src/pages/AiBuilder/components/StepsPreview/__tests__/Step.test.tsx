@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   setApprovalBranch: vi.fn(),
 }))
 
-vi.mock(import('@/pages/AiBuilder/AiBuilderContext'), () => ({
+vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
   useAiBuilderContext: () => ({
     allApps: [],
     steps: [],
@@ -19,15 +19,15 @@ vi.mock(import('@/pages/AiBuilder/AiBuilderContext'), () => ({
   }),
 }))
 
-vi.mock(import('@/components/FlowStep/components/StepAppIcon'), () => ({
+vi.mock('@/components/FlowStep/components/StepAppIcon', () => ({
   default: () => null,
 }))
 
-vi.mock(import('@/components/FlowStep/components/StepNameAndDemo'), () => ({
+vi.mock('@/components/FlowStep/components/StepNameAndDemo', () => ({
   default: () => null,
 }))
 
-vi.mock(import('../StepParameterRows'), () => ({ default: () => null }))
+vi.mock('../StepParameterRows', () => ({ default: () => null }))
 
 const step = {
   id: 'approval-step',

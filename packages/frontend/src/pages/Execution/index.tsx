@@ -13,7 +13,7 @@ import { GET_EXECUTION } from '@/graphql/queries/get-execution'
 import { GET_EXECUTION_STEPS } from '@/graphql/queries/get-execution-steps'
 import processExecutionSteps from '@/helpers/processExecutionSteps'
 
-interface ExecutionParams {
+interface ExecutionParams extends Record<string, string | undefined> {
   executionId: string
 }
 

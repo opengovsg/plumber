@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 
 // Extend real apps registry with a test app that has local dynamic data —
 // no HTTP calls, no external dependencies.
-vi.mock(import('@/apps'), async (importOriginal) => {
+vi.mock('@/apps', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/apps')>()
 
   return {

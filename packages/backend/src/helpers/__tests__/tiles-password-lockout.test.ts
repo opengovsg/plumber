@@ -7,19 +7,19 @@ const mocks = vi.hoisted(() => ({
   deleteKey: vi.fn(),
 }))
 
-vi.mock(import('@/config/redis'), () => ({
+vi.mock('@/config/redis', () => ({
   createRedisClient: () => ({}),
   REDIS_DB_INDEX: { RATE_LIMIT: 1 },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
     error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   },
 }))
 
-vi.mock(import('rate-limiter-flexible'), async (importOriginal) => {
+vi.mock('rate-limiter-flexible', async (importOriginal) => {
   const actual = await importOriginal<typeof import('rate-limiter-flexible')>()
 
   return {

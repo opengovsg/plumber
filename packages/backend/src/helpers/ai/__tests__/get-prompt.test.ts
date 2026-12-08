@@ -12,12 +12,12 @@ const mocks = vi.hoisted(() => ({
   warn: vi.fn(),
 }))
 
-vi.mock(import('node:fs/promises'), () => ({
+vi.mock('node:fs/promises', () => ({
   readdir: mocks.readdir,
   readFile: mocks.readFile,
 }))
 
-vi.mock(import('@/config/app'), () => ({
+vi.mock('@/config/app', () => ({
   default: {
     get isDev() {
       return mocks.isDev
@@ -25,11 +25,11 @@ vi.mock(import('@/config/app'), () => ({
   },
 }))
 
-vi.mock(import('@/helpers/langfuse'), () => ({
+vi.mock('@/helpers/langfuse', () => ({
   getLangfuseClient: () => ({ prompt: { get: mocks.promptGet } }),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: { warn: mocks.warn },
 }))
 

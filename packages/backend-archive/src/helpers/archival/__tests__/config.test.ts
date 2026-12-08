@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // config.ts re-runs dotenv on every vi.resetModules() + import(), which would
 // restore deleted env vars from .env-example and break the "throws when X is
 // absent" assertions.
-vi.mock(import('dotenv'), () => ({ config: () => ({}) }))
+vi.mock('dotenv', () => ({ config: () => ({}) }))
 
 describe('archival/config', () => {
   const REQUIRED_ENV: Record<string, string> = {

@@ -35,34 +35,34 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: { query: () => ({ findById: mocks.findStepById }) },
 }))
 
-vi.mock(import('@/services/action'), () => ({
+vi.mock('@/services/action', () => ({
   processAction: mocks.processAction,
 }))
 
-vi.mock(import('@/workers/helpers/advance-after-step'), () => ({
+vi.mock('@/workers/helpers/advance-after-step', () => ({
   advanceAfterStep: mocks.advanceAfterStep,
 }))
 
-vi.mock(import('@/workers/helpers/record-late-scheduled-start'), () => ({
+vi.mock('@/workers/helpers/record-late-scheduled-start', () => ({
   recordLateScheduledStart: mocks.recordLateScheduledStart,
 }))
 
-vi.mock(import('@/queues/action'), () => ({
+vi.mock('@/queues/action', () => ({
   enqueueActionJob:
     vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
   makeActionJobId: vi.fn<(queueName: string, bullMqJobId: string) => string>(),
 }))
 
-vi.mock(import('@taskforcesh/bullmq-pro'), async (importActual) => ({
+vi.mock('@taskforcesh/bullmq-pro', async (importActual) => ({
   ...(await importActual<typeof import('@taskforcesh/bullmq-pro')>()),
   WorkerPro: mocks.workerConstructor,
 }))
 
-vi.mock(import('node:process'), async () => {
+vi.mock('node:process', async () => {
   const process = await vi.importActual<typeof import('process')>('process')
 
   return {
@@ -73,12 +73,12 @@ vi.mock(import('node:process'), async () => {
   }
 })
 
-vi.mock(import('@/config/redis'), async (importActual) => ({
+vi.mock('@/config/redis', async (importActual) => ({
   ...(await importActual<typeof import('@/config/redis')>()),
   createRedisClient: vi.fn(() => 'mock redis client'),
 }))
 
-vi.mock(import('@/helpers/tracer'), () => ({
+vi.mock('@/helpers/tracer', () => ({
   default: {
     wrap: vi.fn<(typeof import('@/helpers/tracer'))['default']['wrap']>(
       (_name, processor) => processor,
@@ -87,11 +87,11 @@ vi.mock(import('@/helpers/tracer'), () => ({
   },
 }))
 
-vi.mock(import('@/apps'), () => ({
+vi.mock('@/apps', () => ({
   default: {},
 }))
 
-vi.mock(import('@/helpers/generate-error-email'), () => ({
+vi.mock('@/helpers/generate-error-email', () => ({
   isErrorEmailAlreadySent: vi.fn<(flowId: string) => Promise<boolean>>(),
   sendErrorEmail:
     vi.fn<

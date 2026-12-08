@@ -11,21 +11,21 @@ const auth = vi.hoisted(() => ({
   currentUser: undefined as { id: string; createdAt: string } | undefined,
 }))
 
-vi.mock(import('@/hooks/useAuthentication'), () => ({
+vi.mock('@/hooks/useAuthentication', () => ({
   default: () => ({ currentUser: auth.currentUser }),
 }))
 
-vi.mock(import('@/posthog'), () => ({
+vi.mock('@/posthog', () => ({
   default: { capture: vi.fn() },
   isPostHogConfigured: false,
 }))
 
-vi.mock(import('@opengovsg/confetti'), () => ({
+vi.mock('@opengovsg/confetti', () => ({
   useRespondentState: () => ({ lastRespondedAt: null, lastDismissedAt: null }),
 }))
 
 // Renders the metadata Confetti would send, so tests can read the pipe id.
-vi.mock(import('@opengovsg/confetti/static'), () => ({
+vi.mock('@opengovsg/confetti/static', () => ({
   PopoverConfetti: ({ metadata }: { metadata: Record<string, string> }) => (
     <div data-testid="popover" data-pipe-id={metadata.pipe_id ?? ''} />
   ),
@@ -68,7 +68,7 @@ const publish = (pipeId: string) => {
 }
 
 const shownPipeIds = (): string[] =>
-  [...container.querySelectorAll('[data-testid="popover"]')].map(
+  [...container.querySelectorAll<HTMLElement>('[data-testid="popover"]')].map(
     (el) => el.dataset.pipeId ?? '',
   )
 

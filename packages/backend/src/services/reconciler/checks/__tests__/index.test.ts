@@ -2,21 +2,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createReconcilerChecks } from '..'
 
-vi.mock(import('../scheduler-pipes/fetch-published-scheduled-pipes'), () => ({
+vi.mock('../scheduler-pipes/fetch-published-scheduled-pipes', () => ({
   fetchPublishedScheduledPipes:
     vi.fn<
       (typeof import('../scheduler-pipes/fetch-published-scheduled-pipes'))['fetchPublishedScheduledPipes']
     >(),
 }))
 
-vi.mock(import('../scheduler-pipes/fetch-latest-execution-times'), () => ({
+vi.mock('../scheduler-pipes/fetch-latest-execution-times', () => ({
   fetchLatestExecutionTimes:
     vi.fn<
       (flowIds: string[], sinceMillis: number) => Promise<Map<string, number>>
     >(),
 }))
 
-vi.mock(import('@/helpers/redis-app-data'), () => ({
+vi.mock('@/helpers/redis-app-data', () => ({
   makeRedisAppDataKey:
     vi.fn<(typeof import('@/helpers/redis-app-data'))['makeRedisAppDataKey']>(),
 }))

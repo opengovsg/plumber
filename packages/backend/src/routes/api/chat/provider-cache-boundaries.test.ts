@@ -10,14 +10,14 @@ import {
   sortToolsByName,
 } from './cache-breakpoints'
 
-vi.mock(import('@/apps'), () => ({
+vi.mock('@/apps', () => ({
   default: {
     'm365-excel': { key: 'm365-excel', name: 'M365 Excel' },
     slack: { key: 'slack', name: 'Slack' },
   },
 }))
 
-vi.mock(import('@/services/mcp/list-connections'), () => ({
+vi.mock('@/services/mcp/list-connections', () => ({
   listConnectionsService:
     vi.fn<
       (typeof import('@/services/mcp/list-connections'))['listConnectionsService']

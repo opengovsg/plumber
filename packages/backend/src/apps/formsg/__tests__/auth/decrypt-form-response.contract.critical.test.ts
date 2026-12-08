@@ -30,7 +30,7 @@ const mocks = vi.hoisted(() => ({
   fetchFormSchema: vi.fn(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
     warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
@@ -38,7 +38,7 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-vi.mock(import('../../common/form-env'), () => ({
+vi.mock('../../common/form-env', () => ({
   getSdk: () => ({
     webhooks: { authenticate: vi.fn() },
     cryptoV3: { decrypt: mocks.cryptoV3Decrypt },
@@ -46,7 +46,7 @@ vi.mock(import('../../common/form-env'), () => ({
   parseFormEnv: () => 'prod',
 }))
 
-vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
+vi.mock('../../triggers/new-submission/fetch-form-schema', () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 

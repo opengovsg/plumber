@@ -20,16 +20,13 @@ interface FormsgPayload {
 export const computeSubmissionTime = (data: FormsgPayload): string => {
   const { workflowContent } = data
 
+  const lastSubmittedStep = workflowContent?.submittedSteps?.at(-1)
+
   // If not MRF, just return submission creation time
-  if (
-    !workflowContent?.submittedSteps ||
-    workflowContent.submittedSteps.length === 0
-  ) {
+  if (!lastSubmittedStep) {
     return convertToSGT(data.created)
   }
 
   // if MRF, return the last submitted step's submission time
-  const lastSubmittedStep = workflowContent.submittedSteps.at(-1)
-
   return convertToSGT(lastSubmittedStep.submittedAt)
 }

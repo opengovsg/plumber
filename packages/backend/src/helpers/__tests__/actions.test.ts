@@ -43,7 +43,7 @@ const MOCK_CONTEXT = {
 // oxlint-disable-next-line unicorn/throw-new-error -- BullMQ exposes RateLimitError as a factory function, not a class
 const BULLMQ_RATE_LIMIT_ERROR = WorkerPro.RateLimitError()
 
-vi.mock(import('@/apps'), () => ({
+vi.mock('@/apps', () => ({
   default: {
     'test-app': {
       key: 'test-app',
@@ -59,7 +59,7 @@ vi.mock(import('@/apps'), () => ({
   },
 }))
 
-vi.mock(import('@/models/execution'), () => ({
+vi.mock('@/models/execution', () => ({
   default: {
     setStatus: mocks.setExecutionStatus,
   },

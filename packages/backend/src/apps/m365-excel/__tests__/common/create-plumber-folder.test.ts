@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock(import('@/config/app-env-vars/m365'), () => ({
+vi.mock('@/config/app-env-vars/m365', () => ({
   getM365TenantInfo: mocks.getM365TenantInfo,
 }))
 

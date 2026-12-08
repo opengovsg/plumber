@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   ),
 }))
 
-vi.mock(import('openid-client'), () => {
+vi.mock('openid-client', () => {
   class Client {
     authorizationUrl = mocks.authorizationUrl
     callback = mocks.callback
@@ -53,7 +53,7 @@ const TEST_PRIVATE_JWK = createPrivateKey({
   format: 'pem',
 }).export({ format: 'jwk' })
 
-vi.mock(import('@/config/app'), () => ({
+vi.mock('@/config/app', () => ({
   default: {
     webAppUrl: 'http://localhost:3001',
     isDev: true,

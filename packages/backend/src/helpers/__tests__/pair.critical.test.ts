@@ -19,15 +19,15 @@ const mocks = vi.hoisted(() => ({
   },
 }))
 
-vi.mock(import('@ai-sdk/amazon-bedrock/anthropic'), () => ({
+vi.mock('@ai-sdk/amazon-bedrock/anthropic', () => ({
   createBedrockAnthropic: mocks.createBedrockAnthropic,
 }))
 
-vi.mock(import('@aws-sdk/credential-providers'), () => ({
+vi.mock('@aws-sdk/credential-providers', () => ({
   fromNodeProviderChain: mocks.fromNodeProviderChain,
 }))
 
-vi.mock(import('@/config/app'), () => ({ default: mocks.appConfig }))
+vi.mock('@/config/app', () => ({ default: mocks.appConfig }))
 
 const loadProviderSettings = async (isDev: boolean): Promise<unknown> => {
   mocks.appConfig.isDev = isDev

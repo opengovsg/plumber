@@ -7,7 +7,7 @@ import morganMiddleware, { setRequestLogUserId } from '../morgan'
 
 const mocks = vi.hoisted(() => ({ http: vi.fn() }))
 
-vi.mock(import('../logger'), () => ({ default: { http: mocks.http } }))
+vi.mock('../logger', () => ({ default: { http: mocks.http } }))
 
 const deeplyNested = (depth: number) => '['.repeat(depth) + ']'.repeat(depth)
 

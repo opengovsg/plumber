@@ -41,11 +41,11 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock(import('@/helpers/metrics'), () => ({
+vi.mock('@/helpers/metrics', () => ({
   incrementMetric: mocks.incrementMetric,
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -57,11 +57,11 @@ vi.mock(import('@/models/step'), () => ({
   },
 }))
 
-vi.mock(import('@/services/helpers/should-trigger-proceed'), () => ({
+vi.mock('@/services/helpers/should-trigger-proceed', () => ({
   shouldTriggerProceed: mocks.shouldTriggerProceed,
 }))
 
-vi.mock(import('@/models/execution'), () => ({
+vi.mock('@/models/execution', () => ({
   default: {
     query: vi.fn(() => ({
       insert: vi.fn(() => ({

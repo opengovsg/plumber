@@ -9,7 +9,7 @@ import {
   vi,
 } from 'vitest'
 
-vi.mock(import('../config'), () => ({
+vi.mock('../config', () => ({
   archivalConfig: {
     archiveDryRun: false,
     archiveRetentionDays: 90,
@@ -22,18 +22,18 @@ vi.mock(import('../config'), () => ({
   },
 }))
 
-vi.mock(import('../logger'))
+vi.mock('../logger')
 
-vi.mock(import('../s3-client'), () => ({
+vi.mock('../s3-client', () => ({
   archiveS3Client: {},
   putArchiveObject: vi
     .fn<(typeof import('../s3-client'))['putArchiveObject']>()
     .mockResolvedValue(undefined),
 }))
 
-vi.mock(import('../archive-execution'))
+vi.mock('../archive-execution')
 
-vi.mock(import('../db'), () => ({
+vi.mock('../db', () => ({
   archivalDb: vi.fn<(typeof import('../db'))['archivalDb']>(),
   archivalDbReader: vi.fn<(typeof import('../db'))['archivalDbReader']>(),
 }))

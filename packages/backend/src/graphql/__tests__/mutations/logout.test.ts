@@ -18,7 +18,7 @@ const STUB_CONTEXT = {
   },
 } as unknown as Context
 
-vi.mock(import('@/helpers/auth'), () => ({
+vi.mock('@/helpers/auth', () => ({
   getParsedAuthCookie: mocks.getParsedAuthCookie,
   invalidateAuthCookie: mocks.invalidateAuthCookie,
   deleteAuthCookie: mocks.deleteAuthCookie,

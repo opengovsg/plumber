@@ -6,15 +6,15 @@ const mocks = vi.hoisted(() => ({
   loggerError: vi.fn(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: { error: mocks.loggerError },
 }))
 
-vi.mock(import('@/helpers/s3'), () => ({
+vi.mock('@/helpers/s3', () => ({
   COMMON_S3_MOCK_FOLDER_PREFIX: 'mock/',
 }))
 
-vi.mock(import('../../common/webhook-settings'), async (importOriginal) => ({
+vi.mock('../../common/webhook-settings', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getFormDetailsFromGlobalVariable: mocks.getFormDetailsFromGlobalVariable,
 }))

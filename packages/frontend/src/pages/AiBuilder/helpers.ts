@@ -360,13 +360,11 @@ export const extractTextContent = (msg: CustomUIMessage): string =>
 // silent stretches — otherwise already-streamed markdown just freezes while a
 // tool runs server-side.
 export const isSilentStreamPhase = (msg: CustomUIMessage | undefined) => {
-  const parts = msg?.parts
+  const lastPart = msg?.parts?.at(-1)
 
-  if (!parts?.length) {
+  if (!lastPart) {
     return true
   }
-
-  const lastPart = parts.at(-1)
 
   return lastPart.type !== 'text' || lastPart.text.trim().length === 0
 }

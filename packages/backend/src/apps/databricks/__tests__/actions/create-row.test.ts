@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   endSession: vi.fn(),
 }))
 
-vi.mock(import('../../auth/create-client'), () => ({
+vi.mock('../../auth/create-client', () => ({
   createSession: mocks.createSession,
 }))
 

@@ -28,7 +28,7 @@ const mocks = vi.hoisted(() => ({
     undefined as unknown as (typeof import('../../common/workbook-helpers/tables'))['constructMsGraphValuesArrayForRowWrite'],
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.loggerError,
     info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
@@ -36,13 +36,13 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-vi.mock(import('../../common/workbook-session'), () => ({
+vi.mock('../../common/workbook-session', () => ({
   default: {
     acquire: mocks.acquire,
   },
 }))
 
-vi.mock(import('../../common/file-privacy'), () => ({
+vi.mock('../../common/file-privacy', () => ({
   validateCanAccessFile: mocks.validateCanAccessFile,
 }))
 
@@ -52,30 +52,27 @@ vi.mock('../../common/flow-shared-files', () => ({
 
 // runBatch passes auth data (via parseAuthData) to validateCanAccessFile.
 // Both are mocked here, so the stub `$`'s auth need not be real.
-vi.mock(import('../../common/auth-data'), () => ({
+vi.mock('../../common/auth-data', () => ({
   parseAuthData: mocks.parseAuthData,
 }))
 
-vi.mock(
-  import('../../common/workbook-helpers/tables'),
-  async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../../common/workbook-helpers/tables')
-      >()
+vi.mock('../../common/workbook-helpers/tables', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('../../common/workbook-helpers/tables')
+    >()
 
-    mocks.realConstructRow = actual.constructMsGraphValuesArrayForRowWrite
+  mocks.realConstructRow = actual.constructMsGraphValuesArrayForRowWrite
 
-    return {
-      ...actual,
-      constructMsGraphValuesArrayForRowWrite: mocks.constructRow,
-    }
-  },
-)
+  return {
+    ...actual,
+    constructMsGraphValuesArrayForRowWrite: mocks.constructRow,
+  }
+})
 
 // Keep this a true unit test: the test-run rate-limit guard constructs a real
 // Redis-backed rate limiter at import time, so stub the whole module out.
-vi.mock(import('../../FOR_RELEASE_PERIOD_ONLY'), () => ({
+vi.mock('../../FOR_RELEASE_PERIOD_ONLY', () => ({
   RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024:
     vi.fn<(userEmail: string, $?: IGlobalVariable) => Promise<undefined>>(),
 }))

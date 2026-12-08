@@ -16,11 +16,11 @@ const mocks = vi.hoisted(() => ({
   globalVariable: vi.fn().mockResolvedValue({}),
 }))
 
-vi.mock(import('@/helpers/global-variable'), () => ({
+vi.mock('@/helpers/global-variable', () => ({
   default: mocks.globalVariable,
 }))
 
-vi.mock(import('@/apps'), () => ({
+vi.mock('@/apps', () => ({
   default: {
     formsg: {
       key: 'formsg',

@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.logError,
   },

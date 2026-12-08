@@ -102,7 +102,13 @@ const updateStepPositions: NonNullable<
     // e.g., non grouped steps, or actions within an if-then branch
     // validate that the step positions are not out of bounds
     const minPosition = stepsFromParams[0].position
-    const maxPosition = stepsFromParams.at(-1).position
+    const lastStepFromParams = stepsFromParams.at(-1)
+
+    if (!lastStepFromParams) {
+      throw new BadUserInputError('Failed to update: steps were not found')
+    }
+
+    const maxPosition = lastStepFromParams.position
 
     if (
       stepPositions.some((obj) => obj.position > maxPosition) ||

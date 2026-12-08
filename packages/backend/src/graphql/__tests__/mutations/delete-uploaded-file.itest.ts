@@ -40,7 +40,7 @@ const mocks = vi.hoisted(() => ({
   PutObjectCommand: vi.fn().mockImplementation((input) => ({ input })),
 }))
 
-vi.mock(import('@aws-sdk/client-s3'), () => ({
+vi.mock('@aws-sdk/client-s3', () => ({
   S3Client: class {
     send = mocks.s3Client.send
   },

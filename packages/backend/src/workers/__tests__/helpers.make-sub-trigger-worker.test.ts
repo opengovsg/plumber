@@ -23,28 +23,28 @@ const mocks = vi.hoisted(() => ({
   flow: { id: 'flow-id', active: true },
 }))
 
-vi.mock(import('@taskforcesh/bullmq-pro'), async (importActual) => ({
+vi.mock('@taskforcesh/bullmq-pro', async (importActual) => ({
   ...(await importActual<typeof import('@taskforcesh/bullmq-pro')>()),
   WorkerPro: mocks.workerConstructor,
 }))
 
-vi.mock(import('@/config/redis'), async (importActual) => ({
+vi.mock('@/config/redis', async (importActual) => ({
   ...(await importActual<typeof import('@/config/redis')>()),
   createRedisClient: vi.fn(() => 'mock redis client'),
 }))
 
-vi.mock(import('@/helpers/tracer'), () => ({
+vi.mock('@/helpers/tracer', () => ({
   default: {
     wrap: mocks.tracerWrap,
     scope: () => ({ active: (): null => null }),
   },
 }))
 
-vi.mock(import('@/helpers/global-variable'), () => ({
+vi.mock('@/helpers/global-variable', () => ({
   default: mocks.globalVariable,
 }))
 
-vi.mock(import('@/models/step'), () => {
+vi.mock('@/models/step', () => {
   const step = {
     id: 'step-id',
     getApp: vi.fn<() => Promise<{ key: string }>>(async () => ({
@@ -63,7 +63,7 @@ vi.mock(import('@/models/step'), () => {
   }
 })
 
-vi.mock(import('@/models/flow'), () => {
+vi.mock('@/models/flow', () => {
   const flowQuery = {
     findById: () => flowQuery,
     withGraphJoined: () => flowQuery,
@@ -74,7 +74,7 @@ vi.mock(import('@/models/flow'), () => {
   return { default: { query: () => flowQuery } }
 })
 
-vi.mock(import('@/models/execution'), () => ({
+vi.mock('@/models/execution', () => ({
   default: {
     query: () => ({
       findById: () => ({
@@ -84,21 +84,21 @@ vi.mock(import('@/models/execution'), () => ({
   },
 }))
 
-vi.mock(import('@/models/execution-step'), () => ({ default: {} }))
+vi.mock('@/models/execution-step', () => ({ default: {} }))
 
-vi.mock(import('@/queues/action'), () => ({
+vi.mock('@/queues/action', () => ({
   enqueueActionJob:
     vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
 }))
 
-vi.mock(import('../helpers/worker-event-handlers'), () => ({
+vi.mock('../helpers/worker-event-handlers', () => ({
   registerWorkerEventHandlers:
     vi.fn<
       (typeof import('../helpers/worker-event-handlers'))['registerWorkerEventHandlers']
     >(),
 }))
 
-vi.mock(import('../helpers/record-late-scheduled-start'), () => ({
+vi.mock('../helpers/record-late-scheduled-start', () => ({
   recordLateScheduledStart: mocks.recordLateScheduledStart,
 }))
 

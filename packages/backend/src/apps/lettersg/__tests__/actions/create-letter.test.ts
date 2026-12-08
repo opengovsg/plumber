@@ -30,7 +30,7 @@ const mocks = vi.hoisted(() => ({
   downloadAndStoreAttachmentInS3: vi.fn(() => MOCK_S3_ATTACHMENT_KEY),
 }))
 
-vi.mock(import('../../helpers/attachment'), () => ({
+vi.mock('../../helpers/attachment', () => ({
   downloadAndStoreAttachmentInS3: mocks.downloadAndStoreAttachmentInS3,
 }))
 

@@ -10,16 +10,16 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: { error: mocks.logError },
 }))
 
-vi.mock(import('@/helpers/pair'), () => ({
+vi.mock('@/helpers/pair', () => ({
   model: {},
   structuredOutputProviderOptions: {},
 }))
 
-vi.mock(import('ai'), async (importOriginal) => ({
+vi.mock('ai', async (importOriginal) => ({
   ...(await importOriginal<typeof import('ai')>()),
   generateObject: mocks.generateObject,
 }))

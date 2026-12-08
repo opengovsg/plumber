@@ -16,17 +16,17 @@ import {
 
 import ChooseConnectionSubstep from './index'
 
-vi.mock(import('@/contexts/Editor'), async () => {
+vi.mock('@/contexts/Editor', async () => {
   const { createContext } = await import('react')
 
   return { EditorContext: createContext({}) }
 })
 
-vi.mock(import('@/hooks/useAuthentication'), () => ({
+vi.mock('@/hooks/useAuthentication', () => ({
   default: () => ({ currentUser: { email: 'owner@example.com' } }),
 }))
 
-vi.mock(import('@apollo/client'), async (importOriginal) => ({
+vi.mock('@apollo/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@apollo/client')>()),
   useQuery: () => ({
     loading: false,

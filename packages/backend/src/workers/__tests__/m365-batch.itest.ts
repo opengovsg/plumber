@@ -67,17 +67,17 @@ const mocks = vi.hoisted(() => ({
   // fallback value, so every job still routes to the batch queue for real.
 }))
 
-vi.mock(import('@/apps/m365-excel/common/workbook-session'), () => ({
+vi.mock('@/apps/m365-excel/common/workbook-session', () => ({
   default: {
     acquire: mocks.acquire,
   },
 }))
 
-vi.mock(import('@/apps/m365-excel/common/file-lock'), () => ({
+vi.mock('@/apps/m365-excel/common/file-lock', () => ({
   getLockKey: mocks.getLockKey,
 }))
 
-vi.mock(import('@/apps/m365-excel/common/file-privacy'), () => ({
+vi.mock('@/apps/m365-excel/common/file-privacy', () => ({
   validateCanAccessFile: mocks.validateCanAccessFile,
 }))
 
@@ -90,7 +90,7 @@ vi.mock('@/apps/m365-excel/common/flow-shared-files', () => ({
 // from `$`. The test flows have no real m365 connection, so the real
 // parseAuthData would report it missing; stub it to a dummy
 // (validateCanAccessFile is mocked above, so the value is never actually used).
-vi.mock(import('@/apps/m365-excel/common/auth-data'), () => ({
+vi.mock('@/apps/m365-excel/common/auth-data', () => ({
   parseAuthData: () => ({
     status: 'ok',
     data: { tenantKey: 'itest-tenant', folderId: 'ITEST-FOLDER' },
@@ -101,7 +101,7 @@ vi.mock(import('@/apps/m365-excel/common/auth-data'), () => ({
 // afterEach cannot wipe them and break tracing in the next test.
 // The worker's `failed` handler sends an error email on permanent failure; we
 // only care that it marks the execution failed, so stub the email out.
-vi.mock(import('@/helpers/generate-error-email'), () => ({
+vi.mock('@/helpers/generate-error-email', () => ({
   isErrorEmailAlreadySent: vi.fn(async () => false),
   sendErrorEmail: vi.fn(async () => ({})),
 }))

@@ -7,13 +7,13 @@ const mocks = vi.hoisted(() => ({
   config: { appEnv: 'prod', isDev: false },
 }))
 
-vi.mock(import('@/config/app'), () => ({ default: mocks.config }))
+vi.mock('@/config/app', () => ({ default: mocks.config }))
 
-vi.mock(import('@/helpers/ai/posthog-client'), () => ({
+vi.mock('@/helpers/ai/posthog-client', () => ({
   posthogClient: { capture: mocks.capture, flush: mocks.flush },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({ default: { warn: mocks.warn } }))
+vi.mock('@/helpers/logger', () => ({ default: { warn: mocks.warn } }))
 
 import { captureServerEvent, flushServerEvents } from '../server-events'
 

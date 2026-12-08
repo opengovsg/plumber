@@ -15,7 +15,7 @@ import type Context from '@/types/express/context'
 
 import { generateMockContext } from './tiles/table.mock'
 
-vi.mock(import('@/helpers/server-events'), () => ({
+vi.mock('@/helpers/server-events', () => ({
   captureServerEvent:
     vi.fn<(typeof import('@/helpers/server-events'))['captureServerEvent']>(),
 }))

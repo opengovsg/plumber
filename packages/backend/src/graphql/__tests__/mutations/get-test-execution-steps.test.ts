@@ -37,7 +37,7 @@ const context = {
   },
 } as unknown as Context
 
-vi.mock(import('@/helpers/get-test-execution-steps'), () => ({
+vi.mock('@/helpers/get-test-execution-steps', () => ({
   getTestExecutionSteps: vi.fn(() => [
     {
       isFailed: false,

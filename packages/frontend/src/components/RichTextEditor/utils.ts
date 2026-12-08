@@ -163,7 +163,7 @@ const constructVariableElement = (
   const idComponents = id.split('.')
   const varInfoForNode = varInfo.get(`{{${id}}}`)
   const value = varInfoForNode?.testRunValue || ''
-  const label = varInfoForNode?.label || idComponents.at(-1)
+  const label = varInfoForNode?.label || (idComponents.at(-1) ?? '')
   // Check if this is a table variable (has hex modifier)
   const isTableVariable = new RegExp(`\\|${HEX_MODIFIER_PATTERN}$`).test(id)
 
@@ -386,7 +386,7 @@ export const singleLineEditorScroll = (editor: Editor) => {
       ] as HTMLElement[]
 
       if (variables.length > 0) {
-        targetVariable = variables.at(-1)
+        targetVariable = variables.at(-1) ?? null
       }
     }
 
@@ -427,7 +427,7 @@ export const findClosestVariableNode = (
   // Fallback: last variable in the container
   const variables = container.querySelectorAll('.node-variable')
 
-  return variables.length > 0 ? (variables.at(-1) as HTMLElement) : null
+  return variables.item(variables.length - 1) as HTMLElement | null
 }
 
 export const scrollVariableIntoView = (

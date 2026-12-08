@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock(import('@/config/app'), () => ({
+vi.mock('@/config/app', () => ({
   default: {
     sessionSecretKey: 'test-secret-key',
   },

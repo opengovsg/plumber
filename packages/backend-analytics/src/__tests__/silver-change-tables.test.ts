@@ -18,7 +18,7 @@ import {
 } from '../silver-change-tables'
 import type { SilverChangeTable } from '../silver-change-tables'
 
-vi.mock(import('../logger'))
+vi.mock('../logger')
 
 let dir: string | undefined
 

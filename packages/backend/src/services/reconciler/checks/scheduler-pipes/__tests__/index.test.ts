@@ -32,26 +32,26 @@ const mocks = vi.hoisted(() => ({
   logWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
-vi.mock(import('../fetch-published-scheduled-pipes'), () => ({
+vi.mock('../fetch-published-scheduled-pipes', () => ({
   fetchPublishedScheduledPipes: mocks.fetchPublishedScheduledPipes,
 }))
 
-vi.mock(import('../fetch-latest-execution-times'), () => ({
+vi.mock('../fetch-latest-execution-times', () => ({
   fetchLatestExecutionTimes: mocks.fetchLatestExecutionTimes,
 }))
 
 // The real module connects to Redis on import.
-vi.mock(import('@/helpers/redis-app-data'), () => ({
+vi.mock('@/helpers/redis-app-data', () => ({
   makeRedisAppDataKey: (app: string, key: string) => `${app}:${key}`,
 }))
 
-vi.mock(import('@/helpers/tracer'), () => ({
+vi.mock('@/helpers/tracer', () => ({
   default: {
     dogstatsd: { gauge: mocks.gauge, increment: mocks.increment },
   },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     info: mocks.logInfo,
     warn: mocks.logWarn,

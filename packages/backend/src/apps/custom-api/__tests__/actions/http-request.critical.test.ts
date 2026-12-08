@@ -21,15 +21,15 @@ const mocks = vi.hoisted(() => ({
   httpRequest: vi.fn(),
 }))
 
-vi.mock(import('../../common/ip-resolver'), () => ({
+vi.mock('../../common/ip-resolver', () => ({
   safeAxiosLookup: vi.fn(),
 }))
 
-vi.mock(import('../../common/add-interceptors'), () => ({
+vi.mock('../../common/add-interceptors', () => ({
   default: vi.fn<(typeof import('../../common/add-interceptors'))['default']>(),
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: () => ({
       findById: () => ({

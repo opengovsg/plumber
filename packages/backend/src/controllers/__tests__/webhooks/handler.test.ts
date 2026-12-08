@@ -45,7 +45,7 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock(import('@/helpers/tracer'), () => ({
+vi.mock('@/helpers/tracer', () => ({
   default: {
     scope: vi.fn(() => ({
       active: vi.fn(),
@@ -53,7 +53,7 @@ vi.mock(import('@/helpers/tracer'), () => ({
   },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
     warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
@@ -61,7 +61,7 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-vi.mock(import('@/models/flow'), () => ({
+vi.mock('@/models/flow', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({ withGraphJoined: () => mocks.flow })),
@@ -69,15 +69,15 @@ vi.mock(import('@/models/flow'), () => ({
   },
 }))
 
-vi.mock(import('@/services/trigger'), () => ({
+vi.mock('@/services/trigger', () => ({
   processTrigger: mocks.processTrigger,
 }))
 
-vi.mock(import('@/queues/action'), () => ({
+vi.mock('@/queues/action', () => ({
   enqueueActionJob: mocks.enqueueActionJob,
 }))
 
-vi.mock(import('rate-limiter-flexible'), async () => ({
+vi.mock('rate-limiter-flexible', async () => ({
   RateLimiterRes: mocks.rateLimiterRes,
   // Mocking constructor; cannot use arrow functions
   RateLimiterRedis: class {

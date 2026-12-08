@@ -32,7 +32,7 @@ const getLimitAndOffset = (page: number) => ({
   offset: (page - 1) * RESULTS_PER_PAGE,
 })
 
-interface ExecutionsForFlowParams {
+interface ExecutionsForFlowParams extends Record<string, string | undefined> {
   flowId: string
 }
 

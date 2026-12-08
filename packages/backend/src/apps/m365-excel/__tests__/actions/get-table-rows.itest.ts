@@ -32,7 +32,7 @@ const getColumnObject = (columnName: string) => ({
 
 const getTopNTableRows = vi.fn<typeof getTopNTableRowsModule.default>()
 
-describe(getTableRowsAction, () => {
+describe('getTableRowsAction', () => {
   // Test globals
   let context: Context
   let $: IGlobalVariable

@@ -20,7 +20,7 @@ const stepPatchMocks = vi.hoisted(() => ({
   deleteCalls: [] as string[],
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: () => ({
       findById: (id: string) => ({

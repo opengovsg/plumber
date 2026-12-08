@@ -22,11 +22,11 @@ import {
 } from '../export-silver-tables'
 import logger from '../logger'
 import type { SilverChangeTable } from '../silver-change-tables'
-import type { SilverTable } from '../silver-table'
+import type { SilverRow, SilverTable } from '../silver-table'
 
-vi.mock(import('../logger'))
+vi.mock('../logger')
 
-interface TestRow {
+interface TestRow extends SilverRow {
   id: string
   created_at: Date
 }

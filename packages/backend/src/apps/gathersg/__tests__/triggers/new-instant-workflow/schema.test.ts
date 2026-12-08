@@ -3,7 +3,7 @@ import type { ZodIssue, ZodSafeParseError } from 'zod'
 
 import { encryptionKeySchema } from '../../../triggers/new-instant-workflow/schema'
 
-describe(encryptionKeySchema, () => {
+describe('encryptionKeySchema', () => {
   it('accepts a valid key', () => {
     const valid = 'Abcdefghij1$'
     const parsed = encryptionKeySchema.safeParse(valid)

@@ -7,7 +7,7 @@ import { TEST_STEP_MAX_COLUMNS } from '../../common/constants'
 import getTopNTableRows from '../../common/get-top-n-table-rows'
 
 // Mock the getTopNTableRows function
-vi.mock(import('../../common/get-top-n-table-rows'))
+vi.mock('../../common/get-top-n-table-rows')
 
 describe(getTableRowImpl, () => {
   const mockSession = {} as any

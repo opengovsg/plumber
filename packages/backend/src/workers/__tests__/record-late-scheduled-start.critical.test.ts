@@ -54,31 +54,31 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock(import('@/queues/action'), () => ({
+vi.mock('@/queues/action', () => ({
   enqueueActionJob: mocks.enqueueActionJob,
   getActionJob: mocks.getActionJob,
   makeActionJobId: (queueName: string, jobId: string) =>
     `${queueName}:${jobId}`,
 }))
 
-vi.mock(import('@/helpers/redis-app-data'), () => ({
+vi.mock('@/helpers/redis-app-data', () => ({
   redisAppDataClient: { set: mocks.redisSet },
   makeRedisAppDataKey: (app: string, key: string) => `${app}:${key}`,
 }))
 
-vi.mock(import('@/helpers/metrics'), () => ({
+vi.mock('@/helpers/metrics', () => ({
   incrementMetric: mocks.incrementMetric,
 }))
 
-vi.mock(import('@/models/execution'), () => ({
+vi.mock('@/models/execution', () => ({
   default: { query: () => mocks.queryResolving([{ id: 'execution-1' }]) },
 }))
 
-vi.mock(import('@/models/execution-step'), () => ({
+vi.mock('@/models/execution-step', () => ({
   default: { query: mocks.executionStepQuery },
 }))
 
-vi.mock(import('@/helpers/delay-as-milliseconds'), () => ({
+vi.mock('@/helpers/delay-as-milliseconds', () => ({
   default: mocks.delayAsMilliseconds,
 }))
 

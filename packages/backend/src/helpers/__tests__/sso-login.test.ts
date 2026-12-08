@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 const TEST_SECRET = 'sample-app-secret-key'
 
-vi.mock(import('@/config/app'), () => ({
+vi.mock('@/config/app', () => ({
   default: {
     sessionSecretKey: TEST_SECRET,
     isDev: false,

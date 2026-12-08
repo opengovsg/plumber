@@ -26,7 +26,7 @@ import {
 import { MUTATION_LOG_QUERY } from '../fetch-mutation-lines'
 import type { MutationLogRow } from '../parse-mutation-line'
 
-vi.mock(import('../../logger'))
+vi.mock('../../logger')
 
 let dir: string | undefined
 

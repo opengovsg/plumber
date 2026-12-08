@@ -39,7 +39,7 @@ const mocks = vi.hoisted(() => ({
   loggerError: vi.fn<(typeof import('../logger'))['default']['error']>(),
 }))
 
-vi.mock(import('@/models/user'), () => ({
+vi.mock('@/models/user', () => ({
   default: {
     query: vi.fn(() => ({
       where: mocks.whereUser,
@@ -51,13 +51,13 @@ vi.mock(import('@/models/user'), () => ({
   },
 }))
 
-vi.mock(import('axios'), () => ({
+vi.mock('axios', () => ({
   default: {
     post: vi.fn<(typeof import('axios'))['default']['post']>(),
   },
 }))
 
-vi.mock(import('@/config/app'), () => ({
+vi.mock('@/config/app', () => ({
   default: {
     isProd: false,
     onboardingEmailWebhookUrl: 'https://test-webhook.com',
@@ -66,7 +66,7 @@ vi.mock(import('@/config/app'), () => ({
   },
 }))
 
-vi.mock(import('@/config/redis'), () => ({
+vi.mock('@/config/redis', () => ({
   createRedisClient: mocks.createRedisClient.mockReturnValue({
     exists: mocks.redisExists,
     set: mocks.redisSet,
@@ -76,14 +76,14 @@ vi.mock(import('@/config/redis'), () => ({
   },
 }))
 
-vi.mock(import('../logger'), () => ({
+vi.mock('../logger', () => ({
   default: {
     info: vi.fn<(typeof import('../logger'))['default']['info']>(),
     error: mocks.loggerError,
   },
 }))
 
-vi.mock(import('../launch-darkly'), () => ({
+vi.mock('../launch-darkly', () => ({
   getLdFlagValue:
     vi.fn<(typeof import('../launch-darkly'))['getLdFlagValue']>(),
 }))

@@ -69,7 +69,7 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -79,7 +79,7 @@ vi.mock(import('@/models/step'), () => ({
   },
 }))
 
-vi.mock(import('@/models/flow'), () => ({
+vi.mock('@/models/flow', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -93,7 +93,7 @@ vi.mock(import('@/models/flow'), () => ({
   },
 }))
 
-vi.mock(import('@/models/execution'), () => ({
+vi.mock('@/models/execution', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -103,7 +103,7 @@ vi.mock(import('@/models/execution'), () => ({
   },
 }))
 
-vi.mock(import('@/models/execution-step'), () => {
+vi.mock('@/models/execution-step', () => {
   const chainable: Record<string, unknown> = {}
   chainable.where = vi.fn(() => chainable)
   chainable.then = (onFulfilled: (value: unknown[]) => unknown) =>
@@ -116,7 +116,7 @@ vi.mock(import('@/models/execution-step'), () => {
   }
 })
 
-vi.mock(import('@/helpers/compute-for-each-parameters'), () => ({
+vi.mock('@/helpers/compute-for-each-parameters', () => ({
   getStepContext: vi.fn(() => ({
     forEachStepPosition: -1,
     stepPositions: [],
@@ -125,28 +125,28 @@ vi.mock(import('@/helpers/compute-for-each-parameters'), () => ({
   })),
 }))
 
-vi.mock(import('@/helpers/compute-parameters'), () => ({
+vi.mock('@/helpers/compute-parameters', () => ({
   default: vi.fn(() => ({})),
 }))
 
-vi.mock(import('@/helpers/global-variable'), () => ({
+vi.mock('@/helpers/global-variable', () => ({
   default: mocks.globalVariable,
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }))
 
-vi.mock(import('@/services/helpers/get-for-each-metadata'), () => ({
+vi.mock('@/services/helpers/get-for-each-metadata', () => ({
   default: vi.fn(),
 }))
 
-vi.mock(import('@/queues/action'), () => ({
+vi.mock('@/queues/action', () => ({
   enqueueActionJob:
     vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
 }))
 
-vi.mock(import('@/helpers/distributed-lock'), () => ({
+vi.mock('@/helpers/distributed-lock', () => ({
   withLock: vi.fn(
     (
       lockKey: string,

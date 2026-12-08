@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   logWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
     warn: mocks.logWarn,
@@ -26,7 +26,7 @@ vi.mock(import('@/helpers/logger'), () => ({
 }))
 
 // The real module connects to Redis on import.
-vi.mock(import('@/helpers/redis-app-data'), () => ({
+vi.mock('@/helpers/redis-app-data', () => ({
   makeRedisAppDataKey: (app: string, key: string) => `${app}:${key}`,
 }))
 

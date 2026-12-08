@@ -2,11 +2,11 @@ import { ValidationError } from 'objection'
 import { describe, expect, it, vi } from 'vitest'
 import type { z } from 'zod/v4'
 
-vi.mock(import('@/services/mcp/apps'), () => ({
+vi.mock('@/services/mcp/apps', () => ({
   listAppsService: vi.fn().mockReturnValue([]),
 }))
 
-vi.mock(import('@/services/mcp/list-columns'), () => ({
+vi.mock('@/services/mcp/list-columns', () => ({
   listColumnsService: vi.fn().mockResolvedValue({
     columns: [],
     alreadyConfigured: [],
@@ -14,7 +14,7 @@ vi.mock(import('@/services/mcp/list-columns'), () => ({
   }),
 }))
 
-vi.mock(import('@/services/mcp/create-tile'), () => ({
+vi.mock('@/services/mcp/create-tile', () => ({
   createTileService: vi
     .fn<(typeof import('@/services/mcp/create-tile'))['createTileService']>()
     .mockResolvedValue({
@@ -24,7 +24,7 @@ vi.mock(import('@/services/mcp/create-tile'), () => ({
     }),
 }))
 
-vi.mock(import('@/services/mcp/add-tile-columns'), () => ({
+vi.mock('@/services/mcp/add-tile-columns', () => ({
   addTileColumnsService: vi
     .fn<
       (typeof import('@/services/mcp/add-tile-columns'))['addTileColumnsService']
@@ -37,46 +37,43 @@ vi.mock(import('@/services/mcp/add-tile-columns'), () => ({
     }),
 }))
 
-vi.mock(
-  import('@/services/mcp/create-flow-with-steps'),
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import('@/services/mcp/create-flow-with-steps')
-    >()),
-    createFlowWithStepsService: vi
-      .fn()
-      .mockResolvedValue({ id: 'f1', name: 'My Pipe', steps: [] }),
-  }),
-)
+vi.mock('@/services/mcp/create-flow-with-steps', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/services/mcp/create-flow-with-steps')
+  >()),
+  createFlowWithStepsService: vi
+    .fn()
+    .mockResolvedValue({ id: 'f1', name: 'My Pipe', steps: [] }),
+}))
 
-vi.mock(import('@/services/mcp/update-step-parameters'), () => ({
+vi.mock('@/services/mcp/update-step-parameters', () => ({
   updateStepParametersService: vi
     .fn()
     .mockResolvedValue({ step: { id: 's1', parameters: {} } }),
 }))
 
-vi.mock(import('@/services/mcp/create-step'), () => ({
+vi.mock('@/services/mcp/create-step', () => ({
   createStepService: vi.fn().mockResolvedValue({ id: 's2', appKey: 'slack' }),
 }))
 
-vi.mock(import('@/services/mcp/get-flow'), () => ({
+vi.mock('@/services/mcp/get-flow', () => ({
   getFlowService: vi
     .fn<(typeof import('@/services/mcp/get-flow'))['getFlowService']>()
     .mockResolvedValue({ id: 'f1', name: 'My Pipe', active: false, steps: [] }),
 }))
 
-vi.mock(import('@/services/mcp/delete-step'), () => ({
+vi.mock('@/services/mcp/delete-step', () => ({
   deleteStepService: vi.fn().mockResolvedValue({ id: 'f1', steps: [] }),
 }))
 
-vi.mock(import('@/services/mcp/execute-step'), () => ({
+vi.mock('@/services/mcp/execute-step', () => ({
   executeStepService:
     vi.fn<
       (typeof import('@/services/mcp/execute-step'))['executeStepService']
     >(),
 }))
 
-vi.mock(import('@/services/mcp/get-form-schema'), () => ({
+vi.mock('@/services/mcp/get-form-schema', () => ({
   getFormSchemaService: vi
     .fn<
       (typeof import('@/services/mcp/get-form-schema'))['getFormSchemaService']
@@ -92,13 +89,13 @@ vi.mock(import('@/services/mcp/get-form-schema'), () => ({
     }),
 }))
 
-vi.mock(import('@/services/mcp/register-connection'), () => ({
+vi.mock('@/services/mcp/register-connection', () => ({
   registerConnectionService: vi
     .fn()
     .mockResolvedValue({ connectionRegistered: true }),
 }))
 
-vi.mock(import('@/services/mcp/unpublish-pipe'), () => ({
+vi.mock('@/services/mcp/unpublish-pipe', () => ({
   unpublishPipeService: vi
     .fn<
       (typeof import('@/services/mcp/unpublish-pipe'))['unpublishPipeService']
@@ -109,7 +106,7 @@ vi.mock(import('@/services/mcp/unpublish-pipe'), () => ({
     }),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     http: vi.fn<(typeof import('@/helpers/logger'))['default']['http']>(),
     warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),

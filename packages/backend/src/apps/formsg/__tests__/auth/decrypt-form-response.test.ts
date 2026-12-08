@@ -63,7 +63,7 @@ const mocks = vi.hoisted(() => {
 })
 
 // mock logger
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.consoleError,
     warn: mocks.consoleWarn,
@@ -72,17 +72,17 @@ vi.mock(import('@/helpers/logger'), () => ({
 }))
 
 // mock email suppression model
-vi.mock(import('@/models/email-suppression-entry'), () => ({
+vi.mock('@/models/email-suppression-entry', () => ({
   default: {
     whitelistEmails: mocks.whitelistEmails,
   },
 }))
 
-vi.mock(import('../../auth/helpers/store-attachment-in-s3'), () => ({
+vi.mock('../../auth/helpers/store-attachment-in-s3', () => ({
   default: mocks.storeAttachmentInS3,
 }))
 
-vi.mock(import('../../common/form-env'), () => ({
+vi.mock('../../common/form-env', () => ({
   getSdk: mocks.getSdk,
   parseFormEnv: mocks.parseFormEnv,
 }))

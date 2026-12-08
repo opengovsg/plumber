@@ -28,13 +28,13 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock(import('@/queues/trigger'), () => ({
+vi.mock('@/queues/trigger', () => ({
   default: {
     add: vi.fn<(typeof import('@/queues/trigger'))['default']['add']>(),
   },
 }))
 
-vi.mock(import('@/models/flow'), () => ({
+vi.mock('@/models/flow', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -44,7 +44,7 @@ vi.mock(import('@/models/flow'), () => ({
   },
 }))
 
-vi.mock(import('@/services/flow'), () => ({
+vi.mock('@/services/flow', () => ({
   processFlow: mocks.processFlow,
 }))
 

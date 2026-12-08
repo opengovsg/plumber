@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
     >(),
 }))
 
-vi.mock(import('../../common/workbook-session'), () => ({
+vi.mock('../../common/workbook-session', () => ({
   default: { acquire: mocks.acquire },
 }))
 

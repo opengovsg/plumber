@@ -4,7 +4,7 @@ import type { IGlobalVariable } from '@/../../types'
 
 import { getSdk, parseFormEnv, parseFormIdAsUrl } from '../../common/form-env'
 
-vi.mock(import('@opengovsg/formsg-sdk'), () => ({
+vi.mock('@opengovsg/formsg-sdk', () => ({
   default: vi.fn((opts) => opts.mode),
 }))
 

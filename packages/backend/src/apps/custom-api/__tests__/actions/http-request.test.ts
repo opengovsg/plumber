@@ -32,7 +32,7 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('../../common/add-interceptors'))['default']>(),
 }))
 
-vi.mock(import('../../common/ip-resolver'), () => {
+vi.mock('../../common/ip-resolver', () => {
   const originalModule = vi.importActual('../../common/ip-resolver')
 
   return {
@@ -41,11 +41,11 @@ vi.mock(import('../../common/ip-resolver'), () => {
   }
 })
 
-vi.mock(import('../../common/add-interceptors'), () => ({
+vi.mock('../../common/add-interceptors', () => ({
   default: mocks.addInterceptors,
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: () => ({
       findById: () => ({

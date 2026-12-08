@@ -30,28 +30,28 @@ const mocks = vi.hoisted(() => ({
     >(),
 }))
 
-vi.mock(import('../../common/workbook-session/redis'), () => ({
+vi.mock('../../common/workbook-session/redis', () => ({
   getSessionIdFromRedis: mocks.getSessionIdFromRedis,
   setSessionIdInRedis: mocks.setSessionIdInRedis,
   clearSessionIdFromRedis: mocks.clearSessionIdFromRedis,
 }))
 
-vi.mock(import('../../common/file-privacy'), () => ({
+vi.mock('../../common/file-privacy', () => ({
   validateCanAccessFile: mocks.validateCanAccessFile,
 }))
 
-vi.mock(import('../../common/flow-shared-files'), () => ({
+vi.mock('../../common/flow-shared-files', () => ({
   validateFileSharedWithFlow: mocks.validateFileSharedWithFlow,
 }))
 
-vi.mock(import('../../common/auth-data'), () => ({
+vi.mock('../../common/auth-data', () => ({
   extractAuthDataWithPlumberFolder: () => ({
     tenantKey: 'tenant',
     folderId: 'FOLDER',
   }),
 }))
 
-vi.mock(import('@/config/app-env-vars/m365'), () => ({
+vi.mock('@/config/app-env-vars/m365', () => ({
   getM365TenantInfo: () => ({ sharePointSiteId: 'site-id' }),
 }))
 

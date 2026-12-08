@@ -39,15 +39,15 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock(import('@/helpers/tracer'), () => ({ default: {} }))
+vi.mock('@/helpers/tracer', () => ({ default: {} }))
 
-vi.mock(import('@/config/orm'), () => ({}))
+vi.mock('@/config/orm', () => ({}))
 
-vi.mock(import('@/config/database'), () => ({
+vi.mock('@/config/database', () => ({
   client: { destroy: mocks.knexDestroy },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     info: mocks.logInfo,
     error: mocks.logError,
@@ -57,20 +57,20 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-vi.mock(import('@/services/reconciler/redis'), () => ({
+vi.mock('@/services/reconciler/redis', () => ({
   createReconcilerRedisClient: vi.fn(() => ({ quit: mocks.redisQuit })),
   logReconcilerRedisErrors: mocks.logReconcilerRedisErrors,
 }))
 
-vi.mock(import('@/helpers/redis-app-data'), () => ({
+vi.mock('@/helpers/redis-app-data', () => ({
   redisAppDataClient: { quit: mocks.appDataRedisQuit },
 }))
 
-vi.mock(import('@/services/reconciler/checks'), () => ({
+vi.mock('@/services/reconciler/checks', () => ({
   createReconcilerChecks: mocks.createReconcilerChecks,
 }))
 
-vi.mock(import('@/services/reconciler/run-checks'), () => ({
+vi.mock('@/services/reconciler/run-checks', () => ({
   runChecksOnce: mocks.runChecksOnce,
 }))
 

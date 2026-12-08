@@ -9,12 +9,12 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }))
 
-vi.mock(import('@/config/redis'), () => ({
+vi.mock('@/config/redis', () => ({
   REDIS_DB_INDEX: { JOBS: 0 },
   createRedisClient: mocks.createRedisClient,
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.logError,
     warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),

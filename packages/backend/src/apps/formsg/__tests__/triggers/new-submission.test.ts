@@ -49,7 +49,7 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.logError,
     warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
@@ -57,27 +57,27 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-vi.mock(import('../../triggers/new-submission/get-mock-data'), () => ({
+vi.mock('../../triggers/new-submission/get-mock-data', () => ({
   default: mocks.getMockData,
 }))
 
-vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
+vi.mock('../../triggers/new-submission/fetch-form-schema', () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
-vi.mock(import('../../triggers/new-submission/remove-mrf-steps'), () => ({
+vi.mock('../../triggers/new-submission/remove-mrf-steps', () => ({
   removeMrfSteps: mocks.removeMrfSteps,
 }))
 
-vi.mock(import('../../triggers/new-submission/create-mrf-steps'), () => ({
+vi.mock('../../triggers/new-submission/create-mrf-steps', () => ({
   createMrfSteps: mocks.createMrfSteps,
 }))
 
-vi.mock(import('../../triggers/new-submission/get-workflow-data'), () => ({
+vi.mock('../../triggers/new-submission/get-workflow-data', () => ({
   parseWorkflowData: mocks.parseWorkflowData,
 }))
 
-vi.mock(import('../../common/webhook-settings'), () => ({
+vi.mock('../../common/webhook-settings', () => ({
   registerWebhookUrl:
     vi.fn<
       (typeof import('../../common/webhook-settings'))['registerWebhookUrl']
@@ -89,7 +89,7 @@ vi.mock(import('../../common/webhook-settings'), () => ({
   getFormDetailsFromGlobalVariable: mocks.getFormDetailsFromGlobalVariable,
 }))
 
-vi.mock(import('../../../../models/step'), () => ({
+vi.mock('../../../../models/step', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({

@@ -14,7 +14,7 @@ const makeGlobal = (post: ReturnType<typeof vi.fn>): IGlobalVariable =>
     http: { post },
   }) as unknown as IGlobalVariable
 
-describe(caseIdentifierSchema, () => {
+describe('caseIdentifierSchema', () => {
   it('accepts a case uuid', () => {
     expect(caseIdentifierSchema.parse(MOCK_CASE_UUID)).toBe(MOCK_CASE_UUID)
   })

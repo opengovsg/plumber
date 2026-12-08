@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   ),
 }))
 
-vi.mock(import('../common/get-postman-env'), () => ({
+vi.mock('../common/get-postman-env', () => ({
   default: mocks.getPostmanEnv,
 }))
 

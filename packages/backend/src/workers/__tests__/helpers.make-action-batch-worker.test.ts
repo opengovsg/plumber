@@ -35,20 +35,20 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock(import('@/workers/helpers/record-late-scheduled-start'), () => ({
+vi.mock('@/workers/helpers/record-late-scheduled-start', () => ({
   recordLateScheduledStart: mocks.recordLateScheduledStart,
 }))
 
-vi.mock(import('@/queues/action'), () => ({
+vi.mock('@/queues/action', () => ({
   makeActionJobId: vi.fn<(queueName: string, bullMqJobId: string) => string>(),
 }))
 
-vi.mock(import('@taskforcesh/bullmq-pro'), () => ({
+vi.mock('@taskforcesh/bullmq-pro', () => ({
   WorkerPro: mocks.workerConstructor,
   UnrecoverableError: class UnrecoverableError extends Error {},
 }))
 
-vi.mock(import('node:process'), async () => {
+vi.mock('node:process', async () => {
   const process = await vi.importActual<typeof import('process')>('process')
 
   return {
@@ -59,12 +59,12 @@ vi.mock(import('node:process'), async () => {
   }
 })
 
-vi.mock(import('@/config/redis'), async (importActual) => ({
+vi.mock('@/config/redis', async (importActual) => ({
   ...(await importActual<typeof import('@/config/redis')>()),
   createRedisClient: vi.fn(() => 'mock redis client'),
 }))
 
-vi.mock(import('@/helpers/tracer'), () => ({
+vi.mock('@/helpers/tracer', () => ({
   default: {
     wrap: vi.fn<(typeof import('@/helpers/tracer'))['default']['wrap']>(
       (_name: string, processor: unknown) => processor,
@@ -73,20 +73,20 @@ vi.mock(import('@/helpers/tracer'), () => ({
   },
 }))
 
-vi.mock(import('@/services/action'), async (importActual) => ({
+vi.mock('@/services/action', async (importActual) => ({
   ...(await importActual<typeof import('@/services/action')>()),
   prepareActionExecution: mocks.prepareActionExecution,
 }))
 
-vi.mock(import('@/workers/helpers/handle-failed-job'), () => ({
+vi.mock('@/workers/helpers/handle-failed-job', () => ({
   handleFailedJob: mocks.handleFailedJob,
 }))
 
-vi.mock(import('@/apps'), () => ({
+vi.mock('@/apps', () => ({
   default: {},
 }))
 
-vi.mock(import('@/helpers/generate-error-email'), () => ({
+vi.mock('@/helpers/generate-error-email', () => ({
   isErrorEmailAlreadySent: vi.fn<(flowId: string) => Promise<boolean>>(),
   sendErrorEmail:
     vi.fn<

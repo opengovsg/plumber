@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   putObject: vi.fn<(typeof import('@/helpers/s3'))['putObject']>(),
 }))
 
-vi.mock(import('@/helpers/s3'), async (importOriginal) => {
+vi.mock('@/helpers/s3', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/helpers/s3')>()
 
   return {

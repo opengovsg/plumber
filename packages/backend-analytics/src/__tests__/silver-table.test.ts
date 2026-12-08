@@ -2,7 +2,7 @@ import { parquetMetadata, parquetReadObjects } from 'hyparquet'
 import { describe, expect, it } from 'vitest'
 
 import { buildSilverKey, encodeSilverTable } from '../silver-table'
-import type { SilverTable } from '../silver-table'
+import type { SilverRow, SilverTable } from '../silver-table'
 import { flowTransferTable } from '../tables/flow-transfer'
 import type { FlowTransferRow } from '../tables/flow-transfer'
 
@@ -72,7 +72,7 @@ describe(encodeSilverTable, () => {
   })
 
   it('writes integers, booleans and nulls', async () => {
-    interface MixedRow {
+    interface MixedRow extends SilverRow {
       id: string
       count: number | null
       flag: boolean | null

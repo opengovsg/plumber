@@ -18,11 +18,11 @@ const mocks = vi.hoisted(() => ({
     >(),
 }))
 
-vi.mock(import('@/workers/helpers/make-action-worker'), () => ({
+vi.mock('@/workers/helpers/make-action-worker', () => ({
   makeActionWorker: mocks.makeActionWorker,
 }))
 
-vi.mock(import('@/apps'), () => ({
+vi.mock('@/apps', () => ({
   default: {
     'app-without-queue-1': {},
     'app-without-queue-2': {},

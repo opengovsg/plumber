@@ -8,15 +8,15 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
-vi.mock(import('@/instrumentation'), () => ({
+vi.mock('@/instrumentation', () => ({
   shutdownTelemetry: mocks.shutdownTelemetry,
 }))
 
-vi.mock(import('@/helpers/server-events'), () => ({
+vi.mock('@/helpers/server-events', () => ({
   flushServerEvents: mocks.flushServerEvents,
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: { info: mocks.info, warn: mocks.warn, error: mocks.error },
 }))
 

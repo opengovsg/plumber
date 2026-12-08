@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   stepQueryWhere: vi.fn(),
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: () => ({
       where: mocks.stepQueryWhere,
@@ -13,7 +13,7 @@ vi.mock(import('@/models/step'), () => ({
   },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
     info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),

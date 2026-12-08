@@ -6,7 +6,7 @@ import {
 import type { ResultField } from '@aws-sdk/client-cloudwatch-logs'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock(import('../../logger'))
+vi.mock('../../logger')
 
 import {
   fetchMcpToolLines,

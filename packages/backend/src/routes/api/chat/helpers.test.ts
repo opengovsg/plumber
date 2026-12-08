@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   listConnectionsService: vi.fn(),
 }))
 
-vi.mock(import('@/services/mcp/list-connections'), () => ({
+vi.mock('@/services/mcp/list-connections', () => ({
   listConnectionsService: mocks.listConnectionsService,
 }))
 

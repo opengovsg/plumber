@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('@/helpers/auth'))['parseAdminToken']>(),
 }))
 
-vi.mock(import('@/helpers/auth'), () => ({
+vi.mock('@/helpers/auth', () => ({
   getAdminTokenUser: mocks.getAdminTokenUser,
   getLoggedInUser: mocks.getLoggedInUser,
   parseAdminToken: mocks.parseAdminToken,

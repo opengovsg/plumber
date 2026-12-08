@@ -20,11 +20,11 @@ const mocks = vi.hoisted(() => ({
     | undefined,
 }))
 
-vi.mock(import('@aws-sdk/client-sqs'), () => ({
+vi.mock('@aws-sdk/client-sqs', () => ({
   SQSClient: mocks.sqsClient,
 }))
 
-vi.mock(import('sqs-consumer'), () => ({
+vi.mock('sqs-consumer', () => ({
   Consumer: {
     create: mocks.consumerCreate.mockReturnValue({
       start: mocks.consumerStart,
@@ -35,18 +35,18 @@ vi.mock(import('sqs-consumer'), () => ({
   },
 }))
 
-vi.mock(import('@/helpers/process-ses-event'), () => ({
+vi.mock('@/helpers/process-ses-event', () => ({
   processSesEvent: mocks.processSesEvent,
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     info: mocks.loggerInfo,
     error: mocks.loggerError,
   },
 }))
 
-vi.mock(import('@/config/app'), () => ({
+vi.mock('@/config/app', () => ({
   default: {
     ses: {
       get sqsQueueUrl() {

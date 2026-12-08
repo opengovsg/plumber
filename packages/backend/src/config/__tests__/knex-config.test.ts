@@ -9,9 +9,9 @@ const { dotenvConfig, coreLoads } = vi.hoisted(() => ({
 }))
 
 // Otherwise dotenv would refill the secrets these tests unset from .env-example.
-vi.mock(import('dotenv'), () => ({ config: dotenvConfig }))
+vi.mock('dotenv', () => ({ config: dotenvConfig }))
 
-vi.mock(import('@/config/app/core'), async (importOriginal) => {
+vi.mock('@/config/app/core', async (importOriginal) => {
   coreLoads.count++
 
   return importOriginal()

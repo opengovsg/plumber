@@ -12,13 +12,13 @@ const mocks = vi.hoisted(() => ({
     >(),
 }))
 
-vi.mock(import('@/services/mcp/list-connections'), () => ({
+vi.mock('@/services/mcp/list-connections', () => ({
   listConnectionsService: mocks.listConnectionsService,
 }))
 
 // The route's auth guard lives beside the GraphQL context setter. Loading the
 // real setter pulls in the whole model layer and blows the first test's timeout.
-vi.mock(import('@/helpers/authentication'), () => ({
+vi.mock('@/helpers/authentication', () => ({
   setCurrentUserContext:
     vi.fn<
       (typeof import('@/helpers/authentication'))['setCurrentUserContext']

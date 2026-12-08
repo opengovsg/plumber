@@ -18,24 +18,24 @@ const mocks = vi.hoisted(() => ({
   loggerError: vi.fn(),
 }))
 
-vi.mock(import('@/helpers/redis-app-data'), () => ({
+vi.mock('@/helpers/redis-app-data', () => ({
   redisAppDataClient: { set: mocks.redisSet },
   makeRedisAppDataKey: (app: string, key: string) => `${app}:${key}`,
 }))
 
-vi.mock(import('@/helpers/metrics'), () => ({
+vi.mock('@/helpers/metrics', () => ({
   incrementMetric: mocks.incrementMetric,
 }))
 
-vi.mock(import('@/helpers/tracer'), () => ({
+vi.mock('@/helpers/tracer', () => ({
   default: { scope: () => ({ active: () => ({ setTag: mocks.setTag }) }) },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: { warn: mocks.loggerWarn, error: mocks.loggerError },
 }))
 
-vi.mock(import('@/queues/action'), () => ({
+vi.mock('@/queues/action', () => ({
   makeActionJobId: (queueName: string, jobId: string) =>
     `${queueName}:${jobId}`,
 }))

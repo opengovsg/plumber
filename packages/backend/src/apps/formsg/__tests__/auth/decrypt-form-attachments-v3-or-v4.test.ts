@@ -21,14 +21,14 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.consoleError,
     warn: mocks.consoleWarn,
   },
 }))
 
-vi.mock(import('axios'), () => ({
+vi.mock('axios', () => ({
   default: {
     get: mocks.axiosGet,
     isAxiosError: (error: unknown) =>

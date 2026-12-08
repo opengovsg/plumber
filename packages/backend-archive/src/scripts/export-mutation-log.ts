@@ -44,11 +44,17 @@ const main = async (): Promise<void> => {
   }
 
   const days = sgtDaysBetween(values.from, values.to ?? values.from)
+  const lastDay = days.at(-1)
+
+  if (!lastDay) {
+    throw new Error(USAGE)
+  }
+
   checkMutationLogBackfill({
     s3: values.s3,
     appEnv: archivalConfig.appEnv,
     logGroupOverride: values['log-group'],
-    lastDay: days.at(-1),
+    lastDay,
     yesterday: previousSgtDay(new Date()),
   })
 

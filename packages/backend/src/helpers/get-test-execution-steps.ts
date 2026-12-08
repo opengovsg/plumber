@@ -47,7 +47,10 @@ export const getTestExecutionSteps = async (
             `Bug: More than 1 execution step found for step ${curr.stepId}`,
           )
 
-          if (curr.createdAt > otherExecutionStep.createdAt) {
+          if (
+            otherExecutionStep &&
+            curr.createdAt > otherExecutionStep.createdAt
+          ) {
             acc[acc.length - 1] = curr
           }
         } else {

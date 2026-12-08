@@ -59,7 +59,7 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
-vi.mock(import('axios'), async (importOriginal) => {
+vi.mock('axios', async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
 
   const mockCreate: typeof actualAxios.default.create = (createConfig) =>
@@ -77,7 +77,7 @@ vi.mock(import('axios'), async (importOriginal) => {
   }
 })
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     warn: mocks.logWarning,
     error: mocks.logError,

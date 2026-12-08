@@ -213,7 +213,9 @@ export const createMrfSteps = async (
      * If last created mrf step does not have approval field, we need to delete the steps in the reject branch
      * We cannot add new mrf actions at the end of the pipe since it might appear after the if-then or for-loop steps
      */
-    if (newMrfSteps.length > 0) {
+    const finalMrfStep = newMrfSteps.at(-1)
+
+    if (finalMrfStep) {
       // Shift down all steps after the newly added mrf steps
       await Step.query(trx)
         .where('flow_id', flowId)
@@ -235,9 +237,7 @@ export const createMrfSteps = async (
         )
         .map((step) => step.id)
 
-      const finalMrfStep = newMrfSteps.at(-1)
-
-      if (actions.at(-1).approvalField) {
+      if (actions.at(-1)?.approvalField) {
         // If last mrf step has approval field, update the steps in the reject branch to point to the last created mrf step
         await Step.query(trx)
           .whereIn('steps.id', stepIdsInRejectBranch)

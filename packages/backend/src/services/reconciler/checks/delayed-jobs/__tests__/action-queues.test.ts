@@ -15,14 +15,14 @@ const mocks = vi.hoisted(() => ({
   ),
 }))
 
-vi.mock(import('@/queues/helpers/make-action-queue'), () => ({
+vi.mock('@/queues/helpers/make-action-queue', () => ({
   makeActionQueue: mocks.makeActionQueue,
 }))
 
 const sortByName = (queues: ActionQueue[]): ActionQueue[] =>
   [...queues].sort((a, b) => a.name.localeCompare(b.name))
 
-describe(ACTION_QUEUES, () => {
+describe('ACTION_QUEUES', () => {
   it('matches the action queues the worker creates from the app registry', () => {
     const createdQueues = mocks.makeActionQueue.mock.calls.map(([params]) => ({
       // BullMQ's default key prefix.

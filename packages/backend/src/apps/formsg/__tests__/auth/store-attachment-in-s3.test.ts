@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   putObject: vi.fn<(typeof import('@/helpers/s3'))['putObject']>(),
 }))
 
-vi.mock(import('@/helpers/s3'), () => ({
+vi.mock('@/helpers/s3', () => ({
   ATTACHMENT_TYPE: { TRANSITIVE: 'transitive', TEST: 'test' },
   buildAttachmentTypeTagging:
     vi.fn<(typeof import('@/helpers/s3'))['buildAttachmentTypeTagging']>(),

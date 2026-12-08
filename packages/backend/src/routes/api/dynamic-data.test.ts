@@ -11,12 +11,12 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
-vi.mock(import('@/services/mcp/get-dynamic-data'), async (importOriginal) => ({
+vi.mock('@/services/mcp/get-dynamic-data', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/mcp/get-dynamic-data')>()),
   getDynamicDataService: mocks.getDynamicDataService,
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.logError,
   },

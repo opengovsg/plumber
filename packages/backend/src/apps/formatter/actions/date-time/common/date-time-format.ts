@@ -123,7 +123,7 @@ const formatConverters = {
     stringify: (dateTime: DateTime): string =>
       dateTime.toPlumberFormat('dd MMM yyyy'),
   },
-  ...Object.fromEntries(
+  ...(Object.fromEntries(
     commonDateFormats
       .filter((format) => format !== 'dd LLL yyyy') // Exclude repeated option due to formsgDateField
       .map((format) => {
@@ -152,7 +152,7 @@ const formatConverters = {
           },
         ]
       }),
-  ),
+  ) as Record<(typeof commonDateFormats)[number], DateFormatConverter>),
 } satisfies Record<z.infer<typeof supportedFormats>, DateFormatConverter>
 
 //

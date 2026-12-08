@@ -33,7 +33,7 @@ const mocks = vi.hoisted(() => ({
   handleFailedStepAndThrow: vi.fn(),
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(),
@@ -41,22 +41,22 @@ vi.mock(import('@/models/step'), () => ({
   },
 }))
 
-vi.mock(import('@/models/execution'), () => ({
+vi.mock('@/models/execution', () => ({
   default: {
     setStatus:
       vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
   },
 }))
 
-vi.mock(import('@/services/action'), () => ({
+vi.mock('@/services/action', () => ({
   processAction: mocks.processAction,
 }))
 
-vi.mock(import('@/helpers/actions'), () => ({
+vi.mock('@/helpers/actions', () => ({
   handleFailedStepAndThrow: mocks.handleFailedStepAndThrow,
 }))
 
-vi.mock(import('@/helpers/backoff'), () => ({
+vi.mock('@/helpers/backoff', () => ({
   exponentialBackoffWithJitter: mocks.exponentialBackoffWithJitter,
 }))
 

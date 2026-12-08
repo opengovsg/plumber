@@ -11,11 +11,11 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }))
 
-vi.mock(import('../fetch-latest-execution-times'), () => ({
+vi.mock('../fetch-latest-execution-times', () => ({
   fetchLatestExecutionTimes: mocks.fetchLatestExecutionTimes,
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
     warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),

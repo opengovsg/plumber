@@ -35,7 +35,7 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('@/helpers/execution-end'))['countExecutionEnd']>(),
 }))
 
-vi.mock(import('@/models/execution-step'), () => ({
+vi.mock('@/models/execution-step', () => ({
   default: {
     patchIterationStatus: mocks.patchIterationStatus,
     getForEachExecutionState: mocks.getForEachExecutionState,
@@ -44,17 +44,17 @@ vi.mock(import('@/models/execution-step'), () => ({
   },
 }))
 
-vi.mock(import('@/helpers/execution-end'), () => ({
+vi.mock('@/helpers/execution-end', () => ({
   countExecutionEnd: mocks.countExecutionEnd,
 }))
 
-vi.mock(import('@/models/execution'), () => ({
+vi.mock('@/models/execution', () => ({
   default: {
     setStatus: mocks.setStatus,
   },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   },

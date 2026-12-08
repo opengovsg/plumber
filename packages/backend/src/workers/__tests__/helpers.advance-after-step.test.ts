@@ -25,31 +25,31 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('@/helpers/execution-end'))['countExecutionEnd']>(),
 }))
 
-vi.mock(import('@/helpers/actions'), () => ({
+vi.mock('@/helpers/actions', () => ({
   handleFailedStepAndThrow: mocks.handleFailedStepAndThrow,
 }))
 
-vi.mock(import('@/models/execution-step'), () => ({
+vi.mock('@/models/execution-step', () => ({
   default: {
     patchIterationStatus: mocks.patchIterationStatus,
   },
 }))
 
-vi.mock(import('@/models/execution'), () => ({
+vi.mock('@/models/execution', () => ({
   default: {
     setStatus: mocks.setStatus,
   },
 }))
 
-vi.mock(import('@/workers/helpers/for-each-status-manager'), () => ({
+vi.mock('@/workers/helpers/for-each-status-manager', () => ({
   default: mocks.processForEachStatus,
 }))
 
-vi.mock(import('@/queues/action'), () => ({
+vi.mock('@/queues/action', () => ({
   enqueueActionJob: mocks.enqueueActionJob,
 }))
 
-vi.mock(import('@/helpers/delay-as-milliseconds'), () => ({
+vi.mock('@/helpers/delay-as-milliseconds', () => ({
   default: mocks.delayAsMilliseconds,
 }))
 

@@ -45,19 +45,19 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock(import('../auth/schema'), () => ({
+vi.mock('../auth/schema', () => ({
   authDataSchema: {
     safeParse: mocks.authDataParseResult,
   },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.logError,
   },
 }))
 
-vi.mock(import('axios'), async (importOriginal) => {
+vi.mock('axios', async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
 
   const mockCreate: typeof actualAxios.default.create = (createConfig) => {

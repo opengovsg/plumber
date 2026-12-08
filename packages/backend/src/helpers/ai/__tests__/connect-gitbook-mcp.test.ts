@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock(import('@ai-sdk/mcp'), () => ({
+vi.mock('@ai-sdk/mcp', () => ({
   experimental_createMCPClient:
     vi.fn<(typeof import('@ai-sdk/mcp'))['experimental_createMCPClient']>(),
 }))

@@ -13,7 +13,7 @@ import type { PreviewStep } from './previewItems'
 const SPECIFY_CONDITION = 'Specify condition'
 const SPECIFY_LIST = 'Specify list'
 
-const NO_LABEL: ResolveVariableLabel = () => {}
+const NO_LABEL: ResolveVariableLabel = (): undefined => {}
 
 const sentence = (
   parts: ConditionPreviewPart[],

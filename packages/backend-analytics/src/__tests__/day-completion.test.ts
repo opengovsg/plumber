@@ -17,7 +17,7 @@ import type {
 } from '../day-completion'
 import logger from '../logger'
 
-vi.mock(import('../logger'))
+vi.mock('../logger')
 
 const done = (day: string, version = 1): DayCompletion => ({
   day,

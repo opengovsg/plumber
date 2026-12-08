@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { chatRequestSchema } from '../../chat/schema'
 
-describe(chatRequestSchema, () => {
+describe('chatRequestSchema', () => {
   const validMessage = {
     role: 'user' as const,
     parts: [{ type: 'text' as const, text: 'Hello' }],

@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   updateStepParams: vi.fn(),
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: vi.fn(() => ({
       patchAndFetchById: vi.fn(() => ({

@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('@/config/redis'))['createRedisClient']>(),
 }))
 
-vi.mock(import('rate-limiter-flexible'), async (importOriginal) => {
+vi.mock('rate-limiter-flexible', async (importOriginal) => {
   const actual = await importOriginal<typeof import('rate-limiter-flexible')>()
 
   return {
@@ -29,11 +29,11 @@ vi.mock(import('rate-limiter-flexible'), async (importOriginal) => {
   }
 })
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: mocks.logger,
 }))
 
-vi.mock(import('@/config/redis'), () => ({
+vi.mock('@/config/redis', () => ({
   createRedisClient: mocks.createRedisClient,
   REDIS_DB_INDEX: {
     RATE_LIMIT: 'rate-limit',

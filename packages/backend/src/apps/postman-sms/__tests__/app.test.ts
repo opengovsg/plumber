@@ -32,17 +32,17 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock(import('../auth/schema'), () => ({
+vi.mock('../auth/schema', () => ({
   authDataSchema: {
     parse: mocks.authDataParseResult,
   },
 }))
 
-vi.mock(import('../common/get-postman-env'), () => ({
+vi.mock('../common/get-postman-env', () => ({
   default: mocks.getPostmanEnv,
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -54,7 +54,7 @@ vi.mock(import('@/models/step'), () => ({
   },
 }))
 
-vi.mock(import('axios'), async (importOriginal) => {
+vi.mock('axios', async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
 
   const mockCreate: typeof actualAxios.default.create = (createConfig) =>

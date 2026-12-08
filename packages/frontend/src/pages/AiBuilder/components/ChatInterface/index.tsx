@@ -127,11 +127,13 @@ export default function ChatInterface(props: ChatInterfaceProps) {
   ])
 
   const handleOpenPreview = useCallback(() => {
-    if (chatInput !== messages.at(-1).text) {
+    const lastMessage = messages.at(-1)
+
+    if (lastMessage && chatInput !== lastMessage.text) {
       navigate(`${URLS.EDITOR}/ai`, {
         state: {
           ...location.state,
-          chatInput: messages.at(-1).text,
+          chatInput: lastMessage.text,
           chatMessages: messages,
         },
         replace: true,

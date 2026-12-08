@@ -15,28 +15,23 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.logError,
   },
 }))
 
-vi.mock(
-  import('../actions/compare-calculate/logic'),
-  async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../actions/compare-calculate/logic')
-      >()
+vi.mock('../actions/compare-calculate/logic', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../actions/compare-calculate/logic')>()
 
-    return {
-      ...actual,
-      computeDifference: vi.fn<
-        (typeof import('../actions/compare-calculate/logic'))['computeDifference']
-      >(actual.computeDifference),
-    }
-  },
-)
+  return {
+    ...actual,
+    computeDifference: vi.fn<
+      (typeof import('../actions/compare-calculate/logic'))['computeDifference']
+    >(actual.computeDifference),
+  }
+})
 
 const SG = 'Asia/Singapore'
 const sg = (iso: string): DateTime => DateTime.fromISO(iso, { zone: SG })

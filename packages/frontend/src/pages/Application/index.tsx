@@ -19,7 +19,7 @@ import Container from '@/components/Container'
 import * as URLS from '@/config/urls'
 import { GET_APP } from '@/graphql/queries/get-app'
 
-interface ApplicationParams {
+interface ApplicationParams extends Record<string, string | undefined> {
   appKey: string
   connectionId?: string
 }

@@ -46,7 +46,7 @@ const mocks = vi.hoisted(() => ({
   ]),
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: vi
       .fn<(typeof import('@/models/step'))['default']['query']>()
@@ -60,7 +60,7 @@ vi.mock(import('@/models/step'), () => ({
 describe(getIfThenV1StepIdToSkipTo, () => {
   let consoleErrorSpy: MockInstance
   beforeEach(() => {
-    consoleErrorSpy = vi.spyOn(console, 'error').mockReturnValue(null)
+    consoleErrorSpy = vi.spyOn(console, 'error').mockReturnValue(undefined)
     consoleErrorSpy.mockClear()
   })
 

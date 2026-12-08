@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   httpGet: vi.fn(),
 }))
 
-describe(getCaseAttachmentFields, () => {
+describe('getCaseAttachmentFields', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {

@@ -15,15 +15,15 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('../../common/get-top-n-table-rows'))['default']>(),
 }))
 
-vi.mock(import('../../common/workbook-session'), () => ({
+vi.mock('../../common/workbook-session', () => ({
   default: { acquire: mocks.acquire },
 }))
 
-vi.mock(import('../../common/get-top-n-table-rows'), () => ({
+vi.mock('../../common/get-top-n-table-rows', () => ({
   default: mocks.getTopNTableRows,
 }))
 
-vi.mock(import('../../FOR_RELEASE_PERIOD_ONLY'), () => ({
+vi.mock('../../FOR_RELEASE_PERIOD_ONLY', () => ({
   RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024:
     vi.fn<(userEmail: string, $?: IGlobalVariable) => Promise<undefined>>(),
 }))

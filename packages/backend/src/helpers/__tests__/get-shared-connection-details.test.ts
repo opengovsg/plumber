@@ -7,11 +7,11 @@ import TableMetadata from '@/models/table-metadata'
 
 import { getConnectionDetails } from '../get-shared-connection-details'
 
-vi.mock(import('@/models/app'))
+vi.mock('@/models/app')
 
-vi.mock(import('@/models/connection'))
+vi.mock('@/models/connection')
 
-vi.mock(import('@/models/table-metadata'))
+vi.mock('@/models/table-metadata')
 
 describe(getConnectionDetails, () => {
   beforeEach(() => {

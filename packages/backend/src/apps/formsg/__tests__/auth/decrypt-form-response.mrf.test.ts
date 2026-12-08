@@ -42,27 +42,27 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.consoleError,
     warn: mocks.consoleWarn,
   },
 }))
 
-vi.mock(import('../../common/form-env'), () => ({
+vi.mock('../../common/form-env', () => ({
   getSdk: mocks.getSdk,
   parseFormEnv: mocks.parseFormEnv,
 }))
 
-vi.mock(import('../../auth/helpers/store-attachment-in-s3'), () => ({
+vi.mock('../../auth/helpers/store-attachment-in-s3', () => ({
   default: mocks.storeAttachmentInS3,
 }))
 
-vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
+vi.mock('../../triggers/new-submission/fetch-form-schema', () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
-vi.mock(import('../../auth/decrypt-form-attachments-v3-or-v4'), () => ({
+vi.mock('../../auth/decrypt-form-attachments-v3-or-v4', () => ({
   decryptFormAttachmentsV3OrV4: mocks.decryptFormAttachmentsV3OrV4,
 }))
 

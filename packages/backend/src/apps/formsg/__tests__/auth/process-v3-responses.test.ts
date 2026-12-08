@@ -10,13 +10,13 @@ const mocks = vi.hoisted(() => ({
   loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.loggerError,
   },
 }))
 
-vi.mock(import('../../triggers/new-submission/fetch-form-schema'), () => ({
+vi.mock('../../triggers/new-submission/fetch-form-schema', () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 

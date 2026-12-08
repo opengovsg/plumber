@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.logError,
     warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
@@ -17,7 +17,7 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-vi.mock(import('@/helpers/s3'), async (importOriginal) => {
+vi.mock('@/helpers/s3', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/helpers/s3')>()
 
   return {

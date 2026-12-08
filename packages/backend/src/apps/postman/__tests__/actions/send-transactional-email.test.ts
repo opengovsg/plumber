@@ -38,7 +38,7 @@ const { TEST_SES_MAX_EMAIL_SIZE_BYTES } = vi.hoisted(() => ({
   TEST_SES_MAX_EMAIL_SIZE_BYTES: 256 * 1024,
 }))
 
-vi.mock(import('../../common/constants'), async () => {
+vi.mock('../../common/constants', async () => {
   const actual = await vi.importActual<typeof import('../../common/constants')>(
     '../../common/constants',
   )
@@ -49,11 +49,11 @@ vi.mock(import('../../common/constants'), async () => {
   }
 })
 
-vi.mock(import('@/helpers/launch-darkly'), () => ({
+vi.mock('@/helpers/launch-darkly', () => ({
   getLdFlagValue: mocks.getLdFlagValue,
 }))
 
-vi.mock(import('@/helpers/ses-email-helper'), async () => {
+vi.mock('@/helpers/ses-email-helper', async () => {
   const actual = await vi.importActual<
     typeof import('@/helpers/ses-email-helper')
   >('@/helpers/ses-email-helper')
@@ -64,7 +64,7 @@ vi.mock(import('@/helpers/ses-email-helper'), async () => {
   }
 })
 
-vi.mock(import('@/helpers/s3'), async () => {
+vi.mock('@/helpers/s3', async () => {
   // No reason to mock other things like parseS3Id
   const actual =
     await vi.importActual<typeof import('@/helpers/s3')>('@/helpers/s3')
@@ -75,28 +75,28 @@ vi.mock(import('@/helpers/s3'), async () => {
   }
 })
 
-vi.mock(import('../../common/parameters-helper'), () => ({
+vi.mock('../../common/parameters-helper', () => ({
   getDefaultReplyTo: mocks.getDefaultReplyTo,
   filterAttachments: mocks.filterAttachments,
 }))
 
-vi.mock(import('../../common/send-blacklist-email'), () => ({
+vi.mock('../../common/send-blacklist-email', () => ({
   sendBlacklistEmail: mocks.sendBlacklistEmail,
   createRequestBlacklistFormLink: vi.fn(),
 }))
 
-vi.mock(import('../../common/send-invalid-attachments-email'), () => ({
+vi.mock('../../common/send-invalid-attachments-email', () => ({
   sendInvalidAttachmentsEmail: mocks.sendInvalidAttachmentsEmail,
   createInvalidAttachmentsMessage: mocks.createInvalidAttachmentsMessage,
 }))
 
-vi.mock(import('@/models/email-suppression-entry'), () => ({
+vi.mock('@/models/email-suppression-entry', () => ({
   default: {
     getSuppressedEmails: mocks.getSuppressedEmails,
   },
 }))
 
-vi.mock(import('@/helpers/metrics'), () => ({
+vi.mock('@/helpers/metrics', () => ({
   incrementMetric: vi.fn(),
 }))
 

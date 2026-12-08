@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   stepParameters: {} as Record<string, unknown>,
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
@@ -15,7 +15,7 @@ vi.mock(import('@/models/step'), () => ({
   },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
     error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
@@ -23,7 +23,7 @@ vi.mock(import('@/helpers/logger'), () => ({
   },
 }))
 
-vi.mock(import('@/helpers/s3'), () => ({
+vi.mock('@/helpers/s3', () => ({
   parseS3Id: vi.fn<(typeof import('@/helpers/s3'))['parseS3Id']>(() => null),
 }))
 

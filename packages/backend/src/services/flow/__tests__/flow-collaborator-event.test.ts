@@ -7,7 +7,7 @@ import {
   classifyCollaboratorUpsert,
 } from '../flow-collaborator-event'
 
-vi.mock(import('@/helpers/flow-events'), () => ({
+vi.mock('@/helpers/flow-events', () => ({
   captureFlowEvent:
     vi.fn<(typeof import('@/helpers/flow-events'))['captureFlowEvent']>(),
 }))

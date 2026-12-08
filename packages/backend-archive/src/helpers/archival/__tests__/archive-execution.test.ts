@@ -11,7 +11,7 @@ import {
 } from '../build-s3-key'
 import type { ExecutionRow, ExecutionStepRow } from '../types'
 
-vi.mock(import('./logger'))
+vi.mock('./logger')
 
 // TZ formatting replicated here (see appConfig) as tests don't load the app
 // config module.
@@ -130,8 +130,8 @@ describe(archiveExecution, () => {
       ([cmd]) => cmd instanceof PutObjectCommand,
     )
 
-    expect(putCall[0].input.Bucket).toBe('plumber-archive-test')
-    expect(putCall[0].input.Key).toMatch(
+    expect(putCall?.[0].input.Bucket).toBe('plumber-archive-test')
+    expect(putCall?.[0].input.Key).toMatch(
       new RegExp(`^${S3_PREFIX_EXECUTIONS}/`),
     )
   })
@@ -150,7 +150,7 @@ describe(archiveExecution, () => {
       ([cmd]) => cmd instanceof PutObjectCommand,
     )
 
-    expect(putCall[0].input.Key).toMatch(
+    expect(putCall?.[0].input.Key).toMatch(
       new RegExp(`^${S3_PREFIX_TEST_EXECUTIONS}/`),
     )
   })
@@ -278,7 +278,7 @@ describe(archiveExecution, () => {
         ([cmd]) => cmd instanceof PutObjectCommand,
       )
 
-      expect(putCall[0].input.Metadata['archived-at']).toBe(
+      expect(putCall?.[0].input.Metadata['archived-at']).toBe(
         '2025-01-15T08:00:00.000+08:00',
       )
     })
@@ -301,7 +301,7 @@ describe(archiveExecution, () => {
         ([cmd]) => cmd instanceof PutObjectCommand,
       )
 
-      expect(putCall[0].input.Metadata['archived-at']).toBe(
+      expect(putCall?.[0].input.Metadata['archived-at']).toBe(
         '2025-01-16T00:00:00.000+08:00',
       )
     })
@@ -321,7 +321,7 @@ describe(archiveExecution, () => {
       ([cmd]) => cmd instanceof PutObjectCommand,
     )
 
-    expect(putCall[0].input.Key).toBe(
+    expect(putCall?.[0].input.Key).toBe(
       `${S3_PREFIX_EXECUTIONS}/flow_id=flow-1/year=2025/month=01/execution_id=exec-1.json.gz`,
     )
   })

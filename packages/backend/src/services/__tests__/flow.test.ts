@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
   globalVariable: vi.fn(),
 }))
 
-vi.mock(import('@/models/flow'), () => {
+vi.mock('@/models/flow', () => {
   const query = {
     findById: () => query,
     withGraphJoined: () => query,
@@ -32,7 +32,7 @@ vi.mock(import('@/models/flow'), () => {
   return { default: { query: () => query } }
 })
 
-vi.mock(import('@/helpers/global-variable'), () => ({
+vi.mock('@/helpers/global-variable', () => ({
   default: mocks.globalVariable,
 }))
 

@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
     >(),
 }))
 
-vi.mock(import('@/helpers/authentication'), () => ({
+vi.mock('@/helpers/authentication', () => ({
   setCurrentUserContext: mocks.setGraphQLContext,
 }))
 

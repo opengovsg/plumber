@@ -20,7 +20,7 @@ const trailingVar = (id: string, label: string): ConditionPreviewPart => ({
   position: 'trailing',
 })
 
-const never = () => {}
+const never = (): undefined => {}
 
 describe(buildConditionSentence, () => {
   it('resolves a variable to its real label, not its path segment', () => {

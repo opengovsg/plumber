@@ -98,7 +98,7 @@ const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
   const onContextMenuAction = useCallback(
     async (
       _event: React.MouseEvent<Element, MouseEvent>,
-      action: { [key: string]: string },
+      action: { type: string },
     ) => {
       if (action.type === 'delete') {
         setDialogType('delete')

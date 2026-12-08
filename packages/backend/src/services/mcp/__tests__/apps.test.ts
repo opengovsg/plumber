@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('@/helpers/launch-darkly'))['getRestrictedAppKeys']>(),
 }))
 
-vi.mock(import('@/apps'), () => ({
+vi.mock('@/apps', () => ({
   default: {
     formsg: {
       key: 'formsg',
@@ -238,7 +238,7 @@ vi.mock(import('@/apps'), () => ({
   },
 }))
 
-vi.mock(import('@/helpers/launch-darkly'), () => ({
+vi.mock('@/helpers/launch-darkly', () => ({
   getAllLdFlags: mocks.getAllLdFlags,
   getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))

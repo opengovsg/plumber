@@ -5,7 +5,7 @@ import { captureServerEvent } from '@/helpers/server-events'
 
 import { captureFlowEvent } from '../flow-events'
 
-vi.mock(import('@/helpers/server-events'), () => ({
+vi.mock('@/helpers/server-events', () => ({
   captureServerEvent:
     vi.fn<(typeof import('@/helpers/server-events'))['captureServerEvent']>(),
 }))

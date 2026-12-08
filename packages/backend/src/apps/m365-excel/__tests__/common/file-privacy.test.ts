@@ -9,7 +9,7 @@ import {
   validateCanAccessFile,
 } from '../../common/file-privacy'
 
-vi.mock(import('@/config/app-env-vars/m365'), () => ({
+vi.mock('@/config/app-env-vars/m365', () => ({
   getM365TenantInfo: () => ({
     sharePointSiteId: 'SITE',
     allowedSensitivityLabelGuids: new Set(['ALLOWED-LABEL']),

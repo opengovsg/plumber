@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock(import('@/helpers/s3'), () => ({
+vi.mock('@/helpers/s3', () => ({
   parseS3Id: mocks.parseS3Id,
 }))
 

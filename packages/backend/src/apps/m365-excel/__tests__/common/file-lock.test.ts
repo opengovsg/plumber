@@ -8,12 +8,12 @@ const mocks = vi.hoisted(() => ({
   loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
-vi.mock(import('@/config/app-env-vars/m365'), async (importOriginal) => ({
+vi.mock('@/config/app-env-vars/m365', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/config/app-env-vars/m365')>()),
   getM365TenantInfo: mocks.getTenant,
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.loggerError,
     info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),

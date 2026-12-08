@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
   enqueueActionJob: vi.fn(async () => ({})),
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn<() => { appKey: string }>(() => ({
@@ -32,18 +32,18 @@ vi.mock(import('@/models/step'), () => ({
   },
 }))
 
-vi.mock(import('@/models/execution'), () => ({
+vi.mock('@/models/execution', () => ({
   default: {
     setStatus:
       vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
   },
 }))
 
-vi.mock(import('@/services/action'), () => ({
+vi.mock('@/services/action', () => ({
   processAction: mocks.processAction,
 }))
 
-vi.mock(import('@/queues/action'), async (importOriginal) => {
+vi.mock('@/queues/action', async (importOriginal) => {
   const actualModule = await importOriginal<typeof import('@/queues/action')>()
 
   return {

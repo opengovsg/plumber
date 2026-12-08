@@ -25,40 +25,34 @@ const mocks = vi.hoisted(() => ({
   parseFormIdFormat: vi.fn().mockReturnValue('abc123'),
 }))
 
-vi.mock(import('../verify-connection-registration'), () => ({
+vi.mock('../verify-connection-registration', () => ({
   verifyConnectionRegistrationService:
     mocks.verifyConnectionRegistrationService,
 }))
 
-vi.mock(import('../register-connection'), () => ({
+vi.mock('../register-connection', () => ({
   registerConnectionService: mocks.registerConnectionService,
 }))
 
-vi.mock(import('@/helpers/global-variable'), () => ({
+vi.mock('@/helpers/global-variable', () => ({
   default: mocks.globalVariable,
 }))
 
-vi.mock(
-  import('@/apps/formsg/triggers/new-submission/fetch-form-schema'),
-  () => ({
-    fetchFormSchema: mocks.fetchFormSchema,
-  }),
-)
+vi.mock('@/apps/formsg/triggers/new-submission/fetch-form-schema', () => ({
+  fetchFormSchema: mocks.fetchFormSchema,
+}))
 
-vi.mock(
-  import('@/apps/formsg/auth/verify-credentials'),
-  async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('@/apps/formsg/auth/verify-credentials')
-      >()
+vi.mock('@/apps/formsg/auth/verify-credentials', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('@/apps/formsg/auth/verify-credentials')
+    >()
 
-    return {
-      ...actual,
-      parseFormIdFormat: mocks.parseFormIdFormat,
-    }
-  },
-)
+  return {
+    ...actual,
+    parseFormIdFormat: mocks.parseFormIdFormat,
+  }
+})
 
 beforeEach(() => {
   mocks.verifyConnectionRegistrationService.mockReset()

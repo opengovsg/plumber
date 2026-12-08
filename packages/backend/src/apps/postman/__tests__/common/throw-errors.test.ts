@@ -21,7 +21,7 @@ import {
   throwPostmanStepError,
 } from '../../common/throw-errors'
 
-vi.mock(import('../../common/send-blacklist-email'), () => ({
+vi.mock('../../common/send-blacklist-email', () => ({
   createRequestBlacklistFormLink: vi.fn<
     (typeof import('../../common/send-blacklist-email'))['createRequestBlacklistFormLink']
   >(() => 'https://form.example'),

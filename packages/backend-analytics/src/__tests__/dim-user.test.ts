@@ -15,7 +15,7 @@ import {
 } from '../tables/dim-user'
 import type { DimUserRow } from '../tables/dim-user'
 
-vi.mock(import('../logger'))
+vi.mock('../logger')
 
 const mapping = buildAgencyMapping(
   [

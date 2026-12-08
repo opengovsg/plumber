@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   stepQueryResult: vi.fn(),
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({

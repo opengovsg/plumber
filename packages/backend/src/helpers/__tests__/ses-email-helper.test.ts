@@ -37,16 +37,16 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock(import('@aws-sdk/client-sesv2'), () => ({
+vi.mock('@aws-sdk/client-sesv2', () => ({
   SESv2Client: mocks.SESv2Client,
   SendEmailCommand: mocks.SendEmailCommand,
 }))
 
-vi.mock(import('@aws-sdk/credential-providers'), () => ({
+vi.mock('@aws-sdk/credential-providers', () => ({
   fromTemporaryCredentials: mocks.fromTemporaryCredentials,
 }))
 
-vi.mock(import('@/config/app'), () => ({
+vi.mock('@/config/app', () => ({
   default: {
     get ses() {
       return mocks.sesConfig
@@ -54,23 +54,23 @@ vi.mock(import('@/config/app'), () => ({
   },
 }))
 
-vi.mock(import('@/models/email-suppression-entry'), () => ({
+vi.mock('@/models/email-suppression-entry', () => ({
   default: { getSuppressedEmails: mocks.getSuppressedEmails },
 }))
 
-vi.mock(import('@/helpers/launch-darkly'), () => ({
+vi.mock('@/helpers/launch-darkly', () => ({
   getLdFlagValue:
     vi.fn<(typeof import('@/helpers/launch-darkly'))['getLdFlagValue']>(),
 }))
 
-vi.mock(import('@/helpers/metrics'), () => ({
+vi.mock('@/helpers/metrics', () => ({
   incrementMetric:
     vi.fn<
       (name: string, tags?: Record<string, string>, value?: number) => void
     >(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
     error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),

@@ -30,13 +30,13 @@ const mocks = vi.hoisted(() => ({
   },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: { error: mocks.error, warn: mocks.warn },
 }))
 
-vi.mock(import('@/config/app'), () => ({ default: mocks.config }))
+vi.mock('@/config/app', () => ({ default: mocks.config }))
 
-vi.mock(import('@langfuse/otel'), () => ({
+vi.mock('@langfuse/otel', () => ({
   LangfuseSpanProcessor: class {
     constructor(options: unknown) {
       mocks.langfuse(options)
@@ -44,7 +44,7 @@ vi.mock(import('@langfuse/otel'), () => ({
   },
 }))
 
-vi.mock(import('@opentelemetry/sdk-node'), () => ({
+vi.mock('@opentelemetry/sdk-node', () => ({
   NodeSDK: class {
     constructor(options: unknown) {
       mocks.sdk(options)
@@ -54,7 +54,7 @@ vi.mock(import('@opentelemetry/sdk-node'), () => ({
   },
 }))
 
-vi.mock(import('@posthog/ai/otel'), () => ({
+vi.mock('@posthog/ai/otel', () => ({
   PostHogSpanProcessor: class {
     constructor(options: unknown) {
       mocks.posthogProcessor(options)
@@ -62,7 +62,7 @@ vi.mock(import('@posthog/ai/otel'), () => ({
   },
 }))
 
-vi.mock(import('posthog-node'), () => ({
+vi.mock('posthog-node', () => ({
   PostHog: class {
     constructor(...args: unknown[]) {
       mocks.posthogClient(this, ...args)

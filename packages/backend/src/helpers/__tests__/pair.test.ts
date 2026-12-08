@@ -5,7 +5,7 @@ import z from 'zod'
 
 import { structuredOutputProviderOptions } from '../pair'
 
-describe(structuredOutputProviderOptions, () => {
+describe('structuredOutputProviderOptions', () => {
   it('requests structured output without forcing tool_choice', async () => {
     const fetchMock = vi.fn(
       async () =>

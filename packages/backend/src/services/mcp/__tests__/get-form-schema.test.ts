@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getFormSchemaService } from '../get-form-schema'
 
-vi.mock(import('axios'))
+vi.mock('axios')
 
 const FORM_ID = '654ab1234abc1a012345f1e0'
 

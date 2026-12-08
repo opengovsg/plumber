@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
   listTableColumnsRun: vi.fn(),
 }))
 
-vi.mock(import('@/apps'), async (importOriginal) => {
+vi.mock('@/apps', async (importOriginal) => {
   const real = await importOriginal<{ default: Record<string, IApp> }>()
 
   const replaceRun = (app: IApp, key: string, run: typeof vi.fn) => ({

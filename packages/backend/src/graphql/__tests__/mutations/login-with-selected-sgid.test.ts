@@ -14,18 +14,18 @@ const mocks = vi.hoisted(() => ({
   verifyJwt: vi.fn(),
 }))
 
-vi.mock(import('@/helpers/auth'), () => ({
+vi.mock('@/helpers/auth', () => ({
   setAuthCookie: mocks.setAuthCookie,
   getOrCreateUser: mocks.getOrCreateUser,
   sendOnboardingEmail: mocks.sendOnboardingEmail,
   updateLastLogin: mocks.updateLastLogin,
 }))
 
-vi.mock(import('jsonwebtoken'), () => ({
+vi.mock('jsonwebtoken', () => ({
   verify: mocks.verifyJwt,
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.logError,
   },

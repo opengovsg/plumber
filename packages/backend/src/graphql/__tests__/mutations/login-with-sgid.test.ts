@@ -37,33 +37,33 @@ const STUB_CONTEXT = {
   req: {},
 } as unknown as Context
 
-vi.mock(import('@opengovsg/sgid-client'), () => ({
+vi.mock('@opengovsg/sgid-client', () => ({
   SgidClient: class {
     callback = mocks.sgidCallback
     userinfo = mocks.sgidUserInfo
   },
 }))
 
-vi.mock(import('@/helpers/auth'), () => ({
+vi.mock('@/helpers/auth', () => ({
   setAuthCookie: mocks.setAuthCookie,
   getOrCreateUser: mocks.getOrCreateUser,
   sendOnboardingEmail: mocks.sendOnboardingEmail,
   updateLastLogin: mocks.updateLastLogin,
 }))
 
-vi.mock(import('@/models/login-whitelist-entry'), () => ({
+vi.mock('@/models/login-whitelist-entry', () => ({
   default: {
     isWhitelisted: mocks.isWhitelistedEmail,
   },
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.logError,
   },
 }))
 
-vi.mock(import('jsonwebtoken'), () => ({
+vi.mock('jsonwebtoken', () => ({
   sign: mocks.signJwt,
 }))
 

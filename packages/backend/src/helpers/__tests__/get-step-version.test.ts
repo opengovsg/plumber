@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({
   getLatestStepVersion: vi.fn(),
 }))
 
-vi.mock(import('@/apps'), () => ({
+vi.mock('@/apps', () => ({
   default: {
     appWithTransformer: {
       stepTransformer: {

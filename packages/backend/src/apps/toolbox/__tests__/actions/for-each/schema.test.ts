@@ -5,7 +5,7 @@ import type { MultipleRowObject } from '@/apps/toolbox/common/get-for-each-varia
 
 import { inputSchema, parameterSchema } from '../../../actions/for-each/schema'
 
-describe(inputSchema, () => {
+describe('inputSchema', () => {
   describe('table input format', () => {
     it.each([true, false])(
       'should handle valid table input for testRun: %s',
@@ -569,7 +569,7 @@ describe(inputSchema, () => {
   })
 })
 
-describe(parameterSchema, () => {
+describe('parameterSchema', () => {
   it.each([
     { parameters: { items: 'not a variable' }, shouldThrow: true },
     { parameters: { items: 123 }, shouldThrow: true },

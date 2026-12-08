@@ -21,12 +21,12 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('../common/form-env'))['getApiBaseUrl']>(),
 }))
 
-vi.mock(import('../common/form-env'), () => ({
+vi.mock('../common/form-env', () => ({
   parseFormEnv: mocks.parseFormEnv,
   getApiBaseUrl: mocks.getApiBaseUrl,
 }))
 
-vi.mock(import('axios'), async (importOriginal) => {
+vi.mock('axios', async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
 
   const mockCreate: typeof actualAxios.default.create = (createConfig) =>

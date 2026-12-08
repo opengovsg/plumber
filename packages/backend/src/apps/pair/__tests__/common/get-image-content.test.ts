@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('@/helpers/s3'))['getObjectFromS3Id']>(),
 }))
 
-vi.mock(import('@/helpers/s3'), async (importOriginal) => {
+vi.mock('@/helpers/s3', async (importOriginal) => {
   // No reason to mock other things like parseS3Id/COMMON_S3_BUCKET
   const actual = await importOriginal<typeof import('@/helpers/s3')>()
 

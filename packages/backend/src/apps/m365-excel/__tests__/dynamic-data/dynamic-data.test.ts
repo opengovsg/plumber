@@ -15,11 +15,11 @@ const mocks = vi.hoisted(() => ({
     >(),
 }))
 
-vi.mock(import('../../common/file-privacy'), () => ({
+vi.mock('../../common/file-privacy', () => ({
   validateCanAccessFile: mocks.validateCanAccessFile,
 }))
 
-vi.mock(import('../../common/auth-data'), () => ({
+vi.mock('../../common/auth-data', () => ({
   extractAuthDataWithPlumberFolder: () => ({
     tenantKey: 'local-dev',
     folderId: 'FOLDER',

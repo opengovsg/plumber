@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   logWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     info: mocks.logInfo,
     warn: mocks.logWarn,

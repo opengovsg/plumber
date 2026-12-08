@@ -14,21 +14,21 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('@/helpers/sso-login'))['setSsoLoginCookie']>(),
 }))
 
-vi.mock(import('@/config/app'), () => ({
+vi.mock('@/config/app', () => ({
   default: { sso: { issuer: 'https://one.gov.sg/api/auth' } },
 }))
 
-vi.mock(import('@/helpers/launch-darkly'), () => ({
+vi.mock('@/helpers/launch-darkly', () => ({
   getLdFlagValue: mocks.getLdFlagValue,
 }))
 
-vi.mock(import('@/helpers/sso-client'), () => ({
+vi.mock('@/helpers/sso-client', () => ({
   ssoClient: {
     createAuthorizationRequest: mocks.createAuthorizationRequest,
   },
 }))
 
-vi.mock(import('@/helpers/sso-login'), () => ({
+vi.mock('@/helpers/sso-login', () => ({
   setSsoLoginCookie: mocks.setSsoLoginCookie,
 }))
 

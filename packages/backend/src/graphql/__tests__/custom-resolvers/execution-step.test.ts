@@ -36,7 +36,7 @@ const mocks = vi.hoisted(() => ({
   ],
 }))
 
-vi.mock(import('@/models/app'), () => ({
+vi.mock('@/models/app', () => ({
   default: {
     findOneByKey: () => ({
       triggers: mocks.triggers,

@@ -20,11 +20,11 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock(import('@taskforcesh/bullmq-pro'), () => ({
+vi.mock('@taskforcesh/bullmq-pro', () => ({
   QueuePro: mocks.queueConstructor,
 }))
 
-vi.mock(import('node:process'), async () => {
+vi.mock('node:process', async () => {
   const process = await vi.importActual<typeof import('process')>('process')
 
   return {
@@ -36,11 +36,11 @@ vi.mock(import('node:process'), async () => {
   }
 })
 
-vi.mock(import('@/config/redis'), () => ({
+vi.mock('@/config/redis', () => ({
   createRedisClient: vi.fn(() => 'mock redis client'),
 }))
 
-vi.mock(import('@/helpers/tracer'), () => ({
+vi.mock('@/helpers/tracer', () => ({
   default: {
     wrap: vi.fn<(typeof import('@/helpers/tracer'))['default']['wrap']>(
       () => ({}),
@@ -48,11 +48,11 @@ vi.mock(import('@/helpers/tracer'), () => ({
   },
 }))
 
-vi.mock(import('@/apps'), () => ({
+vi.mock('@/apps', () => ({
   default: {},
 }))
 
-vi.mock(import('@/helpers/generate-error-email'), () => ({
+vi.mock('@/helpers/generate-error-email', () => ({
   isErrorEmailAlreadySent: vi.fn<(flowId: string) => Promise<boolean>>(),
   sendErrorEmail:
     vi.fn<
@@ -60,7 +60,7 @@ vi.mock(import('@/helpers/generate-error-email'), () => ({
     >(),
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
     warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),

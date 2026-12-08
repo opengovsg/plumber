@@ -84,7 +84,7 @@ describe('validate dynamic fields', () => {
   })
 })
 
-describe(filtersSchema, () => {
+describe('filtersSchema', () => {
   describe('invalid filters', () => {
     it('rejects empty array', () => {
       expect(filtersSchema.safeParse([])).toHaveProperty('success', false)
@@ -140,7 +140,7 @@ describe(filtersSchema, () => {
   })
 })
 
-describe(lookupParametersSchema, () => {
+describe('lookupParametersSchema', () => {
   describe('accepts new format', () => {
     it('with filters array', () => {
       expect(

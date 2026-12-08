@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   logInfo: vi.fn(),
 }))
 
-vi.mock(import('axios'), async (importOriginal) => {
+vi.mock('axios', async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
 
   const mockCreate: typeof actualAxios.default.create = (createConfig) =>
@@ -44,18 +44,18 @@ vi.mock(import('axios'), async (importOriginal) => {
   }
 })
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     info: mocks.logInfo,
   },
 }))
 
-vi.mock(import('@/config/app-env-vars/m365'), () => ({
+vi.mock('@/config/app-env-vars/m365', () => ({
   M365_EXCEL_INTERVAL_BETWEEN_ACTIONS_MS: 1000,
   isM365TenantKey: vi.fn(() => true),
 }))
 
-vi.mock(import('../../common/oauth/token-cache'), () => ({
+vi.mock('../../common/oauth/token-cache', () => ({
   getAccessToken: mocks.getAccessToken,
 }))
 

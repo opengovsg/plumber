@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 // Mock luxon
-vi.mock(import('luxon'), () => ({
+vi.mock('luxon', () => ({
   DateTime: {
     now: () => ({
       toMillis: () => currTestTimestamp, // 2030-10-10T23:59:00.000+08:00
@@ -33,7 +33,7 @@ vi.mock(import('luxon'), () => ({
 }))
 
 // Mock sendEmail
-vi.mock(import('@/helpers/send-email'), () => ({
+vi.mock('@/helpers/send-email', () => ({
   sendEmail: mocks.sendEmail,
 }))
 

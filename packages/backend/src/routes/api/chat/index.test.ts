@@ -16,11 +16,11 @@ const mocks = vi.hoisted(() => ({
   },
 }))
 
-vi.mock(import('@ai-sdk/mcp'), () => ({
+vi.mock('@ai-sdk/mcp', () => ({
   experimental_createMCPClient: vi.fn(),
 }))
 
-vi.mock(import('ai'), async (importOriginal) => {
+vi.mock('ai', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ai')>()
 
   return {
@@ -56,31 +56,31 @@ vi.mock(import('ai'), async (importOriginal) => {
   }
 })
 
-vi.mock(import('@/models/flow'), () => ({
+vi.mock('@/models/flow', () => ({
   default: { query: vi.fn() },
 }))
 
-vi.mock(import('@/models/connection'), () => ({
+vi.mock('@/models/connection', () => ({
   default: { query: vi.fn() },
 }))
 
-vi.mock(import('@/helpers/ai/get-prompt'), () => ({
+vi.mock('@/helpers/ai/get-prompt', () => ({
   getPrompt: vi.fn().mockResolvedValue({
     prompt: 'You are a helpful assistant. Support: {{SUPPORT_FORM_URL}}',
     toJSON: () => ({}),
   }),
 }))
 
-vi.mock(import('@/helpers/build-system-prompt'), () => ({
+vi.mock('@/helpers/build-system-prompt', () => ({
   buildSystemPrompt: vi.fn((prompt: string) => prompt),
 }))
 
-vi.mock(import('@/helpers/launch-darkly'), () => ({
+vi.mock('@/helpers/launch-darkly', () => ({
   getAllLdFlags: vi.fn().mockResolvedValue({}),
   getRestrictedAppKeys: vi.fn().mockReturnValue([]),
 }))
 
-vi.mock(import('@/helpers/ai/get-ai-builder-flag'), () => ({
+vi.mock('@/helpers/ai/get-ai-builder-flag', () => ({
   getAiBuilderFlag: vi.fn().mockReturnValue({
     enabled: true,
     config: {
@@ -92,23 +92,23 @@ vi.mock(import('@/helpers/ai/get-ai-builder-flag'), () => ({
   }),
 }))
 
-vi.mock(import('@/helpers/pair'), () => ({
+vi.mock('@/helpers/pair', () => ({
   model: { modelId: 'mock-model' },
 }))
 
-vi.mock(import('@/helpers/stream'), () => ({
+vi.mock('@/helpers/stream', () => ({
   pipeWebResponseToExpress: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock(import('@/helpers/mcp-bridge-tools'), () => ({
+vi.mock('@/helpers/mcp-bridge-tools', () => ({
   createMcpBridgeTools: vi.fn().mockReturnValue({ plumber_tool: vi.fn() }),
 }))
 
-vi.mock(import('jsonwebtoken'), () => ({
+vi.mock('jsonwebtoken', () => ({
   default: { sign: vi.fn().mockReturnValue('mock-internal-token') },
 }))
 
-vi.mock(import('@langfuse/tracing'), () => ({
+vi.mock('@langfuse/tracing', () => ({
   // Mirrors the real observe: the span ends when the handler settles unless endOnExit is false.
   observe: vi.fn(
     (fn: (...args: unknown[]) => unknown, options?: { endOnExit?: boolean }) =>
@@ -127,7 +127,7 @@ vi.mock(import('@langfuse/tracing'), () => ({
   updateActiveTrace: vi.fn(),
 }))
 
-vi.mock(import('@opentelemetry/api'), async (importOriginal) => {
+vi.mock('@opentelemetry/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@opentelemetry/api')>()
 
   return {

@@ -63,7 +63,9 @@ export const deleteStepsInTransaction = async ({
     )
   }
 
-  if (stepsToDelete.length === 0) {
+  const lastStepToDelete = stepsToDelete.at(-1)
+
+  if (!lastStepToDelete) {
     throw new Error('Nothing to delete')
   }
 
@@ -126,7 +128,7 @@ export const deleteStepsInTransaction = async ({
 
     await flow
       .$relatedQuery('steps', trx)
-      .where('position', '>', stepsToDelete.at(-1).position)
+      .where('position', '>', lastStepToDelete.position)
       .patch({ position: raw(`position - ${stepsToDelete.length}`) })
   }
 

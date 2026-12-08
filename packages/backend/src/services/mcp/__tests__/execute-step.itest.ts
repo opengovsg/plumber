@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   testStep: vi.fn(),
 }))
 
-vi.mock(import('@/services/test-step'), () => ({
+vi.mock('@/services/test-step', () => ({
   default: mocks.testStep,
 }))
 

@@ -33,7 +33,7 @@ const mocks = vi.hoisted(() => ({
   GetObjectTaggingCommand: vi.fn(),
 }))
 
-vi.mock(import('@aws-sdk/client-s3'), () => ({
+vi.mock('@aws-sdk/client-s3', () => ({
   // Mocking constructor; cannot use arrow functions
   S3Client: class {
     send = mocks.s3Client.send
@@ -46,7 +46,7 @@ vi.mock(import('@aws-sdk/client-s3'), () => ({
   GetObjectTaggingCommand: mocks.GetObjectTaggingCommand,
 }))
 
-vi.mock(import('@aws-sdk/s3-presigned-post'), () => ({
+vi.mock('@aws-sdk/s3-presigned-post', () => ({
   createPresignedPost: mocks.createPresignedPost,
 }))
 

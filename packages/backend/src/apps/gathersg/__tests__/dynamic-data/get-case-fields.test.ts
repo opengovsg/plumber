@@ -5,7 +5,7 @@ import { getTestExecutionSteps } from '@/helpers/get-test-execution-steps'
 
 import getCaseFields from '../../dynamic-data/get-case-fields'
 
-vi.mock(import('@/helpers/get-test-execution-steps'), () => ({
+vi.mock('@/helpers/get-test-execution-steps', () => ({
   getTestExecutionSteps:
     vi.fn<
       (typeof import('@/helpers/get-test-execution-steps'))['getTestExecutionSteps']
@@ -14,7 +14,7 @@ vi.mock(import('@/helpers/get-test-execution-steps'), () => ({
 
 const MOCK_CASE_TYPE_UUID = 'case-type-uuid-123456'
 
-describe(getCaseFields, () => {
+describe('getCaseFields', () => {
   it('maps GatherSG field types to string/number/email/dropdown/checkbox/radio, filtering out unsupported fields', async () => {
     const httpGet = vi.fn<IGlobalVariable['http']['get']>().mockResolvedValue({
       data: {

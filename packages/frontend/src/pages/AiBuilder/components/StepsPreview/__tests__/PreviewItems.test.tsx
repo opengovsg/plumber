@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   stepParametersByStepId: {} as Record<string, Record<string, unknown>>,
 }))
 
-vi.mock(import('@/pages/AiBuilder/AiBuilderContext'), () => ({
+vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
   useAiBuilderContext: () => ({
     output: mocks.output,
     isMobile: false,
@@ -24,20 +24,20 @@ vi.mock(import('@/pages/AiBuilder/AiBuilderContext'), () => ({
   }),
 }))
 
-vi.mock(import('@/pages/AiBuilder/StepConfigContext'), () => ({
+vi.mock('@/pages/AiBuilder/StepConfigContext', () => ({
   useStepConfigContext: () => ({
     stepParametersByStepId: mocks.stepParametersByStepId,
     completedStepIds: mocks.completedStepIds,
   }),
 }))
 
-vi.mock(import('../StepParameterRows'), () => ({
+vi.mock('../StepParameterRows', () => ({
   default: ({ stepId }: { stepId: string }) => (
     <div data-testid="block-params" data-step={stepId} />
   ),
 }))
 
-vi.mock(import('../Step'), () => ({
+vi.mock('../Step', () => ({
   default: ({ step }: { step: IStep }) => (
     <div data-testid="step" data-step={step.id} />
   ),

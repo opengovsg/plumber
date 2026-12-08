@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   flowFindById: vi.fn(),
 }))
 
-vi.mock(import('@/apps'), () => ({
+vi.mock('@/apps', () => ({
   default: {
     formsg: {
       key: 'formsg',
@@ -21,11 +21,11 @@ vi.mock(import('@/apps'), () => ({
   },
 }))
 
-vi.mock(import('@/helpers/global-variable'), () => ({
+vi.mock('@/helpers/global-variable', () => ({
   default: vi.fn().mockResolvedValue({}),
 }))
 
-vi.mock(import('@/models/flow'), () => ({
+vi.mock('@/models/flow', () => ({
   default: {
     query: vi.fn().mockReturnValue({
       findById: mocks.flowFindById,

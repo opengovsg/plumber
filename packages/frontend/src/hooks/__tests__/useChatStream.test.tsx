@@ -10,20 +10,20 @@ import { MAX_MESSAGES } from '@/pages/AiBuilder/constants'
 import { useChatStream } from '../useChatStream'
 import type { Message } from '../useChatStream'
 
-vi.mock(import('react-router-dom'), () => ({
+vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
   useLocation: () => ({ pathname: '/ai-builder', state: {} }),
 }))
 
-vi.mock(import('@opengovsg/design-system-react'), () => ({
+vi.mock('@opengovsg/design-system-react', () => ({
   useToast: () => vi.fn(),
 }))
 
-vi.mock(import('@/hooks/useSessionExpiredToast'), () => ({
+vi.mock('@/hooks/useSessionExpiredToast', () => ({
   useSessionExpiredToast: () => vi.fn(),
 }))
 
-vi.mock(import('@/pages/AiBuilder/AiBuilderContext'), () => ({
+vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
   useAiBuilderContext: () => ({
     output: {},
     chatId: 'chat-1',

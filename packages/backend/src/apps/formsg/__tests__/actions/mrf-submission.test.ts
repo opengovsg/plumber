@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('../../common/get-data-out-metadata'))['default']>(),
 }))
 
-vi.mock(import('@/models/step'), () => ({
+vi.mock('@/models/step', () => ({
   default: {
     query: () => ({
       findOne: mocks.stepQueryFindOne,
@@ -19,7 +19,7 @@ vi.mock(import('@/models/step'), () => ({
   },
 }))
 
-vi.mock(import('@/models/execution-step'), () => ({
+vi.mock('@/models/execution-step', () => ({
   default: {
     query: () => ({
       findOne: mocks.executionStepQueryFindOne,
@@ -28,11 +28,11 @@ vi.mock(import('@/models/execution-step'), () => ({
   },
 }))
 
-vi.mock(import('../../common/get-data-out-metadata'), () => ({
+vi.mock('../../common/get-data-out-metadata', () => ({
   default: mocks.getDataOutMetadata,
 }))
 
-vi.mock(import('@/helpers/logger'), () => ({
+vi.mock('@/helpers/logger', () => ({
   default: {
     info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
     error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),

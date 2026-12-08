@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
 }))
 
-vi.mock(import('@/apps/toolbox/common/get-for-each-variables'), () => ({
+vi.mock('@/apps/toolbox/common/get-for-each-variables', () => ({
   isCheckboxItems:
     vi.fn<
       (typeof import('@/apps/toolbox/common/get-for-each-variables'))['isCheckboxItems']
