@@ -15,12 +15,19 @@ export class InvalidStepParametersError extends UserFacingError {
 
 // Whole-value tokens the model writes when it has no real value, e.g.
 // "<recipient email>", "[TBD]" or "TODO". Real values can look similar: a
-// "[For Action]" subject or an "<officer@agency.gov.sg>" recipient.
+// "[For Action]" subject, an "<officer@agency.gov.sg>" recipient or "N/A".
 const PLACEHOLDER_PATTERNS = [
   /^<[^>@]*>$/,
-  /^\[\s*(tbd|todo|n\/a|placeholder)\s*\]$/i,
-  /^(tbd|todo|n\/a|placeholder)$/i,
+  /^\[\s*(tbd|todo|placeholder)\s*\]$/i,
+  /^(tbd|todo|placeholder)$/i,
 ]
+
+function isEmptyString(value: unknown): boolean {
+  if (value === null || value === undefined) {
+    return true
+  }
+  return typeof value === 'string' && value.trim() === ''
+}
 
 function isBlankString(value: unknown): boolean {
   if (value === null || value === undefined) {
@@ -36,11 +43,12 @@ function isBlankString(value: unknown): boolean {
   )
 }
 
-function hasNoValue(value: unknown): boolean {
+function hasNoValue(value: unknown, literalValues = false): boolean {
+  const isBlank = literalValues ? isEmptyString : isBlankString
   if (Array.isArray(value)) {
-    return value.length === 0 || value.every(isBlankString)
+    return value.length === 0 || value.every(isBlank)
   }
-  return isBlankString(value)
+  return isBlank(value)
 }
 
 // The editor stores an empty body as markup such as "<p></p>". An image
@@ -106,13 +114,19 @@ function findRowError(
   subFields: IField[],
   rows: unknown,
   label: string,
+  literalValues = false,
 ): string | null {
   if (!Array.isArray(rows)) {
     return null
   }
   for (const [index, row] of rows.entries()) {
     const rowError = isRow(row)
-      ? findEmptyParameterError(subFields, row, {}, { requireAllFields: true })
+      ? findEmptyParameterError(
+          subFields,
+          row,
+          {},
+          { requireAllFields: true, literalValues },
+        )
       : null
     if (rowError) {
       return `${label}, row ${index + 1}: ${rowError}`
@@ -131,12 +145,17 @@ export function findEmptyParameterError(
   fields: IField[],
   parameters: Record<string, unknown>,
   savedParameters: Record<string, unknown> = {},
-  { requireAllFields = false }: { requireAllFields?: boolean } = {},
+  {
+    requireAllFields = false,
+    literalValues = false,
+  }: { requireAllFields?: boolean; literalValues?: boolean } = {},
 ): string | null {
   const siblings = { ...savedParameters, ...parameters }
   for (const field of fields) {
+    const isAbsent = !(field.key in parameters)
+    // An app can default an omitted dropdown, such as GatherSG's field type.
     if (
-      (!requireAllFields && !(field.key in parameters)) ||
+      (isAbsent && (!requireAllFields || field.type === 'dropdown')) ||
       isFieldNotApplicable(field, siblings)
     ) {
       continue
@@ -165,7 +184,9 @@ export function findEmptyParameterError(
 
     if (
       field.required &&
-      (field.type === 'rich-text' ? isEmptyRichText(value) : hasNoValue(value))
+      (field.type === 'rich-text'
+        ? isEmptyRichText(value)
+        : hasNoValue(value, literalValues))
     ) {
       return `${label} has no value yet. Ask the user for it before saving. Nothing was saved.`
     }
@@ -177,15 +198,21 @@ export function findEmptyParameterError(
       }
     }
 
+    // Comparison values are literals the user chose, such as "N/A", so only
+    // blank values are rejected there.
     if (field.type === 'grouped-multirow' && Array.isArray(value)) {
       for (const [index, group] of value.entries()) {
-        const groupError = isRow(group)
-          ? findRowError(
-              field.subFields,
-              group.rows,
-              `${label}, group ${index + 1}`,
-            )
-          : null
+        const groupLabel = `${label}, group ${index + 1}`
+        // IMPORTANT: an empty group evaluates to true and lets the step continue.
+        if (!isRow(group) || !Array.isArray(group.rows) || !group.rows.length) {
+          return `${groupLabel} has no conditions. Ask the user for one, or remove the group. Nothing was saved.`
+        }
+        const groupError = findRowError(
+          field.subFields,
+          group.rows,
+          groupLabel,
+          true,
+        )
         if (groupError) {
           return groupError
         }

@@ -125,9 +125,7 @@ describe('findEmptyParameterError', () => {
       '<recipient email>',
       '<email>',
       '[TBD]',
-      '[ n/a ]',
       'TODO',
-      'n/a',
       ' tbd ',
     ]) {
       expect(
@@ -312,6 +310,59 @@ describe('findEmptyParameterError', () => {
         conditions: [{ rows: [{ field: 'Status', condition: 'empty' }] }],
       }),
     ).toBeNull()
+  })
+
+  it('accepts N/A as a real value', () => {
+    expect(findEmptyParameterError(fields, { subject: 'N/A' })).toBeNull()
+  })
+
+  it('accepts literal comparison values in conditions', () => {
+    expect(
+      findEmptyParameterError(fields, {
+        conditions: [
+          { rows: [{ field: 'Status', condition: 'equals', text: 'TBD' }] },
+        ],
+      }),
+    ).toBeNull()
+  })
+
+  it('rejects a condition group with no rows', () => {
+    expect(
+      findEmptyParameterError(fields, {
+        conditions: [
+          { rows: [{ field: 'Status', condition: 'equals', text: 'Open' }] },
+          { rows: [] },
+        ],
+      }),
+    ).toBe(
+      'Conditions, group 2 has no conditions. Ask the user for one, or remove the group. Nothing was saved.',
+    )
+  })
+
+  it('lets the app default an omitted dropdown cell in a row', () => {
+    const caseFields = [
+      {
+        key: 'caseFields',
+        label: 'Case fields',
+        type: 'multirow-multicol',
+        required: true,
+        subFields: [
+          { key: 'field', type: 'string', required: true },
+          { key: 'fieldType', type: 'dropdown', required: true },
+          { key: 'value', type: 'string', required: true },
+        ],
+      },
+    ] as IField[]
+    expect(
+      findEmptyParameterError(caseFields, {
+        caseFields: [{ field: 'notes', value: 'Updated' }],
+      }),
+    ).toBeNull()
+    expect(
+      findEmptyParameterError(caseFields, {
+        caseFields: [{ field: 'notes', fieldType: 'text' }],
+      }),
+    ).toMatch(/^Case fields, row 1: value has no value yet/)
   })
 
   it('falls back to the key when a field has no label', () => {
