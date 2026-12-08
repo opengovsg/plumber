@@ -1,0 +1,28 @@
+{
+  "slug": "trigger-first-pipe",
+  "metric": "Share of new pipes that get published",
+  "flagKey": "trigger-first-pipe",
+  "dashboardUrl": "https://us.posthog.com/project/604173/dashboard/2474031",
+  "metrics": [
+    {
+      "role": "primary",
+      "name": "Trigger-first pipe: blank pipes published within 7 days",
+      "url": "https://us.posthog.com/project/604173/insights/NHdig0sF"
+    },
+    {
+      "role": "adoption",
+      "name": "Trigger-first pipe: trigger-first share",
+      "url": "https://us.posthog.com/project/604173/insights/51GWMRsl"
+    },
+    {
+      "role": "guardrail",
+      "name": "Trigger-first pipe: editor error rate",
+      "url": "https://us.posthog.com/project/604173/insights/f2rcLMGk"
+    },
+    {
+      "role": "guardrail",
+      "name": "Trigger-first pipe: time to first publish",
+      "url": "https://us.posthog.com/project/604173/insights/f8Bsgr0u"
+    }
+  ]
+}
