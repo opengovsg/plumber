@@ -335,6 +335,10 @@ export const useChatStream = (options: UseChatStreamOptions) => {
 
       const lastMessage = messages.at(-1)
 
+      if (!lastMessage) {
+        return
+      }
+
       // Phase 2b+: DB-backed pipe state from data-pipeState event
       const pipeStatePart = lastMessage.parts.find(
         (part): part is PipeStatePart => part.type === 'data-pipeState',
@@ -399,7 +403,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
       navigate(`${URLS.EDITOR}/ai`, {
         state: {
           ...locationRef.current.state,
-          chatInput: allMessages.at(-1).text,
+          chatInput: allMessages.at(-1)?.text,
           chatMessages: allMessages,
           parameterLabelsByStepId,
           // pipeStatePart: replace output with DB pipe state (Phase 2b+)
@@ -440,7 +444,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
     if (isActivelyStreaming && messagesToTransform.length > 0) {
       const lastMsg = messagesToTransform.at(-1)
 
-      if (lastMsg.role === 'assistant') {
+      if (lastMsg?.role === 'assistant') {
         messagesToTransform = messagesToTransform.slice(0, -1)
       }
     }

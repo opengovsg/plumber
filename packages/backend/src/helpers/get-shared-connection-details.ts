@@ -63,7 +63,7 @@ export const getConnectionDetails = async (
    */
   const appsWithConnections = await App.getAllAppsWithConnections()
 
-  const appKeysWithConnections: string[] = new Set(
+  const appKeysWithConnections = new Set(
     appsWithConnections.map((app) => app.key),
   )
 
