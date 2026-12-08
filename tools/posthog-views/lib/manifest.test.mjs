@@ -42,6 +42,7 @@ describe('the committed views', () => {
       views.map((v) => `${v.name}.sql`).sort(),
       files.filter((file) => file.endsWith('.sql')).sort(),
     )
+
     for (const v of views) {
       assert.ok(v.sql.length > 0, `${v.name}.sql is empty`)
     }

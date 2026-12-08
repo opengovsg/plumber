@@ -8,12 +8,15 @@ import { normalizeSql } from './manifest.mjs'
 export const planViews = (desired, remote) => {
   const remoteByName = new Map(remote.map((view) => [view.name, view]))
   const steps = []
+
   for (const view of desired) {
     const current = remoteByName.get(view.name)
+
     if (!current) {
       steps.push({ kind: 'create', view })
       continue
     }
+
     if (
       normalizeSql(current.query?.query ?? '') !== view.sql ||
       (current.description ?? '') !== view.description
@@ -25,6 +28,7 @@ export const planViews = (desired, remote) => {
         historyId: current.latest_history_id,
       })
     }
+
     if (view.syncFrequency === null) {
       if (current.is_materialized === true) {
         steps.push({
@@ -39,5 +43,6 @@ export const planViews = (desired, remote) => {
       steps.push({ kind: 'reschedule', view, id: current.id })
     }
   }
+
   return steps
 }

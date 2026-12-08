@@ -21,19 +21,23 @@ export const assertStepParametersWithinLimits = (parameters: unknown): void => {
 
   let properties = 0
   const stack: [value: unknown, depth: number][] = [[parameters, 0]]
+
   const visit = (child: unknown, depth: number) => {
     properties += 1
+
     if (
       properties > MAX_STEP_PARAMETER_PROPERTIES ||
       depth > MAX_STEP_PARAMETER_DEPTH
     ) {
       throw new BadUserInputError(STEP_PARAMETERS_TOO_LARGE_MESSAGE)
     }
+
     stack.push([child, depth])
   }
 
   for (let entry = stack.pop(); entry; entry = stack.pop()) {
     const [value, depth] = entry
+
     if (Array.isArray(value)) {
       for (const child of value) {
         visit(child, depth + 1)

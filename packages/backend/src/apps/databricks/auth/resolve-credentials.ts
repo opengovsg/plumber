@@ -20,11 +20,13 @@ export type DatabricksCredentials = Readonly<
 
 const readNewConfiguration = (): DatabricksCredentials => {
   const parsed = databricksConfigSchema.safeParse(readNewDatabricksConfig())
+
   if (!parsed.success) {
     throw new Error(
       `Invalid Databricks new configuration. Check ${NEW_CONFIGURATION_VARS.join(', ')}.`,
     )
   }
+
   return Object.freeze(parsed.data)
 }
 

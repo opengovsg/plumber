@@ -125,6 +125,7 @@ const FlowSubstep = (props: FlowSubstepProps): JSX.Element => {
       if (!result) {
         throw new Error('Failed to save step')
       }
+
       return result
     } catch (error) {
       console.error('Error saving step', error)
@@ -139,7 +140,9 @@ const FlowSubstep = (props: FlowSubstepProps): JSX.Element => {
     if (!isDirty) {
       return
     }
+
     saveDirtyStepRef.current = saveStep
+
     return () => {
       if (saveDirtyStepRef.current === saveStep) {
         saveDirtyStepRef.current = null

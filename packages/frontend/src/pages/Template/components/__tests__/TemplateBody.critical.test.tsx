@@ -38,6 +38,7 @@ const render = (steps: ITemplateStep[]): HTMLElement => {
       </ThemeProvider>,
     )
   })
+
   return container
 }
 
@@ -69,6 +70,7 @@ describe('template modal preview', () => {
         config: { stepName: 'Outside' },
       },
     ])
+
     const block = container.querySelector('[aria-label="If block 2"]')
     expect(block?.textContent).toContain('High amount')
     expect(block?.textContent).toContain('Inside')
@@ -94,6 +96,7 @@ describe('template modal preview', () => {
         config: { stepName: 'After condition' },
       },
     ])
+
     const repeat = container.querySelector('[aria-label="Repeat block 2"]')
     const conditional = repeat?.querySelector('[aria-label="If block 3"]')
     expect(conditional?.getAttribute('aria-label')).toBe('If block 3')
@@ -121,9 +124,11 @@ describe('template modal preview', () => {
         config: { stepName: 'Normal continuation' },
       },
     ])
+
     const rejection = container.querySelector(
       '[aria-label="Rejection branch 2"]',
     )
+
     expect(rejection?.textContent).toContain('If rejected')
     expect(rejection?.textContent).toContain('Notify rejection')
     expect(rejection?.textContent).not.toContain('Normal continuation')
@@ -145,6 +150,7 @@ describe('template modal preview', () => {
         config: { stepName: 'Next' },
       },
     ])
+
     const block = container.querySelector('[aria-label="If block 1"]')
     expect(block?.textContent).toContain('No steps in this block')
     expect(block?.textContent).not.toContain('Next')

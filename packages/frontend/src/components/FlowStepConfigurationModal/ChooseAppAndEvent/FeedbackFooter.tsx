@@ -11,6 +11,7 @@ interface FeedbackFooterProps {
 export default function FeedbackFooter(props: FeedbackFooterProps) {
   const { inline = false } = props
   const posthog = usePostHog()
+
   const content = (
     <>
       <Text textStyle="caption-1" fontWeight="normal">

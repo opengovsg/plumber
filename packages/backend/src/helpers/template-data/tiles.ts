@@ -24,19 +24,24 @@ const replaceColumnNamesWithIds = (
   columnNameToIdMap: Record<string, string>,
 ) => {
   const replacedRowData: IJSONObject[] = []
+
   for (const row of rowData) {
     const newRow: IJSONObject = {}
+
     for (const key in row) {
       if (!columnNameToIdMap[key]) {
         throw new Error(
           `Unable to find tiles column id for specified column name: ${key} when inserting row data`,
         )
       }
+
       const newKey = columnNameToIdMap[key]
       newRow[newKey] = row[key]
     }
+
     replacedRowData.push(newRow)
   }
+
   return replacedRowData
 }
 
@@ -44,6 +49,7 @@ export const tileTemplateDataHandler: TemplateDataHandler<TileTemplateData> = {
   schema: tileTemplateDataSchema,
   async create({ user, templateData, position, trx }) {
     const { name, columns, rowData } = templateData
+
     try {
       // Inside trx so a failed Postgres table creation rolls back the metadata.
       const table = await user.$relatedQuery('tables', trx).insertGraph({
@@ -59,7 +65,9 @@ export const tileTemplateDataHandler: TemplateDataHandler<TileTemplateData> = {
       const columnIds = [...table.columns]
         .sort((a, b) => a.position - b.position)
         .map((column) => column.id)
+
       const columnNameToIdMap: Record<string, string> = {}
+
       for (const tableColumn of table.columns) {
         columnNameToIdMap[tableColumn.name] = tableColumn.id
       }
@@ -69,6 +77,7 @@ export const tileTemplateDataHandler: TemplateDataHandler<TileTemplateData> = {
 
       const tableOperations = getTableOperations('pg')
       await tableOperations.createTable(table.id, columnIds)
+
       if (rows.length) {
         await tableOperations.createTableRows({
           tableId: table.id,

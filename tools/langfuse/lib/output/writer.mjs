@@ -8,17 +8,21 @@ export const toCsvCell = (value) => {
   if (value === undefined || value === null) {
     return ''
   }
+
   const text = typeof value === 'string' ? value : JSON.stringify(value)
   // Spreadsheets evaluate cells that start with these characters as formulas.
   const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
+
   return `"${safe.replaceAll('"', '""')}"`
 }
 
 export const buildOutputPath = (options, now = new Date()) => {
   const runAt = now.toISOString().replace(/[:.]/g, '-')
+
   const scope = options.sessionId
     ? `session-${options.sessionId}`
     : `${options.range.from ? formatDate(options.range.from) : 'all-time'}_to_${formatDate(new Date(options.range.to.getTime() - 1))}`
+
   return join(
     OUT_DIR,
     `sessions_${options.project}_${options.environment}_${scope}_${runAt}.${options.format}`,
@@ -35,6 +39,7 @@ export const createWriter = (path, format, columns) => {
     flags: 'wx',
     mode: EXPORT_FILE_MODE,
   })
+
   let count = 0
 
   const write = (chunk) =>
@@ -56,15 +61,18 @@ export const createWriter = (path, format, columns) => {
           `${columns.map((column) => toCsvCell(record[column])).join(',')}\n`,
         )
       }
+
       count++
     },
     async end() {
       if (format === 'json') {
         await write('\n]\n')
       }
+
       await new Promise((resolve, reject) => {
         stream.end((error) => (error ? reject(error) : resolve()))
       })
+
       return count
     },
   }

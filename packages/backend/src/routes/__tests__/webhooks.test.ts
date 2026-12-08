@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/controllers/webhooks/handler', () => ({
   default: mocks.webhookHandler,
 }))
+
 vi.mock('@/helpers/logger', () => ({
   default: { http: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
@@ -80,6 +81,7 @@ describe('webhooks router multipart parsing', () => {
 
   it('accepts a dense indexed list that fills the field limit', async () => {
     const form = new FormData()
+
     for (let i = 0; i < 1000; i++) {
       form.append(`items[${i}]`, String(i))
     }
@@ -96,6 +98,7 @@ describe('webhooks router multipart parsing', () => {
     const encoder = new TextEncoder()
     const chunk = encoder.encode('x'.repeat(64 * 1024))
     let chunksSent = 0
+
     // Slow and finite, so multer cannot drain it within the timeout and the test cannot exhaust memory.
     const body = new ReadableStream<Uint8Array>({
       async pull(controller) {
@@ -107,11 +110,13 @@ describe('webhooks router multipart parsing', () => {
           )
         } else if (chunksSent > 200) {
           controller.close()
+
           return
         } else {
           await new Promise((resolve) => setTimeout(resolve, 25))
           controller.enqueue(chunk)
         }
+
         chunksSent++
       },
     })
@@ -125,6 +130,7 @@ describe('webhooks router multipart parsing', () => {
       (response) => response.status,
       () => 'connection closed',
     )
+
     const timeout = new Promise((resolve) =>
       setTimeout(() => resolve('still open'), 3000),
     )
@@ -151,11 +157,13 @@ describe('webhooks router multipart parsing', () => {
       )
       let response = ''
       socket.on('data', (data) => (response += data.toString()))
+
       const sender = setInterval(() => {
         if (!socket.destroyed) {
           socket.write('x'.repeat(1024))
         }
       }, 50)
+
       let timeout: NodeJS.Timeout | undefined
 
       try {
@@ -207,6 +215,7 @@ describe('webhooks router multipart parsing', () => {
       body: `{"variables":${'['.repeat(depth)}${']'.repeat(depth)}}`,
       headers: { 'content-type': 'application/json' },
     })
+
     const next = await post(new FormData())
 
     expect(rejected.status).toBe(400)
@@ -238,6 +247,7 @@ describe('webhooks router multipart parsing', () => {
 
   it('rejects too many fields', async () => {
     const form = new FormData()
+
     for (let i = 0; i <= 1000; i++) {
       form.append(`field${i}`, 'x')
     }

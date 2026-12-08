@@ -49,6 +49,7 @@ describe('M365 Excel shared-file list on step write paths', () => {
 
   const flowInput = async () => {
     const { updatedAt } = await Flow.query().findById(flow.id).throwIfNotFound()
+
     return { id: flow.id, updatedAt: String(new Date(updatedAt).getTime()) }
   }
 
@@ -259,9 +260,11 @@ describe('M365 Excel shared-file list on step write paths', () => {
         expect((await sharedFileIds())?.sort()).toStrictEqual(
           [SHARED_FILE_ID, UNSHARED_FILE_ID].sort(),
         )
+
         const savedFileIds = (await Step.query().where({ flow_id: flow.id }))
           .map((step) => step.parameters.fileId)
           .filter(Boolean)
+
         expect(savedFileIds).toContain(UNSHARED_FILE_ID)
       },
     )

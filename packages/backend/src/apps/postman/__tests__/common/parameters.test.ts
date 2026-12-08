@@ -304,6 +304,7 @@ describe('postman transactional email attachments limit', () => {
     const result = transactionalEmailSchema.shape.attachments.safeParse(
       Array(MAX_EMAIL_ATTACHMENT_COUNT).fill(s3Id),
     )
+
     expect(result.success).toBe(true)
   })
 
@@ -313,6 +314,7 @@ describe('postman transactional email attachments limit', () => {
       '',
       s3Id,
     ])
+
     assert(result.success === true)
     expect(result.data).toStrictEqual([s3Id])
   })
@@ -321,6 +323,7 @@ describe('postman transactional email attachments limit', () => {
     const result = transactionalEmailSchema.shape.attachments.safeParse(
       Array(MAX_EMAIL_ATTACHMENT_COUNT + 1).fill(s3Id),
     )
+
     assert(result.success === false)
     expect(result.error.issues[0].message).toStrictEqual(
       `You can attach at most ${MAX_EMAIL_ATTACHMENT_COUNT} files.`,

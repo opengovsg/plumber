@@ -89,6 +89,7 @@ describe('make http request', () => {
     const error = await makeRequestAction.run!($).catch(
       (error_: unknown) => error_,
     )
+
     expect(error).toBeInstanceOf(StepError)
 
     return error as StepError
@@ -576,6 +577,7 @@ describe('make http request', () => {
       const result = makeRequestAction.run!($).catch(
         (error_: unknown) => error_,
       )
+
       await called
       await vi.advanceTimersByTimeAsync(testTimeout)
       const error = (await result) as StepError
@@ -668,6 +670,7 @@ describe('make http request', () => {
       const result = makeRequestAction.run!($).catch(
         (error_: unknown) => error_,
       )
+
       await vi.advanceTimersByTimeAsync(testTimeout)
       const error = (await result) as StepError
 

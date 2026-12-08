@@ -239,6 +239,7 @@ describe(writeMutationLogDays, () => {
               : 'mcp',
         }
       }
+
       if (command instanceof GetQueryResultsCommand) {
         return {
           status: 'Complete',
@@ -249,6 +250,7 @@ describe(writeMutationLogDays, () => {
               : mcpStatistics,
         }
       }
+
       throw new Error('unexpected command')
     }),
   })

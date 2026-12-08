@@ -54,6 +54,7 @@ const sanitiseRequestConfig = (
   if (!config) {
     return undefined
   }
+
   return {
     method: config.method,
     url:

@@ -18,6 +18,7 @@ export const DISALLOWED_HEADERS_SOLUTION = 'Remove these headers.'
 
 export const isFramingHeaderName = (name: string): boolean => {
   const normalized = name.trim().toLowerCase()
+
   return FRAMING_HEADER_NAMES.has(normalized) || normalized.startsWith('proxy-')
 }
 
@@ -33,15 +34,18 @@ export const getDisallowedHeadersError = (
   const disallowedNames = Array.from(names).filter(
     (name) => !isAllowedHeaderName(name),
   )
+
   // A malformed name can hold a credential, and step errors are logged and shown to collaborators.
   const framingNames = disallowedNames.filter(isHeaderNameToken)
   const hasMalformedNames = framingNames.length < disallowedNames.length
 
   const sentences: string[] = []
+
   if (framingNames.length > 0) {
     const headerList = framingNames.map((name) => `"${name}"`).join(', ')
     sentences.push(`These headers are not allowed: ${headerList}`)
   }
+
   if (hasMalformedNames) {
     sentences.push('Some header names contain spaces, colons or other symbols')
   }

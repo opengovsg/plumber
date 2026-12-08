@@ -10,14 +10,17 @@ const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
   close: vi.fn(),
 }))
+
 vi.mock('@apollo/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@apollo/client')>()),
   useMutation: () => [mocks.createTemplate, { loading: false }],
 }))
+
 vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router-dom')>()),
   useNavigate: () => vi.fn(),
 }))
+
 vi.mock('@/hooks/useIsPlumPro', () => ({ default: () => true }))
 
 import ThemeProvider from '@/components/ThemeProvider'
@@ -52,10 +55,12 @@ const edit = (id: string, value: string) => {
   const input = document.getElementById(id) as
     | HTMLInputElement
     | HTMLTextAreaElement
+
   const prototype =
     input.tagName === 'INPUT'
       ? HTMLInputElement.prototype
       : HTMLTextAreaElement.prototype
+
   Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(input, value)
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
@@ -184,14 +189,18 @@ describe('convert to template modal', () => {
 
   it('opens the modal from the menu instead of immediately creating a template', async () => {
     await mount(true)
+
     const menuButton = document.querySelector(
       '[aria-label="Flow Row Menu Options"]',
     ) as HTMLButtonElement
+
     menuButton.click()
     await tick()
+
     const option = Array.from(
       document.querySelectorAll('[role="menuitem"]'),
     ).find((item) => item.textContent === 'Convert to template')
+
     const convertOption = option as HTMLElement
     convertOption.click()
     await tick()

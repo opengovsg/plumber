@@ -17,6 +17,7 @@ export const up = async (knex: Knex): Promise<void> => {
      WHERE c.relname = ? AND n.nspname = current_schema()`,
     [INDEX_NAME],
   )
+
   if (rows.length > 0 && !rows[0].indisvalid) {
     await knex.raw(`DROP INDEX CONCURRENTLY IF EXISTS ${INDEX_NAME}`)
   }

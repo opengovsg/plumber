@@ -17,6 +17,7 @@ describe('disableKeepAlive', () => {
 
     expect(requestConfig.httpAgent).toBeInstanceOf(http.Agent)
     expect(requestConfig.httpsAgent).toBeInstanceOf(https.Agent)
+
     for (const agent of [requestConfig.httpAgent, requestConfig.httpsAgent]) {
       expect(agent.keepAlive).toBe(false)
       expect(agent.maxSockets).toBe(Infinity)

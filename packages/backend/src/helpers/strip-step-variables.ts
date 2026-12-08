@@ -6,12 +6,15 @@ const stripValue = (value: IJSONValue): IJSONValue => {
   if (typeof value === 'string') {
     return value.replace(STEP_VARIABLE_REGEX, '')
   }
+
   if (Array.isArray(value)) {
     return value.map(stripValue)
   }
+
   if (value && typeof value === 'object') {
     return stripStepVariables(value)
   }
+
   return value
 }
 

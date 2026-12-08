@@ -228,10 +228,13 @@ export const createFlowWithStepsService = async ({
     if (!step.key) {
       continue
     }
+
     const lookup = lookupStepDefinition(step.appKey, step.key, step.type)
+
     if (lookup.kind === 'hidden') {
       throw new Error('Action can only be created by system')
     }
+
     // Same check as updateStep, so create_pipe cannot save parameters it rejects.
     if (lookup.kind === 'permitted' && lookup.type === 'action') {
       lookup.definition.validateStepParameters?.(
@@ -335,9 +338,11 @@ export const createFlowWithStepsService = async ({
   // An MRF pipe's actions wait until its stage steps exist, because the stage
   // steps are inserted straight after the trigger.
   const stepsToInsert = mrfWorkflow ? steps.slice(0, 1) : steps
+
   if (mrfWorkflow) {
     assertMrfActionsWithinLimits(steps.slice(1))
   }
+
   const suggested: IFlowAiBuilderSuggestion[] = steps.map((step) => ({
     position: step.position,
     appKey: step.appKey,
@@ -385,6 +390,7 @@ export const createFlowWithStepsService = async ({
     for (const [index, insertedStep] of insertedSteps.entries()) {
       suggested[index].stepId = insertedStep.id
     }
+
     await Flow.saveAiBuilderSuggestions(createdFlow.id, suggested, trx)
 
     // Markers point forward, so they need every step's id first.
@@ -433,6 +439,7 @@ export const createFlowWithStepsService = async ({
         if (error instanceof BadUserInputError) {
           throw error
         }
+
         logger.error('create_pipe: could not create the MRF stage steps', {
           error: error instanceof Error ? error.message : String(error),
         })

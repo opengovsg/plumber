@@ -92,6 +92,7 @@ describe('ensureDatabricksConnection', () => {
       async (fn: (trx: unknown) => unknown) =>
         fn({ raw: async (): Promise<void> => undefined }),
     )
+
     const user = {
       id: 'user-1',
       email: 'owner@example.com',

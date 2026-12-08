@@ -15,15 +15,20 @@ const mocks = vi.hoisted(() => ({
   getVisibleTemplates: vi.fn(),
   searchTemplates: vi.fn(),
 }))
+
 vi.mock('@/db/storage', () => ({ TEMPLATES: mocks.builtInTemplates }))
+
 vi.mock('@/helpers/get-visible-templates', () => ({
   getVisibleTemplates: mocks.getVisibleTemplates,
 }))
+
 vi.mock('@/services/template-search', () => ({
   searchTemplates: mocks.searchTemplates,
   TemplateSearchNotConfiguredError: class extends Error {},
 }))
+
 vi.mock('../middleware/rate-limit', () => ({ rateLimitApi: vi.fn() }))
+
 vi.mock('@/helpers/logger', () => ({ default: { error: vi.fn() } }))
 
 import router from '../templates'
@@ -33,11 +38,15 @@ const search = async (body: unknown) => {
     body,
     context: { currentUser: { id: 'user-id' } },
   } as unknown as Request
+
   const res = { status: vi.fn().mockReturnThis(), json: vi.fn() }
+
   const handler = router.stack
     .find((layer) => layer.route?.path === '/search')!
     .route!.stack.at(-1)!.handle
+
   await handler(req, res as unknown as Response, vi.fn())
+
   return res
 }
 
@@ -54,6 +63,7 @@ describe('template search', () => {
       description: '',
       steps: [] as unknown[],
     }
+
     mocks.getVisibleTemplates.mockResolvedValue([
       communityTemplate,
       ...mocks.builtInTemplates,

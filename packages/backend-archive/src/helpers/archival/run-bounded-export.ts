@@ -13,8 +13,10 @@ const rejectOnAbort = (signal: AbortSignal): Promise<never> =>
   new Promise((_resolve, reject) => {
     if (signal.aborted) {
       reject(signal.reason)
+
       return
     }
+
     signal.addEventListener('abort', () => reject(signal.reason), {
       once: true,
     })
@@ -34,6 +36,7 @@ export const runBoundedExport = async ({
   const startedAt = Date.now()
   const deadline = AbortSignal.timeout(deadlineMs)
   const signal = AbortSignal.any([stop, deadline])
+
   try {
     // A SIGTERM during an earlier export aborts stop before this one starts. Never start the export then.
     signal.throwIfAborted()
@@ -43,6 +46,7 @@ export const runBoundedExport = async ({
       durationMs: Date.now() - startedAt,
       deadlineMs,
     })
+
     return true
   } catch (err) {
     logger.error({
@@ -52,6 +56,7 @@ export const runBoundedExport = async ({
       timedOut: deadline.aborted,
       err,
     })
+
     return false
   }
 }

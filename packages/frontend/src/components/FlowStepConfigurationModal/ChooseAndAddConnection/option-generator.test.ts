@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { optionGenerator } from './option-generator'
 
 const SCHEMA = 'user_example_com'
+
 const ENV = JSON.stringify({
   hostname: 'example.cloud.databricks.com',
   catalog: 'main',
