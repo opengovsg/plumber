@@ -12,7 +12,7 @@ export default function ComposerDisclaimer({ chatId }: { chatId?: string }) {
       color="base.content.medium"
       textAlign="center"
     >
-      This chat isn&apos;t saved, and AI can get things wrong. Need a hand?{' '}
+      AI can get things wrong. Need a hand?{' '}
       <chakra.a
         href={buildSupportFormUrl(chatId)}
         target="_blank"
