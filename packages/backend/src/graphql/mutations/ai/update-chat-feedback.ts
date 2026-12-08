@@ -7,7 +7,7 @@ import type { MutationResolvers } from '../../__generated__/types.generated'
 
 const updateChatFeedback: NonNullable<
   MutationResolvers['updateChatFeedback']
-> = async (_parent, params, context) => {
+> = (_parent, params, context) => {
   const { traceId, feedback, score } = params.input
 
   try {

@@ -20,7 +20,7 @@ export const verifyIsAdminMiddleware = forwardAsyncErrors(
   },
 )
 
-const injectBullBoardHandler = async (
+const injectBullBoardHandler = (
   app: Application,
   serverAdapter: ExpressAdapter,
 ) => {

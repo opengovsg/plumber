@@ -307,5 +307,5 @@ export const getAdminTokenUser = async ({
     return null
   }
 
-  return User.query().where('email', userEmail).first().throwIfNotFound()
+  return await User.query().where('email', userEmail).first().throwIfNotFound()
 }

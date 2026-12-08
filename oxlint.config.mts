@@ -51,6 +51,8 @@ export default defineConfig({
     'no-inline-comments': 'off',
     // Explicit return types help clarity, per the repo's code standards.
     'landmines-types/no-explicit-return-types': 'off',
+    // Conflicts with promise-function-async on synchronous implementations of Promise-typed interfaces.
+    'require-await': 'off',
     // React components use PascalCase filenames, which these rules reject.
     'unicorn/filename-case': 'off',
     'github/filenames-match-regex': 'off',

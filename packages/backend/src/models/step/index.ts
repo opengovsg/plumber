@@ -96,7 +96,7 @@ class Step extends BaseStep {
     return this.type === 'action'
   }
 
-  async getApp() {
+  getApp() {
     if (!this.appKey) {
       return null
     }
@@ -259,7 +259,7 @@ class Step extends BaseStep {
     return nextMrfStep
   }
 
-  async getTriggerCommand() {
+  getTriggerCommand() {
     const { appKey, key, isTrigger } = this
 
     if (!isTrigger || !appKey || !key) {
@@ -273,7 +273,7 @@ class Step extends BaseStep {
     return command
   }
 
-  async getActionCommand() {
+  getActionCommand() {
     const { appKey, key, isAction } = this
 
     if (!isAction || !appKey || !key) {
@@ -392,7 +392,7 @@ class Step extends BaseStep {
    *
    * This approach allows zero-downtime migrations without database updates.
    */
-  async $afterFind(): Promise<void> {
+  $afterFind(): void {
     if (!this.appKey) {
       return
     }

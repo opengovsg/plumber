@@ -18,7 +18,7 @@ export const deleteStepService = async ({
   stepId,
   traceId,
 }: DeleteStepInput): Promise<Flow> =>
-  Step.transaction(async (trx) => {
+  await Step.transaction(async (trx) => {
     await trx.raw('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;')
 
     const step = await user

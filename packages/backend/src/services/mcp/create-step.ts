@@ -63,7 +63,7 @@ export const createStepService = async (
 ): Promise<Step> => {
   assertStepCreatable(input.appKey, input.key)
 
-  return Step.transaction(async (trx) => {
+  return await Step.transaction(async (trx) => {
     await trx.raw('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;')
 
     return createStepInTransaction(trx, input)

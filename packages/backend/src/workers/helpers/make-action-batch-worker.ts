@@ -800,14 +800,16 @@ export const makeActionBatchWorker = (
     queueName,
     // Fix the trace service name to workers.action.batch regardless of queue
     // name, so all batch processing is monitored together.
-    tracer.wrap('workers.action.batch', async (job) =>
-      processBatch({
-        queueName,
-        queueRateLimit: params.batchConfig.queueRateLimit,
-        worker,
-        job,
-        span: tracer.scope().active(),
-      }),
+    tracer.wrap(
+      'workers.action.batch',
+      async (job) =>
+        await processBatch({
+          queueName,
+          queueRateLimit: params.batchConfig.queueRateLimit,
+          worker,
+          job,
+          span: tracer.scope().active(),
+        }),
     ),
     workerOptions,
   )

@@ -244,7 +244,7 @@ const handleChatStream = observe(
       // so only UserFacingError (and a few mapped cases) reach the UI.
       const stream = createUIMessageStream({
         onError: getAiChatErrorMessage,
-        execute: async ({ writer }) => {
+        execute: ({ writer }) => {
           const mcpTools = createMcpBridgeTools(
             context.currentUser,
             traceId,

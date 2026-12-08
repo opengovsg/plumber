@@ -13,7 +13,7 @@ import triggerQueue from '@/queues/trigger'
 
 const serverAdapter = new ExpressAdapter()
 
-const createBullBoardHandler = async (serverAdapter: ExpressAdapter) => {
+const createBullBoardHandler = (serverAdapter: ExpressAdapter) => {
   if (!appConfig.enableBullMQDashboard) {
     return
   }

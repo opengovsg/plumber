@@ -12,7 +12,7 @@ const createTemplatedFlow: NonNullable<
     throw new BadUserInputError('Missing input')
   }
 
-  return createFlowFromTemplate(input.templateId, context.currentUser)
+  return await createFlowFromTemplate(input.templateId, context.currentUser)
 }
 
 export default createTemplatedFlow

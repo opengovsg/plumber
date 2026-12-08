@@ -7,6 +7,6 @@ export const up = async (knex: Knex): Promise<void> => {
 }
 
 export const down = async (knex: Knex): Promise<void> =>
-  knex.schema.table('executions', (table) => {
+  await knex.schema.table('executions', (table) => {
     table.dropColumn('status')
   })

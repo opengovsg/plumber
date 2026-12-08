@@ -49,7 +49,7 @@ const globalVariable = async (
   } = options
 
   const nextStep = await retryOnTransientDbError(
-    async () => step?.getNextStep(),
+    async () => await step?.getNextStep(),
     {
       context: { flowId: flow?.id, stepId: step?.id },
     },
@@ -89,7 +89,7 @@ const globalVariable = async (
       userId: flow?.userId,
       hasFileProcessingActions:
         (await retryOnTransientDbError(
-          async () => flow?.containsFileProcessingActions(),
+          async () => await flow?.containsFileProcessingActions(),
           { context: { flowId: flow?.id } },
         )) ?? false,
       isActive: flow?.active ?? false,
@@ -184,7 +184,7 @@ const globalVariable = async (
   }
 
   if (flow && step?.isTrigger) {
-    const triggerCommand = await step.getTriggerCommand()
+    const triggerCommand = step.getTriggerCommand()
 
     if (triggerCommand?.type === 'webhook') {
       $.flow.setRemoteWebhookId = async (remoteWebhookId) => {

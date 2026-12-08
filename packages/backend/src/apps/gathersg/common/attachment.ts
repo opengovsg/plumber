@@ -159,7 +159,7 @@ export const processAttachments = async (
     })
   }
 
-  return Promise.all(
+  return await Promise.all(
     Object.entries(parsedAttachments.data).map(
       async ([attachmentUuid, attachment]) => {
         const s3Id = await downloadAndStoreAttachmentInS3(
