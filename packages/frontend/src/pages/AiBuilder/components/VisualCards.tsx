@@ -211,6 +211,8 @@ interface VisualCardsProps {
   isReady?: boolean
   /** Only users with pipes get the pink card. */
   showPipeCard?: boolean
+  /** Fades the cards out while the user writes in the input. */
+  isFaded?: boolean
   onPickerChange?: OnPickerChange
   onSelectForm?: (label: string, connectionId: string) => void
   onAddForm?: () => void
@@ -222,21 +224,24 @@ interface VisualCardsProps {
 export default function VisualCards({
   isReady = true,
   showPipeCard = true,
+  isFaded = false,
   onPickerChange,
   onSelectForm,
   onAddForm,
   isAddFormOpen,
   onSelectPipe,
 }: VisualCardsProps) {
+  const isSolo = !(showPipeCard && onSelectPipe)
   return (
     <Flex
       justify="center"
-      opacity={isReady ? 1 : 0}
+      opacity={isReady && !isFaded ? 1 : 0}
       transition="opacity 0.25s"
-      pointerEvents={isReady ? undefined : 'none'}
+      pointerEvents={isReady && !isFaded ? undefined : 'none'}
       // The other card fades out while a panel is open.
       sx={{
         '& > *': { transition: 'opacity 0.25s' },
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         '&:has([aria-expanded="true"]) > :not(:has([aria-expanded="true"])):not(.chakra-popover__popper)':
           { opacity: 0, pointerEvents: 'none' },
       }}
@@ -246,9 +251,7 @@ export default function VisualCards({
           placement="right"
           offset={[
             -OPEN_LIFT,
-            showPipeCard && onSelectPipe
-              ? BLUE_PANEL_DISTANCE
-              : SOLO_PANEL_DISTANCE,
+            isSolo ? SOLO_PANEL_DISTANCE : BLUE_PANEL_DISTANCE,
           ]}
           panelWidth={`${PANEL_WIDTH}px`}
           docked={{ height: `${CARD_HEIGHT}px` }}
@@ -265,10 +268,11 @@ export default function VisualCards({
               toggle={toggle}
               onPressStart={() => onPickerChange?.('form', true)}
               onPressCancel={() => onPickerChange?.('form', false)}
-              tilt={-6}
+              // Alone, the card stands straight and shows less, so it does not look unbalanced.
+              tilt={isSolo ? 0 : -6}
               hoverTilt={-11}
               fanShift={-14}
-              openShift={showPipeCard && onSelectPipe ? BLUE_SHIFT : SOLO_SHIFT}
+              openShift={isSolo ? SOLO_SHIFT : BLUE_SHIFT}
               bg="#F0F7FF"
               borderColor="#E1EEFB"
               zIndex={2}
@@ -285,7 +289,7 @@ export default function VisualCards({
               </Flex>
               <Flex flexDir="column" gap={3} w="full">
                 {bar('#DCE9F7', '92%')}
-                {bar('#DCE9F7', '100%')}
+                {!isSolo && bar('#DCE9F7', '100%')}
               </Flex>
             </VisualCard>
           )}

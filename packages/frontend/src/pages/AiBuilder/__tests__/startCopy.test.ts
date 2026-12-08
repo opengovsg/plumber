@@ -8,28 +8,24 @@ describe('buildStartCopy', () => {
       buildStartCopy({ firstName: 'Jerol', pipeCount: 0, draftCount: 0 }),
     ).toEqual({
       greeting: 'Hey Jerol,',
-      question: 'what would you like to automate?',
       subtitle: 'Link a form to start, or describe what you need.',
     })
   })
 
-  it('greets a returning user by name and asks what they are working on', () => {
-    const copy = buildStartCopy({
-      firstName: 'Jerol',
-      pipeCount: 4,
-      draftCount: 2,
-    })
-    expect(copy.greeting).toBe('Hey Jerol,')
-    expect(copy.question).toBe('what are we working on today?')
+  it('greets a returning user the same way', () => {
+    expect(
+      buildStartCopy({ firstName: 'Jerol', pipeCount: 4, draftCount: 2 })
+        .greeting,
+    ).toBe('Hey Jerol,')
   })
 
-  it('has no greeting without a name', () => {
-    expect(
-      buildStartCopy({ firstName: null, pipeCount: 2, draftCount: 1 }).greeting,
-    ).toBeNull()
+  it('greets a user without a name as "there"', () => {
     expect(
       buildStartCopy({ firstName: null, pipeCount: 0, draftCount: 0 }).greeting,
-    ).toBeNull()
+    ).toBe('Hey there,')
+    expect(
+      buildStartCopy({ firstName: null, pipeCount: 2, draftCount: 1 }).greeting,
+    ).toBe('Hey there,')
   })
 
   it('names a single draft pipe', () => {
