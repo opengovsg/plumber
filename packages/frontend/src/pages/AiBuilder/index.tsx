@@ -380,30 +380,28 @@ function AiBuilderContent() {
                   </Text>
                 )}
               </Flex>
-              {showHeaderDetails && (
-                <Tooltip
-                  hasArrow
-                  placement="bottom-end"
-                  label="This chat is not saved. Leaving or refreshing the page clears it."
+              <Tooltip
+                hasArrow
+                placement="bottom-end"
+                label="This chat is not saved. Leaving or refreshing the page clears it."
+              >
+                <Badge
+                  display={{ base: 'none', md: 'inline-flex' }}
+                  flexShrink={0}
+                  tabIndex={0}
+                  style={{
+                    borderRadius: '0.25rem',
+                    background: '#E9EAEE',
+                    color: '#5D6785',
+                  }}
                 >
-                  <Badge
-                    display={{ base: 'none', md: 'inline-flex' }}
-                    flexShrink={0}
-                    tabIndex={0}
-                    style={{
-                      borderRadius: '0.25rem',
-                      background: '#E9EAEE',
-                      color: '#5D6785',
-                    }}
-                  >
-                    <BadgeLeftIcon
-                      as={BiInfoCircle}
-                      style={{ marginRight: '0.25rem' }}
-                    />
-                    Conversation not saved
-                  </Badge>
-                </Tooltip>
-              )}
+                  <BadgeLeftIcon
+                    as={BiInfoCircle}
+                    style={{ marginRight: '0.25rem' }}
+                  />
+                  Conversation not saved
+                </Badge>
+              </Tooltip>
             </HStack>
           )}
           <Container
