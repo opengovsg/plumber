@@ -16,7 +16,8 @@ interface ExecutionHeaderProps {
   execution: IExecution
 }
 
-const isValidPage = (value: string | null): boolean => /^\d+$/.test(value || '')
+const isValidPage = (value: string | null): boolean =>
+  /^\d+$/u.test(value || '')
 
 const isValidStatus = (value: string | null): boolean =>
   Object.values(StatusType).includes(value as StatusType) &&

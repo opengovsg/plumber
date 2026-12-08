@@ -139,7 +139,7 @@ const coreConfig: CoreConfig = {
     projectToken: posthogProjectToken,
     host: posthogHost,
   },
-  isWorker: /worker\.(ts|js)$/.test(require.main?.filename ?? ''),
+  isWorker: /worker\.(ts|js)$/u.test(require.main?.filename ?? ''),
   workerActionConcurrency: Number.parseInt(
     process.env.WORKER_ACTION_CONCURRENCY || '10',
   ),
@@ -189,7 +189,10 @@ const coreConfig: CoreConfig = {
       'SSO_PRIVATE_KEY_PEM',
       process.env.SSO_PRIVATE_KEY_PEM,
     ).replaceAll('\\n', '\n'),
-    issuer: requireEnv('SSO_ISSUER', process.env.SSO_ISSUER).replace(/\/$/, ''),
+    issuer: requireEnv('SSO_ISSUER', process.env.SSO_ISSUER).replace(
+      /\/$/u,
+      '',
+    ),
   },
   gathersg: {
     publicKey: requireEnv(

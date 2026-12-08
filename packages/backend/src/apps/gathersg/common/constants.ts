@@ -5,13 +5,13 @@ import { z } from 'zod'
  * They are not RFC 4122 UUIDs (36 hex characters with hyphens).
  * They are not ULIDs (26 Crockford base32 characters).
  */
-export const CASE_UUID_REGEX = /^[a-zA-Z0-9]{22}$/
+export const CASE_UUID_REGEX = /^[a-zA-Z0-9]{22}$/u
 
 /**
  * Ownself Gather case refs are a date plus a 5-digit running number.
  * Example: 261007-00001.
  */
-export const CASE_REF_REGEX = /^\d{6}-\d{5}$/
+export const CASE_REF_REGEX = /^\d{6}-\d{5}$/u
 
 export const UNSUPPORTED_FIELDS = [
   'table', // array of objects
@@ -58,7 +58,7 @@ export const GATHERSG_EMAIL_TYPES = ['email']
 export const HEX_ENCODED_FIELD_PREFIX = '__HEX_ENCODED__'
 
 // Regex to match invalid characters in field names that need to be hex encoded
-export const INVALID_CHAR_REGEX = /[^a-zA-Z0-9-_ ]/
+export const INVALID_CHAR_REGEX = /[^a-zA-Z0-9\-_ ]/u
 
 /**
  * The Ownself Gather File API lives on a different base (file-api) than the CMS

@@ -7,7 +7,7 @@ export const isRichTextField = (field?: IField): boolean =>
   field?.type === 'rich-text'
 
 const camelToSentence = (key: string): string => {
-  const words = key.replaceAll(/([A-Z])/g, ' $1').trim()
+  const words = key.replaceAll(/([A-Z])/gu, ' $1').trim()
 
   return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase()
 }

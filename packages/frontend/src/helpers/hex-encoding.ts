@@ -9,7 +9,7 @@ export const hexEncode = (str: string): string =>
     .join('')
 
 export const hexDecode = (hex: string): string => {
-  const bytes = hex.match(/.{2}/g)?.map((b) => Number.parseInt(b, 16)) || []
+  const bytes = hex.match(/.{2}/gu)?.map((b) => Number.parseInt(b, 16)) || []
 
   return new TextDecoder().decode(new Uint8Array(bytes))
 }

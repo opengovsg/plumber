@@ -57,7 +57,7 @@ describe('Send prompt action', () => {
     await expect(sendPromptAction.run!($)).rejects.toSatisfy(
       (error) =>
         error instanceof StepError &&
-        /Prompt cannot exceed 10,000 characters/.test(error.message) &&
+        /Prompt cannot exceed 10,000 characters/u.test(error.message) &&
         error.kind === 'config',
     )
     expect(mocks.generateObject).not.toHaveBeenCalled()
@@ -82,7 +82,7 @@ describe('Send prompt action', () => {
       await expect(sendPromptAction.run!($)).rejects.toSatisfy(
         (error) =>
           error instanceof StepError &&
-          /Failed to process prompt/.test(error.message) &&
+          /Failed to process prompt/u.test(error.message) &&
           error.kind === kind,
       )
     },

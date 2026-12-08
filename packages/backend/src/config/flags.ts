@@ -30,7 +30,7 @@ export const USE_LETTERSG_QUEUE_FLAG = 'use-queue-lettersg'
 /**
  * App flags regex
  */
-export const APP_FLAG_REGEX = /^app_.*$/
+export const APP_FLAG_REGEX = /^app_.*$/u
 
 /** Server keys the chat route can connect. Add a key when a new connector ships. */
 export const GITBOOK_MCP_SERVER = 'gitbook' as const

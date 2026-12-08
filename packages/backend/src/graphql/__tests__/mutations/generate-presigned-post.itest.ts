@@ -61,6 +61,7 @@ describe(generatePresignedPost, () => {
       expect.stringMatching(
         new RegExp(
           `^${VALID_PARAMS.flow.id}/[a-f0-9-]+/${VALID_PARAMS.filename}$`,
+          'u',
         ),
       ),
       VALID_PARAMS.fileType,

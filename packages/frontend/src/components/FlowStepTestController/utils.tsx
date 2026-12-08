@@ -15,7 +15,7 @@ const FOR_EACH_INPUT_SOURCE = {
 } as const
 
 const STEP_ID_REGEX =
-  /step\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+  /step\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/iu
 
 type InputSource =
   (typeof FOR_EACH_INPUT_SOURCE)[keyof typeof FOR_EACH_INPUT_SOURCE]
@@ -245,7 +245,7 @@ export const matchParamsToDataIn = (
       const isFormSgTable = inputSource === FOR_EACH_INPUT_SOURCE.FORMSG_TABLE
 
       const searchKey = isFormSgTable
-        ? String(paramValue).replace(/\{\{(.*)answer\}\}/, '$1answerArray.0')
+        ? String(paramValue).replace(/\{\{(.*)answer\}\}/u, '$1answerArray.0')
         : match?.[0]
 
       if (!searchKey) {

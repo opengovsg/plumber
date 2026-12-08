@@ -38,7 +38,7 @@ describe(buildRawEmail, () => {
       ],
     })
 
-    expect(raw).toMatch(/Content-Disposition: attachment/i)
+    expect(raw).toMatch(/Content-Disposition: attachment/iu)
     expect(raw).toContain('report.pdf')
     expect(raw).toContain('data.csv')
   })
@@ -52,17 +52,17 @@ describe(buildRawEmail, () => {
       replyTo: 'noreply@open.gov.sg',
     })
 
-    expect(raw).toMatch(/^From: HR <hr@plumber\.gov\.sg>/m)
-    expect(raw).toMatch(/^To: alice@open\.gov\.sg/m)
+    expect(raw).toMatch(/^From: HR <hr@plumber\.gov\.sg>/mu)
+    expect(raw).toMatch(/^To: alice@open\.gov\.sg/mu)
     expect(raw).toContain('bob@open.gov.sg')
     expect(raw).toContain('carol@open.gov.sg')
-    expect(raw).toMatch(/^Reply-To: noreply@open\.gov\.sg/m)
+    expect(raw).toMatch(/^Reply-To: noreply@open\.gov\.sg/mu)
   })
 
   it('RFC 2047-encodes a non-ASCII subject instead of emitting raw UTF-8', async () => {
     const raw = await build({ ...baseInput, subject: '报告 — 月度' })
 
-    expect(raw).toMatch(/Subject: =\?UTF-8\?/i)
+    expect(raw).toMatch(/Subject: =\?UTF-8\?/iu)
     expect(raw).not.toContain('报告 — 月度')
   })
 
@@ -74,13 +74,13 @@ describe(buildRawEmail, () => {
 
     expect(raw).not.toContain('报告.pdf')
     // RFC 2231 encoded filename: `filename*=`, or the continuation `filename*0*=`.
-    expect(raw.toLowerCase()).toMatch(/filename(\*\d+)?\*?=/)
+    expect(raw.toLowerCase()).toMatch(/filename(\*\d+)?\*?=/u)
   })
 
   it('omits the To header when to is not provided', async () => {
     const raw = await build({ ...baseInput, to: undefined })
 
-    expect(raw).not.toMatch(/^To:/m)
+    expect(raw).not.toMatch(/^To:/mu)
   })
 
   it('sends a .eml attachment as a downloadable file, not an inline nested message', async () => {
@@ -94,8 +94,8 @@ describe(buildRawEmail, () => {
     // nodemailer defaults message/* content types (which .eml resolves to)
     // to Content-Disposition: inline unless overridden — assert we override it.
     expect(raw).toContain('message/rfc822')
-    expect(raw).toMatch(/Content-Disposition: attachment/i)
-    expect(raw).not.toMatch(/Content-Disposition: inline/i)
+    expect(raw).toMatch(/Content-Disposition: attachment/iu)
+    expect(raw).not.toMatch(/Content-Disposition: inline/iu)
   })
 })
 
@@ -117,7 +117,7 @@ describe('withRecipients', () => {
     const raw = await buildRawEmail({ ...baseInput, to: undefined })
     const withTo = withRecipients(raw, ['dave@open.gov.sg']).toString('utf-8')
 
-    expect(withTo).toMatch(/^To: dave@open\.gov\.sg\r\n/)
+    expect(withTo).toMatch(/^To: dave@open\.gov\.sg\r\n/u)
     expect(withTo).toContain('multipart/mixed')
     expect(withTo).toContain('report.pdf')
   })
@@ -132,11 +132,11 @@ describe('withRecipients', () => {
     const forBob = withRecipients(shared, ['bob@open.gov.sg']).toString('utf-8')
 
     // Only the prepended To: line should differ between the two.
-    expect(forAlice.replace(/^To:.*\r\n/, '')).toStrictEqual(
-      forBob.replace(/^To:.*\r\n/, ''),
+    expect(forAlice.replace(/^To:.*\r\n/u, '')).toStrictEqual(
+      forBob.replace(/^To:.*\r\n/u, ''),
     )
-    expect(forAlice).toMatch(/^To: alice@open\.gov\.sg\r\n/)
-    expect(forBob).toMatch(/^To: bob@open\.gov\.sg\r\n/)
+    expect(forAlice).toMatch(/^To: alice@open\.gov\.sg\r\n/u)
+    expect(forBob).toMatch(/^To: bob@open\.gov\.sg\r\n/u)
   })
 
   it('joins several recipients into one To header', async () => {

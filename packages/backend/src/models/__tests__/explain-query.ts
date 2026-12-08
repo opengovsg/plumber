@@ -45,7 +45,7 @@ export const explainQuery = async (
       rows: { 'QUERY PLAN': [{ Plan: PlanNode }] }[]
     }>(
       // knex.raw binds `?` placeholders, but the query event reports pg's `$n`.
-      `EXPLAIN (FORMAT JSON) ${statements[0].sql.replaceAll(/\$\d+/g, '?')}`,
+      `EXPLAIN (FORMAT JSON) ${statements[0].sql.replaceAll(/\$\d+/gu, '?')}`,
       statements[0].bindings,
     )
 

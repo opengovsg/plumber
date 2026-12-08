@@ -84,7 +84,7 @@ export const hasMissingStepReference = (
     }
 
     if (typeof value === 'string') {
-      const regex = new RegExp(GLOBAL_VARIABLE_REGEX)
+      const regex = new RegExp(GLOBAL_VARIABLE_REGEX, 'gu')
       let match
 
       while ((match = regex.exec(value)) !== null) {

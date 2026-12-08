@@ -8,7 +8,7 @@ import {
 } from '@/apps/formsg/common/form-env'
 import logger from '@/helpers/logger'
 
-const FORM_ID_REGEX = /^[a-f0-9]{24}$/i
+const FORM_ID_REGEX = /^[a-f0-9]{24}$/iu
 
 const REQUEST_TIMEOUT_MS = 10_000
 

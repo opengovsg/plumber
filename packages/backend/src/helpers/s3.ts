@@ -535,7 +535,7 @@ export const checkObjectScanStatus = async (
 
 export const validateObjectKey = (objectKey: string) => {
   // validate characters in object key
-  const invalidCharacters = /[\\{}^`%~#<>|[\]]/
+  const invalidCharacters = /[\\{}^`%~#<>|[\]]/u
 
   if (invalidCharacters.test(objectKey)) {
     return false
@@ -556,6 +556,7 @@ export const validateManualUploadId = (id: string): boolean => {
 
   const s3IdPattern = new RegExp(
     `^s3:[^:]+:${UUID_PATTERN}\\/${UUID_PATTERN}\\/.+$`,
+    'u',
   )
 
   return s3IdPattern.test(id)

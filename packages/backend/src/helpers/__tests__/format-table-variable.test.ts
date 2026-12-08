@@ -153,9 +153,9 @@ describe('formatTable', () => {
 
       assert(result.success === true)
       expect(result.html).toMatch(
-        /^<table style="border-collapse: collapse;"><tbody>/,
+        /^<table style="border-collapse: collapse;"><tbody>/u,
       )
-      expect(result.html).toMatch(/<\/tbody><\/table>$/)
+      expect(result.html).toMatch(/<\/tbody><\/table>$/u)
     })
 
     it('renders column names in the header row with header styling', () => {
@@ -179,7 +179,7 @@ describe('formatTable', () => {
       )
 
       assert(result.success === true)
-      expect(result.html.match(/<tr>/g)).toHaveLength(1)
+      expect(result.html.match(/<tr>/gu)).toHaveLength(1)
     })
 
     it('renders first data row with white background', () => {
@@ -322,7 +322,7 @@ describe('formatTable', () => {
     )
 
     assert(result.success === true)
-    expect(result.html.match(/Alice/g)).toHaveLength(1)
+    expect(result.html.match(/Alice/gu)).toHaveLength(1)
   })
 
   it('counts each newline as the <br> Postman sends', () => {

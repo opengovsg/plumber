@@ -28,7 +28,7 @@ import { VERIFY_CONNECTION } from '@/graphql/mutations/verify-connection'
 
 // Matches the format of a form's private key downloaded from FormSG, same
 // check the editor's DragDropInput uses for the same field.
-const SECRET_KEY_REGEX = /^[a-zA-Z0-9/+]+={0,2}$/
+const SECRET_KEY_REGEX = /^[a-zA-Z0-9/+]+={0,2}$/u
 
 interface AddFormsgConnectionModalProps {
   isOpen: boolean

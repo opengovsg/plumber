@@ -14,7 +14,7 @@ const errorDataSchema = z.object({
  * e.g. "image exceeds 5 MB maximum: 5899164 bytes > 5242880 bytes"
  */
 const IMAGE_TOO_LARGE_MESSAGE_PATTERN =
-  /image exceeds \d+(?:\.\d+)?\s*MB maximum/i
+  /image exceeds \d+(?:\.\d+)?\s*MB maximum/iu
 
 /**
  * Returns true if `error` is Bedrock's "image too large" validation error.

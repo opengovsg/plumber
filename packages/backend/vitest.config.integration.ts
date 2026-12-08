@@ -28,7 +28,7 @@ const TEST_HELPERS = 'src/**/__tests__/**/*.ts'
 // This is a text heuristic. If leaks still slip through, replace it with an
 // explicit list of files allowed to share a graph.
 const MODULE_STATE_CALL =
-  /\bvi\.(mock|doMock|unmock|resetModules|stubGlobal|stubEnv|useFakeTimers|setSystemTime)\s*\(/
+  /\bvi\.(mock|doMock|unmock|resetModules|stubGlobal|stubEnv|useFakeTimers|setSystemTime)\s*\(/u
 
 const changesModuleState = (file: string): boolean =>
   MODULE_STATE_CALL.test(readFileSync(join(__dirname, file), 'utf-8'))
@@ -36,7 +36,7 @@ const changesModuleState = (file: string): boolean =>
 // IMPORTANT: Isolation is decided per test file. A helper making these calls
 // would leak through every test file that imports it.
 const helpersChangingModuleState = globSync(TEST_HELPERS, { cwd: __dirname })
-  .filter((file) => !/\.(test|itest)\.ts$/.test(file))
+  .filter((file) => !/\.(test|itest)\.ts$/u.test(file))
   .filter(changesModuleState)
 
 if (helpersChangingModuleState.length > 0) {

@@ -65,7 +65,7 @@ const FIELDS_TO_CHECK = [
 ]
 
 const escapeRegExp = (text: string) =>
-  text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  text.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
 // getByText matches substrings, so a field whose name is a prefix of another
 // (e.g. attachment vs attachment filename) would match both. Labels can carry
@@ -81,7 +81,7 @@ const fieldText = (container: Locator, field: string) => {
   }
 
   return container.getByText(
-    new RegExp(`^${escapeRegExp(field)}(?!${siblingSuffixes.join('|')})`),
+    new RegExp(`^${escapeRegExp(field)}(?!${siblingSuffixes.join('|')})`, 'u'),
   )
 }
 
@@ -151,7 +151,7 @@ test.describe.serial('MRF Pipe Setup', () => {
     await page
       .locator('div[data-test="flow-step"]')
       .nth(1)
-      .getByText(/^2\./)
+      .getByText(/^2\./u)
       .click()
     const mockDataHeader = sideDrawer.getByText('Step was set up successfully!')
     await expect(mockDataHeader).toBeVisible()

@@ -1,9 +1,9 @@
 import type { IJSONObject } from '@plumber/types'
 
 export const VARIABLE_REGEX =
-  /({{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z-_ ]+)+}})/
+  /(\{\{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z\-_ ]+)+\}\})/u
 
-const GLOBAL_VARIABLE_REGEX = new RegExp(VARIABLE_REGEX, 'g')
+const GLOBAL_VARIABLE_REGEX = new RegExp(VARIABLE_REGEX, 'gu')
 
 /**
  * NOTE: this function is used to check if a step references another step.
@@ -23,7 +23,7 @@ export const hasStepReference = (
     }
 
     if (typeof obj === 'string') {
-      const regex = new RegExp(GLOBAL_VARIABLE_REGEX)
+      const regex = new RegExp(GLOBAL_VARIABLE_REGEX, 'gu')
       let match
 
       while ((match = regex.exec(obj)) !== null) {

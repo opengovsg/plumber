@@ -1201,7 +1201,7 @@ describe(processResponsesV4, () => {
       // from the inline questions and no "Question N" fallbacks
       for (const field of result) {
         expect(field.question).not.toContain('[Myinfo]')
-        expect(field.question).not.toMatch(/^Question \d+$/)
+        expect(field.question).not.toMatch(/^Question \d+$/u)
       }
 
       const byId = (id: string) => result.find((field) => field._id === id)

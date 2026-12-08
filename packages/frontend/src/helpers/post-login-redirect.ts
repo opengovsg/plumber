@@ -20,7 +20,7 @@ export const isSafeInternalPath = (
     return false
   }
 
-  if (path.includes('\\') || /[\0\r\n\t]/.test(path)) {
+  if (path.includes('\\') || /[\0\r\n\t]/u.test(path)) {
     return false
   }
 

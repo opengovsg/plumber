@@ -17,10 +17,10 @@ const fixtureProfileSchema = z.object({
     gathersgEmailTrigger: z.string().uuid(),
   }),
   forms: z.object({
-    trigger: z.string().regex(/^[a-f0-9]{24}$/i),
-    mrf: z.string().regex(/^[a-f0-9]{24}$/i),
-    gathersg: z.string().regex(/^[a-f0-9]{24}$/i),
-    gathersgEmail: z.string().regex(/^[a-f0-9]{24}$/i),
+    trigger: z.string().regex(/^[a-f0-9]{24}$/iu),
+    mrf: z.string().regex(/^[a-f0-9]{24}$/iu),
+    gathersg: z.string().regex(/^[a-f0-9]{24}$/iu),
+    gathersgEmail: z.string().regex(/^[a-f0-9]{24}$/iu),
   }),
 })
 

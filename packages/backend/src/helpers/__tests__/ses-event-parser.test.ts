@@ -52,7 +52,7 @@ describe('ses-event-parser', () => {
     it('should throw on missing Message field in SNS envelope', () => {
       expect(() =>
         parseSqsMessage(JSON.stringify({ Type: 'Notification' })),
-      ).toThrow(/Message/)
+      ).toThrow(/Message/u)
     })
 
     it('should throw on missing eventType in SES event', () => {
@@ -61,7 +61,7 @@ describe('ses-event-parser', () => {
         Message: JSON.stringify({ mail: {} }),
       })
 
-      expect(() => parseSqsMessage(snsEnvelope)).toThrow(/eventType/)
+      expect(() => parseSqsMessage(snsEnvelope)).toThrow(/eventType/u)
     })
 
     it('should throw on an unhandled event type (e.g. Delivery)', () => {
@@ -70,7 +70,7 @@ describe('ses-event-parser', () => {
         Message: JSON.stringify({ eventType: 'Delivery', mail: {} }),
       })
 
-      expect(() => parseSqsMessage(snsEnvelope)).toThrow(/eventType/)
+      expect(() => parseSqsMessage(snsEnvelope)).toThrow(/eventType/u)
     })
   })
 })

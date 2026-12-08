@@ -22,7 +22,7 @@ import type Step from '../models/step'
  * - {{step.abc-123-def.data|7461626c653a636f6c31}} (with hex-encoded "table:col1")
  */
 const variableRegExp =
-  /({{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z-_ ]+)+(?:\|[a-fA-F0-9]+)?}})/g
+  /(\{\{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z-_ ]+)+(?:\|[a-fA-F0-9]+)?\}\})/gu
 
 const TABLE_MODIFIER_HEX_PREFIX = hexEncode('table:')
 
@@ -123,7 +123,7 @@ const findAndSubstituteVariables = (
    * this is for logging if users are still using the old format for for-each
    * we log this here so that it does not keep logging for each parameter that is computed
    */
-  if (/items.columns.\d+.value/.test(rawValue)) {
+  if (/items.columns.\d+.value/u.test(rawValue)) {
     logger.info('Pipe using old for each dataOut format', {
       event: 'for-each-old-dataOut-format',
       executionId: executionSteps[0].executionId,
@@ -139,13 +139,13 @@ const findAndSubstituteVariables = (
     const isVariable = part.match(variableRegExp)
 
     if (isVariable) {
-      const stepIdAndKeyPath = part.replaceAll(/{{step.|}}/g, '') as string
+      const stepIdAndKeyPath = part.replaceAll(/\{\{step.|\}\}/gu, '') as string
 
       // Check for hex-encoded modifier (e.g., "|7461626c653a636f6c31")
-      const modifierMatch = stepIdAndKeyPath.match(/\|([a-fA-F0-9]+)$/)
+      const modifierMatch = stepIdAndKeyPath.match(/\|([a-fA-F0-9]+)$/u)
 
       const cleanStepIdAndKeyPath = modifierMatch
-        ? stepIdAndKeyPath.replace(/\|[a-fA-F0-9]+$/, '')
+        ? stepIdAndKeyPath.replace(/\|[a-fA-F0-9]+$/u, '')
         : stepIdAndKeyPath
 
       if (modifierMatch && modifierMatch[1].length > MAX_MODIFIER_HEX_LENGTH) {

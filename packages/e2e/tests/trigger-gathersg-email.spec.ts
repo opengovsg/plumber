@@ -73,7 +73,7 @@ test.describe.serial('OG email trigger', () => {
       .innerText()
 
     const responseIdMatches = responseIdContainer.match(
-      /Response ID: ([a-z0-9]+)/,
+      /Response ID: ([a-z0-9]+)/u,
     )
 
     if (!responseIdMatches || !responseIdMatches[1]) {
@@ -185,7 +185,7 @@ test.describe.serial('OG email trigger', () => {
     })
 
     const emailsWithSubmission = emails.filter((email) =>
-      /End to End OG Email Trigger/.exec(email.subject),
+      /End to End OG Email Trigger/u.exec(email.subject),
     )
 
     const firstEmail = emailsWithSubmission[0]
@@ -203,20 +203,20 @@ test.describe.serial('OG email trigger', () => {
     expect(emailSubject).toBe(`${SUBJECT_PREFIX}`)
 
     const plainTextContent = emailContent
-      ?.replaceAll(/<[^>]*>/g, ' ')
-      .replaceAll(/\s+/g, ' ')
+      ?.replaceAll(/<[^>]*>/gu, ' ')
+      .replaceAll(/\s+/gu, ' ')
       .trim()
 
     expect(plainTextContent).toContain('OG case created by email')
-    expect(plainTextContent).toMatch(/Case source:\s*email/)
-    expect(plainTextContent).toMatch(/Case created by:\s*Email/)
+    expect(plainTextContent).toMatch(/Case source:\s*email/u)
+    expect(plainTextContent).toMatch(/Case created by:\s*Email/u)
 
     const caseCreatedAtMatch = plainTextContent?.match(
-      /Case created at:\s*(\S+)/,
+      /Case created at:\s*(\S+)/u,
     )
 
     const caseTimestampMatch = plainTextContent?.match(
-      /Case timestamp:\s*(\d+)/,
+      /Case timestamp:\s*(\d+)/u,
     )
 
     const caseCreatedAt = caseCreatedAtMatch?.[1]
