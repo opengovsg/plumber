@@ -76,6 +76,15 @@ describe('ExecutionStep.getLatestFailedStep', () => {
     expect(await ExecutionStep.getLatestFailedStep(executionId)).toBeUndefined()
   })
 
+  it('fetches only the latest failed step from Postgres', async () => {
+    const plan = await explainQuery(
+      () => ExecutionStep.getLatestFailedStep(executionId),
+      ['enable_seqscan = off'],
+    )
+
+    expect(plan['Node Type']).toBe('Limit')
+  })
+
   it('never walks execution_steps_created_at_index', async () => {
     const plan = await explainQuery(
       () => ExecutionStep.getLatestFailedStep(executionId),
