@@ -106,7 +106,7 @@ export default function ForEach(props: ForEachProps) {
     }))
 
     try {
-      handleReorderUpdate(stepPositions)
+      await handleReorderUpdate(stepPositions)
     } catch (error) {
       console.error(
         'Error updating step positions:',
