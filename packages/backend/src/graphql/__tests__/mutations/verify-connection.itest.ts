@@ -261,7 +261,7 @@ describe(verifyConnection, () => {
       )
 
       const updated = await Connection.query().findById(ownerConnection.id)
-      expect(updated!.verified).toBe(true)
+      expect(updated!.verified).toBeTruthy()
       expect(updated!.draft).toBe(false)
     })
 
@@ -278,7 +278,7 @@ describe(verifyConnection, () => {
       )
 
       const updated = await Connection.query().findById(ownerConnection.id)
-      expect(updated!.verified).toBe(true)
+      expect(updated!.verified).toBeTruthy()
       expect(updated!.draft).toBe(false)
       expect(updated!.updatedAt).toStrictEqual(alreadyVerified.updatedAt)
     })

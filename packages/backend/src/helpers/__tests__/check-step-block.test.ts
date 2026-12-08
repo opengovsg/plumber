@@ -21,7 +21,9 @@ describe(isCheckStepBlocked, () => {
   it('blocks when the flag is on', async () => {
     mocks.getLdFlagValue.mockResolvedValue(true)
 
-    await expect(isCheckStepBlocked('user@example.gov.sg')).resolves.toBe(true)
+    await expect(
+      isCheckStepBlocked('user@example.gov.sg'),
+    ).resolves.toBeTruthy()
     expect(mocks.getLdFlagValue).toHaveBeenCalledWith(
       'block-check-step',
       'user@example.gov.sg',

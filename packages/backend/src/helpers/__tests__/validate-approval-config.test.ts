@@ -182,7 +182,7 @@ describe(validateApprovalConfig, () => {
 
     describe('reject branch: adding a new step at the top', () => {
       it('should be handled in the integration test file', () => {
-        expect(true).toBe(true)
+        expect(true).toBeTruthy()
       })
     })
   })

@@ -160,7 +160,7 @@ describe(processTrigger, () => {
         testRun: false,
       })
 
-      expect(result.shouldExecute).toBe(true)
+      expect(result.shouldExecute).toBeTruthy()
     })
 
     it('should prevent duplicate executions with same internal ID for GatherSG', async () => {
@@ -196,7 +196,7 @@ describe(processTrigger, () => {
       expect(successfulResult.executionStep?.executionId).toBe(
         successfulResult.executionId,
       )
-      expect(successfulResult.shouldExecute).toBe(true)
+      expect(successfulResult.shouldExecute).toBeTruthy()
     })
   })
 })

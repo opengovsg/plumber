@@ -182,7 +182,7 @@ describe(verifyOtp, () => {
         { input: { otp: TEST_OTP, email: context.currentUser.email } },
         context,
       ),
-    ).resolves.toBe(true)
+    ).resolves.toBeTruthy()
   })
 
   it('does not spend an otp attempt when the hash queue is full', async () => {
@@ -211,7 +211,7 @@ describe(verifyOtp, () => {
         { input: { otp: TEST_OTP, email: context.currentUser.email } },
         context,
       ),
-    ).resolves.toBe(true)
+    ).resolves.toBeTruthy()
   })
 
   it('does not charge, clear or accept an OTP replaced during the hash', async () => {

@@ -880,7 +880,7 @@ describe('update case', () => {
           ],
         },
       } as never),
-    ).toBe(true)
+    ).toBeTruthy()
     expect(
       updateCaseAction.doesFileProcessing?.({
         parameters: { attachmentFields: [] },

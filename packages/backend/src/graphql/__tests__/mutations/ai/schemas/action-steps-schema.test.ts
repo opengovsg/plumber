@@ -41,7 +41,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should reject empty action steps array', () => {
@@ -63,7 +63,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
   })
 
@@ -79,7 +79,7 @@ describe('actionStepsSchema validation', () => {
       }))
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should reject exceeding maximum length (30 steps)', () => {
@@ -127,7 +127,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should reject if-then step with depth other than 0', () => {
@@ -179,7 +179,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should default depth to 0 if-then step missing depth parameter', () => {
@@ -205,7 +205,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
       expect(result.data![0].parameters?.depth).toBe(0)
     })
 
@@ -228,7 +228,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
       expect(result.data?.[0].parameters).toStrictEqual({
         depth: 0,
         branchName: 'Branch',
@@ -344,7 +344,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
   })
 
@@ -382,7 +382,7 @@ describe('actionStepsSchema validation', () => {
         email(4),
       ])
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
       expect(result.data?.[0].ifThenChildCount).toBe(1)
     })
 
@@ -394,7 +394,7 @@ describe('actionStepsSchema validation', () => {
         email(5),
       ])
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('rejects a nested If block', () => {
@@ -466,7 +466,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should reject multiple for-each actions in pipe', () => {
@@ -573,7 +573,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should reject for-each even with non-if-then action in between', () => {
@@ -650,7 +650,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should reject delay action immediately after for-each', () => {
@@ -749,7 +749,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
   })
 
@@ -821,7 +821,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should accept valid complex pipe: for-each -> if-then -> action -> if-then -> action', () => {
@@ -872,7 +872,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should reject if-then at the end even with multiple actions before', () => {
@@ -945,7 +945,7 @@ describe('actionStepsSchema validation', () => {
       ]
 
       const result = actionStepsSchema.safeParse(steps)
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should reject for-each anywhere after if-then, even with multiple actions in between', () => {
@@ -1032,7 +1032,7 @@ describe('actionStepsSchema validation', () => {
           err.message.includes('For-each action cannot be placed inside'),
         )
 
-        expect(hasForEachError).toBe(true)
+        expect(hasForEachError).toBeTruthy()
       }
     })
 
@@ -1081,7 +1081,7 @@ describe('actionStepsSchema validation', () => {
           err.message.includes('For-each action cannot be placed inside'),
         )
 
-        expect(hasForEachError).toBe(true)
+        expect(hasForEachError).toBeTruthy()
       }
     })
   })

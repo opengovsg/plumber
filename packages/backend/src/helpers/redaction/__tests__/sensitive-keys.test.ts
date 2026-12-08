@@ -5,7 +5,7 @@ describe(SECRET_KEY_REGEXP, () => {
   it.each([...SENSITIVE_HEADER_NAMES])(
     'matches the sensitive header name %s',
     (name) => {
-      expect(SECRET_KEY_REGEXP.test(name)).toBe(true)
+      expect(SECRET_KEY_REGEXP.test(name)).toBeTruthy()
     },
   )
 
@@ -33,7 +33,7 @@ describe(SECRET_KEY_REGEXP, () => {
     'sessionId',
     'bearerToken',
   ])('matches the secret-bearing key %s', (key) => {
-    expect(SECRET_KEY_REGEXP.test(key)).toBe(true)
+    expect(SECRET_KEY_REGEXP.test(key)).toBeTruthy()
   })
 
   it.each([

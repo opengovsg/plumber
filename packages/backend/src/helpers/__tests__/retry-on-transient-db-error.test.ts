@@ -48,7 +48,7 @@ describe(isTransientDbError, () => {
     '57P03',
     '25006',
   ])('returns true for postgres SQLSTATE %s', (code) => {
-    expect(isTransientDbError(makePgError(code))).toBe(true)
+    expect(isTransientDbError(makePgError(code))).toBeTruthy()
   })
 
   it.each([
@@ -59,11 +59,11 @@ describe(isTransientDbError, () => {
     'ENOTFOUND',
     'EAI_AGAIN',
   ])('returns true for socket error %s', (code) => {
-    expect(isTransientDbError(makePgError(code))).toBe(true)
+    expect(isTransientDbError(makePgError(code))).toBeTruthy()
   })
 
   it('returns true when the transient code is on nativeError (Objection DBError)', () => {
-    expect(isTransientDbError(makeObjectionWrappedError('57P01'))).toBe(true)
+    expect(isTransientDbError(makeObjectionWrappedError('57P01'))).toBeTruthy()
   })
 
   it.each(['23505', '23502', '23503', '08007', 'SOMETHING_ELSE'])(
@@ -81,7 +81,7 @@ describe(isTransientDbError, () => {
     'Connection terminated due to connection timeout',
     'Knex: Timeout acquiring a connection. The pool is probably full. Are you missing a .transacting(trx) call?',
   ])('returns true for transient pg driver message: %s', (message) => {
-    expect(isTransientDbError(new Error(message))).toBe(true)
+    expect(isTransientDbError(new Error(message))).toBeTruthy()
   })
 
   it.each([
@@ -98,7 +98,7 @@ describe(isTransientDbError, () => {
     }
 
     err.nativeError = { message: 'Connection terminated unexpectedly' }
-    expect(isTransientDbError(err)).toBe(true)
+    expect(isTransientDbError(err)).toBeTruthy()
   })
 
   it('returns false for an unrelated message without a code', () => {

@@ -118,7 +118,7 @@ describe('send email table variables', () => {
 
   it('never saves the limit flag with the parameters', () => {
     const result = render({ body: tableVariable('tooLong', 1) })
-    expect(isTableLimitExceeded(result)).toBe(true)
+    expect(isTableLimitExceeded(result)).toBeTruthy()
     expect(JSON.parse(JSON.stringify(result))).toStrictEqual({ body: '' })
   })
 

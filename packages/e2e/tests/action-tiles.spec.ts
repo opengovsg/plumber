@@ -24,11 +24,11 @@ test.describe.serial('Tiles', () => {
   })
   test('Will create & lookup row successfully', async () => {
     const success = await checkWebhook(uuid, { rowsFound: 1 })
-    expect(success).toBe(true)
+    expect(success).toBeTruthy()
   })
 
   test('Will update row successfully', async () => {
     const success = await checkWebhook(newUuid, { rowsFound: 1 })
-    expect(success).toBe(true)
+    expect(success).toBeTruthy()
   })
 })

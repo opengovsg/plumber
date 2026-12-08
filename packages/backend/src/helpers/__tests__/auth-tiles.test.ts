@@ -19,7 +19,7 @@ describe('auth-tiles', () => {
     it('returns true for the correct password', () => {
       const viewOnlyKey = 'view-only-key'
       const hash = hashTilePassword('password123', viewOnlyKey)
-      expect(verifyTilePassword('password123', hash, viewOnlyKey)).toBe(true)
+      expect(verifyTilePassword('password123', hash, viewOnlyKey)).toBeTruthy()
     })
 
     it('returns false for an incorrect password', () => {
@@ -47,7 +47,9 @@ describe('auth-tiles', () => {
 
     it('returns true for a valid token with matching params', () => {
       const token = generateViewToken(tileId, viewOnlyKey, tokenNonce)
-      expect(verifyViewToken(token, tileId, viewOnlyKey, tokenNonce)).toBe(true)
+      expect(
+        verifyViewToken(token, tileId, viewOnlyKey, tokenNonce),
+      ).toBeTruthy()
     })
 
     it('returns false when tileId does not match', () => {

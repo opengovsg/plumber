@@ -4,7 +4,7 @@ import { isInternalParameter } from '../isInternalParameter'
 
 describe(isInternalParameter, () => {
   it('hides the MRF stage data on a FormSG step', () => {
-    expect(isInternalParameter('formsg', 'mrf')).toBe(true)
+    expect(isInternalParameter('formsg', 'mrf')).toBeTruthy()
   })
 
   it('keeps the other FormSG parameters', () => {

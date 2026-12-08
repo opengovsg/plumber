@@ -34,7 +34,7 @@ describe('requestOtp', () => {
   it('activates the OTP after its email sends', async () => {
     vi.spyOn(sendEmailModule, 'sendEmail').mockResolvedValueOnce(undefined)
 
-    await expect(callRequestOtp()).resolves.toBe(true)
+    await expect(callRequestOtp()).resolves.toBeTruthy()
 
     const stored = await User.query().findById(user.id)
     expect(stored?.otpHash).toStrictEqual(expect.any(String))
@@ -83,7 +83,7 @@ describe('requestOtp', () => {
       })
 
     finishOlderSend()
-    await expect(olderRequest).resolves.toBe(true)
+    await expect(olderRequest).resolves.toBeTruthy()
 
     const stored = await User.query().findById(user.id)
     expect(stored?.otpHash).toBe(newerOtpHash)

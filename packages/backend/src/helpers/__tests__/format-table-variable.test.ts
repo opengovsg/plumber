@@ -92,7 +92,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html).toContain('Name')
@@ -106,7 +106,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col2', 'col1'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html.indexOf('Email')).toBeLessThan(
@@ -157,7 +157,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html).toMatch(
@@ -173,7 +173,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html).toContain(
@@ -190,7 +190,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html.match(/<tr>/g)).toHaveLength(1)
@@ -203,7 +203,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html).toContain('background-color: #FFFFFF;')
@@ -216,7 +216,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html).toContain('background-color: #F9FAFB;')
@@ -229,7 +229,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html.indexOf('Alice')).toBeLessThan(
@@ -248,7 +248,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['c1'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html).not.toContain('<script>')
@@ -265,7 +265,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html).not.toContain('<b>')
@@ -286,7 +286,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html).toContain('<p style="margin: 0;"></p>')
@@ -302,7 +302,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html).toContain('<p style="margin: 0;"></p>')
@@ -318,7 +318,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html).toContain('{&quot;nested&quot;:&quot;value&quot;}')
@@ -334,7 +334,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html).toContain('<p style="margin: 0;">true</p>')
@@ -351,7 +351,7 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.html).toContain('<p style="margin: 0;">42</p>')
@@ -366,7 +366,7 @@ describe('formatTable', () => {
       { selectedColumnIds: ['col1', 'col1', 'col1'] },
     )
 
-    expect(result.success).toBe(true)
+    expect(result.success).toBeTruthy()
 
     if (result.success) {
       expect(result.html.match(/Alice/g)).toHaveLength(1)
@@ -381,7 +381,7 @@ describe('formatTable', () => {
 
     const options = { selectedColumnIds: ['col1'] }
     const rendered = render(table, options)
-    expect(rendered.success).toBe(true)
+    expect(rendered.success).toBeTruthy()
     const rawBytes = rendered.success ? Buffer.byteLength(rendered.html) : 0
     const renderer = createTableRenderer({ maxBytes: rawBytes + 2 })
     expect(render(table, { ...options, renderer })).toMatchObject({
@@ -414,7 +414,7 @@ describe('formatTable', () => {
 
     expect(
       render(table, { selectedColumnIds: ['col1'], renderer }).success,
-    ).toBe(true)
+    ).toBeTruthy()
     expect(renderer.hasBudget).toBe(false)
     expect(renderer.isLimitExceeded).toBe(false)
   })

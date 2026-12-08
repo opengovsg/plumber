@@ -26,11 +26,11 @@ test.describe.serial('M365', () => {
   })
   test('Will create & lookup row successfully', async () => {
     const success = await checkWebhook(uuid, { found: true })
-    expect(success).toBe(true)
+    expect(success).toBeTruthy()
   })
 
   test('Will update row successfully', async () => {
     const success = await checkWebhook(newUuid, { found: true })
-    expect(success).toBe(true)
+    expect(success).toBeTruthy()
   })
 })

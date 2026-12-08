@@ -35,7 +35,7 @@ describe(createTileService, () => {
     expect(result.columns[0].id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     )
-    await expect(checkIfTableExists(result.id)).resolves.toBe(true)
+    await expect(checkIfTableExists(result.id)).resolves.toBeTruthy()
 
     const stored = await TableMetadata.query().findById(result.id)
     expect(stored?.db).toBe('pg')

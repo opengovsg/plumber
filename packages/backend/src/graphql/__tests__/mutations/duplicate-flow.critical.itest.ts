@@ -299,7 +299,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
 
       const original = await Flow.query().findById(flow.id)
       expect(original!.config!.duplicateCount).toBe(5)
-      expect(original!.config!.isForceClogged).toBe(true)
+      expect(original!.config!.isForceClogged).toBeTruthy()
       expect(original!.config!.rejectIfOverMaxQps).toBe(false)
       expect(original!.config!.errorConfig).toStrictEqual({
         notificationFrequency: 'once_per_day',

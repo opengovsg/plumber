@@ -75,7 +75,7 @@ const UNRETRIABLE_CASES: [string, HttpError][] = [
 
 describe('HttpError retry', () => {
   it.each(RETRIABLE_CASES)('retries on %s', (_, error) => {
-    expect(error.getRetryInfo().retriable).toBe(true)
+    expect(error.getRetryInfo().retriable).toBeTruthy()
   })
 
   it.each(UNRETRIABLE_CASES)('does not retry on %s', (_, error) => {

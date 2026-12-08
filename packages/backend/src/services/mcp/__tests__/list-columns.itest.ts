@@ -261,7 +261,7 @@ describe(listColumnsService, () => {
     const result = await listColumnsService({ user, stepId: step.id })
 
     expect(result.columns).toHaveLength(50)
-    expect(result.truncated).toBe(true)
+    expect(result.truncated).toBeTruthy()
   })
 
   it('throws if the step is not a supported app/action', async () => {

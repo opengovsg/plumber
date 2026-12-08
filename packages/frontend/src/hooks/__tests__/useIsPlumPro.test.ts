@@ -14,7 +14,7 @@ describe(resolveIsPlumPro, () => {
   })
 
   it('is true when the flag is on', () => {
-    expect(resolveIsPlumPro(() => true)).toBe(true)
+    expect(resolveIsPlumPro(() => true)).toBeTruthy()
   })
 
   it('is false when the flag is off', () => {

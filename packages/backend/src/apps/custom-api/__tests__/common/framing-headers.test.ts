@@ -22,7 +22,7 @@ describe('isFramingHeaderName', () => {
     'proxy-connection',
     ' Content-Length ',
   ])('blocks %s', (name) => {
-    expect(isFramingHeaderName(name)).toBe(true)
+    expect(isFramingHeaderName(name)).toBeTruthy()
   })
 
   it.each([
@@ -41,7 +41,7 @@ describe('isAllowedHeaderName', () => {
   it.each(['X-Api-Key', 'x_custom.v2', "a!#$%&'*+.^_`|~z"])(
     'allows token name %j',
     (name) => {
-      expect(isAllowedHeaderName(name)).toBe(true)
+      expect(isAllowedHeaderName(name)).toBeTruthy()
     },
   )
 

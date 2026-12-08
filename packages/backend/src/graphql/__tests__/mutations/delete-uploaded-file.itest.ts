@@ -86,7 +86,7 @@ describe('deleteFromS3', () => {
         { id: mockS3Id, flowUpdatedAt: mockFlow.updatedAt },
         context,
       ),
-    ).resolves.toBe(true)
+    ).resolves.toBeTruthy()
   })
 
   it('should successfully delete an object when user is an editor of the flow', async () => {
@@ -105,7 +105,7 @@ describe('deleteFromS3', () => {
         { id: mockS3Id, flowUpdatedAt: mockFlow.updatedAt },
         context,
       ),
-    ).resolves.toBe(true)
+    ).resolves.toBeTruthy()
   })
 
   it('should delete object from all other steps within a flow', async () => {

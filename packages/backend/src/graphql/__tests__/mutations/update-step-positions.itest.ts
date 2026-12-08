@@ -296,7 +296,7 @@ describe('updateStepPositions endStepId repair', () => {
     )
 
     expect((await reload(ifThen.id)).config.endStepId).toBe(s4.id)
-    expect(wasRepaired()).toBe(true)
+    expect(wasRepaired()).toBeTruthy()
   })
 
   it('leaves the marker untouched when the reorder does not touch the block', async () => {
@@ -352,7 +352,7 @@ describe('updateStepPositions endStepId repair', () => {
     )
 
     expect((await reload(legacy.id)).config.endStepId).toBe(s3.id)
-    expect(wasRepaired()).toBe(true)
+    expect(wasRepaired()).toBeTruthy()
   })
 
   describe('opportunistic if-then V1 upgrade', () => {

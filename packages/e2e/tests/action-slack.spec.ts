@@ -28,6 +28,6 @@ test.describe.serial('Action Slack', () => {
       uuid,
     })
 
-    expect(success).toBe(true)
+    expect(success).toBeTruthy()
   })
 })

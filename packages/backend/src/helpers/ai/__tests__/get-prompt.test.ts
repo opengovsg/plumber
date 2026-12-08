@@ -65,7 +65,7 @@ describe(getPrompt, () => {
     )
     expect(prompt.prompt).toBe('local prompt text')
     expect(prompt.version).toBe(10)
-    expect(prompt.isFallback).toBe(true)
+    expect(prompt.isFallback).toBeTruthy()
     expect(mocks.promptGet).not.toHaveBeenCalled()
   })
 

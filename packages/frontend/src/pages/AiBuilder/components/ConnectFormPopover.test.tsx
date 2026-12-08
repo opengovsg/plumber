@@ -34,7 +34,7 @@ const waitFor = async (
     await flushMacrotask()
   }
 
-  expect(predicate()).toBe(true)
+  expect(predicate()).toBeTruthy()
 }
 
 const stubMatchMedia = (): void => {

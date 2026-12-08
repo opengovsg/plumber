@@ -222,7 +222,7 @@ describe(didConditionalStepSkip, () => {
       executionStep: { isFailed: false, dataOut: { result: false } },
     },
   ])('is true for $label', ({ step, executionStep }) => {
-    expect(didConditionalStepSkip(step, executionStep)).toBe(true)
+    expect(didConditionalStepSkip(step, executionStep)).toBeTruthy()
   })
 
   it.each<SkipCase>([

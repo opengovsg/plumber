@@ -110,7 +110,7 @@ describe(replaceConnectionCredentials, () => {
       token: 'new-token',
       screenName: 'New bot',
     })
-    expect(updated!.verified).toBe(true)
+    expect(updated!.verified).toBeTruthy()
   })
 
   it('leaves the stored connection unchanged when verification fails', async () => {

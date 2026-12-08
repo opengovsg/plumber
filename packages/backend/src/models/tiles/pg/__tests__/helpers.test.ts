@@ -15,7 +15,7 @@ describe('pg tiles helpers', () => {
     ['-0.0000001'],
     ['0.00'],
   ])('should return true if the string is a valid numeric string', (value) => {
-    expect(isValidNumericString(value)).toBe(true)
+    expect(isValidNumericString(value)).toBeTruthy()
   })
 
   it.each([

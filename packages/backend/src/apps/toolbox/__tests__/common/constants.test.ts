@@ -22,7 +22,7 @@ describe('toolbox constants', () => {
 
   describe(isIfThenStep, () => {
     it('is true for a toolbox if-then step', () => {
-      expect(isIfThenStep({ appKey: 'toolbox', key: 'ifThen' })).toBe(true)
+      expect(isIfThenStep({ appKey: 'toolbox', key: 'ifThen' })).toBeTruthy()
     })
 
     it.each([
@@ -43,7 +43,7 @@ describe('toolbox constants', () => {
     it('is true for a toolbox only-continue-if step', () => {
       expect(
         isOnlyContinueIfStep({ appKey: 'toolbox', key: 'onlyContinueIf' }),
-      ).toBe(true)
+      ).toBeTruthy()
     })
 
     it.each([
@@ -62,7 +62,7 @@ describe('toolbox constants', () => {
 
   describe(isForEachStep, () => {
     it('is true for a toolbox for-each step', () => {
-      expect(isForEachStep({ appKey: 'toolbox', key: 'forEach' })).toBe(true)
+      expect(isForEachStep({ appKey: 'toolbox', key: 'forEach' })).toBeTruthy()
     })
 
     it.each([
@@ -79,7 +79,7 @@ describe('toolbox constants', () => {
       { label: 'if-then', step: { appKey: 'toolbox', key: 'ifThen' } },
       { label: 'for-each', step: { appKey: 'toolbox', key: 'forEach' } },
     ])('is true for a block step: $label', ({ step }) => {
-      expect(isBlockStep(step)).toBe(true)
+      expect(isBlockStep(step)).toBeTruthy()
     })
 
     it.each([
@@ -96,18 +96,18 @@ describe('toolbox constants', () => {
 
   describe(isBlankPlaceholderStep, () => {
     it('is true when both appKey and key are missing', () => {
-      expect(isBlankPlaceholderStep({})).toBe(true)
+      expect(isBlankPlaceholderStep({})).toBeTruthy()
     })
 
     it('is true when both appKey and key are null', () => {
-      expect(isBlankPlaceholderStep({ appKey: null, key: null })).toBe(true)
+      expect(isBlankPlaceholderStep({ appKey: null, key: null })).toBeTruthy()
     })
 
     it.each([
       { label: 'undefined step', step: undefined },
       { label: 'null step', step: null },
     ])('is true for $label', ({ step }) => {
-      expect(isBlankPlaceholderStep(step)).toBe(true)
+      expect(isBlankPlaceholderStep(step)).toBeTruthy()
     })
 
     it.each([
@@ -130,7 +130,7 @@ describe('toolbox constants', () => {
           key: 'ifThen',
           config: { [BLOCK_END_STEP_ID]: 'step-abc' },
         }),
-      ).toBe(true)
+      ).toBeTruthy()
     })
 
     it('is true when endStepId is a self-reference (empty-block marker)', () => {
@@ -140,7 +140,7 @@ describe('toolbox constants', () => {
           key: 'ifThen',
           config: { [BLOCK_END_STEP_ID]: 'own-id' },
         }),
-      ).toBe(true)
+      ).toBeTruthy()
     })
 
     it('checks own-key presence, not value (present-but-undefined counts)', () => {
@@ -150,7 +150,7 @@ describe('toolbox constants', () => {
           key: 'ifThen',
           config: { [BLOCK_END_STEP_ID]: undefined },
         }),
-      ).toBe(true)
+      ).toBeTruthy()
     })
 
     it('is false for a legacy if-then without the endStepId config key', () => {

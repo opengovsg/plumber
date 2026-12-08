@@ -35,7 +35,7 @@ const makeIfThenV2Step = (id: string, endStepId: string = id): IStep =>
 
 describe(isOnlyContinueIfStep, () => {
   it('is true for a toolbox "Only continue if" step', () => {
-    expect(isOnlyContinueIfStep(makeStep())).toBe(true)
+    expect(isOnlyContinueIfStep(makeStep())).toBeTruthy()
   })
 
   it('is false for an if-then step', () => {

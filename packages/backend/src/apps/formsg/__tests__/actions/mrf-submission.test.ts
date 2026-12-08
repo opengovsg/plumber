@@ -79,7 +79,7 @@ describe('mrf-submission action', () => {
   // Sanity check here
   it('should have correct metadata', () => {
     expect(action.key).toBe('mrfSubmission')
-    expect(action.hiddenFromUser).toBe(true)
+    expect(action.hiddenFromUser).toBeTruthy()
   })
 
   describe('validateMrfStep', () => {

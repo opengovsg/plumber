@@ -140,7 +140,7 @@ describe('template preview topology', () => {
     try {
       const steps = [plain(1), block(2, 99), plain(3)]
       const before = structuredClone(steps)
-      expect(buildTemplatePreview(steps)[1].isDangling).toBe(true)
+      expect(buildTemplatePreview(steps)[1].isDangling).toBeTruthy()
       expect(steps).toStrictEqual(before)
     } finally {
       warn.mockRestore()

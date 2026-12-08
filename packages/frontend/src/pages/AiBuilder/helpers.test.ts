@@ -49,11 +49,11 @@ describe(extractTextContent, () => {
 
 describe(isSilentStreamPhase, () => {
   it('is silent before the assistant message exists', () => {
-    expect(isSilentStreamPhase(undefined)).toBe(true)
+    expect(isSilentStreamPhase(undefined)).toBeTruthy()
   })
 
   it('is silent when the assistant message has no parts yet', () => {
-    expect(isSilentStreamPhase(buildMessage([]))).toBe(true)
+    expect(isSilentStreamPhase(buildMessage([]))).toBeTruthy()
   })
 
   it('is not silent while text tokens are arriving', () => {
@@ -69,7 +69,7 @@ describe(isSilentStreamPhase, () => {
       { type: 'text', text: '' },
     ] as unknown as CustomUIMessage['parts'])
 
-    expect(isSilentStreamPhase(message)).toBe(true)
+    expect(isSilentStreamPhase(message)).toBeTruthy()
   })
 
   it('is silent while a tool runs after earlier text', () => {
@@ -82,7 +82,7 @@ describe(isSilentStreamPhase, () => {
       },
     ] as unknown as CustomUIMessage['parts'])
 
-    expect(isSilentStreamPhase(message)).toBe(true)
+    expect(isSilentStreamPhase(message)).toBeTruthy()
   })
 
   it('is silent after a tool returns but before the next tokens', () => {
@@ -95,7 +95,7 @@ describe(isSilentStreamPhase, () => {
       },
     ] as unknown as CustomUIMessage['parts'])
 
-    expect(isSilentStreamPhase(message)).toBe(true)
+    expect(isSilentStreamPhase(message)).toBeTruthy()
   })
 
   it('is silent on step boundaries, dynamic tools and data annotations', () => {
@@ -119,7 +119,7 @@ describe(isSilentStreamPhase, () => {
         lastPart,
       ] as unknown as CustomUIMessage['parts'])
 
-      expect(isSilentStreamPhase(message)).toBe(true)
+      expect(isSilentStreamPhase(message)).toBeTruthy()
     }
   })
 

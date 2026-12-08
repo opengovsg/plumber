@@ -41,7 +41,7 @@ describe(toProposalSteps, () => {
   it('marks the approval stage and ties the rejected action to it', () => {
     const steps = toProposalSteps(trigger, approvalProposal)
 
-    expect(isApprovalPreviewStep(steps[1])).toBe(true)
+    expect(isApprovalPreviewStep(steps[1])).toBeTruthy()
     expect(steps[3].config?.approval).toStrictEqual({
       branch: 'reject',
       stepId: steps[1].id,

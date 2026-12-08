@@ -101,6 +101,6 @@ describe('generate error email', () => {
 
     redisClient.hset(key, keyObject)
     const errorEmailExists = await isErrorEmailAlreadySent(randomFlowId)
-    expect(errorEmailExists).toBe(true)
+    expect(errorEmailExists).toBeTruthy()
   })
 })

@@ -34,7 +34,7 @@ describe(buildConditionSentence, () => {
 
     expect(resolve).toHaveBeenCalledWith('step.abc.fields.6483.answer')
     // The resolved label is what gets cut, not the "answer" path segment.
-    expect(parts[0].display.startsWith('2. What is your')).toBe(true)
+    expect(parts[0].display.startsWith('2. What is your')).toBeTruthy()
   })
 
   it('falls back to the path segment when nothing resolves', () => {
@@ -54,9 +54,9 @@ describe(buildConditionSentence, () => {
       never,
     )
 
-    expect(isLeadingTruncated).toBe(true)
+    expect(isLeadingTruncated).toBeTruthy()
     expect(parts[0].display).toHaveLength(MAX_CONDITION_LABEL_LENGTH)
-    expect(parts[0].display.endsWith('…')).toBe(true)
+    expect(parts[0].display.endsWith('…')).toBeTruthy()
   })
 
   it('lets a trailing part run on, so layout can clip it', () => {

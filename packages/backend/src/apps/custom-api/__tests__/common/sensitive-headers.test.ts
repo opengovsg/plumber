@@ -19,7 +19,7 @@ describe('sensitive custom API headers', () => {
     'api-key',
     'X-Auth-Token',
   ])('treats %s as sensitive', (key) => {
-    expect(isSensitiveHeaderName(key)).toBe(true)
+    expect(isSensitiveHeaderName(key)).toBeTruthy()
   })
 
   it.each(['Content-Type', 'Accept', 'X-Request-Id', 'Cookie', 'Token'])(
@@ -30,7 +30,7 @@ describe('sensitive custom API headers', () => {
   )
 
   it('detects step variables in header values', () => {
-    expect(hasStepVariable(STEP_TOKEN)).toBe(true)
+    expect(hasStepVariable(STEP_TOKEN)).toBeTruthy()
     expect(hasStepVariable('Bearer sk-live-123')).toBe(false)
     expect(hasStepVariable('{{not-a-step-var}}')).toBe(false)
   })

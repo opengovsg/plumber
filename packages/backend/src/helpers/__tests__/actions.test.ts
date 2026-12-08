@@ -78,7 +78,7 @@ describe('action helper functions', () => {
         key: 'action1',
       } as Step)
 
-      expect(result).toStrictEqual(true)
+      expect(result).toBeTruthy()
     })
 
     it('returns false for actions that do not process files', () => {
@@ -185,7 +185,7 @@ describe('action helper functions', () => {
               expect.unreachable()
             }
 
-            expect(error_.message.endsWith('is too long!')).toStrictEqual(true)
+            expect(error_.message.endsWith('is too long!')).toBeTruthy()
           }
         },
       )

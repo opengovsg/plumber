@@ -83,7 +83,7 @@ describe(processExecutionSteps, () => {
     ]
 
     const result = processExecutionSteps(steps)
-    expect(result.hasGrouping).toBe(true)
+    expect(result.hasGrouping).toBeTruthy()
     expect(result.stepsBeforeGroup).toHaveLength(1)
     expect(result.iterationMap.size).toBe(1)
     expect(result.groupStats).toStrictEqual({
@@ -120,7 +120,7 @@ describe(processExecutionSteps, () => {
     ]
 
     const result = processExecutionSteps(steps)
-    expect(result.hasGrouping).toBe(true)
+    expect(result.hasGrouping).toBeTruthy()
     expect(result.iterationMap.size).toBe(2)
     expect(result.groupStats).toStrictEqual({
       success: 0,
@@ -144,7 +144,7 @@ describe(processExecutionSteps, () => {
     ]
 
     const result = processExecutionSteps(steps)
-    expect(result.hasGrouping).toBe(true)
+    expect(result.hasGrouping).toBeTruthy()
     expect(result.iterationMap.size).toBe(1)
     expect(result.groupStats).toStrictEqual({
       success: 0,

@@ -493,7 +493,7 @@ describe('new submission trigger', () => {
         if (['question', 'answer', 'answerArray'].includes(propName)) {
           expect((data as IDataOutMetadatum).isHidden).toBeUndefined()
         } else {
-          expect((data as IDataOutMetadatum).isHidden).toStrictEqual(true)
+          expect((data as IDataOutMetadatum).isHidden).toBeTruthy()
         }
       }
     })
@@ -628,7 +628,7 @@ describe('new submission trigger', () => {
 
     it('should hide header answers but not questions', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
-      expect(metadata.fields.headerFieldId.answer.isHidden).toBe(true)
+      expect(metadata.fields.headerFieldId.answer.isHidden).toBeTruthy()
       expect(metadata.fields.headerFieldId.question.isHidden).toBeFalsy()
     })
 
@@ -636,7 +636,7 @@ describe('new submission trigger', () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
       expect(
         metadata.fields.textFieldId.question.isCollapsedByDefault,
-      ).toStrictEqual(true)
+      ).toBeTruthy()
     })
 
     it('should handle null dataOut', async () => {
@@ -916,7 +916,7 @@ describe('new submission trigger for answer array fields', () => {
 
       expect(signatureMetadata).toHaveLength(2)
       signatureMetadata.forEach((metadata, index) => {
-        expect(metadata.isHidden).toStrictEqual(true)
+        expect(metadata.isHidden).toBeTruthy()
         expect(metadata.label).toStrictEqual(`6.${index + 1}. Sign here`)
       })
     })

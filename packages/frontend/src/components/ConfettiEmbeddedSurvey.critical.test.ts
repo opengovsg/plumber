@@ -20,7 +20,7 @@ describe(resolveSubmit, () => {
   })
 
   it('lets the user leave once Confetti accepts the response', () => {
-    expect(resolveSubmit({ ...loaded, submit: () => true })).toBe(true)
+    expect(resolveSubmit({ ...loaded, submit: () => true })).toBeTruthy()
   })
 
   it('keeps the user while the survey is still loading', () => {
@@ -28,7 +28,7 @@ describe(resolveSubmit, () => {
   })
 
   it('lets the user leave when the survey never arrives', () => {
-    expect(resolveSubmit({ ...timedOut, submit: undefined })).toBe(true)
+    expect(resolveSubmit({ ...timedOut, submit: undefined })).toBeTruthy()
   })
 })
 

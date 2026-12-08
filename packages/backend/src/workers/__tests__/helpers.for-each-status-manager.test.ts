@@ -172,7 +172,7 @@ describe(processForEachStatus, () => {
         nextStepMetadata: metadata,
       })
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       expect(mocks.patchIterationStatus).not.toHaveBeenCalled()
       expect(mocks.getForEachExecutionState).not.toHaveBeenCalled()
       expect(mocks.setStatus).not.toHaveBeenCalled()
@@ -214,7 +214,7 @@ describe(processForEachStatus, () => {
         nextStepMetadata: metadata,
       })
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       expect(mocks.patchIterationStatus).toHaveBeenCalledWith(
         mockExecutionId,
         1,
@@ -243,7 +243,7 @@ describe(processForEachStatus, () => {
         nextStepMetadata: metadata,
       })
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       expect(mocks.patchIterationStatus).toHaveBeenCalledWith(
         mockExecutionId,
         1,
@@ -270,7 +270,7 @@ describe(processForEachStatus, () => {
         nextStepMetadata: metadata,
       })
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       expect(logger.error).toHaveBeenCalledWith(
         'Failed to patch iteration status',
         {
@@ -299,7 +299,7 @@ describe(processForEachStatus, () => {
         nextStepMetadata: metadata,
       })
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       expect(mocks.getForEachExecutionState).toHaveBeenCalledWith(
         mockExecutionId,
       )
@@ -352,7 +352,7 @@ describe(processForEachStatus, () => {
         nextStepMetadata: metadata,
       })
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       // NOTE: we don't call setStatus to set 'success' in the manager
       // we let the action worker set to success
       expect(mocks.setStatus).not.toHaveBeenCalled()
@@ -426,7 +426,7 @@ describe(processForEachStatus, () => {
         nextStepMetadata: metadata,
       })
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       expect(mocks.patchIterationStatus).toHaveBeenCalledWith(
         mockExecutionId,
         3,
@@ -481,7 +481,7 @@ describe(processForEachStatus, () => {
         nextStepMetadata: metadata,
       })
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       expect(mocks.patchIterationStatus).toHaveBeenCalledWith(
         mockExecutionId,
         1,

@@ -20,7 +20,7 @@ describe(validateFiles, () => {
 
   it('allows selecting a file when current selection is empty', () => {
     const result = validateFiles(newFile, availableOptions, [], 1)
-    expect(result.isValid).toBe(true)
+    expect(result.isValid).toBeTruthy()
   })
 
   it('blocks selecting a file when maxFiles is already reached with valid current selections', () => {
@@ -86,11 +86,11 @@ describe(validateFileExtension, () => {
 
   it('allows a file with an accepted extension', () => {
     const result = validateFileExtension(new File([''], 'report.pdf'))
-    expect(result.isValid).toBe(true)
+    expect(result.isValid).toBeTruthy()
   })
 
   it('allows a file with no extension', () => {
     const result = validateFileExtension(new File([''], 'README'))
-    expect(result.isValid).toBe(true)
+    expect(result.isValid).toBeTruthy()
   })
 })

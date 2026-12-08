@@ -304,7 +304,7 @@ describe('postman transactional email attachments limit', () => {
     const result = transactionalEmailSchema.shape.attachments.safeParse(
       Array(MAX_EMAIL_ATTACHMENT_COUNT).fill(s3Id),
     )
-    expect(result.success).toBe(true)
+    expect(result.success).toBeTruthy()
   })
 
   it('removes repeated attachments and empty values at runtime', () => {

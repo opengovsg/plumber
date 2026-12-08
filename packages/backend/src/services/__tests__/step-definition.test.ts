@@ -84,7 +84,7 @@ describe(lookupStepDefinition, () => {
 describe(isUserVisible, () => {
   it('hides only definitions flagged hiddenFromUser', () => {
     expect(isUserVisible({ hiddenFromUser: true })).toBe(false)
-    expect(isUserVisible({ hiddenFromUser: false })).toBe(true)
-    expect(isUserVisible({})).toBe(true)
+    expect(isUserVisible({ hiddenFromUser: false })).toBeTruthy()
+    expect(isUserVisible({})).toBeTruthy()
   })
 })

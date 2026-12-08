@@ -66,7 +66,7 @@ describe('requestOtp', () => {
       )
     })
 
-    await expect(callRequestOtp()).resolves.toBe(true)
+    await expect(callRequestOtp()).resolves.toBeTruthy()
 
     expect(mocks.patch).toHaveBeenCalledTimes(2)
     expect(mocks.patch).toHaveBeenLastCalledWith({

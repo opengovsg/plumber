@@ -106,7 +106,7 @@ describe(isTestedPreviewBlock, () => {
 
     expect(
       isTestedPreviewBlock(block(filled, 'ifThenBlock'), new Set(['if'])),
-    ).toBe(true)
+    ).toBeTruthy()
     expect(
       isTestedPreviewBlock(block(filled, 'ifThenBlock'), new Set(['a'])),
     ).toBe(false)

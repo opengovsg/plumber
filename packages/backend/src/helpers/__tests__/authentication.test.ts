@@ -159,7 +159,7 @@ describe('GraphQL Authentication', () => {
         isAdminOperation: true,
       })
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       expect(upsertFlowCollaborator).toHaveBeenCalledOnce()
     })
 

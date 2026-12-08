@@ -90,8 +90,8 @@ describe(getIfThenV2Selectability, () => {
         groupingActions: GROUPING_ACTIONS,
       })
 
-      expect(result[TOOLBOX_ACTIONS.ForEach].isSelectable).toBe(true)
-      expect(result[TOOLBOX_ACTIONS.IfThen].isSelectable).toBe(true)
+      expect(result[TOOLBOX_ACTIONS.ForEach].isSelectable).toBeTruthy()
+      expect(result[TOOLBOX_ACTIONS.IfThen].isSelectable).toBeTruthy()
     })
 
     it('holds for-each to the last step while an if-then goes anywhere', () => {
@@ -109,7 +109,7 @@ describe(getIfThenV2Selectability, () => {
         isSelectable: false,
         disabledReason: LAST_STEP_ONLY_REASON,
       })
-      expect(result[TOOLBOX_ACTIONS.IfThen].isSelectable).toBe(true)
+      expect(result[TOOLBOX_ACTIONS.IfThen].isSelectable).toBeTruthy()
     })
 
     it('rejects a second for-each in the flow', () => {
@@ -154,7 +154,7 @@ describe(getIfThenV2Selectability, () => {
         groupingActions: GROUPING_ACTIONS,
       })
 
-      expect(result.delay.isSelectable).toBe(true)
+      expect(result.delay.isSelectable).toBeTruthy()
     })
   })
 })

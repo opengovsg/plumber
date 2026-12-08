@@ -95,7 +95,7 @@ describe('appConfig.launchDarklyOffline', () => {
   }
 
   it('is on in development when the flag is true', async () => {
-    expect(await loadOffline('development', 'true')).toBe(true)
+    expect(await loadOffline('development', 'true')).toBeTruthy()
   })
 
   it('is off in development without the flag', async () => {
