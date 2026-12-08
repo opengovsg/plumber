@@ -125,7 +125,7 @@ This project uses **Ultracite**, a zero-config preset that enforces strict code 
 - **Check for issues**: `pnpm exec ultracite check`
 - **Diagnose setup**: `pnpm exec ultracite doctor`
 
-Ultracite errors do not block CI. `pnpm run lint:ultracite` runs as a separate non-blocking CI job. The blocking `pnpm run lint` uses `oxlint.blocking.json`.
+CI does not run Ultracite. Run `pnpm run lint:ultracite` locally to see its errors. The CI `pnpm run lint` uses `oxlint.blocking.json`.
 
 Oxlint + Oxfmt (the underlying engine) provides robust linting and formatting. Most issues are automatically fixable.
 
