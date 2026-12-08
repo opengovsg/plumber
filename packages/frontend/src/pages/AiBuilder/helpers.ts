@@ -503,10 +503,7 @@ export const transformMessages = (messages: CustomUIMessage[]): Message[] => {
 /** Matches the `limit` of the start page's pipe query. A full page means more pipes may exist. */
 export const START_PIPES_LIMIT = 10
 
-/**
- * Greeting copy for the start page. The question starts in lower case
- * because it follows the greeting line. `greeting` is null without a name.
- */
+/** Heading and subtitle for the start page. The greeting falls back to "there" without a name. */
 export const buildStartCopy = ({
   firstName,
   pipeCount,
@@ -515,11 +512,11 @@ export const buildStartCopy = ({
   firstName: string | null
   pipeCount: number
   draftCount: number
-}): { greeting: string | null; question: string; subtitle: string } => {
+}): { greeting: string; subtitle: string } => {
+  const greeting = `Hey ${firstName ?? 'there'},`
   if (pipeCount === 0) {
     return {
-      greeting: firstName ? `Hey ${firstName},` : null,
-      question: 'what would you like to automate?',
+      greeting,
       subtitle: 'Link a form to start, or describe what you need.',
     }
   }
@@ -531,8 +528,7 @@ export const buildStartCopy = ({
     continuePhrase = `Continue one of your ${draftCount} draft pipes`
   }
   return {
-    greeting: firstName ? `Hey ${firstName},` : null,
-    question: 'what are we working on today?',
+    greeting,
     subtitle: `${continuePhrase}, link a new form, or describe something new.`,
   }
 }
