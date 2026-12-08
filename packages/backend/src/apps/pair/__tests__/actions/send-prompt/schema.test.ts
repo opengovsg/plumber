@@ -99,7 +99,7 @@ describe('call-pair schema', () => {
 
           assert(result.success === true)
           const parsedField = result.data.responseFields[0]
-          assert(parsedField.fieldName === fieldName.replaceAll(/\s/g, '_'))
+          assert(parsedField.fieldName === fieldName.replaceAll(/\s/gu, '_'))
           assert(parsedField.originalFieldName === fieldName)
         },
       )

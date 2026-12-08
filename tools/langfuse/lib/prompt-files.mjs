@@ -29,13 +29,13 @@ export const PROJECTS = ['aiBuilder', 'pairAction']
 const VALUE_FLAGS = new Set(['project'])
 
 // IMPORTANT: get-prompt.ts matches the same pattern to find the newest version.
-const VERSION_FILE = /^v(\d+)\.(md|json)$/
+const VERSION_FILE = /^v(\d+)\.(md|json)$/u
 
 /**
  * Only version files count as pushed content, so stray files like .DS_Store never block a push.
  */
 export const isVersionFile = (path) =>
-  /^v\d+\.(md|json|meta\.json)$/.test(basename(path))
+  /^v\d+\.(md|json|meta\.json)$/u.test(basename(path))
 
 export const parseArgs = (argv) => {
   const [command, ...rest] = argv
@@ -50,7 +50,7 @@ export const parseArgs = (argv) => {
       continue
     }
 
-    const match = /^--([^=]+)(?:=(.*))?$/.exec(arg)
+    const match = /^--([^=]+)(?:=(.*))?$/u.exec(arg)
 
     if (!match) {
       positionals.push(arg)
@@ -228,7 +228,7 @@ export const takeNextVersion = (taken) => {
  * Needs both ends, because a Markdown heading can be underlined with "=======".
  */
 export const hasConflictMarkers = (text) =>
-  /^<{7}( |$)/m.test(text) && /^>{7}( |$)/m.test(text)
+  /^<{7}( |$)/mu.test(text) && /^>{7}( |$)/mu.test(text)
 
 /**
  * Merges the version that landed first into a draft. Version files are separate
@@ -441,7 +441,7 @@ export const fastForwardToMain = (main, hint, root = PROMPTS_DIR) => {
  * Commits and pushes only the given files, so other local work stays local.
  */
 export const commitAndPush = ({ main, paths, message }, root = PROMPTS_DIR) => {
-  const branch = main.replace(/^origin\//, '')
+  const branch = main.replace(/^origin\//u, '')
   git(['add', '--', ...paths], root)
   git(['commit', '--quiet', '-m', message, '--', ...paths], root)
 
@@ -458,7 +458,7 @@ export const commitAndPush = ({ main, paths, message }, root = PROMPTS_DIR) => {
   git(['reset', '--quiet', 'HEAD~1', '--', ...paths], root)
   git(['reset', '--quiet', '--soft', 'HEAD~1'], root)
 
-  if (/\[rejected\]|non-fast-forward|fetch first/.test(result.stderr)) {
+  if (/\[rejected\]|non-fast-forward|fetch first/u.test(result.stderr)) {
     throw new Error(
       `Someone pushed to ${main} first. Nothing was created in Langfuse. Run the command again.`,
     )

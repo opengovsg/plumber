@@ -24,7 +24,7 @@ const ATTACHMENTS_LIMIT_MESSAGE = `You can attach at most ${MAX_EMAIL_ATTACHMENT
 // set email-validator (our previous library) allowed. The other built-in
 // zod email patterns allow that same set, but drop the TLD requirement.
 export const MAILBOX_PATTERN =
-  /^(?!\.)(?!.*\.\.)([A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]*)[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/
+  /^(?!\.)(?!.*\.\.)([A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]*)[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/u
 
 const mailboxSchema = z
   .email({ pattern: MAILBOX_PATTERN })
@@ -137,7 +137,7 @@ export const transactionalEmailSchema = z.object({
     .trim()
     // Collapse whitespace so newlines (which can't appear in a header) become
     // spaces — keeps the subject single-line and avoids header injection.
-    .transform((value) => value.replaceAll(/\s+/g, ' ').trim()),
+    .transform((value) => value.replaceAll(/\s+/gu, ' ').trim()),
   body: z
     .string()
     .min(1, { message: 'Empty body' })
@@ -183,7 +183,7 @@ export const transactionalEmailSchema = z.object({
     // become spaces — prevents header injection (e.g. "Foo\r\nBcc: evil@x.com").
     // Display-name specials like commas/angle brackets are preserved; they're
     // RFC 5322-quoted when the From address is built (see formatFromAddress).
-    .transform((value) => value.replaceAll(/\s+/g, ' ').trim())
+    .transform((value) => value.replaceAll(/\s+/gu, ' ').trim())
     // NOTE: we trim the sender name so that long sender names do not cause the email to fail.
     // Postman limits the sender name to 255 characters.
     // the API sends "{senderName} <info@plumber.gov.sg>" so it needs to be included in the calculation.

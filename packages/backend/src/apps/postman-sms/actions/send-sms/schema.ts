@@ -12,8 +12,8 @@ const telephoneNumberSchema = z
   .min(1, { message: 'Enter a phone number' })
   // Also allow dash, brackets and spaces, which are commonly used as spacers in
   // phone numbers. We'll strip them out later.
-  .regex(/^\+?[\d \-()]+$/g, 'Enter a valid phone number')
-  .transform((phoneNumber) => phoneNumber.replaceAll(/[^\d]/g, ''))
+  .regex(/^\+?[\d ()-]+$/gu, 'Enter a valid phone number')
+  .transform((phoneNumber) => phoneNumber.replaceAll(/[^\d]/gu, ''))
 
 export const fieldSchema = z.object({
   recipient: telephoneNumberSchema,

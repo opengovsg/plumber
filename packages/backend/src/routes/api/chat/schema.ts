@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { flowStepsSchema } from '@/helpers/ai/types'
 
 const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
 
 /**
  * Lenient schema for the tracing id fields (chatId, ddRumSessionId, and the

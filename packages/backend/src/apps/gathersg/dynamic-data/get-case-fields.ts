@@ -32,9 +32,12 @@ export const getCaseUuidFromVariable = async (
 ) => {
   const testExecutionSteps = await getTestExecutionSteps($.flow.id)
 
-  if (/items.columns/.test(variable)) {
+  if (/items.columns/u.test(variable)) {
     // if variable from for each, then we compute slightly differently
-    const stepIdAndKeyPath = variable.replaceAll(/{{step.|}}/g, '') as string
+    const stepIdAndKeyPath = variable.replaceAll(
+      /\{\{step.|\}\}/gu,
+      '',
+    ) as string
     const [stepId, ...keyPaths] = stepIdAndKeyPath.split('.')
 
     const executionStep = testExecutionSteps.find(

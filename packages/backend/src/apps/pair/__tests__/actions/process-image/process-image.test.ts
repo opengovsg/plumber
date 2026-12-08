@@ -176,7 +176,7 @@ describe('Process image action', () => {
     await expect(processImageAction.run!($)).rejects.toSatisfy(
       (error) =>
         error instanceof StepError &&
-        /Image is too large/.test(error.message) &&
+        /Image is too large/u.test(error.message) &&
         error.kind === 'config',
     )
   })
@@ -200,8 +200,8 @@ describe('Process image action', () => {
     await expect(processImageAction.run!($)).rejects.toSatisfy(
       (error: StepError) => {
         expect(error).toBeInstanceOf(StepError)
-        expect(error.message).not.toMatch(/Too many requests/)
-        expect(error.message).toMatch(/Failed to process image/)
+        expect(error.message).not.toMatch(/Too many requests/u)
+        expect(error.message).toMatch(/Failed to process image/u)
         expect(error.kind).toBe('internal')
 
         return true
@@ -228,7 +228,7 @@ describe('Process image action', () => {
     await expect(processImageAction.run!($)).rejects.toSatisfy(
       (error) =>
         error instanceof StepError &&
-        /Failed to process image/.test(error.message) &&
+        /Failed to process image/u.test(error.message) &&
         error.kind === 'third-party',
     )
   })
@@ -273,7 +273,7 @@ describe('Process image action', () => {
     await expect(processImageAction.run!($)).rejects.toSatisfy(
       (error) =>
         error instanceof StepError &&
-        /Failed to process image/.test(error.message) &&
+        /Failed to process image/u.test(error.message) &&
         error.kind === 'internal',
     )
   })

@@ -283,6 +283,6 @@ const SmartEncodingMap: {
 }
 
 const replaceInvalidCharacters = (text: string) =>
-  text.replaceAll(/[\s\S]/g, (match) => SmartEncodingMap[match] ?? match)
+  text.replaceAll(/[\s\S]/gu, (match) => SmartEncodingMap[match] ?? match)
 
 export { replaceInvalidCharacters }

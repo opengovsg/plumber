@@ -75,7 +75,7 @@ export const parseApiTimestamp = (
     return null
   }
 
-  const date = /^\d+$/.test(value) ? new Date(Number(value)) : new Date(value)
+  const date = /^\d+$/u.test(value) ? new Date(Number(value)) : new Date(value)
 
   return Number.isNaN(date.getTime()) ? null : date
 }

@@ -35,7 +35,7 @@ const run = (command, commandArgs, cwd) =>
 const flaggedSites = (dirs) => {
   const { stdout } = run('npx', ['oxlint', '-f', 'unix', ...dirs], repoRoot)
   return stdout.split('\n').flatMap((line) => {
-    const match = /^(.+?):(\d+):(\d+): .*vitest\((.+?)\)\]$/.exec(line)
+    const match = /^(.+?):(\d+):(\d+): .*vitest\((.+?)\)\]$/u.exec(line)
     return match && match[4] === RULE ? [{ file: match[1], line: Number(match[2]), col: Number(match[3]) }] : []
   })
 }
@@ -95,7 +95,7 @@ for (let pass = 1; pass <= MAX_PASSES; pass++) {
   if (added === 0) {
     // A wrapped declaration needs a blank line before the next statement (anti-slop/require-readable-spacing).
     const spacing = run('npx', ['oxlint', '-f', 'unix', ...originals.keys()], repoRoot).stdout.split('\n')
-      .map((line) => /^(.+?):(\d+):\d+: .*require-readable-spacing\)\]$/.exec(line))
+      .map((line) => /^(.+?):(\d+):\d+: .*require-readable-spacing\)\]$/u.exec(line))
       .filter(Boolean)
     for (const [file, lines] of Map.groupBy(spacing, (m) => m[1])) {
       const text = readFileSync(join(repoRoot, file), 'utf8').split('\n')

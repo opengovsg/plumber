@@ -17,8 +17,8 @@ describe('parsePushArgs', () => {
   })
 
   it('rejects an empty view name', () => {
-    assert.throws(() => parsePushArgs(['--only', '']), /needs a view name/)
-    assert.throws(() => parsePushArgs(['--only=']), /needs a view name/)
+    assert.throws(() => parsePushArgs(['--only', '']), /needs a view name/u)
+    assert.throws(() => parsePushArgs(['--only=']), /needs a view name/u)
   })
 
   it('rejects an unknown flag', () => {

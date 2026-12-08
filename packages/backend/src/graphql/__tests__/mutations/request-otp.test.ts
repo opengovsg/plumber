@@ -70,7 +70,7 @@ describe('requestOtp', () => {
 
     expect(mocks.patch).toHaveBeenCalledTimes(2)
     expect(mocks.patch).toHaveBeenLastCalledWith({
-      otpHash: expect.stringMatching(/^hash:/),
+      otpHash: expect.stringMatching(/^hash:/u),
     })
   })
 })

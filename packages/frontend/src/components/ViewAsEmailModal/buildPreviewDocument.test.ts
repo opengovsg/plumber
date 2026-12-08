@@ -22,7 +22,7 @@ describe(buildPreviewDocument, () => {
       ),
     ).toBe(true)
     expect(out).toContain('<meta name="referrer" content="no-referrer">')
-    expect(out).toMatch(/"><\/head><body>/)
+    expect(out).toMatch(/"><\/head><body>/u)
     expect(out.endsWith('</body></html>')).toBe(true)
   })
 
@@ -40,7 +40,7 @@ describe(buildPreviewDocument, () => {
 
     const policy =
       out.match(
-        /http-equiv="Content-Security-Policy" content="([^"]*)"/,
+        /http-equiv="Content-Security-Policy" content="([^"]*)"/u,
       )?.[1] ?? ''
 
     // The inherited Helmet policy uses narrow host allowlists, never a wildcard
@@ -48,7 +48,7 @@ describe(buildPreviewDocument, () => {
     // (which must also be in the inherited policy) but must never grant a bare
     // scheme or `*`, or it would be looser than the policy it reinforces.
     expect(policy).not.toContain('*')
-    expect(policy).not.toMatch(/https?:(?!\/\/)/)
+    expect(policy).not.toMatch(/https?:(?!\/\/)/u)
     // Remote images limited to the gov file host (also in the inherited img-src).
     expect(policy).toContain('img-src data: https://file.go.gov.sg')
     expect(policy).toContain("default-src 'none'")

@@ -24,7 +24,7 @@ export const PLUMPRO_FEATURE_FLAG = 'plumpro'
 /**
  * App flags regex
  */
-export const APP_FLAG_REGEX = /^app_.*$/
+export const APP_FLAG_REGEX = /^app_.*$/u
 
 /** Server keys the chat route can connect. Add a key when a new connector ships. */
 export const GITBOOK_MCP_SERVER = 'gitbook' as const

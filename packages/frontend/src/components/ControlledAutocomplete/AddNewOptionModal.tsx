@@ -52,7 +52,7 @@ const validateDatabricksTableName = (value: string): string | null => {
     return lengthError
   }
 
-  if (!/^[a-zA-Z0-9_]+$/.test(value)) {
+  if (!/^[a-zA-Z0-9_]+$/u.test(value)) {
     return 'Only alphanumeric characters and underscores are allowed'
   }
 
@@ -66,7 +66,7 @@ const validateColumnName = (value: string): string | null => {
     return lengthError
   }
 
-  if (!/^[a-zA-Z0-9 _\-!@#$%^&*()+=[\]{};:'",.<>/?|~]+$/.test(value)) {
+  if (!/^[a-zA-Z0-9 _\-!@#$%^&*()+=[\]{};:'",.<>/?|~]+$/u.test(value)) {
     return 'Only alphanumeric characters, spaces, and common special characters are allowed'
   }
 

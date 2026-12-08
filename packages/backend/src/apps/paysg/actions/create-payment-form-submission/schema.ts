@@ -5,7 +5,8 @@ import { FORM_ID_LENGTH } from '@/apps/formsg/common/constants'
 
 import { normalizeSpecialChars } from '../create-payment/normalize-special-chars'
 
-const PAYMENT_FORM_LINK_REGEX = /^https:\/\/(staging.)?pay.gov.sg\/forms\/(.*)$/
+const PAYMENT_FORM_LINK_REGEX =
+  /^https:\/\/(staging.)?pay.gov.sg\/forms\/(.*)$/u
 
 export const requestSchema = z.object({
   formId: z

@@ -21,10 +21,10 @@ const stepIdSchema = z.uuid()
 // follow (", DRAFT:", ", INCLUDE:") are what stop the match at the right
 // place, regardless of greediness.
 const ROW_LINE_REGEX =
-  /^-\s*ID:\s*(.*?),\s*NAME:\s*(.*?),\s*DRAFT:\s*(.*?),\s*INCLUDE:\s*(true|false)\s*$/i
+  /^-\s*ID:\s*(.*?),\s*NAME:\s*(.*?),\s*DRAFT:\s*(.*?),\s*INCLUDE:\s*(true|false)\s*$/iu
 
 export const parseColumnTableBlock = (text: string): ColumnTableData | null => {
-  const match = text.match(/<!--\s*COLUMN_TABLE_DATA\s*([\s\S]*?)\s*-->/)
+  const match = text.match(/<!--\s*COLUMN_TABLE_DATA\s*([\s\S]*?)\s*-->/u)
 
   if (!match) {
     return null

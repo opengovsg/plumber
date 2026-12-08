@@ -70,7 +70,7 @@ describe('resolveDatabricksCredentials', () => {
     stubNewEnv({ DATABRICKS_NEW_SERVER_HOSTNAME: '' })
     const resolve = await loadResolver()
 
-    expect(() => resolve('new')).toThrow(/DATABRICKS_NEW_SERVER_HOSTNAME/)
+    expect(() => resolve('new')).toThrow(/DATABRICKS_NEW_SERVER_HOSTNAME/u)
   })
 
   it('freezes the legacy and new credentials', async () => {

@@ -59,8 +59,8 @@ export const startKey = (job: string, day: string): string =>
 export const completionPrefix = (job: string): string =>
   `${COMPLETION_PREFIX}${job}/`
 
-const COMPLETION_KEY = /\/day=(\d{4}-\d{2}-\d{2})\.v(\d+)(\.full)?\.json$/
-const START_KEY = /\/start=(\d{4}-\d{2}-\d{2})\.json$/
+const COMPLETION_KEY = /\/day=(\d{4}-\d{2}-\d{2})\.v(\d+)(\.full)?\.json$/u
+const START_KEY = /\/start=(\d{4}-\d{2}-\d{2})\.json$/u
 
 // A key with an impossible date is ignored, so it cannot break planning.
 export const parseCompletionKey = (key: string): DayCompletion | null => {

@@ -201,7 +201,7 @@ test.describe.serial('Trigger GatherSG', () => {
       .innerText()
 
     const responseIdMatches = responseIdContainer.match(
-      /Response ID: ([a-z0-9]+)/,
+      /Response ID: ([a-z0-9]+)/u,
     )
 
     if (!responseIdMatches || !responseIdMatches[1]) {
@@ -272,7 +272,7 @@ test.describe.serial('Trigger GatherSG', () => {
     })
 
     const emailsWithSubmission = emails.filter((email) =>
-      /End to End GatherSG Trigger Submission/.exec(email.subject),
+      /End to End GatherSG Trigger Submission/u.exec(email.subject),
     )
 
     const firstEmail = emailsWithSubmission[0]

@@ -102,7 +102,7 @@ const action: IRawAction = {
     }
 
     for (const cell of cells) {
-      if (!/^[a-zA-Z]+[1-9][0-9]*$/.test(cell.address)) {
+      if (!/^[a-zA-Z]+[1-9][0-9]*$/u.test(cell.address)) {
         throw new StepError({
           name: `Invalid cell address ${cell.address}`,
           solution: 'Please specify cell addresses in A1 notation.',

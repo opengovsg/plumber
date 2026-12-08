@@ -168,7 +168,7 @@ export default defineWorkflow({
         timeoutMs: 15 * 60_000,
       }),
       parse: (result): ReviewResult => {
-        const blocks = [...result.stdout.matchAll(/```json\s*([\s\S]*?)```/g)]
+        const blocks = [...result.stdout.matchAll(/```json\s*([\s\S]*?)```/gu)]
         const last = blocks.at(-1)?.[1]
 
         if (!last) {
@@ -227,7 +227,7 @@ export default defineWorkflow({
               { signal, timeout: 5 * 60_000, maxBuffer: 10_000_000 },
             )
 
-            const block = [...stdout.matchAll(/```json\s*([\s\S]*?)```/g)].at(
+            const block = [...stdout.matchAll(/```json\s*([\s\S]*?)```/gu)].at(
               -1,
             )?.[1]
 

@@ -14,7 +14,7 @@ import { getTriggerSchema } from '@/graphql/mutations/ai/schemas/triggers.zod'
 export const WORKFLOW_METADATA_MARKER = '<!-- WORKFLOW_METADATA'
 
 export const WORKFLOW_METADATA_REGEX =
-  /<!--\s*WORKFLOW_METADATA\s*([\s\S]*?)-->/
+  /<!--\s*WORKFLOW_METADATA\s*([\s\S]*?)-->/u
 
 export type WorkflowData = ReturnType<typeof parseWorkflowMetadata>
 

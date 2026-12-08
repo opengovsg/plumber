@@ -95,7 +95,7 @@ const EDITOR_PAGES = [
   URLS.FLOW_EDITOR_TRANSFERS,
 ].map((page) => page(':flowId'))
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
 
 // React Router decodes each segment before matching, so an encoded pipe ID still opens the editor.
 const decodePath = (pathname: string): string =>
@@ -103,7 +103,7 @@ const decodePath = (pathname: string): string =>
     .split('/')
     .map((segment) => {
       try {
-        return decodeURIComponent(segment).replace(/\//g, '%2F')
+        return decodeURIComponent(segment).replace(/\//gu, '%2F')
       } catch {
         return segment
       }

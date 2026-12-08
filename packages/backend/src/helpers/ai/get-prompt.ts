@@ -22,7 +22,7 @@ const shouldUseLocalPrompt = (): boolean =>
   appConfig.isDev && process.env.AI_BUILDER_PROMPT_SOURCE !== 'langfuse'
 
 // IMPORTANT: tools/langfuse/lib/prompt-files.mjs writes versions with the same names.
-const VERSION_FILE = /^v(\d+)\.md$/
+const VERSION_FILE = /^v(\d+)\.md$/u
 
 const getLocalPromptDir = (
   promptName: string,

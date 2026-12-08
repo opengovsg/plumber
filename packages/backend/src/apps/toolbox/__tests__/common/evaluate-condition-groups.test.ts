@@ -74,7 +74,7 @@ describe(evaluateConditionGroups, () => {
     // The malformed group is the 2nd one (1-indexed) in the array.
     expect(() =>
       evaluateConditionGroups([failingGroup, malformedGroup]),
-    ).toThrow(/condition group 2/)
+    ).toThrow(/condition group 2/u)
   })
 
   const catchStepError = (

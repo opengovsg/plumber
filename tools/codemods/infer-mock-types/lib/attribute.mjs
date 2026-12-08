@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const ERROR_LINE = /^(src\/[^(]+)\((\d+),\d+\): error (TS\d+): (.*)$/
+const ERROR_LINE = /^(src\/[^(]+)\((\d+),\d+\): error (TS\d+): (.*)$/u
 
 /** Parses `tsc --noEmit` output into `{ file, line, code, message }` records. */
 export const parseTypeErrors = (output) =>
@@ -29,7 +29,7 @@ export const newTypeErrors = (before, after) => {
   })
 }
 
-const mentions = (text, name) => Boolean(name) && new RegExp(`\\b${name.replaceAll('$', '\\$')}\\b`).test(text)
+const mentions = (text, name) => Boolean(name) && new RegExp(`\\b${name.replaceAll('$', '\\$')}\\b`, 'u').test(text)
 
 /**
  * Maps new type errors to the typed mocks that caused them.

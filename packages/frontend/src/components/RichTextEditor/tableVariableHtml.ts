@@ -19,6 +19,7 @@ export const HEX_MODIFIER_PATTERN = '[a-fA-F0-9]+'
 // Reused for both `.match` (read the modifier) and `.replace` (strip it).
 export const HEX_MODIFIER_SUFFIX_REGEX = new RegExp(
   `\\|(${HEX_MODIFIER_PATTERN})$`,
+  'u',
 )
 
 // One adapted object per source, so repeated references reuse the renderer's

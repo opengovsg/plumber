@@ -32,7 +32,7 @@ export default function MarkdownRenderer(props: MarkdownRendererProps) {
 
   const processedSource = useMemo(() => {
     if (allowMultilineBreaks) {
-      return source.replaceAll(/\n/gi, '&nbsp; \n')
+      return source.replaceAll(/\n/giu, '&nbsp; \n')
     }
 
     return source

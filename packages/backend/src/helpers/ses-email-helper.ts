@@ -71,10 +71,10 @@ export const formatFromAddress = (
   displayName: string,
   email: string,
 ): string => {
-  const needsQuoting = /[,;:<>@()[\]\\"]/.test(displayName)
+  const needsQuoting = /[,;:<>@()[\]\\"]/u.test(displayName)
 
   const name = needsQuoting
-    ? `"${displayName.replaceAll(/(["\\])/g, '\\$1')}"`
+    ? `"${displayName.replaceAll(/(["\\])/gu, '\\$1')}"`
     : displayName
 
   return `${name} <${email}>`

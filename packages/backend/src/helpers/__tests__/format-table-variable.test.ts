@@ -161,9 +161,9 @@ describe('formatTable', () => {
 
       if (result.success) {
         expect(result.html).toMatch(
-          /^<table style="border-collapse: collapse;"><tbody>/,
+          /^<table style="border-collapse: collapse;"><tbody>/u,
         )
-        expect(result.html).toMatch(/<\/tbody><\/table>$/)
+        expect(result.html).toMatch(/<\/tbody><\/table>$/u)
       }
     })
 
@@ -193,7 +193,7 @@ describe('formatTable', () => {
       expect(result.success).toBe(true)
 
       if (result.success) {
-        expect(result.html.match(/<tr>/g)).toHaveLength(1)
+        expect(result.html.match(/<tr>/gu)).toHaveLength(1)
       }
     })
 
@@ -369,7 +369,7 @@ describe('formatTable', () => {
     expect(result.success).toBe(true)
 
     if (result.success) {
-      expect(result.html.match(/Alice/g)).toHaveLength(1)
+      expect(result.html.match(/Alice/gu)).toHaveLength(1)
     }
   })
 

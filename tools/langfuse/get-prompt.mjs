@@ -31,7 +31,7 @@ const parseArgs = (argv) => {
   const flags = {}
 
   for (const arg of rest) {
-    const match = /^--([^=]+)=(.*)$/.exec(arg)
+    const match = /^--([^=]+)=(.*)$/u.exec(arg)
 
     if (match) {
       flags[match[1]] = match[2]

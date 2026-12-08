@@ -14,7 +14,7 @@ const importSpecifiers = (entry: string): string[] => {
   const source = readFileSync(path.join(BACKEND_ROOT, 'src', entry), 'utf-8')
 
   return [
-    ...source.matchAll(/^import\s(?:[^'"]*\sfrom\s)?['"]([^'"]+)['"]/gm),
+    ...source.matchAll(/^import\s(?:[^'"]*\sfrom\s)?['"]([^'"]+)['"]/gmu),
   ].map((match) => match[1])
 }
 

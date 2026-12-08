@@ -91,7 +91,7 @@ export const HELP_MESSAGE_MAP: Record<SetupGuideAppEvent, string> = {
   'telegram-bot_sendMessage': 'Connect your Telegram bot in this step.',
 }
 
-const UNFILLED_PLACEHOLDER_REGEX = /<<[a-z_]+>>/
+const UNFILLED_PLACEHOLDER_REGEX = /<<[a-z_]+>>/u
 
 /**
  * Prefers the step's own table, since a template can create several tiles.

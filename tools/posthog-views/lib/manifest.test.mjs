@@ -22,7 +22,7 @@ describe('parseManifest', () => {
   it('rejects duplicate view names', () => {
     assert.throws(
       () => parseManifest({ views: [view(), view()] }),
-      /must be unique/,
+      /must be unique/u,
     )
   })
 
@@ -60,7 +60,7 @@ describe('selectViews', () => {
     assert.deepEqual(selectViews(views, 'plumber_other'), [views[1]])
     assert.throws(
       () => selectViews(views, 'plumber_missing'),
-      /No view named plumber_missing/,
+      /No view named plumber_missing/u,
     )
   })
 })

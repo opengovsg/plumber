@@ -12,7 +12,7 @@ const isBackwardCompatibilityColumnId = (id: string, numColumns: number) => {
   // cannot have leading 0
   // must only contain digits
   // must be less than the number of columns
-  if (Number(id) < numColumns && /^(0|[1-9]\d*)$/.test(id)) {
+  if (Number(id) < numColumns && /^(0|[1-9]\d*)$/u.test(id)) {
     return true
   }
 

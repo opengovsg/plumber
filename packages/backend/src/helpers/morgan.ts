@@ -5,7 +5,7 @@ import logger from './logger'
 
 const morganOptions: morgan.Options<Request, Response> = {
   skip: (req, _res) =>
-    [/^\/$/, /^\/apps\/.+\/assets\/favicon\.svg$/].some((regex) =>
+    [/^\/$/u, /^\/apps\/.+\/assets\/favicon\.svg$/u].some((regex) =>
       regex.test(req.originalUrl),
     ),
   stream: {
@@ -40,7 +40,7 @@ morgan.token('cf-connecting-ip', (req: Request) => {
 
 // Routers rewrite req.url while handling a request, so match the original path.
 const isGraphqlRequest = (req: Request): boolean =>
-  /^\/graphql\/?$/.test(req.originalUrl.split('?')[0])
+  /^\/graphql\/?$/u.test(req.originalUrl.split('?')[0])
 
 morgan.token('graphql-query', (req: Request) => {
   if (!isGraphqlRequest(req)) {
@@ -49,7 +49,7 @@ morgan.token('graphql-query', (req: Request) => {
 
   if (typeof req.body.query === 'string') {
     return req.body.query
-      .replaceAll(/\s+/g, ' ')
+      .replaceAll(/\s+/gu, ' ')
       .replaceAll('\n', '')
       .replaceAll('"', "'")
   }

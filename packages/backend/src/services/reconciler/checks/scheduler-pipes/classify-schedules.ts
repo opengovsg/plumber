@@ -2,7 +2,7 @@ import type { PublishedScheduledPipe } from './fetch-published-scheduled-pipes'
 
 // Members are `flow-<id>` since bullmq 5.70.2, or `flow-<id>:<id>:::<cron>` for pipes published under 5.7.8.
 const SCHEDULE_ENTRY_MEMBER_REGEX =
-  /^flow-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?::|$)/i
+  /^flow-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?::|$)/iu
 
 export interface ScheduleEntry {
   member: string

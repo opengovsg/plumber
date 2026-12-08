@@ -37,7 +37,7 @@ test.describe.serial('AI Builder', () => {
     const portal = page.locator('div[class="chakra-portal"]') // should only have one
     await portal.getByRole('button', { name: 'Build with AI' }).click()
 
-    await expect(page).toHaveURL(/\/editor\/ai/)
+    await expect(page).toHaveURL(/\/editor\/ai/u)
   })
 
   test('should be able to send message to the AI Builder', async () => {

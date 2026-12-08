@@ -12,7 +12,7 @@ export const outputFieldNameSchema = z
   .max(64, {
     message: 'Output name cannot be more than 64 characters',
   })
-  .regex(/^[a-zA-Z0-9 ]+$/, {
+  .regex(/^[a-zA-Z0-9 ]+$/u, {
     message: 'Output name can only contain letters, numbers, and spaces',
   })
 

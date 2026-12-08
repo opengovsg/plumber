@@ -67,7 +67,7 @@ describe.each(CONFIGS)('$name build config', ({ file }) => {
   it('rejects a bundle that imports a Node builtin', async () => {
     await expect(
       buildWithEntry(file, join(fixtureDir, 'leaky.ts')),
-    ).rejects.toThrow(/\[vite-guardrail\].*node:path/s)
+    ).rejects.toThrow(/\[vite-guardrail\].*node:path/su)
   }, 120_000)
 
   it('builds a browser-safe bundle', async () => {

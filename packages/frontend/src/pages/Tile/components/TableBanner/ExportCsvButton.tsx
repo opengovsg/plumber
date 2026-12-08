@@ -29,8 +29,8 @@ const ExportCsvButton = (props: ButtonProps) => {
 
       const filename = `${tableName
         .trim()
-        .replaceAll(/[^a-z0-9]|\r?\n|\r/gim, '')
-        .replaceAll(/\s+/g, '_')}_${dateString()}.csv`
+        .replaceAll(/[^a-z0-9]|\r?\n|\r/gimu, '')
+        .replaceAll(/\s+/gu, '_')}_${dateString()}.csv`
 
       /**
        * CAVEAT: we manually add the BOM ('\uFEFF') to ensure that exported csv files can be properly handled in Excel.

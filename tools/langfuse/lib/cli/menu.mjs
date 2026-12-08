@@ -71,7 +71,10 @@ const ask = (question, options, defaultKey) => {
         index = (index - 1 + options.length) % options.length
       } else if (key.name === 'down' || key.name === 'j') {
         index = (index + 1) % options.length
-      } else if (/^[1-9]$/.test(text ?? '') && Number(text) <= options.length) {
+      } else if (
+        /^[1-9]$/u.test(text ?? '') &&
+        Number(text) <= options.length
+      ) {
         index = Number(text) - 1
       } else {
         return

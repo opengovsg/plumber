@@ -28,7 +28,7 @@ export const listArchivedExecutions = async (
     )
 
     for (const obj of response.Contents ?? []) {
-      const match = obj.Key?.match(/execution_id=([^/]+)\.json\.gz$/)
+      const match = obj.Key?.match(/execution_id=([^/]+)\.json\.gz$/u)
 
       if (match) {
         executionIds.push(match[1])

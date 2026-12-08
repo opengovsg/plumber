@@ -19,7 +19,7 @@ const manifestSchema = z.object({
     .array(
       z.object({
         // The plumber_ prefix keeps our views apart from other teams' tables in the shared project.
-        name: z.string().regex(/^plumber_[a-z0-9_]+$/),
+        name: z.string().regex(/^plumber_[a-z0-9_]+$/u),
         description: z.string().min(1),
         // null leaves the view unmaterialized.
         syncFrequency: z.enum(SYNC_FREQUENCIES).nullable(),
