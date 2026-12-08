@@ -127,7 +127,16 @@ export default function ConnectFormPopover({
               size="xs"
               borderRadius="full"
               color="gray.700"
-              borderColor="gray.200"
+              bg="gray.50"
+              borderColor="gray.100"
+              _hover={{ bg: 'gray.100', borderColor: 'gray.200' }}
+              _active={{ bg: 'gray.100' }}
+              _disabled={{
+                bg: 'gray.50',
+                borderColor: 'gray.100',
+                color: 'gray.400',
+                cursor: 'not-allowed',
+              }}
               fontWeight="medium"
               px={2.5}
               leftIcon={

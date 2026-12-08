@@ -1,6 +1,7 @@
 import {
   Box,
   Code,
+  Divider,
   IconButton,
   Link,
   List,
@@ -66,6 +67,26 @@ function CodeBlock(props: React.ComponentProps<'pre'>) {
   )
 }
 
+// Outer block margins would pad the message bubble. The app renders
+// client-side only, so Emotion's SSR warning about :first-child does not apply.
+const SSR_SAFE =
+  '/* emotion-disable-server-rendering-unsafe-selector-warning-please-do-not-use-this-the-warning-exists-for-a-reason */'
+const HEADING = ':is(h1, h2, h3, h4, h5, h6)'
+const TITLE = `:is(h1, h2, h3, h4):not(${HEADING} ~ *)`
+const REPLY_STYLES = {
+  [`& > div > :first-child${SSR_SAFE}`]: { mt: 0 },
+  [`& > div > :last-child${SSR_SAFE}`]: { mb: 0 },
+  // The reply's first heading is its title. h5 and h6 are excluded because
+  // the AI writes "##### Step N" headings that must share one size.
+  [`& > div > ${TITLE}, & > div > ${TITLE} > span`]: {
+    fontSize: '1.25rem',
+    lineHeight: '1.75rem',
+    fontWeight: 600,
+    letterSpacing: '-0.014em',
+    mb: 2,
+  },
+}
+
 interface ChakraStreamdownProps {
   children: string
   isAnimating?: boolean
@@ -79,54 +100,143 @@ export function ChakraStreamdown({
   const components = useMemo(
     () => ({
       h1: (props: React.ComponentProps<typeof Text>) => (
-        <Text textStyle="h" fontWeight={600} my={2} {...props} />
+        <Text
+          as="h1"
+          textStyle="h6"
+          fontWeight={600}
+          mt={8}
+          mb={2}
+          {...props}
+        />
       ),
       h2: (props: React.ComponentProps<typeof Text>) => (
-        <Text textStyle="h5" mt={4} mb={2} {...props} />
+        <Text
+          as="h2"
+          textStyle="h6"
+          fontWeight={600}
+          mt={8}
+          mb={2}
+          {...props}
+        />
       ),
       h3: (props: React.ComponentProps<typeof Text>) => (
-        <Text textStyle="h6" fontWeight={600} mt={4} mb={2} {...props} />
+        <Text
+          as="h3"
+          textStyle="h6"
+          fontWeight={600}
+          mt={8}
+          mb={2}
+          {...props}
+        />
       ),
       h4: (props: React.ComponentProps<typeof Text>) => (
-        <Text textStyle="subhead-1" fontWeight={600} mt={4} mb={4} {...props} />
+        <Text
+          as="h4"
+          textStyle="h6"
+          fontWeight={600}
+          color="base.content.strong"
+          mt={8}
+          mb={2}
+          {...props}
+        />
       ),
       h5: (props: React.ComponentProps<typeof Text>) => (
-        <Text textStyle="subhead-2" mt={4} mb={4} {...props} />
+        <Text
+          as="h5"
+          textStyle="subhead-1"
+          fontWeight={600}
+          color="base.content.strong"
+          mt={6}
+          mb={1}
+          {...props}
+        />
       ),
       h6: (props: React.ComponentProps<typeof Text>) => (
-        <Text textStyle="caption-1" mt={4} mb={2} {...props} />
+        <Text
+          as="h6"
+          textStyle="caption-1"
+          color="base.content.medium"
+          textTransform="uppercase"
+          letterSpacing="0.04em"
+          mt={6}
+          mb={1}
+          {...props}
+        />
       ),
+      // pre-line keeps single newlines, so "Label: value" lines stay on separate rows.
       p: (props: React.ComponentProps<typeof Text>) => (
-        <Text mb={4} lineHeight={1.6} {...props} />
+        <Text mb={3} lineHeight={1.6} whiteSpace="pre-line" {...props} />
       ),
       strong: (props: React.ComponentProps<'strong'>) => (
-        <Box as="strong" fontWeight="semibold" display="inline" {...props} />
+        <Box as="strong" fontWeight={500} display="inline" {...props} />
+      ),
+      blockquote: (props: React.ComponentProps<'blockquote'>) => (
+        <Box
+          as="blockquote"
+          my={4}
+          px={4}
+          py={3}
+          bg="secondary.50"
+          border="1px solid"
+          borderColor="secondary.100"
+          borderLeft="3px solid"
+          borderLeftColor="secondary.300"
+          borderRadius="md"
+          sx={{ '& p': { mb: 2 } }}
+          {...props}
+        />
       ),
       code: (props: React.ComponentProps<typeof Code>) => (
-        <Code colorScheme="gray" {...props} />
+        <Code
+          bg="secondary.50"
+          color="secondary.700"
+          border="1px solid"
+          borderColor="secondary.100"
+          borderRadius="md"
+          px={1.5}
+          fontFamily="body"
+          fontSize="0.875em"
+          fontWeight={500}
+          sx={{
+            'pre &': {
+              bg: 'transparent',
+              border: 'none',
+              p: 0,
+              fontFamily: 'mono',
+            },
+          }}
+          {...props}
+        />
       ),
       a: (props: React.ComponentProps<typeof Link>) => (
-        <Link color="blue.500" {...props} />
+        <Link isExternal textDecoration="underline" {...props} />
       ),
       ul: (props: React.ComponentProps<typeof List>) => (
-        <List styleType="disc" spacing={2} pl={4} m={4} {...props} />
+        <List styleType="disc" spacing={1.5} pl={5} mb={3} {...props} />
       ),
       ol: (props: React.ComponentProps<typeof List>) => (
         <List
           as="ol"
           styleType="decimal"
-          spacing={2}
-          pl={4}
-          m={2}
+          spacing={1.5}
+          pl={5}
+          mb={3}
           sx={{ 'li > ol': { listStyleType: 'lower-alpha' } }}
           {...props}
         />
       ),
       li: (props: React.ComponentProps<typeof ListItem>) => (
-        <ListItem {...props} />
+        <ListItem
+          lineHeight={1.6}
+          sx={{ '& > p': { mb: 1 }, '& > ul, & > ol': { mt: 1.5, mb: 0 } }}
+          {...props}
+        />
       ),
+      hr: () => <Divider my={6} borderColor="secondary.100" />,
       table: (props: React.ComponentProps<typeof Table>) => (
-        <Table variant="simple" size="sm" mb={4} {...props} />
+        <Box overflowX="auto" mb={4}>
+          <Table variant="simple" size="sm" {...props} />
+        </Box>
       ),
       thead: (props: React.ComponentProps<typeof Thead>) => (
         <Thead {...props} />
@@ -143,8 +253,10 @@ export function ChakraStreamdown({
   )
 
   return (
-    <Streamdown isAnimating={isAnimating} components={components}>
-      {children}
-    </Streamdown>
+    <Box sx={REPLY_STYLES}>
+      <Streamdown isAnimating={isAnimating} components={components}>
+        {children}
+      </Streamdown>
+    </Box>
   )
 }
