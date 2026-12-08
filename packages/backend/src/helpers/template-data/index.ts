@@ -18,5 +18,6 @@ export const getTemplateDataHandler = (
   if (!appKey || !eventKey) {
     return undefined
   }
+
   return TEMPLATE_DATA_HANDLERS[`${appKey}_${eventKey}`]
 }

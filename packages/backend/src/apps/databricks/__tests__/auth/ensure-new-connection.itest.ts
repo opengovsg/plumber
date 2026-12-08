@@ -37,6 +37,7 @@ const stubGate = (enabled: boolean) => {
 
 const storesCredentials = (connection: Connection): boolean => {
   const blob = JSON.stringify(connection.formattedData ?? {})
+
   return blob.includes('clientId') || blob.includes('clientSecret')
 }
 
@@ -45,30 +46,39 @@ const pointerMatches = (
   generation: 'legacy' | 'new',
 ): boolean => {
   const raw = connection.formattedData?.env
+
   if (typeof raw !== 'string') {
     return false
   }
+
   let parsed: unknown
+
   try {
     parsed = JSON.parse(raw)
   } catch {
     return false
   }
+
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return false
   }
+
   const record = parsed as Record<string, unknown>
   const keys = Object.keys(record).sort()
+
   if (keys.length !== 2 || keys[0] !== 'catalog' || keys[1] !== 'hostname') {
     return false
   }
+
   if (
     typeof record.hostname !== 'string' ||
     typeof record.catalog !== 'string'
   ) {
     return false
   }
+
   const credentials = resolveDatabricksCredentials(generation)
+
   return (
     record.hostname === credentials.serverHostname &&
     record.catalog === credentials.catalog
@@ -182,9 +192,11 @@ describe('ensureDatabricksConnection', () => {
     expect(rows).toHaveLength(2)
     const legacy = rows.find((row) => row.verified === true)
     const created = rows.find((row) => row.formattedData?.generation === 'new')
+
     if (!legacy || !created) {
       throw new Error('expected a legacy row and a new row')
     }
+
     expect(legacy.formattedData?.generation).toBeUndefined()
     expect(legacy.formattedData?.env).toBe(
       JSON.stringify({ hostname: 'kept', catalog: 'kept' }),
@@ -216,6 +228,7 @@ describe('ensureDatabricksConnection', () => {
     const second = await listDatabricksConnectionsForNewStep(user)
     const rows = await rowsFor(user)
     const created = rows.find((row) => row.formattedData?.generation === 'new')
+
     const legacy = rows.find(
       (row) => row.formattedData?.generation === 'legacy',
     )
@@ -223,9 +236,11 @@ describe('ensureDatabricksConnection', () => {
     expect(first).toHaveLength(1)
     expect(second).toHaveLength(1)
     expect(rows).toHaveLength(2)
+
     if (!created || !legacy) {
       throw new Error('expected a legacy row and a new row')
     }
+
     expect(first[0].id).toBe(created.id)
     expect(second[0].id).toBe(created.id)
     expect(legacy.verified).toBe(true)
@@ -263,6 +278,7 @@ describe('ensureDatabricksConnection', () => {
   })
 
   type Scenario = 'legacy only' | 'no rows' | 'legacy and new'
+
   type Caller = 'My Apps' | 'step config' | 'new-step list'
 
   const SETUP: Record<Scenario, (user: User) => Promise<void>> = {
@@ -310,6 +326,7 @@ describe('ensureDatabricksConnection', () => {
       await SETUP[scenario](user)
 
       let listed: { id: string }[] | null = null
+
       if (caller === 'My Apps') {
         await getSystemAddedConnections(user)
       } else if (caller === 'step config') {
@@ -320,6 +337,7 @@ describe('ensureDatabricksConnection', () => {
 
       const rows = await rowsFor(user)
       expect(rows.map(generationOf).sort()).toStrictEqual(stored)
+
       if (listedForNewStep) {
         const byId = new Map(rows.map((row) => [row.id, generationOf(row)]))
         expect(

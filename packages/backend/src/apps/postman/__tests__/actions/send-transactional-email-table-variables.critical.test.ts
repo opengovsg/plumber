@@ -25,8 +25,10 @@ import ExecutionStep from '@/models/execution-step'
 import sendTransactionalEmail from '../../actions/send-transactional-email'
 
 const stepId = randomUUID()
+
 const columnsOf = (count: number) =>
   Array.from({ length: count }, (_, i) => ({ id: `c${i}`, name: `Col ${i}` }))
+
 const rowsOf = (count: number, data: Record<string, string> = {}) =>
   Array.from({ length: count }, () => ({ data }))
 
@@ -72,6 +74,7 @@ const tableVariable = (path: string, columnCount: number) =>
       .map((c) => c.id)
       .join(',')}`,
   )}}}`
+
 const wide = tableVariable('wide', MAX_TABLE_VARIABLE_COLUMNS)
 
 const render = (parameters: Record<string, unknown>) =>
@@ -140,7 +143,9 @@ describe('send email table variables', () => {
           senderName: 'Sender',
           body: `Hello ${body}`,
         })
+
         const $ = makeGlobal(parameters, testRun)
+
         const send = testRun
           ? sendTransactionalEmail.testRun!($)
           : sendTransactionalEmail.run!($)
@@ -159,12 +164,14 @@ describe('send email table variables', () => {
 
   it('logs and fails the step for an overlong uppercase table modifier', async () => {
     const hex = hexEncode(`table:${'c0,'.repeat(100_000)}`).toUpperCase()
+
     const parameters = render({
       destinationEmail: 'recipient@open.gov.sg',
       subject: 'Subject',
       senderName: 'Sender',
       body: `Hello {{step.${stepId}.wide|${hex}}}`,
     })
+
     const $ = makeGlobal(parameters, false)
 
     const error = await sendTransactionalEmail.run!($).catch((e) => e)
@@ -184,6 +191,7 @@ describe('send email table variables', () => {
       body: 'Plain text',
       nested: { body: tableVariable('tooLong', 1) },
     })
+
     const $ = makeGlobal(parameters, false)
 
     const error = await sendTransactionalEmail.run!($).catch((e) => e)

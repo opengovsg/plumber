@@ -96,6 +96,7 @@ describe('duplicate flow helper functions', () => {
       const largeStepIdMap = Object.fromEntries(
         Array.from({ length: 20_000 }, (_, i) => [`old-${i}`, `new-${i}`]),
       )
+
       const input = Array.from(
         { length: 20_000 },
         (_, i) => `{{step.old-${i}.field}}`,

@@ -53,6 +53,7 @@ describe('runBoundedExport', () => {
       event: 'analytics.mutation_log',
       run: (signal) => {
         received = signal
+
         return never()
       },
       deadlineMs: 20,
@@ -86,6 +87,7 @@ describe('runBoundedExport', () => {
 
   it('does not report a timeout when the export fails or is stopped', async () => {
     const stopper = new AbortController()
+
     const failed = runBoundedExport({
       event: 'analytics.mutation_log',
       run: async () => {
@@ -94,12 +96,14 @@ describe('runBoundedExport', () => {
       deadlineMs: 1_000,
       stop: new AbortController().signal,
     })
+
     const stopped = runBoundedExport({
       event: 'analytics.mutation_log',
       run: never,
       deadlineMs: 1_000,
       stop: stopper.signal,
     })
+
     stopper.abort()
 
     expect(await failed).toBe(false)

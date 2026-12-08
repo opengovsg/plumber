@@ -37,16 +37,20 @@ const SCHEDULER_TRIGGER: StepSpec = {
   key: 'everyHour',
   type: 'trigger',
 }
+
 const WEBHOOK_TRIGGER: StepSpec = {
   appKey: 'webhook',
   key: 'catchRawWebhook',
   type: 'trigger',
 }
+
 const HTTP_ACTION: StepSpec = { appKey: 'custom-api', key: 'httpRequest' }
+
 const FOR_EACH: StepSpec = {
   appKey: TOOLBOX_APP_KEY,
   key: TOOLBOX_ACTIONS.FOR_EACH,
 }
+
 const IF_THEN: StepSpec = {
   appKey: TOOLBOX_APP_KEY,
   key: TOOLBOX_ACTIONS.IF_THEN,
@@ -218,6 +222,7 @@ describe(updateFlowStatus, () => {
       IF_THEN,
       HTTP_ACTION,
     ])
+
     await block.$query().patch({ config: { endStepId: child.id } })
 
     await expect(setStatus(true)).resolves.not.toThrow()
@@ -332,6 +337,7 @@ describe(updateFlowStatus, () => {
 
     it('should not allow update to status if flow is not up to date', async () => {
       await seedFlow()
+
       const staleUpdatedAt = String(
         new Date((await loadFlow()).updatedAt).getTime() - 1000,
       )

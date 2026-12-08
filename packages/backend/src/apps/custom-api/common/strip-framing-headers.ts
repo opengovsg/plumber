@@ -6,6 +6,7 @@ import { isFramingHeaderName } from './framing-headers'
 
 const stripFramingHeaders: TBeforeRequest = async ($, requestConfig) => {
   const strippedNames: string[] = []
+
   for (const name of Object.keys(requestConfig.headers.toJSON())) {
     if (isFramingHeaderName(name)) {
       requestConfig.headers.delete(name)

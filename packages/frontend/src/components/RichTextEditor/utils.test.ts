@@ -326,6 +326,7 @@ describe(substituteForPreview, () => {
         makeInput('table:c1,c1,c1'),
         tableVarInfo,
       )
+
       expect(out.match(/Alice/g)).toHaveLength(1)
     })
 
@@ -334,6 +335,7 @@ describe(substituteForPreview, () => {
         { length: MAX_TABLE_VARIABLE_COLUMNS + 1 },
         (_, i) => ({ id: `c${i}`, name: `Col ${i}` }),
       )
+
       const wideInfo: VariableInfoMap = new Map([
         [
           `{{${TABLE_BASE_PATH}}}`,
@@ -344,6 +346,7 @@ describe(substituteForPreview, () => {
           },
         ],
       ])
+
       const modifier = `table:${columns.map((c) => c.id).join(',')}`
       expect(substituteForPreview(makeInput(modifier), wideInfo)).toStrictEqual(
         OVER_LIMIT_NOTICE,
@@ -356,6 +359,7 @@ describe(substituteForPreview, () => {
         { length: MAX_TABLE_VARIABLE_COLUMNS },
         (_, i) => ({ id: `c${i}`, name: `Col ${i}` }),
       )
+
       const bigInfo: VariableInfoMap = new Map([
         [
           `{{${TABLE_BASE_PATH}}}`,
@@ -366,6 +370,7 @@ describe(substituteForPreview, () => {
           },
         ],
       ])
+
       const modifier = `table:${columns.map((c) => c.id).join(',')}`
 
       it('shows an over-limit notice once the budget runs out', () => {
@@ -388,6 +393,7 @@ describe(substituteForPreview, () => {
             },
           ],
         ])
+
         // 6M two-byte characters are 12 MB in UTF-8, over the 10 MB budget.
         expect(
           substituteForPreview(makeInput('table:c1'), hugeInfo),
@@ -396,6 +402,7 @@ describe(substituteForPreview, () => {
 
       describe('row adaptation', () => {
         const token = `{{${TABLE_BASE_PATH}|${hexEncode('table:c1')}}}`
+
         const infoWith = (rows: Array<Record<string, unknown>>) =>
           new Map([
             [
@@ -432,6 +439,7 @@ describe(substituteForPreview, () => {
 
       describe('byte counting', () => {
         const token = `{{${TABLE_BASE_PATH}|${hexEncode('table:c1')}}}`
+
         const infoFor = (rows: Array<Record<string, unknown>>) =>
           new Map([
             [
@@ -443,13 +451,16 @@ describe(substituteForPreview, () => {
               },
             ],
           ]) as VariableInfoMap
+
         // A newline, an apostrophe, a surrogate pair, both lone surrogates and
         // an empty cell.
         const tricky = infoFor([
           { c1: "a\nO'b\u{1F600}\ud800c\udc00" },
           { c1: '' },
         ])
+
         const html = simpleSubstitute(token, tricky)
+
         // Mirrors the body rewrites in the backend's sendEmail.
         const sentBytes = new TextEncoder().encode(
           html
@@ -486,13 +497,16 @@ describe(substituteForPreview, () => {
 
         it('stops reading cells once the budget runs out', () => {
           let laterCellRead = false
+
           const laterRow = Object.defineProperty({}, 'c1', {
             enumerable: true,
             get: () => {
               laterCellRead = true
+
               return 'x'
             },
           })
+
           const info = infoFor([{ c1: 'x'.repeat(2000) }, laterRow])
           expect(
             simpleSubstitute(
@@ -507,10 +521,12 @@ describe(substituteForPreview, () => {
 
       it('shares the budget between table pills and legacy tokens', () => {
         const legacy = `<p>{{${TABLE_BASE_PATH}|${hexEncode(modifier)}}}</p>`
+
         const out = substituteForPreview(
           makeInput(modifier) + legacy + makeInput(modifier),
           bigInfo,
         )
+
         expect(out.match(/<table/g)).toHaveLength(2)
       })
 
@@ -524,6 +540,7 @@ describe(substituteForPreview, () => {
           ) + makeInput(modifier).repeat(2),
           bigInfo,
         )
+
         expect(out).not.toContain('big table')
         expect(out.match(/<table/g)).toHaveLength(2)
       })
@@ -545,6 +562,7 @@ describe(substituteForPreview, () => {
           },
         ],
       ])
+
       expect(
         substituteForPreview(makeInput('table:c1'), longInfo),
       ).toStrictEqual(OVER_LIMIT_NOTICE)

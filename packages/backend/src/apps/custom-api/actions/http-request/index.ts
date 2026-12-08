@@ -54,6 +54,7 @@ const requestWithDeadline = async (
       if (error instanceof HttpError && error.response?.status !== undefined) {
         throw error
       }
+
       throw new Error(getTimeoutMessage(timeout), { cause: error })
     }
 

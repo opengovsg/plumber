@@ -19,9 +19,11 @@ const collect = async (
   pages: AsyncIterable<FlowTransferRow[]>,
 ): Promise<FlowTransferRow[][]> => {
   const result: FlowTransferRow[][] = []
+
   for await (const page of pages) {
     result.push(page)
   }
+
   return result
 }
 
@@ -36,6 +38,7 @@ describe('flow_transfer against the migrated schema', () => {
       { id: RECIPIENT, email: 'recipient@tech.gov.sg' },
     ])
     await db('flows').insert({ id: FLOW, name: 'pipe', user_id: RECIPIENT })
+
     const transfer = (id: string, status: string, updatedAt: string) => ({
       id,
       flow_id: FLOW,
@@ -44,6 +47,7 @@ describe('flow_transfer against the migrated schema', () => {
       status,
       updated_at: new Date(updatedAt),
     })
+
     // 10 Nov in Singapore runs from 9 Nov 16:00 to 10 Nov 16:00 UTC.
     await db('flow_transfers').insert([
       transfer(APPROVED, 'approved', '2026-11-10T15:59:59.000Z'),

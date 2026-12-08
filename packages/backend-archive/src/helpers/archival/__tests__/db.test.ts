@@ -11,10 +11,12 @@ const invalidUuidError = (): pg.DatabaseError => {
     0,
     'error',
   )
+
   err.code = '22P02'
   err.routine = 'string_to_uuid'
   err.detail = `Key (id)=(${PRIVATE_VALUE}) is invalid.`
   err.where = `unnamed portal parameter $1 = '${PRIVATE_VALUE}'`
+
   return err
 }
 
@@ -24,8 +26,10 @@ const permissionDeniedError = (): pg.DatabaseError => {
     0,
     'error',
   )
+
   err.code = '42501'
   err.routine = 'aclcheck_error'
+
   return err
 }
 
@@ -37,6 +41,7 @@ const queryError = async (
   } catch (err) {
     return err as pg.DatabaseError
   }
+
   throw new Error('Expected the query to fail')
 }
 
@@ -55,10 +60,13 @@ describe('archival db query errors', () => {
         if (/^(UPDATE|select|insert)/.test(query.sql)) {
           throw failWith()
         }
+
         query.response = { rows: [], rowCount: 0 }
+
         return query
       },
     )
+
     for (const db of [archivalDb, archivalDbReader]) {
       vi.spyOn(db.client, 'acquireConnection').mockResolvedValue({
         __knexUid: 'test-connection',
@@ -114,6 +122,7 @@ describe('archival db query errors', () => {
         .whereRaw('lower(email) = ?', [PRIVATE_VALUE])
         .select('id', 'email'),
     )
+
     const stepErr = await queryError(
       archivalDb('steps')
         .whereIn('id', [PRIVATE_VALUE])
@@ -145,6 +154,7 @@ describe('archival db query errors', () => {
     const executionErr = await queryError(
       archivalDb('executions').insert({ id: PRIVATE_VALUE }),
     )
+
     const stepErr = await queryError(
       archivalDb('execution_steps').insert({ id: PRIVATE_VALUE }),
     )

@@ -56,6 +56,7 @@ export const executeStepService = async (
         'You do not have permission to use this Tile in the step',
       )
     }
+
     throw error
   }
 

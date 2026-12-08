@@ -8,6 +8,7 @@ export const buildListFields = (include, needsFullTrace) => {
   if (needsFullTrace) {
     return 'core'
   }
+
   return [
     'core',
     'io',
@@ -28,13 +29,17 @@ const fetchLastTrace = async (client, session, options, listFields) => {
     },
     REQUEST_OPTIONS,
   )
+
   const [last] = response.data
+
   if (!last) {
     return null
   }
+
   const trace = options.needsFullTrace
     ? await client.api.trace.get(last.id, REQUEST_OPTIONS)
     : last
+
   return { session, trace, traceCount: response.meta.totalItems }
 }
 
@@ -59,6 +64,7 @@ export const fetchLastTraces = async (client, sessions, options, onRecord) => {
         return await fetchLastTrace(client, session, options, listFields)
       } catch (error) {
         failures.push({ id: session.id, message: describeError(error) })
+
         return null
       } finally {
         progress.update(++done, sessions.length)
@@ -68,19 +74,24 @@ export const fetchLastTraces = async (client, sessions, options, onRecord) => {
       if (!result) {
         return
       }
+
       if (options.userId && result.trace.userId !== options.userId) {
         return
       }
+
       if (
         result.trace.environment !== undefined &&
         result.trace.environment !== options.environment
       ) {
         skipped++
+
         return
       }
+
       await onRecord(result)
     },
   )
   progress.finish()
+
   return { failures, skipped }
 }

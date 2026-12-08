@@ -9,9 +9,11 @@ export const parseDatabricksGeneration = (
   if (generation === undefined || generation === null) {
     return 'legacy'
   }
+
   if (generation === 'legacy' || generation === 'new') {
     return generation
   }
+
   throw new Error('Unknown Databricks generation')
 }
 
@@ -27,5 +29,6 @@ export const readDatabricksGeneration = (
   ) {
     return parseDatabricksGeneration(generation)
   }
+
   return null
 }

@@ -38,6 +38,7 @@ const findAppKey = async (stepId: string): Promise<string | undefined> => {
 const isStepDeleted = async (stepId: string): Promise<boolean> => {
   try {
     const step = await Step.query().withSoftDeleted().findById(stepId)
+
     return step?.deletedAt != null
   } catch {
     // Only a confirmed deletion skips the count.
@@ -72,6 +73,7 @@ export const handleFailedJob = async (
   const willRetryJob =
     !(err instanceof UnrecoverableError) && // Not an unrecoverable error
     failedJob.attemptsMade < MAXIMUM_JOB_ATTEMPTS // Haven't reached max attempts
+
   const kind = getFailedJobKind(err)
 
   // Monitors read this log rather than spans, because logs are not sampled.
@@ -98,6 +100,7 @@ export const handleFailedJob = async (
 
   try {
     const ended = await Execution.setStatus(executionId, 'failure')
+
     if (ended && !(await isStepDeleted(stepId))) {
       countExecutionEnd(ended, kind)
     }

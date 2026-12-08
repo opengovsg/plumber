@@ -46,13 +46,16 @@ export const readShellEnv = () =>
 
 const WORKTREE_PORT_START =
   Number(process.env.PLUMBER_WORKTREE_PORT_BASE) || 13000
+
 const WORKTREE_PORT_STRIDE = 10
+
 // Ends at 29990/29991 for the default start, below Kubernetes' 30000-32767 service port range.
 const WORKTREE_PORT_SLOTS = 1700
 
 // The OS frees a listening port when its process dies, so a crash can't leave a stale lock.
 const WORKTREE_PORT_LOCK = WORKTREE_PORT_START - 1
 const WORKTREE_PORT_FILE = 'plumber-port'
+
 // IMPORTANT: fixed, not derived from PLUMBER_WORKTREE_PORT_BASE, because every shell migrates the same database.
 export const DEV_SERVICES_LOCK = 12998
 
@@ -76,6 +79,7 @@ const isPortPairFree = async (base) => {
   const checks = [base, base + 1].flatMap((port) =>
     ['127.0.0.1', '::1'].map((host) => isPortInUse(port, host)),
   )
+
   return !(await Promise.all(checks)).some(Boolean)
 }
 
@@ -86,11 +90,14 @@ const isPortPairFree = async (base) => {
  */
 const readWorktreeGitDir = () => {
   const dotGit = path.join(repoRoot, '.git')
+
   // A linked worktree's .git is a file. The main checkout's is a folder.
   if (!statSync(dotGit, { throwIfNoEntry: false })?.isFile()) {
     return undefined
   }
+
   const gitDir = readFileSync(dotGit, 'utf8').match(/^gitdir: (.+)$/m)?.[1]
+
   return gitDir && path.resolve(repoRoot, gitDir.trim())
 }
 
@@ -108,18 +115,22 @@ const readPortFile = (gitDir) => {
 // Holds a machine-wide lock by listening on a loopback port.
 export const acquireLock = async (port, timeoutMs = 10_000) => {
   const deadline = Date.now() + timeoutMs
+
   for (;;) {
     const server = createServer()
+
     try {
       await new Promise((resolve, reject) => {
         server.once('error', reject)
         server.listen(port, '127.0.0.1', resolve)
       })
+
       return server
     } catch (error) {
       if (error.code !== 'EADDRINUSE' || Date.now() > deadline) {
         fail(`cannot lock port ${port}. ${error.message}`)
       }
+
       await sleep(100)
     }
   }
@@ -127,6 +138,7 @@ export const acquireLock = async (port, timeoutMs = 10_000) => {
 
 const allocatePorts = async (gitDir) => {
   const worktreesDir = path.dirname(gitDir)
+
   const claimed = new Set(
     readdirSync(worktreesDir).map((name) =>
       readPortFile(path.join(worktreesDir, name)),
@@ -135,8 +147,10 @@ const allocatePorts = async (gitDir) => {
 
   for (let slot = 0; slot < WORKTREE_PORT_SLOTS; slot++) {
     const base = WORKTREE_PORT_START + slot * WORKTREE_PORT_STRIDE
+
     if (!claimed.has(base) && (await isPortPairFree(base))) {
       writeFileSync(path.join(gitDir, WORKTREE_PORT_FILE), `${base}\n`)
+
       return base
     }
   }
@@ -151,13 +165,16 @@ const allocatePorts = async (gitDir) => {
  */
 export const getWorktreePorts = async () => {
   const gitDir = readWorktreeGitDir()
+
   if (!gitDir) {
     return {}
   }
 
   let base = readPortFile(gitDir)
+
   if (!base) {
     const lock = await acquireLock(WORKTREE_PORT_LOCK)
+
     try {
       // Another run in this worktree may have allocated while we waited for the lock.
       base = readPortFile(gitDir) ?? (await allocatePorts(gitDir))
@@ -197,8 +214,10 @@ export const run = (command, env) => {
       process.removeListener('SIGINT', relay)
       process.removeListener('SIGTERM', relay)
       process.kill(process.pid, signal)
+
       return
     }
+
     process.exit(code ?? 1)
   })
 }

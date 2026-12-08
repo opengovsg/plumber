@@ -7,6 +7,7 @@ import Flow from '@/models/flow'
 import { generateMockContext } from './tiles/table.mock'
 
 const suggestion = { position: 1, appKey: 'formsg', key: 'newSubmission' }
+
 const attachment = {
   name: 'form.pdf',
   displayedValue: 'form.pdf',
@@ -24,6 +25,7 @@ describe('updateFlowConfig', () => {
 
   beforeEach(async () => {
     context = await generateMockContext()
+
     const flow = await context.currentUser
       .$relatedQuery('flows')
       .insertAndFetch({
@@ -33,6 +35,7 @@ describe('updateFlowConfig', () => {
           aiBuilderConfig: { traceId: 'trace-1', suggested: [suggestion] },
         },
       })
+
     flowId = flow.id
     // The settings save reads the pipe before the MRF actions commit their step ids.
     context.currentUser.withAccessibleFlows = (() => ({

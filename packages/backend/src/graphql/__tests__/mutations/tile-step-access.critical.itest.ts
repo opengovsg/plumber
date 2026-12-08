@@ -239,6 +239,7 @@ describe('Tiles step access', () => {
   describe('test runs', () => {
     const insertTilesStep = async (tableId: string) => {
       await createTable(tableId, [])
+
       return flow.$relatedQuery('steps').insertAndFetch({
         appKey: 'tiles',
         key: 'createTileRow',

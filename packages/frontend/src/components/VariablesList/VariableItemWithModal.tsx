@@ -69,6 +69,7 @@ export default function VariableItemWithModal(
       const allColumnIds = columns
         .map((c) => c.id)
         .slice(0, MAX_TABLE_VARIABLE_COLUMNS)
+
       const modifier = `table:${allColumnIds.join(',')}`
       const hexModifier = hexEncode(modifier)
 

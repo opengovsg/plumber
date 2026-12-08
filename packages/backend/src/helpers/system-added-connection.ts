@@ -8,6 +8,7 @@ export const throwIfSystemAddedApp = async (
   message: string,
 ): Promise<void> => {
   const app = await App.findOneByKey(appKey)
+
   if (app.auth?.connectionType === 'system-added') {
     throw new ForbiddenError(message)
   }

@@ -38,6 +38,7 @@ vi.mock('@/models/step', () => ({
 // Mirrors http-client's removeBaseUrlForAbsoluteUrls, which runs before checkUrls.
 const configFor = (url: string): InternalAxiosRequestConfig => {
   const parsed = new URL(url)
+
   return {
     baseURL: parsed.origin,
     url: parsed.pathname + parsed.search,

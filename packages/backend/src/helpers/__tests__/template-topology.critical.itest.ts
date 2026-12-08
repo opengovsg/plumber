@@ -36,11 +36,13 @@ describe('template Toolbox topology', () => {
       userId: owner.id,
       templateSteps: steps.map((data) => ({ data })),
     })
+
     return template.id
   }
 
   it('round-trips a block with Only continue if, Repeat, and a forward boundary', async () => {
     const source = await owner.$relatedQuery('flows').insert({ name: 'Source' })
+
     const trigger = await source.$relatedQuery('steps').insert({
       type: 'trigger',
       position: 1,
@@ -48,6 +50,7 @@ describe('template Toolbox topology', () => {
       key: 'catchRawWebhook',
       parameters: {},
     })
+
     const block = await source.$relatedQuery('steps').insert({
       type: 'action',
       position: 2,
@@ -56,6 +59,7 @@ describe('template Toolbox topology', () => {
       parameters: { branchName: 'Branch', conditions },
       config: { stepName: 'Check' },
     })
+
     await source.$relatedQuery('steps').insert({
       type: 'action',
       position: 3,
@@ -63,6 +67,7 @@ describe('template Toolbox topology', () => {
       key: 'onlyContinueIf',
       parameters: { conditions },
     })
+
     const repeat = await source.$relatedQuery('steps').insert({
       type: 'action',
       position: 4,
@@ -70,6 +75,7 @@ describe('template Toolbox topology', () => {
       key: 'forEach',
       parameters: { items: `{{step.${trigger.id}.items}}` },
     })
+
     const end = await source.$relatedQuery('steps').insert({
       type: 'action',
       position: 5,
@@ -77,6 +83,7 @@ describe('template Toolbox topology', () => {
       key: 'sendTransactionalEmail',
       parameters: { body: `{{step.${repeat.id}.item}}` },
     })
+
     await source.$relatedQuery('steps').insert({
       type: 'action',
       position: 6,
@@ -88,10 +95,12 @@ describe('template Toolbox topology', () => {
       .$query()
       .patch({ config: { ...block.config, endStepId: end.id } })
     const sourceSteps = await source.$relatedQuery('steps').orderBy('position')
+
     const exported = convertFlowToTemplate(
       { name: source.name, steps: sourceSteps },
       { id: source.id, description: '' },
     )
+
     expect(exported.steps[1].config?.endStepId).toBe('<<step_id_5>>')
     const templateId = await saveTemplate(exported.steps)
     const created = await createFlowFromTemplate(templateId, owner)
@@ -139,16 +148,20 @@ describe('template Toolbox topology', () => {
         config: { endStepId: '<<step_id_2>>' },
       },
     ])
+
     const flow = await createFlowFromTemplate(templateId, owner)
+
     const step = await flow
       .$relatedQuery('steps')
       .findOne({ position: 2 })
       .throwIfNotFound()
+
     expect(step.config.endStepId).toBe(step.id)
   })
 
   it('remaps a block and Only continue if inside an MRF rejection branch', async () => {
     const approval = { branch: 'reject' as const, stepId: '<<step_id_2>>' }
+
     const templateId = await saveTemplate([
       { position: 1, appKey: 'formsg', eventKey: 'newSubmission' },
       { position: 2, appKey: 'formsg', eventKey: 'mrfSubmission' },
@@ -174,15 +187,18 @@ describe('template Toolbox topology', () => {
       },
       { position: 6, appKey: 'postman', eventKey: 'sendTransactionalEmail' },
     ])
+
     const flow = await createFlowFromTemplate(templateId, owner)
     const steps = await flow.$relatedQuery('steps').orderBy('position')
     expect(steps[2].config.endStepId).toBe(steps[4].id)
+
     for (const step of steps.slice(2, 5)) {
       expect(step.config.approval).toStrictEqual({
         branch: 'reject',
         stepId: steps[1].id,
       })
     }
+
     expect(
       await getStepIdToSkipTo(
         await globalVariable({
@@ -204,11 +220,14 @@ describe('template Toolbox topology', () => {
         parameters: { depth: 0, branchName: 'Legacy', conditions },
       },
     ])
+
     const flow = await createFlowFromTemplate(templateId, owner)
+
     const step = await flow
       .$relatedQuery('steps')
       .findOne({ position: 2 })
       .throwIfNotFound()
+
     expect(step.config).not.toHaveProperty('endStepId')
     expect(step.parameters).toMatchObject({
       depth: 0,
@@ -239,6 +258,7 @@ describe('template Toolbox topology', () => {
         config,
       },
     ])
+
     const before = await Flow.query().resultSize()
     await expect(createFlowFromTemplate(templateId, owner)).rejects.toThrow()
     expect(await Flow.query().resultSize()).toBe(before)

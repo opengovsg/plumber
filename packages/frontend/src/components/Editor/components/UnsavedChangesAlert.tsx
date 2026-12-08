@@ -66,6 +66,7 @@ export default function UnsavedChangesAlert({
 
   const handleSaveAndLeave = async () => {
     let savedStep: IStep | undefined
+
     try {
       setIsSaving(true)
       savedStep = await saveDirtyStepRef.current?.()
@@ -76,10 +77,12 @@ export default function UnsavedChangesAlert({
         status: 'error',
         title: 'Could not save your changes. Please try again.',
       })
+
       return
     } finally {
       setIsSaving(false)
     }
+
     if (requiresCompleteStep && savedStep?.status === 'incomplete') {
       captureResolved('save_and_continue', 'blocked_incomplete')
       toast({
@@ -87,8 +90,10 @@ export default function UnsavedChangesAlert({
         title: 'Your changes are saved. Complete this step before you publish.',
       })
       onClose()
+
       return
     }
+
     captureResolved('save_and_continue', 'saved')
     handleLeave(savedStep)
   }

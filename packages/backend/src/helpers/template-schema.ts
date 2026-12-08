@@ -35,17 +35,21 @@ export const templateStepSchema = z
     if (step.templateData === undefined) {
       return
     }
+
     // NOTE: Error out if there's `templateData` for this (app key, event key)
     // but no configured `handler`
     const handler = getTemplateDataHandler(step.appKey, step.eventKey)
+
     if (!handler) {
       ctx.addIssue({
         code: 'custom',
         message: 'This app event does not support template data',
         path: ['templateData'],
       })
+
       return
     }
+
     for (const issue of handler.schema.safeParse(step.templateData).error
       ?.issues ?? []) {
       ctx.addIssue({ ...issue, path: ['templateData', ...issue.path] })

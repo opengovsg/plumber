@@ -16,13 +16,16 @@ const print = (line) => process.stdout.write(`${line}\n`)
 const main = async () => {
   const values = parsePushArgs(process.argv.slice(2))
   const apiKey = process.env.POSTHOG_PERSONAL_API_KEY
+
   if (!apiKey) {
     throw new Error(USAGE)
   }
 
   const desired = selectViews(await loadViews(import.meta.dirname), values.only)
+
   if (desired.length === 0) {
     print('views.json has no views.')
+
     return
   }
 
@@ -31,28 +34,36 @@ const main = async () => {
     projectId: process.env.POSTHOG_PROJECT_ID ?? DEFAULT_PROJECT_ID,
     apiKey,
   })
+
   const steps = planViews(
     desired,
     await api.readViews(desired.map((view) => view.name)),
   )
+
   if (steps.length === 0) {
     print('PostHog already matches the repo.')
+
     return
   }
+
   for (const step of steps) {
     print(
       `${step.kind.padEnd(11)} ${step.view.name}${step.message ? `: ${step.message}` : ''}`,
     )
   }
+
   if (!values.apply) {
     print('Dry run. Re-run with --apply to write.')
+
     return
   }
 
   for (const step of steps) {
     const { view } = step
+
     if (step.kind === 'create') {
       const created = await api.createView(view)
+
       if (view.syncFrequency) {
         await api.materializeView(created.id, view.syncFrequency)
       }
@@ -64,6 +75,7 @@ const main = async () => {
       await api.rescheduleView(step.id, view.syncFrequency)
     }
   }
+
   print(
     `Applied ${steps.filter((step) => step.kind !== 'warn').length} changes.`,
   )

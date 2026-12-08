@@ -59,6 +59,7 @@ describe('requestOtp', () => {
 
   it('keeps a newer OTP when an older send finishes later', async () => {
     let finishOlderSend: () => void = () => undefined
+
     const sendEmail = vi
       .spyOn(sendEmailModule, 'sendEmail')
       .mockImplementationOnce(

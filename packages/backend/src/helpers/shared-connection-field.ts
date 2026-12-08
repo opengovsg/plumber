@@ -24,6 +24,7 @@ export const isConnectionFieldSharedWithFlow = async ({
 }): Promise<boolean> => {
   const connectionField = appKey ? APP_CONNECTION_FIELDS[appKey] : undefined
   const parameterKey = connectionField?.parameterKey
+
   if (
     connectionField?.editorReadOnly !== true ||
     !parameterKey ||
@@ -33,6 +34,7 @@ export const isConnectionFieldSharedWithFlow = async ({
   }
 
   const value = parameters?.[parameterKey]
+
   if (value === undefined || value === null || value === '') {
     return true
   }
@@ -43,5 +45,6 @@ export const isConnectionFieldSharedWithFlow = async ({
     parameterKey,
     trx,
   })
+
   return typeof value === 'string' && sharedValues?.includes(value) === true
 }

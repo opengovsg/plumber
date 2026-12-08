@@ -506,6 +506,7 @@ describe('compute parameters', () => {
     const params = Object.fromEntries(
       Array.from({ length: 10_000 }, (_, i) => [`key${i}`, 'value']),
     )
+
     const start = performance.now()
     const result = computeParameters(params, executionSteps)
     expect(performance.now() - start).toBeLessThan(500)
@@ -516,6 +517,7 @@ describe('compute parameters', () => {
     const params = JSON.parse(
       '{"b":"x","2":"n","1":"m","__proto__":{"polluted":"y"},"constructor":"c","":"empty"}',
     )
+
     const result = computeParameters(params, executionSteps)
     expect(Object.keys(result)).toStrictEqual([
       '1',
@@ -557,9 +559,11 @@ describe('compute parameters', () => {
         executionSteps,
         preprocessVariable,
       )
+
       const budgets = preprocessVariable.mock.calls.map(
         ([, marker]) => (marker as { renderer: unknown }).renderer,
       )
+
       expect(budgets).toHaveLength(3)
       expect(new Set(budgets).size).toBe(1)
     })
@@ -567,10 +571,12 @@ describe('compute parameters', () => {
     it('accepts a modifier with the most columns of the longest column ids', () => {
       const preprocessVariable = vi.fn((_key: string, value: unknown) => value)
       const longestId = 'f'.repeat(255 * 4 * 2)
+
       const ids = Array.from(
         { length: MAX_TABLE_VARIABLE_COLUMNS },
         (_, i) => `${i}`.padStart(3, '0') + longestId.slice(3),
       )
+
       const hex = hexEncode(`table:${ids.join(',')}`)
       expect(hex.length).toBeLessThanOrEqual(MAX_MODIFIER_HEX_LENGTH)
       computeParameters(
@@ -593,18 +599,23 @@ describe('compute parameters', () => {
         const preprocessVariable = vi.fn(
           (_key: string, value: unknown) => value,
         )
+
         const hex = toCase(hexEncode(`table:${'name,'.repeat(70_000)}`))
         const oversized = `{{step.${randomStepID}.tableProp|${hex}}}`
+
         const result = computeParameters(
           { body: `${oversized}${tableVariable('table:name')}` },
           executionSteps,
           preprocessVariable,
         )
+
         expect(isTableLimitExceeded(result)).toBe(true)
+
         const [[, marker]] = preprocessVariable.mock.calls as [
           string,
           { renderer: { isLimitExceeded: boolean } },
         ][]
+
         expect(marker.renderer.isLimitExceeded).toBe(true)
       },
     )

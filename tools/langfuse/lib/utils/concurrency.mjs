@@ -20,7 +20,9 @@ export const fetchInOrder = async (items, concurrency, fetchOne, onResult) => {
     if (draining) {
       return
     }
+
     draining = true
+
     try {
       while (pending.has(nextToEmit)) {
         const result = pending.get(nextToEmit)
@@ -41,14 +43,17 @@ export const fetchInOrder = async (items, concurrency, fetchOne, onResult) => {
       while (nextToFetch - nextToEmit >= maxAhead) {
         await new Promise((resolve) => waiters.push(resolve))
       }
+
       // Other workers may have claimed the last item while this one waited.
       if (nextToFetch >= items.length) {
         break
       }
+
       const index = nextToFetch++
       pending.set(index, await fetchOne(items[index]))
       await drain()
     }
+
     await drain()
   }
 

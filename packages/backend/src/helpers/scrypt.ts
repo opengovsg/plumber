@@ -14,6 +14,7 @@ const scryptAsync = promisify(scrypt) as (
 // Leaves the other libuv threadpool threads free for DNS lookups and zlib
 // during a flood of unauthenticated OTP or tile password requests.
 const MAX_CONCURRENT_HASHES = 2
+
 // Bounds how many requests wait for a hash, so a flood holds limited memory
 // and each wait stays short.
 // Exported so that tests can fill the queue without restating the number.
@@ -38,5 +39,6 @@ export const hashWithScrypt = async (
   ) {
     throw new RateLimitedError('Too many requests. Please try again shortly.')
   }
+
   return limit(() => scryptAsync(secret, salt, keylen))
 }

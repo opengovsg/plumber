@@ -60,17 +60,21 @@ class Template extends Base {
     const templates = await this.query()
       .withGraphFetched({ templateSteps: true })
       .orderBy('created_at', 'desc')
+
     // One malformed template must not hide the other templates.
     return templates.flatMap((template) => {
       const result = templateSchema.safeParse(template.toTemplateData())
+
       if (!result.success) {
         logger.warn('Skipping invalid template', {
           event: 'invalid-template-skipped',
           templateId: template.id,
           issues: result.error.issues,
         })
+
         return []
       }
+
       return [result.data]
     })
   }
@@ -80,9 +84,11 @@ class Template extends Base {
     if (!z.string().uuid().safeParse(templateId).success) {
       return undefined
     }
+
     const template = await this.query()
       .findById(templateId)
       .withGraphFetched({ templateSteps: true })
+
     return template && templateSchema.parse(template.toTemplateData())
   }
 

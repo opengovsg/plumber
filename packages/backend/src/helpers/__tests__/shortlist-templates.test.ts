@@ -33,6 +33,7 @@ describe('shortlistTemplates', () => {
     expect(ids.filter((id) => id.startsWith('community-'))).toHaveLength(
       COMMUNITY_SEARCH_LIMIT,
     )
+
     for (const { id } of TEMPLATES) {
       expect(ids).toContain(id)
     }

@@ -23,6 +23,7 @@ export const convertFlowToTemplate = (
 
   // validate that all steps have event key and app key
   const hasRequiredAttributes = steps.every(({ key, appKey }) => key && appKey)
+
   if (!hasRequiredAttributes) {
     throw new Error('Please ensure that all apps have an event trigger!')
   }

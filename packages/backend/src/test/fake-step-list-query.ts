@@ -16,6 +16,7 @@ export const fakeStepListQuery = (steps: Step[]): FakeStepListQuery => {
     orderBy: vi.fn<(column: string, direction: string) => FakeStepListQuery>(),
     throwIfNotFound: vi.fn<() => Promise<Step[]>>().mockResolvedValue(steps),
   }
+
   query.where.mockReturnValue(query)
   query.orderBy.mockReturnValue(query)
 

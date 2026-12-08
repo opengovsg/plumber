@@ -31,6 +31,7 @@ const propertiesOf = (event: CaptureResult): CaptureResult['properties'] => {
   const result = addEditorEventContext(event)
   expect(result).not.toBeNull()
   const { $pathname: _pathname, ...rest } = result?.properties ?? {}
+
   return rest
 }
 
@@ -85,6 +86,7 @@ describe('addEditorEventContext', () => {
   it('reads the editor URLs React Router opens', () => {
     setEditorEventFlow(FLOW_ID)
     setEditorEventStep(STEP)
+
     const canvas = {
       flow_id: FLOW_ID,
       step_id: 'step-1',
@@ -234,6 +236,7 @@ describe('addEditorEventContext', () => {
 
   it('returns the event unchanged instead of throwing', () => {
     setEditorEventFlow(FLOW_ID)
+
     const broken = new Proxy(
       {},
       {
@@ -242,6 +245,7 @@ describe('addEditorEventContext', () => {
         },
       },
     )
+
     const event: CaptureResult = {
       uuid: 'uuid-1',
       event: '$autocapture',

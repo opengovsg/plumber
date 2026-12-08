@@ -14,14 +14,18 @@ export const databricksExploreUrl = (
     const { hostname, catalog } = databricksEnvSchema.parse(
       JSON.parse(env ?? '{}'),
     )
+
     const url = new URL(`https://${hostname}`)
+
     // Rejects a hostname that smuggles in a path, query or userinfo.
     if (url.host !== hostname) {
       return null
     }
+
     url.pathname = ['explore', 'data', catalog, screenName]
       .map(encodeURIComponent)
       .join('/')
+
     return url.toString()
   } catch {
     return null

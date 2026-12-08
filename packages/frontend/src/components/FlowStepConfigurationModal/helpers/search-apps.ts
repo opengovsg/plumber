@@ -25,12 +25,14 @@ export const searchApps = (
         app.description ?? '',
         ...getActions(app).map((action) => action.name),
       ]
+
       const scores = targets
         .map((target) => fuzzysort.single(query, target)?.score)
         .filter(
           (score): score is number =>
             score !== undefined && score >= SCORE_THRESHOLD,
         )
+
       return { app, score: scores.length > 0 ? Math.max(...scores) : null }
     })
     .filter(

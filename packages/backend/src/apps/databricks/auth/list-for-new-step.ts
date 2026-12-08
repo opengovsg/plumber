@@ -13,6 +13,7 @@ export const listDatabricksConnectionsForNewStep = async (
 ): Promise<McpConnection[]> => {
   const gateOn = await ensureDatabricksConnection(user, true)
   const connections = await loadDatabricksConnections(user)
+
   // The picker auto-assigns a single option, so a gated list must contain only the new row.
   const visible = gateOn
     ? connections.filter(

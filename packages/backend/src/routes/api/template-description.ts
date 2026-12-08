@@ -13,6 +13,7 @@ import { getAuthenticatedContext } from './middleware/authentication'
 
 const router: Router = Router()
 const bodySchema = z.object({ flowId: z.string().uuid() })
+
 const limiter = new RateLimiterRedis({
   points: 5,
   duration: 60,
@@ -34,15 +35,18 @@ const generationFailureCategory = (error: unknown): FailureCategory => {
   if (APICallError.isInstance(error)) {
     return 'provider-error'
   }
+
   if (
     error instanceof Error &&
     (error.name === 'TimeoutError' || error.name === 'AbortError')
   ) {
     return 'timeout'
   }
+
   if (error instanceof ZodError) {
     return 'invalid-output'
   }
+
   return 'unknown'
 }
 
@@ -70,25 +74,32 @@ router.post(
   '/',
   forwardAsyncErrors(async (req, res) => {
     const parsed = bodySchema.safeParse(req.body)
+
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid request' })
+
       return
     }
+
     const user = getAuthenticatedContext(req).currentUser
     const ids = { flowId: parsed.data.flowId, userId: user.id }
 
     let isUserPlumPro
+
     try {
       isUserPlumPro = await isPlumPro(user.email)
     } catch (error) {
       logFailure('access-check-failed', error, ids)
       res.status(503).json(UNAVAILABLE)
+
       return
     }
+
     if (!isUserPlumPro) {
       res
         .status(403)
         .json({ error: 'Only PlumPros can convert pipes to templates' })
+
       return
     }
 
@@ -99,14 +110,18 @@ router.post(
         res
           .status(429)
           .json({ error: 'Too many description requests. Try again later.' })
+
         return
       }
+
       logFailure('rate-limiter-unavailable', error, ids)
       res.status(503).json(UNAVAILABLE)
+
       return
     }
 
     let flow
+
     try {
       flow = await user
         .withAccessibleFlows({ requiredRole: 'viewer' })
@@ -115,22 +130,29 @@ router.post(
     } catch (error) {
       logFailure('pipe-lookup-failed', error, ids)
       res.status(503).json(UNAVAILABLE)
+
       return
     }
+
     if (!flow) {
       res.status(404).json({ error: 'Pipe not found' })
+
       return
     }
+
     if (flow.role !== 'owner') {
       res
         .status(403)
         .json({ error: 'Only the pipe owner can convert it to a template' })
+
       return
     }
+
     if (flow.steps.length === 0 || flow.steps.length > 100) {
       res
         .status(400)
         .json({ error: 'Generate descriptions for pipes with 1 to 100 steps' })
+
       return
     }
 

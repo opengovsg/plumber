@@ -10,5 +10,6 @@ import Template from '@/models/template'
  */
 export const getVisibleTemplates = async (): Promise<ITemplate[]> => {
   const communityTemplates = await Template.findAll()
+
   return [...communityTemplates, ...TEMPLATES]
 }

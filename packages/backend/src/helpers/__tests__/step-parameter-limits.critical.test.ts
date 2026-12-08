@@ -22,17 +22,21 @@ const flat = (count: number): Record<string, string> =>
 // `levels` containers deep. The innermost container holds `leaf`.
 const nestedObjects = (levels: number, leaf: unknown): unknown => {
   let value = leaf
+
   for (let i = 0; i < levels; i++) {
     value = { child: value }
   }
+
   return value
 }
 
 const nestedArrays = (levels: number, leaf: unknown): unknown => {
   let value = leaf
+
   for (let i = 0; i < levels; i++) {
     value = [value]
   }
+
   return value
 }
 
@@ -90,6 +94,7 @@ describe('assertStepParametersWithinLimits', () => {
     const atLimit =
       'a'.repeat((MAX_STEP_PARAMETER_BYTES - 11) % 3) +
       '€'.repeat(Math.floor((MAX_STEP_PARAMETER_BYTES - 11) / 3))
+
     expectAccepted({ body: atLimit })
     expectRejected({ body: atLimit + 'a' })
   })
@@ -109,12 +114,15 @@ describe('assertStepParametersWithinLimits', () => {
   it('stops counting once a wide object passes the cap', () => {
     const wide = flat(100_000)
     let reads = 0
+
     const counted = new Proxy(wide, {
       get(target, key, receiver) {
         reads += 1
+
         return Reflect.get(target, key, receiver)
       },
     })
+
     expectRejected(counted)
     expect(reads).toBe(MAX_STEP_PARAMETER_PROPERTIES + 1)
   })

@@ -39,6 +39,7 @@ export default function TemplatePreviewList({
 }: TemplatePreviewListProps) {
   const renderItem = (item: TemplatePreviewItem) => {
     const { step, children } = item
+
     if (item.type === 'step') {
       if (isOnlyContinueIf(step)) {
         return (
@@ -50,6 +51,7 @@ export default function TemplatePreviewList({
           />
         )
       }
+
       return (
         <TemplateStepContent
           app={apps.find((app) => app.key === step.appKey)}
@@ -60,6 +62,7 @@ export default function TemplatePreviewList({
     }
 
     const isIfThen = item.type === 'ifThenBlock'
+
     return (
       <TemplateConditionBlock
         label={`${isIfThen ? 'If' : 'Repeat'} block ${step.position}`}

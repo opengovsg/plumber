@@ -34,6 +34,7 @@ let dir: string | undefined
 
 afterEach(async () => {
   vi.clearAllMocks()
+
   if (dir) {
     await rm(dir, { recursive: true, force: true })
     dir = undefined
@@ -42,6 +43,7 @@ afterEach(async () => {
 
 const db = {} as Knex
 const YESTERDAY = '2026-11-10'
+
 // 01:00 on 11 Nov in Singapore, when the nightly task runs.
 const NOW = new Date('2026-11-10T17:00:00.000Z')
 
@@ -189,6 +191,7 @@ describe('writeExecutionTables', () => {
         source: 'nightly',
         outputs: [],
       })
+
       return []
     })
 
@@ -270,9 +273,11 @@ describe('writeExecutionTables', () => {
 // Holds files in memory, since the history and the floor read one completion file per day back to 2023.
 const memoryBucket = () => {
   const files = new Map<string, { body: Buffer; at: Date }>()
+
   const sink = async (key: string, body: Buffer) => {
     files.set(key, { body, at: new Date() })
   }
+
   const store = {
     list: async (prefix: string) =>
       [...files]
@@ -280,10 +285,12 @@ const memoryBucket = () => {
         .map(([key, file]) => ({ key, lastModified: file.at })),
     read: async (key: string) => {
       const file = files.get(key)
+
       return file ? { body: file.body, lastModified: file.at } : null
     },
     lastModified: async (key: string) => files.get(key)?.at ?? null,
   }
+
   const seed = (job: string, days: string[]) => {
     for (const d of days) {
       files.set(`bronze/_completion/${job}/day=${d}.v1.json`, {
@@ -292,11 +299,13 @@ const memoryBucket = () => {
       })
     }
   }
+
   const completed = (job: string) =>
     [...files.keys()]
       .filter((key) => key.startsWith(`bronze/_completion/${job}/day=`))
       .map((key) => key.slice(key.lastIndexOf('/') + 1))
       .sort()
+
   return { sink, store, seed, completed }
 }
 
@@ -305,6 +314,7 @@ describe('executionArchivalFloor', () => {
     { name: 'execution_daily' },
     { name: 'execution_step_daily' },
   ] as ExecutionDayTable<{ id: string }>[]
+
   const historyTo = (day: string) =>
     sgtDaysBetween(EXECUTION_HISTORY_START, day)
 
@@ -369,8 +379,10 @@ describe('writeExecutionHistory', () => {
     let now = 0
     vi.mocked(table.fetchDay).mockImplementation(async () => {
       now += 10
+
       return []
     })
+
     return () => now
   }
 
@@ -384,6 +396,7 @@ describe('writeExecutionHistory', () => {
     )
     vi.mocked(table.fetchDay).mockImplementation(async () => {
       bucket.seed('execution_daily', [lastDay])
+
       return []
     })
 
@@ -400,14 +413,18 @@ describe('writeExecutionHistory', () => {
   it('writes every table for a day before the next, at the final time', async () => {
     const bucket = memoryBucket()
     const order: string[] = []
+
     const tables = ['execution_daily', 'execution_step_daily'].map((name) => {
       const table = day(name)
       vi.mocked(table.fetchDay).mockImplementation(async (_db, query) => {
         order.push(`${name} ${query.window.start.toISOString()}`)
+
         return []
       })
+
       return table
     })
+
     const done = sgtDaysBetween(EXECUTION_HISTORY_START, '2026-11-06')
     bucket.seed('execution_daily', done)
     bucket.seed('execution_step_daily', [...done, '2026-11-07'])
@@ -446,6 +463,7 @@ describe('writeExecutionHistory', () => {
       'execution_daily',
       '2026-11-09',
     )
+
     expect(checkCoverage(state, '2026-11-09', 1).missing).toStrictEqual([])
     expect(
       vi.mocked(table.fetchDay).mock.calls.at(-1)?.[1].window,
@@ -498,10 +516,12 @@ describe('writeExecutionHistory', () => {
 
   it('stops for the night after repeated failures, even mid-day', async () => {
     const bucket = memoryBucket()
+
     const tables = ['execution_daily', 'execution_step_daily'].map((name) => {
       bucket.seed(name, sgtDaysBetween(EXECUTION_HISTORY_START, '2026-11-01'))
       const table = day(name)
       vi.mocked(table.fetchDay).mockRejectedValue(new Error('reader down'))
+
       return table
     })
 
@@ -528,6 +548,7 @@ describe('writeExecutionHistory', () => {
     const controller = new AbortController()
     vi.mocked(table.fetchDay).mockImplementation(async () => {
       controller.abort()
+
       return []
     })
 

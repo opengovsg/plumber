@@ -112,12 +112,15 @@ export const planExecutionDays = (
 ): { final: string[]; provisional: string[] } => {
   const lastFinal = lastFinalDay(yesterday)
   const provisional: string[] = []
+
   for (let day = yesterday; day > lastFinal; day = addSgtDays(day, -1)) {
     provisional.unshift(day)
   }
+
   const final = planDays(state, lastFinal, version).days.filter(
     (day) => !state.newestVersion.has(day),
   )
+
   return { final, provisional }
 }
 
@@ -138,6 +141,7 @@ const writeDayFile = async ({
     { columns: { day: 'STRING', ...table.columns } },
     rows.map((row) => ({ day, ...row })),
   )
+
   const key = buildSilverDayKey(table.name, day)
   await sink(key, body)
   logger.info({
@@ -149,6 +153,7 @@ const writeDayFile = async ({
     rows: rows.length,
     bytes: body.length,
   })
+
   return key
 }
 
@@ -202,26 +207,33 @@ const writeExecutionDay = async ({
   plannedMarkers: StoredObject[]
 }): Promise<void> => {
   const asOf = final ? finalAsOf(day) : now
+
   if (asOf > now) {
     throw new Error(
       `${table.name} ${day} is not final until ${asOf.toISOString()}`,
     )
   }
+
   const rows = await table.fetchDay(db, { window: sgtDayWindow(day), asOf })
+
   // IMPORTANT: archival deletes a day's runs once any completion file covers it. A writer that finished the day during
   // this read can let rows vanish mid-read, so this read must not replace that writer's file.
   if (final) {
     const current = await store.list(completionPrefix(table.name))
+
     if (dayMarkers(current, day) !== dayMarkers(plannedMarkers, day)) {
       logger.warn({
         event: 'analytics.export.day.superseded',
         job: table.name,
         day,
       })
+
       return
     }
   }
+
   const key = await writeDayFile({ sink, table, day, rows, final })
+
   if (final) {
     await markDayComplete({
       sink,
@@ -283,6 +295,7 @@ const nightlyPlan =
   (yesterday: string, version: number, source: CompletionSource) =>
   (state: JobState): DayItem[] => {
     const { final, provisional } = planExecutionDays(state, yesterday, version)
+
     return [
       ...final.map((day) => ({ day, final: true })),
       // IMPORTANT: a final file shares its provisional file's key. A manual run's provisional upload could land after it.
@@ -305,16 +318,20 @@ const writeExecutionSnapshotTable = async (
   table: ExecutionSnapshotTable<SilverRow>,
 ): Promise<void> => {
   let written = false
+
   try {
     const state = await loadJobState(store, table.name, yesterday)
     written = state.completions.some(
       (completion) =>
         completion.day === yesterday && completion.version >= table.version,
     )
+
     if (written) {
       return
     }
+
     const rows = await table.fetchSnapshot(db)
+
     const key = await writeDayFile({
       sink,
       table,
@@ -322,6 +339,7 @@ const writeExecutionSnapshotTable = async (
       rows,
       final: true,
     })
+
     await markDayComplete({
       sink,
       job: table.name,
@@ -350,12 +368,14 @@ export const writeExecutionTables = async (
     snapshotTables = EXECUTION_SNAPSHOT_TABLES,
     source = 'nightly',
   } = params
+
   if (source !== 'nightly' && snapshotTables.length > 0) {
     // A manual run would file daytime open runs under yesterday, and its completion file would stop the nightly snapshot.
     throw new Error(
       `${snapshotTables.map((table) => table.name).join(', ')} is written by the nightly run only`,
     )
   }
+
   const errors: Error[] = []
   await writeEachTable(dayTables, (table) =>
     writeExecutionDayTable(
@@ -371,6 +391,7 @@ export const writeExecutionTables = async (
   ).catch((err: Error) => {
     errors.push(err)
   })
+
   // Last, so a slow history night cannot delay yesterday's files.
   if (dayTables.length > 0) {
     await writeExecutionHistory({ ...params, dayTables }).catch(
@@ -379,6 +400,7 @@ export const writeExecutionTables = async (
       },
     )
   }
+
   if (errors.length > 0) {
     throw new Error(errors.map((err) => err.message).join('. '))
   }
@@ -414,37 +436,48 @@ export const writeExecutionHistory = async ({
   // IMPORTANT: one history day moves coverage's expected start back to 2023, so the days it checks go first.
   // Oldest first would leave them missing, and the missing-days monitor would fire every night.
   const recentFrom = addSgtDays(lastFinal, -(COVERAGE_DAYS - 1))
+
   const order = [
     ...history.filter((day) => day >= recentFrom),
     ...history.filter((day) => day < recentFrom),
   ]
+
   const listings = await Promise.all(
     dayTables.map((table) => store.list(completionPrefix(table.name))),
   )
+
   const missing = listings.map((objects) => {
     const { newestVersion } = readJobState(objects.map((o) => o.key))
+
     return new Set(history.filter((day) => !newestVersion.has(day)))
   })
+
   const written = dayTables.map(() => 0)
   const failed: string[] = []
+
   // Checked before every table write, since each write can take a whole query timeout.
   const mustStop = () =>
     signal?.aborted === true || failed.length >= EXECUTION_HISTORY_MAX_FAILURES
+
   try {
     days: for (const day of order) {
       if (!missing.some((days) => days.has(day))) {
         continue
       }
+
       if (clock() >= deadline || mustStop()) {
         break
       }
+
       for (const [i, table] of dayTables.entries()) {
         if (!missing[i].has(day)) {
           continue
         }
+
         if (mustStop()) {
           break days
         }
+
         try {
           await writeExecutionDay({
             db,
@@ -482,6 +515,7 @@ export const writeExecutionHistory = async ({
       })
     })
   }
+
   if (failed.length > 0) {
     throw new Error(`Execution history failed: ${failed.join(', ')}`)
   }
@@ -504,13 +538,16 @@ export const executionArchivalFloor = async (
   const lastFinal = lastFinalDay(previousSgtDay(now))
   const history = sgtDaysBetween(EXECUTION_HISTORY_START, lastFinal)
   let floor = addSgtDays(lastFinal, 1)
+
   for (const table of tables) {
     const objects = await store.list(completionPrefix(table.name))
     const { newestVersion } = readJobState(objects.map((object) => object.key))
     const missing = history.find((day) => !newestVersion.has(day))
+
     if (missing && missing < floor) {
       floor = missing
     }
   }
+
   return sgtDayWindow(floor).start
 }

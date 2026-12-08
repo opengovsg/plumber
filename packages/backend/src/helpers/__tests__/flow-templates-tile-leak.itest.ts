@@ -11,6 +11,7 @@ const { TEST_TEMPLATES } = vi.hoisted(() => {
     appKey: 'formsg',
     eventKey: 'newSubmission',
   }
+
   const tile = (
     rowData: IJSONObject[] = [{ Email: 'a@open.gov.sg' }],
   ): ITemplateStep => ({
@@ -19,17 +20,20 @@ const { TEST_TEMPLATES } = vi.hoisted(() => {
     eventKey: 'createTileRow',
     templateData: { name: 'Table', columns: ['Email'], rowData },
   })
+
   const ifThen = (config: ITemplateStep['config']): ITemplateStep => ({
     position: 3,
     appKey: 'toolbox',
     eventKey: 'ifThen',
     config,
   })
+
   const email: ITemplateStep = {
     position: 4,
     appKey: 'postman',
     eventKey: 'sendTransactionalEmail',
   }
+
   const template = (id: string, steps: ITemplateStep[]): ITemplate => ({
     id,
     name: id,
@@ -75,6 +79,7 @@ const { TEST_TEMPLATES } = vi.hoisted(() => {
 
 vi.mock('@/db/storage', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/db/storage')>()
+
   return {
     ...actual,
     TEMPLATES: [...actual.TEMPLATES, ...Object.values(TEST_TEMPLATES)],
@@ -85,6 +90,7 @@ const countTileTables = async (): Promise<number> => {
   const [{ count }] = await tilesClient('information_schema.tables')
     .where({ table_schema: 'public' })
     .count({ count: '*' })
+
   return Number(count)
 }
 

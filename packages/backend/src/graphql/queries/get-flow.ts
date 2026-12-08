@@ -40,6 +40,7 @@ const getFlow: NonNullable<QueryResolvers['getFlow']> = async (
     if (e instanceof ObjectionNotFoundError) {
       throw new NotFoundError('Pipe not found.')
     }
+
     throw e
   }
 }

@@ -30,7 +30,9 @@ export default function AppRow(props: AppRowProps): JSX.Element {
     variant = 'card',
     onSelect,
   } = props
+
   const isList = variant === 'list'
+
   const singleTriggerOrAction =
     triggersOrActions.length === 1 ? triggersOrActions[0] : null
 

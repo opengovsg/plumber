@@ -11,6 +11,7 @@ const httpsAgent = new https.Agent({ keepAlive: false })
 const disableKeepAlive: TBeforeRequest = async (_$, requestConfig) => {
   requestConfig.httpAgent = httpAgent
   requestConfig.httpsAgent = httpsAgent
+
   return requestConfig
 }
 
