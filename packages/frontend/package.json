@@ -80,7 +80,6 @@
     "remark-gfm": "3.0.1",
     "sass": "1.103.1",
     "streamdown": "1.4.0",
-    "typescript": "catalog:",
     "use-stick-to-bottom": "^1.1.3",
     "yup": "^0.32.11"
   },
@@ -101,6 +100,7 @@
     "@vitejs/plugin-react-swc": "^4.3.3",
     "jsdom": "26.1.0",
     "type-fest": "4.10.3",
+    "typescript": "catalog:",
     "vite": "^8.2.2",
     "vite-tsconfig-paths": "^5.1.4"
   },

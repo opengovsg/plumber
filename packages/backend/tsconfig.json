@@ -16,6 +16,8 @@
     "sourceMap": true,
     "strict": true,
     "target": "es2021",
+    // IMPORTANT: A target of es2022 or later otherwise resets uninitialised class fields to undefined.
+    "useDefineForClassFields": false,
     "typeRoots": [
       "../../node_modules/@types",
       "node_modules/@types",
