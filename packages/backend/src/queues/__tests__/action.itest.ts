@@ -13,15 +13,13 @@ describe('Action Queues', () => {
   })
 
   it('check that delayable queues have queue rate limits defined', () => {
-    for (const app of Object.values(apps)) {
-      if (!app.queue) {
-        continue
-      }
+    const delayableQueues = Object.values(apps).flatMap(({ queue }) =>
+      queue?.isQueueDelayable ? [queue] : [],
+    )
 
-      if (app.queue.isQueueDelayable) {
-        expect(app.queue.queueRateLimit).not.toBeNull()
-        expect(app.queue.queueRateLimit).not.toBeUndefined()
-      }
+    for (const queue of delayableQueues) {
+      expect(queue.queueRateLimit).not.toBeNull()
+      expect(queue.queueRateLimit).not.toBeUndefined()
     }
   })
 })

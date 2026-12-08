@@ -75,19 +75,12 @@ describe('perform calculation', () => {
     async (params) => {
       $.step.parameters = params
 
-      try {
-        await performCalculationAction.run($)
-        expect.unreachable()
-      } catch (error) {
-        if (error instanceof StepError) {
-          expect(error.message).toStrictEqual(
-            expect.stringContaining('Configuration problem: '),
-          )
-          expect(error.kind).toBe('config')
-        } else {
-          expect.unreachable()
-        }
-      }
+      const result = performCalculationAction.run($)
+      await expect(result).rejects.toBeInstanceOf(StepError)
+      await expect(result).rejects.toMatchObject({
+        message: expect.stringContaining('Configuration problem: '),
+        kind: 'config',
+      })
     },
   )
 
@@ -99,22 +92,15 @@ describe('perform calculation', () => {
     async (params) => {
       $.step.parameters = params
 
-      try {
-        await performCalculationAction.run($)
-        expect.unreachable()
-      } catch (error) {
-        if (error instanceof StepError) {
-          expect(error.message).toStrictEqual(
-            expect.stringContaining(
-              "Error performing calculation: 'Division by zero'",
-            ),
-          )
-          expect(error.kind).toBe('config')
-          expect(mocks.logError).not.toHaveBeenCalled()
-        } else {
-          expect.unreachable()
-        }
-      }
+      const result = performCalculationAction.run($)
+      await expect(result).rejects.toBeInstanceOf(StepError)
+      await expect(result).rejects.toMatchObject({
+        message: expect.stringContaining(
+          "Error performing calculation: 'Division by zero'",
+        ),
+        kind: 'config',
+      })
+      expect(mocks.logError).not.toHaveBeenCalled()
     },
   )
 

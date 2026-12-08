@@ -152,12 +152,10 @@ describe('gathersg auth schema', () => {
 
       expect(result.success).toBe(false)
 
-      if (!result.success) {
-        const { issues } = (result as ZodSafeParseError<unknown>).error
-        expect(
-          issues.some((i) => i.message.includes('createdBy.email is required')),
-        ).toBe(true)
-      }
+      const { issues } = (result as ZodSafeParseError<unknown>).error
+      expect(
+        issues.some((i) => i.message.includes('createdBy.email is required')),
+      ).toBe(true)
     })
 
     it('rejects when both updatedBy and createdBy exist but updatedBy has no email', () => {

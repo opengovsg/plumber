@@ -133,16 +133,37 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
 
         expect(columns).toHaveLength(3)
         expect(columns.map((c) => c.position)).toStrictEqual([0, 1, 2])
+      })
 
-        if (databaseType === 'pg') {
+      it.runIf(databaseType === 'pg')(
+        'should add the columns to the underlying pg table',
+        async () => {
+          const updatedTable = await updateTable(
+            {},
+            {
+              input: {
+                id: dummyTable.id,
+                addedColumns: ['New Column 1', 'New Column 2'],
+                modifiedColumns: [],
+                deletedColumns: [],
+              },
+            },
+            context,
+          )
+
+          const columns = await updatedTable
+            .$relatedQuery('columns')
+            .select('position', 'id')
+            .orderBy('position')
+
           await expect(
             checkIfTableHasColumn(dummyTable.id, columns[1].id),
           ).resolves.toBe(true)
           await expect(
             checkIfTableHasColumn(dummyTable.id, columns[2].id),
           ).resolves.toBe(true)
-        }
-      })
+        },
+      )
 
       it('should add columns to table with same name', async () => {
         const updatedTable = await updateTable(
@@ -291,16 +312,48 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           .resultSize()
 
         expect(tableColumnCount).toBe(1)
+      })
 
-        if (databaseType === 'pg') {
+      it.runIf(databaseType === 'pg')(
+        'should delete the columns from the underlying pg table',
+        async () => {
+          // add more columns for deletion
+          const updatedTable = await updateTable(
+            {},
+            {
+              input: {
+                id: dummyTable.id,
+                addedColumns: ['New Column 1', 'New Column 2'],
+                modifiedColumns: [],
+              },
+            },
+            context,
+          )
+
+          await updateTable(
+            {},
+            {
+              input: {
+                id: dummyTable.id,
+                addedColumns: [],
+                modifiedColumns: [],
+                deletedColumns: [
+                  updatedTable.columns[0].id,
+                  updatedTable.columns[1].id,
+                ],
+              },
+            },
+            context,
+          )
+
           await expect(
             checkIfTableHasColumn(dummyTable.id, updatedTable.columns[0].id),
           ).resolves.toBe(false)
           await expect(
             checkIfTableHasColumn(dummyTable.id, updatedTable.columns[1].id),
           ).resolves.toBe(false)
-        }
-      })
+        },
+      )
 
       it('should not delete last column', async () => {
         await expect(() =>

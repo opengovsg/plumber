@@ -144,6 +144,8 @@ describe('action helper functions', () => {
             },
           })
 
+          let thrown: unknown
+
           try {
             handleFailedStepAndThrow({
               errorDetails: {},
@@ -151,12 +153,13 @@ describe('action helper functions', () => {
               context: MOCK_CONTEXT,
             })
           } catch (error_) {
-            if (!(error_ instanceof RetriableError)) {
-              expect.unreachable()
-            }
-
-            expect(error_.delayInMs).toStrictEqual(expectedResult)
+            thrown = error_
           }
+
+          expect(thrown).toBeInstanceOf(RetriableError)
+          expect((thrown as RetriableError).delayInMs).toStrictEqual(
+            expectedResult,
+          )
         },
       )
 
@@ -174,6 +177,8 @@ describe('action helper functions', () => {
             },
           })
 
+          let thrown: unknown
+
           try {
             handleFailedStepAndThrow({
               errorDetails: {},
@@ -181,12 +186,13 @@ describe('action helper functions', () => {
               context: MOCK_CONTEXT,
             })
           } catch (error_) {
-            if (!(error_ instanceof UnrecoverableError)) {
-              expect.unreachable()
-            }
-
-            expect(error_.message.endsWith('is too long!')).toStrictEqual(true)
+            thrown = error_
           }
+
+          expect(thrown).toBeInstanceOf(UnrecoverableError)
+          expect(
+            (thrown as UnrecoverableError).message.endsWith('is too long!'),
+          ).toStrictEqual(true)
         },
       )
 
@@ -246,6 +252,8 @@ describe('action helper functions', () => {
 
     describe('RetriableError handling', () => {
       it('delays the queue if delayType is queue and the queue is delayable', () => {
+        let thrown: unknown
+
         try {
           handleFailedStepAndThrow({
             errorDetails: {},
@@ -261,16 +269,19 @@ describe('action helper functions', () => {
             },
           })
         } catch (error) {
-          if (!(error instanceof Error)) {
-            expect.unreachable()
-          }
-
-          expect(error.name).toStrictEqual(BULLMQ_RATE_LIMIT_ERROR.name)
-          expect(error.message).toStrictEqual(BULLMQ_RATE_LIMIT_ERROR.message)
-
-          expect(mocks.workerRateLimit).toHaveBeenCalledWith(100)
-          expect(mocks.workerRateLimitGroup).not.toHaveBeenCalled()
+          thrown = error
         }
+
+        expect(thrown).toBeInstanceOf(Error)
+        expect((thrown as Error).name).toStrictEqual(
+          BULLMQ_RATE_LIMIT_ERROR.name,
+        )
+        expect((thrown as Error).message).toStrictEqual(
+          BULLMQ_RATE_LIMIT_ERROR.message,
+        )
+
+        expect(mocks.workerRateLimit).toHaveBeenCalledWith(100)
+        expect(mocks.workerRateLimitGroup).not.toHaveBeenCalled()
       })
 
       it('does not delay the queue if delayType is queue but queue is not delayable', () => {
@@ -300,6 +311,8 @@ describe('action helper functions', () => {
           },
         } as unknown as JobPro<IActionJobData>
 
+        let thrown: unknown
+
         try {
           handleFailedStepAndThrow({
             errorDetails: {},
@@ -315,16 +328,19 @@ describe('action helper functions', () => {
             },
           })
         } catch (error) {
-          if (!(error instanceof Error)) {
-            expect.unreachable()
-          }
-
-          expect(error.name).toStrictEqual(BULLMQ_RATE_LIMIT_ERROR.name)
-          expect(error.message).toStrictEqual(BULLMQ_RATE_LIMIT_ERROR.message)
-
-          expect(mocks.workerRateLimitGroup).toHaveBeenCalledWith(job, 100)
-          expect(mocks.workerRateLimit).not.toHaveBeenCalled()
+          thrown = error
         }
+
+        expect(thrown).toBeInstanceOf(Error)
+        expect((thrown as Error).name).toStrictEqual(
+          BULLMQ_RATE_LIMIT_ERROR.name,
+        )
+        expect((thrown as Error).message).toStrictEqual(
+          BULLMQ_RATE_LIMIT_ERROR.message,
+        )
+
+        expect(mocks.workerRateLimitGroup).toHaveBeenCalledWith(job, 100)
+        expect(mocks.workerRateLimit).not.toHaveBeenCalled()
       })
 
       it('does not delay the group if delayType is group but job does not have a group', () => {

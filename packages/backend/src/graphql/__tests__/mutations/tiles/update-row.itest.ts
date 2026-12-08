@@ -111,25 +111,21 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
       expect(updatedRow!.data).toStrictEqual(newData)
 
       // check that createdAt does not change
-      if ('createdAt' in updatedRow! && 'createdAt' in originalRow!) {
-        expect(Number(updatedRow.createdAt)).toStrictEqual(
-          Number(originalRow.createdAt),
-        )
-      }
+      const updatedCreatedAt =
+        'createdAt' in updatedRow! ? Number(updatedRow.createdAt) : undefined
+      const originalCreatedAt =
+        'createdAt' in originalRow! ? Number(originalRow.createdAt) : undefined
 
-      if (databaseType === 'pg') {
-        expect(pgUpdateRowSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          rowId: rowToUpdate.rowId,
-          data: newData,
-        })
-      } else {
-        expect(ddbUpdateRowSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          rowId: rowToUpdate.rowId,
-          data: newData,
-        })
-      }
+      expect(updatedCreatedAt).toStrictEqual(originalCreatedAt)
+
+      const updateRowSpy =
+        databaseType === 'pg' ? pgUpdateRowSpy : ddbUpdateRowSpy
+
+      expect(updateRowSpy).toHaveBeenCalledWith({
+        tableId: dummyTable.id,
+        rowId: rowToUpdate.rowId,
+        data: newData,
+      })
     })
 
     it('should set keys that are not specified in the updated data to null(not a patch operation)', async () => {
