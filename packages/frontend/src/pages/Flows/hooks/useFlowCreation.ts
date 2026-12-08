@@ -34,7 +34,9 @@ export const useFlowCreation = () => {
         },
       })
       if (response.data?.createFlow) {
-        posthog.capture('flow_created')
+        posthog.capture('flow_created', {
+          flow_id: response.data.createFlow.id,
+        })
       }
       navigate(URLS.FLOW_EDITOR(response.data?.createFlow?.id), {
         replace: true,
