@@ -4,6 +4,7 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "target": "es2021",
+    "useDefineForClassFields": false,
     "lib": ["es2021"],
     "declaration": true,
     "strict": true,
