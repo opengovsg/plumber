@@ -137,6 +137,22 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
 
       // If the app has no connections, create or update a new step and close the modal
       // Exception: M365 will auto connect if verified once...
+      const captureStepCreated = (stepId: string) => {
+        if (!pickSource) {
+          return
+        }
+        posthog.capture('flow_step_created', {
+          flow_id: flowId,
+          step_id: stepId,
+          app_key: app.key,
+          action_key: triggerOrAction.key,
+          category: getIntentKey(app),
+          pick_source: pickSource,
+          is_trigger: isTrigger,
+          via_connection_screen: false,
+        })
+      }
+
       patchModalState({ isLoading: true })
       let newStepId = null
       try {
@@ -151,7 +167,10 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
             triggerOrAction.key,
             systemConnection?.id || undefined,
             approvalConfig && { approval: approvalConfig },
-            { previousBlockId },
+            {
+              previousBlockId,
+              onSaved: (savedStep) => captureStepCreated(savedStep.id),
+            },
           )
           newStepId = createdStep.id
         } else if (step) {
@@ -163,6 +182,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
           ) {
             const ifThen = await initializeIfThenV2(step)
             newStepId = ifThen.id
+            captureStepCreated(newStepId)
           } else {
             const updatedStep = await onUpdateStep({
               ...step,
@@ -173,19 +193,8 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
               },
             })
             newStepId = updatedStep.id
+            captureStepCreated(newStepId)
           }
-        }
-        if (newStepId && pickSource) {
-          posthog.capture('flow_step_created', {
-            flow_id: flowId,
-            step_id: newStepId,
-            app_key: app.key,
-            action_key: triggerOrAction.key,
-            category: getIntentKey(app),
-            pick_source: pickSource,
-            is_trigger: isTrigger,
-            via_connection_screen: false,
-          })
         }
         if (!prevStep && step) {
           // we refetch GET_FLOW after everything is completed

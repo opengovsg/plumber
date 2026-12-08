@@ -106,6 +106,22 @@ export default function ChooseAndAddConnection(
         return
       }
 
+      const captureStepCreated = (stepId: string) => {
+        if (!modalState.pickSource) {
+          return
+        }
+        posthog.capture('flow_step_created', {
+          flow_id: flowId,
+          step_id: stepId,
+          app_key: selectedApp.key,
+          action_key: selectedEvent.key,
+          category: getIntentKey(selectedApp),
+          pick_source: modalState.pickSource,
+          is_trigger: isTrigger,
+          via_connection_screen: true,
+        })
+      }
+
       patchModalState({ isLoading: true })
       let newStepId = null
       try {
@@ -120,21 +136,12 @@ export default function ChooseAndAddConnection(
             selectedEvent.key,
             connectionId,
             approvalConfig && { approval: approvalConfig },
-            { previousBlockId },
+            {
+              previousBlockId,
+              onSaved: (savedStep) => captureStepCreated(savedStep.id),
+            },
           )
           newStepId = createdStep.id
-          if (modalState.pickSource) {
-            posthog.capture('flow_step_created', {
-              flow_id: flowId,
-              step_id: newStepId,
-              app_key: selectedApp.key,
-              action_key: selectedEvent.key,
-              category: getIntentKey(selectedApp),
-              pick_source: modalState.pickSource,
-              is_trigger: isTrigger,
-              via_connection_screen: true,
-            })
-          }
         } else if (step) {
           const connectionChanged = connectionId !== step.connection?.id
           const updatedStep = await onUpdateStep({
@@ -146,18 +153,7 @@ export default function ChooseAndAddConnection(
             },
           })
           newStepId = updatedStep.id
-          if (modalState.pickSource) {
-            posthog.capture('flow_step_created', {
-              flow_id: flowId,
-              step_id: newStepId,
-              app_key: selectedApp.key,
-              action_key: selectedEvent.key,
-              category: getIntentKey(selectedApp),
-              pick_source: modalState.pickSource,
-              is_trigger: isTrigger,
-              via_connection_screen: true,
-            })
-          }
+          captureStepCreated(newStepId)
           // The table list is cached by step id. The connection id is not part of that query.
           if (connectionChanged) {
             await client.refetchQueries({ include: [GET_DYNAMIC_DATA] })

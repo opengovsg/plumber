@@ -48,6 +48,8 @@ import { useApps } from '@/hooks/useApps'
 
 interface OnCreateStepOptions {
   previousBlockId?: string
+  // Runs before the GET_FLOW refetch, so a failed refetch cannot hide a saved step.
+  onSaved?: (step: IStep) => void
 }
 
 interface IEditorContextValue {
@@ -278,6 +280,7 @@ export const EditorProvider = ({
 
       const newStep = createdStep.data.createStep
       setCurrentStepId(newStep.id)
+      options?.onSaved?.(newStep as IStep)
 
       // we refetch GET_FLOW after everything is completed
       await client.refetchQueries({ include: [GET_FLOW] })
