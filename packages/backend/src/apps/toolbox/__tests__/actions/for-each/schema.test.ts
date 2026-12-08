@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { assert, describe, expect, it } from 'vitest'
 
 import { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
 import type { MultipleRowObject } from '@/apps/toolbox/common/get-for-each-variables'
@@ -29,20 +29,15 @@ describe('inputSchema', () => {
 
         const result = inputSchema.safeParse({ data: validTableInput, testRun })
 
-        expect(result.success).toBe(true)
+        assert(result.success === true)
 
-        if (result.success) {
-          const { inputSource, items } = result.data
-          expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.TILES)
-
-          if (inputSource === FOR_EACH_INPUT_SOURCE.TILES) {
-            expect((items as MultipleRowObject).rows).toHaveLength(2)
-            expect((items as MultipleRowObject).columns).toHaveLength(2)
-            expect((items as MultipleRowObject).rows[0].data.name).toBe('John')
-            expect((items as MultipleRowObject).rows[0].rowId).toBe('row1')
-            expect((items as MultipleRowObject).rows[1].rowId).toBeUndefined()
-          }
-        }
+        const { inputSource, items } = result.data
+        expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.TILES)
+        expect((items as MultipleRowObject).rows).toHaveLength(2)
+        expect((items as MultipleRowObject).columns).toHaveLength(2)
+        expect((items as MultipleRowObject).rows[0].data.name).toBe('John')
+        expect((items as MultipleRowObject).rows[0].rowId).toBe('row1')
+        expect((items as MultipleRowObject).rows[1].rowId).toBeUndefined()
       },
     )
 
@@ -63,17 +58,15 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        assert(result.success === true)
 
-        if (result.success) {
-          expect(result.data.items.rows).toHaveLength(500)
-          expect(result.data.items.rows[0].data.name).toBe('Row 0')
-          expect(result.data.items.rows[499].data.name).toBe('Row 499')
-          expect(result.data.items.columns).toHaveLength(1)
-          expect(result.data.items.columns[0].id).toBe('name')
-          expect(result.data.items.columns[0].name).toBe('Name')
-          expect(result.data.items.columns[0].value).toBe('name')
-        }
+        expect(result.data.items.rows).toHaveLength(500)
+        expect(result.data.items.rows[0].data.name).toBe('Row 0')
+        expect(result.data.items.rows[499].data.name).toBe('Row 499')
+        expect(result.data.items.columns).toHaveLength(1)
+        expect(result.data.items.columns[0].id).toBe('name')
+        expect(result.data.items.columns[0].name).toBe('Name')
+        expect(result.data.items.columns[0].value).toBe('name')
       },
     )
 
@@ -95,16 +88,11 @@ describe('inputSchema', () => {
 
         const result = inputSchema.safeParse({ data: validTableInput, testRun })
 
-        expect(result.success).toBe(true)
+        assert(result.success === true)
 
-        if (result.success) {
-          const { inputSource, items } = result.data
-          expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.M365_EXCEL)
-
-          if (inputSource === FOR_EACH_INPUT_SOURCE.M365_EXCEL) {
-            expect((items as MultipleRowObject).rows[0].data.score).toBe(95.5)
-          }
-        }
+        const { inputSource, items } = result.data
+        expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.M365_EXCEL)
+        expect((items as MultipleRowObject).rows[0].data.score).toBe(95.5)
       },
     )
 
@@ -120,11 +108,9 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(false)
+        assert(result.success === false)
 
-        if (result.success === false) {
-          expect(result.error.issues[0].message).toBe('Invalid input')
-        }
+        expect(result.error.issues[0].message).toBe('Invalid input')
       },
     )
 
@@ -144,11 +130,9 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(false)
+        assert(result.success === false)
 
-        if (result.success === false) {
-          expect(result.error.issues[0].message).toBe('Invalid input')
-        }
+        expect(result.error.issues[0].message).toBe('Invalid input')
       },
     )
 
@@ -169,11 +153,9 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(false)
+        assert(result.success === false)
 
-        if (result.success === false) {
-          expect(result.error.issues[0].message).toBe('Invalid input')
-        }
+        expect(result.error.issues[0].message).toBe('Invalid input')
       },
     )
 
@@ -196,11 +178,9 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(false)
+        assert(result.success === false)
 
-        if (result.success === false) {
-          expect(result.error.issues[0].message).toBe('Invalid input')
-        }
+        expect(result.error.issues[0].message).toBe('Invalid input')
       },
     )
 
@@ -220,22 +200,18 @@ describe('inputSchema', () => {
     ])('should reject malformed JSON for testRun: %s', ({ input, error }) => {
       const resTestRun = inputSchema.safeParse({ data: input, testRun: true })
 
-      expect(resTestRun.success).toBe(false)
+      assert(resTestRun.success === false)
 
-      if (resTestRun.success === false) {
-        expect(resTestRun.error.issues[0].message).toBe(error)
-      }
+      expect(resTestRun.error.issues[0].message).toBe(error)
 
       const resActual = inputSchema.safeParse({
         data: input,
         testRun: false,
       })
 
-      expect(resActual.success).toBe(false)
+      assert(resActual.success === false)
 
-      if (resActual.success === false) {
-        expect(resActual.error.issues[0].message).toBe(error)
-      }
+      expect(resActual.error.issues[0].message).toBe(error)
     })
 
     it('should reject table input without inputSource', () => {
@@ -250,11 +226,9 @@ describe('inputSchema', () => {
 
       const result = inputSchema.safeParse(invalidTableInput)
 
-      expect(result.success).toBe(false)
+      assert(result.success === false)
 
-      if (result.success === false) {
-        expect(result.error.issues[0].message).toBe('Invalid input')
-      }
+      expect(result.error.issues[0].message).toBe('Invalid input')
     })
   })
 
@@ -264,13 +238,11 @@ describe('inputSchema', () => {
       (testRun) => {
         const result = inputSchema.safeParse({ data: ['item1'], testRun })
 
-        expect(result.success).toBe(true)
+        assert(result.success === true)
 
-        if (result.success) {
-          const { inputSource, items } = result.data
-          expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-          expect(items).toStrictEqual(['item1'])
-        }
+        const { inputSource, items } = result.data
+        expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
+        expect(items).toStrictEqual(['item1'])
       },
     )
 
@@ -282,13 +254,11 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        assert(result.success === true)
 
-        if (result.success) {
-          const { inputSource, items } = result.data
-          expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-          expect(items).toStrictEqual(['item1', 'item2', 'item3'])
-        }
+        const { inputSource, items } = result.data
+        expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
+        expect(items).toStrictEqual(['item1', 'item2', 'item3'])
       },
     )
 
@@ -300,13 +270,11 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        assert(result.success === true)
 
-        if (result.success) {
-          const { inputSource, items } = result.data
-          expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-          expect(items).toHaveLength(500)
-        }
+        const { inputSource, items } = result.data
+        expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
+        expect(items).toHaveLength(500)
       },
     )
 
@@ -318,13 +286,11 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        assert(result.success === true)
 
-        if (result.success) {
-          const { inputSource, items } = result.data
-          expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-          expect(items).toStrictEqual(['item 1', ' item 2 ', ' item 3'])
-        }
+        const { inputSource, items } = result.data
+        expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
+        expect(items).toStrictEqual(['item 1', ' item 2 ', ' item 3'])
       },
     )
 
@@ -336,13 +302,11 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        assert(result.success === true)
 
-        if (result.success) {
-          const { inputSource, items } = result.data
-          expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-          expect(items).toStrictEqual(['item1', '', 'item3'])
-        }
+        const { inputSource, items } = result.data
+        expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
+        expect(items).toStrictEqual(['item1', '', 'item3'])
       },
     )
 
@@ -354,13 +318,11 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        assert(result.success === true)
 
-        if (result.success) {
-          const { inputSource, items } = result.data
-          expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-          expect(items).toStrictEqual(['  item1', 'item2  '])
-        }
+        const { inputSource, items } = result.data
+        expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
+        expect(items).toStrictEqual(['  item1', 'item2  '])
       },
     )
 
@@ -369,34 +331,28 @@ describe('inputSchema', () => {
       (testRun) => {
         const result = inputSchema.safeParse({ data: ',', testRun })
 
-        expect(result.success).toBe(false)
+        assert(result.success === false)
 
-        if (result.success == false) {
-          expect(result.error.issues[0].message).toBe('Invalid input')
-        }
+        expect(result.error.issues[0].message).toBe('Invalid input')
       },
     )
 
     it('should reject empty array on test run', () => {
       const result = inputSchema.safeParse({ data: [], testRun: true })
 
-      expect(result.success).toBe(false)
+      assert(result.success === false)
 
-      if (result.success == false) {
-        expect(result.error.issues[0].message).toBe('Input cannot be empty')
-      }
+      expect(result.error.issues[0].message).toBe('Input cannot be empty')
     })
 
     it('should handle empty array on actual run', () => {
       const result = inputSchema.safeParse({ data: [], testRun: false })
 
-      expect(result.success).toBe(true)
+      assert(result.success === true)
 
-      if (result.success) {
-        const { inputSource, items } = result.data
-        expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-        expect(items).toStrictEqual([])
-      }
+      const { inputSource, items } = result.data
+      expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
+      expect(items).toStrictEqual([])
     })
   })
 
@@ -437,33 +393,29 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        assert(result.success === true)
 
-        if (result.success) {
-          expect(result.data.inputSource).toBe(
-            FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
-          )
-          expect(result.data.items.rows).toHaveLength(2)
-          expect(result.data.items.rows[0].data[hexEncodedColumns[0]]).toBe(
-            'John',
-          )
-          expect(result.data.items.rows[0].data[hexEncodedColumns[1]]).toBe(25)
-          expect(result.data.items.rows[1].data[hexEncodedColumns[0]]).toBe(
-            'Jane',
-          )
-          expect(result.data.items.rows[1].data[hexEncodedColumns[1]]).toBe(30)
-          expect(result.data.items.columns).toHaveLength(2)
-          expect(result.data.items.columns[0].id).toBe(hexEncodedColumns[0])
-          expect(result.data.items.columns[0].name).toBe('Column 1')
-          expect(result.data.items.columns[0].value).toBe(
-            `data.rows.*.data.${hexEncodedColumns[0]}`,
-          )
-          expect(result.data.items.columns[1].id).toBe(hexEncodedColumns[1])
-          expect(result.data.items.columns[1].name).toBe('Column 2')
-          expect(result.data.items.columns[1].value).toBe(
-            `data.rows.*.data.${hexEncodedColumns[1]}`,
-          )
-        }
+        expect(result.data.inputSource).toBe(FOR_EACH_INPUT_SOURCE.FORMSG_TABLE)
+        expect(result.data.items.rows).toHaveLength(2)
+        expect(result.data.items.rows[0].data[hexEncodedColumns[0]]).toBe(
+          'John',
+        )
+        expect(result.data.items.rows[0].data[hexEncodedColumns[1]]).toBe(25)
+        expect(result.data.items.rows[1].data[hexEncodedColumns[0]]).toBe(
+          'Jane',
+        )
+        expect(result.data.items.rows[1].data[hexEncodedColumns[1]]).toBe(30)
+        expect(result.data.items.columns).toHaveLength(2)
+        expect(result.data.items.columns[0].id).toBe(hexEncodedColumns[0])
+        expect(result.data.items.columns[0].name).toBe('Column 1')
+        expect(result.data.items.columns[0].value).toBe(
+          `data.rows.*.data.${hexEncodedColumns[0]}`,
+        )
+        expect(result.data.items.columns[1].id).toBe(hexEncodedColumns[1])
+        expect(result.data.items.columns[1].name).toBe('Column 2')
+        expect(result.data.items.columns[1].value).toBe(
+          `data.rows.*.data.${hexEncodedColumns[1]}`,
+        )
       },
     )
 
@@ -484,19 +436,15 @@ describe('inputSchema', () => {
 
         const result = inputSchema.safeParse({ data: emptyTableData, testRun })
 
-        expect(result.success).toBe(true)
+        assert(result.success === true)
 
-        if (result.success) {
-          expect(result.data.inputSource).toBe(
-            FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
-          )
-          expect(result.data.items.rows).toHaveLength(1)
-          expect(result.data.items.rows[0].data[hexEncodedColumns[0]]).toBe('')
-          expect(result.data.items.rows[0].data[hexEncodedColumns[1]]).toBe('')
-          expect(result.data.items.columns).toHaveLength(2)
-          expect(result.data.items.columns[0].id).toBe(hexEncodedColumns[0])
-          expect(result.data.items.columns[1].id).toBe(hexEncodedColumns[1])
-        }
+        expect(result.data.inputSource).toBe(FOR_EACH_INPUT_SOURCE.FORMSG_TABLE)
+        expect(result.data.items.rows).toHaveLength(1)
+        expect(result.data.items.rows[0].data[hexEncodedColumns[0]]).toBe('')
+        expect(result.data.items.rows[0].data[hexEncodedColumns[1]]).toBe('')
+        expect(result.data.items.columns).toHaveLength(2)
+        expect(result.data.items.columns[0].id).toBe(hexEncodedColumns[0])
+        expect(result.data.items.columns[1].id).toBe(hexEncodedColumns[1])
       },
     )
 
@@ -516,27 +464,25 @@ describe('inputSchema', () => {
         testRun: true,
       })
 
-      expect(result.success).toBe(true)
+      assert(result.success === true)
 
-      if (result.success) {
-        expect(result.data.inputSource).toBe(FOR_EACH_INPUT_SOURCE.FORMSG_TABLE)
-        expect(result.data.items.rows).toHaveLength(500)
-        expect(result.data.items.rows[0].data[hexEncodedColumns[0]]).toBe(
-          'Column 1 Row 0',
-        )
-        expect(result.data.items.rows[0].data[hexEncodedColumns[1]]).toBe(
-          'Column 2 Row 0',
-        )
-        expect(result.data.items.rows[499].data[hexEncodedColumns[0]]).toBe(
-          'Column 1 Row 499',
-        )
-        expect(result.data.items.rows[499].data[hexEncodedColumns[1]]).toBe(
-          'Column 2 Row 499',
-        )
-        expect(result.data.items.columns).toHaveLength(2)
-        expect(result.data.items.columns[0].id).toBe(hexEncodedColumns[0])
-        expect(result.data.items.columns[1].id).toBe(hexEncodedColumns[1])
-      }
+      expect(result.data.inputSource).toBe(FOR_EACH_INPUT_SOURCE.FORMSG_TABLE)
+      expect(result.data.items.rows).toHaveLength(500)
+      expect(result.data.items.rows[0].data[hexEncodedColumns[0]]).toBe(
+        'Column 1 Row 0',
+      )
+      expect(result.data.items.rows[0].data[hexEncodedColumns[1]]).toBe(
+        'Column 2 Row 0',
+      )
+      expect(result.data.items.rows[499].data[hexEncodedColumns[0]]).toBe(
+        'Column 1 Row 499',
+      )
+      expect(result.data.items.rows[499].data[hexEncodedColumns[1]]).toBe(
+        'Column 2 Row 499',
+      )
+      expect(result.data.items.columns).toHaveLength(2)
+      expect(result.data.items.columns[0].id).toBe(hexEncodedColumns[0])
+      expect(result.data.items.columns[1].id).toBe(hexEncodedColumns[1])
     })
   })
 
@@ -546,11 +492,9 @@ describe('inputSchema', () => {
       (testRun) => {
         const result = inputSchema.safeParse({ data: '', testRun })
 
-        expect(result.success).toBe(false)
+        assert(result.success === false)
 
-        if (result.success === false) {
-          expect(result.error.issues[0].message).toBe('Input cannot be empty')
-        }
+        expect(result.error.issues[0].message).toBe('Input cannot be empty')
       },
     )
 
@@ -559,11 +503,9 @@ describe('inputSchema', () => {
       (testRun) => {
         const result = inputSchema.safeParse({ data: '   ', testRun })
 
-        expect(result.success).toBe(false)
+        assert(result.success === false)
 
-        if (result.success === false) {
-          expect(result.error.issues[0].message).toBe('Input cannot be empty')
-        }
+        expect(result.error.issues[0].message).toBe('Input cannot be empty')
       },
     )
   })
@@ -571,8 +513,8 @@ describe('inputSchema', () => {
 
 describe('parameterSchema', () => {
   it.each([
-    { parameters: { items: 'not a variable' }, shouldThrow: true },
-    { parameters: { items: 123 }, shouldThrow: true },
+    { parameters: { items: 'not a variable' } },
+    { parameters: { items: 123 } },
     {
       parameters: {
         items: {
@@ -585,39 +527,32 @@ describe('parameterSchema', () => {
           inputSource: 'tiles',
         },
       },
-      shouldThrow: true,
     },
-    { parameters: { items: {} }, shouldThrow: true },
-    {
-      parameters: {
-        items: '{{step.00000000-0000-0000-0000-000000000000.data}}',
-      },
-      shouldThrow: false,
-    },
+    { parameters: { items: {} } },
   ])(
     'should throw an error if the parameters are invalid',
-    ({ parameters, shouldThrow }) => {
+    ({ parameters }) => {
       const result = parameterSchema.safeParse(parameters)
 
-      if (shouldThrow) {
-        expect(result.success).toBe(false)
+      assert(result.success === false)
 
-        if (result.success === false) {
-          expect(result.error.issues[0].message).toBe(
-            'For each input must be a variable',
-          )
-        }
-      } else {
-        expect(result.success).toBe(true)
-
-        if (result.success) {
-          expect(result.data.items).toBe(
-            '{{step.00000000-0000-0000-0000-000000000000.data}}',
-          )
-        }
-      }
+      expect(result.error.issues[0].message).toBe(
+        'For each input must be a variable',
+      )
     },
   )
+
+  it('should accept a variable as the for each input', () => {
+    const result = parameterSchema.safeParse({
+      items: '{{step.00000000-0000-0000-0000-000000000000.data}}',
+    })
+
+    assert(result.success === true)
+
+    expect(result.data.items).toBe(
+      '{{step.00000000-0000-0000-0000-000000000000.data}}',
+    )
+  })
 
   it('should validate parameterSchema', () => {
     const result = parameterSchema.safeParse({

@@ -30,6 +30,17 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
     let editor: User
     let viewer: User
 
+    const isPg = databaseType === 'pg'
+    const deleteTableRowsSpy = isPg
+      ? pgDeleteTableRowsSpy
+      : ddbDeleteTableRowsSpy
+    const otherDeleteTableRowsSpy = isPg
+      ? ddbDeleteTableRowsSpy
+      : pgDeleteTableRowsSpy
+    const getTableRowCount = isPg
+      ? pgTableRowFunctions.getTableRowCount
+      : ddbTableRowFunctions.getTableRowCount
+
     beforeEach(async () => {
       context = await generateMockContext()
 
@@ -80,31 +91,15 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
 
       expect(success).toStrictEqual(slicedRows)
 
-      if (databaseType === 'pg') {
-        expect(pgDeleteTableRowsSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          rowIds: slicedRows,
-        })
-        expect(ddbDeleteTableRowsSpy).not.toHaveBeenCalled()
+      expect(deleteTableRowsSpy).toHaveBeenCalledWith({
+        tableId: dummyTable.id,
+        rowIds: slicedRows,
+      })
+      expect(otherDeleteTableRowsSpy).not.toHaveBeenCalled()
 
-        const count = await pgTableRowFunctions.getTableRowCount({
-          tableId: dummyTable.id,
-        })
+      const count = await getTableRowCount({ tableId: dummyTable.id })
 
-        expect(count).toStrictEqual(NUM_ROWS_TO_GENERATE - 5)
-      } else {
-        expect(ddbDeleteTableRowsSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          rowIds: slicedRows,
-        })
-        expect(pgDeleteTableRowsSpy).not.toHaveBeenCalled()
-
-        const count = await ddbTableRowFunctions.getTableRowCount({
-          tableId: dummyTable.id,
-        })
-
-        expect(count).toStrictEqual(NUM_ROWS_TO_GENERATE - 5)
-      }
+      expect(count).toStrictEqual(NUM_ROWS_TO_GENERATE - 5)
     })
 
     it('should be able to delete more than 25 rows', async () => {
@@ -116,31 +111,15 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
 
       expect(success).toStrictEqual(rowIds)
 
-      if (databaseType === 'pg') {
-        expect(pgDeleteTableRowsSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          rowIds,
-        })
-        expect(ddbDeleteTableRowsSpy).not.toHaveBeenCalled()
+      expect(deleteTableRowsSpy).toHaveBeenCalledWith({
+        tableId: dummyTable.id,
+        rowIds,
+      })
+      expect(otherDeleteTableRowsSpy).not.toHaveBeenCalled()
 
-        const count = await pgTableRowFunctions.getTableRowCount({
-          tableId: dummyTable.id,
-        })
+      const count = await getTableRowCount({ tableId: dummyTable.id })
 
-        expect(count).toStrictEqual(0)
-      } else {
-        expect(ddbDeleteTableRowsSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          rowIds,
-        })
-        expect(pgDeleteTableRowsSpy).not.toHaveBeenCalled()
-
-        const count = await ddbTableRowFunctions.getTableRowCount({
-          tableId: dummyTable.id,
-        })
-
-        expect(count).toStrictEqual(0)
-      }
+      expect(count).toStrictEqual(0)
     })
 
     it('should not throw an error if row id does not exist', async () => {
@@ -154,19 +133,11 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
         ),
       ).resolves.toStrictEqual(invalidRowIds)
 
-      if (databaseType === 'pg') {
-        expect(pgDeleteTableRowsSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          rowIds: invalidRowIds,
-        })
-        expect(ddbDeleteTableRowsSpy).not.toHaveBeenCalled()
-      } else {
-        expect(ddbDeleteTableRowsSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          rowIds: invalidRowIds,
-        })
-        expect(pgDeleteTableRowsSpy).not.toHaveBeenCalled()
-      }
+      expect(deleteTableRowsSpy).toHaveBeenCalledWith({
+        tableId: dummyTable.id,
+        rowIds: invalidRowIds,
+      })
+      expect(otherDeleteTableRowsSpy).not.toHaveBeenCalled()
     })
 
     it('should allow collaborators with edit rights to call this function', async () => {

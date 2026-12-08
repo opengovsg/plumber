@@ -480,21 +480,24 @@ describe('new submission trigger', () => {
   describe('dataOut metadata', () => {
     it('ensures that only question, answer and answerArray props are visible', async () => {
       const metadata = (await trigger.getDataOutMetadata!(executionStep))!
+      const visibleProps = ['question', 'answer', 'answerArray']
+
+      // only myInfo contains IDataOutMetadata instead of IDataOutMetadatum
+      expect(
+        (metadata.fields.textFieldId.myInfo as IDataOutMetadata)['attr']
+          .isHidden,
+      ).toStrictEqual(true)
 
       for (const [propName, data] of Object.entries(
         metadata.fields.textFieldId,
       )) {
-        // only myInfo contains IDataOutMetadata instead of IDataOutMetadatum
         if (propName === 'myInfo') {
-          expect((data as IDataOutMetadata)['attr'].isHidden)
           continue
         }
 
-        if (['question', 'answer', 'answerArray'].includes(propName)) {
-          expect((data as IDataOutMetadatum).isHidden).toBeUndefined()
-        } else {
-          expect((data as IDataOutMetadatum).isHidden).toStrictEqual(true)
-        }
+        expect((data as IDataOutMetadatum).isHidden).toStrictEqual(
+          visibleProps.includes(propName) ? undefined : true,
+        )
       }
     })
 

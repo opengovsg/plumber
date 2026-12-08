@@ -94,12 +94,9 @@ describe('actionStepsSchema validation', () => {
 
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain(
-          'Too big: expected array to have <=29 items',
-        )
-      }
+      expect(result.error?.issues[0].message).toContain(
+        'Too big: expected array to have <=29 items',
+      )
     })
   })
 
@@ -259,12 +256,9 @@ describe('actionStepsSchema validation', () => {
 
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain(
-          'Cannot have empty If block',
-        )
-      }
+      expect(result.error?.issues[0].message).toContain(
+        'Cannot have empty If block',
+      )
     })
 
     it('should reject consecutive if-then actions', () => {
@@ -295,12 +289,9 @@ describe('actionStepsSchema validation', () => {
 
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain(
-          'Cannot have empty If block',
-        )
-      }
+      expect(result.error?.issues[0].message).toContain(
+        'Cannot have empty If block',
+      )
     })
 
     it('should accept alternating if-then and non-if-then actions', () => {
@@ -405,12 +396,9 @@ describe('actionStepsSchema validation', () => {
       ])
 
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain(
-          'If blocks cannot be nested inside another If block',
-        )
-      }
+      expect(result.error?.issues[0].message).toContain(
+        'If blocks cannot be nested inside another If block',
+      )
     })
 
     it('rejects a for-each inside an If block', () => {
@@ -421,23 +409,17 @@ describe('actionStepsSchema validation', () => {
       ])
 
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain(
-          'For-each action cannot be placed inside an If block',
-        )
-      }
+      expect(result.error?.issues[0].message).toContain(
+        'For-each action cannot be placed inside an If block',
+      )
     })
 
     it('rejects a block that extends past the last step', () => {
       const result = actionStepsSchema.safeParse([ifThen(2, 2), email(3)])
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain(
-          'If block extends past the last step of the pipe',
-        )
-      }
+      expect(result.error?.issues[0].message).toContain(
+        'If block extends past the last step of the pipe',
+      )
     })
 
     it('rejects ifThenChildCount of 0', () => {
@@ -496,12 +478,9 @@ describe('actionStepsSchema validation', () => {
 
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain(
-          'There can only be 1 for-each action in each pipe',
-        )
-      }
+      expect(result.error?.issues[0].message).toContain(
+        'There can only be 1 for-each action in each pipe',
+      )
     })
 
     it('should reject for-each action immediately after if-then', () => {
@@ -528,12 +507,9 @@ describe('actionStepsSchema validation', () => {
 
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain(
-          'For-each action cannot be placed inside an If block',
-        )
-      }
+      expect(result.error?.issues[0].message).toContain(
+        'For-each action cannot be placed inside an If block',
+      )
     })
 
     it('should accept for-each action before if-then', () => {
@@ -614,12 +590,9 @@ describe('actionStepsSchema validation', () => {
 
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain(
-          'For-each action cannot be placed inside an If block',
-        )
-      }
+      expect(result.error?.issues[0].message).toContain(
+        'For-each action cannot be placed inside an If block',
+      )
     })
   })
 
@@ -673,12 +646,9 @@ describe('actionStepsSchema validation', () => {
 
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain(
-          'Delay action cannot be added after a for-each step',
-        )
-      }
+      expect(result.error?.issues[0].message).toContain(
+        'Delay action cannot be added after a for-each step',
+      )
     })
 
     it('should reject delay action anywhere after for-each', () => {
@@ -715,12 +685,9 @@ describe('actionStepsSchema validation', () => {
 
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain(
-          'Delay action cannot be added after a for-each step',
-        )
-      }
+      expect(result.error?.issues[0].message).toContain(
+        'Delay action cannot be added after a for-each step',
+      )
     })
 
     it('should accept delay action in pipe without for-each', () => {
@@ -781,11 +748,8 @@ describe('actionStepsSchema validation', () => {
 
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        // Should have multiple errors
-        expect(result.error.issues.length).toBeGreaterThan(1)
-      }
+      // Should have multiple errors
+      expect(result.error?.issues.length).toBeGreaterThan(1)
     })
 
     it('should accept valid complex pipe: action -> delay -> for-each -> action', () => {
@@ -986,12 +950,9 @@ describe('actionStepsSchema validation', () => {
 
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain(
-          'For-each action cannot be placed inside an If block',
-        )
-      }
+      expect(result.error?.issues[0].message).toContain(
+        'For-each action cannot be placed inside an If block',
+      )
     })
 
     it('should reject workflow: if-then -> for-each (immediate after)', () => {
@@ -1026,14 +987,12 @@ describe('actionStepsSchema validation', () => {
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(false)
 
-      if (!result.success) {
-        // Should have error about for-each after if-then
-        const hasForEachError = result.error.issues.some((err) =>
-          err.message.includes('For-each action cannot be placed inside'),
-        )
+      // Should have error about for-each after if-then
+      const hasForEachError = result.error?.issues.some((err) =>
+        err.message.includes('For-each action cannot be placed inside'),
+      )
 
-        expect(hasForEachError).toBe(true)
-      }
+      expect(hasForEachError).toBe(true)
     })
 
     it('should reject workflow: if-then -> action -> for-each (immediate after)', () => {
@@ -1075,14 +1034,12 @@ describe('actionStepsSchema validation', () => {
       const result = actionStepsSchema.safeParse(steps)
       expect(result.success).toBe(false)
 
-      if (!result.success) {
-        // Should have error about for-each after if-then
-        const hasForEachError = result.error.issues.some((err) =>
-          err.message.includes('For-each action cannot be placed inside'),
-        )
+      // Should have error about for-each after if-then
+      const hasForEachError = result.error?.issues.some((err) =>
+        err.message.includes('For-each action cannot be placed inside'),
+      )
 
-        expect(hasForEachError).toBe(true)
-      }
+      expect(hasForEachError).toBe(true)
     })
   })
 })

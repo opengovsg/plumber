@@ -176,15 +176,12 @@ describe('Create plumber folder', () => {
         return
       })
 
-    try {
-      await createPlumberFolder('local-dev', $)
-    } catch (error) {
-      if (!(error instanceof HttpError)) {
-        expect.unreachable()
-      }
+    const error = await createPlumberFolder('local-dev', $).catch(
+      (thrown) => thrown,
+    )
 
-      expect(error.response.data.error.code === 'transientFailure')
-    }
+    expect(error).toBeInstanceOf(HttpError)
+    expect(error.response.data.error.code).toBe('transientFailure')
   })
 
   it('errors out if folder ID is null after creating folder', async () => {
