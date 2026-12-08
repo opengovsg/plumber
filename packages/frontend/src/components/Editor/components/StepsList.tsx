@@ -36,8 +36,11 @@ export function StepsList({ isNested }: StepsListProps) {
   } = useContext(StepsToDisplayContext)
   const { flow, isDrawerOpen, isMobile, readOnly, isEmptyPipe } =
     useContext(EditorContext)
+  const hasNoActionSteps = actionStepsToDisplay.length === 0
+  // Older drafts with a blank action look the same in both arms, so they are
+  // not exposures.
   const isTriggerFirstPipe = useIsTriggerFirstPipe(
-    isEmptyPipe && !readOnly && !isNested,
+    isEmptyPipe && hasNoActionSteps && !readOnly && !isNested,
   )
   const { mrfSteps, mrfApprovalSteps, approvalBranches } =
     useContext(MrfContext)
@@ -119,7 +122,6 @@ export function StepsList({ isNested }: StepsListProps) {
         }
     : 0
 
-  const hasNoActionSteps = actionStepsToDisplay.length === 0
   const hasExactlyOneEmptyActionStep =
     actionStepsToDisplay.length === 1 && !actionStepsToDisplay[0].appKey
   // Kept for backwards compatibility with pipes created with an empty step.
