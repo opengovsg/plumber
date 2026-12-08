@@ -65,7 +65,12 @@ export function AddStepButton(props: AddStepButtonProps): JSX.Element {
               />
               <EmptyFlowStepHeader
                 isTrigger={false}
-                onModalOpen={handleProceed}
+                onModalOpen={() => {
+                  handleProceed()
+                  posthog.capture('flow_editor:add_step_clicked', {
+                    entry_point: 'empty_action',
+                  })
+                }}
               />
             </>
           )}
@@ -82,7 +87,9 @@ export function AddStepButton(props: AddStepButtonProps): JSX.Element {
             <IconButton
               onClick={() => {
                 handleProceed()
-                posthog.capture('flow_editor:add_step_clicked')
+                posthog.capture('flow_editor:add_step_clicked', {
+                  entry_point: 'main',
+                })
               }}
               aria-label="Add Step"
               isDisabled={isDisabled || showEmptyAction}

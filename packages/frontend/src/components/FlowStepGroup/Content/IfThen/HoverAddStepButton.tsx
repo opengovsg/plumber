@@ -1,5 +1,6 @@
 import { Divider, Flex, IconButton, useDisclosure } from '@chakra-ui/react'
 import { IStep } from '@plumber/types'
+import { usePostHog } from 'posthog-js/react'
 import { useContext, useState } from 'react'
 import { BiPlus } from 'react-icons/bi'
 
@@ -31,6 +32,7 @@ interface HoverAddStepButtonProps {
   // Opt-in: this button also serves for-each bodies, so where the new step
   // lands is the caller's to state, not the button's.
   anchorPlacement?: AnchorPlacement
+  entryPoint?: 'if_then_hover' | 'after_block'
 }
 
 export function HoverAddStepButton(
@@ -46,7 +48,9 @@ export function HoverAddStepButton(
     allowReorder,
     previousBlockId,
     anchorPlacement,
+    entryPoint = 'if_then_hover',
   } = props
+  const posthog = usePostHog()
   const { isOpen, onOpen, onClose } = useDisclosure()
   const [isHovered, setIsHovered] = useState(false)
 
@@ -78,7 +82,12 @@ export function HoverAddStepButton(
           <EmptyFlowStepHeader
             isNested={true}
             isTrigger={false}
-            onModalOpen={handleProceed}
+            onModalOpen={() => {
+              handleProceed()
+              posthog.capture('flow_editor:add_step_clicked', {
+                entry_point: 'empty_action',
+              })
+            }}
           />
         </Flex>
       ) : (
@@ -108,7 +117,12 @@ export function HoverAddStepButton(
             <IconButton
               {...styles.button}
               aria-label="Add Step"
-              onClick={handleProceed}
+              onClick={() => {
+                handleProceed()
+                posthog.capture('flow_editor:add_step_clicked', {
+                  entry_point: entryPoint,
+                })
+              }}
               isDisabled={isDisabled}
               icon={<BiPlus />}
             />
