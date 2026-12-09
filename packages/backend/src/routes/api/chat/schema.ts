@@ -166,6 +166,7 @@ const messagePartSchema = z.discriminatedUnion('type', [
     type: z.literal('data-pipeState'),
     data: z.object({
       pipeId: z.uuid(),
+      name: z.string().nullable().optional(),
       steps: z.array(
         z.object({
           id: z.uuid(),

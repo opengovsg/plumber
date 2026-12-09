@@ -22,8 +22,15 @@ import {
   extractTextContent,
   isSilentStreamPhase,
   transformMessages,
+  withViewedWorkflowContext,
 } from '@/pages/AiBuilder/helpers'
 import { getChatToastMessage } from '@/pages/AiBuilder/helpers/getChatToastMessage'
+import {
+  getWorkflowKey,
+  getWorkflowStatus,
+  mergeWorkflows,
+  type WorkflowOutput,
+} from '@/pages/AiBuilder/workflows'
 
 export type DynamicPickerData =
   | { question: string; stepId: string; key: string }
@@ -121,6 +128,7 @@ export type PipeStatePart = {
   type: 'data-pipeState'
   data: {
     pipeId: string
+    name?: string | null
     steps: PipeStateStep[]
   }
 }
@@ -149,6 +157,20 @@ export type StepUpdatePart = {
   }
 }
 
+type PipeState = PipeStatePart['data']
+
+// Every pipe the model needs real step IDs for after a refresh.
+function getResyncPipes(
+  // oxlint-disable-next-line typescript/no-explicit-any
+  output: any,
+  workflows: WorkflowOutput[] | undefined,
+): PipeState[] {
+  return mergeWorkflows(
+    workflows,
+    output?.pipeId && Array.isArray(output?.steps) ? [output] : [],
+  ).filter((w): w is PipeState => Boolean(w.pipeId && Array.isArray(w.steps)))
+}
+
 export interface UseChatStreamOptions {
   initialMessages?: Message[]
 }
@@ -158,12 +180,14 @@ export function useChatStream(options: UseChatStreamOptions) {
   const showSessionExpiredToast = useSessionExpiredToast()
   const navigate = useNavigate()
   const location = useLocation()
-  const { ddSessionId, output, chatId, refetchTestExecutionSteps } =
+  const { ddSessionId, output, workflows, chatId, refetchTestExecutionSteps } =
     useAiBuilderContext()
 
   // Use ref to always access the latest pipe output in prepareSendMessagesRequest
   const outputRef = useRef(output)
   outputRef.current = output
+  const workflowsRef = useRef(workflows)
+  workflowsRef.current = workflows
 
   // useChat captures onFinish on mount, so without a ref this would call a
   // stale refetch function tied to whatever query instance existed at mount.
@@ -237,23 +261,26 @@ export function useChatStream(options: UseChatStreamOptions) {
         const pipeContextMsgs: CustomUIMessage[] = []
         if (!hasSentPipeContextRef.current) {
           hasSentPipeContextRef.current = true
-          const currentSteps = outputRef.current?.pipeId
-            ? outputRef.current?.steps
-            : undefined
-          const configuredSteps = Array.isArray(currentSteps)
-            ? currentSteps.filter(
-                (s: { appKey?: string; key?: string }) => s.appKey && s.key,
-              )
-            : []
-          if (configuredSteps.length > 0) {
-            const stepIdMapping = configuredSteps
-              .map(
-                (
-                  s: { id: string; appKey: string; key: string; type: string },
-                  i: number,
-                ) => `${i + 1}. ${s.appKey}/${s.key} (${s.type}) — id: ${s.id}`,
-              )
-              .join('\n')
+          const pipes = getResyncPipes(outputRef.current, workflowsRef.current)
+            .map((pipe) => ({
+              ...pipe,
+              steps: pipe.steps.filter((s) => s.appKey && s.key),
+            }))
+            .filter((pipe) => pipe.steps.length > 0)
+          if (pipes.length > 0) {
+            const stepIdMapping = pipes
+              .map((pipe) => {
+                const lines = pipe.steps
+                  .map(
+                    (s, i) =>
+                      `${i + 1}. ${s.appKey}/${s.key} (${s.type}) — id: ${s.id}`,
+                  )
+                  .join('\n')
+                return pipes.length === 1
+                  ? lines
+                  : `Pipe ${pipe.pipeId}${pipe.name ? ` ("${pipe.name}")` : ''}:\n${lines}`
+              })
+              .join('\n\n')
             pipeContextMsgs.push({
               id: 'pipe-context-resync',
               role: 'assistant' as const,
@@ -267,11 +294,30 @@ export function useChatStream(options: UseChatStreamOptions) {
           }
         }
 
-        const allMessages = buildRequestMessages({
-          initialMessages: initialMessagesRef.current,
-          pipeContextMessages: pipeContextMsgs,
-          messages,
-        })
+        const viewedKey = outputRef.current
+          ? getWorkflowKey(outputRef.current)
+          : null
+        const viewedIndex = workflowsRef.current.findIndex(
+          (w) => getWorkflowKey(w) === viewedKey,
+        )
+        const allMessages = withViewedWorkflowContext(
+          buildRequestMessages({
+            initialMessages: initialMessagesRef.current,
+            pipeContextMessages: pipeContextMsgs,
+            messages,
+          }),
+          {
+            position: viewedIndex + 1,
+            total: workflowsRef.current.length,
+            name: outputRef.current?.name,
+            pipeId: outputRef.current?.pipeId,
+            unfinishedPositions: workflowsRef.current
+              .map((w, index) =>
+                getWorkflowStatus(w) === 'in-progress' ? index + 1 : null,
+              )
+              .filter((position): position is number => position !== null),
+          },
+        )
 
         const body = {
           messages: allMessages,
@@ -324,10 +370,24 @@ export function useChatStream(options: UseChatStreamOptions) {
 
       const lastMessage = messages[messages.length - 1]
 
-      // Phase 2b+: DB-backed pipe state from data-pipeState event
-      const pipeStatePart = lastMessage.parts.find(
+      // Phase 2b+: DB-backed pipe state from data-pipeState events. A turn
+      // emits one per pipe it touched, the most recently touched one last.
+      const pipeStateParts = lastMessage.parts.filter(
         (part): part is PipeStatePart => part.type === 'data-pipeState',
       )
+      const pipeStatePart = pipeStateParts[pipeStateParts.length - 1]
+      const proposalParts = lastMessage.parts.filter(
+        (part): part is IsChatReadyPart =>
+          part.type === 'data-isChatReady' &&
+          Boolean((part as IsChatReadyPart).data.flowSteps),
+      )
+      const workflows = mergeWorkflows(locationRef.current.state?.workflows, [
+        ...proposalParts.map((part) => ({
+          ...part.data.flowSteps,
+          mcpMode: true,
+        })),
+        ...pipeStateParts.map((part) => part.data),
+      ])
 
       // Phase 2a or old path: workflow proposal from data-isChatReady event
       const isChatReadyPart = lastMessage.parts.find(
@@ -392,13 +452,14 @@ export function useChatStream(options: UseChatStreamOptions) {
           // isChatReady: populate output from stream (steps or error), drawer opens
           // neither: preserve current output
           ...(pipeStatePart
-            ? { output: pipeStatePart.data }
+            ? { output: pipeStatePart.data, workflows }
             : isChatReady
               ? {
                   output: {
                     ...(flowSteps ?? { error }),
                     mcpMode: mcpMode ?? false,
                   },
+                  workflows,
                   ...(flowSteps?.name ? { flowName: flowSteps.name } : {}),
                 }
               : currentOutput
