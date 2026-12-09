@@ -65,6 +65,7 @@ vi.mock('@/helpers/stream', () => ({
 vi.mock('@/helpers/logger', () => ({
   default: {
     info: vi.fn(),
+    warn: vi.fn(),
     error: mocks.loggerError,
   },
 }))
