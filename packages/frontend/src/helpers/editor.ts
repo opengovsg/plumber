@@ -104,11 +104,10 @@ export const withDefaultParameters = (
 
   for (const substep of substeps ?? []) {
     for (const arg of substep.arguments ?? []) {
-      // IMPORTANT: a saved empty value is kept. Saving the form (e.g. Check
-      // step) would otherwise pin the current owner past an ownership transfer.
+      // Saved steps store an empty string, so this also fills blanks.
       if (arg.defaultsToFlowOwnerEmail) {
-        if (flowOwnerEmail && step.parameters[arg.key] === undefined) {
-          defaultParameters[arg.key] = flowOwnerEmail
+        if (flowOwnerEmail && !step.parameters[arg.key]) {
+          overrideParameters[arg.key] = flowOwnerEmail
         }
         continue
       }
