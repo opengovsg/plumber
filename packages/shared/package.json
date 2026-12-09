@@ -15,9 +15,10 @@
     "lint:fix": "oxlint . --fix",
     "format": "oxfmt --check .",
     "format:fix": "oxfmt --write .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {
+    "tsrs": "catalog:",
     "typescript": "catalog:"
   }
 }
