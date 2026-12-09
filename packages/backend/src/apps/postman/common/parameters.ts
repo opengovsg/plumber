@@ -59,6 +59,7 @@ export const transactionalEmailFields: IField[] = [
     key: 'subject',
     type: 'string' as const,
     required: true,
+    placeholder: 'Type the email subject',
     variables: true,
   },
   {
@@ -86,6 +87,7 @@ export const transactionalEmailFields: IField[] = [
     description:
       'Enter the email addresses of the main recipients, separated by commas.\nEach recipient will receive an individual email.',
     variables: true,
+    isEmailList: true,
   },
   {
     label: 'CC recipient email(s)',
@@ -97,13 +99,14 @@ export const transactionalEmailFields: IField[] = [
     tooltipText:
       'CC recipient status is not tracked. Blacklisted CC recipients will be ignored, but the email will still be sent to other recipients.',
     variables: true,
+    isEmailList: true,
   },
   {
     label: 'Sender name',
     key: 'senderName',
     type: 'string' as const,
     required: true,
-    description: 'For e.g., HR department.',
+    placeholder: 'For example, HR team',
     variables: true,
   },
   {
@@ -116,6 +119,8 @@ export const transactionalEmailFields: IField[] = [
     description: 'Only one email address is allowed.',
     variables: true,
     defaultsToUserEmail: true,
+    isSingleEmail: true,
+    hidesVariablePanel: true,
     placeholder: 'Type an email address',
   },
   {
