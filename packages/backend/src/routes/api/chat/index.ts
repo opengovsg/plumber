@@ -510,11 +510,10 @@ router.post(
   forwardAsyncErrors(async (req: Request, res: Response) => {
     const validationResult = chatRequestSchema.safeParse(req.body)
     if (!validationResult.success) {
+      // Issue paths can hold request-supplied record keys, so log only the codes.
       logger.warn('Invalid chat request body', {
-        issues: validationResult.error.issues.map(({ path, message }) => ({
-          path,
-          message,
-        })),
+        issueCount: validationResult.error.issues.length,
+        issueCodes: validationResult.error.issues.map(({ code }) => code),
       })
       throw new UserFacingError('Invalid request body')
     }
