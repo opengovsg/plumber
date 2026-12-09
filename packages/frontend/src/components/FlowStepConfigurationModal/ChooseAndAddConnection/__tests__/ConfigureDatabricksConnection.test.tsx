@@ -15,8 +15,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/contexts/Editor', async () => {
   const { createContext } = await import('react')
+
   return { EditorContext: createContext({ flowId: 'flow-1' }) }
 })
+
 vi.mock('@apollo/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@apollo/client')>()),
   useQuery: () => ({
@@ -31,11 +33,14 @@ vi.mock('@apollo/client', async (importOriginal) => ({
     },
   }),
 }))
+
 vi.mock('../ConnectionHeader', () => ({ default: () => null }))
+
 vi.mock('@opengovsg/design-system-react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@opengovsg/design-system-react')>()),
   ModalCloseButton: () => null,
 }))
+
 vi.mock('../../hooks/useConnectionRegistration', () => ({
   useConnectionVerification: () => ({
     testResult: undefined,
@@ -70,6 +75,7 @@ const renderWith = (selectedConnectionId: string) => {
   const context = {
     modalState: { selectedConnectionId },
   } as unknown as ContextType<typeof FlowStepConfigurationContext>
+
   act(() => {
     root.render(
       <ThemeProvider>

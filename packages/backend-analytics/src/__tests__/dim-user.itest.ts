@@ -21,9 +21,11 @@ const readPages = async (
   pages: AsyncIterable<DimUserRow[]>,
 ): Promise<DimUserRow[][]> => {
   const result: DimUserRow[][] = []
+
   for await (const page of pages) {
     result.push(page)
   }
+
   return result
 }
 
@@ -77,6 +79,7 @@ describe('dim_user against the migrated schema', () => {
     const rows = (
       await readPages(fetchDimUserPages(db, null, loadAgencyMapping()))
     ).flat()
+
     const byId = new Map(rows.map((row) => [row.user_id, row]))
 
     expect(Object.keys(rows[0]).sort()).toStrictEqual(

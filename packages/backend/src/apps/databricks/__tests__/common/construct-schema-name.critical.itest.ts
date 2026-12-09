@@ -37,9 +37,11 @@ vi.mock('../../auth/token-persistence', () => ({
 
 const createUser = async (): Promise<{ user: User; schemaName: string }> => {
   const suffix = randomBytes(6).toString('hex')
+
   const user = await User.query().insertAndFetch({
     email: `Owner.${suffix}@Plumber.gov.sg`,
   })
+
   return { user, schemaName: `owner_${suffix}_plumber_gov_sg` }
 }
 

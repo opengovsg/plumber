@@ -10,14 +10,18 @@ export const pageAfter = async function* pageAfter<Row, Key>(
   pageSize: number,
 ): AsyncGenerator<Row[]> {
   let after = first
+
   for (;;) {
     const page = await fetchPage(after, pageSize)
+
     if (page.length > 0) {
       yield page
     }
+
     if (page.length < pageSize) {
       return
     }
+
     after = keyOf(page[page.length - 1])
   }
 }

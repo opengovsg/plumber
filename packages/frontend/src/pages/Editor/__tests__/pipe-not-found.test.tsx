@@ -20,6 +20,7 @@ import {
 vi.mock('@/components/NewsDrawer/LottieWebAnimation', () => ({
   default: () => null,
 }))
+
 vi.mock('streamdown', () => ({ Streamdown: () => null }))
 
 const FLOW_ID = '00000000-0000-0000-0000-000000000000'

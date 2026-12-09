@@ -193,11 +193,13 @@ const action: IRawAction = {
               acc.add[columnId] = cellValue
               break
             }
+
             case 'subtract': {
               assertNumber(cellValue)
               acc.subtract[columnId] = cellValue
               break
             }
+
             // we default to set, since old operators will be undefined
             default: {
               acc.set[columnId] = cellValue

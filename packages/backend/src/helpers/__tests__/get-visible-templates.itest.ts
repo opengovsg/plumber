@@ -20,11 +20,13 @@ describe('getVisibleTemplates', () => {
       description: '',
       userId: owner.id,
     })
+
     const invalid = await Template.query().insertAndFetch({
       name: 'Invalid template',
       description: '',
       userId: owner.id,
     })
+
     await invalid.$relatedQuery('templateSteps').insert({
       data: { position: 0 },
     })

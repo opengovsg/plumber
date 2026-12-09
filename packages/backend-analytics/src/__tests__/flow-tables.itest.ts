@@ -28,9 +28,11 @@ const readPages = async <Row>(
   pages: AsyncIterable<Row[]>,
 ): Promise<Row[][]> => {
   const result: Row[][] = []
+
   for await (const page of pages) {
     result.push(page)
   }
+
   return result
 }
 
@@ -293,6 +295,7 @@ describe('pipe tables against the migrated schema', () => {
     const changed = await readPages(
       fetchFlowAiSuggestionPages(db, sgtDayWindow('2026-11-11')),
     )
+
     const unchanged = await readPages(
       fetchFlowAiSuggestionPages(db, sgtDayWindow('2026-11-10')),
     )

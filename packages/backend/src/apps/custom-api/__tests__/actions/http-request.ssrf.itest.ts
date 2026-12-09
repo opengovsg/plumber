@@ -59,6 +59,7 @@ describe('custom-api http request SSRF', () => {
     url: string
   }): Promise<ExecutionStep> => {
     const user = await User.query().findOne({ email: 'tester@open.gov.sg' })
+
     const flow = await Flow.query().insertGraphAndFetch({
       userId: user!.id,
       name: 'ssrf-flow',
@@ -80,12 +81,14 @@ describe('custom-api http request SSRF', () => {
         },
       ],
     })
+
     const [trigger, action] = flow.steps
 
     const execution = await Execution.query().insertAndFetch({
       flowId: flow.id,
       testRun: false,
     })
+
     await ExecutionStep.query().insert({
       executionId: execution.id,
       stepId: trigger.id,
@@ -98,6 +101,7 @@ describe('custom-api http request SSRF', () => {
       stepId: action.id,
       executionId: execution.id,
     })
+
     return executionStep
   }
 
@@ -129,6 +133,7 @@ describe('custom-api http request SSRF', () => {
 
   it('blocks IPv6 loopback literal substituted from trigger data', async () => {
     const user = await User.query().findOne({ email: 'tester@open.gov.sg' })
+
     const flow = await Flow.query().insertGraphAndFetch({
       userId: user!.id,
       name: 'ssrf-flow-variable',
@@ -142,7 +147,9 @@ describe('custom-api http request SSRF', () => {
         },
       ],
     })
+
     const [trigger] = flow.steps
+
     const action = await flow.$relatedQuery('steps').insertAndFetch({
       appKey: 'custom-api',
       key: 'httpRequest',
@@ -156,10 +163,12 @@ describe('custom-api http request SSRF', () => {
         data: '',
       },
     })
+
     const execution = await Execution.query().insertAndFetch({
       flowId: flow.id,
       testRun: false,
     })
+
     await ExecutionStep.query().insert({
       executionId: execution.id,
       stepId: trigger.id,

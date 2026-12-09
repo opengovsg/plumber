@@ -21,9 +21,12 @@ export const createProgress = (label) => {
       const rate = done / Math.max(elapsed, 0.001)
       const eta = rate > 0 ? Math.round((total - done) / rate) : 0
       const pct = total ? Math.floor((done / total) * 100) : 100
+
       const etaText =
         eta >= 60 ? `${Math.floor(eta / 60)}m ${eta % 60}s` : `${eta}s`
+
       const line = `${label}: ${done}/${total} (${pct}%) · ${rate.toFixed(1)}/s · ETA ${etaText}`
+
       if (isTTY) {
         process.stdout.write(`\r${line}${ANSI.clearToLineEnd}`)
       } else if (

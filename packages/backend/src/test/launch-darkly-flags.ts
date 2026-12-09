@@ -26,5 +26,6 @@ export const resetLdFlags = async () => {
       version: 0,
     })
   }
+
   flagKeysSet.clear()
 }

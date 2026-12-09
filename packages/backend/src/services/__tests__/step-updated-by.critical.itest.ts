@@ -55,6 +55,7 @@ describe('steps.updated_by', () => {
     (await Step.query().where('flow_id', flowId)).map((s) => s.updatedBy)
 
   const triggerStep = { appKey: 'formsg', key: 'newSubmission' }
+
   const emailStep = {
     appKey: 'postman',
     key: 'sendTransactionalEmail',

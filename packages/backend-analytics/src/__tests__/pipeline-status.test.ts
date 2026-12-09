@@ -156,6 +156,7 @@ describe('pipeline status files', () => {
     const outdated = '2026-10-15'
     const output = `bronze/execution_backfill/day=${outdated}.parquet`
     await sink(output, Buffer.from('parquet'))
+
     for (let d = '2026-10-10'; d <= '2026-11-30'; d = addSgtDays(d, 1)) {
       const outputs = d === outdated ? [output] : []
       await sink(
@@ -163,6 +164,7 @@ describe('pipeline status files', () => {
         Buffer.from(JSON.stringify({ outputs })),
       )
     }
+
     const later = new Date(Date.now() + 60_000)
     await utimes(path.join(dir, output), later, later)
 
@@ -231,12 +233,14 @@ describe('pipeline status files', () => {
     const file = await readFile(
       path.join(dir, 'silver/pipeline_status/current.parquet'),
     )
+
     const rows = await parquetReadObjects({
       file: file.buffer.slice(
         file.byteOffset,
         file.byteOffset + file.byteLength,
       ) as ArrayBuffer,
     })
+
     expect(rows).toContainEqual(
       expect.objectContaining({
         table_name: 'execution_daily',

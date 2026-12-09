@@ -25,6 +25,7 @@ vi.mock('axios', async (importOriginal) => {
           headers: new actualAxios.AxiosHeaders(),
           config: requestConfig,
         }
+
         if (requestConfig.url?.startsWith('/fail')) {
           throw new actualAxios.AxiosError(
             'Request failed',

@@ -72,6 +72,7 @@ describe('verify table view password lockout', () => {
       viewOnlyKey,
       clientIp: '10.1.0.2',
     })
+
     const spellings = [
       table.id,
       table.id.toUpperCase(),
@@ -110,6 +111,7 @@ describe('verify table view password lockout', () => {
       viewOnlyKey,
       clientIp: '10.1.0.3',
     })
+
     const bracedId = `{${table.id}}`
 
     for (let i = 0; i < MAX_FAILED_ATTEMPTS - 1; i++) {

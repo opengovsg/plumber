@@ -91,6 +91,7 @@ describe('appConfig.launchDarklyOffline', () => {
     vi.stubEnv('LAUNCH_DARKLY_OFFLINE', offline)
     vi.resetModules()
     const { default: appConfig } = await import('@/config/app')
+
     return appConfig.launchDarklyOffline
   }
 

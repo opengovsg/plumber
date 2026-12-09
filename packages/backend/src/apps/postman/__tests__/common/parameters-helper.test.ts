@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/helpers/s3', async () => {
   const actual =
     await vi.importActual<typeof import('@/helpers/s3')>('@/helpers/s3')
+
   return {
     ...actual,
     headObjectFromS3Id: mocks.headObjectFromS3Id,
@@ -47,9 +48,11 @@ describe('filterAttachments', () => {
     mocks.headObjectFromS3Id.mockReset()
     mocks.headObjectFromS3Id.mockImplementation(async (id: string) => {
       const obj = objects[id]
+
       if (!obj) {
         throw new Error(`S3 metadata mismatch for ${id}`)
       }
+
       return obj
     })
   })
@@ -83,6 +86,7 @@ describe('filterAttachments', () => {
 
     expect(result.limitExceeded).toBe('totalSize')
     expect(result.attachmentFiles).toStrictEqual([])
+
     for (const obj of Object.values(objects)) {
       expect(obj.read).not.toHaveBeenCalled()
     }
@@ -119,6 +123,7 @@ describe('filterAttachments', () => {
 
     expect(result.limitExceeded).toBe('attachmentCount')
     expect(result.invalidAttachments).toStrictEqual(['c.exe'])
+
     for (const obj of Object.values(objects)) {
       expect(obj.read).not.toHaveBeenCalled()
     }

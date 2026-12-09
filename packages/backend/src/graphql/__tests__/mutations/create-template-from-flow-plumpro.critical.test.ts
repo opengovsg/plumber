@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   getLdFlagValue: vi.fn(),
   withAccessibleFlows: vi.fn(),
 }))
+
 vi.mock('@/helpers/launch-darkly', () => ({
   getLdFlagValue: mocks.getLdFlagValue,
 }))

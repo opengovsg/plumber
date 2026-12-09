@@ -23,6 +23,7 @@ describe('template step topology', () => {
       approval: { branch: 'reject' as const, stepId: 'mrf' },
       adminOverride: { tileScanLimit: 100 },
     }
+
     const exported = remapTemplateStepConfig(config, oldToPlaceholder)
     expect(exported).toStrictEqual({
       ...config,
@@ -43,6 +44,7 @@ describe('template step topology', () => {
       { endStepId: 'block' },
       oldToPlaceholder,
     )
+
     expect(remapTemplateStepConfig(exported, placeholderToNew)).toStrictEqual({
       endStepId: 'new-block',
     })

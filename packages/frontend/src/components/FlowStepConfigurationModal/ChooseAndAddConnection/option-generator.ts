@@ -19,6 +19,7 @@ export const optionGenerator = (
 ): ConnectionDropdownOption => {
   const screenName = connection?.formattedData?.screenName as string
   const description = connection?.description as string
+
   if (appKey === 'formsg') {
     // old form connections will have env as undefined and be treated as prod
     const env = (connection?.formattedData?.env as string) ?? 'prod'
@@ -26,6 +27,7 @@ export const optionGenerator = (
     // parse the screenName to get the env, formId, and formTitle
     const [envWithFormId, formTitle] = screenName.split(' - ')
     let formId = envWithFormId
+
     // only if the env is not prod, we need to parse the env from the screenName
     if (env !== 'prod') {
       const endIndex = envWithFormId.indexOf(']')
@@ -41,6 +43,7 @@ export const optionGenerator = (
   }
 
   const name = screenName ?? 'Unnamed'
+
   const label =
     appKey === DATABRICKS_APP_KEY && databricksGeneration(connection) !== 'new'
       ? `[DEPRECATED] ${name}`

@@ -17,6 +17,7 @@ describe('ExecutionStep.getLatestFailedStep', () => {
       id: randomUUID(),
       email: 'test@example.com',
     })
+
     const flowId = randomUUID()
     await Flow.query().insert({ id: flowId, name: 'flow', userId: user.id })
     stepId = randomUUID()
@@ -49,16 +50,19 @@ describe('ExecutionStep.getLatestFailedStep', () => {
       errorDetails: kind ? { kind } : null,
     })
     await ExecutionStep.query().findById(id).patch({ createdAt })
+
     return id
   }
 
   it('returns the most recent failed step', async () => {
     await insertStep('failure', '2026-10-20T00:00:00.000Z', 'config')
+
     const latestId = await insertStep(
       'failure',
       '2026-10-20T00:01:00.000Z',
       'third-party',
     )
+
     await insertStep('success', '2026-10-20T00:02:00.000Z')
 
     const step = await ExecutionStep.getLatestFailedStep(executionId)

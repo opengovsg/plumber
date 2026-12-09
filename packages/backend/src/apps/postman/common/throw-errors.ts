@@ -47,12 +47,15 @@ export const getPostmanErrorStatus = (
         return 'ERROR'
       }
     }
+
     case 'rate_limit': {
       return 'RATE-LIMITED'
     }
+
     case 'attachment_limit': {
       return 'ATTACHMENT-SIZE-EXCEEDED'
     }
+
     default: {
       if (
         error.response?.status !== undefined &&

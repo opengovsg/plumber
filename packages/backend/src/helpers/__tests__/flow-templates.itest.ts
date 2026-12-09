@@ -50,17 +50,23 @@ describe(createFlowFromTemplate, () => {
         .findById(flow.config!.templateConfig!.tileId!)
         .withGraphFetched('columns')
         .throwIfNotFound()
+
       const columnIds = table.columns.map((column) => column.id)
+
       const tileSteps = await flow
         .$relatedQuery('steps')
         .where({ app_key: 'tiles' })
+
       expect(tileSteps.length).toBeGreaterThan(0)
+
       for (const step of tileSteps) {
         expect(step.parameters.tableId).toBe(table.id)
+
         const rows = [
           ...((step.parameters.filters as { columnId: string }[]) ?? []),
           ...((step.parameters.rowData as { columnId: string }[]) ?? []),
         ]
+
         for (const { columnId } of rows) {
           expect(columnIds).toContain(columnId)
         }

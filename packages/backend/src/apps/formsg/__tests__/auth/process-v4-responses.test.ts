@@ -1425,6 +1425,7 @@ describe(processResponsesV4, () => {
           workflow_type: 'static' as const,
         },
       ]
+
       mocks.fetchFormSchema.mockResolvedValueOnce({
         form: {
           responseMode: 'multirespondent',

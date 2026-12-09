@@ -104,6 +104,7 @@ describe('updateStep mutation', () => {
         parameters: { testParam: 'value' },
       },
     ])) as unknown as Step[]
+
     step = action
   })
 
@@ -418,6 +419,7 @@ describe('updateStep mutation', () => {
         userId: owner.id,
         databaseType: 'pg',
       })
+
       observeFlowConnections()
 
       await run({
@@ -440,6 +442,7 @@ describe('updateStep mutation', () => {
       const tileRoles = await TableCollaborator.query()
         .where({ table_id: table.id })
         .whereIn('user_id', [editor.id, viewer.id])
+
       expect(
         Object.fromEntries(tileRoles.map(({ userId, role }) => [userId, role])),
       ).toStrictEqual({ [editor.id]: 'editor', [viewer.id]: 'viewer' })

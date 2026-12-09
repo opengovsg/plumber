@@ -69,16 +69,19 @@ describe('dynamic data action entries', () => {
     const owner = await createUser()
     viewer = await createUser()
     editor = await createUser()
+
     const connection = await Connection.query().insertAndFetch({
       key: 'databricks',
       userId: owner.id,
       formattedData: { screenName: constructSchemaNameFromEmail(owner.email) },
       verified: true,
     })
+
     const flow = await Flow.query().insertAndFetch({
       name: 'Databricks flow',
       userId: owner.id,
     })
+
     await Step.query().insert({
       flowId: flow.id,
       type: 'trigger',
@@ -86,6 +89,7 @@ describe('dynamic data action entries', () => {
       parameters: {},
       status: 'incomplete',
     })
+
     const step = await Step.query().insertAndFetch({
       flowId: flow.id,
       type: 'action',
@@ -96,6 +100,7 @@ describe('dynamic data action entries', () => {
       parameters: {},
       status: 'incomplete',
     })
+
     stepId = step.id
     await FlowCollaborator.query().insert([
       {

@@ -19,12 +19,14 @@ const hooks = git('ls-tree', '-z', 'refs/remotes/origin/develop-v2:.githooks')
   .filter(Boolean)
   .map((entry) => {
     const [meta, name] = entry.split('\t')
+
     return { type: meta.split(' ')[1], sha: meta.split(' ')[2], name }
   })
   .filter((entry) => entry.type === 'blob')
 
 // Building a complete copy first keeps the previous hooks live if anything fails.
 const staging = mkdtempSync(path.join(commonDir, 'plumber-hooks-'))
+
 try {
   for (const { sha, name } of hooks) {
     writeFileSync(
@@ -33,16 +35,19 @@ try {
       { mode: 0o755 },
     )
   }
+
   rmSync(target, { recursive: true, force: true })
   renameSync(staging, target)
 } catch (error) {
   rmSync(staging, { recursive: true, force: true })
   throw error
 }
+
 // An absolute local path overrides any global core.hooksPath that would hide these hooks.
 git('config', '--local', 'core.hooksPath', target)
 
 console.log(`Installed git hooks to ${target}.`)
+
 console.log(
   'Run `git fetch`, then re-run `pnpm run setup:git`, whenever develop-v2 changes .githooks.',
 )

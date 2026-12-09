@@ -18,6 +18,7 @@ export const PROJECT_CREDENTIAL_ENV = {
     secretKey: 'PAIR_ROME_PAIR_ACTION_SECRET_KEY',
   },
 }
+
 export const PROJECTS = Object.keys(PROJECT_CREDENTIAL_ENV)
 export const ENVIRONMENTS = ['prod', 'staging', 'uat']
 export const FORMATS = ['json', 'csv']
@@ -53,6 +54,7 @@ export const VALUE_FLAGS = [
   'include',
   'concurrency',
 ]
+
 export const BOOLEAN_FLAGS = ['yes']
 
 export const EXTRA_FIELDS = [
@@ -63,8 +65,10 @@ export const EXTRA_FIELDS = [
   'observations',
   'scores',
 ]
+
 // These need one extra request per session. Everything else comes from the last-trace lookup.
 export const SLOW_FIELDS = ['observations', 'scores']
+
 // Copied from the trace as is, under the same name.
 export const PASSTHROUGH_FIELDS = ['metadata', 'observations', 'scores']
 
@@ -87,16 +91,20 @@ export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 export const CLIENT_TIMEOUT_MS = 60_000
 export const REQUEST_OPTIONS = { maxRetries: 4, timeoutInSeconds: 60 }
+
 // Langfuse caps list endpoints at 100 items per page.
 export const PAGE_SIZE = 100
 export const MIN_PAGE_SIZE = 10
 export const INITIAL_WINDOW_MS = 3_600_000
 export const MIN_WINDOW_MS = 60_000
+
 // Rome times out on large queries, so keep windows small.
 export const TARGET_SESSIONS_PER_WINDOW = 100
 export const OUTAGE_RETRY_DELAYS_MS = [10_000, 30_000, 60_000]
+
 // Langfuse launched in 2023, so "All time" starts here.
 export const ALL_TIME_START = new Date('2023-01-01T00:00:00Z')
+
 // A slow early item must not let workers race ahead and buffer every later result in memory.
 export const MAX_AHEAD_PER_WORKER = 4
 

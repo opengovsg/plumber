@@ -20,6 +20,7 @@ const STEP = {
   appKey: 'postman',
   key: 'sendTransactionalEmail',
 } as IStep
+
 const FLOW_ID = '11111111-1111-4111-8111-111111111111'
 const FLOW = { id: FLOW_ID, role: 'owner', steps: [STEP] } as IFlow
 
@@ -29,6 +30,7 @@ const OpenStepDrawer = () => {
     setCurrentStepId(STEP.id)
     onDrawerOpen()
   }, [setCurrentStepId, onDrawerOpen])
+
   return null
 }
 
@@ -39,6 +41,7 @@ const eventProperties = () => {
       event: 'click',
       properties: { $pathname: `/editor/${FLOW_ID}` },
     })?.properties ?? {}
+
   return rest
 }
 

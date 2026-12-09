@@ -38,6 +38,7 @@ const stubNewEnv = (overrides: Partial<Record<string, string>> = {}) => {
     DATABRICKS_NEW_CLIENT_SECRET: CREATED.clientSecret,
     ...overrides,
   }
+
   for (const [key, value] of Object.entries(values)) {
     vi.stubEnv(key, value)
   }
@@ -46,6 +47,7 @@ const stubNewEnv = (overrides: Partial<Record<string, string>> = {}) => {
 const loadResolver = async () => {
   vi.resetModules()
   const loaded = await import('../../auth/resolve-credentials')
+
   return loaded.resolveDatabricksCredentials
 }
 

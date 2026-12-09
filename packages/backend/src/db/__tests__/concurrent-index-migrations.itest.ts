@@ -23,6 +23,7 @@ const getIndex = async (
      WHERE c.relname = ?`,
     [indexName],
   )
+
   return rows[0]
 }
 
@@ -32,10 +33,12 @@ const failConcurrentIndexBuild = async (
   createIndexSql: string,
 ): Promise<void> => {
   const blocker = knex(config as Knex.Config)
+
   const builder = knex({
     ...(config as Knex.Config),
     pool: { min: 1, max: 1 },
   })
+
   try {
     const trx = await blocker.transaction()
     await trx.raw(`LOCK TABLE ${table} IN ROW EXCLUSIVE MODE`)

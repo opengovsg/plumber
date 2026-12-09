@@ -24,11 +24,15 @@ export const newConnectionCredentials = async (userEmail: string) => {
   if (!(await getLdFlagValue(NEW_CONNECTION_FLAG, userEmail, false))) {
     return null
   }
+
   const parsed = databricksConfigSchema.safeParse(readNewDatabricksConfig())
+
   if (!parsed.success) {
     logger.error('Databricks new credentials are missing')
+
     return null
   }
+
   return parsed.data
 }
 
@@ -65,11 +69,13 @@ export const ensureDatabricksConnection = async (
   // LaunchDarkly init can wait without a timeout. That wait must not hold a pooled connection.
   const newCredentials = await newConnectionCredentials(user.email)
   const gateOn = newCredentials !== null
+
   // Two getApp calls can both see zero new rows and both insert one.
   return Connection.transaction(async (trx) => {
     await trx.raw('select pg_advisory_xact_lock(hashtext(?))', [
       `databricks:${user.id}`,
     ])
+
     const rows = await user
       .$relatedQuery('connections', trx)
       .where({ key: APP_KEY })
@@ -83,6 +89,7 @@ export const ensureDatabricksConnection = async (
           trx,
         )
       }
+
       return gateOn
     }
 
@@ -93,6 +100,7 @@ export const ensureDatabricksConnection = async (
     if (ensureDatabricksNew || rows.length === 0) {
       await insertDatabricksConnection(user, 'new', newCredentials, trx)
     }
+
     return gateOn
   })
 }

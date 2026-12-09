@@ -16,6 +16,7 @@ export const validateFileSharedWithFlow = async (
   fileId: string,
 ): Promise<void> => {
   const flowId = $.flow?.id
+
   if (!flowId) {
     throw new StepError({
       name: 'Step is missing its pipe',
@@ -26,6 +27,7 @@ export const validateFileSharedWithFlow = async (
   }
 
   const connectionId = $.auth?.connectionId
+
   if (!connectionId) {
     throw new StepError({
       name: 'M365 connection is missing',
@@ -39,9 +41,11 @@ export const validateFileSharedWithFlow = async (
     connectionId,
     parameterKey: 'fileId',
   })
+
   if (sharedFileIds?.includes(fileId) === true) {
     return
   }
+
   if (sharedFileIds === null && !(await Flow.hasCollaborators({ flowId }))) {
     return
   }

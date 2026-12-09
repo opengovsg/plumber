@@ -19,10 +19,13 @@ export const assertStepTileAccess = async ({
   if (appKey !== 'tiles' || !parameters?.tableId) {
     return
   }
+
   const tableId = z.string().uuid().safeParse(parameters.tableId)
+
   if (!tableId.success) {
     throw new BadUserInputError('Invalid Tile')
   }
+
   await TableCollaborator.hasAccess(
     userId,
     tableId.data,

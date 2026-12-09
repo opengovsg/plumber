@@ -15,6 +15,7 @@ vi.mock('crypto', async (importOriginal) => {
   const actual = await importOriginal<typeof import('crypto')>()
   mocks.actualScrypt = actual.scrypt
   mocks.scrypt.mockImplementation(actual.scrypt)
+
   return { ...actual, scrypt: mocks.scrypt }
 })
 
@@ -38,6 +39,7 @@ describe('hashWithScrypt', () => {
         pending.push(cb)
       },
     )
+
     const calls = Array.from({ length: 5 }, () =>
       hashWithScrypt('ABC234', 'user@agency.gov.sg', 64),
     )
@@ -56,6 +58,7 @@ describe('hashWithScrypt', () => {
         pending.shift()?.(null, Buffer.alloc(64))
         await nextTick()
       }
+
       await Promise.allSettled(calls)
       mocks.scrypt.mockImplementation(mocks.actualScrypt)
     }
@@ -70,13 +73,16 @@ describe('hashWithScrypt', () => {
         pending.push(cb)
       },
     )
+
     const calls = Array.from({ length: 2 + MAX_QUEUED_HASHES }, () =>
       hashWithScrypt('ABC234', 'user@agency.gov.sg', 64),
     )
+
     const overflow = hashWithScrypt('ABC234', 'user@agency.gov.sg', 64)
     const settled = Promise.allSettled([...calls, overflow])
 
     let results: PromiseSettledResult<Buffer>[]
+
     try {
       // Drains every submitted call, so a cap that admits the overflow fails an
       // assertion below instead of timing out.
@@ -84,6 +90,7 @@ describe('hashWithScrypt', () => {
         await nextTick()
         pending.shift()?.(null, Buffer.alloc(64))
       }
+
       results = await settled
     } finally {
       mocks.scrypt.mockImplementation(mocks.actualScrypt)

@@ -12,12 +12,14 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../logger', () => ({ default: mocks.logger }))
+
 vi.mock('../ses-email-helper', () => ({
   isSesEnabledForRecipient: vi.fn(async () => false),
   sendEmailViaSes: vi.fn(),
 }))
 
 const OTP = 'ABC123'
+
 const EMAIL = {
   subject: 'Your sign-in code',
   body: `<p>Your OTP is ${OTP}</p>`,
@@ -35,6 +37,7 @@ const makePostmanError = (
     // axios replaces `data` with the serialised body before sending.
     data: JSON.stringify(EMAIL),
   } as InternalAxiosRequestConfig
+
   return new AxiosError(
     'Request failed',
     code,

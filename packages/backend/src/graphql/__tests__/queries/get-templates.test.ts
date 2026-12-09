@@ -12,6 +12,7 @@ vi.mock('@/helpers/get-visible-templates', () => ({
 describe('getTemplates', () => {
   it('returns the visible templates for an admin request without a user', async () => {
     vi.mocked(getVisibleTemplates).mockResolvedValue(TEMPLATES)
+
     const context = {
       currentUser: null,
       isAdminOperation: true,
