@@ -3,6 +3,8 @@ import type { AddressInfo } from 'node:net'
 import express from 'express'
 import { describe, expect, it, vi } from 'vitest'
 
+import { UserFacingError } from '@/errors/user-facing-error'
+
 import { AI_CHAT_TOO_LONG_MESSAGE } from '../ai/get-ai-chat-error-message'
 import errorHandler from '../error-handler'
 
@@ -12,6 +14,9 @@ async function post(path: string, body: string) {
   const app = express()
   app.use(express.json({ limit: '20b' }))
   app.post('/api/chat', (_req, res) => res.json({ ok: true }))
+  app.post('/user-facing', () => {
+    throw new UserFacingError('Pipe not found', { status: 404 })
+  })
   app.post('/throws', (_req, res) => {
     // Mimics a static file whose read fails after Express set its length.
     res.setHeader('Content-Length', '100')
@@ -38,6 +43,13 @@ describe('errorHandler', () => {
 
     expect(res.status).toBe(413)
     expect(JSON.parse(res.text)).toEqual({ error: AI_CHAT_TOO_LONG_MESSAGE })
+  })
+
+  it('answers a UserFacingError as JSON with its status', async () => {
+    const res = await post('/user-facing', '{}')
+
+    expect(res.status).toBe(404)
+    expect(JSON.parse(res.text)).toEqual({ error: 'Pipe not found' })
   })
 
   it('keeps the 400 status for malformed JSON', async () => {

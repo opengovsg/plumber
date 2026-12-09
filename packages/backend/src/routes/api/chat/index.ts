@@ -21,6 +21,7 @@ import type { z } from 'zod'
 import appConfig from '@/config/app'
 import { GITBOOK_MCP_SERVER } from '@/config/flags'
 import { BadUserInputError } from '@/errors/graphql-errors'
+import { UserFacingError } from '@/errors/user-facing-error'
 import { buildSupportFormUrl } from '@/helpers/ai/build-support-form-url'
 import {
   closeQuietly,
@@ -478,14 +479,14 @@ const handleChatStream = observe(
 
       const errorMessage = getAiChatErrorMessage(error)
 
-      // If headers haven't been sent yet, send error response
-      if (!res.headersSent) {
-        res.status(500).json({
-          error: errorMessage || AI_CHAT_GENERIC_ERROR_MESSAGE,
-        })
-      } else {
+      // Once streaming started, only ending the stream keeps the client's partial reply.
+      if (res.headersSent) {
         res.end()
+        return
       }
+      throw new UserFacingError(errorMessage || AI_CHAT_GENERIC_ERROR_MESSAGE, {
+        status: 500,
+      })
     }
   },
   {
@@ -509,11 +510,13 @@ router.post(
   forwardAsyncErrors(async (req: Request, res: Response) => {
     const validationResult = chatRequestSchema.safeParse(req.body)
     if (!validationResult.success) {
-      res.status(400).json({
-        error: 'Invalid request body',
-        details: validationResult.error.issues,
+      logger.warn('Invalid chat request body', {
+        issues: validationResult.error.issues.map(({ path, message }) => ({
+          path,
+          message,
+        })),
       })
-      return
+      throw new UserFacingError('Invalid request body')
     }
 
     return handleChatStream(req, res, validationResult.data)
