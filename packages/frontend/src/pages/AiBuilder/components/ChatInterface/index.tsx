@@ -24,8 +24,8 @@ import {
 import { createNewChatDraft } from '@/pages/AiBuilder/new-chat'
 
 import ComposerTools from '../ComposerTools'
-import IdeaCards, { type PickerKind } from '../IdeaCards'
-import StartCards, { GET_START_PIPES, type PipeNode } from '../StartCards'
+import { GET_START_PIPES, type PipeNode } from '../pickerData'
+import { type PickerKind } from '../PickerPanel'
 import VisualCards from '../VisualCards'
 import ComposerDisclaimer from './ComposerDisclaimer'
 import MessageLimitBanner from './MessageLimitBanner'
@@ -141,12 +141,6 @@ export default function ChatInterface(props: ChatInterfaceProps) {
   } = useAiBuilderContext()
 
   const hasMessages = messages.length > 0 || isStreaming
-  // The illustrated cards are the default. `?start=ideas` shows the idea cards
-  // and `?start=list` shows the earlier pipe list and form card.
-  const startParam = new URLSearchParams(location.search).get('start')
-  const startVariant =
-    startParam === 'list' ? 'list' : startParam === 'ideas' ? 'ideas' : 'visual'
-  const isListStart = startVariant === 'list'
   const [openPicker, setOpenPicker] = useState<PickerKind | null>(null)
   const [isComposerFocused, setIsComposerFocused] = useState(false)
   const prefersReducedMotion = usePrefersReducedMotion()
@@ -164,27 +158,24 @@ export default function ChatInterface(props: ChatInterfaceProps) {
   const { data: pipesData, error: pipesError } = useQuery<{
     getFlows: { edges: Array<{ node: PipeNode }> }
   }>(GET_START_PIPES, {
-    skip: !onSelectPipe || isListStart,
+    skip: !onSelectPipe,
     fetchPolicy: 'cache-and-network',
   })
   const pipes = (pipesData?.getFlows?.edges ?? []).map((edge) => edge.node)
   const hasPipes = pipes.length > 0
   const isPipeCheckDone =
-    !onSelectPipe ||
-    isListStart ||
-    pipesData !== undefined ||
-    pipesError !== undefined
+    !onSelectPipe || pipesData !== undefined || pipesError !== undefined
   const startCopy = buildStartCopy({
     firstName,
     pipeCount: pipes.length,
     draftCount: pipes.filter((pipe) => !pipe.active).length,
   })
   // The heading coaches while the input is active, with or without text.
-  const isCoaching = !isListStart && !openPicker && isComposerFocused
-  const isGreeting = !isListStart && !openPicker && !isCoaching
+  const isCoaching = !openPicker && isComposerFocused
+  const isGreeting = !openPicker && !isCoaching
   const canAddToChat = Boolean(onSelectExistingForm || onSelectPipe)
-  const isVisualPickerOpen = startVariant === 'visual' && openPicker !== null
-  const pickerCopy = !isListStart && openPicker ? PICKER_COPY[openPicker] : null
+  const isVisualPickerOpen = openPicker !== null
+  const pickerCopy = openPicker ? PICKER_COPY[openPicker] : null
 
   const lastMessage = messages[messages.length - 1]
   const activeClarification =
@@ -278,7 +269,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
           <Flex
             mt="auto"
             flexDir="column"
-            gap={isListStart ? { base: 10, md: '80px' } : 9}
+            gap={9}
             align="center"
             w="full"
             maxW="2xl"
@@ -288,7 +279,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
                 flexDir="column"
                 align="center"
                 textAlign="center"
-                mb={isListStart ? 0 : { md: 4 }}
+                mb={{ md: 4 }}
                 sx={enter(0)}
               >
                 <Text
@@ -297,14 +288,12 @@ export default function ChatInterface(props: ChatInterfaceProps) {
                   fontFamily={TITLE_FONT}
                   // Keeps the greeting's height while a picker shows a shorter line,
                   // so the page does not re-centre and the input stays put as it fades.
-                  {...(!isListStart && {
-                    display: 'flex',
-                    flexDir: 'column',
-                    alignItems: 'center',
-                    // Bottom-aligned, so the picker question sits close to the cards.
-                    justifyContent: 'flex-end',
-                    minH: { base: '40px', md: '52px' },
-                  })}
+                  display="flex"
+                  flexDir="column"
+                  alignItems="center"
+                  // Bottom-aligned, so the picker question sits close to the cards.
+                  justifyContent="flex-end"
+                  minH={{ base: '40px', md: '52px' }}
                   fontSize={{ base: '26px', md: '32px' }}
                   lineHeight={{ base: '34px', md: '40px' }}
                   letterSpacing="-0.015em"
@@ -324,103 +313,73 @@ export default function ChatInterface(props: ChatInterfaceProps) {
                       {startCopy.greeting}
                     </Text>
                   )}
-                  {pickerCopy
-                    ? pickerCopy.title
-                    : isCoaching
-                      ? TYPING_COPY.title
-                      : startVariant === 'list'
-                        ? 'What are we working on today?'
-                        : null}
+                  {pickerCopy?.title ?? (isCoaching ? TYPING_COPY.title : null)}
                 </Text>
-                {!isListStart && (
-                  <Text
-                    key={`subtitle-${pickerCopy ? 'hidden' : isCoaching ? 'typing' : 'default'}`}
-                    // Hidden, not removed, so the page does not shift.
-                    aria-hidden={pickerCopy ? true : undefined}
-                    opacity={pickerCopy ? 0 : undefined}
-                    sx={pickerCopy ? undefined : swap}
-                    mt={3}
-                    fontSize={{ base: '15px', md: '17px' }}
-                    whiteSpace={{ lg: 'nowrap' }}
-                    lineHeight="24px"
-                    fontWeight={400}
-                    color="base.content.medium"
-                  >
-                    {isCoaching ? TYPING_COPY.subtitle : startCopy.subtitle}
-                  </Text>
-                )}
+                <Text
+                  key={`subtitle-${pickerCopy ? 'hidden' : isCoaching ? 'typing' : 'default'}`}
+                  // Hidden, not removed, so the page does not shift.
+                  aria-hidden={pickerCopy ? true : undefined}
+                  opacity={pickerCopy ? 0 : undefined}
+                  sx={pickerCopy ? undefined : swap}
+                  mt={3}
+                  fontSize={{ base: '15px', md: '17px' }}
+                  whiteSpace={{ lg: 'nowrap' }}
+                  lineHeight="24px"
+                  fontWeight={400}
+                  color="base.content.medium"
+                >
+                  {isCoaching ? TYPING_COPY.subtitle : startCopy.subtitle}
+                </Text>
               </Flex>
             </Box>
-            {startVariant === 'list' ? (
-              <Box w="full" maxW="368px" sx={enter(160)}>
-                <StartCards
-                  variant="list"
-                  onSelectForm={onSelectExistingForm}
-                  onAddForm={onConnectForm}
-                  onSelectPipe={onSelectPipe}
-                />
-              </Box>
-            ) : startVariant === 'visual' ? (
-              <Box position="relative" sx={enter(80)}>
-                <VisualCards
-                  isReady={isPipeCheckDone}
-                  isFaded={isComposerFocused && !openPicker}
-                  showPipeCard={hasPipes}
-                  onPickerChange={handlePickerChange}
-                  onSelectForm={onSelectExistingForm}
-                  onAddForm={onConnectForm}
-                  isAddFormOpen={isAddFormOpen}
-                  onSelectPipe={onSelectPipe}
-                />
-                {isVisualPickerOpen && (
-                  // Clicking outside closes the panel. This button also hands focus to the input.
-                  <Flex
-                    as="button"
-                    type="button"
-                    aria-label="Close and describe it instead"
-                    position="absolute"
-                    top="calc(100% + 36px)"
-                    left="50%"
-                    ml="-24px"
-                    align="center"
-                    justify="center"
-                    boxSize="48px"
-                    borderRadius="full"
-                    bg="#F2F2F3"
-                    color="base.content.medium"
-                    _hover={{ bg: '#E8E8EA', color: 'base.content.strong' }}
-                    _active={{ bg: '#DEDEE0' }}
-                    _focus={{ boxShadow: 'none', outline: 'none' }}
-                    _focusVisible={{
-                      boxShadow:
-                        '0 0 0 2px var(--chakra-colors-base-divider-strong)',
-                      outline: 'none',
-                    }}
-                    sx={swap}
-                    onMouseDown={focusPromptInput}
-                    onClick={focusPromptInput}
-                  >
-                    <BiX size={24} />
-                  </Flex>
-                )}
-              </Box>
-            ) : (
-              <Box sx={enter(80)}>
-                <IdeaCards
-                  onPickerChange={handlePickerChange}
-                  onPick={sendMessage}
-                  onSelectForm={onSelectExistingForm}
-                  onAddForm={onConnectForm}
-                  isAddFormOpen={isAddFormOpen}
-                  onSelectPipe={onSelectPipe}
-                />
-              </Box>
-            )}
+            <Box position="relative" sx={enter(80)}>
+              <VisualCards
+                isReady={isPipeCheckDone}
+                isFaded={isComposerFocused && !openPicker}
+                showPipeCard={hasPipes}
+                onPickerChange={handlePickerChange}
+                onSelectForm={onSelectExistingForm}
+                onAddForm={onConnectForm}
+                isAddFormOpen={isAddFormOpen}
+                onSelectPipe={onSelectPipe}
+              />
+              {isVisualPickerOpen && (
+                // Clicking outside closes the panel. This button also hands focus to the input.
+                <Flex
+                  as="button"
+                  type="button"
+                  aria-label="Close and describe it instead"
+                  position="absolute"
+                  top="calc(100% + 36px)"
+                  left="50%"
+                  ml="-24px"
+                  align="center"
+                  justify="center"
+                  boxSize="48px"
+                  borderRadius="full"
+                  bg="#F2F2F3"
+                  color="base.content.medium"
+                  _hover={{ bg: '#E8E8EA', color: 'base.content.strong' }}
+                  _active={{ bg: '#DEDEE0' }}
+                  _focus={{ boxShadow: 'none', outline: 'none' }}
+                  _focusVisible={{
+                    boxShadow:
+                      '0 0 0 2px var(--chakra-colors-base-divider-strong)',
+                    outline: 'none',
+                  }}
+                  sx={swap}
+                  onMouseDown={focusPromptInput}
+                  onClick={focusPromptInput}
+                >
+                  <BiX size={24} />
+                </Flex>
+              )}
+            </Box>
           </Flex>
           <Flex
             mb="auto"
             // The visual cards tuck behind the input's top edge.
-            mt={startVariant === 'visual' ? { md: '-112px' } : undefined}
+            mt={{ md: '-112px' }}
             // The input fades out while a picker is open, so the choice has the page.
             opacity={isVisualPickerOpen ? 0 : 1}
             visibility={isVisualPickerOpen ? 'hidden' : 'visible'}
@@ -442,7 +401,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
               translate: {
                 base: '0 0',
                 md:
-                  startVariant === 'visual' && isComposerFocused && !openPicker
+                  isComposerFocused && !openPicker
                     ? `0 -${COMPOSER_RISE}px`
                     : '0 0',
               },
@@ -461,8 +420,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
             {/* Only the input grows, and only while it has focus. */}
             <Box
               style={{
-                scale:
-                  startVariant === 'visual' && isComposerFocused ? '1.04' : '1',
+                scale: isComposerFocused ? '1.04' : '1',
                 transition: prefersReducedMotion
                   ? 'none'
                   : 'scale 0.35s cubic-bezier(0.22, 1, 0.36, 1)',
@@ -475,7 +433,6 @@ export default function ChatInterface(props: ChatInterfaceProps) {
                 // A form already picked shows as a chip, and the plus has nothing to add.
                 hideFormEntrance={!attachedForm}
                 large
-                roomyLeading={isListStart}
                 leadingSlot={
                   canAddToChat && !attachedForm ? (
                     <ComposerTools
@@ -483,6 +440,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
                       onSelectForm={onSelectExistingForm}
                       onAddForm={onConnectForm}
                       onSelectPipe={onSelectPipe}
+                      hasPipes={hasPipes}
                     />
                   ) : undefined
                 }
