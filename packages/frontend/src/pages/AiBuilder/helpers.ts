@@ -412,6 +412,16 @@ export const findLivePipeState = (
         if (parsed.success) {
           pipeState = toPipeState(parsed.data)
         }
+      } else if (part.type === 'data-stepUpdate' && pipeState) {
+        // A stopped turn can save parameters after create_pipe but before its final snapshot.
+        const { stepId, parameters } = (part as StepUpdatePart).data
+        const current: PipeStatePart['data'] = pipeState
+        pipeState = {
+          ...current,
+          steps: current.steps.map((step) =>
+            step.id === stepId ? { ...step, parameters } : step,
+          ),
+        }
       }
     }
   }

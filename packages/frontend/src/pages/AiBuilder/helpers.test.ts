@@ -272,6 +272,15 @@ describe('findLivePipeState', () => {
       pipeId: 'new-pipe',
       steps: [{ id: 'step-1', appKey: 'formsg', stepName: 'Form' }],
     })
+
+    // A later step update in the same stopped turn reaches the snapshot.
+    message.parts.push({
+      type: 'data-stepUpdate',
+      data: { stepId: 'step-1', parameters: { formId: 'form-1' } },
+    } as unknown as CustomUIMessage['parts'][number])
+    expect(findLivePipeState([message])?.steps[0].parameters).toEqual({
+      formId: 'form-1',
+    })
   })
 })
 
