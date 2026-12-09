@@ -1,21 +1,19 @@
+import { buildPipeSubjectSentence, type PipeId } from '@plumber/shared'
 import { describe, expect, it } from 'vitest'
 
-import {
-  buildExistingPipeMessage,
-  formatUserMessageForDisplay,
-} from '../helpers'
+import { formatUserMessageForDisplay } from '../helpers'
 
-describe('buildExistingPipeMessage', () => {
-  it('carries the pipe id for the model', () => {
-    expect(buildExistingPipeMessage('Claim receipt', 'abc-123')).toBe(
-      'I want to work on my existing pipe "Claim receipt" (id: abc-123).',
-    )
-  })
+const PIPE_ID = '123e4567-e89b-12d3-a456-426614174000' as PipeId
 
+describe('pipe selection message', () => {
   it('hides the pipe id from the chat display', () => {
-    const message = buildExistingPipeMessage('Claim receipt', 'abc-123')
+    const message = buildPipeSubjectSentence({
+      displayName: 'Claim receipt',
+      pipeId: PIPE_ID,
+      place: 'opening',
+    })
     expect(formatUserMessageForDisplay(message)).toBe(
-      'I want to work on my existing pipe "Claim receipt".',
+      `I've selected my pipe "Claim receipt". Read this pipe and help me change it.`,
     )
   })
 })
