@@ -148,7 +148,7 @@ describe('Http client', () => {
     it('errors out if there are missing parameters', async () => {
       await expect(
         http.get('/drive/:userId/:folderName', { urlPathParams: {} }),
-      ).rejects.toThrow(/Missing value for path parameter .+/)
+      ).rejects.toThrow(/Missing value for path parameter .+/u)
     })
 
     it('replaces URL path params before the "beforeRequest" callbacks are invoked', async () => {

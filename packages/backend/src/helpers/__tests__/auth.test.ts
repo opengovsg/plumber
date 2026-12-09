@@ -492,7 +492,7 @@ describe('Auth helpers', () => {
       // Same namespaced key scheme as invalidateAuthCookie's write, or a
       // logout's denylist entry would never be found on lookup.
       expect(mocks.redisExists).toHaveBeenCalledWith(
-        expect.stringMatching(/^auth-deny:/),
+        expect.stringMatching(/^auth-deny:/u),
       )
     })
 
@@ -535,7 +535,7 @@ describe('Auth helpers', () => {
       expect(mocks.redisSet).toHaveBeenCalledOnce()
       const [key, value, mode, ttl] = mocks.redisSet.mock.calls[0]
       expect(key).not.toBe(token)
-      expect(key).toMatch(/^auth-deny:/)
+      expect(key).toMatch(/^auth-deny:/u)
       expect(value).toBe('1')
       expect(mode).toBe('EX')
       expect(ttl).toBeGreaterThan(0)

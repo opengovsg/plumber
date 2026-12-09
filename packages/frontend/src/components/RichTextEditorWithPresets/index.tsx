@@ -27,9 +27,9 @@ const isEditorValueEmpty = (value?: string) => {
   }
 
   const normalized = value
-    .replaceAll(/<br\s*\/?>/gi, '')
-    .replaceAll(/<[^>]*>/g, '')
-    .replaceAll(/[<>]/g, '')
+    .replaceAll(/<br\s*\/?>/giu, '')
+    .replaceAll(/<[^>]*>/gu, '')
+    .replaceAll(/[<>]/gu, '')
     .trim()
 
   return normalized.length === 0

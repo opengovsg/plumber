@@ -326,7 +326,7 @@ describe(substituteForPreview, () => {
         makeInput('table:c1,c1,c1'),
         tableVarInfo,
       )
-      expect(out.match(/Alice/g)).toHaveLength(1)
+      expect(out.match(/Alice/gu)).toHaveLength(1)
     })
 
     it('shows an over-limit notice past the column limit', () => {
@@ -370,7 +370,7 @@ describe(substituteForPreview, () => {
 
       it('shows an over-limit notice once the budget runs out', () => {
         const out = substituteForPreview(makeInput(modifier).repeat(3), bigInfo)
-        expect(out.match(/<table/g)).toHaveLength(2)
+        expect(out.match(/<table/gu)).toHaveLength(2)
         expect(out.endsWith(OVER_LIMIT_NOTICE)).toBe(true)
       })
 
@@ -412,7 +412,7 @@ describe(substituteForPreview, () => {
           const rows = [{ c1: 'x' }]
           const mapSpy = vi.spyOn(rows, 'map')
           const out = simpleSubstitute(token.repeat(3), infoWith(rows))
-          expect(out.match(/<table/g)).toHaveLength(3)
+          expect(out.match(/<table/gu)).toHaveLength(3)
           expect(mapSpy).toHaveBeenCalledTimes(1)
         })
 
@@ -453,9 +453,9 @@ describe(substituteForPreview, () => {
         // Mirrors the body rewrites in the backend's sendEmail.
         const sentBytes = new TextEncoder().encode(
           html
-            .replace(/\n/g, '<br>')
+            .replace(/\n/gu, '<br>')
             .replace(
-              /(<p\s?((style=")([a-zA-Z0-9:;.\s()\-,]*)("))?>)\s*(<\/p>)/g,
+              /(<p\s?((style=")([a-zA-Z0-9:;.\s()\-,]*)("))?>)\s*(<\/p>)/gu,
               '<p style="margin: 0">&nbsp;</p>',
             ),
         ).length
@@ -511,7 +511,7 @@ describe(substituteForPreview, () => {
           makeInput(modifier) + legacy + makeInput(modifier),
           bigInfo,
         )
-        expect(out.match(/<table/g)).toHaveLength(2)
+        expect(out.match(/<table/gu)).toHaveLength(2)
       })
 
       it('renders nothing for a selection with a missing column', () => {
@@ -525,7 +525,7 @@ describe(substituteForPreview, () => {
           bigInfo,
         )
         expect(out).not.toContain('big table')
-        expect(out.match(/<table/g)).toHaveLength(2)
+        expect(out.match(/<table/gu)).toHaveLength(2)
       })
     })
 

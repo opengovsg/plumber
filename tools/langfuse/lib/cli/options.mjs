@@ -24,7 +24,7 @@ const oneOf = (flag, value, allowed) => {
 export const parseFlags = (argv) => {
   const flags = {}
   for (const arg of argv) {
-    const match = /^--([^=]+)(?:=(.*))?$/.exec(arg)
+    const match = /^--([^=]+)(?:=(.*))?$/u.exec(arg)
     if (!match) {
       fail(`Unexpected argument "${arg}". Flags use the form --name=value.`)
     }

@@ -83,7 +83,7 @@ export const DETAIL_LEVELS = [
   },
 ]
 
-export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u
 
 export const CLIENT_TIMEOUT_MS = 60_000
 export const REQUEST_OPTIONS = { maxRetries: 4, timeoutInSeconds: 60 }

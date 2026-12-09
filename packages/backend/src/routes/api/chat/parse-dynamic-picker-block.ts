@@ -5,7 +5,7 @@ export type DynamicPickerData =
 export const parseDynamicPickerBlock = (
   text: string,
 ): DynamicPickerData | null => {
-  const match = text.match(/<!--\s*DYNAMIC_PICKER_DATA\s*([\s\S]*?)\s*-->/)
+  const match = text.match(/<!--\s*DYNAMIC_PICKER_DATA\s*([\s\S]*?)\s*-->/u)
 
   if (!match) {
     return null

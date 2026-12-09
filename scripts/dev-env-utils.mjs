@@ -90,7 +90,7 @@ const readWorktreeGitDir = () => {
   if (!statSync(dotGit, { throwIfNoEntry: false })?.isFile()) {
     return undefined
   }
-  const gitDir = readFileSync(dotGit, 'utf8').match(/^gitdir: (.+)$/m)?.[1]
+  const gitDir = readFileSync(dotGit, 'utf8').match(/^gitdir: (.+)$/mu)?.[1]
   return gitDir && path.resolve(repoRoot, gitDir.trim())
 }
 

@@ -9,7 +9,7 @@ export const isQueryTimeout = (error) => error?.statusCode === 422
 export const isOutage = (error) => {
   const status = error?.statusCode
   if (status === undefined) {
-    return /timeout|fetch failed|ECONN|EHOST|ENOTFOUND|socket/i.test(
+    return /timeout|fetch failed|ECONN|EHOST|ENOTFOUND|socket/iu.test(
       String(error?.message),
     )
   }

@@ -10,12 +10,12 @@ export const toCsvCell = (value) => {
   }
   const text = typeof value === 'string' ? value : JSON.stringify(value)
   // Spreadsheets evaluate cells that start with these characters as formulas.
-  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
+  const safe = /^[=+\-@\t\r]/u.test(text) ? `'${text}` : text
   return `"${safe.replaceAll('"', '""')}"`
 }
 
 export const buildOutputPath = (options, now = new Date()) => {
-  const runAt = now.toISOString().replace(/[:.]/g, '-')
+  const runAt = now.toISOString().replace(/[:.]/gu, '-')
   const scope = options.sessionId
     ? `session-${options.sessionId}`
     : `${options.range.from ? formatDate(options.range.from) : 'all-time'}_to_${formatDate(new Date(options.range.to.getTime() - 1))}`

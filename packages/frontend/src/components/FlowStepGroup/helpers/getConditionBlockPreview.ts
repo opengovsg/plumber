@@ -36,7 +36,7 @@ const MULTIPLE_CONDITIONS_PREVIEW: ConditionPreviewPart[] = [
 // Not `GLOBAL_VARIABLE_REGEX` from RichTextEditor/utils.ts, which captures the
 // whole match rather than the path segment.
 const STEP_VARIABLE_GLOBAL_REGEX =
-  /\{\{step\.[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.([^}|]+)(?:\|[^}]+)?\}\}/gi
+  /\{\{step\.[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.([^}|]+)(?:\|[^}]+)?\}\}/giu
 
 /**
  * Lenient read of the parameters a half-configured step holds.

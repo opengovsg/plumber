@@ -169,7 +169,7 @@ describe('Send SMS Action', () => {
   it('errors out if recipient phone number is empty', async () => {
     $.step.parameters.recipient = '  '
     $.step.parameters.message = '12345'
-    await expect(sendSmsAction.run($)).rejects.toThrow(/Enter a phone number/)
+    await expect(sendSmsAction.run($)).rejects.toThrow(/Enter a phone number/u)
   })
 
   it.each([
@@ -212,7 +212,7 @@ describe('Send SMS Action', () => {
     $.step.parameters.recipient = 'not a phone number'
     $.step.parameters.message = '12345'
     await expect(sendSmsAction.run($)).rejects.toThrow(
-      /Enter a valid phone number/,
+      /Enter a valid phone number/u,
     )
   })
 
@@ -220,7 +220,7 @@ describe('Send SMS Action', () => {
     $.step.parameters.recipient = '+6512345678'
     $.step.parameters.message = '   '
     await expect(sendSmsAction.run($)).rejects.toThrow(
-      /Provide a non-empty message/,
+      /Provide a non-empty message/u,
     )
   })
 
@@ -228,7 +228,7 @@ describe('Send SMS Action', () => {
     $.step.parameters.recipient = '+6512345678'
     $.step.parameters.message = '12345'.repeat(201)
     await expect(sendSmsAction.run($)).rejects.toThrow(
-      /Message cannot exceed 1,000 characters/,
+      /Message cannot exceed 1,000 characters/u,
     )
   })
 

@@ -11,7 +11,7 @@ export const MAX_CONDITION_LABEL_LENGTH = 24
  * Trailing characters worth dropping before the ellipsis, so a cut FormSG
  * label does not read "2. Row 1 Postal Code - …".
  */
-const TRAILING_SEPARATORS = /[\s\-–—,.:;/(&]+$/
+const TRAILING_SEPARATORS = /[\s\-–—,.:;/(&]+$/u
 
 /** Shortens one part of the sentence to the shared budget. */
 export const truncateConditionLabel = (label: string): string => {

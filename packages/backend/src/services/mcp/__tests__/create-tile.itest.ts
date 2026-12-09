@@ -33,7 +33,7 @@ describe(createTileService, () => {
       'Start date',
     ])
     expect(result.columns[0].id).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu,
     )
     await expect(checkIfTableExists(result.id)).resolves.toBe(true)
 

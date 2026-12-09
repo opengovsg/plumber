@@ -58,7 +58,7 @@ interface PreparedTable {
   outputs: Map<string, RenderedTable>
 }
 
-const EMPTY_PARAGRAPH = /<p style="margin: 0;">\s*<\/p>/g
+const EMPTY_PARAGRAPH = /<p style="margin: 0;">\s*<\/p>/gu
 const utf8 = new TextEncoder()
 
 /**

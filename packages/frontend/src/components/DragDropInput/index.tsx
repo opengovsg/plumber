@@ -8,7 +8,7 @@ import FileUpload from '@/components/FileUpload'
 import { EditorContext } from '@/contexts/Editor'
 import { usePreventDrop } from '@/hooks/useDisableDragDrop'
 
-const SECRET_KEY_REGEX = /^[a-zA-Z0-9/+]+={0,2}$/
+const SECRET_KEY_REGEX = /^[a-zA-Z0-9/+]+={0,2}$/u
 
 interface DragDropInputProps {
   name: string

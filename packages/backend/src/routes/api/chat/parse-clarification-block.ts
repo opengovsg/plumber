@@ -15,7 +15,7 @@ export interface ClarificationQuestion {
 export const parseClarificationBlock = (
   text: string,
 ): ClarificationQuestion[] | null => {
-  const match = text.match(/<!--\s*CLARIFICATION_DATA\s*([\s\S]*?)\s*-->/)
+  const match = text.match(/<!--\s*CLARIFICATION_DATA\s*([\s\S]*?)\s*-->/u)
 
   if (!match) {
     return null
@@ -43,7 +43,7 @@ export const parseClarificationBlock = (
       }
 
       current = { question, options: [] }
-    } else if (/^WARNING:\s*true$/i.test(line) && current) {
+    } else if (/^WARNING:\s*true$/iu.test(line) && current) {
       current.isWarning = true
     } else if (line.startsWith('- ') && current) {
       const option = line.slice(2).trim()

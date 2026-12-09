@@ -57,7 +57,7 @@ const isAbortError = (error: unknown): boolean => {
  * with repeated fallback-attempt details.
  */
 const looksLikeProviderNoise = (message: string): boolean =>
-  /litellm|openai\.|bedrock|anthropic|rate.?limit|context.?length|token.?limit|APICallError|Error code:\s*\d+/i.test(
+  /litellm|openai\.|bedrock|anthropic|rate.?limit|context.?length|token.?limit|APICallError|Error code:\s*\d+/iu.test(
     message,
   )
 
@@ -92,16 +92,16 @@ const mapStatusToMessage = (statusCode: number | undefined): string | null => {
 }
 
 const mapProviderMessage = (message: string): string => {
-  if (/rate.?limit|429/i.test(message)) {
+  if (/rate.?limit|429/iu.test(message)) {
     return 'The AI service is temporarily busy. Please try again in a moment.'
   }
 
-  if (/timeout|timed?\s*out|504|408/i.test(message)) {
+  if (/timeout|timed?\s*out|504|408/iu.test(message)) {
     return 'The AI service took too long to respond. Please try again.'
   }
 
   if (
-    /context.?length|token.?limit|too many tokens|maximum context/i.test(
+    /context.?length|token.?limit|too many tokens|maximum context/iu.test(
       message,
     )
   ) {

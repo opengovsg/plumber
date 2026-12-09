@@ -21,7 +21,7 @@ export const connectionLabel = (c: {
     c.key
 
   // Stored prefixes can outlive the form's MRF workflow. Live form metadata determines its type.
-  return c.key === 'formsg' ? label.replace(/^\[MRF\]\s*/, '') : label
+  return c.key === 'formsg' ? label.replace(/^\[MRF\]\s*/u, '') : label
 }
 
 export const listConnectionsService = async (

@@ -22,21 +22,21 @@ describe('parseFlags', () => {
   it('rejects unknown flags', () => {
     assert.throws(
       () => parseFlags(['--enviroment=staging']),
-      /Unknown flag --enviroment/,
+      /Unknown flag --enviroment/u,
     )
   })
 
   it('rejects value flags without a value', () => {
-    assert.throws(() => parseFlags(['--userId']), /--userId needs a value/)
-    assert.throws(() => parseFlags(['--userId=  ']), /--userId needs a value/)
+    assert.throws(() => parseFlags(['--userId']), /--userId needs a value/u)
+    assert.throws(() => parseFlags(['--userId=  ']), /--userId needs a value/u)
   })
 
   it('rejects a value on a boolean flag', () => {
-    assert.throws(() => parseFlags(['--yes=no']), /does not take a value/)
+    assert.throws(() => parseFlags(['--yes=no']), /does not take a value/u)
   })
 
   it('rejects positional arguments', () => {
-    assert.throws(() => parseFlags(['7d']), /Unexpected argument/)
+    assert.throws(() => parseFlags(['7d']), /Unexpected argument/u)
   })
 })
 
@@ -51,14 +51,14 @@ describe('parseInclude', () => {
   })
 
   it('rejects unknown fields', () => {
-    assert.throws(() => parseInclude('latency'), /--include must be one of/)
+    assert.throws(() => parseInclude('latency'), /--include must be one of/u)
   })
 })
 
 describe('dates', () => {
   it('rejects impossible dates', () => {
-    assert.throws(() => parseDate('from', '2026-02-31'), /not a real date/)
-    assert.throws(() => parseDate('from', '2026-2-1'), /YYYY-MM-DD/)
+    assert.throws(() => parseDate('from', '2026-02-31'), /not a real date/u)
+    assert.throws(() => parseDate('from', '2026-2-1'), /YYYY-MM-DD/u)
   })
 
   it('makes both custom range days inclusive', () => {
@@ -71,7 +71,7 @@ describe('dates', () => {
   it('rejects a reversed custom range', () => {
     assert.throws(
       () => customRange('2026-10-02', '2026-10-01'),
-      /on or before --to/,
+      /on or before --to/u,
     )
   })
 })

@@ -18,7 +18,7 @@ config({
 const UNIT_INCLUDE = 'src/**/*.test.{js,ts}'
 
 const MODULE_STATE_CALL =
-  /\bvi\.(mock|doMock|unmock|resetModules|stubGlobal|stubEnv|useFakeTimers|setSystemTime)\s*\(/
+  /\bvi\.(mock|doMock|unmock|resetModules|stubGlobal|stubEnv|useFakeTimers|setSystemTime)\s*\(/u
 
 const hasModuleMock = (absolutePath: string): boolean =>
   MODULE_STATE_CALL.test(readFileSync(absolutePath, 'utf-8'))

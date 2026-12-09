@@ -6,7 +6,7 @@ import { join, relative, sep } from 'node:path'
 const MAX_SIGNATURE_LENGTH = 100
 const MAX_TYPE_LENGTH = 220
 // These print as types that other lint rules reject, so the mock stays untyped.
-const REJECTED_TYPE_TEXT = [/\bany\b/, /\bunknown\b/, /\bobject\b/, /\bFunction\b/, /\{\}/, /\bthis\b/, /\.\.\./]
+const REJECTED_TYPE_TEXT = [/\bany\b/u, /\bunknown\b/u, /\bobject\b/u, /\bFunction\b/u, /\{\}/u, /\bthis\b/u, /\.\.\./u]
 
 const createLanguageService = (ts, packageAbs, extraFiles) => {
   const configPath = join(packageAbs, 'tsconfig.json')
@@ -54,9 +54,9 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
 
   // Test files import modules as '@/...' inside src and by package name from node_modules.
   const specifierFor = (file) => {
-    const noExt = file.replace(/(\.d)?\.(ts|tsx|mts|cts|js|mjs)$/, '')
+    const noExt = file.replace(/(\.d)?\.(ts|tsx|mts|cts|js|mjs)$/u, '')
     if (file.startsWith(srcRoot + sep)) {
-      return `@/${relative(srcRoot, noExt).split(sep).join('/').replace(/\/index$/, '')}`
+      return `@/${relative(srcRoot, noExt).split(sep).join('/').replace(/\/index$/u, '')}`
     }
     const marker = `${sep}node_modules${sep}`
     const at = file.lastIndexOf(marker)
@@ -137,7 +137,7 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
       const base = typeNode.getText()
       return {
         type: followPath(checker.getTypeFromTypeNode(typeNode), names, typeNode),
-        query: /^[A-Za-z_$][\w$.]*$/.test(base) ? `${base}${names.map((n) => `['${n}']`).join('')}` : null,
+        query: /^[A-Za-z_$][\w$.]*$/u.test(base) ? `${base}${names.map((n) => `['${n}']`).join('')}` : null,
       }
     }
     let fn = holder
@@ -235,8 +235,8 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
       ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
       ts.TypeFormatFlags.UseFullyQualifiedType
     let unresolvedImport = false
-    const text = checker.typeToString(type, location, flags).replaceAll(/import\("([^"]+)"\)/g, (_, file) => {
-      const specifier = specifierFor(/\.(ts|js)$/.test(file) ? file : `${file}.ts`)
+    const text = checker.typeToString(type, location, flags).replaceAll(/import\("([^"]+)"\)/gu, (_, file) => {
+      const specifier = specifierFor(/\.(ts|js)$/u.test(file) ? file : `${file}.ts`)
       unresolvedImport ||= !specifier
       return `import('${specifier}')`
     })
@@ -305,7 +305,7 @@ export const inferMockTypes = ({ repoRoot, packageDir, sites, skip }) => {
         continue
       }
       let text = printSignature(found.type, call)
-      const queryUsable = found.query && (found.query.startsWith('typeof import(') || resolvesAt(found.query.split(/[.[]/)[0], call))
+      const queryUsable = found.query && (found.query.startsWith('typeof import(') || resolvesAt(found.query.split(/[.[]/u)[0], call))
       if ((!text || text.length > MAX_SIGNATURE_LENGTH) && queryUsable) {
         text = found.query
       }

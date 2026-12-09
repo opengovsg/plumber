@@ -30,7 +30,7 @@ import { getTemplateDataHandler } from './template-data'
 import { remapTemplateStepConfig } from './template-step-config'
 
 // e.g. <<user_email>>, <<tile_col_data_2.Email>> to avoid clashes with {{step.}}
-const PLACEHOLDER_REGEX = /<<([a-zA-Z0-9_.? ]+)>>/g
+const PLACEHOLDER_REGEX = /<<([a-zA-Z0-9_.? ]+)>>/gu
 const FORM_ID_LENGTH = 24
 
 const CREATE_APP_EVENT_KEY = (appKey?: string, eventKey?: string) => {

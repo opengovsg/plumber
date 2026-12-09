@@ -661,7 +661,7 @@ describe('createTableRow runBatch', () => {
       ]
 
       await expect(createTableRowAction.runBatch!(jobs)).rejects.toThrow(
-        /different access identities/,
+        /different access identities/u,
       )
       expect(mocks.validateCanAccessFile).not.toHaveBeenCalled()
       expect(mocks.acquire).not.toHaveBeenCalled()
@@ -681,7 +681,7 @@ describe('createTableRow runBatch', () => {
     ]
 
     await expect(createTableRowAction.runBatch!(jobs)).rejects.toThrow(
-      /different files or tables/,
+      /different files or tables/u,
     )
     expect(mocks.acquire).not.toHaveBeenCalled()
   })

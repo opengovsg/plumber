@@ -55,7 +55,7 @@ export const parseRootField = (query: string | null): string | null => {
     return null
   }
 
-  const match = /^\s*mutation\b[^{]*\{\s*(?:\w+\s*:\s*)?(\w+)/.exec(query)
+  const match = /^\s*mutation\b[^{]*\{\s*(?:\w+\s*:\s*)?(\w+)/u.exec(query)
 
   return match?.[1] ?? null
 }
@@ -117,7 +117,7 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const KEY = '[A-Za-z0-9_-]{1,64}'
 
 const matchAll = (logged: string, pattern: string): string[] =>
-  [...logged.matchAll(new RegExp(pattern, 'g'))].map((match) => match[1])
+  [...logged.matchAll(new RegExp(pattern, 'gu'))].map((match) => match[1])
 
 /**
  * Pulls the ids out of variables that restoreLoggedJson cannot parse, such as an apostrophe before a comma.

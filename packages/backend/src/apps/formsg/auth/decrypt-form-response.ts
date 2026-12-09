@@ -28,7 +28,7 @@ const KNOWN_VERIFIED_KEYS = new Set(['uinFin', 'sgidUinFin', 'cpUen', 'cpUid'])
 
 // V4 and MRF payloads suffix verified keys with the step, e.g. "cpUen (Step 1)".
 // Brackets break the variable regex, so we map them back to the legacy keys.
-const VERIFIED_KEY_STEP_SUFFIX = / \(Step (\d+)\)$/
+const VERIFIED_KEY_STEP_SUFFIX = / \(Step (\d+)\)$/u
 
 const processLocalAddress = (answerArray: string[]): string[] => {
   const answer = [...answerArray]

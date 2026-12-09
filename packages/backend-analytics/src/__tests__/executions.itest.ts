@@ -298,7 +298,7 @@ describe('execution tables against the migrated schema', () => {
 
     expect(
       statements.filter((sql) =>
-        /CROSS JOIN LATERAL \(\(select .+ OFFSET 0\) AS a/s.test(sql),
+        /CROSS JOIN LATERAL \(\(select .+ OFFSET 0\) AS a/su.test(sql),
       ),
     ).toHaveLength(1)
   })

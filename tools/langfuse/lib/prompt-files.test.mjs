@@ -93,7 +93,7 @@ test('parses flags, -m and the prompt name', () => {
   assert.equal(args.renumber, true)
   assert.equal(parseArgs(['status']).project, undefined)
   assert.throws(() => parseArgs(['sync', '--project=other']))
-  assert.throws(() => parseArgs(['sync', '--project']), /--project/)
+  assert.throws(() => parseArgs(['sync', '--project']), /--project/u)
 })
 
 test('keeps Langfuse folders in the path and rejects escapes', () => {
@@ -159,7 +159,7 @@ test('formats text, chat and metadata files', () => {
     '{\n  "config": {\n    "t": 1\n  },\n  "commitMessage": "why"\n}\n',
   )
   assert.equal(formatMeta({}), '{\n  "config": {},\n  "commitMessage": ""\n}\n')
-  assert.match(formatMeta({ basedOn: 211 }), /"basedOn": 211/)
+  assert.match(formatMeta({ basedOn: 211 }), /"basedOn": 211/u)
 })
 
 test('compares version lists and reserves distinct free numbers', () => {
@@ -212,27 +212,27 @@ test('allows only a draft that is the next version on both sides', () => {
   assert.equal(getPushBlocker(ready), null)
   assert.match(
     getPushBlocker({ ...ready, changedPushedFiles: ['v2.md'] }),
-    /read-only/,
+    /read-only/u,
   )
-  assert.match(getPushBlocker({ ...ready, draft: null }), /prompt new/)
+  assert.match(getPushBlocker({ ...ready, draft: null }), /prompt new/u)
   assert.match(
     getPushBlocker({ ...ready, draft: { version: 3, type: 'chat' } }),
-    /text/,
+    /text/u,
   )
-  assert.match(getPushBlocker({ ...ready, langfuseLatest: 3 }), /prompt sync/)
-  assert.match(getPushBlocker({ ...ready, langfuseLatest: 1 }), /--resume/)
+  assert.match(getPushBlocker({ ...ready, langfuseLatest: 3 }), /prompt sync/u)
+  assert.match(getPushBlocker({ ...ready, langfuseLatest: 1 }), /--resume/u)
   assert.match(
     getPushBlocker({
       ...ready,
       draftText: '<<<<<<< a\nx\n=======\ny\n>>>>>>> b',
     }),
-    /conflict/,
+    /conflict/u,
   )
   assert.equal(getPushBlocker({ ...ready, basedOn: 2 }), null)
-  assert.match(getPushBlocker({ ...ready, basedOn: 1 }), /--renumber to merge/)
+  assert.match(getPushBlocker({ ...ready, basedOn: 1 }), /--renumber to merge/u)
   assert.match(
     getPushBlocker({ ...ready, draft: { version: 5, type: 'text' } }),
-    /--renumber/,
+    /--renumber/u,
   )
 })
 
@@ -244,7 +244,7 @@ test('reads versions and changes from a prompts clone', () => {
     })
     assert.throws(() => {
       assertPromptsRepo(chat)
-    }, /clone/)
+    }, /clone/u)
 
     assert.deepEqual(listVersionsAtRef('origin/main', chat, repo), [1, 2])
     assert.deepEqual(
@@ -270,10 +270,10 @@ test('rejects a plain folder and finds main after the first push', () => {
     const clone = join(dir, 'clone')
     assert.throws(() => {
       assertPromptsRepo(dir)
-    }, /prompts:clone/)
+    }, /prompts:clone/u)
     run(dir, 'init', '--bare', '--initial-branch=main', origin)
     run(dir, 'clone', origin, clone)
-    assert.throws(() => mainRef(clone), /first commit/)
+    assert.throws(() => mainRef(clone), /first commit/u)
     writeFileSync(join(clone, 'README.md'), 'prompts\n')
     run(clone, 'add', '.')
     run(clone, 'commit', '-m', 'init')
@@ -314,13 +314,13 @@ test('a rejected push leaves the draft unstaged so a renumber can land', () => {
     withIdentity()
     assert.throws(() => {
       commit(draft)
-    }, /pushed to origin\/main first/)
+    }, /pushed to origin\/main first/u)
     assert.deepEqual(changedFiles(chat, repo), [join(chat, 'v3.md')])
 
     run(repo, 'fetch', 'origin')
     assert.throws(() => {
       fastForwardToMain('origin/main', 'Retry with --renumber.', repo)
-    }, /--renumber/)
+    }, /--renumber/u)
     renameSync(join(chat, 'v3.md'), join(chat, 'v4.md'))
     fastForwardToMain('origin/main', 'unused', repo)
     commit({ ...draft, paths: [join(chat, 'v4.md')] })
@@ -344,7 +344,7 @@ test("reports git's own error when a push fails for a reason other than a race",
         { main: 'origin/main', message: 'v3', paths: [draft] },
         repo,
       )
-    }, /git push failed[\s\S]*main is protected/)
+    }, /git push failed[\s\S]*main is protected/u)
     assert.deepEqual(changedFiles(join(repo, 'aiBuilder/chat'), repo), [draft])
   })
 })

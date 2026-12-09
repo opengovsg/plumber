@@ -23,7 +23,7 @@ export const buildPreviewDocument = (
 ): string => {
   const transformed = transformForClient(html, clientId).html.replaceAll(
     // Replicate logic in backend - see send-transactional-email/index.ts
-    /(<p\s?((style=")([a-zA-Z0-9:;.\s()\-,]*)("))?>)\s*(<\/p>)/g,
+    /(<p\s?((style=")([a-zA-Z0-9:;.\s(),-]*)("))?>)\s*(<\/p>)/gu,
     '<p style="margin: 0">&nbsp;</p>',
   )
 

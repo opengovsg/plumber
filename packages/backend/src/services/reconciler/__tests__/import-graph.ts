@@ -26,7 +26,7 @@ const resolveImport = (fromFile: string, specifier: string): string | null => {
   return (
     candidates.find(
       (candidate) =>
-        /\.tsx?$/.test(candidate) &&
+        /\.tsx?$/u.test(candidate) &&
         fs.existsSync(candidate) &&
         fs.statSync(candidate).isFile(),
     ) ?? null

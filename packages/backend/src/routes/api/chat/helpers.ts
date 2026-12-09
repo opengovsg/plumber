@@ -55,7 +55,7 @@ interface CandidateFormConnectionRef {
 // text and must never be trusted or echoed back into the system prompt as if
 // it were a verified fact (see resolveEstablishedFormConnection).
 const CONNECTED_FORM_MESSAGE_REGEX =
-  /I've connected my FormSG form "[^"]+" \(id: ([^\s,)]+)(?:, form id: ([0-9a-f]{24}))?\)/i
+  /I've connected my FormSG form "[^"]+" \(id: ([^\s,)]+)(?:, form id: ([0-9a-f]{24}))?\)/iu
 
 /**
  * Finds the most recently referenced FormSG connection id in the

@@ -89,7 +89,7 @@ const listAvailableSessions = async (client, options) => {
 
 const writeExport = async (client, options, sessions, outPath) => {
   const fields = buildFields(options.include)
-  const baseUrl = (process.env.PAIR_ROME_BASE_URL ?? '').replace(/\/+$/, '')
+  const baseUrl = (process.env.PAIR_ROME_BASE_URL ?? '').replace(/\/+$/u, '')
   const writer = createWriter(
     outPath,
     options.format,

@@ -52,7 +52,7 @@ describe('archival db query errors', () => {
         _connection: unknown,
         query: { sql: string; response?: unknown },
       ) => {
-        if (/^(UPDATE|select|insert)/.test(query.sql)) {
+        if (/^(UPDATE|select|insert)/u.test(query.sql)) {
           throw failWith()
         }
         query.response = { rows: [], rowCount: 0 }

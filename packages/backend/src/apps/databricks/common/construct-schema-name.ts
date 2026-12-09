@@ -6,7 +6,7 @@ import Connection from '@/models/connection'
 import { APP_KEY } from './constants'
 
 export const constructSchemaNameFromEmail = (email: string): string =>
-  email.replaceAll(/[^a-zA-Z0-9]/g, '_').toLowerCase()
+  email.replaceAll(/[^a-zA-Z0-9]/gu, '_').toLowerCase()
 
 // IMPORTANT: use the connection owner, not $.user. Collaborators run steps as
 // themselves on the owner's connection.

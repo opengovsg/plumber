@@ -69,27 +69,27 @@ describe('Form environment handling', () => {
 
     it.each([
       // Non-string
-      { formId: 1234, expectedError: /valid FormSG URL/ },
+      { formId: 1234, expectedError: /valid FormSG URL/u },
       // Too short
-      { formId: 'asdf', expectedError: /FormSG URL is invalid/ },
+      { formId: 'asdf', expectedError: /FormSG URL is invalid/u },
       // Invalid FormSG URLs
-      { formId: 'not a url', expectedError: /FormSG URL is invalid/ },
+      { formId: 'not a url', expectedError: /FormSG URL is invalid/u },
       {
         formId: 'http://firm.gov.sg/95967305e41b75001293e70c',
-        expectedError: /FormSG URL is invalid/,
+        expectedError: /FormSG URL is invalid/u,
       },
       {
         formId: 'httpsform.gov.sg/95967305e41b75001293e70c',
-        expectedError: /FormSG URL is invalid/,
+        expectedError: /FormSG URL is invalid/u,
       },
       // Unsupported envs
       {
         formId: 'https://some-new-env.form.gov.sg/95967305e41b75001293e70c',
-        expectedError: /some-new-env FormSG environment is not supported yet/,
+        expectedError: /some-new-env FormSG environment is not supported yet/u,
       },
       {
         formId: 'https://uat-2.form.gov.sg/95967305e41b75001293e70c',
-        expectedError: /uat-2 FormSG environment is not supported yet/,
+        expectedError: /uat-2 FormSG environment is not supported yet/u,
       },
     ])(
       'throws appropriate errors when the form id is invalid ($formId)',

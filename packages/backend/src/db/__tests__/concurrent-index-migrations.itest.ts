@@ -40,7 +40,7 @@ const failConcurrentIndexBuild = async (
     const trx = await blocker.transaction()
     await trx.raw(`LOCK TABLE ${table} IN ROW EXCLUSIVE MODE`)
     await builder.raw("SET lock_timeout = '500ms'")
-    await expect(builder.raw(createIndexSql)).rejects.toThrow(/lock timeout/)
+    await expect(builder.raw(createIndexSql)).rejects.toThrow(/lock timeout/u)
     await trx.rollback()
   } finally {
     await builder.destroy()

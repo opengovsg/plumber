@@ -58,7 +58,7 @@ const ERROR_MESSAGES: Record<Exclude<ErrorType, null>, string> = {
   too_many_columns: `Tables can show up to ${MAX_TABLE_VARIABLE_COLUMNS} columns, reselect a table variable`,
 }
 
-const getBasePath = (id: string): string => id.replace(/\|[a-fA-F0-9]+$/, '')
+const getBasePath = (id: string): string => id.replace(/\|[a-fA-F0-9]+$/u, '')
 
 interface ParsedModifier {
   isValid: boolean
@@ -67,7 +67,7 @@ interface ParsedModifier {
 }
 
 const parseTableModifier = (id: string): ParsedModifier => {
-  const match = id.match(/\|([a-fA-F0-9]+)$/)
+  const match = id.match(/\|([a-fA-F0-9]+)$/u)
 
   if (!match) {
     return { isValid: false, columnIds: [], hasTablePrefix: false }

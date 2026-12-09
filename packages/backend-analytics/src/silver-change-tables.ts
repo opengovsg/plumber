@@ -150,7 +150,7 @@ const writeChangeFile = async ({
   return key
 }
 
-const PART_KEY = /\/day=(\d{4}-\d{2}-\d{2})\.part-(\d+)\.parquet$/
+const PART_KEY = /\/day=(\d{4}-\d{2}-\d{2})\.part-(\d+)\.parquet$/u
 
 // PostHog imports every file in the folder, and the export role cannot delete. So an empty file replaces a part from a longer earlier attempt.
 // It joins the outputs, so a later write into it marks the day outdated.

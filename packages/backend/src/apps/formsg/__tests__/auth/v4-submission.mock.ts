@@ -702,7 +702,7 @@ export const makeExampleV4FormSchema = () => ({
         _id,
         fieldType: response.fieldType,
         // Schema API doesn't have the "[Myinfo] " prefix
-        title: response.question.replace(/^\[Myinfo\] /, ''),
+        title: response.question.replace(/^\[Myinfo\] /u, ''),
         ...(response.fieldType === 'table' && {
           columns: [
             { title: 'Column 1', _id: '69eedec5fd2757b0584e0be6' },

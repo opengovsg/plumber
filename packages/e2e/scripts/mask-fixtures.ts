@@ -11,7 +11,7 @@ if (process.env.GITHUB_ACTIONS === 'true') {
   }
 
   const ids = manifest.match(
-    /[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|[a-f0-9]{24}/gi,
+    /[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|[a-f0-9]{24}/giu,
   )
 
   for (const id of new Set(ids)) {

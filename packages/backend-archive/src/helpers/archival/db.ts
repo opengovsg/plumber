@@ -77,10 +77,10 @@ const redactDatabaseError = (
 }
 
 const WRITE_TARGET =
-  /^\s*(?:insert\s+into|update|delete\s+from)\s+"?([\w.]+)"?/i
+  /^\s*(?:insert\s+into|update|delete\s+from)\s+"?([\w.]+)"?/iu
 // IMPORTANT: only a quoted name counts, since raw fragments such as `extract(epoch from created_at)` also contain `from`.
 // A join reports its first table, which may not be the one that failed.
-const READ_TARGET = /^\s*select\b[\s\S]*?\bfrom\s+"([\w.]+)"/i
+const READ_TARGET = /^\s*select\b[\s\S]*?\bfrom\s+"([\w.]+)"/iu
 
 const statementTarget = (sql: string | undefined): string | undefined =>
   (sql?.match(WRITE_TARGET) ?? sql?.match(READ_TARGET))?.[1]

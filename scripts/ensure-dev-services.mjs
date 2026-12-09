@@ -58,7 +58,7 @@ if (context.error) {
 }
 const dockerHost = process.env.DOCKER_HOST || context.stdout.trim()
 // A named pipe on another machine looks like //host/pipe, so only the local //./pipe form counts.
-if (!/^(unix:\/\/|npipe:\/\/\/\/\.\/pipe\/)/.test(dockerHost)) {
+if (!/^(unix:\/\/|npipe:\/\/\/\/\.\/pipe\/)/u.test(dockerHost)) {
   fail(
     `Docker points at ${dockerHost || 'an unknown host'}, not a local socket. Ask the user.`,
   )

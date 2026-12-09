@@ -67,7 +67,7 @@ const connectedSentence = (): string => {
   copy.querySelectorAll('a').forEach((anchor) => {
     anchor.remove()
   })
-  return (copy.textContent ?? '').replace(/\s+/g, ' ').trim()
+  return (copy.textContent ?? '').replace(/\s+/gu, ' ').trim()
 }
 
 const renderDrawer = async (

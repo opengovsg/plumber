@@ -36,9 +36,8 @@ const FormSgFieldSchema = z.object({
 })
 
 const createFormSgFieldsSchema = (variableId: string) => {
-  const regex = new RegExp(
-    /step\.[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\.fields\.([^.]+)\.answer/,
-  )
+  const regex =
+    /step\.[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\.fields\.([^.]+)\.answer/u
 
   const match = variableId.match(regex)
   const tableFieldId = match?.[1]

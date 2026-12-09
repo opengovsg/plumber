@@ -6,7 +6,7 @@ import { SENSITIVE_HEADER_NAMES } from '@plumber/shared'
  * KEY=VALUE pairs, so they cannot express a token fetched at runtime.
  */
 const STEP_VARIABLE_REGEXP =
-  /{{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z-_ ]+)+(?:\|[a-fA-F0-9]+)?}}/i
+  /\{\{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z\-_ ]+)+(?:\|[a-fA-F0-9]+)?\}\}/iu
 
 interface CustomHeaderRow {
   key?: string | null

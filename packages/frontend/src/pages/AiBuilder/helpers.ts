@@ -27,8 +27,8 @@ export const stripHtmlComments = (text: string): string => {
   do {
     previous = result
     result = previous
-      .replaceAll(/<!--[\s\S]*?-->/g, '')
-      .replace(/<!--[\s\S]*$/, '')
+      .replaceAll(/<!--[\s\S]*?-->/gu, '')
+      .replace(/<!--[\s\S]*$/u, '')
   } while (result !== previous)
 
   return result
@@ -38,7 +38,7 @@ export const stripHtmlComments = (text: string): string => {
 // as block-level elements. Only fires when a heading marker immediately follows
 // non-newline content (e.g. "text.##### Heading" → "text.\n##### Heading").
 export const normalizeMarkdownHeadings = (text: string): string =>
-  text.replaceAll(/([^\n])(#{1,6} )/g, '$1\n$2')
+  text.replaceAll(/([^\n])(#{1,6} )/gu, '$1\n$2')
 
 export const prepareAiText = (text: string): string =>
   normalizeMarkdownHeadings(stripHtmlComments(text))
@@ -99,18 +99,18 @@ export const buildUrlSharedKickoffMessage = (formUrl: string): string =>
 // form title is known (which requires a connection).
 export const formatFormUrlLabel = (formUrl: string): string =>
   formUrl
-    .replace(/^https:\/\//i, '')
-    .replace(/([a-f0-9]{6})[a-f0-9]{14}([a-f0-9]{4})/i, '$1…$2')
+    .replace(/^https:\/\//iu, '')
+    .replace(/([a-f0-9]{6})[a-f0-9]{14}([a-f0-9]{4})/iu, '$1…$2')
 
 // Pull the 24-hex-char form ID out of a FormSG connection screenName.
 export const extractFormIdFromLabel = (label: string): string | null =>
-  label.match(/[a-f0-9]{24}/i)?.[0] ?? null
+  label.match(/[a-f0-9]{24}/iu)?.[0] ?? null
 
 // FormSG connection screenNames look like "[STAGING] [MRF] <24-hex-form-id> -
 // <form title>". Drop the form-id segment for display; keep any env/MRF
 // prefixes since they are informative.
 export const stripFormIdPrefix = (label: string): string =>
-  label.replace(/^((?:\[[A-Z]+\] )*)[a-f0-9]{24} - /i, '$1')
+  label.replace(/^((?:\[[A-Z]+\] )*)[a-f0-9]{24} - /iu, '$1')
 
 // User messages are displayed verbatim except for machine detail: picker
 // answers and the kickoff message carry "(id: …)" / "(id: …, form id: …)"
@@ -121,7 +121,7 @@ export const stripFormIdPrefix = (label: string): string =>
 // covers the column-table reply format, which has "(id: …): <value>"
 // immediately after the id, with multiple occurrences per message).
 export const formatUserMessageForDisplay = (text: string): string =>
-  text.replaceAll(/ \(id: [\s\S]+?\)(?=[.\s:]|$)/g, '').trim()
+  text.replaceAll(/ \(id: [\s\S]+?\)(?=[.\s:]|$)/gu, '').trim()
 
 // System signal for the LLM when a picker fetch has zero options — see
 // DynamicPicker's onNoOptionsFound. Never shown to the user (isNoOptionsSignalMessage).
@@ -198,7 +198,7 @@ export const isNoOptionsSignalMessage = (text: string): boolean =>
 // Matches FormSG share links across environments (form.gov.sg,
 // stg.form.gov.sg, …) ending in a 24-hex-char form ID.
 const FORM_URL_REGEX =
-  /https:\/\/(?:[a-z0-9-]+\.)?form\.gov\.sg\/(?:[a-zA-Z0-9/]*\/)?[a-f0-9]{24}/gi
+  /https:\/\/(?:[a-z0-9-]+\.)?form\.gov\.sg\/(?:[a-zA-Z0-9/]*\/)?[a-f0-9]{24}/giu
 
 // Most recent FormSG URL mentioned anywhere in the conversation — used to
 // prefill the "Add new form" modal's Form URL field.
@@ -217,7 +217,7 @@ export const extractLastFormUrl = (messages: Message[]): string | undefined => {
 // Same base64 charset check as the backend's parseSecretKeyFormat (see
 // formsg/auth/verify-credentials.ts) and AddFormsgConnectionModal's own
 // SECRET_KEY_REGEX.
-const FORMSG_SECRET_KEY_CHARSET_REGEX = /^[a-zA-Z0-9/+]+={0,2}$/
+const FORMSG_SECRET_KEY_CHARSET_REGEX = /^[a-zA-Z0-9/+]+={0,2}$/u
 
 // A FormSG secret key is the base64 encoding of a 32-byte NaCl key. Checking
 // the decoded byte length (not just the base64 charset) keeps ordinary
@@ -240,6 +240,7 @@ const isFormsgSecretKey = (token: string): boolean => {
 // 12-20 non-whitespace characters, at least one digit, one uppercase letter,
 // and one special character.
 const GATHERSG_ENCRYPTION_KEY_REGEX =
+  // oxlint-disable-next-line eslint/require-unicode-regexp -- counts UTF-16 units, like the backend schema's .min/.max
   /^(?=.*[0-9])(?=.*[A-Z])(?=.*[^A-Za-z0-9\s])\S{12,20}$/
 
 // LetterSG, Postman-SMS, and PaySG API keys are a literal env prefix followed
@@ -251,13 +252,13 @@ const GATHERSG_ENCRYPTION_KEY_REGEX =
 // at a suffix length — accepting that ordinary words sharing a prefix (e.g.
 // "test_case") will also match, since this is a soft warning, not a block.
 const PREFIXED_API_KEY_REGEX =
-  /^(?:key_test_|key_live_|paysg_live_|paysg_stag_|test_|live_)[A-Za-z0-9_-]+$/
+  /^(?:key_test_|key_live_|paysg_live_|paysg_stag_|test_|live_)[A-Za-z0-9_-]+$/u
 
 // Telegram bot tokens aren't validated by Plumber's own schema (it's treated
 // as free text), but the real tokens Telegram itself issues always follow
 // this shape: a numeric bot id, a colon, then a 35-character alphanumeric
 // string — e.g. "123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ1234567890abc".
-const TELEGRAM_BOT_TOKEN_REGEX = /^\d{6,10}:[A-Za-z0-9_-]{35}$/
+const TELEGRAM_BOT_TOKEN_REGEX = /^\d{6,10}:[A-Za-z0-9_-]{35}$/u
 
 const SECRET_KEY_DETECTORS = [
   isFormsgSecretKey,
@@ -276,7 +277,7 @@ const SECRET_KEY_DETECTORS = [
 // setup, since chat text is sent to the LLM.
 export const containsSecretKey = (text: string): boolean =>
   text
-    .split(/\s+/)
+    .split(/\s+/u)
     .some(
       (token) =>
         token && SECRET_KEY_DETECTORS.some((isMatch) => isMatch(token)),

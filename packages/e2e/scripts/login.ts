@@ -33,7 +33,7 @@ export const login = async () => {
   })
 
   const emailsWithOtp = emails.filter((email) =>
-    /Your Plumber sign-in code/.exec(email.subject),
+    /Your Plumber sign-in code/u.exec(email.subject),
   )
 
   const firstEmail = emailsWithOtp[0]
@@ -48,7 +48,7 @@ export const login = async () => {
     throw new Error('Email contains no HTML content')
   }
 
-  const otpMatches = />\s*([A-Z0-9]{6})\s*<\/td>/.exec(otpMailContent)
+  const otpMatches = />\s*([A-Z0-9]{6})\s*<\/td>/u.exec(otpMailContent)
 
   if (!otpMatches || !otpMatches[1]) {
     throw new Error('Content of email doesnt contain OTP')

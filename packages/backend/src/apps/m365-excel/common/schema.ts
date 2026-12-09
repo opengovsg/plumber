@@ -6,10 +6,10 @@ import { MAX_LOOKUP_CONDITIONS } from './constants'
  * Very loose regex to just accept only alphanumeric characters and dashes
  * since there is no proper public documentation with M365
  */
-const TABLE_ID_REGEX = /^\{[a-zA-Z0-9-]+\}$/ // this include start and end braces
-const WORKSHEET_ID_REGEX = /^\{[a-zA-Z0-9-]+\}$/ // this include start and end braces
-const FILE_ID_REGEX = /^[a-zA-Z0-9-]+$/
-export const CELL_A1_ADDRESS_REGEX = /^[a-zA-Z]+[1-9][0-9]*$/
+const TABLE_ID_REGEX = /^\{[a-zA-Z0-9-]+\}$/u // this include start and end braces
+const WORKSHEET_ID_REGEX = /^\{[a-zA-Z0-9-]+\}$/u // this include start and end braces
+const FILE_ID_REGEX = /^[a-zA-Z0-9-]+$/u
+export const CELL_A1_ADDRESS_REGEX = /^[a-zA-Z]+[1-9][0-9]*$/u
 
 export const fileIdSchema = z
   .string()

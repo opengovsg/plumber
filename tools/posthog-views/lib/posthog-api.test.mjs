@@ -107,8 +107,8 @@ describe('buildApi', () => {
     })
 
     await assert.rejects(api.materializeView('a', '15min'), (error) => {
-      assert.match(error.message, /failed with 400: Cadence too fast\./)
-      assert.doesNotMatch(error.message, /phx_secret/)
+      assert.match(error.message, /failed with 400: Cadence too fast\./u)
+      assert.doesNotMatch(error.message, /phx_secret/u)
       return true
     })
   })

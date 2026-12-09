@@ -709,7 +709,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         },
       ])
 
-      await expect(getStepIdToSkipTo(ifThen$())).rejects.toThrow(/dangling/i)
+      await expect(getStepIdToSkipTo(ifThen$())).rejects.toThrow(/dangling/iu)
       expect(loggerErrorSpy).toHaveBeenCalledWith(
         expect.objectContaining({ event: 'if-then-dangling-end-step' }),
       )

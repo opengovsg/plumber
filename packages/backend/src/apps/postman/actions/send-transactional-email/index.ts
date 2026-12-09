@@ -388,7 +388,7 @@ const sendEmail = async (
       // this is to make sure there's at least some content for every new line
       // so on the email client the new line will have some height and show up
       body: result.data.body.replaceAll(
-        /(<p\s?((style=")([a-zA-Z0-9:;.\s()\-,]*)("))?>)\s*(<\/p>)/g,
+        /(<p\s?((style=")([a-zA-Z0-9:;.\s()\-,]*)("))?>)\s*(<\/p>)/gu,
         '<p style="margin: 0">&nbsp;</p>',
       ),
       ccList: result.data.destinationEmailCc,

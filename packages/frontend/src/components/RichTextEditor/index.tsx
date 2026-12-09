@@ -305,7 +305,7 @@ const Editor = ({
 
       // Check if this is a table variable (has hex modifier that decodes to table:...)
       // The hex modifier pattern is: |<hex characters> at the end of the variable name
-      const isTableVariable = /\|[a-fA-F0-9]+$/.test(variable.name)
+      const isTableVariable = /\|[a-fA-F0-9]+$/u.test(variable.name)
 
       editor?.commands.insertContent({
         // Use string literal to ensure correct node type matching

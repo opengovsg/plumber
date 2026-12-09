@@ -20,7 +20,7 @@ const safeIdpErrorDescription = (description: string | null): string | null => {
   // a secret or token.
   if (
     description.length > 200 ||
-    /token|secret|code|bearer|password/i.test(description)
+    /token|secret|code|bearer|password/iu.test(description)
   ) {
     return null
   }

@@ -8,7 +8,7 @@ import { fetchFormSchema } from '../triggers/new-submission/fetch-form-schema'
 
 // ref: https://stackoverflow.com/questions/475074/regex-to-parse-or-validate-base64-data/475217#475217
 const BASE64_REGEX =
-  /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
+  /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u
 
 export const verifyFormCreds = async (
   $: IGlobalVariable,
@@ -73,7 +73,7 @@ export const parseFormIdFromInput = (rawFormId: unknown): string => {
     }
 
     // remove trailing slash if any
-    formId = formId.replace(/\/$/, '')
+    formId = formId.replace(/\/$/u, '')
     // extract last 24 characters
     formId = formId.slice(-FORM_ID_LENGTH)
   }

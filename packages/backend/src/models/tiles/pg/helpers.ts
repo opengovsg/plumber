@@ -4,7 +4,7 @@
 // Examples: "123", "-456", "0.789", "-0.123", "123.456", "-456.789"
 
 export const VALID_NUMBER_REGEX_STRING = '^-?(0|[1-9]\\d*)(\\.\\d+)?$'
-export const VALID_NUMBER_REGEX = new RegExp(VALID_NUMBER_REGEX_STRING)
+export const VALID_NUMBER_REGEX = new RegExp(VALID_NUMBER_REGEX_STRING, 'u')
 
 export const isValidNumericString = (value: string): boolean =>
   VALID_NUMBER_REGEX.test(value) && !isNaN(+value)
