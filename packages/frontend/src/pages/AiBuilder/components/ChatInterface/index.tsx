@@ -112,8 +112,8 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     cancelStream()
     resetChat()
     onNewChat?.()
-    // A stopped turn skips saving its output, so fall back to a pipe it created.
-    const keptOutput = output?.pipeId || !livePipeState ? output : livePipeState
+    // A stopped turn skips saving its output, so the saved output can lag the chat.
+    const keptOutput = livePipeState ?? output
     const isKeepingPipe = hasExceededSizeLimit && !!keptOutput?.pipeId
     // The kept pipe has no chat messages to reopen its preview from.
     setIsDrawerOpen(isKeepingPipe && !isMobile)
