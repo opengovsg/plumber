@@ -344,34 +344,77 @@ export const buildPipeContext = (
   }
 }
 
-const createPipeOutputSchema = z.object({
-  pipeId: z.string(),
-  error: z.never().optional(),
+// The Flow row that create_pipe returns. Blank steps carry null app and action keys.
+const createdFlowSchema = z.object({
+  id: z.string(),
+  steps: z.array(
+    z.object({
+      id: z.string(),
+      appKey: z.string().nullish(),
+      key: z.string().nullish(),
+      type: z.enum(['trigger', 'action']),
+      position: z.number(),
+      status: z.enum(['incomplete', 'completed']),
+      parameters: z.record(z.string(), z.unknown()).nullish(),
+      connectionId: z.string().nullish(),
+      config: z
+        .object({
+          stepName: z.string().nullish(),
+          endStepId: z.string().nullish(),
+          approval: z
+            .object({ branch: z.literal('reject'), stepId: z.string() })
+            .nullish(),
+        })
+        .nullish(),
+    }),
+  ),
+})
+
+const toPipeState = (
+  flow: z.infer<typeof createdFlowSchema>,
+): PipeStatePart['data'] => ({
+  pipeId: flow.id,
+  steps: flow.steps.map((step) => ({
+    id: step.id,
+    appKey: step.appKey ?? '',
+    key: step.key ?? '',
+    type: step.type,
+    position: step.position,
+    status: step.status,
+    parameters: step.parameters ?? {},
+    connectionId: step.connectionId ?? null,
+    connectionLabel: null,
+    endStepId: step.config?.endStepId ?? null,
+    stepName: step.config?.stepName ?? null,
+    approval: step.config?.approval ?? null,
+  })),
 })
 
 /**
- * Finds the latest pipe id in the live chat history.
+ * Finds the latest pipe snapshot in the live chat history.
  *
- * A stopped turn skips saving the draft, so a pipe created in that turn exists only in the tool result.
+ * A turn stopped after create_pipe never saves its pipe, so a restart reads it from the tool result.
  */
-export const findLivePipeId = (messages: CustomUIMessage[]): string | null => {
-  let pipeId: string | null = null
+export const findLivePipeState = (
+  messages: CustomUIMessage[],
+): PipeStatePart['data'] | null => {
+  let pipeState: PipeStatePart['data'] | null = null
   for (const msg of messages) {
     for (const part of msg.parts ?? []) {
       if (part.type === 'data-pipeState') {
-        pipeId = (part as PipeStatePart).data.pipeId
+        pipeState = (part as PipeStatePart).data
       } else if (
         part.type === 'tool-create_pipe' &&
         part.state === 'output-available'
       ) {
-        const parsed = createPipeOutputSchema.safeParse(part.output)
+        const parsed = createdFlowSchema.safeParse(part.output)
         if (parsed.success) {
-          pipeId = parsed.data.pipeId
+          pipeState = toPipeState(parsed.data)
         }
       }
     }
   }
-  return pipeId
+  return pipeState
 }
 
 export const buildRequestMessages = ({

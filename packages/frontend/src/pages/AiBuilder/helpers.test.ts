@@ -6,7 +6,7 @@ import { MAX_MESSAGES } from './constants'
 import {
   buildRequestMessages,
   extractTextContent,
-  findLivePipeId,
+  findLivePipeState,
   isSilentStreamPhase,
   normalizeMarkdownHeadings,
 } from './helpers'
@@ -239,19 +239,39 @@ describe('buildRequestMessages', () => {
   })
 })
 
-describe('findLivePipeId', () => {
-  it('finds a pipe created in a turn stopped before its data-pipeState', () => {
+describe('findLivePipeState', () => {
+  it('rebuilds the pipe from a create_pipe result in a turn stopped before its data-pipeState', () => {
+    // The shape the create_pipe bridge tool returns: the created Flow row.
     const message = buildMessage([
       {
         type: 'tool-create_pipe',
         toolCallId: 'call-1',
         state: 'output-available',
         input: {},
-        output: { pipeId: 'new-pipe' },
+        output: {
+          id: 'new-pipe',
+          name: 'My pipe',
+          steps: [
+            {
+              id: 'step-1',
+              appKey: 'formsg',
+              key: 'newSubmission',
+              type: 'trigger',
+              position: 1,
+              status: 'incomplete',
+              parameters: {},
+              connectionId: null,
+              config: { stepName: 'Form' },
+            },
+          ],
+        },
       },
     ] as unknown as CustomUIMessage['parts'])
 
-    expect(findLivePipeId([message])).toBe('new-pipe')
+    expect(findLivePipeState([message])).toMatchObject({
+      pipeId: 'new-pipe',
+      steps: [{ id: 'step-1', appKey: 'formsg', stepName: 'Form' }],
+    })
   })
 })
 

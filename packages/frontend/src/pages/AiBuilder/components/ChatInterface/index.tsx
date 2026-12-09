@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { StickToBottom } from 'use-stick-to-bottom'
 
 import * as URLS from '@/config/urls'
-import { Message } from '@/hooks/useChatStream'
+import type { Message, PipeStatePart } from '@/hooks/useChatStream'
 import { useAiBuilderContext } from '@/pages/AiBuilder/AiBuilderContext'
 import ChatMessages from '@/pages/AiBuilder/components/ChatMessages'
 import PreviewWorkflowButton from '@/pages/AiBuilder/components/PreviewWorkflowButton'
@@ -36,7 +36,7 @@ interface ChatInterfaceProps {
   hasReachedLimit: boolean
   hasExceededSizeLimit: boolean
   /** The pipe id from the live chat history, which can be newer than the saved output. */
-  livePipeId?: string | null
+  livePipeState?: PipeStatePart['data'] | null
   /** Set when the final turn before the message limit was stopped and can be resent. */
   onRetryLastTurn?: () => void
   hasHitStepLimit: boolean
@@ -61,7 +61,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     resetChat,
     hasReachedLimit,
     hasExceededSizeLimit,
-    livePipeId,
+    livePipeState,
     onRetryLastTurn,
     hasHitStepLimit,
     onAddConnection,
@@ -113,8 +113,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     resetChat()
     onNewChat?.()
     // A stopped turn skips saving its output, so fall back to a pipe it created.
-    const keptOutput =
-      output?.pipeId || !livePipeId ? output : { pipeId: livePipeId, steps: [] }
+    const keptOutput = output?.pipeId || !livePipeState ? output : livePipeState
     const isKeepingPipe = hasExceededSizeLimit && !!keptOutput?.pipeId
     // The kept pipe has no chat messages to reopen its preview from.
     setIsDrawerOpen(isKeepingPipe && !isMobile)
@@ -146,7 +145,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     hasExceededSizeLimit,
     flowName,
     output,
-    livePipeId,
+    livePipeState,
     parameterLabelsByStepId,
     isMobile,
   ])
