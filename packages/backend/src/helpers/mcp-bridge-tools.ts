@@ -16,7 +16,7 @@ import {
 import { listAppsService } from '@/services/mcp/apps'
 import {
   type ChatHistoryMessage,
-  isReplyToConnectionConflict,
+  findConnectionConflictReply,
   NO_CONNECTION_CONFLICT_MESSAGE,
 } from '@/services/mcp/connection-conflict-reply'
 import {
@@ -547,7 +547,12 @@ export function createMcpBridgeTools(
         step_id,
         connection_id,
       }): Promise<RegisterConnectionResult | McpToolError> => {
-        if (!isReplyToConnectionConflict(chatHistory, step_id, connection_id)) {
+        const conflict = findConnectionConflictReply(
+          chatHistory,
+          step_id,
+          connection_id,
+        )
+        if (conflict === null) {
           return { error: NO_CONNECTION_CONFLICT_MESSAGE }
         }
         try {

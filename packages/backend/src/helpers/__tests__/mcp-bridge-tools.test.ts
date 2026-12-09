@@ -72,7 +72,7 @@ vi.mock('@/services/mcp/register-connection', () => ({
 }))
 vi.mock('@/services/mcp/connection-conflict-reply', () => ({
   NO_CONNECTION_CONFLICT_MESSAGE: 'no conflict to override',
-  isReplyToConnectionConflict: vi.fn().mockReturnValue(true),
+  findConnectionConflictReply: vi.fn().mockReturnValue({}),
 }))
 vi.mock('@/services/mcp/unpublish-pipe', () => ({
   unpublishPipeService: vi.fn().mockResolvedValue({
@@ -93,7 +93,7 @@ import { UserFacingError } from '@/errors/user-facing-error'
 import { MrfPipeStepsError } from '@/services/mcp/add-mrf-actions'
 import { addTileColumnsService } from '@/services/mcp/add-tile-columns'
 import { listAppsService } from '@/services/mcp/apps'
-import { isReplyToConnectionConflict } from '@/services/mcp/connection-conflict-reply'
+import { findConnectionConflictReply } from '@/services/mcp/connection-conflict-reply'
 import { createFlowWithStepsService } from '@/services/mcp/create-flow-with-steps'
 import { createStepService } from '@/services/mcp/create-step'
 import { createTileService } from '@/services/mcp/create-tile'
@@ -361,7 +361,7 @@ describe('createMcpBridgeTools', () => {
   })
 
   it('register_connection refuses unless the user is replying to the conflict', async () => {
-    vi.mocked(isReplyToConnectionConflict).mockReturnValueOnce(false)
+    vi.mocked(findConnectionConflictReply).mockReturnValueOnce(null)
     const callsBefore = vi.mocked(registerConnectionService).mock.calls.length
     const onPipeChange = vi.fn()
     const chatHistory = [{ role: 'user', parts: [] as unknown[] }]
@@ -379,7 +379,7 @@ describe('createMcpBridgeTools', () => {
     )
 
     expect(result).toEqual({ error: 'no conflict to override' })
-    expect(vi.mocked(isReplyToConnectionConflict)).toHaveBeenCalledWith(
+    expect(vi.mocked(findConnectionConflictReply)).toHaveBeenCalledWith(
       chatHistory,
       'step-1',
       'conn-1',

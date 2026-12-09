@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   type ChatHistoryMessage,
-  isReplyToConnectionConflict,
+  findConnectionConflictReply,
 } from '../connection-conflict-reply'
 
 const conflictPart = (
@@ -40,30 +40,32 @@ const conversation = (
   },
 ]
 
-describe('isReplyToConnectionConflict', () => {
-  it('allows the reply to a conflict for the same step and connection', () => {
+describe('findConnectionConflictReply', () => {
+  it('returns the conflict the reply answers for the same step and connection', () => {
     expect(
-      isReplyToConnectionConflict(
+      findConnectionConflictReply(
         conversation([conflictPart()]),
         'step-1',
         'conn-1',
       ),
-    ).toBe(true)
+    ).toMatchObject({
+      input: { step_id: 'step-1', connection_id: 'conn-1' },
+      output: {
+        connectionConflict: true,
+        connectionConflictMessage: 'Used by another pipe',
+      },
+    })
   })
 
   it('refuses another step or connection', () => {
     const messages = conversation([conflictPart()])
-    expect(isReplyToConnectionConflict(messages, 'step-2', 'conn-1')).toBe(
-      false,
-    )
-    expect(isReplyToConnectionConflict(messages, 'step-1', 'conn-2')).toBe(
-      false,
-    )
+    expect(findConnectionConflictReply(messages, 'step-2', 'conn-1')).toBeNull()
+    expect(findConnectionConflictReply(messages, 'step-1', 'conn-2')).toBeNull()
   })
 
   it('refuses when the previous assistant message showed no conflict', () => {
     expect(
-      isReplyToConnectionConflict(
+      findConnectionConflictReply(
         conversation([
           conflictPart({
             output: { step: { id: 'step-1' }, connectionRegistered: true },
@@ -72,14 +74,14 @@ describe('isReplyToConnectionConflict', () => {
         'step-1',
         'conn-1',
       ),
-    ).toBe(false)
+    ).toBeNull()
     expect(
-      isReplyToConnectionConflict(
+      findConnectionConflictReply(
         conversation([conflictPart({ state: 'output-error' })]),
         'step-1',
         'conn-1',
       ),
-    ).toBe(false)
+    ).toBeNull()
   })
 
   it('refuses once the conversation has moved past the conflict turn', () => {
@@ -90,14 +92,12 @@ describe('isReplyToConnectionConflict', () => {
         { role: 'assistant', parts: [{ type: 'text', text: 'Okay.' }] },
       ],
     )
-    expect(isReplyToConnectionConflict(messages, 'step-1', 'conn-1')).toBe(
-      false,
-    )
+    expect(findConnectionConflictReply(messages, 'step-1', 'conn-1')).toBeNull()
   })
 
   it('refuses a conversation that has no conflict at all', () => {
     expect(
-      isReplyToConnectionConflict(
+      findConnectionConflictReply(
         [
           {
             role: 'user',
@@ -107,14 +107,12 @@ describe('isReplyToConnectionConflict', () => {
         'step-1',
         'conn-1',
       ),
-    ).toBe(false)
-    expect(isReplyToConnectionConflict([], 'step-1', 'conn-1')).toBe(false)
+    ).toBeNull()
+    expect(findConnectionConflictReply([], 'step-1', 'conn-1')).toBeNull()
   })
 
   it('refuses when the last message is not from the user', () => {
     const messages = conversation([conflictPart()]).slice(0, -1)
-    expect(isReplyToConnectionConflict(messages, 'step-1', 'conn-1')).toBe(
-      false,
-    )
+    expect(findConnectionConflictReply(messages, 'step-1', 'conn-1')).toBeNull()
   })
 })
