@@ -909,15 +909,10 @@ describe('chat handler — observation span lifecycle', () => {
 
   it('waits for onFinish processing after a non-terminal onError', async () => {
     const flowLookup = deferred<null>()
-    vi.mocked(Flow.query).mockReturnValue({
-      findById: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue(flowLookup.promise),
-      }),
-      // oxlint-disable-next-line typescript/no-explicit-any
-    } as any)
+    mocks.findAccessibleFlow.mockReturnValueOnce(flowLookup.promise)
     vi.mocked(createMcpBridgeTools).mockImplementationOnce(
       (_user, _traceId, onPipeChange) => {
-        onPipeChange?.('pipe-1')
+        onPipeChange?.('123e4567-e89b-12d3-a456-426614174000')
         return {} as ReturnType<typeof createMcpBridgeTools>
       },
     )
@@ -943,9 +938,7 @@ describe('chat handler — observation span lifecycle', () => {
     flowLookup.resolve(null)
     await handled
 
-    expect(mocks.writerWrite).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'data-pipeState' }),
-    )
+    expect(mocks.findAccessibleFlow).toHaveBeenCalledTimes(1)
     expect(mocks.observationSpan.end).toHaveBeenCalledTimes(1)
   })
 
@@ -969,6 +962,8 @@ describe('chat handler — observation span lifecycle', () => {
 
     expect(streamText).not.toHaveBeenCalled()
     expect(mocks.observationSpan.end).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('chat handler — selected pipe preview seeding', () => {
   const PIPE_ID = '123e4567-e89b-12d3-a456-426614174000'
@@ -1014,7 +1009,7 @@ describe('chat handler — selected pipe preview seeding', () => {
   }
 
   async function runTurn(messages: unknown[]) {
-    const handler = router.stack[0].route.stack[0].handle
+    const handler = router.stack[0].route!.stack[0].handle
     // oxlint-disable-next-line typescript/no-explicit-any
     await handler(makeReq({ messages }) as any, makeRes() as any, vi.fn())
     await mocks.onFinishPromise
