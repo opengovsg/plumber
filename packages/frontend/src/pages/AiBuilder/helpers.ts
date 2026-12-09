@@ -72,14 +72,6 @@ export const buildFormConnectedMessage = (
   return `I've connected my FormSG form "${formTitle}" ${technicalRef}.`
 }
 
-// First user message when the user picks an existing pipe on the start page.
-// The "(id: …)" suffix is stripped from display, as with picker answers. The
-// exact shape is a contract with the system prompt's existing-pipe branch.
-export const buildExistingPipeMessage = (
-  pipeName: string,
-  pipeId: string,
-): string => `I want to work on my existing pipe "${pipeName}" (id: ${pipeId}).`
-
 // Plumber users have no name field, so the greeting uses the first word of
 // the email. A role or shared mailbox gets no name rather than a wrong one.
 const NON_NAME_LOCAL_PARTS = new Set([

@@ -328,6 +328,8 @@ export const useChatStream = (options: UseChatStreamOptions) => {
           // metadata for cross-referencing (no longer the session driver).
           chatId: chatIdRef.current,
           ddRumSessionId: ddSessionId,
+          // The backend keeps a selected pipe as the chat subject only while the preview shows it.
+          previewPipeId: outputRef.current?.pipeId,
         }
 
         return { body }
