@@ -164,3 +164,24 @@ describe('action catalog', () => {
     ).toEqual([])
   })
 })
+
+describe('sendsToRecipientsOnTest', () => {
+  // AI Builder will depend on this flag to ask for confirmation before a real send.
+  it('is set on exactly the actions whose default test run sends a real message', () => {
+    const flagged = Object.values(exportedApps)
+      .flatMap((app) =>
+        (app.actions ?? [])
+          .filter((action) => action.sendsToRecipientsOnTest === true)
+          .map((action) => `${app.key}.${action.key}`),
+      )
+      .sort()
+
+    expect(flagged).toEqual([
+      'paysg.sendEmail',
+      'postman-sms.sendSms',
+      'slack.sendMessageToChannel',
+      'telegram-bot.sendMessage',
+      'twilio.sendSms',
+    ])
+  })
+})
