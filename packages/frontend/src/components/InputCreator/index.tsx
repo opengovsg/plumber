@@ -201,13 +201,15 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
           description={description}
           placeholder={placeholder}
           isSingleLine={parentType === 'multicol'}
-          variablesEnabled
+          variablesEnabled={!schema.hidesVariablePanel}
           tooltipText={tooltipText}
           variableTypes={schema.variableTypes}
           parentType={parentType}
           autoFocus={autoFocus}
           singleVariableSelection={schema.singleVariableSelection}
           noVariablesMessage={noVariablesMessage}
+          isEmailList={schema.isEmailList}
+          isSingleEmail={schema.isSingleEmail}
         />
       )
     }

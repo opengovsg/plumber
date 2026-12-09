@@ -1,5 +1,6 @@
 import { PlacementWithLogical } from '@chakra-ui/react'
 import { createTableRenderer, type TableRenderer } from '@plumber/shared'
+import type { EditorView } from '@tiptap/pm/view'
 import { Editor } from '@tiptap/react'
 import {
   HTMLElement as NodeHTMLElement,
@@ -413,4 +414,65 @@ export function removeProblematicWhitespace(text: string): string {
       // oxlint-disable-next-line no-control-regex
       .replace(/\x00/g, '')
   )
+}
+
+export const EMAIL_SEPARATOR_REGEX = /^[\s;,]$/
+
+// A space, semicolon or Enter after an email becomes ", ", so users never type
+// the separator themselves.
+export function separatePastedEmails(text: string): string {
+  return text
+    .trim()
+    .split(/[\s;,]+/)
+    .filter(Boolean)
+    .join(', ')
+}
+
+/**
+ * Returns true when it handled the keystroke. A separator is ignored at the
+ * start of the field and right after another separator.
+ */
+export function insertEmailSeparator(
+  view: EditorView,
+  from: number,
+  to: number,
+): boolean {
+  const $from = view.state.doc.resolve(from)
+  const textBefore = $from.parent.textBetween(
+    0,
+    $from.parentOffset,
+    undefined,
+    '\ufffc',
+  )
+  const trimmed = textBefore.trimEnd()
+  if (trimmed === '' || trimmed.endsWith(',')) {
+    return true
+  }
+  const trailingSpaces = textBefore.length - trimmed.length
+  view.dispatch(view.state.tr.insertText(', ', from - trailingSpaces, to))
+  return true
+}
+
+/**
+ * The comma is hidden, so one Backspace removes the whole ", " that follows an
+ * email. Otherwise users would press a key and see nothing change.
+ */
+export function deleteEmailSeparator(view: EditorView): boolean {
+  const { empty, from } = view.state.selection
+  if (!empty) {
+    return false
+  }
+  const $from = view.state.doc.resolve(from)
+  const textBefore = $from.parent.textBetween(
+    0,
+    $from.parentOffset,
+    undefined,
+    '\ufffc',
+  )
+  const match = textBefore.match(/[,;]\s*$/)
+  if (!match) {
+    return false
+  }
+  view.dispatch(view.state.tr.delete(from - match[0].length, from))
+  return true
 }

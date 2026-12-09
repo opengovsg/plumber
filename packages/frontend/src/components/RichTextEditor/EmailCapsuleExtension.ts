@@ -1,0 +1,84 @@
+import { Extension } from '@tiptap/core'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
+import type { EditorView } from '@tiptap/pm/view'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
+
+const EMAIL_REGEX = /[^\s,;]+@[^\s,;]+\.[^\s,;]+/g
+const SEPARATOR_AFTER_REGEX = /^\s*[,;]/
+
+// True once the user finishes an email with a separator key. Any edit resets it.
+const emailCapsuleKey = new PluginKey<boolean>('emailCapsule')
+
+/**
+ * Single email fields have no separator in their text, so the separator key
+ * only marks the email as finished.
+ */
+export function markEmailFinished(view: EditorView): void {
+  view.dispatch(view.state.tr.setMeta(emailCapsuleKey, true))
+}
+
+/**
+ * Styles finished emails as grey capsules. This is a decoration, so the saved
+ * text is unchanged and variable chips keep their own look.
+ */
+export const EmailCapsule = Extension.create({
+  name: 'emailCapsule',
+
+  addProseMirrorPlugins() {
+    const { editor } = this
+    return [
+      new Plugin({
+        key: emailCapsuleKey,
+        state: {
+          init: () => false,
+          apply: (tr, isFinishedByKey) =>
+            tr.getMeta(emailCapsuleKey) ??
+            (tr.docChanged ? false : isFinishedByKey),
+        },
+        props: {
+          decorations: (state) => {
+            const { doc } = state
+            const isFinishedByKey = emailCapsuleKey.getState(state) === true
+            const decorations: Decoration[] = []
+            doc.descendants((node, pos) => {
+              if (!node.isText || !node.text) {
+                return
+              }
+              for (const match of node.text.matchAll(EMAIL_REGEX)) {
+                const end = match.index + match[0].length
+                // While focused, the email being typed stays plain text until
+                // its separator is typed. Unfocused emails are always final.
+                const isFinished =
+                  !editor.isFocused ||
+                  isFinishedByKey ||
+                  SEPARATOR_AFTER_REGEX.test(node.text.slice(end))
+                if (!isFinished) {
+                  continue
+                }
+                const from = pos + match.index
+                decorations.push(
+                  Decoration.inline(from, from + match[0].length, {
+                    class: 'email-capsule',
+                    // Matches the variable badge, apart from the colour.
+                    style:
+                      'background: var(--chakra-colors-primary-100); border-radius: 50px; padding: 4px 12px; margin: 0 2px; font-size: 0.875rem; font-weight: 500; line-height: 16px; color: #666C7A;',
+                  }),
+                )
+              }
+              // The comma stays in the saved text but is hidden from view.
+              for (const match of node.text.matchAll(/[,;]/g)) {
+                const from = pos + match.index
+                decorations.push(
+                  Decoration.inline(from, from + 1, {
+                    style: 'font-size: 0;',
+                  }),
+                )
+              }
+            })
+            return DecorationSet.create(doc, decorations)
+          },
+        },
+      }),
+    ]
+  },
+})
