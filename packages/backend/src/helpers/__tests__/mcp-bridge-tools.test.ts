@@ -328,7 +328,7 @@ describe('createMcpBridgeTools', () => {
       onStepUpdate,
     )
 
-    const result = await tools.update_step_parameters.execute(
+    const result = await tools.update_step_parameters.execute!(
       {
         pipe_id: 'flow-1',
         step_id: 'step-1',

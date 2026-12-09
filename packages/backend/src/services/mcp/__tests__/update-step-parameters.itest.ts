@@ -1142,8 +1142,8 @@ describe('empty value guard', () => {
     })
 
     pipeId = flow.id
-    emailStepId = flow.steps.find((s) => s.appKey === 'postman').id
-    tilesStepId = flow.steps.find((s) => s.appKey === 'tiles').id
+    emailStepId = flow.steps.find((s) => s.appKey === 'postman')!.id
+    tilesStepId = flow.steps.find((s) => s.appKey === 'tiles')!.id
   })
 
   it('rejects an empty required value and saves nothing', async () => {

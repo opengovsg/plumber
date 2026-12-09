@@ -147,7 +147,7 @@ export async function updateStepParametersService({
       throw new InvalidStepParametersError(NO_PARAMETER_VALUES_MESSAGE)
     }
     const emptyValueMessage = findEmptyParameterError(
-      rawTriggerOrAction?.arguments ?? [],
+      definition.arguments ?? [],
       filteredParameters,
       step.parameters ?? {},
     )
