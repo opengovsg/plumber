@@ -78,7 +78,6 @@ import { replaceSupportFormUrlPlaceholder } from './support-form-url-transform'
 // Keep in sync with schema.ts and frontend/src/pages/AiBuilder/constants.ts.
 const MAX_MESSAGES = 150
 const MAX_STEPS_PER_TURN = 20
-const MAX_PROPOSED_WORKFLOWS = 5
 
 function emitTextAnnotations(text: string, writer: UIMessageStreamWriter) {
   const questions = parseClarificationBlock(text)
@@ -252,11 +251,7 @@ const handleChatStream = observe(
 
       const workflowError = 'Unable to generate the workflow.'
 
-      // Ordered by last touch, so the last entry is the pipe the model worked
-      // on most recently. A turn can touch several pipes (multi-workflow).
-      const touchedPipeIds: string[] = pipeSubject.seedPipeId
-        ? [pipeSubject.seedPipeId]
-        : []
+      let activePipeId: string | null = pipeSubject.seedPipeId
       let pipeToolRan = false
 
       // AI SDK 5 defaults onError to getErrorMessage, which forwards raw
@@ -269,11 +264,7 @@ const handleChatStream = observe(
             context.currentUser,
             traceId,
             (pipeId) => {
-              const existingIndex = touchedPipeIds.indexOf(pipeId)
-              if (existingIndex !== -1) {
-                touchedPipeIds.splice(existingIndex, 1)
-              }
-              touchedPipeIds.push(pipeId)
+              activePipeId = pipeId
               pipeToolRan = true
             },
             (stepId, parameters, parameterLabels) => {
@@ -346,18 +337,13 @@ const handleChatStream = observe(
                     updateActiveTrace({ output: event })
 
                     // Phase 2a: LLM proposed a workflow (WORKFLOW_METADATA present, no tools ran)
-                    // A turn can propose up to two workflows, one metadata block each.
-                    const metadataBlocks = [
-                      ...event.text.matchAll(
-                        new RegExp(WORKFLOW_METADATA_REGEX.source, 'g'),
-                      ),
-                    ]
-                      .map((match) => match[0])
-                      .slice(0, MAX_PROPOSED_WORKFLOWS)
-                    for (const metadataBlock of metadataBlocks) {
+                    const hasWorkflowMetadata = WORKFLOW_METADATA_REGEX.test(
+                      event.text,
+                    )
+                    if (hasWorkflowMetadata) {
                       try {
                         const parsedWorkflowMetadata = parseWorkflowMetadata(
-                          metadataBlock,
+                          event.text,
                           restrictedApps,
                         )
                         const flowSteps = { ...parsedWorkflowMetadata, traceId }
@@ -383,14 +369,10 @@ const handleChatStream = observe(
 
                     // The client drops a proposal when pipe state rides in the same message.
                     const seedOnly = !pipeToolRan
-                    const pipeIdsToEmit =
-                      seedOnly && metadataBlocks.length > 0
-                        ? []
-                        : touchedPipeIds
-                    for (const pipeId of pipeIdsToEmit) {
+                    if (activePipeId && !(seedOnly && hasWorkflowMetadata)) {
                       const flow = await loadPipeForChatPreview(
                         context.currentUser,
-                        pipeId,
+                        activePipeId,
                       )
                       // A viewer, a stranger, or a bad id gets no preview payload.
                       if (flow) {
@@ -423,8 +405,7 @@ const handleChatStream = observe(
                         writer.write({
                           type: 'data-pipeState',
                           data: {
-                            pipeId,
-                            name: flow.name,
+                            pipeId: activePipeId,
                             steps: steps.map((step) => {
                               const connection = step.connectionId
                                 ? connectionsById.get(step.connectionId)
