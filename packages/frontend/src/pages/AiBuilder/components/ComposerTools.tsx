@@ -1,9 +1,11 @@
 import {
+  Box,
   Flex,
   Icon,
   Image,
   Popover,
   PopoverAnchor,
+  Tooltip,
   useDisclosure,
 } from '@chakra-ui/react'
 import { useEffect, useRef, useState } from 'react'
@@ -12,8 +14,8 @@ import { BiPlus } from 'react-icons/bi'
 import { PipeIcon } from '@/components/Icons'
 
 import { stripFormIdPrefix } from '../helpers'
-import { useFormOptions, usePipeSearch } from './pickerData'
-import { describePipe, PickerPanel, Row } from './StartCards'
+import { describePipe, useFormOptions, usePipeSearch } from './pickerData'
+import { PickerPanel, Row } from './PickerPanel'
 
 // One width for every step, so the panel does not resize as you move between them.
 const PANEL_WIDTH = '240px'
@@ -25,6 +27,8 @@ interface ComposerToolsProps {
   onSelectForm?: (label: string, connectionId: string) => void
   onAddForm?: () => void
   onSelectPipe?: (name: string, pipeId: string) => void
+  /** Without pipes, the pipe option stays visible but disabled, so users learn it exists. */
+  hasPipes?: boolean
 }
 
 /** Bottom-left of the start-page input: a plus that opens a small panel to add a form or pipe. */
@@ -33,6 +37,7 @@ export default function ComposerTools({
   onSelectForm,
   onAddForm,
   onSelectPipe,
+  hasPipes = true,
 }: ComposerToolsProps) {
   const { isOpen, onOpen, onClose } = useDisclosure()
   const [step, setStep] = useState<Step>('choose')
@@ -120,11 +125,22 @@ export default function ComposerTools({
             />
           )}
           {onSelectPipe && (
-            <Row
-              icon={<PipeIcon boxSize={5} color="primary.500" />}
-              label="Continue a pipe"
-              onClick={() => goTo('pipe')}
-            />
+            <Tooltip
+              label="You have no pipes yet. Create a pipe first."
+              placement="right"
+              hasArrow
+              isDisabled={hasPipes}
+            >
+              {/* A disabled button fires no hover events, so the tooltip needs this wrapper. */}
+              <Box>
+                <Row
+                  icon={<PipeIcon boxSize={5} color="primary.500" />}
+                  label="Continue a pipe"
+                  isDisabled={!hasPipes}
+                  onClick={() => goTo('pipe')}
+                />
+              </Box>
+            </Tooltip>
           )}
         </PickerPanel>
       ) : step === 'form' ? (
