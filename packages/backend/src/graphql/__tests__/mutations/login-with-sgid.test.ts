@@ -203,51 +203,57 @@ describe('Login with SGID', () => {
     ])
   })
 
-  it.each([{ isWhitelisted: true }, { isWhitelisted: false }])(
-    'should account for whitelisting of non-gov emails (isWhitelisted: $isWhitelisted)',
-    async ({ isWhitelisted }) => {
-      const pocdexData = [
-        {
-          work_email: 'loong_loong@gahmen-coffee.com.sg',
-          agency_name: 'Coffee Research Institute',
-          department_name: 'Beanology',
-          employment_type: 'Permanent',
-          employment_title: 'Bean Scientist',
-        },
-      ]
-
-      mocks.isWhitelistedEmail.mockResolvedValueOnce(isWhitelisted)
-      mocks.sgidUserInfo.mockResolvedValueOnce({
-        data: {
-          'pocdex.public_officer_details': JSON.stringify(pocdexData),
-        },
-      })
-      mocks.getOrCreateUser.mockResolvedValueOnce({ id: 'abc-def' } as User)
-      const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
-
-      if (isWhitelisted) {
-        expect(mocks.getOrCreateUser).toHaveBeenCalledWith(
-          'loong_loong@gahmen-coffee.com.sg',
-        )
-        expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
-          userId: 'abc-def',
-        })
-        expect(result.publicOfficerEmployments).toStrictEqual([
-          {
-            workEmail: 'loong_loong@gahmen-coffee.com.sg',
-            agencyName: 'Coffee Research Institute',
-            departmentName: 'Beanology',
-            employmentType: 'Permanent',
-            employmentTitle: 'Bean Scientist',
-          },
-        ])
-      } else {
-        expect(mocks.getOrCreateUser).not.toHaveBeenCalled()
-        expect(mocks.setAuthCookie).not.toHaveBeenCalled()
-        expect(result.publicOfficerEmployments).toStrictEqual([])
-      }
+  const NON_GOV_POCDEX_DATA = [
+    {
+      work_email: 'loong_loong@gahmen-coffee.com.sg',
+      agency_name: 'Coffee Research Institute',
+      department_name: 'Beanology',
+      employment_type: 'Permanent',
+      employment_title: 'Bean Scientist',
     },
-  )
+  ]
+
+  it('should account for whitelisting of non-gov emails (isWhitelisted: true)', async () => {
+    mocks.isWhitelistedEmail.mockResolvedValueOnce(true)
+    mocks.sgidUserInfo.mockResolvedValueOnce({
+      data: {
+        'pocdex.public_officer_details': JSON.stringify(NON_GOV_POCDEX_DATA),
+      },
+    })
+    mocks.getOrCreateUser.mockResolvedValueOnce({ id: 'abc-def' } as User)
+    const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
+
+    expect(mocks.getOrCreateUser).toHaveBeenCalledWith(
+      'loong_loong@gahmen-coffee.com.sg',
+    )
+    expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
+      userId: 'abc-def',
+    })
+    expect(result.publicOfficerEmployments).toStrictEqual([
+      {
+        workEmail: 'loong_loong@gahmen-coffee.com.sg',
+        agencyName: 'Coffee Research Institute',
+        departmentName: 'Beanology',
+        employmentType: 'Permanent',
+        employmentTitle: 'Bean Scientist',
+      },
+    ])
+  })
+
+  it('should account for whitelisting of non-gov emails (isWhitelisted: false)', async () => {
+    mocks.isWhitelistedEmail.mockResolvedValueOnce(false)
+    mocks.sgidUserInfo.mockResolvedValueOnce({
+      data: {
+        'pocdex.public_officer_details': JSON.stringify(NON_GOV_POCDEX_DATA),
+      },
+    })
+    mocks.getOrCreateUser.mockResolvedValueOnce({ id: 'abc-def' } as User)
+    const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
+
+    expect(mocks.getOrCreateUser).not.toHaveBeenCalled()
+    expect(mocks.setAuthCookie).not.toHaveBeenCalled()
+    expect(result.publicOfficerEmployments).toStrictEqual([])
+  })
 
   it('should log error when POCDEX parsing fails', async () => {
     mocks.sgidUserInfo.mockResolvedValueOnce({

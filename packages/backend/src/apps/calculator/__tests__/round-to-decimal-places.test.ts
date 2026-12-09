@@ -138,19 +138,12 @@ describe('perform calculation', () => {
     async (params) => {
       $.step.parameters = params
 
-      try {
-        await roundtoDecimalPlacesAction.run($)
-        expect.unreachable()
-      } catch (error) {
-        if (error instanceof StepError) {
-          expect(error.message).toStrictEqual(
-            expect.stringContaining('Configuration problem: '),
-          )
-          expect(error.kind).toBe('config')
-        } else {
-          expect.unreachable()
-        }
-      }
+      const result = roundtoDecimalPlacesAction.run($)
+      await expect(result).rejects.toBeInstanceOf(StepError)
+      await expect(result).rejects.toMatchObject({
+        message: expect.stringContaining('Configuration problem: '),
+        kind: 'config',
+      })
     },
   )
 

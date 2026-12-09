@@ -252,11 +252,9 @@ describe('webhook handler', () => {
         mocks.flow.active = isActiveFlow
         await webhookHandler(request, mocks.response)
         expect(mocks.processTrigger).toHaveBeenCalledOnce()
-
-        if (isActiveFlow) {
-          expect(mocks.enqueueActionJob).toHaveBeenCalledOnce()
-        }
-
+        expect(mocks.enqueueActionJob).toHaveBeenCalledTimes(
+          isActiveFlow ? 1 : 0,
+        )
         expect(mocks.response.sendStatus).toHaveReturnedWith(200)
       },
     )
@@ -317,11 +315,9 @@ describe('webhook handler', () => {
         })
         await webhookHandler(request, mocks.response)
         expect(mocks.processTrigger).toHaveBeenCalledOnce()
-
-        if (isActiveFlow) {
-          expect(mocks.enqueueActionJob).toHaveBeenCalledOnce()
-        }
-
+        expect(mocks.enqueueActionJob).toHaveBeenCalledTimes(
+          isActiveFlow ? 1 : 0,
+        )
         expect(mocks.response.sendStatus).toHaveReturnedWith(200)
       },
     )

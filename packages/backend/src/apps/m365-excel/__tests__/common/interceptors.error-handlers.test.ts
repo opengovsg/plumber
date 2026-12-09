@@ -45,6 +45,18 @@ const mockAxiosAdapterToThrowNetworkErrorOnce = (code: string): void => {
   })
 }
 
+const captureRejection = async <ErrorType>(
+  promise: Promise<unknown>,
+): Promise<ErrorType> => {
+  try {
+    await promise
+  } catch (error) {
+    return error as ErrorType
+  }
+
+  throw new Error('Expected the request to reject, but it resolved')
+}
+
 const mocks = vi.hoisted(() => ({
   axiosAdapter: vi.fn<(config: InternalAxiosRequestConfig) => AxiosPromise>(
     async (config: InternalAxiosRequestConfig): AxiosPromise => ({
@@ -119,20 +131,14 @@ describe('M365 request error handlers', () => {
     mockAxiosAdapterToThrowOnce(404, undefined, {
       error: { code: 'ResourceNotFound', message: 'Invalid version: error' },
     })
-    await http
-      .get('/test-url')
-      .then(() => {
-        expect.unreachable()
-      })
-      .catch((error): void => {
-        expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayType).toStrictEqual('step')
-        expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
-        expect(JSON.parse(error.message).error).toStrictEqual(
-          'Retrying HTTP 404 from M365 Excel',
-        )
-        expect(error.kind).toBe('third-party')
-      })
+    const error = await captureRejection<RetriableError>(http.get('/test-url'))
+    expect(error).toBeInstanceOf(RetriableError)
+    expect(error.delayType).toStrictEqual('step')
+    expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
+    expect(JSON.parse(error.message).error).toStrictEqual(
+      'Retrying HTTP 404 from M365 Excel',
+    )
+    expect(error.kind).toBe('third-party')
     expect(mocks.logError).toHaveBeenCalledWith(
       expect.stringContaining('HTTP 404'),
       expect.objectContaining({ event: 'm365-http-404-invalid-version' }),
@@ -172,17 +178,13 @@ describe('M365 request error handlers', () => {
     'logs a warning and throws a RetriableError with default step delay on %s',
     async (status) => {
       mockAxiosAdapterToThrowOnce(status)
-      await http
-        .get('/test-url')
-        .then(() => {
-          expect.unreachable()
-        })
-        .catch((error): void => {
-          expect(error).toBeInstanceOf(RetriableError)
-          expect(error.delayType).toStrictEqual('step')
-          expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
-          expect(error.kind).toBe('third-party')
-        })
+      const error = await captureRejection<RetriableError>(
+        http.get('/test-url'),
+      )
+      expect(error).toBeInstanceOf(RetriableError)
+      expect(error.delayType).toStrictEqual('step')
+      expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
+      expect(error.kind).toBe('third-party')
       expect(mocks.logWarning).toHaveBeenCalledWith(
         expect.stringContaining(`HTTP ${status}`),
         expect.objectContaining({ event: `m365-http-${status}` }),
@@ -192,16 +194,10 @@ describe('M365 request error handlers', () => {
 
   it('logs a warning and throws a RetriableError with step delay set to retry-after, on receiving 503', async () => {
     mockAxiosAdapterToThrowOnce(503, { 'retry-after': 123 })
-    await http
-      .get('/test-url')
-      .then(() => {
-        expect.unreachable()
-      })
-      .catch((error): void => {
-        expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayType).toStrictEqual('step')
-        expect(error.delayInMs).toStrictEqual(123_000)
-      })
+    const error = await captureRejection<RetriableError>(http.get('/test-url'))
+    expect(error).toBeInstanceOf(RetriableError)
+    expect(error.delayType).toStrictEqual('step')
+    expect(error.delayInMs).toStrictEqual(123_000)
     expect(mocks.logWarning).toHaveBeenCalledWith(
       expect.stringContaining('HTTP 503'),
       expect.objectContaining({ event: 'm365-http-503' }),
@@ -210,16 +206,10 @@ describe('M365 request error handlers', () => {
 
   it('logs a warning and still throws a RetriableError with default step delay on 503, if response has invalid retry-after', async () => {
     mockAxiosAdapterToThrowOnce(503, { 'retry-after': 'corruped' })
-    await http
-      .get('/test-url')
-      .then(() => {
-        expect.unreachable()
-      })
-      .catch((error): void => {
-        expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayType).toStrictEqual('step')
-        expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
-      })
+    const error = await captureRejection<RetriableError>(http.get('/test-url'))
+    expect(error).toBeInstanceOf(RetriableError)
+    expect(error.delayType).toStrictEqual('step')
+    expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
     expect(mocks.logWarning).toHaveBeenCalledWith(
       expect.stringContaining('HTTP 503'),
       expect.objectContaining({ event: 'm365-http-503' }),
@@ -228,19 +218,13 @@ describe('M365 request error handlers', () => {
 
   it('logs an error and jams the entire queue on 429 from non-excel endpoint', async () => {
     mockAxiosAdapterToThrowOnce(429, { 'retry-after': 123 })
-    await http
-      .get('/test-url')
-      .then(() => {
-        expect.unreachable()
-      })
-      .catch((error): void => {
-        expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayType).toStrictEqual('queue')
-        expect(JSON.parse(error.message).error).toStrictEqual(
-          'Rate limited by Microsoft Graph.',
-        )
-        expect(error.kind).toBe('internal')
-      })
+    const error = await captureRejection<RetriableError>(http.get('/test-url'))
+    expect(error).toBeInstanceOf(RetriableError)
+    expect(error.delayType).toStrictEqual('queue')
+    expect(JSON.parse(error.message).error).toStrictEqual(
+      'Rate limited by Microsoft Graph.',
+    )
+    expect(error.kind).toBe('internal')
     expect(mocks.logError).toHaveBeenCalledWith(
       expect.stringContaining('HTTP 429'),
       expect.objectContaining({ event: 'm365-http-429' }),
@@ -249,37 +233,27 @@ describe('M365 request error handlers', () => {
 
   it('throws a RetriableError with group delay set to Retry-After, on 429 from Excel endpoint', async () => {
     mockAxiosAdapterToThrowOnce(429, { 'retry-after': 123 })
-    await http
-      .get("/test-url/workbook/cell(address='A1')")
-      .then(() => {
-        expect.unreachable()
-      })
-      .catch((error): void => {
-        expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayInMs).toStrictEqual(123_000)
-        expect(error.delayType).toStrictEqual('group')
-        expect(JSON.parse(error.message).error).toStrictEqual(
-          'Retrying HTTP 429 from Excel endpoint',
-        )
-        expect(error.kind).toBe('internal')
-      })
+    const error = await captureRejection<RetriableError>(
+      http.get("/test-url/workbook/cell(address='A1')"),
+    )
+    expect(error).toBeInstanceOf(RetriableError)
+    expect(error.delayInMs).toStrictEqual(123_000)
+    expect(error.delayType).toStrictEqual('group')
+    expect(JSON.parse(error.message).error).toStrictEqual(
+      'Retrying HTTP 429 from Excel endpoint',
+    )
+    expect(error.kind).toBe('internal')
   })
 
   it('logs an error and jams the entire queue on 509', async () => {
     mockAxiosAdapterToThrowOnce(509)
-    await http
-      .get('/test-url')
-      .then(() => {
-        expect.unreachable()
-      })
-      .catch((error): void => {
-        expect(error).toBeInstanceOf(RetriableError)
-        expect(error.delayType).toStrictEqual('queue')
-        expect(JSON.parse(error.message).error).toStrictEqual(
-          'Bandwidth limited by Microsoft Graph.',
-        )
-        expect(error.kind).toBe('internal')
-      })
+    const error = await captureRejection<RetriableError>(http.get('/test-url'))
+    expect(error).toBeInstanceOf(RetriableError)
+    expect(error.delayType).toStrictEqual('queue')
+    expect(JSON.parse(error.message).error).toStrictEqual(
+      'Bandwidth limited by Microsoft Graph.',
+    )
+    expect(error.kind).toBe('internal')
     expect(mocks.logError).toHaveBeenCalledWith(
       expect.stringContaining('HTTP 509'),
       expect.objectContaining({ event: 'm365-http-509' }),
@@ -300,20 +274,16 @@ describe('M365 request error handlers', () => {
     async (method, url, kind) => {
       // Default $ doesn't have execution.testRun, so this is the live run path
       mockAxiosAdapterToThrowOnce(504)
-      await http
-        .request({ method, url })
-        .then(() => {
-          expect.unreachable()
-        })
-        .catch((error): void => {
-          expect(error).toBeInstanceOf(RetriableError)
-          expect(error.delayType).toStrictEqual('step')
-          expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
-          expect(error.maxAttempts).toStrictEqual(EXCEL_504_MAX_ATTEMPTS)
-          expect(error.kind).toBe(kind)
-          // Message contains the user-friendly error (will be saved as errorDetails)
-          expect(error.message).toContain('Excel request timed out')
-        })
+      const error = await captureRejection<RetriableError>(
+        http.request({ method, url }),
+      )
+      expect(error).toBeInstanceOf(RetriableError)
+      expect(error.delayType).toStrictEqual('step')
+      expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
+      expect(error.maxAttempts).toStrictEqual(EXCEL_504_MAX_ATTEMPTS)
+      expect(error.kind).toBe(kind)
+      // Message contains the user-friendly error (will be saved as errorDetails)
+      expect(error.message).toContain('Excel request timed out')
       expect(mocks.logWarning).toHaveBeenCalledWith(
         expect.stringContaining('HTTP 504'),
         expect.objectContaining({ event: 'm365-http-504' }),
@@ -359,16 +329,12 @@ describe('M365 request error handlers', () => {
       })
 
       mockAxiosAdapterToThrowOnce(504)
-      await httpTestRun
-        .request({ method, url })
-        .then(() => {
-          expect.unreachable()
-        })
-        .catch((error): void => {
-          expect(error).toBeInstanceOf(StepError)
-          expect(error.kind).toBe(kind)
-          expect(error.message).toContain('Excel request timed out')
-        })
+      const error = await captureRejection<StepError>(
+        httpTestRun.request({ method, url }),
+      )
+      expect(error).toBeInstanceOf(StepError)
+      expect(error.kind).toBe(kind)
+      expect(error.message).toContain('Excel request timed out')
       expect(mocks.logWarning).toHaveBeenCalledWith(
         expect.stringContaining('HTTP 504'),
         expect.objectContaining({ event: 'm365-http-504' }),

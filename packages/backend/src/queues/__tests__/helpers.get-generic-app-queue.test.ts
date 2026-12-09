@@ -29,11 +29,11 @@ describe('tests for apps with generic queue', () => {
     (app) => {
       const appKey = app as keyof typeof QUEUE_CONCURRENCY
       const queue = getGenericAppQueue(appKey)
-      expect(queue.groupLimits.type).toBe('concurrency')
 
-      if (queue.groupLimits.type === 'concurrency') {
-        expect(queue.groupLimits.concurrency).toBe(QUEUE_CONCURRENCY[appKey])
-      }
+      expect(queue.groupLimits).toMatchObject({
+        type: 'concurrency',
+        concurrency: QUEUE_CONCURRENCY[appKey],
+      })
     },
   )
 
@@ -50,10 +50,9 @@ describe('tests for apps with generic queue', () => {
 
     expect(groupConfig).toStrictEqual({ id: 'NOT_A_REAL_APP' })
 
-    expect(queue.groupLimits.type).toBe('concurrency')
-
-    if (queue.groupLimits.type === 'concurrency') {
-      expect(queue.groupLimits.concurrency).toBe(2)
-    }
+    expect(queue.groupLimits).toMatchObject({
+      type: 'concurrency',
+      concurrency: 2,
+    })
   })
 })

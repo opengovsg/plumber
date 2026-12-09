@@ -320,12 +320,12 @@ describe('ensureDatabricksConnection', () => {
 
       const rows = await rowsFor(user)
       expect(rows.map(generationOf).sort()).toStrictEqual(stored)
-      if (listedForNewStep) {
-        const byId = new Map(rows.map((row) => [row.id, generationOf(row)]))
-        expect(
-          (listed ?? []).map((connection) => byId.get(connection.id)).sort(),
-        ).toStrictEqual(listedForNewStep)
-      }
+      const byId = new Map(rows.map((row) => [row.id, generationOf(row)]))
+      const listedGenerations =
+        listed === null
+          ? null
+          : listed.map((connection) => byId.get(connection.id)).sort()
+      expect(listedGenerations).toStrictEqual(listedForNewStep)
     },
   )
 })

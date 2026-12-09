@@ -52,12 +52,9 @@ describe('call-pair schema', () => {
       })
 
       assert(result.success === false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toBe(
-          'Prompt cannot exceed 10,000 characters',
-        )
-      }
+      expect(result.error.issues[0].message).toBe(
+        'Prompt cannot exceed 10,000 characters',
+      )
     })
 
     it('should accept prompts exactly 10,000 characters long', () => {
@@ -311,12 +308,9 @@ describe('call-pair schema', () => {
         })
 
         assert(result.success === false)
-
-        if (!result.success) {
-          expect(result.error.issues[0].message).toBe(
-            'Enter categories as comma-separated values with no empty or duplicate entries.',
-          )
-        }
+        expect(result.error.issues[0].message).toBe(
+          'Enter categories as comma-separated values with no empty or duplicate entries.',
+        )
       })
 
       it('should accept valid comma-separated categories', () => {
@@ -411,12 +405,9 @@ describe('call-pair schema', () => {
           })
 
           assert(result.success === false)
-
-          if (!result.success) {
-            expect(result.error.issues[0].message).toBe(
-              'Enter categories as comma-separated values with no empty or duplicate entries.',
-            )
-          }
+          expect(result.error.issues[0].message).toBe(
+            'Enter categories as comma-separated values with no empty or duplicate entries.',
+          )
         },
       )
 

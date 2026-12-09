@@ -1,5 +1,5 @@
 import type { TableRenderer } from '@plumber/shared'
-import { describe, expect, it } from 'vitest'
+import { assert, describe, expect, it } from 'vitest'
 
 import { createTableRenderer } from '../format-table-variable'
 
@@ -92,12 +92,9 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html).toContain('Name')
-        expect(result.html).not.toContain('Email')
-      }
+      assert(result.success === true)
+      expect(result.html).toContain('Name')
+      expect(result.html).not.toContain('Email')
     })
 
     it('renders selected columns in the specified order', () => {
@@ -106,13 +103,10 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col2', 'col1'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html.indexOf('Email')).toBeLessThan(
-          result.html.indexOf('Name'),
-        )
-      }
+      assert(result.success === true)
+      expect(result.html.indexOf('Email')).toBeLessThan(
+        result.html.indexOf('Name'),
+      )
     })
 
     it('returns invalid_columns when a selected column does not exist', () => {
@@ -157,14 +151,11 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html).toMatch(
-          /^<table style="border-collapse: collapse;"><tbody>/,
-        )
-        expect(result.html).toMatch(/<\/tbody><\/table>$/)
-      }
+      assert(result.success === true)
+      expect(result.html).toMatch(
+        /^<table style="border-collapse: collapse;"><tbody>/,
+      )
+      expect(result.html).toMatch(/<\/tbody><\/table>$/)
     })
 
     it('renders column names in the header row with header styling', () => {
@@ -173,15 +164,12 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html).toContain(
-          'background-color: #F3F4F6; font-weight: 600;',
-        )
-        expect(result.html).toContain('<p style="margin: 0;">Name</p>')
-        expect(result.html).toContain('<p style="margin: 0;">Email</p>')
-      }
+      assert(result.success === true)
+      expect(result.html).toContain(
+        'background-color: #F3F4F6; font-weight: 600;',
+      )
+      expect(result.html).toContain('<p style="margin: 0;">Name</p>')
+      expect(result.html).toContain('<p style="margin: 0;">Email</p>')
     })
 
     it('produces only a header row when rows array is empty', () => {
@@ -190,11 +178,8 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html.match(/<tr>/g)).toHaveLength(1)
-      }
+      assert(result.success === true)
+      expect(result.html.match(/<tr>/g)).toHaveLength(1)
     })
 
     it('renders first data row with white background', () => {
@@ -203,11 +188,8 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html).toContain('background-color: #FFFFFF;')
-      }
+      assert(result.success === true)
+      expect(result.html).toContain('background-color: #FFFFFF;')
     })
 
     it('renders second data row with gray background', () => {
@@ -216,11 +198,8 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html).toContain('background-color: #F9FAFB;')
-      }
+      assert(result.success === true)
+      expect(result.html).toContain('background-color: #F9FAFB;')
     })
 
     it('renders cell values in the correct column order', () => {
@@ -229,13 +208,10 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html.indexOf('Alice')).toBeLessThan(
-          result.html.indexOf('alice@example.com'),
-        )
-      }
+      assert(result.success === true)
+      expect(result.html.indexOf('Alice')).toBeLessThan(
+        result.html.indexOf('alice@example.com'),
+      )
     })
   })
 
@@ -248,12 +224,9 @@ describe('formatTable', () => {
         { selectedColumnIds: ['c1'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html).not.toContain('<script>')
-        expect(result.html).toContain('&lt;script&gt;')
-      }
+      assert(result.success === true)
+      expect(result.html).not.toContain('<script>')
+      expect(result.html).toContain('&lt;script&gt;')
     })
 
     it('escapes HTML special characters in cell values', () => {
@@ -265,14 +238,11 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html).not.toContain('<b>')
-        expect(result.html).toContain(
-          '&lt;b&gt;bold&lt;/b&gt; &amp; &quot;quoted&quot; &amp; &#039;single&#039;',
-        )
-      }
+      assert(result.success === true)
+      expect(result.html).not.toContain('<b>')
+      expect(result.html).toContain(
+        '&lt;b&gt;bold&lt;/b&gt; &amp; &quot;quoted&quot; &amp; &#039;single&#039;',
+      )
     })
   })
 
@@ -286,11 +256,8 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html).toContain('<p style="margin: 0;"></p>')
-      }
+      assert(result.success === true)
+      expect(result.html).toContain('<p style="margin: 0;"></p>')
     })
 
     it('renders undefined cell values as empty strings', () => {
@@ -302,11 +269,8 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html).toContain('<p style="margin: 0;"></p>')
-      }
+      assert(result.success === true)
+      expect(result.html).toContain('<p style="margin: 0;"></p>')
     })
 
     it('serializes object cell values as JSON (HTML-escaped)', () => {
@@ -318,11 +282,8 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html).toContain('{&quot;nested&quot;:&quot;value&quot;}')
-      }
+      assert(result.success === true)
+      expect(result.html).toContain('{&quot;nested&quot;:&quot;value&quot;}')
     })
 
     it('renders boolean cell values as strings', () => {
@@ -334,12 +295,9 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html).toContain('<p style="margin: 0;">true</p>')
-        expect(result.html).toContain('<p style="margin: 0;">false</p>')
-      }
+      assert(result.success === true)
+      expect(result.html).toContain('<p style="margin: 0;">true</p>')
+      expect(result.html).toContain('<p style="margin: 0;">false</p>')
     })
 
     it('renders numeric cell values as strings', () => {
@@ -351,12 +309,9 @@ describe('formatTable', () => {
         { selectedColumnIds: ['col1', 'col2'] },
       )
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.html).toContain('<p style="margin: 0;">42</p>')
-        expect(result.html).toContain('<p style="margin: 0;">3.14</p>')
-      }
+      assert(result.success === true)
+      expect(result.html).toContain('<p style="margin: 0;">42</p>')
+      expect(result.html).toContain('<p style="margin: 0;">3.14</p>')
     })
   })
 
@@ -366,11 +321,8 @@ describe('formatTable', () => {
       { selectedColumnIds: ['col1', 'col1', 'col1'] },
     )
 
-    expect(result.success).toBe(true)
-
-    if (result.success) {
-      expect(result.html.match(/Alice/g)).toHaveLength(1)
-    }
+    assert(result.success === true)
+    expect(result.html.match(/Alice/g)).toHaveLength(1)
   })
 
   it('counts each newline as the <br> Postman sends', () => {
