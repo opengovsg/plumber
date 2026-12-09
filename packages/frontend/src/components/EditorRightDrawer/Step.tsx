@@ -30,8 +30,11 @@ export default function Step(props: StepProps): React.ReactElement | null {
     onClose: onModalClose,
   } = useDisclosure()
 
-  const { onUpdateStep, resetTimestamp } = useContext(EditorContext)
+  const { flow, onUpdateStep, resetTimestamp } = useContext(EditorContext)
   const { getFlagValue } = useContext(LaunchDarklyContext)
+  const flowOwnerEmail = flow?.collaborators?.find(
+    (collaborator) => collaborator.role === 'owner',
+  )?.email
 
   const { app, hasConnection, isTrigger, selectedActionOrTrigger, substeps } =
     useStepMetadata(step)
@@ -55,8 +58,9 @@ export default function Step(props: StepProps): React.ReactElement | null {
         substeps,
         selectedActionOrTrigger?.key,
         getFlagValue,
+        flowOwnerEmail,
       ),
-    [step, substeps, selectedActionOrTrigger, getFlagValue],
+    [step, substeps, selectedActionOrTrigger, getFlagValue, flowOwnerEmail],
   )
 
   return (

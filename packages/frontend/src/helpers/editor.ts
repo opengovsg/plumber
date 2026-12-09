@@ -76,11 +76,20 @@ export function withDefaultParameters(
   substeps: ISubstep[],
   actionOrTriggerKey: string | undefined,
   getFlagValue: LaunchDarklyContextData['getFlagValue'],
+  flowOwnerEmail?: string,
 ): IStep {
   const defaultParameters: IJSONObject = {}
 
   for (const substep of substeps ?? []) {
     for (const arg of substep.arguments ?? []) {
+      // Saved steps store an empty string, so this also fills blanks.
+      if (arg.defaultsToFlowOwnerEmail) {
+        if (!step.parameters[arg.key] && flowOwnerEmail) {
+          defaultParameters[arg.key] = flowOwnerEmail
+        }
+        continue
+      }
+
       if (arg.value === undefined || step.parameters[arg.key] !== undefined) {
         continue
       }
@@ -105,8 +114,8 @@ export function withDefaultParameters(
   return {
     ...step,
     parameters: {
-      ...defaultParameters,
       ...step.parameters,
+      ...defaultParameters,
     },
   }
 }
