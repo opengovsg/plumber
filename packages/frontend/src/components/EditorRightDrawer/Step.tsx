@@ -5,6 +5,7 @@ import { useCallback, useContext, useMemo } from 'react'
 import ChooseConnectionSubstep from '@/components/ChooseConnectionSubstep'
 import FlowSubstep from '@/components/FlowSubstep'
 import Form from '@/components/Form'
+import { AuthenticationContext } from '@/contexts/Authentication'
 import { EditorContext } from '@/contexts/Editor'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import { StepExecutionsProvider } from '@/contexts/StepExecutions'
@@ -32,6 +33,7 @@ export default function Step(props: StepProps): React.ReactElement | null {
 
   const { onUpdateStep, resetTimestamp } = useContext(EditorContext)
   const { getFlagValue } = useContext(LaunchDarklyContext)
+  const { currentUser } = useContext(AuthenticationContext)
 
   const { app, hasConnection, isTrigger, selectedActionOrTrigger, substeps } =
     useStepMetadata(step)
@@ -55,8 +57,9 @@ export default function Step(props: StepProps): React.ReactElement | null {
         substeps,
         selectedActionOrTrigger?.key,
         getFlagValue,
+        currentUser?.email,
       ),
-    [step, substeps, selectedActionOrTrigger, getFlagValue],
+    [step, substeps, selectedActionOrTrigger, getFlagValue, currentUser],
   )
 
   return (

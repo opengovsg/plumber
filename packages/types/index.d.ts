@@ -391,6 +391,9 @@ export interface IBaseField {
   variables?: boolean
   tooltipText?: string
 
+  /** Prefills the field with the signed-in user's email when it is empty. */
+  defaultsToUserEmail?: boolean
+
   /**
    * Allows hiding a field if other fields' values don't fulfill some condition
    * ---

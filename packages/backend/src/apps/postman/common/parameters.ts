@@ -110,10 +110,13 @@ export const transactionalEmailFields: IField[] = [
     label: 'Reply-To email',
     key: 'replyTo',
     type: 'string' as const,
-    required: false,
-    description:
-      'If left blank, this will default to your email address. Only one email address is allowed.',
+    // Required in the editor only, which hides the "(optional)" label. The
+    // field is prefilled, and the schema still accepts an empty value.
+    required: true,
+    description: 'Only one email address is allowed.',
     variables: true,
+    defaultsToUserEmail: true,
+    placeholder: 'Type an email address',
   },
   {
     label: 'Attachments',
