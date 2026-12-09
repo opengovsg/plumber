@@ -545,6 +545,7 @@ const AiBuilderDraftProvider = () => {
   const {
     flowName,
     output,
+    workflows,
     chatInput,
     chatMessages,
     chatId,
@@ -557,6 +558,7 @@ const AiBuilderDraftProvider = () => {
       chatInput={chatInput || start}
       chatMessages={chatMessages}
       output={output}
+      workflows={workflows}
       chatId={chatId}
       parameterLabelsByStepId={parameterLabelsByStepId}
       clearPersistedState={clearPersistedState}
