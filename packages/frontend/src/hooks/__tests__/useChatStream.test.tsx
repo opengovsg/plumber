@@ -281,4 +281,36 @@ describe('useChatStream', () => {
     expect(first.parts[0].text).not.toContain('step-1')
     context.output = {}
   })
+
+  it('keeps the saved pipe when a turn without a pipe snapshot finishes on a restored draft', async () => {
+    context.output = { pipeId: 'pipe-1', steps: [] }
+    function Probe() {
+      hook = useChatStream({})
+      return null
+    }
+    act(() => root.render(<Probe />))
+    fetchMock.mockImplementation(() => {
+      const stream = new ReadableStream<UIMessageChunk>({
+        start(controller) {
+          controller.enqueue({ type: 'start', messageId: 'reply' })
+          controller.enqueue({ type: 'text-start', id: 'text-1' })
+          controller.enqueue({
+            type: 'text-delta',
+            id: 'text-1',
+            delta: 'Which form?',
+          })
+          controller.enqueue({ type: 'text-end', id: 'text-1' })
+          controller.enqueue({ type: 'finish' })
+          controller.close()
+        },
+      })
+      return Promise.resolve(createUIMessageStreamResponse({ stream }))
+    })
+
+    act(() => hook.sendMessage('Add a step'))
+    await waitForState(() => expect(navigate).toHaveBeenCalled())
+
+    expect(navigate.mock.lastCall?.[1].state.output.pipeId).toBe('pipe-1')
+    context.output = {}
+  })
 })

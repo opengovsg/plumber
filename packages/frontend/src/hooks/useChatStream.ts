@@ -355,8 +355,10 @@ export function useChatStream(options: UseChatStreamOptions) {
         })
       }
 
-      // Get current output from the ref (ensures we see latest state from other navigates)
-      const currentOutput = locationRef.current.state?.output
+      // Get current output from the ref (ensures we see latest state from other navigates).
+      // A draft restored from session storage has no router state, so fall back to the context output.
+      const currentOutput =
+        locationRef.current.state?.output ?? outputRef.current
 
       // Accumulate parameter labels alongside the rest of the draft (never
       // persisted server-side) so they survive a refresh in lockstep with
