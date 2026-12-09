@@ -72,6 +72,7 @@ function AiBuilderContent() {
     completedStepIds,
     activeStepId,
     hasPipe,
+    livePipeId,
     knownFormSchema,
   } = useChatStream({
     initialMessages: chatMessages,
@@ -398,6 +399,7 @@ function AiBuilderContent() {
               resetChat={resetChat}
               hasReachedLimit={hasReachedLimit}
               hasExceededSizeLimit={hasExceededSizeLimit}
+              livePipeId={livePipeId}
               onRetryLastTurn={canRetryLastTurn ? retryLastTurn : undefined}
               hasHitStepLimit={hasHitStepLimit}
               onAddConnection={flowId ? handleAddConnection : undefined}

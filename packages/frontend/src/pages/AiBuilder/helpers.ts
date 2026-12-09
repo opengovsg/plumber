@@ -1,4 +1,5 @@
 import { TextPart } from 'ai'
+import { z } from 'zod'
 
 import {
   ClarificationPart,
@@ -7,6 +8,7 @@ import {
   DynamicPickerPart,
   IsChatReadyPart,
   Message,
+  PipeStatePart,
   TileSetupPart,
 } from '@/hooks/useChatStream'
 import {
@@ -340,6 +342,36 @@ export const buildPipeContext = (
       ],
     },
   }
+}
+
+const createPipeOutputSchema = z.object({
+  pipeId: z.string(),
+  error: z.never().optional(),
+})
+
+/**
+ * Finds the latest pipe id in the live chat history.
+ *
+ * A stopped turn skips saving the draft, so a pipe created in that turn exists only in the tool result.
+ */
+export const findLivePipeId = (messages: CustomUIMessage[]): string | null => {
+  let pipeId: string | null = null
+  for (const msg of messages) {
+    for (const part of msg.parts ?? []) {
+      if (part.type === 'data-pipeState') {
+        pipeId = (part as PipeStatePart).data.pipeId
+      } else if (
+        part.type === 'tool-create_pipe' &&
+        part.state === 'output-available'
+      ) {
+        const parsed = createPipeOutputSchema.safeParse(part.output)
+        if (parsed.success) {
+          pipeId = parsed.data.pipeId
+        }
+      }
+    }
+  }
+  return pipeId
 }
 
 export const buildRequestMessages = ({

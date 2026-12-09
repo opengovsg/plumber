@@ -6,6 +6,7 @@ import { MAX_MESSAGES } from './constants'
 import {
   buildRequestMessages,
   extractTextContent,
+  findLivePipeId,
   isSilentStreamPhase,
   normalizeMarkdownHeadings,
 } from './helpers'
@@ -235,6 +236,22 @@ describe('buildRequestMessages', () => {
 
     expect(result).toHaveLength(MAX_MESSAGES)
     expect(result.at(-1)?.id).toBe('a-stopped')
+  })
+})
+
+describe('findLivePipeId', () => {
+  it('finds a pipe created in a turn stopped before its data-pipeState', () => {
+    const message = buildMessage([
+      {
+        type: 'tool-create_pipe',
+        toolCallId: 'call-1',
+        state: 'output-available',
+        input: {},
+        output: { pipeId: 'new-pipe' },
+      },
+    ] as unknown as CustomUIMessage['parts'])
+
+    expect(findLivePipeId([message])).toBe('new-pipe')
   })
 })
 

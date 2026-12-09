@@ -35,6 +35,8 @@ interface ChatInterfaceProps {
   resetChat: () => void
   hasReachedLimit: boolean
   hasExceededSizeLimit: boolean
+  /** The pipe id from the live chat history, which can be newer than the saved output. */
+  livePipeId?: string | null
   /** Set when the final turn before the message limit was stopped and can be resent. */
   onRetryLastTurn?: () => void
   hasHitStepLimit: boolean
@@ -59,6 +61,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     resetChat,
     hasReachedLimit,
     hasExceededSizeLimit,
+    livePipeId,
     onRetryLastTurn,
     hasHitStepLimit,
     onAddConnection,
@@ -109,7 +112,10 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     cancelStream()
     resetChat()
     onNewChat?.()
-    const isKeepingPipe = hasExceededSizeLimit && !!output?.pipeId
+    // A stopped turn skips saving its output, so fall back to a pipe it created.
+    const keptOutput =
+      output?.pipeId || !livePipeId ? output : { pipeId: livePipeId, steps: [] }
+    const isKeepingPipe = hasExceededSizeLimit && !!keptOutput?.pipeId
     // The kept pipe has no chat messages to reopen its preview from.
     setIsDrawerOpen(isKeepingPipe && !isMobile)
 
@@ -119,7 +125,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     const lastMessage = messages[messages.length - 1]
     const newState = hasExceededSizeLimit
       ? createNewChatDraftKeepingPipe(
-          { flowName, output, parameterLabelsByStepId },
+          { flowName, output: keptOutput, parameterLabelsByStepId },
           lastMessage?.isUser ? lastMessage.text : undefined,
         )
       : createNewChatDraft(lastMessage?.text)
@@ -140,6 +146,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     hasExceededSizeLimit,
     flowName,
     output,
+    livePipeId,
     parameterLabelsByStepId,
     isMobile,
   ])
