@@ -21,7 +21,7 @@ import {
   buildRequestMessages,
   deduplicateMessages,
   extractTextContent,
-  findLivePipeId,
+  findLivePipeState,
   isSilentStreamPhase,
   transformMessages,
 } from '@/pages/AiBuilder/helpers'
@@ -597,7 +597,10 @@ export const useChatStream = (options: UseChatStreamOptions) => {
     }
   }, [aiMessages])
 
-  const livePipeId = useMemo(() => findLivePipeId(aiMessages), [aiMessages])
+  const livePipeState = useMemo(
+    () => findLivePipeState(aiMessages),
+    [aiMessages],
+  )
 
   const hasHitStepLimit = useMemo(() => {
     if (status !== 'ready') {
@@ -685,7 +688,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
     parameterLabelsByStepId,
     completedStepIds,
     hasPipe,
-    livePipeId,
+    livePipeState,
     knownFormSchema,
   }
 }
