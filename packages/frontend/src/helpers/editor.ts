@@ -97,18 +97,18 @@ export const withDefaultParameters = (
   substeps: ISubstep[],
   actionOrTriggerKey: string | undefined,
   getFlagValue: LaunchDarklyContextData['getFlagValue'],
-  userEmail?: string,
+  flowOwnerEmail?: string,
 ): IStep => {
   const defaultParameters: IJSONObject = {}
   const overrideParameters: IJSONObject = {}
 
   for (const substep of substeps ?? []) {
     for (const arg of substep.arguments ?? []) {
-      // IMPORTANT: a saved empty value is kept, because saving the form (e.g.
-      // Check step) would otherwise replace the flow owner fallback.
-      if (arg.defaultsToUserEmail) {
-        if (userEmail && step.parameters[arg.key] === undefined) {
-          defaultParameters[arg.key] = userEmail
+      // IMPORTANT: a saved empty value is kept. Saving the form (e.g. Check
+      // step) would otherwise pin the current owner past an ownership transfer.
+      if (arg.defaultsToFlowOwnerEmail) {
+        if (flowOwnerEmail && step.parameters[arg.key] === undefined) {
+          defaultParameters[arg.key] = flowOwnerEmail
         }
         continue
       }
