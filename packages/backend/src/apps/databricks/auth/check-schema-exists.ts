@@ -7,16 +7,12 @@ import { createSession } from './create-client'
 export async function checkSchemaExists($: IGlobalVariable): Promise<boolean> {
   // Open the session without an initialSchema; getSchemas() would fail against
   // a schema that doesn't exist yet.
-  const { session, endSession, credentials } = await createSession($, {
-    skipSchema: true,
-  })
+  const { session, endSession, credentials, schemaName } = await createSession(
+    $,
+    { skipSchema: true },
+  )
 
   try {
-    const { screenName } = $.auth.data
-    const schemaName = screenName as string
-    if (!schemaName) {
-      throw new Error('No connections found')
-    }
     const operation = await session.getSchemas({
       catalogName: credentials.catalog,
       schemaName,

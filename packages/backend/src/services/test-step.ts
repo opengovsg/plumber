@@ -1,5 +1,7 @@
 import type { TestRunStepMetadata } from '@plumber/types'
 
+import { UserFacingError } from '@/errors/user-facing-error'
+import { isCheckStepBlocked } from '@/helpers/check-step-block'
 import { getTestExecutionSteps } from '@/helpers/get-test-execution-steps'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
@@ -29,6 +31,11 @@ export interface TestStepResult {
  * - This allows us to test steps from a if-then branch without having to test other branches
  */
 const testStep = async (options: TestStepOptions): Promise<TestStepResult> => {
+  if (await isCheckStepBlocked(options.loggedInUser?.email ?? null)) {
+    throw new UserFacingError(
+      'Checking steps is temporarily unavailable. Please try again later.',
+    )
+  }
   const stepToTest = await Step.query()
     .findById(options.stepId)
     .withGraphFetched({

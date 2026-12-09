@@ -6,7 +6,7 @@ import { IGlobalVariable } from '@plumber/types'
 
 import logger from '@/helpers/logger'
 
-import { constructSchemaName } from '../common/construct-schema-name'
+import { resolveSchemaName } from '../common/construct-schema-name'
 import { resolveDatabricksConnection } from './resolve-connection'
 import { getDatabricksToken } from './token-persistence'
 
@@ -20,6 +20,7 @@ export const createSession = async (
 ) => {
   const connection = resolveDatabricksConnection($)
   const { credentials } = connection
+  const schemaName = await resolveSchemaName($)
 
   const client: DBSQLClient = new DBSQLClient({
     logger: {
@@ -48,7 +49,7 @@ export const createSession = async (
   try {
     connectedClient = await client.connect(connectOptions)
     const session = await connectedClient.openSession({
-      initialSchema: options?.skipSchema ? undefined : constructSchemaName($),
+      initialSchema: options?.skipSchema ? undefined : schemaName,
       initialCatalog: credentials.catalog,
     })
     const endSession = async () => {
@@ -60,7 +61,7 @@ export const createSession = async (
       }
     }
 
-    return { session, endSession, credentials }
+    return { session, endSession, credentials, schemaName }
   } catch (error) {
     // Clean up the connected client if it was created
     if (connectedClient) {

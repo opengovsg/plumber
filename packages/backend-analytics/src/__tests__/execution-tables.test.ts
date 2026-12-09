@@ -280,7 +280,10 @@ function memoryBucket() {
       [...files]
         .filter(([key]) => key.startsWith(prefix))
         .map(([key, file]) => ({ key, lastModified: file.at })),
-    read: async (key: string) => files.get(key)?.body ?? null,
+    read: async (key: string) => {
+      const file = files.get(key)
+      return file ? { body: file.body, lastModified: file.at } : null
+    },
     lastModified: async (key: string) => files.get(key)?.at ?? null,
   }
   const seed = (job: string, days: string[]) => {

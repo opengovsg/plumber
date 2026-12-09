@@ -1,0 +1,33 @@
+{
+  "slug": "add-step-modal",
+  "metric": "10-minute undo rate: weekly share of action steps deleted within 10 minutes of creation",
+  "flagKey": "add-step-modal",
+  "dashboardUrl": "https://us.posthog.com/project/604173/dashboard/2453867",
+  "metrics": [
+    {
+      "role": "primary",
+      "name": "Add a step: 10-minute undo rate",
+      "url": "https://us.posthog.com/project/604173/insights/btQWEaMK"
+    },
+    {
+      "role": "adoption",
+      "name": "Add a step: modal completion (by entry point)",
+      "url": "https://us.posthog.com/project/604173/insights/FTi4fsc8"
+    },
+    {
+      "role": "adoption",
+      "name": "Add a step: picks by source",
+      "url": "https://us.posthog.com/project/604173/insights/FOW5iwMl"
+    },
+    {
+      "role": "guardrail",
+      "name": "Add a step: modal error rate",
+      "url": "https://us.posthog.com/project/604173/insights/UP1qyssW"
+    },
+    {
+      "role": "guardrail",
+      "name": "Add a step: action steps created per day",
+      "url": "https://us.posthog.com/project/604173/insights/0uonfeZN"
+    }
+  ]
+}

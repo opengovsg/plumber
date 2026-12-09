@@ -7,6 +7,12 @@ import Execution from '../execution'
 import Step from '../step'
 import BaseExecutionStep from './base'
 
+/**
+ * Sorts newest first without letting Postgres walk execution_steps_created_at_index across the whole table.
+ */
+export const NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX =
+  "execution_steps.created_at + interval '0' desc"
+
 class ExecutionStep extends BaseExecutionStep {
   step!: Step
   execution?: Execution
@@ -49,11 +55,15 @@ class ExecutionStep extends BaseExecutionStep {
   static async getLatestFailedStep(
     executionId: string,
   ): Promise<ExecutionStep | undefined> {
-    return ExecutionStep.query()
-      .where('execution_id', executionId)
-      .where('status', 'failure')
-      .orderBy('created_at', 'desc')
-      .first()
+    return (
+      ExecutionStep.query()
+        .where('execution_id', executionId)
+        .where('status', 'failure')
+        .orderByRaw(NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX)
+        // IMPORTANT: Objection's first() adds no LIMIT, so Postgres would return every failed row.
+        .limit(1)
+        .first()
+    )
   }
 
   static async patchIterationStatus(

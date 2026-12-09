@@ -7,6 +7,7 @@ import ExecutionStep from '../execution-step'
 import Flow from '../flow'
 import Step from '../step'
 import User from '../user'
+import { explainQuery, indexNames } from './explain-query'
 
 describe('ExecutionStep.getLatestFailedStep', () => {
   let executionId: string
@@ -73,5 +74,24 @@ describe('ExecutionStep.getLatestFailedStep', () => {
     await insertStep('success', '2026-10-20T00:00:00.000Z')
 
     expect(await ExecutionStep.getLatestFailedStep(executionId)).toBeUndefined()
+  })
+
+  it('fetches only the latest failed step from Postgres', async () => {
+    const plan = await explainQuery(
+      () => ExecutionStep.getLatestFailedStep(executionId),
+      ['enable_seqscan = off'],
+    )
+
+    expect(plan['Node Type']).toBe('Limit')
+  })
+
+  it('never walks execution_steps_created_at_index', async () => {
+    const plan = await explainQuery(
+      () => ExecutionStep.getLatestFailedStep(executionId),
+      // Makes walking the index look cheapest, as it did in prod for another query.
+      ['enable_seqscan = off', 'enable_sort = off'],
+    )
+
+    expect(indexNames(plan)).not.toContain('execution_steps_created_at_index')
   })
 })

@@ -1,5 +1,6 @@
 import { useQuery } from '@apollo/client'
 import type { IApp } from '@plumber/types'
+import { usePostHog } from 'posthog-js/react'
 import { useCallback, useContext, useMemo } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
@@ -11,6 +12,7 @@ import { getMrfApprovalConfig } from '@/helpers/formsg'
 
 import { DATABRICKS_APP_KEY, EXCEL_APP_KEY } from '../constants'
 import { FlowStepConfigurationContext } from '../FlowStepConfigurationContext'
+import { getIntentKey } from '../helpers/step-intents'
 import InvalidModalScreen from '../InvalidModalScreen'
 import AddConnection from './AddConnection'
 import ChooseConnection from './ChooseConnection'
@@ -27,6 +29,7 @@ export default function ChooseAndAddConnection(
   props: ChooseAndAddConnectionProps,
 ) {
   const { onClose } = props
+  const posthog = usePostHog()
   const {
     flow,
     flowId,
@@ -36,8 +39,14 @@ export default function ChooseAndAddConnection(
     setCurrentStepId,
     executeTestStep,
   } = useContext(EditorContext)
-  const { modalState, patchModalState, step, prevStep, previousBlockId } =
-    useContext(FlowStepConfigurationContext)
+  const {
+    modalState,
+    patchModalState,
+    step,
+    prevStep,
+    previousBlockId,
+    isTrigger,
+  } = useContext(FlowStepConfigurationContext)
 
   const { approvalBranches } = useContext(MrfContext)
   const { currentScreen, selectedApp, selectedEvent } = modalState
@@ -97,6 +106,22 @@ export default function ChooseAndAddConnection(
         return
       }
 
+      const captureStepCreated = (stepId: string) => {
+        if (!modalState.pickSource) {
+          return
+        }
+        posthog.capture('flow_step_created', {
+          flow_id: flowId,
+          step_id: stepId,
+          app_key: selectedApp.key,
+          action_key: selectedEvent.key,
+          category: getIntentKey(selectedApp),
+          pick_source: modalState.pickSource,
+          is_trigger: isTrigger,
+          via_connection_screen: true,
+        })
+      }
+
       patchModalState({ isLoading: true })
       let newStepId = null
       try {
@@ -111,7 +136,10 @@ export default function ChooseAndAddConnection(
             selectedEvent.key,
             connectionId,
             approvalConfig && { approval: approvalConfig },
-            { previousBlockId },
+            {
+              previousBlockId,
+              onSaved: (savedStep) => captureStepCreated(savedStep.id),
+            },
           )
           newStepId = createdStep.id
         } else if (step) {
@@ -125,6 +153,7 @@ export default function ChooseAndAddConnection(
             },
           })
           newStepId = updatedStep.id
+          captureStepCreated(newStepId)
           // The table list is cached by step id. The connection id is not part of that query.
           if (connectionChanged) {
             await client.refetchQueries({ include: [GET_DYNAMIC_DATA] })
@@ -139,12 +168,20 @@ export default function ChooseAndAddConnection(
           executeTestStep({ stepId: newStepId })
         }
       } catch (error) {
-        console.error('Error selecting app and event', error)
+        posthog.captureException(error, {
+          feature: 'add_step_modal',
+          app_key: selectedApp.key,
+          action_key: selectedEvent.key,
+        })
       } finally {
         patchModalState({ isLoading: false })
       }
     },
     [
+      posthog,
+      flowId,
+      isTrigger,
+      modalState.pickSource,
       selectedApp,
       selectedEvent,
       patchModalState,

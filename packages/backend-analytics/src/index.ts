@@ -28,4 +28,5 @@ export {
 } from './mutation-log/export-mutation-log'
 export { createLogsClient } from './mutation-log/fetch-mutation-lines'
 export { redactLogFields } from './log-format'
+export { exportPipelineStatus } from './pipeline-status'
 export { previousSgtDay, sgtDaysBetween } from './sgt-day'

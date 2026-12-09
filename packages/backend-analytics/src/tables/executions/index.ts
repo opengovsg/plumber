@@ -63,7 +63,6 @@ const runsOnDay = (trx: Knex.Transaction, { window }: ExecutionDayQuery) =>
     .where('created_at', '<', window.end)
     .toKnexQuery()
 
-// A per-run lookup keeps each read on the execution_id index, however many runs the day has.
 const runAttempts = (
   trx: Knex.Transaction,
   { asOf }: ExecutionDayQuery,
@@ -85,9 +84,10 @@ const runAttempts = (
     .whereColumn('es.execution_id', 'd.execution_id')
     .where('es.created_at', '<', asOf)
   if (from) {
-    attempts.where('es.created_at', '>=', from)
+    return attempts.where('es.created_at', '>=', from).toKnexQuery()
   }
-  return attempts.toKnexQuery()
+  // IMPORTANT: OFFSET 0 stops Postgres flattening the lateral into a join that seq-scans all of execution_steps. Knex drops .offset(0).
+  return trx.raw('(? OFFSET 0)', [attempts.toKnexQuery()])
 }
 
 const NEXT_ATTEMPT_AT = `lead(a.created_at) OVER (PARTITION BY d.execution_id, a.step_id, a.iteration ORDER BY a.created_at, a.id) AS next_attempt_at`
