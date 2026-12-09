@@ -18,7 +18,7 @@ const errorHandler = (
   next: NextFunction,
 ): void => {
   // Express's default handler clears stale headers, such as a failed static file's Content-Length.
-  if (err.type !== 'entity.too.large' || res.headersSent) {
+  if (err.type !== 'entity.too.large') {
     next(err)
     return
   }
