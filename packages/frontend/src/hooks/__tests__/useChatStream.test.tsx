@@ -26,7 +26,6 @@ vi.mock('@/hooks/useSessionExpiredToast', () => ({
 vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
   useAiBuilderContext: () => ({
     output: {},
-    workflows: [],
     chatId: 'chat-1',
     ddSessionId: '',
     refetchTestExecutionSteps: vi.fn(),

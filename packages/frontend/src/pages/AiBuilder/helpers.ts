@@ -354,48 +354,6 @@ export const buildRequestMessages = ({
   })
 }
 
-/**
- * Tells the model which workflow the user is viewing, so "change the subject"
- * lands on the right pipe. Sent only with the request. It never reaches the
- * chat display or the saved draft.
- */
-export const withViewedWorkflowContext = (
-  messages: CustomUIMessage[],
-  viewed: {
-    position: number
-    total: number
-    name?: string | null
-    pipeId?: string
-    // Built workflows with steps still to configure, by position.
-    unfinishedPositions?: number[]
-  },
-): CustomUIMessage[] => {
-  const lastUserIndex = messages.findLastIndex((m) => m.role === 'user')
-  if (lastUserIndex === -1 || viewed.total < 2) {
-    return messages
-  }
-  const label = [
-    `Workflow ${viewed.position} of ${viewed.total}`,
-    viewed.name ? `("${viewed.name}")` : '',
-    viewed.pipeId ? `, pipe id: ${viewed.pipeId}` : ', not built yet',
-  ]
-    .join(' ')
-    .replace(' ,', ',')
-  const unfinished = viewed.unfinishedPositions ?? []
-  const unfinishedNote = unfinished.length
-    ? ` Unfinished workflows: ${unfinished.map((position) => `Workflow ${position}`).join(', ')}.`
-    : ''
-  const note = {
-    type: 'text' as const,
-    text: `[Internal context, do not mention this to the user] The user is viewing ${label}.${unfinishedNote}`,
-  }
-  return messages.map((message, index) =>
-    index === lastUserIndex
-      ? { ...message, parts: [...message.parts, note] }
-      : message,
-  )
-}
-
 // Extract text content from a UIMessage. A tool call splits generation into
 // separate text parts (before/after), so join with a blank line rather than
 // '' — otherwise the two chunks glue together mid-sentence. Empty parts are filtered
