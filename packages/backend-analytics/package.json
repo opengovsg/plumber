@@ -10,7 +10,7 @@
   ],
   "scripts": {
     "prebuild": "rimraf ./dist",
-    "build": "tsc -p tsconfig.build.json && node ../../scripts/assert-no-dynamic-import.mjs dist",
+    "build": "tsrs -p tsconfig.build.json && node ../../scripts/assert-no-dynamic-import.mjs dist",
     "test:unit": "vitest --config ./vitest.config.ts",
     "test:integration": "vitest run --config ./vitest.config.integration.ts",
     "lint": "oxlint .",

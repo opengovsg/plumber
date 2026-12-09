@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "wait-on tcp:${DEV_BACKEND_PORT:-3000} && vite --host --force",
-    "build": "tsc && vite build --mode=${VITE_MODE:-prod}",
-    "build:lib": "vite build -c vite.config.lib.ts --mode=${VITE_MODE:-prod} && tsc -p tsconfig.lib.json && tsc-alias -p tsconfig.lib.json",
+    "build": "tsrs && vite build --mode=${VITE_MODE:-prod}",
+    "build:lib": "vite build -c vite.config.lib.ts --mode=${VITE_MODE:-prod} && tsrs -p tsconfig.lib.json && tsc-alias -p tsconfig.lib.json",
     "prebuild": "rimraf ./build",
     "lint": "oxlint .",
     "lint:fix": "oxlint . --fix",

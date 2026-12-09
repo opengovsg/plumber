@@ -9,7 +9,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && node ../../scripts/assert-no-dynamic-import.mjs dist",
+    "build": "tsrs -p tsconfig.json && node ../../scripts/assert-no-dynamic-import.mjs dist",
     "prepare": "pnpm run build",
     "lint": "oxlint .",
     "lint:fix": "oxlint . --fix",
