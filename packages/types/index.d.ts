@@ -392,8 +392,8 @@ export interface IBaseField {
   tooltipText?: string
 
   /**
-   * Prefills the field with the pipe owner's email when it was never saved.
-   * Also hides the field's "(optional)" label.
+   * Prefills the field with the pipe owner's email when it is empty. Also
+   * hides the field's "(optional)" label.
    */
   defaultsToFlowOwnerEmail?: boolean
 
