@@ -6,6 +6,7 @@ import { BiPlus } from 'react-icons/bi'
 
 import EmptyFlowStepHeader from '@/components/EmptyFlowStepHeader'
 import FlowStepConfigurationModal from '@/components/FlowStepConfigurationModal'
+import { useIsTriggerFirstPipe } from '@/hooks/useIsTriggerFirstPipe'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
 import UnsavedChangesAlert from './UnsavedChangesAlert'
@@ -22,6 +23,7 @@ export function AddStepButton(props: AddStepButtonProps): JSX.Element {
   const posthog = usePostHog()
   const { isHidden, isLastStep, step, isDisabled, showEmptyAction } = props
   const { isOpen, onOpen, onClose } = useDisclosure()
+  const isTriggerFirstPipe = useIsTriggerFirstPipe()
 
   const {
     cancelRef,
@@ -75,7 +77,7 @@ export function AddStepButton(props: AddStepButtonProps): JSX.Element {
             </>
           )}
           {/* Top vertical line */}
-          <Box h={4}>
+          <Box h={isTriggerFirstPipe && isLastStep ? 8 : 4}>
             <Divider orientation="vertical" />
           </Box>
           <TouchableTooltip
