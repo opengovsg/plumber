@@ -1,3 +1,4 @@
+import type { IJSONObject } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -279,7 +280,7 @@ describe('duplicate flow helper functions', () => {
     })
 
     it('should handle parameters with null and undefined values', () => {
-      const parameters: Record<string, any> = {
+      const parameters: IJSONObject = {
         nullValue: null,
         undefinedValue: undefined,
         stringValue: '{{step.old-step-1.value}}',
@@ -311,7 +312,7 @@ describe('duplicate flow helper functions', () => {
     })
 
     it('should handle empty arrays', () => {
-      const parameters: Record<string, any> = {
+      const parameters: IJSONObject = {
         emptyArray: [],
         stringValue: '{{step.old-step-1.value}}',
       }

@@ -209,7 +209,7 @@ export const getToolboxIcon = (key?: string | null) => {
 // NOTE: check if any fields are dirty recursively
 // there may be arrays added for multirow inputs that have been deleted
 // and still reside as empty objects in dirtyFields
-export const hasDirtyFields = (fields: Record<string, any>): boolean =>
+export const hasDirtyFields = (fields: object): boolean =>
   Object.entries(fields).some(([_, value]) => {
     // If value is true, the field is dirty
     if (value === true) {
@@ -225,7 +225,7 @@ export const hasDirtyFields = (fields: Record<string, any>): boolean =>
   })
 
 export const getDefaultValue = (
-  formContext: UseFormReturn<FieldValues, any, FieldValues>,
+  formContext: UseFormReturn<FieldValues, unknown, FieldValues>,
   defaultValue?:
     | string
     | { fieldKey: string; options: Record<string, string | IJSONValue> }

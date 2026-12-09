@@ -9,13 +9,13 @@ const mocks = vi.hoisted(() => ({
   triggers: [
     {
       key: 'trigger1',
-      getDataOutMetadata: (_: any) => ({
+      getDataOutMetadata: (_: unknown) => ({
         stringField: 'trigger1-metadata',
       }),
     },
     {
       key: 'trigger2',
-      getDataOutMetadata: (_: any) => ({
+      getDataOutMetadata: (_: unknown) => ({
         stringField: 'trigger2-metadata',
       }),
     },
@@ -23,13 +23,13 @@ const mocks = vi.hoisted(() => ({
   actions: [
     {
       key: 'action1',
-      getDataOutMetadata: (_: any) => ({
+      getDataOutMetadata: (_: unknown) => ({
         stringField: 'action1-metadata',
       }),
     },
     {
       key: 'action2',
-      getDataOutMetadata: (_: any) => ({
+      getDataOutMetadata: (_: unknown) => ({
         stringField: 'action2-metadata',
       }),
     },
@@ -101,7 +101,7 @@ describe('execution step', () => {
         mocks.triggers = [
           {
             key: 'same-key',
-            getDataOutMetadata: (_: any) => ({
+            getDataOutMetadata: (_: unknown) => ({
               stringField: 'trigger-metadata',
             }),
           },
@@ -109,7 +109,7 @@ describe('execution step', () => {
         mocks.actions = [
           {
             key: 'same-key',
-            getDataOutMetadata: (_: any) => ({
+            getDataOutMetadata: (_: unknown) => ({
               stringField: 'action-metadata',
             }),
           },

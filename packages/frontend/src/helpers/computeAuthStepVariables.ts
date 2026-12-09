@@ -2,7 +2,7 @@ import type { IAuthenticationStepField, IJSONObject } from '@plumber/types'
 import get from 'lodash/get'
 
 interface Variables {
-  [key: string]: any
+  [key: string]: unknown
 }
 
 type IVariable = Omit<IAuthenticationStepField, 'properties'> &

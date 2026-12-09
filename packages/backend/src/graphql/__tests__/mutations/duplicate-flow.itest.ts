@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import type { IStepConfig } from '@plumber/types'
 import type { MockInstance } from 'vitest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -22,7 +23,7 @@ describe('duplicateFlow endStepId remap', () => {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
-      config?: Record<string, any>
+      config?: IStepConfig
     }[],
   ): Promise<{ flow: Flow; steps: Step[] }> => {
     const flow = await owner.$relatedQuery('flows').insertAndFetch({

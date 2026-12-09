@@ -2,6 +2,7 @@ import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Readable } from 'node:stream'
 
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { AxiosResponse } from 'axios'
 import axios from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -24,14 +25,14 @@ vi.mock('@/helpers/logger', () => ({
 }))
 
 const createMockResponse = (
-  data: any,
+  data: unknown,
   headers: Record<string, string> = {},
 ): AxiosResponse => ({
   data,
   status: 200,
   statusText: 'OK',
   headers,
-  config: {} as any,
+  config: fromPartial({}),
 })
 
 const listen = async (handler: http.RequestListener) => {
@@ -245,7 +246,7 @@ describe(streamResponse, () => {
       const stream = new Readable({ read() {} })
       const deadline = new AbortController()
       const response = createMockResponse(stream)
-      response.config = { signal: deadline.signal } as any
+      response.config = fromPartial({ signal: deadline.signal })
 
       const result = streamResponse(response)
       deadline.abort()

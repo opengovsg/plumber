@@ -95,22 +95,22 @@ describe(restoreExecution, () => {
     const result = await restoreExecution(mockPayload, knex)
     expect(result.executionInserted).toBe(true)
     expect(result.stepsInserted).toBe(1)
-    expect((knex as any)._insertExecFn).toHaveBeenCalledOnce()
-    expect((knex as any)._insertStepFn).toHaveBeenCalledOnce()
+    expect(knex._insertExecFn).toHaveBeenCalledOnce()
+    expect(knex._insertStepFn).toHaveBeenCalledOnce()
   })
 
   it('reports executionInserted=false when execution already exists', async () => {
     const knex = makeMockKnex({ executionExists: true })
     const result = await restoreExecution(mockPayload, knex)
     expect(result.executionInserted).toBe(false)
-    expect((knex as any)._insertExecFn).toHaveBeenCalledOnce()
+    expect(knex._insertExecFn).toHaveBeenCalledOnce()
   })
 
   it('reports stepsInserted=0 when steps already exist', async () => {
     const knex = makeMockKnex({ stepExists: true })
     const result = await restoreExecution(mockPayload, knex)
     expect(result.stepsInserted).toBe(0)
-    expect((knex as any)._insertStepFn).toHaveBeenCalledOnce()
+    expect(knex._insertStepFn).toHaveBeenCalledOnce()
   })
 
   it('runs inside a transaction', async () => {
@@ -122,27 +122,25 @@ describe(restoreExecution, () => {
   it('sets archiveDisabled on the flow config before restoring', async () => {
     const knex = makeMockKnex()
     await restoreExecution(mockPayload, knex)
-    const rawCall = (knex as any)._rawFn.mock.calls[0]
+    const rawCall = knex._rawFn.mock.calls[0]
     expect(rawCall[0]).toContain('UPDATE flows')
     expect(rawCall[1][0]).toBe(JSON.stringify({ archiveDisabled: true }))
     expect(rawCall[1][1]).toBe('flow-1')
-    expect((knex as any)._rawFn).toHaveBeenCalledBefore(
-      (knex as any)._insertExecFn,
-    )
+    expect(knex._rawFn).toHaveBeenCalledBefore(knex._insertExecFn)
   })
 
   it('handles empty steps array', async () => {
     const knex = makeMockKnex()
     const result = await restoreExecution({ ...mockPayload, steps: [] }, knex)
     expect(result.stepsInserted).toBe(0)
-    expect((knex as any)._insertStepFn).not.toHaveBeenCalled()
+    expect(knex._insertStepFn).not.toHaveBeenCalled()
   })
 
   it('decrements archived_execution_count when the execution is newly inserted', async () => {
     const knex = makeMockKnex()
     await restoreExecution(mockPayload, knex)
-    expect((knex as any)._flowsWhereFn).toHaveBeenCalledWith('id', 'flow-1')
-    expect((knex as any)._decrementFn).toHaveBeenCalledWith(
+    expect(knex._flowsWhereFn).toHaveBeenCalledWith('id', 'flow-1')
+    expect(knex._decrementFn).toHaveBeenCalledWith(
       'archived_execution_count',
       1,
     )
@@ -151,7 +149,7 @@ describe(restoreExecution, () => {
   it('does not decrement archived_execution_count when the execution already existed', async () => {
     const knex = makeMockKnex({ executionExists: true })
     await restoreExecution(mockPayload, knex)
-    expect((knex as any)._flowsWhereFn).not.toHaveBeenCalled()
-    expect((knex as any)._decrementFn).not.toHaveBeenCalled()
+    expect(knex._flowsWhereFn).not.toHaveBeenCalled()
+    expect(knex._decrementFn).not.toHaveBeenCalled()
   })
 })

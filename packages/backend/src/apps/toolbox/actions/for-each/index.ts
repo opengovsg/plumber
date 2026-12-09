@@ -1,7 +1,10 @@
 import type { IRawAction } from '@plumber/types'
 import type { ZodError } from 'zod'
 
-import type { MultipleRowObject } from '@/apps/toolbox/common/get-for-each-variables'
+import type {
+  MultipleRowObject,
+  ProcessedItems,
+} from '@/apps/toolbox/common/get-for-each-variables'
 import {
   isCheckboxItems,
   processItems,
@@ -72,7 +75,7 @@ const action: IRawAction = {
       const output: {
         iteration: string
         iterations: number
-        items: any[]
+        items: string[] | ProcessedItems
         inputSource: string
         item?: string
       } = {

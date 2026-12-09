@@ -2,8 +2,9 @@ import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
 
 import type { IJSONValue } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import express from 'express'
-import type { Request, Response } from 'express'
+import type { NextFunction, Request, Response } from 'express'
 import type { MockInstance } from 'vitest'
 import {
   afterEach,
@@ -21,6 +22,11 @@ import { setLdFlags } from '@/test/launch-darkly-flags'
 import { mockBedrockStream } from '@/test/msw/bedrock'
 import { mockLangfusePrompt } from '@/test/msw/langfuse'
 import { server } from '@/test/msw/server'
+
+// The handlers under test never call next.
+const noopNext: NextFunction = () => {
+  throw new Error('next should not be called')
+}
 
 const bedrock = mockBedrockStream('Hello there')
 
@@ -47,15 +53,15 @@ describe('Chat Route Handler', () => {
   let mockReq: Partial<Request>
   let res: Response
 
-  let postHandler: (req: Partial<Request>, res: Response) => Promise<unknown>
+  let postHandler: (req: Request, res: Response, next: NextFunction) => unknown
 
   // Load the router outside the 5s test timeout. Parallel workers make the
   // first import of this graph slow enough to flake in CI.
   beforeAll(async () => {
     const chatModule = await import('../chat')
 
-    const handler = (chatModule.default as any).stack.find(
-      (layer: any) => layer.route?.methods?.post,
+    const handler = chatModule.default.stack.find((layer) =>
+      layer.route?.stack.some((routeLayer) => routeLayer.method === 'post'),
     )?.route?.stack[0]?.handle
 
     if (!handler) {
@@ -66,7 +72,7 @@ describe('Chat Route Handler', () => {
   }, 30_000)
 
   const executeChatPostHandler = (req: Partial<Request>) =>
-    postHandler(req, res)
+    postHandler(fromPartial(req), res, noopNext)
 
   const app = express()
 
@@ -115,13 +121,13 @@ describe('Chat Route Handler', () => {
           },
         ],
       },
-      context: {
-        currentUser: {
+      context: fromPartial({
+        currentUser: fromPartial({
           id: 'test-user-id',
           email: 'test@plumber.gov.sg',
-        } as any,
+        }),
         isAdminOperation: false,
-      } as any,
+      }),
     } as Partial<Request>
 
     res = buildResponse()
@@ -158,10 +164,10 @@ describe('Chat Route Handler', () => {
       mockReq.context = {
         req: mockReq as Request,
         res,
-        currentUser: {
+        currentUser: fromPartial({
           id: 'test-user-id',
           email: 'feature-test@plumber.gov.sg',
-        } as any,
+        }),
         isAdminOperation: false,
       }
 
@@ -348,10 +354,10 @@ describe('Chat Route Handler', () => {
       mockReq.context = {
         req: mockReq as Request,
         res,
-        currentUser: {
+        currentUser: fromPartial({
           id: 'admin-user-id',
           email: 'admin@plumber.gov.sg',
-        } as any,
+        }),
         isAdminOperation: true,
       }
 

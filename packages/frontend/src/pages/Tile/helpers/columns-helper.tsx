@@ -16,7 +16,7 @@ const columnHelper = createColumnHelper<GenericRowData>()
 export const generateColumns = (
   columns: ITableColumnMetadata[],
   isViewOnly = false,
-): ColumnDef<GenericRowData, any>[] => {
+): ColumnDef<GenericRowData, unknown>[] => {
   const accessorColumns = columns.map(({ id, name, config }) =>
     columnHelper.accessor(id, {
       id,

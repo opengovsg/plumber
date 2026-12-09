@@ -53,7 +53,7 @@ const collaborators: FlowResolver['collaborators'] = async (parent) => {
 
 const role: FlowResolver['role'] = async (parent) =>
   // Return the computed role from the query
-  (parent as any)?.role || 'viewer'
+  (parent as { role?: string })?.role || 'viewer'
 
 // in collaborators, we introduced the concept of notificationRecipients,
 // which is an array that may contain 'editor' and/or 'viewer'.

@@ -22,7 +22,7 @@ class FlowConnections extends Base {
   connection?: Connection
   table?: TableMetadata
   user?: User
-  metadata!: Record<string, any>
+  metadata!: Record<string, unknown>
   flow?: Flow
 
   static tableName = 'flow_connections'

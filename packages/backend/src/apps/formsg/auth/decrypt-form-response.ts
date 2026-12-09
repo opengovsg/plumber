@@ -224,7 +224,7 @@ export const decryptFormResponse = async (
   if (submission) {
     const workflowContent: FormsgPayloadWorkflowContent = data.workflowContent
 
-    const parsedData: Record<string, any> = {}
+    const parsedData: Record<string, unknown> = {}
     const verifiedEmails: string[] = []
 
     for (const [index, formField] of submission.responses.entries()) {

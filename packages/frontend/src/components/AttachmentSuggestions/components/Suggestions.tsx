@@ -28,7 +28,7 @@ interface SuggestionsProps {
   isUploading: boolean
   loading: boolean
   suggestions: StepWithVariables[]
-  values: any
+  values: string[]
   closeSuggestions: () => void
   onDelete: (e: React.MouseEvent, file: Variable) => void
   onSuggestionClick: (variable: Variable, checked: boolean) => void
@@ -71,7 +71,7 @@ export default function Suggestions(props: SuggestionsProps) {
     scrollPositionRef.current = e.currentTarget.scrollTop
   }
 
-  const SuggestionsRightPanel = ({ values }: { values: any }) => {
+  const SuggestionsRightPanel = ({ values }: { values: string[] }) => {
     if (suggestions.length === 0) {
       return <Text {...noVariablesTextStyles}>No attachments available</Text>
     }

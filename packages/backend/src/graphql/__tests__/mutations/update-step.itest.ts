@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import type { IJSONObject, IStepConfig } from '@plumber/types'
 import { NotFoundError } from 'objection'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -460,8 +461,8 @@ describe('updateStep endStepId config merge', () => {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
-      config?: Record<string, any>
-      parameters?: Record<string, any>
+      config?: IStepConfig
+      parameters?: IJSONObject
     }[],
   ): Promise<Step[]> =>
     testFlow.$relatedQuery('steps').insertAndFetch(

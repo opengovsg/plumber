@@ -1,4 +1,6 @@
+import { fromAny } from '@total-typescript/shoehorn'
 import { Settings as LuxonSettings } from 'luxon'
+import type { Mock } from 'vitest'
 import {
   afterEach,
   beforeAll,
@@ -81,8 +83,11 @@ const makeStep = (
   ...overrides,
 })
 
+// The query builders here are vi.fn() stubs, so captured callbacks receive stubs too.
+type StubQueryBuilder = Record<string, Mock>
+
 // Callbacks captured from the executions query builder during each test run
-let capturedEligibilityCb: ((qb: any) => void) | null = null
+let capturedEligibilityCb: ((qb: StubQueryBuilder) => void) | null = null
 
 let capturedTestExecAntiJoin: {
   table: string
@@ -90,7 +95,7 @@ let capturedTestExecAntiJoin: {
   col2: string
 } | null = null
 
-let capturedDeletedFlowsWhereIn: any = null
+let capturedDeletedFlowsWhereIn: unknown = null
 
 // Bindings of each batch query's keyset condition
 let capturedKeysets: string[][] = []
@@ -121,12 +126,12 @@ const setupDb = (
     whereRaw: vi.fn().mockReturnThis(),
   }
 
-  const stepsBuilder: any = {
+  const stepsBuilder: StubQueryBuilder = {
     select: vi.fn().mockReturnThis(),
     leftJoin: vi.fn().mockReturnThis(),
-    where: vi.fn().mockImplementation((...args: any[]) => {
+    where: vi.fn().mockImplementation((...args: unknown[]) => {
       if (args[0] === 'execution_steps.execution_id') {
-        currentStepsExecutionId = args[1]
+        currentStepsExecutionId = String(args[1])
       }
 
       return stepsBuilder
@@ -140,7 +145,7 @@ const setupDb = (
     }),
   }
 
-  const execBuilder: any = {
+  const execBuilder: StubQueryBuilder = {
     select: vi.fn().mockReturnThis(),
     leftJoin: vi
       .fn()
@@ -149,14 +154,14 @@ const setupDb = (
 
         return execBuilder
       }),
-    where: vi.fn().mockImplementation((...args: any[]) => {
+    where: vi.fn().mockImplementation((...args: unknown[]) => {
       if (typeof args[0] === 'function') {
-        capturedEligibilityCb = args[0]
+        capturedEligibilityCb = args[0] as (qb: StubQueryBuilder) => void
       }
 
       return execBuilder
     }),
-    whereIn: vi.fn().mockImplementation((col: string, subquery: any) => {
+    whereIn: vi.fn().mockImplementation((col: string, subquery: unknown) => {
       if (col === 'flow_id') {
         capturedDeletedFlowsWhereIn = subquery
       }
@@ -172,7 +177,7 @@ const setupDb = (
 
       return execBuilder
     }),
-    modify: vi.fn().mockImplementation((cb: (qb: any) => void) => {
+    modify: vi.fn().mockImplementation((cb: (qb: StubQueryBuilder) => void) => {
       cb(execBuilder)
 
       return execBuilder
@@ -196,11 +201,11 @@ const setupDb = (
     return execBuilder
   }
 
-  ;(archivalDbReader as any).mockImplementation(tableRouter)
-  ;(archivalDbReader as any).raw = vi
-    .fn()
-    .mockImplementation((expr: string) => expr)
-  ;(archivalDb as any).mockImplementation(tableRouter)
+  vi.mocked(archivalDbReader).mockImplementation(fromAny(tableRouter))
+  Object.assign(archivalDbReader, {
+    raw: vi.fn().mockImplementation((expr: string) => expr),
+  })
+  vi.mocked(archivalDb).mockImplementation(fromAny(tableRouter))
 }
 
 describe(runArchivalLoop, () => {
@@ -217,9 +222,9 @@ describe(runArchivalLoop, () => {
 
   afterEach(() => {
     vi.clearAllMocks()
-    ;(archivalConfig as any).archiveDeletedFlowsOnly = false
-    ;(archivalConfig as any).archiveTestRuns = false
-    ;(archivalConfig as any).archiveBatchSize = 500
+    archivalConfig.archiveDeletedFlowsOnly = false
+    archivalConfig.archiveTestRuns = false
+    archivalConfig.archiveBatchSize = 500
   })
 
   it('exits immediately when the first batch is empty', async () => {
@@ -288,9 +293,9 @@ describe(runArchivalLoop, () => {
     const controller = new AbortController()
 
     // Use concurrency=1 so abort is observed before subsequent executions start
-    ;(archivalConfig as any).archiveIntraBatchConcurrency = 1
+    archivalConfig.archiveIntraBatchConcurrency = 1
     // A full first batch, so only the abort stops the second query.
-    ;(archivalConfig as any).archiveBatchSize = 3
+    archivalConfig.archiveBatchSize = 3
     vi.mocked(archiveExecution).mockImplementation(async () => {
       controller.abort()
 
@@ -358,7 +363,7 @@ describe(runArchivalLoop, () => {
     })
 
     it('starts the next batch after the last row, with id breaking a created_at tie, even when every execution fails', async () => {
-      ;(archivalConfig as any).archiveBatchSize = 3
+      archivalConfig.archiveBatchSize = 3
       vi.mocked(archiveExecution).mockRejectedValue(new Error('S3 error'))
       const tiedAt = '2024-01-01 00:00:00.123456+00'
       setupDb([
@@ -409,11 +414,11 @@ describe(runArchivalLoop, () => {
   })
 
   describe('cutoff date', () => {
-    const invokeActiveFlowBranch = (branchIndex: 0 | 1): any[] => {
+    const invokeActiveFlowBranch = (branchIndex: 0 | 1): unknown[][] => {
       // The eligibility callback has three branches:
       //   where(deletedFlows), orWhere(nonTestActive), orWhere(testActive)
       // branchIndex 0 = nonTestActive (first orWhere), 1 = testActive (second orWhere)
-      const whereCalls: any[][] = []
+      const whereCalls: unknown[][] = []
 
       const outerQb = {
         where: vi.fn().mockReturnThis(),
@@ -425,7 +430,7 @@ describe(runArchivalLoop, () => {
       const branchCb = outerQb.orWhere.mock.calls[branchIndex][0]
 
       const branchQb = {
-        where: vi.fn().mockImplementation((...args: any[]) => {
+        where: vi.fn().mockImplementation((...args: unknown[]) => {
           whereCalls.push(args)
 
           return branchQb
@@ -470,7 +475,7 @@ describe(runArchivalLoop, () => {
         (args) => args[0] === 'executions.created_at',
       )
 
-      const cutoff: Date = cutoffCall![2]
+      const cutoff = cutoffCall![2] as Date
       expect(cutoff.getTime()).toBeGreaterThanOrEqual(before.getTime() - 100)
       expect(cutoff.getTime()).toBeLessThanOrEqual(after.getTime() + 100)
     })
@@ -528,7 +533,7 @@ describe(runArchivalLoop, () => {
 
   describe('archiveDeletedFlowsOnly', () => {
     it('uses the full three-branch eligibility query when flag is false', async () => {
-      ;(archivalConfig as any).archiveDeletedFlowsOnly = false
+      archivalConfig.archiveDeletedFlowsOnly = false
       setupDb([[]])
 
       await runArchivalLoop(new AbortController().signal)
@@ -538,7 +543,7 @@ describe(runArchivalLoop, () => {
     })
 
     it('uses a simple whereIn(flow_id, deleted flows) query when flag is true', async () => {
-      ;(archivalConfig as any).archiveDeletedFlowsOnly = true
+      archivalConfig.archiveDeletedFlowsOnly = true
       setupDb([[]])
 
       await runArchivalLoop(new AbortController().signal)
@@ -549,7 +554,7 @@ describe(runArchivalLoop, () => {
     })
 
     it('uses a subquery on flows.deleted_at for the filter', async () => {
-      ;(archivalConfig as any).archiveDeletedFlowsOnly = true
+      archivalConfig.archiveDeletedFlowsOnly = true
       setupDb([[]])
 
       await runArchivalLoop(new AbortController().signal)
@@ -560,8 +565,8 @@ describe(runArchivalLoop, () => {
 
     describe('archiveTestRuns', () => {
       it('with archiveDeletedFlowsOnly=true and archiveTestRuns=true, uses a two-branch eligibility query', async () => {
-        ;(archivalConfig as any).archiveDeletedFlowsOnly = true
-        ;(archivalConfig as any).archiveTestRuns = true
+        archivalConfig.archiveDeletedFlowsOnly = true
+        archivalConfig.archiveTestRuns = true
         setupDb([[]])
 
         await runArchivalLoop(new AbortController().signal)
@@ -581,8 +586,8 @@ describe(runArchivalLoop, () => {
       })
 
       it('with archiveDeletedFlowsOnly=true and archiveTestRuns=true, test branch selects test_run=true with cutoff', async () => {
-        ;(archivalConfig as any).archiveDeletedFlowsOnly = true
-        ;(archivalConfig as any).archiveTestRuns = true
+        archivalConfig.archiveDeletedFlowsOnly = true
+        archivalConfig.archiveTestRuns = true
         setupDb([[]])
 
         await runArchivalLoop(new AbortController().signal)
@@ -595,13 +600,13 @@ describe(runArchivalLoop, () => {
         capturedEligibilityCb!(outerQb)
 
         const testBranchCb = outerQb.orWhere.mock.calls[0][0] as (
-          qb: any,
+          qb: StubQueryBuilder,
         ) => void
 
-        const whereCalls: any[][] = []
+        const whereCalls: unknown[][] = []
 
         const testBranchQb = {
-          where: vi.fn().mockImplementation((...args: any[]) => {
+          where: vi.fn().mockImplementation((...args: unknown[]) => {
             whereCalls.push(args)
 
             return testBranchQb
@@ -621,8 +626,8 @@ describe(runArchivalLoop, () => {
       })
 
       it('with archiveDeletedFlowsOnly=true and archiveTestRuns=false, still uses simple whereIn (unchanged)', async () => {
-        ;(archivalConfig as any).archiveDeletedFlowsOnly = true
-        ;(archivalConfig as any).archiveTestRuns = false
+        archivalConfig.archiveDeletedFlowsOnly = true
+        archivalConfig.archiveTestRuns = false
         setupDb([[]])
 
         await runArchivalLoop(new AbortController().signal)
@@ -632,8 +637,8 @@ describe(runArchivalLoop, () => {
       })
 
       it('with archiveDeletedFlowsOnly=true and archiveTestRuns=true, test_execution_id anti-join still applies', async () => {
-        ;(archivalConfig as any).archiveDeletedFlowsOnly = true
-        ;(archivalConfig as any).archiveTestRuns = true
+        archivalConfig.archiveDeletedFlowsOnly = true
+        archivalConfig.archiveTestRuns = true
         setupDb([[]])
 
         await runArchivalLoop(new AbortController().signal)
@@ -677,7 +682,7 @@ describe(runArchivalLoop, () => {
       capturedEligibilityCb!(outerQb)
 
       const nonTestActiveCb = outerQb.orWhere.mock.calls[0][0] as (
-        qb: any,
+        qb: StubQueryBuilder,
       ) => void
 
       const nonTestActiveQb = {
@@ -705,7 +710,9 @@ describe(runArchivalLoop, () => {
 
       capturedEligibilityCb!(outerQb)
 
-      const testActiveCb = outerQb.orWhere.mock.calls[1][0] as (qb: any) => void
+      const testActiveCb = outerQb.orWhere.mock.calls[1][0] as (
+        qb: StubQueryBuilder,
+      ) => void
 
       const testActiveQb = {
         where: vi.fn().mockReturnThis(),

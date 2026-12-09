@@ -1,4 +1,4 @@
-import type { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable, IJSONObject } from '@plumber/types'
 import { DateTime } from 'luxon'
 import { customAlphabet } from 'nanoid/async'
 
@@ -28,6 +28,34 @@ interface FormField {
   myInfo?: { attr: string }
 }
 
+interface MockFormDetails {
+  form: {
+    form_fields: FormField[]
+    responseMode: string
+    workflow?: unknown[]
+    isSubmitterIdCollectionEnabled: boolean
+    authType?: string
+    payments_field?: {
+      enabled: boolean
+      products: MockPaymentProduct[]
+    }
+  }
+}
+
+interface MockFieldResponse {
+  fieldType: string
+  question?: string
+  answer?: unknown
+  answerArray?: unknown[]
+  filename?: string
+  order?: number
+  id?: string
+}
+
+interface MockSubmission {
+  responses: Record<string, MockFieldResponse>
+}
+
 const myInfoSampleResponses: Record<string, string> = {
   regadd: '411 CHUA CHU KANG AVE 3, #12-3, SINGAPORE 238823',
   name: 'PHUA CHU KANG',
@@ -48,13 +76,15 @@ interface PaymentProduct {
   amount_cents: number
 }
 
+type MockPaymentProduct = Pick<PaymentProduct, 'name' | 'amount_cents'>
+
 export const MOCK_ATTACHMENT_FILENAME = 'plumber-logo.jpg'
 export const MOCK_ATTACHMENT_FILE_PATH = `${COMMON_S3_MOCK_FOLDER_PREFIX}${MOCK_ATTACHMENT_FILENAME}`
 const MOCK_NRIC = 'S1234568B'
 const MOCK_UEN = '201612345A'
 
 const generateVerifiedSubmitterInfoData = (
-  authType: string,
+  authType: string | undefined,
   $: IGlobalVariable,
 ): Record<string, Record<string, string>> => {
   switch (authType) {
@@ -136,9 +166,11 @@ const generateMockChildrenSubfieldResponses = (
   return responses
 }
 
-const generateMockPaymentData = (products: Partial<PaymentProduct>[]) => {
+const generateMockPaymentData = (
+  products: MockPaymentProduct[],
+): IJSONObject => {
   // if there are no payment products, default to a mocked one
-  const firstProduct: Partial<PaymentProduct> =
+  const firstProduct: MockPaymentProduct =
     products.length > 0
       ? products[0]
       : {
@@ -163,16 +195,16 @@ const generateMockPaymentData = (products: Partial<PaymentProduct>[]) => {
 }
 
 const patchMockData = (
-  mockData: Record<string, any>,
-  formDetails: Record<string, any>,
+  mockData: MockSubmission,
+  formDetails: MockFormDetails,
   $: IGlobalVariable,
 ) => {
-  const formFields = formDetails.form.form_fields as FormField[]
+  const formFields = formDetails.form.form_fields
 
   const isMrf =
     formDetails.form.responseMode === 'multirespondent' &&
     // if the workflow is not set up, we treat it as a single respondent form
-    formDetails.form.workflow?.length > 0
+    (formDetails.form.workflow?.length ?? 0) > 0
 
   // for myinfo children fields
   const newChildrenSubfieldResponses = Object.create(null)
@@ -187,7 +219,7 @@ const patchMockData = (
 
         // include the others option if available
         if (formFields[i].othersRadioButton) {
-          mockData.responses[formFields[i]._id].answerArray.push(
+          mockData.responses[formFields[i]._id].answerArray?.push(
             'Others: Sample Input',
           )
         }
@@ -239,11 +271,13 @@ const patchMockData = (
           MOCK_ATTACHMENT_FILENAME
       }
 
-      if (mockData.responses[formFields[i]._id].fieldType === 'nric') {
-        mockData.responses[formFields[i]._id].answer = filterNric(
-          $,
-          mockData.responses[formFields[i]._id].answer,
-        )
+      const nricAnswer = mockData.responses[formFields[i]._id].answer
+
+      if (
+        mockData.responses[formFields[i]._id].fieldType === 'nric' &&
+        typeof nricAnswer === 'string'
+      ) {
+        mockData.responses[formFields[i]._id].answer = filterNric($, nricAnswer)
       }
 
       if (mockData.responses[formFields[i]._id].fieldType === 'email') {
@@ -293,10 +327,7 @@ const patchMockData = (
   return mockData
 }
 
-const getMockData = async (
-  $: IGlobalVariable,
-  formSchema: Record<string, any>,
-) => {
+const getMockData = async ($: IGlobalVariable, formSchema: MockFormDetails) => {
   const { formId } = getFormDetailsFromGlobalVariable($)
 
   try {

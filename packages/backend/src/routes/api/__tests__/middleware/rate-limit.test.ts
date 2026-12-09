@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { NextFunction, Request, Response } from 'express'
 import { RateLimiterRes } from 'rate-limiter-flexible'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -48,16 +49,16 @@ describe('Rate Limiting Middleware', () => {
   beforeEach(() => {
     mockReq = {
       headers: {},
-      socket: {
+      socket: fromPartial({
         remoteAddress: '127.0.0.1',
-      } as any,
-      context: {
-        currentUser: {
+      }),
+      context: fromPartial({
+        currentUser: fromPartial({
           id: 'test-user-id',
           email: 'test@plumber.gov.sg',
-        } as any,
+        }),
         isAdminOperation: false,
-      } as any,
+      }),
     }
 
     mockRes = {
@@ -100,13 +101,13 @@ describe('Rate Limiting Middleware', () => {
     })
 
     it('should use IP address when user is not authenticated', async () => {
-      mockReq.context = {
+      mockReq.context = fromPartial({
         currentUser: null,
         isAdminOperation: false,
-      } as any
-      mockReq.socket = {
+      })
+      mockReq.socket = fromPartial({
         remoteAddress: '192.168.1.1',
-      } as any
+      })
 
       mocks.rateLimiterRedis.consume.mockResolvedValueOnce({})
 
@@ -117,10 +118,10 @@ describe('Rate Limiting Middleware', () => {
     })
 
     it('should key off cf-connecting-ip when the request is proxied through Cloudflare', async () => {
-      mockReq.context = {
+      mockReq.context = fromPartial({
         currentUser: null,
         isAdminOperation: false,
-      } as any
+      })
       // 173.245.48.1 is the Cloudflare edge appended by the ALB (orange cloud),
       // so cf-connecting-ip is authoritative; the X-Forwarded-For junk is ignored.
       mockReq.headers = {
@@ -189,13 +190,13 @@ describe('Rate Limiting Middleware', () => {
     })
 
     it('should use IP fallback when no user is available', async () => {
-      mockReq.context = {
+      mockReq.context = fromPartial({
         currentUser: null,
         isAdminOperation: false,
-      } as any
-      mockReq.socket = {
+      })
+      mockReq.socket = fromPartial({
         remoteAddress: '10.0.0.1',
-      } as any
+      })
       mockReq.headers = {}
 
       mocks.rateLimiterRedis.consume.mockResolvedValueOnce({})

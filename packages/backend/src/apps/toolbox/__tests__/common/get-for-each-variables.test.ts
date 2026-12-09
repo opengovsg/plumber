@@ -29,30 +29,30 @@ describe('get-for-each-variables', () => {
     })
 
     it('should return false for array containing non-string items', () => {
-      const items = ['item1', 123, 'item3'] as any
+      const items = ['item1', 123, 'item3']
       expect(isCheckboxItems(items)).toBe(false)
     })
 
     it('should return false for array containing objects', () => {
-      const items = ['item1', { key: 'value' }, 'item3'] as any
+      const items = ['item1', { key: 'value' }, 'item3']
       expect(isCheckboxItems(items)).toBe(false)
     })
 
     it('should return false for array containing null', () => {
-      const items = ['item1', null, 'item3'] as any
+      const items = ['item1', null, 'item3']
       expect(isCheckboxItems(items)).toBe(false)
     })
 
     it('should return false for array containing undefined', () => {
-      const items = ['item1', undefined, 'item3'] as any
+      const items = ['item1', undefined, 'item3']
       expect(isCheckboxItems(items)).toBe(false)
     })
 
     it('should return false for non-array input', () => {
-      expect(isCheckboxItems('not-an-array' as any)).toBe(false)
-      expect(isCheckboxItems(null as any)).toBe(false)
-      expect(isCheckboxItems(undefined as any)).toBe(false)
-      expect(isCheckboxItems({} as any)).toBe(false)
+      expect(isCheckboxItems('not-an-array')).toBe(false)
+      expect(isCheckboxItems(null)).toBe(false)
+      expect(isCheckboxItems(undefined)).toBe(false)
+      expect(isCheckboxItems({})).toBe(false)
     })
   })
 
@@ -250,7 +250,7 @@ describe('get-for-each-variables', () => {
       const col1Id = randomUUID()
 
       const mockData = {
-        rows: [] as any[],
+        rows: [],
         columns: [
           { id: col1Id, name: 'Column 1', value: `data.rows.*.data.${col1Id}` },
         ],
@@ -285,7 +285,7 @@ describe('get-for-each-variables', () => {
 
     it('should handle empty rows', () => {
       const mockData = {
-        rows: [] as any[],
+        rows: [],
         columns: [
           { id: 'col1', name: 'Column 1', value: `data.rows.*.data.col1` },
         ],
@@ -320,7 +320,7 @@ describe('get-for-each-variables', () => {
             rowId: 'row-1',
           },
         ],
-        columns: [] as any[],
+        columns: [],
         inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
       }
 
@@ -380,8 +380,8 @@ describe('get-for-each-variables', () => {
 
     it('should handle empty rows and columns', () => {
       const mockData = {
-        rows: [] as any[],
-        columns: [] as any[],
+        rows: [],
+        columns: [],
         inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
       }
 

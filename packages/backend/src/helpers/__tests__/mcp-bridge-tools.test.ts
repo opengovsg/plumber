@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { ValidationError } from 'objection'
 import { describe, expect, it, vi } from 'vitest'
 import type { z } from 'zod/v4'
@@ -116,6 +117,7 @@ vi.mock('@/helpers/logger', () => ({
 }))
 
 import { UserFacingError } from '@/errors/user-facing-error'
+import type User from '@/models/user'
 import { MrfPipeStepsError } from '@/services/mcp/add-mrf-actions'
 import { addTileColumnsService } from '@/services/mcp/add-tile-columns'
 import { listAppsService } from '@/services/mcp/apps'
@@ -134,7 +136,7 @@ import { updateStepParametersService } from '@/services/mcp/update-step-paramete
 
 import { createMcpBridgeTools } from '../mcp-bridge-tools'
 
-const mockUser = { id: 'u1' } as any
+const mockUser = fromPartial<User>({ id: 'u1' })
 const mockTraceId = 'trace-123'
 
 describe(createMcpBridgeTools, () => {
@@ -900,7 +902,7 @@ describe(createMcpBridgeTools, () => {
   describe('onStepUpdate callback', () => {
     it('is called with step_id and saved parameters after update_step_parameters succeeds', async () => {
       vi.mocked(updateStepParametersService).mockResolvedValueOnce({
-        step: { id: 'step-1', parameters: { subject: 'Hello' } } as any,
+        step: fromPartial({ id: 'step-1', parameters: { subject: 'Hello' } }),
       })
 
       const onStepUpdate = vi.fn()

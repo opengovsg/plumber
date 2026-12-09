@@ -1,5 +1,11 @@
-import type { Request, Response } from 'express'
+import { fromPartial } from '@total-typescript/shoehorn'
+import type { NextFunction, Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// The handlers under test never call next.
+const noopNext: NextFunction = () => {
+  throw new Error('next should not be called')
+}
 
 const mocks = vi.hoisted(() => ({
   listConnectionsService:
@@ -37,15 +43,15 @@ const executeGetHandler = async (
   const mod = await import('../connections')
   const router = mod.default
 
-  const getHandler = (router as any).stack.find(
-    (layer: any) => layer.route?.methods?.get,
+  const getHandler = router.stack.find((layer) =>
+    layer.route?.stack.some((routeLayer) => routeLayer.method === 'get'),
   )?.route?.stack[0]?.handle
 
   if (!getHandler) {
     throw new Error('GET handler not found in connections router')
   }
 
-  return getHandler(req, res)
+  return getHandler(fromPartial(req), fromPartial(res), noopNext)
 }
 
 describe('GET /api/connections', () => {
@@ -56,10 +62,10 @@ describe('GET /api/connections', () => {
     vi.clearAllMocks()
     mockReq = {
       query: { appKey: 'formsg' },
-      context: {
-        currentUser: { id: 'user-1', email: 'test@gov.sg' } as any,
+      context: fromPartial({
+        currentUser: fromPartial({ id: 'user-1', email: 'test@gov.sg' }),
         isAdminOperation: false,
-      } as any,
+      }),
     }
     mockRes = {
       status: vi.fn().mockReturnThis(),

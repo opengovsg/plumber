@@ -33,7 +33,7 @@ interface AddConnectionProps {
 }
 
 interface Response {
-  [key: string]: any
+  [key: string]: unknown
 }
 
 export default function AddConnection(props: AddConnectionProps): JSX.Element {
@@ -83,10 +83,12 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
    * For apps without connection registration, create step directly
    */
   const handleAddConnection = useCallback(
-    async (response: Record<string, any>) => {
-      const newConnectionId = response?.createConnection?.id as
-        | string
-        | undefined
+    async (response: Record<string, unknown>) => {
+      const { createConnection } = response as {
+        createConnection?: { id?: string }
+      }
+
+      const newConnectionId = createConnection?.id
 
       if (newConnectionId) {
         patchModalState({ isLoading: true })
