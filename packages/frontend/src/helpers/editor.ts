@@ -82,13 +82,18 @@ export function withDefaultParameters(
 
   for (const substep of substeps ?? []) {
     for (const arg of substep.arguments ?? []) {
-      // Saved steps store an empty string, so this also replaces blanks.
-      if (arg.defaultsToUserEmail && userEmail && !step.parameters[arg.key]) {
+      if (step.parameters[arg.key] !== undefined) {
+        continue
+      }
+
+      // IMPORTANT: a saved empty value is kept, because saving the form (e.g.
+      // Check step) would otherwise replace the flow owner fallback.
+      if (arg.defaultsToUserEmail && userEmail) {
         defaultParameters[arg.key] = userEmail
         continue
       }
 
-      if (arg.value === undefined || step.parameters[arg.key] !== undefined) {
+      if (arg.value === undefined) {
         continue
       }
 
@@ -128,8 +133,6 @@ export function validateSubstep(substep: ISubstep, step: IStep): boolean {
   return args.every((arg) => {
     if (
       arg.required === false ||
-      // Left blank, the backend falls back to the user's email.
-      arg.defaultsToUserEmail ||
       isFieldHidden(arg.hiddenIf, step.parameters)
     ) {
       return true

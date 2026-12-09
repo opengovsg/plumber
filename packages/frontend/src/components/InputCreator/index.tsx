@@ -208,6 +208,7 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
           autoFocus={autoFocus}
           singleVariableSelection={schema.singleVariableSelection}
           noVariablesMessage={noVariablesMessage}
+          hidesOptionalLabel={schema.defaultsToUserEmail}
         />
       )
     }

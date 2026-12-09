@@ -439,6 +439,7 @@ const Editor = ({
 
 interface RichTextEditorProps {
   required?: boolean
+  hidesOptionalLabel?: boolean
   defaultValue?: string | IJSONValue
   name: string
   label?: string
@@ -462,6 +463,7 @@ interface RichTextEditorProps {
 }
 const RichTextEditor = ({
   required,
+  hidesOptionalLabel,
   defaultValue,
   name,
   label,
@@ -502,7 +504,7 @@ const RichTextEditor = ({
     <FormControl flex={1} data-test="text-input-group">
       {label && (
         <FormLabel
-          isRequired={required}
+          isRequired={required || hidesOptionalLabel}
           description={description}
           tooltipText={tooltipText}
           style={{ whiteSpace: 'pre-wrap' }}

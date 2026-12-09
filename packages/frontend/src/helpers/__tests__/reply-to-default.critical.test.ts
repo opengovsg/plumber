@@ -36,8 +36,11 @@ describe('Reply-To default', () => {
     expect(prefill('team@example.gov.sg')).toBe('team@example.gov.sg')
   })
 
-  it("prefills the user's email when the field is empty", () => {
+  it('keeps a saved empty value, so the flow owner fallback still applies', () => {
+    expect(prefill('')).toBe('')
+  })
+
+  it("prefills the user's email when the field was never saved", () => {
     expect(prefill(undefined)).toBe('me@example.gov.sg')
-    expect(prefill('')).toBe('me@example.gov.sg')
   })
 })
