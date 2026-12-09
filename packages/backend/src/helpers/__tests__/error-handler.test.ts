@@ -12,7 +12,9 @@ async function post(path: string, body: string) {
   const app = express()
   app.use(express.json({ limit: '20b' }))
   app.post('/api/chat', (_req, res) => res.json({ ok: true }))
-  app.post('/throws', () => {
+  app.post('/throws', (_req, res) => {
+    // Mimics a static file whose read fails after Express set its length.
+    res.setHeader('Content-Length', '100')
     throw new Error('boom')
   })
   app.use(errorHandler)
@@ -42,7 +44,7 @@ describe('errorHandler', () => {
     expect((await post('/api/chat', '{bad')).status).toBe(400)
   })
 
-  it('returns 500 for an unexpected error', async () => {
+  it('returns a complete 500 for an unexpected error, despite a stale Content-Length', async () => {
     expect((await post('/throws', '{}')).status).toBe(500)
   })
 })
