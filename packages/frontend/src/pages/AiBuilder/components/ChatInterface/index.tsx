@@ -7,6 +7,7 @@ import * as URLS from '@/config/urls'
 import { Message } from '@/hooks/useChatStream'
 import { useAiBuilderContext } from '@/pages/AiBuilder/AiBuilderContext'
 import ChatMessages from '@/pages/AiBuilder/components/ChatMessages'
+import PreviewWorkflowButton from '@/pages/AiBuilder/components/PreviewWorkflowButton'
 import {
   CONTINUE_PROMPT,
   PLACEHOLDER_MESSAGE,
@@ -117,11 +118,10 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     // its own Langfuse session and never carries the old id forward.
     const lastMessage = messages[messages.length - 1]
     const newState = hasExceededSizeLimit
-      ? createNewChatDraftKeepingPipe({
-          flowName,
-          output,
-          parameterLabelsByStepId,
-        })
+      ? createNewChatDraftKeepingPipe(
+          { flowName, output, parameterLabelsByStepId },
+          lastMessage?.isUser ? lastMessage.text : undefined,
+        )
       : createNewChatDraft(lastMessage?.text)
 
     // Synchronously update persisted state so the next render sees empty messages
@@ -168,6 +168,12 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     }
   }, [isStreaming, hasMessages, isReadyForPreview, handleOpenPreview])
 
+  // The per-message preview button needs a ready message, which a kept pipe's new chat lacks.
+  const showPipePreviewButton =
+    isMobile &&
+    Boolean(output?.pipeId) &&
+    !messages.some((message) => message.isChatReady)
+
   const withPreviewDrawer = (chatColumn: ReactNode) => (
     <Flex h="100%" w="full" position="relative" overflow="hidden">
       <Flex
@@ -213,6 +219,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
             onSelectExistingForm={onSelectExistingForm}
             attachedForm={attachedForm}
           />
+          {showPipePreviewButton && <PreviewWorkflowButton />}
         </Flex>
       </Flex>
     )
@@ -266,6 +273,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
           flexDirection="column"
         >
           <ScrollButton />
+          {showPipePreviewButton && <PreviewWorkflowButton />}
           {hasHitStepLimit && !hasReachedLimit && !hasExceededSizeLimit && (
             <StepLimitBanner onContinue={() => sendMessage(CONTINUE_PROMPT)} />
           )}

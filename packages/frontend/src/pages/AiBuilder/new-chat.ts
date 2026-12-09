@@ -43,14 +43,16 @@ export const createNewChatDraftKeepingPipe = (
     AIBuilderDraftState,
     'flowName' | 'output' | 'parameterLabelsByStepId'
   >,
+  // The 413 rejected this prompt before the AI saw it, so the user can resend it.
+  rejectedPrompt?: string,
 ): AIBuilderDraftState => {
   if (!previous.output?.pipeId) {
-    return createNewChatDraft()
+    return { ...createNewChatDraft(), chatInput: rejectedPrompt ?? '' }
   }
   return {
     ...createNewChatDraft(),
     flowName: previous.flowName,
-    chatInput: CONTINUE_PIPE_PROMPT,
+    chatInput: rejectedPrompt || CONTINUE_PIPE_PROMPT,
     output: previous.output,
     parameterLabelsByStepId: previous.parameterLabelsByStepId,
   }

@@ -178,10 +178,13 @@ export function useChatStream(options: UseChatStreamOptions) {
   // the conversation — every tool result and data-pipeState part (the only
   // places real step IDs ever appeared) is gone. Without this, the model has
   // no ground truth for step IDs on its first post-refresh turn and guesses.
-  // Built once per chat, then resent on every request so the prompt-cache
-  // prefix stays stable and a clarifying question does not drop it.
-  const hasBuiltPipeContextRef = useRef(false)
+  // Resent on every request and rebuilt only when the pipe or its steps change,
+  // so the prompt-cache prefix stays stable and the ids never go stale.
+  const needsPipeContextRef = useRef<boolean | null>(null)
+  const pipeContextKeyRef = useRef('')
   const pipeContextMessageRef = useRef<CustomUIMessage | null>(null)
+  // The backend counts the resync towards its message limit, so the limit check must too.
+  const [hasPipeContext, setHasPipeContext] = useState(false)
 
   // Track step readiness from data-isChatReady annotation
   // Initialize based on whether initialMessages contains a ready message.
@@ -251,17 +254,27 @@ export function useChatStream(options: UseChatStreamOptions) {
         // the model with just the ID mapping it needs — not the full step
         // config — so it doesn't have to guess a step_id for tool calls like
         // get_dynamic_data.
-        if (!hasBuiltPipeContextRef.current) {
-          hasBuiltPipeContextRef.current = true
-          const pipeId = outputRef.current?.pipeId
+        if (needsPipeContextRef.current === null) {
+          // A chat whose history carries the pipe's tool results needs no resync.
+          needsPipeContextRef.current = Boolean(outputRef.current?.pipeId)
+        }
+        if (needsPipeContextRef.current) {
+          const pipeId: string | undefined = outputRef.current?.pipeId
           const currentSteps = pipeId ? outputRef.current?.steps : undefined
           const configuredSteps = Array.isArray(currentSteps)
             ? currentSteps.filter(
                 (s: { appKey?: string; key?: string }) => s.appKey && s.key,
               )
             : []
+          const key = pipeId
+            ? `${pipeId}:${configuredSteps
+                .map((s: { id: string }) => s.id)
+                .sort()
+                .join(',')}`
+            : ''
           // A pipe can have no configured steps, e.g. after its only trigger is deleted. The model still needs its id.
-          if (pipeId) {
+          if (key !== pipeContextKeyRef.current) {
+            pipeContextKeyRef.current = key
             const stepIdMapping = configuredSteps
               .map(
                 (
@@ -273,19 +286,22 @@ export function useChatStream(options: UseChatStreamOptions) {
             const stepList = stepIdMapping
               ? `\nCurrent pipe steps and their real IDs, for use as step_id in tool calls:\n${stepIdMapping}`
               : ''
-            pipeContextMessageRef.current = {
-              id: 'pipe-context-resync',
-              // IMPORTANT: Bedrock rejects a conversation that starts with an assistant message, as a new chat would.
-              role: initialMessagesRef.current?.length
-                ? ('assistant' as const)
-                : ('user' as const),
-              parts: [
-                {
-                  type: 'text' as const,
-                  text: `[Internal resync — do not mention this to the user] Pipe id: ${pipeId}${stepList}`,
-                },
-              ],
-            }
+            pipeContextMessageRef.current = pipeId
+              ? {
+                  id: 'pipe-context-resync',
+                  // IMPORTANT: Bedrock rejects a conversation that starts with an assistant message, as a new chat would.
+                  role: initialMessagesRef.current?.length
+                    ? ('assistant' as const)
+                    : ('user' as const),
+                  parts: [
+                    {
+                      type: 'text' as const,
+                      text: `[Internal resync — do not mention this to the user] Pipe id: ${pipeId}. Call get_flow for its full config.${stepList}`,
+                    },
+                  ],
+                }
+              : null
+            setHasPipeContext(Boolean(pipeId))
           }
         }
 
@@ -608,8 +624,10 @@ export function useChatStream(options: UseChatStreamOptions) {
       buildRequestMessages({
         initialMessages: options?.initialMessages,
         messages: aiMessages,
-      }).length >= MAX_MESSAGES,
-    [aiMessages, isStreaming, options?.initialMessages],
+      }).length +
+        (hasPipeContext ? 1 : 0) >=
+        MAX_MESSAGES,
+    [aiMessages, isStreaming, options?.initialMessages, hasPipeContext],
   )
 
   // A stopped final turn leaves no summary to carry into New Chat.
@@ -629,8 +647,10 @@ export function useChatStream(options: UseChatStreamOptions) {
     exceededSizeLimitRef.current = false
     setHasExceededSizeLimit(false)
     // A new chat that keeps the pipe needs its step ids resent.
-    hasBuiltPipeContextRef.current = false
+    needsPipeContextRef.current = null
+    pipeContextKeyRef.current = ''
     pipeContextMessageRef.current = null
+    setHasPipeContext(false)
   }, [setMessages])
 
   // Wrapper for sendMessage that matches the expected signature

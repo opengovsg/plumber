@@ -206,11 +206,57 @@ describe('useChatStream', () => {
         role: 'user',
         parts: [
           {
-            text: expect.stringMatching(/Pipe id: pipe-1\n[\s\S]*step-1/),
+            text: expect.stringMatching(/Pipe id: pipe-1[\s\S]*step-1/),
           },
         ],
       })
     }
+    context.output = {}
+  })
+
+  it('rebuilds the resync when the pipe gains a step, and counts it towards the message limit', async () => {
+    context.output = {
+      pipeId: 'pipe-1',
+      steps: [{ id: 'step-1', appKey: 'formsg', key: 'new', type: 'trigger' }],
+    }
+    const initialMessages: Message[] = Array.from(
+      { length: MAX_MESSAGES - 3 },
+      (_, index) => ({
+        id: `saved-${index}`,
+        text: 'Earlier message',
+        isUser: index % 2 === 0,
+        isChatReady: false,
+      }),
+    )
+    function Probe() {
+      hook = useChatStream({ initialMessages })
+      return null
+    }
+    act(() => root.render(<Probe />))
+    fetchMock.mockResolvedValue(new Response('Too large', { status: 413 }))
+    const resyncText = (call: number) =>
+      JSON.parse(fetchMock.mock.calls[call][1].body).messages.find(
+        (m: { id: string }) => m.id === 'pipe-context-resync',
+      ).parts[0].text
+
+    act(() => hook.sendMessage('Add a step'))
+    await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    expect(resyncText(0)).not.toContain('step-2')
+
+    context.output = {
+      pipeId: 'pipe-1',
+      steps: [
+        { id: 'step-1', appKey: 'formsg', key: 'new', type: 'trigger' },
+        { id: 'step-2', appKey: 'slack', key: 'send', type: 'action' },
+      ],
+    }
+    act(() => root.render(<Probe />))
+    act(() => hook.sendMessage('Add another step'))
+    await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(resyncText(1)).toContain('step-2')
+
+    // 147 saved + 2 sent + the resync reaches the backend's limit.
+    await waitForState(() => expect(hook.hasReachedLimit).toBe(true))
     context.output = {}
   })
 

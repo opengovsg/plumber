@@ -75,6 +75,22 @@ describe('createNewChatDraftKeepingPipe', () => {
     expect(draft.chatId).toMatch(UUID_REGEX)
   })
 
+  it('prefills the prompt the 413 rejected, with or without a pipe', () => {
+    const output = { pipeId: 'pipe-1', steps: [] }
+    expect(
+      createNewChatDraftKeepingPipe(
+        { flowName: 'My pipe', output },
+        'Add Slack',
+      ).chatInput,
+    ).toBe('Add Slack')
+    expect(
+      createNewChatDraftKeepingPipe(
+        { flowName: 'Build with AI', output: { trigger: '' } },
+        'Add Slack',
+      ).chatInput,
+    ).toBe('Add Slack')
+  })
+
   it('returns the default draft when no pipe exists yet', () => {
     const draft = createNewChatDraftKeepingPipe({
       flowName: 'Build with AI',
