@@ -212,6 +212,18 @@ describe('buildRequestMessages', () => {
       'pipe-context-resync',
       'u1',
     ])
+    expect(result[1].role).toBe('assistant')
+
+    // After a turn, the saved history duplicates the live messages, so the pipe context comes first.
+    const deduped = buildRequestMessages({
+      initialMessages: [{ ...initial, id: 'u1' }],
+      pipeContextMessages: [pipeContext],
+      messages: [userMessage('u1')],
+    })
+    expect(deduped[0]).toMatchObject({
+      id: 'pipe-context-resync',
+      role: 'user',
+    })
   })
 
   it('counts stopped tool-only turns towards the message limit', () => {

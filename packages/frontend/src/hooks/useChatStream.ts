@@ -254,11 +254,7 @@ export function useChatStream(options: UseChatStreamOptions) {
           needsPipeContextRef.current = Boolean(outputRef.current?.pipeId)
         }
         if (needsPipeContextRef.current) {
-          const { key, message } = buildPipeContext(
-            outputRef.current,
-            // IMPORTANT: Bedrock rejects a conversation that starts with an assistant message, as a new chat would.
-            initialMessagesRef.current?.length ? 'assistant' : 'user',
-          )
+          const { key, message } = buildPipeContext(outputRef.current)
           if (key !== pipeContextKeyRef.current) {
             pipeContextKeyRef.current = key
             pipeContextMessageRef.current = message
