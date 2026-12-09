@@ -97,12 +97,21 @@ export const withDefaultParameters = (
   substeps: ISubstep[],
   actionOrTriggerKey: string | undefined,
   getFlagValue: LaunchDarklyContextData['getFlagValue'],
+  userEmail?: string,
 ): IStep => {
   const defaultParameters: IJSONObject = {}
   const overrideParameters: IJSONObject = {}
 
   for (const substep of substeps ?? []) {
     for (const arg of substep.arguments ?? []) {
+      // Saved steps store an empty string, so this also replaces blanks.
+      if (arg.defaultsToUserEmail) {
+        if (userEmail && !step.parameters[arg.key]) {
+          overrideParameters[arg.key] = userEmail
+        }
+        continue
+      }
+
       // Skip fields hidden behind a not-yet-active input flag: seeding their
       // default here would make the form report a value the user never saw
       // and the backend never received, desyncing it from `dataIn`.
@@ -160,6 +169,8 @@ export const validateSubstep = (substep: ISubstep, step: IStep): boolean => {
   return args.every((arg) => {
     if (
       arg.required === false ||
+      // Left blank, the backend falls back to the user's email.
+      arg.defaultsToUserEmail ||
       isFieldHidden(arg.hiddenIf, step.parameters)
     ) {
       return true
