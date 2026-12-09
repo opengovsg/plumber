@@ -19,7 +19,7 @@
     "lint:fix": "oxlint . --fix",
     "format": "oxfmt --check .",
     "format:fix": "oxfmt --write .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "db": "node ../../scripts/with-op-migration.mjs tsx node_modules/knex/bin/cli.js",
     "readme:db:migration:create": "HOW TO USE: pnpm --filter backend run db:migration:create your_migration_name",
     "db:migration:create": "pnpm run db migrate:make",
@@ -141,6 +141,7 @@
     "nodemon": "^3.1.14",
     "oxc-parser": "0.132.0",
     "testcontainers": "^11.14.0",
+    "tsrs": "catalog:",
     "tsx": "catalog:",
     "type-fest": "4.10.3",
     "typescript": "catalog:"

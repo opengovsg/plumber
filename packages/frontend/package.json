@@ -12,7 +12,7 @@
     "lint:fix": "oxlint . --fix",
     "format": "oxfmt --check .",
     "format:fix": "oxfmt --write .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "test": "vitest",
     "gen:theme-typings": "chakra-cli tokens ./src/theme/index.ts --out ./node_modules/@chakra-ui/styled-system/dist/theming.types.d.ts",
     "postinstall": "pnpm run gen:theme-typings"
@@ -99,6 +99,7 @@
     "@types/react-helmet": "^6.1.11",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "jsdom": "26.1.0",
+    "tsrs": "catalog:",
     "type-fest": "4.10.3",
     "typescript": "catalog:",
     "vite": "^8.2.2",
