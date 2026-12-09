@@ -14,7 +14,7 @@ const substeps = [
         key: 'replyTo',
         label: 'Reply-To email',
         type: 'string',
-        defaultsToUserEmail: true,
+        defaultsToFlowOwnerEmail: true,
       },
     ],
   },
@@ -27,7 +27,7 @@ function prefill(replyTo: unknown): unknown {
     substeps,
     'sendTransactionalEmail',
     () => false,
-    'me@example.gov.sg',
+    'owner@example.gov.sg',
   ).parameters.replyTo
 }
 
@@ -40,7 +40,7 @@ describe('Reply-To default', () => {
     expect(prefill('')).toBe('')
   })
 
-  it("prefills the user's email when the field was never saved", () => {
-    expect(prefill(undefined)).toBe('me@example.gov.sg')
+  it("prefills the pipe owner's email when the field was never saved", () => {
+    expect(prefill(undefined)).toBe('owner@example.gov.sg')
   })
 })

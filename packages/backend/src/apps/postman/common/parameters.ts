@@ -114,7 +114,7 @@ export const transactionalEmailFields: IField[] = [
     description:
       "If left blank, this will default to the pipe owner's email address. Only one email address is allowed.",
     variables: true,
-    defaultsToUserEmail: true,
+    defaultsToFlowOwnerEmail: true,
     placeholder: 'Type an email address',
   },
   {
