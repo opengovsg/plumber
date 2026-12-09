@@ -26,10 +26,9 @@ import {
 } from '@/pages/AiBuilder/helpers'
 import { getChatToastMessage } from '@/pages/AiBuilder/helpers/getChatToastMessage'
 import {
-  getWorkflowKey,
-  getWorkflowStatus,
+  buildStepIdMapping,
+  describeViewedWorkflow,
   mergeWorkflows,
-  type WorkflowOutput,
 } from '@/pages/AiBuilder/workflows'
 
 export type DynamicPickerData =
@@ -157,20 +156,6 @@ export type StepUpdatePart = {
   }
 }
 
-type PipeState = PipeStatePart['data']
-
-// Every pipe the model needs real step IDs for after a refresh.
-function getResyncPipes(
-  // oxlint-disable-next-line typescript/no-explicit-any
-  output: any,
-  workflows: WorkflowOutput[] | undefined,
-): PipeState[] {
-  return mergeWorkflows(
-    workflows,
-    output?.pipeId && Array.isArray(output?.steps) ? [output] : [],
-  ).filter((w): w is PipeState => Boolean(w.pipeId && Array.isArray(w.steps)))
-}
-
 export interface UseChatStreamOptions {
   initialMessages?: Message[]
 }
@@ -261,26 +246,11 @@ export function useChatStream(options: UseChatStreamOptions) {
         const pipeContextMsgs: CustomUIMessage[] = []
         if (!hasSentPipeContextRef.current) {
           hasSentPipeContextRef.current = true
-          const pipes = getResyncPipes(outputRef.current, workflowsRef.current)
-            .map((pipe) => ({
-              ...pipe,
-              steps: pipe.steps.filter((s) => s.appKey && s.key),
-            }))
-            .filter((pipe) => pipe.steps.length > 0)
-          if (pipes.length > 0) {
-            const stepIdMapping = pipes
-              .map((pipe) => {
-                const lines = pipe.steps
-                  .map(
-                    (s, i) =>
-                      `${i + 1}. ${s.appKey}/${s.key} (${s.type}) — id: ${s.id}`,
-                  )
-                  .join('\n')
-                return pipes.length === 1
-                  ? lines
-                  : `Pipe ${pipe.pipeId}${pipe.name ? ` ("${pipe.name}")` : ''}:\n${lines}`
-              })
-              .join('\n\n')
+          const stepIdMapping = buildStepIdMapping(
+            outputRef.current,
+            workflowsRef.current,
+          )
+          if (stepIdMapping) {
             pipeContextMsgs.push({
               id: 'pipe-context-resync',
               role: 'assistant' as const,
@@ -294,29 +264,13 @@ export function useChatStream(options: UseChatStreamOptions) {
           }
         }
 
-        const viewedKey = outputRef.current
-          ? getWorkflowKey(outputRef.current)
-          : null
-        const viewedIndex = workflowsRef.current.findIndex(
-          (w) => getWorkflowKey(w) === viewedKey,
-        )
         const allMessages = withViewedWorkflowContext(
           buildRequestMessages({
             initialMessages: initialMessagesRef.current,
             pipeContextMessages: pipeContextMsgs,
             messages,
           }),
-          {
-            position: viewedIndex + 1,
-            total: workflowsRef.current.length,
-            name: outputRef.current?.name,
-            pipeId: outputRef.current?.pipeId,
-            unfinishedPositions: workflowsRef.current
-              .map((w, index) =>
-                getWorkflowStatus(w) === 'in-progress' ? index + 1 : null,
-              )
-              .filter((position): position is number => position !== null),
-          },
+          describeViewedWorkflow(outputRef.current, workflowsRef.current),
         )
 
         const body = {

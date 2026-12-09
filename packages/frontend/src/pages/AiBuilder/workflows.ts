@@ -66,3 +66,61 @@ export const getWorkflowStatus = (
     ? 'complete'
     : 'in-progress'
 }
+
+interface ResyncStep {
+  id: string
+  appKey?: string
+  key?: string
+  type: string
+}
+
+/** Lists every pipe's real step IDs, so the model can call step tools after a refresh. */
+export function buildStepIdMapping(
+  output: WorkflowOutput | undefined,
+  workflows: WorkflowOutput[] | undefined,
+): string | null {
+  const pipes = mergeWorkflows(
+    workflows,
+    output?.pipeId && Array.isArray(output?.steps) ? [output] : [],
+  )
+    .filter((w) => w.pipeId && Array.isArray(w.steps))
+    .map((pipe) => ({
+      ...pipe,
+      steps: (pipe.steps as ResyncStep[]).filter((s) => s.appKey && s.key),
+    }))
+    .filter((pipe) => pipe.steps.length > 0)
+  if (pipes.length === 0) {
+    return null
+  }
+  return pipes
+    .map((pipe) => {
+      const lines = pipe.steps
+        .map(
+          (s, i) => `${i + 1}. ${s.appKey}/${s.key} (${s.type}) — id: ${s.id}`,
+        )
+        .join('\n')
+      return pipes.length === 1
+        ? lines
+        : `Pipe ${pipe.pipeId}${pipe.name ? ` ("${pipe.name}")` : ''}:\n${lines}`
+    })
+    .join('\n\n')
+}
+
+/** Where the viewed workflow sits in the list, for the model's hidden context note. */
+export function describeViewedWorkflow(
+  output: WorkflowOutput | undefined,
+  workflows: WorkflowOutput[],
+) {
+  const viewedKey = output ? getWorkflowKey(output) : null
+  return {
+    position: workflows.findIndex((w) => getWorkflowKey(w) === viewedKey) + 1,
+    total: workflows.length,
+    name: output?.name,
+    pipeId: output?.pipeId,
+    unfinishedPositions: workflows
+      .map((w, index) =>
+        getWorkflowStatus(w) === 'in-progress' ? index + 1 : null,
+      )
+      .filter((position): position is number => position !== null),
+  }
+}
