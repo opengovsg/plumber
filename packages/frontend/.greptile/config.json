@@ -1,0 +1,43 @@
+{
+  "commentTypes": ["logic", "syntax", "style"],
+  "autoApprove": {
+    "riskCeiling": "high"
+  },
+  "instructions": "The frontend uses React, Vite, Apollo and Chakra UI with the OGP design system. The path alias @/* points to packages/frontend/src/*. Treat frontend convention rules and inherited repository standards as advisory feedback within this directory. Label those findings as non-blocking suggestions. Do not withhold approval or lower the confidence score solely for those suggestions. Adding components, changing UI, styling, layout, local state or frontend-only types is not a blocker. Reserve approval-blocking findings for concrete backend request incompatibilities. Inspect the backend endpoint, GraphQL schema, parser and consumers before reporting a payload issue. A request shape change is acceptable when the backend already accepts it or this PR updates the backend consistently. Require evidence of an incompatible request, not merely a changed type or component.",
+  "rules": [
+    {
+      "id": "frontend-backend-request-compatibility",
+      "rule": "Flag frontend requests that no longer match the backend contract. Check REST bodies, query parameters, GraphQL variables, saved flow configuration and uploaded form data. Check field names, required fields, nesting, primitive types, enum values, nullability and serialization. Report only when an actual caller sends incompatible data. Identify the backend consumer and explain the mismatch. Do not flag coordinated request format changes that the backend accepts.",
+      "severity": "high"
+    },
+    {
+      "id": "graphql-operations-location",
+      "rule": "GraphQL operations live in src/graphql/. Use the generated types from src/graphql/__generated__/ instead of hand-written types for query results.",
+      "scope": ["src/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "graphql-codegen-updated",
+      "rule": "When a PR changes a backend .graphql file, check that the frontend generated types were regenerated with pnpm run gqlc.",
+      "severity": "low"
+    },
+    {
+      "id": "feature-flags-via-context",
+      "rule": "Advisory only: Read feature flags through the LaunchDarkly context in src/contexts/LaunchDarkly, not by calling the LaunchDarkly SDK directly in components.",
+      "scope": ["src/**"],
+      "severity": "low"
+    },
+    {
+      "id": "use-design-system",
+      "rule": "Prefer OGP design system and Chakra UI components and theme tokens over raw HTML elements or hard-coded colors, spacing and font sizes.",
+      "scope": ["src/**"],
+      "severity": "low"
+    },
+    {
+      "id": "path-alias",
+      "rule": "Advisory only: Import from src/ with the @/ alias instead of long relative paths such as ../../../.",
+      "scope": ["src/**"],
+      "severity": "low"
+    }
+  ]
+}

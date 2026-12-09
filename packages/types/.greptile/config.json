@@ -1,0 +1,15 @@
+{
+  "instructions": "@plumber/types is shared by the backend and frontend through workspace:* dependencies. A change here affects both packages.",
+  "rules": [
+    {
+      "id": "stored-data-compat",
+      "rule": "Many of these types describe data saved in the database, such as step parameters and errorDetails. Flag a change that makes an existing field required, removes it or narrows its type, since older saved rows may not match. For example, IStepError.kind stays optional because older rows have none.",
+      "severity": "high"
+    },
+    {
+      "id": "cross-package-impact",
+      "rule": "When a shared type changes, check that the PR updates every backend and frontend usage that depends on the old shape.",
+      "severity": "medium"
+    }
+  ]
+}
