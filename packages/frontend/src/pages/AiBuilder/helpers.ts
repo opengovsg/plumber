@@ -72,6 +72,33 @@ export const buildFormConnectedMessage = (
   return `I've connected my FormSG form "${formTitle}" ${technicalRef}.`
 }
 
+// Plumber users have no name field, so the greeting uses the first word of
+// the email. A role or shared mailbox gets no name rather than a wrong one.
+const NON_NAME_LOCAL_PARTS = new Set([
+  'admin',
+  'info',
+  'support',
+  'team',
+  'noreply',
+  'no-reply',
+  'hello',
+  'contact',
+])
+
+export const getFirstNameFromEmail = (
+  email: string | null | undefined,
+): string | null => {
+  const localPart = email?.split('@')[0]?.toLowerCase() ?? ''
+  if (NON_NAME_LOCAL_PARTS.has(localPart)) {
+    return null
+  }
+  const firstWord = localPart.split(/[._+-]/)[0].replace(/[0-9]/g, '')
+  if (firstWord.length < 2) {
+    return null
+  }
+  return firstWord.charAt(0).toUpperCase() + firstWord.slice(1)
+}
+
 export const buildKickoffMessage = (
   formTitle: string,
   connectionId: string,
@@ -403,4 +430,37 @@ export const transformMessages = (messages: CustomUIMessage[]): Message[] => {
   }
 
   return transformed
+}
+
+/** Matches the `limit` of the start page's pipe query. A full page means more pipes may exist. */
+export const START_PIPES_LIMIT = 10
+
+/** Heading and subtitle for the start page. The greeting falls back to "there" without a name. */
+export const buildStartCopy = ({
+  firstName,
+  pipeCount,
+  draftCount,
+}: {
+  firstName: string | null
+  pipeCount: number
+  draftCount: number
+}): { greeting: string; subtitle: string } => {
+  const greeting = `Hey ${firstName ?? 'there'},`
+  if (pipeCount === 0) {
+    return {
+      greeting,
+      subtitle: 'Link a form to start, or describe what you need.',
+    }
+  }
+  const isListComplete = pipeCount < START_PIPES_LIMIT
+  let continuePhrase = 'Continue a pipe'
+  if (draftCount === 1 && isListComplete) {
+    continuePhrase = 'Continue your draft pipe'
+  } else if (draftCount > 1 && isListComplete) {
+    continuePhrase = `Continue one of your ${draftCount} draft pipes`
+  }
+  return {
+    greeting,
+    subtitle: `${continuePhrase}, link a new form, or describe something new.`,
+  }
 }
