@@ -1,7 +1,51 @@
-import { useQuery } from '@apollo/client'
+import { gql, useQuery } from '@apollo/client'
 import { useEffect, useState } from 'react'
 
-import { PipeNode, SEARCH_PIPES_QUERY, useDebounced } from './StartCards'
+export const GET_START_PIPES = gql`
+  query GetStartPipes {
+    getFlows(limit: 10, offset: 0) {
+      edges {
+        node {
+          id
+          name
+          active
+        }
+      }
+    }
+  }
+`
+
+export const SEARCH_PIPES_QUERY = gql`
+  query SearchStartPipes($name: String) {
+    getFlows(limit: 30, offset: 0, name: $name) {
+      edges {
+        node {
+          id
+          name
+          active
+        }
+      }
+    }
+  }
+`
+
+export function useDebounced<T>(value: T, delayMs = 250): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs)
+    return () => clearTimeout(timer)
+  }, [value, delayMs])
+  return debounced
+}
+
+export interface PipeNode {
+  id: string
+  name: string
+  active: boolean
+}
+
+export const describePipe = (pipe: PipeNode): string | undefined =>
+  pipe.active ? 'Published' : undefined
 
 export interface FormOption {
   name: string
