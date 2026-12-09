@@ -168,11 +168,9 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     }
   }, [isStreaming, hasMessages, isReadyForPreview, handleOpenPreview])
 
-  // The per-message preview button needs a ready message, which a kept pipe's new chat lacks.
+  // The per-message preview button renders only on the last message, and only when it is ready.
   const showPipePreviewButton =
-    isMobile &&
-    Boolean(output?.pipeId) &&
-    !messages.some((message) => message.isChatReady)
+    isMobile && Boolean(output?.pipeId) && !messages.at(-1)?.isChatReady
 
   const withPreviewDrawer = (chatColumn: ReactNode) => (
     <Flex h="100%" w="full" position="relative" overflow="hidden">
