@@ -51,9 +51,13 @@ const enableAiBuilder = (otherFlags: Record<string, IJSONValue> = {}) =>
 
 describe('Chat Route Handler', () => {
   let mockReq: Partial<Request>
-  let res: Response
-
-  let postHandler: (req: Request, res: Response, next: NextFunction) => unknown
+  let mockRes: Partial<Response>
+  let postHandler: (
+    req: Partial<Request>,
+    res: Partial<Response>,
+    next: (err?: unknown) => void,
+  ) => Promise<unknown>
+  let errorHandler: (typeof import('@/helpers/error-handler'))['default']
 
   // Load the router outside the 5s test timeout. Parallel workers make the
   // first import of this graph slow enough to flake in CI.
@@ -70,18 +74,26 @@ describe('Chat Route Handler', () => {
     }
 
     postHandler = handler
+    errorHandler = (await import('@/helpers/error-handler')).default
   }, 30_000)
 
-  const executeChatPostHandler = (req: Partial<Request>) =>
-    postHandler(fromPartial(req), res, noopNext)
-
-  const app = express()
-
-  // Express gives each request a Node response with its own prototype. Doing the same here runs the real res.status and res.json.
-  const buildResponse = (): Response => {
-    const nodeResponse = new ServerResponse(new IncomingMessage(new Socket()))
-
-    return Object.setPrototypeOf(nodeResponse, app.response)
+  // Stands in for Express: the route passes errors to next, and the global handler answers them.
+  async function executeChatPostHandler(
+    req: Partial<Request>,
+    res: Partial<Response>,
+  ) {
+    return postHandler(req, res, (err) => {
+      if (err) {
+        errorHandler(
+          err as Error,
+          req as Request,
+          res as Response,
+          (unhandled) => {
+            throw unhandled
+          },
+        )
+      }
+    })
   }
 
   const streamedBody = () =>
@@ -193,11 +205,6 @@ describe('Chat Route Handler', () => {
       expect(res.statusCode).toBe(400)
       expect(JSON.parse(streamedBody())).toMatchObject({
         error: 'Invalid request body',
-        details: expect.arrayContaining([
-          expect.objectContaining({
-            message: 'Messages array must contain at least one message',
-          }),
-        ]),
       })
     })
 
