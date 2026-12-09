@@ -20,6 +20,7 @@ import { makeActionJobId } from '@/queues/action'
 import { processAction } from '@/services/action'
 
 import { advanceAfterStep } from './advance-after-step'
+import { isStepDeleted } from './handle-failed-job'
 import { getJobQueueTimingTags } from './job-queue-timing'
 import { recordLateScheduledStart } from './record-late-scheduled-start'
 import { requeueOnFileLockContention } from './requeue-on-file-lock-contention'
@@ -146,10 +147,10 @@ export function makeActionWorker(
             if (err instanceof FileLockContentionError) {
               return requeueOnFileLockContention(worker, job)
             }
-            // A prepare failure records no execution step, so the for-each
-            // would wait forever on this iteration's empty slot.
+            // IMPORTANT: a sibling can count the failure before
+            // handleFailedJob applies its deleted-step exclusion.
             const iteration = jobData.metadata?.iteration
-            if (iteration) {
+            if (iteration && !(await isStepDeleted(jobData.stepId))) {
               await retryOnTransientDbError(() =>
                 ExecutionStep.patchIterationStatus(
                   jobData.executionId,

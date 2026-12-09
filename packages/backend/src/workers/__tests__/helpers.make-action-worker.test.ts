@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => {
 
     // Processor mocks
     findStepById: vi.fn(),
+    findStepWithSoftDeleted: vi.fn(),
     processAction: vi.fn(),
     advanceAfterStep: vi.fn(),
     recordLateScheduledStart: vi.fn(),
@@ -40,7 +41,12 @@ vi.mock('@/helpers/logger', () => ({
 }))
 
 vi.mock('@/models/step', () => ({
-  default: { query: () => ({ findById: mocks.findStepById }) },
+  default: {
+    query: () => ({
+      findById: mocks.findStepById,
+      withSoftDeleted: () => ({ findById: mocks.findStepWithSoftDeleted }),
+    }),
+  },
 }))
 
 vi.mock('@/services/action', () => ({
@@ -421,6 +427,24 @@ describe('makeActionWorker', () => {
           'Failed to mark for-each iteration failed',
           expect.objectContaining({ executionId: 'execution-1', iteration: 2 }),
         )
+      })
+
+      it('does not patch the iteration of a step deleted before the failure', async () => {
+        makeWorker()
+        mocks.findStepById.mockResolvedValueOnce({ id: 'step-1' })
+        mocks.findStepWithSoftDeleted.mockResolvedValueOnce({
+          id: 'step-1',
+          deletedAt: new Date(),
+        })
+        mocks.processAction.mockRejectedValueOnce(prepareError)
+
+        const thrown = (await getProcessor()(iterationJob).catch(
+          (error) => error,
+        )) as Error
+
+        expect(thrown).toBeInstanceOf(UnrecoverableError)
+        expect(thrown.cause).toBe(prepareError)
+        expect(mocks.patchIterationStatus).not.toHaveBeenCalled()
       })
 
       it('does not patch outside a for-each', async () => {

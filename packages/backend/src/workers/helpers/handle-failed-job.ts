@@ -33,7 +33,7 @@ async function findAppKey(stepId: string): Promise<string | undefined> {
 /**
  * A step deleted while its job was queued leaves nothing to run, so Plumber did not fail.
  */
-async function isStepDeleted(stepId: string): Promise<boolean> {
+export async function isStepDeleted(stepId: string): Promise<boolean> {
   try {
     const step = await Step.query().withSoftDeleted().findById(stepId)
     return step?.deletedAt != null
