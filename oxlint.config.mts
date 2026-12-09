@@ -142,6 +142,15 @@ export default defineConfig({
   },
   overrides: [
     {
+      // The vitest preset sets its rules in a test-file override. Turning one off needs a matching override that lists the plugin.
+      files: vitest.overrides[0].files,
+      plugins: ['vitest'],
+      rules: {
+        // toBeFalsy() also passes for undefined, null, 0 and '', so it loosens toBe(false).
+        'vitest/prefer-to-be-falsy': 'off',
+      },
+    },
+    {
       // A missing value makes the test fail anyway, so `!` in tests only skips a redundant guard.
       files: [
         '**/*.test.ts',
