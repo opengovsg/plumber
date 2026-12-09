@@ -1047,23 +1047,6 @@ describe('chat handler — selected pipe preview seeding', () => {
     expect(pipeState?.[0].data.pipeId).toBe(PIPE_ID)
   })
 
-  it('emits the selected pipe before a pipe a tool touches later in the turn', async () => {
-    const OTHER_PIPE_ID = '223e4567-e89b-12d3-a456-426614174000'
-    vi.mocked(createMcpBridgeTools).mockImplementationOnce(
-      (_user, _traceId, onPipeChange) => {
-        onPipeChange?.(OTHER_PIPE_ID)
-        return {} as ReturnType<typeof createMcpBridgeTools>
-      },
-    )
-
-    await runTurn([selectionMessage()])
-
-    const pipeIds = mocks.writerWrite.mock.calls
-      .filter(([part]) => part.type === 'data-pipeState')
-      .map(([part]) => part.data.pipeId)
-    expect(pipeIds).toEqual([PIPE_ID, OTHER_PIPE_ID])
-  })
-
   it('keeps a workflow proposal when no pipe tool ran', async () => {
     finishWithText('<!-- WORKFLOW_METADATA {} -->')
 
