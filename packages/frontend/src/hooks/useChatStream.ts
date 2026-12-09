@@ -154,6 +154,7 @@ const CHAT_TOO_LONG = 'Chat too long'
 
 export interface UseChatStreamOptions {
   initialMessages?: Message[]
+  initialExceededSizeLimit?: boolean
 }
 
 export function useChatStream(options: UseChatStreamOptions) {
@@ -210,7 +211,11 @@ export function useChatStream(options: UseChatStreamOptions) {
   const [isLastTurnAborted, setIsLastTurnAborted] = useState(false)
   // The server caps the request body size, and every turn resends the whole history.
   // Once a request is too large, every later one is too.
-  const [hasExceededSizeLimit, setHasExceededSizeLimit] = useState(false)
+  const [hasExceededSizeLimit, setHasExceededSizeLimit] = useState(
+    () => options.initialExceededSizeLimit === true,
+  )
+  // onFinish is captured on mount, so it reads the flag through a ref.
+  const exceededSizeLimitRef = useRef(hasExceededSizeLimit)
 
   const {
     messages: aiMessages,
@@ -232,6 +237,7 @@ export function useChatStream(options: UseChatStreamOptions) {
           throw new Error(NOT_AUTHORISED)
         }
         if (response.status === 413) {
+          exceededSizeLimitRef.current = true
           setHasExceededSizeLimit(true)
           throw new Error(CHAT_TOO_LONG)
         }
@@ -396,6 +402,7 @@ export function useChatStream(options: UseChatStreamOptions) {
           chatInput: allMessages[allMessages.length - 1].text,
           chatMessages: allMessages,
           parameterLabelsByStepId,
+          exceededSizeLimit: exceededSizeLimitRef.current,
           // pipeStatePart: replace output with DB pipe state (Phase 2b+)
           // isChatReady: populate output from stream (steps or error), drawer opens
           // neither: preserve current output
@@ -611,6 +618,7 @@ export function useChatStream(options: UseChatStreamOptions) {
     setMessages([])
     setIsReady(false)
     setIsLastTurnAborted(false)
+    exceededSizeLimitRef.current = false
     setHasExceededSizeLimit(false)
   }, [setMessages])
 

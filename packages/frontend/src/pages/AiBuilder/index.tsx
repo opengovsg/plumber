@@ -44,6 +44,7 @@ function AiBuilderContent() {
     flowName,
     chatMessages,
     parameterLabelsByStepId: persistedParameterLabelsByStepId,
+    exceededSizeLimit,
     clearPersistedState,
     isMobile,
     isDrawerOpen,
@@ -72,7 +73,10 @@ function AiBuilderContent() {
     activeStepId,
     hasPipe,
     knownFormSchema,
-  } = useChatStream({ initialMessages: chatMessages })
+  } = useChatStream({
+    initialMessages: chatMessages,
+    initialExceededSizeLimit: exceededSizeLimit,
+  })
 
   // Merge labels persisted in the draft (survive refresh, committed once a
   // turn finishes) with labels from the current streaming turn (live wins —
@@ -488,6 +492,7 @@ function AiBuilderDraftProvider() {
     chatMessages,
     chatId,
     parameterLabelsByStepId,
+    exceededSizeLimit,
   } = persistedState
 
   return (
@@ -498,6 +503,7 @@ function AiBuilderDraftProvider() {
       output={output}
       chatId={chatId}
       parameterLabelsByStepId={parameterLabelsByStepId}
+      exceededSizeLimit={exceededSizeLimit}
       clearPersistedState={clearPersistedState}
       setChatState={setPersistedState}
     >
