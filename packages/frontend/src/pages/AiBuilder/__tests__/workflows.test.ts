@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { getWorkflowKey, mergeWorkflows } from '../workflows'
+import {
+  buildStepIdMapping,
+  describeViewedWorkflow,
+  getWorkflowKey,
+  mergeWorkflows,
+} from '../workflows'
 
 const proposal = (name: string) => ({ name, trigger: {}, actions: [] })
 const pipe = (pipeId: string, name: string) => ({ pipeId, name, steps: [] })
@@ -41,5 +46,49 @@ describe('mergeWorkflows', () => {
       [pipe('p-F', 'F')],
     )
     expect(merged).toHaveLength(5)
+  })
+})
+
+const step = (id: string, status = 'completed') => ({
+  id,
+  appKey: 'formsg',
+  key: 'newSubmission',
+  type: 'trigger',
+  status,
+})
+
+describe('buildStepIdMapping', () => {
+  it('returns null when no pipe has configured steps', () => {
+    expect(buildStepIdMapping(proposal('A'), [proposal('A')])).toBeNull()
+  })
+
+  it('lists one pipe without a pipe header', () => {
+    const viewed = { pipeId: 'p-1', name: 'A', steps: [step('s-1')] }
+    expect(buildStepIdMapping(viewed, [viewed])).toBe(
+      '1. formsg/newSubmission (trigger) — id: s-1',
+    )
+  })
+
+  it('groups steps by pipe when there are several', () => {
+    const a = { pipeId: 'p-1', name: 'A', steps: [step('s-1')] }
+    const b = { pipeId: 'p-2', name: 'B', steps: [step('s-2')] }
+    expect(buildStepIdMapping(b, [a, b])).toBe(
+      'Pipe p-1 ("A"):\n1. formsg/newSubmission (trigger) — id: s-1\n\n' +
+        'Pipe p-2 ("B"):\n1. formsg/newSubmission (trigger) — id: s-2',
+    )
+  })
+})
+
+describe('describeViewedWorkflow', () => {
+  it('reports the viewed position and the unfinished workflows', () => {
+    const a = { pipeId: 'p-1', name: 'A', steps: [step('s-1', 'incomplete')] }
+    const b = { pipeId: 'p-2', name: 'B', steps: [step('s-2')] }
+    expect(describeViewedWorkflow(b, [a, b])).toEqual({
+      position: 2,
+      total: 2,
+      name: 'B',
+      pipeId: 'p-2',
+      unfinishedPositions: [1],
+    })
   })
 })
