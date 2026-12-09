@@ -182,6 +182,12 @@ catalogs:
     luxon:
       specifier: 2.5.2
       version: 2.5.2
+    oxfmt:
+      specifier: 0.79.0
+      version: 0.79.0
+    oxlint:
+      specifier: 1.96.0
+      version: 1.96.0
     p-limit:
       specifier: 3.1.0
       version: 3.1.0
@@ -257,10 +263,10 @@ importers:
         specifier: 3.1.0
         version: 3.1.0
       oxfmt:
-        specifier: ^0.79.0
+        specifier: 'catalog:'
         version: 0.79.0
       oxlint:
-        specifier: ^1.94.0
+        specifier: 'catalog:'
         version: 1.96.0(oxlint-tsgolint@7.0.2009)
       oxlint-plugin-react-doctor:
         specifier: ^0.9.23
