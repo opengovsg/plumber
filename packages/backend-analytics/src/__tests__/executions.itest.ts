@@ -574,6 +574,112 @@ describe('execution owner across a pipe transfer', () => {
   })
 })
 
+describe('execution owner across several pipe transfers', () => {
+  const FIRST = '00000000-0000-0000-0000-0000000000d1'
+  const SECOND = '00000000-0000-0000-0000-0000000000d2'
+  const TIED = '00000000-0000-0000-0000-0000000000d3'
+  const CURRENT = '00000000-0000-0000-0000-0000000000d4'
+  const PIPE = '00000000-0000-0000-0000-0000000000fd'
+  // Ties on updated_at go to the lower transfer id.
+  const TRANSFERS: [string, string, string, string][] = [
+    [
+      '00000000-0000-0000-0000-0000000000e1',
+      FIRST,
+      SECOND,
+      '2026-11-20T12:00:00',
+    ],
+    [
+      '00000000-0000-0000-0000-0000000000e2',
+      SECOND,
+      CURRENT,
+      '2026-11-20T14:00:00',
+    ],
+    [
+      '00000000-0000-0000-0000-0000000000e3',
+      TIED,
+      CURRENT,
+      '2026-11-20T14:00:00',
+    ],
+  ]
+  const RUN_STARTS: [string, string][] = [
+    ['2026-11-20T10:00:00', FIRST],
+    ['2026-11-20T12:00:00', SECOND],
+    ['2026-11-20T13:00:00', SECOND],
+    ['2026-11-20T14:00:00', CURRENT],
+    ['2026-11-20T15:00:00', CURRENT],
+  ]
+  let db: Knex
+
+  beforeAll(async () => {
+    db = connectTestDb()
+    await db.raw(
+      'TRUNCATE users, flows, steps, executions, execution_steps, flow_transfers CASCADE',
+    )
+    await db('users').insert(
+      [FIRST, SECOND, TIED, CURRENT].map((id) => ({
+        id,
+        email: `${id.slice(-2)}@tech.gov.sg`,
+      })),
+    )
+    await db('flows').insert({ id: PIPE, name: 'moved', user_id: CURRENT })
+    await db('steps').insert({
+      id: STEP_1,
+      flow_id: PIPE,
+      type: 'action',
+      position: 2,
+      app_key: 'postman',
+      key: 'sendTransactionalEmail',
+      status: 'completed',
+    })
+    await db('flow_transfers').insert(
+      TRANSFERS.map(([id, oldOwner, newOwner, approvedAt]) => ({
+        id,
+        flow_id: PIPE,
+        old_owner_id: oldOwner,
+        new_owner_id: newOwner,
+        status: 'approved',
+        created_at: sgt('2026-11-19T09:00:00'),
+        updated_at: sgt(approvedAt),
+      })),
+    )
+    const runs = RUN_STARTS.map(([startedAt]) => ({
+      id: runId(),
+      flow_id: PIPE,
+      status: 'success',
+      test_run: false,
+      created_at: sgt(startedAt),
+    }))
+    await db('executions').insert(runs)
+    await db('execution_steps').insert(
+      runs.map((run) => ({
+        execution_id: run.id,
+        step_id: STEP_1,
+        status: 'success',
+        metadata: {},
+        created_at: sgt('2026-11-21T09:00:00'),
+      })),
+    )
+  })
+
+  afterAll(async () => {
+    await db.destroy()
+  })
+
+  it('names the owner of each span between approvals', async () => {
+    const expected = RUN_STARTS.map(([, owner]) => owner).sort()
+    const owners = (rows: { owner_user_id: string | null; count: number }[]) =>
+      rows.flatMap((row) => Array(row.count).fill(row.owner_user_id)).sort()
+    expect(owners(await fetchExecutionDaily(db, final('2026-11-20')))).toEqual(
+      expected,
+    )
+    const finished = await fetchExecutionDaily(db, final('2026-11-21'))
+    expect(owners(finished)).toEqual(expected)
+    expect(
+      owners(await fetchExecutionStepDaily(db, final('2026-11-21'))),
+    ).toEqual(expected)
+  })
+})
+
 describe('execution_inflight snapshot time', () => {
   const SNAPSHOT_OWNER = '00000000-0000-0000-0000-0000000000c1'
   const SNAPSHOT_FLOW = '00000000-0000-0000-0000-0000000000fc'
