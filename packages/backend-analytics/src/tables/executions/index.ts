@@ -21,13 +21,18 @@ const sgtDayStart = (column: string) =>
 export const FINAL_LAG_DAYS = 2
 
 // A run's rows land in files written days apart, so the live owner would split one run across a transfer.
-// Approval sets the transfer's updated_at, so the first approval after the run started names the owner it started under.
-const ownerAtStartSql = (flowId: string, startedAt: string) => `coalesce((
-    SELECT t.old_owner_id FROM flow_transfers t
-    WHERE t.flow_id = ${flowId} AND t.status = 'approved' AND t.updated_at > ${startedAt}
-    ORDER BY t.updated_at, t.id
-    LIMIT 1
-  ), f.user_id)`
+// Approval sets the transfer's updated_at, so each approval closes its old owner's span since the previous approval.
+// IMPORTANT: join the spans once. A per-row lookup scans flow_transfers once per row, since no index covers approved transfers.
+const ownerSpanJoin = (flowId: string, startedAt: string) => `LEFT JOIN (
+    SELECT flow_id, old_owner_id, updated_at AS to_at,
+      lag(updated_at, 1, '-infinity') OVER (PARTITION BY flow_id ORDER BY updated_at, id) AS from_at
+    FROM flow_transfers
+    WHERE status = 'approved'
+  ) AS owner_span ON owner_span.flow_id = ${flowId}
+    AND ${startedAt} >= owner_span.from_at AND ${startedAt} < owner_span.to_at`
+
+// Needs `ownerSpanJoin` and the run's flow joined as `f`.
+const OWNER_AT_START_SQL = 'coalesce(owner_span.old_owner_id, f.user_id)'
 
 // One list for run durations and open-run ages, so their charts line up and a view can merge buckets.
 const TIME_BUCKETS = [
@@ -179,9 +184,7 @@ function finishedRunsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
         ELSE 'failed'
       END AS event`),
       'o.flow_id',
-      trx.raw(
-        `${ownerAtStartSql('o.flow_id', 'o.started_at')} AS owner_user_id`,
-      ),
+      trx.raw(`${OWNER_AT_START_SQL} AS owner_user_id`),
       'o.test_run',
       trx.raw(
         `${timeBucketSql('(o.last_at - o.started_at)')} AS duration_bucket`,
@@ -189,6 +192,7 @@ function finishedRunsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
     )
     .count('* as count')
     .leftJoin('flows as f', 'f.id', 'o.flow_id')
+    .joinRaw(ownerSpanJoin('o.flow_id', 'o.started_at'))
     .where((where) =>
       where
         .where('o.outcome', 'success')
@@ -226,9 +230,7 @@ function stepAttemptsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
     .select(
       'e.flow_id',
       'a.step_id',
-      trx.raw(
-        `${ownerAtStartSql('e.flow_id', 'e.created_at')} AS owner_user_id`,
-      ),
+      trx.raw(`${OWNER_AT_START_SQL} AS owner_user_id`),
       trx.raw('coalesce(a.app_key, s.app_key) AS app_key'),
       trx.raw('coalesce(a.key, s.key) AS action_key'),
       'e.test_run',
@@ -242,6 +244,7 @@ function stepAttemptsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
     .count('* as count')
     .join('attempts as a', 'a.execution_id', 'e.id')
     .leftJoin('flows as f', 'f.id', 'e.flow_id')
+    .joinRaw(ownerSpanJoin('e.flow_id', 'e.created_at'))
     .leftJoin('steps as s', 's.id', 'a.step_id')
     .where('a.created_at', '<', query.window.end)
     .groupByRaw('1, 2, 3, 4, 5, 6, 7, 8, 9')
@@ -276,9 +279,7 @@ function inflightQuery(trx: Knex.Transaction, asOf: Date | null) {
     )
     .select(
       'e.flow_id',
-      trx.raw(
-        `${ownerAtStartSql('e.flow_id', 'e.created_at')} AS owner_user_id`,
-      ),
+      trx.raw(`${OWNER_AT_START_SQL} AS owner_user_id`),
       trx.raw('coalesce(ls.app_key, s.app_key) AS last_app_key'),
       trx.raw('coalesce(ls.key, s.key) AS last_action_key'),
       'ls.status as last_step_status',
@@ -289,6 +290,7 @@ function inflightQuery(trx: Knex.Transaction, asOf: Date | null) {
     .joinRaw('LEFT JOIN LATERAL ? AS ls ON true', [lastStep])
     .leftJoin('steps as s', 's.id', 'ls.step_id')
     .leftJoin('flows as f', 'f.id', 'e.flow_id')
+    .joinRaw(ownerSpanJoin('e.flow_id', 'e.created_at'))
     .whereNull('e.status')
     .where('e.test_run', false)
     .whereColumn('e.created_at', '<', 'snapshot.at')
@@ -309,14 +311,13 @@ const startedRunsQuery = (
       ),
       trx.raw(`'started' AS event`),
       'e.flow_id',
-      trx.raw(
-        `${ownerAtStartSql('e.flow_id', 'e.created_at')} AS owner_user_id`,
-      ),
+      trx.raw(`${OWNER_AT_START_SQL} AS owner_user_id`),
       'e.test_run',
       trx.raw('NULL AS duration_bucket'),
     )
     .count('* as count')
     .leftJoin('flows as f', 'f.id', 'e.flow_id')
+    .joinRaw(ownerSpanJoin('e.flow_id', 'e.created_at'))
     .where('e.created_at', '>=', window.start)
     .where('e.created_at', '<', window.end)
     .groupByRaw('1, 2, 3, 4, 5, 6')
