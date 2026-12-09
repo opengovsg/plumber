@@ -659,10 +659,24 @@ describe('execution owner across several pipe transfers', () => {
         created_at: sgt('2026-11-21T09:00:00'),
       })),
     )
+    // Starts the day before the queried days, so only the inflight snapshot sees it.
+    await db('executions').insert({
+      id: runId(),
+      flow_id: PIPE,
+      status: null,
+      test_run: false,
+      created_at: sgt('2026-11-19T10:00:00'),
+    })
   })
 
   afterAll(async () => {
     await db.destroy()
+  })
+
+  it('keeps an open run with the owner it started under', async () => {
+    expect(
+      await fetchExecutionInflight(db, sgt('2026-11-21T00:00:00')),
+    ).toEqual([expect.objectContaining({ owner_user_id: FIRST, count: 1 })])
   })
 
   it('names the owner of each span between approvals', async () => {
