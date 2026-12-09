@@ -1,5 +1,6 @@
 import { Container, Flex, HStack, Icon, Text, Tooltip } from '@chakra-ui/react'
 import { Badge, BadgeLeftIcon } from '@opengovsg/design-system-react'
+import { buildPipeSubjectSentence, parsePipeId } from '@plumber/shared'
 import type { IApp, IJSONObject } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -24,7 +25,6 @@ import AddFormsgConnectionModal from './components/AddFormsgConnectionModal'
 import ChatInterface from './components/ChatInterface'
 import ExitAlert from './components/ExitAlert'
 import {
-  buildExistingPipeMessage,
   buildFormConnectedMessage,
   buildKickoffMessage,
   buildPickerAnswerMessage,
@@ -222,11 +222,22 @@ function AiBuilderContent() {
     [sendMessage, messages.length],
   )
 
-  // Picking an existing pipe on the start page opens it for editing with the AI.
+  // IMPORTANT: The backend reads this sentence to verify the selected pipe and seed its preview.
   const handleSelectPipe = useCallback(
-    (name: string, pipeId: string) =>
-      sendMessage(buildExistingPipeMessage(name, pipeId)),
-    [sendMessage],
+    (name: string, pipeId: string) => {
+      const parsedPipeId = parsePipeId(pipeId)
+      if (!parsedPipeId) {
+        return
+      }
+      sendMessage(
+        buildPipeSubjectSentence({
+          displayName: name,
+          pipeId: parsedPipeId,
+          place: messages.length === 0 ? 'opening' : 'later',
+        }),
+      )
+    },
+    [sendMessage, messages.length],
   )
 
   // Reusing an existing connection kicks off the chat exactly like a freshly
