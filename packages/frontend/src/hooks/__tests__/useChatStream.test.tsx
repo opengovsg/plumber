@@ -42,10 +42,16 @@ vi.mock('@/hooks/useSessionExpiredToast', () => ({
       >
     >(),
 }))
-const context = vi.hoisted(() => ({ output: {} as Record<string, unknown> }))
+const context = vi.hoisted(() => ({
+  output: {} as Record<string, unknown>,
+  flowName: 'Build with AI',
+  parameterLabelsByStepId: {} as Record<string, Record<string, string>>,
+}))
 vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
   useAiBuilderContext: () => ({
     output: context.output,
+    flowName: context.flowName,
+    parameterLabelsByStepId: context.parameterLabelsByStepId,
     chatId: 'chat-1',
     ddSessionId: '',
     refetchTestExecutionSteps: vi.fn().mockResolvedValue(undefined),
@@ -316,8 +322,10 @@ describe('useChatStream', () => {
     context.output = {}
   })
 
-  it('keeps the saved pipe when a turn without a pipe snapshot finishes on a restored draft', async () => {
+  it('keeps the saved draft when a turn without a pipe snapshot finishes on a restored draft', async () => {
     context.output = { pipeId: 'pipe-1', steps: [] }
+    context.flowName = 'My pipe'
+    context.parameterLabelsByStepId = { 'step-1': { channel: '#ops' } }
     function Probe() {
       hook = useChatStream({})
       return null
@@ -344,7 +352,13 @@ describe('useChatStream', () => {
     act(() => hook.sendMessage('Add a step'))
     await waitForState(() => expect(navigate).toHaveBeenCalled())
 
-    expect(navigate.mock.lastCall?.[1].state.output.pipeId).toBe('pipe-1')
+    expect(navigate.mock.lastCall?.[1].state).toMatchObject({
+      output: { pipeId: 'pipe-1' },
+      flowName: 'My pipe',
+      parameterLabelsByStepId: { 'step-1': { channel: '#ops' } },
+    })
     context.output = {}
+    context.flowName = 'Build with AI'
+    context.parameterLabelsByStepId = {}
   })
 })
