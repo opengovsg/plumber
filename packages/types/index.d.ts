@@ -391,10 +391,7 @@ export interface IBaseField {
   variables?: boolean
   tooltipText?: string
 
-  /**
-   * Prefills the field with the pipe owner's email when it is empty. Also
-   * hides the field's "(optional)" label.
-   */
+  /** Fills the field with the pipe owner's email when it is empty. */
   defaultsToFlowOwnerEmail?: boolean
 
   /**
@@ -1304,9 +1301,12 @@ export interface IBaseAction {
 
   /**
    * Validates the step parameters to ensure that it is valid.
-   * Used when saving the step.
+   * Used when saving the step. `previousParameters` is absent for a new step.
    */
-  validateStepParameters?: (parameters: IJSONObject) => void
+  validateStepParameters?: (
+    parameters: IJSONObject,
+    previousParameters?: IJSONObject,
+  ) => void
 
   // link that is used in the infobox. meant for new actions / triggers
   linkToGuide?: string

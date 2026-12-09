@@ -97,7 +97,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
       if (action?.hiddenFromUser) {
         throw new BadUserInputError('Action can only be updated by system')
       }
-      action?.validateStepParameters?.(inputParameters)
+      action?.validateStepParameters?.(inputParameters, step.parameters)
     }
 
     const shouldInvalidate =

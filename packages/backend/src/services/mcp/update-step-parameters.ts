@@ -154,7 +154,7 @@ export async function updateStepParametersService({
 
     if (step.type === 'action') {
       const action = definition as IRawAction
-      action.validateStepParameters?.(mergedParameters)
+      action.validateStepParameters?.(mergedParameters, step.parameters)
     }
 
     try {
