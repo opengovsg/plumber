@@ -22,6 +22,7 @@ import {
   deduplicateMessages,
   extractTextContent,
   findLivePipeState,
+  mergeParameterLabels,
   isSilentStreamPhase,
   transformMessages,
 } from '@/pages/AiBuilder/helpers'
@@ -164,12 +165,26 @@ export function useChatStream(options: UseChatStreamOptions) {
   const showSessionExpiredToast = useSessionExpiredToast()
   const navigate = useNavigate()
   const location = useLocation()
-  const { ddSessionId, output, chatId, refetchTestExecutionSteps } =
-    useAiBuilderContext()
+  const {
+    ddSessionId,
+    output,
+    chatId,
+    flowName,
+    parameterLabelsByStepId: savedParameterLabels,
+    refetchTestExecutionSteps,
+  } = useAiBuilderContext()
 
-  // Use ref to always access the latest pipe output in prepareSendMessagesRequest
-  const outputRef = useRef(output)
-  outputRef.current = output
+  // A draft restored from session storage has no router state, so saves start from the context draft.
+  const draftRef = useRef({
+    flowName,
+    output,
+    parameterLabelsByStepId: savedParameterLabels,
+  })
+  draftRef.current = {
+    flowName,
+    output,
+    parameterLabelsByStepId: savedParameterLabels,
+  }
 
   // useChat captures onFinish on mount, so without a ref this would call a
   // stale refetch function tied to whatever query instance existed at mount.
@@ -252,10 +267,10 @@ export function useChatStream(options: UseChatStreamOptions) {
       prepareSendMessagesRequest: ({ messages }) => {
         if (needsPipeContextRef.current === null) {
           // A chat whose history carries the pipe's tool results needs no resync.
-          needsPipeContextRef.current = Boolean(outputRef.current?.pipeId)
+          needsPipeContextRef.current = Boolean(draftRef.current.output?.pipeId)
         }
         if (needsPipeContextRef.current) {
-          const { key, message } = buildPipeContext(outputRef.current)
+          const { key, message } = buildPipeContext(draftRef.current.output)
           if (key !== pipeContextKeyRef.current) {
             pipeContextKeyRef.current = key
             pipeContextMessageRef.current = message
@@ -349,40 +364,25 @@ export function useChatStream(options: UseChatStreamOptions) {
       // type for the tool's output, no compile-time check on the state
       // string). Revisit if turn volume or this query's cost ever becomes
       // a real concern — see execute-step tool part detection discussion.
-      if (outputRef.current?.pipeId) {
+      if (draftRef.current.output?.pipeId) {
         refetchTestExecutionStepsRef.current().catch(() => {
           // no-op: naive label/value fallback is an acceptable outcome
         })
       }
 
-      // Get current output from the ref (ensures we see latest state from other navigates).
-      // A draft restored from session storage has no router state, so fall back to the context output.
-      const currentOutput =
-        locationRef.current.state?.output ?? outputRef.current
+      // Router state carries updates from other navigates, layered on the context draft.
+      const savedState = { ...draftRef.current, ...locationRef.current.state }
+      const currentOutput = savedState.output
 
-      // Accumulate parameter labels alongside the rest of the draft (never
-      // persisted server-side) so they survive a refresh in lockstep with
-      // chatMessages/output instead of drifting via a separate store.
-      const previousParameterLabels: Record<
-        string,
-        Record<string, string>
-      > = locationRef.current.state?.parameterLabelsByStepId ?? {}
-      const parameterLabelsByStepId = { ...previousParameterLabels }
-      for (const part of lastMessage.parts ?? []) {
-        if (part.type === 'data-stepUpdate') {
-          const { stepId, parameterLabels } = (part as StepUpdatePart).data
-          if (parameterLabels) {
-            parameterLabelsByStepId[stepId] = {
-              ...parameterLabelsByStepId[stepId],
-              ...parameterLabels,
-            }
-          }
-        }
-      }
+      // Labels are never persisted server-side, so they travel with the draft to survive a refresh.
+      const parameterLabelsByStepId = mergeParameterLabels(
+        savedState.parameterLabelsByStepId,
+        lastMessage.parts,
+      )
 
       navigate(`${URLS.EDITOR}/ai`, {
         state: {
-          ...locationRef.current.state,
+          ...savedState,
           chatInput: allMessages[allMessages.length - 1].text,
           chatMessages: allMessages,
           parameterLabelsByStepId,

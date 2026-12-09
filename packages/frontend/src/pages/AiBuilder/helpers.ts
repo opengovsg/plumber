@@ -9,6 +9,7 @@ import {
   IsChatReadyPart,
   Message,
   PipeStatePart,
+  StepUpdatePart,
   TileSetupPart,
 } from '@/hooks/useChatStream'
 import {
@@ -415,6 +416,26 @@ export const findLivePipeState = (
     }
   }
   return pipeState
+}
+
+/**
+ * Adds the labels from a turn's step updates to the draft's saved labels.
+ */
+export const mergeParameterLabels = (
+  previous: Record<string, Record<string, string>> | undefined,
+  parts: CustomUIMessage['parts'],
+): Record<string, Record<string, string>> => {
+  const merged = { ...previous }
+  for (const part of parts) {
+    if (part.type !== 'data-stepUpdate') {
+      continue
+    }
+    const { stepId, parameterLabels } = (part as StepUpdatePart).data
+    if (parameterLabels) {
+      merged[stepId] = { ...merged[stepId], ...parameterLabels }
+    }
+  }
+  return merged
 }
 
 export const buildRequestMessages = ({
