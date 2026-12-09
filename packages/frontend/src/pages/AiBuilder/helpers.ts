@@ -319,7 +319,6 @@ interface PipeContextStep {
  */
 export const buildPipeContext = (
   output: { pipeId?: string; steps?: unknown } | undefined,
-  role: 'user' | 'assistant',
 ): { key: string; message: CustomUIMessage | null } => {
   const pipeId = output?.pipeId
   if (!pipeId) {
@@ -344,7 +343,8 @@ export const buildPipeContext = (
       .join(',')}`,
     message: {
       id: 'pipe-context-resync',
-      role,
+      // buildRequestMessages sets the final role from what precedes it.
+      role: 'user',
       parts: [
         {
           type: 'text',
@@ -376,7 +376,16 @@ export const buildRequestMessages = ({
       ...(msg.traceId && { metadata: { traceId: msg.traceId } }),
     }))
 
-  return [...initialMsgs, ...pipeContextMessages, ...messages].filter((msg) => {
+  // IMPORTANT: Bedrock rejects a conversation that starts with an assistant message.
+  const pipeContextRole: CustomUIMessage['role'] = initialMsgs.length
+    ? 'assistant'
+    : 'user'
+  const pipeContextMsgs = pipeContextMessages.map((msg) => ({
+    ...msg,
+    role: pipeContextRole,
+  }))
+
+  return [...initialMsgs, ...pipeContextMsgs, ...messages].filter((msg) => {
     if (msg.role !== 'assistant') {
       return true
     }
