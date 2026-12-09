@@ -35,19 +35,29 @@ const sentMessages = () => bedrock.requests[0]?.messages ?? []
 const systemPrompt = () =>
   (bedrock.requests[0]?.system ?? []).map((block) => block.text).join('')
 
-// GitBook is a remote MCP server, so the tests turn it off instead of connecting.
-const enableAiBuilder = (otherFlags: Record<string, IJSONValue> = {}) =>
-  setLdFlags({
-    'ai-builder': {
-      enabled: true,
-      config: {
-        chatPromptName: 'chat-v0',
-        version: 'production',
-        disabledMcpServers: [GITBOOK_MCP_SERVER],
-      },
-    },
-    ...otherFlags,
-  })
+vi.mock('jsonwebtoken', () => ({
+  default: { sign: vi.fn().mockReturnValue('mock-internal-token') },
+}))
+
+vi.mock('@/helpers/stream', () => ({
+  pipeWebResponseToExpress: mocks.pipeWebResponseToExpress,
+}))
+
+vi.mock('@/helpers/logger', () => ({
+  default: {
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: mocks.loggerError,
+  },
+}))
+
+vi.mock('@/helpers/pair', () => ({
+  model: { modelId: 'test-model' },
+}))
+
+vi.mock('@/helpers/mcp-bridge-tools', () => ({
+  createMcpBridgeTools: mocks.createMcpBridgeTools,
+}))
 
 describe('Chat Route Handler', () => {
   let mockReq: Partial<Request>
