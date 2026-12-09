@@ -17,6 +17,7 @@ import { useSessionExpiredToast } from '@/hooks/useSessionExpiredToast'
 import { useAiBuilderContext } from '@/pages/AiBuilder/AiBuilderContext'
 import { MAX_MESSAGES } from '@/pages/AiBuilder/constants'
 import {
+  buildPipeContext,
   buildRequestMessages,
   deduplicateMessages,
   extractTextContent,
@@ -248,60 +249,20 @@ export function useChatStream(options: UseChatStreamOptions) {
         return response
       },
       prepareSendMessagesRequest: ({ messages }) => {
-        // First request of this chat: if a pipe already has real step IDs
-        // (data-pipeState survived in the persisted draft) but this mount's
-        // own conversation history doesn't carry them (post-refresh), resync
-        // the model with just the ID mapping it needs — not the full step
-        // config — so it doesn't have to guess a step_id for tool calls like
-        // get_dynamic_data.
         if (needsPipeContextRef.current === null) {
           // A chat whose history carries the pipe's tool results needs no resync.
           needsPipeContextRef.current = Boolean(outputRef.current?.pipeId)
         }
         if (needsPipeContextRef.current) {
-          const pipeId: string | undefined = outputRef.current?.pipeId
-          const currentSteps = pipeId ? outputRef.current?.steps : undefined
-          const configuredSteps = Array.isArray(currentSteps)
-            ? currentSteps.filter(
-                (s: { appKey?: string; key?: string }) => s.appKey && s.key,
-              )
-            : []
-          const key = pipeId
-            ? `${pipeId}:${configuredSteps
-                .map((s: { id: string }) => s.id)
-                .sort()
-                .join(',')}`
-            : ''
-          // A pipe can have no configured steps, e.g. after its only trigger is deleted. The model still needs its id.
+          const { key, message } = buildPipeContext(
+            outputRef.current,
+            // IMPORTANT: Bedrock rejects a conversation that starts with an assistant message, as a new chat would.
+            initialMessagesRef.current?.length ? 'assistant' : 'user',
+          )
           if (key !== pipeContextKeyRef.current) {
             pipeContextKeyRef.current = key
-            const stepIdMapping = configuredSteps
-              .map(
-                (
-                  s: { id: string; appKey: string; key: string; type: string },
-                  i: number,
-                ) => `${i + 1}. ${s.appKey}/${s.key} (${s.type}) — id: ${s.id}`,
-              )
-              .join('\n')
-            const stepList = stepIdMapping
-              ? `\nCurrent pipe steps and their real IDs, for use as step_id in tool calls:\n${stepIdMapping}`
-              : ''
-            pipeContextMessageRef.current = pipeId
-              ? {
-                  id: 'pipe-context-resync',
-                  // IMPORTANT: Bedrock rejects a conversation that starts with an assistant message, as a new chat would.
-                  role: initialMessagesRef.current?.length
-                    ? ('assistant' as const)
-                    : ('user' as const),
-                  parts: [
-                    {
-                      type: 'text' as const,
-                      text: `[Internal resync — do not mention this to the user] Pipe id: ${pipeId}. Call get_flow for its full config.${stepList}`,
-                    },
-                  ],
-                }
-              : null
-            setHasPipeContext(Boolean(pipeId))
+            pipeContextMessageRef.current = message
+            setHasPipeContext(Boolean(message))
           }
         }
 

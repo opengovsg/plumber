@@ -292,6 +292,56 @@ export const deduplicateMessages = (messages: Message[]) => {
  *
  * The message limit counts this same history so it matches the backend's raw-message ceiling.
  */
+interface PipeContextStep {
+  id: string
+  appKey?: string | null
+  key?: string | null
+  type: string
+}
+
+/**
+ * Builds the resync message that gives the model a kept pipe's real ids.
+ *
+ * The key changes only when the pipe or its configured steps change, so callers can keep the message stable for the prompt cache.
+ */
+export const buildPipeContext = (
+  output: { pipeId?: string; steps?: unknown } | undefined,
+  role: 'user' | 'assistant',
+): { key: string; message: CustomUIMessage | null } => {
+  const pipeId = output?.pipeId
+  if (!pipeId) {
+    return { key: '', message: null }
+  }
+  const steps = Array.isArray(output.steps)
+    ? (output.steps as PipeContextStep[])
+    : []
+  const configuredSteps = steps.filter((s) => s.appKey && s.key)
+  // A pipe can have no configured steps, e.g. after its only trigger is deleted. The model still needs its id.
+  const stepList = configuredSteps.length
+    ? `\nCurrent pipe steps and their real IDs, for use as step_id in tool calls:\n${configuredSteps
+        .map(
+          (s, i) => `${i + 1}. ${s.appKey}/${s.key} (${s.type}) — id: ${s.id}`,
+        )
+        .join('\n')}`
+    : ''
+  return {
+    key: `${pipeId}:${configuredSteps
+      .map((s) => s.id)
+      .sort()
+      .join(',')}`,
+    message: {
+      id: 'pipe-context-resync',
+      role,
+      parts: [
+        {
+          type: 'text',
+          text: `[Internal resync — do not mention this to the user] Pipe id: ${pipeId}. Call get_flow for its full config.${stepList}`,
+        },
+      ],
+    },
+  }
+}
+
 export const buildRequestMessages = ({
   initialMessages = [],
   pipeContextMessages = [],
