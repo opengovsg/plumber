@@ -11,7 +11,9 @@ import { BiRightArrowAlt } from 'react-icons/bi'
 
 import { PipeIcon } from '@/components/Icons'
 
-import { FormPicker, type PickerKind, PipePicker } from './IdeaCards'
+import FormPicker from './FormPicker'
+import { type PickerKind } from './PickerPanel'
+import PipePicker from './PipePicker'
 
 // The arrow drifts right and returns while the card is hovered.
 const ARROW_NUDGE = keyframes`
