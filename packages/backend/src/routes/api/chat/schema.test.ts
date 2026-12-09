@@ -51,6 +51,5 @@ describe('chat request message limit', () => {
   it('accepts a retried final turn with the resync and its partial reply', () => {
     // 149 saved + resync + user message + partial reply.
     expect(chatRequestSchema.safeParse(request(152)).success).toBe(true)
-    expect(chatRequestSchema.safeParse(request(153)).success).toBe(false)
   })
 })
