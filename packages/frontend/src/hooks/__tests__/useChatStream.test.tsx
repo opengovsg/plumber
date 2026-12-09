@@ -12,9 +12,11 @@ import { MAX_MESSAGES } from '@/pages/AiBuilder/constants'
 import { useChatStream } from '../useChatStream'
 import type { Message } from '../useChatStream'
 
+const navigate = vi.hoisted(() =>
+  vi.fn<ReturnType<(typeof import('react-router-dom'))['useNavigate']>>(),
+)
 vi.mock('react-router-dom', () => ({
-  useNavigate: () =>
-    vi.fn<ReturnType<(typeof import('react-router-dom'))['useNavigate']>>(),
+  useNavigate: () => navigate,
   useLocation: () => ({ pathname: '/ai-builder', state: {} }),
 }))
 
@@ -188,8 +190,19 @@ describe('useChatStream', () => {
     act(() => hook.sendMessage('Add a step'))
     await waitForState(() => expect(hook.hasExceededSizeLimit).toBe(true))
     expect(toast).not.toHaveBeenCalled()
+    // The draft keeps the flag, so a refresh restores the banner.
+    await waitForState(() =>
+      expect(navigate.mock.lastCall?.[1].state.exceededSizeLimit).toBe(true),
+    )
 
     act(() => hook.resetChat())
     await waitForState(() => expect(hook.hasExceededSizeLimit).toBe(false))
+
+    function RestoredProbe() {
+      hook = useChatStream({ initialExceededSizeLimit: true })
+      return null
+    }
+    act(() => root.render(<RestoredProbe />))
+    expect(hook.hasExceededSizeLimit).toBe(true)
   })
 })
