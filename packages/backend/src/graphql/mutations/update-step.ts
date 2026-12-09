@@ -115,7 +115,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
       }
 
       const action = lookup.definition as IRawAction
-      action.validateStepParameters?.(inputParameters)
+      action.validateStepParameters?.(inputParameters, step.parameters)
     }
 
     const shouldInvalidate =

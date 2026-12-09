@@ -127,7 +127,7 @@ export const transactionalEmailFields: IField[] = [
     label: 'Reply-To email',
     key: 'replyTo',
     type: 'string' as const,
-    required: false,
+    required: true,
     description: 'Only one email address is allowed.',
     variables: true,
     defaultsToFlowOwnerEmail: true,
@@ -250,12 +250,23 @@ const transactionalEmailStepParametersSchema = z
   })
   .passthrough()
 
+const isBlankReplyTo = (parameters: unknown): boolean => {
+  const replyTo = (parameters as { replyTo?: unknown } | undefined)?.replyTo
+  return typeof replyTo === 'string' && replyTo.trim() === ''
+}
+
 export const validateTransactionalEmailStepParameters = (
   parameters: unknown,
+  previousParameters?: unknown,
 ): void => {
   const result = transactionalEmailStepParametersSchema.safeParse(parameters)
 
   if (!result.success) {
     throw new BadUserInputError(result.error.issues[0].message)
+  }
+  // Older steps saved a blank Reply-To. They still save unchanged, and send
+  // to the pipe owner.
+  if (isBlankReplyTo(parameters) && !isBlankReplyTo(previousParameters)) {
+    throw new BadUserInputError('Reply-To email cannot be empty.')
   }
 }

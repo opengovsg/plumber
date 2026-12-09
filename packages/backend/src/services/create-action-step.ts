@@ -2,6 +2,7 @@ import type { IJSONObject, IStepConfig } from '@plumber/types'
 import { raw } from 'objection'
 import type { Transaction } from 'objection'
 
+import { fillFlowOwnerEmailDefaults } from '@/helpers/flow-owner-email-defaults'
 import { getStepVersion } from '@/helpers/get-step-version'
 import { validateApprovalConfig } from '@/helpers/validate-approval-config'
 import type Flow from '@/models/flow'
@@ -61,7 +62,13 @@ export const createActionStepCore = async ({
     appKey,
     type: 'action',
     position: validationResult.newStepPosition,
-    parameters: parameters ?? {},
+    parameters: await fillFlowOwnerEmailDefaults({
+      appKey,
+      key,
+      parameters: parameters ?? {},
+      getFlowOwnerEmail: async () =>
+        (await flow.$relatedQuery('user', trx).throwIfNotFound()).email,
+    }),
     connectionId,
     config: config ?? {},
     version: getStepVersion(appKey, key),
