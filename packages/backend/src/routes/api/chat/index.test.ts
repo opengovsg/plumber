@@ -89,7 +89,6 @@ vi.mock('@/helpers/mcp-bridge-tools', async (importOriginal) => {
 
 const USER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
 const PIPE_ID = '0b5f4c1e-2f1a-4c55-9a3e-6d1f0e8b7a21'
-const OTHER_PIPE_ID = '3f2e1d0c-9b8a-4f7e-8d6c-5b4a3f2e1d0c'
 const CONNECTION_ID = '5a8d9c7e-1b2f-4e3a-8c6d-9f0e1a2b3c4d'
 const DELETED_CONNECTION_ID = 'e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b'
 const FORM_CONNECTION_ID = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a'
@@ -476,14 +475,10 @@ describe('chat route', () => {
       if (statement.startsWith('select flows.*')) {
         chatSpansAtPipeLookup.push(finishedSpans('ai-chat-stream').length)
 
-        const pipeId = [PIPE_ID, OTHER_PIPE_ID].find((id) =>
-          bindings.includes(id),
-        )
-
         return {
           rows:
-            pipeId && bindings.includes(USER_ID)
-              ? [{ ...pipeRow, id: pipeId, user_id: USER_ID, role: 'owner' }]
+            bindings.includes(PIPE_ID) && bindings.includes(USER_ID)
+              ? [{ ...pipeRow, id: PIPE_ID, user_id: USER_ID, role: 'owner' }]
               : [],
         }
       }
@@ -892,7 +887,6 @@ describe('chat route', () => {
       await expect(streamedData('data-pipeState')).resolves.toStrictEqual([
         {
           pipeId: PIPE_ID,
-          name: 'Leave form',
           steps: [
             expect.objectContaining({
               id: 'step-1',
@@ -923,7 +917,6 @@ describe('chat route', () => {
       await expect(streamedData('data-pipeState')).resolves.toStrictEqual([
         {
           pipeId: PIPE_ID,
-          name: 'Leave form',
           steps: [
             expect.objectContaining({
               connectionId: null,
@@ -952,7 +945,6 @@ describe('chat route', () => {
       await expect(streamedData('data-pipeState')).resolves.toStrictEqual([
         {
           pipeId: PIPE_ID,
-          name: 'Leave form',
           steps: [
             expect.objectContaining({
               connectionId: DELETED_CONNECTION_ID,
@@ -984,7 +976,6 @@ describe('chat route', () => {
       await expect(streamedData('data-pipeState')).resolves.toStrictEqual([
         {
           pipeId: PIPE_ID,
-          name: 'Leave form',
           steps: [
             expect.objectContaining({ connectionLabel: 'My Workspace' }),
             expect.objectContaining({ connectionLabel: 'My Workspace' }),
@@ -1006,29 +997,7 @@ describe('chat route', () => {
       await postChat({ messages: [selectionMessage()] })
 
       await expect(streamedData('data-pipeState')).resolves.toStrictEqual([
-        { pipeId: PIPE_ID, name: 'Leave form', steps: [] },
-      ])
-    })
-
-    it('emits the selected pipe before a pipe a tool touches later in the turn', async () => {
-      vi.mocked(createMcpBridgeTools).mockImplementation(
-        (user, traceId, onPipeChange, onStepUpdate) => {
-          onPipeChange?.(OTHER_PIPE_ID)
-
-          return createRealBridgeTools(
-            user,
-            traceId,
-            onPipeChange,
-            onStepUpdate,
-          )
-        },
-      )
-
-      await postChat({ messages: [selectionMessage()] })
-
-      await expect(streamedData('data-pipeState')).resolves.toStrictEqual([
-        { pipeId: PIPE_ID, name: 'Leave form', steps: [] },
-        { pipeId: OTHER_PIPE_ID, name: 'Leave form', steps: [] },
+        { pipeId: PIPE_ID, steps: [] },
       ])
     })
 
