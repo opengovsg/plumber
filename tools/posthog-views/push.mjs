@@ -17,11 +17,14 @@ const print = (line) => process.stdout.write(`${line}\n`)
 const printStep = (kind, label, message) =>
   print(`${kind.padEnd(11)} ${label}${message ? `: ${message}` : ''}`)
 
+// Returns the ids of the views it created, for their column notes.
 async function applyViewSteps(api, steps) {
+  const createdIds = new Map()
   for (const step of steps) {
     const { view } = step
     if (step.kind === 'create') {
       const created = await api.createView(view)
+      createdIds.set(view.name, created.id)
       if (view.syncFrequency) {
         await api.materializeView(created.id, view.syncFrequency)
       }
@@ -33,9 +36,10 @@ async function applyViewSteps(api, steps) {
       await api.rescheduleView(step.id, view.syncFrequency)
     }
   }
+  return createdIds
 }
 
-async function readCatalogState(api, catalog) {
+async function readCatalogState(api, catalog, pendingViews) {
   const viewIds = new Map(
     (await api.listViews('plumber_')).map((view) => [view.name, view.id]),
   )
@@ -48,25 +52,27 @@ async function readCatalogState(api, catalog) {
   }
   return {
     viewIds,
+    pendingViews,
     columnNotes,
     joins: await api.listViewLinks(),
     events: await api.readEventDefinitions(Object.keys(catalog.events)),
   }
 }
 
-async function applyCatalogSteps(api, steps) {
+async function applyCatalogSteps(api, steps, createdIds) {
   for (const step of steps) {
     if (step.kind === 'join') {
       await api.createViewLink(step.join)
     } else if (step.kind === 'rejoin') {
       await api.updateViewLink(step.id, step.join)
     } else if (step.kind === 'annotate') {
-      if (!step.viewId) {
+      const viewId = step.viewId ?? createdIds.get(step.viewName)
+      if (!viewId) {
         throw new Error(
           `${step.viewName} is not in PostHog, so ${step.label} has nowhere to go`,
         )
       }
-      await api.writeColumnNote(step.viewId, step.column, step.description)
+      await api.writeColumnNote(viewId, step.column, step.description)
     } else if (step.kind === 'describe') {
       await api.describeEvent(step.id, step.description)
     }
@@ -100,18 +106,22 @@ async function main() {
     desired,
     await api.readViews(desired.map((view) => view.name)),
   )
+  // Read every catalog table before any write, so a key without the catalog scopes fails before views change.
+  const catalogSteps = planCatalog(
+    catalog,
+    await readCatalogState(
+      api,
+      catalog,
+      new Set(
+        viewSteps
+          .filter((step) => step.kind === 'create')
+          .map((step) => step.view.name),
+      ),
+    ),
+  )
   for (const step of viewSteps) {
     printStep(step.kind, step.view.name, step.message)
   }
-  if (values.apply) {
-    await applyViewSteps(api, viewSteps)
-  }
-
-  // Read after the views are written, so a new view's column notes have its id.
-  const catalogSteps = planCatalog(
-    catalog,
-    await readCatalogState(api, catalog),
-  )
   for (const step of catalogSteps) {
     printStep(
       step.kind,
@@ -133,7 +143,8 @@ async function main() {
     print('Dry run. Re-run with --apply to write.')
     return
   }
-  await applyCatalogSteps(api, catalogSteps)
+  const createdIds = await applyViewSteps(api, viewSteps)
+  await applyCatalogSteps(api, catalogSteps, createdIds)
   print(`Applied ${changes.length} changes.`)
 }
 
