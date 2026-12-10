@@ -6,6 +6,7 @@ import {
   keyframes,
   Text,
   usePrefersReducedMotion,
+  useToken,
 } from '@chakra-ui/react'
 import { type IApp } from '@plumber/types'
 import { type ReactNode } from 'react'
@@ -65,7 +66,6 @@ const percent = (seconds: number) =>
   `${((seconds / LOOP_DURATION_S) * 100).toFixed(2)}%`
 
 // Dots in one column pulse together, so one animated group per column is enough.
-// `distance` runs from 0 (next to the logo) to 1 (far edge of the block).
 function buildColumns(svg: string, side: 'left' | 'right'): DotColumn[] {
   const columns = new Map<number, Dot[]>()
   for (const dot of parseDots(svg)) {
@@ -148,6 +148,8 @@ interface LogoTileProps {
 
 function LogoTile(props: LogoTileProps) {
   const { imageUrl, imageWidth, imageHeight, hasOverlap } = props
+  // boxShadow strings do not resolve theme tokens.
+  const ringColor = useToken('colors', 'connection-header.tile-ring')
   return (
     <Flex
       boxSize="72px"
@@ -157,9 +159,9 @@ function LogoTile(props: LogoTileProps) {
       ml={hasOverlap ? '-7px' : undefined}
       borderRadius="20px"
       border="1px solid"
-      borderColor="#D9DCE1"
+      borderColor="connection-header.tile-border"
       bg="white"
-      boxShadow="0 0 0 4px #F1F2F4"
+      boxShadow={`0 0 0 4px ${ringColor}`}
     >
       <Image
         src={imageUrl}
@@ -195,7 +197,7 @@ function LinkChip() {
         boxSize="18px"
         viewBox="0 0 24 24"
         fill="none"
-        stroke="#929292"
+        stroke="connection-header.link-icon"
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"

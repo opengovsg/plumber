@@ -1,6 +1,10 @@
 import { Flex, ModalBody, ModalHeader } from '@chakra-ui/react'
-import { Button, ModalCloseButton } from '@opengovsg/design-system-react'
-import { useContext } from 'react'
+import {
+  Button,
+  Infobox,
+  ModalCloseButton,
+} from '@opengovsg/design-system-react'
+import { useContext, useState } from 'react'
 
 import MarkdownRenderer from '@/components/MarkdownRenderer'
 import { EditorContext } from '@/contexts/Editor'
@@ -19,6 +23,8 @@ import { subtitleMdComponents } from './subtitleMdComponents'
 
 interface ChooseConnectionProps {
   appConnectionsLoading: boolean
+  hasAppConnectionsError: boolean
+  onRetryAppConnections: () => Promise<unknown>
   connectionOptions: ConnectionDropdownOption[]
   handleConnectionChange: (
     value: string,
@@ -32,6 +38,8 @@ export default function ChooseConnection(
 ): JSX.Element {
   const {
     appConnectionsLoading,
+    hasAppConnectionsError,
+    onRetryAppConnections,
     connectionOptions,
     handleConnectionChange,
     onCreateOrUpdateStep,
@@ -47,9 +55,24 @@ export default function ChooseConnection(
 
   const isStepAbsent = !step?.key || !step?.appKey
 
+  const [isRetrying, setIsRetrying] = useState(false)
+  // Apollo does not set loading on refetch by default.
+  const onRetry = async () => {
+    setIsRetrying(true)
+    try {
+      await onRetryAppConnections()
+    } catch {
+      // The query error stays set, so the Retry button stays on screen.
+    } finally {
+      setIsRetrying(false)
+    }
+  }
+
   // New users have nothing to pick, so send them straight to setting one up.
+  // A failed fetch also yields no options, so it must not count as having none.
   const hasNoConnections =
     !appConnectionsLoading &&
+    !hasAppConnectionsError &&
     connectionOptions.length === 0 &&
     !selectedConnectionId &&
     !readOnly &&
@@ -119,7 +142,21 @@ export default function ChooseConnection(
       />
 
       <ModalBody pb={0}>
-        {hasNoConnections ? (
+        {hasAppConnectionsError ? (
+          <Flex flexDir="column" gap={4}>
+            <Infobox variant="error">
+              {`We couldn't load your ${selectedApp.name} connections.`}
+            </Infobox>
+            <Button
+              isFullWidth
+              isLoading={isRetrying}
+              onClick={onRetry}
+              data-test="retry-connections-button"
+            >
+              Retry
+            </Button>
+          </Flex>
+        ) : hasNoConnections ? (
           <Button
             isFullWidth
             onClick={onAddNewConnection}

@@ -42,11 +42,10 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
     FlowStepConfigurationContext,
   )
   const { flowId } = useContext(EditorContext)
-  const { selectedApp } = modalState
+  const { selectedApp, isAddingConnection } = modalState
   const { name, authDocUrl, key, auth } = selectedApp || {}
 
   const [error, setError] = useState<IJSONObject | null>(null)
-  const [inProgress, setInProgress] = useState(false)
   const steps = auth?.authenticationSteps
   const connectionModalLabel = auth?.connectionModalLabel
 
@@ -123,7 +122,7 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
         return
       }
 
-      setInProgress(true)
+      patchModalState({ isAddingConnection: true })
       setError(null)
 
       const response: Response = {
@@ -132,33 +131,23 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
         flowId,
       }
 
-      let stepIndex = 0
-      while (stepIndex < steps.length) {
-        const step = steps[stepIndex]
-        const variables = computeAuthStepVariables(step.arguments, response)
-
-        try {
-          const stepResponse = await processStep(step, variables)
-
-          response[step.name] = stepResponse
-        } catch (err) {
-          const error = err as IJSONObject
-          setError((error.graphQLErrors as IJSONObject[])?.[0])
-          setInProgress(false)
-
-          break
+      try {
+        for (const step of steps) {
+          const variables = computeAuthStepVariables(step.arguments, response)
+          try {
+            response[step.name] = await processStep(step, variables)
+          } catch (err) {
+            const error = err as IJSONObject
+            setError((error.graphQLErrors as IJSONObject[])?.[0])
+            return
+          }
         }
-
-        stepIndex++
-
-        if (stepIndex === steps.length) {
-          await handleAddConnection(response)
-        }
+        await handleAddConnection(response)
+      } finally {
+        patchModalState({ isAddingConnection: false })
       }
-
-      setInProgress(false)
     },
-    [steps, key, flowId, handleAddConnection],
+    [steps, key, flowId, handleAddConnection, patchModalState],
   )
 
   const onBack = () => patchModalState({ currentScreen: 'choose-connection' })
@@ -222,7 +211,7 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
 
                 <Button
                   type="submit"
-                  isLoading={inProgress}
+                  isLoading={isAddingConnection}
                   data-test="create-connection-button"
                   size="lg"
                   mt={2}

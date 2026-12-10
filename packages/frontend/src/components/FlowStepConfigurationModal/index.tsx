@@ -99,7 +99,8 @@ function FlowStepConfigurationModalFrame({
       onClose={onClose}
       closeOnOverlayClick={
         (modalState.currentScreen === 'choose-app' || isConnectionScreen) &&
-        !modalState.isLoading
+        !modalState.isLoading &&
+        !modalState.isAddingConnection
       }
       size="xl"
       scrollBehavior="inside"
