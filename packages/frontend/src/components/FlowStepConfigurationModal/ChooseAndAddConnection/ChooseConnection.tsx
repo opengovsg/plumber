@@ -1,7 +1,8 @@
 import { Flex, ModalBody, ModalHeader } from '@chakra-ui/react'
-import { ModalCloseButton } from '@opengovsg/design-system-react'
+import { Button, ModalCloseButton } from '@opengovsg/design-system-react'
 import { useContext } from 'react'
 
+import MarkdownRenderer from '@/components/MarkdownRenderer'
 import { EditorContext } from '@/contexts/Editor'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 
@@ -14,6 +15,7 @@ import ChooseConnectionDropdown from './ChooseConnectionDropdown'
 import ConnectionHeader from './ConnectionHeader'
 import { ConnectionDropdownOption } from './option-generator'
 import SetConnectionButton from './SetConnectionButton'
+import { subtitleMdComponents } from './subtitleMdComponents'
 
 interface ChooseConnectionProps {
   appConnectionsLoading: boolean
@@ -44,6 +46,16 @@ export default function ChooseConnection(
   const connectionModalLabel = selectedApp?.auth?.connectionModalLabel
 
   const isStepAbsent = !step?.key || !step?.appKey
+
+  // New users have nothing to pick, so send them straight to setting one up.
+  const hasNoConnections =
+    !appConnectionsLoading &&
+    connectionOptions.length === 0 &&
+    !selectedConnectionId &&
+    !readOnly &&
+    selectedApp?.auth?.connectionType === 'user-added'
+  const onAddNewConnection = () =>
+    patchModalState({ currentScreen: 'add-connection' })
 
   const onBack = () => {
     if (!selectedApp) {
@@ -83,32 +95,59 @@ export default function ChooseConnection(
             connectionModalLabel?.chooseConnectionLabel ??
             DEFAULT_CHOOSE_CONNECTION_LABEL
           }
+          subtitle={
+            hasNoConnections && (
+              <MarkdownRenderer
+                source={
+                  `You don't have a ${selectedApp.name} connection yet.\n` +
+                  (selectedApp.authDocUrl
+                    ? `Set one up to add this step. Learn more in [our guide](${selectedApp.authDocUrl}).`
+                    : 'Set one up to add this step.')
+                }
+                components={subtitleMdComponents}
+              />
+            )
+          }
         />
       </ModalHeader>
-      <ModalCloseButton mt={2} size="xs" colorScheme="secondary" />
+      <ModalCloseButton
+        mt={2}
+        size="xs"
+        colorScheme="secondary"
+        // Matches the 20px chevron on the Back button.
+        sx={{ svg: { boxSize: '20px' } }}
+      />
 
-      <ModalBody>
-        <Flex flexDir="column" alignItems="center" gap={6}>
-          <Flex w="100%" flexDir="column" gap={4}>
-            <ChooseConnectionDropdown
-              isDisabled={readOnly || appConnectionsLoading}
-              connectionOptions={connectionOptions}
-              onChange={handleConnectionChange}
-              value={selectedConnectionId}
-              application={selectedApp}
-              onAddNewConnection={() =>
-                patchModalState({ currentScreen: 'add-connection' })
-              }
-            />
-            <SetConnectionButton
-              onNextStep={async () =>
-                await onCreateOrUpdateStep(selectedConnectionId)
-              }
-              readOnly={readOnly}
-              isNewStep={!step?.appKey || !step?.key}
-            />
+      <ModalBody pb={0}>
+        {hasNoConnections ? (
+          <Button
+            isFullWidth
+            onClick={onAddNewConnection}
+            data-test="set-up-connection-button"
+          >
+            {`Set up ${selectedApp.name} connection`}
+          </Button>
+        ) : (
+          <Flex flexDir="column" alignItems="center" gap={6}>
+            <Flex w="100%" flexDir="column" gap={4}>
+              <ChooseConnectionDropdown
+                isDisabled={readOnly || appConnectionsLoading}
+                connectionOptions={connectionOptions}
+                onChange={handleConnectionChange}
+                value={selectedConnectionId}
+                application={selectedApp}
+                onAddNewConnection={onAddNewConnection}
+              />
+              <SetConnectionButton
+                onNextStep={async () =>
+                  await onCreateOrUpdateStep(selectedConnectionId)
+                }
+                readOnly={readOnly}
+                isNewStep={!step?.appKey || !step?.key}
+              />
+            </Flex>
           </Flex>
-        </Flex>
+        )}
       </ModalBody>
     </>
   )

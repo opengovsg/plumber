@@ -229,7 +229,7 @@ export default function AddAppConnection(
       data-test="add-app-connection-dialog"
     >
       <ModalOverlay />
-      <ModalContent>
+      <ModalContent overflow="hidden">
         <Box my={8}>
           <ConnectionHeader
             selectedApp={application}

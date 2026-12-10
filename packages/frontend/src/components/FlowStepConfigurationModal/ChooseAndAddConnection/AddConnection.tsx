@@ -16,13 +16,13 @@ import computeAuthStepVariables from '@/helpers/computeAuthStepVariables'
 import { getOpenerOrigin } from '@/helpers/window'
 
 import Form from '../../Form'
-import { infoboxMdComponents } from '../../MarkdownRenderer/CustomMarkdownComponents'
 import BackButton from '../BackButton'
 import { DEFAULT_ADD_CONNECTION_LABEL } from '../constants'
 import { FlowStepConfigurationContext } from '../FlowStepConfigurationContext'
 import { useConnectionVerification } from '../hooks/useConnectionRegistration'
 import InvalidModalScreen from '../InvalidModalScreen'
 import ConnectionHeader from './ConnectionHeader'
+import { subtitleMdComponents } from './subtitleMdComponents'
 
 type AddConnectionProps = {
   handleConnectionChange: (
@@ -178,10 +178,24 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
           connectionModalLabel?.addConnectionLabel ??
           DEFAULT_ADD_CONNECTION_LABEL
         }
+        subtitle={
+          authDocUrl && (
+            <MarkdownRenderer
+              source={`Visit [our guide](${authDocUrl}) to learn how to connect ${name}.`}
+              components={subtitleMdComponents}
+            />
+          )
+        }
       />
-      <ModalCloseButton mt={2} size="xs" colorScheme="secondary" />
+      <ModalCloseButton
+        mt={2}
+        size="xs"
+        colorScheme="secondary"
+        // Matches the 20px chevron on the Back button.
+        sx={{ svg: { boxSize: '20px' } }}
+      />
 
-      <ModalBody mt={2}>
+      <ModalBody mt={6} pb={0}>
         {auth?.connectionType !== 'user-added' ? (
           <>
             <Text textStyle="h4">Error</Text>
@@ -189,15 +203,6 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
           </>
         ) : (
           <Flex flexDir="column" gap={2}>
-            {authDocUrl && (
-              <Infobox>
-                <MarkdownRenderer
-                  source={`Visit [our guide](${authDocUrl}) to learn how to connect ${name}.`}
-                  components={infoboxMdComponents}
-                />
-              </Infobox>
-            )}
-
             {error && (
               <Infobox variant="error">
                 <Text textStyle="subhead-1">{error.message as string}</Text>
@@ -222,7 +227,7 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
                   size="lg"
                   mt={2}
                 >
-                  Connect
+                  {`Connect ${name}`}
                 </Button>
               </Flex>
             </Form>

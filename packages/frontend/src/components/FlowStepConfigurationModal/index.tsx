@@ -50,6 +50,13 @@ function FlowStepConfigurationModalContent({
   return <InvalidModalScreen />
 }
 
+// Connection screens end in a full-width button, so the bottom padding matches its 24px side inset.
+const BOTTOM_PADDING: Record<string, number> = {
+  'choose-app': 4,
+  'choose-connection': 6,
+  'add-connection': 6,
+}
+
 function FlowStepConfigurationModalShell({
   onClose,
 }: {
@@ -64,7 +71,7 @@ function FlowStepConfigurationModalShell({
       overflow="hidden"
       borderRadius="lg"
       pt={8}
-      pb={modalState.currentScreen === 'choose-app' ? 4 : 8}
+      pb={BOTTOM_PADDING[modalState.currentScreen] ?? 8}
       position="relative"
     >
       <FlowStepConfigurationModalContent onClose={onClose} />
@@ -81,6 +88,9 @@ function FlowStepConfigurationModalFrame({
   onClose: () => void
 }): JSX.Element {
   const { modalState } = useContext(FlowStepConfigurationContext)
+  const isConnectionScreen =
+    modalState.currentScreen === 'choose-connection' ||
+    modalState.currentScreen === 'add-connection'
 
   return (
     <Modal
@@ -88,7 +98,8 @@ function FlowStepConfigurationModalFrame({
       isOpen={true}
       onClose={onClose}
       closeOnOverlayClick={
-        modalState.currentScreen === 'choose-app' && !modalState.isLoading
+        (modalState.currentScreen === 'choose-app' || isConnectionScreen) &&
+        !modalState.isLoading
       }
       size="xl"
       scrollBehavior="inside"
