@@ -14,7 +14,7 @@ import { BiPlus } from 'react-icons/bi'
 import { PipeIcon } from '@/components/Icons'
 
 import { stripFormIdPrefix } from '../helpers'
-import { describePipe, useFormOptions, usePipeSearch } from './pickerData'
+import { useFormOptions, usePipeSearch } from './pickerData'
 import { PickerPanel, Row } from './PickerPanel'
 
 // One width for every step, so the panel does not resize as you move between them.
@@ -126,7 +126,7 @@ export default function ComposerTools({
           )}
           {onSelectPipe && (
             <Tooltip
-              label="You have no pipes yet. Create a pipe first."
+              label="You have no draft pipes to continue. Create a pipe first."
               placement="right"
               hasArrow
               isDisabled={hasPipes}
@@ -196,7 +196,6 @@ export default function ComposerTools({
             <Row
               key={pipe.id}
               label={pipe.name}
-              caption={describePipe(pipe)}
               onClick={() => {
                 onClose()
                 onSelectPipe?.(pipe.name, pipe.id)
