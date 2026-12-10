@@ -80,8 +80,8 @@ function FlowStepConfigurationModalShell({
   )
 }
 
-// Later screens hold unsaved input, so only the app list closes on an outside click.
-// A pending selection would add the step after the modal closed.
+// Event and configure screens hold unsaved input, so they ignore outside clicks.
+// While a submission is pending, every exit is blocked, or its callback would add the step after the modal closed.
 function FlowStepConfigurationModalFrame({
   onClose,
 }: {
@@ -91,6 +91,7 @@ function FlowStepConfigurationModalFrame({
   const isConnectionScreen =
     modalState.currentScreen === 'choose-connection' ||
     modalState.currentScreen === 'add-connection'
+  const isBusy = modalState.isLoading || modalState.isAddingConnection
 
   return (
     <Modal
@@ -99,9 +100,9 @@ function FlowStepConfigurationModalFrame({
       onClose={onClose}
       closeOnOverlayClick={
         (modalState.currentScreen === 'choose-app' || isConnectionScreen) &&
-        !modalState.isLoading &&
-        !modalState.isAddingConnection
+        !isBusy
       }
+      closeOnEsc={!isBusy}
       size="xl"
       scrollBehavior="inside"
       autoFocus={false}

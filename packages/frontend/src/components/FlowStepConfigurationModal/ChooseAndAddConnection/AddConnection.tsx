@@ -159,7 +159,7 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
   return (
     <>
       <ModalHeader pt={0} mt={-4}>
-        <BackButton onBack={onBack} />
+        <BackButton onBack={onBack} isDisabled={isAddingConnection} />
       </ModalHeader>
       <ConnectionHeader
         selectedApp={selectedApp}
@@ -177,6 +177,7 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
         }
       />
       <ModalCloseButton
+        isDisabled={isAddingConnection}
         mt={2}
         size="xs"
         colorScheme="secondary"
