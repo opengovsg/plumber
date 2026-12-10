@@ -93,13 +93,11 @@ export interface PickerProps {
 export function Row({
   icon,
   label,
-  caption,
   isDisabled = false,
   onClick,
 }: {
   icon?: React.ReactNode
   label: string
-  caption?: string
   isDisabled?: boolean
   onClick: () => void
 }) {
@@ -138,17 +136,6 @@ export function Row({
       >
         {label}
       </Text>
-      {caption && (
-        <Text
-          fontSize="12px"
-          lineHeight="16px"
-          fontWeight={400}
-          color="base.content.medium"
-          flexShrink={0}
-        >
-          {caption}
-        </Text>
-      )}
     </Flex>
   )
 }

@@ -1,9 +1,10 @@
 import { gql, useQuery } from '@apollo/client'
 import { useEffect, useState } from 'react'
 
+// Only drafts the user can edit, because the chat refuses published and view-only pipes.
 export const GET_START_PIPES = gql`
   query GetStartPipes {
-    getFlows(limit: 10, offset: 0) {
+    getFlows(limit: 10, offset: 0, active: false, editableOnly: true) {
       edges {
         node {
           id
@@ -17,7 +18,13 @@ export const GET_START_PIPES = gql`
 
 export const SEARCH_PIPES_QUERY = gql`
   query SearchStartPipes($name: String) {
-    getFlows(limit: 30, offset: 0, name: $name) {
+    getFlows(
+      limit: 30
+      offset: 0
+      name: $name
+      active: false
+      editableOnly: true
+    ) {
       edges {
         node {
           id
@@ -44,9 +51,6 @@ export interface PipeNode {
   active: boolean
 }
 
-export const describePipe = (pipe: PipeNode): string | undefined =>
-  pipe.active ? 'Published' : undefined
-
 export interface FormOption {
   name: string
   value: string
@@ -68,10 +72,17 @@ export function useFormOptions(isActive: boolean) {
     })
       .then((res) => (res.ok ? res.json() : { data: [] }))
       .then((json) => {
+        if (controller.signal.aborted) {
+          return
+        }
         setForms(json.data ?? [])
         setIsLoaded(true)
       })
       .catch(() => {
+        // A picker closed mid-request loads again when it reopens.
+        if (controller.signal.aborted) {
+          return
+        }
         // An empty list still offers "Add a new form".
         setIsLoaded(true)
       })

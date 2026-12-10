@@ -7,9 +7,8 @@ const getFlows: NonNullable<QueryResolvers['getFlows']> = async (
   params,
   context,
 ) => {
-  // Get the base query with role selection and accessibility filtering
   const baseQuery = context.currentUser.withAccessibleFlows({
-    requiredRole: 'viewer',
+    requiredRole: params.editableOnly === true ? 'editor' : 'viewer',
   })
 
   // Apply additional filters to the base query

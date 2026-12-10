@@ -1,7 +1,7 @@
 import { Popover } from '@chakra-ui/react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
-import { describePipe, usePipeSearch } from './pickerData'
+import { usePipeSearch } from './pickerData'
 import { type PickerProps, PickerPanel, Row } from './PickerPanel'
 
 /** Opens a searchable list of the user's pipes from whatever `renderAnchor` draws. */
@@ -58,7 +58,6 @@ export default function PipePicker({
           <Row
             key={pipe.id}
             label={pipe.name}
-            caption={describePipe(pipe)}
             onClick={() => {
               close()
               onSelectPipe(pipe.name, pipe.id)
