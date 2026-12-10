@@ -142,7 +142,13 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
             return
           }
         }
-        await handleAddConnection(response)
+        try {
+          await handleAddConnection(response)
+        } catch (err) {
+          // Without this, the loading overlay stays up and every exit stays blocked.
+          patchModalState({ isLoading: false })
+          setError({ message: (err as Error).message })
+        }
       } finally {
         patchModalState({ isAddingConnection: false })
       }
