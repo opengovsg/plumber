@@ -122,8 +122,6 @@ interface EditorProps {
   triggerContainerClassName?: string
   getVariableStepName?: (variableId: string) => string | undefined
 }
-// Tells users that picking a variable is optional.
-const DEFAULT_VARIABLE_PLACEHOLDER = 'Type, or insert a variable'
 
 const Editor = ({
   onChange,
@@ -178,11 +176,7 @@ const Editor = ({
 
   const extensions: Array<any> = [
     Placeholder.configure({
-      placeholder:
-        placeholder ??
-        (editable && variablesEnabled && stepsWithVariables.length > 0
-          ? DEFAULT_VARIABLE_PLACEHOLDER
-          : undefined),
+      placeholder,
     }),
     // Registered even display-only, so variable spans render as chips.
     StepVariable,

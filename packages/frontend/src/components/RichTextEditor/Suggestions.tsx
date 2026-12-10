@@ -32,7 +32,7 @@ function Suggestions(props: SuggestionsProps) {
     return (
       <Text p={4} textStyle="body-1" color="base.content.medium">
         {noVariablesMessage ??
-          'No variables available - complete earlier steps to use them here'}
+          'No data available - complete earlier steps to use it here'}
       </Text>
     )
   }
@@ -47,7 +47,7 @@ function Suggestions(props: SuggestionsProps) {
       borderColor="base.divider.medium"
     >
       <Text textStyle="subhead-1" color="base.content.strong">
-        Use variables from earlier steps{' '}
+        Use data from earlier steps{' '}
         <Text as="span" textStyle="body-2" color="base.content.medium">
           (optional)
         </Text>
