@@ -93,7 +93,6 @@ const process = (
     displayedValue = null,
     isCollapsedByDefault = false,
     isHiddenFromList = false,
-    isFixed = false,
     value: metadataValue = null,
   } = metadata
 
@@ -118,7 +117,6 @@ const process = (
         order,
         isCollapsedByDefault,
         isHiddenFromList, // only applies to text type for now
-        isFixed,
       },
     ]
   }

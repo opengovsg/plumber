@@ -27,19 +27,10 @@ export const SUGGESTION_VARIABLE_ITEM_HEIGHT = 61
 
 function VariableTag({
   type,
-  isFixed,
 }: {
   type?: TDataOutMetadatumType
-  isFixed?: boolean
 }): JSX.Element | null {
   const { label, tooltip } = useMemo(() => {
-    if (isFixed) {
-      return {
-        label: 'Fixed text',
-        tooltip:
-          'This text is the same in every submission, so it is not data. You can type it directly instead.',
-      }
-    }
     switch (type) {
       case 'array':
       case 'table':
@@ -75,7 +66,7 @@ function VariableTag({
           tooltip: null,
         }
     }
-  }, [type, isFixed])
+  }, [type])
 
   if (!label) {
     return null
@@ -193,7 +184,7 @@ export function VariableItem({
               isTruncated
             >
               <span>{variable.label ?? variable.name}</span>{' '}
-              <VariableTag type={variable.type} isFixed={variable.isFixed} />
+              <VariableTag type={variable.type} />
             </Text>
           </Flex>
           <Flex flexDirection="column" gap={1}>
@@ -367,15 +358,7 @@ export default function VariablesList(props: VariablesListProps) {
                   gap={1}
                   py={2}
                 >
-                  <Box as="span">
-                    {collapsedVariables.every((v) => v.isFixed)
-                      ? isExpanded
-                        ? 'Hide fixed text'
-                        : 'Show fixed text'
-                      : isExpanded
-                        ? 'Show less'
-                        : 'Show more'}
-                  </Box>
+                  <Box as="span">{isExpanded ? 'Show less' : 'Show more'}</Box>
                   <AccordionIcon />
                 </AccordionButton>
               </>

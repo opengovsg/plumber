@@ -116,12 +116,6 @@ export interface IDataOutMetadatum {
   isCollapsedByDefault?: boolean
 
   /**
-   * Marks a value that never changes between executions (e.g. a form question
-   * title). The front end labels it so users know they can type it directly.
-   */
-  isFixed?: boolean
-
-  /**
    * Is hidden from the variable list but variable is still displayed properly if
    * already in use. For e.g. this is used to preserve the old `sgidUinFin` variable
    * but we dont want to show to UIN/FIN variables in variable list
