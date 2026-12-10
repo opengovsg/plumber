@@ -16,14 +16,12 @@ describe('withViewedWorkflowContext', () => {
     const result = withViewedWorkflowContext(messages, {
       position: 2,
       total: 3,
-      name: 'Weekly digest',
       pipeId: 'pipe-2',
     })
     expect(result[0].parts).toHaveLength(1)
     expect(result[1].parts).toHaveLength(2)
     const note = result[1].parts[1] as { text: string }
-    expect(note.text).toContain('Workflow 2 of 3')
-    expect(note.text).toContain('pipe-2')
+    expect(note.text).toContain('Workflow 2 of 3, pipe id: pipe-2.')
   })
 
   it('leaves a single workflow chat untouched', () => {

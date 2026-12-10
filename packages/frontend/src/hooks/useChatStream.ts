@@ -29,6 +29,7 @@ import {
   buildStepIdMapping,
   describeViewedWorkflow,
   mergeWorkflows,
+  toProposals,
 } from '@/pages/AiBuilder/workflows'
 
 export type DynamicPickerData =
@@ -349,18 +350,21 @@ export const useChatStream = (options: UseChatStreamOptions) => {
           part.type === 'data-isChatReady' &&
           Boolean((part as IsChatReadyPart).data.flowSteps),
       )
+      const proposals = toProposals(
+        proposalParts.map((part) => part.data.flowSteps ?? {}),
+        lastMessage.id,
+      )
       const workflows = mergeWorkflows(locationRef.current.state?.workflows, [
-        ...proposalParts.map((part) => ({
-          ...part.data.flowSteps,
-          mcpMode: true,
-        })),
+        ...proposals,
         ...pipeStateParts.map((part) => part.data),
       ])
 
-      // Phase 2a or old path: workflow proposal from data-isChatReady event
-      const isChatReadyPart = lastMessage.parts.find(
-        (part): part is IsChatReadyPart => part.type === 'data-isChatReady',
-      )
+      // Previews the first proposal that parsed. An error shows only when every block failed.
+      const isChatReadyPart =
+        proposalParts[0] ??
+        lastMessage.parts.find(
+          (part): part is IsChatReadyPart => part.type === 'data-isChatReady',
+        )
 
       const { isChatReady, flowSteps, error, mcpMode } =
         isChatReadyPart?.data ?? {}
@@ -427,7 +431,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
             : isChatReady
               ? {
                   output: {
-                    ...(flowSteps ?? { error }),
+                    ...(proposals[0] ?? { error }),
                     mcpMode: mcpMode ?? false,
                   },
                   workflows,

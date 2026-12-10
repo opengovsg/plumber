@@ -4,12 +4,25 @@
 export type WorkflowOutput = Record<string, any> & {
   name?: string | null
   pipeId?: string
+  // Names can repeat, so each proposal gets its own ID.
+  proposalId?: string
 }
 
 export const MAX_WORKFLOWS = 5
 
 export const getWorkflowKey = (workflow: WorkflowOutput): string =>
-  workflow.pipeId ?? `proposal:${workflow.name ?? ''}`
+  workflow.pipeId ?? `proposal:${workflow.proposalId ?? workflow.name ?? ''}`
+
+/** Gives each proposal in a reply its own ID, from the reply's message ID. */
+export const toProposals = (
+  flowStepsList: object[],
+  messageId: string,
+): WorkflowOutput[] =>
+  flowStepsList.map((flowSteps, index) => ({
+    ...flowSteps,
+    mcpMode: true,
+    proposalId: `${messageId}:${index}`,
+  }))
 
 const isProposal = (workflow: WorkflowOutput) => !workflow.pipeId
 
@@ -23,7 +36,7 @@ export function mergeWorkflows(
   incoming: WorkflowOutput[],
 ): WorkflowOutput[] {
   const hasNewProposals = incoming.some(isProposal)
-  let merged = (existing ?? []).filter(
+  const merged = (existing ?? []).filter(
     (workflow) => !(hasNewProposals && isProposal(workflow)),
   )
   for (const workflow of incoming) {
@@ -50,7 +63,14 @@ export function mergeWorkflows(
       merged.push(workflow)
     }
   }
-  merged = merged.slice(0, MAX_WORKFLOWS)
+  // Drops the oldest earlier workflows first, so this turn's pipes keep their tabs.
+  const incomingKeys = new Set(incoming.map(getWorkflowKey))
+  while (merged.length > MAX_WORKFLOWS) {
+    const oldestEarlier = merged.findIndex(
+      (w) => !incomingKeys.has(getWorkflowKey(w)),
+    )
+    merged.splice(oldestEarlier === -1 ? 0 : oldestEarlier, 1)
+  }
   return merged
 }
 
@@ -99,9 +119,7 @@ export function buildStepIdMapping(
           (s, i) => `${i + 1}. ${s.appKey}/${s.key} (${s.type}) — id: ${s.id}`,
         )
         .join('\n')
-      return pipes.length === 1
-        ? lines
-        : `Pipe ${pipe.pipeId}${pipe.name ? ` ("${pipe.name}")` : ''}:\n${lines}`
+      return pipes.length === 1 ? lines : `Pipe ${pipe.pipeId}:\n${lines}`
     })
     .join('\n\n')
 }
@@ -115,7 +133,6 @@ export function describeViewedWorkflow(
   return {
     position: workflows.findIndex((w) => getWorkflowKey(w) === viewedKey) + 1,
     total: workflows.length,
-    name: output?.name,
     pipeId: output?.pipeId,
     unfinishedPositions: workflows
       .map((w, index) =>
