@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ThemeProvider from '@/components/ThemeProvider'
 
-import ComposerTools from './ComposerTools'
+import ComposerTools from '../ComposerTools'
 
 const NO_PIPES_TIP = 'You have no draft pipes to continue. Create a pipe first.'
 
