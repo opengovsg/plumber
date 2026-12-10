@@ -8,7 +8,7 @@ import ThemeProvider from '@/components/ThemeProvider'
 
 import ComposerTools from './ComposerTools'
 
-const NO_PIPES_TIP = 'You have no pipes yet. Create a pipe first.'
+const NO_PIPES_TIP = 'You have no draft pipes to continue. Create a pipe first.'
 
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>

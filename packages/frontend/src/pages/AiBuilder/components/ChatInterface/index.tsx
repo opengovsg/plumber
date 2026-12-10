@@ -332,7 +332,12 @@ export default function ChatInterface(props: ChatInterfaceProps) {
                 </Text>
               </Flex>
             </Box>
-            <Box position="relative" sx={enter(80)}>
+            <Box
+              position="relative"
+              // The pair and its panel need about 500px. Narrow screens use the + in the input instead.
+              display={{ base: 'none', md: 'block' }}
+              sx={enter(80)}
+            >
               <VisualCards
                 isReady={isPipeCheckDone}
                 isFaded={isComposerFocused && !openPicker}
