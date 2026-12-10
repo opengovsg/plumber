@@ -89,10 +89,14 @@ const JOIN_KEYS = [
  *
  * IMPORTANT: it never deletes a join or clears a note. Saved insights may read a join, so remove it in the UI.
  *
- * `remote.viewIds` maps a view name to its PostHog id. A view the same push creates has no id yet.
+ * `remote.viewIds` maps a view name to its PostHog id. `remote.pendingViews` names the views this push creates, which have no id yet.
  */
 export function planCatalog(catalog, remote) {
   const steps = []
+  const willExist = (name) =>
+    POSTHOG_TABLES.includes(name) ||
+    remote.viewIds.has(name) ||
+    remote.pendingViews.has(name)
 
   const linkByField = new Map(
     remote.joins.map((join) => [
@@ -103,7 +107,17 @@ export function planCatalog(catalog, remote) {
   for (const join of catalog.joins) {
     const label = `${join.source_table_name}.${join.field_name}`
     const current = linkByField.get(label)
-    if (!current) {
+    // PostHog rejects a join to a missing table, which would stop the push part way through.
+    const missing = [join.source_table_name, join.joining_table_name].filter(
+      (name) => !willExist(name),
+    )
+    if (missing.length > 0) {
+      steps.push({
+        kind: 'warn',
+        label,
+        message: `waits for ${missing.join(' and ')} to be pushed`,
+      })
+    } else if (!current) {
       steps.push({ kind: 'join', label, join })
     } else if (JOIN_KEYS.some((key) => current[key] !== join[key])) {
       steps.push({ kind: 'rejoin', label, join, id: current.id })

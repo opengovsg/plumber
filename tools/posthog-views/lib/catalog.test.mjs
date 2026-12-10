@@ -30,6 +30,7 @@ const catalog = (overrides) => ({
 
 const remote = (overrides) => ({
   viewIds: new Map([['plumber_dim_user', 'view-1']]),
+  pendingViews: new Set(),
   columnNotes: new Map([
     ['plumber_dim_user', new Map([['agency', 'Agency code.']])],
   ]),
@@ -108,6 +109,26 @@ describe('planCatalog', () => {
     assert.equal(step.id, 'join-1')
   })
 
+  it('defers a join whose view is not in PostHog and not created by this push', () => {
+    const toPipe = join({
+      joining_table_name: 'plumber_flow_stage',
+      field_name: 'plumber_pipe',
+    })
+    const [step] = planCatalog(catalog({ joins: [toPipe] }), remote())
+    assert.equal(step.kind, 'warn')
+    assert.match(step.message, /waits for plumber_flow_stage/)
+
+    assert.deepEqual(
+      kinds(
+        planCatalog(
+          catalog({ joins: [toPipe] }),
+          remote({ pendingViews: new Set(['plumber_flow_stage']) }),
+        ),
+      ),
+      ['join'],
+    )
+  })
+
   it('writes a column note that is missing or differs', () => {
     assert.deepEqual(
       kinds(planCatalog(catalog(), remote({ columnNotes: new Map() }))),
@@ -128,7 +149,11 @@ describe('planCatalog', () => {
   it('plans a note for a view the same push creates, without an id', () => {
     const [step] = planCatalog(
       catalog(),
-      remote({ viewIds: new Map(), columnNotes: new Map() }),
+      remote({
+        viewIds: new Map(),
+        pendingViews: new Set(['plumber_dim_user']),
+        columnNotes: new Map(),
+      }),
     )
     assert.equal(step.kind, 'annotate')
     assert.equal(step.viewId, undefined)

@@ -81,9 +81,9 @@
       "is_active": "True while the pipe is published."
     },
     "plumber_execution_daily": {
-      "day": "Singapore day of the event. For started, the day the run began. For the other events, the day of the run's last step.",
+      "day": "Singapore day of the event. For started, the day the run began. For succeeded and failed, the day of the run's last step. For retry_succeeded, the day the retry succeeded.",
       "start_day": "Singapore day the run began.",
-      "event": "started counts every run begun that day. succeeded, failed and retry_succeeded count real runs that finished that day.",
+      "event": "started counts every run begun that day. succeeded and failed count real runs that finished that day. retry_succeeded counts a run whose failed row was already final, then succeeded on retry. For outcomes by start_day, add retry_succeeded to succeeded and subtract it from failed, so a retried run counts once.",
       "owner_user_id": "Pipe owner when the run began, so a later transfer does not move old runs. An active user owns a pipe with a real started run in the period.",
       "test_run": "True for test runs from the editor. Usage metrics keep test_run false.",
       "duration_bucket": "Time from start to last step: <1m, 1m-1h, 1h-1d, 1d-7d, 7d-30d, 30d-90d or >90d. Null on started rows.",
