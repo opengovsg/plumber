@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useFormOptions } from './pickerData'
+import { useFormOptions } from '../pickerData'
 
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
