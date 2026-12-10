@@ -412,7 +412,7 @@ const AiBuilderContent = () => {
               <Tooltip
                 hasArrow
                 placement="bottom-end"
-                label="This chat is not saved. Leaving or refreshing the page clears it."
+                label="This chat is not saved to your account. Leaving the page or closing the tab clears it."
               >
                 <Badge
                   display={{ base: 'none', md: 'inline-flex' }}
