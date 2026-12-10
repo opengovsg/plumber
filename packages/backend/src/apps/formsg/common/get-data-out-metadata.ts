@@ -59,7 +59,6 @@ const buildQuestionMetadatum = (
     label: displayOrder ? `Question ${displayOrder}` : undefined,
     order: fieldData.order ? (fieldData.order as number) : undefined,
     isCollapsedByDefault: true,
-    isFixed: true,
   }
 
   if (fieldData.fieldType === 'section') {
