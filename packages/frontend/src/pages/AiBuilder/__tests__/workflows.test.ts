@@ -5,6 +5,7 @@ import {
   describeViewedWorkflow,
   getWorkflowKey,
   mergeWorkflows,
+  toProposals,
 } from '../workflows'
 
 const proposal = (name: string) => ({ name, trigger: {}, actions: [] })
@@ -47,6 +48,20 @@ describe('mergeWorkflows', () => {
     )
     expect(merged).toHaveLength(5)
   })
+
+  it('keeps the newest pipe and drops the oldest when the list is full', () => {
+    const merged = mergeWorkflows(
+      ['A', 'B', 'C', 'D', 'E'].map((name) => pipe(`p-${name}`, name)),
+      [pipe('p-F', 'F')],
+    )
+    expect(merged.map((w) => w.pipeId)).toEqual([
+      'p-B',
+      'p-C',
+      'p-D',
+      'p-E',
+      'p-F',
+    ])
+  })
 })
 
 const step = (id: string, status = 'completed') => ({
@@ -73,8 +88,8 @@ describe('buildStepIdMapping', () => {
     const a = { pipeId: 'p-1', name: 'A', steps: [step('s-1')] }
     const b = { pipeId: 'p-2', name: 'B', steps: [step('s-2')] }
     expect(buildStepIdMapping(b, [a, b])).toBe(
-      'Pipe p-1 ("A"):\n1. formsg/newSubmission (trigger) — id: s-1\n\n' +
-        'Pipe p-2 ("B"):\n1. formsg/newSubmission (trigger) — id: s-2',
+      'Pipe p-1:\n1. formsg/newSubmission (trigger) — id: s-1\n\n' +
+        'Pipe p-2:\n1. formsg/newSubmission (trigger) — id: s-2',
     )
   })
 })
@@ -86,9 +101,18 @@ describe('describeViewedWorkflow', () => {
     expect(describeViewedWorkflow(b, [a, b])).toEqual({
       position: 2,
       total: 2,
-      name: 'B',
       pipeId: 'p-2',
       unfinishedPositions: [1],
     })
+  })
+})
+
+describe('toProposals', () => {
+  it('gives proposals with the same name different keys', () => {
+    const [first, second] = toProposals(
+      [proposal('Same'), proposal('Same')],
+      'msg-1',
+    )
+    expect(getWorkflowKey(first)).not.toBe(getWorkflowKey(second))
   })
 })
