@@ -58,8 +58,10 @@ import { getAuthenticatedContext } from '../middleware/authentication'
 import { buildChatSystemMessages } from './build-chat-system-messages'
 import {
   createCacheBreakpointPreparer,
+  createCallUsageTracker,
   sortToolsByName,
   sumCacheWriteInputTokens,
+  summarizeCallUsage,
 } from './cache-breakpoints'
 import {
   measurePartBytes,
@@ -313,6 +315,8 @@ const handleChatStream = observe(
                       inputUsage: event.totalUsage.inputTokens,
                       cacheReadUsage: event.totalUsage.cachedInputTokens,
                       cacheWriteUsage: sumCacheWriteInputTokens(event.steps),
+                      finishReason: event.finishReason,
+                      ...summarizeCallUsage(event.steps),
                     })
 
                     updateActiveObservation({ output: event })
@@ -450,19 +454,25 @@ const handleChatStream = observe(
               }),
           )
 
+          const callUsage = createCallUsageTracker()
           // Merge text stream into the response with metadata
           writer.merge(
             result.toUIMessageStream({
               onError: getAiChatErrorMessage,
               // finishReason 'tool-calls' means stopWhen cut the model off
               // mid-task. The UI uses it to offer Continue.
-              messageMetadata: ({ part }) => ({
-                traceId,
-                model: model.modelId,
-                ...(part.type === 'finish' && {
-                  finishReason: part.finishReason,
-                }),
-              }),
+              messageMetadata: ({ part }) => {
+                callUsage.record(part)
+                return {
+                  traceId,
+                  model: model.modelId,
+                  // Per-call prompt size, not the turn total, is what chat compaction needs.
+                  ...(part.type === 'finish' && {
+                    finishReason: part.finishReason,
+                    ...callUsage.usage(),
+                  }),
+                }
+              },
             }),
           )
         },

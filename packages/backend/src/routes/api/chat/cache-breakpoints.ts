@@ -40,6 +40,67 @@ export function sumCacheWriteInputTokens(
   }, 0)
 }
 
+type CallUsageStep = {
+  usage: { inputTokens?: number; cachedInputTokens?: number }
+  providerMetadata?: { anthropic?: Record<string, unknown> }
+}
+
+/**
+ * Returns one model call's full prompt size, or undefined when the call reported no usage.
+ *
+ * On Bedrock Anthropic, inputTokens excludes cache reads and writes, and only provider metadata reports writes.
+ */
+export function callInputUsage(step: CallUsageStep): number | undefined {
+  const writes = step.providerMetadata?.anthropic?.cacheCreationInputTokens
+  if (
+    step.usage.inputTokens === undefined &&
+    step.usage.cachedInputTokens === undefined &&
+    typeof writes !== 'number'
+  ) {
+    return undefined
+  }
+  return (
+    (step.usage.inputTokens ?? 0) +
+    (step.usage.cachedInputTokens ?? 0) +
+    sumCacheWriteInputTokens([step])
+  )
+}
+
+/** Tracks the last and peak model call prompt size across one turn's finish-step parts. */
+export function createCallUsageTracker() {
+  let lastCallInputUsage: number | undefined
+  let peakCallInputUsage: number | undefined
+
+  return {
+    record(part: { type: string } & Partial<CallUsageStep>) {
+      if (part.type !== 'finish-step' || !part.usage) {
+        return
+      }
+      lastCallInputUsage = callInputUsage(part as CallUsageStep)
+      if (lastCallInputUsage !== undefined) {
+        peakCallInputUsage = Math.max(
+          peakCallInputUsage ?? 0,
+          lastCallInputUsage,
+        )
+      }
+    },
+    usage() {
+      return {
+        ...(lastCallInputUsage !== undefined && { lastCallInputUsage }),
+        ...(peakCallInputUsage !== undefined && { peakCallInputUsage }),
+      }
+    },
+  }
+}
+
+export function summarizeCallUsage(steps: CallUsageStep[]) {
+  const tracker = createCallUsageTracker()
+  for (const step of steps) {
+    tracker.record({ type: 'finish-step', ...step })
+  }
+  return tracker.usage()
+}
+
 function findPreviousUserMessageIndex(messages: ModelMessage[]): number {
   for (let index = messages.length - 2; index >= 0; index--) {
     if (messages[index].role === 'user') {
