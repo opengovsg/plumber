@@ -4,6 +4,7 @@ import { describe, it } from 'node:test'
 import { buildApi } from './posthog-api.mjs'
 
 const BASE = 'https://ph.test/api/environments/1/warehouse_saved_queries/'
+const PROJECT = 'https://ph.test/api/projects/1'
 
 // Answers each request from a table keyed by method and URL, and records what was sent.
 function fakePostHog(responses) {
@@ -96,6 +97,80 @@ describe('buildApi', () => {
         },
       },
     ])
+  })
+
+  it('leaves deleted joins out of the join list', async () => {
+    const link = (id, deleted) => ({
+      id,
+      source_table_name: 'events',
+      source_table_key: 'distinct_id',
+      joining_table_name: 'plumber_dim_user',
+      joining_table_key: 'user_id',
+      field_name: `f_${id}`,
+      deleted,
+    })
+    const { api } = fakePostHog({
+      [`GET ${PROJECT}/warehouse_view_link/`]: {
+        json: { results: [link('a', false), link('b', true)], next: null },
+      },
+    })
+
+    const links = await api.listViewLinks()
+
+    assert.deepEqual(
+      links.map((l) => l.id),
+      ['a'],
+    )
+  })
+
+  it('reads a view column notes by column name', async () => {
+    const { api } = fakePostHog({
+      [`GET ${PROJECT}/saved_query_column_annotations/?saved_query_id=v1`]: {
+        json: {
+          results: [{ column_name: 'agency', description: 'Agency code.' }],
+          next: null,
+        },
+      },
+    })
+
+    const notes = await api.readColumnNotes('v1')
+
+    assert.deepEqual([...notes], [['agency', 'Agency code.']])
+  })
+
+  it('writes a column note as one upsert', async () => {
+    const { api, calls } = fakePostHog({
+      [`POST ${PROJECT}/saved_query_column_annotations/`]: { json: {} },
+    })
+
+    await api.writeColumnNote('v1', 'agency', 'Agency code.')
+
+    assert.deepEqual(calls[0].body, {
+      saved_query: 'v1',
+      column_name: 'agency',
+      description: 'Agency code.',
+    })
+  })
+
+  it('reads event definitions by exact name, and sends no request for none', async () => {
+    const { api, calls } = fakePostHog({
+      [`GET ${PROJECT}/event_definitions/?names=flow_created%2Cflow_published`]:
+        {
+          json: {
+            results: [{ id: 'e1', name: 'flow_created', description: null }],
+            next: null,
+          },
+        },
+    })
+
+    const events = await api.readEventDefinitions([
+      'flow_created',
+      'flow_published',
+    ])
+    assert.deepEqual([...events.keys()], ['flow_created'])
+
+    await api.readEventDefinitions([])
+    assert.equal(calls.length, 1)
   })
 
   it('names the status and PostHog detail on failure, never the API key', async () => {
