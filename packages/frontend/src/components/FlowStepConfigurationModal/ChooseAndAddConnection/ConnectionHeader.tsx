@@ -115,11 +115,12 @@ function DotBlock({ columns }: { columns: DotColumn[] }) {
           as="g"
           key={column.cx}
           fill={column.fill}
+          // Plays once because WCAG 2.2.2 requires auto-playing motion to stop within five seconds.
           sx={
             prefersReducedMotion
-              ? undefined
+              ? { opacity: REST_OPACITY }
               : {
-                  animation: `${column.animationName} ${LOOP_DURATION_S}s linear infinite`,
+                  animation: `${column.animationName} ${LOOP_DURATION_S}s linear forwards`,
                 }
           }
         >
