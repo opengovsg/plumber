@@ -116,10 +116,26 @@ const updateStepPositions: NonNullable<
     // freshly-written marker.
     allSteps = await flow.$relatedQuery('steps', trx).orderBy('position', 'asc')
 
-    // Patch each step individually with its new position
+    // Patch each step that moved with its new position
     for (const stepPosition of stepPositions) {
+      const storedStep = allSteps.find((step) => step.id === stepPosition.id)
+      const storedApproval = storedStep?.config?.approval
+      const nextApproval = stepPosition.config
+        ? stepPosition.config.approval
+        : storedApproval
+      // The editor sends the whole reordered list. Patching a step that did
+      // not move would still bump its updated_at and misattribute it.
+      const moved =
+        storedStep?.position !== stepPosition.position ||
+        nextApproval?.branch !== storedApproval?.branch ||
+        nextApproval?.stepId !== storedApproval?.stepId
+      if (!moved) {
+        continue
+      }
+
       const patchData: PartialModelObject<Step> = {
         position: stepPosition.position,
+        updatedBy: context.currentUser.id,
       }
       if (stepPosition.config) {
         patchData.config = stepPosition.config.approval
