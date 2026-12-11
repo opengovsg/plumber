@@ -30,6 +30,7 @@ export const FlowStepConfigurationContext =
       selectedEvent: null,
       selectedConnectionId: '',
       isLoading: false,
+      isAddingConnection: false,
       expandedIntentKey: null,
       returnFocusAppKey: null,
       pickSource: null,
@@ -57,6 +58,8 @@ export type ModalState = {
   selectedEvent: ITrigger | IAction | null
   selectedConnectionId: string
   isLoading: boolean
+  // Kept here so the modal blocks outside clicks while authentication runs, before isLoading is set.
+  isAddingConnection: boolean
   // Kept here because the app list unmounts on the event screen, and Back should
   // restore the open intent and the focused app.
   expandedIntentKey: string | null
@@ -98,6 +101,7 @@ export const FlowStepConfigurationContextProvider = ({
     selectedEvent: event ?? null,
     selectedConnectionId: step?.connection?.id ?? '',
     isLoading: false,
+    isAddingConnection: false,
     expandedIntentKey: null,
     returnFocusAppKey: null,
     pickSource: null,

@@ -180,7 +180,13 @@ export default function ConfigureExcelConnection(
           />
         )}
       </ModalHeader>
-      <ModalCloseButton mt={2} size="xs" colorScheme="secondary" />
+      <ModalCloseButton
+        mt={2}
+        size="xs"
+        colorScheme="secondary"
+        // Matches the 20px chevron on the Back button.
+        sx={{ svg: { boxSize: '20px' } }}
+      />
 
       <ModalBody>
         {isConnectionValid ? (

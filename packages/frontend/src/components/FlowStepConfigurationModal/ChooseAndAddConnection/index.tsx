@@ -54,6 +54,7 @@ export default function ChooseAndAddConnection(
   const {
     data,
     loading: appConnectionsLoading,
+    error: appConnectionsError,
     refetch,
   } = useQuery(GET_APP_CONNECTIONS, {
     variables: {
@@ -206,6 +207,8 @@ export default function ChooseAndAddConnection(
     return (
       <ChooseConnection
         appConnectionsLoading={appConnectionsLoading}
+        hasAppConnectionsError={!!appConnectionsError}
+        onRetryAppConnections={refetch}
         connectionOptions={connectionOptions}
         handleConnectionChange={handleConnectionChange}
         onCreateOrUpdateStep={onCreateOrUpdateStep}

@@ -59,7 +59,9 @@ const SetConnectionButton = ({
     testResult,
   ])
 
-  const stepActionText = isNewStep ? 'Add step' : 'Save and continue'
+  const stepActionText = isNewStep
+    ? `Add ${selectedApp?.name} step`
+    : 'Save and continue'
 
   const buttonText = useMemo(() => {
     if (testResultLoading) {

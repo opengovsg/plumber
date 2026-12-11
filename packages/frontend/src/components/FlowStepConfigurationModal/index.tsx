@@ -50,6 +50,13 @@ function FlowStepConfigurationModalContent({
   return <InvalidModalScreen />
 }
 
+// Connection screens end in a full-width button, so the bottom padding matches its 24px side inset.
+const BOTTOM_PADDING: Record<string, number> = {
+  'choose-app': 4,
+  'choose-connection': 6,
+  'add-connection': 6,
+}
+
 function FlowStepConfigurationModalShell({
   onClose,
 }: {
@@ -64,7 +71,7 @@ function FlowStepConfigurationModalShell({
       overflow="hidden"
       borderRadius="lg"
       pt={8}
-      pb={modalState.currentScreen === 'choose-app' ? 4 : 8}
+      pb={BOTTOM_PADDING[modalState.currentScreen] ?? 8}
       position="relative"
     >
       <FlowStepConfigurationModalContent onClose={onClose} />
@@ -73,14 +80,18 @@ function FlowStepConfigurationModalShell({
   )
 }
 
-// Later screens hold unsaved input, so only the app list closes on an outside click.
-// A pending selection would add the step after the modal closed.
+// Event and configure screens hold unsaved input, so they ignore outside clicks.
+// While a submission is pending, every exit is blocked, or its callback would add the step after the modal closed.
 function FlowStepConfigurationModalFrame({
   onClose,
 }: {
   onClose: () => void
 }): JSX.Element {
   const { modalState } = useContext(FlowStepConfigurationContext)
+  const isConnectionScreen =
+    modalState.currentScreen === 'choose-connection' ||
+    modalState.currentScreen === 'add-connection'
+  const isBusy = modalState.isLoading || modalState.isAddingConnection
 
   return (
     <Modal
@@ -88,8 +99,10 @@ function FlowStepConfigurationModalFrame({
       isOpen={true}
       onClose={onClose}
       closeOnOverlayClick={
-        modalState.currentScreen === 'choose-app' && !modalState.isLoading
+        (modalState.currentScreen === 'choose-app' || isConnectionScreen) &&
+        !isBusy
       }
+      closeOnEsc={!isBusy}
       size="xl"
       scrollBehavior="inside"
       autoFocus={false}
