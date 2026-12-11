@@ -1,0 +1,127 @@
+{
+  "joins": [
+    {
+      "source_table_name": "events",
+      "source_table_key": "distinct_id",
+      "joining_table_name": "plumber_dim_user",
+      "joining_table_key": "user_id",
+      "field_name": "plumber_user"
+    },
+    {
+      "source_table_name": "events",
+      "source_table_key": "properties.flow_id",
+      "joining_table_name": "plumber_flow_stage",
+      "joining_table_key": "flow_id",
+      "field_name": "plumber_pipe"
+    },
+    {
+      "source_table_name": "events",
+      "source_table_key": "properties.step_id",
+      "joining_table_name": "plumber_flow_step_current",
+      "joining_table_key": "step_id",
+      "field_name": "plumber_step"
+    },
+    {
+      "source_table_name": "plumber_flow_stage",
+      "source_table_key": "owner_user_id",
+      "joining_table_name": "plumber_dim_user",
+      "joining_table_key": "user_id",
+      "field_name": "owner"
+    },
+    {
+      "source_table_name": "plumber_flow_step_current",
+      "source_table_key": "flow_id",
+      "joining_table_name": "plumber_flow_stage",
+      "joining_table_key": "flow_id",
+      "field_name": "pipe"
+    },
+    {
+      "source_table_name": "plumber_execution_daily",
+      "source_table_key": "owner_user_id",
+      "joining_table_name": "plumber_dim_user",
+      "joining_table_key": "user_id",
+      "field_name": "owner"
+    },
+    {
+      "source_table_name": "plumber_execution_daily",
+      "source_table_key": "flow_id",
+      "joining_table_name": "plumber_flow_stage",
+      "joining_table_key": "flow_id",
+      "field_name": "pipe"
+    },
+    {
+      "source_table_name": "plumber_execution_step_daily",
+      "source_table_key": "owner_user_id",
+      "joining_table_name": "plumber_dim_user",
+      "joining_table_key": "user_id",
+      "field_name": "owner"
+    },
+    {
+      "source_table_name": "plumber_execution_step_daily",
+      "source_table_key": "step_id",
+      "joining_table_name": "plumber_flow_step_current",
+      "joining_table_key": "step_id",
+      "field_name": "step"
+    }
+  ],
+  "columns": {
+    "plumber_dim_user": {
+      "user_id": "Plumber user id. Equals the PostHog distinct_id of the user's logged-in events.",
+      "agency": "Canonical agency code from the email domain. A subdomain without its own mapping takes its parent domain's agency. Null when no mapping matches.",
+      "agency_category": "ministry, statutory_board, organ_of_state, education, healthcare, ogp or vendor. ogp marks internal staff. unclassified when no mapping matches.",
+      "is_internal": "True for OGP staff. Filter it out of usage metrics.",
+      "is_verified": "True once the user logged in or created a pipe. An OTP request alone creates an unverified row.",
+      "deleted_at": "Set when the account was deleted. Keep deleted users in past activity counts."
+    },
+    "plumber_flow_stage": {
+      "owner_user_id": "Current owner. Differs from creator_user_id after an approved ownership transfer.",
+      "creator_user_id": "User who created the pipe, before any transfer.",
+      "creation_path": "duplicate, template, ai or manual. Null before 3 Nov 2026.",
+      "published_at": "Start of the current publish. Null while unpublished. Earlier publishes are in plumber_flow_published_spell.",
+      "is_active": "True while the pipe is published."
+    },
+    "plumber_execution_daily": {
+      "day": "Singapore day of the event. For started, the day the run began. For succeeded and failed, the day of the run's last step. For retry_succeeded, the day the retry succeeded.",
+      "start_day": "Singapore day the run began.",
+      "event": "started counts every run begun that day. succeeded and failed count real runs that finished that day. retry_succeeded counts a run whose failed row was already final, then succeeded on retry. For outcomes by start_day, add retry_succeeded to succeeded and subtract it from failed, so a retried run counts once.",
+      "owner_user_id": "Pipe owner when the run began, so a later transfer does not move old runs. An active user owns a pipe with a real started run in the period.",
+      "test_run": "True for test runs from the editor. Usage metrics keep test_run false.",
+      "duration_bucket": "Time from start to last step: <1m, 1m-1h, 1h-1d, 1d-7d, 7d-30d, 30d-90d or >90d. Null on started rows.",
+      "count": "Number of runs. Sum it, never count rows."
+    },
+    "plumber_execution_step_daily": {
+      "day": "Singapore day of the attempt.",
+      "owner_user_id": "Pipe owner when the run began.",
+      "status": "success or failure of the attempt.",
+      "error_kind": "config, third-party or internal for a classified failure. Null otherwise.",
+      "retried": "True when a later attempt retried this one.",
+      "count": "Number of attempts. Sum it, never count rows."
+    },
+    "plumber_pipeline_status": {
+      "data_through": "Latest Singapore day the table holds final data for.",
+      "history_from": "First day of the unbroken history that ends at data_through. Null when has_all_history is true.",
+      "has_all_history": "True once the history reaches the table's first possible day."
+    },
+    "plumber_user_funnel": {
+      "lifecycle_stage": "active, lapsed, published_never_ran, created_not_published or never_created. active means a real run in the current Singapore quarter.",
+      "first_owned_real_day": "First day a pipe the user owned had a real run.",
+      "last_real_day": "Latest day a pipe the user owned had a real run."
+    }
+  },
+  "events": {
+    "flow_publish_succeeded": "Server event: a pipe was published. Sent after the change commits, so it never fires for a failed publish. distinct_id is the acting user. Filter properties.environment = 'prod'. Starts on 17 Nov 2026.",
+    "flow_unpublish_succeeded": "Server event: a pipe was unpublished. properties.published_at holds when that publish began. Filter properties.environment = 'prod'. Starts on 17 Nov 2026.",
+    "flow_collaborator_added": "Server event: a pipe gained a collaborator. properties.source is app or transfer. Filter properties.environment = 'prod'.",
+    "flow_collaborator_role_changed": "Server event: a collaborator's role on a pipe changed. Filter properties.environment = 'prod'.",
+    "flow_collaborator_removed": "Server event: a collaborator left a pipe. properties.source left means they removed themself. Filter properties.environment = 'prod'.",
+    "flow_created": "Browser event: the user named and created a pipe. properties.flow_id is the new pipe.",
+    "flow_published": "Browser event: the user clicked Publish. The publish can still fail. Count flow_publish_succeeded for publishes.",
+    "flow_unpublished": "Browser event: the user clicked Unpublish. Count flow_unpublish_succeeded for unpublishes.",
+    "flow_step_created": "Browser event: the user chose an app and event for a step in the editor. properties.flow_id and properties.step_id are set from v1.119.0 (7 Dec 2026).",
+    "flow_step_duplicated": "Browser event: the user duplicated a step. properties.step_id is the step copied.",
+    "flow_step_deleted": "Browser event: the user deleted a step. properties.step_id is the deleted step.",
+    "execution_step_retry_started": "Browser event: the user retried a failed step from the executions page.",
+    "app_connection_connected": "Browser event: the user connected an app account. properties.app_key names the app.",
+    "ai_builder:editing_flow": "Browser event: the user opened a pipe the AI Builder created. Editor events on that pipe carry is_ai_builder_flow."
+  }
+}
