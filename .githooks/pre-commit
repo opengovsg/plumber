@@ -15,7 +15,6 @@ if [ ! -x "$bin/oxfmt" ] || [ ! -x "$bin/oxlint" ]; then
   exit 0
 fi
 
-# Per-path helper, run once per staged path through xargs. Sorts the path into whole or partial.
 if [ "$1" = "--classify" ]; then
   if git --literal-pathspecs diff --quiet -- "$2"; then
     printf '%s\0' "$2" >> "$HOOK_TMP/whole"
@@ -25,7 +24,6 @@ if [ "$1" = "--classify" ]; then
   exit 0
 fi
 
-# Per-path helper that copies a formatted snapshot file back and stages it.
 # "./" keeps leading-dash filenames from parsing as options.
 if [ "$1" = "--sync" ]; then
   [ -L "./$2" ] && exit 0
