@@ -24,7 +24,7 @@ const verifyConnection: NonNullable<
     .throwIfNotFound()
 
   let connection = await getConnection({
-    context,
+    user: context.currentUser,
     connectionId: input.id,
     flowId: input.flowId,
     includeOwnConnections: flow.role === 'owner',
