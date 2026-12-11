@@ -25,6 +25,7 @@ import { generateSchema } from '@/graphql/mutations/ai/schemas/schema-generator'
 import { getStepVersion } from '@/helpers/get-step-version'
 import { getAllLdFlags, getRestrictedAppKeys } from '@/helpers/launch-darkly'
 import logger from '@/helpers/logger'
+import { normalizeNullAttachments } from '@/helpers/normalize-null-attachments'
 import Flow from '@/models/flow'
 import type User from '@/models/user'
 import { lookupStepDefinition } from '@/services/step-definition'
@@ -197,7 +198,7 @@ async function getMrfWorkflowForTrigger(
 export async function createFlowWithStepsService({
   user,
   name,
-  steps: requestedSteps,
+  steps: rawSteps,
   traceId,
   formUrl,
 }: {
@@ -214,9 +215,26 @@ export async function createFlowWithStepsService({
     throw new Error('Pipe name needs to have at least 1 character.')
   }
 
-  if (requestedSteps.length === 0) {
+  if (rawSteps.length === 0) {
     throw new Error('At least one step is required.')
   }
+
+  const requestedSteps = rawSteps.map((step) => {
+    if (!step.key || !step.parameters) {
+      return step
+    }
+    const lookup = lookupStepDefinition(step.appKey, step.key, step.type)
+    if (lookup.kind === 'unknown') {
+      return step
+    }
+    return {
+      ...step,
+      parameters: normalizeNullAttachments(
+        lookup.definition.arguments,
+        step.parameters as IJSONObject,
+      ),
+    }
+  })
 
   // Keyless placeholders skip schema validation, so hidden actions need a separate guard.
   for (const step of requestedSteps) {

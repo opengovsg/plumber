@@ -77,6 +77,12 @@ vi.mock('@/apps', () => ({
               source: { type: 'query' },
             },
             {
+              key: 'files',
+              label: 'Files',
+              type: 'attachment',
+              description: 'Files to send.',
+            },
+            {
               key: 'message',
               label: 'Message',
               type: 'string',
@@ -281,6 +287,14 @@ describe('listAppsService', () => {
     // its sibling action (sendMessage) still requires a connection.
     expect(slack?.triggers[0].requiresConnection).toBe(false)
     expect(slack?.actions[0].requiresConnection).toBe(true)
+  })
+
+  it('tells the model that an attachment field holds a list', async () => {
+    const apps = await listAppsService(user)
+    const slack = apps.find((a) => a.key === 'slack')
+    const filesField = slack?.actions[0].fields.find((f) => f.key === 'files')
+    expect(filesField?.description).toMatch(/^Files to send\.\n/)
+    expect(filesField?.description).toContain('Use [] for no attachments.')
   })
 
   it('serializes static dropdown options', async () => {

@@ -317,7 +317,6 @@ describe('postman transactional email attachments limit', () => {
 
   it.each([
     { attachments: undefined },
-    { attachments: null },
     { attachments: [] },
     {
       attachments: Array(MAX_EMAIL_ATTACHMENT_COUNT).fill(
@@ -331,6 +330,7 @@ describe('postman transactional email attachments limit', () => {
   })
 
   it.each([
+    { attachments: null },
     { attachments: Array(MAX_EMAIL_ATTACHMENT_COUNT + 1).fill(s3Id) },
     { attachments: Array(100_000).fill(s3Id) },
     { attachments: 's3:my-bucket:abcd/file.pdf' },

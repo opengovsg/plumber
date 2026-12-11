@@ -615,6 +615,32 @@ describe('createFlowWithStepsService', () => {
     expect(await Flow.query().where('user_id', user.id)).toEqual([])
   })
 
+  it('saves a null attachment field as an empty list', async () => {
+    const user = await User.query().insertAndFetch({
+      id: randomUUID(),
+      email: `create-pipe-null-attachments-${randomUUID()}@example.com`,
+    })
+
+    const flow = await createFlowWithStepsService({
+      user,
+      name: 'Null attachments',
+      steps: [
+        formsgTrigger,
+        {
+          appKey: 'postman',
+          key: 'sendTransactionalEmail',
+          type: 'action',
+          position: 2,
+          parameters: { attachments: null },
+        },
+      ],
+      traceId: 'trace-null-attachments',
+    })
+
+    const action = flow.steps.find((s) => s.type === 'action')
+    expect(action?.parameters).toMatchObject({ attachments: [] })
+  })
+
   it('rejects action parameters that the action validator rejects', async () => {
     const user = await User.query().insertAndFetch({
       id: randomUUID(),

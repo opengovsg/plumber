@@ -7,10 +7,12 @@ import {
   addFlowTableConnection,
 } from '@/helpers/add-flow-connection'
 import logger from '@/helpers/logger'
+import { normalizeNullAttachments } from '@/helpers/normalize-null-attachments'
 import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
 import App from '@/models/app'
 import Step from '@/models/step'
 import { getConnection } from '@/services/connection'
+import { lookupStepDefinition } from '@/services/step-definition'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
@@ -90,6 +92,12 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
       }
     }
 
+    const lookup = lookupStepDefinition(appKey, key, step.type)
+    const parameters = normalizeNullAttachments(
+      lookup.kind === 'unknown' ? undefined : lookup.definition.arguments,
+      inputParameters,
+    )
+
     // NOTE: we use this function to first validate the step parameters
     // to avoid misuse and saving invalid step parameters
     if (step.type === 'action') {
@@ -97,7 +105,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
       if (action?.hiddenFromUser) {
         throw new BadUserInputError('Action can only be updated by system')
       }
-      action?.validateStepParameters?.(inputParameters)
+      action?.validateStepParameters?.(parameters)
     }
 
     const shouldInvalidate =
@@ -117,15 +125,15 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
       flowId,
     })
 
-    let parameters = inputParameters
+    let transformedParameters = parameters
     let version = step.version
 
     // transform the parameters if the step has a stepTransformer
     const transformer = apps[appKey]?.stepTransformer
     if (transformer) {
-      parameters = transformer.transformStepParameters(
+      transformedParameters = transformer.transformStepParameters(
         key,
-        inputParameters,
+        parameters,
         version,
       )
       version = transformer.getLatestStepVersion(key)
@@ -137,7 +145,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
         flowId,
         appKey,
         connectionId: inputConnection.id,
-        parameters,
+        parameters: transformedParameters,
         trx,
       }))
     ) {
@@ -149,7 +157,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
         key,
         appKey,
         connectionId: inputConnection.id,
-        parameters,
+        parameters: transformedParameters,
         version,
         status: shouldInvalidate ? 'incomplete' : step.status,
         updatedBy: context.currentUser.id,

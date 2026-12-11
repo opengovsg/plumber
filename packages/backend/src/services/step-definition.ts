@@ -1,6 +1,7 @@
-import type { IRawAction, IRawTrigger } from '@plumber/types'
+import type { IJSONObject, IRawAction, IRawTrigger } from '@plumber/types'
 
 import apps from '@/apps'
+import { normalizeNullAttachments } from '@/helpers/normalize-null-attachments'
 
 type Visibility = 'permitted' | 'hidden'
 
@@ -38,4 +39,30 @@ export function lookupStepDefinition(
   return definition
     ? { kind: visibility(definition), type, definition }
     : { kind: 'unknown' }
+}
+
+/**
+ * Normalises and validates a new step's parameters before they are saved.
+ *
+ * Every save path calls the action's validator, so no path stores parameters
+ * the others reject.
+ */
+export function prepareStepParametersForSave(
+  appKey: string,
+  key: string,
+  type: 'trigger' | 'action',
+  parameters: IJSONObject,
+): IJSONObject {
+  const lookup = lookupStepDefinition(appKey, key, type)
+  if (lookup.kind === 'unknown') {
+    return parameters
+  }
+  const normalized = normalizeNullAttachments(
+    lookup.definition.arguments,
+    parameters,
+  )
+  if (lookup.type === 'action') {
+    lookup.definition.validateStepParameters?.(normalized)
+  }
+  return normalized
 }

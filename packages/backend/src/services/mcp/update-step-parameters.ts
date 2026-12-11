@@ -9,6 +9,7 @@ import { UserFacingError } from '@/errors/user-facing-error'
 import { addFlowConnection } from '@/helpers/add-flow-connection'
 import { assertStepTileAccess } from '@/helpers/assert-step-tile-access'
 import globalVariable from '@/helpers/global-variable'
+import { normalizeNullAttachments } from '@/helpers/normalize-null-attachments'
 import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
@@ -147,10 +148,11 @@ export async function updateStepParametersService({
     }
 
     // Merge so repeated tool calls (one param at a time) accumulate rather than overwrite.
-    const mergedParameters = {
+    // Normalised after the merge, so a null already stored on the step is fixed too.
+    const mergedParameters = normalizeNullAttachments(definition.arguments, {
       ...(step.parameters ?? {}),
       ...patchedParameters,
-    } as IJSONObject
+    } as IJSONObject)
 
     if (step.type === 'action') {
       const action = definition as IRawAction

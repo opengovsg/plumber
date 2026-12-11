@@ -165,7 +165,7 @@ function getSendEmailParams(
     replyTo,
     attachments: savedAttachments,
   } = $.step.parameters
-  // The editor saves [], but the API and MCP tools can save null.
+  // Steps saved before null was normalized to [] on save can still hold null.
   const attachments = savedAttachments ?? []
 
   // Production runs must always use the configured recipients. `useConfiguredEmails`
