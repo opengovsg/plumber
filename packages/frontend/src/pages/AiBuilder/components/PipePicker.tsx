@@ -4,7 +4,6 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { usePipeSearch } from './pickerData'
 import { type PickerProps, PickerPanel, Row } from './PickerPanel'
 
-/** Opens a searchable list of the user's pipes from whatever `renderAnchor` draws. */
 export default function PipePicker({
   placement,
   offset,

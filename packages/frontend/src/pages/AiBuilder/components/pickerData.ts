@@ -1,40 +1,12 @@
-import { gql, useQuery } from '@apollo/client'
+import { useQuery } from '@apollo/client'
 import { useEffect, useState } from 'react'
+import { z } from 'zod'
 
-// Only drafts the user can edit, because the chat refuses published and view-only pipes.
-export const GET_START_PIPES = gql`
-  query GetStartPipes {
-    getFlows(limit: 10, offset: 0, active: false, editableOnly: true) {
-      edges {
-        node {
-          id
-          name
-          active
-        }
-      }
-    }
-  }
-`
-
-export const SEARCH_PIPES_QUERY = gql`
-  query SearchStartPipes($name: String) {
-    getFlows(
-      limit: 30
-      offset: 0
-      name: $name
-      active: false
-      editableOnly: true
-    ) {
-      edges {
-        node {
-          id
-          name
-          active
-        }
-      }
-    }
-  }
-`
+import type { GetStartPipesQuery } from '@/graphql/__generated__/graphql'
+import {
+  GET_START_PIPES,
+  SEARCH_START_PIPES,
+} from '@/graphql/queries/ai-builder/get-start-pipes'
 
 export function useDebounced<T>(value: T, delayMs = 250): T {
   const [debounced, setDebounced] = useState(value)
@@ -45,21 +17,31 @@ export function useDebounced<T>(value: T, delayMs = 250): T {
   return debounced
 }
 
-export interface PipeNode {
-  id: string
-  name: string
-  active: boolean
+export type PipeNode = { id: string; name: string; active: boolean }
+
+function toPipeNodes(data: GetStartPipesQuery | undefined): PipeNode[] {
+  return (data?.getFlows?.edges ?? []).flatMap((edge) => {
+    const node = edge?.node
+    if (!node?.id || node.name == null) {
+      return []
+    }
+    return [{ id: node.id, name: node.name, active: node.active === true }]
+  })
 }
 
-export interface FormOption {
-  name: string
-  value: string
-}
+const formOptionsResponseSchema = z.object({
+  data: z.array(z.object({ name: z.string(), value: z.string() })),
+})
 
-/** Loads the user's forms the first time `isActive` becomes true. */
+export type FormOption = z.infer<
+  typeof formOptionsResponseSchema
+>['data'][number]
+
+/** Loads the user's forms when `isActive` becomes true, until one load succeeds. */
 export function useFormOptions(isActive: boolean) {
   const [forms, setForms] = useState<FormOption[]>([])
   const [isLoaded, setIsLoaded] = useState(false)
+  const [isError, setIsError] = useState(false)
 
   useEffect(() => {
     if (!isActive || isLoaded) {
@@ -70,38 +52,74 @@ export function useFormOptions(isActive: boolean) {
       credentials: 'include',
       signal: controller.signal,
     })
-      .then((res) => (res.ok ? res.json() : { data: [] }))
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`Fetch failed: ${res.status}`)
+        }
+        return formOptionsResponseSchema.parse(await res.json())
+      })
       .then((json) => {
         if (controller.signal.aborted) {
           return
         }
-        setForms(json.data ?? [])
+        setForms(json.data)
+        setIsError(false)
         setIsLoaded(true)
       })
       .catch(() => {
-        // A picker closed mid-request loads again when it reopens.
         if (controller.signal.aborted) {
           return
         }
-        // An empty list still offers "Add a new form".
-        setIsLoaded(true)
+        // Leaves isLoaded false, so the next open tries again.
+        setIsError(true)
       })
     return () => controller.abort()
   }, [isActive, isLoaded])
 
-  return { forms, isLoaded }
+  return { forms, isLoaded, isError }
+}
+
+export function formListEmptyText({
+  isLoaded,
+  isError,
+}: {
+  isLoaded: boolean
+  isError: boolean
+}): string {
+  if (isLoaded) {
+    return 'No forms match your search.'
+  }
+  return isError
+    ? 'Could not load your forms. Close and reopen to try again.'
+    : 'Loading…'
+}
+
+/**
+ * Reports whether the user has draft pipes to continue.
+ *
+ * A failed check counts as having pipes, so a transient error does not hide pipe search.
+ */
+export function useStartPipes(isEnabled: boolean) {
+  const { data, error } = useQuery(GET_START_PIPES, {
+    skip: !isEnabled,
+    fetchPolicy: 'cache-and-network',
+  })
+  const pipes = toPipeNodes(data)
+  const isUnknown = data === undefined && error !== undefined
+  return {
+    pipes,
+    hasPipes: pipes.length > 0 || isUnknown,
+    isPipeCheckDone: !isEnabled || data !== undefined || error !== undefined,
+  }
 }
 
 /** Searches the user's pipes while `isActive` is true. */
 export function usePipeSearch(isActive: boolean, query: string) {
   const debouncedQuery = useDebounced(query.trim())
-  const { data, loading } = useQuery<{
-    getFlows: { edges: Array<{ node: PipeNode }> }
-  }>(SEARCH_PIPES_QUERY, {
+  const { data, loading } = useQuery(SEARCH_START_PIPES, {
     skip: !isActive,
     variables: { name: debouncedQuery || undefined },
     fetchPolicy: 'cache-and-network',
   })
-  const pipes = (data?.getFlows?.edges ?? []).map((edge) => edge.node)
-  return { pipes, loading }
+  return { pipes: toPipeNodes(data), loading }
 }

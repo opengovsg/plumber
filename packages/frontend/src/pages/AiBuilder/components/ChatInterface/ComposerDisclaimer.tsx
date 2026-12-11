@@ -2,7 +2,6 @@ import { chakra, Text } from '@chakra-ui/react'
 
 import { buildSupportFormUrl } from '@/pages/AiBuilder/helpers'
 
-/** One short line under the composer, on the start page and in chat. */
 export default function ComposerDisclaimer({ chatId }: { chatId?: string }) {
   return (
     <Text
