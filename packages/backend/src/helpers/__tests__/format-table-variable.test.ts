@@ -1,6 +1,15 @@
+import type { TableRenderer } from '@plumber/shared'
 import { describe, expect, it } from 'vitest'
 
-import { formatTable } from '../format-table-variable'
+import { createTableRenderer } from '../format-table-variable'
+
+const render = (
+  tableData: unknown,
+  {
+    selectedColumnIds,
+    renderer = createTableRenderer(),
+  }: { selectedColumnIds: string[]; renderer?: TableRenderer },
+) => renderer.render(tableData, selectedColumnIds)
 
 const COLS = [
   { id: 'col1', name: 'Name' },
@@ -17,9 +26,7 @@ describe('formatTable', () => {
     it.each([null, undefined, 'string', 42, []])(
       'returns invalid_structure for %s',
       (input) => {
-        expect(
-          formatTable(input, { selectedColumnIds: ['col1'] }),
-        ).toMatchObject({
+        expect(render(input, { selectedColumnIds: ['col1'] })).toMatchObject({
           success: false,
           error: 'invalid_structure',
         })
@@ -28,7 +35,7 @@ describe('formatTable', () => {
 
     it('returns invalid_structure when rows is missing', () => {
       expect(
-        formatTable({ columns: COLS }, { selectedColumnIds: ['col1'] }),
+        render({ columns: COLS }, { selectedColumnIds: ['col1'] }),
       ).toMatchObject({
         success: false,
         error: 'invalid_structure',
@@ -37,7 +44,7 @@ describe('formatTable', () => {
 
     it('returns invalid_structure when columns is missing', () => {
       expect(
-        formatTable({ rows: ROWS }, { selectedColumnIds: ['col1'] }),
+        render({ rows: ROWS }, { selectedColumnIds: ['col1'] }),
       ).toMatchObject({
         success: false,
         error: 'invalid_structure',
@@ -46,7 +53,7 @@ describe('formatTable', () => {
 
     it('returns invalid_structure when a column is missing id', () => {
       expect(
-        formatTable(
+        render(
           { rows: [], columns: [{ name: 'No ID' }] },
           { selectedColumnIds: ['col1'] },
         ),
@@ -55,7 +62,7 @@ describe('formatTable', () => {
 
     it('returns invalid_structure when a column is missing name', () => {
       expect(
-        formatTable(
+        render(
           { rows: [], columns: [{ id: 'col1' }] },
           { selectedColumnIds: ['col1'] },
         ),
@@ -64,10 +71,7 @@ describe('formatTable', () => {
 
     it('returns invalid_structure when a column is null', () => {
       expect(
-        formatTable(
-          { rows: [], columns: [null] },
-          { selectedColumnIds: ['col1'] },
-        ),
+        render({ rows: [], columns: [null] }, { selectedColumnIds: ['col1'] }),
       ).toMatchObject({
         success: false,
         error: 'invalid_structure',
@@ -78,38 +82,42 @@ describe('formatTable', () => {
   describe('column selection', () => {
     it('returns no_columns when selectedColumnIds is an empty array', () => {
       expect(
-        formatTable({ rows: [], columns: COLS }, { selectedColumnIds: [] }),
+        render({ rows: [], columns: COLS }, { selectedColumnIds: [] }),
       ).toMatchObject({ success: false, error: 'no_columns' })
     })
 
     it('renders only selected columns', () => {
-      const result = formatTable(
+      const result = render(
         { rows: ROWS, columns: COLS },
         { selectedColumnIds: ['col1'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output).toContain('Name')
-        expect(result.output).not.toContain('Email')
+        expect(result.html).toContain('Name')
+        expect(result.html).not.toContain('Email')
       }
     })
 
     it('renders selected columns in the specified order', () => {
-      const result = formatTable(
+      const result = render(
         { rows: ROWS, columns: COLS },
         { selectedColumnIds: ['col2', 'col1'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output.indexOf('Email')).toBeLessThan(
-          result.output.indexOf('Name'),
+        expect(result.html.indexOf('Email')).toBeLessThan(
+          result.html.indexOf('Name'),
         )
       }
     })
 
     it('returns invalid_columns when a selected column does not exist', () => {
       expect(
-        formatTable(
+        render(
           { rows: ROWS, columns: COLS },
           { selectedColumnIds: ['col1', 'nonexistent'] },
         ),
@@ -122,7 +130,7 @@ describe('formatTable', () => {
 
     it('collects all invalid column ids in the error', () => {
       expect(
-        formatTable(
+        render(
           { rows: ROWS, columns: COLS },
           { selectedColumnIds: ['bad1', 'bad2'] },
         ),
@@ -137,83 +145,95 @@ describe('formatTable', () => {
   describe('no_columns', () => {
     it('returns no_columns when columns array is empty', () => {
       expect(
-        formatTable({ rows: [], columns: [] }, { selectedColumnIds: [] }),
+        render({ rows: [], columns: [] }, { selectedColumnIds: [] }),
       ).toMatchObject({ success: false, error: 'no_columns' })
     })
   })
 
   describe('HTML output structure', () => {
     it('wraps output in a border-collapsed table with tbody', () => {
-      const result = formatTable(
+      const result = render(
         { rows: [], columns: COLS },
         { selectedColumnIds: ['col1', 'col2'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output).toMatch(
+        expect(result.html).toMatch(
           /^<table style="border-collapse: collapse;"><tbody>/,
         )
-        expect(result.output).toMatch(/<\/tbody><\/table>$/)
+        expect(result.html).toMatch(/<\/tbody><\/table>$/)
       }
     })
 
     it('renders column names in the header row with header styling', () => {
-      const result = formatTable(
+      const result = render(
         { rows: [], columns: COLS },
         { selectedColumnIds: ['col1', 'col2'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output).toContain(
+        expect(result.html).toContain(
           'background-color: #F3F4F6; font-weight: 600;',
         )
-        expect(result.output).toContain('<p style="margin: 0;">Name</p>')
-        expect(result.output).toContain('<p style="margin: 0;">Email</p>')
+        expect(result.html).toContain('<p style="margin: 0;">Name</p>')
+        expect(result.html).toContain('<p style="margin: 0;">Email</p>')
       }
     })
 
     it('produces only a header row when rows array is empty', () => {
-      const result = formatTable(
+      const result = render(
         { rows: [], columns: COLS },
         { selectedColumnIds: ['col1', 'col2'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output.match(/<tr>/g)).toHaveLength(1)
+        expect(result.html.match(/<tr>/g)).toHaveLength(1)
       }
     })
 
     it('renders first data row with white background', () => {
-      const result = formatTable(
+      const result = render(
         { rows: [ROWS[0]], columns: COLS },
         { selectedColumnIds: ['col1', 'col2'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output).toContain('background-color: #FFFFFF;')
+        expect(result.html).toContain('background-color: #FFFFFF;')
       }
     })
 
     it('renders second data row with gray background', () => {
-      const result = formatTable(
+      const result = render(
         { rows: ROWS, columns: COLS },
         { selectedColumnIds: ['col1', 'col2'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output).toContain('background-color: #F9FAFB;')
+        expect(result.html).toContain('background-color: #F9FAFB;')
       }
     })
 
     it('renders cell values in the correct column order', () => {
-      const result = formatTable(
+      const result = render(
         { rows: [ROWS[0]], columns: COLS },
         { selectedColumnIds: ['col1', 'col2'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output.indexOf('Alice')).toBeLessThan(
-          result.output.indexOf('alice@example.com'),
+        expect(result.html.indexOf('Alice')).toBeLessThan(
+          result.html.indexOf('alice@example.com'),
         )
       }
     })
@@ -222,29 +242,34 @@ describe('formatTable', () => {
   describe('HTML escaping', () => {
     it('escapes HTML special characters in column names', () => {
       const cols = [{ id: 'c1', name: '<script>alert(1)</script>' }]
-      const result = formatTable(
+
+      const result = render(
         { rows: [], columns: cols },
         { selectedColumnIds: ['c1'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output).not.toContain('<script>')
-        expect(result.output).toContain('&lt;script&gt;')
+        expect(result.html).not.toContain('<script>')
+        expect(result.html).toContain('&lt;script&gt;')
       }
     })
 
     it('escapes HTML special characters in cell values', () => {
-      const result = formatTable(
+      const result = render(
         {
           rows: [{ data: { col1: '<b>bold</b> & "quoted" & \'single\'' } }],
           columns: [{ id: 'col1', name: 'Content' }],
         },
         { selectedColumnIds: ['col1'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output).not.toContain('<b>')
-        expect(result.output).toContain(
+        expect(result.html).not.toContain('<b>')
+        expect(result.html).toContain(
           '&lt;b&gt;bold&lt;/b&gt; &amp; &quot;quoted&quot; &amp; &#039;single&#039;',
         )
       }
@@ -253,77 +278,144 @@ describe('formatTable', () => {
 
   describe('cell value serialization', () => {
     it('renders null cell values as empty strings', () => {
-      const result = formatTable(
+      const result = render(
         {
           rows: [{ data: { col1: null } }],
           columns: [{ id: 'col1', name: 'Name' }],
         },
         { selectedColumnIds: ['col1'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output).toContain('<p style="margin: 0;"></p>')
+        expect(result.html).toContain('<p style="margin: 0;"></p>')
       }
     })
 
     it('renders undefined cell values as empty strings', () => {
-      const result = formatTable(
+      const result = render(
         {
           rows: [{ data: {} }],
           columns: [{ id: 'col1', name: 'Name' }],
         },
         { selectedColumnIds: ['col1'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output).toContain('<p style="margin: 0;"></p>')
+        expect(result.html).toContain('<p style="margin: 0;"></p>')
       }
     })
 
     it('serializes object cell values as JSON (HTML-escaped)', () => {
-      const result = formatTable(
+      const result = render(
         {
           rows: [{ data: { col1: { nested: 'value' } } }],
           columns: [{ id: 'col1', name: 'Data' }],
         },
         { selectedColumnIds: ['col1'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output).toContain(
-          '{&quot;nested&quot;:&quot;value&quot;}',
-        )
+        expect(result.html).toContain('{&quot;nested&quot;:&quot;value&quot;}')
       }
     })
 
     it('renders boolean cell values as strings', () => {
-      const result = formatTable(
+      const result = render(
         {
           rows: [{ data: { col1: true, col2: false } }],
           columns: COLS,
         },
         { selectedColumnIds: ['col1', 'col2'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output).toContain('<p style="margin: 0;">true</p>')
-        expect(result.output).toContain('<p style="margin: 0;">false</p>')
+        expect(result.html).toContain('<p style="margin: 0;">true</p>')
+        expect(result.html).toContain('<p style="margin: 0;">false</p>')
       }
     })
 
     it('renders numeric cell values as strings', () => {
-      const result = formatTable(
+      const result = render(
         {
           rows: [{ data: { col1: 42, col2: 3.14 } }],
           columns: COLS,
         },
         { selectedColumnIds: ['col1', 'col2'] },
       )
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.output).toContain('<p style="margin: 0;">42</p>')
-        expect(result.output).toContain('<p style="margin: 0;">3.14</p>')
+        expect(result.html).toContain('<p style="margin: 0;">42</p>')
+        expect(result.html).toContain('<p style="margin: 0;">3.14</p>')
       }
     })
+  })
+
+  it('renders a duplicated column id once', () => {
+    const result = render(
+      { rows: ROWS, columns: COLS },
+      { selectedColumnIds: ['col1', 'col1', 'col1'] },
+    )
+
+    expect(result.success).toBe(true)
+
+    if (result.success) {
+      expect(result.html.match(/Alice/g)).toHaveLength(1)
+    }
+  })
+
+  it('counts each newline as the <br> Postman sends', () => {
+    const table = {
+      rows: [{ data: { col1: 'line 1\nline 2' } }],
+      columns: COLS,
+    }
+
+    const options = { selectedColumnIds: ['col1'] }
+    const rendered = render(table, options)
+    expect(rendered.success).toBe(true)
+    const rawBytes = rendered.success ? Buffer.byteLength(rendered.html) : 0
+    const renderer = createTableRenderer({ maxBytes: rawBytes + 2 })
+    expect(render(table, { ...options, renderer })).toMatchObject({
+      success: false,
+      error: 'limit_exceeded',
+    })
+  })
+
+  it.each([
+    ['rows', { rows: new Array(2), columns: COLS }],
+    [
+      'columns',
+      { rows: ROWS, columns: Object.assign(new Array(2), { 0: COLS[0] }) },
+    ],
+  ])('returns invalid_structure for sparse %s', (_name, table) => {
+    expect(render(table, { selectedColumnIds: ['col1'] })).toMatchObject({
+      success: false,
+      error: 'invalid_structure',
+    })
+  })
+
+  it('has no budget left after a table exactly fills it', () => {
+    const table = { rows: ROWS, columns: COLS }
+    const rendered = render(table, { selectedColumnIds: ['col1'] })
+    const html = rendered.success ? rendered.html : ''
+
+    const renderer = createTableRenderer({
+      maxBytes: Buffer.byteLength(html),
+    })
+
+    expect(
+      render(table, { selectedColumnIds: ['col1'], renderer }).success,
+    ).toBe(true)
+    expect(renderer.hasBudget).toBe(false)
+    expect(renderer.isLimitExceeded).toBe(false)
   })
 })

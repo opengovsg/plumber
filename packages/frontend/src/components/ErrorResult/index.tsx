@@ -1,12 +1,11 @@
-import { IJSONObject, IStepError } from '@plumber/types'
+import type { IJSONObject, IStepError } from '@plumber/types'
 
 import GenericErrorResult from './GenericErrorResult'
 import SpecificErrorResult from './SpecificErrorResult'
 
-const isStepError = (value: IStepError | IJSONObject): value is IStepError => {
+const isStepError = (value: IStepError | IJSONObject): value is IStepError =>
   // Narrowing type for IStepError using type predicate
-  return value && typeof value === 'object' && !!value.name && !!value.solution
-}
+  value && typeof value === 'object' && !!value.name && !!value.solution
 
 interface ErrorResultProps {
   errorDetails: IStepError | IJSONObject
@@ -16,6 +15,7 @@ interface ErrorResultProps {
 
 export default function ErrorResult(props: ErrorResultProps) {
   const { errorDetails, isTestRun, executionStepId } = props
+
   return isStepError(errorDetails) ? (
     <SpecificErrorResult
       executionStepId={executionStepId}

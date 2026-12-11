@@ -18,6 +18,7 @@ const MOCK_RESPONSE = {
 }
 
 const MOCK_TEMPLATE_NAME = 'Basic template'
+
 const MOCK_TEMPLATE_DATA = {
   templateId: 456,
   name: MOCK_TEMPLATE_NAME,
@@ -83,7 +84,7 @@ describe('create letter from template', () => {
     $.auth.data.apiKey = 'test_v1_123456'
     await createLetterAction.run!($)
 
-    expect(mockAdapter.history.post[0].data).toEqual(
+    expect(mockAdapter.history.post[0].data).toStrictEqual(
       JSON.stringify({ templateId: 123, letterParams: {} }),
     )
   })
@@ -97,7 +98,7 @@ describe('create letter from template', () => {
     $.auth.data.apiKey = 'test_v1_123456'
     await createLetterAction.run!($)
 
-    expect(mockAdapter.history.post[0].data).toEqual(
+    expect(mockAdapter.history.post[0].data).toStrictEqual(
       JSON.stringify({
         templateId: 123,
         letterParams: { name: 'curry', message: 'what is life?' },
@@ -182,6 +183,7 @@ describe('create letter from template', () => {
       kind: 'internal',
       delayInMs: 'default',
     })
+
     mocks.downloadAndStoreAttachmentInS3.mockRejectedValueOnce(retriableError)
 
     $.auth.data.apiKey = 'test_v1_123456'

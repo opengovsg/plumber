@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { withLock } from '../distributed-lock'
-import logger from '../logger'
-import { makeRedisAppDataKey, redisAppDataClient } from '../redis-app-data'
+import { withLock } from '../distributed-lock.js'
+import logger from '../logger.js'
+import { makeRedisAppDataKey, redisAppDataClient } from '../redis-app-data.js'
 
 //
 // Exercises `withLock` against the REAL app-data Redis (testcontainers). Covers
@@ -13,18 +13,20 @@ import { makeRedisAppDataKey, redisAppDataClient } from '../redis-app-data'
 // @sesamecare-oss/redlock's responsibility and are not re-tested here.
 //
 
-function deferred(): { promise: Promise<void>; resolve: () => void } {
+const deferred = (): { promise: Promise<void>; resolve: () => void } => {
   let resolve!: () => void
+
   const promise = new Promise<void>((res) => {
     resolve = res
   })
+
   return { promise, resolve }
 }
 
 describe('withLock (integration)', () => {
   it("returns fn's result when the release fails after fn settled (not routed to onContention)", async () => {
     const key = 'wl:release-fail'
-    const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => logger)
+    const errorSpy = vi.spyOn(logger, 'error')
 
     const result = await withLock(
       key,
@@ -34,6 +36,7 @@ describe('withLock (integration)', () => {
         await redisAppDataClient.del(
           makeRedisAppDataKey('distributed-lock', `${key}:lock`),
         )
+
         return 'committed'
       },
       {
@@ -65,6 +68,7 @@ describe('withLock (integration)', () => {
       async () => {
         holderAcquired.resolve()
         await releaseHolder.promise
+
         return 'holder-done'
       },
       { onContention: () => 'holder-contended' },
@@ -73,10 +77,12 @@ describe('withLock (integration)', () => {
     await holderAcquired.promise
 
     let contenderFnRan = false
+
     const contender = await withLock(
       key,
       async () => {
         contenderFnRan = true
+
         return 'contender-ran'
       },
       { onContention: () => 'contended' },
@@ -88,12 +94,13 @@ describe('withLock (integration)', () => {
 
     // Let the holder finish; it releases the lock on settle.
     releaseHolder.resolve()
-    expect(await holder).toBe('holder-done')
+    await expect(holder).resolves.toBe('holder-done')
 
     // The key is now free, so a fresh acquire runs its fn.
     const after = await withLock(key, async () => 'after-ran', {
       onContention: () => 'after-contended',
     })
+
     expect(after).toBe('after-ran')
   })
 
@@ -118,6 +125,7 @@ describe('withLock (integration)', () => {
     const after = await withLock(key, async () => 'recovered', {
       onContention: () => 'contended',
     })
+
     expect(after).toBe('recovered')
   })
 })

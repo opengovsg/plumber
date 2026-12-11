@@ -1,13 +1,13 @@
-import { IGlobalVariable, IUser } from '@plumber/types'
-import { AxiosError } from 'axios'
+import type { IGlobalVariable, IUser } from '@plumber/types'
+import type { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HttpError from '@/errors/http'
 import PartialStepError from '@/errors/partial-error'
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
+import { makeHttpError } from '@/test/make-http-error'
 
-import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import sendTransactionalEmail from '../../actions/send-transactional-email'
 
 const mocks = vi.hoisted(() => ({
@@ -18,14 +18,12 @@ const mocks = vi.hoisted(() => ({
       attachmentFiles: { fileName: string; data: Uint8Array }[]
       invalidAttachments: string[]
       submissionId: string | null
-      totalSizeExceeded?: boolean
-    } => {
-      return {
-        attachmentFiles: [],
-        invalidAttachments: [],
-        submissionId: null,
-      }
-    },
+      limitExceeded?: 'attachmentCount' | 'totalSize' | null
+    } => ({
+      attachmentFiles: [],
+      invalidAttachments: [],
+      submissionId: null,
+    }),
   ),
   sendBlacklistEmail: vi.fn(),
   sendInvalidAttachmentsEmail: vi.fn(),
@@ -35,6 +33,22 @@ const mocks = vi.hoisted(() => ({
   getSuppressedEmails: vi.fn(async () => [] as string[]),
 }))
 
+// Encoding a 30MB HTML body is slow enough to time out on CI runners.
+const { TEST_SES_MAX_EMAIL_SIZE_BYTES } = vi.hoisted(() => ({
+  TEST_SES_MAX_EMAIL_SIZE_BYTES: 256 * 1024,
+}))
+
+vi.mock('../../common/constants', async () => {
+  const actual = await vi.importActual<typeof import('../../common/constants')>(
+    '../../common/constants',
+  )
+
+  return {
+    ...actual,
+    SES_MAX_EMAIL_SIZE_BYTES: TEST_SES_MAX_EMAIL_SIZE_BYTES,
+  }
+})
+
 vi.mock('@/helpers/launch-darkly', () => ({
   getLdFlagValue: mocks.getLdFlagValue,
 }))
@@ -43,6 +57,7 @@ vi.mock('@/helpers/ses-email-helper', async () => {
   const actual = await vi.importActual<
     typeof import('@/helpers/ses-email-helper')
   >('@/helpers/ses-email-helper')
+
   return {
     ...actual,
     getSesClient: () => ({ send: mocks.sesSend }),
@@ -53,6 +68,7 @@ vi.mock('@/helpers/s3', async () => {
   // No reason to mock other things like parseS3Id
   const actual =
     await vi.importActual<typeof import('@/helpers/s3')>('@/helpers/s3')
+
   return {
     ...actual,
     getObjectFromS3Id: mocks.getObjectFromS3Id,
@@ -222,6 +238,7 @@ describe('send transactional email', () => {
           statusText: errorStatusText,
         },
       } as AxiosError
+
       const httpError = new HttpError(error)
       $.http.post = vi.fn().mockRejectedValueOnce(httpError)
       const run = sendTransactionalEmail.run!($)
@@ -258,6 +275,7 @@ describe('send transactional email', () => {
           statusText: errorStatusText,
         },
       } as AxiosError
+
       const httpError = new HttpError(errorUnknown)
       $.http.post = vi.fn().mockRejectedValueOnce(httpError)
       const run = sendTransactionalEmail.run!($)
@@ -354,6 +372,7 @@ describe('send transactional email', () => {
       'recipient2@open.gov.sg',
       'recipient3@open.gov.sg',
     ]
+
     $.step.parameters.destinationEmail = recipients.join(',')
     $.http.post = vi
       .fn()
@@ -417,6 +436,7 @@ describe('send transactional email', () => {
       'recipient4@open.gov.sg',
       'recipient5@open.gov.sg',
     ]
+
     $.step.parameters.destinationEmail = recipients.join(',')
     $.http.post = vi
       .fn()
@@ -520,6 +540,7 @@ describe('send transactional email', () => {
       'recipient3@open.gov.sg',
       'recipient4@open.gov.sg',
     ]
+
     $.step.parameters.destinationEmail = recipients.join(',')
     $.getLastExecutionStep = vi.fn().mockResolvedValueOnce({
       status: 'success',
@@ -552,6 +573,7 @@ describe('send transactional email', () => {
       'recipient4@open.gov.sg',
       'recipient5@open.gov.sg',
     ]
+
     $.step.parameters.destinationEmail = recipients.join(',')
     $.getLastExecutionStep = vi.fn().mockResolvedValueOnce({
       status: 'success',
@@ -590,6 +612,7 @@ describe('send transactional email', () => {
       'recipient4@open.gov.sg',
       'recipient5@open.gov.sg',
     ]
+
     $.step.parameters.destinationEmail = recipients.join(',')
     $.getLastExecutionStep = vi.fn().mockResolvedValueOnce({
       status: 'success',
@@ -607,7 +630,7 @@ describe('send transactional email', () => {
     })
     $.execution.testRun = true
     await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
-    expect($.http.post).toHaveBeenCalledTimes(1)
+    expect($.http.post).toHaveBeenCalledOnce()
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
         status: ['ACCEPTED'],
@@ -673,7 +696,7 @@ describe('send transactional email', () => {
       $.execution.testRun = true
 
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
-      expect($.http.post).toHaveBeenCalledTimes(1)
+      expect($.http.post).toHaveBeenCalledOnce()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
           status: ['ACCEPTED'],
@@ -715,7 +738,7 @@ describe('send transactional email', () => {
       $.execution.testRun = true
 
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
-      expect($.http.post).toHaveBeenCalledTimes(1)
+      expect($.http.post).toHaveBeenCalledOnce()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
           status: ['ACCEPTED'],
@@ -770,7 +793,7 @@ describe('send transactional email', () => {
         await expect(
           sendTransactionalEmail.testRun!($, metadata),
         ).resolves.not.toThrow()
-        expect($.http.post).toHaveBeenCalledTimes(1)
+        expect($.http.post).toHaveBeenCalledOnce()
         expect($.setActionItem).toHaveBeenCalledWith({
           raw: {
             status: ['ACCEPTED'],
@@ -794,7 +817,7 @@ describe('send transactional email', () => {
       await expect(
         sendTransactionalEmail.testRun!($, { useConfiguredEmails: false }),
       ).resolves.not.toThrow()
-      expect($.http.post).toBeCalledTimes(1)
+      expect($.http.post).toHaveBeenCalledOnce()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
           status: ['ACCEPTED'],
@@ -891,6 +914,7 @@ describe('send transactional email', () => {
       const [sentCommand] = mocks.sesSend.mock.calls[0] as unknown as [
         { input: { Content: { Simple: { Headers?: unknown[] } } } },
       ]
+
       expect(sentCommand.input.Content.Simple.Headers).toContainEqual({
         Name: 'X-Plumber-Transport',
         Value: 'ses',
@@ -909,6 +933,7 @@ describe('send transactional email', () => {
       const [sentCommand] = mocks.sesSend.mock.calls[0] as unknown as [
         { input: { FromEmailAddress: string } },
       ]
+
       expect(sentCommand.input.FromEmailAddress).toBe(
         '"Acme, Inc" <admin@example.gov.sg>',
       )
@@ -950,7 +975,7 @@ describe('send transactional email', () => {
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
 
       expect(mocks.sesSend).not.toHaveBeenCalled()
-      expect($.http.post).toHaveBeenCalledTimes(1)
+      expect($.http.post).toHaveBeenCalledOnce()
     })
 
     it('does not flip to SES when configured attachments are all filtered out', async () => {
@@ -970,7 +995,71 @@ describe('send transactional email', () => {
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
 
       expect(mocks.sesSend).not.toHaveBeenCalled()
-      expect($.http.post).toHaveBeenCalledTimes(1)
+      expect($.http.post).toHaveBeenCalledOnce()
+    })
+
+    it('fails as an internal error when more than 10 attachments would go via Postman', async () => {
+      $.step.parameters.destinationEmail = 'a@open.gov.sg'
+      mocks.filterAttachments.mockResolvedValueOnce({
+        attachmentFiles: [],
+        invalidAttachments: [],
+        submissionId: null,
+        limitExceeded: 'attachmentCount',
+      })
+
+      const error = await sendTransactionalEmail.run!($).catch(
+        (error_) => error_,
+      )
+      expect(mocks.filterAttachments).toHaveBeenCalledWith(
+        expect.objectContaining({ maxAttachmentCount: 10 }),
+      )
+      expect(error).toBeInstanceOf(StepError)
+      expect(error.message).toContain('Too many attachments')
+      expect(error.kind).toBe('internal')
+      expect($.http.post).not.toHaveBeenCalled()
+    })
+
+    it('sends more than 10 attachments via SES', async () => {
+      mocks.getLdFlagValue.mockResolvedValue(true)
+      $.step.parameters.destinationEmail = 'a@open.gov.sg'
+      mocks.filterAttachments.mockReturnValueOnce({
+        attachmentFiles: Array.from({ length: 15 }, (_, i) => ({
+          fileName: `f${i}.pdf`,
+          data: new Uint8Array([1]),
+        })),
+        invalidAttachments: [],
+        submissionId: null,
+      })
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+      expect(mocks.filterAttachments).toHaveBeenCalledWith(
+        expect.objectContaining({ maxAttachmentCount: undefined }),
+      )
+      expect(mocks.sesSend).toHaveBeenCalledOnce()
+    })
+
+    it('fails with an email size error when the body pushes an SES email over the size limit', async () => {
+      mocks.getLdFlagValue.mockResolvedValue(true)
+      $.step.parameters.destinationEmail = 'a@open.gov.sg'
+      // The attachment is well within the attachment total. The body alone
+      // breaks the (mocked) email size limit.
+      $.step.parameters.body = 'a'.repeat(TEST_SES_MAX_EMAIL_SIZE_BYTES + 1)
+      mocks.filterAttachments.mockReturnValueOnce({
+        attachmentFiles: [
+          { fileName: 'small.pdf', data: new Uint8Array(1024) },
+        ],
+        invalidAttachments: [],
+        submissionId: null,
+      })
+
+      const error = await sendTransactionalEmail.run!($).catch(
+        (error_) => error_,
+      )
+      expect(error).toBeInstanceOf(StepError)
+      expect(error.message).toContain('Email size exceeded')
+      expect(error.message).not.toContain('Total attachment size exceeded')
+      expect(error.kind).toBe('config')
+      expect(mocks.sesSend).not.toHaveBeenCalled()
     })
 
     it('sends at most 3 raw SES emails at a time', async () => {
@@ -993,6 +1082,7 @@ describe('send transactional email', () => {
         maxInFlight = Math.max(maxInFlight, inFlight)
         await new Promise((resolve) => setTimeout(resolve, 5))
         inFlight--
+
         return {}
       })
 
@@ -1017,15 +1107,17 @@ describe('send transactional email', () => {
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
 
       expect($.http.post).not.toHaveBeenCalled()
-      expect(mocks.sesSend).toHaveBeenCalledTimes(1)
+      expect(mocks.sesSend).toHaveBeenCalledOnce()
 
       // Attachments go out as a raw MIME message, not Content.Simple.
       const [sentCommand] = mocks.sesSend.mock.calls[0] as unknown as [
         { input: { Content: { Raw: { Data: Uint8Array } } } },
       ]
+
       const mime = Buffer.from(sentCommand.input.Content.Raw.Data).toString(
         'utf-8',
       )
+
       expect(mime).toContain('multipart/mixed')
       expect(mime).toContain('report.pdf')
       expect(mime).toContain('X-Plumber-Transport: ses')
@@ -1055,7 +1147,7 @@ describe('send transactional email', () => {
         attachmentFiles: [],
         invalidAttachments: [],
         submissionId: null,
-        totalSizeExceeded: true,
+        limitExceeded: 'totalSize',
       })
 
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
@@ -1069,10 +1161,12 @@ describe('send transactional email', () => {
         attachmentFiles: [],
         invalidAttachments: ['virus.exe'],
         submissionId: 'abc',
-        totalSizeExceeded: true,
+        limitExceeded: 'totalSize',
       })
 
-      const error = await sendTransactionalEmail.run!($).catch((e) => e)
+      const error = await sendTransactionalEmail.run!($).catch(
+        (error_) => error_,
+      )
       expect(error).toBeInstanceOf(StepError)
       expect(error.message).toContain('Total attachment size exceeded')
       expect(error.kind).toBe('config')
@@ -1093,7 +1187,7 @@ describe('send transactional email', () => {
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
 
       expect(mocks.sesSend).not.toHaveBeenCalled()
-      expect($.http.post).toHaveBeenCalledTimes(1)
+      expect($.http.post).toHaveBeenCalledOnce()
     })
 
     it('drops a suppressed CC from the SES call but keeps it in dataOut', async () => {
@@ -1110,11 +1204,13 @@ describe('send transactional email', () => {
 
       // Sent once for the single (non-suppressed) To recipient, and the
       // suppressed CC is dropped from the actual SES API call.
-      expect(mocks.sesSend).toHaveBeenCalledTimes(1)
+      expect(mocks.sesSend).toHaveBeenCalledOnce()
+
       const [sentCommand] = mocks.sesSend.mock.calls[0] as unknown as [
         { input: { Destination: { CcAddresses?: string[] } } },
       ]
-      expect(sentCommand.input.Destination.CcAddresses).toEqual([
+
+      expect(sentCommand.input.Destination.CcAddresses).toStrictEqual([
         'cc-good@open.gov.sg',
       ])
 

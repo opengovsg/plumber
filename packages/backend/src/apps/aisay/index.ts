@@ -1,13 +1,12 @@
-import { IApp } from '@plumber/types'
+import type { IApp } from '@plumber/types'
 
 import actions from './actions'
 
 const app: IApp = {
   name: 'AISAY',
   key: 'aisay',
-  category: 'others',
-  description:
-    'Extract data from documents such as invoices, bank statements, cheques, and more',
+  category: 'process_data',
+  description: 'Extract data from invoices, statements and cheques',
   iconUrl: '{BASE_URL}/apps/aisay/assets/favicon.svg',
   authDocUrl: '',
   baseUrl: '',

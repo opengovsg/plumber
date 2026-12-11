@@ -19,31 +19,38 @@ export default async function verifyCredentials(
         },
       },
     )
-  } catch (e) {
+  } catch (error) {
     if (
-      e instanceof HttpError &&
-      (e.response.status === 401 || e.response.status === 403)
+      error instanceof HttpError &&
+      (error.response.status === 401 || error.response.status === 403)
     ) {
-      throw new Error('Invalid credentials')
+      throw new Error('Invalid credentials', { cause: error })
     }
-    throw new Error('Unable to validate payment service id and api key')
+
+    throw new Error('Unable to validate payment service id and api key', {
+      cause: error,
+    })
   }
 
   const env = getEnvironmentFromApiKey($.auth.data?.apiKey as string)
   let labelSuffix: string | null = null
+
   switch (env) {
-    case PaySgEnvironment.Live:
+    case PaySgEnvironment.Live: {
       labelSuffix = ' [LIVE]'
       break
-    case PaySgEnvironment.Staging:
+    }
+
+    case PaySgEnvironment.Staging: {
       labelSuffix = ' [STAGING]'
       break
+    }
   }
 
   await $.auth.set({
-    screenName: !($.auth.data.screenName as string)?.endsWith(labelSuffix)
-      ? `${authData.screenName}${labelSuffix}`
-      : authData.screenName,
+    screenName: ($.auth.data.screenName as string)?.endsWith(labelSuffix)
+      ? authData.screenName
+      : `${authData.screenName}${labelSuffix}`,
     env,
   })
 }

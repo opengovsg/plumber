@@ -1,10 +1,10 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 import type Context from '@/types/express/context'
 
 import action from '../../actions/mrf-submission/index'
@@ -40,11 +40,11 @@ describe('mrf-submission action (integration)', () => {
     )
   })
 
-  function createMrfActionStep(
+  const createMrfActionStep = (
     position: number,
     overrides?: { approvalField?: string },
-  ) {
-    return createMrfActionStepBase({
+  ) =>
+    createMrfActionStepBase({
       context,
       flowId: FLOW_ID,
       position,
@@ -52,13 +52,12 @@ describe('mrf-submission action (integration)', () => {
       fields: ['field-a'],
       approvalField: overrides?.approvalField,
     })
-  }
 
-  function createGlobalVariable(
+  const createGlobalVariable = (
     step: Step,
     execution: Execution,
-  ): IGlobalVariable {
-    return {
+  ): IGlobalVariable =>
+    ({
       step: {
         id: step.id,
         appKey: step.appKey,
@@ -75,7 +74,7 @@ describe('mrf-submission action (integration)', () => {
         id: execution.id,
         testRun: false,
       },
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       getLastExecutionStep: async (
         options: Partial<{
           sameExecution: boolean
@@ -86,18 +85,20 @@ describe('mrf-submission action (integration)', () => {
           executionId: options?.sameExecution ? execution.id : undefined,
           testRunOnly: options?.testRunOnly,
         })
+
         return result?.toJSON()
       },
-    } as unknown as IGlobalVariable
-  }
+    }) as unknown as IGlobalVariable
 
   describe('run', () => {
     it('should pause execution when no webhook yet (getLastExecutionStep returns null)', async () => {
       const mrfStep = await createMrfActionStep(2)
+
       const execution = await Execution.query().insertAndFetch({
         flowId: FLOW_ID,
         testRun: false,
       })
+
       // Trigger succeeded
       await ExecutionStep.query().insert({
         executionId: execution.id,
@@ -111,17 +112,19 @@ describe('mrf-submission action (integration)', () => {
       const $ = createGlobalVariable(mrfStep, execution)
       const result = await action.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
 
     it('should continue when step does not require approval', async () => {
       const mrfStep = await createMrfActionStep(2)
+
       const execution = await Execution.query().insertAndFetch({
         flowId: FLOW_ID,
         testRun: false,
       })
+
       // Trigger succeeded
       await ExecutionStep.query().insert({
         executionId: execution.id,
@@ -158,10 +161,12 @@ describe('mrf-submission action (integration)', () => {
       const mrfStep = await createMrfActionStep(2, {
         approvalField: 'approval-field',
       })
+
       const execution = await Execution.query().insertAndFetch({
         flowId: FLOW_ID,
         testRun: false,
       })
+
       await ExecutionStep.query().insert({
         executionId: execution.id,
         stepId: triggerStep.id,
@@ -197,16 +202,19 @@ describe('mrf-submission action (integration)', () => {
       const mrfStep = await createMrfActionStep(2, {
         approvalField: 'approval-field',
       })
+
       const rejectStep = await createRejectBranchStep({
         context,
         flowId: FLOW_ID,
         position: 3,
         linkedStepId: mrfStep.id,
       })
+
       const execution = await Execution.query().insertAndFetch({
         flowId: FLOW_ID,
         testRun: false,
       })
+
       await ExecutionStep.query().insert({
         executionId: execution.id,
         stepId: triggerStep.id,
@@ -235,7 +243,7 @@ describe('mrf-submission action (integration)', () => {
       const $ = createGlobalVariable(mrfStep, execution)
       const result = await action.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'jump-to-step',
           stepId: rejectStep.id,
@@ -247,11 +255,13 @@ describe('mrf-submission action (integration)', () => {
       const mrfStep = await createMrfActionStep(2, {
         approvalField: 'approval-field',
       })
+
       // No reject branch step created
       const execution = await Execution.query().insertAndFetch({
         flowId: FLOW_ID,
         testRun: false,
       })
+
       await ExecutionStep.query().insert({
         executionId: execution.id,
         stepId: triggerStep.id,
@@ -280,7 +290,7 @@ describe('mrf-submission action (integration)', () => {
       const $ = createGlobalVariable(mrfStep, execution)
       const result = await action.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'stop-execution' },
       })
     })
@@ -292,6 +302,7 @@ describe('mrf-submission action (integration)', () => {
       const mrfStep2 = await createMrfActionStep(2, {
         approvalField: 'approval-field',
       })
+
       await createRejectBranchStep({
         context,
         flowId: FLOW_ID,

@@ -14,6 +14,7 @@ describe('process-image schema', () => {
           },
         ],
       })
+
       assert(result.success === true)
       assert(result.data.image[0] === 's3-id-123')
       assert(result.data.continueIfNoFile === false)
@@ -29,7 +30,9 @@ describe('process-image schema', () => {
           },
         ],
       })
+
       assert(result.success === false)
+
       if (!result.success) {
         expect(result.error.issues[0].message).toBe('An image must be selected')
       }
@@ -45,7 +48,9 @@ describe('process-image schema', () => {
           },
         ],
       })
+
       assert(result.success === false)
+
       if (!result.success) {
         expect(result.error.issues[0].message).toBe('An image must be selected')
       }
@@ -62,6 +67,7 @@ describe('process-image schema', () => {
           },
         ],
       })
+
       assert(result.success === false)
     })
 
@@ -76,6 +82,7 @@ describe('process-image schema', () => {
           },
         ],
       })
+
       assert(result.success === true)
       assert(result.data.continueIfNoFile === true)
       assert(result.data.image.length === 0)
@@ -92,6 +99,7 @@ describe('process-image schema', () => {
           },
         ],
       })
+
       assert(result.success === true)
     })
 
@@ -106,6 +114,7 @@ describe('process-image schema', () => {
           },
         ],
       })
+
       assert(result.success === true)
       assert(result.data.image[0] === 's3-id-123')
     })
@@ -120,7 +129,9 @@ describe('process-image schema', () => {
           },
         ],
       })
+
       assert(result.success === false)
+
       if (!result.success) {
         expect(result.error.issues[0].message).toBe('Only one image allowed')
       }
@@ -135,6 +146,7 @@ describe('process-image schema', () => {
           },
         ],
       })
+
       assert(result.success === false)
     })
   })
@@ -153,6 +165,7 @@ describe('process-image schema', () => {
               },
             ],
           })
+
           assert(result.success === true)
           // After transformation, no spaces
           assert(result.data.responseFields[0].fieldName === fieldName)
@@ -176,6 +189,7 @@ describe('process-image schema', () => {
               },
             ],
           })
+
           assert(result.success === true)
           assert(result.data.responseFields[0].fieldName === expected)
         },
@@ -196,6 +210,7 @@ describe('process-image schema', () => {
             image: ['s3-id-123'],
             responseFields: [{ fieldName, description: 'test description' }],
           })
+
           assert(result.success === false)
         },
       )
@@ -210,11 +225,13 @@ describe('process-image schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
       })
 
       it('should reject field names longer than 64 characters', () => {
         const longName = 'a'.repeat(65)
+
         const result = schema.safeParse({
           image: ['s3-id-123'],
           responseFields: [
@@ -224,11 +241,13 @@ describe('process-image schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
       })
 
       it('should accept field names exactly 64 characters long', () => {
         const maxName = 'a'.repeat(64)
+
         const result = schema.safeParse({
           image: ['s3-id-123'],
           responseFields: [
@@ -238,6 +257,7 @@ describe('process-image schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
       })
 
@@ -255,7 +275,9 @@ describe('process-image schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
+
         if (!result.success) {
           expect(result.error.issues[0].message).toBe(
             'Output names must be unique (case-insensitive)',
@@ -277,6 +299,7 @@ describe('process-image schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
       })
     })
@@ -292,6 +315,7 @@ describe('process-image schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
         assert(
           result.data.responseFields[0].description ===
@@ -309,11 +333,13 @@ describe('process-image schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
       })
 
       it('should accept a single long description under the total limit', () => {
         const longDescription = 'a'.repeat(5000)
+
         const result = schema.safeParse({
           image: ['s3-id-123'],
           responseFields: [
@@ -323,6 +349,7 @@ describe('process-image schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
       })
 
@@ -340,7 +367,9 @@ describe('process-image schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
+
         if (!result.success) {
           expect(result.error.issues[0].message).toBe(
             'Total length of all descriptions cannot exceed 10000 characters',
@@ -362,6 +391,7 @@ describe('process-image schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
       })
 
@@ -374,6 +404,7 @@ describe('process-image schema', () => {
             },
           ],
         })
+
         assert(result.success === false)
       })
     })
@@ -397,6 +428,7 @@ describe('process-image schema', () => {
             },
           ],
         })
+
         assert(result.success === true)
         assert(result.data.responseFields.length === 3)
         assert(result.data.responseFields[0].fieldName === 'Signature_present')
@@ -409,6 +441,7 @@ describe('process-image schema', () => {
           image: ['s3-id-123'],
           responseFields: [],
         })
+
         assert(result.success === false)
       })
 
@@ -416,6 +449,7 @@ describe('process-image schema', () => {
         const result = schema.safeParse({
           image: ['s3-id-123'],
         })
+
         assert(result.success === false)
       })
     })
@@ -440,6 +474,7 @@ describe('process-image schema', () => {
           },
         ],
       })
+
       assert(result.success === true)
       assert(result.data.image.length === 1)
       assert(result.data.responseFields.length === 3)

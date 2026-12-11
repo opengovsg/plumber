@@ -9,15 +9,14 @@ import testStep from '@/services/test-step'
 // Moved as-is from the editor's executeStep mutation, so the AI Builder tests
 // an MRF form exactly as the editor does.
 
-export function isMrfStep(step: Pick<Step, 'appKey' | 'parameters'>): boolean {
-  return !!(step.appKey === 'formsg' && step.parameters.mrf)
-}
+export const isMrfStep = (step: Pick<Step, 'appKey' | 'parameters'>): boolean =>
+  !!(step.appKey === 'formsg' && step.parameters.mrf)
 
 /**
  * If it is an MRF step, we need to test all steps starting from the trigger step
  * regardless of whether the trigger or action is being checked
  */
-export async function getMrfTestStartStep(stepToTest: Step): Promise<Step> {
+export const getMrfTestStartStep = async (stepToTest: Step): Promise<Step> => {
   const mrfSteps = await Step.query()
     .where('app_key', 'formsg')
     .andWhere('flow_id', stepToTest.flowId)
@@ -39,11 +38,11 @@ export interface MrfStageTestResult {
 /**
  * Test remaining steps in the mrf flow
  */
-export async function testRemainingMrfSteps(
+export const testRemainingMrfSteps = async (
   flowId: string,
   testRunMetadata?: TestRunStepMetadata,
   loggedInUser?: User,
-): Promise<MrfStageTestResult[]> {
+): Promise<MrfStageTestResult[]> => {
   const remainingSteps = await Step.query()
     .where('app_key', 'formsg')
     .andWhere('flow_id', flowId)
@@ -51,23 +50,25 @@ export async function testRemainingMrfSteps(
     .orderBy('position', 'asc')
 
   const results: MrfStageTestResult[] = []
+
   for (const remainingStep of remainingSteps) {
     const { executionStep } = await testStep({
       stepId: remainingStep.id,
       testRunMetadata,
       loggedInUser,
     })
+
     results.push({ step: remainingStep, executionStep })
 
-    if (!executionStep.isFailed) {
+    if (executionStep.isFailed) {
+      break
+    } else {
       await remainingStep.$query().patch({
         // Update step status
         status: 'completed',
         // clear templateConfig in config when step is tested successfully
         config: raw(`config - 'templateConfig'`),
       })
-    } else {
-      break
     }
   }
 

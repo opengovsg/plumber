@@ -1,10 +1,8 @@
 import { Flex, FormControl } from '@chakra-ui/react'
 import { useEffect, useRef } from 'react'
 
-import {
-  FLOW_CREATE_MODE,
-  useCreateFlowContext,
-} from '@/pages/Flows/contexts/CreateFlowContext'
+import type { FLOW_CREATE_MODE } from '@/pages/Flows/contexts/CreateFlowContext'
+import { useCreateFlowContext } from '@/pages/Flows/contexts/CreateFlowContext'
 
 import ModeTile from './ModeTile'
 
@@ -17,16 +15,18 @@ interface ModeSelectorProps {
 export default function ModeSelector({ onModeSelect }: ModeSelectorProps) {
   const { canUseAiBuilder, createMode, skipModeSelection, setCreateMode } =
     useCreateFlowContext()
+
   const isAdvancingRef = useRef(false)
   const timeoutRef = useRef<ReturnType<typeof setTimeout>>()
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       if (timeoutRef.current !== undefined) {
         clearTimeout(timeoutRef.current)
       }
-    }
-  }, [])
+    },
+    [],
+  )
 
   const handleModeClick = (mode: FLOW_CREATE_MODE) => {
     if (isAdvancingRef.current) {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { toResourceId } from '../tables/flow-step'
 
-describe('toResourceId', () => {
+describe(toResourceId, () => {
   it.each([
     ['tiles', 'table-1', 'table-1'],
     ['tiles', '{{step.abc.tableId}}', null],

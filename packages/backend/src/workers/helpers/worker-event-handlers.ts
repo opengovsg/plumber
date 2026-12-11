@@ -1,5 +1,5 @@
 import type { IActionJobData } from '@plumber/types'
-import { type JobPro, type WorkerPro } from '@taskforcesh/bullmq-pro'
+import type { JobPro, WorkerPro } from '@taskforcesh/bullmq-pro'
 
 import appConfig from '@/config/app'
 import logger from '@/helpers/logger'
@@ -16,11 +16,13 @@ import { handleFailedJob } from './handle-failed-job'
  * `19,20,21`), so a multi-id JOB ID in these logs is itself the tell that jobs
  * coalesced into one batch.
  */
-function resolveFlowId(job: JobPro<IActionJobData>): string | undefined {
+const resolveFlowId = (job: JobPro<IActionJobData>): string | undefined => {
   const batch = job.getBatch?.()
+
   if (!batch?.length) {
     return job.data.flowId
   }
+
   return [...new Set(batch.map((member) => member.data.flowId))].join(',')
 }
 
@@ -28,10 +30,10 @@ function resolveFlowId(job: JobPro<IActionJobData>): string | undefined {
  * Attaches standard event listeners to a worker for logging and error handling.
  * Used by both action workers and sub-trigger workers.
  */
-export function registerWorkerEventHandlers(
+export const registerWorkerEventHandlers = (
   worker: WorkerPro<IActionJobData>,
   queueName: string,
-): void {
+): void => {
   worker.on('active', (job) => {
     logger.info(
       `[${queueName}] JOB ID: ${job.id} - FLOW ID: ${resolveFlowId(
@@ -55,6 +57,7 @@ export function registerWorkerEventHandlers(
     // single job has no batch (`getBatch()` undefined) and a real batch is
     // non-empty, so both still log normally.
     const batch = job.getBatch?.()
+
     if (Array.isArray(batch) && batch.length === 0) {
       return
     }
@@ -82,6 +85,7 @@ export function registerWorkerEventHandlers(
         queueName,
         workerVersion: appConfig.version,
       })
+
       return
     }
 
@@ -116,8 +120,10 @@ export function registerWorkerEventHandlers(
   worker.on('error', (err) => {
     if (!err) {
       logger.error(`[${queueName}] Worker had undefined error`)
+
       return
     }
+
     // catch-all just in case any errors bubble up and potentially crash the worker task
     logger.error(`[${queueName}] Worker errored with ${err.message}`, {
       err: err.stack,

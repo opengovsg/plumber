@@ -53,6 +53,7 @@ export default function SearchWithFilterInput({
     if (!filterRef.current) {
       return
     }
+
     setInputPadding(filterRef.current.offsetWidth + 8)
   }, [filterRef.current?.offsetWidth, status])
 

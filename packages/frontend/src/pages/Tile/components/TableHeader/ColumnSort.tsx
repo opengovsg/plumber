@@ -1,10 +1,10 @@
 import { Box, ButtonGroup, Flex, Text } from '@chakra-ui/react'
 import { Button } from '@opengovsg/design-system-react'
-import { Column } from '@tanstack/react-table'
+import type { Column } from '@tanstack/react-table'
 import { startTransition, useCallback } from 'react'
 import { ImSortAlphaAsc, ImSortAlphaDesc } from 'react-icons/im'
 
-import { GenericRowData } from '../../types'
+import type { GenericRowData } from '../../types'
 
 interface ColumnSortProps {
   column: Column<GenericRowData, unknown>
@@ -19,6 +19,7 @@ export default function ColumnSort({ column }: ColumnSortProps) {
         if (sortDir === dir) {
           return column.clearSorting()
         }
+
         column.toggleSorting(dir === 'desc', true)
       })
     },

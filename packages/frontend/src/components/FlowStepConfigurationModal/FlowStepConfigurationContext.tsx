@@ -30,6 +30,11 @@ export const FlowStepConfigurationContext =
       selectedEvent: null,
       selectedConnectionId: '',
       isLoading: false,
+      isAddingConnection: false,
+      expandedIntentKey: null,
+      returnFocusAppKey: null,
+      pickSource: null,
+      appListBodyHeight: null,
     },
     patchModalState: () => null,
     isTrigger: false,
@@ -45,12 +50,26 @@ export type ModalScreen =
   | 'configure-excel-connection'
   | 'configure-databricks-connection'
 
+export type PickSource = 'card' | 'search' | 'list'
+
 export type ModalState = {
   currentScreen: ModalScreen
   selectedApp: IApp | null
   selectedEvent: ITrigger | IAction | null
   selectedConnectionId: string
   isLoading: boolean
+  // Kept here so the modal blocks outside clicks while authentication runs, before isLoading is set.
+  isAddingConnection: boolean
+  // Kept here because the app list unmounts on the event screen, and Back should
+  // restore the open intent and the focused app.
+  expandedIntentKey: string | null
+  returnFocusAppKey: string | null
+  // Kept here because the connection screens create the step after the picker unmounts.
+  // Only the picker sets it, so a null value means the step was not added from the picker.
+  pickSource: PickSource | null
+  // Measured once with every intent collapsed. Re-measuring after Back would
+  // include the restored open intent and pin the modal too tall.
+  appListBodyHeight: number | null
 }
 
 interface FlowStepConfigurationContextProps {
@@ -82,6 +101,11 @@ export const FlowStepConfigurationContextProvider = ({
     selectedEvent: event ?? null,
     selectedConnectionId: step?.connection?.id ?? '',
     isLoading: false,
+    isAddingConnection: false,
+    expandedIntentKey: null,
+    returnFocusAppKey: null,
+    pickSource: null,
+    appListBodyHeight: null,
   })
 
   const patchModalState = useCallback((newState: Partial<ModalState>) => {

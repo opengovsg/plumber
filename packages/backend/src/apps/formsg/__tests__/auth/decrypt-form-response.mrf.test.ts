@@ -1,4 +1,4 @@
-import { IGlobalVariable, IRequest } from '@plumber/types'
+import type { IGlobalVariable, IRequest } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
@@ -14,6 +14,7 @@ import { NricFilter } from '../../triggers/new-submission'
 const mocks = vi.hoisted(() => {
   const webhooksAuthenticate = vi.fn()
   const cryptoV3Decrypt = vi.fn()
+
   const mockSdk = {
     webhooks: {
       authenticate: webhooksAuthenticate,
@@ -26,7 +27,8 @@ const mocks = vi.hoisted(() => {
   return {
     webhooksAuthenticate,
     cryptoV3Decrypt,
-    consoleError: vi.fn(),
+    consoleError:
+      vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
     consoleWarn: vi.fn(),
     getSdk: vi.fn(() => mockSdk),
     parseFormEnv: vi.fn(() => 'prod'),
@@ -85,27 +87,25 @@ const MOCK_WORKFLOW: FormsgPayloadWorkflowContent['workflow'] = [
   },
 ]
 
-function makeWorkflowContent(
+const makeWorkflowContent = (
   workflowStep: number,
-): FormsgPayloadWorkflowContent {
-  return {
-    workflow: MOCK_WORKFLOW,
-    workflowStep,
-    submittedSteps: [
-      {
-        isApproval: false,
-        submittedAt: '2023-07-06T10:26:27.505Z',
-      },
-    ],
-  }
-}
+): FormsgPayloadWorkflowContent => ({
+  workflow: MOCK_WORKFLOW,
+  workflowStep,
+  submittedSteps: [
+    {
+      isApproval: false,
+      submittedAt: '2023-07-06T10:26:27.505Z',
+    },
+  ],
+})
 
 // IGlobalVariable.request is optional, but every test here goes through the
 // webhook path where it is always present.
 type GlobalVariableWithRequest = IGlobalVariable & { request: IRequest }
 
-function makeGlobalVariable(): GlobalVariableWithRequest {
-  return {
+const makeGlobalVariable = (): GlobalVariableWithRequest =>
+  ({
     request: {
       query: {
         formId: 'something',
@@ -123,7 +123,7 @@ function makeGlobalVariable(): GlobalVariableWithRequest {
       },
     } as IRequest,
     auth: {
-      set: vi.fn(),
+      set: vi.fn<GlobalVariableWithRequest['auth']['set']>(),
       data: {
         formId: 'something',
         privateKey: 'secretkey',
@@ -149,12 +149,11 @@ function makeGlobalVariable(): GlobalVariableWithRequest {
     user: {
       id: 'userid',
       email: 'test-email@open.gov.sg',
-      createdAt: `${new Date().getTime()}`,
-      updatedAt: `${new Date().getTime()}`,
+      createdAt: `${Date.now()}`,
+      updatedAt: `${Date.now()}`,
     },
     app: apps.formsg,
-  } as unknown as GlobalVariableWithRequest
-}
+  }) as unknown as GlobalVariableWithRequest
 
 describe('decrypt form response - MRF specific', () => {
   let $: GlobalVariableWithRequest
@@ -188,7 +187,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.fields).toEqual({
+      expect($.request.body.fields).toStrictEqual({
         head: {
           order: 1,
           fieldType: 'section',
@@ -213,7 +212,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.fields).toEqual({})
+      expect($.request.body.fields).toStrictEqual({})
     })
   })
 
@@ -225,6 +224,7 @@ describe('decrypt form response - MRF specific', () => {
           answer: 'hello',
         },
       }
+
       mocks.cryptoV3Decrypt.mockReturnValueOnce({
         responses: v3Responses,
         verified: undefined,
@@ -333,7 +333,7 @@ describe('decrypt form response - MRF specific', () => {
 
       const result = await decryptFormResponse($)
 
-      expect(result).toEqual({ verified: false, internalId: null })
+      expect(result).toStrictEqual({ verified: false, internalId: null })
       expect(mocks.decryptFormAttachmentsV3OrV4).not.toHaveBeenCalled()
     })
 
@@ -358,7 +358,7 @@ describe('decrypt form response - MRF specific', () => {
 
       const result = await decryptFormResponse($)
 
-      expect(result).toEqual({ verified: false, internalId: null })
+      expect(result).toStrictEqual({ verified: false, internalId: null })
       expect(mocks.decryptFormAttachmentsV3OrV4).not.toHaveBeenCalled()
       expect(mocks.consoleError).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -378,7 +378,7 @@ describe('decrypt form response - MRF specific', () => {
 
       const result = await decryptFormResponse($)
 
-      expect(result).toEqual({ verified: false, internalId: null })
+      expect(result).toStrictEqual({ verified: false, internalId: null })
       expect(mocks.consoleWarn).toHaveBeenCalled()
     })
 
@@ -454,7 +454,7 @@ describe('decrypt form response - MRF specific', () => {
       })
       await decryptFormResponse($v4)
 
-      expect($v4.request.body).toEqual($v3.request.body)
+      expect($v4.request.body).toStrictEqual($v3.request.body)
       expect($v3.request.body.fields.field1.answer).toBe('hello')
     })
 
@@ -462,7 +462,7 @@ describe('decrypt form response - MRF specific', () => {
       const COL_1_ID = Buffer.from('Col 1').toString('hex')
       const COL_2_ID = Buffer.from('Col 2').toString('hex')
 
-      function mockTableSchema() {
+      const mockTableSchema = () => {
         mocks.fetchFormSchema.mockResolvedValueOnce({
           form: {
             form_fields: [
@@ -552,7 +552,7 @@ describe('decrypt form response - MRF specific', () => {
 
       const result = await decryptFormResponse($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         verified: true,
         internalId: 'submissionId',
         isSubtrigger: false,
@@ -561,7 +561,7 @@ describe('decrypt form response - MRF specific', () => {
           mrfStepId: 'step-0-id',
         },
       })
-      expect($.request.body.workflowContent).toEqual(workflowContent)
+      expect($.request.body.workflowContent).toStrictEqual(workflowContent)
     })
 
     it('should return isSubtrigger: true and set workflowContent when workflowStep is 1', async () => {
@@ -574,7 +574,7 @@ describe('decrypt form response - MRF specific', () => {
 
       const result = await decryptFormResponse($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         verified: true,
         internalId: 'submissionId',
         isSubtrigger: true,
@@ -583,7 +583,7 @@ describe('decrypt form response - MRF specific', () => {
           mrfStepId: 'step-1-id',
         },
       })
-      expect($.request.body.workflowContent).toEqual(workflowContent)
+      expect($.request.body.workflowContent).toStrictEqual(workflowContent)
     })
 
     it('should return correct mrfStepId from workflow array for workflowStep 2', async () => {
@@ -596,7 +596,7 @@ describe('decrypt form response - MRF specific', () => {
 
       const result = await decryptFormResponse($)
 
-      expect(result).toEqual(
+      expect(result).toStrictEqual(
         expect.objectContaining({
           isSubtrigger: true,
           subtriggerData: {
@@ -625,7 +625,9 @@ describe('decrypt form response - MRF specific', () => {
 
         await decryptFormResponse($)
 
-        expect(mocks.consoleWarn.mock.calls.map(([, meta]) => meta)).toEqual(
+        expect(
+          mocks.consoleWarn.mock.calls.map(([, meta]) => meta),
+        ).toStrictEqual(
           reason
             ? [
                 {
@@ -649,7 +651,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.verifiedSubmitterInfo).toEqual({
+      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         cpUen: '201912345A',
       })
     })
@@ -663,7 +665,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.verifiedSubmitterInfo).toEqual({
+      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         uinFin: 'S1234567A',
         sgidUinFin: 'S1234567A',
       })
@@ -681,7 +683,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.verifiedSubmitterInfo).toEqual({
+      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         cpUen: '201912345A',
         cpUid: 'S1234567D',
       })
@@ -696,7 +698,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.verifiedSubmitterInfo).toEqual({
+      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         cpUen: '201912345A',
         cpUid: 'S1234567D',
       })
@@ -712,7 +714,7 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.verifiedSubmitterInfo).toEqual({
+      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         uinFin: 'xxxxx567A',
         sgidUinFin: 'xxxxx567A',
       })
@@ -727,11 +729,12 @@ describe('decrypt form response - MRF specific', () => {
 
       await decryptFormResponse($)
 
-      expect($.request.body.verifiedSubmitterInfo).toEqual({
+      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         uinFin: 'S1234567A',
         sgidUinFin: 'S1234567A',
       })
     })
+
     describe('attachment storage ID suffix for MRF', () => {
       it('should suffix storageId with workflowStep for MRF attachments', async () => {
         $.flow.hasFileProcessingActions = true

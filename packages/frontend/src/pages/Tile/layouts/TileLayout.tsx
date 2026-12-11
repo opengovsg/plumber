@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import RedirectToLogin from '@/components/RedirectToLogin'
 import useAuthentication from '@/hooks/useAuthentication'
 
-type TileLayoutProps = {
+interface TileLayoutProps {
   publicLayout?: boolean
   children: React.ReactNode
 }

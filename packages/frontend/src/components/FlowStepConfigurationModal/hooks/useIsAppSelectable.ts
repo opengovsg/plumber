@@ -1,14 +1,14 @@
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { useContext } from 'react'
 
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
 import { isForEachStep, TOOLBOX_ACTIONS } from '@/helpers/toolbox'
 
 import {
-  type AnchorPlacement,
   isAnchorInsideForEachBody,
   isAnchorInsideIfThenBlock,
 } from '../helpers/anchor-placement'
+import type { AnchorPlacement } from '../helpers/anchor-placement'
 
 /**
  * The reason every unselectable action has carried since the toolbox shipped:
@@ -32,12 +32,10 @@ export interface AppSelectability {
   disabledReason: string
 }
 
-function selectability(
+const selectability = (
   isSelectable: boolean,
   disabledReason: string = LAST_STEP_ONLY_REASON,
-): AppSelectability {
-  return { isSelectable, disabledReason }
-}
+): AppSelectability => ({ isSelectable, disabledReason })
 
 /**
  * Selectability under the if-then V2 block model: since a block has a bounded
@@ -45,7 +43,7 @@ function selectability(
  * leaving nesting as the sole restriction. For-each has no such extent, so it
  * still swallows every later step and must stay last.
  */
-export function getIfThenV2Selectability({
+export const getIfThenV2Selectability = ({
   isLastStep,
   anchorPlacement,
   anchorStep,
@@ -57,13 +55,14 @@ export function getIfThenV2Selectability({
   anchorStep?: IStep
   actionSteps: IStep[]
   groupingActions: Set<string>
-}): Record<string, AppSelectability> {
+}): Record<string, AppSelectability> => {
   const isInsideIfThenBlock = isAnchorInsideIfThenBlock({
     anchorPlacement,
     anchorStep,
     actionSteps,
     groupingActions,
   })
+
   const hasForEach = actionSteps.some(isForEachStep)
 
   return {

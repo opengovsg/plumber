@@ -6,10 +6,10 @@
   "scripts": {
     "dev": "wait-on tcp:${DEV_BACKEND_PORT:-3000} && vite --host --force",
     "build": "tsc && vite build --mode=${VITE_MODE:-prod}",
-    "build:lib": "vite build -c vite.config.lib.ts --mode=${VITE_MODE:-prod} && tsc-alias -p tsconfig.lib.json",
+    "build:lib": "vite build -c vite.config.lib.ts --mode=${VITE_MODE:-prod} && tsc -p tsconfig.lib.json && tsc-alias -p tsconfig.lib.json",
     "prebuild": "rimraf ./build",
-    "lint": "oxlint .",
-    "lint:fix": "oxlint . --fix",
+    "lint": "oxlint -c oxlint.blocking.json .",
+    "lint:fix": "oxlint -c oxlint.blocking.json . --fix",
     "format": "oxfmt --check .",
     "format:fix": "oxfmt --write .",
     "typecheck": "tsc --noEmit",
@@ -38,7 +38,7 @@
     "@opengovsg/confetti": "0.9.7",
     "@tanstack/react-table": "8.10.7",
     "@tanstack/react-virtual": "3.0.0-beta.68",
-    "@tiptap/core": "2.26.1",
+    "@tiptap/core": "2.27.3",
     "@tiptap/extension-document": "2.26.1",
     "@tiptap/extension-hard-break": "2.1.12",
     "@tiptap/extension-image": "2.1.12",
@@ -89,6 +89,7 @@
     "@plumber/shared": "workspace:*",
     "@plumber/types": "workspace:*",
     "@posthog/rollup-plugin": "^1.6.2",
+    "@remix-run/router": "1.23.2",
     "@types/escape-html": "^1.0.4",
     "@types/file-saver": "^2.0.7",
     "@types/lodash": "^4.14.182",
@@ -101,7 +102,6 @@
     "jsdom": "26.1.0",
     "type-fest": "4.10.3",
     "vite": "^8.2.2",
-    "vite-plugin-dts": "^4.5.4",
     "vite-tsconfig-paths": "^5.1.4"
   },
   "peerDependencies": {

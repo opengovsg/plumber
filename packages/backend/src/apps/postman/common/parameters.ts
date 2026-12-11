@@ -1,8 +1,5 @@
-import {
-  MAX_ATTACHMENT_COUNT,
-  MAX_TOTAL_ATTACHMENT_SIZE_MB,
-} from '@plumber/shared'
-import { IField } from '@plumber/types'
+import { MAX_TOTAL_ATTACHMENT_SIZE_MB } from '@plumber/shared'
+import type { IField } from '@plumber/types'
 import { uniq } from 'lodash'
 import { z } from 'zod'
 
@@ -10,7 +7,10 @@ import appConfig from '@/config/app'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import { parseS3Id } from '@/helpers/s3'
 
-import { POSTMAN_SUPPORTED_ATTACHMENTS_GUIDE_URL } from './constants'
+import {
+  MAX_EMAIL_ATTACHMENT_COUNT,
+  POSTMAN_SUPPORTED_ATTACHMENTS_GUIDE_URL,
+} from './constants'
 
 // Keep the RFC 5321 mailbox length cap. Skip the 64-char local-part cap so
 // plus-tagged routing addresses still parse.
@@ -18,38 +18,41 @@ const MAX_MAILBOX_LENGTH = 254
 
 // A variable placeholder or S3 ID. S3 caps object keys at 1024 bytes.
 const MAX_ATTACHMENT_VALUE_LENGTH = 2048
-const ATTACHMENTS_LIMIT_MESSAGE = `You can attach at most ${MAX_ATTACHMENT_COUNT} files.`
+const ATTACHMENTS_LIMIT_MESSAGE = `You can attach at most ${MAX_EMAIL_ATTACHMENT_COUNT} files.`
 
 // zod's default email pattern, with the local part widened to the character
 // set email-validator (our previous library) allowed. The other built-in
 // zod email patterns allow that same set, but drop the TLD requirement.
 export const MAILBOX_PATTERN =
   /^(?!\.)(?!.*\.\.)([A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]*)[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/
+
 const mailboxSchema = z
   .email({ pattern: MAILBOX_PATTERN })
   .max(MAX_MAILBOX_LENGTH)
 
-function isValidMailbox(email: string): boolean {
-  return mailboxSchema.safeParse(email).success
-}
+const isValidMailbox = (email: string): boolean =>
+  mailboxSchema.safeParse(email).success
 
-function recipientStringToArray(value: string) {
+const recipientStringToArray = (value: string) => {
   const recipientArray = value
     .split(',')
     .map((e) => e.trim().toLowerCase())
     .filter((e) => e?.length > 0)
+
   // dedupe the array
   return uniq(recipientArray)
 }
 
-function validateEmails(value: string, ctx: z.RefinementCtx, msg: string) {
+const validateEmails = (value: string, ctx: z.RefinementCtx, msg: string) => {
   const recipients = recipientStringToArray(value)
+
   if (recipients.some((recipient) => !isValidMailbox(recipient))) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: msg,
     })
   }
+
   return recipients
 }
 
@@ -123,6 +126,7 @@ export const transactionalEmailFields: IField[] = [
     required: false,
     variables: true,
     variableTypes: ['file'],
+    maxFiles: MAX_EMAIL_ATTACHMENT_COUNT,
   },
 ]
 
@@ -133,12 +137,12 @@ export const transactionalEmailSchema = z.object({
     .trim()
     // Collapse whitespace so newlines (which can't appear in a header) become
     // spaces — keeps the subject single-line and avoids header injection.
-    .transform((value) => value.replace(/\s+/g, ' ').trim()),
+    .transform((value) => value.replaceAll(/\s+/g, ' ').trim()),
   body: z
     .string()
     .min(1, { message: 'Empty body' })
     // for backward-compatibility with content produced by the old editor
-    .transform((v) => v.replace(/\n/g, '<br>')),
+    .transform((v) => v.replaceAll('\n', '<br>')),
   destinationEmail: z
     .string()
     .transform((value, ctx) =>
@@ -161,6 +165,7 @@ export const transactionalEmailSchema = z.object({
       if (typeof value !== 'string') {
         return value
       }
+
       return value.trim() === '' ? undefined : value.trim()
     },
     z
@@ -178,7 +183,7 @@ export const transactionalEmailSchema = z.object({
     // become spaces — prevents header injection (e.g. "Foo\r\nBcc: evil@x.com").
     // Display-name specials like commas/angle brackets are preserved; they're
     // RFC 5322-quoted when the From address is built (see formatFromAddress).
-    .transform((value) => value.replace(/\s+/g, ' ').trim())
+    .transform((value) => value.replaceAll(/\s+/g, ' ').trim())
     // NOTE: we trim the sender name so that long sender names do not cause the email to fail.
     // Postman limits the sender name to 255 characters.
     // the API sends "{senderName} <info@plumber.gov.sg>" so it needs to be included in the calculation.
@@ -187,23 +192,28 @@ export const transactionalEmailSchema = z.object({
     ),
   attachments: z
     .array(z.string())
-    .max(MAX_ATTACHMENT_COUNT, ATTACHMENTS_LIMIT_MESSAGE)
+    .max(MAX_EMAIL_ATTACHMENT_COUNT, ATTACHMENTS_LIMIT_MESSAGE)
     .transform((array, context) => {
       const result: string[] = []
+
       for (const value of array) {
         // Account for optional attachment fields with no response.
         if (!value) {
           continue
         }
+
         if (!parseS3Id(value)) {
           context.addIssue({
             code: z.ZodIssueCode.custom,
             message: `${value} is not a S3 ID.`,
           })
+
           return z.NEVER
         }
+
         result.push(value)
       }
+
       // Repeats add nothing to the email but would each be downloaded.
       return uniq(result)
     }),
@@ -216,15 +226,16 @@ const transactionalEmailStepParametersSchema = z
         z.string().max(MAX_ATTACHMENT_VALUE_LENGTH, 'Invalid attachment.'),
         { error: 'Attachments must be a list.' },
       )
-      .max(MAX_ATTACHMENT_COUNT, ATTACHMENTS_LIMIT_MESSAGE)
+      .max(MAX_EMAIL_ATTACHMENT_COUNT, ATTACHMENTS_LIMIT_MESSAGE)
       .nullish(),
   })
   .passthrough()
 
-export function validateTransactionalEmailStepParameters(
+export const validateTransactionalEmailStepParameters = (
   parameters: unknown,
-): void {
+): void => {
   const result = transactionalEmailStepParametersSchema.safeParse(parameters)
+
   if (!result.success) {
     throw new BadUserInputError(result.error.issues[0].message)
   }

@@ -10,8 +10,9 @@ const ENTRY_POINTS = ['server.ts', 'worker.ts', 'reconciler.ts']
 const TRACER = '@/helpers/tracer'
 const INSTRUMENTATION = '@/instrumentation'
 
-function importSpecifiers(entry: string): string[] {
-  const source = readFileSync(path.join(BACKEND_ROOT, 'src', entry), 'utf8')
+const importSpecifiers = (entry: string): string[] => {
+  const source = readFileSync(path.join(BACKEND_ROOT, 'src', entry), 'utf-8')
+
   return [
     ...source.matchAll(/^import\s(?:[^'"]*\sfrom\s)?['"]([^'"]+)['"]/gm),
   ].map((match) => match[1])
@@ -26,13 +27,13 @@ describe.each(ENTRY_POINTS)('%s', (entry) => {
     const preamble = importSpecifiers(entry).filter((specifier) =>
       [TRACER, INSTRUMENTATION].includes(specifier),
     )
+
     const { stdout } = await promisify(execFile)(
       process.execPath,
       [
-        '-r',
-        'ts-node/register',
-        '-r',
-        'tsconfig-paths/register',
+        // Same loader as the `dev` script's `tsx src/server.ts`.
+        '--import',
+        'tsx',
         'src/__tests__/fixtures/log-in-span.ts',
         ...preamble,
       ],
@@ -47,8 +48,6 @@ describe.each(ENTRY_POINTS)('%s', (entry) => {
             ),
           ),
           APP_ENV: 'staging',
-          TS_NODE_TRANSPILE_ONLY: 'true',
-          TS_NODE_TRANSPILER: 'ts-node/transpilers/swc',
           // Keeps dd-trace from sending traces, telemetry or remote config requests.
           DD_TRACE_AGENT_URL: 'http://127.0.0.1:1',
           DD_INSTRUMENTATION_TELEMETRY_ENABLED: 'false',
@@ -62,6 +61,7 @@ describe.each(ENTRY_POINTS)('%s', (entry) => {
       .filter((text) => text.startsWith('{'))
       .map((text) => JSON.parse(text))
       .find((log) => log.message === 'log-in-span')
+
     expect(line?.dd).toMatchObject({
       service: 'plumber',
       env: 'staging',

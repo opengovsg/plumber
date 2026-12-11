@@ -10,10 +10,9 @@ interface TracedPrompt {
  * and ignores `isFallback` there. Local prompts omit it, so dev runs never
  * count towards a real prompt version.
  */
-export function promptTelemetryMetadata(
+export const promptTelemetryMetadata = (
   prompt: TracedPrompt,
-): Record<string, string> {
-  return prompt.isFallback
+): Record<string, string> =>
+  prompt.isFallback
     ? { promptSource: 'local' as const }
     : { promptSource: 'langfuse' as const, langfusePrompt: prompt.toJSON() }
-}

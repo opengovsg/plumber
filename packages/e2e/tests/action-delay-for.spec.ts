@@ -1,7 +1,7 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import test, { expect } from '@playwright/test'
-import { type Dayjs } from 'dayjs'
+import type { Dayjs } from 'dayjs'
 
 import { BASE_URL, PIPE_IDS } from '../config'
 import { wait } from '../utils/timeout'
@@ -15,11 +15,13 @@ test.describe.serial('Action Delay For', () => {
   let uuid: string
   test('Can be triggered successfully', async ({ request }) => {
     uuid = randomUUID()
+
     const res = await request.post(ACTION_WEBHOOK_URL, {
       data: {
         uuid,
       },
     })
+
     timestamp = dayjs().add(6, 'second')
     expect(res.status()).toBe(200)
   })

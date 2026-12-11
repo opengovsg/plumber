@@ -1,5 +1,8 @@
 import type { IGlobalVariable, IHttpClient } from '@plumber/types'
+import type { CreateAxiosDefaults, InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import HttpError from '@/errors/http'
 
 import createHttpClient from '../http-client'
 
@@ -9,25 +12,39 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('axios', async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
-  const mockCreate: typeof actualAxios.default.create = (createConfig) =>
-    actualAxios.default.create({
+
+  const mockCreate: typeof actualAxios.create = (
+    createConfig?: CreateAxiosDefaults,
+  ) =>
+    actualAxios.create({
       ...createConfig,
-      adapter: async (requestConfig) => {
+      adapter: async (requestConfig: InternalAxiosRequestConfig) => {
         mocks.axiosRequestUrlSpy(requestConfig.url)
 
-        return {
+        const response = {
           data: '',
           status: 200,
           statusText: 'OK',
           headers: new actualAxios.AxiosHeaders(),
           config: requestConfig,
         }
+        if (requestConfig.url?.startsWith('/fail')) {
+          throw new actualAxios.AxiosError(
+            'Request failed',
+            actualAxios.AxiosError.ERR_BAD_RESPONSE,
+            requestConfig,
+            {},
+            { ...response, status: 500, statusText: 'Internal Server Error' },
+          )
+        }
+
+        return response
       },
     })
 
   return {
     default: {
-      ...actualAxios.default,
+      ...actualAxios,
       create: mockCreate,
     },
   }
@@ -45,6 +62,44 @@ describe('Http client', () => {
   afterEach(() => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
+  })
+
+  describe('HttpError request config', () => {
+    let http: IHttpClient
+    beforeEach(() => {
+      http = createHttpClient({
+        $,
+        baseURL: 'http://localhost',
+        beforeRequest: [],
+        requestErrorHandler: undefined,
+      })
+    })
+
+    it('drops the path of an absolute URL', async () => {
+      const error = await http
+        .get('https://hooks.example.com/fail/path-secret?key=query-secret')
+        .catch((e: unknown) => e)
+
+      expect(error).toBeInstanceOf(HttpError)
+      expect((error as HttpError).response.config).toStrictEqual({
+        method: 'get',
+        url: undefined,
+        baseURL: 'https://hooks.example.com',
+      })
+    })
+
+    it('keeps the path of a relative URL without its query', async () => {
+      const error = await http
+        .get('/fail/items?key=query-secret')
+        .catch((e: unknown) => e)
+
+      expect(error).toBeInstanceOf(HttpError)
+      expect((error as HttpError).response.config).toStrictEqual({
+        method: 'get',
+        url: '/fail/items',
+        baseURL: 'http://localhost',
+      })
+    })
   })
 
   describe('Processes URL path params', () => {

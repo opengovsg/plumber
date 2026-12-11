@@ -8,10 +8,10 @@ export interface UnpublishPipeResult {
   alreadyInactive?: true
 }
 
-export async function unpublishPipeService(
+export const unpublishPipeService = async (
   user: User,
   pipeId: string,
-): Promise<UnpublishPipeResult> {
+): Promise<UnpublishPipeResult> => {
   const flow = await user
     .withAccessibleFlows({ requiredRole: 'editor' })
     .findOne({ 'flows.id': pipeId })

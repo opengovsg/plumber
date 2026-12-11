@@ -50,7 +50,7 @@ const toLenientFormatMap: Record<string, string> = {
   'dd LLL yyyy hh:mm:ss a': 'd LLL yyyy h:mm:ss a',
 }
 
-const formatConverters = Object.assign({
+const formatConverters = {
   formsgSubmissionTime: {
     description: 'FormSG submission time',
     parse: (input: string): DateTime => DateTime.fromISO(input),
@@ -69,11 +69,13 @@ const formatConverters = Object.assign({
     description: 'Excel formatted date',
     parse: (input: string): DateTime => {
       const serial = Number(input?.toString().trim())
+
       // Reject non-numbers and <= 0 (the 0 / negative serials are the
       // "1900-01-00" oddity we don't want to support).
       if (!Number.isFinite(serial) || serial <= 0) {
         return DateTime.invalid('Invalid Excel formatted date')
       }
+
       // Excel's 1900 date system. Serial 1 = 1900-01-01, but Excel incorrectly
       // treats 1900 as a leap year, so the corrected epoch is 1899-12-30.
       // The fractional part of the serial is the time of day, so a plain
@@ -82,6 +84,7 @@ const formatConverters = Object.assign({
         { year: 1899, month: 12, day: 30 },
         { zone: SG_TIMEZONE },
       )
+
       return excelEpoch.plus({ days: serial })
     },
     stringify: (): string => {
@@ -120,12 +123,13 @@ const formatConverters = Object.assign({
     stringify: (dateTime: DateTime): string =>
       dateTime.toPlumberFormat('dd MMM yyyy'),
   },
-  ...Object.fromEntries(
+  ...(Object.fromEntries(
     commonDateFormats
       .filter((format) => format !== 'dd LLL yyyy') // Exclude repeated option due to formsgDateField
       .map((format) => {
         // Use lenient format for parsing (accepts both padded and non-padded)
         const parseFormat = toLenientFormatMap[format] ?? format
+
         return [
           format,
           {
@@ -134,9 +138,11 @@ const formatConverters = Object.assign({
               const result = DateTime.fromFormat(input, parseFormat, {
                 locale: 'en-US',
               })
+
               if (result.isValid) {
                 return result
               }
+
               return DateTime.fromFormat(input, parseFormat, {
                 locale: 'en-SG',
               })
@@ -146,8 +152,8 @@ const formatConverters = Object.assign({
           },
         ]
       }),
-  ),
-}) satisfies Record<z.infer<typeof supportedFormats>, DateFormatConverter>
+  ) as Record<(typeof commonDateFormats)[number], DateFormatConverter>),
+} satisfies Record<z.infer<typeof supportedFormats>, DateFormatConverter>
 
 //
 // Field definitions and schema
@@ -214,10 +220,10 @@ export const field = {
 // Parsing and conversion functions
 //
 
-export function parseDateTime(
+export const parseDateTime = (
   dateTimeFormat: z.infer<typeof fieldSchema>['dateTimeFormat'],
   valueToTransform: string,
-): DateTime {
+): DateTime => {
   const result = formatConverters[dateTimeFormat].parse(valueToTransform)
 
   if (!result.isValid) {
@@ -229,10 +235,10 @@ export function parseDateTime(
   return result
 }
 
-export function dateTimeToString(
+export const dateTimeToString = (
   dateTimeFormat: z.infer<typeof fieldSchema>['dateTimeFormat'],
   dateTime: DateTime,
-): string {
+): string => {
   // Sanity check - users should never see this.
   if (!dateTime.isValid) {
     throw new Error('Stringifying invalid DateTime')

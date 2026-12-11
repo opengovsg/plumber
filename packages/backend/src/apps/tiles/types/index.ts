@@ -1,7 +1,7 @@
-import { IJSONObject } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 
-import { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
-import { TableRowOutput } from '@/models/tiles/types'
+import type { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
+import type { TableRowOutput } from '@/models/tiles/types'
 
 export interface FindSingleRowOutput {
   rowsFound: number
@@ -9,7 +9,7 @@ export interface FindSingleRowOutput {
   row?: Record<string, string | number>
 }
 
-export type TileColumnMetadata = {
+export interface TileColumnMetadata {
   id: string
   name: string
   value: string

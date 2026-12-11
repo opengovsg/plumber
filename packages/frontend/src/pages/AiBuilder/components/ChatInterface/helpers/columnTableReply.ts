@@ -7,19 +7,18 @@ export interface EditableColumnRow {
   checked: boolean
 }
 
-export function buildEditableRows(data: ColumnTableData): EditableColumnRow[] {
-  return data.rows.map((row) => ({
+export const buildEditableRows = (data: ColumnTableData): EditableColumnRow[] =>
+  data.rows.map((row) => ({
     id: row.id,
     name: row.name,
     value: row.draft,
     checked: row.include,
   }))
-}
 
-export function buildColumnTableReply(
+export const buildColumnTableReply = (
   question: string,
   rows: EditableColumnRow[],
-): string {
+): string => {
   const checked = rows.filter((row) => row.checked)
 
   if (checked.length === 0) {

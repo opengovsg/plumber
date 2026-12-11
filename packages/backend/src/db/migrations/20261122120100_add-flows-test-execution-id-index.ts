@@ -7,7 +7,7 @@ const INDEX_NAME = 'flows_test_execution_id_index'
  *
  * It also replaces a scan of flows with an index lookup in the foreign key check on each executions delete.
  */
-export async function up(knex: Knex): Promise<void> {
+export const up = async (knex: Knex): Promise<void> => {
   // A canceled or failed CREATE INDEX CONCURRENTLY leaves an invalid index that IF NOT EXISTS would keep.
   const { rows } = await knex.raw<{ rows: { indisvalid: boolean }[] }>(
     `SELECT i.indisvalid
@@ -26,7 +26,7 @@ export async function up(knex: Knex): Promise<void> {
   )
 }
 
-export async function down(knex: Knex): Promise<void> {
+export const down = async (knex: Knex): Promise<void> => {
   await knex.raw(`DROP INDEX CONCURRENTLY IF EXISTS ${INDEX_NAME}`)
 }
 

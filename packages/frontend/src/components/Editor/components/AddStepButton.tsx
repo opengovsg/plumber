@@ -1,11 +1,12 @@
 import { Box, Divider, useDisclosure } from '@chakra-ui/react'
 import { IconButton, TouchableTooltip } from '@opengovsg/design-system-react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { BiPlus } from 'react-icons/bi'
 
 import EmptyFlowStepHeader from '@/components/EmptyFlowStepHeader'
 import FlowStepConfigurationModal from '@/components/FlowStepConfigurationModal'
+import { useIsTriggerFirstPipe } from '@/hooks/useIsTriggerFirstPipe'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
 import UnsavedChangesAlert from './UnsavedChangesAlert'
@@ -18,10 +19,11 @@ interface AddStepButtonProps {
   step: IStep
 }
 
-export function AddStepButton(props: AddStepButtonProps): JSX.Element {
+export const AddStepButton = (props: AddStepButtonProps): JSX.Element => {
   const posthog = usePostHog()
   const { isHidden, isLastStep, step, isDisabled, showEmptyAction } = props
   const { isOpen, onOpen, onClose } = useDisclosure()
+  const isTriggerFirstPipe = useIsTriggerFirstPipe()
 
   const {
     cancelRef,
@@ -65,12 +67,17 @@ export function AddStepButton(props: AddStepButtonProps): JSX.Element {
               />
               <EmptyFlowStepHeader
                 isTrigger={false}
-                onModalOpen={handleProceed}
+                onModalOpen={() => {
+                  handleProceed()
+                  posthog.capture('flow_editor:add_step_clicked', {
+                    entry_point: 'empty_action',
+                  })
+                }}
               />
             </>
           )}
           {/* Top vertical line */}
-          <Box h={4}>
+          <Box h={isTriggerFirstPipe && isLastStep ? 8 : 4}>
             <Divider orientation="vertical" />
           </Box>
           <TouchableTooltip
@@ -82,7 +89,9 @@ export function AddStepButton(props: AddStepButtonProps): JSX.Element {
             <IconButton
               onClick={() => {
                 handleProceed()
-                posthog.capture('flow_editor:add_step_clicked')
+                posthog.capture('flow_editor:add_step_clicked', {
+                  entry_point: 'main',
+                })
               }}
               aria-label="Add Step"
               isDisabled={isDisabled || showEmptyAction}

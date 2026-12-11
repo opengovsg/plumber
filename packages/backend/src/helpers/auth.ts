@@ -1,8 +1,9 @@
-import { createHash } from 'crypto'
+import { createHash } from 'node:crypto'
 
 import axios from 'axios'
-import { Request, Response } from 'express'
-import jwt, { JsonWebTokenError } from 'jsonwebtoken'
+import type { Request, Response } from 'express'
+import jwt from 'jsonwebtoken'
+import { z } from 'zod'
 
 import appConfig from '@/config/app'
 import { BLOCK_NEW_LOGINS_FLAG } from '@/config/flags'
@@ -14,6 +15,7 @@ import { getLdFlagValue } from './launch-darkly'
 import logger from './logger'
 
 const AUTH_COOKIE_NAME = 'plumber.sid'
+
 // 3 days expiry
 const TOKEN_EXPIRES_IN_SEC = 3 * 24 * 60 * 60
 const ONBOARDING_EMAIL_RELEASE_DATE = new Date('2025-03-10')
@@ -28,7 +30,8 @@ const ONBOARDING_EMAIL_RELEASE_DATE = new Date('2025-03-10')
 // on the request path (every authenticated request checks it), so a Redis
 // outage must fail fast into the catch blocks below rather than hang
 // requests forever (the default client config waits indefinitely).
-const AUTH_DENYLIST_COMMAND_TIMEOUT_MS = 3_000
+const AUTH_DENYLIST_COMMAND_TIMEOUT_MS = 3000
+
 const authTokenDenylistClient = createRedisClient(
   REDIS_DB_INDEX.AUTH_TOKEN_DENYLIST,
   { commandTimeout: AUTH_DENYLIST_COMMAND_TIMEOUT_MS },
@@ -39,18 +42,22 @@ const authTokenDenylistClient = createRedisClient(
 // unscoped alongside other runtime data there.
 const AUTH_DENYLIST_KEY_PREFIX = 'auth-deny:'
 
-function denylistKey(token: string): string {
-  return (
-    AUTH_DENYLIST_KEY_PREFIX + createHash('sha256').update(token).digest('hex')
-  )
-}
+const denylistKey = (token: string): string =>
+  AUTH_DENYLIST_KEY_PREFIX + createHash('sha256').update(token).digest('hex')
 
 interface AuthCookiePayload {
   userId: string
   isSso?: boolean
 }
 
-export function setAuthCookie(res: Response, payload: AuthCookiePayload): void {
+// Other tokens (e.g. SSO transactions, tile view tokens) share the session
+// key, so a valid signature alone does not make a session token.
+const sessionTokenUserIdSchema = z.object({ userId: z.uuid() })
+
+export const setAuthCookie = (
+  res: Response,
+  payload: AuthCookiePayload,
+): void => {
   // create jwt
   const token = jwt.sign(payload, appConfig.sessionSecretKey, {
     expiresIn: TOKEN_EXPIRES_IN_SEC,
@@ -62,36 +69,44 @@ export function setAuthCookie(res: Response, payload: AuthCookiePayload): void {
     secure: !appConfig.isDev,
     maxAge: 1000 * TOKEN_EXPIRES_IN_SEC, // 3 days expressed in milliseconds
   })
+
   return
 }
 
-function getAuthCookie(req: Request) {
-  return req.cookies[AUTH_COOKIE_NAME]
-}
+const getAuthCookie = (req: Request) => req.cookies[AUTH_COOKIE_NAME]
 
-export function getParsedAuthCookie(req: Request) {
+export const getParsedAuthCookie = (req: Request) => {
   const token = getAuthCookie(req)
+
   if (!token) {
     return null
   }
+
   return jwt.verify(token, appConfig.sessionSecretKey) as {
     userId: string
     isSso?: boolean
   }
 }
 
-export async function getLoggedInUser(req: Request): Promise<User | null> {
+export const getLoggedInUser = async (req: Request): Promise<User | null> => {
   const token = getAuthCookie(req)
+
   if (!token) {
     return null
   }
 
   let userId: string
+
   try {
-    const payload = jwt.verify(token, appConfig.sessionSecretKey) as {
-      userId: string
+    const payload = jwt.verify(token, appConfig.sessionSecretKey)
+    const parsedPayload = sessionTokenUserIdSchema.safeParse(payload)
+
+    if (!parsedPayload.success) {
+      return null
     }
-    userId = payload.userId
+
+    userId = parsedPayload.data.userId
+
     if (await isAuthCookieRevoked(token)) {
       return null
     }
@@ -102,9 +117,10 @@ export async function getLoggedInUser(req: Request): Promise<User | null> {
   return (await User.query().findById(userId)) ?? null
 }
 
-async function isAuthCookieRevoked(token: string): Promise<boolean> {
+const isAuthCookieRevoked = async (token: string): Promise<boolean> => {
   try {
     const denylisted = await authTokenDenylistClient.exists(denylistKey(token))
+
     return denylisted === 1
   } catch (error) {
     // ACCEPTED RISK: fails open. During a Redis outage, a token denylisted by
@@ -117,11 +133,12 @@ async function isAuthCookieRevoked(token: string): Promise<boolean> {
       event: 'auth-token-denylist-check-error',
       error: error instanceof Error ? error.message : String(error),
     })
+
     return false
   }
 }
 
-export function deleteAuthCookie(res: Response) {
+export const deleteAuthCookie = (res: Response) => {
   res.clearCookie(AUTH_COOKIE_NAME)
 }
 
@@ -138,13 +155,15 @@ export function deleteAuthCookie(res: Response) {
  * caller (the `logout` mutation) doesn't clear the cookie / report success
  * when server-side revocation didn't actually happen.
  */
-export async function invalidateAuthCookie(req: Request): Promise<void> {
+export const invalidateAuthCookie = async (req: Request): Promise<void> => {
   const token = getAuthCookie(req)
+
   if (!token) {
     return
   }
 
   let decoded: { exp?: number }
+
   try {
     // Verify (not just decode) so an expired or tampered token can't be used
     // to compute a bogus TTL; jwt.verify throws for both.
@@ -162,6 +181,7 @@ export async function invalidateAuthCookie(req: Request): Promise<void> {
         TOKEN_EXPIRES_IN_SEC,
       )
     : 0
+
   if (remainingTtlSec <= 0) {
     return
   }
@@ -188,7 +208,7 @@ export async function invalidateAuthCookie(req: Request): Promise<void> {
  * The flag serves the user-facing message itself, so an empty value means the
  * domain is not blocked. That keeps an LD outage from locking new users out.
  */
-async function assertLoginNotBlocked(email: string): Promise<void> {
+const assertLoginNotBlocked = async (email: string): Promise<void> => {
   const blockedMessage = await getLdFlagValue(BLOCK_NEW_LOGINS_FLAG, email, '')
 
   if (!blockedMessage) {
@@ -202,10 +222,11 @@ async function assertLoginNotBlocked(email: string): Promise<void> {
   throw new BaseError(blockedMessage)
 }
 
-export async function getOrCreateUser(email: string): Promise<User> {
+export const getOrCreateUser = async (email: string): Promise<User> => {
   email = email.trim().toLowerCase()
 
   let user = await User.query().findOne({ email })
+
   if (!user) {
     await assertLoginNotBlocked(email)
     user = await User.query().insertAndFetch({ email })
@@ -214,7 +235,7 @@ export async function getOrCreateUser(email: string): Promise<User> {
   return user
 }
 
-export async function sendOnboardingEmail(user: User) {
+export const sendOnboardingEmail = async (user: User) => {
   // check if user has logged in before and has been created
   // after the specified date for the release of onboarding email
   if (
@@ -223,6 +244,7 @@ export async function sendOnboardingEmail(user: User) {
   ) {
     return
   }
+
   // call plumber webhook to send onboarding email only in prod
   try {
     if (appConfig.isProd && appConfig.onboardingEmailWebhookUrl) {
@@ -238,7 +260,7 @@ export async function sendOnboardingEmail(user: User) {
   }
 }
 
-export async function updateLastLogin(id: string) {
+export const updateLastLogin = async (id: string) => {
   if (!id) {
     throw new Error('User id required!')
   }
@@ -261,7 +283,7 @@ export interface AdminToken {
   userEmail?: string | null
 }
 
-export function parseAdminToken(token: string): AdminToken | null {
+export const parseAdminToken = (token: string): AdminToken | null => {
   try {
     // NOTE: we use a different key to prevent a vuln where an end user can send
     // their auth cookie in the `x-plumber-admin-token` header value to gain
@@ -269,18 +291,16 @@ export function parseAdminToken(token: string): AdminToken | null {
     return jwt.verify(token, appConfig.adminJwtSecretKey, {
       maxAge: ADMIN_TOKEN_MAX_AGE_SEC,
     }) as AdminToken
-  } catch (err) {
-    if (!(err instanceof JsonWebTokenError)) {
-      throw err
-    }
-
+  } catch {
+    // The header is attacker-controlled, and parsing can throw non-JWT errors
+    // (e.g. a SyntaxError for a non-JSON payload).
     return null
   }
 }
 
-export async function getAdminTokenUser({
+export const getAdminTokenUser = async ({
   userEmail,
-}: AdminToken): Promise<User | null> {
+}: AdminToken): Promise<User | null> => {
   // Some admin operations may be run in user-less context so userEmail can be
   // null.
   if (!userEmail) {

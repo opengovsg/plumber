@@ -20,6 +20,7 @@ export const requestSchema = z.object({
           code: z.ZodIssueCode.custom,
           message: 'Invalid payment form link',
         })
+
         return z.NEVER
       }
 
@@ -49,13 +50,15 @@ export const requestSchema = z.object({
     .max(255, { message: 'Payer email cannot be more than 255 characters' })
     .transform((value, context) => {
       if (!value || value.length === 0) {
-        return undefined
+        return
       }
+
       if (!emailValidator.validate(value)) {
         context.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'Invalid payer email',
         })
+
         return z.NEVER
       }
 
@@ -83,7 +86,7 @@ export const requestSchema = z.object({
         })
         .int('Payment amount must be a round number')
         .min(50, { message: 'Payment amount must be larger than 50 cents' })
-        .max(99999999, {
+        .max(99_999_999, {
           message: 'Payment amount cannot be larger than $999999.99',
         }),
     ),

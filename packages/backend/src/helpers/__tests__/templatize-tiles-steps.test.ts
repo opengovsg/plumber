@@ -56,7 +56,7 @@ describe('templatizeTilesSteps', () => {
   ])
 
   it('attaches the column names to the first step using the tile', () => {
-    expect(find.templateData).toEqual({
+    expect(find.templateData).toStrictEqual({
       name: 'Payments',
       columns: ['Email', 'Amount (SGD)'],
     })
@@ -70,10 +70,10 @@ describe('templatizeTilesSteps', () => {
   })
 
   it('refers to columns by position', () => {
-    expect(find.parameters.filters).toEqual([
+    expect(find.parameters.filters).toStrictEqual([
       { columnId: '<<tile_col_pos_2.0>>', operator: 'empty' },
     ])
-    expect(update.parameters.rowData).toEqual([
+    expect(update.parameters.rowData).toStrictEqual([
       { columnId: '<<tile_col_pos_2.1>>', cellValue: '0' },
       { columnId: '', cellValue: 'x' },
     ])
@@ -90,9 +90,9 @@ describe('templatizeTilesSteps', () => {
 
     expect(missingFind.templateData).toBeUndefined()
     expect(missingFind.parameters.tableId).toBeUndefined()
-    expect(missingFind.parameters.filters).toEqual([
+    expect(missingFind.parameters.filters).toStrictEqual([
       { columnId: '', operator: 'empty' },
     ])
-    expect(missingEmail.parameters).toEqual(steps[2].parameters)
+    expect(missingEmail.parameters).toStrictEqual(steps[2].parameters)
   })
 })

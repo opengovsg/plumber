@@ -14,6 +14,7 @@ import { timeUnitEnum, timeUnitOptions } from '../date-time/common/time-units'
 //
 
 export const operationEnum = z.enum(['compare', 'gap', 'calculate'])
+
 export const compareOpEnum = z.enum([
   'before',
   'after',
@@ -21,7 +22,9 @@ export const compareOpEnum = z.enum([
   'onOrAfter',
   'sameDay',
 ])
+
 export const gapOpEnum = z.enum(['within', 'moreBefore', 'moreAfter'])
+
 // One shared list of time units across all date actions. Re-exported so
 // logic.ts keeps importing `unitEnum` from here.
 export const unitEnum = timeUnitEnum

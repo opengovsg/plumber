@@ -1,15 +1,17 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HttpError from '@/errors/http'
+import { makeHttpError } from '@/test/make-http-error'
 
-import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import { createPlumberFolder } from '../../common/create-plumber-folder'
 
 const mocks = vi.hoisted(() => ({
-  httpPost: vi.fn(),
-  httpGet: vi.fn(),
-  getM365TenantInfo: vi.fn(() => ({
+  httpPost: vi.fn<IGlobalVariable['http']['post']>(),
+  httpGet: vi.fn<IGlobalVariable['http']['get']>(),
+  getM365TenantInfo: vi.fn<
+    (typeof import('@/config/app-env-vars/m365'))['getM365TenantInfo']
+  >(() => ({
     label: 'test-tenant',
     id: 'test-tenant-id',
     sharePointSiteId: 'test-sharepoint-site-id',
@@ -57,9 +59,9 @@ describe('Create plumber folder', () => {
   it('calls the appropriate Graph API endpoints to create a folder and grants user access', async () => {
     mocks.httpPost
       // First call to create folder
-      .mockImplementationOnce(() => ({
+      .mockReturnValueOnce({
         data: { id: 'test-folder-id' },
-      }))
+      })
       // 2nd call to grant access; no return value is needed but we mock to
       // prevent outgoing call.
       .mockImplementationOnce(() => {
@@ -180,6 +182,7 @@ describe('Create plumber folder', () => {
       if (!(error instanceof HttpError)) {
         expect.unreachable()
       }
+
       expect(error.response.data.error.code === 'transientFailure')
     }
   })
@@ -187,9 +190,9 @@ describe('Create plumber folder', () => {
   it('errors out if folder ID is null after creating folder', async () => {
     mocks.httpPost
       // Make create folder API return null
-      .mockImplementationOnce(() => ({
+      .mockReturnValueOnce({
         data: { id: null },
-      }))
+      })
 
     await expect(createPlumberFolder('local-dev', $)).rejects.toThrow(
       /a problem creating your folder/,

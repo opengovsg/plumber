@@ -9,24 +9,23 @@ import { getConnection } from '@/services/connection'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
-async function makeGlobalVariableForGlobalRegistration(
+const makeGlobalVariableForGlobalRegistration = async (
   currentUser: User,
   app: IApp,
   connection: Connection,
-): Promise<IGlobalVariable> {
-  return await globalVariable({
+): Promise<IGlobalVariable> =>
+  await globalVariable({
     connection,
     app,
     user: currentUser,
   })
-}
 
-async function makeGlobalVariableForPerFlowRegistration(
+const makeGlobalVariableForPerFlowRegistration = async (
   currentUser: User,
   app: IApp,
   connection: Connection,
   flowId: string,
-): Promise<IGlobalVariable> {
+): Promise<IGlobalVariable> => {
   const flow = await currentUser
     .withAccessibleFlows({ requiredRole: 'editor' })
     .findOne({
@@ -46,10 +45,13 @@ const registerConnection: NonNullable<
   MutationResolvers['registerConnection']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
+
   const { connectionId, flowId } = input
+
   if (!flowId) {
     throw new BadUserInputError('Missing flowId')
   }
@@ -83,12 +85,14 @@ const registerConnection: NonNullable<
   }
 
   const app = apps[connection.key]
+
   if (!app) {
     throw new Error('Invalid app')
   }
 
-  const auth = app.auth
+  const { auth } = app
   const connectionRegistrationType = auth?.connectionRegistrationType
+
   if (!auth || !connectionRegistrationType) {
     throw new Error('App does not support connection registration.')
   }
@@ -110,12 +114,15 @@ const registerConnection: NonNullable<
   if (!auth.isStillVerified) {
     throw new Error('App does not support connection verification')
   }
+
   const connectionStillVerified = await auth.isStillVerified($)
+
   if (!connectionStillVerified) {
     throw new Error('Connection is not verified')
   }
 
   await auth.registerConnection?.($)
+
   return true
 }
 

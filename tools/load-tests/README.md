@@ -2,9 +2,7 @@
 
 ### To run
 
-`brew install grafana/k6`
-then
-`k6 run formsg.js`
+`brew install grafana/k6` then `k6 run formsg.js`
 
 ### Build k6 with extensions
 
@@ -16,8 +14,7 @@ We are using the following extensions:
 - dotenv
 - dashboard
 
-Run the build from `tools/load-tests` using Docker. Go runs inside the container.
-The command targets macOS amd64, matching the committed binary.
+Run the build from `tools/load-tests` using Docker. Go runs inside the container. The command targets macOS amd64, matching the committed binary.
 
 ```
 docker run --rm -it -e GOOS=darwin -e GOARCH=amd64 -e GOTOOLCHAIN=go1.26.10 \
@@ -31,13 +28,10 @@ docker run --rm -it -e GOOS=darwin -e GOARCH=amd64 -e GOTOOLCHAIN=go1.26.10 \
 
 ### Updating the committed binary
 
-1. Review security fixes and compatibility before changing the pinned versions above.
-   SQL 1.1.0 and PostgreSQL driver 0.2.0 introduce k6 2 dependencies.
+1. Review security fixes and compatibility before changing the pinned versions above. SQL 1.1.0 and PostgreSQL driver 0.2.0 introduce k6 2 dependencies.
 2. Rebuild using the command above. It writes `tools/load-tests/k6.next` without replacing the committed binary.
-3. On a compatible Mac, check `./k6.next version` and smoke-test SQL, PostgreSQL, dotenv, and `--out dashboard=open`.
-   Use a disposable database and local HTTP endpoint.
-4. Inspect the embedded dependency versions and scan the generated executable for vulnerabilities.
-   Rebuilding does not guarantee that every finding is fixed.
+3. On a compatible Mac, check `./k6.next version` and smoke-test SQL, PostgreSQL, dotenv, and `--out dashboard=open`. Use a disposable database and local HTTP endpoint.
+4. Inspect the embedded dependency versions and scan the generated executable for vulnerabilities. Rebuilding does not guarantee that every finding is fixed.
 5. After validation, run `chmod +x k6.next && mv k6.next k6`.
 6. Commit the updated `k6` executable together with the pinned build command.
 
@@ -52,26 +46,18 @@ docker run --rm -it -e GOOS=darwin -e GOARCH=amd64 -e GOTOOLCHAIN=go1.26.10 \
 
 ### Testing M365 batching
 
-Scripts in `m365-batch/` cover the scenarios from the M365 batching test plan.
-All 4 scripts POST to webhook trigger URLs (full URLs, e.g.
-`https://staging.plumber.gov.sg/webhooks/<pipeId>`), so run them against an
-environment with real M365 connections (staging), not `dev:sample-env` - M365
-calls fail there.
+Scripts in `m365-batch/` cover the scenarios from the M365 batching test plan. All 4 scripts POST to webhook trigger URLs (full URLs, e.g. `https://staging.plumber.gov.sg/webhooks/<pipeId>`), so run them against an environment with real M365 connections (staging), not `dev:sample-env` - M365 calls fail there.
 
-Every script uses `constant-arrival-rate`. Test rate defaults to 10 qps
-(override with `M365_BATCH_RATE_QPS`): the M365 rate limit is 15 qps and
-production runs at ~3.3 qps (300ms between calls), so 10 qps exercises
-sustained load without exceeding the rate limit outright.
+Every script uses `constant-arrival-rate`. Test rate defaults to 10 qps (override with `M365_BATCH_RATE_QPS`): the M365 rate limit is 15 qps and production runs at ~3.3 qps (300ms between calls), so 10 qps exercises sustained load without exceeding the rate limit outright.
 
-Set up pipes with a `createTableRow` action (`batch: true`), then edit their
-full webhook URLs into `m365-batch/pipes.json`:
+Set up pipes with a `createTableRow` action (`batch: true`), then edit their full webhook URLs into `m365-batch/pipes.json`:
 
-| Script                  | Scenario                                                       | `pipes.json` key(s) used                      |
-| ----------------------- | -------------------------------------------------------------- | --------------------------------------------- |
-| `even_spread.js`        | Even spread of writes across 10 job ids (round-robin)          | `webhookPaths` (10 pipes)                     |
-| `hotspot.js`            | One job id gets most writes, the rest get few                  | `hotspotPath`, `webhookPaths` (cold ids)      |
-| `persistent_failure.js` | One job id fails on every call, plus a healthy control job     | `failurePath`, `webhookPaths` (control group) |
-| `single_file_lock.js`   | All writes go to a single file, to stress the per-file redlock | `singleFilePath`                              |
+| Script | Scenario | `pipes.json` key(s) used |
+| --- | --- | --- |
+| `even_spread.js` | Even spread of writes across 10 job ids (round-robin) | `webhookPaths` (10 pipes) |
+| `hotspot.js` | One job id gets most writes, the rest get few | `hotspotPath`, `webhookPaths` (cold ids) |
+| `persistent_failure.js` | One job id fails on every call, plus a healthy control job | `failurePath`, `webhookPaths` (control group) |
+| `single_file_lock.js` | All writes go to a single file, to stress the per-file redlock | `singleFilePath` |
 
 `DURATION` overrides the run length (defaults to `2m`, except `persistent_failure.js`, which defaults to `5m`).
 
@@ -82,10 +68,7 @@ k6 run m365-batch/persistent_failure.js
 k6 run m365-batch/single_file_lock.js
 ```
 
-k6 only checks that the webhook trigger is accepted - it can't see queue
-depth or the async write outcome. Verify the actual batching behaviour
-(round-robin fairness, no queue jam, correct locking) via Bull Board, Datadog,
-and the destination M365 tables after each run.
+k6 only checks that the webhook trigger is accepted - it can't see queue depth or the async write outcome. Verify the actual batching behaviour (round-robin fairness, no queue jam, correct locking) via Bull Board, Datadog, and the destination M365 tables after each run.
 
 ## Results
 
@@ -154,8 +137,7 @@ running (30m00.1s), 00/50 VUs, 142387 complete and 0 interrupted iterations
 contacts ✓ [======================================] 00/50 VUs  30m0s  80.00 iters
 ```
 
-RDS CPU usage:
-hovers at around 46% consistently
+RDS CPU usage: hovers at around 46% consistently
 
 ![rds](./rds.png)
 

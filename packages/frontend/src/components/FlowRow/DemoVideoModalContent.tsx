@@ -7,6 +7,7 @@ export default function DemoVideoModalContent(
   props: DemoVideoModalContentProps,
 ): JSX.Element {
   const { src, title } = props
+
   return (
     <div
       style={{
@@ -30,7 +31,7 @@ export default function DemoVideoModalContent(
           height: '100%',
           colorScheme: 'light',
         }}
-      ></iframe>
+      />
     </div>
   )
 }

@@ -1,21 +1,30 @@
-import { URL } from 'url'
+import { URL } from 'node:url'
 
-import {
-  raw,
+import { raw, ref, ValidationError } from 'objection'
+import type {
   RelatedQueryBuilder,
-  type StaticHookArguments,
   Transaction,
-  ValidationError,
+  JSONSchema,
+  ModelOptions,
+  Pojo,
+  QueryContext,
+  StaticHookArguments,
 } from 'objection'
 
 import apps from '@/apps'
 import appConfig from '@/config/app'
+import { assertStepParametersWithinLimits } from '@/helpers/step-parameter-limits'
 
 import Base from '../base'
 import Connection from '../connection'
-import ExecutionStep from '../execution-step'
+import ExecutionStep, {
+  NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX,
+} from '../execution-step'
 import Flow from '../flow'
 import BaseStep from './base'
+
+// App servers stamp created_at with their own clocks, which can drift apart.
+const CLOCK_SKEW_MARGIN_MS = 60_000
 
 export interface StepContext {
   shouldBypassBeforeUpdateHook?: boolean
@@ -75,6 +84,7 @@ class Step extends BaseStep {
     }
 
     const url = new URL(`/webhooks/${this.flowId}`, appConfig.webhookUrl)
+
     return url.toString()
   }
 
@@ -105,32 +115,90 @@ class Step extends BaseStep {
     additionalFilter?: (qb: RelatedQueryBuilder<ExecutionStep>) => void
     iteration?: number
   }) {
+    if (testRunOnly && this.isTrigger && !executionId && !iteration) {
+      return this.getLastTestRunTriggerExecutionStep(additionalFilter)
+    }
+
     const query = this.$relatedQuery('executionSteps')
-      .orderBy('created_at', 'desc')
+      .orderByRaw(NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX)
       .limit(1)
       .where(true)
       .first()
+
     if (testRunOnly) {
       query.withGraphJoined('execution').andWhere('test_run', true)
     }
+
     if (executionId) {
       query.andWhere('execution_id', executionId)
     }
+
     if (additionalFilter) {
       // Objection's query builder generics can't express the exact shape of
       // `query` after chaining orderBy/limit/where/first(), so this is a
       // trusted-caller escape hatch rather than a real null/undefined case.
       additionalFilter(query as unknown as RelatedQueryBuilder<ExecutionStep>)
     }
+
     if (iteration) {
       query.andWhere(
         raw(`(execution_steps.metadata ->> 'iteration')::int = ?`, [iteration]),
       )
     }
+
     const lastExecutionStep = await query
+
     if (lastExecutionStep?.appKey !== this.appKey) {
-      return undefined
+      return
     }
+
+    return lastExecutionStep
+  }
+
+  /**
+   * Reads test executions first, so Postgres cannot walk all of execution_steps looking for rare test-run rows.
+   */
+  private async getLastTestRunTriggerExecutionStep(
+    additionalFilter?: (qb: RelatedQueryBuilder<ExecutionStep>) => void,
+  ) {
+    const lastInExecution = ExecutionStep.query()
+      .where('execution_steps.execution_id', ref('executions.id'))
+      // Casting hides the step_id index, which re-reads every row of the step for each test execution.
+      .whereRaw('execution_steps.step_id::text = ?', [this.id])
+      .orderByRaw(NEWEST_FIRST_WITHOUT_CREATED_AT_INDEX)
+      .limit(1)
+
+    if (additionalFilter) {
+      additionalFilter(
+        lastInExecution as unknown as RelatedQueryBuilder<ExecutionStep>,
+      )
+    }
+
+    const lastExecutionStep = await ExecutionStep.query()
+      .select('execution_steps.*')
+      .from('executions')
+      .joinRaw('CROSS JOIN LATERAL (?) AS execution_steps', [
+        lastInExecution.toKnexQuery(),
+      ])
+      .where('executions.flow_id', this.flowId)
+      .where('executions.test_run', true)
+      // Older test executions cannot contain this step, e.g. after a trigger is replaced.
+      .where(
+        'executions.created_at',
+        '>=',
+        new Date(
+          new Date(this.createdAt).getTime() - CLOCK_SKEW_MARGIN_MS,
+        ).toISOString(),
+      )
+      .whereNull('executions.deleted_at')
+      .orderBy('executions.created_at', 'desc')
+      .limit(1)
+      .first()
+
+    if (lastExecutionStep?.appKey !== this.appKey) {
+      return
+    }
+
     return lastExecutionStep
   }
 
@@ -142,13 +210,15 @@ class Step extends BaseStep {
       .findOne({ position: this.position + 1 })
 
     if (!nextImmediateStep) {
-      return undefined
+      return
     }
 
     const isCurrentStepInMrfRejectionBranch =
       this.config.approval?.branch === 'reject'
+
     const isNextStepInMrfRejectionBranch =
       nextImmediateStep.config.approval?.branch === 'reject'
+
     if (isCurrentStepInMrfRejectionBranch) {
       /**
        * If the current step is in the rejection branch, return the next step in the rejection branch
@@ -160,34 +230,37 @@ class Step extends BaseStep {
       ) {
         return nextImmediateStep
       }
+
       /**
        * If the next step is not in the rejection branch, return undefined
        */
-      return undefined
-    } else {
-      /**
-       * If the current step and next step are not in the rejection branch, return the next step
-       */
-      if (!isNextStepInMrfRejectionBranch) {
-        return nextImmediateStep
-      }
-
-      /**
-       * If the next step is in a rejection branch, skip to the next mrf action step
-       */
-      const nextMrfStep = await Step.query()
-        .where('flow_id', flow.id)
-        .andWhere('type', 'action')
-        .andWhere('key', 'mrfSubmission')
-        .andWhere('position', '>', nextImmediateStep.position)
-        .orderBy('position', 'asc')
-        .first()
-      return nextMrfStep
+      return
     }
+
+    /**
+     * If the current step and next step are not in the rejection branch, return the next step
+     */
+    if (!isNextStepInMrfRejectionBranch) {
+      return nextImmediateStep
+    }
+
+    /**
+     * If the next step is in a rejection branch, skip to the next mrf action step
+     */
+    const nextMrfStep = await Step.query()
+      .where('flow_id', flow.id)
+      .andWhere('type', 'action')
+      .andWhere('key', 'mrfSubmission')
+      .andWhere('position', '>', nextImmediateStep.position)
+      .orderBy('position', 'asc')
+      .first()
+
+    return nextMrfStep
   }
 
   async getTriggerCommand() {
     const { appKey, key, isTrigger } = this
+
     if (!isTrigger || !appKey || !key) {
       return null
     }
@@ -201,6 +274,7 @@ class Step extends BaseStep {
 
   async getActionCommand() {
     const { appKey, key, isAction } = this
+
     if (!isAction || !appKey || !key) {
       return null
     }
@@ -219,6 +293,7 @@ class Step extends BaseStep {
 
     for (let i = 0; i < allSteps.length; i++) {
       const currStep = allSteps[i]
+
       if (currStep.position !== i + 2) {
         await Step.query(trx)
           .findById(currStep.id)
@@ -230,11 +305,38 @@ class Step extends BaseStep {
     }
   }
 
+  // Runs before Objection's recursive validation and clone of the input.
+  $beforeValidate(
+    jsonSchema: JSONSchema,
+    json: Pojo,
+    opt: ModelOptions,
+  ): JSONSchema {
+    assertStepParametersWithinLimits(json.parameters)
+
+    return super.$beforeValidate(jsonSchema, json, opt)
+  }
+
+  // IMPORTANT: also check in the write hooks. Model instances skip validation,
+  // and the static beforeUpdate below can be bypassed.
+  async $beforeInsert(queryContext: QueryContext): Promise<void> {
+    assertStepParametersWithinLimits(this.parameters)
+    await super.$beforeInsert(queryContext)
+  }
+
+  async $beforeUpdate(
+    opts: ModelOptions,
+    queryContext: QueryContext,
+  ): Promise<void> {
+    assertStepParametersWithinLimits(this.parameters)
+    await super.$beforeUpdate(opts, queryContext)
+  }
+
   static async beforeUpdate(args: StaticHookArguments<Step>): Promise<void> {
     await super.beforeUpdate(args)
 
     // bypass check when step error can be rectified by just updating the step parameters
     const queryContext = args.context as StepContext
+
     if (queryContext.shouldBypassBeforeUpdateHook) {
       return
     }
@@ -293,7 +395,9 @@ class Step extends BaseStep {
     if (!this.appKey) {
       return
     }
+
     const app = apps[this.appKey]
+
     if (app?.stepTransformer && this.key && this.parameters) {
       this.parameters = app.stepTransformer.transformStepParameters(
         this.key,

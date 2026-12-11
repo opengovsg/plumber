@@ -1,6 +1,8 @@
+import { MAX_TOTAL_ATTACHMENT_SIZE_BYTES } from '@plumber/shared'
 import { describe, expect, it } from 'vitest'
 
 import { buildRawEmail, withRecipient } from '../../common/build-raw-mime'
+import { SES_MAX_EMAIL_SIZE_BYTES } from '../../common/constants'
 
 const baseInput = {
   from: 'HR <hr@plumber.gov.sg>',
@@ -11,11 +13,10 @@ const baseInput = {
   headers: { 'X-Plumber-Transport': 'ses' },
 }
 
-async function build(input: Parameters<typeof buildRawEmail>[0]) {
-  return (await buildRawEmail(input)).toString('utf-8')
-}
+const build = async (input: Parameters<typeof buildRawEmail>[0]) =>
+  (await buildRawEmail(input)).toString('utf-8')
 
-describe('buildRawEmail', () => {
+describe(buildRawEmail, () => {
   it('builds a multipart/mixed message with the html body and transport header', async () => {
     const raw = await build(baseInput)
 
@@ -94,7 +95,7 @@ describe('buildRawEmail', () => {
   })
 })
 
-describe('withRecipient', () => {
+describe(withRecipient, () => {
   it('prepends a To header without disturbing the rest of the message', async () => {
     const raw = await buildRawEmail({ ...baseInput, to: undefined })
     const withTo = withRecipient(raw, 'dave@open.gov.sg').toString('utf-8')
@@ -110,13 +111,32 @@ describe('withRecipient', () => {
     const forAlice = withRecipient(shared, 'alice@open.gov.sg').toString(
       'utf-8',
     )
+
     const forBob = withRecipient(shared, 'bob@open.gov.sg').toString('utf-8')
 
     // Only the prepended To: line should differ between the two.
-    expect(forAlice.replace(/^To:.*\r\n/, '')).toEqual(
+    expect(forAlice.replace(/^To:.*\r\n/, '')).toStrictEqual(
       forBob.replace(/^To:.*\r\n/, ''),
     )
     expect(forAlice).toMatch(/^To: alice@open\.gov\.sg\r\n/)
     expect(forBob).toMatch(/^To: bob@open\.gov\.sg\r\n/)
+  })
+})
+
+describe('attachment and email size limits', () => {
+  // Guards that an email at the attachment limit never fails the email size limit.
+  it('fits the maximum attachment total in an email under the SES size limit', async () => {
+    const half = MAX_TOTAL_ATTACHMENT_SIZE_BYTES / 2
+    const raw = await buildRawEmail({
+      ...baseInput,
+      to: undefined,
+      html: `<p>${'a'.repeat(100 * 1024)}</p>`,
+      attachments: [
+        { fileName: 'a.pdf', data: new Uint8Array(half) },
+        { fileName: 'b.pdf', data: new Uint8Array(half) },
+      ],
+    })
+
+    expect(raw.byteLength).toBeLessThan(SES_MAX_EMAIL_SIZE_BYTES)
   })
 })

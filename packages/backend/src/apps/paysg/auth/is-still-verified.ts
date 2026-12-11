@@ -7,6 +7,7 @@ export default async function isStillVerified(
 ): Promise<boolean> {
   try {
     await verifyCredentials($)
+
     return true
   } catch {
     return false

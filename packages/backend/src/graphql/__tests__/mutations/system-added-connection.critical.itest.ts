@@ -1,6 +1,7 @@
 /**
- * Business rule: createConnection and updateConnection must reject apps whose
- * auth.connectionType is 'system-added' (today: databricks and m365-excel).
+ * Business rule: createConnection, updateConnection and resetConnection must
+ * reject apps whose auth.connectionType is 'system-added' (today: databricks
+ * and m365-excel).
  */
 import { randomUUID } from 'crypto'
 
@@ -8,6 +9,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import createConnection from '@/graphql/mutations/create-connection'
+import resetConnection from '@/graphql/mutations/reset-connection'
 import updateConnection from '@/graphql/mutations/update-connection'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
@@ -95,7 +97,7 @@ describe('system-added connections', () => {
         )
 
         const stored = await Connection.query().findById(connection.id)
-        expect(stored?.formattedData).toEqual(originalData)
+        expect(stored?.formattedData).toStrictEqual(originalData)
       },
     )
 
@@ -131,7 +133,50 @@ describe('system-added connections', () => {
       ).rejects.toThrow(new ForbiddenError('This connection cannot be edited'))
 
       const stored = await Connection.query().findById(connection.id)
-      expect(stored?.formattedData).toEqual(originalData)
+      expect(stored?.formattedData).toStrictEqual(originalData)
+    })
+  })
+
+  describe('resetConnection', () => {
+    it("rejects the owner's own databricks connection and keeps its data", async () => {
+      const originalData = {
+        screenName: 'owner_schema',
+        generation: 'new',
+        env: JSON.stringify({ hostname: 'new.example', catalog: 'new' }),
+      }
+      const connection = await Connection.query().insertAndFetch({
+        userId: owner.id,
+        key: 'databricks',
+        formattedData: originalData,
+        verified: true,
+      })
+
+      await expect(
+        resetConnection({}, { input: { id: connection.id } }, context),
+      ).rejects.toThrow(new ForbiddenError('This connection cannot be reset'))
+
+      const stored = await Connection.query().findById(connection.id)
+      expect(stored?.formattedData).toStrictEqual(originalData)
+    })
+
+    it('resets a user-added connection to its screenName', async () => {
+      const connection = await Connection.query().insertAndFetch({
+        userId: owner.id,
+        key: 'slack',
+        formattedData: { screenName: 'my_slack', accessToken: 'token' },
+        verified: true,
+      })
+
+      const result = await resetConnection(
+        {},
+        { input: { id: connection.id } },
+        context,
+      )
+
+      expect(result?.id).toBe(connection.id)
+      expect(result?.formattedData).toStrictEqual({ screenName: 'my_slack' })
+      const stored = await Connection.query().findById(connection.id)
+      expect(stored?.formattedData).toStrictEqual({ screenName: 'my_slack' })
     })
   })
 })

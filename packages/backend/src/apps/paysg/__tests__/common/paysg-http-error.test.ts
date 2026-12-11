@@ -1,20 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
 import StepError from '@/errors/step'
+import { makeHttpError } from '@/test/make-http-error'
 
-import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import { rethrowAsPaySgStepError } from '../../common/paysg-http-error'
 
-function catchError(error: unknown): unknown {
+const catchError = (error: unknown): unknown => {
   try {
     rethrowAsPaySgStepError(error)
-  } catch (thrown) {
-    return thrown
+  } catch (error_) {
+    return error_
   }
+
   throw new Error('expected rethrowAsPaySgStepError to throw')
 }
 
-describe('rethrowAsPaySgStepError', () => {
+describe(rethrowAsPaySgStepError, () => {
   it.each([400, 401, 402, 403, 404])(
     'maps a %i response to a config StepError',
     (status) => {

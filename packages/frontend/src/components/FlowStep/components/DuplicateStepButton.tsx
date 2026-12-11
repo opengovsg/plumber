@@ -1,15 +1,16 @@
 import { useMutation } from '@apollo/client'
 import { Tooltip } from '@chakra-ui/react'
 import { IconButton } from '@opengovsg/design-system-react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
-import { useCallback, useContext } from 'react'
+import { useCallback, useContext, useRef } from 'react'
 import { BiDuplicate } from 'react-icons/bi'
 
 import UnsavedChangesAlert from '@/components/Editor/components/UnsavedChangesAlert'
 import { EditorContext } from '@/contexts/Editor'
 import { CREATE_STEP } from '@/graphql/mutations/create-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
+import { getStepEventProperties } from '@/helpers/editor-event-context'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
 interface DuplicateStepButtonProps {
@@ -28,28 +29,35 @@ export default function DuplicateStepButton(props: DuplicateStepButtonProps) {
 
   // TODO: use onCreateStep from EditorContext instead
   const [createStep] = useMutation(CREATE_STEP, { refetchQueries: [GET_FLOW] })
+  // The `step` prop lags behind a save made from the unsaved changes dialog.
+  const savedStepRef = useRef<IStep | null>(null)
+
   const onDuplicateStep = useCallback(async () => {
+    const savedStep = savedStepRef.current
+    savedStepRef.current = null
+    const source = savedStep?.id === step.id ? { ...step, ...savedStep } : step
+
     const duplicateConfig = {
-      ...(step.config?.approval && {
-        approval: step.config?.approval,
+      ...(source.config?.approval && {
+        approval: source.config?.approval,
       }),
-      ...(step.config?.stepName && {
-        stepName: `[COPY] ${step.config.stepName}`,
+      ...(source.config?.stepName && {
+        stepName: `[COPY] ${source.config.stepName}`,
       }),
     }
 
     const mutationInput = {
       previousStep: {
-        id: step.id,
+        id: source.id,
       },
       flow: {
         id: flow.id,
-        updatedAt: flow.updatedAt,
+        updatedAt: savedStep?.flow?.updatedAt ?? flow.updatedAt,
       },
-      appKey: step.appKey,
-      key: step.key,
-      connection: { id: step.connection?.id },
-      parameters: { ...step.parameters },
+      appKey: source.appKey,
+      key: source.key,
+      connection: { id: source.connection?.id },
+      parameters: { ...source.parameters },
       config: duplicateConfig,
     }
 
@@ -58,7 +66,11 @@ export default function DuplicateStepButton(props: DuplicateStepButtonProps) {
     })
 
     const newStep = createdStep.data.createStep
-    posthog.capture('flow_step_duplicated')
+    // The source step, which has the copy's app and action. The pipe is the one clicked, since the user may have left it meanwhile.
+    posthog.capture('flow_step_duplicated', {
+      flow_id: flow.id,
+      ...getStepEventProperties(step),
+    })
     setCurrentStepId(newStep.id)
     onDrawerOpen()
   }, [flow, step, createStep, setCurrentStepId, onDrawerOpen, posthog])
@@ -98,7 +110,10 @@ export default function DuplicateStepButton(props: DuplicateStepButtonProps) {
         cancelRef={cancelRef}
         isOpen={isWarningOpen}
         onClose={onWarningClose}
-        onLeave={handleLeave}
+        onLeave={(savedStep) => {
+          savedStepRef.current = savedStep ?? null
+          handleLeave()
+        }}
       />
     </>
   )

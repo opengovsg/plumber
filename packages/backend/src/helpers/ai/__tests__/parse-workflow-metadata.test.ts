@@ -75,7 +75,7 @@ ${rejectedStageLine}
 -->
 `
 
-describe('parseWorkflowMetadata', () => {
+describe(parseWorkflowMetadata, () => {
   describe('MRF approval stages', () => {
     it('passes the approval flag and the rejected path to the preview', () => {
       const result = parseWorkflowMetadata(
@@ -88,7 +88,7 @@ describe('parseWorkflowMetadata', () => {
           a.isApproval,
           a.approvalBranch,
         ]),
-      ).toEqual([
+      ).toStrictEqual([
         ['Approval', true, undefined],
         ['Email approved', undefined, undefined],
         ['Email rejected', undefined, 'reject'],
@@ -124,11 +124,12 @@ steps:
     approvalBranch: reject
 -->
 `
+
       const result = parseWorkflowMetadata(text)
 
       expect(
         result.actions.map((a) => [a.config.stepName, a.approvalBranch]),
-      ).toEqual([
+      ).toStrictEqual([
         ['Manager', undefined],
         ['Email manager rejected', 'reject'],
         ['Director', undefined],
@@ -166,6 +167,7 @@ steps:
         stepName: SMS urgent rejection
 -->
 `
+
       const result = parseWorkflowMetadata(text)
 
       expect(result.actions[2]).toMatchObject({
@@ -173,10 +175,9 @@ steps:
         approvalBranch: 'reject',
         ifThenChildCount: 2,
       })
-      expect(result.actions.slice(3).map((a) => a.approvalBranch)).toEqual([
-        'reject',
-        'reject',
-      ])
+      expect(
+        result.actions.slice(3).map((a) => a.approvalBranch),
+      ).toStrictEqual(['reject', 'reject'])
     })
 
     it('checks the for-each and delay rules on each path separately', () => {
@@ -199,6 +200,7 @@ steps:
     approvalBranch: reject
 -->
 `
+
       expect(parseWorkflowMetadata(text).actions).toHaveLength(4)
     })
 
@@ -219,6 +221,7 @@ steps:
     approvalBranch: reject
 -->
 `
+
       expect(() => parseWorkflowMetadata(text)).toThrow(
         'Delay action cannot be added after a for-each step',
       )
@@ -247,7 +250,7 @@ steps:
     it('lets a proposal show a stage step so the preview can draw it', () => {
       const result = parseWorkflowMetadata(MRF_PROPOSAL)
 
-      expect(result.actions.map((a) => [a.appKey, a.key])).toEqual([
+      expect(result.actions.map((a) => [a.appKey, a.key])).toStrictEqual([
         ['formsg', 'mrfSubmission'],
         ['postman', 'sendTransactionalEmail'],
       ])
@@ -297,6 +300,7 @@ steps:
     description: Action
 -->
 `
+
       expect(parseWorkflowMetadata(text).name).toBe('Build with AI')
     })
 
@@ -320,6 +324,7 @@ steps:
     description: Action
 -->
 `
+
       expect(parseWorkflowMetadata(text).actions[0].config.stepName).toBe(
         'sendTransactionalEmail',
       )
@@ -347,6 +352,7 @@ steps:
     description: Send high-priority email
 -->
 `
+
       const result = parseWorkflowMetadata(text)
       expect(result.actions[0].parameters).toStrictEqual({
         depth: 0,
@@ -387,6 +393,7 @@ steps:
     description: Always email the requester
 -->
 `
+
       const result = parseWorkflowMetadata(text)
       expect(result.actions.map((action) => action.key)).toStrictEqual([
         'ifThen',
@@ -422,12 +429,14 @@ steps:
     description: Action
 -->
 `
+
       const result = parseWorkflowMetadata(text)
       expect(result.actions[0].ifThenChildCount).toBeUndefined()
     })
 
     it('adds templateConfig to each action', () => {
       const result = parseWorkflowMetadata(VALID_WORKFLOW)
+
       for (const action of result.actions) {
         expect(action.config.templateConfig).toStrictEqual({})
       }

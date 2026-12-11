@@ -1,12 +1,12 @@
 import { Center, Flex } from '@chakra-ui/react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { useCallback, useContext, useMemo } from 'react'
 
-import {
-  buildStepsList,
-  type ForEachBlock,
-  type IfThenBlock,
-  type SingleStep,
+import { buildStepsList } from '@/components/Editor/helpers/steps-utils'
+import type {
+  ForEachBlock,
+  IfThenBlock,
+  SingleStep,
 } from '@/components/Editor/helpers/steps-utils'
 import IfThen from '@/components/FlowStepGroup/Content/IfThen/IfThen'
 import PrimarySpinner from '@/components/PrimarySpinner'
@@ -16,6 +16,7 @@ import { MrfContext } from '@/contexts/MrfContext'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
 import { FlowStepGroup } from '@/exports/components'
 import { extractBranchesWithSteps } from '@/helpers/toolbox'
+import { useIsTriggerFirstPipe } from '@/hooks/useIsTriggerFirstPipe'
 import useReorderSteps from '@/hooks/useReorderSteps'
 
 import { EDITOR_RIGHT_DRAWER_WIDTH } from '../constants'
@@ -26,14 +27,23 @@ interface StepsListProps {
   isNested?: boolean
 }
 
-export function StepsList({ isNested }: StepsListProps) {
+export const StepsList = ({ isNested }: StepsListProps) => {
   const {
     triggerStep,
     appsWithActions,
     groupingActions,
     actionStepsToDisplay,
   } = useContext(StepsToDisplayContext)
-  const { flow, isDrawerOpen, isMobile, readOnly } = useContext(EditorContext)
+
+  const { flow, isDrawerOpen, isMobile, readOnly, isEmptyPipe } =
+    useContext(EditorContext)
+  const hasNoActionSteps = actionStepsToDisplay.length === 0
+  // Older drafts with a blank action look the same in both arms, so they are
+  // not exposures.
+  const isTriggerFirstPipe = useIsTriggerFirstPipe(
+    isEmptyPipe && hasNoActionSteps && !readOnly && !isNested,
+  )
+
   const { mrfSteps, mrfApprovalSteps, approvalBranches } =
     useContext(MrfContext)
 
@@ -44,6 +54,7 @@ export function StepsList({ isNested }: StepsListProps) {
   const handleReorderSteps = useCallback(
     async (reorderedSteps: IStep[]) => {
       const allSteps = flow.steps
+
       const allReorderedSteps = calculateReorderedSteps({
         reorderedSteps,
         allSteps,
@@ -56,7 +67,7 @@ export function StepsList({ isNested }: StepsListProps) {
         await handleReorderUpdate(allReorderedSteps)
       } catch (error) {
         console.error(
-          'Error updating step positions: ',
+          'Error updating step positions:',
           error,
           JSON.stringify(allReorderedSteps),
         )
@@ -75,14 +86,13 @@ export function StepsList({ isNested }: StepsListProps) {
   // The backend re-pins each block's endStepId marker after a reorder, so
   // moving it as one contiguous range needs no marker handling here.
   const handleReorderBlockItems = useCallback(
-    async (
-      reordered: Array<{ id: string; item: IfThenBlock | SingleStep }>,
-    ) => {
+    async (reordered: { id: string; item: IfThenBlock | SingleStep }[]) => {
       const reorderedSteps = reordered.flatMap(({ item }) =>
         item.type === 'ifThenBlock'
           ? [item.ifThenStep, ...item.children]
           : [item.step],
       )
+
       await handleReorderSteps(reorderedSteps)
     },
     [handleReorderSteps],
@@ -105,6 +115,7 @@ export function StepsList({ isNested }: StepsListProps) {
       </Center>
     )
   }
+
   const leftStepPadding = isDrawerOpen
     ? isMobile
       ? 0
@@ -114,29 +125,36 @@ export function StepsList({ isNested }: StepsListProps) {
         }
     : 0
 
-  const hasNoActionSteps = actionStepsToDisplay.length === 0
   const hasExactlyOneEmptyActionStep =
     actionStepsToDisplay.length === 1 && !actionStepsToDisplay[0].appKey
+
   // Kept for backwards compatibility with pipes created with an empty step.
-  const shouldShowEmptyAction = hasNoActionSteps
+  // A full-size empty action card drew new users away from setting the
+  // trigger first, so the trigger-first arm shows only the + button.
+  const shouldShowEmptyAction = !isTriggerFirstPipe && hasNoActionSteps
+
   const shouldDisableTriggerAddButton =
-    hasExactlyOneEmptyActionStep || hasNoActionSteps
+    hasExactlyOneEmptyActionStep || shouldShowEmptyAction
 
   // A for-each swallows every later step, so it stays outside the
   // reorderable set and is always last.
   const forEachItem = blockItems.find(
     (item): item is ForEachBlock => item.type === 'forEachBlock',
   )
+
   const reorderableItems = blockItems.filter(
     (item): item is IfThenBlock | SingleStep => item.type !== 'forEachBlock',
   )
+
   const sortableBlockItems = reorderableItems.map((item) => ({
     id: item.type === 'ifThenBlock' ? item.ifThenStep.id : item.step.id,
     item,
   }))
+
   const canReorderBlocks = !readOnly && reorderableItems.length > 1
-  const lastReorderableId =
-    sortableBlockItems[sortableBlockItems.length - 1]?.id
+
+  const lastReorderableId = sortableBlockItems.at(-1)?.id
+
   const forEachIndex = forEachItem
     ? actionStepsToDisplay.findIndex(
         (step) => step.id === forEachItem.forEachStep.id,

@@ -3,19 +3,19 @@ import type {
   ITableColumnMetadata,
   ITableRow,
 } from '@plumber/types'
+import type { MutableRefObject } from 'react'
 import React, {
   createContext,
-  MutableRefObject,
   useContext,
   useMemo,
   useRef,
   useState,
 } from 'react'
 
-import { DatabaseType } from '@/graphql/__generated__/graphql'
+import type { DatabaseType } from '@/graphql/__generated__/graphql'
 
 import { flattenRows } from '../helpers/flatten-rows'
-import { EditMode, GenericRowData } from '../types'
+import type { EditMode, GenericRowData } from '../types'
 
 interface TableContextProps {
   tableId: string
@@ -41,11 +41,13 @@ const TableContext = createContext<TableContextProps | undefined>(undefined)
 
 export const useTableContext = () => {
   const context = useContext(TableContext)
+
   if (!context) {
     throw new Error(
       'useTableContext must be used within a TableContextProvider',
     )
   }
+
   return context
 }
 
@@ -85,9 +87,11 @@ export const TableContextProvider = ({
   const filteredDataRef = useRef<GenericRowData[]>([])
   const allDataRef = useRef<GenericRowData[]>(flattenedData)
   const hasEditPermission = role === 'editor' || role === 'owner'
+
   const [mode, setMode] = useState<EditMode>(
     hasEditPermission ? 'edit' : 'view',
   )
+
   return (
     <TableContext.Provider
       value={{

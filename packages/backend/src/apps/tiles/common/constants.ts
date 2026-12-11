@@ -1,11 +1,11 @@
-import {
+import type {
   IFieldMultiRowMultiColSubField,
   IFieldVisibilityCondition,
 } from '@plumber/types'
 
 import { TableRowFilterOperator } from '@/models/tiles/types'
 
-export const POSTGRES_FIND_ALL_ROWS_PAGINATION_LIMIT = 10000
+export const POSTGRES_FIND_ALL_ROWS_PAGINATION_LIMIT = 10_000
 
 export const DYNAMODB_DEFAULT_PAGINATION_CURSOR = 'start' as const
 

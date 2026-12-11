@@ -1,4 +1,12 @@
-const DISALLOWED_STARTING_CHARACTERS = ['=', '+', '-', '@', '0x09', '0x0D']
+const DISALLOWED_STARTING_CHARACTERS = new Set([
+  '=',
+  '+',
+  '-',
+  '@',
+  '0x09',
+  '0x0D',
+])
+
 const DATA_EXFILTRATION_FORMULAS = ['HYPERLINK', 'WEBSERVICE', 'IMPORTDATA']
 // Either deprecated or have to be used in external scripts
 // const SYSTEM_COMMAND_EXECUTION_FORMULAS = ['CMD', 'EXEC', 'DDE', 'SHELL']
@@ -18,14 +26,14 @@ const BLACKLISTED_FORMULAS_REGEX = new RegExp(
  * https://owasp.org/www-community/attacks/CSV_Injection
  * Note that excel formulas are case-insensitive
  */
-export function sanitiseInputValue(value: string): string {
+export const sanitiseInputValue = (value: string): string => {
   // sanity check: null or empty string
   if (!value) {
     return value
   }
 
   const shouldSanitiseInput =
-    DISALLOWED_STARTING_CHARACTERS.includes(value.trimStart().charAt(0)) &&
+    DISALLOWED_STARTING_CHARACTERS.has(value.trimStart().charAt(0)) &&
     BLACKLISTED_FORMULAS_REGEX.test(value)
 
   return shouldSanitiseInput ? `'${value}` : value

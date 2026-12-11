@@ -36,34 +36,33 @@ vi.mock('../../triggers/new-submission/fetch-form-schema', () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
-function makeFormSchema(
-  fields: Array<{
+const makeFormSchema = (
+  fields: {
     _id: string
     title: string
     fieldType: string
-    columns?: Array<{ title: string; _id: string }>
+    columns?: { title: string; _id: string }[]
     childrenSubFields?: string[]
-  }>,
-) {
-  return {
-    form: {
-      form_fields: fields,
-    },
-  }
-}
+  }[],
+) => ({
+  form: {
+    form_fields: fields,
+  },
+})
 
 // question and provenance are part of every v4 response, but processResponsesV4
 // derives the question from the form schema instead
-function v4Response(fieldType: FieldType, answer: unknown): FieldResponseV4 {
-  return {
-    fieldType,
-    answer: answer as AnswerV4,
-    question: 'ignored - question comes from the form schema',
-    provenance: { submittedAt: '2026-03-29T00:00:00.000Z' },
-  }
-}
+const v4Response = (
+  fieldType: FieldType,
+  answer: unknown,
+): FieldResponseV4 => ({
+  fieldType,
+  answer: answer as AnswerV4,
+  question: 'ignored - question comes from the form schema',
+  provenance: { submittedAt: '2026-03-29T00:00:00.000Z' },
+})
 
-describe('processResponsesV4', () => {
+describe(processResponsesV4, () => {
   const $ = {} as IGlobalVariable
 
   describe('field type mapping', () => {
@@ -78,7 +77,7 @@ describe('processResponsesV4', () => {
         field1: v4Response('textfield', { value: 'John' }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'field1',
           fieldType: 'textfield',
@@ -97,7 +96,7 @@ describe('processResponsesV4', () => {
         yn1: v4Response('yes_no', { value: 'Yes' }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'yn1',
           fieldType: 'yes_no',
@@ -144,7 +143,8 @@ describe('processResponsesV4', () => {
         const logged = mocks.loggerWarn.mock.calls.filter(
           ([, meta]) => meta?.event === 'formsg-unsupported-payload',
         )
-        expect(logged.map(([, meta]) => meta)).toEqual(
+
+        expect(logged.map(([, meta]) => meta)).toStrictEqual(
           reason
             ? [
                 {
@@ -174,7 +174,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'cb1',
           fieldType: 'checkbox',
@@ -198,7 +198,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'cb1',
           fieldType: 'checkbox',
@@ -217,7 +217,7 @@ describe('processResponsesV4', () => {
         f1: v4Response('mobile', { value: 'test-value' }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'mobile',
@@ -239,7 +239,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'email',
@@ -259,7 +259,7 @@ describe('processResponsesV4', () => {
         f1: v4Response('email', { value: 'test-value' }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'email',
@@ -281,7 +281,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'mobile',
@@ -305,7 +305,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'radiobutton',
@@ -329,7 +329,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'rb1',
           fieldType: 'radiobutton',
@@ -358,7 +358,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'sig1',
           fieldType: 'signature',
@@ -393,7 +393,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'addr1',
           fieldType: 'address',
@@ -421,7 +421,7 @@ describe('processResponsesV4', () => {
         addr1: v4Response('address', {}),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'addr1',
           fieldType: 'address',
@@ -453,7 +453,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'att1',
           fieldType: 'attachment',
@@ -481,16 +481,14 @@ describe('processResponsesV4', () => {
       ],
     }
 
-    function childEntry(values: Record<string, string>) {
-      return {
-        value: Object.fromEntries(
-          Object.entries(values).map(([attr, value]) => [
-            attr,
-            { value, myInfo: { attr } },
-          ]),
-        ),
-      }
-    }
+    const childEntry = (values: Record<string, string>) => ({
+      value: Object.fromEntries(
+        Object.entries(values).map(([attr, value]) => [
+          attr,
+          { value, myInfo: { attr } },
+        ]),
+      ),
+    })
 
     it('flattens the children v2 answer into one variable per subfield', async () => {
       mocks.fetchFormSchema.mockResolvedValueOnce(
@@ -511,7 +509,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'childrenbirthrecords_ch1_childname_0',
           fieldType: 'children',
@@ -570,7 +568,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'childrenbirthrecords_ch1_childtype_0',
           fieldType: 'children',
@@ -593,7 +591,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'childrenbirthrecords_ch1_childname_0',
           fieldType: 'children',
@@ -625,7 +623,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result.map((field) => [field._id, field.answer])).toEqual([
+      expect(result.map((field) => [field._id, field.answer])).toStrictEqual([
         ['childrenbirthrecords_ch1_childname_0', 'ALI LEE'],
         ['childrenbirthrecords_ch1_childrace_0', ''],
         ['childrenbirthrecords_ch1_childtype_0', ''],
@@ -648,7 +646,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result.map((field) => [field._id, field.question])).toEqual([
+      expect(result.map((field) => [field._id, field.question])).toStrictEqual([
         ['childrenbirthrecords_ch1_childname_0', '[MyInfo] Child 1 Name'],
         [
           'childrenbirthrecords_ch1_childfuturefield_0',
@@ -670,7 +668,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'childrenbirthrecords_ch1_childname_0',
           fieldType: 'children',
@@ -694,7 +692,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'childrenbirthrecords_ch1_childname_0',
           fieldType: 'children',
@@ -731,7 +729,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result.map((field) => [field._id, field.question])).toEqual([
+      expect(result.map((field) => [field._id, field.question])).toStrictEqual([
         ['childrenbirthrecords_ch1_childname_0', '[MyInfo] Child 1 Name'],
         ['childrenbirthrecords_ch2_childname_0', '[MyInfo] Child 2 Name'],
       ])
@@ -746,13 +744,14 @@ describe('processResponsesV4', () => {
         ch1: v4Response('children', {}),
       })
 
-      expect(result).toEqual([])
+      expect(result).toStrictEqual([])
     })
 
     it('flattens the legacy child/childFields answer like the keyed one', async () => {
       const formSchema = makeFormSchema([
         { ...childrenSchemaField, childrenSubFields: ['childname'] },
       ])
+
       mocks.fetchFormSchema
         .mockResolvedValueOnce(formSchema)
         .mockResolvedValueOnce(formSchema)
@@ -763,6 +762,7 @@ describe('processResponsesV4', () => {
           childFields: ['childname', 'childrace'],
         }),
       })
+
       const keyed = await processResponsesV4($, 'formId', {
         ch1: v4Response('children', {
           child0: childEntry({ childname: 'ALI LEE', childrace: 'CHINESE' }),
@@ -770,7 +770,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(legacy).toEqual(keyed)
+      expect(legacy).toStrictEqual(keyed)
       expect(legacy).toContainEqual({
         _id: 'childrenbirthrecords_ch1_childrace_1',
         fieldType: 'children',
@@ -797,7 +797,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         expect.objectContaining({
           _id: 'childrenbirthrecords_ch1_childname_0',
           answer: 'ALI LEE',
@@ -818,7 +818,7 @@ describe('processResponsesV4', () => {
         ch1: v4Response('children', { child: 'ALI LEE' }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'ch1',
           fieldType: 'children',
@@ -860,7 +860,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'tbl1',
           fieldType: 'table',
@@ -885,7 +885,7 @@ describe('processResponsesV4', () => {
         }),
       })
 
-      expect(result[0].answerArray).toEqual([['Apple', '3']])
+      expect(result[0].answerArray).toStrictEqual([['Apple', '3']])
     })
 
     it('escapes commas in column titles', async () => {
@@ -910,7 +910,7 @@ describe('processResponsesV4', () => {
       })
 
       expect(result[0].question).toBe('Data (First  Last, Age)')
-      expect(result[0].tableColumnTitles).toEqual(['First  Last', 'Age'])
+      expect(result[0].tableColumnTitles).toStrictEqual(['First  Last', 'Age'])
     })
 
     it('does not append columns to question if schema has no columns', async () => {
@@ -958,7 +958,7 @@ describe('processResponsesV4', () => {
           formId: 'formId',
         }),
       )
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'field1',
           fieldType: 'textfield',
@@ -1166,6 +1166,7 @@ describe('processResponsesV4', () => {
         { _id: 'f14', title: 'Pick one (others)', fieldType: 'radiobutton' },
         { _id: 'f15', title: 'Hobbies (others)', fieldType: 'checkbox' },
       ])
+
       mocks.fetchFormSchema
         .mockResolvedValueOnce(schema)
         .mockResolvedValueOnce(schema)
@@ -1175,12 +1176,13 @@ describe('processResponsesV4', () => {
       const v4Responses = adaptV3ToV4(v3Responses, {
         provenance: { submittedAt: '2026-03-29T00:00:00.000Z' },
       })
+
       const actual = await processResponsesV4($, 'formId', v4Responses)
 
       // Only v4 carries the schema column titles.
-      expect(actual.map(({ tableColumnTitles: _, ...field }) => field)).toEqual(
-        expected,
-      )
+      expect(
+        actual.map(({ tableColumnTitles: _, ...field }) => field),
+      ).toStrictEqual(expected)
     })
   })
   describe('real v4 submission', () => {
@@ -1194,6 +1196,7 @@ describe('processResponsesV4', () => {
       )
 
       expect(result).toHaveLength(54)
+
       // every question is resolved from the schema — no "[Myinfo] " prefixes
       // from the inline questions and no "Question N" fallbacks
       for (const field of result) {
@@ -1204,7 +1207,7 @@ describe('processResponsesV4', () => {
       const byId = (id: string) => result.find((field) => field._id === id)
 
       // MyInfo-prefilled text field
-      expect(byId('69eedf3b2e18526ffea6335c')).toEqual({
+      expect(byId('69eedf3b2e18526ffea6335c')).toStrictEqual({
         _id: '69eedf3b2e18526ffea6335c',
         fieldType: 'textfield',
         question: 'Name',
@@ -1216,7 +1219,7 @@ describe('processResponsesV4', () => {
       expect(byId('69eeddcf8844a134ddbadc56')?.answer).toBe('Option 2')
       expect(byId('69eeddd53c9ffa7a2b464687')?.answer).toBe('Others: adg')
       // checkbox: FormSG's internal others marker becomes "Others: <input>"
-      expect(byId('69eedde76df93497297710b1')?.answerArray).toEqual([
+      expect(byId('69eedde76df93497297710b1')?.answerArray).toStrictEqual([
         'Option 2',
         'Others: adw',
         'Option 1',
@@ -1227,7 +1230,7 @@ describe('processResponsesV4', () => {
         signature: expect.any(String),
       })
       // unverified email keeps only the value, no signature
-      expect(byId('69eede868c2bfbb8748c75d3')).toEqual({
+      expect(byId('69eede868c2bfbb8748c75d3')).toStrictEqual({
         _id: '69eede868c2bfbb8748c75d3',
         fieldType: 'email',
         question: 'Email',
@@ -1235,7 +1238,7 @@ describe('processResponsesV4', () => {
       })
       // address keeps all six subfields in Plumber order at this level
       // (processLocalAddress only runs downstream in decrypt-form-response)
-      expect(byId('69eede9f2f788da6393fbd91')?.answerArray).toEqual([
+      expect(byId('69eede9f2f788da6393fbd91')?.answerArray).toStrictEqual([
         '123',
         'TAN AH MENG ROAD',
         '',
@@ -1244,7 +1247,7 @@ describe('processResponsesV4', () => {
         '123456',
       ])
       // signature keeps its raw draw points at this level
-      expect(byId('69eedeb17cfa1c89fc419340')?.answerArray).toEqual([
+      expect(byId('69eedeb17cfa1c89fc419340')?.answerArray).toStrictEqual([
         [
           [167.8428955078125, 74.453125, 0.5],
           [179.0538330078125, 73.73698425292969, 0.5],
@@ -1278,7 +1281,7 @@ describe('processResponsesV4', () => {
         a: v4Response('textfield', { value: 'first' }),
       })
 
-      expect(result.map((field) => [field._id, field.answer])).toEqual([
+      expect(result.map((field) => [field._id, field.answer])).toStrictEqual([
         ['a', 'first'],
         ['b', ''],
         ['c', 'third'],
@@ -1298,7 +1301,7 @@ describe('processResponsesV4', () => {
         b: v4Response('textfield', { value: 'second' }),
       })
 
-      expect(result.map((field) => [field._id, field.answer])).toEqual([
+      expect(result.map((field) => [field._id, field.answer])).toStrictEqual([
         ['a', ''],
         ['b', 'second'],
         ['unknown', 'unknown answer'],
@@ -1320,7 +1323,7 @@ describe('processResponsesV4', () => {
         c: v4Response('textfield', { value: 'third' }),
       })
 
-      expect(result.map((field) => [field._id, field.answer])).toEqual([
+      expect(result.map((field) => [field._id, field.answer])).toStrictEqual([
         ['a', 'first'],
         ['unknown', 'unknown answer'],
         ['b', ''],
@@ -1339,7 +1342,7 @@ describe('processResponsesV4', () => {
 
       const result = await processResponsesV4($, 'formId', {})
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'q1',
           fieldType: 'textfield',
@@ -1364,7 +1367,7 @@ describe('processResponsesV4', () => {
         q2: v4Response('textfield', { value: 'second' }),
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'head1',
           fieldType: 'section',
@@ -1408,7 +1411,7 @@ describe('processResponsesV4', () => {
         q1: v4Response('textfield', { value: 'first' }),
       })
 
-      expect(result.map((field) => [field._id, field.answer])).toEqual([
+      expect(result.map((field) => [field._id, field.answer])).toStrictEqual([
         ['head', ''],
         ['q1', 'first'],
       ])
@@ -1453,7 +1456,7 @@ describe('processResponsesV4', () => {
         },
       )
 
-      expect(result.map((field) => field._id)).toEqual(['q1'])
+      expect(result.map((field) => field._id)).toStrictEqual(['q1'])
     })
 
     it('restores omitted fields when multi-respondent mode has no workflow', async () => {
@@ -1472,7 +1475,7 @@ describe('processResponsesV4', () => {
         q2: v4Response('textfield', { value: 'kept' }),
       })
 
-      expect(result.map((field) => field._id)).toEqual(['q1', 'q2'])
+      expect(result.map((field) => field._id)).toStrictEqual(['q1', 'q2'])
       expect(result[0]).toMatchObject({
         question: 'Short answer',
         answer: '',
@@ -1497,6 +1500,7 @@ describe('processResponsesV4', () => {
           workflow_type: 'static' as const,
         },
       ]
+
       mocks.fetchFormSchema.mockResolvedValueOnce({
         form: {
           responseMode: 'multirespondent',
@@ -1529,7 +1533,7 @@ describe('processResponsesV4', () => {
         },
       )
 
-      expect(result.map((field) => [field._id, field.answer])).toEqual([
+      expect(result.map((field) => [field._id, field.answer])).toStrictEqual([
         ['q1', ''],
         ['q2', 'kept'],
       ])
@@ -1569,7 +1573,7 @@ describe('processResponsesV4', () => {
         },
       )
 
-      expect(result.map((field) => [field._id, field.answer])).toEqual([
+      expect(result.map((field) => [field._id, field.answer])).toStrictEqual([
         ['q2', 'kept'],
       ])
       expect(mocks.loggerWarn).toHaveBeenCalledWith(
@@ -1609,13 +1613,13 @@ describe('processResponsesV4', () => {
       expect(byId('text')?.answer).toBe('')
       expect(byId('radio')?.answer).toBe('')
       expect(byId('file')?.answer).toBe('')
-      expect(byId('checks')?.answerArray).toEqual([])
-      expect(byId('sign')?.answerArray).toEqual([])
+      expect(byId('checks')?.answerArray).toStrictEqual([])
+      expect(byId('sign')?.answerArray).toStrictEqual([])
       expect(byId('table')).toMatchObject({
         question: 'Table (Name, Qty)',
         answerArray: [],
       })
-      expect(byId('addr')?.answerArray).toEqual(['', '', '', '', '', ''])
+      expect(byId('addr')?.answerArray).toStrictEqual(['', '', '', '', '', ''])
       // Matches an empty children answer, which flattens to no variables.
       expect(result.some((field) => field.fieldType === 'children')).toBe(false)
     })

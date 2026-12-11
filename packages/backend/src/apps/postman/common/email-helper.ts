@@ -1,12 +1,12 @@
 import { SendEmailCommand } from '@aws-sdk/client-sesv2'
 import { MAX_TOTAL_ATTACHMENT_SIZE_BYTES } from '@plumber/shared'
-import { IHttpClient } from '@plumber/types'
+import type { IHttpClient } from '@plumber/types'
 import FormData from 'form-data'
 import { sortBy } from 'lodash'
 import pLimit from 'p-limit'
 
 import appConfig from '@/config/app'
-import HttpError from '@/errors/http'
+import type HttpError from '@/errors/http'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
 import { incrementMetric } from '@/helpers/metrics'
@@ -19,9 +19,13 @@ import {
 } from '@/helpers/ses-email-helper'
 import EmailSuppressionEntry from '@/models/email-suppression-entry'
 
-import { AttachmentSizeExceededError } from './attachment-size'
-import { buildRawEmail, withRecipient } from './build-raw-mime'
 import {
+  AttachmentSizeExceededError,
+  EmailSizeExceededError,
+} from './attachment-size'
+import { buildRawEmail, withRecipient } from './build-raw-mime'
+import { SES_MAX_EMAIL_SIZE_BYTES } from './constants'
+import type {
   PostmanEmailDataOut,
   PostmanEmailSendStatus,
 } from './data-out-validator'
@@ -85,11 +89,11 @@ interface PostmanPromiseRejected {
   error: unknown
 }
 
-async function sendViaPostman(
+const sendViaPostman = async (
   http: IHttpClient,
   recipientEmail: string,
   email: Email,
-): Promise<PostmanPromiseFulfilled> {
+): Promise<PostmanPromiseFulfilled> => {
   const requestData = new FormData()
   requestData.append('subject', email.subject)
   requestData.append('body', email.body)
@@ -99,6 +103,7 @@ async function sendViaPostman(
     `${email.senderName} <${appConfig.postman.fromAddress}>`,
   )
   requestData.append('disable_tracking', 'true')
+
   if ((email.ccList?.length ?? 0) > 0) {
     requestData.append('cc', JSON.stringify(email.ccList))
   }
@@ -131,7 +136,9 @@ async function sendViaPostman(
       },
     },
   )
+
   const { body, subject, from, reply_to } = response.data.params
+
   return {
     status: 'ACCEPTED',
     recipient: recipientEmail,
@@ -147,7 +154,7 @@ async function sendViaPostman(
 
 const SES_RAW_SEND_CONCURRENCY = 3
 
-async function sendViaSes(
+const sendViaSes = async (
   recipientEmail: string,
   email: Email,
   // CC addresses to actually send to. Suppressed CCs are dropped from the SES
@@ -161,7 +168,7 @@ async function sendViaSes(
   // via withRecipient rather than rebuilding (and re-base64-encoding
   // attachments for) every recipient.
   sharedRawMessage: Buffer | undefined,
-): Promise<PostmanPromiseFulfilled> {
+): Promise<PostmanPromiseFulfilled> => {
   if (!appConfig.ses.fromAddress) {
     throw new StepError({
       name: 'SES_FROM_ADDRESS environment variable needs to be set!',
@@ -170,18 +177,22 @@ async function sendViaSes(
       kind: 'internal',
     })
   }
+
   const client = getSesClient()
+
   // Address sent to SES: display name is RFC 5322-quoted when it contains
   // specials (e.g. a comma) so the header isn't malformed.
   const fromAddress = formatFromAddress(
     email.senderName,
     appConfig.ses.fromAddress,
   )
+
   // Human-readable form for dataOut — no quoting artifacts shown to the user.
   const displayFrom = `${email.senderName} <${appConfig.ses.fromAddress}>`
 
   // Logged for rollout visibility — counts/sizes only, never filenames/content.
   const attachmentCount = email.attachments?.length ?? 0
+
   const totalAttachmentBytes =
     email.attachments?.reduce(
       (sum, attachment) => sum + attachment.data.byteLength,
@@ -218,11 +229,11 @@ async function sendViaSes(
         },
         Content: {
           Simple: {
-            Subject: { Data: email.subject, Charset: 'UTF-8' },
+            Subject: { Data: email.subject, Charset: 'utf-8' },
             Body: {
               // SES sends the body verbatim; sanitise to match the server-side
               // filtering the Postman path gets for free.
-              Html: { Data: sanitizeEmailHtml(email.body), Charset: 'UTF-8' },
+              Html: { Data: sanitizeEmailHtml(email.body), Charset: 'utf-8' },
             },
             // Marks the message as sent via the SES direct path (absent =>
             // routed through Postman). Recipient-invisible; for triage only.
@@ -236,6 +247,7 @@ async function sendViaSes(
       }),
     )
   }
+
   incrementMetric('ses.email.sent')
 
   // TODO: remove this log once the SES rollout is verified and stable.
@@ -268,26 +280,30 @@ async function sendViaSes(
  * attachments, `ses_attachments_enabled` must also be true for every recipient.
  * Otherwise the batch goes via Postman.
  */
-export async function resolveSesRouting(
+export const resolveSesRouting = async (
   recipients: string[],
   hasAttachments: boolean,
-): Promise<boolean> {
+): Promise<boolean> => {
   const sesEnabledPerRecipient = await Promise.all(
     recipients.map(isSesEnabledForRecipient),
   )
+
   if (!sesEnabledPerRecipient.every(Boolean)) {
     return false
   }
+
   if (!hasAttachments) {
     return true
   }
+
   const attachmentsEnabledPerRecipient = await Promise.all(
     recipients.map(isSesAttachmentsEnabledForRecipient),
   )
+
   return attachmentsEnabledPerRecipient.every(Boolean)
 }
 
-export async function sendTransactionalEmails(
+export const sendTransactionalEmails = async (
   http: IHttpClient,
   recipients: string[],
   email: Email,
@@ -299,17 +315,19 @@ export async function sendTransactionalEmails(
   dataOut: PostmanEmailDataOut
   errorStatus?: PostmanEmailSendStatus
   error?: unknown
-}> {
+}> => {
   // Pre-send suppression check (SES path only). CC addresses are included so a
   // blacklisted CC can be dropped from the SES call rather than re-sent to
   // (which would re-bounce and inflate the bounce rate). CC suppression is
   // silent — the full ccList is still reported in dataOut.
   let suppressedSet = new Set<string>()
+
   if (useSes) {
     const suppressedEmails = await EmailSuppressionEntry.getSuppressedEmails([
       ...recipients,
       ...(email.ccList ?? []),
     ])
+
     suppressedSet = new Set(suppressedEmails)
 
     if (suppressedSet.size > 0) {
@@ -335,18 +353,16 @@ export async function sendTransactionalEmails(
   // (e.g. ATTACHMENT-SIZE-EXCEEDED) is unchanged.
   let sharedRawMessage: Buffer | undefined
   let attachmentBuildError: unknown
+
   if (useSes && email.attachments?.length && activeRecipients.length) {
     const totalAttachmentBytes = email.attachments.reduce(
       (sum, attachment) => sum + attachment.data.byteLength,
       0,
     )
+
     if (totalAttachmentBytes > MAX_TOTAL_ATTACHMENT_SIZE_BYTES) {
       attachmentBuildError = new AttachmentSizeExceededError()
-    } else if (!appConfig.ses.fromAddress) {
-      attachmentBuildError = new Error(
-        'SES_FROM_ADDRESS environment variable needs to be set!',
-      )
-    } else {
+    } else if (appConfig.ses.fromAddress) {
       try {
         sharedRawMessage = await buildRawEmail({
           from: formatFromAddress(email.senderName, appConfig.ses.fromAddress),
@@ -358,9 +374,18 @@ export async function sendTransactionalEmails(
           attachments: email.attachments,
           headers: { 'X-Plumber-Transport': 'ses' },
         })
-      } catch (e) {
-        attachmentBuildError = e
+
+        if (sharedRawMessage.byteLength > SES_MAX_EMAIL_SIZE_BYTES) {
+          sharedRawMessage = undefined
+          attachmentBuildError = new EmailSizeExceededError()
+        }
+      } catch (error) {
+        attachmentBuildError = error
       }
+    } else {
+      attachmentBuildError = new Error(
+        'SES_FROM_ADDRESS environment variable needs to be set!',
+      )
     }
   }
 
@@ -371,7 +396,8 @@ export async function sendTransactionalEmails(
   if (
     useSes &&
     attachmentBuildError &&
-    !(attachmentBuildError instanceof AttachmentSizeExceededError)
+    !(attachmentBuildError instanceof AttachmentSizeExceededError) &&
+    !(attachmentBuildError instanceof EmailSizeExceededError)
   ) {
     logger.error('Email send failed via SES', {
       event: 'postman-step-ses-email-failed',
@@ -390,6 +416,7 @@ export async function sendTransactionalEmails(
   // Each in-flight raw SES send copies the whole MIME message, and the SDK
   // base64-encodes it again, so memory grows with parallel sends.
   const limit = pLimit(sharedRawMessage ? SES_RAW_SEND_CONCURRENCY : Infinity)
+
   const promises = activeRecipients.map((recipientEmail) =>
     limit(async () => {
       try {
@@ -397,6 +424,7 @@ export async function sendTransactionalEmails(
           if (attachmentBuildError) {
             throw attachmentBuildError
           }
+
           return await sendViaSes(
             recipientEmail,
             email,
@@ -404,27 +432,32 @@ export async function sendTransactionalEmails(
             sharedRawMessage,
           )
         }
+
         return await sendViaPostman(http, recipientEmail, email)
-      } catch (e) {
+      } catch (error) {
         // attachmentBuildError is already logged once above; only log genuine
         // per-recipient send failures here to avoid logging it once per recipient.
-        if (useSes && e !== attachmentBuildError) {
+        if (useSes && error !== attachmentBuildError) {
           logger.error('Email send failed via SES', {
             event: 'postman-step-ses-email-failed',
             recipient: recipientEmail,
-            errorName: e instanceof Error ? e.name : undefined,
+            errorName: error instanceof Error ? error.name : undefined,
             // The AWS error message is the actual reason (e.g. unverified
             // identity, malformed address/header). e.message is non-enumerable,
             // so it must be logged explicitly — `error: e` alone drops it.
-            errorMessage: e instanceof Error ? e.message : String(e),
-            httpStatus: (e as { $metadata?: { httpStatusCode?: number } })
+            errorMessage:
+              error instanceof Error ? error.message : String(error),
+            httpStatus: (error as { $metadata?: { httpStatusCode?: number } })
               ?.$metadata?.httpStatusCode,
           })
         }
+
         throw {
-          status: useSes ? getSesErrorStatus(e) : getPostmanErrorStatus(e),
+          status: useSes
+            ? getSesErrorStatus(error)
+            : getPostmanErrorStatus(error),
           recipient: recipientEmail,
-          error: e,
+          error,
         } satisfies PostmanPromiseRejected
       }
     }),
@@ -451,13 +484,16 @@ export async function sendTransactionalEmails(
           message: 'Email address is in suppression list',
         } as HttpError,
       })
+
       return
     }
 
     const result = results[resultIdx++]
+
     if (result.status === 'fulfilled') {
       status.push(result.value.status)
       recipient.push(result.value.recipient)
+
       if (!params) {
         // params will be same for all successful recipients
         //  so we store the first params only
@@ -495,6 +531,7 @@ export async function sendTransactionalEmails(
     recipient,
     ...params,
   } satisfies PostmanEmailDataOut
+
   return {
     dataOut,
     error: sortedErrors.length ? sortedErrors[0].error : undefined,

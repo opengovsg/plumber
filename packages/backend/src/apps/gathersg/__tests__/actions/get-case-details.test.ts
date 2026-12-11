@@ -2,17 +2,18 @@ import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import logger from '@/helpers/logger'
+import { makeHttpError } from '@/test/make-http-error'
 
 import app from '../../..'
-import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import getCaseDetailsAction from '../../actions/get-case-details'
 
 const mocks = vi.hoisted(() => ({
-  putObject: vi.fn(),
+  putObject: vi.fn<(typeof import('@/helpers/s3'))['putObject']>(),
 }))
 
 vi.mock('@/helpers/s3', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/helpers/s3')>()
+
   return {
     ...actual,
     COMMON_S3_BUCKET: 'common-bucket',
@@ -34,7 +35,26 @@ describe('get case details', () => {
   beforeEach(() => {
     mocks.putObject.mockReset()
 
-    httpGet = vi.fn(async (path: string) => {
+    httpGet = vi.fn<
+      (path: string) => Promise<
+        | {
+            data: {
+              traceId: string
+              data: {
+                fields: { 'A/B': string }
+                attachments: {
+                  'attach-uuid-1': {
+                    name: string
+                    mimeType: string
+                    size: number
+                  }
+                }
+              }
+            }
+          }
+        | { data: Buffer<ArrayBuffer> }
+      >
+    >(async (path: string) => {
       if (path === '/cases/:caseUuid') {
         return {
           data: {
@@ -71,7 +91,7 @@ describe('get case details', () => {
     $ = {
       app,
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: { apiKey: 'sample-api-key' },
       },
       execution: {
@@ -94,7 +114,7 @@ describe('get case details', () => {
           throw new Error('search should not run for a case uuid')
         }),
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
     } as unknown as IGlobalVariable
   })
 
@@ -254,6 +274,7 @@ describe('get case details', () => {
 
       if (path === '/cases/:caseUuid/attachments/:attachmentUuid') {
         const uuid = options?.urlPathParams?.attachmentUuid
+
         return { data: Buffer.from(`content-${uuid}`) }
       }
 
@@ -288,7 +309,7 @@ describe('get case details', () => {
     )
 
     const call = ($.setActionItem as ReturnType<typeof vi.fn>).mock.calls[0][0]
-    const attachments = call.raw.data.attachments
+    const { attachments } = call.raw.data
     expect(attachments).toHaveLength(2)
     expect(
       attachments.find((a: any) => a.attachmentUuid === MOCK_ATTACHMENT_UUID),
@@ -316,12 +337,15 @@ describe('get case details', () => {
   })
 
   it('searches by case ref and loads that case uuid', async () => {
-    const httpPost = vi.fn(async () => ({
+    const httpPost = vi.fn<
+      () => Promise<{ data: { total: number; data: { uuid: string }[] } }>
+    >(async () => ({
       data: {
         total: 1,
         data: [{ uuid: MOCK_CASE_UUID }],
       },
     }))
+
     $.http.post = httpPost as unknown as typeof $.http.post
     $.step.parameters.caseUuid = MOCK_CASE_REF
 
@@ -378,6 +402,7 @@ describe('get case details', () => {
         status: 404,
         data: { error: { code: 'RESOURCE_NOT_FOUND', message: 'Not found' } },
       })
+
       httpGet.mockRejectedValueOnce(error)
 
       await expect(getCaseDetailsAction.run!($)).rejects.toMatchObject({
@@ -423,6 +448,7 @@ describe('get case details', () => {
         status: 504,
         data: '<html>Gateway Timeout</html>',
       })
+
       httpGet.mockRejectedValueOnce(error)
 
       await expect(getCaseDetailsAction.run!($)).rejects.toMatchObject({
@@ -473,6 +499,7 @@ describe('get case details', () => {
         caseUuid: MOCK_CASE_UUID,
         stepId: $.step.id,
       }
+
       expect(logError).toHaveBeenCalledWith(
         `Failed to get case details for case ${MOCK_CASE_UUID}`,
         { event: 'gathersg-get-case-request-failed', ...fields },

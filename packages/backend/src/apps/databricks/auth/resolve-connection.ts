@@ -8,7 +8,7 @@ export type DatabricksConnection = ReturnType<
   typeof resolveDatabricksConnection
 >
 
-export function resolveDatabricksConnection($: IGlobalVariable) {
+export const resolveDatabricksConnection = ($: IGlobalVariable) => {
   const generation = parseDatabricksGeneration($.auth.data?.generation)
   const credentials = resolveDatabricksCredentials(generation)
   return {

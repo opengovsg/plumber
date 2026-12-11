@@ -25,6 +25,7 @@ interface SummarySectionProps {
 
 export default function SummarySection(props: SummarySectionProps) {
   const { category, title, description, benefits, image } = props
+
   return (
     <Box position="relative" overflow="hidden">
       <BackgroundPattern />

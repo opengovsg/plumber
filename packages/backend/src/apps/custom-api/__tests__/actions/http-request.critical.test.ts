@@ -3,18 +3,18 @@
  * - "Every failure of the user's own endpoint is `config`, including 429."
  */
 import type { IActionJobData, IGlobalVariable } from '@plumber/types'
-import { type JobPro } from '@taskforcesh/bullmq-pro'
-import { type Span } from 'dd-trace'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
+import type { Span } from 'dd-trace'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import HttpError from '@/errors/http'
+import type HttpError from '@/errors/http'
 import RetriableError from '@/errors/retriable-error'
 import StepError, { getStepErrorKind } from '@/errors/step'
 import { handleFailedStepAndThrow } from '@/helpers/actions'
 import { MAXIMUM_JOB_ATTEMPTS } from '@/helpers/default-job-configuration'
+import { makeHttpError } from '@/test/make-http-error'
 
 import app from '../..'
-import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import makeRequestAction from '../../actions/http-request'
 
 const mocks = vi.hoisted(() => ({
@@ -26,7 +26,7 @@ vi.mock('../../common/ip-resolver', () => ({
 }))
 
 vi.mock('../../common/add-interceptors', () => ({
-  default: vi.fn(),
+  default: vi.fn<(typeof import('../../common/add-interceptors'))['default']>(),
 }))
 
 vi.mock('@/models/step', () => ({
@@ -107,7 +107,7 @@ describe('custom-api http request: user endpoint failures', () => {
       http: {
         request: mocks.httpRequest,
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
     } as unknown as IGlobalVariable
   })
@@ -116,9 +116,13 @@ describe('custom-api http request: user endpoint failures', () => {
     vi.clearAllMocks()
   })
 
-  async function runAndCatch(): Promise<StepError> {
-    const error = await makeRequestAction.run!($).catch((e: unknown) => e)
+  const runAndCatch = async (): Promise<StepError> => {
+    const error = await makeRequestAction.run!($).catch(
+      (error_: unknown) => error_,
+    )
+
     expect(error).toBeInstanceOf(StepError)
+
     return error as StepError
   }
 
@@ -165,6 +169,7 @@ describe('custom-api http request: user endpoint failures', () => {
       } catch (error) {
         return error
       }
+
       return expect.unreachable()
     }
 

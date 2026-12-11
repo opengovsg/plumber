@@ -1,7 +1,7 @@
 import { Box, Flex, Text } from '@chakra-ui/react'
 import { memo } from 'react'
 
-import { Message } from '@/hooks/useChatStream'
+import type { Message } from '@/hooks/useChatStream'
 import {
   formatUserMessageForDisplay,
   isNoOptionsSignalMessage,
@@ -18,29 +18,28 @@ interface ChatMessageProps {
 }
 
 const AiMessage = memo(
-  ({ message, shouldShowPreview, shouldShowToolbar }: ChatMessageProps) => {
-    return (
-      <Flex gap={3} w="full" align="start">
-        <Box flex={1} px={2} pt={5} pb={2} color="gray.900">
-          <ChakraStreamdown isAnimating={false}>
-            {prepareAiText(message.text || '')}
-          </ChakraStreamdown>
-          {shouldShowToolbar && (
-            <ChatMessageToolbar
-              traceId={message.traceId || ''}
-              shouldShowPreviewButton={shouldShowPreview}
-            />
-          )}
-        </Box>
-      </Flex>
-    )
-  },
+  ({ message, shouldShowPreview, shouldShowToolbar }: ChatMessageProps) => (
+    <Flex gap={3} w="full" align="start">
+      <Box flex={1} px={2} pt={5} pb={2} color="gray.900">
+        <ChakraStreamdown isAnimating={false}>
+          {prepareAiText(message.text || '')}
+        </ChakraStreamdown>
+        {shouldShowToolbar && (
+          <ChatMessageToolbar
+            traceId={message.traceId || ''}
+            shouldShowPreviewButton={shouldShowPreview}
+          />
+        )}
+      </Box>
+    </Flex>
+  ),
 )
 
 AiMessage.displayName = 'AiMessage'
 
 const UserMessage = memo(({ message }: ChatMessageProps) => {
   const displayText = formatUserMessageForDisplay(message.text)
+
   return (
     <Flex justify="flex-end">
       <Box
@@ -49,7 +48,7 @@ const UserMessage = memo(({ message }: ChatMessageProps) => {
         color="gray.900"
         px={4}
         py={3}
-        borderRadius="lg"
+        borderRadius="xl"
       >
         <Text whiteSpace="pre-wrap">{displayText}</Text>
       </Box>
@@ -73,8 +72,10 @@ const ChatMessage = memo(
       if (isNoOptionsSignalMessage(message.text)) {
         return null
       }
+
       return <UserMessage message={message} />
     }
+
     return (
       <AiMessage
         message={message}

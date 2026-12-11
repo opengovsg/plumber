@@ -1,18 +1,21 @@
-import { IDataOutMetadata, IExecutionStep } from '@plumber/types'
+import type { IDataOutMetadata, IExecutionStep } from '@plumber/types'
 
 import { parseS3Id } from '@/helpers/s3'
 
 import { dataOutSchema } from './schema'
 
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   step: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut: rawDataOut } = step
+
   if (!rawDataOut) {
     return null
   }
+
   const dataOut = dataOutSchema.parse(rawDataOut)
   const metadata = Object.create(null)
+
   for (const [key, value] of Object.entries(dataOut)) {
     if (key === 'attachment') {
       metadata[key] = {
@@ -26,6 +29,7 @@ async function getDataOutMetadata(
       }
     }
   }
+
   return metadata
 }
 

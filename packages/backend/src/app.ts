@@ -1,9 +1,10 @@
 import '@/config/orm'
 import '@/config/dynamodb'
-import { IRequest } from '@plumber/types'
+import type { IRequest } from '@plumber/types'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
-import express, { Express } from 'express'
+import type { Express } from 'express'
+import express from 'express'
 import createError from 'http-errors'
 
 import appConfig from '@/config/app'
@@ -26,28 +27,36 @@ createBullBoardHandler(serverAdapter)
 const app: Express = express()
 
 app.disable('x-powered-by')
+
 app.use(csp)
+
 app.use(morgan)
+
 app.use(cookieParser())
+
 app.use(
   express.json({
     verify(req, _res, buf) {
       ;(req as IRequest).rawBody = buf
     },
-    limit: appConfig.requestBodySizeLimit,
+    limit: appConfig.requestBodySizeLimitBytes,
   }),
 )
+
 app.use(
   express.urlencoded({
     extended: false,
-    limit: appConfig.requestBodySizeLimit,
+    limit: appConfig.requestBodySizeLimitBytes,
     verify(req, _res, buf) {
       ;(req as IRequest).rawBody = buf
     },
   }),
 )
+
 app.use(cors(corsOptions))
+
 app.use(robotsHeaderMiddleware)
+
 injectBullBoardHandler(app, serverAdapter)
 
 appAssetsHandler(app)
@@ -57,7 +66,7 @@ app.use('/', router)
 webUIHandler(app)
 
 // catch 404 and forward to error handler
-app.use(function (req, res, next) {
+app.use((req, res, next) => {
   next(createError(404))
 })
 

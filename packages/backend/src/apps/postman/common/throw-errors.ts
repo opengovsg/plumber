@@ -2,7 +2,7 @@ import {
   MessageRejected,
   TooManyRequestsException,
 } from '@aws-sdk/client-sesv2'
-import { IGlobalVariable, StepErrorKind } from '@plumber/types'
+import type { IGlobalVariable, StepErrorKind } from '@plumber/types'
 import { ServiceException } from '@smithy/smithy-client'
 
 import HttpError, { isNetworkError, isNetworkErrorCode } from '@/errors/http'
@@ -11,10 +11,11 @@ import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
 
-import { PostmanEmailSendStatus } from './data-out-validator'
+import { SES_MAX_EMAIL_SIZE_MB } from './constants'
+import type { PostmanEmailSendStatus } from './data-out-validator'
 import { createRequestBlacklistFormLink } from './send-blacklist-email'
 
-type PostmanApiErrorData = {
+interface PostmanApiErrorData {
   code: string
   message: string
 }
@@ -22,18 +23,21 @@ type PostmanApiErrorData = {
 // These are HTTP error codes returned by Cloudflare, which likely indicate
 // that Postman's origin server did not receive the request.
 // Until this is fixed, we will retry these requests on behalf of the user
-const POSTMAN_RETRIABLE_HTTP_CODES = [500, 502, 504, 520, 524]
+const POSTMAN_RETRIABLE_HTTP_CODES = new Set([500, 502, 504, 520, 524])
 
-export function getPostmanErrorStatus(error: unknown): PostmanEmailSendStatus {
+export const getPostmanErrorStatus = (
+  error: unknown,
+): PostmanEmailSendStatus => {
   if (!(error instanceof HttpError)) {
     return 'ERROR'
   }
 
   const postmanErrorData: PostmanApiErrorData = error.response?.data ?? {}
   const { code: errorCode, message: errorMessage } = postmanErrorData
+
   // catch common postman error codes and provide solution
   switch (errorCode) {
-    case 'invalid_template':
+    case 'invalid_template': {
       if (errorMessage?.includes('attachments')) {
         return 'INVALID-ATTACHMENT'
       } else if (errorMessage?.includes('blacklisted')) {
@@ -42,19 +46,24 @@ export function getPostmanErrorStatus(error: unknown): PostmanEmailSendStatus {
         // return original error if not caught
         return 'ERROR'
       }
-    case 'rate_limit':
+    }
+    case 'rate_limit': {
       return 'RATE-LIMITED'
-    case 'attachment_limit':
+    }
+    case 'attachment_limit': {
       return 'ATTACHMENT-SIZE-EXCEEDED'
-    default:
+    }
+    default: {
       if (
         error.response?.status !== undefined &&
-        POSTMAN_RETRIABLE_HTTP_CODES.includes(error.response.status)
+        POSTMAN_RETRIABLE_HTTP_CODES.has(error.response.status)
       ) {
         return 'INTERMITTENT-ERROR'
       }
+
       // return original error if not caught
       return 'ERROR'
+    }
   }
 }
 
@@ -73,7 +82,7 @@ export function getPostmanErrorStatus(error: unknown): PostmanEmailSendStatus {
  *  - NotFoundException (404): configuration set does not exist
  *  - InternalServiceErrorException (500): SES internal error
  */
-export function getSesErrorStatus(error: unknown): PostmanEmailSendStatus {
+export const getSesErrorStatus = (error: unknown): PostmanEmailSendStatus => {
   if (!(error instanceof Error)) {
     return 'ERROR'
   }
@@ -81,7 +90,10 @@ export function getSesErrorStatus(error: unknown): PostmanEmailSendStatus {
   // Pre-send size guard on the SES path: SES has no structured size error, so we
   // enforce the 20MB total ourselves and surface it like Postman's
   // `attachment_limit` → ATTACHMENT-SIZE-EXCEEDED.
-  if (error.name === 'AttachmentSizeExceededError') {
+  if (
+    error.name === 'AttachmentSizeExceededError' ||
+    error.name === 'EmailSizeExceededError'
+  ) {
     return 'ATTACHMENT-SIZE-EXCEEDED'
   }
 
@@ -110,6 +122,7 @@ export function getSesErrorStatus(error: unknown): PostmanEmailSendStatus {
 
   if (error instanceof MessageRejected) {
     const msg = error.message?.toLowerCase() ?? ''
+
     if (msg.includes('blacklisted') || msg.includes('suppression list')) {
       return 'BLACKLISTED'
     }
@@ -119,33 +132,38 @@ export function getSesErrorStatus(error: unknown): PostmanEmailSendStatus {
 }
 
 // Network failures and timeouts never reach AWS, so the SDK does not wrap them in its exception class.
-function isAwsNetworkError(error: unknown): boolean {
+const isAwsNetworkError = (error: unknown): boolean => {
   if (!(error instanceof Error) || error instanceof ServiceException) {
     return false
   }
+
   const { code } = error as { code?: unknown }
+
   return error.name === 'TimeoutError' || isNetworkErrorCode(code)
 }
 
 // Postman 4xx and SES service errors reaching the catch-all stem from Plumber's API key or SES setup.
-function getCatchAllKind(error: unknown): StepErrorKind {
+const getCatchAllKind = (error: unknown): StepErrorKind => {
   if (!(error instanceof HttpError)) {
     return isAwsNetworkError(error) ? 'third-party' : 'internal'
   }
+
   const status = error.response?.status
+
   if (status === undefined) {
     return isNetworkError(error) ? 'third-party' : 'internal'
   }
+
   return status >= 500 ? 'third-party' : 'internal'
 }
 
-function getInvalidAttachmentSolution({
+const getInvalidAttachmentSolution = ({
   invalidAttachments,
   showAttachmentsList = true,
 }: {
   invalidAttachments: string[]
   showAttachmentsList?: boolean
-}) {
+}) => {
   if (showAttachmentsList) {
     return `The following attachment(s) are not supported by Postman and have been removed from the email:
     \n${invalidAttachments
@@ -154,12 +172,13 @@ function getInvalidAttachmentSolution({
     \nIf you require the attachment(s), log in to your form to download them for this submission.
     `
   }
+
   return `There were attachment(s) that could not be sent by Postman and have been removed from the email.
     \nIf you require the attachment(s), log in to your form to download them for this submission.
   `
 }
 
-export function throwPostmanStepError({
+export const throwPostmanStepError = ({
   $,
   status,
   error,
@@ -175,13 +194,15 @@ export function throwPostmanStepError({
   blacklistedRecipients: string[]
   invalidAttachments: string[]
   isRetryWithoutAttachments: boolean
-}) {
+}) => {
   const hasInvalidAttachments = invalidAttachments.length > 0
+
   const invalidAttachmentsSolution = getInvalidAttachmentSolution({
     invalidAttachments,
     // should not show attachments list if we are retrying without attachments
     showAttachmentsList: !isRetryWithoutAttachments,
   })
+
   // Only some error paths (e.g. AttachmentSizeExceededError) produce a real
   // HttpError; StepError/RetriableError's `error`/`.details` still want a best
   // effort message either way.
@@ -198,7 +219,9 @@ export function throwPostmanStepError({
           kind: 'internal',
         })
       }
+
       let name = 'Blacklisted recipient email'
+
       const formLink = createRequestBlacklistFormLink({
         userEmail: $.user.email,
         executionId: $.execution.id,
@@ -229,6 +252,7 @@ export function throwPostmanStepError({
       }
 
       let buttonMessage = 'Resend to blacklisted recipients'
+
       if (isRetryWithoutAttachments) {
         buttonMessage += ' without attachments'
       }
@@ -243,9 +267,11 @@ export function throwPostmanStepError({
           },
         })
       }
+
       throw new StepError({ name, solution, kind: 'config', cause: error })
     }
-    case 'RATE-LIMITED':
+
+    case 'RATE-LIMITED': {
       // this will be auto-retried later on
       throw new RetriableError({
         error: httpError?.details ?? errorMessage ?? 'Unknown error',
@@ -253,29 +279,46 @@ export function throwPostmanStepError({
         delayType: 'queue',
         kind: 'internal',
       })
-    case 'INVALID-ATTACHMENT':
+    }
+
+    case 'INVALID-ATTACHMENT': {
       throw new StepError({
         name: 'Password-protected attachment(s)',
         solution: `Check that the attachment(s) are not password-protected.`,
         kind: 'config',
         cause: error,
       })
-    case 'ATTACHMENT-SIZE-EXCEEDED':
+    }
+
+    case 'ATTACHMENT-SIZE-EXCEEDED': {
+      if (error instanceof Error && error.name === 'EmailSizeExceededError') {
+        throw new StepError({
+          name: 'Email size exceeded',
+          solution: `Check that the whole email, including its body, tables and attachments, does not exceed ${SES_MAX_EMAIL_SIZE_MB}MB.`,
+          kind: 'config',
+          cause: error,
+        })
+      }
+
       throw new StepError({
         name: 'Total attachment size exceeded',
         solution: 'Check that the attachments do not exceed 20MB in total.',
         kind: 'config',
         cause: error,
       })
-    case 'INTERMITTENT-ERROR':
+    }
+
+    case 'INTERMITTENT-ERROR': {
       throw new RetriableError({
         error: httpError?.details ?? errorMessage ?? 'Unknown error',
         delayInMs: 'default',
         delayType: 'step',
         kind: 'third-party',
       })
+    }
+
     case 'ERROR':
-    default:
+    default: {
       // Only Postman's Cloudflare resets retry. SES may accept an email before
       // resetting, so a retry could send it twice.
       if (httpError && errorMessage === 'socket hang up') {
@@ -291,6 +334,7 @@ export function throwPostmanStepError({
       // attachments that are password-protected
       if (hasInvalidAttachments) {
         const name = 'Invalid attachment(s)'
+
         const solution = getInvalidAttachmentSolution({
           invalidAttachments,
           showAttachmentsList: true,
@@ -314,6 +358,7 @@ export function throwPostmanStepError({
           partialRetry: { buttonMessage: '' }, // nothing to retry
         })
       }
+
       throw new StepError({
         name: 'Something went wrong',
         solution:
@@ -321,5 +366,6 @@ export function throwPostmanStepError({
         kind: getCatchAllKind(error),
         cause: error,
       })
+    }
   }
 }

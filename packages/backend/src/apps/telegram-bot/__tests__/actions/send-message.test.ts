@@ -1,16 +1,16 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HttpError from '@/errors/http'
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
+import { makeHttpError } from '@/test/make-http-error'
 
-import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import sendMessageAction from '../../actions/send-message'
 
 const mocks = vi.hoisted(() => ({
   httpPost: vi.fn(),
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   updateStepParams: vi.fn(),
 }))
 
@@ -30,7 +30,7 @@ describe('send message', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {},
       },
       step: {
@@ -67,6 +67,7 @@ describe('send message', () => {
         ok: true,
       },
     }
+
     mocks.httpPost.mockResolvedValueOnce(mockHttpResponse)
     const result = await sendMessageAction.run!($)
     expect(result).toBeUndefined()
@@ -145,8 +146,9 @@ describe('send message', () => {
           error: errorDescription,
         },
       })
+
       mocks.httpPost.mockRejectedValueOnce(httpError)
-      const error = await sendMessageAction.run!($).catch((e) => e)
+      const error = await sendMessageAction.run!($).catch((error_) => error_)
       expect(error).toBeInstanceOf(RetriableError)
       expect(error).toMatchObject({ kind: 'third-party' })
     },
@@ -161,8 +163,9 @@ describe('send message', () => {
       message: 'connect ETIMEDOUT 149.154.166.110:443',
       code: 'ETIMEDOUT',
     })
+
     mocks.httpPost.mockRejectedValueOnce(httpError)
-    const error = await sendMessageAction.run!($).catch((e) => e)
+    const error = await sendMessageAction.run!($).catch((error_) => error_)
     expect(error).toBeInstanceOf(RetriableError)
     expect(error).toMatchObject({ kind: 'third-party' })
   })
@@ -174,7 +177,7 @@ describe('send message', () => {
 
     const httpError = makeHttpError({ status: 504 })
     mocks.httpPost.mockRejectedValueOnce(httpError)
-    const error = await sendMessageAction.run!($).catch((e) => e)
+    const error = await sendMessageAction.run!($).catch((error_) => error_)
     expect(error).toBeInstanceOf(RetriableError)
     expect(error).toMatchObject({ kind: 'third-party' })
   })
@@ -216,6 +219,7 @@ describe('send message', () => {
         status: 400,
         statusText: 'Bad request',
       })
+
       mocks.httpPost.mockRejectedValueOnce(httpError)
       await expect(sendMessageAction.run!($)).rejects.toMatchObject({
         message: expect.stringContaining(stepErrorName),
@@ -248,9 +252,10 @@ describe('send message', () => {
       status: 400,
       statusText: 'Bad request',
     })
+
     mocks.httpPost.mockRejectedValueOnce(httpError)
 
-    const error = await sendMessageAction.run!($).catch((e) => e)
+    const error = await sendMessageAction.run!($).catch((error_) => error_)
     expect(error).toBeInstanceOf(RetriableError)
     expect(error.kind).toBe('internal')
   })
@@ -278,8 +283,9 @@ describe('send message', () => {
       status: 429,
       headers: { 'retry-after': '60' },
     })
+
     mocks.httpPost.mockRejectedValueOnce(httpError)
-    const error = await sendMessageAction.run!($).catch((e) => e)
+    const error = await sendMessageAction.run!($).catch((error_) => error_)
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({
       message: expect.stringContaining('Rate limit exceeded'),
@@ -298,6 +304,7 @@ describe('send message', () => {
       code: 'ERR_BAD_REQUEST',
       data: { ok: false, error_code: 401, description: 'Unauthorized' },
     })
+
     mocks.httpPost.mockRejectedValueOnce(httpError)
     await expect(sendMessageAction.run!($)).rejects.toMatchObject({
       message: expect.stringContaining('Invalid bot token'),
@@ -352,8 +359,9 @@ describe('send message', () => {
         status: errorStatusCode,
         code,
       })
+
       mocks.httpPost.mockRejectedValueOnce(httpError)
-      const error = await sendMessageAction.run!($).catch((e) => e)
+      const error = await sendMessageAction.run!($).catch((error_) => error_)
       expect(error).toBe(httpError)
       expect(error).toBeInstanceOf(HttpError)
     },

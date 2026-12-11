@@ -23,12 +23,12 @@ import { printStatus } from '../utils/terminal.mjs'
  *
  * Growth and shrinkage are capped per step, so one sparse or dense window cannot swing it wildly.
  */
-export function nextWindowMs({
+export const nextWindowMs = ({
   windowMs,
   totalItems,
   targetSessions,
   rangeMs,
-}) {
+}) => {
   const idealMs =
     totalItems === 0 ? windowMs * 2 : (windowMs * targetSessions) / totalItems
   return Math.round(
@@ -41,7 +41,7 @@ export function nextWindowMs({
 }
 
 // Older Langfuse servers ignore the environment filter, so verify each session.
-function filterByEnvironment(sessions, environment) {
+const filterByEnvironment = (sessions, environment) => {
   const result = { items: [], mismatched: 0, missing: 0 }
   for (const session of sessions) {
     if (session.environment === undefined) {
@@ -55,7 +55,7 @@ function filterByEnvironment(sessions, environment) {
   return result
 }
 
-async function fetchWindow(client, options, { from, to, limit }) {
+const fetchWindow = async (client, options, { from, to, limit }) => {
   const fetchPage = async (page) => {
     const response = await client.api.sessions.list(
       {
@@ -102,7 +102,7 @@ async function fetchWindow(client, options, { from, to, limit }) {
   return { pages, totalItems: first.meta.totalItems }
 }
 
-function warnAboutEnvironment({ mismatched, missing }) {
+const warnAboutEnvironment = ({ mismatched, missing }) => {
   if (mismatched > 0) {
     console.warn(
       `Skipped ${mismatched} sessions from other environments. The server ignored the environment filter.`,
@@ -122,7 +122,7 @@ function warnAboutEnvironment({ mismatched, missing }) {
  * Walking backward meets the dense recent sessions first, before sparse history grows the window.
  * On a fatal error, `error.listedBackTo` marks how far back listing got.
  */
-export async function listSessions(client, options, onSession) {
+export const listSessions = async (client, options, onSession) => {
   const seen = new Set()
   const environmentCounts = { mismatched: 0, missing: 0 }
 
@@ -225,7 +225,7 @@ export async function listSessions(client, options, onSession) {
   return seen.size
 }
 
-export async function getSession(client, { sessionId, environment }) {
+export const getSession = async (client, { sessionId, environment }) => {
   const session = await client.api.sessions
     .get(sessionId, REQUEST_OPTIONS)
     .catch((error) => {

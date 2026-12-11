@@ -1,5 +1,6 @@
 import { useLazyQuery } from '@apollo/client'
 import { type IAction, IApp, ITrigger } from '@plumber/types'
+import { usePostHog } from 'posthog-js/react'
 import { useCallback, useContext } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
@@ -23,7 +24,9 @@ import {
 import {
   FlowStepConfigurationContext,
   ModalScreen,
+  type PickSource,
 } from '../FlowStepConfigurationContext'
+import { getIntentKey } from '../helpers/step-intents'
 import InvalidModalScreen from '../InvalidModalScreen'
 import ChooseApp from './ChooseApp'
 import ChooseEvent from './ChooseEvent'
@@ -39,6 +42,7 @@ type ChooseAppAndEventProps = {
 
 export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
   const { onClose } = props
+  const posthog = usePostHog()
 
   const {
     onUpdateStep,
@@ -76,17 +80,23 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
    * Else (once verified before), it will skip the connection modal screen.
    */
   const onSelectAppEvent = useCallback(
-    async (app: IApp, triggerOrAction: ITrigger | IAction) => {
+    async (
+      app: IApp,
+      triggerOrAction: ITrigger | IAction,
+      // Passed directly because patchModalState has not re-rendered yet when ChooseApp picks.
+      pickSource: PickSource | null = modalState.pickSource,
+    ) => {
       const configureScreen = SYSTEM_ADDED_CONFIGURE_SCREEN[app.key]
       let systemConnection: { id?: string; verified?: boolean } | null = null
       if (configureScreen) {
+        patchModalState({ isLoading: true })
         const { data: appConnectionsData } = await fetchAppConnections({
           variables: {
             key: app.key,
             flowId,
             ensureDatabricksNew: app.key === DATABRICKS_APP_KEY,
           },
-        })
+        }).finally(() => patchModalState({ isLoading: false }))
         const connections = appConnectionsData?.getApp?.connections ?? []
         systemConnection =
           app.key === DATABRICKS_APP_KEY
@@ -127,6 +137,22 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
 
       // If the app has no connections, create or update a new step and close the modal
       // Exception: M365 will auto connect if verified once...
+      const captureStepCreated = (stepId: string) => {
+        if (!pickSource) {
+          return
+        }
+        posthog.capture('flow_step_created', {
+          flow_id: flowId,
+          step_id: stepId,
+          app_key: app.key,
+          action_key: triggerOrAction.key,
+          category: getIntentKey(app),
+          pick_source: pickSource,
+          is_trigger: isTrigger,
+          via_connection_screen: false,
+        })
+      }
+
       patchModalState({ isLoading: true })
       let newStepId = null
       try {
@@ -141,7 +167,10 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
             triggerOrAction.key,
             systemConnection?.id || undefined,
             approvalConfig && { approval: approvalConfig },
-            { previousBlockId },
+            {
+              previousBlockId,
+              onSaved: (savedStep) => captureStepCreated(savedStep.id),
+            },
           )
           newStepId = createdStep.id
         } else if (step) {
@@ -153,6 +182,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
           ) {
             const ifThen = await initializeIfThenV2(step)
             newStepId = ifThen.id
+            captureStepCreated(newStepId)
           } else {
             const updatedStep = await onUpdateStep({
               ...step,
@@ -163,7 +193,10 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
               },
             })
             newStepId = updatedStep.id
+            captureStepCreated(newStepId)
           }
+        }
+        if (!prevStep && step) {
           // we refetch GET_FLOW after everything is completed
           await client.refetchQueries({ include: [GET_FLOW] })
         }
@@ -171,12 +204,19 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
         onDrawerOpen()
         setCurrentStepId(newStepId)
       } catch (error) {
-        console.error('Error selecting app and event', error)
+        posthog.captureException(error, {
+          feature: 'add_step_modal',
+          app_key: app.key,
+          action_key: triggerOrAction.key,
+        })
       } finally {
         patchModalState({ isLoading: false })
       }
     },
     [
+      posthog,
+      modalState.pickSource,
+      isTrigger,
       fetchAppConnections,
       flowId,
       patchModalState,

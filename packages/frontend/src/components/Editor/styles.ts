@@ -1,4 +1,4 @@
-import { FlexProps } from '@chakra-ui/react'
+import type { FlexProps } from '@chakra-ui/react'
 
 import { CONTENT_MAX_HEIGHT } from '@/config/layout'
 

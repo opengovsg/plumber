@@ -1,4 +1,4 @@
-import { type IJSONObject } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -9,12 +9,13 @@ import {
 
 const { transformStepParameters, getLatestStepVersion } = stepTransformer
 
-describe('transformIfThenConditions', () => {
+describe(transformIfThenConditions, () => {
   it('collapses a flat AND-list into exactly ONE group (never one-per-row)', () => {
     const oldRows = [
       { field: 'a', is: 'is', condition: 'equals', text: 'a' },
       { field: 'b', is: 'is', condition: 'equals', text: 'b' },
     ]
+
     const result = transformIfThenConditions({
       branchName: 'Branch 2',
       depth: 0,
@@ -22,8 +23,8 @@ describe('transformIfThenConditions', () => {
     })
 
     // The whole point: AND-ed rows stay together in one OR-group.
-    expect(result.conditions).toEqual([{ rows: oldRows }])
-    expect((result.conditions as unknown[]).length).toBe(1)
+    expect(result.conditions).toStrictEqual([{ rows: oldRows }])
+    expect(result.conditions as unknown[]).toHaveLength(1)
     // branchName / depth preserved.
     expect(result.branchName).toBe('Branch 2')
     expect(result.depth).toBe(0)
@@ -37,7 +38,8 @@ describe('transformIfThenConditions', () => {
         { rows: [{ field: 'a', is: 'is', condition: 'equals', text: 'a' }] },
       ],
     }
-    expect(transformIfThenConditions(migrated)).toEqual(migrated)
+
+    expect(transformIfThenConditions(migrated)).toStrictEqual(migrated)
   })
 
   it('leaves parameters untouched when conditions is not an array', () => {
@@ -51,11 +53,12 @@ describe('transformIfThenConditions', () => {
       depth: 0,
       conditions: [],
     }
-    expect(transformIfThenConditions(params)).toEqual(params)
+
+    expect(transformIfThenConditions(params)).toStrictEqual(params)
   })
 })
 
-describe('transformOnlyContinueIfConditions', () => {
+describe(transformOnlyContinueIfConditions, () => {
   it('wraps the root condition into one group with one row', () => {
     const result = transformOnlyContinueIfConditions({
       field: '1',
@@ -64,7 +67,7 @@ describe('transformOnlyContinueIfConditions', () => {
       text: '1',
     })
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       conditions: [
         { rows: [{ field: '1', is: 'is', condition: 'equals', text: '1' }] },
       ],
@@ -82,8 +85,9 @@ describe('transformOnlyContinueIfConditions', () => {
       condition: 'equals',
       text: '1',
     })
+
     expect(result.depth).toBe(2)
-    expect(result.conditions).toEqual([
+    expect(result.conditions).toStrictEqual([
       { rows: [{ field: '1', is: 'is', condition: 'equals', text: '1' }] },
     ])
   })
@@ -94,6 +98,7 @@ describe('transformOnlyContinueIfConditions', () => {
         { rows: [{ field: '1', is: 'is', condition: 'equals', text: '1' }] },
       ],
     }
+
     expect(transformOnlyContinueIfConditions(migrated)).toBe(migrated)
   })
 
@@ -119,11 +124,14 @@ describe('stepTransformer wiring', () => {
       depth: 0,
       conditions: [{ field: 'a', is: 'is', condition: 'equals', text: 'a' }],
     }
+
     const migrated = transformStepParameters('ifThen', v1, 1)
-    expect(migrated.conditions).toEqual([
+    expect(migrated.conditions).toStrictEqual([
       { rows: [{ field: 'a', is: 'is', condition: 'equals', text: 'a' }] },
     ])
 
-    expect(transformStepParameters('ifThen', migrated, 2)).toEqual(migrated)
+    expect(transformStepParameters('ifThen', migrated, 2)).toStrictEqual(
+      migrated,
+    )
   })
 })

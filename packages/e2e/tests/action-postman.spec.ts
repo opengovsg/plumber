@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import test, { expect } from '@playwright/test'
 
@@ -11,11 +11,13 @@ test.describe.serial('Action Postman', () => {
   let uuid: string
   test('Can be triggered successfully', async ({ request }) => {
     uuid = randomUUID()
+
     const res = await request.post(ACTION_WEBHOOK_URL, {
       data: {
         uuid,
       },
     })
+
     expect(res.status()).toBe(200)
   })
   test('Will send correct email content', async () => {
@@ -24,6 +26,7 @@ test.describe.serial('Action Postman', () => {
       to: MAILBOX,
       subject: `End to End Postman - ${uuid}`,
     })
+
     expect(emails.length).toBe(1)
   })
 })

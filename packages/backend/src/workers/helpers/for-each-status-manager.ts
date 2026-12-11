@@ -1,4 +1,4 @@
-import { IExecutionStepMetadata } from '@plumber/types'
+import type { IExecutionStepMetadata } from '@plumber/types'
 
 import {
   TOOLBOX_ACTIONS,
@@ -9,24 +9,28 @@ import { countExecutionEnd } from '@/helpers/execution-end'
 import logger from '@/helpers/logger'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 
-async function failExecution(executionId: string): Promise<void> {
+const failExecution = async (executionId: string): Promise<void> => {
   const ended = await Execution.setStatus(executionId, 'failure')
+
   if (!ended) {
     return
   }
+
   let failedStep: ExecutionStep | undefined
+
   try {
     failedStep = await ExecutionStep.getLatestFailedStep(executionId)
-  } catch (err) {
+  } catch (error) {
     // A lost kind must not fail the job that ended the execution.
     logger.error('Failed to read the failed step of a for-each execution', {
-      errorName: err instanceof Error ? err.name : undefined,
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorName: error instanceof Error ? error.name : undefined,
+      errorMessage: error instanceof Error ? error.message : String(error),
       executionId,
     })
   }
+
   countExecutionEnd(ended, getErrorDetailsKind(failedStep?.errorDetails))
 }
 
@@ -85,11 +89,12 @@ export default async function processForEachStatus({
         const isIterationSuccessful = iterationSteps.every(
           (step) => step.status === 'success' && step.errorDetails === null,
         )
+
         const status = isIterationSuccessful ? 'success' : 'partial-success'
         await ExecutionStep.patchIterationStatus(executionId, iteration, status)
-      } catch (err) {
+      } catch (error) {
         logger.error('Failed to patch iteration status', {
-          err,
+          err: error,
           executionId,
           iteration,
         })
@@ -102,6 +107,7 @@ export default async function processForEachStatus({
       if (isLastIteration) {
         if (!areAllStepsSuccessful) {
           await failExecution(executionId)
+
           return false // Status was set to failure
         }
       }
@@ -115,6 +121,7 @@ export default async function processForEachStatus({
       // if all steps are successful, return to let the action worker set to success
       if (!areAllStepsSuccessful) {
         await failExecution(executionId)
+
         return false
       }
     } else {

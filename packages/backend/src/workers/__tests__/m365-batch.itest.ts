@@ -16,7 +16,7 @@ import { withLock } from '@/helpers/distributed-lock'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 import User from '@/models/user'
 import {
   actionBatchQueues,
@@ -24,18 +24,15 @@ import {
   enqueueActionJob,
   mainActionQueue,
 } from '@/queues/action'
+import { spyOnSpanTags } from '@/test/spy-on-span-tags'
 import {
   appActionBatchWorkers,
   appActionWorkers,
   mainActionWorker,
 } from '@/workers/action'
 
-import {
-  backupWorker,
-  flushQueue,
-  restoreWorker,
-  type WorkerState,
-} from './test-helpers'
+import { backupWorker, flushQueue, restoreWorker } from './test-helpers'
+import type { WorkerState } from './test-helpers'
 
 //
 // This is the only end-to-end test that drives the REAL m365-excel
@@ -54,9 +51,6 @@ const mocks = vi.hoisted(() => ({
   acquire: vi.fn(),
   request: vi.fn(),
   // dd-trace span tag sink, so we can assert the Phase 4 batch span measures.
-  addSpanTags: vi.fn(),
-  logInfo: vi.fn(),
-  logError: vi.fn(),
   // The action's getLockKey hook. Defaults to null (lock disabled) so the
   // happy-path tests are unaffected; the per-file lock tests override it to
   // engage the REAL distributed lock (imported below, unmocked).
@@ -71,11 +65,6 @@ const mocks = vi.hoisted(() => ({
   // enqueueActionJob's rollout check calls this; stub it so these tests don't
   // depend on a real LaunchDarkly connection. 'all' matches the flag's
   // fallback value, so every job still routes to the batch queue for real.
-  getLdFlagValue: vi.fn(async () => 'all'),
-}))
-
-vi.mock('@/helpers/launch-darkly', () => ({
-  getLdFlagValue: mocks.getLdFlagValue,
 }))
 
 vi.mock('@/apps/m365-excel/common/workbook-session', () => ({
@@ -92,6 +81,11 @@ vi.mock('@/apps/m365-excel/common/file-privacy', () => ({
   validateCanAccessFile: mocks.validateCanAccessFile,
 }))
 
+// The test flows have no m365 connection to look up a shared-file list for.
+vi.mock('@/apps/m365-excel/common/flow-shared-files', () => ({
+  validateFileSharedWithFlow: async () => undefined,
+}))
+
 // createTableRow's runBatch derives auth data (to pass to validateCanAccessFile)
 // from `$`. The test flows have no real m365 connection, so the real
 // parseAuthData would report it missing; stub it to a dummy
@@ -105,21 +99,6 @@ vi.mock('@/apps/m365-excel/common/auth-data', () => ({
 
 // scope/wrap are plain functions (not vi.fn) so the mock reset and restore in
 // afterEach cannot wipe them and break tracing in the next test.
-vi.mock('@/helpers/tracer', () => ({
-  default: {
-    scope: () => ({ active: () => ({ addTags: mocks.addSpanTags }) }),
-    wrap: (_name: string, callback: unknown) => callback,
-  },
-}))
-
-vi.mock('@/helpers/logger', () => ({
-  default: {
-    info: mocks.logInfo,
-    error: mocks.logError,
-    warn: vi.fn(),
-  },
-}))
-
 // The worker's `failed` handler sends an error email on permanent failure; we
 // only care that it marks the execution failed, so stub the email out.
 vi.mock('@/helpers/generate-error-email', () => ({
@@ -131,6 +110,7 @@ vi.mock('@/helpers/generate-error-email', () => ({
 const HEADER_ROW_INDEX = 9
 const FILE_ID = 'file-1'
 const TABLE_ID = '{table-1}'
+
 // Single-column tables keep the assertions about per-job row data simple.
 const COLUMN_NAME = 'Name'
 
@@ -146,12 +126,13 @@ let trackedExecutionIds: string[] = []
 
 // GET (header fetch) always succeeds; POST (the multi-row insert) returns the
 // table-index of the first inserted row (Approach A).
-function mockGraphSuccess(firstRowIndex = 0): void {
+const mockGraphSuccess = (firstRowIndex = 0): void => {
   mocks.request.mockImplementation(
     async (_endpoint: string, method: string) => {
       if (method === 'get') {
         return { data: { rowIndex: HEADER_ROW_INDEX, values: [[COLUMN_NAME]] } }
       }
+
       return { data: { index: firstRowIndex } }
     },
   )
@@ -159,26 +140,26 @@ function mockGraphSuccess(firstRowIndex = 0): void {
 
 // Header fetch succeeds, but the row insert throws - this is the single
 // throw/retry point, so the whole batch must fail all-or-none.
-function mockGraphPostError(error: Error): void {
+const mockGraphPostError = (error: Error): void => {
   mocks.request.mockImplementation(
     async (_endpoint: string, method: string) => {
       if (method === 'get') {
         return { data: { rowIndex: HEADER_ROW_INDEX, values: [[COLUMN_NAME]] } }
       }
+
       throw error
     },
   )
 }
 
 // Each request mock call is [endpoint, method, config].
-function postConfigs(): Array<{
+const postConfigs = (): {
   data: { index: number | null; values: string[][] }
   urlPathParams: { tableId: string }
-}> {
-  return mocks.request.mock.calls
+}[] =>
+  mocks.request.mock.calls
     .filter(([, method]) => method === 'post')
     .map(([, , config]) => config)
-}
 
 //
 // Test data
@@ -193,7 +174,7 @@ interface CreateRowFlow {
 
 // Builds a flow containing a single createTableRow step (+ optional preceding
 // for-each and following step) and a fresh execution for it.
-async function buildCreateRowFlow(options: {
+const buildCreateRowFlow = async (options: {
   rowValue: string
   tableId?: string
   withNextStep?: boolean
@@ -202,7 +183,7 @@ async function buildCreateRowFlow(options: {
   // columnValues) while keeping a valid fileId/tableId, so the job still routes
   // to the same batch group but is isolated by runBatch's per-job params parse.
   badParams?: boolean
-}): Promise<CreateRowFlow> {
+}): Promise<CreateRowFlow> => {
   const {
     rowValue,
     tableId = TABLE_ID,
@@ -212,7 +193,8 @@ async function buildCreateRowFlow(options: {
   } = options
 
   let position = 1
-  const steps: Array<Record<string, unknown>> = [
+
+  const steps: Record<string, unknown>[] = [
     {
       appKey: 'mock-app',
       key: 'mock-trigger',
@@ -221,6 +203,7 @@ async function buildCreateRowFlow(options: {
       status: 'completed',
     },
   ]
+
   if (withForEach) {
     steps.push({
       appKey: 'toolbox',
@@ -230,6 +213,7 @@ async function buildCreateRowFlow(options: {
       status: 'completed',
     })
   }
+
   steps.push({
     appKey: 'm365-excel',
     key: 'createTableRow',
@@ -246,6 +230,7 @@ async function buildCreateRowFlow(options: {
         : [{ columnName: COLUMN_NAME, value: rowValue }],
     },
   })
+
   if (withNextStep) {
     steps.push({
       appKey: 'mock-app',
@@ -266,6 +251,7 @@ async function buildCreateRowFlow(options: {
     flowId: flow.id,
     testRun: false,
   })
+
   trackedExecutionIds.push(execution.id)
 
   return {
@@ -276,14 +262,15 @@ async function buildCreateRowFlow(options: {
   }
 }
 
-async function enqueueCreateRowJob(options: {
+const enqueueCreateRowJob = async (options: {
   flow: Flow
   createTableRowStep: Step
   execution: Execution
   metadata?: Record<string, unknown>
   attempts?: number
-}) {
+}) => {
   const { flow, createTableRowStep, execution, metadata, attempts } = options
+
   return await enqueueActionJob({
     appKey: 'm365-excel',
     actionKey: 'createTableRow',
@@ -303,36 +290,39 @@ async function enqueueCreateRowJob(options: {
   })
 }
 
-async function createTableRowSteps(
+const createTableRowSteps = async (
   status?: 'success' | 'failure',
-): Promise<ExecutionStep[]> {
+): Promise<ExecutionStep[]> => {
   if (trackedExecutionIds.length === 0) {
     return []
   }
+
   const query = ExecutionStep.query()
     .where('key', 'createTableRow')
     .whereIn('execution_id', trackedExecutionIds)
+
   if (status) {
     query.where('status', status)
   }
+
   return query
 }
 
-async function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
+const sleep = async (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms))
 
 // Workers process asynchronously, so poll for the terminal DB/mock state rather
 // than racing a single worker event.
-async function waitFor(
+const waitFor = async (
   predicate: () => Promise<boolean> | boolean,
   {
-    timeout = 20000,
+    timeout = 20_000,
     interval = 50,
   }: { timeout?: number; interval?: number } = {},
-): Promise<void> {
+): Promise<void> => {
   const start = Date.now()
   let lastError: unknown = null
+
   while (Date.now() - start < timeout) {
     try {
       if (await predicate()) {
@@ -341,13 +331,18 @@ async function waitFor(
     } catch (error) {
       lastError = error
     }
+
     await sleep(interval)
   }
+
   throw new Error(
-    `waitFor timed out after ${timeout}ms` +
-      (lastError ? `: ${String(lastError)}` : ''),
+    `waitFor timed out after ${timeout}ms${
+      lastError ? `: ${String(lastError)}` : ''
+    }`,
   )
 }
+
+let addSpanTags: ReturnType<typeof spyOnSpanTags>
 
 describe('m365-excel batch worker (integration)', () => {
   let originalBatchState: WorkerState
@@ -362,9 +357,9 @@ describe('m365-excel batch worker (integration)', () => {
 
   beforeEach(async () => {
     trackedExecutionIds = []
+    addSpanTags = spyOnSpanTags()
     mocks.request.mockReset()
     mocks.acquire.mockResolvedValue({ request: mocks.request })
-    mocks.getLdFlagValue.mockImplementation(async () => 'all')
     // Lock disabled by default; the per-file lock tests opt in per test.
     mocks.getLockKey.mockResolvedValue(null)
     // File access granted by default; the partial-failure tests reject one job.
@@ -406,6 +401,7 @@ describe('m365-excel batch worker (integration)', () => {
     mockGraphSuccess(0)
 
     const rowValues = ['Alice', 'Bob', 'Carol']
+
     const flows = await Promise.all(
       rowValues.map((rowValue) =>
         buildCreateRowFlow({ rowValue, withNextStep: true }),
@@ -437,7 +433,7 @@ describe('m365-excel batch worker (integration)', () => {
     const [postConfig] = posts
     expect(postConfig.data.index).toBeNull()
     expect(postConfig.data.values).toHaveLength(rowValues.length)
-    expect(postConfig.data.values).toEqual(
+    expect(postConfig.data.values).toStrictEqual(
       expect.arrayContaining(rowValues.map((value) => [value])),
     )
 
@@ -445,19 +441,21 @@ describe('m365-excel batch worker (integration)', () => {
     // firstRowIndex 0 => HEADER_ROW_INDEX + 1 + (0 + i) + 1 = 11, 12, 13.
     const successSteps = await createTableRowSteps('success')
     expect(successSteps).toHaveLength(rowValues.length)
+
     const sheetRowNumbers = successSteps
       .map(
         (step) => (step.dataOut as { sheetRowNumber: number }).sheetRowNumber,
       )
       .sort((a, b) => a - b)
-    expect(sheetRowNumbers).toEqual([11, 12, 13])
+
+    expect(sheetRowNumbers).toStrictEqual([11, 12, 13])
 
     // Each job enqueued its own next step onto the main queue.
     const nextStepJobs = await mainActionQueue.getWaiting()
     expect(nextStepJobs).toHaveLength(rowValues.length)
 
     // Phase 4 span measures on the processed batch.
-    expect(mocks.addSpanTags).toHaveBeenCalledWith(
+    expect(addSpanTags).toHaveBeenCalledWith(
       expect.objectContaining({
         'batch.size': rowValues.length,
         'batch.configured_size': 10,
@@ -465,16 +463,17 @@ describe('m365-excel batch worker (integration)', () => {
         'm365.api_calls_saved': rowValues.length - 1,
       }),
     )
-    expect(mocks.addSpanTags).toHaveBeenCalledWith(
+    expect(addSpanTags).toHaveBeenCalledWith(
       expect.objectContaining({ 'batch.outcome': 'success' }),
     )
-  }, 30000)
+  }, 30_000)
 
   it('forms separate batches for different tables in the same file', async () => {
     mockGraphSuccess(0)
 
     const tableOne = '{table-1}'
     const tableTwo = '{table-2}'
+
     const jobs = [
       await buildCreateRowFlow({ rowValue: 'A1', tableId: tableOne }),
       await buildCreateRowFlow({ rowValue: 'A2', tableId: tableOne }),
@@ -492,20 +491,22 @@ describe('m365-excel batch worker (integration)', () => {
     await sleep(200) // guard against a stray third POST
 
     const posts = postConfigs()
+
     const tableOnePost = posts.find(
       (config) => config.urlPathParams.tableId === tableOne,
     )
+
     const tableTwoPost = posts.find(
       (config) => config.urlPathParams.tableId === tableTwo,
     )
 
     expect(posts).toHaveLength(2)
-    expect(tableOnePost?.data.values).toEqual(
+    expect(tableOnePost?.data.values).toStrictEqual(
       expect.arrayContaining([['A1'], ['A2']]),
     )
     expect(tableOnePost?.data.values).toHaveLength(2)
-    expect(tableTwoPost?.data.values).toEqual([['B1']])
-  }, 30000)
+    expect(tableTwoPost?.data.values).toStrictEqual([['B1']])
+  }, 30_000)
 
   it('fails the whole batch all-or-none when the Graph POST fails', async () => {
     // A plain error is non-retriable -> the batch fails once (no retry), so the
@@ -531,22 +532,23 @@ describe('m365-excel batch worker (integration)', () => {
     )
     await sleep(200)
 
-    expect((await createTableRowSteps('success')).length).toBe(0)
+    await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
     const failureSteps = await createTableRowSteps('failure')
     expect(failureSteps).toHaveLength(flows.length)
+
     for (const step of failureSteps) {
       expect(step.errorDetails).not.toBeNull()
     }
 
     // ...no next steps are enqueued...
-    expect(await mainActionQueue.getWaiting()).toHaveLength(0)
+    await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
 
     // ...and the single multi-row POST is not retried (non-retriable error).
     expect(postConfigs()).toHaveLength(1)
-    expect(mocks.addSpanTags).toHaveBeenCalledWith(
+    expect(addSpanTags).toHaveBeenCalledWith(
       expect.objectContaining({ 'batch.outcome': 'failed' }),
     )
-  }, 30000)
+  }, 30_000)
 
   it('retries the whole batch on a retriable Graph error', async () => {
     // A RetriableError (step delay) drives the normal retry path; a small delay
@@ -575,14 +577,14 @@ describe('m365-excel batch worker (integration)', () => {
     // batch (each job can come back as its own batch), so the POST count can
     // exceed the attempt count - we only assert that a retry happened. Exact
     // batch-retry semantics are pinned down in the per-file-lock phase.
-    await waitFor(async () => postConfigs().length >= 2, { timeout: 25000 })
+    await waitFor(async () => postConfigs().length >= 2, { timeout: 25_000 })
     await sleep(200)
 
     expect(postConfigs().length).toBeGreaterThanOrEqual(2)
     // Still all-or-none: no successes, no next steps.
-    expect((await createTableRowSteps('success')).length).toBe(0)
-    expect(await mainActionQueue.getWaiting()).toHaveLength(0)
-  }, 30000)
+    await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
+    await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
+  }, 30_000)
 
   it('retries the whole batch when the shared access check fails transiently', async () => {
     mockGraphSuccess(0)
@@ -601,6 +603,7 @@ describe('m365-excel batch worker (integration)', () => {
     const flows = await Promise.all(
       ['Alice', 'Bob'].map((rowValue) => buildCreateRowFlow({ rowValue })),
     )
+
     for (const f of flows) {
       await enqueueCreateRowJob({ ...f, attempts: 2 })
     }
@@ -612,7 +615,7 @@ describe('m365-excel batch worker (integration)', () => {
     // permanent failures on the first transient error.
     await waitFor(
       async () => mocks.validateCanAccessFile.mock.calls.length >= 2,
-      { timeout: 25000 },
+      { timeout: 25_000 },
     )
     await sleep(200)
 
@@ -620,9 +623,9 @@ describe('m365-excel batch worker (integration)', () => {
       mocks.validateCanAccessFile.mock.calls.length,
     ).toBeGreaterThanOrEqual(2)
     expect(postConfigs()).toHaveLength(0)
-    expect((await createTableRowSteps('success')).length).toBe(0)
-    expect(await mainActionQueue.getWaiting()).toHaveLength(0)
-  }, 30000)
+    await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
+    await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
+  }, 30_000)
 
   describe('for-each of createTableRow as the last step', () => {
     const ITERATIONS = 3
@@ -630,14 +633,16 @@ describe('m365-excel batch worker (integration)', () => {
     // Seeds the for-each step's execution step with an all-null iterationStatus
     // map, mirroring what the real toolbox for-each step writes before fanning
     // out its iterations.
-    async function seedForEachStep(
+    const seedForEachStep = async (
       execution: Execution,
       forEachStep: Step,
-    ): Promise<void> {
+    ): Promise<void> => {
       const iterationStatus: Record<string, null> = {}
+
       for (let i = 1; i <= ITERATIONS; i++) {
         iterationStatus[`iteration_${i}`] = null
       }
+
       await ExecutionStep.query().insert({
         executionId: execution.id,
         stepId: forEachStep.id,
@@ -650,10 +655,10 @@ describe('m365-excel batch worker (integration)', () => {
       })
     }
 
-    async function enqueueIterations(
+    const enqueueIterations = async (
       flow: CreateRowFlow,
       attempts?: number,
-    ): Promise<void> {
+    ): Promise<void> => {
       for (let i = 1; i <= ITERATIONS; i++) {
         await enqueueCreateRowJob({
           flow: flow.flow,
@@ -669,17 +674,19 @@ describe('m365-excel batch worker (integration)', () => {
       }
     }
 
-    async function getForEachIterationStatus(
+    const getForEachIterationStatus = async (
       executionId: string,
-    ): Promise<Record<string, string | null>> {
+    ): Promise<Record<string, string | null>> => {
       const forEachStep = await ExecutionStep.query()
         .where('execution_id', executionId)
         .where('app_key', 'toolbox')
         .where('key', 'forEach')
         .first()
+
       if (!forEachStep) {
         throw new Error(`forEach step not found for execution ${executionId}`)
       }
+
       return (
         forEachStep.metadata as {
           iterationStatus: Record<string, string | null>
@@ -687,11 +694,12 @@ describe('m365-excel batch worker (integration)', () => {
       ).iterationStatus
     }
 
-    async function allIterationsAre(
+    const allIterationsAre = async (
       executionId: string,
       status: 'success' | 'failure',
-    ): Promise<boolean> {
+    ): Promise<boolean> => {
       const iterationStatus = await getForEachIterationStatus(executionId)
+
       return Object.values(iterationStatus).every((s) => s === status)
     }
 
@@ -703,6 +711,7 @@ describe('m365-excel batch worker (integration)', () => {
         rowValue: 'iter',
         withForEach: true,
       })
+
       await seedForEachStep(flow.execution, flow.forEachStep!)
       await enqueueIterations(flow)
 
@@ -710,6 +719,7 @@ describe('m365-excel batch worker (integration)', () => {
 
       await waitFor(async () => {
         const execution = await Execution.query().findById(flow.execution.id)
+
         return execution!.status === 'success'
       })
       await waitFor(
@@ -724,20 +734,23 @@ describe('m365-excel batch worker (integration)', () => {
 
       // Every iteration slot was filled with 'success'.
       const iterationStatus = await getForEachIterationStatus(flow.execution.id)
-      expect(Object.values(iterationStatus)).toEqual(
+      expect(Object.values(iterationStatus)).toStrictEqual(
         Array(ITERATIONS).fill('success'),
       )
 
       // Each iteration recorded its own success step.
-      expect((await createTableRowSteps('success')).length).toBe(ITERATIONS)
+      await expect(createTableRowSteps('success')).resolves.toHaveLength(
+        ITERATIONS,
+      )
 
       // The execution was marked success exactly once (no premature/duplicate
       // completion).
       const successCalls = setStatusSpy.mock.calls.filter(
         ([id, status]) => id === flow.execution.id && status === 'success',
       )
+
       expect(successCalls).toHaveLength(1)
-    }, 30000)
+    }, 30_000)
 
     it('patches every iteration to failure and resolves the execution to failure when the batch fails', async () => {
       // Non-retriable -> the batch fails immediately and the worker's failed
@@ -748,6 +761,7 @@ describe('m365-excel batch worker (integration)', () => {
         rowValue: 'iter',
         withForEach: true,
       })
+
       await seedForEachStep(flow.execution, flow.forEachStep!)
       await enqueueIterations(flow)
 
@@ -756,6 +770,7 @@ describe('m365-excel batch worker (integration)', () => {
       // The execution resolves to failure - it must not hang at null.
       await waitFor(async () => {
         const execution = await Execution.query().findById(flow.execution.id)
+
         return execution!.status === 'failure'
       })
       // The execution can fail before every iteration is recorded and patched.
@@ -767,15 +782,17 @@ describe('m365-excel batch worker (integration)', () => {
 
       // Every iteration slot was patched to 'failure' (else the for-each hangs).
       const iterationStatus = await getForEachIterationStatus(flow.execution.id)
-      expect(Object.values(iterationStatus)).toEqual(
+      expect(Object.values(iterationStatus)).toStrictEqual(
         Array(ITERATIONS).fill('failure'),
       )
 
       // Each iteration recorded a failure step; no successes, no next steps.
-      expect((await createTableRowSteps('failure')).length).toBe(ITERATIONS)
-      expect((await createTableRowSteps('success')).length).toBe(0)
-      expect(await mainActionQueue.getWaiting()).toHaveLength(0)
-    }, 30000)
+      await expect(createTableRowSteps('failure')).resolves.toHaveLength(
+        ITERATIONS,
+      )
+      await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
+      await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
+    }, 30_000)
 
     it('fails every iteration and writes nothing when the shared file-access check is denied', async () => {
       mockGraphSuccess(0)
@@ -792,6 +809,7 @@ describe('m365-excel batch worker (integration)', () => {
         rowValue: 'iter',
         withForEach: true,
       })
+
       await seedForEachStep(flow.execution, flow.forEachStep!)
       await enqueueIterations(flow)
 
@@ -800,6 +818,7 @@ describe('m365-excel batch worker (integration)', () => {
       // The execution resolves to failure - it must not hang at null.
       await waitFor(async () => {
         const execution = await Execution.query().findById(flow.execution.id)
+
         return execution!.status === 'failure'
       })
       // The execution fails on the first iteration, before the rest are isolated.
@@ -817,18 +836,20 @@ describe('m365-excel batch worker (integration)', () => {
       // Every iteration recorded a failure step and had its slot patched to
       // 'failure' (no slot left null, so the for-each does not hang); no
       // successes, no next steps.
-      expect((await createTableRowSteps('failure')).length).toBe(ITERATIONS)
-      expect((await createTableRowSteps('success')).length).toBe(0)
+      await expect(createTableRowSteps('failure')).resolves.toHaveLength(
+        ITERATIONS,
+      )
+      await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
       const iterationStatus = await getForEachIterationStatus(flow.execution.id)
-      expect(Object.values(iterationStatus)).toEqual(
+      expect(Object.values(iterationStatus)).toStrictEqual(
         Array(ITERATIONS).fill('failure'),
       )
-      expect(await mainActionQueue.getWaiting()).toHaveLength(0)
+      await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
 
       // Resolve-path isolation: each iteration is setAsFailed (UnrecoverableError
       // -> no retry), so all land on the batch queue's failed set.
-      expect(await batchQueue.getFailed()).toHaveLength(ITERATIONS)
-    }, 30000)
+      await expect(batchQueue.getFailed()).resolves.toHaveLength(ITERATIONS)
+    }, 30_000)
   })
 
   describe('per-file lock', () => {
@@ -841,15 +862,20 @@ describe('m365-excel batch worker (integration)', () => {
     // action on the per-app queue, or a second partial batch). `acquired`
     // resolves once the lock is held; `release()` frees it and waits for the
     // holder to settle.
-    function holdLock(key: string): {
+    const holdLock = (
+      key: string,
+    ): {
       acquired: Promise<void>
       release: () => Promise<void>
-    } {
+    } => {
       let signalAcquired!: () => void
+
       const acquired = new Promise<void>((resolve) => {
         signalAcquired = resolve
       })
+
       let signalRelease!: () => void
+
       const releaseRequested = new Promise<void>((resolve) => {
         signalRelease = resolve
       })
@@ -880,12 +906,13 @@ describe('m365-excel batch worker (integration)', () => {
     // contended batch via moveToDelayed must NOT touch this - unlike the old
     // RetriableError path, which incremented it (and ran exponential backoff) on
     // every contention cycle and would eventually fail the jobs.
-    async function attemptsMadeFor(
+    const attemptsMadeFor = async (
       ids: (string | undefined)[],
-    ): Promise<number[]> {
+    ): Promise<number[]> => {
       const jobs = await Promise.all(
         ids.map((id) => (id ? batchQueue.getJob(id) : undefined)),
       )
+
       return jobs.map((job) => job?.attemptsMade ?? -1)
     }
 
@@ -902,7 +929,9 @@ describe('m365-excel batch worker (integration)', () => {
         const flows = await Promise.all(
           ['Alice', 'Bob'].map((rowValue) => buildCreateRowFlow({ rowValue })),
         )
+
         const jobIds: (string | undefined)[] = []
+
         for (const f of flows) {
           jobIds.push((await enqueueCreateRowJob(f)).id)
         }
@@ -916,10 +945,10 @@ describe('m365-excel batch worker (integration)', () => {
         // consumed.
         await sleep(1000)
         expect(postConfigs()).toHaveLength(0)
-        expect((await createTableRowSteps()).length).toBe(0)
-        expect(await mainActionQueue.getWaiting()).toHaveLength(0)
-        expect(await batchQueue.getFailed()).toHaveLength(0)
-        expect(await attemptsMadeFor(jobIds)).toEqual([0, 0])
+        await expect(createTableRowSteps()).resolves.toHaveLength(0)
+        await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
+        await expect(batchQueue.getFailed()).resolves.toHaveLength(0)
+        await expect(attemptsMadeFor(jobIds)).resolves.toStrictEqual([0, 0])
       } finally {
         // Release -> a subsequent retry acquires the lock and processes.
         await held.release()
@@ -930,9 +959,9 @@ describe('m365-excel batch worker (integration)', () => {
       await waitFor(
         async () => (await createTableRowSteps('success')).length === 2,
       )
-      expect((await createTableRowSteps('failure')).length).toBe(0)
+      await expect(createTableRowSteps('failure')).resolves.toHaveLength(0)
       expect(postConfigs().length).toBeGreaterThanOrEqual(1)
-    }, 30000)
+    }, 30_000)
 
     it('sustained contention re-queues without consuming attempts or failing', async () => {
       mocks.getLockKey.mockResolvedValue(LOCK_KEY)
@@ -945,7 +974,9 @@ describe('m365-excel batch worker (integration)', () => {
         const flows = await Promise.all(
           ['Alice', 'Bob'].map((rowValue) => buildCreateRowFlow({ rowValue })),
         )
+
         const jobIds: (string | undefined)[] = []
+
         for (const f of flows) {
           jobIds.push((await enqueueCreateRowJob(f)).id)
         }
@@ -958,10 +989,11 @@ describe('m365-excel batch worker (integration)', () => {
         // MAXIMUM_JOB_ATTEMPTS (10) and eventually failed the jobs here.
         for (let i = 0; i < 6; i++) {
           await sleep(500)
-          expect(await attemptsMadeFor(jobIds)).toEqual([0, 0])
-          expect(await batchQueue.getFailed()).toHaveLength(0)
+          await expect(attemptsMadeFor(jobIds)).resolves.toStrictEqual([0, 0])
+          await expect(batchQueue.getFailed()).resolves.toHaveLength(0)
         }
-        expect((await createTableRowSteps()).length).toBe(0)
+
+        await expect(createTableRowSteps()).resolves.toHaveLength(0)
       } finally {
         await held.release()
       }
@@ -972,8 +1004,8 @@ describe('m365-excel batch worker (integration)', () => {
       await waitFor(
         async () => (await createTableRowSteps('success')).length === 2,
       )
-      expect((await createTableRowSteps('failure')).length).toBe(0)
-    }, 30000)
+      await expect(createTableRowSteps('failure')).resolves.toHaveLength(0)
+    }, 30_000)
   })
 
   describe('partial-batch failure isolation', () => {
@@ -987,6 +1019,7 @@ describe('m365-excel batch worker (integration)', () => {
           buildCreateRowFlow({ rowValue, withNextStep: true }),
         ),
       )
+
       const bad = await buildCreateRowFlow({ rowValue: 'bad', badParams: true })
 
       for (const f of [...good, bad]) {
@@ -1008,17 +1041,21 @@ describe('m365-excel batch worker (integration)', () => {
       const posts = postConfigs()
       expect(posts).toHaveLength(1)
       expect(posts[0].data.values).toHaveLength(good.length)
-      expect(posts[0].data.values).toEqual(
+      expect(posts[0].data.values).toStrictEqual(
         expect.arrayContaining([['Alice'], ['Bob']]),
       )
 
       // Each healthy job recorded success + enqueued its next step; the bad job
       // recorded a single failure step and enqueued nothing.
-      expect((await createTableRowSteps('success')).length).toBe(good.length)
-      expect((await createTableRowSteps('failure')).length).toBe(1)
-      expect(await mainActionQueue.getWaiting()).toHaveLength(good.length)
+      await expect(createTableRowSteps('success')).resolves.toHaveLength(
+        good.length,
+      )
+      await expect(createTableRowSteps('failure')).resolves.toHaveLength(1)
+      await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(
+        good.length,
+      )
 
-      expect(mocks.addSpanTags).toHaveBeenCalledWith(
+      expect(addSpanTags).toHaveBeenCalledWith(
         expect.objectContaining({
           'batch.outcome': 'partial',
           'batch.succeeded_count': good.length,
@@ -1029,8 +1066,8 @@ describe('m365-excel batch worker (integration)', () => {
       // The isolated job is a NORMAL failed job (setAsFailed with
       // UnrecoverableError -> no retry), so it lands on the batch queue's failed
       // set and is bulk-retriable via the existing failed-job retry surface.
-      expect(await batchQueue.getFailed()).toHaveLength(1)
-    }, 30000)
+      await expect(batchQueue.getFailed()).resolves.toHaveLength(1)
+    }, 30_000)
 
     it('fails every job and writes nothing when the shared file-access check is denied', async () => {
       mockGraphSuccess(0)
@@ -1047,6 +1084,7 @@ describe('m365-excel batch worker (integration)', () => {
           buildCreateRowFlow({ rowValue, withNextStep: true }),
         ),
       )
+
       for (const f of flows) {
         await enqueueCreateRowJob(f)
       }
@@ -1062,19 +1100,21 @@ describe('m365-excel batch worker (integration)', () => {
       // No POST at all: runBatch returns before the session acquire when the
       // shared access check is denied.
       expect(postConfigs()).toHaveLength(0)
-      expect((await createTableRowSteps('success')).length).toBe(0)
-      expect((await createTableRowSteps('failure')).length).toBe(flows.length)
-      expect(await mainActionQueue.getWaiting()).toHaveLength(0)
+      await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
+      await expect(createTableRowSteps('failure')).resolves.toHaveLength(
+        flows.length,
+      )
+      await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
       // Every job isolated-failed (no retry), so all show on the failed set.
-      expect(await batchQueue.getFailed()).toHaveLength(flows.length)
-      expect(mocks.addSpanTags).toHaveBeenCalledWith(
+      await expect(batchQueue.getFailed()).resolves.toHaveLength(flows.length)
+      expect(addSpanTags).toHaveBeenCalledWith(
         expect.objectContaining({
           'batch.outcome': 'failed',
           'batch.succeeded_count': 0,
           'batch.failed_count': flows.length,
         }),
       )
-    }, 30000)
+    }, 30_000)
 
     it('writes nothing and fails every job when the whole batch is bad', async () => {
       mockGraphSuccess(0)
@@ -1084,6 +1124,7 @@ describe('m365-excel batch worker (integration)', () => {
           buildCreateRowFlow({ rowValue, badParams: true }),
         ),
       )
+
       for (const f of flows) {
         await enqueueCreateRowJob(f)
       }
@@ -1098,17 +1139,17 @@ describe('m365-excel batch worker (integration)', () => {
 
       // No Graph POST at all (no healthy jobs to write).
       expect(postConfigs()).toHaveLength(0)
-      expect((await createTableRowSteps('success')).length).toBe(0)
-      expect(await mainActionQueue.getWaiting()).toHaveLength(0)
+      await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
+      await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
       // Every job isolated-failed (no retry), so all show on the failed set.
-      expect(await batchQueue.getFailed()).toHaveLength(flows.length)
-      expect(mocks.addSpanTags).toHaveBeenCalledWith(
+      await expect(batchQueue.getFailed()).resolves.toHaveLength(flows.length)
+      expect(addSpanTags).toHaveBeenCalledWith(
         expect.objectContaining({
           'batch.outcome': 'failed',
           'batch.succeeded_count': 0,
           'batch.failed_count': flows.length,
         }),
       )
-    }, 30000)
+    }, 30_000)
   })
 })

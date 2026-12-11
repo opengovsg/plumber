@@ -3,10 +3,10 @@ import type { IStepConfig } from '@plumber/types'
 /**
  * Config references contain bare step IDs, unlike parameter variable strings.
  */
-export function remapTemplateStepConfig(
+export const remapTemplateStepConfig = (
   config: IStepConfig,
   stepIdMap: Record<string, string>,
-): IStepConfig {
+): IStepConfig => {
   const mappedConfig = structuredClone(config)
   const resolve = (stepId: string): string => {
     const replacement = stepIdMap[stepId]

@@ -1,5 +1,5 @@
 import { Flex, Tag } from '@chakra-ui/react'
-import { IExecution, IExecutionStep } from '@plumber/types'
+import type { IExecution, IExecutionStep } from '@plumber/types'
 import { useMemo } from 'react'
 
 import { SingleSelect } from '@/components/SingleSelect'
@@ -25,39 +25,42 @@ export default function IterationSelector({
   setSelectedIteration,
   iterationSteps,
 }: IterationSelectorProps) {
-  const items = useMemo(() => {
-    return Array.from(iterationMap.entries()).map(([iteration, status]) => ({
-      label: (
-        <Flex alignItems="center" gap={4}>
-          Item {iteration}
-          <Tag
-            colorScheme={
-              status === GroupStatusType.Waiting ||
-              status === GroupStatusType.PartialSuccess
-                ? 'warning'
+  const items = useMemo(
+    () =>
+      [...iterationMap.entries()].map(([iteration, status]) => ({
+        label: (
+          <Flex alignItems="center" gap={4}>
+            Item {iteration}
+            <Tag
+              colorScheme={
+                status === GroupStatusType.Waiting ||
+                status === GroupStatusType.PartialSuccess
+                  ? 'warning'
+                  : status === GroupStatusType.Success
+                    ? 'success'
+                    : 'critical'
+              }
+              size="xs"
+              borderRadius="md"
+            >
+              {status === GroupStatusType.Waiting
+                ? 'Waiting'
                 : status === GroupStatusType.Success
-                  ? 'success'
-                  : 'critical'
-            }
-            size="xs"
-            borderRadius="md"
-          >
-            {status === GroupStatusType.Waiting
-              ? 'Waiting'
-              : status === GroupStatusType.Success
-                ? 'Success'
-                : status === GroupStatusType.PartialSuccess
-                  ? 'Partial Success'
-                  : 'Failure'}
-          </Tag>
-        </Flex>
-      ),
-      value: iteration.toString(),
-    }))
-  }, [iterationMap])
+                  ? 'Success'
+                  : status === GroupStatusType.PartialSuccess
+                    ? 'Partial Success'
+                    : 'Failure'}
+            </Tag>
+          </Flex>
+        ),
+        value: iteration.toString(),
+      })),
+    [iterationMap],
+  )
 
   const { executionStepId, canRetry } = useMemo(() => {
     const executionStepId = iterationSteps?.[iterationSteps?.length - 1]?.id
+
     const canRetry =
       !!iterationSteps &&
       iterationSteps?.[iterationSteps?.length - 1]?.status ===

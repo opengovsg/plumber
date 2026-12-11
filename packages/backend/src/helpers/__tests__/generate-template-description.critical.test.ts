@@ -77,7 +77,10 @@ describe('template description generation', () => {
       event: 'If',
       blockEndsAt: 3,
     })
-    expect(content[1].configuredFields).toEqual(['body', 'destinationEmail'])
+    expect(content[1].configuredFields).toStrictEqual([
+      'body',
+      'destinationEmail',
+    ])
     const serialized = JSON.stringify(content)
     for (const privateValue of [
       'confidential message',

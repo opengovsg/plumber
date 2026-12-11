@@ -1,6 +1,6 @@
-import { isIP } from 'net'
+import { isIP } from 'node:net'
 
-import { TBeforeRequest } from '@plumber/types'
+import type { TBeforeRequest } from '@plumber/types'
 
 import logger from '@/helpers/logger'
 
@@ -16,12 +16,11 @@ import { isIpAllowed } from './ip-resolver'
  *
  * IMPORTANT: URL keeps brackets on IPv6 literals, which makes isIP return 0.
  */
-export function normalizeHostname(hostname: string): string {
-  return hostname
+export const normalizeHostname = (hostname: string): string =>
+  hostname
     .replace(/^\[(.*)\]$/, '$1')
     .replace(/\.+$/, '')
     .toLowerCase()
-}
 
 const checkUrls: TBeforeRequest = async ($, requestConfig) => {
   if (!requestConfig.baseURL) {
@@ -29,6 +28,7 @@ const checkUrls: TBeforeRequest = async ($, requestConfig) => {
   }
 
   let url
+
   try {
     url = new URL(requestConfig.baseURL)
   } catch {
@@ -58,6 +58,7 @@ const checkUrls: TBeforeRequest = async ($, requestConfig) => {
   if (isIP(hostname) > 0 && !isIpAllowed(hostname)) {
     throw new Error(DISALLOWED_IP_RESOLVED_ERROR)
   }
+
   return requestConfig
 }
 

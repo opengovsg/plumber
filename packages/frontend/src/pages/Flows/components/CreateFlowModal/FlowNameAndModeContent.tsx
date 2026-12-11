@@ -7,14 +7,12 @@ import {
   Text,
 } from '@chakra-ui/react'
 import { Button } from '@opengovsg/design-system-react'
-import { FormEvent } from 'react'
+import type { FormEvent } from 'react'
 import { BiRightArrowAlt } from 'react-icons/bi'
 import { Form } from 'react-router-dom'
 
-import {
-  FLOW_CREATE_MODE,
-  useCreateFlowContext,
-} from '@/pages/Flows/contexts/CreateFlowContext'
+import type { FLOW_CREATE_MODE } from '@/pages/Flows/contexts/CreateFlowContext'
+import { useCreateFlowContext } from '@/pages/Flows/contexts/CreateFlowContext'
 
 import FlowNameInput from '../FlowNameInput'
 import ModeSelector from '../ModeSelector'

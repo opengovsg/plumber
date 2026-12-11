@@ -2,7 +2,8 @@ import { Flex, Icon, Link, Stack, Text } from '@chakra-ui/react'
 import { Button } from '@opengovsg/design-system-react'
 import type { IExecution } from '@plumber/types'
 import { DateTime } from 'luxon'
-import { Fragment, ReactElement, useCallback } from 'react'
+import type { ReactElement } from 'react'
+import { Fragment, useCallback } from 'react'
 import { BiChevronLeft } from 'react-icons/bi'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -11,11 +12,12 @@ import * as URLS from '@/config/urls'
 
 import { StatusType } from '../ExecutionStatusMenu'
 
-type ExecutionHeaderProps = {
+interface ExecutionHeaderProps {
   execution: IExecution
 }
 
 const isValidPage = (value: string | null): boolean => /^\d+$/.test(value || '')
+
 const isValidStatus = (value: string | null): boolean =>
   Object.values(StatusType).includes(value as StatusType) &&
   value !== StatusType.Empty
@@ -31,23 +33,29 @@ const buildBackUrl = (
       }
 
       switch (key) {
-        case 'page':
+        case 'page': {
           return isValidPage(value)
-        case 'status':
+        }
+
+        case 'status': {
           return isValidStatus(value)
-        default:
+        }
+
+        default: {
           return false
+        }
       }
     })
     .reduce((acc, [key, value]) => {
       acc.append(key, value || '')
+
       return acc
     }, new URLSearchParams())
 
   return validParams.toString() ? `${baseUrl}?${validParams}` : baseUrl
 }
 
-function ExecutionName(props: Pick<IExecution['flow'], 'name' | 'id'>) {
+const ExecutionName = (props: Pick<IExecution['flow'], 'name' | 'id'>) => {
   const { id, name } = props
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -56,10 +64,12 @@ function ExecutionName(props: Pick<IExecution['flow'], 'name' | 'id'>) {
 
   const handleBack = useCallback(() => {
     const baseUrl = URLS.EXECUTIONS_FOR_FLOW(id)
+
     const backUrl = buildBackUrl(baseUrl, {
       page: backToPage,
       status: backToStatus,
     })
+
     navigate(backUrl)
   }, [navigate, id, backToPage, backToStatus])
 
@@ -73,21 +83,19 @@ function ExecutionName(props: Pick<IExecution['flow'], 'name' | 'id'>) {
   )
 }
 
-function ExecutionId(props: Pick<IExecution, 'id'>) {
-  return (
-    <Flex>
-      <Text textStyle="subhead-1">
-        Execution ID:{' '}
-        <Text as="span" textStyle="body-1">
-          {props.id}
-        </Text>
+const ExecutionId = (props: Pick<IExecution, 'id'>) => (
+  <Flex>
+    <Text textStyle="subhead-1">
+      Execution ID:{' '}
+      <Text as="span" textStyle="body-1">
+        {props.id}
       </Text>
-    </Flex>
-  )
-}
+    </Text>
+  </Flex>
+)
 
-function ExecutionDate(props: Pick<IExecution, 'createdAt'>) {
-  const createdAt = DateTime.fromMillis(parseInt(props.createdAt, 10))
+const ExecutionDate = (props: Pick<IExecution, 'createdAt'>) => {
+  const createdAt = DateTime.fromMillis(Number.parseInt(props.createdAt, 10))
 
   return (
     <Text textStyle="body-1">

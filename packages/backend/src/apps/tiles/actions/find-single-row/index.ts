@@ -1,11 +1,11 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
 import Step from '@/models/step'
 import TableMetadata from '@/models/table-metadata'
 import { getTableOperations } from '@/models/tiles/factory'
-import { TableRowFilter } from '@/models/tiles/types'
+import type { TableRowFilter } from '@/models/tiles/types'
 
 import { assertTileAccess } from '../../common/assert-tile-access'
 import { LOOKUP_CONDITIONS_SUBFIELDS } from '../../common/constants'
@@ -14,7 +14,7 @@ import {
   validateFilterOperators,
   validateFilters,
 } from '../../common/validate-filters'
-import { FindSingleRowOutput } from '../../types'
+import type { FindSingleRowOutput } from '../../types'
 import getDataOutMetadata from './get-data-out-metadata'
 
 const action: IRawAction = {
@@ -107,19 +107,20 @@ const action: IRawAction = {
     // Check that filters are valid
     try {
       validateFilters(filters, table.columns)
+
       if (table.db === 'pg') {
         validateFilterOperators(filters)
       } else {
         validateDynamoDbFilterOperators(filters)
       }
-    } catch (e) {
+    } catch (error) {
       logger.error({
         message: 'Invalid filters',
         executionId: $.execution.id,
         stepId: $.step.id,
         app: $.app.name,
         action: 'find-single-row',
-        error: e,
+        error,
       })
       throw new StepError({
         name: 'Invalid filters',
@@ -128,24 +129,28 @@ const action: IRawAction = {
         kind: 'config',
       })
     }
+
     // Retrieve the manual scan limit override, converting it to a number.
     // If the conversion results in NaN, we set scanLimit to undefined.
-    const scanLimitRaw = +(step.config?.adminOverride?.tileScanLimit ?? NaN)
+    const scanLimitRaw = +(
+      step.config?.adminOverride?.tileScanLimit ?? Number.NaN
+    )
     const scanLimit = isNaN(scanLimitRaw) ? undefined : scanLimitRaw
 
     const tableOperations = getTableOperations(table.db)
 
-    const { rows } = await tableOperations.getTableRows({
+    const firstMatch = await tableOperations.findFirstMatchingRow({
       tableId,
       filters,
       order: returnLastRow ? 'desc' : 'asc',
       scanLimit,
     })
 
-    if (!rows || !rows.length) {
+    if (!firstMatch) {
       const emptyRow = table.columns.reduce(
         (acc, c) => {
           acc[c.id] = ''
+
           return acc
         },
         {} as Record<string, string>,
@@ -159,9 +164,11 @@ const action: IRawAction = {
           row: emptyRow,
         } satisfies FindSingleRowOutput,
       })
+
       return
     }
-    const rowIdToUse = rows[0].rowId
+
+    const rowIdToUse = firstMatch.rowId
 
     /**
      * We use raw row data instead of mapped column names as we want them to
@@ -183,7 +190,7 @@ const action: IRawAction = {
 
     $.setActionItem({
       raw: {
-        rowsFound: rows.length,
+        rowsFound: firstMatch.matchCount,
         rowId: rowIdToUse,
         row: rowToReturn.data,
       } satisfies FindSingleRowOutput,

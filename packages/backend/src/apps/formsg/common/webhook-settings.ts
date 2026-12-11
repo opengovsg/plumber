@@ -32,18 +32,21 @@ export const FORMSG_WEBHOOK_REGISTRATION_MESSAGE = {
   ERROR: "We couldn't connect your form. Please try again later.",
 }
 
-export function getFormDetailsFromGlobalVariable($: IGlobalVariable) {
+export const getFormDetailsFromGlobalVariable = ($: IGlobalVariable) => {
   const userEmail = $.user?.email
+
   if (!userEmail) {
     throw new Error('Missing User Email')
   }
 
-  const webhookUrl = $.webhookUrl
+  const { webhookUrl } = $
+
   if (!webhookUrl) {
     throw new Error('Webhook URL not instatiated')
   }
 
   const formId = parseFormIdFormat($)
+
   if (!formId) {
     throw new Error('Missing Form ID')
   }
@@ -56,9 +59,9 @@ export function getFormDetailsFromGlobalVariable($: IGlobalVariable) {
   }
 }
 
-export async function registerWebhookUrl(
+export const registerWebhookUrl = async (
   $: IGlobalVariable,
-): ReturnType<NonNullable<IAuth['registerConnection']>> {
+): ReturnType<NonNullable<IAuth['registerConnection']>> => {
   const { userEmail, webhookUrl, formId, env } =
     getFormDetailsFromGlobalVariable($)
 
@@ -75,40 +78,44 @@ export async function registerWebhookUrl(
       },
       {
         headers: {
-          Authorization: 'Bearer ' + formsgConfig.apiKeys[env],
+          Authorization: `Bearer ${formsgConfig.apiKeys[env]}`,
         },
         urlPathParams: {
           formId,
         },
       },
     )
-  } catch (e: unknown) {
-    let error = e
+  } catch (error_: unknown) {
+    let error = error_
     let errorMsg = FORMSG_WEBHOOK_REGISTRATION_MESSAGE.ERROR
-    if (e instanceof HttpError) {
-      error = e.response
+
+    if (error_ instanceof HttpError) {
+      error = error_.response
+
       // 403 when user email does not have permissions to obtain form settings
-      if (e.response.status === 403) {
+      if (error_.response.status === 403) {
         errorMsg = FORMSG_WEBHOOK_REGISTRATION_MESSAGE.UNAUTHORIZED
       }
+
       // 422 when user email cannot be retrieved from the database
-      if (e.response.status === 422) {
+      if (error_.response.status === 422) {
         errorMsg = FORMSG_WEBHOOK_REGISTRATION_MESSAGE.USER_NOT_FOUND
       }
     }
+
     logger.error('registerWebhookUrl error', {
       userEmail,
       webhookUrl,
       formId,
       error,
     })
-    throw new Error(errorMsg)
+    throw new Error(errorMsg, { cause: error_ })
   }
 }
 
-export async function verifyWebhookUrl(
+export const verifyWebhookUrl = async (
   $: IGlobalVariable,
-): Promise<IVerifyConnectionRegistrationOutput> {
+): Promise<IVerifyConnectionRegistrationOutput> => {
   const { userEmail, webhookUrl, formId, env } =
     getFormDetailsFromGlobalVariable($)
 
@@ -120,23 +127,26 @@ export async function verifyWebhookUrl(
       },
       {
         headers: {
-          Authorization: 'Bearer ' + formsgConfig.apiKeys[env],
+          Authorization: `Bearer ${formsgConfig.apiKeys[env]}`,
         },
         urlPathParams: {
           formId,
         },
       },
     )
+
     const currentWebhookUrl = settings.data.webhook.url
 
     const isWebhookAlreadySet = currentWebhookUrl === webhookUrl
     let message
+
     if (isWebhookAlreadySet) {
       // webhook is correctly set
       message = FORMSG_WEBHOOK_VERIFICATION_MESSAGE.VERIFIED
     } else if (currentWebhookUrl) {
       // webhook is set but to a different url
       message = FORMSG_WEBHOOK_VERIFICATION_MESSAGE.ANOTHER_ENDPOINT
+
       if (
         new URL(currentWebhookUrl).hostname
           .toLowerCase()
@@ -146,30 +156,36 @@ export async function verifyWebhookUrl(
         message = FORMSG_WEBHOOK_VERIFICATION_MESSAGE.ANOTHER_PIPE
       }
     }
+
     return {
       registrationVerified: isWebhookAlreadySet,
       message,
     }
-  } catch (e: unknown) {
-    let error = e
+  } catch (error_: unknown) {
+    let error = error_
     let errorMsg = FORMSG_WEBHOOK_VERIFICATION_MESSAGE.ERROR
-    if (e instanceof HttpError) {
-      error = e.response
+
+    if (error_ instanceof HttpError) {
+      error = error_.response
+
       // 403 when user email does not have permissions to obtain form settings
-      if (e.response.status === 403) {
+      if (error_.response.status === 403) {
         errorMsg = FORMSG_WEBHOOK_VERIFICATION_MESSAGE.UNAUTHORIZED
       }
+
       // 422 when user email cannot be retrieved from the database
-      if (e.response.status === 422) {
+      if (error_.response.status === 422) {
         errorMsg = FORMSG_WEBHOOK_REGISTRATION_MESSAGE.USER_NOT_FOUND
       }
     }
+
     logger.error('verifyWebhookUrl error', {
       userEmail,
       webhookUrl,
       formId,
       error,
     })
+
     return {
       registrationVerified: false,
       message: errorMsg,

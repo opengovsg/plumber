@@ -1,15 +1,15 @@
-import { IRawAction } from '@plumber/types'
-import { ZodError } from 'zod'
+import type { IRawAction } from '@plumber/types'
+import type { ZodError } from 'zod'
 
+import type { MultipleRowObject } from '@/apps/toolbox/common/get-for-each-variables'
 import {
   isCheckboxItems,
-  MultipleRowObject,
   processItems,
 } from '@/apps/toolbox/common/get-for-each-variables'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 
 import {
   FOR_EACH_INPUT_SOURCE,
@@ -22,7 +22,7 @@ import { inputSchema, parameterSchema } from './schema'
 const action: IRawAction = {
   name: 'Repeat for each item',
   key: 'forEach',
-  description: 'Run the same actions for each item in your list',
+  description: 'Run the same steps for each row or person in a list',
   groupsLaterSteps: true,
   linkToGuide:
     'https://guide.plumber.gov.sg/user-guides/actions/for-each-item-coming-soon',
@@ -45,6 +45,7 @@ const action: IRawAction = {
   getDataOutMetadata,
   validateStepParameters: (parameters: Step['parameters']) => {
     const parsedParameters = parameterSchema.safeParse(parameters)
+
     if (parsedParameters.success === false) {
       throw new BadUserInputError(
         (parsedParameters.error as ZodError).issues[0].message,
@@ -80,6 +81,7 @@ const action: IRawAction = {
         items: [],
         inputSource: '',
       }
+
       if (
         inputSource === FOR_EACH_INPUT_SOURCE.STRING_ARRAY &&
         Array.isArray(items) &&
@@ -115,11 +117,11 @@ const action: IRawAction = {
           stepId: $.step.id,
         },
       }
-    } catch (err) {
+    } catch (error) {
       logger.error('For each failed to process a parsed input list', {
         event: 'for-each-process-input-failed',
-        errorName: err instanceof Error ? err.name : typeof err,
-        errorMessage: err instanceof Error ? err.message : String(err),
+        errorName: error instanceof Error ? error.name : typeof error,
+        errorMessage: error instanceof Error ? error.message : String(error),
         flowId: $.flow?.id,
         stepId: $.step?.id,
         executionId: $.execution?.id,

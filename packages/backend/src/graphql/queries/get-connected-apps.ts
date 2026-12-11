@@ -20,17 +20,14 @@ const getConnectedApps: NonNullable<
     .orderBy('created_at', 'desc')
 
   const duplicatedUsedApps = flows
-    .map((flow) => flow.steps.map((step) => step.appKey))
-    .flat()
+    .flatMap((flow) => flow.steps.map((step) => step.appKey))
     .filter(Boolean)
 
   const connectionKeys = connections.map((connection) => connection.key)
-  const usedApps = [...new Set([...duplicatedUsedApps, ...connectionKeys])]
+  const usedApps = new Set(new Set([...duplicatedUsedApps, ...connectionKeys]))
 
   apps = apps
-    .filter((app) => {
-      return usedApps.includes(app.key)
-    })
+    .filter((app) => usedApps.has(app.key))
     .map((app) => {
       const connection = connections.find(
         (connection) => connection.key === app.key,

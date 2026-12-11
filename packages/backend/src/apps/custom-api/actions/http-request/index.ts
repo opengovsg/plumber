@@ -1,4 +1,4 @@
-import { IGlobalVariable, IRawAction } from '@plumber/types'
+import type { IGlobalVariable, IRawAction } from '@plumber/types'
 import type { AxiosRequestConfig } from 'axios'
 import { ZodError } from 'zod'
 import { fromZodError } from 'zod-validation-error'
@@ -16,6 +16,10 @@ import {
   RECURSIVE_WEBHOOK_ERROR,
   REDIRECT_STATUS_CODES,
 } from '../../common/constants'
+import {
+  DISALLOWED_HEADERS_SOLUTION,
+  getDisallowedHeadersError,
+} from '../../common/framing-headers'
 import { safeAxiosLookup } from '../../common/ip-resolver'
 import {
   getStaticSensitiveHeaderKeys,
@@ -31,37 +35,76 @@ const getTimeoutMessage = (timeout: number) =>
   `timeout of ${timeout}ms exceeded`
 
 // IMPORTANT: axios `timeout` stops once headers arrive. Without this, a stalled body pins the worker.
-async function requestWithDeadline(
+const requestWithDeadline = async (
   $: IGlobalVariable,
   config: AxiosRequestConfig,
   timeout: number,
-) {
+) => {
   const deadline = new AbortController()
+
   // axios treats a timeout of 0 as no timeout, so only arm the timer for positive values.
   const timer =
     timeout > 0 ? setTimeout(() => deadline.abort(), timeout) : undefined
+
   try {
     return await $.http.request({ ...config, timeout, signal: deadline.signal })
-  } catch (err) {
+  } catch (error) {
     if (deadline.signal.aborted === true) {
       // A status error already carries Retry-After, so a slow 429 body must still retry.
-      if (err instanceof HttpError && err.response?.status !== undefined) {
-        throw err
+      if (error instanceof HttpError && error.response?.status !== undefined) {
+        throw error
       }
-      throw new Error(getTimeoutMessage(timeout))
+      throw new Error(getTimeoutMessage(timeout), { cause: error })
     }
-    throw err
+
+    throw error
   } finally {
     clearTimeout(timer)
   }
 }
 
-async function throwIfStaticSensitiveHeaders($: IGlobalVariable) {
+// Live runs strip these headers instead, so existing pipes keep running.
+const throwIfDisallowedHeaders = ($: IGlobalVariable) => {
+  const rows = $.step.parameters.customHeaders
+
+  const stepHeaderNames = Array.isArray(rows)
+    ? rows
+        .map((row: { key?: string | null }) => row?.key?.trim() ?? '')
+        // requestSchema reports empty keys with its own error.
+        .filter((key: string) => key !== '')
+    : []
+
+  const connectionHeaders = $.auth?.data?.headers
+
+  const connectionHeaderNames =
+    connectionHeaders && typeof connectionHeaders === 'object'
+      ? Object.keys(connectionHeaders)
+      : []
+
+  const disallowedHeadersError = getDisallowedHeadersError([
+    ...stepHeaderNames,
+    ...connectionHeaderNames,
+  ])
+
+  if (!disallowedHeadersError) {
+    return
+  }
+
+  throw new StepError({
+    name: disallowedHeadersError,
+    solution: DISALLOWED_HEADERS_SOLUTION,
+    kind: 'config',
+  })
+}
+
+const throwIfStaticSensitiveHeaders = async ($: IGlobalVariable) => {
   // Read stored parameters so we can tell static secrets from step variables.
   // By the time testRun/run runs, $.step.parameters is already substituted.
   const step = await Step.query().findById($.step.id).throwIfNotFound()
+
   const rawHeaders =
     step.parameters?.customHeaders ?? $.step.parameters?.customHeaders
+
   const sensitiveKeys = getStaticSensitiveHeaderKeys(rawHeaders)
 
   if (sensitiveKeys.length === 0) {
@@ -76,7 +119,7 @@ async function throwIfStaticSensitiveHeaders($: IGlobalVariable) {
   })
 }
 
-async function run($: IGlobalVariable) {
+const run = async ($: IGlobalVariable) => {
   const method = $.step.parameters.method as TMethod
   const url = $.step.parameters.url as string
 
@@ -85,6 +128,7 @@ async function run($: IGlobalVariable) {
   // for e.g., Google Apps Script API which can run for up to 360 seconds
   const step = await Step.query().findById($.step.id).throwIfNotFound()
   const customTimeoutRaw = step.config?.adminOverride?.customApiTimeout
+
   const timeout =
     typeof customTimeoutRaw === 'number' ? customTimeoutRaw : CUSTOM_API_TIMEOUT
 
@@ -143,6 +187,7 @@ async function run($: IGlobalVariable) {
         response.status === 301 || response.status === 302 ? 'GET' : method
 
       const redirectHeaders = customHeaders ? { ...customHeaders } : {}
+
       if (redirectMethod === 'GET' && redirectHeaders) {
         delete redirectHeaders['content-type']
         delete redirectHeaders['Content-Type']
@@ -173,13 +218,13 @@ async function run($: IGlobalVariable) {
     }
 
     $.setActionItem({ raw: { data: responseData } })
-  } catch (err) {
-    if (err instanceof StepError) {
-      throw err
+  } catch (error) {
+    if (error instanceof StepError) {
+      throw error
     }
 
-    if (err instanceof ZodError) {
-      const firstError = fromZodError(err).details[0]
+    if (error instanceof ZodError) {
+      const firstError = fromZodError(error).details[0]
       throw new StepError({
         name: `${firstError.message}`,
         solution: GenericSolution.ReconfigureInvalidField,
@@ -187,11 +232,11 @@ async function run($: IGlobalVariable) {
       })
     }
 
-    if (!(err instanceof Error)) {
-      throw err
+    if (!(error instanceof Error)) {
+      throw error
     }
 
-    if (err.message === RECURSIVE_WEBHOOK_ERROR) {
+    if (error.message === RECURSIVE_WEBHOOK_ERROR) {
       throw new StepError({
         name: RECURSIVE_WEBHOOK_ERROR,
         solution: 'Ensure that you are not redirecting back to a plumber URL.',
@@ -204,18 +249,18 @@ async function run($: IGlobalVariable) {
         DISALLOWED_IP_RESOLVED_ERROR,
         INVALID_URL_ERROR,
         INVALID_PROTOCOL_ERROR,
-      ].includes(err.message)
+      ].includes(error.message)
     ) {
       throw new StepError({
-        name: err.message,
+        name: error.message,
         solution: 'If you think this is a mistake, please contact us.',
         kind: 'config',
       })
     }
 
-    const httpError = err instanceof HttpError ? err : undefined
+    const httpError = error instanceof HttpError ? error : undefined
 
-    if (err.message === getTimeoutMessage(timeout)) {
+    if (error.message === getTimeoutMessage(timeout)) {
       throw new StepError({
         name: `HTTP request exceeded timeout of ${timeout / 1000}s`,
         solution: 'The request took too long to respond.',
@@ -224,7 +269,7 @@ async function run($: IGlobalVariable) {
       })
     }
 
-    if (err.message === INTERRUPTED_BODY_MESSAGE) {
+    if (error.message === INTERRUPTED_BODY_MESSAGE) {
       throw new StepError({
         name: INTERRUPTED_BODY_MESSAGE,
         solution:
@@ -239,7 +284,7 @@ async function run($: IGlobalVariable) {
       name: `Status code: ${
         httpError?.response
           ? `${httpError.response.status} (${httpError.response.statusText})`
-          : err.message
+          : error.message
       } `,
       solution:
         'Check your custom app based on the status code and retry again.',
@@ -322,6 +367,7 @@ const action: IRawAction = {
       if (variableValue.startsWith('{') || variableValue.endsWith('}')) {
         try {
           JSON.parse(variableValue as string)
+
           // its a valid JSON, don't need to do anything extra
           return variableValue
         } catch {
@@ -329,17 +375,21 @@ const action: IRawAction = {
           return JSON.stringify(variableValue).slice(1, -1)
         }
       }
+
       // NOTE: this removes the " from the start and end of the string
       // as it is already added in the user input
       // when user forms the JSON on the frontend:
       // {"key": "<variable>"}
       return JSON.stringify(variableValue).slice(1, -1)
     }
+
     return variableValue
   },
 
   async testRun($) {
+    throwIfDisallowedHeaders($)
     await throwIfStaticSensitiveHeaders($)
+
     return run($)
   },
 

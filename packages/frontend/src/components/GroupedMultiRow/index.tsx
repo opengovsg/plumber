@@ -8,7 +8,7 @@ import Markdown from 'react-markdown'
 
 import { EditorContext } from '@/contexts/Editor'
 
-import { InputCreatorProps } from '../InputCreator'
+import type { InputCreatorProps } from '../InputCreator'
 import MultiRow from '../MultiRow'
 import { canAddGroup } from './helpers'
 import OrDivider from './OrDivider'
@@ -37,7 +37,7 @@ export type GroupedMultiRowProps = {
  * beside MultiRow's `+ And` via its `addButtonSuffix`. The persisted shape is
  * `[{ rows: [row, ...] }, ...]`.
  */
-function GroupedMultiRow(props: GroupedMultiRowProps): JSX.Element {
+const GroupedMultiRow = (props: GroupedMultiRowProps): JSX.Element => {
   const {
     name,
     subFields,
@@ -67,9 +67,11 @@ function GroupedMultiRow(props: GroupedMultiRowProps): JSX.Element {
   // row (mirrors MultiRow), otherwise it can repopulate it with deleted data.
   const newRowDefaultValue = useMemo(() => {
     const result: Record<string, unknown> = {}
+
     for (const subField of subFields) {
       result[subField.key] = subField.value ?? undefined
     }
+
     return result
   }, [subFields])
 
@@ -79,6 +81,7 @@ function GroupedMultiRow(props: GroupedMultiRowProps): JSX.Element {
     // auto-focuses — same mechanism MultiRow uses for "+ And".
     const firstColIsRte =
       subFields?.[0]?.type === 'string' && subFields?.[0]?.variables
+
     append({
       rows: [
         firstColIsRte
@@ -116,6 +119,7 @@ function GroupedMultiRow(props: GroupedMultiRowProps): JSX.Element {
         const groupsToRender = groups.length
           ? groups
           : [{ id: `${name}-default-group` }]
+
         const canAdd = canAddGroup(groupsToRender.length, maxGroups)
         // Floor: at least one group with at least one row must always remain.
         // When more than one group exists, deleting a group's last row removes
@@ -137,6 +141,7 @@ function GroupedMultiRow(props: GroupedMultiRowProps): JSX.Element {
 
             {groupsToRender.map((group, index) => {
               const isLastGroup = index === groupsToRender.length - 1
+
               return (
                 <Fragment key={group.id}>
                   <MultiRow

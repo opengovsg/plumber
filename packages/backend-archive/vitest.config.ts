@@ -1,6 +1,6 @@
 /// <reference types="vitest" />
 
-import path from 'path'
+import path from 'node:path'
 
 import { config } from 'dotenv'
 import { defineConfig } from 'vitest/config'

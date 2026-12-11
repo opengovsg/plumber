@@ -41,16 +41,16 @@ Run every command from the plumber repo root. No command changes plumber's track
 
 `pnpm run prompt` commands load Langfuse keys from 1Password, so they prompt for biometrics.
 
-| Command                                      | `plumber-prompts` clone                                                                                                                                                                                   | `plumber-prompts` on GitHub        | Langfuse                                                      |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------- |
-| `pnpm run prompts:clone`                     | Clones it if missing. Otherwise fetches, and fast-forwards a clean default branch.                                                                                                                        | Reads.                             | None.                                                         |
-| `pnpm run prompt sync`                       | Fast-forwards to `main`. Writes and commits the missing Langfuse versions. Moves a clashing draft to a free number and merges into it. Repairs `main`'s newest version if its text differs from Langfuse. | Pushes the commit to `main`.       | Reads every prompt and version.                               |
-| `pnpm run prompt status`                     | Fetches. Changes no files.                                                                                                                                                                                | Reads.                             | Reads the version lists and the newest shared version's text. |
-| `pnpm run prompt new <name>`                 | Fast-forwards to `main`. Adds the draft `v<N+1>.md` and `v<N+1>.meta.json` as uncommitted files.                                                                                                          | Reads.                             | None.                                                         |
-| `pnpm run prompt diff <name>`                | Reads your newest file.                                                                                                                                                                                   | None.                              | Reads the newest version.                                     |
-| `pnpm run prompt push <name> -m "<message>"` | Fast-forwards to `main`. Commits the draft.                                                                                                                                                               | Pushes the draft commit to `main`. | Creates the same version number.                              |
-| `pnpm run prompt push <name> --renumber`     | Moves the draft to the next free number. Merges the version that landed first into it. Always stops before committing.                                                                                    | Reads.                             | Reads the version list.                                       |
-| `pnpm run prompt push <name> --resume`       | Changes no files.                                                                                                                                                                                         | Reads.                             | Creates the version an earlier push left on `main` only.      |
+| Command | `plumber-prompts` clone | `plumber-prompts` on GitHub | Langfuse |
+| --- | --- | --- | --- |
+| `pnpm run prompts:clone` | Clones it if missing. Otherwise fetches, and fast-forwards a clean default branch. | Reads. | None. |
+| `pnpm run prompt sync` | Fast-forwards to `main`. Writes and commits the missing Langfuse versions. Moves a clashing draft to a free number and merges into it. Repairs `main`'s newest version if its text differs from Langfuse. | Pushes the commit to `main`. | Reads every prompt and version. |
+| `pnpm run prompt status` | Fetches. Changes no files. | Reads. | Reads the version lists and the newest shared version's text. |
+| `pnpm run prompt new <name>` | Fast-forwards to `main`. Adds the draft `v<N+1>.md` and `v<N+1>.meta.json` as uncommitted files. | Reads. | None. |
+| `pnpm run prompt diff <name>` | Reads your newest file. | None. | Reads the newest version. |
+| `pnpm run prompt push <name> -m "<message>"` | Fast-forwards to `main`. Commits the draft. | Pushes the draft commit to `main`. | Creates the same version number. |
+| `pnpm run prompt push <name> --renumber` | Moves the draft to the next free number. Merges the version that landed first into it. Always stops before committing. | Reads. | Reads the version list. |
+| `pnpm run prompt push <name> --resume` | Changes no files. | Reads. | Creates the version an earlier push left on `main` only. |
 
 `new`, `diff` and `push` default to `--project=aiBuilder`. `status` and `sync` cover both projects unless you pass `--project`. `new` and `push` support text prompts only.
 

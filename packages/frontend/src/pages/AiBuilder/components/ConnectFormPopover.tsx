@@ -74,22 +74,27 @@ export default function ConnectFormPopover({
         credentials: 'include',
         signal: controller.signal,
       })
+
       if (!res.ok) {
         throw new Error(`Fetch failed: ${res.status}`)
       }
+
       const json = await res.json()
       const data: FormConnectionOption[] = json.data ?? []
 
       if (data.length === 0) {
         handleClose()
         onAddNewForm()
+
         return
       }
+
       setOptions(data)
-    } catch (err) {
-      if ((err as Error).name === 'AbortError') {
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') {
         return
       }
+
       // Can't list existing connections — fall back to adding a new form.
       handleClose()
       onAddNewForm()
@@ -101,14 +106,17 @@ export default function ConnectFormPopover({
     if (options === null || !isOpen) {
       return
     }
+
     searchInputRef.current?.focus()
   }, [options, isOpen])
 
   const normalisedQuery = searchQuery.trim().toLowerCase()
+
   const filteredOptions = (options ?? []).filter((opt) => {
     if (!normalisedQuery) {
       return true
     }
+
     return stripFormIdPrefix(opt.name).toLowerCase().includes(normalisedQuery)
   })
 
@@ -127,7 +135,16 @@ export default function ConnectFormPopover({
               size="xs"
               borderRadius="full"
               color="gray.700"
-              borderColor="gray.200"
+              bg="gray.50"
+              borderColor="gray.100"
+              _hover={{ bg: 'gray.100', borderColor: 'gray.200' }}
+              _active={{ bg: 'gray.100' }}
+              _disabled={{
+                bg: 'gray.50',
+                borderColor: 'gray.100',
+                color: 'gray.400',
+                cursor: 'not-allowed',
+              }}
               fontWeight="medium"
               px={2.5}
               leftIcon={

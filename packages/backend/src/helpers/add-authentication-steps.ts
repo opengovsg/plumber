@@ -1,7 +1,8 @@
-import { IApp } from '@plumber/types'
+import type { IApp } from '@plumber/types'
 
-function addAuthenticationSteps(app: IApp): IApp {
-  const auth = app.auth
+const addAuthenticationSteps = (app: IApp): IApp => {
+  const { auth } = app
+
   if (!auth) {
     throw new Error(`Cannot add authentication steps for app '${app.key}'`)
   }

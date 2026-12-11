@@ -3,7 +3,7 @@ import z from 'zod'
 
 import { generateSchemaFromFields } from '../../common/generate-schema'
 
-describe('generateSchemaFromFields', () => {
+describe(generateSchemaFromFields, () => {
   describe('text field type', () => {
     it('should generate a string schema for text field', () => {
       const fields = [
@@ -347,6 +347,7 @@ describe('generateSchemaFromFields', () => {
       ]
 
       const schema = generateSchemaFromFields(fields)
+
       const result = schema.safeParse({
         title: 'Test Title',
         count: 42,
@@ -372,6 +373,7 @@ describe('generateSchemaFromFields', () => {
       ]
 
       const schema = generateSchemaFromFields(fields)
+
       const result = schema.safeParse({
         name: 'John',
         age: 'not a number',
@@ -393,6 +395,7 @@ describe('generateSchemaFromFields', () => {
       ]
 
       const schema = generateSchemaFromFields(fields)
+
       const result = schema.safeParse({
         field1: 'value',
         field2: 0,
@@ -404,25 +407,25 @@ describe('generateSchemaFromFields', () => {
 
   describe('empty fields array', () => {
     it('should generate empty object schema for empty fields array', () => {
-      const fields: Array<{
+      const fields: {
         fieldName?: string
         fieldType?: 'text' | 'number' | 'category'
         fieldCategories?: string
-      }> = []
+      }[] = []
 
       const schema = generateSchemaFromFields(fields)
       const result = schema.safeParse({})
 
       assert(result.success === true)
-      expect(result.data).toEqual({})
+      expect(result.data).toStrictEqual({})
     })
 
     it('should reject non-empty object when schema is empty', () => {
-      const fields: Array<{
+      const fields: {
         fieldName?: string
         fieldType?: 'text' | 'number' | 'category'
         fieldCategories?: string
-      }> = []
+      }[] = []
 
       const schema = generateSchemaFromFields(fields)
       const result = schema.safeParse({ extraField: 'value' })

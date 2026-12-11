@@ -1,9 +1,10 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 
 const verifyCredentials = async ($: IGlobalVariable) => {
   await $.http.get(
     `https://api.twilio.com/2010-04-01/Accounts/${$.auth.data.accountSid}/Applications.json?PageSize=1`,
   )
+
   if ($.auth.data.apiKeySid) {
     await $.auth.set({
       screenName: `API_KEY_ENDING_WITH_${(

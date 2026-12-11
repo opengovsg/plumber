@@ -132,6 +132,7 @@ describe('filtersSchema', () => {
     it('defaults lookupValue to empty string when omitted', () => {
       const result = filtersSchema.safeParse([{ lookupColumn: 'Name' }])
       expect(result).toHaveProperty('success', true)
+
       if (result.success) {
         expect(result.data[0].lookupValue).toBe('')
       }

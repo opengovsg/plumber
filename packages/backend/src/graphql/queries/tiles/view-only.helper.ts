@@ -14,12 +14,13 @@ interface ViewOnlyCheckOptions {
   withColumns?: boolean
 }
 
-export async function fetchTableWithViewOnlyCheck({
+export const fetchTableWithViewOnlyCheck = async ({
   tableId,
   context,
   withColumns,
-}: ViewOnlyCheckOptions): Promise<ViewOnlyCheckResult> {
+}: ViewOnlyCheckOptions): Promise<ViewOnlyCheckResult> => {
   const viewOnlyKey = context.tilesViewKey
+
   // Callers only reach this helper after checking for a view key.
   if (!viewOnlyKey) {
     throw new Error('Missing tiles view key')

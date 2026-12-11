@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import type {
   IActionRunResult,
@@ -16,10 +16,9 @@ import FileLockContentionError from '@/errors/file-lock-contention'
 import HttpError from '@/errors/http'
 import PartialStepError from '@/errors/partial-error'
 import StepError from '@/errors/step'
-import {
-  ForEachContext,
-  getStepContext,
-} from '@/helpers/compute-for-each-parameters'
+import type { StepErrorOptions } from '@/errors/step'
+import type { ForEachContext } from '@/helpers/compute-for-each-parameters'
+import { getStepContext } from '@/helpers/compute-for-each-parameters'
 import computeParameters from '@/helpers/compute-parameters'
 import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
 import { withLock } from '@/helpers/distributed-lock'
@@ -36,7 +35,7 @@ import { enqueueActionJob } from '@/queues/action'
 
 import getForEachMetadata from './helpers/get-for-each-metadata'
 
-type ProcessActionOptions = {
+interface ProcessActionOptions {
   flowId: string
   executionId: string
   stepId: string
@@ -46,7 +45,7 @@ type ProcessActionOptions = {
   loggedInUser?: User
 }
 
-async function enqueueFirstForEachStep({
+const enqueueFirstForEachStep = async ({
   iterations,
   firstStepInForEach,
   executionId,
@@ -58,7 +57,7 @@ async function enqueueFirstForEachStep({
   executionId: string
   flowId: string
   metadata?: TestRunStepMetadata
-}): Promise<void> {
+}): Promise<void> => {
   // remove unnecessary metadata from steps within the for-each
   const filteredMetadata = { ...metadata }
   delete filteredMetadata?.iterations
@@ -71,8 +70,8 @@ async function enqueueFirstForEachStep({
         actionKey: firstStepInForEach.key ?? null,
         jobName: `${executionId}-${firstStepInForEach.id}-${i + 1}`,
         jobData: {
-          flowId: flowId,
-          executionId: executionId,
+          flowId,
+          executionId,
           stepId: firstStepInForEach.id,
           metadata: {
             ...filteredMetadata,
@@ -89,6 +88,7 @@ async function enqueueFirstForEachStep({
   )
 
   const failures = results.filter((r) => r.status === 'rejected')
+
   if (failures.length > 0) {
     logger.error(`Failed to enqueue ${failures.length} for-each jobs`, {
       failures,
@@ -99,7 +99,7 @@ async function enqueueFirstForEachStep({
 /**
  * errorDetails accepts only a JSON object, but some messages are other JSON, e.g. a ZodError message is an array.
  */
-function getErrorDetails(error: unknown): IJSONObject {
+const getErrorDetails = (error: unknown): IJSONObject => {
   // A thrown value may be null or undefined, and String(undefined) is unhelpful.
   const message =
     error instanceof Error
@@ -107,8 +107,10 @@ function getErrorDetails(error: unknown): IJSONObject {
       : error === null || error === undefined
         ? 'Unknown error'
         : String(error)
+
   try {
     const parsed: unknown = JSON.parse(message)
+
     if (
       typeof parsed === 'object' &&
       parsed !== null &&
@@ -117,6 +119,7 @@ function getErrorDetails(error: unknown): IJSONObject {
       // Winston interpolates a top-level message into the log text, so an object logs only "[object Object]" or throws.
       // IMPORTANT: String() also throws for JSON like {"toString":1}, whose own toString hides Object.prototype.toString.
       const { message: parsedMessage, ...rest } = parsed as IJSONObject
+
       return typeof parsedMessage === 'object' && parsedMessage !== null
         ? rest
         : (parsed as IJSONObject)
@@ -124,6 +127,7 @@ function getErrorDetails(error: unknown): IJSONObject {
   } catch {
     // A non-JSON message falls through to the default below.
   }
+
   return { error: message }
 }
 
@@ -133,7 +137,10 @@ function getErrorDetails(error: unknown): IJSONObject {
  * (`processAction`'s catch) and the batch path (the batch worker's `runBatch`
  * failure handling), so both record identical error details.
  */
-export function setActionOutputError($: IGlobalVariable, error: unknown): void {
+export const setActionOutputError = (
+  $: IGlobalVariable,
+  error: unknown,
+): void => {
   if (error instanceof HttpError) {
     $.actionOutput.error = {
       details: error.details,
@@ -160,7 +167,7 @@ export function setActionOutputError($: IGlobalVariable, error: unknown): void {
  * record → resolve so in-place mutations (`isLastStep`, for-each bookkeeping)
  * are visible everywhere, exactly as the original monolithic `processAction`.
  */
-export type PreparedActionExecution = {
+export interface PreparedActionExecution {
   step: Step
   flow: Flow
   execution: Execution
@@ -170,6 +177,53 @@ export type PreparedActionExecution = {
   computedParameters: ReturnType<typeof computeParameters>
   metadata: TestRunStepMetadata
   testRun: boolean
+  blockedRunReason: BlockedRunReason | null
+}
+
+/**
+ * Old jobs outlive unpublishing, so they can reach draft steps that skipped publish validation.
+ */
+export type BlockedRunReason = 'nested-for-each'
+
+export const UNPUBLISHED_PIPE_RUN_EVENT = 'action-ran-on-unpublished-pipe'
+
+/**
+ * Logs instead of failing, so unpublishing keeps its old runtime behaviour for users.
+ */
+export const logUnpublishedPipeRun = (details: {
+  flowId: string
+  executionId: string
+  stepId: string
+  appKey?: string
+  actionKey?: string
+  jobId?: string
+}): void => {
+  logger.warn({
+    message: 'Live action job ran on an unpublished pipe',
+    event: UNPUBLISHED_PIPE_RUN_EVENT,
+    ...details,
+  })
+}
+
+const getReasonIfBlocked = ({
+  testRun,
+  forEachContext,
+  metadata,
+}: Pick<
+  PreparedActionExecution,
+  'testRun' | 'forEachContext' | 'metadata'
+>): BlockedRunReason | null => {
+  if (testRun) {
+    return null
+  }
+
+  // IMPORTANT: a position of -1 on a for-each step means its branch holds another for-each.
+  const isNestedForEach =
+    forEachContext.isForEachStep &&
+    (metadata.iteration !== undefined ||
+      forEachContext.forEachStepPosition === -1)
+
+  return isNestedForEach ? 'nested-for-each' : null
 }
 
 /**
@@ -178,9 +232,9 @@ export type PreparedActionExecution = {
  * parameters. Does NOT run the action. Shared by the single-job path
  * (`processAction`) and the batch path (called once per job before `runBatch`).
  */
-export async function prepareActionExecution(
+export const prepareActionExecution = async (
   options: ProcessActionOptions,
-): Promise<PreparedActionExecution> {
+): Promise<PreparedActionExecution> => {
   const {
     flowId,
     stepId,
@@ -191,6 +245,7 @@ export async function prepareActionExecution(
   } = options
 
   const step = await Step.query().findById(stepId).throwIfNotFound()
+
   const flow = await Flow.query()
     .findById(flowId)
     .withGraphJoined('user')
@@ -214,6 +269,7 @@ export async function prepareActionExecution(
   }
 
   const app = await step.getApp()
+
   if (!app) {
     throw new Error(`App not found for step: ${step.id}`)
   }
@@ -221,9 +277,9 @@ export async function prepareActionExecution(
   const $ = await globalVariable({
     flow,
     app,
-    step: step,
+    step,
     connection: await step.$relatedQuery('connection'),
-    execution: execution,
+    execution,
     testRun,
     metadata,
     loggedInUser,
@@ -248,12 +304,15 @@ export async function prepareActionExecution(
     })
 
   const actionCommand = await step.getActionCommand()
+
   if (!actionCommand) {
     throw new Error(`Action command not found for step: ${step.id}`)
   }
+
   if (!actionCommand.run) {
     throw new Error(`Action command has no run() for step: ${step.id}`)
   }
+
   const forEachContext: ForEachContext = {
     executionStepMetadata: metadata,
     forEachStepPosition,
@@ -271,6 +330,17 @@ export async function prepareActionExecution(
 
   $.step.parameters = computedParameters
 
+  if (!testRun && flow.active !== true) {
+    logUnpublishedPipeRun({
+      flowId,
+      executionId,
+      stepId,
+      appKey: step.appKey,
+      actionKey: step.key,
+      jobId: options.jobId,
+    })
+  }
+
   return {
     step,
     flow,
@@ -281,6 +351,11 @@ export async function prepareActionExecution(
     computedParameters,
     metadata,
     testRun,
+    blockedRunReason: getReasonIfBlocked({
+      testRun,
+      forEachContext,
+      metadata,
+    }),
   }
 }
 
@@ -290,7 +365,7 @@ export async function prepareActionExecution(
  * for-each metadata for non-test runs, and inserts the execution step (with an
  * app-generated id, idempotent on conflict). Returns the inserted step.
  */
-export async function recordExecutionStep({
+export const recordExecutionStep = async ({
   prepared,
   runResult,
   executionError,
@@ -300,7 +375,7 @@ export async function recordExecutionStep({
   runResult: IActionRunResult
   executionError: unknown
   jobId?: string
-}): Promise<ExecutionStep> {
+}): Promise<ExecutionStep> => {
   const {
     execution,
     $,
@@ -332,6 +407,7 @@ export async function recordExecutionStep({
 
   // we generate an execution step id here instead of relying on the db generation to prevent possibility of duplicate entry during retries
   const executionStepId = randomUUID()
+
   const executionStep = await retryOnTransientDbError(
     () =>
       execution
@@ -362,26 +438,28 @@ export async function recordExecutionStep({
  * the disallowed pause-execution, and the default `getNextStep()`. Returns the
  * resolved next step (or null when there is none / the fan-out enqueues itself).
  */
-export async function resolveNextStep({
+export const resolveNextStep = async ({
   prepared,
   runResult,
 }: {
   prepared: PreparedActionExecution
   runResult: IActionRunResult
-}): Promise<Step | null> {
+}): Promise<Step | null> => {
   const { step, flow, execution, $, metadata, testRun } = prepared
   const flowId = flow.id
   const stepId = step.id
   const executionId = execution.id
 
   let nextStep: Step | null = null
+
   switch (runResult.nextStep?.command) {
-    case 'jump-to-step':
+    case 'jump-to-step': {
       nextStep = await flow
         .$relatedQuery('steps')
         .findById(runResult.nextStep.stepId)
         .throwIfNotFound()
       break
+    }
 
     case 'start-for-each': {
       /**
@@ -393,6 +471,7 @@ export async function resolveNextStep({
        */
       nextStep = null
       const dataOut = $.actionOutput.data?.raw ?? null
+
       const iterations = Math.min(
         FOR_EACH_MAX_ITERATIONS,
         Number(dataOut?.iterations ?? 0),
@@ -418,10 +497,13 @@ export async function resolveNextStep({
 
       break
     }
-    case 'stop-execution':
+
+    case 'stop-execution': {
       // Nothing to do, nextStep is already null.
       break
-    case 'pause-execution':
+    }
+
+    case 'pause-execution': {
       logger.error({
         event: 'invalid-action-command',
         command: 'pause-execution',
@@ -432,8 +514,11 @@ export async function resolveNextStep({
       throw new UnrecoverableError(
         'pause-execution command not allowed for actions',
       )
-    default:
+    }
+
+    default: {
       nextStep = (await step.getNextStep()) ?? null
+    }
   }
 
   return nextStep
@@ -448,6 +533,18 @@ export const resolveLockKey = async (
   $: IGlobalVariable,
 ): Promise<string | null> =>
   $.app.queue?.getLockKey ? $.app.queue.getLockKey($) : null
+
+const BLOCKED_RUN_ERRORS: Record<BlockedRunReason, StepErrorOptions> = {
+  'nested-for-each': {
+    name: 'Only one "Repeat for each item" step is allowed',
+    solution:
+      'Remove the extra "Repeat for each item" step, publish the pipe, then retry this step.',
+    kind: 'config',
+  },
+}
+
+export const makeBlockedRunError = (reason: BlockedRunReason): StepError =>
+  new StepError(BLOCKED_RUN_ERRORS[reason])
 
 export const processAction = async (options: ProcessActionOptions) => {
   const { flowId, stepId, executionId, jobId } = options
@@ -499,9 +596,18 @@ export const processAction = async (options: ProcessActionOptions) => {
     }
   }
 
+  // A blocked job skips the lock, so lock contention cannot requeue it without recording its failure.
+  if (prepared.blockedRunReason) {
+    const blockedRunError = makeBlockedRunError(prepared.blockedRunReason)
+    setActionOutputError($, blockedRunError)
+
+    return recordAndResolve({}, blockedRunError)
+  }
+
   const runAction = async () => {
     let runResult: IActionRunResult = {}
     let executionError: unknown = null
+
     try {
       // Cannot assign directly to runResult due to void return type.
       // IMPORTANT: Call through actionCommand so run keeps its this.
@@ -509,6 +615,7 @@ export const processAction = async (options: ProcessActionOptions) => {
         testRun && actionCommand.testRun
           ? await actionCommand.testRun($, metadata)
           : await actionCommand.run?.($, metadata)
+
       if (result) {
         runResult = result
       }
@@ -538,9 +645,12 @@ export const processAction = async (options: ProcessActionOptions) => {
           solution: 'Please try again in a moment.',
           kind: 'internal',
         })
+
         setActionOutputError($, executionError)
+
         return recordAndResolve({}, executionError)
       }
+
       span?.addTags({ 'lock.requeued': true })
       throw new FileLockContentionError(key)
     },

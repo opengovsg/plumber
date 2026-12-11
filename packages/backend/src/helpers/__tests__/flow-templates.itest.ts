@@ -10,7 +10,7 @@ const TILE_TEMPLATES = TEMPLATES.filter((template) =>
   template.steps.some((step) => step.templateData),
 )
 
-describe('createFlowFromTemplate', () => {
+describe(createFlowFromTemplate, () => {
   it.each(TILE_TEMPLATES.map((template) => [template.name, template]))(
     'creates a Postgres tile with the template rows for %s',
     async (_name, template) => {
@@ -22,15 +22,18 @@ describe('createFlowFromTemplate', () => {
       const table = await TableMetadata.query()
         .findById(flow.config!.templateConfig!.tileId!)
         .withGraphFetched('columns')
+
       expect(table!.db).toBe('pg')
 
       const { rows } = await getTableOperations('pg').getTableRows({
         tableId: table!.id,
         columnIds: table!.columns.map((column) => column.id),
       })
+
       const rowsByColumnName = await Promise.all(
         rows.map((row) => table!.mapColumnIdsToNames(row.data)),
       )
+
       // Columns a template row leaves out come back as null.
       expect(rowsByColumnName).toMatchObject(templateData!.rowData!)
     },

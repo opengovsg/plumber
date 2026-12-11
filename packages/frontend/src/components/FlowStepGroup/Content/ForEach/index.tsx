@@ -1,18 +1,18 @@
 import { Flex } from '@chakra-ui/react'
 import { IconButton } from '@opengovsg/design-system-react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { useCallback, useContext, useMemo } from 'react'
 import { BiTrash } from 'react-icons/bi'
 
-import {
-  buildStepsList,
-  type IfThenBlock,
-  type SingleStep,
+import { buildStepsList } from '@/components/Editor/helpers/steps-utils'
+import type {
+  IfThenBlock,
+  SingleStep,
 } from '@/components/Editor/helpers/steps-utils'
 import { SortableList } from '@/components/SortableList'
 import { EditorContext } from '@/contexts/Editor'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
-import { StepEnumType } from '@/graphql/__generated__/graphql'
+import type { StepEnumType } from '@/graphql/__generated__/graphql'
 import { TOOLBOX_ACTIONS } from '@/helpers/toolbox'
 import useReorderSteps from '@/hooks/useReorderSteps'
 
@@ -37,8 +37,10 @@ interface ForEachProps {
 /** A for-each loop drawn as a REPEAT condition block. */
 export default function ForEach(props: ForEachProps) {
   const { groupedSteps } = props
+
   const { currentStepId, flow, isDrawerOpen, onDrawerClose, readOnly } =
     useContext(EditorContext)
+
   const { groupingActions } = useContext(StepsToDisplayContext)
   const { handleReorderUpdate } = useReorderSteps(flow.id)
 
@@ -50,6 +52,7 @@ export default function ForEach(props: ForEachProps) {
   const nonForEachActionSteps = forEachSteps.filter(
     (step) => step.type === 'action' && step.key !== TOOLBOX_ACTIONS.ForEach,
   )
+
   const hasNoActionSteps =
     nonForEachActionSteps.length === 0 && groupedSteps.length === 1
 
@@ -64,6 +67,7 @@ export default function ForEach(props: ForEachProps) {
     if (bodySteps.length === 0) {
       return []
     }
+
     return buildStepsList(
       bodySteps,
       groupingActions ?? new Set<string>(),
@@ -82,17 +86,19 @@ export default function ForEach(props: ForEachProps) {
       })),
     [blockItems],
   )
+
   const canReorder = !readOnly && blockItems.length > 1
-  const lastItemId = sortableItems[sortableItems.length - 1]?.id
+  const lastItemId = sortableItems.at(-1)?.id
 
   const handleReorder = async (
-    reordered: Array<{ id: string; item: IfThenBlock | SingleStep }>,
+    reordered: { id: string; item: IfThenBlock | SingleStep }[],
   ) => {
     const reorderedSteps = reordered.flatMap(({ item }) =>
       item.type === 'ifThenBlock'
         ? [item.ifThenStep, ...item.children]
         : [item.step],
     )
+
     const stepPositions = reorderedSteps.map((step, index) => ({
       id: step.id,
       position: conditionStep.position + index + 1,
@@ -103,7 +109,7 @@ export default function ForEach(props: ForEachProps) {
       handleReorderUpdate(stepPositions)
     } catch (error) {
       console.error(
-        'Error updating step positions: ',
+        'Error updating step positions:',
         error,
         JSON.stringify(stepPositions),
       )

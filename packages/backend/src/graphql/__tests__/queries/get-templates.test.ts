@@ -19,6 +19,6 @@ describe('getTemplates', () => {
 
     const templates = await getTemplates({}, {}, context)
 
-    expect(templates).toEqual(TEMPLATES)
+    expect(templates).toStrictEqual(TEMPLATES)
   })
 })

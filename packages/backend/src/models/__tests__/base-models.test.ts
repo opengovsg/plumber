@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import BaseExecutionStep from '@/models/execution-step/base'
 import BaseExecution from '@/models/execution/base'
 import BaseFlowCollaborator from '@/models/flow-collaborators/base'
 import BaseFlowTransfer from '@/models/flow-transfers/base'
@@ -17,6 +18,7 @@ const ALLOWED_STATICS = [
 // Behavior on a base model would silently differ from the full model's hooks and overrides.
 describe.each([
   ['BaseExecution', BaseExecution],
+  ['BaseExecutionStep', BaseExecutionStep],
   ['BaseFlow', BaseFlow],
   ['BaseFlowCollaborator', BaseFlowCollaborator],
   ['BaseFlowTransfer', BaseFlowTransfer],
@@ -24,7 +26,9 @@ describe.each([
   ['BaseUser', BaseUser],
 ])('%s', (_name, model) => {
   it('defines no instance members', () => {
-    expect(Object.getOwnPropertyNames(model.prototype)).toEqual(['constructor'])
+    expect(Object.getOwnPropertyNames(model.prototype)).toStrictEqual([
+      'constructor',
+    ])
   })
 
   it('defines only column and relation statics', () => {
@@ -34,6 +38,7 @@ describe.each([
         !['length', 'name', 'prototype'].includes(name) &&
         !name.startsWith('$$'),
     )
-    expect(ALLOWED_STATICS).toEqual(expect.arrayContaining(statics))
+
+    expect(ALLOWED_STATICS).toStrictEqual(expect.arrayContaining(statics))
   })
 })

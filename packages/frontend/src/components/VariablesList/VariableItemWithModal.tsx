@@ -1,9 +1,10 @@
 import { useDisclosure } from '@chakra-ui/react'
+import { MAX_TABLE_VARIABLE_COLUMNS } from '@plumber/shared'
 import { lazy, Suspense, useCallback, useContext, useTransition } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
 import { hexEncode } from '@/helpers/hex-encoding'
-import { TableVariable, Variable } from '@/helpers/variables'
+import type { TableVariable, Variable } from '@/helpers/variables'
 
 import { VariableItem } from '.'
 import HtmlVariableModal from './HtmlVariableModal'
@@ -21,11 +22,13 @@ export default function VariableItemWithModal(
   props: VariableItemWithModalProps,
 ) {
   const { onClick, variable, supportTableDisplay } = props
+
   const {
     isOpen: isModalOpen,
     onOpen: onModalOpen,
     onClose: onModalClose,
   } = useDisclosure()
+
   const { currentTestExecutionStep } = useContext(EditorContext)
 
   // Check if this variable has table metadata (columns property)
@@ -54,6 +57,7 @@ export default function VariableItemWithModal(
       if (canOpenModal) {
         onModalOpen()
       }
+
       return
     }
 
@@ -61,9 +65,10 @@ export default function VariableItemWithModal(
     // 1. supportTableDisplay is enabled (rich-text field with table support), AND
     // 2. The variable has column metadata
     if (supportTableDisplay && hasTableMetadata) {
-      // Email body field - insert with ALL columns selected by default
       // User can edit columns later via the TableVariablePill settings
-      const allColumnIds = columns.map((c) => c.id)
+      const allColumnIds = columns
+        .map((c) => c.id)
+        .slice(0, MAX_TABLE_VARIABLE_COLUMNS)
       const modifier = `table:${allColumnIds.join(',')}`
       const hexModifier = hexEncode(modifier)
 
@@ -81,7 +86,7 @@ export default function VariableItemWithModal(
 
   const renderModal = () => {
     switch (variable.type) {
-      case 'table':
+      case 'table': {
         return (
           <TableVariableModal
             variableId={variable.name}
@@ -90,7 +95,9 @@ export default function VariableItemWithModal(
             currentExecutionStep={currentTestExecutionStep}
           />
         )
-      case 'html':
+      }
+
+      case 'html': {
         return (
           <HtmlVariableModal
             variable={variable}
@@ -98,7 +105,9 @@ export default function VariableItemWithModal(
             onClose={onModalClose}
           />
         )
-      case 'email':
+      }
+
+      case 'email': {
         return (
           <Suspense fallback={null}>
             {isModalOpen && (
@@ -111,6 +120,7 @@ export default function VariableItemWithModal(
             )}
           </Suspense>
         )
+      }
     }
   }
 

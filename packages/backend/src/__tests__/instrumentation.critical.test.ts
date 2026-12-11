@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   langfuse: vi.fn(),
-  error: vi.fn(),
-  warn: vi.fn(),
+  error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
   sdk: vi.fn(),
   start: vi.fn(),
   shutdown: vi.fn().mockResolvedValue(undefined),
@@ -33,7 +33,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/helpers/logger', () => ({
   default: { error: mocks.error, warn: mocks.warn },
 }))
+
 vi.mock('@/config/app', () => ({ default: mocks.config }))
+
 vi.mock('@langfuse/otel', () => ({
   LangfuseSpanProcessor: class {
     constructor(options: unknown) {
@@ -41,6 +43,7 @@ vi.mock('@langfuse/otel', () => ({
     }
   },
 }))
+
 vi.mock('@opentelemetry/sdk-node', () => ({
   NodeSDK: class {
     constructor(options: unknown) {
@@ -50,6 +53,7 @@ vi.mock('@opentelemetry/sdk-node', () => ({
     shutdown = mocks.shutdown
   },
 }))
+
 vi.mock('@posthog/ai/otel', () => ({
   PostHogSpanProcessor: class {
     constructor(options: unknown) {
@@ -57,6 +61,7 @@ vi.mock('@posthog/ai/otel', () => ({
     }
   },
 }))
+
 vi.mock('posthog-node', () => ({
   PostHog: class {
     constructor(...args: unknown[]) {
@@ -75,7 +80,7 @@ beforeEach(() => {
 
 describe('Rome and PostHog instrumentation', () => {
   it('logs rejected exports through the backend logger', async () => {
-    await import('../instrumentation')
+    await import('../instrumentation.js')
 
     diag.error('PostHog export failed', new Error('HTTP 413'))
     diag.warn('PostHog export warning')
@@ -98,7 +103,7 @@ describe('Rome and PostHog instrumentation', () => {
     'keeps both Rome processors when PostHog is incomplete: %j',
     async (config) => {
       mocks.config.posthog = config
-      await import('../instrumentation')
+      await import('../instrumentation.js')
 
       expect(mocks.sdk.mock.calls[0][0].spanProcessors).toHaveLength(2)
       expect(mocks.langfuse).toHaveBeenCalledTimes(2)
@@ -112,7 +117,7 @@ describe('Rome and PostHog instrumentation', () => {
       projectToken: 'phc-test',
       host: 'https://eu.i.posthog.com/',
     }
-    const { shutdownTelemetry } = await import('../instrumentation')
+    const { shutdownTelemetry } = await import('../instrumentation.js')
 
     expect(mocks.sdk.mock.calls[0][0].spanProcessors).toHaveLength(3)
     expect(mocks.langfuse).toHaveBeenNthCalledWith(
@@ -132,10 +137,12 @@ describe('Rome and PostHog instrumentation', () => {
       expect.objectContaining({ publicKey: 'pk-pair', secretKey: 'sk-pair' }),
     )
     expect(mocks.posthogClient).toHaveBeenCalledOnce()
+
     const [client, clientToken, clientOptions] =
       mocks.posthogClient.mock.calls[0]
+
     expect(clientToken).toBe('phc-test')
-    expect(clientOptions).toEqual({ host: 'https://eu.i.posthog.com/' })
+    expect(clientOptions).toStrictEqual({ host: 'https://eu.i.posthog.com/' })
     // The processor must read identity from the same client the request context is entered on.
     expect(mocks.posthogProcessor).toHaveBeenCalledWith({
       projectToken: 'phc-test',

@@ -2,17 +2,25 @@ import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError, { getStepErrorKind } from '@/errors/step'
+import { UNPUBLISHED_PIPE_RUN_EVENT } from '@/services/action'
+import { spyOnLogger } from '@/test/spy-on-logger'
 
 import { makeSubTriggerWorker } from '../helpers/make-sub-trigger-worker'
 
 const mocks = vi.hoisted(() => ({
-  workerConstructor: vi.fn(function () {
-    return { on: vi.fn(), close: vi.fn() }
-  }),
-  tracerWrap: vi.fn((_name: string, processor: unknown) => processor),
+  workerConstructor: vi.fn(
+    class {
+      on = vi.fn()
+      close = vi.fn()
+    },
+  ),
+  tracerWrap: vi.fn<(typeof import('@/helpers/tracer'))['default']['wrap']>(
+    (_name: string, processor: unknown) => processor,
+  ),
   actionRun: vi.fn(),
   globalVariable: vi.fn(async () => ({ actionOutput: {} })),
   recordLateScheduledStart: vi.fn(),
+  flow: { id: 'flow-id', active: true },
 }))
 
 vi.mock('@taskforcesh/bullmq-pro', async (importActual) => ({
@@ -39,10 +47,13 @@ vi.mock('@/helpers/global-variable', () => ({
 vi.mock('@/models/step', () => {
   const step = {
     id: 'step-id',
-    getApp: vi.fn(async () => ({ key: 'formsg' })),
+    getApp: vi.fn<() => Promise<{ key: string }>>(async () => ({
+      key: 'formsg',
+    })),
     $relatedQuery: vi.fn(),
     getActionCommand: vi.fn(async () => ({ run: mocks.actionRun })),
   }
+
   return {
     default: {
       query: () => ({
@@ -57,8 +68,9 @@ vi.mock('@/models/flow', () => {
     findById: () => flowQuery,
     withGraphJoined: () => flowQuery,
     withGraphFetched: () => flowQuery,
-    throwIfNotFound: async () => ({ id: 'flow-id' }),
+    throwIfNotFound: async () => mocks.flow,
   }
+
   return { default: { query: () => flowQuery } }
 })
 
@@ -75,11 +87,15 @@ vi.mock('@/models/execution', () => ({
 vi.mock('@/models/execution-step', () => ({ default: {} }))
 
 vi.mock('@/queues/action', () => ({
-  enqueueActionJob: vi.fn(),
+  enqueueActionJob:
+    vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
 }))
 
 vi.mock('../helpers/worker-event-handlers', () => ({
-  registerWorkerEventHandlers: vi.fn(),
+  registerWorkerEventHandlers:
+    vi.fn<
+      (typeof import('../helpers/worker-event-handlers'))['registerWorkerEventHandlers']
+    >(),
 }))
 
 vi.mock('../helpers/record-late-scheduled-start', () => ({
@@ -88,7 +104,7 @@ vi.mock('../helpers/record-late-scheduled-start', () => ({
 
 type Processor = (job: unknown) => Promise<unknown>
 
-describe('makeSubTriggerWorker', () => {
+describe(makeSubTriggerWorker, () => {
   let processor: Processor
 
   beforeEach(() => {
@@ -100,6 +116,8 @@ describe('makeSubTriggerWorker', () => {
 
   afterEach(() => {
     vi.clearAllMocks()
+    vi.restoreAllMocks()
+    mocks.flow.active = true
   })
 
   const job = {
@@ -129,6 +147,7 @@ describe('makeSubTriggerWorker', () => {
       solution: 's',
       kind: 'third-party',
     })
+
     mocks.actionRun.mockRejectedValueOnce(stepError)
 
     const thrown = (await processor(job).catch((error) => error)) as Error
@@ -147,5 +166,21 @@ describe('makeSubTriggerWorker', () => {
     expect(thrown).toBeInstanceOf(UnrecoverableError)
     expect(thrown.cause).toBeUndefined()
     expect(getStepErrorKind(thrown.cause)).toBe('internal')
+  })
+
+  it('runs the action and logs a warning when the pipe is unpublished', async () => {
+    mocks.flow.active = false
+    const logger = spyOnLogger()
+    mocks.actionRun.mockRejectedValueOnce(new Error('stop here'))
+
+    await processor(job).catch(() => undefined)
+
+    expect(mocks.actionRun).toHaveBeenCalledOnce()
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: UNPUBLISHED_PIPE_RUN_EVENT,
+        flowId: 'flow-id',
+      }),
+    )
   })
 })

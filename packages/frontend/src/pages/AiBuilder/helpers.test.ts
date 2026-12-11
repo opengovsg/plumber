@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { CustomUIMessage, Message } from '@/hooks/useChatStream'
+import type { CustomUIMessage, Message } from '@/hooks/useChatStream'
 
 import { MAX_MESSAGES } from './constants'
 import {
   buildRequestMessages,
   extractTextContent,
   isSilentStreamPhase,
+  normalizeMarkdownHeadings,
 } from './helpers'
 
 const buildMessage = (parts: CustomUIMessage['parts']): CustomUIMessage =>
@@ -16,7 +17,7 @@ const buildMessage = (parts: CustomUIMessage['parts']): CustomUIMessage =>
     parts,
   }) as CustomUIMessage
 
-describe('extractTextContent', () => {
+describe(extractTextContent, () => {
   it('joins text parts split by a tool call with a blank line', () => {
     const message = buildMessage([
       { type: 'text', text: 'A' },
@@ -47,7 +48,7 @@ describe('extractTextContent', () => {
   })
 })
 
-describe('isSilentStreamPhase', () => {
+describe(isSilentStreamPhase, () => {
   it('is silent before the assistant message exists', () => {
     expect(isSilentStreamPhase(undefined)).toBe(true)
   })
@@ -138,7 +139,7 @@ describe('isSilentStreamPhase', () => {
   })
 })
 
-describe('buildRequestMessages', () => {
+describe(buildRequestMessages, () => {
   const buildInitialMessages = (count: number): Message[] =>
     Array.from({ length: count }, (_, i) => ({
       id: `initial-${i}`,
@@ -171,12 +172,13 @@ describe('buildRequestMessages', () => {
 
   it('skips initial messages the AI SDK already tracks', () => {
     const [first, second] = buildInitialMessages(2)
+
     const result = buildRequestMessages({
       initialMessages: [first, second],
       messages: [{ ...userMessage(second.id) }],
     })
 
-    expect(result.map((m) => m.id)).toEqual([first.id, second.id])
+    expect(result.map((m) => m.id)).toStrictEqual([first.id, second.id])
   })
 
   it('drops empty assistant turns but keeps tool-only turns', () => {
@@ -189,11 +191,12 @@ describe('buildRequestMessages', () => {
       ],
     })
 
-    expect(result.map((m) => m.id)).toEqual(['u1', 'u2', 'a2'])
+    expect(result.map((m) => m.id)).toStrictEqual(['u1', 'u2', 'a2'])
   })
 
   it('places pipe context between initial and live messages', () => {
     const [initial] = buildInitialMessages(1)
+
     const pipeContext: CustomUIMessage = {
       id: 'pipe-context-resync',
       role: 'assistant',
@@ -206,7 +209,7 @@ describe('buildRequestMessages', () => {
       messages: [userMessage('u1')],
     })
 
-    expect(result.map((m) => m.id)).toEqual([
+    expect(result.map((m) => m.id)).toStrictEqual([
       initial.id,
       'pipe-context-resync',
       'u1',
@@ -222,5 +225,19 @@ describe('buildRequestMessages', () => {
 
     expect(result).toHaveLength(MAX_MESSAGES)
     expect(result.at(-1)?.id).toBe('a-stopped')
+  })
+})
+
+describe('normalizeMarkdownHeadings', () => {
+  it('leaves a heading at the start of a line intact', () => {
+    expect(normalizeMarkdownHeadings('##### Step 1: New form submission')).toBe(
+      '##### Step 1: New form submission',
+    )
+  })
+
+  it('moves a heading glued to earlier text onto its own line', () => {
+    expect(normalizeMarkdownHeadings('Got it.##### Step 1: Send email')).toBe(
+      'Got it.\n##### Step 1: Send email',
+    )
   })
 })

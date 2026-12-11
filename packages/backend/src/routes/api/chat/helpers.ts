@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import type User from '@/models/user'
 import { listConnectionsService } from '@/services/mcp/list-connections'
 
@@ -7,20 +9,53 @@ import type { ChatRequest } from './schema'
  * Serializes chat messages into a format suitable for Langfuse tracing.
  * Extracts text content from message parts and joins with newlines.
  */
-export function serializeMessagesForLangfuse(
+export const serializeMessagesForLangfuse = (
   messages: ChatRequest['messages'],
-): Array<{ role: string; content: string }> {
-  return messages.map((m) => ({
+): { role: string; content: string }[] =>
+  messages.map((m) => ({
     role: m.role,
     content: m.parts
       .map((p) => {
         if (p.type === 'text') {
           return p.text
         }
+
         return ''
       })
       .join('\n'),
   }))
+
+const rawChatBodySchema = z.object({
+  messages: z.array(
+    z.object({ parts: z.array(z.looseObject({ type: z.string() })) }),
+  ),
+})
+
+/**
+ * Sums the JSON size of message parts by part kind, grouping `tool-*` and `data-*` parts.
+ *
+ * Shows which parts fill a chat request as it nears the request body size limit.
+ * IMPORTANT: parses the raw body because chatRequestSchema strips fields that still count toward the size limit.
+ */
+export function measurePartBytes(
+  body: unknown,
+): Record<string, number> | undefined {
+  const parsed = rawChatBodySchema.safeParse(body)
+  if (!parsed.success) {
+    return undefined
+  }
+  const bytes: Record<string, number> = {}
+  for (const message of parsed.data.messages) {
+    for (const part of message.parts) {
+      const kind = part.type.startsWith('tool-')
+        ? 'tool'
+        : part.type.startsWith('data-')
+          ? 'data'
+          : part.type
+      bytes[kind] = (bytes[kind] ?? 0) + Buffer.byteLength(JSON.stringify(part))
+    }
+  }
+  return bytes
 }
 
 /**
@@ -29,14 +64,13 @@ export function serializeMessagesForLangfuse(
  * Anthropic binds each thinking signature to the tools list and prompt of the
  * request that created it. Both change between turns, so replaying them fails.
  */
-export function stripReasoningParts(
+export const stripReasoningParts = (
   messages: ChatRequest['messages'],
-): ChatRequest['messages'] {
-  return messages.map((m) => ({
+): ChatRequest['messages'] =>
+  messages.map((m) => ({
     ...m,
     parts: m.parts.filter((p) => p.type !== 'reasoning'),
   }))
-}
 
 export interface EstablishedFormConnection {
   connectionId: string
@@ -68,20 +102,23 @@ const CONNECTED_FORM_MESSAGE_REGEX =
  * ownership via resolveEstablishedFormConnection before treating this as a
  * fact to hand to the LLM.
  */
-export function extractCandidateFormConnection(
+export const extractCandidateFormConnection = (
   messages: ChatRequest['messages'],
-): CandidateFormConnectionRef | null {
+): CandidateFormConnectionRef | null => {
   let latest: CandidateFormConnectionRef | null = null
 
   for (const message of messages) {
     if (message.role !== 'user') {
       continue
     }
+
     for (const part of message.parts) {
       if (part.type !== 'text') {
         continue
       }
+
       const match = part.text.match(CONNECTED_FORM_MESSAGE_REGEX)
+
       if (match) {
         latest = { connectionId: match[1], formId: match[2] }
       }
@@ -103,19 +140,22 @@ export function extractCandidateFormConnection(
  * user-supplied form title text, so a crafted title can't be echoed back
  * into the system prompt as if it were server-verified.
  */
-export async function resolveEstablishedFormConnection(
+export const resolveEstablishedFormConnection = async (
   user: User,
   messages: ChatRequest['messages'],
-): Promise<EstablishedFormConnection | null> {
+): Promise<EstablishedFormConnection | null> => {
   const candidate = extractCandidateFormConnection(messages)
+
   if (!candidate) {
     return null
   }
 
   const connections = await listConnectionsService(user, 'formsg')
+
   const verified = connections.find(
     (c) => c.id === candidate.connectionId && c.verified,
   )
+
   if (!verified) {
     return null
   }
@@ -133,9 +173,9 @@ export async function resolveEstablishedFormConnection(
  * called with output from resolveEstablishedFormConnection, so the fields
  * here are already verified as belonging to this user.
  */
-export function buildEstablishedConnectionReminder(
+export const buildEstablishedConnectionReminder = (
   connection: EstablishedFormConnection | null,
-): string {
+): string => {
   if (!connection) {
     return ''
   }

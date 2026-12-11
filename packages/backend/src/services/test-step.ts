@@ -1,5 +1,7 @@
 import type { TestRunStepMetadata } from '@plumber/types'
 
+import { UserFacingError } from '@/errors/user-facing-error'
+import { isCheckStepBlocked } from '@/helpers/check-step-block'
 import { getTestExecutionSteps } from '@/helpers/get-test-execution-steps'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
@@ -20,6 +22,7 @@ export interface TestStepResult {
   executionStep: ExecutionStep
   executionId: string
 }
+
 /**
  * What this does?
  * - We test a single step rather than from trigger to this step
@@ -29,6 +32,12 @@ export interface TestStepResult {
  * - This allows us to test steps from a if-then branch without having to test other branches
  */
 const testStep = async (options: TestStepOptions): Promise<TestStepResult> => {
+  if (await isCheckStepBlocked(options.loggedInUser?.email ?? null)) {
+    throw new UserFacingError(
+      'Checking steps is temporarily unavailable. Please try again later.',
+    )
+  }
+
   const stepToTest = await Step.query()
     .findById(options.stepId)
     .withGraphFetched({
@@ -36,12 +45,14 @@ const testStep = async (options: TestStepOptions): Promise<TestStepResult> => {
     })
     .throwIfNotFound()
 
-  let flow = stepToTest.flow
+  let { flow } = stepToTest
+
   if (flow.active) {
     throw new Error('Pipe is active. Cannot test steps in active pipe')
   }
 
   const testExecutionSteps = await getTestExecutionSteps(flow.id)
+
   const testActionExecutionSteps = testExecutionSteps.filter(
     (executionStep) => executionStep.step && executionStep.step.isAction,
   )
@@ -54,6 +65,7 @@ const testStep = async (options: TestStepOptions): Promise<TestStepResult> => {
       flowId: flow.id,
       testRun: true,
     })
+
     flow.testExecution = testExecution
     flow.testExecutionId = testExecution.id
   }
@@ -70,6 +82,7 @@ const testStep = async (options: TestStepOptions): Promise<TestStepResult> => {
       const updatedFlow = await flow.$query(trx).patchAndFetch({
         testExecutionId: testExecutionIdToSet,
       })
+
       // We then set the execution id for the rest of the test execution steps
       await ExecutionStep.query(trx)
         .patch({
@@ -79,6 +92,7 @@ const testStep = async (options: TestStepOptions): Promise<TestStepResult> => {
           'id',
           testActionExecutionSteps.map((execStep) => execStep.id),
         )
+
       return updatedFlow
     })
   }

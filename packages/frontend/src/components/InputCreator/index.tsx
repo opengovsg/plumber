@@ -23,7 +23,7 @@ import useDynamicData from '@/hooks/useDynamicData'
 import { COLLABORATOR_RESTRICTED_ADDNEW_IDS } from '../Editor/constants'
 import BooleanRadio from './BooleanRadio'
 
-export type InputCreatorProps = {
+export interface InputCreatorProps {
   schema: IField
   namePrefix?: string
   stepId?: string
@@ -31,13 +31,13 @@ export type InputCreatorProps = {
   autoFocus?: boolean
 }
 
-type RawOption = {
+interface RawOption {
   name: string
   value: string
 }
 
 const optionGenerator = (options: RawOption[]): IFieldDropdownOption[] =>
-  options?.map(({ name, value }) => ({ label: name as string, value: value }))
+  options?.map(({ name, value }) => ({ label: name as string, value }))
 
 export default function InputCreator(props: InputCreatorProps): JSX.Element {
   const { schema, namePrefix, stepId, parentType, autoFocus } = props
@@ -70,17 +70,20 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
       (addNewId) => addNewId === schema.addNewOption?.id,
     ) &&
     flow?.role !== 'owner'
+
   const isReadOnly =
     // flow is an empty object if it is not in the editor
     (Object.keys(flow).length > 0 && flow?.role === 'viewer') || readOnly
 
   const computedName = namePrefix ? `${namePrefix}.${name}` : name
+
   const { data, error, loading, missingSourceArguments, refetch } =
     useDynamicData(stepId, schema, computedName)
 
   // NOTE: we handle visibility in InputCreator instead of in FlowSubStep
   // because MultiRow recursively renders InputCreator.
   const isHidden = useIsFieldHidden(namePrefix, schema)
+
   if (isHidden) {
     return <></>
   }
@@ -113,11 +116,13 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
 
   if (type === 'dropdown') {
     const preparedOptions = schema.options || optionGenerator(data)
+
     if (
       shouldHideEmptySourceDropdown(schema, preparedOptions, loading, !!error)
     ) {
       return <></>
     }
+
     const noOptionsMessage = getNoOptionsMessage({
       field: schema,
       options: preparedOptions,
@@ -125,6 +130,7 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
       failed: !!error,
       missingSourceArguments,
     })
+
     return (
       <ControlledAutocomplete
         isSearchable={schema.isSearchable ?? true}

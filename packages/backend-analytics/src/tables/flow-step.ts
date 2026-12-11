@@ -6,11 +6,10 @@ import { z } from 'zod'
 import type { SgtDayWindow } from '../sgt-day'
 import type { SilverChangeTable } from '../silver-change-tables'
 import { readActionCatalog, resourceParameters } from './action-catalog'
+import { FIRST_UUID, pageAfter } from './page-by-id'
 
 // One page per file. A full copy of 705k steps peaked at 1.2 GB in one file, against the task's 2 GB.
 export const FLOW_STEP_PAGE_SIZE = 50_000
-
-const FIRST_UUID = '00000000-0000-0000-0000-000000000000'
 
 const flowStepRowSchema = z.object({
   step_id: z.string(),
@@ -44,20 +43,24 @@ const TEMPLATE_PLACEHOLDER = 'plumber-template-variable'
  *
  * A templated value is per-run data, not a resource. A custom API keeps only its host, since a path can hold an id.
  */
-export function toResourceId(
+export const toResourceId = (
   appKey: string | null,
   value: string | null,
-): string | null {
+): string | null => {
   if (!value) {
     return null
   }
+
   if (appKey !== 'custom-api') {
     return value.includes('{{') ? null : value
   }
+
   // A templated path is common, so only a templated host makes the URL per-run data.
   try {
-    const host = new URL(value.replace(/\{\{[^}]*\}\}/g, TEMPLATE_PLACEHOLDER))
-      .hostname
+    const host = new URL(
+      value.replaceAll(/\{\{[^}]*\}\}/g, TEMPLATE_PLACEHOLDER),
+    ).hostname
+
     return host && !host.includes(TEMPLATE_PLACEHOLDER) ? host : null
   } catch {
     return null
@@ -114,13 +117,13 @@ const SHOWS_SETUP_GUIDE_SQL = `coalesce(
 // Pages follow flow_id, so a search by pipe reads few row groups. A step without a pipe is left out.
 // ai_tools stays raw, so a new AI builder tool needs no re-export. Views decide what counts as created or edited by AI.
 // templateConfig is cleared when a step is first tested, so has_setup_guide_config marks a step not yet set up.
-function fetchStepPage(
+const fetchStepPage = (
   db: Knex,
   window: SgtDayWindow | null,
   after: { flowId: string; stepId: string },
   pageSize: number,
   parameterJson: string,
-) {
+) => {
   const query = BaseStep.query(db)
     .withSoftDeleted()
     .select(
@@ -160,44 +163,44 @@ function fetchStepPage(
     ])
     .orderBy(['steps.flow_id', 'steps.id'])
     .limit(pageSize)
+
   if (window) {
     query
       .where('steps.updated_at', '>=', window.start)
       .where('steps.updated_at', '<', window.end)
   }
+
   return query.castTo<StepWithFacts[]>()
 }
 
-function toFlowStepRow(step: StepWithFacts): FlowStepRow {
-  return {
-    step_id: step.id,
-    flow_id: step.flowId,
-    position: step.position,
-    app_key: step.appKey ?? null,
-    action_key: step.key ?? null,
-    step_type: step.type,
-    resource_id: toResourceId(
-      step.appKey ?? null,
-      typeof step.resourceValue === 'string' ? step.resourceValue : null,
-    ),
-    connection_id: step.connectionId ?? null,
-    status: step.status,
-    created_at: step.createdAt,
-    updated_at: step.updatedAt,
-    deleted_at: step.deletedAt,
-    updated_by_user_id: step.updatedBy ?? null,
-    ai_tools: step.aiTools,
-    has_setup_guide_config: step.hasSetupGuideConfig,
-    shows_setup_guide: step.showsSetupGuide,
-    has_step_name: step.hasStepName,
-    if_then_end_step_id: step.ifThenEndStepId,
-    approval_reject_step_id: step.approvalRejectStepId,
-    parameters_version: step.version,
-  }
-}
+const toFlowStepRow = (step: StepWithFacts): FlowStepRow => ({
+  step_id: step.id,
+  flow_id: step.flowId,
+  position: step.position,
+  app_key: step.appKey ?? null,
+  action_key: step.key ?? null,
+  step_type: step.type,
+  resource_id: toResourceId(
+    step.appKey ?? null,
+    typeof step.resourceValue === 'string' ? step.resourceValue : null,
+  ),
+  connection_id: step.connectionId ?? null,
+  status: step.status,
+  created_at: step.createdAt,
+  updated_at: step.updatedAt,
+  deleted_at: step.deletedAt,
+  updated_by_user_id: step.updatedBy ?? null,
+  ai_tools: step.aiTools,
+  has_setup_guide_config: step.hasSetupGuideConfig,
+  shows_setup_guide: step.showsSetupGuide,
+  has_step_name: step.hasStepName,
+  if_then_end_step_id: step.ifThenEndStepId,
+  approval_reject_step_id: step.approvalRejectStepId,
+  parameters_version: step.version,
+})
 
 // The action catalog names which argument holds each app-action's resource.
-export async function* fetchFlowStepPages(
+export const fetchFlowStepPages = async function* fetchFlowStepPages(
   db: Knex,
   window: SgtDayWindow | null,
   pageSize = FLOW_STEP_PAGE_SIZE,
@@ -206,17 +209,14 @@ export async function* fetchFlowStepPages(
   ),
 ): AsyncGenerator<FlowStepRow[]> {
   const parameterJson = JSON.stringify(parameterByAction)
-  let after = { flowId: FIRST_UUID, stepId: FIRST_UUID }
-  for (;;) {
-    const page = await fetchStepPage(db, window, after, pageSize, parameterJson)
-    if (page.length > 0) {
-      yield z.array(flowStepRowSchema).parse(page.map(toFlowStepRow))
-    }
-    if (page.length < pageSize) {
-      return
-    }
-    const last = page[page.length - 1]
-    after = { flowId: last.flowId, stepId: last.id }
+
+  for await (const page of pageAfter(
+    (after, size) => fetchStepPage(db, window, after, size, parameterJson),
+    (step) => ({ flowId: step.flowId, stepId: step.id }),
+    { flowId: FIRST_UUID, stepId: FIRST_UUID },
+    pageSize,
+  )) {
+    yield z.array(flowStepRowSchema).parse(page.map(toFlowStepRow))
   }
 }
 

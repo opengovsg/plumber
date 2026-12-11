@@ -6,8 +6,10 @@ import type { FormSchema } from '@/apps/formsg/common/types'
 import { fetchFormSchema } from '@/apps/formsg/triggers/new-submission/fetch-form-schema'
 import { ForbiddenError } from '@/errors/graphql-errors'
 import { UserFacingError } from '@/errors/user-facing-error'
+import { addFlowConnection } from '@/helpers/add-flow-connection'
 import { assertStepTileAccess } from '@/helpers/assert-step-tile-access'
 import globalVariable from '@/helpers/global-variable'
+import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
@@ -43,33 +45,38 @@ export interface McpUpdateStepParametersResult {
   formFields?: FormField[]
 }
 
-async function fetchFormSchemaForStep(
+const fetchFormSchemaForStep = async (
   user: User,
   stepId: string,
   connectionId: string,
-): Promise<FormSchema> {
+): Promise<FormSchema> => {
   const step = await Step.query().findById(stepId)
+
   if (!step) {
     throw new Error('Step not found')
   }
 
   const connection = await Connection.query().findById(connectionId)
+
   if (!connection) {
     throw new Error('Connection not found')
   }
 
   const app = apps[step.appKey ?? '']
+
   if (!app) {
     throw new Error('App not found')
   }
 
   const flow = await Flow.query().findById(step.flowId)
+
   if (!flow) {
     throw new Error('Flow not found')
   }
 
   const $ = await globalVariable({ connection, app, flow, user })
   const formId = parseFormIdFormat($)
+
   if (!formId) {
     throw new Error('Form ID not found in connection auth data')
   }
@@ -77,15 +84,15 @@ async function fetchFormSchemaForStep(
   return fetchFormSchema($, formId)
 }
 
-export async function updateStepParametersService({
+export const updateStepParametersService = async ({
   user,
   pipeId,
   stepId,
   parameters,
   connectionId,
   traceId,
-}: UpdateStepParametersInput): Promise<McpUpdateStepParametersResult> {
-  const { step, rawApp } = await Step.transaction(async (trx) => {
+}: UpdateStepParametersInput): Promise<McpUpdateStepParametersResult> => {
+  const { step, rawApp, role } = await Step.transaction(async (trx) => {
     const accessible = await user
       .withAccessibleSteps({ requiredRole: 'editor', trx })
       .findOne({
@@ -101,9 +108,11 @@ export async function updateStepParametersService({
     // step. forUpdate() cannot be used on the withAccessibleSteps query
     // directly because it has a LEFT JOIN, which PostgreSQL prohibits locking.
     const step = await Step.query(trx).forUpdate().findById(stepId)
+
     if (!step) {
       throw new Error('Step cannot be updated')
     }
+
     if (!step.appKey || !step.key) {
       throw new Error('No such trigger or action')
     }
@@ -127,14 +136,16 @@ export async function updateStepParametersService({
 
     // Silently drop any keys not in this action/trigger's declared argument schema
     const allowedKeys = new Set((definition.arguments ?? []).map((f) => f.key))
+
     const filteredParameters = Object.fromEntries(
       Object.entries(parameters).filter(([k]) => allowedKeys.has(k)),
     ) as IJSONObject
 
     let patchedParameters = filteredParameters
-    let version = step.version
+    let { version } = step
 
     const transformer = rawApp?.stepTransformer
+
     if (transformer) {
       patchedParameters = transformer.transformStepParameters(
         step.key,
@@ -146,7 +157,7 @@ export async function updateStepParametersService({
 
     // Merge so repeated tool calls (one param at a time) accumulate rather than overwrite.
     const mergedParameters = {
-      ...(step.parameters ?? {}),
+      ...step.parameters,
       ...patchedParameters,
     } as IJSONObject
 
@@ -177,7 +188,7 @@ export async function updateStepParametersService({
       // they touch, which would let them attach another flow's connection here.
       const connection = await Connection.query(trx)
         .findById(connectionId)
-        .where(function () {
+        .where(function connection() {
           this.where('connections.user_id', user.id).orWhereExists(
             FlowConnections.query(trx)
               .whereColumn('flow_connections.connection_id', 'connections.id')
@@ -196,6 +207,19 @@ export async function updateStepParametersService({
       }
     }
 
+    if (
+      accessible.flow.role !== 'owner' &&
+      !(await isConnectionFieldSharedWithFlow({
+        flowId: pipeId,
+        appKey: step.appKey,
+        connectionId: connectionId ?? step.connectionId,
+        parameters: mergedParameters,
+        trx,
+      }))
+    ) {
+      throw new UserFacingError('Selected file is not shared with this pipe')
+    }
+
     // Write parameters without connectionId; connectionId is set only after registration succeeds
     const updatedStep = await Step.query(trx).patchAndFetchById(stepId, {
       parameters: mergedParameters,
@@ -211,7 +235,7 @@ export async function updateStepParametersService({
       }),
     })
 
-    return { step: updatedStep, rawApp }
+    return { step: updatedStep, rawApp, role: accessible.flow.role }
   })
 
   const result: McpUpdateStepParametersResult = { step }
@@ -240,12 +264,14 @@ export async function updateStepParametersService({
         } else {
           result.connectionConflict = true
           result.connectionConflictMessage = verification.message
+
           try {
             const schema = await fetchFormSchemaForStep(
               user,
               stepId,
               connectionId,
             )
+
             result.formFields = schema.form.form_fields.map((f) => ({
               id: f._id,
               title: f.title,
@@ -255,15 +281,17 @@ export async function updateStepParametersService({
             // formFields is best-effort
           }
         }
-      } catch (err) {
+      } catch (error) {
         result.connectionError =
-          err instanceof Error ? err.message : String(err)
+          error instanceof Error ? error.message : String(error)
+
         try {
           const schema = await fetchFormSchemaForStep(
             user,
             stepId,
             connectionId,
           )
+
           result.formFields = schema.form.form_fields.map((f) => ({
             id: f._id,
             title: f.title,
@@ -280,18 +308,20 @@ export async function updateStepParametersService({
           stepId,
           connectionId,
         )
-        if (verification.status !== 'VERIFIED') {
-          await registerConnectionService(user, stepId, connectionId)
-        } else {
+
+        if (verification.status === 'VERIFIED') {
           await Step.query()
             .patchAndFetchById(stepId, { connectionId })
             .throwIfNotFound()
+        } else {
+          await registerConnectionService(user, stepId, connectionId)
         }
+
         result.step.connectionId = connectionId
         result.connectionRegistered = true
-      } catch (err) {
+      } catch (error) {
         result.connectionError =
-          err instanceof Error ? err.message : String(err)
+          error instanceof Error ? error.message : String(error)
       }
     } else {
       await Step.query()
@@ -299,6 +329,11 @@ export async function updateStepParametersService({
         .throwIfNotFound()
       result.step.connectionId = connectionId
     }
+  }
+
+  // Mirrors updateStep, so the owner's file choices stay usable on a shared pipe.
+  if (role === 'owner' && result.step.connectionId) {
+    await addFlowConnection({ step: result.step, addedBy: user.id })
   }
 
   return result

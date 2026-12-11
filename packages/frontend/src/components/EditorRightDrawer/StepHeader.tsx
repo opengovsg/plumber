@@ -1,6 +1,6 @@
 import { useMutation } from '@apollo/client'
 import { CloseButton, Flex, Text, useDisclosure } from '@chakra-ui/react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { useContext, useRef } from 'react'
 
 import EditableInput from '@/components/EditableInput'
@@ -18,6 +18,7 @@ interface StepHeaderProps {
 export default function StepHeader(props: StepHeaderProps) {
   const { step } = props
   const cancelRef = useRef(null)
+
   const {
     isOpen: isWarningOpen,
     onOpen: onWarningOpen,
@@ -33,6 +34,7 @@ export default function StepHeader(props: StepHeaderProps) {
     setCurrentStepId,
     setShouldWarnOnLeave,
   } = useContext(EditorContext)
+
   const { defaultStepName, displayPosition, stepName, isMrfStep } =
     useStepMetadata(step)
 
@@ -52,6 +54,7 @@ export default function StepHeader(props: StepHeaderProps) {
 
   // A dedicated mutation, because updateStep rejects every edit on a published pipe.
   const [renameStep] = useMutation(RENAME_STEP)
+
   const onSave = async (value: string) => {
     await renameStep({
       variables: {

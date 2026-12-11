@@ -1,14 +1,14 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { CreateConnectionInput } from '@/graphql/__generated__/types.generated'
+import type { CreateConnectionInput } from '@/graphql/__generated__/types.generated'
 import createConnection from '@/graphql/mutations/create-connection'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import {
   generateMockCollaborator,
@@ -17,7 +17,7 @@ import {
 } from './flow.mock'
 import { generateMockContext } from './tiles/table.mock'
 
-describe('createConnection', () => {
+describe(createConnection, () => {
   let context: Context
   let owner: User
   let editor: User

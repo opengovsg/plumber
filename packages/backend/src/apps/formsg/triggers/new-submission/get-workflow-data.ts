@@ -1,27 +1,26 @@
-import { IGlobalVariable } from '@/../../types'
+import type { IGlobalVariable } from '@/../../types'
 import StepError from '@/errors/step'
 
 import { getMrfStepName } from '../../common/get-mrf-step-name'
-import {
-  type FormSchema,
-  mrfWorkflowDataSchema,
-  type ParsedMrfWorkflow,
-  type ParsedMrfWorkflowStep,
+import { mrfWorkflowDataSchema } from '../../common/types'
+import type {
+  FormSchema,
+  ParsedMrfWorkflow,
+  ParsedMrfWorkflowStep,
 } from '../../common/types'
 
-export function parseWorkflowData(
+export const parseWorkflowData = (
   $: IGlobalVariable,
   formSchema: FormSchema,
-): ParsedMrfWorkflow {
-  return parseMrfWorkflow(formSchema.form.workflow)
-}
+): ParsedMrfWorkflow => parseMrfWorkflow(formSchema.form.workflow)
 
 /**
  * Parses a form's raw workflow without needing a connection, so MRF steps
  * can be created before the trigger is ever tested.
  */
-export function parseMrfWorkflow(workflow: unknown): ParsedMrfWorkflow {
+export const parseMrfWorkflow = (workflow: unknown): ParsedMrfWorkflow => {
   const result = mrfWorkflowDataSchema.safeParse(workflow)
+
   if (!result.success) {
     // internal: only a FormSG API change breaks this, and Plumber owns keeping up with it.
     throw new StepError({

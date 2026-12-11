@@ -1,4 +1,4 @@
-import { createHash } from 'crypto'
+import { createHash } from 'node:crypto'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,28 +9,27 @@ const RUN_TIME = Date.UTC(2026, 9, 20, 1, 0, 0)
 
 const md5 = (value: string) => createHash('md5').update(value).digest('hex')
 
-describe('isRunTimeJobPending', () => {
+describe(isRunTimeJobPending, () => {
   const hmget = vi.fn()
 
   afterEach(() => {
     vi.resetAllMocks()
   })
 
-  function check(scheduleEntryMember: string) {
-    return isRunTimeJobPending({
+  const check = (scheduleEntryMember: string) =>
+    isRunTimeJobPending({
       jobsRedis: { hmget },
       flowId: FLOW_ID,
       scheduleEntryMember,
       runTimeMillis: RUN_TIME,
     })
-  }
 
   it('reads the job hash of the run time', async () => {
     hmget.mockResolvedValue(['1', null])
 
     await check(`flow-${FLOW_ID}`)
 
-    expect(hmget).toHaveBeenCalledTimes(1)
+    expect(hmget).toHaveBeenCalledOnce()
     expect(hmget).toHaveBeenCalledWith(
       `{flowQ}:flow:repeat:flow-${FLOW_ID}:${RUN_TIME}`,
       'timestamp',
@@ -58,9 +57,11 @@ describe('isRunTimeJobPending', () => {
 
   it('finds the job of an entry in the older member format', async () => {
     const member = `flow-${FLOW_ID}:${FLOW_ID}:::0 * * * *`
+
     const jobKey = `{flowQ}:flow:repeat:${md5(
       `flow-${FLOW_ID}${md5(member)}`,
     )}:${RUN_TIME}`
+
     hmget.mockImplementation(async (key: string) =>
       key === jobKey ? ['1', null] : [null, null],
     )

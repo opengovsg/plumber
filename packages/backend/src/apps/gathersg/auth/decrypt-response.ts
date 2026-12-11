@@ -1,4 +1,4 @@
-import crypto from 'crypto'
+import crypto from 'node:crypto'
 
 import type { IAuth, IGlobalVariable } from '@plumber/types'
 
@@ -8,7 +8,7 @@ import logger from '@/helpers/logger'
 import { HEX_ENCODED_FIELD_PREFIX } from '../common/constants'
 import schema from './schema'
 
-function getInternalId(data: any) {
+const getInternalId = (data: any) => {
   if (data?.updatedAt) {
     // try to find the updatedAt first
     return `${data?.uuid}-${data.updatedAt}`
@@ -16,15 +16,17 @@ function getInternalId(data: any) {
     // otherwise fallback to createdAt, for newly created cases
     return `${data?.uuid}-${data.createdAt}`
   }
+
   return ''
 }
 
-export function validateData(
+export const validateData = (
   data: any,
   flow: NonNullable<IGlobalVariable['flow']>,
   app: string,
-) {
+) => {
   const validationResult = schema.safeParse(data)
+
   if (!validationResult.success) {
     logger.error(
       `GatherSG: potential infinite loop! Webhook not triggered by user! flowId: ${flow.id}. app: ${app}. case type: ${data?.type}. case uuid: ${data?.uuid}`,
@@ -38,12 +40,14 @@ export function validateData(
       'GatherSG: potential infinite loop! Webhook not triggered by user!',
     )
   }
+
   return validationResult.data
 }
 
-export function processFields(fields: Record<string, any>) {
+export const processFields = (fields: Record<string, any>) => {
   const processedFields: Record<string, any> = {}
   const invalidCharRegex = /[^a-zA-Z0-9-_ ]/
+
   for (const [key, value] of Object.entries(fields)) {
     const hexKey = invalidCharRegex.test(key)
       ? `${HEX_ENCODED_FIELD_PREFIX}${Buffer.from(key).toString('hex')}`
@@ -74,10 +78,11 @@ export function processFields(fields: Record<string, any>) {
       processedFields[hexKey] = value
     }
   }
+
   return processedFields
 }
 
-function verifySignature(signature: string, basestring: string) {
+const verifySignature = (signature: string, basestring: string) => {
   const verify = crypto.createVerify('sha256')
   verify.write(basestring)
   verify.end()
@@ -99,12 +104,13 @@ function verifySignature(signature: string, basestring: string) {
  *
  * At this point, Plumber will only support encrypted data for local development.
  */
-export async function decryptResponse(
+export const decryptResponse = async (
   $: IGlobalVariable,
-): ReturnType<NonNullable<IAuth['verifyWebhook']>> {
+): ReturnType<NonNullable<IAuth['verifyWebhook']>> => {
   try {
     if (!$.request) {
       logger.error('No trigger item provided')
+
       return { verified: false, internalId: null }
     }
 
@@ -117,16 +123,19 @@ export async function decryptResponse(
       const input = Buffer.from(encryptedData, 'base64')
       const iv = input.subarray(0, 16)
       const cipherText = input.subarray(16)
+
       const cipherKey = crypto
         .createHash('sha256')
         .update(encryptionKey as string)
         .digest()
 
       const decipher = crypto.createDecipheriv('aes-256-ctr', cipherKey, iv)
+
       const decryptedStr = Buffer.concat([
         decipher.update(cipherText),
         decipher.final(),
       ]).toString()
+
       const decryptedData = JSON.parse(decryptedStr)
       validateData(decryptedData, $.flow, app)
 
@@ -146,30 +155,31 @@ export async function decryptResponse(
         verified: true,
         internalId: getInternalId(decryptedData),
       }
-    } else {
-      validateData(data, $.flow, app)
-      const processedFields = processFields(data.fields)
-      $.request.body = {
-        app,
-        data: {
-          ...data,
-          fields: processedFields,
-        },
-        signature,
-        timestamp,
-      }
-
-      return {
-        verified: true,
-        internalId: getInternalId(data),
-      }
     }
-  } catch (err) {
+
+    validateData(data, $.flow, app)
+    const processedFields = processFields(data.fields)
+    $.request.body = {
+      app,
+      data: {
+        ...data,
+        fields: processedFields,
+      },
+      signature,
+      timestamp,
+    }
+
+    return {
+      verified: true,
+      internalId: getInternalId(data),
+    }
+  } catch (error) {
     logger.error('Unable to decrypt gathersg response', {
       event: 'gathersg-decrypt-response-failed',
-      errorName: err instanceof Error ? err.name : typeof err,
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorName: error instanceof Error ? error.name : typeof error,
+      errorMessage: error instanceof Error ? error.message : String(error),
     })
+
     return { verified: false, internalId: null }
   }
 }

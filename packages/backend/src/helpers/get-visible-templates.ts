@@ -8,7 +8,7 @@ import Template from '@/models/template'
  *
  * Template listing and template search share this to show the same candidates.
  */
-export async function getVisibleTemplates(): Promise<ITemplate[]> {
+export const getVisibleTemplates = async (): Promise<ITemplate[]> => {
   const communityTemplates = await Template.findAll()
   return [...communityTemplates, ...TEMPLATES]
 }

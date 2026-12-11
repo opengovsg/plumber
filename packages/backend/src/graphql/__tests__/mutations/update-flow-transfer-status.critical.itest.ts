@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -6,8 +6,8 @@ import updateFlowTransferStatus from '@/graphql/mutations/update-flow-transfer-s
 import Flow from '@/models/flow'
 import FlowTransfer from '@/models/flow-transfers'
 import Step from '@/models/step'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import { generateMockFlow, generateMockUser } from './flow.mock'
 import { generateMockContext } from './tiles/table.mock'
@@ -63,9 +63,8 @@ describe('updateFlowTransferStatus replay protection', () => {
     })
   })
 
-  async function getFlowOwnerId(): Promise<string> {
-    return (await Flow.query().findById(mockFlow.id))!.userId
-  }
+  const getFlowOwnerId = async (): Promise<string> =>
+    (await Flow.query().findById(mockFlow.id))!.userId
 
   // Rule A
   it('does not let the new owner approve a cancelled transfer', async () => {
@@ -85,7 +84,7 @@ describe('updateFlowTransferStatus replay protection', () => {
       ),
     ).rejects.toThrow('This pipe transfer is no longer pending')
 
-    expect(await getFlowOwnerId()).toBe(owner.id)
+    await expect(getFlowOwnerId()).resolves.toBe(owner.id)
     expect((await FlowTransfer.query().findById(transfer.id))!.status).toBe(
       'cancelled',
     )
@@ -108,7 +107,7 @@ describe('updateFlowTransferStatus replay protection', () => {
       ),
     ).rejects.toThrow('This pipe transfer is no longer pending')
 
-    expect(await getFlowOwnerId()).toBe(owner.id)
+    await expect(getFlowOwnerId()).resolves.toBe(owner.id)
   })
 
   // Rule A
@@ -119,7 +118,7 @@ describe('updateFlowTransferStatus replay protection', () => {
       { input: { id: transfer.id, status: 'approved' } },
       context,
     )
-    expect(await getFlowOwnerId()).toBe(newOwner.id)
+    await expect(getFlowOwnerId()).resolves.toBe(newOwner.id)
 
     await expect(
       updateFlowTransferStatus(
@@ -148,13 +147,14 @@ describe('updateFlowTransferStatus replay protection', () => {
       newOwnerId: owner.id,
       status: 'pending',
     })
+
     context.currentUser = owner
     await updateFlowTransferStatus(
       {},
       { input: { id: transferBack.id, status: 'approved' } },
       context,
     )
-    expect(await getFlowOwnerId()).toBe(owner.id)
+    await expect(getFlowOwnerId()).resolves.toBe(owner.id)
 
     // The editor replays the first transfer id to escalate back to Owner.
     context.currentUser = newOwner
@@ -166,7 +166,7 @@ describe('updateFlowTransferStatus replay protection', () => {
       ),
     ).rejects.toThrow('This pipe transfer is no longer pending')
 
-    expect(await getFlowOwnerId()).toBe(owner.id)
+    await expect(getFlowOwnerId()).resolves.toBe(owner.id)
   })
 
   // Rule A
@@ -195,6 +195,7 @@ describe('updateFlowTransferStatus replay protection', () => {
   // Rule A
   it('approves only once when the same transfer is approved concurrently', async () => {
     context.currentUser = newOwner
+
     const results = await Promise.allSettled([
       updateFlowTransferStatus(
         {},
@@ -209,6 +210,6 @@ describe('updateFlowTransferStatus replay protection', () => {
     ])
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
-    expect(await getFlowOwnerId()).toBe(newOwner.id)
+    await expect(getFlowOwnerId()).resolves.toBe(newOwner.id)
   })
 })

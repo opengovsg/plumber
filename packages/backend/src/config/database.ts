@@ -1,4 +1,4 @@
-import process from 'process'
+import process from 'node:process'
 
 import type { Knex } from 'knex'
 import knex from 'knex'
@@ -14,11 +14,11 @@ const CONNECTION_REFUSED = 'ECONNREFUSED'
 // Unit tests have no Postgres, so this check can only fail and take the vitest
 // worker down with it.
 if (!isUnitTestRun) {
-  client.raw('SELECT 1').catch((err) => {
-    if (err.code === CONNECTION_REFUSED) {
+  client.raw('SELECT 1').catch((error) => {
+    if (error.code === CONNECTION_REFUSED) {
       logger.error(
         'Make sure you have installed PostgreSQL and it is running.',
-        err,
+        error,
       )
       process.exit()
     }

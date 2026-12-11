@@ -1,7 +1,7 @@
 import type { IAuthenticationStepField, IJSONObject } from '@plumber/types'
 import get from 'lodash/get'
 
-type Variables = {
+interface Variables {
   [key: string]: any
 }
 
@@ -13,6 +13,7 @@ const computeAuthStepVariables = (
   aggregatedData: IJSONObject,
 ): IJSONObject => {
   const variables: Variables = {}
+
   for (const variable of variableSchema) {
     if (variable.properties) {
       variables[variable.name] = computeAuthStepVariables(

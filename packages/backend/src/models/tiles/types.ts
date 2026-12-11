@@ -1,15 +1,18 @@
-import { CreateEntityItem } from 'electrodb'
+import type { CreateEntityItem } from 'electrodb'
 
-import { DYNAMODB_DEFAULT_PAGINATION_CURSOR } from '@/apps/tiles/common/constants'
+import type { DYNAMODB_DEFAULT_PAGINATION_CURSOR } from '@/apps/tiles/common/constants'
 
-import { TableRow } from './dynamodb/table-row/model'
+import type { TableRow } from './dynamodb/table-row/model'
 
 export type TableRowItem = CreateEntityItem<typeof TableRow>
+
 export type CreateRowInput = Pick<TableRowItem, 'tableId' | 'data'>
-export type CreateRowsInput = {
+
+export interface CreateRowsInput {
   tableId: string
-  dataArray: Array<TableRowItem['data']>
+  dataArray: TableRowItem['data'][]
 }
+
 export type UpdateRowInput = Pick<TableRowItem, 'tableId' | 'rowId' | 'data'>
 
 export type PatchRowInput = Pick<TableRowItem, 'tableId' | 'rowId'> & {
@@ -19,11 +22,14 @@ export type PatchRowInput = Pick<TableRowItem, 'tableId' | 'rowId'> & {
     subtract?: TableRowItem['data']
   }
 }
+
 export interface DeleteRowsInput {
   tableId: string
   rowIds: string[]
 }
+
 export type TableRowOutput = Pick<TableRowItem, 'rowId' | 'data'>
+
 export type TableRowOutputWithTimestamps = TableRowOutput & {
   createdAt: number
   updatedAt: number
@@ -40,13 +46,18 @@ export enum TableRowFilterOperator {
   IsEmpty = 'empty',
 }
 
-export type TableRowFilter = {
+export interface TableRowFilter {
   columnId: string
   operator: TableRowFilterOperator
   value?: string
 }
 
 export type DatabaseType = 'pg' | 'ddb'
+
+export type FirstMatchingRow = {
+  rowId: string
+  matchCount: number
+}
 
 export interface TableOperations {
   createTableRow(input: CreateRowInput): Promise<TableRowItem>
@@ -55,6 +66,12 @@ export interface TableOperations {
   patchTableRow(input: PatchRowInput): Promise<TableRowItem>
   deleteTableRows(input: DeleteRowsInput): Promise<void>
   getTableRowCount({ tableId }: { tableId: string }): Promise<number>
+  findFirstMatchingRow(params: {
+    tableId: string
+    filters?: TableRowFilter[]
+    order?: 'asc' | 'desc'
+    scanLimit?: number
+  }): Promise<FirstMatchingRow | null>
   getTableRows(params: {
     tableId: string
     columnIds?: string[]
@@ -62,6 +79,7 @@ export interface TableOperations {
     order?: 'asc' | 'desc'
     stringifiedCursor?: string | typeof DYNAMODB_DEFAULT_PAGINATION_CURSOR
     scanLimit?: number
+    maxRows?: number
   }): Promise<{
     rows: TableRowOutput[]
     stringifiedCursor?: string | null

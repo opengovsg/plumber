@@ -1,40 +1,26 @@
 import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { StepEnumType } from '@/graphql/__generated__/types.generated'
+import type { StepEnumType } from '@/graphql/__generated__/types.generated'
 import createFlowWithSteps from '@/graphql/mutations/ai/create-flow-with-steps'
-import * as launchDarkly from '@/helpers/launch-darkly'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
-
-const getAllLdFlags = vi.fn()
-const getRestrictedAppKeys = vi.fn()
+import { setLdFlag } from '@/test/launch-darkly-flags'
+import type Context from '@/types/express/context'
 
 describe('createFlowWithSteps mutation integration tests', () => {
   let testUser: User
   let context: Context
 
   beforeEach(async () => {
-    vi.spyOn(launchDarkly, 'getAllLdFlags').mockImplementation(
-      getAllLdFlags as never,
-    )
-    vi.spyOn(launchDarkly, 'getRestrictedAppKeys').mockImplementation(
-      getRestrictedAppKeys as never,
-    )
-
     // Clean up database before each test
     await Step.query().delete()
     await Flow.query().delete()
 
-    getAllLdFlags.mockResolvedValue({
-      'ai-builder': {
-        enabled: true,
-        config: {
-          version: 'production',
-        },
-      },
+    await setLdFlag('ai-builder', {
+      enabled: true,
+      config: { version: 'production' },
     })
 
     testUser = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
@@ -87,25 +73,40 @@ describe('createFlowWithSteps mutation integration tests', () => {
 
       const result = await createFlowWithSteps({}, params, context)
 
-      // Verify flow was created
-      expect(result).toBeDefined()
-      expect(result!.name).toBe('My Test Flow')
-      expect(result!.config).toEqual({
-        aiBuilderConfig: {
-          traceId: '123',
-          suggested: [
-            { position: 1, appKey: 'scheduler', key: 'everyHour' },
-            { position: 2, appKey: 'postman', key: 'sendTransactionalEmail' },
-            { position: 3, appKey: 'slack', key: 'sendMessageToChannel' },
-          ],
-        },
-      })
-      expect(result!.userId).toBe(testUser.id)
-
       // Verify steps were created and inserted correctly
       const steps = await Step.query()
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
+
+      // Verify flow was created
+      expect(result).toBeDefined()
+      expect(result!.name).toBe('My Test Flow')
+      expect(result!.config).toStrictEqual({
+        aiBuilderConfig: {
+          traceId: '123',
+          suggested: [
+            {
+              position: 1,
+              appKey: 'scheduler',
+              key: 'everyHour',
+              stepId: steps[0].id,
+            },
+            {
+              position: 2,
+              appKey: 'postman',
+              key: 'sendTransactionalEmail',
+              stepId: steps[1].id,
+            },
+            {
+              position: 3,
+              appKey: 'slack',
+              key: 'sendMessageToChannel',
+              stepId: steps[2].id,
+            },
+          ],
+        },
+      })
+      expect(result!.userId).toBe(testUser.id)
 
       expect(steps).toHaveLength(3)
 
@@ -113,7 +114,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       expect(steps[0].appKey).toBe('scheduler')
       expect(steps[0].key).toBe('everyHour')
       expect(steps[0].position).toBe(1)
-      expect(steps[0].config).toEqual({
+      expect(steps[0].config).toStrictEqual({
         aiBuilderConfig: [
           {
             traceId: '123',
@@ -126,7 +127,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       expect(steps[1].appKey).toBe('postman')
       expect(steps[1].key).toBe('sendTransactionalEmail')
       expect(steps[1].position).toBe(2)
-      expect(steps[1].config).toEqual({
+      expect(steps[1].config).toStrictEqual({
         aiBuilderConfig: [
           {
             traceId: '123',
@@ -139,7 +140,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       expect(steps[2].appKey).toBe('slack')
       expect(steps[2].key).toBe('sendMessageToChannel')
       expect(steps[2].position).toBe(3)
-      expect(steps[2].config).toEqual({
+      expect(steps[2].config).toStrictEqual({
         aiBuilderConfig: [
           {
             traceId: '123',
@@ -205,11 +206,12 @@ describe('createFlowWithSteps mutation integration tests', () => {
       }
 
       const result = await createFlowWithSteps({}, params, context)
+
       const steps = await Step.query()
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
 
-      expect(steps[0].config).toEqual({
+      expect(steps[0].config).toStrictEqual({
         aiBuilderConfig: [
           {
             traceId: '123',
@@ -217,7 +219,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
           },
         ],
       })
-      expect(steps[1].config).toEqual({
+      expect(steps[1].config).toStrictEqual({
         aiBuilderConfig: [
           {
             traceId: '123',
@@ -268,6 +270,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
       }
 
       const result = await createFlowWithSteps({}, params, context)
+
       const steps = await Step.query()
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
@@ -689,9 +692,12 @@ describe('createFlowWithSteps mutation integration tests', () => {
 
       expect(steps).toHaveLength(5)
       expect(steps[1].key).toBe('ifThen')
-      expect(steps[1].parameters).toEqual({ depth: 0, branchName: 'If' })
+      expect(steps[1].parameters).toStrictEqual({ depth: 0, branchName: 'If' })
       expect(steps[3].key).toBe('ifThen')
-      expect(steps[3].parameters).toEqual({ depth: 0, branchName: 'Else' })
+      expect(steps[3].parameters).toStrictEqual({
+        depth: 0,
+        branchName: 'Else',
+      })
     })
 
     it('should not throw error when if-then step is missing depth parameter', async () => {
@@ -737,7 +743,8 @@ describe('createFlowWithSteps mutation integration tests', () => {
       const steps = await Step.query()
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
-      expect(steps[1].parameters).toEqual({ depth: 0, branchName: 'If' })
+
+      expect(steps[1].parameters).toStrictEqual({ depth: 0, branchName: 'If' })
     })
 
     it('should not throw error when if-then step is missing branchName parameter', async () => {
@@ -783,7 +790,11 @@ describe('createFlowWithSteps mutation integration tests', () => {
       const steps = await Step.query()
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
-      expect(steps[1].parameters).toEqual({ depth: 0, branchName: 'Branch' })
+
+      expect(steps[1].parameters).toStrictEqual({
+        depth: 0,
+        branchName: 'Branch',
+      })
     })
 
     it('should throw error when if-then is the last step', async () => {
@@ -899,13 +910,17 @@ describe('createFlowWithSteps mutation integration tests', () => {
       const steps = await Step.query()
         .where('flow_id', result!.id!)
         .orderBy('position', 'asc')
-      expect(steps[1].parameters).toEqual({ depth: 0, branchName: 'Branch' })
+
+      expect(steps[1].parameters).toStrictEqual({
+        depth: 0,
+        branchName: 'Branch',
+      })
     })
   })
 
   describe('restricted app keys validation', () => {
     it('should throw error when using a restricted action app key', async () => {
-      getRestrictedAppKeys.mockReturnValueOnce(['aisay'])
+      await setLdFlag('app_aisay', false)
 
       const params = {
         input: {
@@ -938,7 +953,7 @@ describe('createFlowWithSteps mutation integration tests', () => {
     })
 
     it('should throw error when using a restricted trigger app key', async () => {
-      getRestrictedAppKeys.mockReturnValueOnce(['gathersg'])
+      await setLdFlag('app_gathersg', false)
 
       const params = {
         input: {

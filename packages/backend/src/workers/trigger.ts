@@ -1,4 +1,4 @@
-import { IJSONObject, ITriggerItem } from '@plumber/types'
+import type { IJSONObject, ITriggerItem } from '@plumber/types'
 import { UnrecoverableError, WorkerPro } from '@taskforcesh/bullmq-pro'
 
 import { createRedisClient } from '@/config/redis'
@@ -8,7 +8,7 @@ import Step from '@/models/step'
 import { enqueueActionJob } from '@/queues/action'
 import { processTrigger } from '@/services/trigger'
 
-type JobData = {
+interface JobData {
   flowId: string
   stepId: string
   triggerItem?: ITriggerItem
@@ -92,8 +92,10 @@ worker.on('closed', () => {
 worker.on('error', (err) => {
   if (!err) {
     logger.error('Worker undefined error')
+
     return
   }
+
   // catch-all just in case any errors bubble up and potentially crash the worker task
   logger.error(`Worker errored with ${err.message}`, {
     err: err.stack,

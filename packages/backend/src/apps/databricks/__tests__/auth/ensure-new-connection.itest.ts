@@ -25,25 +25,25 @@ const NEW_ENV = {
   DATABRICKS_NEW_CLIENT_SECRET: 'new-client-value',
 } as const
 
-function stubNewEnv() {
+const stubNewEnv = () => {
   for (const [key, value] of Object.entries(NEW_ENV)) {
     vi.stubEnv(key, value)
   }
 }
 
-function stubGate(enabled: boolean) {
+const stubGate = (enabled: boolean) => {
   vi.mocked(getLdFlagValue).mockResolvedValue(enabled)
 }
 
-function storesCredentials(connection: Connection): boolean {
+const storesCredentials = (connection: Connection): boolean => {
   const blob = JSON.stringify(connection.formattedData ?? {})
   return blob.includes('clientId') || blob.includes('clientSecret')
 }
 
-function pointerMatches(
+const pointerMatches = (
   connection: Connection,
   generation: 'legacy' | 'new',
-): boolean {
+): boolean => {
   const raw = connection.formattedData?.env
   if (typeof raw !== 'string') {
     return false
@@ -75,11 +75,11 @@ function pointerMatches(
   )
 }
 
-function expectFreshRow(
+const expectFreshRow = (
   row: Connection,
   generation: 'legacy' | 'new',
   email: string,
-) {
+) => {
   const other = generation === 'new' ? 'legacy' : 'new'
   expect(row.formattedData?.generation).toBe(generation)
   expect(row.verified).toBe(false)
@@ -92,17 +92,16 @@ function expectFreshRow(
   expect(storesCredentials(row)).toBe(false)
 }
 
-async function createUser(): Promise<User> {
-  return User.query().insertAndFetch({
+const createUser = async (): Promise<User> =>
+  User.query().insertAndFetch({
     id: randomUUID(),
     email: `owner-${randomUUID()}@plumber.gov.sg`,
   })
-}
 
-async function insertLegacyRow(
+const insertLegacyRow = async (
   user: User,
   generation?: 'legacy',
-): Promise<void> {
+): Promise<void> => {
   await user.$relatedQuery('connections').insert({
     key: APP_KEY,
     formattedData: {
@@ -115,7 +114,7 @@ async function insertLegacyRow(
   })
 }
 
-async function insertNewRow(user: User): Promise<void> {
+const insertNewRow = async (user: User): Promise<void> => {
   await user.$relatedQuery('connections').insert({
     key: APP_KEY,
     formattedData: {
@@ -128,18 +127,14 @@ async function insertNewRow(user: User): Promise<void> {
   })
 }
 
-function generationOf(connection: Connection): string {
-  return (
-    (connection.formattedData?.generation as string | undefined) ?? 'legacy'
-  )
-}
+const generationOf = (connection: Connection): string =>
+  (connection.formattedData?.generation as string | undefined) ?? 'legacy'
 
-async function rowsFor(user: User): Promise<Connection[]> {
-  return user
+const rowsFor = async (user: User): Promise<Connection[]> =>
+  user
     .$relatedQuery('connections')
     .where({ key: APP_KEY })
     .orderBy('created_at', 'asc')
-}
 
 describe('ensureDatabricksConnection', () => {
   beforeEach(async () => {
@@ -324,12 +319,12 @@ describe('ensureDatabricksConnection', () => {
       }
 
       const rows = await rowsFor(user)
-      expect(rows.map(generationOf).sort()).toEqual(stored)
+      expect(rows.map(generationOf).sort()).toStrictEqual(stored)
       if (listedForNewStep) {
         const byId = new Map(rows.map((row) => [row.id, generationOf(row)]))
         expect(
           (listed ?? []).map((connection) => byId.get(connection.id)).sort(),
-        ).toEqual(listedForNewStep)
+        ).toStrictEqual(listedForNewStep)
       }
     },
   )

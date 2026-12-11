@@ -5,9 +5,10 @@ import { createRedisClient } from '@/config/redis'
 
 const clients: Redis[] = []
 
-function makeClient(): Redis {
+const makeClient = (): Redis => {
   const client = createRedisClient() as Redis
   clients.push(client)
+
   return client
 }
 
@@ -21,7 +22,7 @@ describe('createRedisClient in unit tests', () => {
 
     await client.set('unit-test-key', 'ok')
 
-    expect(await client.get('unit-test-key')).toBe('ok')
+    await expect(client.get('unit-test-key')).resolves.toBe('ok')
   })
 
   it('keeps caller overrides', () => {

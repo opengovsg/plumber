@@ -1,5 +1,5 @@
 import type { IActionJobData, IGlobalVariable } from '@plumber/types'
-import type { AxiosPromise } from 'axios'
+import type { AxiosPromise, CreateAxiosDefaults } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
@@ -24,7 +24,9 @@ const mocks = vi.hoisted(() => ({
     headers: {},
     config: requestConfig,
   })),
-  getPostmanEnv: vi.fn(() => PostmanEnv.Test),
+  getPostmanEnv: vi.fn<($: IGlobalVariable) => PostmanEnv>(
+    () => PostmanEnv.Test,
+  ),
   authDataParseResult: vi.fn(() => ({
     apiKey: 'test-api-key',
   })),
@@ -44,7 +46,9 @@ vi.mock('@/models/step', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
-        throwIfNotFound: vi.fn(() => MOCK_STEP),
+        throwIfNotFound: vi.fn<() => { id: string; connectionId: string }>(
+          () => MOCK_STEP,
+        ),
       })),
     })),
   },
@@ -52,15 +56,18 @@ vi.mock('@/models/step', () => ({
 
 vi.mock('axios', async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
-  const mockCreate: typeof actualAxios.default.create = (createConfig) =>
-    actualAxios.default.create({
+
+  const mockCreate: typeof actualAxios.create = (
+    createConfig?: CreateAxiosDefaults,
+  ) =>
+    actualAxios.create({
       ...createConfig,
       adapter: mocks.axiosRequestAdapter,
     })
 
   return {
     default: {
-      ...actualAxios.default,
+      ...actualAxios,
       create: mockCreate,
     },
   }
@@ -123,7 +130,7 @@ describe('Postman SMS app', () => {
       stepID: MOCK_STEP.id,
     } as unknown as IActionJobData))!
 
-    expect(groupId).toEqual(MOCK_STEP.connectionId)
+    expect(groupId).toStrictEqual(MOCK_STEP.connectionId)
   })
 
   it('Throws a group delayed RetriableError if any Postman call responds with a HTTP 429', async () => {
@@ -143,8 +150,9 @@ describe('Postman SMS app', () => {
       if (!(error instanceof RetriableError)) {
         expect.unreachable()
       }
-      expect(error.delayType).toEqual('group')
-      expect(error.delayInMs).toEqual(42000)
+
+      expect(error.delayType).toStrictEqual('group')
+      expect(error.delayInMs).toStrictEqual(42_000)
     }
   })
 
@@ -163,8 +171,9 @@ describe('Postman SMS app', () => {
       if (!(error instanceof RetriableError)) {
         expect.unreachable()
       }
-      expect(error.delayType).toEqual('group')
-      expect(error.delayInMs).toEqual('default')
+
+      expect(error.delayType).toStrictEqual('group')
+      expect(error.delayInMs).toStrictEqual('default')
     }
   })
 })

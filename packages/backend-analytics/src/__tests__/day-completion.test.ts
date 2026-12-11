@@ -3,15 +3,17 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   checkCoverage,
   completionKey,
-  type CompletionStore,
-  type DayCompletion,
-  type JobState,
   loadJobState,
   parseCompletionKey,
   planDays,
   readJobState,
   runWithCoverage,
   writeEachDay,
+} from '../day-completion'
+import type {
+  CompletionStore,
+  DayCompletion,
+  JobState,
 } from '../day-completion'
 import logger from '../logger'
 
@@ -22,15 +24,18 @@ const done = (day: string, version = 1): DayCompletion => ({
   version,
   full: false,
 })
+
 const fullCopy = (day: string): DayCompletion => ({
   day,
   version: 1,
   full: true,
 })
+
 const state = (
   completions: DayCompletion[],
   startDay: string | null = null,
 ): JobState => readStateOf(completions, startDay)
+
 const readStateOf = (
   completions: DayCompletion[],
   startDay: string | null,
@@ -49,10 +54,15 @@ const memoryStore = (
       .map(([key, { at }]) => ({ key, lastModified: new Date(at) })),
   read: async (key) => {
     const body = objects[key]?.body
+
     if (body === undefined) {
       return null
     }
-    return Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))
+
+    return {
+      body: Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)),
+      lastModified: new Date(objects[key].at),
+    }
   },
   lastModified: async (key) =>
     objects[key] ? new Date(objects[key].at) : null,
@@ -64,7 +74,7 @@ describe('completion keys', () => {
     const key = completionKey('flow_step', completion)
 
     expect(key).toBe('bronze/_completion/flow_step/day=2026-11-05.v3.full.json')
-    expect(parseCompletionKey(key)).toEqual(completion)
+    expect(parseCompletionKey(key)).toStrictEqual(completion)
     expect(parseCompletionKey(`${key}.0b6f1c2e.tmp`)).toBeNull()
   })
 
@@ -80,7 +90,7 @@ describe('completion keys', () => {
         'bronze/_completion/mutation_log/start=2026-11-08.json',
         'bronze/_completion/mutation_log/day=2026-11-09.v1.json',
       ]),
-    ).toEqual({
+    ).toStrictEqual({
       completions: [done('2026-11-09')],
       startDay: '2026-11-08',
       newestVersion: new Map([['2026-11-09', 1]]),
@@ -88,9 +98,10 @@ describe('completion keys', () => {
   })
 })
 
-describe('loadJobState', () => {
+describe(loadJobState, () => {
   const marker = (day: string, version: number) =>
     completionKey('mutation_log', { day, version, full: false })
+
   const output = (day: string) => `bronze/mutation_log/day=${day}.parquet`
 
   it('drops a completion whose outputs changed after it was written', async () => {
@@ -110,15 +121,16 @@ describe('loadJobState', () => {
 
     const loaded = await loadJobState(store, 'mutation_log', '2026-11-10')
 
-    expect(loaded.completions).toEqual([done('2026-11-09')])
-    expect(planDays(loaded, '2026-11-10', 1).days).toEqual(['2026-11-10'])
-    expect(checkCoverage(loaded, '2026-11-10', 1).missing).toEqual([
+    expect(loaded.completions).toStrictEqual([done('2026-11-09')])
+    expect(planDays(loaded, '2026-11-10', 1).days).toStrictEqual(['2026-11-10'])
+    expect(checkCoverage(loaded, '2026-11-10', 1).missing).toStrictEqual([
       '2026-11-10',
     ])
   })
 
   it('redoes a day an older checkout overwrote', async () => {
     const day = '2026-11-10'
+
     const store = memoryStore({
       [marker(day, 3)]: {
         at: '2026-11-11T01:00:05Z',
@@ -133,7 +145,7 @@ describe('loadJobState', () => {
 
     const loaded = await loadJobState(store, 'mutation_log', day)
 
-    expect(planDays(loaded, day, 3).days).toEqual([day])
+    expect(planDays(loaded, day, 3).days).toStrictEqual([day])
     expect(loaded.newestVersion.get(day)).toBe(3)
   })
 
@@ -149,23 +161,72 @@ describe('loadJobState', () => {
 
     expect(
       (await loadJobState(store, 'mutation_log', '2026-11-10')).completions,
-    ).toEqual([])
+    ).toStrictEqual([])
   })
 
   it('does not read completions older than the coverage window', async () => {
     const store = memoryStore({
       [marker('2026-09-01', 1)]: { at: '2026-09-02T01:00:00Z' },
     })
+
     const read = vi.spyOn(store, 'read')
 
     expect(
       (await loadJobState(store, 'mutation_log', '2026-11-10')).completions,
-    ).toEqual([done('2026-09-01')])
+    ).toStrictEqual([done('2026-09-01')])
     expect(read).not.toHaveBeenCalled()
+  })
+
+  it('checks a completion replaced after the listing against its own time', async () => {
+    const day = '2026-11-10'
+
+    const store = memoryStore({
+      [output(day)]: { at: '2026-11-11T05:00:00Z' },
+      [marker(day, 1)]: {
+        at: '2026-11-11T05:00:05Z',
+        body: { outputs: [output(day)] },
+      },
+    })
+
+    const listed = await store.list('')
+
+    const stale = {
+      ...store,
+      // The listing ran before the backfill replaced this day's completion file.
+      list: async (prefix: string) =>
+        listed
+          .filter(({ key }) => key.startsWith(prefix))
+          .map((object) => ({
+            ...object,
+            lastModified: new Date('2026-11-11T01:00:05Z'),
+          })),
+    }
+
+    expect(
+      (await loadJobState(stale, 'mutation_log', day)).completions,
+    ).toStrictEqual([done(day)])
+  })
+
+  it('checks completions older than the coverage window when asked', async () => {
+    const store = memoryStore({
+      [output('2026-09-01')]: { at: '2026-11-05T03:00:00Z' },
+      [marker('2026-09-01', 1)]: {
+        at: '2026-09-02T01:00:00Z',
+        body: { outputs: [output('2026-09-01')] },
+      },
+    })
+
+    expect(
+      (
+        await loadJobState(store, 'mutation_log', '2026-11-10', {
+          checkAll: true,
+        })
+      ).completions,
+    ).toStrictEqual([])
   })
 })
 
-describe('planDays', () => {
+describe(planDays, () => {
   it.each([
     ['no completion file yet', [], ['2026-11-10'], true],
     ['an up-to-date job', [done('2026-11-09'), done('2026-11-10')], [], false],
@@ -214,7 +275,7 @@ describe('planDays', () => {
       false,
     ],
   ])('plans %s', (_case, completions, days, first) => {
-    expect(planDays(state(completions), '2026-11-10', 1)).toEqual({
+    expect(planDays(state(completions), '2026-11-10', 1)).toStrictEqual({
       days,
       first,
     })
@@ -223,11 +284,11 @@ describe('planDays', () => {
   it('still plans a first day whose run failed', () => {
     expect(
       planDays(state([done('2026-11-10')], '2026-11-09'), '2026-11-10', 1),
-    ).toEqual({ days: ['2026-11-09'], first: false })
+    ).toStrictEqual({ days: ['2026-11-09'], first: false })
   })
 })
 
-describe('checkCoverage', () => {
+describe(checkCoverage, () => {
   it('reports missing and stale days from the first completion', () => {
     expect(
       checkCoverage(
@@ -235,7 +296,10 @@ describe('checkCoverage', () => {
         '2026-11-10',
         1,
       ),
-    ).toEqual({ missing: ['2026-11-07', '2026-11-09'], stale: ['2026-11-08'] })
+    ).toStrictEqual({
+      missing: ['2026-11-07', '2026-11-09'],
+      stale: ['2026-11-08'],
+    })
   })
 
   it('looks back 30 days at most, and never before a full copy', () => {
@@ -252,13 +316,13 @@ describe('checkCoverage', () => {
         '2026-11-10',
         1,
       ),
-    ).toEqual({ missing: ['2026-11-10'], stale: [] })
+    ).toStrictEqual({ missing: ['2026-11-10'], stale: [] })
   })
 
   it('reports a full copy from an older version as stale', () => {
     expect(
       checkCoverage(state([fullCopy('2026-11-10')]), '2026-11-10', 2),
-    ).toEqual({
+    ).toStrictEqual({
       missing: [],
       stale: ['2026-11-10'],
     })
@@ -268,18 +332,18 @@ describe('checkCoverage', () => {
     expect(
       checkCoverage(state([done('2026-11-10')], '2026-11-09'), '2026-11-10', 1)
         .missing,
-    ).toEqual(['2026-11-09'])
+    ).toStrictEqual(['2026-11-09'])
   })
 
   it('reports nothing before the job first ran', () => {
-    expect(checkCoverage(state([]), '2026-11-10', 1)).toEqual({
+    expect(checkCoverage(state([]), '2026-11-10', 1)).toStrictEqual({
       missing: [],
       stale: [],
     })
   })
 })
 
-describe('runWithCoverage', () => {
+describe(runWithCoverage, () => {
   const coverageLog = () =>
     vi
       .mocked(logger.info)
@@ -294,11 +358,12 @@ describe('runWithCoverage', () => {
     yesterday: '2026-11-10',
     version: 1,
     store: { ...memoryStore({}), list },
-    sink: vi.fn(async () => {}),
+    sink: vi.fn<() => Promise<void>>(async () => {}),
   })
 
   it('logs coverage and keeps the error when the export fails', async () => {
     vi.mocked(logger.info).mockClear()
+
     // Older than the coverage window, so its outputs are not checked.
     const list = vi
       .fn()
@@ -316,7 +381,7 @@ describe('runWithCoverage', () => {
       }),
     ).rejects.toThrow('Logs Insights query failed')
 
-    expect(coverageLog()).toEqual(
+    expect(coverageLog()).toStrictEqual(
       expect.objectContaining({
         job: 'mutation_log',
         missingDays: 30,
@@ -324,6 +389,35 @@ describe('runWithCoverage', () => {
         lastMissing: '2026-11-10',
       }),
     )
+    expect(logger.warn).toHaveBeenCalledWith({
+      event: 'analytics.export.coverage.refresh_failed',
+      job: 'mutation_log',
+      err: expect.objectContaining({ message: 'listing failed' }),
+    })
+  })
+
+  it('logs a completion read that fails after the listing succeeds', async () => {
+    const key = completionKey('mutation_log', {
+      day: '2026-11-09',
+      version: 1,
+      full: false,
+    })
+
+    const store = {
+      ...memoryStore({ [key]: { at: '2026-11-10T00:00:00Z' } }),
+      read: vi
+        .fn()
+        .mockResolvedValueOnce(null)
+        .mockRejectedValueOnce(new Error('read failed')),
+    }
+
+    await runWithCoverage({ ...options(store.list), store }, async () => {})
+
+    expect(logger.warn).toHaveBeenCalledWith({
+      event: 'analytics.export.coverage.refresh_failed',
+      job: 'mutation_log',
+      err: expect.objectContaining({ message: 'read failed' }),
+    })
   })
 
   it('marks the first run before it starts, so a failed first day is still owed', async () => {
@@ -370,7 +464,7 @@ describe('runWithCoverage', () => {
   })
 })
 
-describe('writeEachDay', () => {
+describe(writeEachDay, () => {
   it('writes later days after one fails, then fails the run', async () => {
     const written: string[] = []
 
@@ -385,12 +479,13 @@ describe('writeEachDay', () => {
           if (day === '2026-11-08') {
             throw new Error('Logs Insights query timed out')
           }
+
           written.push(day)
         },
       }),
     ).rejects.toThrow('mutation_log: 1 day(s) failed: 2026-11-08')
 
-    expect(written).toEqual(['2026-11-09', '2026-11-10'])
+    expect(written).toStrictEqual(['2026-11-09', '2026-11-10'])
     expect(logger.error).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'analytics.export.day.error',
@@ -401,7 +496,7 @@ describe('writeEachDay', () => {
   })
 
   it('refuses a day a newer version already wrote', async () => {
-    const write = vi.fn(async () => {})
+    const write = vi.fn<(item: string) => Promise<void>>(async () => {})
 
     await expect(
       writeEachDay({

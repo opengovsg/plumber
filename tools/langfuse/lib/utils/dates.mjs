@@ -4,7 +4,7 @@ import { fail } from './errors.mjs'
 const HOUR_MS = 3_600_000
 const DAY_MS = 24 * HOUR_MS
 
-export function parseDate(flag, value) {
+export const parseDate = (flag, value) => {
   if (!DATE_PATTERN.test(value)) {
     fail(`--${flag} must use the format YYYY-MM-DD. Got "${value}".`)
   }
@@ -17,18 +17,18 @@ export function parseDate(flag, value) {
   return date
 }
 
-export function addDays(date, days) {
+export const addDays = (date, days) => {
   const result = new Date(date)
   result.setDate(result.getDate() + days)
   return result
 }
 
-export function formatDate(date) {
+export const formatDate = (date) => {
   const pad = (n) => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-export function formatDuration(ms) {
+export const formatDuration = (ms) => {
   const minutes = Math.round(ms / 60_000)
   if (minutes < 60) {
     return `${minutes}m`
@@ -37,7 +37,7 @@ export function formatDuration(ms) {
   return hours < 48 ? `${hours}h` : `${Math.round(hours / 24)}d`
 }
 
-export function rangeFromHours(hours, now = new Date()) {
+export const rangeFromHours = (hours, now = new Date()) => {
   if (hours === null) {
     return { from: undefined, to: now }
   }
@@ -45,7 +45,7 @@ export function rangeFromHours(hours, now = new Date()) {
 }
 
 // Both days are inclusive, so the range ends at the start of the day after --to.
-export function customRange(fromValue, toValue) {
+export const customRange = (fromValue, toValue) => {
   const to = toValue ? addDays(parseDate('to', toValue), 1) : new Date()
   const from = fromValue
     ? parseDate('from', fromValue)

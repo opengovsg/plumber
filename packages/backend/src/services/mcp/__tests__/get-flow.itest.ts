@@ -1,6 +1,6 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
   createMrfActionStep,
@@ -15,22 +15,7 @@ import User from '@/models/user'
 import { createFlowWithStepsService } from '../create-flow-with-steps'
 import { getFlowService, REDACTED_VALUE } from '../get-flow'
 
-const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
-}))
-
-vi.mock('@/helpers/launch-darkly', () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
-}))
-
-describe('getFlowService', () => {
-  beforeEach(() => {
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
-  })
-
+describe(getFlowService, () => {
   it('returns flow metadata and steps in position order', async () => {
     const user = await User.query().insertAndFetch({
       id: randomUUID(),
@@ -62,8 +47,11 @@ describe('getFlowService', () => {
     expect(result.id).toBe(flow.id)
     expect(result.name).toBe('My Pipe')
     expect(result.active).toBe(false)
-    expect(result.steps.map((s) => s.appKey)).toEqual(['formsg', 'postman'])
-    expect(result.steps.map((s) => s.position)).toEqual([1, 2])
+    expect(result.steps.map((s) => s.appKey)).toStrictEqual([
+      'formsg',
+      'postman',
+    ])
+    expect(result.steps.map((s) => s.position)).toStrictEqual([1, 2])
   })
 
   it('throws when the pipe does not belong to the requesting user', async () => {
@@ -71,10 +59,12 @@ describe('getFlowService', () => {
       id: randomUUID(),
       email: `get-flow-owner-${randomUUID()}@example.com`,
     })
+
     const intruder = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `get-flow-intruder-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user: owner,
       name: 'Owned Pipe',
@@ -99,6 +89,7 @@ describe('getFlowService', () => {
     const flowId = randomUUID()
     await generateMockFlow(context, flowId)
     await createMrfTriggerStep({ context, flowId })
+
     const approvalStep = await createMrfActionStep({
       context,
       flowId,
@@ -106,6 +97,7 @@ describe('getFlowService', () => {
       approvalField: 'approval_field',
       defaultStepName: 'Manager Approval',
     })
+
     await createRejectBranchStep({
       context,
       flowId,
@@ -129,21 +121,27 @@ describe('getFlowService', () => {
     const returnedApprovalStep = result.steps.find(
       (s) => s.id === approvalStep.id,
     )
+
     expect(returnedApprovalStep?.appKey).toBe('formsg')
     expect(returnedApprovalStep?.key).toBe('mrfSubmission')
-    expect(returnedApprovalStep?.config).toEqual({
+    // getFlowService passes through only these config keys.
+    expect(returnedApprovalStep?.config).toStrictEqual({
       stepName: 'Manager Approval',
+      approval: undefined,
+      endStepId: undefined,
     })
     expect(JSON.stringify(result)).not.toContain('not-for-chat')
     expect(JSON.stringify(result)).not.toContain('internal-trace')
+
     const mrfParams = returnedApprovalStep?.parameters as {
       mrf?: { defaultStepName?: string; approvalField?: string }
     }
+
     expect(mrfParams?.mrf?.defaultStepName).toBe('Manager Approval')
     expect(mrfParams?.mrf?.approvalField).toBe('approval_field')
 
     const rejectStep = result.steps.find((s) => s.position === 3)
-    expect(rejectStep?.config?.approval).toEqual({
+    expect(rejectStep?.config?.approval).toStrictEqual({
       branch: 'reject',
       stepId: approvalStep.id,
     })
@@ -154,6 +152,7 @@ describe('getFlowService', () => {
       id: randomUUID(),
       email: `get-flow-redact-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user,
       name: 'Custom API Pipe',
@@ -173,11 +172,14 @@ describe('getFlowService', () => {
       ],
       traceId: 'trace-get-flow-redact',
     })
+
     const stepVariable =
       'Bearer {{step.6e2bb8a2-2c4c-4b8e-9f0a-3f5d2c1b7a90.token}}'
+
     const actionStep = await Step.query()
       .findOne({ flow_id: flow.id, position: 2 })
       .throwIfNotFound()
+
     await actionStep.$query().patch({
       parameters: {
         method: 'GET',
@@ -196,7 +198,7 @@ describe('getFlowService', () => {
     expect(JSON.stringify(result)).not.toContain('sk-live-secret')
     expect(JSON.stringify(result)).not.toContain('abc123-secret')
     const returnedStep = result.steps.find((s) => s.id === actionStep.id)
-    expect(returnedStep?.parameters).toEqual({
+    expect(returnedStep?.parameters).toStrictEqual({
       method: 'GET',
       url: 'https://example.com/api',
       customHeaders: [

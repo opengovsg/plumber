@@ -1,15 +1,18 @@
 import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { makeHttpError } from '../../../../test/utils/make-http-error'
+import { makeHttpError } from '@/test/make-http-error'
+
 import isStillVerified from '../auth/is-still-verified'
 import verifyCredentials from '../auth/verify-credentials'
 import { PostmanEnv } from '../common/constants'
 
 const mocks = vi.hoisted(() => ({
   authSet: vi.fn(),
-  httpGet: vi.fn(),
-  getPostmanEnv: vi.fn(() => PostmanEnv.Test),
+  httpGet: vi.fn<IGlobalVariable['http']['get']>(),
+  getPostmanEnv: vi.fn<($: IGlobalVariable) => PostmanEnv>(
+    () => PostmanEnv.Test,
+  ),
 }))
 
 vi.mock('../common/get-postman-env', () => ({
@@ -91,7 +94,7 @@ describe('Postman SMS auth', () => {
     })
 
     it('returns true if HTTP request is made successfully', async () => {
-      expect(await isStillVerified($)).toEqual(true)
+      await expect(isStillVerified($)).resolves.toStrictEqual(true)
     })
 
     it("throws descriptive error message if user did not whitelist Plumber's IPs", async () => {

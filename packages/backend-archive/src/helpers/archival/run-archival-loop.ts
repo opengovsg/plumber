@@ -11,7 +11,14 @@ import type { ExecutionRow, ExecutionStepRow } from './types'
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
+// A run created, or with a step, on or after keepFrom still counts in an execution day not yet final.
+const atOrAfter = (at: string | Date, keepFrom: Date) =>
+  new Date(at) >= keepFrom
+
+export const runArchivalLoop = async (
+  signal: AbortSignal,
+  { keepFrom = null }: { keepFrom?: Date | null } = {},
+): Promise<void> => {
   const {
     archiveDryRun: dryRun,
     archiveRetentionDays: retentionDays,
@@ -33,12 +40,15 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
   let totalArchived = 0
   let totalTestArchived = 0
   let totalSkipped = 0
+  let totalHeld = 0
+
   // IMPORTANT: store counts, not IDs. A flow can own 100k+ executions, and logging every ID
   // produced multi-MB lines that stdout could not flush before the process exited.
   const archivedByFlow = new Map<
     string,
     { executionsCount: number; testExecutionsCount: number }
   >()
+
   // SGT date (yyyy-MM-dd) -> appKey -> key -> count
   const stepCounts = new Map<string, Map<string, Map<string, number>>>()
   let nullStepCount = 0
@@ -74,6 +84,7 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
       .whereNotNull('deleted_at')
 
     let eligibilityQuery
+
     if (archiveDeletedFlowsOnly) {
       const base = archivalDbReader('executions').select(
         'executions.id as id',
@@ -85,6 +96,7 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
         'executions.updated_at as updatedAt',
         'executions.deleted_at as deletedAt',
       )
+
       if (archiveTestRuns) {
         eligibilityQuery = base.where((builder) => {
           builder
@@ -167,15 +179,16 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
         { column: 'executions.created_at' },
         { column: 'executions.id' },
       ])
-      .limit(batchSize)) as Array<ExecutionRow & { cursorCreatedAt: string }>
+      .limit(batchSize)) as (ExecutionRow & { cursorCreatedAt: string })[]
 
-    if (!rows.length) {
+    const last = rows.at(-1)
+
+    if (!last) {
       break
     }
 
     // Cursor advances regardless of outcome. Failed executions stay eligible and are
     // retried on the next scheduled run.
-    const last = rows[rows.length - 1]
     cursor = { createdAt: last.cursorCreatedAt, id: last.id }
 
     const batch: ExecutionRow[] = rows.map(
@@ -184,6 +197,7 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
 
     let batchArchived = 0
     let batchSkipped = 0
+    let batchHeld = 0
 
     const limit = pLimit(archiveIntraBatchConcurrency)
 
@@ -194,6 +208,15 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
             return {
               execution,
               outcome: 'skipped' as const,
+              steps: [] as ExecutionStepRow[],
+            }
+          }
+
+          // Decided before the step read, which loads every payload.
+          if (keepFrom && atOrAfter(execution.createdAt, keepFrom)) {
+            return {
+              execution,
+              outcome: 'held' as const,
               steps: [] as ExecutionStepRow[],
             }
           }
@@ -228,20 +251,34 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
               .where('execution_steps.execution_id', execution.id)
               .orderBy('execution_steps.created_at')) as ExecutionStepRow[]
 
+            if (
+              keepFrom &&
+              steps.some((step) => atOrAfter(step.createdAt, keepFrom))
+            ) {
+              return {
+                execution,
+                outcome: 'held' as const,
+                steps: [] as ExecutionStepRow[],
+              }
+            }
+
             const outcome = await archiveExecution(execution, steps, {
               dryRun,
               bucket: archiveBucket,
               s3Client: archiveS3Client,
               knexClient: archivalDb,
               runAt,
+              keepFrom,
             })
+
             return { execution, outcome, steps }
-          } catch (err) {
+          } catch (error) {
             logger.error({
               event: 'archival.execution.error',
               executionId: execution.id,
-              err,
+              err: error,
             })
+
             return {
               execution,
               outcome: 'skipped' as const,
@@ -252,25 +289,34 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
       ),
     )
 
-    for (const settled of results) {
+    for (const [index, settled] of results.entries()) {
       if (settled.status === 'rejected') {
         batchSkipped++
+        logger.error({
+          event: 'archival.execution.error',
+          executionId: batch[index].id,
+          err: settled.reason,
+        })
         continue
       }
 
       const { execution, outcome, steps } = settled.value
+
       if (outcome === 'archived') {
         batchArchived++
+
         const entry = archivedByFlow.get(execution.flowId) ?? {
           executionsCount: 0,
           testExecutionsCount: 0,
         }
+
         if (execution.testRun) {
           entry.testExecutionsCount++
           totalTestArchived++
         } else {
           entry.executionsCount++
         }
+
         archivedByFlow.set(execution.flowId, entry)
 
         if (!execution.testRun) {
@@ -283,8 +329,10 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
 
               const appMap =
                 stepCounts.get(date) ?? new Map<string, Map<string, number>>()
+
               const keyMap =
                 appMap.get(step.appKey) ?? new Map<string, number>()
+
               keyMap.set(step.key, (keyMap.get(step.key) ?? 0) + 1)
               appMap.set(step.appKey, keyMap)
               stepCounts.set(date, appMap)
@@ -293,6 +341,8 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
             }
           }
         }
+      } else if (outcome === 'held') {
+        batchHeld++
       } else {
         batchSkipped++
       }
@@ -300,11 +350,13 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
 
     totalArchived += batchArchived
     totalSkipped += batchSkipped
+    totalHeld += batchHeld
 
     logger.info({
       event: 'archival.batch.complete',
       batchArchived,
       batchSkipped,
+      batchHeld,
       cursor,
       durationMs: Date.now() - startedAt,
     })
@@ -327,20 +379,25 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
     string,
     Record<string, Record<string, number>>
   > = {}
+
   for (const [date, appMap] of stepCounts) {
     const appObj: Record<string, Record<string, number>> = {}
+
     for (const [appKey, keyMap] of appMap) {
       appObj[appKey] = Object.fromEntries(keyMap)
     }
+
     stepCountsObj[date] = appObj
   }
 
   const durationMs = Date.now() - startedAt
+
   const counts = {
     executions_archived: totalArchived,
     real_executions_archived: totalArchived - totalTestArchived,
     test_executions_archived: totalTestArchived,
     executions_skipped: totalSkipped,
+    executions_held_for_analytics: totalHeld,
     durationMs,
   }
 
@@ -358,6 +415,7 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
         realExecutionsArchived: totalArchived - totalTestArchived,
         testExecutionsArchived: totalTestArchived,
         executionsSkipped: totalSkipped,
+        executionsHeldForAnalytics: totalHeld,
         flowsAffected: archivedByFlow.size,
         stepCounts: stepCountsObj,
         nullStepCount,
@@ -365,10 +423,14 @@ export async function runArchivalLoop(signal: AbortSignal): Promise<void> {
       }),
       contentType: 'application/json',
     })
-  } catch (err) {
+  } catch (error) {
     // The executions are already archived, so this log is the only remaining record of the run's counts.
-    logger.error({ event: 'archival.run.meta_write_failed', ...counts, err })
-    throw err
+    logger.error({
+      event: 'archival.run.meta_write_failed',
+      ...counts,
+      err: error,
+    })
+    throw error
   }
 
   logger.info({ event: 'archival.run.complete', ...counts })

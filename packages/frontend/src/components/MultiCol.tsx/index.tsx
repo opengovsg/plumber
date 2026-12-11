@@ -11,7 +11,7 @@ import { isFieldHidden } from '@/helpers/isFieldHidden'
 
 import { applyDynamicPlaceholder } from './utils'
 
-type MultiColProps = {
+interface MultiColProps {
   name: string
   subFields: IFieldMultiRowMultiColSubField[]
   visibleColumnKeys?: Set<string>
@@ -43,18 +43,16 @@ export default function MultiCol(props: MultiColProps) {
   // so labels are shown per input instead.
   const hasColumnHeaders = !isMobile && subFields.some((subF) => subF.label)
 
-  const DeleteButton = () => {
-    return (
-      <IconButton
-        variant="clear"
-        aria-label="Remove"
-        icon={<BiTrash />}
-        isDisabled={isEditorReadOnly}
-        onClick={() => remove?.(index)}
-        colorScheme="secondary"
-      />
-    )
-  }
+  const DeleteButton = () => (
+    <IconButton
+      variant="clear"
+      aria-label="Remove"
+      icon={<BiTrash />}
+      isDisabled={isEditorReadOnly}
+      onClick={() => remove?.(index)}
+      colorScheme="secondary"
+    />
+  )
 
   const renderSubFieldInput = (
     subF: IFieldMultiRowMultiColSubField,
@@ -66,6 +64,7 @@ export default function MultiCol(props: MultiColProps) {
     // once they are rendered as column headers. Mobile: every stacked row
     // needs its own labels.
     const shouldShowFieldLabel = isMobile || (index === 0 && !hasColumnHeaders)
+
     let schemaWithConditionalLabel = shouldShowFieldLabel
       ? subF
       : {
@@ -105,6 +104,7 @@ export default function MultiCol(props: MultiColProps) {
         // Index in the key: two sub-fields can share a key (e.g. value for
         // Text vs List) and must not collide when both are in the map.
         const subFieldKey = `${name}.${subF.key}.${subFIndex}`
+
         return isMobile ? (
           <React.Fragment key={subFieldKey}>
             {index !== 0 && subFIndex === 0 && <Divider />}

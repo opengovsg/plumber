@@ -11,7 +11,7 @@ import { sanitizeEmailHtml } from './sanitize-email-html'
 
 let sesClient: SESv2Client | null = null
 
-export function getSesClient(): SESv2Client {
+export const getSesClient = (): SESv2Client => {
   if (!sesClient) {
     sesClient = new SESv2Client({
       region: appConfig.ses.region,
@@ -24,6 +24,7 @@ export function getSesClient(): SESv2Client {
       }),
     })
   }
+
   return sesClient
 }
 
@@ -36,15 +37,10 @@ export function getSesClient(): SESv2Client {
  * lower-cased because LD string operators are case-sensitive. Defaults to false
  * (routes via Postman) when the flag is off or unset.
  */
-export function isSesEnabledForRecipient(
+export const isSesEnabledForRecipient = (
   recipientEmail: string,
-): Promise<boolean> {
-  return getLdFlagValue<boolean>(
-    'ses_enabled',
-    recipientEmail.toLowerCase(),
-    false,
-  )
-}
+): Promise<boolean> =>
+  getLdFlagValue<boolean>('ses_enabled', recipientEmail.toLowerCase(), false)
 
 /**
  * Whether attachment-over-SES is enabled for a recipient.
@@ -53,15 +49,14 @@ export function isSesEnabledForRecipient(
  * when both flags are on for all recipients. Defaults to false (routes via
  * Postman) when the flag is off or unset.
  */
-export function isSesAttachmentsEnabledForRecipient(
+export const isSesAttachmentsEnabledForRecipient = (
   recipientEmail: string,
-): Promise<boolean> {
-  return getLdFlagValue<boolean>(
+): Promise<boolean> =>
+  getLdFlagValue<boolean>(
     'ses_attachments_enabled',
     recipientEmail.toLowerCase(),
     false,
   )
-}
 
 /**
  * Build an RFC 5322 From address (`Display Name <email>`).
@@ -72,11 +67,16 @@ export function isSesAttachmentsEnabledForRecipient(
  * while Postman silently tolerates it. We quote only when needed so simple
  * names are unchanged, escaping any embedded `"`/`\`.
  */
-export function formatFromAddress(displayName: string, email: string): string {
+export const formatFromAddress = (
+  displayName: string,
+  email: string,
+): string => {
   const needsQuoting = /[,;:<>@()[\]\\"]/.test(displayName)
+
   const name = needsQuoting
-    ? `"${displayName.replace(/(["\\])/g, '\\$1')}"`
+    ? `"${displayName.replaceAll(/(["\\])/g, '\\$1')}"`
     : displayName
+
   return `${name} <${email}>`
 }
 
@@ -88,13 +88,13 @@ interface SesEmailParams {
   cc?: string[]
 }
 
-export async function sendEmailViaSes({
+export const sendEmailViaSes = async ({
   subject,
   body,
   recipient,
   replyTo,
   cc,
-}: SesEmailParams): Promise<void> {
+}: SesEmailParams): Promise<void> => {
   const client = getSesClient()
   const fromAddress = `Plumber <${appConfig.ses.fromAddress}>`
 
@@ -104,6 +104,7 @@ export async function sendEmailViaSes({
   const suppressed = await EmailSuppressionEntry.getSuppressedEmails([
     recipient,
   ])
+
   if (suppressed.length > 0) {
     logger.info('Blacklisted email', { email: recipient })
 
@@ -122,11 +123,11 @@ export async function sendEmailViaSes({
         },
         Content: {
           Simple: {
-            Subject: { Data: subject, Charset: 'UTF-8' },
+            Subject: { Data: subject, Charset: 'utf-8' },
             Body: {
               // SES sends the body verbatim; sanitise to match the server-side
               // filtering the Postman path gets for free.
-              Html: { Data: sanitizeEmailHtml(body), Charset: 'UTF-8' },
+              Html: { Data: sanitizeEmailHtml(body), Charset: 'utf-8' },
             },
             // Marks the message as sent via the SES direct path (absent =>
             // routed through Postman). Recipient-invisible; for triage only.
@@ -148,17 +149,17 @@ export async function sendEmailViaSes({
       from: fromAddress,
       recipient,
     })
-  } catch (e) {
+  } catch (error) {
     logger.error('Error sending email via SES, please try again later.', {
       event: 'ses-email-failed',
       recipient,
-      errorName: e instanceof Error ? e.name : undefined,
+      errorName: error instanceof Error ? error.name : undefined,
       // e.message is non-enumerable, so `error: e` alone drops the actual
       // reason — log it explicitly. Keep the full error for the stack too.
-      errorMessage: e instanceof Error ? e.message : String(e),
-      httpStatus: (e as { $metadata?: { httpStatusCode?: number } })?.$metadata
-        ?.httpStatusCode,
+      errorMessage: error instanceof Error ? error.message : String(error),
+      httpStatus: (error as { $metadata?: { httpStatusCode?: number } })
+        ?.$metadata?.httpStatusCode,
     })
-    throw e
+    throw error
   }
 }

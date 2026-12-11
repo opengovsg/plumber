@@ -1,15 +1,7 @@
-// function to escape HTML in string
-function escapeHtml(unsafe: string): string {
-  return unsafe
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;')
-}
+import { escapeHtml } from '@plumber/shared'
 
 // tag function for safe HTML templates
-function safeHtml(
+const safeHtml = (
   strings: TemplateStringsArray,
   ...values: (
     | string
@@ -17,7 +9,7 @@ function safeHtml(
     | undefined
     | { __html: string; __trusted: boolean }
   )[]
-): string {
+): string => {
   let result = ''
 
   // Interleave strings and escaped values
@@ -26,6 +18,7 @@ function safeHtml(
 
     if (i < values.length) {
       const value = values[i]
+
       if (value && typeof value === 'object' && value.__trusted) {
         result += value.__html
       } else if (value) {
@@ -37,8 +30,6 @@ function safeHtml(
   return result
 }
 
-function trustedHtml(html: string) {
-  return { __html: html, __trusted: true }
-}
+const trustedHtml = (html: string) => ({ __html: html, __trusted: true })
 
 export { escapeHtml, safeHtml, trustedHtml }

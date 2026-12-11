@@ -28,6 +28,7 @@ export const parametersSchema = z.object({
             message: `Column '${columnToAdd.columnName}' can only be created once. Remove duplicate '${columnToAdd.columnName}' columns from the 'Set up row to create' section.`,
             fatal: true,
           })
+
           return z.NEVER
         }
 

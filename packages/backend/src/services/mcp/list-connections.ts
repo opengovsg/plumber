@@ -10,11 +10,11 @@ export interface McpConnection {
   label: string
 }
 
-export function connectionLabel(c: {
+export const connectionLabel = (c: {
   formattedData?: IJSONObject
   description?: string
   key: string
-}): string {
+}): string => {
   const label =
     (c.formattedData?.screenName as string | undefined) ??
     c.description ??
@@ -24,10 +24,10 @@ export function connectionLabel(c: {
   return c.key === 'formsg' ? label.replace(/^\[MRF\]\s*/, '') : label
 }
 
-export async function listConnectionsService(
+export const listConnectionsService = async (
   user: User,
   appKey?: string,
-): Promise<McpConnection[]> {
+): Promise<McpConnection[]> => {
   // Mirrors the GetAppConnections GraphQL resolver (get-app.ts) which branches
   // on connectionType. Today only the pipe owner can invoke MCP tools, so we
   // return only connections the owner has access to.
@@ -48,10 +48,12 @@ export async function listConnectionsService(
           `App '${appKey}' has connectionType 'system-added' but no getSystemAddedConnections()`,
         )
       }
+
       // getSystemAddedConnections may insert new Connection rows for eligible
       // tenants as a side effect — this mirrors the GraphQL resolver's behaviour
       // and is intentional.
       const connections = await app.auth.getSystemAddedConnections(user)
+
       return connections.map((c) => ({
         id: c.id,
         appKey: c.key,
@@ -64,9 +66,11 @@ export async function listConnectionsService(
   // user-added connections (or no appKey — system-added across all apps is
   // not enumerable without iterating every app's auth handler)
   const query = user.$relatedQuery('connections').where('draft', false)
+
   if (appKey) {
     query.andWhere('key', appKey)
   }
+
   const connections = await query
 
   return connections.map((c) => ({

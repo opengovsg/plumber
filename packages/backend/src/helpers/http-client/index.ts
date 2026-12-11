@@ -1,14 +1,23 @@
-import axios, { InternalAxiosRequestConfig } from 'axios'
+import type { InternalAxiosRequestConfig } from 'axios'
+import axios from 'axios'
 
 export { AxiosInstance as IHttpClient } from 'axios'
-import { URL } from 'url'
 
-import { IHttpClientParams } from '@plumber/types'
+import { URL } from 'node:url'
+
+import type { IHttpClientParams } from '@plumber/types'
 
 import HttpError from '@/errors/http'
 import RetriableError from '@/errors/retriable-error'
 
 import { processUrlPathParams } from './process-url-path-params'
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    // Absolute URLs come from users (e.g. custom API), so `HttpError` must not keep their paths.
+    urlWasAbsolute?: boolean
+  }
+}
 
 const removeBaseUrlForAbsoluteUrls = (
   requestConfig: InternalAxiosRequestConfig,
@@ -17,6 +26,7 @@ const removeBaseUrlForAbsoluteUrls = (
     const url = new URL(requestConfig.url ?? '')
     requestConfig.baseURL = url.origin
     requestConfig.url = url.pathname + url.search
+    requestConfig.urlWasAbsolute = true
 
     return requestConfig
   } catch {

@@ -8,10 +8,12 @@ const mocks = vi.hoisted(() => ({
   authorizationUrl: vi.fn(),
   callback: vi.fn(),
   claims: vi.fn(),
-  state: vi.fn(() => 'generated-state'),
-  nonce: vi.fn(() => 'generated-nonce'),
-  codeVerifier: vi.fn(() => 'generated-verifier'),
-  codeChallenge: vi.fn(() => 'generated-challenge'),
+  state: vi.fn<(bytes?: number) => string>(() => 'generated-state'),
+  nonce: vi.fn<(bytes?: number) => string>(() => 'generated-nonce'),
+  codeVerifier: vi.fn<(bytes?: number) => string>(() => 'generated-verifier'),
+  codeChallenge: vi.fn<(verifier: string) => string>(
+    () => 'generated-challenge',
+  ),
 }))
 
 vi.mock('openid-client', () => {
@@ -40,10 +42,12 @@ vi.mock('openid-client', () => {
 const { privateKey: TEST_PRIVATE_KEY } = generateKeyPairSync('rsa', {
   modulusLength: 2048,
 })
+
 const TEST_PRIVATE_KEY_PEM = TEST_PRIVATE_KEY.export({
   type: 'pkcs8',
   format: 'pem',
 }) as string
+
 const TEST_PRIVATE_JWK = createPrivateKey({
   key: TEST_PRIVATE_KEY_PEM,
   format: 'pem',
@@ -71,6 +75,7 @@ describe('SsoClient', () => {
         callback: typeof mocks.callback
       } {
         mocks.clientConstructor(...args)
+
         return {
           authorizationUrl: mocks.authorizationUrl,
           callback: mocks.callback,
@@ -100,7 +105,7 @@ describe('SsoClient', () => {
   })
 
   it('builds the authorize URL from discovery with PKCE S256 and openid email', async () => {
-    const { ssoClient } = await import('../sso-client')
+    const { ssoClient } = await import('../sso-client.js')
     const result = await ssoClient.createAuthorizationRequest()
 
     expect(mocks.authorizationUrl).toHaveBeenCalledWith(
@@ -112,7 +117,7 @@ describe('SsoClient', () => {
         state: 'generated-state',
       }),
     )
-    expect(result.transaction).toEqual({
+    expect(result.transaction).toStrictEqual({
       state: 'generated-state',
       nonce: 'generated-nonce',
       codeVerifier: 'generated-verifier',
@@ -124,11 +129,12 @@ describe('SsoClient', () => {
       metadata: { issuer: 'https://one.gov.sg' },
       Client: function Client() {
         mocks.clientConstructor()
+
         return {}
       },
     })
 
-    const { ssoClient } = await import('../sso-client')
+    const { ssoClient } = await import('../sso-client.js')
 
     await expect(ssoClient.createAuthorizationRequest()).rejects.toThrow(
       'SSO discovery issuer mismatch',
@@ -137,7 +143,7 @@ describe('SsoClient', () => {
   })
 
   it('authenticates with private_key_jwt using the configured private JWK', async () => {
-    const { ssoClient } = await import('../sso-client')
+    const { ssoClient } = await import('../sso-client.js')
     await ssoClient.createAuthorizationRequest()
 
     expect(mocks.clientConstructor).toHaveBeenCalledWith(
@@ -154,7 +160,7 @@ describe('SsoClient', () => {
   })
 
   it('passes nonce, state, and code_verifier checks to client.callback', async () => {
-    const { ssoClient } = await import('../sso-client')
+    const { ssoClient } = await import('../sso-client.js')
     await ssoClient.createAuthorizationRequest()
 
     await ssoClient.callback({
@@ -182,7 +188,7 @@ describe('SsoClient', () => {
   })
 
   it('takes identity from the verified id_token and rejects query iss mismatches', async () => {
-    const { ssoClient } = await import('../sso-client')
+    const { ssoClient } = await import('../sso-client.js')
     await ssoClient.createAuthorizationRequest()
 
     const identity = await ssoClient.callback({
@@ -193,7 +199,7 @@ describe('SsoClient', () => {
       codeVerifier: 'generated-verifier',
     })
 
-    expect(identity).toEqual({
+    expect(identity).toStrictEqual({
       sub: 'officer@agency.gov.sg',
       email: 'officer@agency.gov.sg',
     })
@@ -220,7 +226,7 @@ describe('SsoClient', () => {
       email: 'officer@agency.gov.sg',
     })
 
-    const { ssoClient } = await import('../sso-client')
+    const { ssoClient } = await import('../sso-client.js')
     await ssoClient.createAuthorizationRequest()
 
     await expect(
@@ -245,7 +251,7 @@ describe('SsoClient', () => {
       email: 'officer@agency.gov.sg',
     })
 
-    const { ssoClient } = await import('../sso-client')
+    const { ssoClient } = await import('../sso-client.js')
     await ssoClient.createAuthorizationRequest()
 
     await expect(
@@ -270,7 +276,7 @@ describe('SsoClient', () => {
       email: '   ',
     })
 
-    const { ssoClient } = await import('../sso-client')
+    const { ssoClient } = await import('../sso-client.js')
     await ssoClient.createAuthorizationRequest()
 
     await expect(

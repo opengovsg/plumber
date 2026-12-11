@@ -1,11 +1,12 @@
-import { beforeEach, describe, expect, it, MockInstance, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import duplicateBranch from '@/graphql/mutations/duplicate-branch'
 import logger from '@/helpers/logger'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 // Real-DB integration tests for the DB-derived endStepId remap when a branch
 // (contiguous selection) is duplicated. Markers are read from the source rows,
@@ -21,15 +22,15 @@ describe('duplicateBranch endStepId remap', () => {
     updatedAt: new Date(testFlow.updatedAt).getTime().toString(),
   })
 
-  async function seedSteps(
-    specs: Array<{
+  const seedSteps = async (
+    specs: {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
       config?: Record<string, any>
-    }>,
-  ): Promise<Step[]> {
-    return testFlow.$relatedQuery('steps').insertAndFetch(
+    }[],
+  ): Promise<Step[]> =>
+    testFlow.$relatedQuery('steps').insertAndFetch(
       specs.map((spec, index) => ({
         key: spec.key ?? undefined,
         appKey: spec.appKey ?? undefined,
@@ -39,7 +40,6 @@ describe('duplicateBranch endStepId remap', () => {
         config: spec.config ?? {},
       })),
     ) as unknown as Promise<Step[]>
-  }
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()
@@ -62,7 +62,7 @@ describe('duplicateBranch endStepId remap', () => {
       updatedBy: owner.id,
     })
 
-    loggerInfoSpy = vi.spyOn(logger, 'info').mockImplementation(() => logger)
+    loggerInfoSpy = vi.spyOn(logger, 'info')
     vi.spyOn(Flow.prototype, 'patchLastUpdated').mockResolvedValue({
       updatedAt: testFlow.updatedAt,
     } as any)
@@ -76,6 +76,7 @@ describe('duplicateBranch endStepId remap', () => {
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     await ifThen.$query().patch({ config: { endStepId: member.id } })
 
     const result = await duplicateBranch(
@@ -116,6 +117,7 @@ describe('duplicateBranch endStepId remap', () => {
       { key: 'ifThen', appKey: 'toolbox', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     await ifThen.$query().patch({ config: { endStepId: ifThen.id } })
 
     const result = await duplicateBranch(
@@ -143,6 +145,7 @@ describe('duplicateBranch endStepId remap', () => {
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     await ifThen.$query().patch({ config: { endStepId: tail.id } })
 
     const result = await duplicateBranch(

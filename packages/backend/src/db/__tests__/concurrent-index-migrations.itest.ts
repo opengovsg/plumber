@@ -1,20 +1,22 @@
 import knex, { Knex } from 'knex'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import config from '../../../knexfile'
+// knexfile.ts sits outside rootDir. The knex settings now live in knex-config.
+import { config } from '../../config/knex-config.js'
 import * as executionStepsAppKeyKey from '../migrations/20250804015323_add_composite_index_on_execution_steps'
 import * as executionsCreatedAtId from '../migrations/20261122120000_add-executions-created-at-id-index'
 import * as flowsTestExecutionId from '../migrations/20261122120100_add-flows-test-execution-id-index'
+import * as executionStepsCreatedAt from '../migrations/20261125120000_add-execution-steps-created-at-index'
 
 type Migration = {
   up: (client: Knex) => Promise<void>
   down: (client: Knex) => Promise<void>
 }
 
-async function getIndex(
+const getIndex = async (
   client: Knex,
   indexName: string,
-): Promise<{ indisvalid: boolean; oid: number; def: string } | undefined> {
+): Promise<{ indisvalid: boolean; oid: number; def: string } | undefined> => {
   const { rows } = await client.raw(
     `SELECT i.indisvalid, i.indexrelid::int AS oid, pg_get_indexdef(i.indexrelid) AS def
      FROM pg_index i
@@ -26,10 +28,10 @@ async function getIndex(
 }
 
 // Leaves an invalid index behind, the same way a canceled build does.
-async function failConcurrentIndexBuild(
+const failConcurrentIndexBuild = async (
   table: string,
   createIndexSql: string,
-): Promise<void> {
+): Promise<void> => {
   const blocker = knex(config as Knex.Config)
   const builder = knex({
     ...(config as Knex.Config),
@@ -65,6 +67,12 @@ describe.each([
     indexName: 'flows_test_execution_id_index',
     table: 'flows',
     columns: '(test_execution_id)',
+  },
+  {
+    migration: executionStepsCreatedAt as Migration,
+    indexName: 'execution_steps_created_at_index',
+    table: 'execution_steps',
+    columns: '(created_at)',
   },
 ])('$indexName migration', (testCase) => {
   const { migration, indexName, table, columns } = testCase
@@ -108,6 +116,6 @@ describe.each([
 
     await migration.up(client)
 
-    expect(await getIndex(client, indexName)).toEqual(existing)
+    expect(await getIndex(client, indexName)).toStrictEqual(existing)
   })
 })

@@ -1,5 +1,6 @@
 import type { InternalAxiosRequestConfig } from 'axios'
-import { type ParamMap as UrlPathParams, subst } from 'urlcat'
+import { subst } from 'urlcat'
+import type { ParamMap as UrlPathParams } from 'urlcat'
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -46,13 +47,15 @@ declare module 'axios' {
  * ```
  * will yield a GET request to `/1/durian%20pics/details`.
  */
-export function processUrlPathParams<T>(
+export const processUrlPathParams = <T>(
   config: InternalAxiosRequestConfig<T>,
-): InternalAxiosRequestConfig<T> {
+): InternalAxiosRequestConfig<T> => {
   const { url, urlPathParams } = config
+
   if (!urlPathParams) {
     return config
   }
+
   if (!url) {
     throw new Error(
       'urlPathParams was provided without a url to substitute into',

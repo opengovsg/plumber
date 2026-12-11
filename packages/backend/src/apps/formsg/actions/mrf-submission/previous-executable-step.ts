@@ -12,15 +12,14 @@ export type MrfFlowStep = Partial<Pick<IStep, 'config'>> &
  * sit inside an if-then V2 block that a FALSE condition. It is important to
  * pair this with `getParentConditionalSteps`.
  */
-export function findPreviousExecutableStep<FlowStep extends MrfFlowStep>(
+export const findPreviousExecutableStep = <FlowStep extends MrfFlowStep>(
   flowSteps: FlowStep[],
   mrfStepPosition: number,
-): FlowStep | undefined {
-  return flowSteps
+): FlowStep | undefined =>
+  flowSteps
     .filter((step) => step.position < mrfStepPosition && !step.config?.approval)
     .reduce<FlowStep | undefined>(
       (nearest, step) =>
         !nearest || step.position > nearest.position ? step : nearest,
       undefined,
     )
-}

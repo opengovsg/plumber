@@ -24,18 +24,21 @@ export const getLockKey = async (
   $: IGlobalVariable,
 ): Promise<string | null> => {
   const fileId = $.step?.parameters?.fileId as string | undefined
+
   if (!fileId) {
     return null
   }
 
   // Skip locking so the action's run path records and logs the real auth error.
   const authData = parseAuthData($)
+
   if (authData.status !== 'ok') {
     return null
   }
 
   try {
     const tenant = getM365TenantInfo(authData.data.tenantKey)
+
     return `${tenant.id}:${fileId}`
   } catch {
     // Same as bad auth: the run path surfaces the missing tenant config.

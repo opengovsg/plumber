@@ -1,31 +1,34 @@
-import { Knex } from 'knex'
+import type { Knex } from 'knex'
 import { monotonicFactory, ulid } from 'ulid'
 
 import { tilesClient } from '@/config/tiles-database'
 import logger from '@/helpers/logger'
 
-import {
+import type {
   CreateRowInput,
   CreateRowsInput,
   DeleteRowsInput,
+  FirstMatchingRow,
   PatchRowInput,
   TableRowFilter,
-  TableRowFilterOperator,
   TableRowItem,
   TableRowOutput,
   TableRowOutputWithTimestamps,
   UpdateRowInput,
 } from '../types'
+import { TableRowFilterOperator } from '../types'
 import { isValidNumericString, VALID_NUMBER_REGEX_STRING } from './helpers'
 
-function formatTableRow(
+const formatTableRow = (
   row: Record<string, string>,
   tableId: string,
-): TableRowItem | null {
+): TableRowItem | null => {
   if (!row) {
     return null
   }
+
   const { rowId, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = row
+
   return { rowId, data: rest, tableId }
 }
 
@@ -46,13 +49,15 @@ export const createTableRow = async ({
       .returning('*')
 
     const row = formatTableRow(res[0], tableId)
+
     if (!row) {
       throw new Error('Failed to create row')
     }
+
     return row
-  } catch (e: unknown) {
-    logger.error(e)
-    throw e
+  } catch (error: unknown) {
+    logger.error(error)
+    throw error
   }
 }
 
@@ -62,17 +67,20 @@ export const createTableRows = async ({
 }: CreateRowsInput): Promise<string[]> => {
   try {
     const ulid = monotonicFactory()
+
     const rows = dataArray.map((data) => ({
       rowId: ulid(),
       ...data,
       // no need to manually bump the createdAt timestamp as the rowId is already sorted
       createdAt: new Date(),
     }))
+
     const res = await tilesClient(tableId).insert(rows).returning(['rowId'])
+
     return res.map((row) => row.rowId)
-  } catch (e: unknown) {
-    logger.error(e)
-    throw e
+  } catch (error: unknown) {
+    logger.error(error)
+    throw error
   }
 }
 
@@ -92,13 +100,15 @@ export const updateTableRow = async ({
       .update(data)
       .update('updatedAt', new Date())
       .returning('rowId')
+
     if (res.length === 0) {
       throw new Error('Row not found')
     }
+
     return
-  } catch (e: unknown) {
-    logger.error(e)
-    throw e
+  } catch (error: unknown) {
+    logger.error(error)
+    throw error
   }
 }
 
@@ -126,8 +136,9 @@ export const patchTableRow = async ({
 
     Object.entries(patchAdd).forEach(([key, value]) => {
       if (isNaN(+value)) {
-        throw new Error(`Invalid value for add operation: ${value}`)
+        throw new TypeError(`Invalid value for add operation: ${value}`)
       }
+
       query
         .update(
           key,
@@ -141,8 +152,9 @@ export const patchTableRow = async ({
 
     Object.entries(patchSubtract).forEach(([key, value]) => {
       if (isNaN(+value)) {
-        throw new Error(`Invalid value for subtract operation: ${value}`)
+        throw new TypeError(`Invalid value for subtract operation: ${value}`)
       }
+
       query
         .update(
           key,
@@ -155,17 +167,21 @@ export const patchTableRow = async ({
     })
 
     const res = await query.update('updatedAt', new Date()).returning('*')
+
     if (res.length === 0) {
       throw new Error('No rows to patch')
     }
+
     const row = formatTableRow(res[0], tableId)
+
     if (!row) {
       throw new Error('Failed to patch row')
     }
+
     return row
-  } catch (e: unknown) {
-    logger.error(e)
-    throw e
+  } catch (error: unknown) {
+    logger.error(error)
+    throw error
   }
 }
 
@@ -175,10 +191,11 @@ export const deleteTableRows = async ({
 }: DeleteRowsInput): Promise<void> => {
   try {
     await tilesClient.into(tableId).whereIn('rowId', rowIds).delete()
+
     return
-  } catch (e: unknown) {
-    logger.error(e)
-    throw e
+  } catch (error: unknown) {
+    logger.error(error)
+    throw error
   }
 }
 
@@ -189,46 +206,54 @@ export const getTableRowCount = async ({
 }): Promise<number> => {
   try {
     const res = await tilesClient(tableId).count({ count: '*' })
+
     return Number(res[0].count)
-  } catch (e: unknown) {
-    logger.error(e)
-    throw e
+  } catch (error: unknown) {
+    logger.error(error)
+    throw error
   }
 }
 
 // IMPORTANT: Knex rejects undefined bindings, so these operators already failed without a value.
-function requireFilterValue(filter: TableRowFilter): string {
+const requireFilterValue = (filter: TableRowFilter): string => {
   if (filter.value === undefined) {
     throw new Error(`Filter value is required for operator: ${filter.operator}`)
   }
+
   return filter.value
 }
 
-function addFiltersToQuery(
+const addFiltersToQuery = (
   query: Knex.QueryBuilder,
   filters: TableRowFilter[],
-) {
+) => {
   const NumericOperators = {
     [TableRowFilterOperator.GreaterThan]: '>',
     [TableRowFilterOperator.GreaterThanOrEquals]: '>=',
     [TableRowFilterOperator.LessThan]: '<',
     [TableRowFilterOperator.LessThanOrEquals]: '<=',
   }
+
   for (const filter of filters) {
-    const value = filter.value
+    const { value } = filter
 
     switch (filter.operator) {
-      case TableRowFilterOperator.Equals:
+      case TableRowFilterOperator.Equals: {
         query.where(filter.columnId, '=', requireFilterValue(filter))
         break
-      case TableRowFilterOperator.Contains:
+      }
+
+      case TableRowFilterOperator.Contains: {
         query.where(filter.columnId, 'ilike', `%${value}%`)
         break
+      }
+
       case TableRowFilterOperator.GreaterThan:
       case TableRowFilterOperator.GreaterThanOrEquals:
       case TableRowFilterOperator.LessThan:
       case TableRowFilterOperator.LessThanOrEquals: {
         const comparisonValue = requireFilterValue(filter)
+
         // if the value to compare against is a numeric string number,
         // we cast the stored values to a number and compare numerically
         if (isValidNumericString(comparisonValue)) {
@@ -248,19 +273,69 @@ function addFiltersToQuery(
             comparisonValue,
           )
         }
+
         break
       }
-      case TableRowFilterOperator.IsEmpty:
+
+      case TableRowFilterOperator.IsEmpty: {
         query.where((builder) => {
           builder.whereNull(filter.columnId).orWhere(filter.columnId, '')
         })
         break
-      case TableRowFilterOperator.BeginsWith:
+      }
+
+      case TableRowFilterOperator.BeginsWith: {
         query.where(filter.columnId, 'ilike', `${value}%`)
         break
-      default:
+      }
+
+      default: {
         throw new Error(`Unsupported filter operator: ${filter.operator}`)
+      }
     }
+  }
+}
+
+export const findFirstMatchingRow = async ({
+  tableId,
+  filters,
+  order = 'asc',
+  scanLimit,
+}: {
+  tableId: string
+  filters?: TableRowFilter[]
+  order?: 'asc' | 'desc'
+  scanLimit?: number
+}): Promise<FirstMatchingRow | null> => {
+  const matches = tilesClient(tableId).select('rowId')
+
+  if (filters) {
+    addFiltersToQuery(matches, filters)
+  }
+
+  if (scanLimit) {
+    matches.orderBy('rowId', order).limit(scanLimit)
+  }
+
+  try {
+    // One statement keeps the count consistent with the returned row.
+    const row = await tilesClient
+      .from(matches.as('matches'))
+      .select(
+        'rowId',
+        tilesClient.raw('count(*) over () as ??', ['matchCount']),
+      )
+      .orderBy('rowId', order)
+      .first()
+
+    if (!row) {
+      return null
+    }
+
+    return { rowId: row.rowId, matchCount: Number(row.matchCount) }
+  } catch (error: unknown) {
+    logger.error(error)
+    throw error
   }
 }
 
@@ -270,6 +345,7 @@ export const getTableRows = async ({
   filters,
   order = 'asc',
   scanLimit,
+  maxRows,
   stringifiedCursor,
 }: {
   tableId: string
@@ -280,37 +356,54 @@ export const getTableRows = async ({
    * Optional limit on the total number of rows scanned.
    */
   scanLimit?: number
+  /**
+   * Bounds memory when the caller uses only the first few rows.
+   */
+  maxRows?: number
   stringifiedCursor?: string
 }): Promise<{
   rows: TableRowOutput[]
   stringifiedCursor: string | null
 }> => {
+  if (stringifiedCursor && maxRows !== undefined) {
+    throw new Error('stringifiedCursor and maxRows cannot both be provided')
+  }
+
   const query = tilesClient(tableId).select(['rowId', ...(columnIds ?? [])])
+
   if (filters) {
     addFiltersToQuery(query, filters)
   }
-  if (scanLimit) {
-    query.limit(scanLimit)
+
+  const limit = Math.min(scanLimit || Infinity, maxRows ?? Infinity)
+
+  if (isFinite(limit)) {
+    query.limit(limit)
   }
+
   const offset = stringifiedCursor ? +stringifiedCursor : 0
+
   if (offset) {
     query.offset(offset)
   }
+
   try {
     const tableRows = []
     const stream = query.orderBy('rowId', order).stream()
+
     for await (const row of stream) {
       const { rowId, ...rest } = row
       tableRows.push({ rowId, data: rest })
     }
+
     return {
       rows: tableRows,
       stringifiedCursor:
         tableRows.length === scanLimit ? (offset + scanLimit).toString() : null,
     }
-  } catch (e: unknown) {
-    logger.error(e)
-    throw e
+  } catch (error: unknown) {
+    logger.error(error)
+    throw error
   }
 }
 
@@ -330,19 +423,24 @@ export const getRawRowById = async ({
 }): Promise<TableRowOutput | TableRowOutputWithTimestamps | null> => {
   try {
     const columnsToSelect = columnIds ? ['rowId', ...columnIds] : ['*']
+
     if (includeTimestamps && columnIds) {
       columnsToSelect.push('createdAt', 'updatedAt')
     }
+
     const res = await tilesClient(tableId)
       .where({
         rowId: rowIdToUse,
       })
       .select(columnsToSelect)
       .first()
+
     if (!res) {
       return null
     }
+
     const formattedRow = formatTableRow(res, tableId)
+
     if (includeTimestamps && formattedRow) {
       return {
         ...formattedRow,
@@ -350,9 +448,10 @@ export const getRawRowById = async ({
         updatedAt: res.updatedAt,
       }
     }
+
     return formattedRow
-  } catch (e: unknown) {
-    logger.error(e)
-    throw e
+  } catch (error: unknown) {
+    logger.error(error)
+    throw error
   }
 }

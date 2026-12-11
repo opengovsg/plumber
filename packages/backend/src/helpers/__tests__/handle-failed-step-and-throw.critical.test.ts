@@ -3,15 +3,16 @@
  * - "`config` never retries, unless its cause is an `HttpError` that `handleHttpError` retries."
  */
 import type { IActionJobData, StepErrorKind } from '@plumber/types'
-import { type JobPro, UnrecoverableError } from '@taskforcesh/bullmq-pro'
-import { type Span } from 'dd-trace'
+import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
+import type { Span } from 'dd-trace'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import HttpError from '@/errors/http'
+import type HttpError from '@/errors/http'
 import RetriableError from '@/errors/retriable-error'
 import StepError, { getStepErrorKind } from '@/errors/step'
+import { makeHttpError } from '@/test/make-http-error'
 
-import { makeHttpError } from '../../../test/utils/make-http-error'
 import { handleFailedStepAndThrow } from '../actions'
 import { MAXIMUM_JOB_ATTEMPTS } from '../default-job-configuration'
 
@@ -19,11 +20,10 @@ const addSpanTags = vi.fn()
 
 const TWELVE_HOURS_IN_SECONDS = 12 * 60 * 60
 
-function makeConfigStepError(cause: HttpError): StepError {
-  return new StepError({ name: 'n', solution: 's', kind: 'config', cause })
-}
+const makeConfigStepError = (cause: HttpError): StepError =>
+  new StepError({ name: 'n', solution: 's', kind: 'config', cause })
 
-function runWith(executionError: unknown, attemptsMade = 0): unknown {
+const runWith = (executionError: unknown, attemptsMade = 0): unknown => {
   try {
     handleFailedStepAndThrow({
       errorDetails: {},
@@ -38,6 +38,7 @@ function runWith(executionError: unknown, attemptsMade = 0): unknown {
   } catch (error) {
     return error
   }
+
   return expect.unreachable()
 }
 
@@ -94,6 +95,7 @@ describe('handleFailedStepAndThrow retry rules', () => {
         const expected = httpError.getRetryInfo().retriable
           ? RetriableError
           : UnrecoverableError
+
         const errors = [
           httpError,
           ...(['config', 'third-party', 'internal'] as const).map(

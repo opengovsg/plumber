@@ -24,12 +24,12 @@ describe('template step topology', () => {
       adminOverride: { tileScanLimit: 100 },
     }
     const exported = remapTemplateStepConfig(config, oldToPlaceholder)
-    expect(exported).toEqual({
+    expect(exported).toStrictEqual({
       ...config,
       endStepId: '<<step_id_5>>',
       approval: { branch: 'reject', stepId: '<<step_id_1>>' },
     })
-    expect(remapTemplateStepConfig(exported, placeholderToNew)).toEqual({
+    expect(remapTemplateStepConfig(exported, placeholderToNew)).toStrictEqual({
       ...config,
       endStepId: 'new-end',
       approval: { branch: 'reject', stepId: 'new-mrf' },
@@ -43,13 +43,13 @@ describe('template step topology', () => {
       { endStepId: 'block' },
       oldToPlaceholder,
     )
-    expect(remapTemplateStepConfig(exported, placeholderToNew)).toEqual({
+    expect(remapTemplateStepConfig(exported, placeholderToNew)).toStrictEqual({
       endStepId: 'new-block',
     })
   })
 
   it('does not add a block marker to legacy config', () => {
-    expect(remapTemplateStepConfig({ stepName: 'Legacy' }, {})).toEqual({
+    expect(remapTemplateStepConfig({ stepName: 'Legacy' }, {})).toStrictEqual({
       stepName: 'Legacy',
     })
   })

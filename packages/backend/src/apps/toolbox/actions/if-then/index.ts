@@ -14,7 +14,7 @@ const ACTION_KEY = 'ifThen'
 const action: IRawAction = {
   name: 'If',
   key: ACTION_KEY,
-  description: 'Run different actions based on certain conditions',
+  description: 'Run different steps, like for approved or rejected',
   groupsLaterSteps: true,
   arguments: [
     {
@@ -56,6 +56,7 @@ const action: IRawAction = {
     // Strict v2 shape: Step.$afterFind has already migrated legacy params.
     const groups = ($.step.parameters.conditions ??
       []) as unknown as IMultiRowGroup<IConditionRow>[]
+
     const isConditionMet = evaluateConditionGroups(groups)
     $.setActionItem({
       raw: { isConditionMet },
@@ -66,6 +67,7 @@ const action: IRawAction = {
     }
 
     const nextStepId = await getStepIdToSkipTo($)
+
     return nextStepId
       ? {
           nextStep: {

@@ -1,4 +1,4 @@
-import { type Request, type Response } from 'express'
+import type { Request, Response } from 'express'
 import { sign as signJwt, verify as verifyJwt } from 'jsonwebtoken'
 
 import appConfig from '@/config/app'
@@ -6,8 +6,8 @@ import appConfig from '@/config/app'
 import {
   SSO_LOGIN_COOKIE_NAME,
   SSO_LOGIN_COOKIE_TTL_SECONDS,
-  type SsoLoginTransaction,
 } from './sso-client'
+import type { SsoLoginTransaction } from './sso-client'
 
 const ssoLoginCookieOptions = {
   httpOnly: true,
@@ -15,10 +15,10 @@ const ssoLoginCookieOptions = {
   secure: !appConfig.isDev,
 }
 
-export function setSsoLoginCookie(
+export const setSsoLoginCookie = (
   res: Response,
   transaction: SsoLoginTransaction,
-): void {
+): void => {
   const token = signJwt(transaction, appConfig.sessionSecretKey, {
     expiresIn: SSO_LOGIN_COOKIE_TTL_SECONDS,
   })
@@ -29,10 +29,10 @@ export function setSsoLoginCookie(
   })
 }
 
-export function consumeSsoLoginCookie(
+export const consumeSsoLoginCookie = (
   req: Request,
   res: Response,
-): SsoLoginTransaction | null {
+): SsoLoginTransaction | null => {
   const token = req.cookies?.[SSO_LOGIN_COOKIE_NAME] as string | undefined
   // Browsers ignore a delete unless SameSite and Secure match the original cookie.
   res.clearCookie(SSO_LOGIN_COOKIE_NAME, ssoLoginCookieOptions)

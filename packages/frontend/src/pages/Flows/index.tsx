@@ -2,7 +2,8 @@ import { useQuery } from '@apollo/client'
 import { Box, Center, Flex, useDisclosure } from '@chakra-ui/react'
 import { Pagination } from '@opengovsg/design-system-react'
 import type { IFlow } from '@plumber/types'
-import { ReactElement, useCallback, useEffect, useState } from 'react'
+import type { ReactElement } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import AnnouncementModal from '@/components/AnnouncementModal'
@@ -10,9 +11,9 @@ import { useAnnouncementModal } from '@/components/AnnouncementModal/useAnnounce
 import Container from '@/components/Container'
 import DebouncedSearchInput from '@/components/DebouncedSearchInput'
 import FlowRow from '@/components/FlowRow'
-import NoResultFound from '@/components/NoResultFound'
 import PageTitle from '@/components/PageTitle'
 import PrimarySpinner from '@/components/PrimarySpinner'
+import SearchEmptyState from '@/components/SearchEmptyState'
 import { useSurvey } from '@/components/Survey/SurveyProvider'
 import * as URLS from '@/config/urls'
 import { GET_FLOWS } from '@/graphql/queries/get-flows'
@@ -22,10 +23,8 @@ import ApproveTransfersInfobox from './components/ApproveTransfersInfobox'
 import CreateFlowModal from './components/CreateFlowModal'
 import CreatePipeButton from './components/CreatePipeButton'
 import EmptyFlows from './components/EmptyFlows'
-import {
-  CreateFlowContextProvider,
-  FLOW_CREATE_MODE,
-} from './contexts/CreateFlowContext'
+import type { FLOW_CREATE_MODE } from './contexts/CreateFlowContext'
+import { CreateFlowContextProvider } from './contexts/CreateFlowContext'
 
 const FLOWS_PER_PAGE = 10
 const FLOWS_TITLE = 'Pipes'
@@ -42,7 +41,7 @@ const getLimitAndOffset = (page: number) => ({
   offset: (page - 1) * FLOWS_PER_PAGE,
 })
 
-function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
+const FlowsList = ({ isLoading, isSearching, flows }: FlowsInternalProps) => {
   const hasFlows = flows.length > 0
   const hasNoUserFlows = !hasFlows && !isSearching
   const isEmptySearchResults = !hasFlows && isSearching
@@ -61,12 +60,13 @@ function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
 
   if (isEmptySearchResults) {
     return (
-      <NoResultFound
-        description="We couldn't find anything"
-        action="Try using different keywords or checking for typos."
+      <SearchEmptyState
+        title="No pipes found"
+        subtitle="Try different keywords or check for typos."
       />
     )
   }
+
   return (
     <Box>
       {flows.map((flow) => (
@@ -84,6 +84,7 @@ export default function Flows(): ReactElement {
 
   const { hasSeenLatestAnnouncement, dismiss: dismissAnnouncement } =
     useAnnouncementModal()
+
   const shouldShowAnnouncement = !hasSeenLatestAnnouncement
 
   const handleTryAiBuilder = useCallback(() => {

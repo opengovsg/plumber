@@ -1,7 +1,8 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 
 import Connection from '@/models/connection'
 
+import { resolveSchemaName } from '../common/construct-schema-name'
 import { checkSchemaExists } from './check-schema-exists'
 
 const isStillVerified = async ($: IGlobalVariable) => {
@@ -18,10 +19,16 @@ const isStillVerified = async ($: IGlobalVariable) => {
   }
 
   // Once a schema has been seen, we skip re-checking Databricks on every test
-  // to avoid opening a SQL session per call.
-  if (databricksConnection.verified) {
+  // to avoid opening a SQL session per call. The cached result only holds for
+  // the schema it was checked against.
+  if (
+    databricksConnection.verified &&
+    (await resolveSchemaName($)) ===
+      databricksConnection.formattedData?.screenName
+  ) {
     return true
   }
+
   return checkSchemaExists($)
 }
 

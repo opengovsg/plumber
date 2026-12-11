@@ -81,7 +81,7 @@ const POINTS: { icon: IconType; color: string; text: string }[] = [
   },
 ]
 
-function PreviewCard({ card }: { card: PreviewCardData }): JSX.Element {
+const PreviewCard = ({ card }: { card: PreviewCardData }): JSX.Element => {
   const isFeatured = !card.rotate
   return (
     <Flex

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import appConfig from '@/config/app'
 import { BLOCK_NEW_LOGINS_FLAG } from '@/config/flags'
-import User from '@/models/user'
+import type User from '@/models/user'
 
 import {
   getAdminTokenUser,
@@ -22,7 +22,9 @@ const mockPatchWhere = vi.fn()
 const mocks = vi.hoisted(() => ({
   whereUser: vi.fn(() => ({
     first: vi.fn(() => ({
-      throwIfNotFound: vi.fn(() => ({ id: 'test-user-id' })),
+      throwIfNotFound: vi.fn<() => { id: string }>(() => ({
+        id: 'test-user-id',
+      })),
     })),
   })),
   findOne: vi.fn(),
@@ -34,7 +36,7 @@ const mocks = vi.hoisted(() => ({
   redisExists: vi.fn(),
   redisSet: vi.fn(),
   createRedisClient: vi.fn(),
-  loggerError: vi.fn(),
+  loggerError: vi.fn<(typeof import('../logger'))['default']['error']>(),
 }))
 
 vi.mock('@/models/user', () => ({
@@ -51,9 +53,10 @@ vi.mock('@/models/user', () => ({
 
 vi.mock('axios', () => ({
   default: {
-    post: vi.fn(),
+    post: vi.fn<(typeof import('axios'))['post']>(),
   },
 }))
+
 vi.mock('@/config/app', () => ({
   default: {
     isProd: false,
@@ -62,6 +65,7 @@ vi.mock('@/config/app', () => ({
     sessionSecretKey: 'test-session-secret',
   },
 }))
+
 vi.mock('@/config/redis', () => ({
   createRedisClient: mocks.createRedisClient.mockReturnValue({
     exists: mocks.redisExists,
@@ -71,14 +75,17 @@ vi.mock('@/config/redis', () => ({
     AUTH_TOKEN_DENYLIST: 'auth-token-denylist',
   },
 }))
+
 vi.mock('../logger', () => ({
   default: {
-    info: vi.fn(),
+    info: vi.fn<(typeof import('../logger'))['default']['info']>(),
     error: mocks.loggerError,
   },
 }))
+
 vi.mock('../launch-darkly', () => ({
-  getLdFlagValue: vi.fn(),
+  getLdFlagValue:
+    vi.fn<(typeof import('../launch-darkly'))['getLdFlagValue']>(),
 }))
 
 describe('Auth helpers', () => {
@@ -87,7 +94,7 @@ describe('Auth helpers', () => {
     vi.restoreAllMocks()
   })
 
-  describe('parseAdminToken', () => {
+  describe(parseAdminToken, () => {
     beforeEach(() => {
       vi.useFakeTimers()
       vi.setSystemTime(new Date('01 June 2024 00:00:00 GMT+8'))
@@ -95,6 +102,27 @@ describe('Auth helpers', () => {
 
     afterEach(() => {
       vi.useRealTimers()
+    })
+
+    it('returns null for a JWT-shaped token whose payload is not JSON', () => {
+      const header = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString(
+        'base64url',
+      )
+
+      const payload = Buffer.from('not-json').toString('base64url')
+      const token = `${header}.${payload}.signature`
+
+      expect(() => parseAdminToken(token)).not.toThrow()
+      expect(parseAdminToken(token)).toBeNull()
+    })
+
+    it('returns null for a token signed with a different key', () => {
+      const token = jwt.sign(
+        { userEmail: 'coffee@plumber.local' },
+        appConfig.sessionSecretKey,
+      )
+
+      expect(parseAdminToken(token)).toBeNull()
     })
 
     it('can parse valid admin tokens', () => {
@@ -105,8 +133,9 @@ describe('Auth helpers', () => {
           expiresIn: 60,
         },
       )
+
       const result = parseAdminToken(token)
-      expect(result!.userEmail).toEqual('coffee@plumber.local')
+      expect(result!.userEmail).toStrictEqual('coffee@plumber.local')
     })
 
     it('does not accept tokens past a certain age', () => {
@@ -120,7 +149,7 @@ describe('Auth helpers', () => {
     })
   })
 
-  describe('getAdminTokenUser', () => {
+  describe(getAdminTokenUser, () => {
     it('queries for the user with the email in the token', async () => {
       const result = await getAdminTokenUser({
         userEmail: 'coffee@plumber.local',
@@ -130,11 +159,11 @@ describe('Auth helpers', () => {
         'email',
         'coffee@plumber.local',
       )
-      expect(result!.id).toEqual('test-user-id')
+      expect(result!.id).toStrictEqual('test-user-id')
     })
   })
 
-  describe('getOrCreateUser', () => {
+  describe(getOrCreateUser, () => {
     beforeEach(() => {
       vi.mocked(getLdFlagValue).mockResolvedValue('')
     })
@@ -156,7 +185,7 @@ describe('Auth helpers', () => {
 
       expect(mocks.insertAndFetch).not.toHaveBeenCalled() // Ensure no new user was created
 
-      expect(result).toEqual(existingUser)
+      expect(result).toStrictEqual(existingUser)
     })
 
     it('should create a new user if none exists', async () => {
@@ -176,7 +205,7 @@ describe('Auth helpers', () => {
         email: email.toLowerCase(),
       })
 
-      expect(user).toEqual(newUser)
+      expect(user).toStrictEqual(newUser)
     })
 
     it('should trim and lowercase the email before querying', async () => {
@@ -191,7 +220,7 @@ describe('Auth helpers', () => {
       expect(mocks.findOne).toHaveBeenCalledOnce()
       expect(mocks.findOne).toHaveBeenCalledWith({ email: formattedEmail })
 
-      expect(result).toEqual(user)
+      expect(result).toStrictEqual(user)
     })
 
     it('should handle errors from User.query().findOne', async () => {
@@ -230,7 +259,7 @@ describe('Auth helpers', () => {
         'Logins are paused while we migrate your agency.',
       )
 
-      await expect(getOrCreateUser('chef@kitchen.com')).rejects.toThrowError(
+      await expect(getOrCreateUser('chef@kitchen.com')).rejects.toThrow(
         'Logins are paused while we migrate your agency.',
       )
 
@@ -262,7 +291,7 @@ describe('Auth helpers', () => {
     })
   })
 
-  describe('updateLastLogin', () => {
+  describe(updateLastLogin, () => {
     afterEach(() => {
       vi.clearAllMocks() // Clear mocks after each test
     })
@@ -284,14 +313,14 @@ describe('Auth helpers', () => {
     })
 
     it('throws error with non-existent user id', async () => {
-      mocks.patch().where.mockReturnValueOnce(Promise.resolve(0))
+      mocks.patch().where.mockResolvedValueOnce(0)
       await expect(updateLastLogin('non-existent-id')).rejects.toThrow(
         'No user found',
       )
     })
   })
 
-  describe('sendOnboardingEmail', () => {
+  describe(sendOnboardingEmail, () => {
     beforeEach(() => {
       vi.clearAllMocks()
     })
@@ -300,6 +329,7 @@ describe('Auth helpers', () => {
       vi.clearAllMocks()
       vi.restoreAllMocks()
     })
+
     it('does not send email if user has logged in before', async () => {
       const mockUser = {
         id: 'test-id',
@@ -381,7 +411,9 @@ describe('Auth helpers', () => {
     })
   })
 
-  describe('getLoggedInUser', () => {
+  describe(getLoggedInUser, () => {
+    const USER_ID = '9b2f4c1e-3a5d-4e7f-8b6a-1c2d3e4f5a6b'
+
     const signToken = (payload: object, options?: jwt.SignOptions) =>
       jwt.sign(payload, appConfig.sessionSecretKey, options)
 
@@ -400,19 +432,37 @@ describe('Auth helpers', () => {
     })
 
     it('returns the user for a valid, non-revoked token', async () => {
-      const token = signToken({ userId: 'user-1' })
+      const token = signToken({ userId: USER_ID })
       const req = { cookies: { 'plumber.sid': token } } as any
       mocks.redisExists.mockResolvedValueOnce(0)
-      mocks.findById.mockResolvedValueOnce({ id: 'user-1' })
+      mocks.findById.mockResolvedValueOnce({ id: USER_ID })
 
       const result = await getLoggedInUser(req)
 
-      expect(mocks.findById).toHaveBeenCalledWith('user-1')
-      expect(result).toEqual({ id: 'user-1' })
+      expect(mocks.findById).toHaveBeenCalledWith(USER_ID)
+      expect(result).toStrictEqual({ id: USER_ID })
     })
 
+    it.each([
+      [
+        'an SSO transaction',
+        { state: 'state', nonce: 'nonce', codeVerifier: 'verifier' },
+      ],
+      ['a tile view token', { tileId: 'tile-1', viewOnlyKey: 'key' }],
+      ['a non-UUID user id', { userId: 'not-a-uuid' }],
+    ])(
+      'returns null for %s signed with the session key',
+      async (_name, payload) => {
+        const req = { cookies: { 'plumber.sid': signToken(payload) } } as any
+        mocks.redisExists.mockResolvedValueOnce(0)
+
+        await expect(getLoggedInUser(req)).resolves.toBeNull()
+        expect(mocks.findById).not.toHaveBeenCalled()
+      },
+    )
+
     it('returns null when the user no longer exists', async () => {
-      const token = signToken({ userId: 'user-1' })
+      const token = signToken({ userId: USER_ID })
       const req = { cookies: { 'plumber.sid': token } } as any
       mocks.redisExists.mockResolvedValueOnce(0)
       mocks.findById.mockResolvedValueOnce(undefined)
@@ -421,7 +471,7 @@ describe('Auth helpers', () => {
     })
 
     it('propagates a failed user lookup', async () => {
-      const token = signToken({ userId: 'user-1' })
+      const token = signToken({ userId: USER_ID })
       const req = { cookies: { 'plumber.sid': token } } as any
       const error = new Error('Database unavailable')
       mocks.redisExists.mockResolvedValueOnce(0)
@@ -431,7 +481,7 @@ describe('Auth helpers', () => {
     })
 
     it('returns null for a token revoked by a prior logout', async () => {
-      const token = signToken({ userId: 'user-1' })
+      const token = signToken({ userId: USER_ID })
       const req = { cookies: { 'plumber.sid': token } } as any
       mocks.redisExists.mockResolvedValueOnce(1)
 
@@ -447,14 +497,14 @@ describe('Auth helpers', () => {
     })
 
     it('fails open and logs when the denylist lookup errors', async () => {
-      const token = signToken({ userId: 'user-1' })
+      const token = signToken({ userId: USER_ID })
       const req = { cookies: { 'plumber.sid': token } } as any
       mocks.redisExists.mockRejectedValueOnce(new Error('redis down'))
-      mocks.findById.mockResolvedValueOnce({ id: 'user-1' })
+      mocks.findById.mockResolvedValueOnce({ id: USER_ID })
 
       const result = await getLoggedInUser(req)
 
-      expect(result).toEqual({ id: 'user-1' })
+      expect(result).toStrictEqual({ id: USER_ID })
       expect(mocks.loggerError).toHaveBeenCalledWith(
         'Failed to check auth token denylist',
         expect.objectContaining({
@@ -464,7 +514,7 @@ describe('Auth helpers', () => {
     })
   })
 
-  describe('invalidateAuthCookie', () => {
+  describe(invalidateAuthCookie, () => {
     const signToken = (payload: object, options?: jwt.SignOptions) =>
       jwt.sign(payload, appConfig.sessionSecretKey, options)
 
@@ -505,6 +555,7 @@ describe('Auth helpers', () => {
       const token = jwt.sign({ userId: 'user-1' }, 'a-different-secret', {
         expiresIn: 120,
       })
+
       const req = { cookies: { 'plumber.sid': token } } as any
 
       await invalidateAuthCookie(req)

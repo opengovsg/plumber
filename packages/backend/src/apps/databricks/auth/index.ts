@@ -1,4 +1,4 @@
-import { ISystemAddedConnectionAuth } from '@plumber/types'
+import type { ISystemAddedConnectionAuth } from '@plumber/types'
 
 import getSystemAddedConnections from './get-system-added-connections'
 import isStillVerified from './is-still-verified'

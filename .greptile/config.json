@@ -1,0 +1,36 @@
+{
+  "ignorePatterns": "pnpm-lock.yaml\n**/dist/**\n**/__generated__/**\n**/*.snap",
+  "instructions": "Plumber is a no-code workflow automation tool in a pnpm workspaces monorepo. Users build flows from triggers and actions that integrated apps provide. Background workers queue and run flow executions. The packages are backend (server and workers), frontend (React app) and types (shared @plumber/types). The files AGENTS.md and .claude/rules/*.md hold the team's coding standards. Flag code that breaks them.",
+  "rules": [
+    {
+      "id": "zod-for-external-data",
+      "rule": "Parse data whose shape is not known at compile time with Zod. This covers HTTP responses, form submissions, webhook and queue payloads, env vars and external JSON. Flag hand-written type guards or ad-hoc property checks on such data.",
+      "severity": "medium"
+    },
+    {
+      "id": "parse-dont-validate",
+      "rule": "Check data once where it enters, and return a type that holds the result. Flag functions that return a boolean or void after validating, when callers then re-read the same raw data. Prefer types that make invalid states unrepresentable, such as discriminated unions.",
+      "severity": "medium"
+    },
+    {
+      "id": "comments-state-why",
+      "rule": "Code comments state WHY, never WHAT. Flag comments that restate what the code does, trace its branching in prose, or mention plan phases, task names or step numbers. Comments should be one or two sentences.",
+      "severity": "low"
+    },
+    {
+      "id": "comment-phrasing",
+      "rule": "Code comments use short, direct sentences with no semicolons or em-dashes. Flag filler, hedging and marketing words such as seamless, robust or powerful.",
+      "severity": "low"
+    },
+    {
+      "id": "critical-tests-protected",
+      "rule": "Files named *.critical.test.ts or *.critical.itest.ts pin down explicit business rules. Flag any change that loosens, skips or deletes an assertion in them, and ask the author to confirm the business rule changed.",
+      "severity": "high"
+    },
+    {
+      "id": "pnpm-only",
+      "rule": "Use only pnpm. Flag npm or yarn commands in scripts, docs or CI. New dependencies in package.json must use exact versions, not ranges, unless they come from the pnpm catalog.",
+      "severity": "medium"
+    }
+  ]
+}

@@ -48,7 +48,7 @@ interface ExecutionStatusMenuProps {
   onFilterChange: (status: string) => void
 }
 
-function ExecutionStatusMenu(props: ExecutionStatusMenuProps) {
+const ExecutionStatusMenu = (props: ExecutionStatusMenuProps) => {
   const { filterStatus, onFilterChange } = props
 
   const filterLabel = useMemo(

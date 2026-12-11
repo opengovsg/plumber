@@ -1,4 +1,8 @@
-import { IDynamicAction, IGlobalVariable, IJSONObject } from '@plumber/types'
+import type {
+  IDynamicAction,
+  IGlobalVariable,
+  IJSONObject,
+} from '@plumber/types'
 import { z } from 'zod'
 
 import { BadUserInputError } from '@/errors/graphql-errors'
@@ -18,6 +22,7 @@ const dynamicData: IDynamicAction = {
   type: 'action',
   async run($: IGlobalVariable): Promise<IJSONObject> {
     const parametersParseResult = createTableSchema.safeParse($.step.parameters)
+
     if (parametersParseResult.success === false) {
       throw new BadUserInputError(parametersParseResult.error.issues[0].message)
     }
@@ -33,15 +38,16 @@ const dynamicData: IDynamicAction = {
       const operation = await session.executeStatement(statement)
       await operation.fetchAll()
       await endSession()
+
       return {
         newValue: columnName,
       }
-    } catch (e) {
+    } catch (error) {
       logger.error({
         event: 'databricks-dynamic-data-create-table-column',
-        error: e,
+        error,
       })
-      throw new Error('Failed to create column')
+      throw new Error('Failed to create column', { cause: error })
     }
   },
 }

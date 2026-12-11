@@ -1,4 +1,4 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 import TurndownService from 'turndown'
 import { fromZodError } from 'zod-validation-error'
 
@@ -106,7 +106,8 @@ const action: IRawAction = {
   getDataOutMetadata,
 
   async run($) {
-    const user = $.user
+    const { user } = $
+
     if (!user) {
       throw new StepError({
         name: 'Flow is missing an owner',

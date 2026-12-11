@@ -18,13 +18,14 @@ import {
   Tr,
 } from '@chakra-ui/react'
 import { Button, TouchableTooltip } from '@opengovsg/design-system-react'
-import { Node } from '@tiptap/pm/model'
+import { MAX_TABLE_VARIABLE_COLUMNS } from '@plumber/shared'
+import type { Node } from '@tiptap/pm/model'
 import { NodeViewWrapper } from '@tiptap/react'
 import { useCallback, useContext, useMemo } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
 import { hexDecode, hexEncode } from '@/helpers/hex-encoding'
-import { TableVariable } from '@/helpers/variables'
+import type { TableVariable } from '@/helpers/variables'
 import { POPOVER_OPACITY_MOTION_PROPS } from '@/theme/constants'
 
 import { RichTextEditorContext } from './RichTextEditorContext'
@@ -45,6 +46,7 @@ type ErrorType =
   | 'missing_variable'
   | 'invalid_format'
   | 'invalid_columns'
+  | 'too_many_columns'
   | null
 
 const ERROR_MESSAGES: Record<Exclude<ErrorType, null>, string> = {
@@ -53,11 +55,10 @@ const ERROR_MESSAGES: Record<Exclude<ErrorType, null>, string> = {
     'This is a missing variable, check your previous steps and reselect a variable',
   invalid_format: 'Invalid table format detected, reselect a table variable',
   invalid_columns: 'Invalid columns detected, reselect a table variable',
+  too_many_columns: `Tables can show up to ${MAX_TABLE_VARIABLE_COLUMNS} columns, reselect a table variable`,
 }
 
-function getBasePath(id: string): string {
-  return id.replace(/\|[a-fA-F0-9]+$/, '')
-}
+const getBasePath = (id: string): string => id.replace(/\|[a-fA-F0-9]+$/, '')
 
 interface ParsedModifier {
   isValid: boolean
@@ -65,59 +66,63 @@ interface ParsedModifier {
   hasTablePrefix: boolean
 }
 
-function parseTableModifier(id: string): ParsedModifier {
+const parseTableModifier = (id: string): ParsedModifier => {
   const match = id.match(/\|([a-fA-F0-9]+)$/)
+
   if (!match) {
     return { isValid: false, columnIds: [], hasTablePrefix: false }
   }
+
   try {
     const decoded = hexDecode(match[1])
     const hasTablePrefix = decoded.startsWith('table:')
+
     if (!hasTablePrefix) {
       return { isValid: false, columnIds: [], hasTablePrefix: false }
     }
-    const columnIds = decoded.slice(6).split(',').filter(Boolean)
+
+    const columnIds = [...new Set(decoded.slice(6).split(',').filter(Boolean))]
+
     return { isValid: columnIds.length > 0, columnIds, hasTablePrefix }
   } catch {
     return { isValid: false, columnIds: [], hasTablePrefix: false }
   }
 }
 
-function ErrorBadge({ message }: { message: string }) {
-  return (
-    <NodeViewWrapper as="div">
-      <TouchableTooltip
-        motionProps={POPOVER_OPACITY_MOTION_PROPS}
-        label={message}
+const ErrorBadge = ({ message }: { message: string }) => (
+  <NodeViewWrapper as="div">
+    <TouchableTooltip
+      motionProps={POPOVER_OPACITY_MOTION_PROPS}
+      label={message}
+    >
+      <Badge
+        display="inline-flex"
+        borderRadius="full"
+        px={3}
+        py={1}
+        bg="transparent"
+        borderWidth="2px"
+        borderStyle="dashed"
+        borderColor="primary.500"
+        cursor="default"
+        data-content="empty"
+        fontSize="sm"
       >
-        <Badge
-          display="inline-flex"
-          borderRadius="full"
-          px={3}
-          py={1}
-          bg="transparent"
-          borderWidth="2px"
-          borderStyle="dashed"
-          borderColor="primary.500"
-          cursor="default"
-          data-content="empty"
-          fontSize="sm"
-        >
-          <Text color="base.content.strong" fontSize="sm" fontWeight="medium">
-            Table
-          </Text>
-        </Badge>
-      </TouchableTooltip>
-    </NodeViewWrapper>
-  )
-}
+        <Text color="base.content.strong" fontSize="sm" fontWeight="medium">
+          Table
+        </Text>
+      </Badge>
+    </TouchableTooltip>
+  </NodeViewWrapper>
+)
 
-export function TableVariablePill({
+export const TableVariablePill = ({
   node,
   updateAttributes,
   selected,
-}: TableVariablePillProps): JSX.Element {
+}: TableVariablePillProps): JSX.Element => {
   const { stepsWithVars } = useContext(EditorContext)
+
   const { closeSuggestions, openSuggestions, supportTableDisplay } = useContext(
     RichTextEditorContext,
   )
@@ -134,6 +139,7 @@ export function TableVariablePill({
         }
       }
     }
+
     return null
   }, [stepsWithVars, basePath])
 
@@ -141,6 +147,7 @@ export function TableVariablePill({
     if (!tableVar?.columns) {
       return []
     }
+
     return parsedModifier.columnIds
       .map((colId) => tableVar.columns.find((c) => c.id === colId))
       .filter((col): col is { id: string; name: string } => col !== undefined)
@@ -150,18 +157,26 @@ export function TableVariablePill({
     if (!supportTableDisplay) {
       return 'unsupported_field'
     }
+
     if (!tableVar) {
       return 'missing_variable'
     }
+
     if (!parsedModifier.hasTablePrefix) {
       return 'invalid_format'
     }
+
+    if (parsedModifier.columnIds.length > MAX_TABLE_VARIABLE_COLUMNS) {
+      return 'too_many_columns'
+    }
+
     if (
       validColumns.length === 0 ||
       validColumns.length !== parsedModifier.columnIds.length
     ) {
       return 'invalid_columns'
     }
+
     return null
   }, [
     supportTableDisplay,
@@ -176,18 +191,26 @@ export function TableVariablePill({
       if (!tableVar?.columns) {
         return
       }
+
       const currentCols = parsedModifier.columnIds
       let newCols: string[]
+
       if (currentCols.includes(colId)) {
         if (currentCols.length === 1) {
           return
         }
+
         newCols = currentCols.filter((c) => c !== colId)
       } else {
+        if (currentCols.length >= MAX_TABLE_VARIABLE_COLUMNS) {
+          return
+        }
+
         newCols = tableVar.columns
           .map((c) => c.id)
           .filter((c) => currentCols.includes(c) || c === colId)
       }
+
       const hex = hexEncode(`table:${newCols.join(',')}`)
       updateAttributes({ id: `${basePath}|${hex}` })
     },
@@ -201,10 +224,16 @@ export function TableVariablePill({
   const stepId = basePath.startsWith('step.') ? basePath.split('.')[1] : null
   const stepName = stepsWithVars.find((s) => s.id === stepId)?.name ?? 'Table'
   const label = tableVar?.label ?? stepName
+
   const displayValue =
     tableVar?.displayedValue ?? `${tableVar?.totalRowCount ?? 0} rows`
+
   const sampleRows = tableVar?.sampleRows ?? []
   const allColumns = tableVar?.columns ?? []
+  const hasColumnLimit = allColumns.length > MAX_TABLE_VARIABLE_COLUMNS
+
+  const isAtColumnLimit =
+    parsedModifier.columnIds.length >= MAX_TABLE_VARIABLE_COLUMNS
 
   return (
     <NodeViewWrapper as="span">
@@ -322,7 +351,8 @@ export function TableVariablePill({
             onClick={(e) => e.stopPropagation()}
           >
             <Text color="gray.600" textStyle="body-2">
-              {validColumns.length} column{validColumns.length !== 1 ? 's' : ''}
+              {validColumns.length} column{validColumns.length === 1 ? '' : 's'}
+              {hasColumnLimit && ` (up to ${MAX_TABLE_VARIABLE_COLUMNS})`}
             </Text>
             <Popover placement="bottom-end" isLazy>
               <PopoverTrigger>
@@ -339,6 +369,18 @@ export function TableVariablePill({
                 <PopoverContent w="280px">
                   <PopoverHeader fontWeight="semibold" fontSize="sm">
                     Select columns
+                    {hasColumnLimit && (
+                      <Text
+                        fontWeight="normal"
+                        color="base.content.medium"
+                        mt={1}
+                        aria-live="polite"
+                      >
+                        {isAtColumnLimit
+                          ? `You've selected the maximum of ${MAX_TABLE_VARIABLE_COLUMNS} columns. Unselect one to add another.`
+                          : `You can select up to ${MAX_TABLE_VARIABLE_COLUMNS} columns.`}
+                      </Text>
+                    )}
                   </PopoverHeader>
                   <PopoverBody maxH="225px" overflowY="auto">
                     {allColumns.map((col) => (
@@ -347,8 +389,9 @@ export function TableVariablePill({
                         isChecked={parsedModifier.columnIds.includes(col.id)}
                         onChange={() => handleToggle(col.id)}
                         isDisabled={
-                          parsedModifier.columnIds.length === 1 &&
                           parsedModifier.columnIds.includes(col.id)
+                            ? parsedModifier.columnIds.length === 1
+                            : isAtColumnLimit
                         }
                         mb={2}
                         size="sm"

@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { StickToBottom } from 'use-stick-to-bottom'
 
 import * as URLS from '@/config/urls'
-import { Message } from '@/hooks/useChatStream'
+import type { Message } from '@/hooks/useChatStream'
 import { useAiBuilderContext } from '@/pages/AiBuilder/AiBuilderContext'
 import ChatMessages from '@/pages/AiBuilder/components/ChatMessages'
 import {
@@ -62,8 +62,10 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     onSelectExistingForm,
     attachedForm,
   } = props
+
   const navigate = useNavigate()
   const location = useLocation()
+
   const {
     chatId,
     chatInput,
@@ -75,7 +77,8 @@ export default function ChatInterface(props: ChatInterfaceProps) {
 
   const hasMessages = messages.length > 0 || isStreaming
 
-  const lastMessage = messages[messages.length - 1]
+  const lastMessage = messages.at(-1)
+
   const activeClarification =
     lastMessage && !lastMessage.isUser && !isStreaming
       ? lastMessage.clarification
@@ -105,7 +108,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     // Build the new draft from the last assistant message's continuation prompt.
     // createNewChatDraft() always mints its own fresh chatId, so the new chat starts
     // its own Langfuse session and never carries the old id forward.
-    const lastMessage = messages[messages.length - 1]
+    const lastMessage = messages.at(-1)
     const newState = createNewChatDraft(lastMessage?.text)
 
     // Synchronously update persisted state so the next render sees empty messages
@@ -124,11 +127,13 @@ export default function ChatInterface(props: ChatInterfaceProps) {
   ])
 
   const handleOpenPreview = useCallback(() => {
-    if (chatInput !== messages[messages.length - 1].text) {
+    const lastMessage = messages.at(-1)
+
+    if (lastMessage && chatInput !== lastMessage.text) {
       navigate(`${URLS.EDITOR}/ai`, {
         state: {
           ...location.state,
-          chatInput: messages[messages.length - 1].text,
+          chatInput: lastMessage.text,
           chatMessages: messages,
         },
         replace: true,
@@ -206,12 +211,21 @@ export default function ChatInterface(props: ChatInterfaceProps) {
           />
 
           <Box
-            borderTop="1px"
-            borderColor="gray.200"
             bg="white"
             w="full"
             flexShrink={0}
             position="relative"
+            // Fades replies out as they scroll under the input.
+            _before={{
+              content: '""',
+              position: 'absolute',
+              bottom: '100%',
+              left: 0,
+              right: 0,
+              h: 8,
+              bgGradient: 'linear(to-b, transparent, white)',
+              pointerEvents: 'none',
+            }}
           >
             <Box
               maxW="3xl"

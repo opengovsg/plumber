@@ -1,8 +1,8 @@
 import axios from 'axios'
 
 import { parseFormIdFromInput } from '@/apps/formsg/auth/verify-credentials'
+import type { FormEnv } from '@/apps/formsg/common/form-env'
 import {
-  FormEnv,
   getApiBaseUrl,
   parseFormEnvFromInput,
 } from '@/apps/formsg/common/form-env'
@@ -19,7 +19,7 @@ export interface PublicFormField {
   fieldType: string
   required?: boolean
   fieldOptions?: string[]
-  columns?: Array<{ _id: string; title: string }>
+  columns?: { _id: string; title: string }[]
   myInfo?: { attr?: string }
 }
 
@@ -46,17 +46,18 @@ export type FetchPublicFormResult =
  * matching *.form.gov.sg API base, and the user string is never fetched
  * directly.
  */
-export async function fetchPublicForm(
+export const fetchPublicForm = async (
   formUrlOrId: string,
-): Promise<FetchPublicFormResult> {
+): Promise<FetchPublicFormResult> => {
   let formId: string
   let env: FormEnv
+
   try {
     const trimmed = formUrlOrId.trim()
     formId = parseFormIdFromInput(trimmed)
     env = parseFormEnvFromInput(trimmed)
-  } catch (e) {
-    return { error: (e as Error).message }
+  } catch (error) {
+    return { error: (error as Error).message }
   }
 
   if (!FORM_ID_REGEX.test(formId)) {
@@ -64,21 +65,27 @@ export async function fetchPublicForm(
   }
 
   let response: { form?: PublicForm }
+
   try {
     const { data } = await axios.get<{ form?: PublicForm }>(
       `${getApiBaseUrl(env)}/v3/forms/${formId}`,
       { timeout: REQUEST_TIMEOUT_MS },
     )
+
     response = data
-  } catch (e) {
+  } catch (error) {
     logger.warn('fetchPublicForm: error fetching public form schema', {
       formId,
       env,
-      error: e instanceof Error ? e.message : String(e),
+      error: error instanceof Error ? error.message : String(error),
     })
+
     const errorResponse = (
-      e as { response?: { status?: number; data?: { isPageFound?: boolean } } }
+      error as {
+        response?: { status?: number; data?: { isPageFound?: boolean } }
+      }
     )?.response
+
     if (errorResponse?.status === 404) {
       if (errorResponse.data?.isPageFound) {
         return {
@@ -86,12 +93,15 @@ export async function fetchPublicForm(
             'This form is not public. Ask the user to make the form public and try again.',
         }
       }
+
       return { error: 'Form does not exist. Check the form URL.' }
     }
+
     return { error: 'Unable to fetch form. Try again later.' }
   }
 
   const form = response?.form
+
   if (!form?.title) {
     return { error: 'Unable to fetch form. Try again later.' }
   }

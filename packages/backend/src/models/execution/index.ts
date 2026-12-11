@@ -48,6 +48,7 @@ class Execution extends BaseExecution {
         .where('id', executionId)
         .where('status', 'failure')
     }
+
     return execution
   }
 }

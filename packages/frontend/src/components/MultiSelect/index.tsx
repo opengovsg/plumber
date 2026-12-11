@@ -4,7 +4,7 @@ import {
   FormLabel,
   MultiSelect as DSMultiSelect,
 } from '@opengovsg/design-system-react'
-import { TDataOutMetadatumType } from '@plumber/types'
+import type { TDataOutMetadatumType } from '@plumber/types'
 import { useContext, useMemo } from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 import Markdown from 'react-markdown'
@@ -29,7 +29,7 @@ interface MultiSelectProps {
  * Currently only supports multiple select from variables.
  * FUTURE: single select, hard coded options, freeSolo
  */
-function MultiSelect(props: MultiSelectProps): React.ReactElement {
+const MultiSelect = (props: MultiSelectProps): React.ReactElement => {
   const {
     name,
     label,
@@ -38,9 +38,11 @@ function MultiSelect(props: MultiSelectProps): React.ReactElement {
     variableTypes = null,
     placeholder = null,
   } = props
+
   const { control } = useFormContext()
   const { priorExecutionSteps } = useContext(StepExecutionsContext)
   const { allApps, readOnly } = useContext(EditorContext)
+
   const items = useMemo(
     () => extractVariablesAsItems(priorExecutionSteps, variableTypes, allApps),
     [priorExecutionSteps, variableTypes, allApps],

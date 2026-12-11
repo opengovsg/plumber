@@ -19,15 +19,19 @@ const FALLBACK_EVENT_NAME = 'Sample Event'
 
 export default function TemplateStepContent(props: TemplateStepContentProps) {
   const { app, templateStep, isNested = false } = props
+
   const { appKey, eventKey, position, sampleUrl, sampleUrlDescription } =
     templateStep
 
   const events = position === 1 ? app?.triggers : app?.actions
+
   const eventName =
     events?.find((event) => event.key === eventKey)?.name ?? FALLBACK_EVENT_NAME
+
   const stepName =
     templateStep.config?.stepName ||
     (!appKey && !eventKey ? 'Unconfigured step' : eventName)
+
   const width = getFlowStepHeaderWidth(false, false, isNested)
 
   return (

@@ -14,11 +14,11 @@ const PREFETCH_TIMEOUT_MS = 3000
  * editor opens so the two screens never overlap.
  * @param replace Replaces the current history entry with the editor.
  */
-export function useCreateTemplatedFlow(
+export const useCreateTemplatedFlow = (
   template: ITemplate,
   onDismiss?: () => void,
   replace = false,
-) {
+) => {
   const navigate = useNavigate()
   const client = useApolloClient()
   const [createTemplatedFlow, { loading }] = useMutation(CREATE_TEMPLATED_FLOW)
@@ -34,6 +34,7 @@ export function useCreateTemplatedFlow(
     if (isBusy) {
       return
     }
+
     const response = await createTemplatedFlow({
       variables: {
         input: {
@@ -41,6 +42,7 @@ export function useCreateTemplatedFlow(
         },
       },
     })
+
     const flowId = response.data?.createTemplatedFlow?.id
     setIsNavigating(true)
 

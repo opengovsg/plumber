@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
@@ -14,13 +14,15 @@ import TableMetadata from '@/models/table-metadata'
 import * as ddbTableRowFunctions from '@/models/tiles/dynamodb/table-row/functions'
 import { getTableOperations } from '@/models/tiles/factory'
 import * as pgTableRowFunctions from '@/models/tiles/pg/table-row-functions'
-import { DatabaseType, TableRowFilter } from '@/models/tiles/types'
-import User from '@/models/user'
+import type { DatabaseType, TableRowFilter } from '@/models/tiles/types'
+import { TableRowFilterOperator } from '@/models/tiles/types'
+import type User from '@/models/user'
 import { createStepQueryChain, spyOnStepQuery } from '@/test/spy-on-step-query'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import tiles from '../..'
 import findMultipleRowsAction from '../../actions/find-multiple-rows'
+import { FIND_MULTIPLE_ROWS_LIMIT } from '../../common/constants'
 
 const TILE_SCAN_LIMIT = 3
 
@@ -110,7 +112,7 @@ describe.each([['ddb'], ['pg']] as const)(
         app: {
           name: tiles.name,
         },
-        setActionItem: vi.fn(),
+        setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       } as unknown as IGlobalVariable
     })
 
@@ -198,81 +200,70 @@ describe.each([['ddb'], ['pg']] as const)(
           rows: [],
           stringifiedCursor: undefined,
         })
+
       await findMultipleRowsAction.run!($)
       expect(getTableRowsSpy).toHaveBeenCalledWith({
         columnIds: dummyColumnIds,
         tableId: $.step.parameters.tableId,
         filters: $.step.parameters.filters,
         scanLimit: TILE_SCAN_LIMIT,
+        maxRows: FIND_MULTIPLE_ROWS_LIMIT,
         order: 'asc',
       })
     })
 
-    it('should limit the returned rows to 500 even if more rows match the conditions', async () => {
-      const mockRows = Array(520)
-        .fill(null)
-        .map((_, i) => ({
-          rowId: `row${i}`,
-          data: generateMockTableRowData({ columnIds: dummyColumnIds }),
-        }))
+    it.each([
+      ['no lookup conditions', false],
+      ['lookup conditions that match every row', true],
+    ])(
+      'should fetch at most 500 rows from a larger Tile with %s',
+      async (_, withFilter) => {
+        stepQueryResult.mockResolvedValueOnce({ config: {} })
+        await getTableOperations(databaseType).createTableRows({
+          tableId: dummyTable.id,
+          dataArray: Array.from({ length: 520 }, () =>
+            generateMockTableRowData({ columnIds: dummyColumnIds }),
+          ),
+        })
+        $.step.parameters.filters = withFilter
+          ? [
+              {
+                columnId: dummyColumnIds[0],
+                operator: TableRowFilterOperator.BeginsWith,
+                value: 'test_',
+              },
+            ]
+          : []
 
-      vi.spyOn(
-        databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
-        'getTableRows',
-      ).mockResolvedValueOnce({
-        rows: mockRows,
-        stringifiedCursor: undefined,
-      })
+        const getTableRowsSpy = vi.spyOn(
+          databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
+          'getTableRows',
+        )
 
-      await findMultipleRowsAction.run!($)
+        await findMultipleRowsAction.run!($)
 
-      expect($.setActionItem).toHaveBeenCalledWith({
-        raw: expect.objectContaining({
-          rowsFound: 500,
-          data: expect.objectContaining({
-            rows: expect.arrayContaining([
-              expect.objectContaining({
-                data: expect.any(Object),
-                rowId: expect.any(String),
-              }),
-            ]),
-            columns: expect.arrayContaining([
-              expect.objectContaining({
-                id: dummyColumnIds[0],
-                name: 'Test Column 0',
-                value: `data.rows.*.data.${dummyColumnIds[0]}`,
-              }),
-              expect.objectContaining({
-                id: dummyColumnIds[1],
-                name: 'Test Column 1',
-                value: `data.rows.*.data.${dummyColumnIds[1]}`,
-              }),
-              expect.objectContaining({
-                id: dummyColumnIds[2],
-                name: 'Test Column 2',
-                value: `data.rows.*.data.${dummyColumnIds[2]}`,
-              }),
-              expect.objectContaining({
-                id: dummyColumnIds[3],
-                name: 'Test Column 3',
-                value: `data.rows.*.data.${dummyColumnIds[3]}`,
-              }),
-              expect.objectContaining({
-                id: dummyColumnIds[4],
-                name: 'Test Column 4',
-                value: `data.rows.*.data.${dummyColumnIds[4]}`,
-              }),
-            ]),
-            inputSource: FOR_EACH_INPUT_SOURCE.TILES,
+        const { rows: fetchedRows } =
+          await getTableRowsSpy.mock.results[0].value
+
+        expect(fetchedRows).toHaveLength(FIND_MULTIPLE_ROWS_LIMIT)
+        expect($.setActionItem).toHaveBeenCalledWith({
+          raw: expect.objectContaining({
+            rowsFound: FIND_MULTIPLE_ROWS_LIMIT,
+            data: expect.objectContaining({
+              rows: fetchedRows,
+              columns: expect.arrayContaining(
+                dummyColumnIds.map((id) =>
+                  expect.objectContaining({
+                    id,
+                    value: `data.rows.*.data.${id}`,
+                  }),
+                ),
+              ),
+              inputSource: FOR_EACH_INPUT_SOURCE.TILES,
+            }),
           }),
-        }),
-      })
-
-      const rows = ($.setActionItem as any).mock.calls[0][0].raw.data.rows
-
-      expect(rows).toHaveLength(500)
-      expect(rows[0].rowId).toBe('row0')
-      expect(rows[499].rowId).toBe('row499')
-    })
+        })
+      },
+    )
   },
 )

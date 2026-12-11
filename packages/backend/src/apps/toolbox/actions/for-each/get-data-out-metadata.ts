@@ -1,4 +1,4 @@
-import { IDataOutMetadata, IExecutionStep } from '@plumber/types'
+import type { IDataOutMetadata, IExecutionStep } from '@plumber/types'
 
 import {
   FOR_EACH_INPUT_SOURCE,
@@ -19,19 +19,23 @@ const isBackwardCompatibilityColumnId = (id: string, numColumns: number) => {
   return false
 }
 
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   executionStep: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut: rawDataOut } = executionStep
+
   if (!rawDataOut) {
     return null
   }
 
   const dataOut = dataOutSchema.safeParse(rawDataOut)
+
   if (dataOut.success === false) {
     console.error(dataOut.error)
+
     return null
   }
+
   const { inputSource, items, iterations } = dataOut.data
 
   const baseMetadata = {

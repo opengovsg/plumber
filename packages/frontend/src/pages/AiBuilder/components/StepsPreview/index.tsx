@@ -9,7 +9,7 @@ import {
   VStack,
 } from '@chakra-ui/react'
 import { Button } from '@opengovsg/design-system-react'
-import { IStepConfig } from '@plumber/types'
+import type { IStepConfig } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { useCallback, useEffect, useMemo } from 'react'
 import { MdOpenInNew } from 'react-icons/md'
@@ -28,6 +28,7 @@ import Step from './Step'
 export default function StepsPreview() {
   const posthog = usePostHog()
   const navigate = useNavigate()
+
   const {
     flowName,
     output,
@@ -36,6 +37,7 @@ export default function StepsPreview() {
     previewItems,
     clearPersistedState,
   } = useAiBuilderContext()
+
   const { stepParametersByStepId, completedStepIds, activeStepId } =
     useStepConfigContext()
 
@@ -50,22 +52,28 @@ export default function StepsPreview() {
     if (!isMcpPipeMode || !output?.steps?.length) {
       return null
     }
-    const steps: Array<{ id: string }> = output.steps
+
+    const steps: { id: string }[] = output.steps
     const firstUncompleted = steps.find((s) => !completedStepIds.has(s.id))
+
     if (!firstUncompleted) {
       return null
     }
+
     // If the AI has sent an update for a step that comes after firstUncompleted
     // (skipped failure case), highlight that later step instead.
     if (activeStepId && activeStepId !== firstUncompleted.id) {
       const firstUncompletedIndex = steps.findIndex(
         (s) => s.id === firstUncompleted.id,
       )
+
       const activeIndex = steps.findIndex((s) => s.id === activeStepId)
+
       if (activeIndex > firstUncompletedIndex) {
         return activeStepId
       }
     }
+
     return firstUncompleted.id
   }, [isMcpPipeMode, output?.steps, completedStepIds, activeStepId])
 
@@ -80,6 +88,7 @@ export default function StepsPreview() {
           flowName: flowName || 'Name your Pipe',
           steps: steps?.map((step) => {
             const config: IStepConfig = {}
+
             if (step?.config?.stepName) {
               config['stepName'] = step.config.stepName
             }
@@ -136,6 +145,7 @@ export default function StepsPreview() {
     if (hasNoContent) {
       return
     }
+
     posthog.capture('ai_builder:steps_preview_shown', {
       mode: isMcpPipeMode ? 'pipe' : isMcpProposalMode ? 'proposal' : 'legacy',
       pipe_id: output?.pipeId,

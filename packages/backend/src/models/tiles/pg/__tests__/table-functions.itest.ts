@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { describe, expect, it } from 'vitest'
 
@@ -11,7 +11,7 @@ import {
 import { createTable } from '../table-functions'
 
 describe('table-functions', () => {
-  describe('createTable', () => {
+  describe(createTable, () => {
     it('should create a table with specified columns', async () => {
       const testTableId = randomUUID()
       const testColumnIds = [randomUUID(), randomUUID()]
@@ -27,6 +27,7 @@ describe('table-functions', () => {
           checkIfTableHasColumn(testTableId, columnId),
         ),
       )
+
       expect(columnChecks.every((exists) => exists)).toBe(true)
     })
 
@@ -45,7 +46,7 @@ describe('table-functions', () => {
         AND i.indisprimary = true;
       `)
 
-      expect(result.rows.length).toBe(1)
+      expect(result.rows).toHaveLength(1)
       expect(result.rows[0].attname).toBe('rowId')
       expect(result.rows[0].is_primary_key).toBe(true)
     })
@@ -56,11 +57,13 @@ describe('table-functions', () => {
 
       // Check if created_at and updated_at columns exist
       const timestampColumns = ['createdAt', 'updatedAt']
+
       const columnChecks = await Promise.all(
         timestampColumns.map((columnName) =>
           checkIfTableHasColumn(testTableId, columnName),
         ),
       )
+
       expect(columnChecks.every((exists) => exists)).toBe(true)
     })
 
@@ -88,10 +91,10 @@ describe('table-functions', () => {
       `)
 
       const expectedColumns = ['rowId', 'createdAt', 'updatedAt']
-      expect(columns.rows.length).toBe(expectedColumns.length)
+      expect(columns.rows).toHaveLength(expectedColumns.length)
       expect(
         columns.rows.map((r: { column_name: string }) => r.column_name).sort(),
-      ).toEqual(expectedColumns.sort())
+      ).toStrictEqual(expectedColumns.sort())
     })
   })
 })

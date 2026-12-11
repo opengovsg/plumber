@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { describe, expect, it } from 'vitest'
 
@@ -16,9 +16,10 @@ import { generateMockContext } from '../../../graphql/__tests__/mutations/tiles/
 import { checkIfTableExists } from '../../../graphql/__tests__/mutations/tiles/tiles-pg-helper'
 import { createTileService } from '../create-tile'
 
-describe('createTileService', () => {
+describe(createTileService, () => {
   it('creates a tile with named columns and no placeholder rows', async () => {
     const context = await generateMockContext()
+
     const result = await createTileService({
       user: context.currentUser,
       name: '  Leave applications  ',
@@ -27,22 +28,23 @@ describe('createTileService', () => {
 
     expect(result.name).toBe('Leave applications')
     expect(result.columns).toHaveLength(2)
-    expect(result.columns.map((column) => column.name)).toEqual([
+    expect(result.columns.map((column) => column.name)).toStrictEqual([
       'Applicant name',
       'Start date',
     ])
     expect(result.columns[0].id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     )
-    expect(await checkIfTableExists(result.id)).toBe(true)
+    await expect(checkIfTableExists(result.id)).resolves.toBe(true)
 
     const stored = await TableMetadata.query().findById(result.id)
     expect(stored?.db).toBe('pg')
-    expect(stored?.config).toEqual({})
+    expect(stored?.config).toStrictEqual({})
   })
 
   it('stamps the tile and columns when traceId is provided', async () => {
     const context = await generateMockContext()
+
     const result = await createTileService({
       user: context.currentUser,
       name: 'AI Tile',
@@ -53,12 +55,13 @@ describe('createTileService', () => {
     const stored = await TableMetadata.query()
       .findById(result.id)
       .withGraphFetched('columns')
-    expect(stored?.config).toEqual({
+
+    expect(stored?.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-create',
       },
     })
-    expect(stored?.columns[0].config).toEqual({
+    expect(stored?.columns[0].config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-create',
         tool: 'create_tile',
@@ -68,11 +71,13 @@ describe('createTileService', () => {
 
   it('wires pipe collaborators when pipeId is provided', async () => {
     const context = await generateMockContext()
+
     const flow = await Flow.query().insert({
       id: randomUUID(),
       name: 'Test Flow',
       userId: context.currentUser.id,
     })
+
     const editor = await generateMockUser('editor')
     await generateMockCollaborator(
       flow.id,
@@ -92,12 +97,14 @@ describe('createTileService', () => {
       user_id: editor.id,
       table_id: result.id,
     })
+
     expect(editorCollab?.role).toBe('editor')
 
     const flowConnection = await FlowConnections.query().findOne({
       flow_id: flow.id,
       connection_id: result.id,
     })
+
     expect(flowConnection?.connectionType).toBe('table')
   })
 

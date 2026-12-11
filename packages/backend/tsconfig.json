@@ -3,11 +3,16 @@
     "declaration": true,
     "esModuleInterop": true,
     "lib": ["es2021", "ES2022.Error", "ES2022.Object"],
-    "module": "commonjs",
-    "moduleResolution": "node",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "noUncheckedSideEffectImports": true,
     "outDir": "dist",
+    "rootDir": "src",
+    "types": [],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      // moduleResolution "node" ignores package exports, and msw ships msw/node only through exports.
+      "msw/node": ["./node_modules/msw/lib/node/index.d.ts"]
     },
     "skipLibCheck": true,
     "sourceMap": true,
@@ -20,8 +25,5 @@
       "./src/types"
     ]
   },
-  "include": ["src/**/*"],
-  "ts-node": {
-    "require": ["tsconfig-paths/register"]
-  }
+  "include": ["src/**/*"]
 }

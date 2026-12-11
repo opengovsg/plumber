@@ -1,6 +1,6 @@
 import { Box, Flex, Text } from '@chakra-ui/react'
 import { Infobox } from '@opengovsg/design-system-react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { useContext, useMemo } from 'react'
 import { BiSolidErrorCircle } from 'react-icons/bi'
 
@@ -42,6 +42,7 @@ export default function OnlyContinueIf({
 }: OnlyContinueIfProps): JSX.Element {
   const { currentStepId, isDrawerOpen, isMobile, readOnly } =
     useContext(EditorContext)
+
   const {
     displayPosition,
     isDeletable,
@@ -57,11 +58,12 @@ export default function OnlyContinueIf({
     onWarningClose,
     handleLeave: discardChanges,
   } = useUnsavedChanges({
-    onProceed: () => undefined,
+    onProceed: () => {},
   })
 
   const isSelected = currentStepId === step.id
   const headerWidth = getFlowStepHeaderWidth(isDrawerOpen, isMobile, isNested)
+
   const nestedHandleOffset =
     isNested && shouldShowDragHandle ? NESTED_DRAG_HANDLE_WIDTH / 2 : 0
 
@@ -71,7 +73,7 @@ export default function OnlyContinueIf({
   )
 
   return (
-    <FlowStepWrapper>
+    <FlowStepWrapper step={step}>
       <Flex flexDir="column" w="100%" alignItems="center">
         <Flex
           pos="relative"

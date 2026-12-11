@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -13,10 +13,10 @@ import TableMetadata from '@/models/table-metadata'
 import * as ddbTableRowFunctions from '@/models/tiles/dynamodb/table-row/functions'
 import { getTableOperations } from '@/models/tiles/factory'
 import * as pgTableRowFunctions from '@/models/tiles/pg/table-row-functions'
-import { DatabaseType, TableRowFilter } from '@/models/tiles/types'
-import User from '@/models/user'
+import type { DatabaseType, TableRowFilter } from '@/models/tiles/types'
+import type User from '@/models/user'
 import { createStepQueryChain, spyOnStepQuery } from '@/test/spy-on-step-query'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import tiles from '../..'
 import findSingleRowAction from '../../actions/find-single-row'
@@ -54,6 +54,7 @@ describe.each([['ddb'], ['pg']] as const)(
         userId: context.currentUser.id,
         databaseType,
       })
+
       dummyTable = mockTable.table
       editor = mockTable.editor
       viewer = mockTable.viewer
@@ -102,7 +103,7 @@ describe.each([['ddb'], ['pg']] as const)(
         app: {
           name: tiles.name,
         },
-        setActionItem: vi.fn(),
+        setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       } as unknown as IGlobalVariable
     })
 
@@ -120,13 +121,16 @@ describe.each([['ddb'], ['pg']] as const)(
       const filters = $.step.parameters.filters as TableRowFilter[]
       filters[0].value = 'not a valid value'
       await expect(findSingleRowAction.run!($)).resolves.toBeUndefined()
+
       const emptyRow = dummyColumnIds.reduce(
         (acc, c) => {
           acc[c] = ''
+
           return acc
         },
         {} as Record<string, string>,
       )
+
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
           rowsFound: 0,
@@ -184,6 +188,35 @@ describe.each([['ddb'], ['pg']] as const)(
       })
     })
 
+    it('should report every matching row in rowsFound', async () => {
+      const filters = $.step.parameters.filters as TableRowFilter[]
+
+      const matchingData = generateMockTableRowData({
+        columnIds: dummyColumnIds,
+      })
+
+      matchingData[dummyColumnIds[0]] = filters[0].value ?? ''
+      await getTableOperations(databaseType).createTableRows({
+        tableId: dummyTable.id,
+        dataArray: [matchingData, matchingData],
+      })
+
+      const findFirstSpy = vi.spyOn(
+        databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
+        'findFirstMatchingRow',
+      )
+
+      await findSingleRowAction.run!($)
+
+      const firstMatch = await findFirstSpy.mock.results[0].value
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: expect.objectContaining({
+          rowsFound: 3,
+          rowId: firstMatch.rowId,
+        }),
+      })
+    })
+
     it('should throw a config error if the found row is deleted before it is read', async () => {
       vi.spyOn(
         databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
@@ -210,43 +243,30 @@ describe.each([['ddb'], ['pg']] as const)(
       },
     )
 
-    it('should call getTableRows with scan limit if exists in step config', async () => {
-      const getTableRowsSpy = vi
-        .spyOn(
-          databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
-          'getTableRows',
-        )
-        .mockResolvedValueOnce({
-          rows: [],
-          stringifiedCursor: undefined,
-        })
-      await findSingleRowAction.run!($)
-      expect(getTableRowsSpy).toHaveBeenCalledWith({
-        tableId: $.step.parameters.tableId,
-        filters: $.step.parameters.filters,
-        scanLimit: 100,
-        order: 'asc',
-      })
-    })
+    it.each([
+      [false, 'asc'],
+      [true, 'desc'],
+    ] as const)(
+      'should look up with the scan limit and order when returnLastRow is %s',
+      async (returnLastRow, order) => {
+        const findFirstSpy = vi
+          .spyOn(
+            databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
+            'findFirstMatchingRow',
+          )
+          .mockResolvedValueOnce(null)
 
-    it('should call getTableRows with scan limit and order', async () => {
-      const getTableRowsSpy = vi
-        .spyOn(
-          databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
-          'getTableRows',
-        )
-        .mockResolvedValueOnce({
-          rows: [],
-          stringifiedCursor: undefined,
+        $.step.parameters.returnLastRow = returnLastRow
+
+        await findSingleRowAction.run!($)
+
+        expect(findFirstSpy).toHaveBeenCalledWith({
+          tableId: $.step.parameters.tableId,
+          filters: $.step.parameters.filters,
+          scanLimit: 100,
+          order,
         })
-      $.step.parameters.returnLastRow = true
-      await findSingleRowAction.run!($)
-      expect(getTableRowsSpy).toHaveBeenCalledWith({
-        tableId: $.step.parameters.tableId,
-        filters: $.step.parameters.filters,
-        scanLimit: 100,
-        order: 'desc',
-      })
-    })
+      },
+    )
   },
 )

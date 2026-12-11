@@ -36,7 +36,7 @@ vi.mock('@/models/step', () => ({
 }))
 
 // Mirrors http-client's removeBaseUrlForAbsoluteUrls, which runs before checkUrls.
-function configFor(url: string): InternalAxiosRequestConfig {
+const configFor = (url: string): InternalAxiosRequestConfig => {
   const parsed = new URL(url)
   return {
     baseURL: parsed.origin,
@@ -76,9 +76,8 @@ describe('checkUrls', () => {
 
 // Brackets are only valid around an IPv6 address, so normalizeHostname must never see any other bracketed host.
 describe('square brackets in hostname', () => {
-  function rawConfig(baseURL: string): InternalAxiosRequestConfig {
-    return { baseURL, url: '/' } as InternalAxiosRequestConfig
-  }
+  const rawConfig = (baseURL: string): InternalAxiosRequestConfig =>
+    ({ baseURL, url: '/' }) as InternalAxiosRequestConfig
 
   it.each([
     'http://[127.0.0.1]',
@@ -125,7 +124,7 @@ describe('square brackets in hostname', () => {
 
   it('passes public bracketed IPv6 through checkUrls unchanged', async () => {
     const config = rawConfig('http://[2001:4860:4860::8888]:443')
-    await expect(checkUrls($stub, config)).resolves.toEqual({
+    await expect(checkUrls($stub, config)).resolves.toStrictEqual({
       baseURL: 'http://[2001:4860:4860::8888]:443',
       url: '/',
     })
@@ -181,7 +180,7 @@ describe('http request to IPv6 loopback', () => {
       await expect(makeRequestAction.run!($)).rejects.toThrow(
         DISALLOWED_IP_RESOLVED_ERROR,
       )
-      expect(hits).toEqual([])
+      expect(hits).toStrictEqual([])
       expect($.setActionItem).not.toHaveBeenCalled()
     },
   )

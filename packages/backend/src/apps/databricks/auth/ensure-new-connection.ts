@@ -20,7 +20,7 @@ type WorkspacePointer = { serverHostname: string; catalog: string }
 
 // Null when the flag is off or the new credentials are missing. Null only stops
 // new rows from being inserted. A user's existing new row stays in use.
-export async function newConnectionCredentials(userEmail: string) {
+export const newConnectionCredentials = async (userEmail: string) => {
   if (!(await getLdFlagValue(NEW_CONNECTION_FLAG, userEmail, false))) {
     return null
   }
@@ -32,12 +32,12 @@ export async function newConnectionCredentials(userEmail: string) {
   return parsed.data
 }
 
-async function insertDatabricksConnection(
+const insertDatabricksConnection = async (
   user: User,
   generation: DatabricksGeneration,
   workspace: WorkspacePointer,
   trx: TransactionOrKnex,
-): Promise<void> {
+): Promise<void> => {
   await user.$relatedQuery('connections', trx).insert({
     key: APP_KEY,
     formattedData: {
@@ -53,16 +53,15 @@ async function insertDatabricksConnection(
   })
 }
 
-function isNewConnection(connection: Connection): boolean {
-  return connection.formattedData?.generation === 'new'
-}
+const isNewConnection = (connection: Connection): boolean =>
+  connection.formattedData?.generation === 'new'
 
 // A user gets at most one new row. Only step configuration passes
 // ensureDatabricksNew, so My Apps never adds a new row beside a legacy one.
-export async function ensureDatabricksConnection(
+export const ensureDatabricksConnection = async (
   user: User,
   ensureDatabricksNew: boolean,
-): Promise<boolean> {
+): Promise<boolean> => {
   // LaunchDarkly init can wait without a timeout. That wait must not hold a pooled connection.
   const newCredentials = await newConnectionCredentials(user.email)
   const gateOn = newCredentials !== null

@@ -6,8 +6,8 @@ import User from '@/models/user'
 import { APP_KEY } from '../common/constants'
 import { ensureDatabricksConnection } from './ensure-new-connection'
 
-export async function loadDatabricksConnections(user: User) {
-  return addHasPublishedFlows(
+export const loadDatabricksConnections = async (user: User) =>
+  addHasPublishedFlows(
     user
       .$relatedQuery('connections')
       .select('connections.*')
@@ -19,13 +19,12 @@ export async function loadDatabricksConnections(user: User) {
       .groupBy('connections.id')
       .orderBy('created_at', 'desc'),
   )
-}
 
 const getSystemAddedConnections: NonNullable<
   ISystemAddedConnectionAuth['getSystemAddedConnections']
-> = async function (user) {
+> = async function getSystemAddedConnections(user) {
   if (!(user instanceof User)) {
-    throw new Error(
+    throw new TypeError(
       'Invalid user object received by Databricks getSystemAddedConnections',
     )
   }

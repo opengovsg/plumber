@@ -1,8 +1,8 @@
-import { Knex } from 'knex'
+import type { Knex } from 'knex'
 
 const INDEX_NAME = 'execution_steps_app_key_key_index'
 
-export async function up(knex: Knex): Promise<void> {
+export const up = async (knex: Knex): Promise<void> => {
   // IMPORTANT: a canceled or failed CREATE INDEX CONCURRENTLY leaves an invalid
   // index behind. IF NOT EXISTS matches it by name and would skip the rebuild.
   const { rows } = await knex.raw<{ rows: { indisvalid: boolean }[] }>(
@@ -13,6 +13,7 @@ export async function up(knex: Knex): Promise<void> {
      WHERE c.relname = ? AND n.nspname = current_schema()`,
     [INDEX_NAME],
   )
+
   if (rows.length > 0 && !rows[0].indisvalid) {
     await knex.raw(`DROP INDEX CONCURRENTLY IF EXISTS ${INDEX_NAME}`)
   }
@@ -22,7 +23,7 @@ export async function up(knex: Knex): Promise<void> {
   )
 }
 
-export async function down(knex: Knex): Promise<void> {
+export const down = async (knex: Knex): Promise<void> => {
   await knex.raw(`DROP INDEX CONCURRENTLY IF EXISTS ${INDEX_NAME}`)
 }
 

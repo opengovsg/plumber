@@ -10,19 +10,24 @@ const deleteStep: NonNullable<MutationResolvers['deleteStep']> = async (
   context,
 ) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
+
   const flowUpdatedAt = input.flow.updatedAt
+
   if (!flowUpdatedAt) {
     throw new BadUserInputError('Missing flow.updatedAt')
   }
+
   if (input.ids.length === 0) {
     throw new Error('Nothing to delete')
   }
 
   return await Step.transaction(async (trx) => {
     await trx.raw('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;')
+
     // Include SELECTs in transaction too just in case there's concurrent modification.
     // Loads the whole flow's steps (not just the requested ids), since the
     // integrity logic below needs the full set to expand a marked if-then to
@@ -50,7 +55,7 @@ const deleteStep: NonNullable<MutationResolvers['deleteStep']> = async (
       throw new Error('All steps to be deleted must be from the same pipe!')
     }
 
-    const flow = steps[0].flow
+    const { flow } = steps[0]
     flow.assertNotUpdatedSince(flowUpdatedAt, context.currentUser.id)
 
     await deleteStepsInTransaction({

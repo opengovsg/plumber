@@ -3,12 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDelayedJobsCheck } from '..'
 
 const mocks = vi.hoisted(() => ({
-  logInfo: vi.fn(),
-  logWarn: vi.fn(),
+  logInfo: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  logWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
-  default: { info: mocks.logInfo, warn: mocks.logWarn, error: vi.fn() },
+  default: {
+    info: mocks.logInfo,
+    warn: mocks.logWarn,
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  },
 }))
 
 const NOW = Date.UTC(2026, 9, 28, 4, 18, 0)
@@ -18,16 +22,15 @@ const QUEUES = [
   { prefix: 'bull', name: '{app-actions-m365-excel}' },
 ]
 
-describe('createDelayedJobsCheck', () => {
+describe(createDelayedJobsCheck, () => {
   const zcount = vi.fn()
 
-  function createCheck(graceSeconds = 300) {
-    return createDelayedJobsCheck({
+  const createCheck = (graceSeconds = 300) =>
+    createDelayedJobsCheck({
       jobsRedis: { zcount },
       queues: QUEUES,
       graceSeconds,
     })
-  }
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -48,7 +51,7 @@ describe('createDelayedJobsCheck', () => {
 
     await createCheck().run()
 
-    expect(zcount.mock.calls.map(([key]) => key)).toEqual([
+    expect(zcount.mock.calls.map(([key]) => key)).toStrictEqual([
       '{actionQ}:action:delayed',
       'bull:{app-actions-m365-excel}:delayed',
     ])
@@ -63,7 +66,7 @@ describe('createDelayedJobsCheck', () => {
     expect(zcount).toHaveBeenCalledWith(
       '{actionQ}:action:delayed',
       '-inf',
-      `(${(NOW - 300_000) * 0x1000}`,
+      `(${(NOW - 300_000) * 0x10_00}`,
     )
   })
 
@@ -75,7 +78,7 @@ describe('createDelayedJobsCheck', () => {
     expect(zcount).toHaveBeenCalledWith(
       '{actionQ}:action:delayed',
       '-inf',
-      `(${(NOW - 600_000) * 0x1000}`,
+      `(${(NOW - 600_000) * 0x10_00}`,
     )
   })
 
@@ -84,13 +87,13 @@ describe('createDelayedJobsCheck', () => {
 
     await createCheck().run()
 
-    expect(mocks.logInfo).toHaveBeenCalledTimes(1)
+    expect(mocks.logInfo).toHaveBeenCalledOnce()
     expect(mocks.logInfo).toHaveBeenCalledWith(expect.any(String), {
       event: 'reconciler-delayed-jobs-check',
       queue: 'action',
       overdueCount: 0,
     })
-    expect(mocks.logWarn).toHaveBeenCalledTimes(1)
+    expect(mocks.logWarn).toHaveBeenCalledOnce()
     expect(mocks.logWarn).toHaveBeenCalledWith(expect.any(String), {
       event: 'reconciler-delayed-jobs-check',
       queue: '{app-actions-m365-excel}',

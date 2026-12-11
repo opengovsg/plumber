@@ -1,7 +1,8 @@
-import { readFileSync } from 'fs'
-import path from 'path'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 
-import { type Locator, expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import Cryptr from 'cryptr'
 
 import {
@@ -12,6 +13,7 @@ import {
   MAILSENDER,
   TRIGGER_FORM_ID,
 } from '../config'
+import { chooseActionApp } from '../utils/choose-action-app'
 import { getPopperFor } from '../utils/get-popper'
 import { checkGmail } from '../utils/gmail-check'
 import { richTextType } from '../utils/richtext-type'
@@ -22,6 +24,7 @@ const SUBJECT_PREFIX = 'End to End FormSG Trigger Submission '
 
 let page: Page
 let sideDrawer: Locator
+
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage({
     baseURL: BASE_URL,
@@ -106,20 +109,26 @@ test.describe.serial('Trigger FormSG', () => {
     await expect(
       formPage.locator('a:has-text("Submit another response")'),
     ).toBeVisible({
-      timeout: 15000,
+      timeout: 15_000,
     })
+
     const responseIdContainer = await formPage
       .locator('p:has-text("Response ID")')
+      // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- Playwright innerText returns rendered text and never null
       .innerText()
+
     const responseIdMatches = responseIdContainer.match(
       /Response ID: ([a-z0-9]+)/,
     )
+
     if (!responseIdMatches || !responseIdMatches[1]) {
       throw new Error('Cannot find Response ID on FormSG post-submission page')
     }
+
     formResponseId = responseIdMatches[1]
     await formPage.close()
     let maxRetries = 2
+
     while (maxRetries > 0) {
       try {
         sideDrawer = page.locator('div[data-test="editor-right-drawer"]')
@@ -135,10 +144,11 @@ test.describe.serial('Trigger FormSG', () => {
           sideDrawer.getByTestId('formsg-check-again-button-dropdown'),
         ).toBeVisible()
         break
-      } catch (e) {
+      } catch (error) {
         maxRetries--
+
         if (maxRetries === 0) {
-          throw e
+          throw error
         } else {
           await page.waitForTimeout(3000)
         }
@@ -189,11 +199,12 @@ test.describe.serial('Trigger FormSG', () => {
 
     // choose empty action step and select email by postman
     await page.locator('div[data-test="flow-step"]').nth(1).click()
-    await portal.locator('span:has-text("Email by Postman")').click()
+    await chooseActionApp(portal, 'Send a message', 'Email by Postman')
 
     const subjectFormField = sideDrawer.locator(
       'div[data-test="text-input-group"]:has-text("Subject")',
     )
+
     await richTextType(
       subjectFormField.locator(
         'div.editor__content div[contenteditable="true"]',
@@ -210,6 +221,7 @@ test.describe.serial('Trigger FormSG', () => {
     const bodyFormField = sideDrawer.locator(
       'div[data-test="text-input-group"]:has-text("Body")',
     )
+
     await richTextType(
       bodyFormField.locator('div.editor__content div[contenteditable="true"]'),
       'Short Answer: ',
@@ -270,7 +282,7 @@ test.describe.serial('Trigger FormSG', () => {
         'div[data-test="variable-suggestion-item"]:has-text("Body")',
       ),
     ).toBeVisible({
-      timeout: 10000,
+      timeout: 10_000,
     })
 
     // Sanity check that email contains both the form attachment and uploaded attachment
@@ -279,18 +291,23 @@ test.describe.serial('Trigger FormSG', () => {
       to: MAILBOX,
       includeAttachments: true,
     })
+
     const checkStepEmail = checkStepEmails.find((email) =>
-      email.subject?.match(/End to End FormSG Trigger Submission/),
+      /End to End FormSG Trigger Submission/.exec(email.subject),
     )
+
     if (!checkStepEmail) {
       throw new Error('Could not find check step email')
     }
+
     if (!checkStepEmail.attachments || checkStepEmail.attachments.length < 2) {
       throw new Error('Expected 2 attachments in the check step email')
     }
+
     const checkStepAttachmentFilenames = checkStepEmail.attachments.map(
       (a) => a.filename,
     )
+
     expect(checkStepAttachmentFilenames).toContain('sample-attachment.png')
     expect(checkStepAttachmentFilenames).toContain(
       'sample-attachment-alternative.png',
@@ -318,37 +335,49 @@ test.describe.serial('Trigger FormSG', () => {
     await expect(
       formPage.locator('a:has-text("Submit another response")'),
     ).toBeVisible({
-      timeout: 15000,
+      timeout: 15_000,
     })
+
     const responseIdContainer = await formPage
       .locator('p:has-text("Response ID")')
+      // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- Playwright innerText returns rendered text and never null
       .innerText()
+
     const responseIdMatches = responseIdContainer.match(
       /Response ID: ([a-z0-9]+)/,
     )
+
     if (!responseIdMatches || !responseIdMatches[1]) {
       throw new Error('Cannot find Response ID on FormSG post-submission page')
     }
+
     formResponseId = responseIdMatches[1]
     await formPage.close()
+
     const emails = await checkGmail({
       from: MAILSENDER,
       to: MAILBOX,
       includeAttachments: true,
     })
+
     const emailsWithSubmission = emails.filter((email) =>
-      email.subject.match(/End to End FormSG Trigger Submission/),
+      /End to End FormSG Trigger Submission/.exec(email.subject),
     )
+
     const firstEmail = emailsWithSubmission[0]
+
     if (!firstEmail) {
       throw new Error('Couldnt find email from FormSG Trigger Submission')
     }
+
     const emailFrom = firstEmail.from
     const emailSubject = firstEmail.subject
     const emailContent = firstEmail.body?.html
+
     if (!firstEmail.attachments || !firstEmail.attachments[0]) {
       throw new Error('No attachment found in the email')
     }
+
     const emailAttachmentName = firstEmail.attachments[0].filename
     expect(emailFrom).toBe(`End to End Test <${MAILSENDER}>`)
     expect(emailSubject).toBe(`${SUBJECT_PREFIX}${formResponseId}`)

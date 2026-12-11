@@ -18,18 +18,23 @@ const router: Router = Router()
 // Apply authentication middleware to ALL API routes
 // This mirrors how GraphQL handles authentication via context
 router.use(setCurrentUserContext)
+
 router.use(requireAuthentication)
 
 // Mount routes that admins can access before blockAdminOperations
 router.use('/apps', appsRouter)
+
 router.use('/admin', adminRouter)
 
 // Block admin mutations for all subsequent routes
 router.use(blockAdminOperations)
 
 router.use('/chat', chatRouter)
+
 router.use('/connections', connectionsRouter)
+
 router.use('/dynamic-data', dynamicDataRouter)
+
 router.use('/templates', templatesRouter)
 router.use('/template-description', templateDescriptionRouter)
 

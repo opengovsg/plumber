@@ -4,6 +4,7 @@ import {
   updateActiveObservation,
   updateActiveTrace,
 } from '@langfuse/tracing'
+import type { IRequest } from '@plumber/types'
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -11,8 +12,8 @@ import {
   smoothStream,
   stepCountIs,
   streamText,
-  type UIMessageStreamWriter,
 } from 'ai'
+import type { UIMessageStreamWriter } from 'ai'
 import type { Request, Response } from 'express'
 import { Router } from 'express'
 import type { z } from 'zod'
@@ -24,8 +25,8 @@ import { buildSupportFormUrl } from '@/helpers/ai/build-support-form-url'
 import {
   closeQuietly,
   connectGitbookMcp,
-  type GitbookMcpClient,
 } from '@/helpers/ai/connect-gitbook-mcp'
+import type { GitbookMcpClient } from '@/helpers/ai/connect-gitbook-mcp'
 import { getAiBuilderFlag } from '@/helpers/ai/get-ai-builder-flag'
 import {
   AI_CHAT_GENERIC_ERROR_MESSAGE,
@@ -42,6 +43,7 @@ import {
   repairMalformedStreamedToolNames,
   repairMalformedToolName,
 } from '@/helpers/ai/repair-tool-call'
+import { forwardAsyncErrors } from '@/helpers/forward-async-errors'
 import { getAllLdFlags, getRestrictedAppKeys } from '@/helpers/launch-darkly'
 import logger from '@/helpers/logger'
 import { createMcpBridgeTools } from '@/helpers/mcp-bridge-tools'
@@ -60,6 +62,7 @@ import {
   sumCacheWriteInputTokens,
 } from './cache-breakpoints'
 import {
+  measurePartBytes,
   resolveEstablishedFormConnection,
   serializeMessagesForLangfuse,
   stripReasoningParts,
@@ -75,8 +78,9 @@ import { replaceSupportFormUrlPlaceholder } from './support-form-url-transform'
 const MAX_MESSAGES = 150
 const MAX_STEPS_PER_TURN = 20
 
-function emitTextAnnotations(text: string, writer: UIMessageStreamWriter) {
+const emitTextAnnotations = (text: string, writer: UIMessageStreamWriter) => {
   const questions = parseClarificationBlock(text)
+
   if (questions) {
     writer.write({
       type: 'data-clarification',
@@ -85,6 +89,7 @@ function emitTextAnnotations(text: string, writer: UIMessageStreamWriter) {
   }
 
   const dynamicPicker = parseDynamicPickerBlock(text)
+
   if (dynamicPicker) {
     writer.write({
       type: 'data-dynamicPicker',
@@ -93,6 +98,7 @@ function emitTextAnnotations(text: string, writer: UIMessageStreamWriter) {
   }
 
   const columnTable = parseColumnTableBlock(text)
+
   if (columnTable) {
     writer.write({
       type: 'data-columnTable',
@@ -101,6 +107,7 @@ function emitTextAnnotations(text: string, writer: UIMessageStreamWriter) {
   }
 
   const tileSetup = parseTileSetupBlock(text)
+
   if (tileSetup) {
     writer.write({
       type: 'data-tileSetup',
@@ -129,6 +136,7 @@ const handleChatStream = observe(
       version,
       disabledMcpServers,
     } = aiBuilderFlag.config
+
     const disabledMcpServerSet = new Set(disabledMcpServers)
 
     try {
@@ -178,6 +186,8 @@ const handleChatStream = observe(
         userId: context.currentUser.email,
         model: model.modelId,
         disabledMcpServers,
+        requestBytes: (req as IRequest).rawBody?.length,
+        partBytes: measurePartBytes(req.body),
       })
 
       // Re-derived fresh every turn from the raw message text and verified
@@ -199,6 +209,7 @@ const handleChatStream = observe(
       ]
 
       let mcpClient: GitbookMcpClient | null = null
+
       let gitbookTools = {} as NonNullable<
         Parameters<typeof streamText>[0]['tools']
       >
@@ -250,6 +261,7 @@ const handleChatStream = observe(
                 data: { stepId, parameters, parameterLabels },
               })
             },
+            rawMessages,
           )
 
           const result = withAiTelemetryContext(
@@ -316,12 +328,14 @@ const handleChatStream = observe(
                     const hasWorkflowMetadata = WORKFLOW_METADATA_REGEX.test(
                       event.text,
                     )
+
                     if (hasWorkflowMetadata) {
                       try {
                         const parsedWorkflowMetadata = parseWorkflowMetadata(
                           event.text,
                           restrictedApps,
                         )
+
                         const flowSteps = { ...parsedWorkflowMetadata, traceId }
                         writer.write({
                           type: 'data-isChatReady',
@@ -332,6 +346,7 @@ const handleChatStream = observe(
                           error instanceof BadUserInputError
                             ? error.message
                             : 'Unable to generate the workflow.'
+
                         writer.write({
                           type: 'data-isChatReady',
                           data: {
@@ -348,6 +363,7 @@ const handleChatStream = observe(
                       const flow = await Flow.query()
                         .findById(activePipeId)
                         .where('user_id', context.currentUser.id)
+
                       const steps = flow
                         ? await flow
                             .$relatedQuery('steps')
@@ -363,6 +379,7 @@ const handleChatStream = observe(
                             .filter((id): id is string => !!id),
                         ),
                       ]
+
                       const connectionsById = connectionIds.length
                         ? new Map(
                             (
@@ -379,6 +396,7 @@ const handleChatStream = observe(
                             const connection = step.connectionId
                               ? connectionsById.get(step.connectionId)
                               : undefined
+
                             return {
                               id: step.id,
                               appKey: step.appKey,
@@ -429,7 +447,9 @@ const handleChatStream = observe(
                   if (mcpClient) {
                     closeQuietly(mcpClient)
                   }
+
                   mcpClient = null
+
                   const errorMessage =
                     error instanceof Error ? error.message : String(error)
 
@@ -473,12 +493,12 @@ const handleChatStream = observe(
       const errorMessage = getAiChatErrorMessage(error)
 
       // If headers haven't been sent yet, send error response
-      if (!res.headersSent) {
+      if (res.headersSent) {
+        res.end()
+      } else {
         res.status(500).json({
           error: errorMessage || AI_CHAT_GENERIC_ERROR_MESSAGE,
         })
-      } else {
-        res.end()
       }
     }
   },
@@ -498,17 +518,22 @@ const handleChatStream = observe(
 
 const router: Router = Router()
 
-router.post('/', (req: Request, res: Response) => {
-  const validationResult = chatRequestSchema.safeParse(req.body)
-  if (!validationResult.success) {
-    res.status(400).json({
-      error: 'Invalid request body',
-      details: validationResult.error.issues,
-    })
-    return
-  }
+router.post(
+  '/',
+  forwardAsyncErrors(async (req: Request, res: Response) => {
+    const validationResult = chatRequestSchema.safeParse(req.body)
 
-  return handleChatStream(req, res, validationResult.data)
-})
+    if (!validationResult.success) {
+      res.status(400).json({
+        error: 'Invalid request body',
+        details: validationResult.error.issues,
+      })
+
+      return
+    }
+
+    return handleChatStream(req, res, validationResult.data)
+  }),
+)
 
 export default router

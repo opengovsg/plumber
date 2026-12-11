@@ -1,4 +1,4 @@
-import { StepErrorKind } from '@plumber/types'
+import type { StepErrorKind } from '@plumber/types'
 import { z } from 'zod'
 
 import StepError from '@/errors/step'
@@ -83,10 +83,12 @@ const slackErrorResponseSchema = z.object({ error: z.string() })
 /**
  * Slack reports API failures as HTTP 200 with `ok: false`, so the error code is the only signal.
  */
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 export function throwSlackApiError(responseData: unknown): never {
   const code =
     slackErrorResponseSchema.safeParse(responseData).data?.error ??
     'unknown_error'
+
   const group =
     SLACK_ERROR_GROUPS.find(({ codes }) => codes.includes(code)) ??
     UNKNOWN_ERROR_GROUP

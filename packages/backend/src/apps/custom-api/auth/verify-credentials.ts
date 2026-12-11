@@ -1,7 +1,11 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { ZodError } from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
+import {
+  DISALLOWED_HEADERS_SOLUTION,
+  getDisallowedHeadersError,
+} from '../common/framing-headers'
 import { validateAuthData } from './auth-data'
 
 const verifyCredentials = async ($: IGlobalVariable) => {
@@ -21,15 +25,26 @@ const verifyCredentials = async ($: IGlobalVariable) => {
           (acc, [key, ...value]) => {
             const trimmedKey = key.trim()
             const trimmedValue = value.join('=').trim()
+
             if (trimmedKey && trimmedValue) {
               acc[trimmedKey] = trimmedValue
+
               return acc
-            } else {
-              throw new Error('Malformed headers')
             }
+
+            throw new Error('Malformed headers')
           },
           {} as Record<string, string>,
         )
+    }
+
+    const disallowedHeadersError = getDisallowedHeadersError(
+      Object.keys(headers),
+    )
+    if (disallowedHeadersError) {
+      throw new Error(
+        `${disallowedHeadersError}. ${DISALLOWED_HEADERS_SOLUTION}`,
+      )
     }
 
     await $.auth.set({
@@ -39,8 +54,11 @@ const verifyCredentials = async ($: IGlobalVariable) => {
   } catch (error) {
     if (error instanceof ZodError) {
       // Auth data validation failed: throws message from first error
-      throw new Error(fromZodError(error).details[0].message)
+      throw new TypeError(fromZodError(error).details[0].message, {
+        cause: error,
+      })
     }
+
     throw error
   }
 }

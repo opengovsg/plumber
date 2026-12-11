@@ -1,17 +1,20 @@
-import { DateTime } from 'luxon'
+import type { DateTime } from 'luxon'
 import type z from 'zod'
 
 import { commonDateFormats } from '../date-time/common/date-format-options'
 import {
   parseDateTime,
   SG_TIMEZONE,
-  type supportedFormats,
 } from '../date-time/common/date-time-format'
+import type { supportedFormats } from '../date-time/common/date-time-format'
 import type { compareOpEnum, gapOpEnum, unitEnum } from './fields'
 
 type SupportedFormat = z.infer<typeof supportedFormats>
+
 type CompareOp = z.infer<typeof compareOpEnum>
+
 type GapOp = z.infer<typeof gapOpEnum>
+
 type Unit = z.infer<typeof unitEnum>
 
 // Formats that carry no timezone information. We re-interpret their wall-clock
@@ -33,7 +36,10 @@ const ZONELESS_FORMATS = new Set<SupportedFormat>([
  * time; zoned formats (ISO / FormSG submission time) are converted to the same
  * instant expressed in SG time.
  */
-export function parseOperand(format: SupportedFormat, value: string): DateTime {
+export const parseOperand = (
+  format: SupportedFormat,
+  value: string,
+): DateTime => {
   const parsed = parseDateTime(format, value)
 
   const result = ZONELESS_FORMATS.has(format)
@@ -51,39 +57,48 @@ export function parseOperand(format: SupportedFormat, value: string): DateTime {
 
 // NOTE: `type` (not `interface`) so these satisfy `IJSONObject`'s index
 // signature when passed to `$.setActionItem({ raw })`.
-export type CompareResult = {
+export interface CompareResult {
   result: 'true' | 'false'
 }
 
-export function computeComparison(
+export const computeComparison = (
   first: DateTime,
   operator: CompareOp,
   second: DateTime,
-): CompareResult {
+): CompareResult => {
   let result: boolean
 
   switch (operator) {
-    case 'before':
+    case 'before': {
       result = first < second
       break
-    case 'after':
+    }
+
+    case 'after': {
       result = first > second
       break
-    case 'onOrBefore':
+    }
+
+    case 'onOrBefore': {
       result = first <= second
       break
-    case 'onOrAfter':
+    }
+
+    case 'onOrAfter': {
       result = first >= second
       break
-    case 'sameDay':
+    }
+
+    case 'sameDay': {
       result = first.hasSame(second, 'day')
       break
+    }
   }
 
   return { result: result ? 'true' : 'false' }
 }
 
-export type GapResult = {
+export interface GapResult {
   result: 'true' | 'false'
 }
 
@@ -93,34 +108,39 @@ export type GapResult = {
  * - moreBefore: A is earlier than B by more than amount  (B − A > amount)
  * - moreAfter:  A is later than B by more than amount     (A − B > amount)
  */
-export function computeGap(
+export const computeGap = (
   first: DateTime,
   operator: GapOp,
   amount: number,
   unit: Unit,
   second: DateTime,
-): GapResult {
+): GapResult => {
   const aMinusB = first.diff(second, unit).as(unit)
   const bMinusA = second.diff(first, unit).as(unit)
 
   let result: boolean
 
   switch (operator) {
-    case 'within':
+    case 'within': {
       result = Math.abs(aMinusB) <= amount
       break
-    case 'moreBefore':
+    }
+
+    case 'moreBefore': {
       result = bMinusA > amount
       break
-    case 'moreAfter':
+    }
+
+    case 'moreAfter': {
       result = aMinusB > amount
       break
+    }
   }
 
   return { result: result ? 'true' : 'false' }
 }
 
-export type DifferenceResult = {
+export interface DifferenceResult {
   // Signed whole number, measured from the first date to the second (B − A).
   // Positive means the second date is later.
   result: number
@@ -129,11 +149,11 @@ export type DifferenceResult = {
   unit: Unit
 }
 
-export function computeDifference(
+export const computeDifference = (
   first: DateTime,
   second: DateTime,
   unit: Unit,
-): DifferenceResult {
+): DifferenceResult => {
   // Calendar-aware diff (Luxon handles varying month/year lengths).
   const signedExact = second.diff(first, unit).as(unit)
   const signed = Math.trunc(signedExact)

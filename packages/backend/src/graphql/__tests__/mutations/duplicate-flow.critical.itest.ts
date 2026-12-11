@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 /**
  * Collaborator duplicate rules:
@@ -10,7 +10,7 @@ import { randomUUID } from 'crypto'
  * - The original pipe changes only duplicateCount.
  * - Its updated_at stays the same.
  */
-import { IFlowCollabRole } from '@plumber/types'
+import type { IFlowCollabRole } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import duplicateFlow from '@/graphql/mutations/duplicate-flow'
@@ -19,7 +19,7 @@ import Flow from '@/models/flow'
 import FlowCollaborator from '@/models/flow-collaborators'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 describe.each<IFlowCollabRole>(['editor', 'viewer'])(
   'duplicateFlow by a %s',
@@ -46,11 +46,13 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       collaborator = await User.query().insert({
         email: `${randomUUID()}@open.gov.sg`,
       })
+
       const collaboratorConnection = await Connection.query().insert({
         key: 'slack',
         formattedData: { token: 'collaborator-secret' },
         userId: collaborator.id,
       })
+
       const ownerConnection = await Connection.query().insert({
         key: 'formsg',
         formattedData: { token: 'owner-secret' },
@@ -83,7 +85,9 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
         parameters: { nricFilter: 'mask' },
         config: { stepName: 'Form trigger' },
       })
+
       const triggerVariable = `{{step.${trigger.id}.fields.abc.answer}}`
+
       const actions = (await flow.$relatedQuery('steps').insertAndFetch([
         {
           key: 'sendMessageToChannel',
@@ -138,6 +142,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
           },
         },
       ])) as unknown as Step[]
+
       steps = [trigger, ...actions]
     })
 
@@ -147,10 +152,13 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
         { input: { id: flow.id } },
         contextFor(collaborator),
       )
+
       const copy = await Flow.query().findById(duplicated!.id!)
+
       const copiedSteps = await copy!
         .$relatedQuery('steps')
         .orderBy('position', 'asc')
+
       return { copy, copiedSteps }
     }
 
@@ -165,6 +173,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       const { copiedSteps } = await duplicate()
 
       expect(copiedSteps).toHaveLength(steps.length)
+
       for (const step of copiedSteps) {
         expect(step.connectionId).toBeNull()
       }
@@ -173,14 +182,16 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
     it('does not copy the pipe config, and records the source pipe', async () => {
       const { copy } = await duplicate()
 
-      expect(copy!.config).toEqual({ duplicatedFromFlowId: flow.id })
+      expect(copy!.config).toStrictEqual({ duplicatedFromFlowId: flow.id })
     })
 
     it('records the copy, not the original, when a copy is duplicated again', async () => {
       const { copy } = await duplicate()
+
       const nextUser = await User.query().insert({
         email: `${randomUUID()}@open.gov.sg`,
       })
+
       await FlowCollaborator.query().insert({
         flowId: copy!.id,
         userId: nextUser.id,
@@ -196,7 +207,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
 
       const reloaded = await Flow.query().findById(secondCopy!.id!)
       expect(reloaded!.name).toBe('[COPY] [COPY] Source Flow')
-      expect(reloaded!.config).toEqual({ duplicatedFromFlowId: copy!.id })
+      expect(reloaded!.config).toStrictEqual({ duplicatedFromFlowId: copy!.id })
     })
 
     it('does not copy sensitive step parameters', async () => {
@@ -204,14 +215,14 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       const [, , tiles, excel, gather, customApi] = copiedSteps
 
       expect(tiles.parameters.tableId).toBeUndefined()
-      expect(tiles.parameters.rowData).toEqual([
+      expect(tiles.parameters.rowData).toStrictEqual([
         expect.objectContaining({ columnId: '' }),
       ])
       expect(excel.parameters.fileId).toBeUndefined()
       expect(excel.parameters.worksheetId).toBeUndefined()
       expect(excel.parameters.tableId).toBeUndefined()
       expect(gather.parameters.encryptionKey).toBeUndefined()
-      expect(customApi.parameters.customHeaders).toEqual([
+      expect(customApi.parameters.customHeaders).toStrictEqual([
         { key: 'Content-Type', value: 'application/json' },
       ])
     })
@@ -222,16 +233,16 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       const newVariable = `{{step.${trigger.id}.fields.abc.answer}}`
 
       expect(trigger.config.stepName).toBe('Form trigger')
-      expect(trigger.parameters).toEqual({ nricFilter: 'mask' })
+      expect(trigger.parameters).toStrictEqual({ nricFilter: 'mask' })
       expect(slack.config.stepName).toBe('Notify team')
-      expect(slack.parameters).toEqual({
+      expect(slack.parameters).toStrictEqual({
         channel: 'C123',
         message: `Hi ${newVariable}`,
       })
-      expect(tiles.parameters.rowData).toEqual([
+      expect(tiles.parameters.rowData).toStrictEqual([
         { columnId: '', cellValue: newVariable },
       ])
-      expect(excel.parameters.columnValues).toEqual([
+      expect(excel.parameters.columnValues).toStrictEqual([
         { columnName: 'Name', value: newVariable },
       ])
       expect(customApi.parameters.url).toBe('https://example.com')
@@ -241,9 +252,11 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       await duplicate()
 
       const original = await Flow.query().findById(flow.id)
+
       const originalSteps = await original!
         .$relatedQuery('steps')
         .orderBy('position', 'asc')
+
       expect(original!.config!.duplicateCount).toBe(1)
       expect(new Date(original!.updatedAt).getTime()).toBe(
         new Date(flow.updatedAt).getTime(),
@@ -251,7 +264,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       expect(original!.config!.errorConfig?.notificationFrequency).toBe(
         'always',
       )
-      expect(originalSteps.map((step) => step.connectionId)).toEqual(
+      expect(originalSteps.map((step) => step.connectionId)).toStrictEqual(
         steps.map((step) => step.connectionId),
       )
       expect(originalSteps[3].parameters.fileId).toBe('file-1')
@@ -259,6 +272,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
 
     it('does not replace owner config that changed after the pipe was read', async () => {
       const transaction = Flow.transaction.bind(Flow)
+
       const spy = vi.spyOn(Flow, 'transaction').mockImplementation(((
         callback: (trx: unknown) => Promise<unknown>,
       ) =>
@@ -287,7 +301,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
       expect(original!.config!.duplicateCount).toBe(5)
       expect(original!.config!.isForceClogged).toBe(true)
       expect(original!.config!.rejectIfOverMaxQps).toBe(false)
-      expect(original!.config!.errorConfig).toEqual({
+      expect(original!.config!.errorConfig).toStrictEqual({
         notificationFrequency: 'once_per_day',
         notificationRecipients: ['viewer'],
       })

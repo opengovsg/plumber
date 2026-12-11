@@ -4,18 +4,22 @@ import { containsSecretKey } from '../helpers'
 
 // A real base64 encoding of a random 32-byte value — FormSG secret key shape.
 const SAMPLE_FORMSG_KEY = 'qCRJMYOtgLI3QWdNWwK52u8LTfPQCvRXU/Vm/O7DY/E='
+
 // A 16-byte value — same charset, wrong decoded length.
 const SAMPLE_16_BYTE_BASE64 = 'VlWnOLhEVbPHTWd4ufTlEg=='
+
 // GatherSG encryptionKey shape: 12-20 chars, digit + uppercase + special char.
 const SAMPLE_GATHERSG_KEY = 'K3y!secret99'
+
 // LetterSG / Postman-SMS / PaySG API key shapes.
 const SAMPLE_LETTERSG_KEY = 'live_a1b2c3d4e5f6g7h8'
 const SAMPLE_POSTMAN_SMS_KEY = 'key_test_a1b2c3d4e5f6g7h8'
 const SAMPLE_PAYSG_KEY = 'paysg_live_a1b2c3d4e5f6g7h8'
+
 // Telegram bot token shape: numeric bot id, colon, 35-char alphanumeric string.
 const SAMPLE_TELEGRAM_TOKEN = '123456789:AAAAAAAAAABBBBBBBBBBCCCCCCCCCCDDDDD'
 
-describe('containsSecretKey', () => {
+describe(containsSecretKey, () => {
   describe('FormSG secret key', () => {
     it('detects a message that is nothing but the key', () => {
       expect(containsSecretKey(SAMPLE_FORMSG_KEY)).toBe(true)

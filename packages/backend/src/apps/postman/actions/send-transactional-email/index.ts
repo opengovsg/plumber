@@ -1,23 +1,32 @@
 import {
+  MAX_TABLE_VARIABLE_BYTES_PER_STEP,
+  MAX_TABLE_VARIABLE_COLUMNS,
+  MAX_TABLE_VARIABLE_ROWS,
   MAX_TOTAL_ATTACHMENT_SIZE_MB,
   SES_BLOCKED_EXTENSIONS,
 } from '@plumber/shared'
-import {
+import type {
   IGlobalVariable,
   IJSONArray,
   IRawAction,
   TestRunStepMetadata,
 } from '@plumber/types'
-import { z, ZodSafeParseError } from 'zod'
+import type { ZodSafeParseError } from 'zod'
+import { z } from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
 import StepError from '@/errors/step'
-import { TableVariableMarker } from '@/helpers/compute-parameters'
-import { formatTable } from '@/helpers/format-table-variable'
+import {
+  isTableLimitExceeded,
+  isTableVariableMarker,
+} from '@/helpers/compute-parameters'
 import logger from '@/helpers/logger'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 
-import { POSTMAN_ACCEPTED_EXTENSIONS } from '../../common/constants'
+import {
+  POSTMAN_ACCEPTED_EXTENSIONS,
+  POSTMAN_MAX_ATTACHMENT_COUNT,
+} from '../../common/constants'
 import { dataOutSchema } from '../../common/data-out-validator'
 import {
   resolveSesRouting,
@@ -28,8 +37,8 @@ import {
   transactionalEmailSchema,
   validateTransactionalEmailStepParameters,
 } from '../../common/parameters'
+import type { AttachmentExtensionPolicy } from '../../common/parameters-helper'
 import {
-  AttachmentExtensionPolicy,
   filterAttachments,
   getDefaultReplyTo,
 } from '../../common/parameters-helper'
@@ -41,17 +50,6 @@ import getDataOutMetadata from './get-data-out-metadata'
 const sendEmailTestRunMetadataSchema = z
   .object({ useConfiguredEmails: z.boolean().optional() })
   .default({ useConfiguredEmails: false })
-/**
- * Type guard to check if a value is a TableVariableMarker
- */
-function isTableMarker(value: unknown): value is TableVariableMarker {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    '__type' in value &&
-    (value as TableVariableMarker).__type === 'table'
-  )
-}
 
 const action: IRawAction = {
   name: 'Send email',
@@ -62,19 +60,18 @@ const action: IRawAction = {
 
   preprocessVariable(key: string, value: unknown) {
     // Handle table variable markers - convert to HTML table
-    if (isTableMarker(value)) {
+    if (isTableVariableMarker(value)) {
       // Only allow table rendering in the body field
       if (key !== 'body') {
         logger.warn('Table variable used in unsupported field', {
           event: 'table-variable-unsupported-field',
           field: key,
         })
+
         return ''
       }
 
-      const result = formatTable(value.data, {
-        selectedColumnIds: value.selectedColumnIds,
-      })
+      const result = value.renderer.render(value.data, value.selectedColumnIds)
 
       if (result.success === false) {
         logger.warn('Table variable failed to render', {
@@ -82,22 +79,22 @@ const action: IRawAction = {
           error: result.error,
           message: result.message,
         })
+
         return ''
       }
 
-      return result.output
+      return result.html
     }
 
     // Return unchanged for non-table values
     return value
   },
 
-  doesFileProcessing: (step: Step) => {
-    return Boolean(
+  doesFileProcessing: (step: Step) =>
+    Boolean(
       step.parameters.attachments &&
       (step.parameters.attachments as IJSONArray).length > 0,
-    )
-  },
+    ),
 
   getDataOutMetadata,
 
@@ -110,7 +107,7 @@ const action: IRawAction = {
   },
 }
 
-async function notifyInvalidAttachments({
+const notifyInvalidAttachments = async ({
   $,
   defaultSendEmailParams,
   invalidAttachments,
@@ -129,8 +126,9 @@ async function notifyInvalidAttachments({
   submissionId: string | null
   isPartialRetry: boolean
   isRetryWithoutAttachments: boolean
-}): Promise<void> {
+}): Promise<void> => {
   const hasInvalidAttachments = invalidAttachments.length > 0
+
   /**
    * Send invalid attachments notification email
    * Do not send on partial retry as we would have already sent this once with the blacklist email
@@ -158,10 +156,10 @@ async function notifyInvalidAttachments({
   }
 }
 
-function getSendEmailParams(
+const getSendEmailParams = (
   $: IGlobalVariable,
   testRunMetadata?: TestRunStepMetadata,
-) {
+) => {
   const {
     subject,
     body,
@@ -171,6 +169,7 @@ function getSendEmailParams(
     replyTo,
     attachments: savedAttachments,
   } = $.step.parameters
+
   // The editor saves [], but the API and MCP tools can save null.
   const attachments = savedAttachments ?? []
 
@@ -190,6 +189,7 @@ function getSendEmailParams(
   }
 
   const parsed = sendEmailTestRunMetadataSchema.safeParse(testRunMetadata)
+
   const useConfiguredEmails = parsed.success
     ? (parsed.data.useConfiguredEmails ?? false)
     : false
@@ -216,10 +216,10 @@ function getSendEmailParams(
   }
 }
 
-async function sendEmail(
+const sendEmail = async (
   $: IGlobalVariable,
   testRunMetadata?: TestRunStepMetadata,
-) {
+) => {
   if (!$.user) {
     throw new StepError({
       name: 'Flow is missing an owner',
@@ -239,6 +239,14 @@ async function sendEmail(
     attachments,
   } = getSendEmailParams($, testRunMetadata)
 
+  if (isTableLimitExceeded($.step.parameters)) {
+    throw new StepError({
+      name: 'Tables in this email are too large',
+      solution: `Each table can have up to ${MAX_TABLE_VARIABLE_COLUMNS} columns and ${MAX_TABLE_VARIABLE_ROWS} rows. All tables in one email can add up to ${MAX_TABLE_VARIABLE_BYTES_PER_STEP / (1024 * 1024)} MB. Remove columns or rows, or shorten long cell values, then try again.`,
+      kind: 'config',
+    })
+  }
+
   const result = transactionalEmailSchema.safeParse({
     destinationEmail,
     destinationEmailCc,
@@ -256,8 +264,10 @@ async function sendEmail(
 
     const fieldName = validationError.details[0].path[0]
     const stepErrorName = validationError.details[0].message
+
     const isAttachmentNotStoredError =
       fieldName === 'attachments' && stepErrorName.includes('not a S3 ID')
+
     const stepErrorSolution = isAttachmentNotStoredError
       ? 'This attachment was not stored in the last submission. Please make a new submission with attachments to successfully configure this pipe.'
       : 'Reconfigure the invalid field and try again.'
@@ -270,6 +280,7 @@ async function sendEmail(
   }
 
   let recipientsToSend = result.data.destinationEmail
+
   /**
    * Logic to handle retries here:
    * We dont want to send the email to the same recipient again if it has been sent before
@@ -285,6 +296,7 @@ async function sendEmail(
   const prevDataOutParseResult = dataOutSchema.safeParse(
     lastExecutionStep?.dataOut,
   )
+
   const isPartialRetry = Boolean(
     prevDataOutParseResult.success &&
     lastExecutionStep?.errorDetails &&
@@ -308,6 +320,7 @@ async function sendEmail(
     recipientsToSend,
     result.data.attachments.length > 0,
   )
+
   const extensionPolicy: AttachmentExtensionPolicy = useSes
     ? { mode: 'block', extensions: SES_BLOCKED_EXTENSIONS }
     : { mode: 'allow', extensions: POSTMAN_ACCEPTED_EXTENSIONS }
@@ -317,13 +330,15 @@ async function sendEmail(
     invalidAttachments,
     submissionId,
     isRetryWithoutAttachments,
-    totalSizeExceeded,
+    limitExceeded,
   } = await filterAttachments({
     $,
     attachmentsList: result.data.attachments,
     isPartialRetry,
     lastExecutionStep: lastExecutionStep ?? null,
     extensionPolicy,
+    // Postman's API limit. SES limits the email by size instead.
+    maxAttachmentCount: useSes ? undefined : POSTMAN_MAX_ATTACHMENT_COUNT,
   })
 
   const defaultSendEmailParams = {
@@ -332,6 +347,7 @@ async function sendEmail(
     userEmail: $.user.email,
     executionId: $.execution.id,
   }
+
   const notifyInvalidAttachmentsParams = {
     $,
     defaultSendEmailParams,
@@ -341,13 +357,26 @@ async function sendEmail(
     isRetryWithoutAttachments,
   }
 
-  // No recipients means nothing is sent, so the size limit cannot apply.
-  if (totalSizeExceeded && recipientsToSend.length > 0) {
+  // No recipients means nothing is sent, so no limit can apply.
+  const hasRecipients = recipientsToSend.length > 0
+
+  if (limitExceeded === 'totalSize' && hasRecipients) {
     await notifyInvalidAttachments(notifyInvalidAttachmentsParams)
     throw new StepError({
       name: 'Total attachment size exceeded',
       solution: `Check that the attachments do not exceed ${MAX_TOTAL_ATTACHMENT_SIZE_MB}MB in total.`,
       kind: 'config',
+    })
+  }
+
+  // Plumber picks the route, so a step within the editor's limit can still
+  // land on Postman. That makes this an internal failure, not a config one.
+  if (limitExceeded === 'attachmentCount' && hasRecipients) {
+    await notifyInvalidAttachments(notifyInvalidAttachmentsParams)
+    throw new StepError({
+      name: 'Too many attachments',
+      solution: `This email can send at most ${POSTMAN_MAX_ATTACHMENT_COUNT} attachments right now. Remove some attachments and try again.`,
+      kind: 'internal',
     })
   }
 
@@ -358,7 +387,7 @@ async function sendEmail(
       subject: result.data.subject,
       // this is to make sure there's at least some content for every new line
       // so on the email client the new line will have some height and show up
-      body: result.data.body.replace(
+      body: result.data.body.replaceAll(
         /(<p\s?((style=")([a-zA-Z0-9:;.\s()\-,]*)("))?>)\s*(<\/p>)/g,
         '<p style="margin: 0">&nbsp;</p>',
       ),
@@ -375,13 +404,17 @@ async function sendEmail(
    */
   if (isPartialRetry && prevDataOutParseResult.success) {
     const prevDataOut = prevDataOutParseResult.data
+
     const updatedStatus = prevDataOut.status.map((oldStatus, i) => {
       const correspondingRecipient = prevDataOut.recipient[i]
+
       if (recipientsToSend.includes(correspondingRecipient)) {
         return dataOut.status[recipientsToSend.indexOf(correspondingRecipient)]
       }
+
       return oldStatus
     })
+
     dataOut.status = updatedStatus
     dataOut.recipient = prevDataOut.recipient
   }
@@ -392,6 +425,7 @@ async function sendEmail(
   const hasAtLeastOneSuccess = dataOut.status.some(
     (status) => status === 'ACCEPTED',
   )
+
   if (hasAtLeastOneSuccess) {
     $.setActionItem({
       raw: {
@@ -414,14 +448,14 @@ async function sendEmail(
         ...defaultSendEmailParams,
         blacklistedRecipients,
       })
-    } catch (e) {
-      logger.error(e)
+    } catch (error_) {
+      logger.error(error_)
       logger.error({
         message: 'Error sending blacklist email',
         flowId: $.flow.id,
         executionId: $.execution.id,
         blacklistedRecipients,
-        error: e,
+        error: error_,
       })
     }
   }

@@ -13,8 +13,8 @@
     "build": "tsc -p tsconfig.build.json",
     "test:unit": "vitest --config ./vitest.config.ts",
     "test:integration": "vitest run --config ./vitest.config.integration.ts",
-    "lint": "oxlint .",
-    "lint:fix": "oxlint . --fix",
+    "lint": "oxlint -c ../../oxlint.blocking.json .",
+    "lint:fix": "oxlint -c ../../oxlint.blocking.json . --fix",
     "format": "oxfmt --check .",
     "format:fix": "oxfmt --write .",
     "typecheck": "tsc --noEmit"

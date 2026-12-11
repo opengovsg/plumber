@@ -116,18 +116,17 @@ describe('processAction - priorExecutionSteps filtering', () => {
     vi.restoreAllMocks()
   })
 
-  async function insertExecutionStep(
+  const insertExecutionStep = async (
     stepId: string,
     iteration?: number,
-  ): Promise<ExecutionStep> {
-    return ExecutionStep.query().insertAndFetch({
+  ): Promise<ExecutionStep> =>
+    ExecutionStep.query().insertAndFetch({
       executionId: execution.id,
       stepId,
       status: 'success',
       dataOut: {},
       ...(iteration !== undefined && { metadata: { iteration } }),
     })
-  }
 
   it('fetches all execution steps when not inside a for-each', async () => {
     const actionBeforeExecStep = await insertExecutionStep(actionBeforeStep.id)
@@ -144,7 +143,7 @@ describe('processAction - priorExecutionSteps filtering', () => {
     const capturedSteps: ExecutionStep[] = computeParameters.mock.calls[0][1]
     const capturedIds = capturedSteps.map((s) => s.id).sort()
 
-    expect(capturedIds).toEqual(
+    expect(capturedIds).toStrictEqual(
       [
         actionBeforeExecStep.id,
         forEachExecStep.id,
@@ -172,7 +171,7 @@ describe('processAction - priorExecutionSteps filtering', () => {
     const capturedIds = capturedSteps.map((s) => s.id).sort()
 
     // action-before and for-each (no iteration) + action1 iteration 2 only
-    expect(capturedIds).toEqual(
+    expect(capturedIds).toStrictEqual(
       [actionBeforeExecStep.id, forEachExecStep.id, action1Iter2.id].sort(),
     )
     expect(capturedIds).not.toContain(action1Iter1.id)
@@ -199,7 +198,7 @@ describe('processAction - priorExecutionSteps filtering', () => {
     const capturedIds = capturedSteps.map((s) => s.id).sort()
 
     // action2 should see: action-before, for-each, and action1 iter 2 only
-    expect(capturedIds).toEqual(
+    expect(capturedIds).toStrictEqual(
       [actionBeforeExecStep.id, forEachExecStep.id, action1Iter2.id].sort(),
     )
     expect(capturedIds).not.toContain(action1Iter1.id)
@@ -222,14 +221,14 @@ describe('processAction - priorExecutionSteps filtering', () => {
       testRun: true,
     })
 
-    expect(computeParameters).toHaveBeenCalledTimes(1)
+    expect(computeParameters).toHaveBeenCalledOnce()
 
     const capturedSteps: ExecutionStep[] = computeParameters.mock.calls[0][1]
     const capturedIds = capturedSteps.map((s) => s.id).sort()
 
     // without an iteration to scope to, the filter should be skipped and all
     // prior execution steps should be visible (same behavior as not-inside-for-each)
-    expect(capturedIds).toEqual(
+    expect(capturedIds).toStrictEqual(
       [
         actionBeforeExecStep.id,
         forEachExecStep.id,

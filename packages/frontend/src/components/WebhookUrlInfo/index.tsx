@@ -1,5 +1,6 @@
-import { Alert, AlertProps, Box } from '@chakra-ui/react'
-import { ITriggerInstructions } from '@plumber/types'
+import type { AlertProps } from '@chakra-ui/react'
+import { Alert, Box } from '@chakra-ui/react'
+import type { ITriggerInstructions } from '@plumber/types'
 import * as React from 'react'
 import ReactMarkdown from 'react-markdown'
 
@@ -10,7 +11,7 @@ type WebhookUrlInfoProps = {
   webhookTriggerInstructions: ITriggerInstructions
 } & AlertProps
 
-function WebhookUrlInfo(props: WebhookUrlInfoProps): React.ReactElement {
+const WebhookUrlInfo = (props: WebhookUrlInfoProps): React.ReactElement => {
   const { webhookTriggerInstructions, ...alertProps } = props
 
   const { beforeUrlMsg, afterUrlMsg, hideWebhookUrl } =

@@ -2,6 +2,7 @@ import validator from 'email-validator'
 import { Router } from 'express'
 import { z } from 'zod'
 
+import { forwardAsyncErrors } from '@/helpers/forward-async-errors'
 import logger from '@/helpers/logger'
 import EmailSuppressionEntry from '@/models/email-suppression-entry'
 
@@ -22,10 +23,13 @@ const whitelistRequestSchema = z.object({
           code: z.ZodIssueCode.custom,
           message: 'emails must contain at least one non-empty value',
         })
+
         return
       }
+
       // Reject the whole request if any address is malformed, and name which.
       const invalid = emails.filter((email) => !validator.validate(email))
+
       if (invalid.length > 0) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -41,8 +45,10 @@ const whitelistRequestSchema = z.object({
 router.use((req, res, next) => {
   if (!req.context?.isAdminOperation) {
     res.status(403).json({ error: 'Admin access required' })
+
     return
   }
+
   next()
 })
 
@@ -53,30 +59,35 @@ router.use((req, res, next) => {
  * Whitelists one or more emails from the suppression list.
  * Requires x-plumber-admin-token header.
  */
-router.post('/email-suppression/whitelist', async (req, res) => {
-  const result = whitelistRequestSchema.safeParse(req.body)
-  if (!result.success) {
-    res.status(400).json({
-      error: 'Invalid request body',
-      details: result.error.issues,
+router.post(
+  '/email-suppression/whitelist',
+  forwardAsyncErrors(async (req, res) => {
+    const result = whitelistRequestSchema.safeParse(req.body)
+
+    if (!result.success) {
+      res.status(400).json({
+        error: 'Invalid request body',
+        details: result.error.issues,
+      })
+
+      return
+    }
+
+    const { emails } = result.data
+    const whitelisted = await EmailSuppressionEntry.whitelistEmails(emails)
+
+    logger.info('Admin whitelisted emails from suppression list', {
+      event: 'admin-email-suppression-whitelist',
+      adminEmail: req.context?.currentUser?.email ?? 'unknown',
+      requested: emails,
+      whitelisted,
     })
-    return
-  }
 
-  const { emails } = result.data
-  const whitelisted = await EmailSuppressionEntry.whitelistEmails(emails)
-
-  logger.info('Admin whitelisted emails from suppression list', {
-    event: 'admin-email-suppression-whitelist',
-    adminEmail: req.context?.currentUser?.email ?? 'unknown',
-    requested: emails,
-    whitelisted,
-  })
-
-  res.json({
-    whitelisted,
-    count: whitelisted.length,
-  })
-})
+    res.json({
+      whitelisted,
+      count: whitelisted.length,
+    })
+  }),
+)
 
 export default router

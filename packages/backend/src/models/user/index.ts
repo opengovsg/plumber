@@ -1,8 +1,6 @@
-import crypto from 'crypto'
-
-import { IFlowCollabRole, ITableCollabRole } from '@plumber/types'
+import type { IFlowCollabRole, ITableCollabRole } from '@plumber/types'
 import type { Knex } from 'knex'
-import {
+import type {
   AnyQueryBuilder,
   ModelOptions,
   QueryContext,
@@ -10,6 +8,7 @@ import {
 } from 'objection'
 
 import { getAllowedCollaboratorRoles } from '@/helpers/check-user-permission'
+import { hashWithScrypt } from '@/helpers/scrypt'
 
 import Base from '../base'
 import Connection from '../connection'
@@ -17,7 +16,7 @@ import Execution from '../execution'
 import Flow from '../flow'
 import FlowConnections from '../flow-connections'
 import FlowTransfer from '../flow-transfers'
-import ExtendedQueryBuilder from '../query-builder'
+import type ExtendedQueryBuilder from '../query-builder'
 import Step from '../step'
 import TableCollaborator from '../table-collaborators'
 import TableMetadata from '../table-metadata'
@@ -127,8 +126,8 @@ class User extends BaseUser {
     },
   })
 
-  hashOtp(otp: string) {
-    return crypto.scryptSync(otp, this.email, 64).toString('base64')
+  async hashOtp(otp: string) {
+    return (await hashWithScrypt(otp, this.email, 64)).toString('base64')
   }
 
   async $beforeInsert(queryContext: QueryContext) {
@@ -145,6 +144,7 @@ class User extends BaseUser {
    */
   withFlowRole(query: AnyQueryBuilder): AnyQueryBuilder {
     const userId = this.id
+
     return query
       .withGraphFetched('flow')
       .modifyGraph('flow', (flowQuery: any) => {
@@ -180,6 +180,7 @@ class User extends BaseUser {
 
     if (requiredRole === 'owner') {
       query.where('flows.user_id', userId)
+
       return
     }
 
@@ -213,6 +214,7 @@ class User extends BaseUser {
     baseQuery.select('flows.*', Flow.raw(ROLE_STMT, [userId]))
 
     this.applyAccessibilityFilter(baseQuery, userId, requiredRole)
+
     return baseQuery
   }
 
@@ -231,6 +233,7 @@ class User extends BaseUser {
 
     this.applyAccessibilityFilter(baseQuery, userId, requiredRole)
     this.withFlowRole(baseQuery)
+
     return baseQuery
   }
 
@@ -293,7 +296,9 @@ class User extends BaseUser {
     if (requiredRole) {
       this.applyAccessibilityFilter(baseQuery, userId, requiredRole)
     }
+
     this.withFlowRole(baseQuery)
+
     return baseQuery
   }
 
@@ -314,6 +319,7 @@ class User extends BaseUser {
 
     this.applyAccessibilityFilter(baseQuery, userId, requiredRole)
     this.withFlowRole(baseQuery)
+
     return baseQuery
   }
 }

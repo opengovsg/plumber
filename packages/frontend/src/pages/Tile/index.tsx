@@ -1,6 +1,6 @@
 import { ApolloError, useQuery } from '@apollo/client'
 import { Center, Flex } from '@chakra-ui/react'
-import { ITableMetadata } from '@plumber/types'
+import type { ITableMetadata } from '@plumber/types'
 import { useEffect, useRef } from 'react'
 import { Helmet } from 'react-helmet'
 import { useParams } from 'react-router-dom'
@@ -62,6 +62,7 @@ export default function Tile(): JSX.Element | null {
         }
       : undefined,
   })
+
   const ownRole = getTableData?.getTable?.role
   const loadedTableId = getTableData?.getTable?.id
   const refetchRowsRef = useRef(refetch)
@@ -95,6 +96,7 @@ export default function Tile(): JSX.Element | null {
     if (getTableError instanceof ApolloError) {
       // Check for password-protected tile error<
       const { code, data } = parseGraphqlError(getTableError)
+
       if (
         code === INVALID_TILE_VIEW_TOKEN &&
         urlViewOnlyKey &&
@@ -115,11 +117,14 @@ export default function Tile(): JSX.Element | null {
           <MissingTile title="You do not have access to this Tile, or it does not exist." />
         )
       }
+
       if (code === INVALID_TILE_VIEW_KEY) {
         window.location.href = URLS.UNAUTHORIZED_TILE
+
         return null
       }
     }
+
     return (
       <MissingTile title="Error loading your tile. Please refresh and try again." />
     )

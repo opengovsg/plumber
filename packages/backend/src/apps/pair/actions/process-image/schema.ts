@@ -7,9 +7,8 @@ import {
 
 const TOTAL_DESCRIPTION_LENGTH_LIMIT = 10_000
 
-export function hasProvidedImage(image: string[] | undefined): boolean {
-  return Array.isArray(image) && image.some((id) => id.trim() !== '')
-}
+export const hasProvidedImage = (image: string[] | undefined): boolean =>
+  Array.isArray(image) && image.some((id) => id.trim() !== '')
 
 export const schema = z
   .object({
@@ -36,6 +35,7 @@ export const schema = z
         (fields) => {
           // After transformation, check uniqueness of sanitized field names
           const names = fields.map((f) => f.fieldName.toLowerCase())
+
           return new Set(names).size === names.length
         },
         {
@@ -48,6 +48,7 @@ export const schema = z
             (sum, field) => sum + field.description.length,
             0,
           )
+
           return totalLength <= TOTAL_DESCRIPTION_LENGTH_LIMIT
         },
         {

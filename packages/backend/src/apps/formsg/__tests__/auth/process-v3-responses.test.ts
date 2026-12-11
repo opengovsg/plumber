@@ -7,7 +7,7 @@ import { processResponsesV3 } from '../../auth/helpers/process-v3-responses'
 
 const mocks = vi.hoisted(() => ({
   fetchFormSchema: vi.fn(),
-  loggerError: vi.fn(),
+  loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
@@ -20,22 +20,20 @@ vi.mock('../../triggers/new-submission/fetch-form-schema', () => ({
   fetchFormSchema: mocks.fetchFormSchema,
 }))
 
-function makeFormSchema(
-  fields: Array<{
+const makeFormSchema = (
+  fields: {
     _id: string
     title: string
     fieldType: string
-    columns?: Array<{ title: string; _id: string }>
-  }>,
-) {
-  return {
-    form: {
-      form_fields: fields,
-    },
-  }
-}
+    columns?: { title: string; _id: string }[]
+  }[],
+) => ({
+  form: {
+    form_fields: fields,
+  },
+})
 
-describe('processResponsesV3', () => {
+describe(processResponsesV3, () => {
   const $ = {} as IGlobalVariable
 
   describe('field type mapping', () => {
@@ -50,7 +48,7 @@ describe('processResponsesV3', () => {
         field1: { fieldType: 'textfield', answer: 'John' },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'field1',
           fieldType: 'textfield',
@@ -74,7 +72,7 @@ describe('processResponsesV3', () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'cb1',
           fieldType: 'checkbox',
@@ -101,7 +99,7 @@ describe('processResponsesV3', () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'cb1',
           fieldType: 'checkbox',
@@ -122,7 +120,7 @@ describe('processResponsesV3', () => {
         f1: { fieldType: 'radiobutton', answer: { value: 'Option 2' } },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'radiobutton',
@@ -146,7 +144,7 @@ describe('processResponsesV3', () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'radiobutton',
@@ -167,7 +165,7 @@ describe('processResponsesV3', () => {
           f1: { fieldType, answer: { value: 'test-value' } },
         })
 
-        expect(result).toEqual([
+        expect(result).toStrictEqual([
           {
             _id: 'f1',
             fieldType,
@@ -190,7 +188,7 @@ describe('processResponsesV3', () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'email',
@@ -213,7 +211,7 @@ describe('processResponsesV3', () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'f1',
           fieldType: 'mobile',
@@ -237,7 +235,7 @@ describe('processResponsesV3', () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'sig1',
           fieldType: 'signature',
@@ -270,7 +268,7 @@ describe('processResponsesV3', () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'addr1',
           fieldType: 'address',
@@ -301,7 +299,7 @@ describe('processResponsesV3', () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'addr1',
           fieldType: 'address',
@@ -336,7 +334,7 @@ describe('processResponsesV3', () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'att1',
           fieldType: 'attachment',
@@ -373,7 +371,7 @@ describe('processResponsesV3', () => {
         },
       })
 
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'tbl1',
           fieldType: 'table',
@@ -456,7 +454,7 @@ describe('processResponsesV3', () => {
           formId: 'formId',
         }),
       )
-      expect(result).toEqual([
+      expect(result).toStrictEqual([
         {
           _id: 'field1',
           fieldType: 'textfield',

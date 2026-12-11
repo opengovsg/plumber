@@ -1,26 +1,25 @@
-import { FormField } from '@opengovsg/formsg-sdk/dist/types'
-import { IGlobalVariable, IRequest } from '@plumber/types'
+import type { FormField } from '@opengovsg/formsg-sdk/dist/types'
+import type { IGlobalVariable, IRequest } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { decryptFormAttachmentsV3OrV4 } from '../../auth/decrypt-form-attachments-v3-or-v4'
 import { getSdk } from '../../common/form-env'
 
-const mocks = vi.hoisted(() => {
-  return {
-    consoleError: vi.fn(),
-    consoleWarn: vi.fn(),
-    axiosGet: vi.fn(async () => ({
-      data: {
-        encryptedFile: {
-          submissionPublicKey: 'Xva5B9ruxzidbHpucRGizb6iRnWLnoypkOdBn3scWDY=',
-          nonce: '0hOPZZ8gpM+beUk/X/PjbFTThYyOffyv',
-          binary:
-            'I50wqO1h6fc2zQszCys7/nFmHUKvxEXtTAB7Wrc3XmjkTOWUc854EaEZzSS2gzuIG6h3YSz48cGtX4t9u1IVjs5G3zJZqjXex0N538WME52oIAIk7J8c9Q==',
-        },
+const mocks = vi.hoisted(() => ({
+  consoleError:
+    vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  consoleWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+  axiosGet: vi.fn(async () => ({
+    data: {
+      encryptedFile: {
+        submissionPublicKey: 'Xva5B9ruxzidbHpucRGizb6iRnWLnoypkOdBn3scWDY=',
+        nonce: '0hOPZZ8gpM+beUk/X/PjbFTThYyOffyv',
+        binary:
+          'I50wqO1h6fc2zQszCys7/nFmHUKvxEXtTAB7Wrc3XmjkTOWUc854EaEZzSS2gzuIG6h3YSz48cGtX4t9u1IVjs5G3zJZqjXex0N538WME52oIAIk7J8c9Q==',
       },
-    })),
-  }
-})
+    },
+  })),
+}))
 
 vi.mock('@/helpers/logger', () => ({
   default: {
@@ -43,6 +42,7 @@ const formSgSdk = getSdk('prod')
 
 // OK to commit - test data.
 const SUBMISSION_SECRET_KEY = 'UEHWr01L6Fura3bGYxCH22w9kocYhxOcfUuznnCL21I='
+
 const FORM_FIELDS: FormField[] = [
   {
     _id: '68f7ac5bd9b9803e70a2db61',
@@ -106,6 +106,7 @@ describe('decrypt form attachments v3', () => {
         $.request.body.data.attachmentDownloadUrls,
         FORM_FIELDS,
       )
+
       expect(Object.keys(result)).toHaveLength(2)
       expect(result['68f7ac5bd9b9803e70a2db61']).toHaveProperty('filename')
       expect(result['68f7ac5bd9b9803e70a2db61']).toHaveProperty('content')
@@ -120,6 +121,7 @@ describe('decrypt form attachments v3', () => {
         {},
         FORM_FIELDS,
       )
+
       expect(result).toBeDefined()
     })
 
@@ -130,6 +132,7 @@ describe('decrypt form attachments v3', () => {
         $.request.body.data.attachmentDownloadUrls,
         [],
       )
+
       expect(Object.keys(result)).toHaveLength(2)
     })
 

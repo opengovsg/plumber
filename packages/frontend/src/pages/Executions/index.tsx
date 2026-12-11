@@ -8,9 +8,9 @@ import { useNavigate } from 'react-router-dom'
 import Container from '@/components/Container'
 import DebouncedSearchInput from '@/components/DebouncedSearchInput'
 import FlowRow from '@/components/FlowRow'
-import NoResultFound from '@/components/NoResultFound'
 import PageTitle from '@/components/PageTitle'
 import PrimarySpinner from '@/components/PrimarySpinner'
+import SearchEmptyState from '@/components/SearchEmptyState'
 import * as URLS from '@/config/urls'
 import { GET_FLOWS } from '@/graphql/queries/get-flows'
 import { usePaginationAndFilter } from '@/hooks/usePaginationAndFilter'
@@ -29,7 +29,7 @@ interface FlowsInternalProps {
   flows: IFlow[]
 }
 
-function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
+const FlowsList = ({ isLoading, isSearching, flows }: FlowsInternalProps) => {
   const hasFlows = flows.length > 0
   const hasNoUserFlows = !hasFlows && !isSearching
   const isEmptySearchResults = !hasFlows && isSearching
@@ -48,12 +48,13 @@ function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
 
   if (isEmptySearchResults) {
     return (
-      <NoResultFound
-        description="We couldn't find anything"
-        action="Try using different keywords or checking for typos."
+      <SearchEmptyState
+        title="No pipes found"
+        subtitle="Try different keywords or check for typos."
       />
     )
   }
+
   return (
     <Box>
       {flows.map((flow) => (
@@ -72,6 +73,7 @@ function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
 export default function Executions() {
   const { input, page, status, setSearchParams, isSearching } =
     usePaginationAndFilter()
+
   const navigate = useNavigate()
 
   const { data, loading } = useQuery(GET_FLOWS, {
@@ -82,6 +84,7 @@ export default function Executions() {
   })
 
   const { pageInfo, edges } = data?.getFlows || {}
+
   const flows: IFlow[] = useMemo(
     () => edges?.map(({ node }: { node: IFlow }) => node) ?? [],
     [edges],
@@ -106,6 +109,7 @@ export default function Executions() {
       const matchingPipeIds = flows
         .filter((f) => f.name === input)
         .map((f) => f.id)
+
       if (matchingPipeIds.length === 1) {
         navigate(
           `${URLS.EXECUTIONS_FOR_FLOW(matchingPipeIds[0])}?status=failure`,

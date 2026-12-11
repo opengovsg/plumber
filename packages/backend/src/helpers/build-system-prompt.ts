@@ -23,9 +23,8 @@ const APP_DISPLAY_NAMES: Record<string, string> = Object.fromEntries(
 /**
  * Escapes special regex characters in a string
  */
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
+const escapeRegex = (str: string): string =>
+  str.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
  * Builds a system prompt with restricted apps removed
@@ -34,10 +33,10 @@ function escapeRegex(str: string): string {
  * @param restrictedApps - Array of app keys that the user does not have access to
  * @returns The modified prompt with restricted apps stripped and a safety net note appended
  */
-export function buildSystemPrompt(
+export const buildSystemPrompt = (
   basePrompt: string,
   restrictedApps: string[],
-): string {
+): string => {
   if (restrictedApps.length === 0) {
     return basePrompt
   }
@@ -45,6 +44,7 @@ export function buildSystemPrompt(
   // Pre-compile regex patterns once (efficiency)
   const patterns = restrictedApps.map((appKey) => {
     const displayName = APP_DISPLAY_NAMES[appKey] || appKey
+
     return {
       appKey,
       displayName,
@@ -112,5 +112,6 @@ export function buildSystemPrompt(
   const safetyNote = `\n\nNote: this user does not have access to the following apps: ${restrictedApps.join(
     ', ',
   )}.`
+
   return filteredLines.join('\n') + safetyNote
 }

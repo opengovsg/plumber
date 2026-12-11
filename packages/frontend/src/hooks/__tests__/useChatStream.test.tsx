@@ -1,8 +1,5 @@
-import {
-  convertToModelMessages,
-  createUIMessageStreamResponse,
-  type UIMessageChunk,
-} from 'ai'
+import { convertToModelMessages, createUIMessageStreamResponse } from 'ai'
+import type { UIMessageChunk } from 'ai'
 // @vitest-environment jsdom
 import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
@@ -10,16 +7,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MAX_MESSAGES } from '@/pages/AiBuilder/constants'
 
-import { type Message, useChatStream } from '../useChatStream'
+import { useChatStream } from '../useChatStream'
+import type { Message } from '../useChatStream'
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
   useLocation: () => ({ pathname: '/ai-builder', state: {} }),
 }))
-vi.mock('@opengovsg/design-system-react', () => ({ useToast: () => vi.fn() }))
+
+vi.mock('@opengovsg/design-system-react', () => ({
+  useToast: () => vi.fn(),
+}))
+
 vi.mock('@/hooks/useSessionExpiredToast', () => ({
   useSessionExpiredToast: () => vi.fn(),
 }))
+
 vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
   useAiBuilderContext: () => ({
     output: {},
@@ -40,7 +43,7 @@ describe('useChatStream Retry', () => {
       globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
     ).IS_REACT_ACT_ENVIRONMENT = true
     container = document.createElement('div')
-    document.body.appendChild(container)
+    document.body.append(container)
     root = createRoot(container)
     fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
@@ -52,7 +55,7 @@ describe('useChatStream Retry', () => {
     vi.unstubAllGlobals()
   })
 
-  async function waitForState(check: () => void) {
+  const waitForState = async (check: () => void) => {
     await vi.waitFor(async () => {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0))
@@ -71,10 +74,13 @@ describe('useChatStream Retry', () => {
         isChatReady: false,
       }),
     )
-    function Probe() {
+
+    const Probe = () => {
       hook = useChatStream({ initialMessages })
+
       return null
     }
+
     act(() => root.render(<Probe />))
 
     fetchMock.mockImplementation((_input, init: RequestInit) => {
@@ -104,6 +110,7 @@ describe('useChatStream Retry', () => {
           })
         },
       })
+
       return Promise.resolve(createUIMessageStreamResponse({ stream }))
     })
 
@@ -128,9 +135,11 @@ describe('useChatStream Retry', () => {
         }),
       ]),
     })
+
     const modelMessages = convertToModelMessages(retryBody.messages, {
       ignoreIncompleteToolCalls: true,
     })
+
     expect(modelMessages).toContainEqual({
       role: 'tool',
       content: [

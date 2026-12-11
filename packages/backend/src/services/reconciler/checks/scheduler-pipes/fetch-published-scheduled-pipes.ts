@@ -16,8 +16,8 @@ export type ScheduledTriggerStep = Pick<
 > & { key: string; flow: Pick<BaseStep['flow'], 'publishedAt'> }
 
 // BaseStep, not Step: Step imports every app, and some apps open Redis clients at import.
-export function buildPublishedScheduledPipesQuery() {
-  return BaseStep.query()
+export const buildPublishedScheduledPipesQuery = () =>
+  BaseStep.query()
     .withGraphJoined('flow')
     .where('flow.active', true)
     .where('steps.type', 'trigger')
@@ -26,31 +26,29 @@ export function buildPublishedScheduledPipesQuery() {
       'steps.key',
       (schedulerApp.triggers ?? []).map((trigger) => trigger.key),
     )
-}
 
 // Step's $afterFind applies the transform, and BaseStep skips it.
-export function toPublishedScheduledPipe(
+export const toPublishedScheduledPipe = (
   step: ScheduledTriggerStep,
   stepTransformer = schedulerApp.stepTransformer,
-): PublishedScheduledPipe {
-  return {
-    flowId: step.flowId,
-    publishedAt: step.flow.publishedAt ?? null,
-    triggerKey: step.key,
-    triggerParameters: stepTransformer
-      ? stepTransformer.transformStepParameters(
-          step.key,
-          step.parameters,
-          step.version,
-        )
-      : step.parameters,
-  }
-}
+): PublishedScheduledPipe => ({
+  flowId: step.flowId,
+  publishedAt: step.flow.publishedAt ?? null,
+  triggerKey: step.key,
+  triggerParameters: stepTransformer
+    ? stepTransformer.transformStepParameters(
+        step.key,
+        step.parameters,
+        step.version,
+      )
+    : step.parameters,
+})
 
-export async function fetchPublishedScheduledPipes(): Promise<
+export const fetchPublishedScheduledPipes = async (): Promise<
   PublishedScheduledPipe[]
-> {
+> => {
   const steps = await buildPublishedScheduledPipesQuery()
+
   // The query's `steps.key IN (...)` never matches a NULL key.
   return steps
     .filter((step): step is BaseStep & { key: string } => !!step.key)

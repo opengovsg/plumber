@@ -1,19 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  buildPreviewItems,
-  isTestedPreviewBlock,
-  type PreviewItem,
-  type PreviewStep,
-} from '../previewItems'
+import { buildPreviewItems, isTestedPreviewBlock } from '../previewItems'
+import type { PreviewItem, PreviewStep } from '../previewItems'
 
-function step(
+const step = (
   id: string,
   appKey: string,
   key: string,
   extra: Partial<PreviewStep> = {},
-): PreviewStep {
-  return {
+): PreviewStep =>
+  ({
     id,
     appKey,
     key,
@@ -21,26 +17,28 @@ function step(
     position: 0,
     parameters: {},
     ...extra,
-  } as PreviewStep
-}
+  }) as PreviewStep
 
 const ifThen = (id: string, extra: Partial<PreviewStep> = {}) =>
   step(id, 'toolbox', 'ifThen', extra)
+
 const forEach = (id: string) => step(id, 'toolbox', 'forEach')
 const email = (id: string) => step(id, 'postman', 'sendTransactionalEmail')
 
-function block(
+const block = (
   items: PreviewItem[],
   type: 'ifThenBlock' | 'forEachBlock',
-): Extract<PreviewItem, { type: 'ifThenBlock' | 'forEachBlock' }> {
+): Extract<PreviewItem, { type: 'ifThenBlock' | 'forEachBlock' }> => {
   const found = items.find((item) => item.type === type)
+
   if (found?.type !== type) {
     throw new Error(`missing ${type}`)
   }
+
   return found
 }
 
-describe('buildPreviewItems', () => {
+describe(buildPreviewItems, () => {
   it('ends an If block at its marker and leaves the next step outside', () => {
     expect(
       buildPreviewItems([
@@ -97,12 +95,13 @@ describe('buildPreviewItems', () => {
   })
 })
 
-describe('isTestedPreviewBlock', () => {
+describe(isTestedPreviewBlock, () => {
   it('checks the block step only when the block has a step that can run', () => {
     const filled = buildPreviewItems([
       ifThen('if', { endStepId: 'a' }),
       email('a'),
     ])
+
     const empty = buildPreviewItems([ifThen('if', { endStepId: 'if' })])
 
     expect(

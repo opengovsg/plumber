@@ -1,29 +1,13 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import App from '@/models/app'
 import Connection from '@/models/connection'
 import User from '@/models/user'
 
 import { listConnectionsService } from '../list-connections'
 
-const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
-}))
-
-vi.mock('@/helpers/launch-darkly', () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
-}))
-
-describe('listConnectionsService', () => {
-  beforeEach(() => {
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
-  })
-
+describe(listConnectionsService, () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -33,6 +17,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `list-conn-owned-${randomUUID()}@example.com`,
     })
+
     const conn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'slack',
@@ -44,7 +29,7 @@ describe('listConnectionsService', () => {
 
     const result = await listConnectionsService(user)
 
-    expect(result).toEqual(
+    expect(result).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: conn.id,
@@ -60,10 +45,12 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `owner-${randomUUID()}@example.com`,
     })
+
     const other = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `other-${randomUUID()}@example.com`,
     })
+
     const conn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'slack',
@@ -83,6 +70,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `draft-conn-${randomUUID()}@example.com`,
     })
+
     const draftConn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'slack',
@@ -102,6 +90,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `fallback-label-${randomUUID()}@example.com`,
     })
+
     const conn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'postman',
@@ -122,6 +111,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `filter-appkey-${randomUUID()}@example.com`,
     })
+
     const slackConn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'slack',
@@ -130,6 +120,7 @@ describe('listConnectionsService', () => {
       draft: false,
       formattedData: {},
     })
+
     const postmanConn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'postman',
@@ -150,27 +141,21 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `system-added-${randomUUID()}@example.com`,
     })
-    const mockConn = {
-      id: randomUUID(),
-      key: 'm365-excel',
-      verified: true,
-      description: 'Shared Excel connection',
-      formattedData: { screenName: 'Excel' },
-    }
-    const getSystemAddedConnections = vi.fn().mockResolvedValue([mockConn])
-    vi.spyOn(App, 'findOneByKey').mockResolvedValueOnce({
-      auth: { connectionType: 'system-added', getSystemAddedConnections },
-    } as any)
 
+    // m365-excel adds a connection per eligible tenant. Outside prod that includes the local dev tenant.
     const result = await listConnectionsService(user, 'm365-excel')
 
-    expect(getSystemAddedConnections).toHaveBeenCalledWith(user)
-    expect(result).toEqual([
+    const [stored] = await Connection.query().where({
+      user_id: user.id,
+      key: 'm365-excel',
+    })
+
+    expect(result).toStrictEqual([
       {
-        id: mockConn.id,
+        id: stored.id,
         appKey: 'm365-excel',
-        verified: true,
-        label: 'Excel',
+        verified: false,
+        label: 'Local Development SharePoint',
       },
     ])
   })
@@ -183,6 +168,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `formatted-data-${randomUUID()}@example.com`,
     })
+
     const conn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'slack',
@@ -207,6 +193,7 @@ describe('listConnectionsService', () => {
       id: randomUUID(),
       email: `mrf-label-${randomUUID()}@example.com`,
     })
+
     const conn = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'formsg',

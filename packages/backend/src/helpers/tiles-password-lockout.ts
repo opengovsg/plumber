@@ -33,20 +33,19 @@ const tilePasswordLimiter = new RateLimiterRedis({
   storeClient: createRedisClient(REDIS_DB_INDEX.RATE_LIMIT),
 })
 
-function makeLockoutKey(tableId: string, clientIp: string): string {
-  return `${tableId}:${clientIp}`
-}
+const makeLockoutKey = (tableId: string, clientIp: string): string =>
+  `${tableId}:${clientIp}`
 
 /**
  * Charges an attempt against the caller's allowance, throwing once it is spent.
  *
- * IMPORTANT: call this before comparing the password, so that concurrent
+ * IMPORTANT: call this before using the comparison result, so that concurrent
  * guesses cannot all clear a check-then-increment test.
  */
-export async function consumeTilePasswordAttempt(
+export const consumeTilePasswordAttempt = async (
   tableId: string,
   clientIp: string,
-): Promise<void> {
+): Promise<void> => {
   try {
     await tilePasswordLimiter.consume(makeLockoutKey(tableId, clientIp))
   } catch (error) {
@@ -72,10 +71,41 @@ export async function consumeTilePasswordAttempt(
   }
 }
 
-export async function clearTilePasswordAttempts(
+/**
+ * Refuses an IP whose block is already running, so a locked-out IP does not
+ * keep taking slots in the shared hash queue.
+ *
+ * IMPORTANT: this only reads. Refusing at exactly MAX_FAILED_ATTEMPTS would
+ * skip the consume that starts the block, so the threshold is above it.
+ */
+export const assertTilePasswordNotBlocked = async (
   tableId: string,
   clientIp: string,
-): Promise<void> {
+): Promise<void> => {
+  let consumedPoints: number
+  try {
+    const res = await tilePasswordLimiter.get(makeLockoutKey(tableId, clientIp))
+    consumedPoints = res?.consumedPoints ?? 0
+  } catch (error) {
+    logger.error('Error in tile view password lockout', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    // Fail closed, as consumeTilePasswordAttempt does.
+    throw new BaseError(
+      'Unable to verify the password right now. Please try again.',
+    )
+  }
+  if (consumedPoints > MAX_FAILED_ATTEMPTS) {
+    throw new RateLimitedError(
+      'Too many failed password attempts. Please try again later.',
+    )
+  }
+}
+
+export const clearTilePasswordAttempts = async (
+  tableId: string,
+  clientIp: string,
+): Promise<void> => {
   try {
     await tilePasswordLimiter.delete(makeLockoutKey(tableId, clientIp))
   } catch (error) {

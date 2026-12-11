@@ -1,4 +1,4 @@
-import { IExecutionStepMetadata } from '@plumber/types'
+import type { IExecutionStepMetadata } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -7,13 +7,19 @@ import {
 } from '@/apps/toolbox/common/constants'
 import logger from '@/helpers/logger'
 import type ExecutionStep from '@/models/execution-step'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 
 import processForEachStatus from '../helpers/for-each-status-manager'
 
 const mocks = vi.hoisted(() => ({
-  patchIterationStatus: vi.fn(),
-  getForEachExecutionState: vi.fn(),
+  patchIterationStatus:
+    vi.fn<
+      (typeof import('@/models/execution-step'))['default']['patchIterationStatus']
+    >(),
+  getForEachExecutionState:
+    vi.fn<
+      (typeof import('@/models/execution-step'))['default']['getForEachExecutionState']
+    >(),
   getIterationSteps: vi.fn(
     (): Pick<ExecutionStep, 'status' | 'errorDetails'>[] => [
       {
@@ -22,9 +28,11 @@ const mocks = vi.hoisted(() => ({
       },
     ],
   ),
-  setStatus: vi.fn(),
+  setStatus:
+    vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
   getLatestFailedStep: vi.fn(),
-  countExecutionEnd: vi.fn(),
+  countExecutionEnd:
+    vi.fn<(typeof import('@/helpers/execution-end'))['countExecutionEnd']>(),
 }))
 
 vi.mock('@/models/execution-step', () => ({
@@ -48,12 +56,13 @@ vi.mock('@/models/execution', () => ({
 
 vi.mock('@/helpers/logger', () => ({
   default: {
-    error: vi.fn(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   },
 }))
 
-describe('processForEachStatus', () => {
+describe(processForEachStatus, () => {
   const mockExecutionId = 'execution-123'
+
   const mockForEachStep: Step = {
     id: 'step-1',
     appKey: TOOLBOX_APP_KEY,

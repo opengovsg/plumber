@@ -12,8 +12,9 @@ import {
   TouchableTooltip,
   useToast,
 } from '@opengovsg/design-system-react'
-import { IFlow } from '@plumber/types'
-import { MouseEvent, useCallback, useRef, useState } from 'react'
+import type { IFlow } from '@plumber/types'
+import type { MouseEvent } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import {
   BiDotsHorizontalRounded,
   BiDuplicate,
@@ -23,7 +24,8 @@ import {
 } from 'react-icons/bi'
 import { useNavigate } from 'react-router-dom'
 
-import MenuAlertDialog, { AlertDialogType } from '@/components/MenuAlertDialog'
+import type { AlertDialogType } from '@/components/MenuAlertDialog'
+import MenuAlertDialog from '@/components/MenuAlertDialog'
 import * as URLS from '@/config/urls'
 import { DELETE_FLOW } from '@/graphql/mutations/delete-flow'
 import { DUPLICATE_FLOW } from '@/graphql/mutations/duplicate-flow'
@@ -45,6 +47,7 @@ export default function FlowContextMenu(props: FlowContextMenuProps) {
     onOpen: onDialogOpen,
     onClose: onDialogClose,
   } = useDisclosure()
+
   const [dialogType, setDialogType] = useState<AlertDialogType>('delete') // delete by default
 
   // menu control

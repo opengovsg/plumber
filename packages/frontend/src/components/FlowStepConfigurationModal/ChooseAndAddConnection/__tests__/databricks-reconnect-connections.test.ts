@@ -14,46 +14,48 @@ describe('databricksReconnectConnections', () => {
   it('returns the stored row when that id is in the list', () => {
     expect(
       databricksReconnectConnections([legacy, created], 'legacy-id'),
-    ).toEqual([legacy])
+    ).toStrictEqual([legacy])
   })
 
   it('returns the new row when the stored id is absent', () => {
     expect(
       databricksReconnectConnections([legacy, created], 'transferred-id'),
-    ).toEqual([created])
+    ).toStrictEqual([created])
   })
 
   it('returns the legacy row when the stored id is absent and no new row is listed', () => {
-    expect(databricksReconnectConnections([legacy], 'transferred-id')).toEqual([
-      legacy,
-    ])
+    expect(
+      databricksReconnectConnections([legacy], 'transferred-id'),
+    ).toStrictEqual([legacy])
   })
 
   it('returns nothing for an empty list', () => {
-    expect(databricksReconnectConnections([], 'transferred-id')).toEqual([])
+    expect(databricksReconnectConnections([], 'transferred-id')).toStrictEqual(
+      [],
+    )
   })
 })
 
 describe('pickDatabricksConnection', () => {
   it('prefers the new row over the legacy row', () => {
-    expect(pickDatabricksConnection([legacy, created])).toEqual(created)
+    expect(pickDatabricksConnection([legacy, created])).toStrictEqual(created)
   })
 
   it('falls back to the legacy row', () => {
-    expect(pickDatabricksConnection([legacy])).toEqual(legacy)
+    expect(pickDatabricksConnection([legacy])).toStrictEqual(legacy)
   })
 
   it('skips a row without an id', () => {
     const missingId = { id: null, generation: 'new' as const }
 
-    expect(pickDatabricksConnection([missingId, legacy])).toEqual(legacy)
+    expect(pickDatabricksConnection([missingId, legacy])).toStrictEqual(legacy)
     expect(pickDatabricksConnection([missingId])).toBeUndefined()
   })
 
   it('skips a row with an invalid generation', () => {
     const invalid = { id: 'invalid-id', generation: null }
 
-    expect(pickDatabricksConnection([invalid, legacy])).toEqual(legacy)
+    expect(pickDatabricksConnection([invalid, legacy])).toStrictEqual(legacy)
     expect(pickDatabricksConnection([invalid])).toBeUndefined()
   })
 
@@ -75,7 +77,7 @@ describe('databricksReconnectDropdownConnections', () => {
   it('lists the legacy row and the new row while the step is still on the legacy row', () => {
     expect(
       databricksReconnectDropdownConnections([legacy, created], 'legacy-id'),
-    ).toEqual([legacy, created])
+    ).toStrictEqual([legacy, created])
   })
 
   it('omits the legacy row once the step is on the new row', () => {
@@ -83,13 +85,13 @@ describe('databricksReconnectDropdownConnections', () => {
 
     expect(
       databricksReconnectDropdownConnections([legacy, created], 'new-id'),
-    ).toEqual([created])
+    ).toStrictEqual([created])
     expect(
       databricksReconnectDropdownConnections(
         [missingGeneration, created],
         'new-id',
       ),
-    ).toEqual([created])
+    ).toStrictEqual([created])
   })
 
   it('returns one row when the stored id is absent', () => {
@@ -98,6 +100,6 @@ describe('databricksReconnectDropdownConnections', () => {
         [legacy, created],
         'transferred-id',
       ),
-    ).toEqual([created])
+    ).toStrictEqual([created])
   })
 })

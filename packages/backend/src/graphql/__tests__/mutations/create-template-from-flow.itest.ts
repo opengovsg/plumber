@@ -68,7 +68,7 @@ describe('createTemplateFromFlow', () => {
       description: '',
       userId: owner.id,
     })
-    expect(template.templateSteps.map(({ data }) => data)).toEqual([
+    expect(template.templateSteps.map(({ data }) => data)).toStrictEqual([
       {
         position: 1,
         appKey: 'formsg',
@@ -86,7 +86,7 @@ describe('createTemplateFromFlow', () => {
     ])
   })
 
-  async function seedTemplate(): Promise<{ templateId: string }> {
+  const seedTemplate = async (): Promise<{ templateId: string }> => {
     const flow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Source Flow',
       updatedBy: owner.id,
@@ -144,7 +144,7 @@ describe('createTemplateFromFlow', () => {
 
     const templates = await getTemplates({}, {}, context)
 
-    expect(templates.map((template) => template.id)).toEqual([
+    expect(templates.map((template) => template.id)).toStrictEqual([
       templateId,
       ...TEMPLATES.map((template) => template.id),
     ])
@@ -165,11 +165,11 @@ describe('createTemplateFromFlow', () => {
 
     const steps = await newFlow.$relatedQuery('steps').orderBy('position')
     expect(newFlow.name).toBe('Source Flow')
-    expect(steps.map((step) => step.key)).toEqual([
+    expect(steps.map((step) => step.key)).toStrictEqual([
       'newSubmission',
       'sendTransactionalEmail',
     ])
-    expect(steps[1].parameters).toEqual({ body: 'Hi ' })
+    expect(steps[1].parameters).toStrictEqual({ body: 'Hi ' })
   })
 
   it('injects template step config alongside generated template guidance', async () => {
@@ -195,7 +195,7 @@ describe('createTemplateFromFlow', () => {
       .findOne({ position: 2 })
       .throwIfNotFound()
 
-    expect(step.config).toEqual({
+    expect(step.config).toStrictEqual({
       stepName: 'Notify user',
       adminOverride: { customApiTimeout: 60000 },
       templateConfig: { appEventKey: 'postman_sendTransactionalEmail' },
@@ -207,7 +207,7 @@ describe('createTemplateFromFlow', () => {
 
     const stepsWithoutFlow = await Step.query().whereNull('flow_id')
 
-    expect(stepsWithoutFlow).toEqual([])
+    expect(stepsWithoutFlow).toStrictEqual([])
   })
 
   it('saves a template with no steps for an empty flow', async () => {
@@ -226,7 +226,7 @@ describe('createTemplateFromFlow', () => {
       .findById(result.id)
       .withGraphFetched({ templateSteps: true })
       .throwIfNotFound()
-    expect(template.templateSteps).toEqual([])
+    expect(template.templateSteps).toStrictEqual([])
   })
 
   it('creates a flow from a template with an action of an app that also has triggers', async () => {
@@ -259,7 +259,7 @@ describe('createTemplateFromFlow', () => {
     const newFlow = await createFlowFromTemplate(templateId, owner)
 
     const steps = await newFlow.$relatedQuery('steps').orderBy('position')
-    expect(steps.map(({ type, key }) => ({ type, key }))).toEqual([
+    expect(steps.map(({ type, key }) => ({ type, key }))).toStrictEqual([
       { type: 'trigger', key: 'newInstantWorkflow' },
       { type: 'action', key: 'createCase' },
     ])

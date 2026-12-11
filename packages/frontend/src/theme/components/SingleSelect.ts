@@ -1,9 +1,9 @@
 import { createMultiStyleConfigHelpers, defineStyle } from '@chakra-ui/react'
 import { anatomy } from '@chakra-ui/theme-tools'
 
-export const comboboxParts = anatomy('combobox').parts('item')
+const comboboxParts = anatomy('combobox').parts('item')
 
-export const parts = anatomy('singleselect')
+const parts = anatomy('singleselect')
   .parts(...comboboxParts.keys)
   .extend('field', 'selected')
 
@@ -13,6 +13,7 @@ const { definePartsStyle, defineMultiStyleConfig } =
 const itemBaseStyle = defineStyle((props) => {
   // follow 50, 100 instead of 100, 200 just for Plumber
   const { colorScheme: c } = props
+
   return {
     _selected: {
       bg: `${c}.50`,
@@ -28,6 +29,7 @@ const itemBaseStyle = defineStyle((props) => {
 
 const baseStyle = definePartsStyle((props) => {
   const itemStyle = itemBaseStyle(props)
+
   return {
     item: itemStyle,
   }

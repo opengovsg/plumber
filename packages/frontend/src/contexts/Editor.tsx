@@ -8,21 +8,20 @@ import type {
   IStep,
   IStepConfig,
 } from '@plumber/types'
+import type { ReactNode } from 'react'
 import {
   createContext,
-  ReactNode,
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 
 import PrimarySpinner from '@/components/PrimarySpinner'
-import {
-  genVariableInfoMap,
-  VariableInfoMap,
-} from '@/components/RichTextEditor/utils'
-import { ExecutionStep } from '@/graphql/__generated__/graphql'
+import type { VariableInfoMap } from '@/components/RichTextEditor/utils'
+import { genVariableInfoMap } from '@/components/RichTextEditor/utils'
+import type { ExecutionStep } from '@/graphql/__generated__/graphql'
 import client from '@/graphql/client'
 import { CREATE_STEP } from '@/graphql/mutations/create-step'
 import { EXECUTE_STEP } from '@/graphql/mutations/execute-step'
@@ -30,17 +29,26 @@ import { UPDATE_STEP } from '@/graphql/mutations/update-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { GET_TEST_EXECUTION_STEPS } from '@/graphql/queries/get-test-execution-steps'
 import {
+  clearEditorEventFlow,
+  clearEditorEventStep,
+  setEditorEventFlow,
+  setEditorEventStep,
+} from '@/helpers/editor-event-context'
+import {
   isForEachStep,
   isIfThenStep,
   SELF_END_STEP_SENTINEL,
   TOOLBOX_ACTIONS,
   TOOLBOX_APP_KEY,
 } from '@/helpers/toolbox'
-import { extractVariables, StepWithVariables } from '@/helpers/variables'
+import type { StepWithVariables } from '@/helpers/variables'
+import { extractVariables } from '@/helpers/variables'
 import { useApps } from '@/hooks/useApps'
 
 interface OnCreateStepOptions {
   previousBlockId?: string
+  // Runs before the GET_FLOW refetch, so a failed refetch cannot hide a saved step.
+  onSaved?: (step: IStep) => void
 }
 
 interface IEditorContextValue {
@@ -82,6 +90,7 @@ interface IEditorContextValue {
   onUpdateStep: (step: IStep, onCompleted?: () => void) => Promise<IStep>
   allApps: IApp[]
   resetForm: () => void
+  saveDirtyStepRef: React.MutableRefObject<(() => Promise<IStep>) | null>
   resetTimestamp: number
   isLoading: boolean
   hasFlowTransfer: boolean
@@ -113,12 +122,13 @@ export const EditorContext = createContext<IEditorContextValue>({
   setShouldWarnOnLeave: () => null,
   allApps: [],
   resetForm: () => null,
+  saveDirtyStepRef: { current: null },
   resetTimestamp: 0,
   isLoading: true,
   hasFlowTransfer: false,
 })
 
-type EditorProviderProps = {
+interface EditorProviderProps {
   children: ReactNode
   flow: IFlow
   shouldWarnOnLeave: boolean
@@ -134,6 +144,7 @@ export const EditorProvider = ({
   children,
 }: EditorProviderProps) => {
   const isMobile = useIsMobile()
+  const saveDirtyStepRef = useRef<(() => Promise<IStep>) | null>(null)
 
   // flow transfer phase 1: add check to prevent user from publishing pipe after submitting request
   const requestedEmail = flow?.pendingTransfer?.newOwner.email ?? ''
@@ -148,6 +159,7 @@ export const EditorProvider = ({
   const { data: allApps, loading: isLoadingAllApps } = useApps()
 
   const steps = flow?.steps ?? []
+
   const isEmptyPipe =
     steps.length <= 2 && steps.every((s) => s.key === null && s.appKey === null)
 
@@ -173,7 +185,9 @@ export const EditorProvider = ({
       undefined,
       allApps,
     )
+
     const info = genVariableInfoMap(stepsWithVars)
+
     return [stepsWithVars, info]
   }, [testExecutionSteps, allApps])
 
@@ -193,6 +207,33 @@ export const EditorProvider = ({
     onOpen: onDrawerOpen,
     onClose: onDrawerClose,
   } = useDisclosure()
+
+  useEffect(() => {
+    setEditorEventFlow(flowId)
+
+    return clearEditorEventFlow
+  }, [flowId])
+
+  const drawerStep = isDrawerOpen
+    ? steps.find((step) => step.id === currentStepId)
+    : undefined
+
+  const drawerStepId = drawerStep?.id
+  const drawerStepAppKey = drawerStep?.appKey
+  const drawerStepActionKey = drawerStep?.key
+  useEffect(() => {
+    if (!drawerStepId) {
+      return
+    }
+
+    setEditorEventStep({
+      id: drawerStepId,
+      appKey: drawerStepAppKey,
+      key: drawerStepActionKey,
+    })
+
+    return clearEditorEventStep
+  }, [drawerStepId, drawerStepAppKey, drawerStepActionKey])
 
   /**
    * CreateStep mutation
@@ -245,6 +286,7 @@ export const EditorProvider = ({
 
       const newStep = createdStep.data.createStep
       setCurrentStepId(newStep.id)
+      options?.onSaved?.(newStep as IStep)
 
       // we refetch GET_FLOW after everything is completed
       await client.refetchQueries({ include: [GET_FLOW] })
@@ -258,6 +300,7 @@ export const EditorProvider = ({
    * UpdateStep mutation
    */
   const [updateStep, { loading: isUpdatingStep }] = useMutation(UPDATE_STEP)
+
   const onUpdateStep = useCallback(
     async (step: IStep, onCompleted?: () => void) => {
       const mutationInput: Record<string, unknown> = {
@@ -306,11 +349,13 @@ export const EditorProvider = ({
         // If last execution step is successful, it means the test run is successful
         // Update the step status to completed without refreshing
         const lastExecutionStep: ExecutionStep = data?.executeStep
+
         if (lastExecutionStep.status === 'success') {
           const stepCache = cache.identify({
             __typename: 'Step',
             id: currentStepId,
           })
+
           cache.modify({
             id: stepCache,
             fields: {
@@ -333,6 +378,7 @@ export const EditorProvider = ({
       if (!stepId) {
         throw new Error('Step ID is required')
       }
+
       try {
         await executeStep({
           variables: {
@@ -342,8 +388,8 @@ export const EditorProvider = ({
             },
           },
         })
-      } catch (e) {
-        console.error(e)
+      } catch (error) {
+        console.error(error)
       }
     },
     [executeStep, currentStepId],
@@ -397,6 +443,7 @@ export const EditorProvider = ({
         setCurrentStepId,
         setShouldWarnOnLeave,
         resetForm,
+        saveDirtyStepRef,
         resetTimestamp,
         isLoading:
           isLoadingAllApps ||

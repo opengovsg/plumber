@@ -28,7 +28,7 @@ const apps: IApp[] = [
 
 let root: Root
 
-function render(steps: ITemplateStep[]): HTMLElement {
+const render = (steps: ITemplateStep[]): HTMLElement => {
   const container = document.createElement('div')
   root = createRoot(container)
   flushSync(() => {

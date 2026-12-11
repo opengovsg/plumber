@@ -5,10 +5,13 @@ import { useEffect } from 'react'
 
 import Container from '@/components/Container'
 import DebouncedSearchInput from '@/components/DebouncedSearchInput'
-import NoResultFound from '@/components/NoResultFound'
 import PageTitle from '@/components/PageTitle'
 import PrimarySpinner from '@/components/PrimarySpinner'
-import { PaginatedTables, TableMetadata } from '@/graphql/__generated__/graphql'
+import SearchEmptyState from '@/components/SearchEmptyState'
+import type {
+  PaginatedTables,
+  TableMetadata,
+} from '@/graphql/__generated__/graphql'
 import { GET_TABLE_CONNECTIONS } from '@/graphql/queries/tiles/get-table-connections'
 import { GET_TABLES } from '@/graphql/queries/tiles/get-tables'
 import { usePaginationAndFilter } from '@/hooks/usePaginationAndFilter'
@@ -24,6 +27,7 @@ const TILES_PER_PAGE = 10
 export interface TileConnections {
   [key: string]: number
 }
+
 interface TilesContentProps {
   isLoading: boolean
   isSearching: boolean
@@ -32,13 +36,13 @@ interface TilesContentProps {
   tileConnections: TileConnections
 }
 
-function TilesContent({
+const TilesContent = ({
   isConnectionsLoading,
   isLoading,
   isSearching,
   tileConnections,
   tiles,
-}: TilesContentProps) {
+}: TilesContentProps) => {
   const hasTiles = tiles.length > 0
 
   const hasNoUserTiles = !hasTiles && !isSearching
@@ -52,17 +56,20 @@ function TilesContent({
       </Center>
     )
   }
+
   if (hasNoUserTiles) {
     return <EmptyTileList />
   }
+
   if (isEmptySearchResults) {
     return (
-      <NoResultFound
-        description="We couldn't find anything"
-        action="Try using different keywords or checking for typos."
+      <SearchEmptyState
+        title="No tiles found"
+        subtitle="Try different keywords or check for typos."
       />
     )
   }
+
   return (
     <TileList
       isConnectionsLoading={isConnectionsLoading}
@@ -96,6 +103,7 @@ export default function Tiles(): JSX.Element {
     (acc, { node }) => {
       acc.tilesToDisplay.push(node)
       acc.tableIds.push(node.id)
+
       return acc
     },
     { tilesToDisplay: [], tableIds: [] },
@@ -111,6 +119,7 @@ export default function Tiles(): JSX.Element {
     variables: { tableIds },
     skip: hasNoUserTiles,
   })
+
   const tileConnections = connectionsData?.getTableConnections ?? {}
 
   // ensure invalid pages won't be accessed even after deleting tiles

@@ -13,8 +13,9 @@ import type { Plugin } from 'vite'
  * IMPORTANT: Rolldown ignores errors thrown from `onLog`, so the build fails
  * from `buildEnd` instead.
  */
-export function failOnLeakedNodeBuiltins(): Plugin {
+export const failOnLeakedNodeBuiltins = (): Plugin => {
   let leaks: string[] = []
+
   return {
     name: 'plumber:fail-on-leaked-node-builtins',
     apply: 'build',

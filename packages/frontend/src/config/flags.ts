@@ -11,6 +11,7 @@ export const BANNER_TEXT_FLAG = 'banner_display'
  */
 export const BULK_RETRY_EXECUTIONS_FLAG = 'bulk-retry-failed-executions-v1'
 export const SGID_FEATURE_FLAG = 'sgid-login'
+
 /**
  * String flag with values 'all' | 'ogp' | 'off'. 'all' shows the one.gov.sg
  * login button regardless of wifi, 'ogp' requires OGP wifi, 'off' (or
@@ -23,8 +24,10 @@ export const PLUMPRO_FEATURE_FLAG = 'plumpro'
  * App/events flags
  */
 export const getAppFlag = (appKey: string) => `app_${appKey}`
+
 export const getAppTriggerFlag = (appKey: string, triggerKey: string) =>
   `app_${appKey}_trigger_${triggerKey}`
+
 export const getAppActionFlag = (appKey: string, actionKey: string) =>
   `app_${appKey}_action_${actionKey}`
 

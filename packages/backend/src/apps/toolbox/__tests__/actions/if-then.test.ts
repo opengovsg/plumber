@@ -1,13 +1,11 @@
-import { type IGlobalVariable, type IJSONObject } from '@plumber/types'
+import type { IGlobalVariable, IJSONObject } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import toolboxApp from '../..'
 import ifThenAction from '../../actions/if-then'
 
 // Wraps a single condition row into the v2 grouped shape (one OR-group).
-function singleGroup(row: IJSONObject) {
-  return [{ rows: [row] }]
-}
+const singleGroup = (row: IJSONObject) => [{ rows: [row] }]
 
 /**
  * [T = trigger S = normal step, B = branch]
@@ -200,7 +198,7 @@ const NESTED_BRANCH_PIPE_STEPS = [
 
 const mocks = vi.hoisted(() => ({
   stepQueryResult: vi.fn(),
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
 }))
 
 vi.mock('@/models/step', () => ({
@@ -280,7 +278,7 @@ describe('If-then', () => {
       ]
       const result = await ifThenAction.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'jump-to-step', stepId: 'branch-2' },
       })
       expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -297,7 +295,7 @@ describe('If-then', () => {
       })
       const result = await ifThenAction.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'jump-to-step', stepId: 'branch-2' },
       })
       expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -318,7 +316,7 @@ describe('If-then', () => {
       mocks.stepQueryResult.mockResolvedValue(FLAT_PIPE_STEPS.slice(0, 3))
       const result = await ifThenAction.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'stop-execution' },
       })
       expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -333,7 +331,7 @@ describe('If-then', () => {
       delete $.step.parameters.conditions
       const result = await ifThenAction.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'jump-to-step', stepId: 'branch-2' },
       })
       expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -434,7 +432,7 @@ describe('If-then', () => {
 
         const result = await ifThenAction.run!($)
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           nextStep: { command: 'jump-to-step', stepId: expectedNextStepId },
         })
         expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -462,7 +460,7 @@ describe('If-then', () => {
 
         const result = await ifThenAction.run!($)
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           nextStep: { command: 'jump-to-step', stepId: expectedNextStepId },
         })
         expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -491,7 +489,7 @@ describe('If-then', () => {
 
         const result = await ifThenAction.run!($)
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           nextStep: { command: 'stop-execution' },
         })
         expect(mocks.setActionItem).toHaveBeenCalledWith({

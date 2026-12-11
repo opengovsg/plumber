@@ -7,13 +7,16 @@ import logger from '@/helpers/logger'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import { enqueueActionJob, getActionJob } from '@/queues/action'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
 const CHUNK_SIZE = 100
 
-async function getAllFailedIterations(context: Context, executionId: string) {
+const getAllFailedIterations = async (
+  context: Context,
+  executionId: string,
+) => {
   const failedExecutionSteps = await ExecutionStep.query()
     .with('latest_attempts', (builder) => {
       builder
@@ -52,6 +55,7 @@ const bulkRetryIterations: NonNullable<
   MutationResolvers['bulkRetryIterations']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
@@ -73,8 +77,8 @@ const bulkRetryIterations: NonNullable<
     const { id: executionStepId, executionId, jobId, metadata } = executionStep
 
     const defaultLoggerMetadata = {
-      executionId: executionId,
-      executionStepId: executionStepId,
+      executionId,
+      executionStepId,
       iteration: metadata.iteration,
     }
 
@@ -84,6 +88,7 @@ const bulkRetryIterations: NonNullable<
         event: 'bulk-retry-iteration-step-no-job-id',
         ...defaultLoggerMetadata,
       })
+
       return false
     }
 
@@ -114,16 +119,18 @@ const bulkRetryIterations: NonNullable<
       } = executionStep
 
       const defaultLoggerMetadata = {
-        executionId: executionId,
-        executionStepId: executionStepId,
+        executionId,
+        executionStepId,
         iteration: metadata.iteration,
       }
+
       // Steps without a job ID were filtered out above.
       if (jobId == null) {
         throw new Error(`Execution step ${executionStepId} has no job ID`)
       }
 
       const job = await getActionJob(jobId)
+
       if (!job) {
         // if job cannot be found anymore, remove the job id from the execution step so it cannot be retried again
         await executionStep.$query().patch({ jobId: null })
@@ -139,13 +146,14 @@ const bulkRetryIterations: NonNullable<
 
       try {
         const jobState = await job.getState()
+
         if (jobState !== 'failed') {
           logger.warn(
             `Bulk retrying iteration ${metadata.iteration} - job not failed`,
             {
               event: 'bulk-retry-iteration-job-not-failed',
               ...defaultLoggerMetadata,
-              jobId: jobId,
+              jobId,
               jobState,
             },
           )
@@ -176,13 +184,14 @@ const bulkRetryIterations: NonNullable<
         await job.remove()
 
         const newJob = await enqueueActionJob({
-          appKey: appKey,
+          appKey,
           actionKey: key,
           jobName: job.name,
           // Omit scheduledAt on manual retry, otherwise this is counted towards SLO. (manual retries are out of scope for SLO)
           jobData: omit(job.data, 'scheduledAt'),
           jobOptions: DEFAULT_JOB_OPTIONS,
         })
+
         await Execution.query().findById(executionId).patch({ status: null })
         await executionStep.$query().patch({ jobId: newJob.id })
 
@@ -205,6 +214,7 @@ const bulkRetryIterations: NonNullable<
         throw error
       }
     })
+
     const currRetryAttempts = await Promise.allSettled(promises)
     retryAttempts.push(...currRetryAttempts)
   }
@@ -213,17 +223,17 @@ const bulkRetryIterations: NonNullable<
     (attempt) => attempt.status === 'rejected',
   )
 
-  if (!allSuccessfullyRetried) {
-    // Actually we can do some more processing to see which IDs failed but nvm.
-    logger.warn('Some attempts in bulk iteration retry failed', {
-      event: 'bulk-retry-iteration-some-attempts-failed',
-      executionId: input.executionId,
-    })
-  } else {
+  if (allSuccessfullyRetried) {
     logger.info('Bulk iteration retry succeeded', {
       event: 'bulk-retry-iteration-success',
       executionId: input.executionId,
       numRetried: failedExecutionSteps.length,
+    })
+  } else {
+    // Actually we can do some more processing to see which IDs failed but nvm.
+    logger.warn('Some attempts in bulk iteration retry failed', {
+      event: 'bulk-retry-iteration-some-attempts-failed',
+      executionId: input.executionId,
     })
   }
 

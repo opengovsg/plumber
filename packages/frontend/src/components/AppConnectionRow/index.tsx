@@ -19,25 +19,27 @@ import { MdCheckCircle, MdError } from 'react-icons/md'
 import { useNavigate } from 'react-router-dom'
 
 import ConnectionContextMenu from '@/components/AppConnectionContextMenu'
-import MenuAlertDialog, { AlertDialogType } from '@/components/MenuAlertDialog'
+import type { AlertDialogType } from '@/components/MenuAlertDialog'
+import MenuAlertDialog from '@/components/MenuAlertDialog'
 import * as URLS from '@/config/urls'
 import { DELETE_CONNECTION } from '@/graphql/mutations/delete-connection'
 import { TEST_CONNECTION } from '@/graphql/queries/test-connection'
 import { parseGraphqlError } from '@/helpers/parseGraphqlError'
 import { useSessionExpiredToast } from '@/hooks/useSessionExpiredToast'
 
-type AppConnectionRowProps = {
+interface AppConnectionRowProps {
   connection: IConnection
   supportsConnectionEdit?: boolean
 }
 
-function AppConnectionRow(props: AppConnectionRowProps): React.ReactElement {
+const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
   const toast = useToast()
   const showSessionExpiredToast = useSessionExpiredToast()
   const navigate = useNavigate()
 
   const [verificationVisible, setVerificationVisible] = useState(false)
   const [isVerified, setIsVerified] = useState(false)
+
   const [testConnection, { called: testCalled, loading: testLoading }] =
     useLazyQuery(TEST_CONNECTION, {
       fetchPolicy: 'network-only',
@@ -48,6 +50,7 @@ function AppConnectionRow(props: AppConnectionRowProps): React.ReactElement {
         setTimeout(() => setVerificationVisible(false), 3000)
       },
     })
+
   const [deleteConnection, { loading: isDeletingConnection }] =
     useMutation(DELETE_CONNECTION)
 
@@ -62,11 +65,13 @@ function AppConnectionRow(props: AppConnectionRowProps): React.ReactElement {
   } = props.connection
 
   const cancelRef = useRef<HTMLButtonElement>(null)
+
   const {
     isOpen: isDialogOpen,
     onOpen: onDialogOpen,
     onClose: onDialogClose,
   } = useDisclosure()
+
   const [dialogType, setDialogType] = useState<AlertDialogType>('delete')
 
   const onConnectionDelete = useCallback(async () => {
@@ -79,6 +84,7 @@ function AppConnectionRow(props: AppConnectionRowProps): React.ReactElement {
           __typename: 'Connection',
           id,
         })
+
         cache.evict({
           id: connectionCacheId,
         })
@@ -121,7 +127,7 @@ function AppConnectionRow(props: AppConnectionRowProps): React.ReactElement {
   const onContextMenuAction = useCallback(
     async (
       _event: React.MouseEvent<Element, MouseEvent>,
-      action: { [key: string]: string },
+      action: { type: string },
     ) => {
       if (action.type === 'delete') {
         setDialogType('delete')
@@ -131,9 +137,11 @@ function AppConnectionRow(props: AppConnectionRowProps): React.ReactElement {
         onDialogOpen()
       } else if (action.type === 'test') {
         setVerificationVisible(true)
+
         const testResults = await testConnection({
           variables: { connectionId: id },
         })
+
         if (
           testResults.data?.testConnection?.connectionVerified === false ||
           testResults.data?.testConnection?.registrationVerified === false
@@ -148,10 +156,11 @@ function AppConnectionRow(props: AppConnectionRowProps): React.ReactElement {
   )
 
   const relativeCreatedAt = DateTime.fromMillis(
-    parseInt(createdAt, 10),
+    Number.parseInt(createdAt, 10),
   ).toRelative()
+
   const relativeUpdatedAt = DateTime.fromMillis(
-    parseInt(updatedAt, 10),
+    Number.parseInt(updatedAt, 10),
   ).toRelative()
 
   return (

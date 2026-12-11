@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@ai-sdk/mcp', () => ({
-  experimental_createMCPClient: vi.fn(),
+  experimental_createMCPClient:
+    vi.fn<(typeof import('@ai-sdk/mcp'))['experimental_createMCPClient']>(),
 }))
 
 import { experimental_createMCPClient } from '@ai-sdk/mcp'
@@ -13,14 +14,12 @@ import {
 
 type McpClient = Awaited<ReturnType<typeof experimental_createMCPClient>>
 
-function makeClient(tools: () => Promise<unknown>) {
-  return {
-    tools: vi.fn(tools),
-    close: vi.fn().mockResolvedValue(undefined),
-  }
-}
+const makeClient = (tools: () => Promise<unknown>) => ({
+  tools: vi.fn(tools),
+  close: vi.fn().mockResolvedValue(undefined),
+})
 
-describe('connectGitbookMcp', () => {
+describe(connectGitbookMcp, () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.useFakeTimers()
@@ -34,11 +33,12 @@ describe('connectGitbookMcp', () => {
     const client = makeClient(() =>
       Promise.resolve({ search_documentation: {} }),
     )
+
     vi.mocked(experimental_createMCPClient).mockResolvedValue(
       client as unknown as McpClient,
     )
 
-    await expect(connectGitbookMcp()).resolves.toEqual({
+    await expect(connectGitbookMcp()).resolves.toStrictEqual({
       client,
       tools: { search_documentation: {} },
     })
@@ -46,7 +46,8 @@ describe('connectGitbookMcp', () => {
   })
 
   it('times out when the client never connects, and closes it if it connects later', async () => {
-    let connect: (client: McpClient) => void = () => undefined
+    let connect: (client: McpClient) => void = () => {}
+
     vi.mocked(experimental_createMCPClient).mockReturnValue(
       new Promise((resolve) => {
         connect = resolve
@@ -54,9 +55,11 @@ describe('connectGitbookMcp', () => {
     )
 
     const result = connectGitbookMcp()
+
     const assertion = expect(result).rejects.toThrow(
       `Timed out after ${GITBOOK_CONNECT_TIMEOUT_MS}ms`,
     )
+
     await vi.advanceTimersByTimeAsync(GITBOOK_CONNECT_TIMEOUT_MS)
     await assertion
 
@@ -64,11 +67,12 @@ describe('connectGitbookMcp', () => {
     connect(lateClient as unknown as McpClient)
     await vi.runAllTimersAsync()
 
-    expect(lateClient.close).toHaveBeenCalledTimes(1)
+    expect(lateClient.close).toHaveBeenCalledOnce()
   })
 
   it('closes a client that connects after the timeout even if listing tools fails', async () => {
-    let connect: (client: McpClient) => void = () => undefined
+    let connect: (client: McpClient) => void = () => {}
+
     vi.mocked(experimental_createMCPClient).mockReturnValue(
       new Promise((resolve) => {
         connect = resolve
@@ -84,23 +88,25 @@ describe('connectGitbookMcp', () => {
     connect(lateClient as unknown as McpClient)
     await vi.runAllTimersAsync()
 
-    expect(lateClient.close).toHaveBeenCalledTimes(1)
+    expect(lateClient.close).toHaveBeenCalledOnce()
   })
 
   it('times out and closes the client when listing tools hangs', async () => {
-    const client = makeClient(() => new Promise(() => undefined))
+    const client = makeClient(() => new Promise(() => {}))
     vi.mocked(experimental_createMCPClient).mockResolvedValue(
       client as unknown as McpClient,
     )
 
     const result = connectGitbookMcp()
+
     const assertion = expect(result).rejects.toThrow(
       `Timed out after ${GITBOOK_CONNECT_TIMEOUT_MS}ms`,
     )
+
     await vi.advanceTimersByTimeAsync(GITBOOK_CONNECT_TIMEOUT_MS)
     await assertion
 
-    expect(client.close).toHaveBeenCalledTimes(1)
+    expect(client.close).toHaveBeenCalledOnce()
   })
 
   it('closes the client when listing tools fails', async () => {
@@ -110,6 +116,6 @@ describe('connectGitbookMcp', () => {
     )
 
     await expect(connectGitbookMcp()).rejects.toThrow('HTTP 504')
-    expect(client.close).toHaveBeenCalledTimes(1)
+    expect(client.close).toHaveBeenCalledOnce()
   })
 })

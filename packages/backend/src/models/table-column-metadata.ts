@@ -1,4 +1,4 @@
-import { ITableColumnConfig } from '@plumber/types'
+import type { ITableColumnConfig } from '@plumber/types'
 
 import Base from './base'
 import TableMetadata from './table-metadata'

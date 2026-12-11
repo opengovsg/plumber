@@ -1,4 +1,4 @@
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 
 import App from '@/models/app'
 import Connection from '@/models/connection'
@@ -44,14 +44,16 @@ export const APP_CONNECTION_FIELDS: Record<
   },
 }
 
-export async function getConnectionDetails(steps: IStep[]): Promise<{
+export const getConnectionDetails = async (
+  steps: IStep[],
+): Promise<{
   connection: {
     [connectionId: string]: {
       [appKey: string]: string[]
     }
   }
   table: string[]
-}> {
+}> => {
   /**
    * NOTE: we fetch apps here to identify apps that should have connections
    * Prior to the UI revamp, users could change the app/action without
@@ -60,8 +62,9 @@ export async function getConnectionDetails(steps: IStep[]): Promise<{
    * like Tiles, could inherit a `connection_id` from a previous step.
    */
   const appsWithConnections = await App.getAllAppsWithConnections()
-  const appKeysWithConnections: string[] = appsWithConnections.map(
-    (app) => app.key,
+
+  const appKeysWithConnections = new Set(
+    appsWithConnections.map((app) => app.key),
   )
 
   const connections: {
@@ -85,7 +88,7 @@ export async function getConnectionDetails(steps: IStep[]): Promise<{
       return
     }
 
-    if (step.connectionId && appKeysWithConnections.includes(step.appKey)) {
+    if (step.connectionId && appKeysWithConnections.has(step.appKey)) {
       connectionIdsFromSteps.add(step.connectionId)
       connections.connection[step.connectionId] ??= {}
 
@@ -118,6 +121,7 @@ export async function getConnectionDetails(steps: IStep[]): Promise<{
 
       if (paramValue) {
         tableIdsFromSteps.add(paramValue)
+
         if (!connections.table.includes(paramValue)) {
           connections.table.push(paramValue)
         }
@@ -130,12 +134,12 @@ export async function getConnectionDetails(steps: IStep[]): Promise<{
     connectionIdsFromSteps.size > 0
       ? Connection.query()
           .select('id')
-          .whereIn('id', Array.from(connectionIdsFromSteps))
+          .whereIn('id', [...connectionIdsFromSteps])
       : Promise.resolve([]),
     tableIdsFromSteps.size > 0
       ? TableMetadata.query()
           .select('id')
-          .whereIn('id', Array.from(tableIdsFromSteps))
+          .whereIn('id', [...tableIdsFromSteps])
       : Promise.resolve([]),
   ])
 

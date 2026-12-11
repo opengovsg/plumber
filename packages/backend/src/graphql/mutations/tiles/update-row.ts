@@ -26,6 +26,7 @@ const updateRow: NonNullable<MutationResolvers['updateRow']> = async (
 
   // Set unspecified columns to null
   const columnIds = table.columns.map((column) => column.id)
+
   for (const column of columnIds) {
     if (!(column in data)) {
       data[column] = null

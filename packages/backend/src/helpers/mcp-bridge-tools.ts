@@ -9,77 +9,72 @@ import type Flow from '@/models/flow'
 import type Step from '@/models/step'
 import type User from '@/models/user'
 import { MrfPipeStepsError } from '@/services/mcp/add-mrf-actions'
-import {
-  type AddTileColumnsResult,
-  addTileColumnsService,
-} from '@/services/mcp/add-tile-columns'
+import { addTileColumnsService } from '@/services/mcp/add-tile-columns'
+import type { AddTileColumnsResult } from '@/services/mcp/add-tile-columns'
 import { listAppsService } from '@/services/mcp/apps'
+import {
+  type ChatHistoryMessage,
+  findConnectionConflictReply,
+  NO_CONNECTION_CONFLICT_MESSAGE,
+} from '@/services/mcp/connection-conflict-reply'
 import {
   createFlowWithStepsService,
   flattenNestedSteps,
-  type McpNestedStepInput,
 } from '@/services/mcp/create-flow-with-steps'
+import type { McpNestedStepInput } from '@/services/mcp/create-flow-with-steps'
 import { createStepService } from '@/services/mcp/create-step'
-import {
-  type CreateTileResult,
-  createTileService,
-} from '@/services/mcp/create-tile'
+import { createTileService } from '@/services/mcp/create-tile'
+import type { CreateTileResult } from '@/services/mcp/create-tile'
 import { deleteStepService } from '@/services/mcp/delete-step'
-import {
-  executeStepService,
-  type McpExecuteStepResult,
-} from '@/services/mcp/execute-step'
-import { getFlowService, type McpFlow } from '@/services/mcp/get-flow'
-import {
-  getFormSchemaService,
-  type McpFormSchemaResult,
-} from '@/services/mcp/get-form-schema'
-import {
-  type ListColumnsResult,
-  listColumnsService,
-} from '@/services/mcp/list-columns'
+import { executeStepService } from '@/services/mcp/execute-step'
+import type { McpExecuteStepResult } from '@/services/mcp/execute-step'
+import { getFlowService } from '@/services/mcp/get-flow'
+import type { McpFlow } from '@/services/mcp/get-flow'
+import { getFormSchemaService } from '@/services/mcp/get-form-schema'
+import type { McpFormSchemaResult } from '@/services/mcp/get-form-schema'
+import { listColumnsService } from '@/services/mcp/list-columns'
+import type { ListColumnsResult } from '@/services/mcp/list-columns'
 import {
   isPublishedPipeError,
-  type PublishedPipeErrorResult,
   publishedPipeErrorResult,
 } from '@/services/mcp/published-pipe-error'
-import {
-  type RegisterConnectionResult,
-  registerConnectionService,
-} from '@/services/mcp/register-connection'
-import {
-  type UnpublishPipeResult,
-  unpublishPipeService,
-} from '@/services/mcp/unpublish-pipe'
-import {
-  type McpUpdateStepParametersResult,
-  updateStepParametersService,
-} from '@/services/mcp/update-step-parameters'
+import type { PublishedPipeErrorResult } from '@/services/mcp/published-pipe-error'
+import { registerConnectionService } from '@/services/mcp/register-connection'
+import type { RegisterConnectionResult } from '@/services/mcp/register-connection'
+import { unpublishPipeService } from '@/services/mcp/unpublish-pipe'
+import type { UnpublishPipeResult } from '@/services/mcp/unpublish-pipe'
+import { updateStepParametersService } from '@/services/mcp/update-step-parameters'
+import type { McpUpdateStepParametersResult } from '@/services/mcp/update-step-parameters'
 
 type ListAppsInput = Record<string, IApp[]>
+
 type McpToolError = { error: string } | PublishedPipeErrorResult
 
-function mcpToolError(
+const mcpToolError = (
   error: unknown,
   fallback: string,
   tool: string,
   traceId: string,
-): McpToolError {
+): McpToolError => {
   if (isPublishedPipeError(error)) {
     return publishedPipeErrorResult()
   }
+
   if (error instanceof UserFacingError) {
     return { error: error.message }
   }
+
   const message = error instanceof Error ? error.message : fallback
   logger.warn('MCP tool failed', { tool, traceId, error: message })
+
   return { error: fallback }
 }
 
-function publishedPipeOrThrow(error: unknown): PublishedPipeErrorResult {
+const publishedPipeOrThrow = (error: unknown): PublishedPipeErrorResult => {
   if (isPublishedPipeError(error)) {
     return publishedPipeErrorResult()
   }
+
   throw error
 }
 
@@ -110,15 +105,13 @@ const nestedPipeStepInputSchema = pipeStepInputSchema.extend({
     ),
 })
 
-function toNestedStepInput(
+const toNestedStepInput = (
   step: z.infer<typeof pipeStepInputSchema>,
-): McpNestedStepInput {
-  return {
-    appKey: step.app_key,
-    key: step.trigger_key ?? step.action_key ?? null,
-    ...(step.parameters && { parameters: step.parameters }),
-  }
-}
+): McpNestedStepInput => ({
+  appKey: step.app_key,
+  key: step.trigger_key ?? step.action_key ?? null,
+  ...(step.parameters && { parameters: step.parameters }),
+})
 
 const createPipeDescription =
   "Create a new inactive pipe with an ordered list of steps. First step is the trigger, subsequent steps are actions. Always creates inactive — never activate without explicit user confirmation. Pass only each step's app and trigger or action key. Every value, including If-then conditions, is saved with update_step_parameters once the step ids exist."
@@ -150,7 +143,7 @@ const mrfNestedPipeStepInputSchema = nestedPipeStepInputSchema.extend(
   mrfPlacementSchema.shape,
 )
 
-export function createMcpBridgeTools(
+export const createMcpBridgeTools = (
   user: User,
   traceId: string,
   onPipeChange?: (pipeId: string) => void,
@@ -159,15 +152,14 @@ export function createMcpBridgeTools(
     parameters: IJSONObject,
     parameterLabels?: Record<string, string>,
   ) => void,
-) {
+  chatHistory: ChatHistoryMessage[] = [],
+) => {
   const tools = {
     list_apps: tool<ListAppsInput, IMcpApp[]>({
       description:
         "List all available Plumber apps, triggers, and actions with their field schemas. A field's variableTypes, when present, restricts it to upstream variables whose execute_step dataOutMetadata type matches one of the listed values.",
       inputSchema: z.object({}),
-      execute: async (): Promise<IMcpApp[]> => {
-        return listAppsService(user)
-      },
+      execute: async (): Promise<IMcpApp[]> => listAppsService(user),
     }),
 
     list_columns: tool<{ step_id: string }, ListColumnsResult>({
@@ -180,9 +172,8 @@ export function createMcpBridgeTools(
             "ID of the step whose multirow-multicol field's columns to list",
           ),
       }),
-      execute: async ({ step_id }): Promise<ListColumnsResult> => {
-        return listColumnsService({ user, stepId: step_id })
-      },
+      execute: async ({ step_id }): Promise<ListColumnsResult> =>
+        listColumnsService({ user, stepId: step_id }),
     }),
 
     get_flow: tool({
@@ -191,9 +182,8 @@ export function createMcpBridgeTools(
       inputSchema: z.object({
         pipe_id: z.uuid().describe('ID of the pipe to fetch'),
       }),
-      execute: async ({ pipe_id }): Promise<McpFlow> => {
-        return getFlowService({ user, pipeId: pipe_id })
-      },
+      execute: async ({ pipe_id }): Promise<McpFlow> =>
+        getFlowService({ user, pipeId: pipe_id }),
     }),
 
     create_tile: tool({
@@ -291,6 +281,7 @@ export function createMcpBridgeTools(
       }),
       execute: async ({ name, steps, form_url }): Promise<Flow> => {
         let flow: Flow
+
         try {
           flow = await createFlowWithStepsService({
             user,
@@ -311,9 +302,12 @@ export function createMcpBridgeTools(
           if (error instanceof MrfPipeStepsError) {
             onPipeChange?.(error.flowId)
           }
+
           throw error
         }
+
         onPipeChange?.(flow.id)
+
         return flow
       },
     }),
@@ -330,6 +324,7 @@ export function createMcpBridgeTools(
         try {
           const result = await unpublishPipeService(user, pipe_id)
           onPipeChange?.(pipe_id)
+
           return result
         } catch (error) {
           return mcpToolError(
@@ -382,8 +377,10 @@ export function createMcpBridgeTools(
             connectionId: connection_id,
             traceId,
           })
+
           onPipeChange?.(pipe_id)
           onStepUpdate?.(step_id, result.step.parameters, parameter_labels)
+
           return result
         } catch (error) {
           return publishedPipeOrThrow(error)
@@ -445,7 +442,9 @@ export function createMcpBridgeTools(
                 }
               : undefined,
           })
+
           onPipeChange?.(pipe_id)
+
           return step
         } catch (error) {
           return publishedPipeOrThrow(error)
@@ -468,7 +467,9 @@ export function createMcpBridgeTools(
             stepId: step_id,
             traceId,
           })
+
           onPipeChange?.(pipe_id)
+
           return flow
         } catch (error) {
           return publishedPipeOrThrow(error)
@@ -486,9 +487,11 @@ export function createMcpBridgeTools(
         step_id,
       }): Promise<McpExecuteStepResult | McpToolError> => {
         let pipeId: string | undefined
+
         try {
           const result = await executeStepService(user, step_id)
           pipeId = result.pipeId
+
           return result
         } catch (error) {
           return publishedPipeOrThrow(error)
@@ -516,16 +519,16 @@ export function createMcpBridgeTools(
             'FormSG form URL (e.g. https://form.gov.sg/<id>) or bare 24-character form ID.',
           ),
       }),
-      execute: async ({ form_url }): Promise<McpFormSchemaResult> => {
-        return getFormSchemaService(form_url)
-      },
+      execute: async ({ form_url }): Promise<McpFormSchemaResult> =>
+        getFormSchemaService(form_url),
     }),
 
     register_connection: tool({
       description:
         'Register a FormSG connection on a trigger step, overwriting any existing webhook. ' +
         'Call ONLY after the user has explicitly confirmed they want to overwrite the existing webhook. ' +
-        'On success the connection is persisted to the step.',
+        'On success the connection is persisted to the step. ' +
+        'Returns { error } unless your previous message showed a connectionConflict for this step and connection and the user has replied to it. Relay the error and ask which pipe or form the user means.',
       inputSchema: z.object({
         pipe_id: z.uuid().describe('ID of the pipe containing the step'),
         step_id: z.uuid().describe('ID of the trigger step to register'),
@@ -539,14 +542,24 @@ export function createMcpBridgeTools(
         pipe_id,
         step_id,
         connection_id,
-      }): Promise<RegisterConnectionResult | PublishedPipeErrorResult> => {
+      }): Promise<RegisterConnectionResult | McpToolError> => {
+        const conflict = findConnectionConflictReply(
+          chatHistory,
+          step_id,
+          connection_id,
+        )
+        if (conflict === null) {
+          return { error: NO_CONNECTION_CONFLICT_MESSAGE }
+        }
         try {
           const result = await registerConnectionService(
             user,
             step_id,
             connection_id,
           )
+
           onPipeChange?.(pipe_id)
+
           return result
         } catch (error) {
           return publishedPipeOrThrow(error)

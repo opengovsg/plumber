@@ -4,9 +4,10 @@ import StepError from '@/errors/step'
 
 import { throwAisayDeprecationError } from '../../common/throw-aisay-deprecation-error'
 
-describe('throwAisayDeprecationError', () => {
+describe(throwAisayDeprecationError, () => {
   it('throws a config StepError', () => {
     let thrown: unknown
+
     try {
       throwAisayDeprecationError()
     } catch (error) {

@@ -6,7 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 const repoRoot = path.join(import.meta.dirname, '..')
 
-export function fail(message) {
+export const fail = (message) => {
   console.error(`${path.basename(process.argv[1], '.mjs')}: ${message}`)
   process.exit(1)
 }
@@ -37,13 +37,12 @@ const PASSTHROUGH_VARS = [
   'TMP',
 ]
 
-export function readShellEnv() {
-  return Object.fromEntries(
+export const readShellEnv = () =>
+  Object.fromEntries(
     PASSTHROUGH_VARS.filter((name) => process.env[name] !== undefined).map(
       (name) => [name, process.env[name]],
     ),
   )
-}
 
 const WORKTREE_PORT_START =
   Number(process.env.PLUMBER_WORKTREE_PORT_BASE) || 13000
@@ -58,8 +57,8 @@ const WORKTREE_PORT_FILE = 'plumber-port'
 export const DEV_SERVICES_LOCK = 12998
 
 // Connects instead of test-listening, because SO_REUSEADDR lets a test listen succeed on a held port.
-export function isPortInUse(port, host) {
-  return new Promise((resolve) => {
+export const isPortInUse = (port, host) =>
+  new Promise((resolve) => {
     const socket = connect({ port, host })
     socket.setTimeout(1000)
     socket.once('connect', () => {
@@ -72,9 +71,8 @@ export function isPortInUse(port, host) {
     })
     socket.once('error', () => resolve(false))
   })
-}
 
-async function isPortPairFree(base) {
+const isPortPairFree = async (base) => {
   const checks = [base, base + 1].flatMap((port) =>
     ['127.0.0.1', '::1'].map((host) => isPortInUse(port, host)),
   )
@@ -86,7 +84,7 @@ async function isPortPairFree(base) {
  *
  * IMPORTANT: `git worktree remove` deletes that folder, which frees the worktree's ports.
  */
-function readWorktreeGitDir() {
+const readWorktreeGitDir = () => {
   const dotGit = path.join(repoRoot, '.git')
   // A linked worktree's .git is a file. The main checkout's is a folder.
   if (!statSync(dotGit, { throwIfNoEntry: false })?.isFile()) {
@@ -96,7 +94,7 @@ function readWorktreeGitDir() {
   return gitDir && path.resolve(repoRoot, gitDir.trim())
 }
 
-function readPortFile(gitDir) {
+const readPortFile = (gitDir) => {
   try {
     return (
       Number(readFileSync(path.join(gitDir, WORKTREE_PORT_FILE), 'utf8')) ||
@@ -108,7 +106,7 @@ function readPortFile(gitDir) {
 }
 
 // Holds a machine-wide lock by listening on a loopback port.
-export async function acquireLock(port, timeoutMs = 10_000) {
+export const acquireLock = async (port, timeoutMs = 10_000) => {
   const deadline = Date.now() + timeoutMs
   for (;;) {
     const server = createServer()
@@ -127,7 +125,7 @@ export async function acquireLock(port, timeoutMs = 10_000) {
   }
 }
 
-async function allocatePorts(gitDir) {
+const allocatePorts = async (gitDir) => {
   const worktreesDir = path.dirname(gitDir)
   const claimed = new Set(
     readdirSync(worktreesDir).map((name) =>
@@ -151,7 +149,7 @@ async function allocatePorts(gitDir) {
  *
  * IMPORTANT: the main checkout keeps 3000/3001.
  */
-export async function getWorktreePorts() {
+export const getWorktreePorts = async () => {
   const gitDir = readWorktreeGitDir()
   if (!gitDir) {
     return {}
@@ -177,7 +175,7 @@ export async function getWorktreePorts() {
   }
 }
 
-export function run(command, env) {
+export const run = (command, env) => {
   // The package manager already split argv through sh -c, so a shell would re-parse quoted --exec values.
   const child = spawn(command[0], command.slice(1), {
     stdio: 'inherit',

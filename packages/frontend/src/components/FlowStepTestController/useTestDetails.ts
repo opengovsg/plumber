@@ -1,6 +1,7 @@
-import { IApp, IExecutionStep, IJSONObject, IStep } from '@plumber/types'
+import type { IApp, IExecutionStep, IJSONObject, IStep } from '@plumber/types'
 
-import { extractVariables, Variable } from '@/helpers/variables'
+import type { Variable } from '@/helpers/variables'
+import { extractVariables } from '@/helpers/variables'
 
 import { isSameAppAndAppKey } from './utils'
 
@@ -14,11 +15,11 @@ interface UseTestDetailsResult {
   testVariables: Variable[] | null
 }
 
-export function useTestDetails(
+export const useTestDetails = (
   step: IStep,
   currentTestExecutionStep: IExecutionStep | null,
   allApps: IApp[],
-): UseTestDetailsResult {
+): UseTestDetailsResult => {
   const isWebhookSubstep =
     (step.appKey === 'webhook' || step.appKey === 'gathersg') &&
     Boolean(step?.webhookUrl)
