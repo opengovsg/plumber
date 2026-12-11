@@ -5,11 +5,19 @@
   "globalPassThroughEnv": ["DD_*"],
   "tasks": {
     "lint": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxlint.blocking.json"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/oxlint.blocking.json",
+        "$TURBO_ROOT$/scripts/oxlint-property-tests.mjs"
+      ],
       "outputs": []
     },
     "lint:fix": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxlint.blocking.json"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/oxlint.blocking.json",
+        "$TURBO_ROOT$/scripts/oxlint-property-tests.mjs"
+      ],
       "outputs": []
     },
     "format": {

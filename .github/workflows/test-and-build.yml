@@ -49,6 +49,8 @@ jobs:
         with:
           npm-taskforcesh-token: ${{ secrets.NPM_TASKFORCESH_TOKEN }}
       - run: pnpm run lint
+      # Tests for the repo's custom Oxlint rules, which live outside the workspaces.
+      - run: pnpm run test:scripts
       - run: echo "✅ Lint check passed."
 
   format:
