@@ -52,6 +52,8 @@ export interface AIBuilderDraftState {
   // never persisted server-side, so it's carried in the same draft blob as
   // the rest of the session to survive a refresh.
   parameterLabelsByStepId?: Record<string, Record<string, string>>
+  // A refresh must keep the size-limit banner, or the chat falls back to the message-limit restart.
+  exceededSizeLimit?: boolean
 }
 
 interface AIBuilderSharedProps extends AIBuilderDraftState {
@@ -116,6 +118,7 @@ export const AiBuilderContextProvider = ({
   output,
   chatId,
   parameterLabelsByStepId = {},
+  exceededSizeLimit,
   clearPersistedState,
   setChatState,
 }: AiBuilderContextProviderProps) => {
@@ -242,6 +245,7 @@ export const AiBuilderContextProvider = ({
         chatMessages,
         output,
         parameterLabelsByStepId,
+        exceededSizeLimit,
         isMobile,
         steps,
         approvalBranches,
