@@ -133,7 +133,7 @@ describe(fetchMutationLines, () => {
     const times = lines.map((line) => Date.parse(`${line.timestamp}Z`))
     expect(ranges.length).toBeGreaterThan(1)
     expect(new Set(times).size).toBe(times.length)
-    expect(times.every((ms) => ms >= START && ms < END)).toBe(true)
+    expect(times.every((ms) => ms >= START && ms < END)).toBeTruthy()
     expect(Math.min(...times)).toBe(START)
   })
 

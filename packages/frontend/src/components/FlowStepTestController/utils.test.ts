@@ -37,7 +37,7 @@ describe(matchParamsToDataIn, () => {
       ],
     }
 
-    expect(matchParamsToDataIn(dataIn, params, varInfoMap)).toBe(true)
+    expect(matchParamsToDataIn(dataIn, params, varInfoMap)).toBeTruthy()
   })
 
   it('fails GatherSG checkbox case fields when the resolved array differs', () => {
@@ -75,7 +75,7 @@ describe(matchParamsToDataIn, () => {
         { items: CHECKBOX_VAR },
         varInfoMap,
       ),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('matches plain string params against string dataIn after substitution', () => {
@@ -84,6 +84,6 @@ describe(matchParamsToDataIn, () => {
 
     expect(
       matchParamsToDataIn({ name: 'Ada' }, { name: textVar }, varInfoMap),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 })

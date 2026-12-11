@@ -13,7 +13,7 @@ describe('gathersg auth schema', () => {
         },
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('accepts createdBy with email and name', () => {
@@ -24,7 +24,7 @@ describe('gathersg auth schema', () => {
         },
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('accepts both updatedBy and createdBy when updatedBy has email', () => {
@@ -39,7 +39,7 @@ describe('gathersg auth schema', () => {
         },
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('accepts FormSG createdBy with formsg data', () => {
@@ -53,7 +53,7 @@ describe('gathersg auth schema', () => {
         },
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('accepts FormSG createdBy without email when formsg data is present', () => {
@@ -67,7 +67,7 @@ describe('gathersg auth schema', () => {
         },
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('accepts the email-sourced createdBy sentinel (name/role/uuid all "Email"/"email") without a createdBy.email field', () => {
@@ -79,7 +79,7 @@ describe('gathersg auth schema', () => {
         },
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
   })
 
@@ -156,7 +156,7 @@ describe('gathersg auth schema', () => {
         const { issues } = (result as ZodSafeParseError<unknown>).error
         expect(
           issues.some((i) => i.message.includes('createdBy.email is required')),
-        ).toBe(true)
+        ).toBeTruthy()
       }
     })
 
@@ -303,7 +303,7 @@ describe('gathersg auth schema', () => {
         },
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('validates updatedBy.email presence when both exist', () => {

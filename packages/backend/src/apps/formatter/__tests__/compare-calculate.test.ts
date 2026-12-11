@@ -70,7 +70,7 @@ describe('compare-calculate prototype', () => {
 
     it('parses a FormSG date field for historical dates', () => {
       const result = parseOperand('formsgDateField', '18 Jul 1908')
-      expect(result.isValid).toBe(true)
+      expect(result.isValid).toBeTruthy()
       expect(result.zoneName).toBe(SG)
       expect(result.toFormat('yyyy-LL-dd')).toBe('1908-07-18')
     })

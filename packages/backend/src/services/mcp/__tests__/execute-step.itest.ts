@@ -188,7 +188,7 @@ describe(executeStepService, () => {
 
     const result = await executeStepService(user, actionStep!.id)
 
-    expect(result.success).toBe(true)
+    expect(result.success).toBeTruthy()
     expect(result.dataOutMetadata).toBeNull()
 
     getDataOutMetadataSpy.mockRestore()
@@ -272,7 +272,7 @@ describe(executeStepService, () => {
 
       const result = await executeStepService(user, triggerId)
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
       expect(result.failedStepId).toBeNull()
       expect(
         mocks.testStep.mock.calls.map(([arg]) => arg.stepId),

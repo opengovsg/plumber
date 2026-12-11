@@ -115,7 +115,7 @@ describe('flow collaborator events', () => {
       capture.mock.calls.every(
         ([e]) => e.distinctId === context.currentUser.id,
       ),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('marks a collaborator removing themself as left', async () => {

@@ -229,7 +229,7 @@ describe(updateFlowStatus, () => {
     const result = await setStatus(true)
 
     const flow = await loadFlow()
-    expect(flow.active).toBe(true)
+    expect(flow.active).toBeTruthy()
     expect(flow.publishedAt).not.toBeNull()
     expect(flow.updatedBy).toBe(owner.id)
     expect(result).toMatchObject({ id: flowId })
@@ -265,7 +265,7 @@ describe(updateFlowStatus, () => {
 
     await setStatus(true)
 
-    expect((await loadFlow()).active).toBe(true)
+    expect((await loadFlow()).active).toBeTruthy()
     expect(await flowQueue.getRepeatableJobs()).toStrictEqual([])
   })
 
@@ -287,7 +287,7 @@ describe(updateFlowStatus, () => {
       await setStatus(true, { as: owner })
 
       const flow = await loadFlow()
-      expect(flow.active).toBe(true)
+      expect(flow.active).toBeTruthy()
       expect(flow.updatedBy).toBe(owner.id)
     })
 
@@ -297,7 +297,7 @@ describe(updateFlowStatus, () => {
       await setStatus(true, { as: editor })
 
       const flow = await loadFlow()
-      expect(flow.active).toBe(true)
+      expect(flow.active).toBeTruthy()
       expect(flow.updatedBy).toBe(editor.id)
     })
 
@@ -367,7 +367,7 @@ describe(updateFlowStatus, () => {
       await expect(setStatus(false)).rejects.toThrow('queue down')
 
       const flow = await loadFlow()
-      expect(flow.active).toBe(true)
+      expect(flow.active).toBeTruthy()
       expect(flow.publishedAt).not.toBeNull()
     })
 

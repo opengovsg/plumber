@@ -25,7 +25,7 @@ describe(evaluateConditionGroups, () => {
   it('passes a single group with a single satisfied row', () => {
     expect(
       evaluateConditionGroups([group(row({ field: 'a', text: 'a' }))]),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('AND-s rows within a group (all must pass)', () => {
@@ -39,14 +39,14 @@ describe(evaluateConditionGroups, () => {
       row({ field: 'b', text: 'c' }),
     )
 
-    expect(evaluateConditionGroups([bothTrue])).toBe(true)
+    expect(evaluateConditionGroups([bothTrue])).toBeTruthy()
     expect(evaluateConditionGroups([oneFalse])).toBe(false)
   })
 
   it('OR-s across groups (any group passing is enough)', () => {
     const failingGroup = group(row({ field: 'a', text: 'mismatch' }))
     const passingGroup = group(row({ field: 'b', text: 'b' }))
-    expect(evaluateConditionGroups([failingGroup, passingGroup])).toBe(true)
+    expect(evaluateConditionGroups([failingGroup, passingGroup])).toBeTruthy()
   })
 
   it('returns false when no group passes', () => {
@@ -61,7 +61,7 @@ describe(evaluateConditionGroups, () => {
   it('short-circuits: a malformed group after a matching one never throws', () => {
     const matching = group(row({ field: 'a', text: 'a' }))
     const malformed = group(row({ condition: 'not-a-real-operator' }))
-    expect(evaluateConditionGroups([matching, malformed])).toBe(true)
+    expect(evaluateConditionGroups([matching, malformed])).toBeTruthy()
   })
 
   it('fail-fast: throws a StepError naming the offending group index', () => {

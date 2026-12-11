@@ -213,7 +213,7 @@ describe('s3', () => {
       mocks.s3Client.send.mockResolvedValueOnce({ Body: body })
 
       await expect(obj.read()).rejects.toThrow(ObjectSizeExceededError)
-      expect(body.destroyed).toBe(true)
+      expect(body.destroyed).toBeTruthy()
     })
 
     it('throws when the metadata does not match', async () => {
@@ -362,7 +362,7 @@ describe('s3', () => {
         { Key: 'abcd/my file.txt' },
       ])
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
     })
 
     it('should throw error when deletion returns non-200 status', async () => {
@@ -475,7 +475,7 @@ describe('s3', () => {
   describe(validateObjectKey, () => {
     it('should return true for an object key with byte length less than or equal to 1024', () => {
       const validKey = 'a'.repeat(1024)
-      expect(validateObjectKey(validKey)).toBe(true)
+      expect(validateObjectKey(validKey)).toBeTruthy()
     })
 
     it('should return false for an object key with byte length greater than 1024', () => {
@@ -485,12 +485,12 @@ describe('s3', () => {
 
     it('should return true for an empty object key', () => {
       const emptyKey = ''
-      expect(validateObjectKey(emptyKey)).toBe(true)
+      expect(validateObjectKey(emptyKey)).toBeTruthy()
     })
 
     it('should correctly handle multibyte characters', () => {
       const multibyteKey = 'ü'.repeat(512) // Each 'ü' is 2 bytes in UTF-8
-      expect(validateObjectKey(multibyteKey)).toBe(true)
+      expect(validateObjectKey(multibyteKey)).toBeTruthy()
 
       const invalidMultibyteKey = 'ü'.repeat(513) // 1026 bytes
       expect(validateObjectKey(invalidMultibyteKey)).toBe(false)
@@ -521,7 +521,7 @@ describe('s3', () => {
   describe('validateS3IdFormat', () => {
     it('should return true for a valid S3 ID format', () => {
       const validId = `s3:bucket-name:${randomUUID()}/${randomUUID()}/filename.txt`
-      expect(validateManualUploadId(validId)).toBe(true)
+      expect(validateManualUploadId(validId)).toBeTruthy()
     })
 
     it('should return false for an invalid S3 ID format', () => {

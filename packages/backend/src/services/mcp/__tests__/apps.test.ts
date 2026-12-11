@@ -272,7 +272,7 @@ describe(listAppsService, () => {
     const apps = await listAppsService(user)
     const slack = apps.find((a) => a.key === 'slack')
     const formsg = apps.find((a) => a.key === 'formsg')
-    expect(slack?.actions[0].requiresConnection).toBe(true)
+    expect(slack?.actions[0].requiresConnection).toBeTruthy()
     expect(formsg?.triggers[0].requiresConnection).toBe(false)
   })
 
@@ -282,7 +282,7 @@ describe(listAppsService, () => {
     // slack has auth configured, but this trigger opts out individually —
     // its sibling action (sendMessage) still requires a connection.
     expect(slack?.triggers[0].requiresConnection).toBe(false)
-    expect(slack?.actions[0].requiresConnection).toBe(true)
+    expect(slack?.actions[0].requiresConnection).toBeTruthy()
   })
 
   it('serializes static dropdown options', async () => {
@@ -307,7 +307,7 @@ describe(listAppsService, () => {
         (f) => f.key === 'tableId',
       )
 
-      expect(tableIdField?.isDynamic).toBe(true)
+      expect(tableIdField?.isDynamic).toBeTruthy()
       expect(tableIdField?.dynamicDataKey).toBe('listTables')
       expect(tableIdField?.dynamicDataParameters).toBeUndefined()
       expect(tableIdField?.options).toBeUndefined()
@@ -325,7 +325,7 @@ describe(listAppsService, () => {
         (f) => f.key === 'columnId',
       )
 
-      expect(columnIdField?.isDynamic).toBe(true)
+      expect(columnIdField?.isDynamic).toBeTruthy()
       expect(columnIdField?.dynamicDataKey).toBe('listColumns')
       expect(columnIdField?.dynamicDataParameters).toStrictEqual({
         tableId: '{parameters.tableId}',
@@ -474,7 +474,7 @@ describe(listAppsService, () => {
       (f) => f.key === 'formId',
     )
 
-    expect(formIdField?.required).toBe(true)
+    expect(formIdField?.required).toBeTruthy()
   })
 
   describe('LD flag filtering', () => {

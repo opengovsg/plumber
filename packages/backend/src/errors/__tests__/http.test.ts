@@ -280,7 +280,7 @@ describe(isNetworkError, () => {
     'EPROTO',
     'CERT_HAS_EXPIRED',
   ])('is true for %s with no response', (code) => {
-    expect(isNetworkError(makeHttpError({ code, message: code }))).toBe(true)
+    expect(isNetworkError(makeHttpError({ code, message: code }))).toBeTruthy()
   })
 
   it.each(['ERR_BAD_REQUEST', 'ERR_CANCELED', 'ERR_INVALID_URL'])(
@@ -307,7 +307,7 @@ describe(isNetworkErrorCode, () => {
   it.each(['ECONNRESET', 'ENOTFOUND', 'CERT_HAS_EXPIRED'])(
     'is true for %s',
     (code) => {
-      expect(isNetworkErrorCode(code)).toBe(true)
+      expect(isNetworkErrorCode(code)).toBeTruthy()
     },
   )
 

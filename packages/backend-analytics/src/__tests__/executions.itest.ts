@@ -237,7 +237,7 @@ describe('execution tables against the migrated schema', () => {
 
     expect(
       rows.every((row) => row.flow_id === FLOW && row.owner_user_id === OWNER),
-    ).toBe(true)
+    ).toBeTruthy()
     expect(events(rows)).toStrictEqual(
       events([
         // Every run created on the day except the test runs. Test runs only start.
@@ -455,7 +455,7 @@ describe('execution tables against the migrated schema', () => {
           row.app_key === 'postman' &&
           row.action_key === 'sendTransactionalEmail',
       ),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('snapshots open real runs with their last step and age', async () => {
@@ -578,7 +578,7 @@ describe('execution owner across a pipe transfer', () => {
     const owners = (rows: { owner_user_id: string | null }[]) =>
       rows.map((row) => row.owner_user_id).sort()
 
-    expect(started.every((row) => row.event === 'started')).toBe(true)
+    expect(started.every((row) => row.event === 'started')).toBeTruthy()
     expect(owners(started)).toStrictEqual([OLD_OWNER, NEW_OWNER])
     expect(owners(finished)).toStrictEqual([OLD_OWNER, NEW_OWNER])
     expect(owners(steps)).toStrictEqual([OLD_OWNER, NEW_OWNER])

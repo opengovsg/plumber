@@ -13,7 +13,7 @@ const TRUSTED_UAT_URL =
 
 describe(areAttachmentUrlsTrusted, () => {
   it('accepts an empty map', () => {
-    expect(areAttachmentUrlsTrusted({}, 'prod')).toBe(true)
+    expect(areAttachmentUrlsTrusted({}, 'prod')).toBeTruthy()
   })
 
   it('accepts FormSG bucket URLs for the prod env', () => {
@@ -25,19 +25,19 @@ describe(areAttachmentUrlsTrusted, () => {
         },
         'prod',
       ),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('accepts FormSG bucket URLs for the staging env', () => {
     expect(
       areAttachmentUrlsTrusted({ attachField1: TRUSTED_STAGING_URL }, 'stg'),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('accepts FormSG bucket URLs for the uat env', () => {
     expect(
       areAttachmentUrlsTrusted({ attachField1: TRUSTED_UAT_URL }, 'uat'),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it.each([

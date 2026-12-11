@@ -825,7 +825,7 @@ describe('connection registration for FormSG (per-step)', () => {
       connectionId,
     })
 
-    expect(result.connectionRegistered).toBe(true)
+    expect(result.connectionRegistered).toBeTruthy()
     expect(result.step.connectionId).toBe(connectionId)
     expect(mocks.registerConnectionService).not.toHaveBeenCalled()
 
@@ -850,7 +850,7 @@ describe('connection registration for FormSG (per-step)', () => {
       connectionId,
     })
 
-    expect(result.connectionRegistered).toBe(true)
+    expect(result.connectionRegistered).toBeTruthy()
     expect(result.step.connectionId).toBe(connectionId)
     expect(mocks.registerConnectionService).toHaveBeenCalledWith(
       user,
@@ -883,7 +883,7 @@ describe('connection registration for FormSG (per-step)', () => {
       connectionId,
     })
 
-    expect(result.connectionConflict).toBe(true)
+    expect(result.connectionConflict).toBeTruthy()
     expect(result.connectionConflictMessage).toBe(conflictMsg)
     expect(result.step.connectionId).toBeNull()
     expect(result.formFields).toStrictEqual([
@@ -910,7 +910,7 @@ describe('connection registration for FormSG (per-step)', () => {
       connectionId,
     })
 
-    expect(result.connectionConflict).toBe(true)
+    expect(result.connectionConflict).toBeTruthy()
     expect(result.connectionConflictMessage).toBe(conflictMsg)
     expect(result.step.connectionId).toBeNull()
   })
@@ -1011,7 +1011,7 @@ describe('connection registration for M365-Excel (global)', () => {
       connectionId,
     })
 
-    expect(result.connectionRegistered).toBe(true)
+    expect(result.connectionRegistered).toBeTruthy()
     expect(result.step.connectionId).toBe(connectionId)
     expect(mocks.registerConnectionService).toHaveBeenCalledWith(
       user,
@@ -1033,7 +1033,7 @@ describe('connection registration for M365-Excel (global)', () => {
       connectionId,
     })
 
-    expect(result.connectionRegistered).toBe(true)
+    expect(result.connectionRegistered).toBeTruthy()
     expect(result.step.connectionId).toBe(connectionId)
     expect(mocks.registerConnectionService).not.toHaveBeenCalled()
 

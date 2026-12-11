@@ -165,6 +165,6 @@ describe('flow_step against the migrated schema', () => {
       [STEP_NEXT_DAY, STEP_OTHER_FLOW],
     ])
     // A custom guide shows whatever the step's app-event.
-    expect(pages[1][0].shows_setup_guide).toBe(true)
+    expect(pages[1][0].shows_setup_guide).toBeTruthy()
   })
 })

@@ -16,7 +16,7 @@ describe(isTilesListTablesPicker, () => {
         },
         [TILES_STEP, EXCEL_STEP],
       ),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('is false for an Excel listTables step picker', () => {

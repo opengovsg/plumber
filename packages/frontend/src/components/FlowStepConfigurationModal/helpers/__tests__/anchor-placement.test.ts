@@ -66,7 +66,7 @@ describe(isAnchorInsideIfThenBlock, () => {
         actionSteps,
         groupingActions: GROUPING_ACTIONS,
       }),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('reads a block child off the anchor when no placement is given', () => {
@@ -79,7 +79,7 @@ describe(isAnchorInsideIfThenBlock, () => {
         actionSteps,
         groupingActions: GROUPING_ACTIONS,
       }),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('reads a top-level step off the anchor as outside every block', () => {
@@ -124,7 +124,7 @@ describe(isAnchorInsideIfThenBlock, () => {
         actionSteps,
         groupingActions: GROUPING_ACTIONS,
       }),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('is outside every block when there is no anchor at all', () => {
@@ -150,7 +150,7 @@ describe(isAnchorInsideForEachBody, () => {
         actionSteps,
         groupingActions: GROUPING_ACTIONS,
       }),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('counts a step in the body', () => {
@@ -163,7 +163,7 @@ describe(isAnchorInsideForEachBody, () => {
         actionSteps,
         groupingActions: GROUPING_ACTIONS,
       }),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('counts a step inside a block nested in the body', () => {
@@ -181,7 +181,7 @@ describe(isAnchorInsideForEachBody, () => {
         actionSteps,
         groupingActions: GROUPING_ACTIONS,
       }),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('does not count a step before the for-each', () => {

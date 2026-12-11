@@ -137,10 +137,10 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         if (databaseType === 'pg') {
           await expect(
             checkIfTableHasColumn(dummyTable.id, columns[1].id),
-          ).resolves.toBe(true)
+          ).resolves.toBeTruthy()
           await expect(
             checkIfTableHasColumn(dummyTable.id, columns[2].id),
-          ).resolves.toBe(true)
+          ).resolves.toBeTruthy()
         }
       })
 

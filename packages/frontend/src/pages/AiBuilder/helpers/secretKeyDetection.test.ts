@@ -22,13 +22,13 @@ const SAMPLE_TELEGRAM_TOKEN = '123456789:AAAAAAAAAABBBBBBBBBBCCCCCCCCCCDDDDD'
 describe(containsSecretKey, () => {
   describe('FormSG secret key', () => {
     it('detects a message that is nothing but the key', () => {
-      expect(containsSecretKey(SAMPLE_FORMSG_KEY)).toBe(true)
+      expect(containsSecretKey(SAMPLE_FORMSG_KEY)).toBeTruthy()
     })
 
     it('detects the key pasted alongside other text on the same line', () => {
-      expect(containsSecretKey(`here's my key: ${SAMPLE_FORMSG_KEY}`)).toBe(
-        true,
-      )
+      expect(
+        containsSecretKey(`here's my key: ${SAMPLE_FORMSG_KEY}`),
+      ).toBeTruthy()
     })
 
     it('detects the key on its own line within a longer message', () => {
@@ -36,7 +36,7 @@ describe(containsSecretKey, () => {
         containsSecretKey(
           `Can you help me set this up?\n${SAMPLE_FORMSG_KEY}\nThanks!`,
         ),
-      ).toBe(true)
+      ).toBeTruthy()
     })
 
     it('returns false for a base64-charset string that decodes to the wrong byte length', () => {
@@ -46,7 +46,7 @@ describe(containsSecretKey, () => {
 
   describe('GatherSG encryption key', () => {
     it('detects a key with a digit, an uppercase letter, and a special character', () => {
-      expect(containsSecretKey(SAMPLE_GATHERSG_KEY)).toBe(true)
+      expect(containsSecretKey(SAMPLE_GATHERSG_KEY)).toBeTruthy()
     })
 
     it('returns false when shorter than 12 characters', () => {
@@ -60,23 +60,23 @@ describe(containsSecretKey, () => {
 
   describe('LetterSG / Postman-SMS / PaySG API keys', () => {
     it('detects a LetterSG-shaped key (live_ prefix)', () => {
-      expect(containsSecretKey(SAMPLE_LETTERSG_KEY)).toBe(true)
+      expect(containsSecretKey(SAMPLE_LETTERSG_KEY)).toBeTruthy()
     })
 
     it('detects a Postman-SMS-shaped key (key_test_ prefix)', () => {
-      expect(containsSecretKey(SAMPLE_POSTMAN_SMS_KEY)).toBe(true)
+      expect(containsSecretKey(SAMPLE_POSTMAN_SMS_KEY)).toBeTruthy()
     })
 
     it('detects a PaySG-shaped key (paysg_live_ prefix)', () => {
-      expect(containsSecretKey(SAMPLE_PAYSG_KEY)).toBe(true)
+      expect(containsSecretKey(SAMPLE_PAYSG_KEY)).toBeTruthy()
     })
 
     it('detects a short key, since none of these apps enforce a minimum length (real LetterSG test fixture shape)', () => {
-      expect(containsSecretKey('test_v1_123456')).toBe(true)
+      expect(containsSecretKey('test_v1_123456')).toBeTruthy()
     })
 
     it('also matches an ordinary word sharing the same prefix — accepted false positive, since this is a soft warning', () => {
-      expect(containsSecretKey('test_case')).toBe(true)
+      expect(containsSecretKey('test_case')).toBeTruthy()
     })
 
     it('returns false for the bare prefix with nothing after it', () => {
@@ -86,7 +86,7 @@ describe(containsSecretKey, () => {
 
   describe('Telegram bot token', () => {
     it('detects a bot-id:35-char-token pair', () => {
-      expect(containsSecretKey(SAMPLE_TELEGRAM_TOKEN)).toBe(true)
+      expect(containsSecretKey(SAMPLE_TELEGRAM_TOKEN)).toBeTruthy()
     })
 
     it('returns false when the suffix is not exactly 35 characters', () => {

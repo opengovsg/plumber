@@ -93,7 +93,7 @@ describe(restoreExecution, () => {
   it('inserts execution and steps when neither exist', async () => {
     const knex = makeMockKnex()
     const result = await restoreExecution(mockPayload, knex)
-    expect(result.executionInserted).toBe(true)
+    expect(result.executionInserted).toBeTruthy()
     expect(result.stepsInserted).toBe(1)
     expect((knex as any)._insertExecFn).toHaveBeenCalledOnce()
     expect((knex as any)._insertStepFn).toHaveBeenCalledOnce()

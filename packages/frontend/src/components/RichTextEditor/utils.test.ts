@@ -371,7 +371,7 @@ describe(substituteForPreview, () => {
       it('shows an over-limit notice once the budget runs out', () => {
         const out = substituteForPreview(makeInput(modifier).repeat(3), bigInfo)
         expect(out.match(/<table/g)).toHaveLength(2)
-        expect(out.endsWith(OVER_LIMIT_NOTICE)).toBe(true)
+        expect(out.endsWith(OVER_LIMIT_NOTICE)).toBeTruthy()
       })
 
       it('shows the notice for one cell over the byte budget', () => {

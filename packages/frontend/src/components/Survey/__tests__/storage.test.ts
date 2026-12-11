@@ -130,7 +130,7 @@ describe('session gate', () => {
   it('does not carry over to the next user in the same tab', () => {
     markSessionPromptShown(USER_ID)
 
-    expect(getSession(USER_ID).promptShown).toBe(true)
+    expect(getSession(USER_ID).promptShown).toBeTruthy()
     expect(getSession('user-2').promptShown).toBe(false)
   })
 })

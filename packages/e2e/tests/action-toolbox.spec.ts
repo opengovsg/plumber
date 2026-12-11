@@ -24,7 +24,7 @@ test.describe('Action Toolbox', () => {
       success: true,
     })
 
-    expect(success).toBe(true)
+    expect(success).toBeTruthy()
   })
   test('Will be terminated if condition is not satisfied', async ({
     request,

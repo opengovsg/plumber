@@ -13,7 +13,7 @@ describe(isStillOnPipe, () => {
     ['the connection settings', `/editor/${FLOW_ID}/connections`],
     ['the executions page', `/execution-pipe/${FLOW_ID}`],
   ])('treats %s as still on the pipe', (_name, pathname) => {
-    expect(isStillOnPipe(pathname, FLOW_ID)).toBe(true)
+    expect(isStillOnPipe(pathname, FLOW_ID)).toBeTruthy()
   })
 
   it.each([

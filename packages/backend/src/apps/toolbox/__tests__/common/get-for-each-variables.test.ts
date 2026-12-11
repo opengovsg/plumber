@@ -15,17 +15,17 @@ describe('get-for-each-variables', () => {
   describe(isCheckboxItems, () => {
     it('should return true for array of strings', () => {
       const items = ['item1', 'item2', 'item3']
-      expect(isCheckboxItems(items)).toBe(true)
+      expect(isCheckboxItems(items)).toBeTruthy()
     })
 
     it('should return true for empty array', () => {
       const items: string[] = []
-      expect(isCheckboxItems(items)).toBe(true)
+      expect(isCheckboxItems(items)).toBeTruthy()
     })
 
     it('should return true for single string item', () => {
       const items = ['single-item']
-      expect(isCheckboxItems(items)).toBe(true)
+      expect(isCheckboxItems(items)).toBeTruthy()
     })
 
     it('should return false for array containing non-string items', () => {

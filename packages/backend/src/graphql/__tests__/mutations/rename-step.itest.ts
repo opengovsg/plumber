@@ -83,7 +83,7 @@ describe('renameStep mutation', () => {
     expect(saved.parameters).toStrictEqual({ subject: 'Hello' })
     expect(
       (await Flow.query().findById(flow.id).throwIfNotFound()).active,
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('leaves updateStep rejecting renames on a published pipe', async () => {

@@ -106,7 +106,7 @@ describe.each([
 
     await migration.up(client)
 
-    expect((await getIndex(client, indexName))?.indisvalid).toBe(true)
+    expect((await getIndex(client, indexName))?.indisvalid).toBeTruthy()
   })
 
   it('keeps an existing valid index', async () => {

@@ -148,7 +148,7 @@ describe('Databricks schema resolution', () => {
 
     await expect(
       checkSchemaExists(makeGlobalVariable(connection, owner)),
-    ).resolves.toBe(true)
+    ).resolves.toBeTruthy()
 
     expect(mocks.openSession).toHaveBeenCalledWith(
       expect.objectContaining({ initialSchema: undefined }),

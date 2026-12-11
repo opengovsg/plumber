@@ -178,7 +178,7 @@ describe('convert to template modal', () => {
     await mount()
     const signal = mocks.fetch.mock.calls[0][1].signal as AbortSignal
     root.unmount()
-    expect(signal.aborted).toBe(true)
+    expect(signal.aborted).toBeTruthy()
     expect(mocks.createTemplate).not.toHaveBeenCalled()
   })
 

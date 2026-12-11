@@ -7,7 +7,7 @@ describe('encryptionKeySchema', () => {
   it('accepts a valid key', () => {
     const valid = 'Abcdefghij1$'
     const parsed = encryptionKeySchema.safeParse(valid)
-    expect(parsed.success).toBe(true)
+    expect(parsed.success).toBeTruthy()
   })
 
   it('rejects keys shorter than 12 chars', () => {
@@ -18,7 +18,7 @@ describe('encryptionKeySchema', () => {
       const { issues } = (result as unknown as ZodSafeParseError<string>).error
       expect(
         issues.some((i: ZodIssue) => i.message.includes('be at least 12')),
-      ).toBe(true)
+      ).toBeTruthy()
     }
   })
 
@@ -30,7 +30,7 @@ describe('encryptionKeySchema', () => {
       const { issues } = (result as unknown as ZodSafeParseError<string>).error
       expect(
         issues.some((i: ZodIssue) => i.message.includes('be at most 20')),
-      ).toBe(true)
+      ).toBeTruthy()
     }
   })
 
@@ -44,7 +44,7 @@ describe('encryptionKeySchema', () => {
         issues.some((i: ZodIssue) =>
           i.message.includes('contain at least 1 number'),
         ),
-      ).toBe(true)
+      ).toBeTruthy()
     }
   })
 
@@ -58,7 +58,7 @@ describe('encryptionKeySchema', () => {
         issues.some((i: ZodIssue) =>
           i.message.includes('contain at least 1 uppercase letter'),
         ),
-      ).toBe(true)
+      ).toBeTruthy()
     }
   })
 
@@ -72,7 +72,7 @@ describe('encryptionKeySchema', () => {
         issues.some((i: ZodIssue) =>
           i.message.includes('contain at least 1 special character'),
         ),
-      ).toBe(true)
+      ).toBeTruthy()
     }
   })
 
@@ -86,7 +86,7 @@ describe('encryptionKeySchema', () => {
         issues.some((i: ZodIssue) =>
           i.message.includes('not have leading or trailing whitespace'),
         ),
-      ).toBe(true)
+      ).toBeTruthy()
     }
   })
 
@@ -100,7 +100,7 @@ describe('encryptionKeySchema', () => {
         issues.some((i: ZodIssue) =>
           i.message.includes('not have leading or trailing whitespace'),
         ),
-      ).toBe(true)
+      ).toBeTruthy()
     }
   })
 
@@ -114,7 +114,7 @@ describe('encryptionKeySchema', () => {
         issues.some((i: ZodIssue) =>
           i.message.includes('not have leading or trailing whitespace'),
         ),
-      ).toBe(true)
+      ).toBeTruthy()
     }
   })
 })

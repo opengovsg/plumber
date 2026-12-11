@@ -29,7 +29,7 @@ describe('inputSchema', () => {
 
         const result = inputSchema.safeParse({ data: validTableInput, testRun })
 
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
 
         if (result.success) {
           const { inputSource, items } = result.data
@@ -63,7 +63,7 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
 
         if (result.success) {
           expect(result.data.items.rows).toHaveLength(500)
@@ -95,7 +95,7 @@ describe('inputSchema', () => {
 
         const result = inputSchema.safeParse({ data: validTableInput, testRun })
 
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
 
         if (result.success) {
           const { inputSource, items } = result.data
@@ -264,7 +264,7 @@ describe('inputSchema', () => {
       (testRun) => {
         const result = inputSchema.safeParse({ data: ['item1'], testRun })
 
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
 
         if (result.success) {
           const { inputSource, items } = result.data
@@ -282,7 +282,7 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
 
         if (result.success) {
           const { inputSource, items } = result.data
@@ -300,7 +300,7 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
 
         if (result.success) {
           const { inputSource, items } = result.data
@@ -318,7 +318,7 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
 
         if (result.success) {
           const { inputSource, items } = result.data
@@ -336,7 +336,7 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
 
         if (result.success) {
           const { inputSource, items } = result.data
@@ -354,7 +354,7 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
 
         if (result.success) {
           const { inputSource, items } = result.data
@@ -390,7 +390,7 @@ describe('inputSchema', () => {
     it('should handle empty array on actual run', () => {
       const result = inputSchema.safeParse({ data: [], testRun: false })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         const { inputSource, items } = result.data
@@ -437,7 +437,7 @@ describe('inputSchema', () => {
           testRun,
         })
 
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
 
         if (result.success) {
           expect(result.data.inputSource).toBe(
@@ -484,7 +484,7 @@ describe('inputSchema', () => {
 
         const result = inputSchema.safeParse({ data: emptyTableData, testRun })
 
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
 
         if (result.success) {
           expect(result.data.inputSource).toBe(
@@ -516,7 +516,7 @@ describe('inputSchema', () => {
         testRun: true,
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.data.inputSource).toBe(FOR_EACH_INPUT_SOURCE.FORMSG_TABLE)
@@ -608,7 +608,7 @@ describe('parameterSchema', () => {
           )
         }
       } else {
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
 
         if (result.success) {
           expect(result.data.items).toBe(
@@ -624,6 +624,6 @@ describe('parameterSchema', () => {
       items: '{{step.00000000-0000-0000-0000-000000000000.data}}',
     })
 
-    expect(result.success).toBe(true)
+    expect(result.success).toBeTruthy()
   })
 })

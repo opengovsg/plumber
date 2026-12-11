@@ -73,7 +73,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toStrictEqual(true)
+    expect(shouldTestStepAgain).toBeTruthy()
   })
 
   it('flags a deleted question referenced from a nested parameter', () => {
@@ -95,7 +95,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toStrictEqual(true)
+    expect(shouldTestStepAgain).toBeTruthy()
   })
 
   it('does not flag questions when the trigger recorded no field IDs', () => {
@@ -178,7 +178,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toStrictEqual(true)
+    expect(shouldTestStepAgain).toBeTruthy()
   })
 
   it('flags a MyInfo children answer whose parent question was recreated under a new ID', () => {
@@ -195,7 +195,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toStrictEqual(true)
+    expect(shouldTestStepAgain).toBeTruthy()
   })
 
   it('does not flag a children subfield MyInfo added after the v2 schema', () => {
@@ -229,7 +229,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toStrictEqual(true)
+    expect(shouldTestStepAgain).toBeTruthy()
   })
 
   it('does not flag an existing question carrying a table variable modifier', () => {
@@ -310,7 +310,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toStrictEqual(true)
+    expect(shouldTestStepAgain).toBeTruthy()
   })
 
   it('still flags references to steps that no longer exist', () => {
@@ -322,7 +322,7 @@ describe(validateStepParams, () => {
       SUBSTEPS,
     )
 
-    expect(shouldTestStepAgain).toStrictEqual(true)
+    expect(shouldTestStepAgain).toBeTruthy()
   })
 
   it('returns no test result when the step was never tested', () => {

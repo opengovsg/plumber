@@ -26,7 +26,7 @@ describe(isBedrockImageTooLargeError, () => {
       },
     })
 
-    expect(isBedrockImageTooLargeError(error)).toBe(true)
+    expect(isBedrockImageTooLargeError(error)).toBeTruthy()
   })
 
   it('returns true when the message is buried in noisy litellm fallback details', () => {
@@ -40,7 +40,7 @@ describe(isBedrockImageTooLargeError, () => {
 
     const error = makeApiCallError(message)
 
-    expect(isBedrockImageTooLargeError(error)).toBe(true)
+    expect(isBedrockImageTooLargeError(error)).toBeTruthy()
   })
 
   it('falls back to error.message when error.data does not match the expected shape', () => {
@@ -51,7 +51,7 @@ describe(isBedrockImageTooLargeError, () => {
       statusCode: 400,
     })
 
-    expect(isBedrockImageTooLargeError(error)).toBe(true)
+    expect(isBedrockImageTooLargeError(error)).toBeTruthy()
   })
 
   it('returns false for unrelated API errors', () => {

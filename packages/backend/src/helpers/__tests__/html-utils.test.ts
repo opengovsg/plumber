@@ -67,7 +67,7 @@ describe(trustedHtml, () => {
     const trusted = trustedHtml(html)
 
     expect(trusted.__html).toBe(html)
-    expect(trusted.__trusted).toBe(true)
+    expect(trusted.__trusted).toBeTruthy()
   })
 })
 

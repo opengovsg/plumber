@@ -14,7 +14,7 @@ describe('chatRequestSchema', () => {
         messages: [validMessage],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should accept a valid request with sessionId', () => {
@@ -23,7 +23,7 @@ describe('chatRequestSchema', () => {
         sessionId: '550e8400-e29b-41d4-a716-446655440000',
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should accept assistant role', () => {
@@ -33,7 +33,7 @@ describe('chatRequestSchema', () => {
         ],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should accept step-start part type', () => {
@@ -49,7 +49,7 @@ describe('chatRequestSchema', () => {
         ],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should accept data-isChatReady part with flowSteps', () => {
@@ -87,7 +87,7 @@ describe('chatRequestSchema', () => {
         ],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should accept data-isChatReady part with error', () => {
@@ -108,7 +108,7 @@ describe('chatRequestSchema', () => {
         ],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     // TODO (kevinkim-ogp): remove this in the next release
@@ -127,7 +127,7 @@ describe('chatRequestSchema', () => {
         ],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should accept a get_flow tool part echoed back by the client', () => {
@@ -148,7 +148,7 @@ describe('chatRequestSchema', () => {
         ],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should accept a data-pipeState part with MRF stage fields', () => {
@@ -185,7 +185,7 @@ describe('chatRequestSchema', () => {
         ],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         const part = result.data.messages[0].parts[0] as {
@@ -217,7 +217,7 @@ describe('chatRequestSchema', () => {
         ],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
   })
 
@@ -282,7 +282,7 @@ describe('chatRequestSchema', () => {
         messages: [{ role: 'user', parts }],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should reject more than 100 parts', () => {
@@ -308,7 +308,7 @@ describe('chatRequestSchema', () => {
         messages: [{ role: 'assistant', parts: [{ type: 'text', text: '' }] }],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should reject text exceeding 10000 characters', () => {
@@ -331,7 +331,7 @@ describe('chatRequestSchema', () => {
         messages: [{ role: 'user', parts: [{ type: 'text', text: maxText }] }],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should trim text before validation', () => {
@@ -341,7 +341,7 @@ describe('chatRequestSchema', () => {
         ],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
 
       if (result.success) {
         expect(result.data.messages[0].parts[0]).toStrictEqual({
@@ -362,7 +362,7 @@ describe('chatRequestSchema', () => {
         ddRumSessionId: '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should accept a legacy request with only sessionId', () => {
@@ -371,7 +371,7 @@ describe('chatRequestSchema', () => {
         sessionId: validUuid,
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it('should accept a request with all tracing ids missing', () => {
@@ -379,7 +379,7 @@ describe('chatRequestSchema', () => {
         messages: [validMessage],
       })
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBeTruthy()
     })
 
     it.each(['chatId', 'ddRumSessionId', 'sessionId'])(
@@ -390,7 +390,7 @@ describe('chatRequestSchema', () => {
           [field]: '',
         })
 
-        expect(result.success).toBe(true)
+        expect(result.success).toBeTruthy()
       },
     )
 

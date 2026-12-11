@@ -5,7 +5,7 @@ import { screenNameSchema } from '../app-auth-schema'
 describe('app-auth-schema', () => {
   it('should validate the screen name', () => {
     const result = screenNameSchema.safeParse('test')
-    expect(result.success).toBe(true)
+    expect(result.success).toBeTruthy()
 
     if (result.success) {
       expect(result.data).toBe('test')
@@ -14,7 +14,7 @@ describe('app-auth-schema', () => {
 
   it('should allow exactly 128 characters', () => {
     const result = screenNameSchema.safeParse('a'.repeat(128))
-    expect(result.success).toBe(true)
+    expect(result.success).toBeTruthy()
 
     if (result.success) {
       expect(result.data).toBe('a'.repeat(128))

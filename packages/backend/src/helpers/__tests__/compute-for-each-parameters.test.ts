@@ -327,7 +327,7 @@ describe(getStepContext, () => {
       [mockFlow.steps[2].id]: 3,
       [mockFlow.steps[3].id]: 4,
     })
-    expect(context.isForEachStep).toBe(true)
+    expect(context.isForEachStep).toBeTruthy()
     expect(context.isLastStep).toBe(false)
   })
 
@@ -342,7 +342,7 @@ describe(getStepContext, () => {
       [mockFlow.steps[3].id]: 4,
     })
     expect(context.isForEachStep).toBe(false)
-    expect(context.isLastStep).toBe(true)
+    expect(context.isLastStep).toBeTruthy()
   })
 
   it('should return correct context when step is before for-each', () => {
@@ -428,13 +428,13 @@ describe(getStepContext, () => {
     it('last approval-branch step is isLastStep, not the rejection-branch steps that follow', () => {
       const approveStep2 = mockMrfFlow.steps[2]
       const context = getStepContext(mockMrfFlow, approveStep2)
-      expect(context.isLastStep).toBe(true)
+      expect(context.isLastStep).toBeTruthy()
     })
 
     it('last rejection-branch step is isLastStep, not the approval-branch steps', () => {
       const rejectStep2 = mockMrfFlow.steps[5]
       const context = getStepContext(mockMrfFlow, rejectStep2)
-      expect(context.isLastStep).toBe(true)
+      expect(context.isLastStep).toBeTruthy()
     })
 
     it('non-last approval-branch step is not isLastStep', () => {

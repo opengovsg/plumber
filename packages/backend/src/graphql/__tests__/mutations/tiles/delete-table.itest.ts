@@ -60,7 +60,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         table_id: dummyTable.id,
       })
 
-      expect(success).toBe(true)
+      expect(success).toBeTruthy()
       expect(deletedTable).toBeUndefined()
       expect(tableColumnCount).toBe(0)
       expect(tableCollaborators).toHaveLength(0)

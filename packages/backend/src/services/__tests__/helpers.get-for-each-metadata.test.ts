@@ -49,7 +49,7 @@ describe(getForEachMetadata, () => {
         runResult,
       })
 
-      expect(metadata.isLastStep).toBe(true)
+      expect(metadata.isLastStep).toBeTruthy()
     })
 
     it('should not set isLastStep when there is no for-each step', () => {
@@ -304,7 +304,7 @@ describe(getForEachMetadata, () => {
         runResult: mockRunResult,
       })
 
-      expect(metadata.isMock).toBe(true)
+      expect(metadata.isMock).toBeTruthy()
       expect(metadata.iterations).toBe(3)
       expect(metadata.iterationStatus).toBeDefined()
     })
@@ -364,7 +364,7 @@ describe(getForEachMetadata, () => {
         runResult,
       })
 
-      expect(metadata.isLastStep).toBe(true)
+      expect(metadata.isLastStep).toBeTruthy()
       expect(metadata.iterations).toBeUndefined()
       expect(metadata.iterationStatus).toBeUndefined()
     })
@@ -423,7 +423,7 @@ describe(getForEachMetadata, () => {
         runResult,
       })
 
-      expect(metadata.isLastStep).toBe(true)
+      expect(metadata.isLastStep).toBeTruthy()
       expect(metadata.iteration).toBe(3)
       expect(metadata.iterationStatus).toBeUndefined()
     })

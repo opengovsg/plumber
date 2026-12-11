@@ -253,7 +253,9 @@ describe(localDirSink, () => {
       ])
 
       const body = await readFile(path.join(dir, 'k/day.parquet'))
-      expect([first, second].some((written) => written.equals(body))).toBe(true)
+      expect(
+        [first, second].some((written) => written.equals(body)),
+      ).toBeTruthy()
       await expect(readdir(path.join(dir, 'k'))).resolves.toStrictEqual([
         'day.parquet',
       ])

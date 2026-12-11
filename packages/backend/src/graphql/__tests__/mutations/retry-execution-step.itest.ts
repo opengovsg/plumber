@@ -168,7 +168,7 @@ describe('retryExecutionStep mutation', () => {
         context,
       )
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       expect(getActionJobSpy).toHaveBeenCalledWith(jobId)
       await expect(jobState()).resolves.toBe('waiting')
     })
@@ -182,7 +182,7 @@ describe('retryExecutionStep mutation', () => {
         context,
       )
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       expect(getActionJobSpy).toHaveBeenCalledWith(jobId)
       await expect(jobState()).resolves.toBe('waiting')
     })
@@ -257,7 +257,7 @@ describe('retryExecutionStep mutation', () => {
 
       const result = await retryExecutionStep({}, { input }, context)
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       expect(getActionJobSpy).toHaveBeenCalledWith(jobId)
       await expect(jobState()).resolves.toBe('waiting')
     })
@@ -329,7 +329,7 @@ describe('retryExecutionStep mutation', () => {
         context,
       )
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
       expect(patchIterationStatusSpy).toHaveBeenCalledWith(
         mockExecution.id,
         1,

@@ -388,7 +388,7 @@ describe('createTableRow runBatch', () => {
     // The batch shares one connection, so access is checked once and a denial
     // isolates every job - no session, no POST, no outputs.
     expect(mocks.validateCanAccessFile).toHaveBeenCalledOnce()
-    expect(results.every((r) => r.status === 'failed')).toBe(true)
+    expect(results.every((r) => r.status === 'failed')).toBeTruthy()
     results.forEach((r) => expect((r as { error: unknown }).error).toBe(denial))
     expect(mocks.acquire).not.toHaveBeenCalled()
     expect(postCalls()).toHaveLength(0)

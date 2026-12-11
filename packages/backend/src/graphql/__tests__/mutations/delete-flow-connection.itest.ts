@@ -107,7 +107,7 @@ describe(deleteFlowConnection, () => {
         context,
       )
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
     })
 
     it('should allow editor to delete flow connection', async () => {
@@ -125,7 +125,7 @@ describe(deleteFlowConnection, () => {
         context,
       )
 
-      expect(result).toBe(true)
+      expect(result).toBeTruthy()
     })
 
     it('should not allow viewer to delete flow connection', async () => {

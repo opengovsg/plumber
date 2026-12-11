@@ -40,7 +40,7 @@ describe(isRunTimeJobPending, () => {
   it('returns true when the job exists and has not started', async () => {
     hmget.mockResolvedValue(['1', null])
 
-    await expect(check(`flow-${FLOW_ID}`)).resolves.toBe(true)
+    await expect(check(`flow-${FLOW_ID}`)).resolves.toBeTruthy()
   })
 
   it('returns false when the job already started', async () => {
@@ -66,7 +66,7 @@ describe(isRunTimeJobPending, () => {
       key === jobKey ? ['1', null] : [null, null],
     )
 
-    await expect(check(member)).resolves.toBe(true)
+    await expect(check(member)).resolves.toBeTruthy()
     expect(hmget).toHaveBeenCalledWith(jobKey, 'timestamp', 'processedOn')
   })
 })

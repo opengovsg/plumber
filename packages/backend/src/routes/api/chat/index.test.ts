@@ -587,7 +587,7 @@ describe('chat handler continuation', () => {
     expect(stopsAfter19Steps).toBe(false)
 
     const stopsAfter20Steps = await condition?.({ steps: [...steps, steps[0]] })
-    expect(stopsAfter20Steps).toBe(true)
+    expect(stopsAfter20Steps).toBeTruthy()
 
     const { toUIMessageStream } = vi.mocked(streamText).mock.results[0].value
     const { messageMetadata } = toUIMessageStream.mock.calls[0][0]

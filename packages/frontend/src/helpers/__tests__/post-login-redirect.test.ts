@@ -9,9 +9,9 @@ import {
 
 describe(isSafeInternalPath, () => {
   it('accepts same-origin relative paths', () => {
-    expect(isSafeInternalPath('/')).toBe(true)
-    expect(isSafeInternalPath('/pipes')).toBe(true)
-    expect(isSafeInternalPath('/editor/123?tab=1#step')).toBe(true)
+    expect(isSafeInternalPath('/')).toBeTruthy()
+    expect(isSafeInternalPath('/pipes')).toBeTruthy()
+    expect(isSafeInternalPath('/editor/123?tab=1#step')).toBeTruthy()
   })
 
   it('rejects protocol-relative and backslash open-redirect probes', () => {

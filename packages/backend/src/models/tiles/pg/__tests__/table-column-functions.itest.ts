@@ -37,7 +37,7 @@ describe('table-column-functions', () => {
       await createTableColumns(dummyTable.id, [columnId])
 
       const hasColumn = await checkIfTableHasColumn(dummyTable.id, columnId)
-      expect(hasColumn).toBe(true)
+      expect(hasColumn).toBeTruthy()
     })
 
     it('should create multiple columns when provided with multiple column IDs', async () => {
@@ -52,7 +52,7 @@ describe('table-column-functions', () => {
         ),
       )
 
-      expect(columnChecks.every((exists) => exists)).toBe(true)
+      expect(columnChecks.every((exists) => exists)).toBeTruthy()
     })
 
     it('should handle empty column IDs array gracefully', async () => {
@@ -71,7 +71,7 @@ describe('table-column-functions', () => {
       ).rejects.toThrow()
 
       const hasColumn = await checkIfTableHasColumn(dummyTable.id, columnId)
-      expect(hasColumn).toBe(true)
+      expect(hasColumn).toBeTruthy()
     })
 
     it('should fail when creating duplicate columns concurrently', async () => {
@@ -102,7 +102,7 @@ describe('table-column-functions', () => {
 
       // Verify column exists and can store text data
       const hasColumn = await checkIfTableHasColumn(dummyTable.id, columnId)
-      expect(hasColumn).toBe(true)
+      expect(hasColumn).toBeTruthy()
 
       // This would fail if the column type was not compatible with text
       await expect(async () => {
@@ -127,7 +127,7 @@ describe('table-column-functions', () => {
         ),
       )
 
-      expect(columnChecks.every((exists) => exists)).toBe(true)
+      expect(columnChecks.every((exists) => exists)).toBeTruthy()
     })
 
     it('should delete single column when provided with one column ID', async () => {
@@ -149,7 +149,7 @@ describe('table-column-functions', () => {
           .map((columnId) => checkIfTableHasColumn(dummyTable.id, columnId)),
       )
 
-      expect(otherColumnChecks.every((exists) => exists)).toBe(true)
+      expect(otherColumnChecks.every((exists) => exists)).toBeTruthy()
     })
 
     it('should delete multiple columns when provided with multiple column IDs', async () => {
@@ -164,7 +164,7 @@ describe('table-column-functions', () => {
         ),
       )
 
-      expect(deletedColumnChecks.every((exists) => !exists)).toBe(true)
+      expect(deletedColumnChecks.every((exists) => !exists)).toBeTruthy()
 
       // Verify remaining column still exists
       const remainingColumn = existingColumnIds[2]
@@ -174,7 +174,7 @@ describe('table-column-functions', () => {
         remainingColumn,
       )
 
-      expect(hasRemainingColumn).toBe(true)
+      expect(hasRemainingColumn).toBeTruthy()
     })
 
     it('should handle empty column IDs array gracefully', async () => {
@@ -187,7 +187,7 @@ describe('table-column-functions', () => {
         ),
       )
 
-      expect(columnChecks.every((exists) => exists)).toBe(true)
+      expect(columnChecks.every((exists) => exists)).toBeTruthy()
     })
 
     it('should throw an error when trying to delete non-existent column', async () => {
@@ -221,7 +221,7 @@ describe('table-column-functions', () => {
         validColumnId,
       )
 
-      expect(hasValidColumn).toBe(true)
+      expect(hasValidColumn).toBeTruthy()
     })
   })
 })

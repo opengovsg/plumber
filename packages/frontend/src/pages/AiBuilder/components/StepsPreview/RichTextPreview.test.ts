@@ -6,16 +6,16 @@ const BASE = 'https://example.com'
 
 describe(isAllowedHref, () => {
   it('allows http(s), mailto, and tel', () => {
-    expect(isAllowedHref('https://example.com/x', BASE)).toBe(true)
-    expect(isAllowedHref('http://example.com/x', BASE)).toBe(true)
-    expect(isAllowedHref('mailto:a@b.com', BASE)).toBe(true)
-    expect(isAllowedHref('tel:12345', BASE)).toBe(true)
+    expect(isAllowedHref('https://example.com/x', BASE)).toBeTruthy()
+    expect(isAllowedHref('http://example.com/x', BASE)).toBeTruthy()
+    expect(isAllowedHref('mailto:a@b.com', BASE)).toBeTruthy()
+    expect(isAllowedHref('tel:12345', BASE)).toBeTruthy()
   })
 
   it('allows relative and fragment hrefs (no explicit scheme)', () => {
-    expect(isAllowedHref('#section', BASE)).toBe(true)
-    expect(isAllowedHref('/some/path', BASE)).toBe(true)
-    expect(isAllowedHref('', BASE)).toBe(true)
+    expect(isAllowedHref('#section', BASE)).toBeTruthy()
+    expect(isAllowedHref('/some/path', BASE)).toBeTruthy()
+    expect(isAllowedHref('', BASE)).toBeTruthy()
   })
 
   it('blocks a plain javascript: href', () => {

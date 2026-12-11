@@ -521,7 +521,7 @@ describe(isIfThenBlockRegionConfined, () => {
     const ifThenA = ifThen('ifThenA')
     const steps = [ifThenA, plain('a1'), plain('a2')]
 
-    expect(isIfThenBlockRegionConfined(steps, ifThenA)).toBe(true)
+    expect(isIfThenBlockRegionConfined(steps, ifThenA)).toBeTruthy()
   })
 
   it('is true for a flow with no MRF or approval steps', () => {
@@ -529,7 +529,7 @@ describe(isIfThenBlockRegionConfined, () => {
     const ifThenB = ifThen('ifThenB')
     const steps = [ifThenA, plain('a1'), ifThenB, plain('b1'), plain('b2')]
 
-    expect(isIfThenBlockRegionConfined(steps, ifThenB)).toBe(true)
+    expect(isIfThenBlockRegionConfined(steps, ifThenB)).toBeTruthy()
   })
 
   it('reads a null marker (the GraphQL shape) as marker-less, over the derived extent', () => {
@@ -546,9 +546,9 @@ describe(isIfThenBlockRegionConfined, () => {
       plain('after'),
     ]
 
-    expect(isIfThenBlockRegionConfined(steps, ifThenA)).toBe(true)
+    expect(isIfThenBlockRegionConfined(steps, ifThenA)).toBeTruthy()
     // The clamp ends ifThenB's extent at the MRF submission, leaving it empty.
-    expect(isIfThenBlockRegionConfined(steps, ifThenB)).toBe(true)
+    expect(isIfThenBlockRegionConfined(steps, ifThenB)).toBeTruthy()
   })
 
   it('is true for a main-flow block whose next if-then sits in a rejection branch', () => {
@@ -566,21 +566,21 @@ describe(isIfThenBlockRegionConfined, () => {
       rejectIfThen,
     ]
 
-    expect(isIfThenBlockRegionConfined(steps, ifThenA)).toBe(true)
+    expect(isIfThenBlockRegionConfined(steps, ifThenA)).toBeTruthy()
   })
 
   it('is true for an explicit if-then V2 block confined to one region', () => {
     const block = markedIfThen('block', 'a2')
     const steps = [block, plain('a1'), plain('a2'), plain('after')]
 
-    expect(isIfThenBlockRegionConfined(steps, block)).toBe(true)
+    expect(isIfThenBlockRegionConfined(steps, block)).toBeTruthy()
   })
 
   it('is true for an empty self-referencing block', () => {
     const block = markedIfThen('block', 'block')
     const steps = [block, plain('after')]
 
-    expect(isIfThenBlockRegionConfined(steps, block)).toBe(true)
+    expect(isIfThenBlockRegionConfined(steps, block)).toBeTruthy()
   })
 
   it('is false when an MRF submission step sits inside an explicit region', () => {
@@ -620,7 +620,7 @@ describe(isIfThenBlockRegionConfined, () => {
       approvalStep('b1'),
     ]
 
-    expect(isIfThenBlockRegionConfined(steps, approvalIfThen)).toBe(true)
+    expect(isIfThenBlockRegionConfined(steps, approvalIfThen)).toBeTruthy()
   })
 
   it('is false when an explicit rejection-branch block reaches back out to the main flow', () => {
@@ -664,7 +664,7 @@ describe(isIfThenBlockRegionConfined, () => {
 
     const steps = [approvalIfThen, approvalStep('a1')]
 
-    expect(isIfThenBlockRegionConfined(steps, approvalIfThen)).toBe(true)
+    expect(isIfThenBlockRegionConfined(steps, approvalIfThen)).toBeTruthy()
   })
 
   it('is false for an explicit marker whose extent spans an MRF submission', () => {
@@ -684,8 +684,8 @@ describe(isStepInsideIfThenBlock, () => {
     const pAfter = plain('pAfter')
     const steps = [p0, block, b1, b2, pAfter]
 
-    expect(isStepInsideIfThenBlock(b1, steps, GROUPING_ACTIONS)).toBe(true)
-    expect(isStepInsideIfThenBlock(b2, steps, GROUPING_ACTIONS)).toBe(true)
+    expect(isStepInsideIfThenBlock(b1, steps, GROUPING_ACTIONS)).toBeTruthy()
+    expect(isStepInsideIfThenBlock(b2, steps, GROUPING_ACTIONS)).toBeTruthy()
   })
 
   it('is false for the if-then step itself and for steps outside any block', () => {
@@ -709,7 +709,7 @@ describe(isStepInsideIfThenBlock, () => {
     const n2 = plain('n2')
     const steps = [forEachStep, s1, v2If, n1, n2]
 
-    expect(isStepInsideIfThenBlock(n1, steps, GROUPING_ACTIONS)).toBe(true)
+    expect(isStepInsideIfThenBlock(n1, steps, GROUPING_ACTIONS)).toBeTruthy()
     // A direct for-each child that is not inside an if-then.
     expect(isStepInsideIfThenBlock(s1, steps, GROUPING_ACTIONS)).toBe(false)
   })
@@ -724,10 +724,10 @@ describe(isStepInsideForEachBody, () => {
     const n2 = plain('n2')
     const steps = [forEachStep, s1, v2If, n1, n2]
 
-    expect(isStepInsideForEachBody(s1, steps, GROUPING_ACTIONS)).toBe(true)
+    expect(isStepInsideForEachBody(s1, steps, GROUPING_ACTIONS)).toBeTruthy()
     // A nested if-then's header and its members are inside the for-each body.
-    expect(isStepInsideForEachBody(v2If, steps, GROUPING_ACTIONS)).toBe(true)
-    expect(isStepInsideForEachBody(n1, steps, GROUPING_ACTIONS)).toBe(true)
+    expect(isStepInsideForEachBody(v2If, steps, GROUPING_ACTIONS)).toBeTruthy()
+    expect(isStepInsideForEachBody(n1, steps, GROUPING_ACTIONS)).toBeTruthy()
   })
 
   it('is false for the for-each step itself', () => {
@@ -753,7 +753,7 @@ describe(hasEmptyIfThenV2Block, () => {
   it('is true for an if-then whose marker self-references (an empty block)', () => {
     const block = markedIfThen('block', 'block')
 
-    expect(hasEmptyIfThenV2Block([block])).toBe(true)
+    expect(hasEmptyIfThenV2Block([block])).toBeTruthy()
   })
 
   it('is false for an if-then whose marker points at a later child', () => {
@@ -774,7 +774,7 @@ describe(hasEmptyIfThenV2Block, () => {
     const s2 = plain('s2')
     const empty = markedIfThen('empty', 'empty')
 
-    expect(hasEmptyIfThenV2Block([populated, s2, empty])).toBe(true)
+    expect(hasEmptyIfThenV2Block([populated, s2, empty])).toBeTruthy()
   })
 
   it('is false for a flow with no if-then step at all', () => {
@@ -787,7 +787,7 @@ describe(hasEmptyIfThenV2Block, () => {
 
 describe(isBlankPlaceholderStep, () => {
   it('is true for a step with neither appKey nor key', () => {
-    expect(isBlankPlaceholderStep(blank('child'))).toBe(true)
+    expect(isBlankPlaceholderStep(blank('child'))).toBeTruthy()
   })
 
   it('is false for a fully-configured step', () => {

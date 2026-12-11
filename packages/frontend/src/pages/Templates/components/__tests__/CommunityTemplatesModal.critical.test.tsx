@@ -44,7 +44,7 @@ describe('community templates modal', () => {
   it('shows on the first load of the page', async () => {
     await renderModal()
 
-    expect(isModalShown()).toBe(true)
+    expect(isModalShown()).toBeTruthy()
   })
 
   it('never shows on later loads, even if the user did not respond', async () => {

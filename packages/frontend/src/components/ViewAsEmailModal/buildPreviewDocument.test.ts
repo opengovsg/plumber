@@ -10,7 +10,7 @@ describe(buildPreviewDocument, () => {
   it('emits a full HTML document with exactly one document-shell body', () => {
     const out = buildPreviewDocument('<p>hello</p>', 'gmail-web')
 
-    expect(out.startsWith('<!doctype html>')).toBe(true)
+    expect(out.startsWith('<!doctype html>')).toBeTruthy()
 
     // The shell owns exactly one <body>. We pin it via the literal shell
     // prefix/suffix rather than counting "<body>" substrings, because the
@@ -20,10 +20,10 @@ describe(buildPreviewDocument, () => {
       out.startsWith(
         '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content=',
       ),
-    ).toBe(true)
+    ).toBeTruthy()
     expect(out).toContain('<meta name="referrer" content="no-referrer">')
     expect(out).toMatch(/"><\/head><body>/)
-    expect(out.endsWith('</body></html>')).toBe(true)
+    expect(out.endsWith('</body></html>')).toBeTruthy()
   })
 
   it('injects a Content-Security-Policy meta with the locked-down directives', () => {

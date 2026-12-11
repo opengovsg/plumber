@@ -600,12 +600,12 @@ describe('compute parameters', () => {
           executionSteps,
           preprocessVariable,
         )
-        expect(isTableLimitExceeded(result)).toBe(true)
+        expect(isTableLimitExceeded(result)).toBeTruthy()
         const [[, marker]] = preprocessVariable.mock.calls as [
           string,
           { renderer: { isLimitExceeded: boolean } },
         ][]
-        expect(marker.renderer.isLimitExceeded).toBe(true)
+        expect(marker.renderer.isLimitExceeded).toBeTruthy()
       },
     )
   })

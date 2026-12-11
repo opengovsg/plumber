@@ -700,7 +700,7 @@ describe('make http request', () => {
       await makeRequestAction.run!($)
 
       const [[firstHop], [secondHop]] = mocks.httpRequest.mock.calls
-      expect(firstHop.skipRedirectBody).toBe(true)
+      expect(firstHop.skipRedirectBody).toBeTruthy()
       expect(secondHop).not.toHaveProperty('skipRedirectBody')
       expect(secondHop).toMatchObject({
         maxRedirects: 0,

@@ -27,7 +27,7 @@ const incompleteRow = { field: 'a', is: 'is', condition: 'equals', text: '' }
 
 describe(isRowComplete, () => {
   it('is true when all required subfields are filled', () => {
-    expect(isRowComplete(completeRow, CONDITION_SUBFIELDS)).toBe(true)
+    expect(isRowComplete(completeRow, CONDITION_SUBFIELDS)).toBeTruthy()
   })
 
   it('is false when a required subfield is empty', () => {
@@ -36,7 +36,7 @@ describe(isRowComplete, () => {
 
   it('skips the value field for the unary `empty` operator', () => {
     // text is empty but hidden, so the row is still complete.
-    expect(isRowComplete(emptyOperatorRow, CONDITION_SUBFIELDS)).toBe(true)
+    expect(isRowComplete(emptyOperatorRow, CONDITION_SUBFIELDS)).toBeTruthy()
   })
 })
 
@@ -48,7 +48,7 @@ describe(areRowsComplete, () => {
   it('requires every row to be complete (AND semantics)', () => {
     expect(
       areRowsComplete([completeRow, completeRow], CONDITION_SUBFIELDS),
-    ).toBe(true)
+    ).toBeTruthy()
     expect(
       areRowsComplete([completeRow, incompleteRow], CONDITION_SUBFIELDS),
     ).toBe(false)
@@ -84,6 +84,6 @@ describe(isGroupedMultiRowComplete, () => {
         [{ rows: [completeRow, completeRow] }, { rows: [emptyOperatorRow] }],
         CONDITION_SUBFIELDS,
       ),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 })

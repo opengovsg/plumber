@@ -32,7 +32,7 @@ describe('MRF approval hint dismissal', () => {
 
   it('reports the hint as seen once it has been dismissed', () => {
     dismissMrfApprovalHint()
-    expect(hasSeenMrfApprovalHint()).toBe(true)
+    expect(hasSeenMrfApprovalHint()).toBeTruthy()
   })
 
   it('persists dismissal under the namespaced storage key', () => {
@@ -85,7 +85,7 @@ describe(shouldWarnMrfOnlyContinueIf, () => {
         step: onlyContinueIfStep,
         mrfSteps: [subtriggerAt(1), subtriggerAt(5)],
       }),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 })
 
@@ -101,7 +101,7 @@ describe(isMrfApprovalStep, () => {
   it('is true for an MRF step with an approval field', () => {
     expect(
       isMrfApprovalStep(mrfStep({ mrf: { approvalField: 'field-1' } })),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('is false for an MRF step without an approval field', () => {

@@ -26,7 +26,7 @@ describe('Queue config', () => {
   })
 
   it('configures a delayable queue', () => {
-    expect(m365ExcelApp.queue!.isQueueDelayable).toStrictEqual(true)
+    expect(m365ExcelApp.queue!.isQueueDelayable).toBeTruthy()
   })
 
   it('sets group ID to the file ID', async () => {

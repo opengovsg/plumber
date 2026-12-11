@@ -251,7 +251,7 @@ describe(streamResponse, () => {
       deadline.abort()
 
       await expect(result).rejects.toThrow(HttpError)
-      expect(stream.destroyed).toBe(true)
+      expect(stream.destroyed).toBeTruthy()
     })
 
     it('aborts a real body that stalls after headers', async () => {
@@ -409,7 +409,7 @@ describe(streamResponse, () => {
 
         expect(response.status).toBe(302)
         expect(response.data).toBeUndefined()
-        expect(body?.destroyed).toBe(true)
+        expect(body?.destroyed).toBeTruthy()
         await closed
       } finally {
         await server.close()

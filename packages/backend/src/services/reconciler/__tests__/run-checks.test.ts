@@ -32,7 +32,9 @@ describe(runChecksOnce, () => {
     const first = makeCheck('first')
     const second = makeCheck('second')
 
-    await expect(runChecksOnce({ checks: [first, second] })).resolves.toBe(true)
+    await expect(
+      runChecksOnce({ checks: [first, second] }),
+    ).resolves.toBeTruthy()
 
     expect(first.run).toHaveBeenCalledOnce()
     expect(second.run).toHaveBeenCalledOnce()
@@ -40,7 +42,7 @@ describe(runChecksOnce, () => {
   })
 
   it('returns true when there are no checks', async () => {
-    await expect(runChecksOnce({ checks: [] })).resolves.toBe(true)
+    await expect(runChecksOnce({ checks: [] })).resolves.toBeTruthy()
   })
 
   it('runs the other checks and returns false when a check rejects', async () => {
@@ -103,7 +105,7 @@ describe(runChecksOnce, () => {
       settled = true
     })
 
-    await vi.waitFor(() => expect(otherFinished).toBe(true))
+    await vi.waitFor(() => expect(otherFinished).toBeTruthy())
     expect(settled).toBe(false)
   })
 })

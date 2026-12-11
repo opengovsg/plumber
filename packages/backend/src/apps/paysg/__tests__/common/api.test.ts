@@ -24,12 +24,12 @@ describe('API functions', () => {
   describe('get API base URL', () => {
     it('returns staging URL if API key is for staging environment', () => {
       const url = getApiBaseUrl('paysg_stag_1234')
-      expect(url.startsWith('https://api-staging.')).toStrictEqual(true)
+      expect(url.startsWith('https://api-staging.')).toBeTruthy()
     })
 
     it('returns live URL if API key is for live environment', () => {
       const url = getApiBaseUrl('paysg_live_1234')
-      expect(url.startsWith('https://api.')).toStrictEqual(true)
+      expect(url.startsWith('https://api.')).toBeTruthy()
     })
   })
 })

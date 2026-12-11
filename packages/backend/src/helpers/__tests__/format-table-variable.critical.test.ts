@@ -64,7 +64,7 @@ describe('formatTable limits', () => {
     const result = render(table, {
       selectedColumnIds: table.columns.map((c) => c.id),
     })
-    expect(result.success).toBe(true)
+    expect(result.success).toBeTruthy()
   })
 
   it('rejects one id repeated many times against thousands of rows', () => {
@@ -98,8 +98,8 @@ describe('formatTable limits', () => {
       selectedColumnIds: ['big'],
       renderer: createTableRenderer(),
     }
-    expect(render(table, options).success).toBe(true)
-    expect(render(table, options).success).toBe(true)
+    expect(render(table, options).success).toBeTruthy()
+    expect(render(table, options).success).toBeTruthy()
     expect(render(table, options)).toMatchObject({
       success: false,
       error: 'limit_exceeded',
@@ -119,7 +119,7 @@ describe('formatTable limits', () => {
     )
     expect(results).toStrictEqual([true, true, false])
     // Once exhausted, later tables are rejected before any rendering.
-    expect(renderer.isLimitExceeded).toBe(true)
+    expect(renderer.isLimitExceeded).toBeTruthy()
   })
 
   describe('counts the bytes Postman sends', () => {
@@ -147,7 +147,7 @@ describe('formatTable limits', () => {
     it('renders a table that exactly fits the budget', () => {
       expect(html).toContain('O&#039;Brien')
       const renderer = createTableRenderer({ maxBytes: sentBytes })
-      expect(render(table, { ...options, renderer }).success).toBe(true)
+      expect(render(table, { ...options, renderer }).success).toBeTruthy()
     })
 
     it('rejects a table one byte over the budget', () => {

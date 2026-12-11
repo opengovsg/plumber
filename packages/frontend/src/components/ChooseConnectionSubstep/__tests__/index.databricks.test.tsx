@@ -126,7 +126,7 @@ describe('databricks explore link', () => {
     const href = anchor?.getAttribute('href') ?? ''
 
     expect(anchor).not.toBeNull()
-    expect(href.endsWith(SCREEN_NAME)).toBe(true)
+    expect(href.endsWith(SCREEN_NAME)).toBeTruthy()
     expect(href.includes('DEPRECATED')).toBe(false)
     expect(connectedSentence()).toBe(`Connected to [DEPRECATED] ${SCREEN_NAME}`)
   })
@@ -136,7 +136,7 @@ describe('databricks explore link', () => {
 
     const href = container.querySelector('a')?.getAttribute('href') ?? ''
 
-    expect(href.endsWith(SCREEN_NAME)).toBe(true)
+    expect(href.endsWith(SCREEN_NAME)).toBeTruthy()
     expect(href.includes('DEPRECATED')).toBe(false)
     expect(connectedSentence()).toBe(`Connected to ${SCREEN_NAME}`)
   })

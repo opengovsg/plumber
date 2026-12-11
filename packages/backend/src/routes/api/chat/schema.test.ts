@@ -23,7 +23,7 @@ describe('chat request parts limit', () => {
           { role: 'user', parts: [{ type: 'text', text: 'Continue' }] },
         ],
       }).success,
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('rejects messages exceeding the parts ceiling', () => {

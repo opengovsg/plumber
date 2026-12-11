@@ -83,7 +83,7 @@ describe(registerConnectionService, () => {
       connection.id,
     )
 
-    expect(result.registered).toBe(true)
+    expect(result.registered).toBeTruthy()
     expect(mocks.registerConnection).toHaveBeenCalledOnce()
 
     const updatedStep = await Step.query().findById(triggerStepId)

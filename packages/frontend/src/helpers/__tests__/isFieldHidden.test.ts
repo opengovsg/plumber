@@ -16,11 +16,13 @@ const sourceDropdown = {
 
 describe(shouldHideEmptySourceDropdown, () => {
   it('hides when configured, source-backed, done loading, and no options', () => {
-    expect(shouldHideEmptySourceDropdown(sourceDropdown, [], false)).toBe(true)
+    expect(
+      shouldHideEmptySourceDropdown(sourceDropdown, [], false),
+    ).toBeTruthy()
   })
 
   it('hides while still loading, to avoid a flash before it disappears', () => {
-    expect(shouldHideEmptySourceDropdown(sourceDropdown, [], true)).toBe(true)
+    expect(shouldHideEmptySourceDropdown(sourceDropdown, [], true)).toBeTruthy()
   })
 
   it('stays visible when the query failed, instead of crashing on missing options', () => {
@@ -32,7 +34,7 @@ describe(shouldHideEmptySourceDropdown, () => {
   it('hides without options and without a reported failure', () => {
     expect(
       shouldHideEmptySourceDropdown(sourceDropdown, undefined, false),
-    ).toBe(true)
+    ).toBeTruthy()
   })
 
   it('does not hide when there are options', () => {

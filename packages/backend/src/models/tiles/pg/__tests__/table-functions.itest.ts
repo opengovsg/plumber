@@ -19,7 +19,7 @@ describe('table-functions', () => {
 
       // Verify table exists
       const tableExists = await checkIfTableExists(testTableId)
-      expect(tableExists).toBe(true)
+      expect(tableExists).toBeTruthy()
 
       // Verify columns exist
       const columnChecks = await Promise.all(
@@ -28,7 +28,7 @@ describe('table-functions', () => {
         ),
       )
 
-      expect(columnChecks.every((exists) => exists)).toBe(true)
+      expect(columnChecks.every((exists) => exists)).toBeTruthy()
     })
 
     it('should create a table with rowId as primary key', async () => {
@@ -48,7 +48,7 @@ describe('table-functions', () => {
 
       expect(result.rows).toHaveLength(1)
       expect(result.rows[0].attname).toBe('rowId')
-      expect(result.rows[0].is_primary_key).toBe(true)
+      expect(result.rows[0].is_primary_key).toBeTruthy()
     })
 
     it('should create a table with timestamp columns', async () => {
@@ -64,7 +64,7 @@ describe('table-functions', () => {
         ),
       )
 
-      expect(columnChecks.every((exists) => exists)).toBe(true)
+      expect(columnChecks.every((exists) => exists)).toBeTruthy()
     })
 
     it('should throw an error when trying to create a table that already exists', async () => {
@@ -81,7 +81,7 @@ describe('table-functions', () => {
 
       // Verify table exists
       const tableExists = await checkIfTableExists(testTableId)
-      expect(tableExists).toBe(true)
+      expect(tableExists).toBeTruthy()
 
       // Should only have rowId and timestamp columns
       const columns = await tilesClient.raw(`

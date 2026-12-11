@@ -113,7 +113,7 @@ describe('the committed mapping files', () => {
     expect(committed.domains.size).toBeGreaterThan(0)
 
     for (const canonical of committed.domains.values()) {
-      expect(committed.agencies.has(canonical)).toBe(true)
+      expect(committed.agencies.has(canonical)).toBeTruthy()
     }
   })
 

@@ -105,7 +105,7 @@ describe('Login with SSO', () => {
       userId: 'user-1',
       isSso: true,
     })
-    expect(result).toBe(true)
+    expect(result).toBeTruthy()
   })
 
   it('returns 403 without creating a session when the RP allowlist rejects the email', async () => {

@@ -247,7 +247,7 @@ describe('pipe tables against the migrated schema', () => {
       collaboratorAccessId(COPY_FLOW, EDITOR),
       collaboratorAccessId(COPY_FLOW, VIEWER),
     ])
-    expect(rows.every((row) => row.deleted_at !== null)).toBe(true)
+    expect(rows.every((row) => row.deleted_at !== null)).toBeTruthy()
   })
 
   it('flow_access pages owners and collaborators without gaps', async () => {

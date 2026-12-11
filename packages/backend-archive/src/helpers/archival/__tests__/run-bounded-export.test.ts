@@ -20,7 +20,7 @@ describe('runBoundedExport', () => {
       stop: new AbortController().signal,
     })
 
-    expect(ok).toBe(true)
+    expect(ok).toBeTruthy()
     expect(logger.info).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'analytics.mutation_log.complete',
@@ -59,7 +59,7 @@ describe('runBoundedExport', () => {
       stop: new AbortController().signal,
     })
 
-    expect(received?.aborted).toBe(true)
+    expect(received?.aborted).toBeTruthy()
   })
 
   it('returns at once without starting the export when stop is already aborted', async () => {

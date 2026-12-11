@@ -87,7 +87,7 @@ const expectFreshRow = (
   expect(row.formattedData?.screenName).toBe(
     constructSchemaNameFromEmail(email),
   )
-  expect(pointerMatches(row, generation)).toBe(true)
+  expect(pointerMatches(row, generation)).toBeTruthy()
   expect(pointerMatches(row, other)).toBe(false)
   expect(storesCredentials(row)).toBe(false)
 }
@@ -203,7 +203,7 @@ describe('ensureDatabricksConnection', () => {
     expect(listed).toHaveLength(1)
     expect(rows).toHaveLength(1)
     expect(rows[0].formattedData?.generation).toBe('legacy')
-    expect(rows[0].verified).toBe(true)
+    expect(rows[0].verified).toBeTruthy()
     expect(listed[0].id).toBe(rows[0].id)
   })
 
@@ -228,7 +228,7 @@ describe('ensureDatabricksConnection', () => {
     }
     expect(first[0].id).toBe(created.id)
     expect(second[0].id).toBe(created.id)
-    expect(legacy.verified).toBe(true)
+    expect(legacy.verified).toBeTruthy()
     expect(created.verified).toBe(false)
   })
 

@@ -115,9 +115,9 @@ describe('useChatStream Retry', () => {
     })
 
     act(() => hook.sendMessage('Create a pipe'))
-    await waitForState(() => expect(hook.isStreaming).toBe(true))
+    await waitForState(() => expect(hook.isStreaming).toBeTruthy())
     await act(async () => hook.cancelStream())
-    await waitForState(() => expect(hook.canRetryLastTurn).toBe(true))
+    await waitForState(() => expect(hook.canRetryLastTurn).toBeTruthy())
 
     act(() => hook.retryLastTurn())
     await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(2))

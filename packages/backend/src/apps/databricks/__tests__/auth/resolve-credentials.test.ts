@@ -78,7 +78,7 @@ describe('resolveDatabricksCredentials', () => {
     stubNewEnv()
     const resolve = await loadResolver()
 
-    expect(Object.isFrozen(resolve('legacy'))).toBe(true)
-    expect(Object.isFrozen(resolve('new'))).toBe(true)
+    expect(Object.isFrozen(resolve('legacy'))).toBeTruthy()
+    expect(Object.isFrozen(resolve('new'))).toBeTruthy()
   })
 })

@@ -64,7 +64,7 @@ describe('create table mutation', () => {
     expect(pgCreateTableRowsSpy).not.toHaveBeenCalled()
     expect(pgCreateTableSpy).toHaveBeenCalledWith(table.id, [])
     // we check if the table is actually created here
-    await expect(checkIfTableExists(table.id)).resolves.toBe(true)
+    await expect(checkIfTableExists(table.id)).resolves.toBeTruthy()
   })
 
   it('should create a table and with placeholder rows and columns', async () => {

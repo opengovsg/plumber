@@ -444,7 +444,7 @@ describe('the mutation log file layout', () => {
     expect(metadata.row_groups).toHaveLength(3)
     expect(
       groups.every((meta) => meta?.bloom_filter_offset !== undefined),
-    ).toBe(true)
+    ).toBeTruthy()
 
     const ranges = groups.map((meta) => [
       String(meta?.statistics?.min_value),

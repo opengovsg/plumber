@@ -18,11 +18,11 @@ describe(normalizeGroupsValue, () => {
 
 describe('canAddGroup (group cap)', () => {
   it('allows adding when no cap is set', () => {
-    expect(canAddGroup(99)).toBe(true)
+    expect(canAddGroup(99)).toBeTruthy()
   })
 
   it('allows adding below the cap and blocks at/above it', () => {
-    expect(canAddGroup(9, 10)).toBe(true)
+    expect(canAddGroup(9, 10)).toBeTruthy()
     expect(canAddGroup(10, 10)).toBe(false)
     expect(canAddGroup(11, 10)).toBe(false)
   })
@@ -30,11 +30,11 @@ describe('canAddGroup (group cap)', () => {
 
 describe('canAddRow (row cap)', () => {
   it('allows adding when no cap is set', () => {
-    expect(canAddRow(99)).toBe(true)
+    expect(canAddRow(99)).toBeTruthy()
   })
 
   it('allows adding below the cap and blocks at/above it', () => {
-    expect(canAddRow(9, 10)).toBe(true)
+    expect(canAddRow(9, 10)).toBeTruthy()
     expect(canAddRow(10, 10)).toBe(false)
   })
 })

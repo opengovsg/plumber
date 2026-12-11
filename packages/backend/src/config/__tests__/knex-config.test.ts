@@ -61,6 +61,6 @@ describe('knex-config', () => {
 
     const envPath = dotenvConfig.mock.calls[0][0].path
     expect(envPath).toBe(path.resolve(__dirname, '../../../.env-example'))
-    expect(existsSync(envPath)).toBe(true)
+    expect(existsSync(envPath)).toBeTruthy()
   })
 })

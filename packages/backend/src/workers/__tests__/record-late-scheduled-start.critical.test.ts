@@ -177,9 +177,9 @@ describe('recordLateScheduledStart', () => {
     }
 
     expect(mocks.incrementMetric).toHaveBeenCalledOnce()
-    expect(mocks.redisStore.has('delay:late-execution:execution-3:false')).toBe(
-      true,
-    )
+    expect(
+      mocks.redisStore.has('delay:late-execution:execution-3:false'),
+    ).toBeTruthy()
   })
 
   it('does not count a job without scheduledAt', async () => {

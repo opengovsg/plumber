@@ -434,7 +434,7 @@ describe('upsert flow collaborator', () => {
           },
           context,
         ),
-      ).resolves.toBe(true)
+      ).resolves.toBeTruthy()
 
       // Verify: both connections exist, no duplicates, no errors
       const flowConnectionsAfterSecondShare =
@@ -948,7 +948,7 @@ describe('upsert flow collaborator', () => {
           },
           context,
         ),
-      ).resolves.toBe(true)
+      ).resolves.toBeTruthy()
 
       // Verify the flow collaborator was added
       const flowCollaborators = await FlowCollaborator.query().where({
@@ -1020,7 +1020,7 @@ describe('upsert flow collaborator', () => {
           },
           context,
         ),
-      ).resolves.toBe(true)
+      ).resolves.toBeTruthy()
 
       // Verify flow collaborator was added as viewer
       const flowCollab = await FlowCollaborator.query().findOne({
