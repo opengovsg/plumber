@@ -12,6 +12,8 @@ type AiTelemetryContext = {
   distinctId: string
   // Groups calls in PostHog AI observability. The context's `sessionId` maps to the web `$session_id` instead.
   aiSessionId: string
+  // Become properties on the PostHog LLM events, e.g. an experiment variant.
+  properties?: Record<string, string>
 }
 
 /**
@@ -20,14 +22,14 @@ type AiTelemetryContext = {
  * Only PostHog's copy of each span gets these attributes, so Rome is unaffected.
  */
 export function withAiTelemetryContext<T>(
-  { distinctId, aiSessionId }: AiTelemetryContext,
+  { distinctId, aiSessionId, properties }: AiTelemetryContext,
   fn: () => T,
 ): T {
   if (!posthogClient) {
     return fn()
   }
   return posthogClient.withContext(
-    { distinctId, properties: { $ai_session_id: aiSessionId } },
+    { distinctId, properties: { ...properties, $ai_session_id: aiSessionId } },
     fn,
   )
 }

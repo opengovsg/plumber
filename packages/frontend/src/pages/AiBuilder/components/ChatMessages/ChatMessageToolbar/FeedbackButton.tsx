@@ -15,6 +15,7 @@ import {
   useDisclosure,
 } from '@chakra-ui/react'
 import { useToast } from '@opengovsg/design-system-react'
+import { usePostHog } from 'posthog-js/react'
 import { FaRegThumbsDown, FaRegThumbsUp } from 'react-icons/fa'
 
 import Form from '@/components/Form'
@@ -43,6 +44,7 @@ export const FeedbackButton = ({
 }: FeedbackButtonProps) => {
   const { onOpen, onClose, isOpen } = useDisclosure()
   const toast = useToast()
+  const posthog = usePostHog()
   const icon = feedbackType === 'positive' ? FaRegThumbsUp : FaRegThumbsDown
   const [updateChatFeedback] = useMutation(UPDATE_CHAT_FEEDBACK)
   const {
@@ -58,6 +60,12 @@ export const FeedbackButton = ({
       if (!traceId) {
         return
       }
+
+      posthog?.capture('ai_builder:feedback_submitted', {
+        score,
+        category: data['feedback-dropdown'],
+        trace_id: traceId,
+      })
 
       // NOTE: we send feedback to the backend instead of using Langfuse directly
       // as there are additional headers required to call Rome/Istanbul endpoints
