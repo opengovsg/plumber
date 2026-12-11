@@ -2,7 +2,7 @@
 import '@/helpers/tracer'
 import '@/instrumentation'
 import '@/config/app-env-vars'
-import type { Server } from 'http'
+import type { Server } from 'node:http'
 
 import app from '@/app'
 import appConfig from '@/config/app'
@@ -11,20 +11,20 @@ import { initializeGraphqlInstance } from '@/helpers/graphql-instance'
 import { logUnhandledRejection } from '@/helpers/log-unhandled-rejection'
 import logger from '@/helpers/logger'
 
-const port = appConfig.port
+const { port } = appConfig
 
 const ALB_IDLE_TIMEOUT_SECONDS = 60
 
 process.on('unhandledRejection', logUnhandledRejection)
 
-async function bootstrap(): Promise<void> {
+const bootstrap = async (): Promise<void> => {
   try {
     await initializeGraphqlInstance()
-  } catch (err) {
+  } catch (error) {
     // Exit before listening so ECS replaces the task instead of routing traffic to it.
     logger.error('Failed to initialize GraphQL instance', {
       event: 'graphql-instance-initialize-error',
-      error: err instanceof Error ? err.message : String(err),
+      error: error instanceof Error ? error.message : String(error),
     })
     process.exit(1)
   }

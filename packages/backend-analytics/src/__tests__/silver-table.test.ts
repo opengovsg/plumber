@@ -1,22 +1,16 @@
 import { parquetMetadata, parquetReadObjects } from 'hyparquet'
 import { describe, expect, it } from 'vitest'
 
-import {
-  buildSilverKey,
-  encodeSilverTable,
-  type SilverTable,
-} from '../silver-table'
-import {
-  type FlowTransferRow,
-  flowTransferTable,
-} from '../tables/flow-transfer'
+import { buildSilverKey, encodeSilverTable } from '../silver-table'
+import type { SilverRow, SilverTable } from '../silver-table'
+import { flowTransferTable } from '../tables/flow-transfer'
+import type { FlowTransferRow } from '../tables/flow-transfer'
 
-function toArrayBuffer(buffer: Buffer): ArrayBuffer {
-  return buffer.buffer.slice(
+const toArrayBuffer = (buffer: Buffer): ArrayBuffer =>
+  buffer.buffer.slice(
     buffer.byteOffset,
     buffer.byteOffset + buffer.byteLength,
   ) as ArrayBuffer
-}
 
 const rows: FlowTransferRow[] = [
   {
@@ -39,15 +33,15 @@ const rows: FlowTransferRow[] = [
   },
 ]
 
-describe('encodeSilverTable', () => {
+describe(encodeSilverTable, () => {
   it('reads back the same rows it wrote', async () => {
     const file = toArrayBuffer(encodeSilverTable(flowTransferTable, rows))
 
     const readBack = await parquetReadObjects({ file })
 
     expect(readBack).toHaveLength(rows.length)
-    expect(readBack[0]).toEqual(rows[0])
-    expect(readBack[1]).toEqual(rows[1])
+    expect(readBack[0]).toStrictEqual(rows[0])
+    expect(readBack[1]).toStrictEqual(rows[1])
   })
 
   it('writes every declared column with its type when there are no rows', () => {
@@ -56,7 +50,7 @@ describe('encodeSilverTable', () => {
     const metadata = parquetMetadata(file)
 
     expect(Number(metadata.num_rows)).toBe(0)
-    expect(metadata.schema.slice(1).map((column) => column.name)).toEqual(
+    expect(metadata.schema.slice(1).map((column) => column.name)).toStrictEqual(
       Object.keys(flowTransferTable.columns),
     )
     const createdAt = metadata.schema.find((c) => c.name === 'created_at')
@@ -70,7 +64,7 @@ describe('encodeSilverTable', () => {
       (c) => c.name === 'created_at',
     )
 
-    expect(createdAt?.logical_type).toEqual({
+    expect(createdAt?.logical_type).toStrictEqual({
       type: 'TIMESTAMP',
       isAdjustedToUTC: true,
       unit: 'MILLIS',
@@ -78,12 +72,18 @@ describe('encodeSilverTable', () => {
   })
 
   it('writes integers, booleans and nulls', async () => {
-    type MixedRow = { id: string; count: number | null; flag: boolean | null }
+    interface MixedRow extends SilverRow {
+      id: string
+      count: number | null
+      flag: boolean | null
+    }
+
     const mixedTable: SilverTable<MixedRow> = {
       name: 'mixed',
       columns: { id: 'STRING', count: 'INT64', flag: 'BOOLEAN' },
       fetchRows: async () => [],
     }
+
     const mixedRows: MixedRow[] = [
       { id: 'a', count: 3, flag: true },
       { id: 'b', count: null, flag: null },
@@ -93,14 +93,14 @@ describe('encodeSilverTable', () => {
       file: toArrayBuffer(encodeSilverTable(mixedTable, mixedRows)),
     })
 
-    expect(readBack).toEqual([
+    expect(readBack).toStrictEqual([
       { id: 'a', count: 3n, flag: true },
       { id: 'b', count: null, flag: null },
     ])
   })
 })
 
-describe('buildSilverKey', () => {
+describe(buildSilverKey, () => {
   it('writes one fixed file per table under silver/', () => {
     expect(buildSilverKey('flow_transfer')).toBe(
       'silver/flow_transfer/current.parquet',

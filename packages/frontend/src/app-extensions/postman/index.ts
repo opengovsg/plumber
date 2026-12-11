@@ -4,7 +4,7 @@ import CheckStepButton from './actions/send-transactional-email/check-step-butto
 
 const extensions = {
   'postman-sendTransactionalEmail': {
-    CheckStepButton: CheckStepButton,
+    CheckStepButton,
   },
 } satisfies Record<string, FrontEndAppExtension>
 

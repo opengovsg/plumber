@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import type { ITriggerItem, SubtriggerData } from '@plumber/types'
 import get from 'lodash.get'
@@ -9,13 +9,13 @@ import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import Step from '@/models/step'
 
-export type ProcessSubTriggerOptions = {
+export interface ProcessSubTriggerOptions {
   flowId: string
   triggerItem: ITriggerItem
   subtriggerData: SubtriggerData
 }
 
-type ProcessSubTriggerResult = {
+interface ProcessSubTriggerResult {
   executionId: string
   executionStep: ExecutionStep | null
   /**
@@ -34,7 +34,7 @@ export const processSubTrigger = async (
   options: ProcessSubTriggerOptions,
 ): Promise<ProcessSubTriggerResult | null> => {
   const { flowId, triggerItem, subtriggerData } = options
-  const internalId = triggerItem.meta.internalId
+  const { internalId } = triggerItem.meta
 
   if (subtriggerData.type !== 'mrf') {
     logger.error(
@@ -45,6 +45,7 @@ export const processSubTrigger = async (
         internalId,
       },
     )
+
     return null
   }
 
@@ -53,8 +54,10 @@ export const processSubTrigger = async (
       event: 'sub-trigger-no-internal-id',
       flowId,
     })
+
     return null
   }
+
   // Find the execution to attach to
   const execution = await retryOnTransientDbError(
     () =>
@@ -79,6 +82,7 @@ export const processSubTrigger = async (
         mrfStepId: subtriggerData.mrfStepId,
       },
     )
+
     return null
   }
 
@@ -114,11 +118,13 @@ export const processSubTrigger = async (
         mrfStepId: subtriggerData.mrfStepId,
       },
     )
+
     return null
   }
 
   // we generate an execution step id here instead of relying on the db generation to prevent possibility of duplicate entry during retries
   const executionStepId = randomUUID()
+
   const executionStep = await retryOnTransientDbError(
     () =>
       ExecutionStep.transaction(async (trx) => {
@@ -137,9 +143,11 @@ export const processSubTrigger = async (
             executionId: execution.id,
             stepId: mrfStep.id,
           })
+
           // we don't throw an error so formsg does not retry the webhook
           return null
         }
+
         // Create the execution step for the MRF action step
         return await ExecutionStep.query(trx)
           .insertAndFetch({

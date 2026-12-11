@@ -14,11 +14,11 @@ export interface RegisterConnectionResult {
   message: string
 }
 
-export async function registerConnectionService(
+export const registerConnectionService = async (
   user: User,
   stepId: string,
   connectionId: string,
-): Promise<RegisterConnectionResult> {
+): Promise<RegisterConnectionResult> => {
   const step = await user
     .withAccessibleSteps({ requiredRole: 'editor' })
     .findOne({ 'steps.id': stepId })
@@ -46,19 +46,23 @@ export async function registerConnectionService(
   }
 
   const app = apps[step.appKey ?? '']
+
   if (!app?.auth) {
     throw new UserFacingError('App not found or does not support auth')
   }
 
-  const connectionRegistrationType = app.auth.connectionRegistrationType
+  const { connectionRegistrationType } = app.auth
+
   if (!connectionRegistrationType) {
     throw new UserFacingError('App does not support connection registration')
   }
 
   const flow = await Flow.query().findById(step.flowId)
+
   if (!flow) {
     throw new UserFacingError('Flow not found')
   }
+
   if (flow.active) {
     throw new PublishedPipeError()
   }
@@ -67,6 +71,7 @@ export async function registerConnectionService(
   // $ is built without one. Mirrors makeGlobalVariableForGlobalRegistration in
   // the equivalent GraphQL registerConnection mutation.
   let $: IGlobalVariable
+
   if (connectionRegistrationType === 'global') {
     $ = await globalVariable({ connection, app, user })
   } else {
@@ -76,7 +81,9 @@ export async function registerConnectionService(
   if (!app.auth.isStillVerified) {
     throw new UserFacingError('App does not support connection verification')
   }
+
   const isVerified = await app.auth.isStillVerified($)
+
   if (!isVerified) {
     throw new UserFacingError('Connection is not verified')
   }

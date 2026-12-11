@@ -41,10 +41,11 @@ const conditionGroupsSchema = z
  * BadUserInputError (surfaced to the editor) when the payload is malformed or
  * exceeds the caps.
  */
-export function validateConditionGroupParameters(
+export const validateConditionGroupParameters = (
   parameters: IJSONObject,
-): void {
+): void => {
   const result = conditionGroupsSchema.safeParse(parameters)
+
   if (!result.success) {
     throw new BadUserInputError(result.error.issues[0].message)
   }

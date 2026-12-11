@@ -6,18 +6,19 @@ import BaseStep from '@/models/step/base'
 
 import {
   buildPublishedScheduledPipesQuery,
-  type ScheduledTriggerStep,
   toPublishedScheduledPipe,
 } from '../fetch-published-scheduled-pipes'
+import type { ScheduledTriggerStep } from '../fetch-published-scheduled-pipes'
 
-function buildSql() {
+const buildSql = () => {
   // withGraphJoined reads each table's columns from Postgres before it runs.
   vi.spyOn(BaseStep, 'tableMetadata').mockReturnValue({ columns: ['id'] })
   vi.spyOn(BaseFlow, 'tableMetadata').mockReturnValue({ columns: ['id'] })
+
   return buildPublishedScheduledPipesQuery().toKnexQuery().toSQL()
 }
 
-describe('buildPublishedScheduledPipesQuery', () => {
+describe(buildPublishedScheduledPipesQuery, () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -28,7 +29,7 @@ describe('buildPublishedScheduledPipesQuery', () => {
     expect(sql).toContain('"steps"."type" = ?')
     expect(sql).toContain('"steps"."app_key" = ?')
     expect(sql).toContain('"steps"."key" in (?, ?, ?, ?)')
-    expect(bindings).toEqual(
+    expect(bindings).toStrictEqual(
       expect.arrayContaining([
         true,
         'trigger',
@@ -48,7 +49,7 @@ describe('buildPublishedScheduledPipesQuery', () => {
   })
 })
 
-describe('toPublishedScheduledPipe', () => {
+describe(toPublishedScheduledPipe, () => {
   const step: ScheduledTriggerStep = {
     flowId: 'flow-1',
     key: 'everyDay',
@@ -58,7 +59,7 @@ describe('toPublishedScheduledPipe', () => {
   }
 
   it('returns the stored parameters when the scheduler has no transformer', () => {
-    expect(toPublishedScheduledPipe(step, undefined)).toEqual({
+    expect(toPublishedScheduledPipe(step, undefined)).toStrictEqual({
       flowId: 'flow-1',
       publishedAt: '2026-01-01T00:00:00.000Z',
       triggerKey: 'everyDay',
@@ -79,6 +80,6 @@ describe('toPublishedScheduledPipe', () => {
       { hour: 9 },
       1,
     )
-    expect(pipe.triggerParameters).toEqual({ hour: 10 })
+    expect(pipe.triggerParameters).toStrictEqual({ hour: 10 })
   })
 })

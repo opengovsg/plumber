@@ -1,4 +1,4 @@
-import { type IGlobalVariable, type IJSONObject } from '@plumber/types'
+import type { IGlobalVariable, IJSONObject } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -6,7 +6,7 @@ import StepError from '@/errors/step'
 import onlyContinueIfAction from '../../actions/only-continue-if'
 
 const mocks = vi.hoisted(() => ({
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   stepQueryResult: vi.fn(),
 }))
 
@@ -23,9 +23,7 @@ vi.mock('@/models/step', () => ({
 }))
 
 // Wraps a single condition row into the v2 grouped shape (one OR-group).
-function singleGroup(row: IJSONObject) {
-  return { conditions: [{ rows: [row] }] }
-}
+const singleGroup = (row: IJSONObject) => ({ conditions: [{ rows: [row] }] })
 
 const MOCK_FLOW = [
   {
@@ -160,7 +158,7 @@ describe('Only continue if', () => {
     mocks.stepQueryResult.mockResolvedValueOnce(MOCK_FLOW)
 
     const result = await onlyContinueIfAction.run!($)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       nextStep: { command: 'stop-execution' },
     })
     expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -179,7 +177,7 @@ describe('Only continue if', () => {
     mocks.stepQueryResult.mockResolvedValueOnce(MOCK_FLOW)
 
     const result = await onlyContinueIfAction.run!($)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       nextStep: { command: 'stop-execution' },
     })
     expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -205,7 +203,7 @@ describe('Only continue if', () => {
     mocks.stepQueryResult.mockResolvedValue(MOCK_FLOW)
 
     const result = await onlyContinueIfAction.run!($)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       nextStep: { command: 'jump-to-step', stepId: 'branch-2' },
     })
     expect(mocks.setActionItem).toHaveBeenCalledWith({
@@ -231,7 +229,7 @@ describe('Only continue if', () => {
     mocks.stepQueryResult.mockResolvedValue(MOCK_FLOW)
 
     const result = await onlyContinueIfAction.run!($)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       nextStep: { command: 'stop-execution' },
     })
     expect(mocks.setActionItem).toHaveBeenCalledWith({

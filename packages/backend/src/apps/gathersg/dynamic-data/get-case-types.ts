@@ -1,24 +1,24 @@
-import {
+import type {
   DynamicDataOutput,
   IDynamicData,
   IGlobalVariable,
 } from '@plumber/types'
 
-export type GatherSGCaseTypeField = {
+export interface GatherSGCaseTypeField {
   type: string
   name: string
   optional: boolean
   maxLength: number
 }
 
-export type GatherSGCaseType = {
+export interface GatherSGCaseType {
   active: boolean
   name: string
   uuid: string
   fields: GatherSGCaseTypeField[]
 }
 
-type GatherSGCaseTypes = {
+interface GatherSGCaseTypes {
   total: number
   data: GatherSGCaseType[]
 }
@@ -47,25 +47,26 @@ const dynamicData: IDynamicData = {
         const { data: pageResponse } = await $.http.get<GatherSGCaseTypes>(
           `/admin/caseTypes?page=${page}&size=${PAGE_SIZE}`,
         )
+
         if (pageResponse?.data?.length) {
           allCaseTypes.push(...pageResponse.data)
         }
       }
 
-      const caseTypes = allCaseTypes.map((caseType) => {
-        return {
-          name: caseType.name,
-          value: caseType.uuid,
-        }
-      })
+      const caseTypes = allCaseTypes.map((caseType) => ({
+        name: caseType.name,
+        value: caseType.uuid,
+      }))
 
       return { data: caseTypes }
     } catch (error) {
       const message = error instanceof Error ? error.message : undefined
+
       const code =
         error && typeof error === 'object' && 'code' in error
           ? String(error.code)
           : undefined
+
       return {
         data: [],
         error: { message: message || code || 'Unknown error' },

@@ -181,7 +181,7 @@ describe('M365 Excel shared-file list on step write paths', () => {
 
       const reloaded = await excelStep.$query()
       expect(reloaded.parameters.fileId).toBe(SHARED_FILE_ID)
-      expect(await sharedFileIds()).toEqual([SHARED_FILE_ID])
+      expect(await sharedFileIds()).toStrictEqual([SHARED_FILE_ID])
     })
 
     it('updateStep accepts an already-shared file', async () => {
@@ -241,7 +241,7 @@ describe('M365 Excel shared-file list on step write paths', () => {
       await runUpdateStep(editor, SHARED_FILE_ID)
       await runCreateStep(editor, SHARED_FILE_ID)
 
-      expect(await sharedFileIds()).toEqual([SHARED_FILE_ID])
+      expect(await sharedFileIds()).toStrictEqual([SHARED_FILE_ID])
     })
   })
 
@@ -256,7 +256,7 @@ describe('M365 Excel shared-file list on step write paths', () => {
       async ({ run }) => {
         await run(owner, UNSHARED_FILE_ID)
 
-        expect((await sharedFileIds())?.sort()).toEqual(
+        expect((await sharedFileIds())?.sort()).toStrictEqual(
           [SHARED_FILE_ID, UNSHARED_FILE_ID].sort(),
         )
         const savedFileIds = (await Step.query().where({ flow_id: flow.id }))
@@ -300,13 +300,13 @@ describe('M365 Excel shared-file list on step write paths', () => {
     it('lets an editor read an already-shared file', async () => {
       await expect(
         runGetDynamicData(editor, 'listWorksheets', SHARED_FILE_ID),
-      ).resolves.toEqual([{ name: 'Sheet1', value: '{SHEET}' }])
+      ).resolves.toStrictEqual([{ name: 'Sheet1', value: '{SHEET}' }])
     })
 
     it('lets the owner read any file', async () => {
       await expect(
         runGetDynamicData(owner, 'listWorksheets', UNSHARED_FILE_ID),
-      ).resolves.toEqual([{ name: 'Sheet1', value: '{SHEET}' }])
+      ).resolves.toStrictEqual([{ name: 'Sheet1', value: '{SHEET}' }])
     })
   })
 })

@@ -8,14 +8,13 @@ import {
   toStepError,
 } from '../../common/graph-api-http-error'
 
-function graphError(status: number, code: string) {
-  return makeHttpError({
+const graphError = (status: number, code: string) =>
+  makeHttpError({
     status,
     data: { error: { code, message: `${code} message` } },
   })
-}
 
-describe('toStepError', () => {
+describe(toStepError, () => {
   it.each([
     [404, 'itemNotFound'],
     [413, 'requestTooLarge'],
@@ -94,6 +93,7 @@ describe('toStepError', () => {
       code: 'ECONNABORTED',
       message: 'timeout of 180000ms exceeded',
     })
+
     const stepError = toStepError(httpError)
     expect(stepError.kind).toBe('third-party')
     expect(stepError.cause).toBe(httpError)
@@ -104,6 +104,7 @@ describe('toStepError', () => {
       code: 'ENOTFOUND',
       message: 'getaddrinfo ENOTFOUND graph.microsoft.com',
     })
+
     expect(toStepError(httpError).kind).toBe('third-party')
   })
 
@@ -126,7 +127,7 @@ describe('toStepError', () => {
   })
 })
 
-describe('rethrowHttpErrorAsStepError', () => {
+describe(rethrowHttpErrorAsStepError, () => {
   it('converts an HttpError', () => {
     const httpError = graphError(404, 'itemNotFound')
     expect(() => rethrowHttpErrorAsStepError(httpError)).toThrow(StepError)

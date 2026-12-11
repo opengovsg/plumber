@@ -16,13 +16,13 @@ export interface PostmanEmailRequestBody {
 
 const postmanErrorSchema = z.object({ message: z.string() })
 
-async function sendEmailViaPostman({
+const sendEmailViaPostman = async ({
   subject,
   body,
   recipient,
   replyTo,
   cc,
-}: PostmanEmailRequestBody): Promise<void> {
+}: PostmanEmailRequestBody): Promise<void> => {
   try {
     await axios.post(
       'https://api.postman.gov.sg/v1/transactional/email/send',
@@ -42,32 +42,33 @@ async function sendEmailViaPostman({
         },
       },
     )
-  } catch (e) {
+  } catch (error) {
     let errorMsg = 'Error sending email. Please try again later.'
-    if (axios.isAxiosError(e)) {
-      const postmanMessage = postmanErrorSchema.safeParse(e.response?.data).data
-        ?.message
+    if (axios.isAxiosError(error)) {
+      const postmanMessage = postmanErrorSchema.safeParse(error.response?.data)
+        .data?.message
       // The request body holds the email content, e.g. a sign-in OTP.
       logger.error('Error sending email via Postman', {
         event: 'postman-email-failed',
-        status: e.response?.status,
-        errorCode: e.code,
+        status: error.response?.status,
+        errorCode: error.code,
         postmanMessage,
       })
-      errorMsg = postmanMessage ?? e.message
+      errorMsg = postmanMessage ?? error.message
 
       if (errorMsg.includes('blacklisted')) {
         logger.info('Blacklisted email', { email: recipient })
         errorMsg = 'Your email may be blocked.'
       }
     }
-    throw new Error(errorMsg)
+
+    throw new Error(errorMsg, { cause: error })
   }
 }
 
-export async function sendEmail(
+export const sendEmail = async (
   params: PostmanEmailRequestBody,
-): Promise<void> {
+): Promise<void> => {
   if (await isSesEnabledForRecipient(params.recipient)) {
     return sendEmailViaSes(params)
   }

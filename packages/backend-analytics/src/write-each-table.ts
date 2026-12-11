@@ -5,23 +5,25 @@ import logger from './logger'
  *
  * Throws once at the end, naming every failed table, so the export alert still fires.
  */
-export async function writeEachTable<Table extends { name: string }>(
+export const writeEachTable = async <Table extends { name: string }>(
   tables: Table[],
   write: (table: Table) => Promise<void>,
-): Promise<void> {
+): Promise<void> => {
   const failed: string[] = []
+
   for (const table of tables) {
     try {
       await write(table)
-    } catch (err) {
+    } catch (error) {
       failed.push(table.name)
       logger.error({
         event: 'analytics.export.table.error',
         table: table.name,
-        err,
+        err: error,
       })
     }
   }
+
   if (failed.length > 0) {
     throw new Error(`Analytics tables failed: ${failed.join(', ')}`)
   }

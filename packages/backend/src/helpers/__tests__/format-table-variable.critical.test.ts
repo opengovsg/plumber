@@ -15,22 +15,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createTableRenderer } from '../format-table-variable'
 
-function render(
+const render = (
   tableData: unknown,
   {
     selectedColumnIds,
     renderer = createTableRenderer(),
   }: { selectedColumnIds: string[]; renderer?: TableRenderer },
-) {
-  return renderer.render(tableData, selectedColumnIds)
-}
+) => renderer.render(tableData, selectedColumnIds)
 import logger from '../logger'
 
 vi.mock('../logger', () => ({ default: { warn: vi.fn() } }))
 
 const MB = 1024 * 1024
 
-function makeTable(rowCount: number, columnCount: number) {
+const makeTable = (rowCount: number, columnCount: number) => {
   const columns = Array.from({ length: columnCount }, (_, i) => ({
     id: `c${i}`,
     name: `Col ${i}`,
@@ -41,16 +39,14 @@ function makeTable(rowCount: number, columnCount: number) {
   return { rows, columns }
 }
 
-function makeBigCellTable(cellBytes: number) {
-  return {
-    rows: [{ data: { big: 'x'.repeat(cellBytes), a: 'a', b: 'b' } }],
-    columns: [
-      { id: 'big', name: 'Big' },
-      { id: 'a', name: 'A' },
-      { id: 'b', name: 'B' },
-    ],
-  }
-}
+const makeBigCellTable = (cellBytes: number) => ({
+  rows: [{ data: { big: 'x'.repeat(cellBytes), a: 'a', b: 'b' } }],
+  columns: [
+    { id: 'big', name: 'Big' },
+    { id: 'a', name: 'A' },
+    { id: 'b', name: 'B' },
+  ],
+})
 
 describe('formatTable limits', () => {
   beforeEach(() => {
@@ -121,7 +117,7 @@ describe('formatTable limits', () => {
       (selectedColumnIds) =>
         render(table, { selectedColumnIds, renderer }).success,
     )
-    expect(results).toEqual([true, true, false])
+    expect(results).toStrictEqual([true, true, false])
     // Once exhausted, later tables are rejected before any rendering.
     expect(renderer.isLimitExceeded).toBe(true)
   })

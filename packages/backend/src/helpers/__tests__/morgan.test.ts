@@ -9,11 +9,9 @@ const mocks = vi.hoisted(() => ({ http: vi.fn() }))
 
 vi.mock('../logger', () => ({ default: { http: mocks.http } }))
 
-function deeplyNested(depth: number) {
-  return '['.repeat(depth) + ']'.repeat(depth)
-}
+const deeplyNested = (depth: number) => '['.repeat(depth) + ']'.repeat(depth)
 
-async function sendRequest({
+const sendRequest = async ({
   path,
   body,
   userId,
@@ -21,7 +19,7 @@ async function sendRequest({
   path: string
   body: string
   userId?: string
-}) {
+}) => {
   const app = express()
   app.use(morganMiddleware)
   app.use(express.json({ limit: '1mb' }))
@@ -29,25 +27,30 @@ async function sendRequest({
     if (userId) {
       setRequestLogUserId(res, userId)
     }
+
     res.json({ data: null })
   })
   const server = app.listen(0)
+
   try {
     const { port } = server.address() as AddressInfo
+
     const response = await fetch(`http://127.0.0.1:${port}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
     })
+
     await vi.waitFor(() => expect(mocks.http).toHaveBeenCalled())
+
     return { status: response.status, line: mocks.http.mock.calls[0][0] }
   } finally {
     server.close()
   }
 }
 
-function sendGraphqlRequest(userId?: string) {
-  return sendRequest({
+const sendGraphqlRequest = (userId?: string) =>
+  sendRequest({
     path: '/graphql',
     body: JSON.stringify({
       query: 'mutation UpdateFlow($id: String!) { updateFlow(id: $id) }',
@@ -55,7 +58,6 @@ function sendGraphqlRequest(userId?: string) {
     }),
     userId,
   })
-}
 
 describe('request log', () => {
   afterEach(() => {

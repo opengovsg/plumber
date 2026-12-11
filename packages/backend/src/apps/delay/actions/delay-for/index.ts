@@ -1,4 +1,4 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 
 import StepError from '@/errors/step'
 

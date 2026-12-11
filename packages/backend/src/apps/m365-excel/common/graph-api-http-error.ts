@@ -80,27 +80,39 @@ const CONFIG_403_CODES: ReadonlyMap<string, GraphStepErrorInfo> = new Map([
   ['AccessDenied', TABLE_PROTECTED],
 ])
 
-function getGraphStepErrorInfo(error: HttpError): GraphStepErrorInfo {
-  const status = error.response.status
+const getGraphStepErrorInfo = (error: HttpError): GraphStepErrorInfo => {
+  const { status } = error.response
 
   if (status === undefined) {
     return isNetworkError(error) ? UNAVAILABLE : UNEXPECTED
   }
 
   const code = tryParseGraphApiError(error)?.code ?? ''
+
   switch (status) {
-    case 400:
+    case 400: {
       return CONFIG_400_CODES.get(code) ?? UNEXPECTED
-    case 403:
+    }
+
+    case 403: {
       return CONFIG_403_CODES.get(code) ?? ACCESS_DENIED
-    case 404:
+    }
+
+    case 404: {
       return NOT_FOUND
-    case 409:
+    }
+
+    case 409: {
       return CONFLICT
-    case 413:
+    }
+
+    case 413: {
       return REQUEST_TOO_LARGE
-    case 501:
+    }
+
+    case 501: {
       return UNSUPPORTED_FILE
+    }
   }
 
   return status >= 500 ? UNAVAILABLE : UNEXPECTED
@@ -112,14 +124,15 @@ function getGraphStepErrorInfo(error: HttpError): GraphStepErrorInfo {
  * IMPORTANT: call it after any catch that reads the raw `HttpError` (e.g. the
  * `invalidSession` retry), never inside the request error handler.
  */
-export function toStepError(error: HttpError): StepError {
-  return new StepError({ ...getGraphStepErrorInfo(error), cause: error })
-}
+export const toStepError = (error: HttpError): StepError =>
+  new StepError({ ...getGraphStepErrorInfo(error), cause: error })
 
 // Other errors pass through, so the error handler's `RetriableError`s keep retrying.
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 export function rethrowHttpErrorAsStepError(error: unknown): never {
   if (error instanceof HttpError) {
     throw toStepError(error)
   }
+
   throw error
 }

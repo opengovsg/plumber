@@ -14,7 +14,7 @@ beforeAll(() => {
   LuxonSettings.defaultLocale = 'en-SG'
 })
 
-describe('buildS3Key', () => {
+describe(buildS3Key, () => {
   it('builds the correct key for non-test executions', () => {
     const key = buildS3Key({
       flowId: 'flow-abc-123',
@@ -22,6 +22,7 @@ describe('buildS3Key', () => {
       createdAt: '2025-01-15T10:30:00.000Z',
       testRun: false,
     })
+
     expect(key).toBe(
       `${S3_PREFIX_EXECUTIONS}/flow_id=flow-abc-123/year=2025/month=01/execution_id=exec-xyz-789.json.gz`,
     )
@@ -34,6 +35,7 @@ describe('buildS3Key', () => {
       createdAt: '2025-01-15T10:30:00.000Z',
       testRun: true,
     })
+
     expect(key).toBe(
       `${S3_PREFIX_TEST_EXECUTIONS}/flow_id=flow-abc-123/year=2025/month=01/execution_id=exec-xyz-789.json.gz`,
     )
@@ -46,6 +48,7 @@ describe('buildS3Key', () => {
       createdAt: '2025-03-05T00:00:00.000Z',
       testRun: false,
     })
+
     // 2025-03-05T00:00Z is 2025-03-05T08:00 SGT — still March
     expect(key).toContain('month=03')
   })
@@ -60,6 +63,7 @@ describe('buildS3Key', () => {
         createdAt: new Date('2025-01-15T10:30:00.000Z'),
         testRun: false,
       })
+
       expect(key).toBe(
         `${S3_PREFIX_EXECUTIONS}/flow_id=flow-abc-123/year=2025/month=01/execution_id=exec-xyz-789.json.gz`,
       )
@@ -72,6 +76,7 @@ describe('buildS3Key', () => {
         createdAt: new Date('2025-01-15T10:30:00.000Z'),
         testRun: true,
       })
+
       expect(key).toBe(
         `${S3_PREFIX_TEST_EXECUTIONS}/flow_id=flow-abc-123/year=2025/month=01/execution_id=exec-xyz-789.json.gz`,
       )
@@ -85,6 +90,7 @@ describe('buildS3Key', () => {
         createdAt: new Date('2025-01-31T16:00:00.000Z'),
         testRun: false,
       })
+
       expect(key).toContain('year=2025')
       expect(key).toContain('month=02')
     })
@@ -101,6 +107,7 @@ describe('buildS3Key', () => {
         createdAt: '2025-01-31T15:59:59.000Z',
         testRun: false,
       })
+
       expect(key).toContain('year=2025')
       expect(key).toContain('month=01')
     })
@@ -113,6 +120,7 @@ describe('buildS3Key', () => {
         createdAt: '2025-01-31T16:00:00.000Z',
         testRun: false,
       })
+
       expect(key).toContain('year=2025')
       expect(key).toContain('month=02')
     })
@@ -125,6 +133,7 @@ describe('buildS3Key', () => {
         createdAt: '2024-12-31T15:59:59.000Z',
         testRun: false,
       })
+
       expect(key).toContain('year=2024')
       expect(key).toContain('month=12')
     })
@@ -137,6 +146,7 @@ describe('buildS3Key', () => {
         createdAt: '2024-12-31T16:00:00.000Z',
         testRun: false,
       })
+
       expect(key).toContain('year=2025')
       expect(key).toContain('month=01')
     })

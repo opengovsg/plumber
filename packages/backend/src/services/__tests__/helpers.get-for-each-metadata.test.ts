@@ -1,11 +1,15 @@
-import { IActionRunResult, IJSONObject, NextStepMetadata } from '@plumber/types'
+import type {
+  IActionRunResult,
+  IJSONObject,
+  NextStepMetadata,
+} from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
-import { ForEachContext } from '@/helpers/compute-for-each-parameters'
+import type { ForEachContext } from '@/helpers/compute-for-each-parameters'
 
 import getForEachMetadata from '../helpers/get-for-each-metadata'
 
-describe('getForEachMetadata', () => {
+describe(getForEachMetadata, () => {
   const mockForEachContext: ForEachContext = {
     executionStepMetadata: {},
     forEachStepPosition: 2,
@@ -31,6 +35,7 @@ describe('getForEachMetadata', () => {
   describe('when nextStep command is stop-execution', () => {
     it('should set isLastStep to true in metadata', () => {
       const metadata: NextStepMetadata = {}
+
       const runResult: IActionRunResult = {
         nextStep: {
           command: 'stop-execution',
@@ -49,6 +54,7 @@ describe('getForEachMetadata', () => {
 
     it('should not set isLastStep when there is no for-each step', () => {
       const metadata: NextStepMetadata = {}
+
       const runResult: IActionRunResult = {
         nextStep: {
           command: 'stop-execution',
@@ -67,6 +73,7 @@ describe('getForEachMetadata', () => {
 
     it('should not set isLastStep when nextStep command is not stop-execution', () => {
       const metadata: NextStepMetadata = {}
+
       const runResult: IActionRunResult = {
         nextStep: {
           command: 'jump-to-step',
@@ -86,6 +93,7 @@ describe('getForEachMetadata', () => {
 
     it('should not set isLastStep when nextStep is undefined', () => {
       const metadata: NextStepMetadata = {}
+
       const runResult: IActionRunResult = {
         nextStep: undefined,
       }
@@ -104,6 +112,7 @@ describe('getForEachMetadata', () => {
   describe('when isForEachStep is true', () => {
     it('should initialize iterations and iterationStatus when iterations > 0', () => {
       const metadata: NextStepMetadata = {}
+
       const dataOut: IJSONObject = {
         iterations: 3,
         items: ['item1', 'item2', 'item3'],
@@ -117,7 +126,7 @@ describe('getForEachMetadata', () => {
       })
 
       expect(metadata.iterations).toBe(3)
-      expect(metadata.iterationStatus).toEqual({
+      expect(metadata.iterationStatus).toStrictEqual({
         iteration_1: null,
         iteration_2: null,
         iteration_3: null,
@@ -126,6 +135,7 @@ describe('getForEachMetadata', () => {
 
     it('should not initialize when iterations is 0', () => {
       const metadata: NextStepMetadata = {}
+
       const dataOut: IJSONObject = {
         iterations: 0,
         items: [],
@@ -144,6 +154,7 @@ describe('getForEachMetadata', () => {
 
     it('should not initialize when iterations is undefined', () => {
       const metadata: NextStepMetadata = {}
+
       const dataOut: IJSONObject = {
         items: [],
       }
@@ -161,6 +172,7 @@ describe('getForEachMetadata', () => {
 
     it('should cap iterations at FOR_EACH_MAX_ITERATIONS', () => {
       const metadata: NextStepMetadata = {}
+
       const dataOut: IJSONObject = {
         iterations: 1000, // Should be capped at FOR_EACH_MAX_ITERATIONS
         items: Array.from({ length: 1000 }, (_, i) => `item${i}`),
@@ -174,11 +186,12 @@ describe('getForEachMetadata', () => {
       })
 
       expect(metadata.iterations).toBe(500) // FOR_EACH_MAX_ITERATIONS
-      expect(Object.keys(metadata.iterationStatus || {}).length).toBe(500)
+      expect(Object.keys(metadata.iterationStatus || {})).toHaveLength(500)
     })
 
     it('should handle negative iterations by treating as 0', () => {
       const metadata: NextStepMetadata = {}
+
       const dataOut: IJSONObject = {
         iterations: -5,
         items: ['item1'],
@@ -197,6 +210,7 @@ describe('getForEachMetadata', () => {
 
     it('should handle non-numeric iterations by treating as 0', () => {
       const metadata: NextStepMetadata = {}
+
       const dataOut: IJSONObject = {
         iterations: 'invalid',
         items: ['item1'],
@@ -217,6 +231,7 @@ describe('getForEachMetadata', () => {
   describe('when isForEachStep is false', () => {
     it('should not initialize iterations or iterationStatus', () => {
       const metadata: NextStepMetadata = {}
+
       const dataOut: IJSONObject = {
         iterations: 3,
         items: ['item1', 'item2', 'item3'],
@@ -246,7 +261,7 @@ describe('getForEachMetadata', () => {
       })
 
       // Should not throw and should not modify metadata
-      expect(metadata).toEqual({})
+      expect(metadata).toStrictEqual({})
     })
 
     it('should handle null dataOut', () => {
@@ -298,6 +313,7 @@ describe('getForEachMetadata', () => {
   describe('tests with realistic dataOut', () => {
     it('should handle checkbox data', () => {
       const metadata: NextStepMetadata = {}
+
       const dataOut: IJSONObject = {
         iterations: 4,
         items: ['Option 1', 'Option 2', 'Option 3', 'Option 4'],
@@ -313,7 +329,7 @@ describe('getForEachMetadata', () => {
       })
 
       expect(metadata.iterations).toBe(4)
-      expect(metadata.iterationStatus).toEqual({
+      expect(metadata.iterationStatus).toStrictEqual({
         iteration_1: null,
         iteration_2: null,
         iteration_3: null,
@@ -328,7 +344,9 @@ describe('getForEachMetadata', () => {
         inputSource: 'checkbox',
         item: 'items.__ITERATION__',
       }
+
       const metadata: NextStepMetadata = {}
+
       const runResult: IActionRunResult = {
         nextStep: {
           command: 'stop-execution',
@@ -342,7 +360,7 @@ describe('getForEachMetadata', () => {
           isForEachStep: true,
         },
         metadata,
-        dataOut: dataOut,
+        dataOut,
         runResult,
       })
 
@@ -353,6 +371,7 @@ describe('getForEachMetadata', () => {
 
     it('should handle real-world for-each with table data', () => {
       const metadata: NextStepMetadata = {}
+
       const dataOut: IJSONObject = {
         iterations: 2,
         items: {
@@ -376,7 +395,7 @@ describe('getForEachMetadata', () => {
       })
 
       expect(metadata.iterations).toBe(2)
-      expect(metadata.iterationStatus).toEqual({
+      expect(metadata.iterationStatus).toStrictEqual({
         iteration_1: null,
         iteration_2: null,
       })
@@ -386,6 +405,7 @@ describe('getForEachMetadata', () => {
       const metadata: NextStepMetadata = {
         iteration: 3,
       }
+
       const runResult: IActionRunResult = {
         nextStep: {
           command: 'stop-execution',

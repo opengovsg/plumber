@@ -1,5 +1,5 @@
 import { Flex } from '@chakra-ui/react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 
 import { useStepMetadata } from '@/hooks/useStepMetadata'
 

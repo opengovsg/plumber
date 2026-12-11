@@ -9,9 +9,9 @@ interface RunChecksOnceOptions {
   checks: ReconcilerCheck[]
 }
 
-export async function runChecksOnce({
+export const runChecksOnce = async ({
   checks,
-}: RunChecksOnceOptions): Promise<boolean> {
+}: RunChecksOnceOptions): Promise<boolean> => {
   const results = await Promise.allSettled(
     // The async wrapper turns a synchronous throw into a rejection, so it cannot skip later checks.
     checks.map(async (check) => check.run()),
@@ -33,5 +33,6 @@ export async function runChecksOnce({
       })
     }
   })
+
   return allSucceeded
 }

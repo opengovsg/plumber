@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs'
+import { readFileSync } from 'node:fs'
 
 import type { Page } from '@playwright/test'
 import test, { expect } from '@playwright/test'
@@ -29,7 +29,7 @@ const PIPE_NAME = 'E2E - OG trigger by email'
 const SUBJECT_PREFIX = 'End to End OG Email Trigger'
 
 const CURRENT_DATE = new Date()
-const TEST_TEXT = `${CURRENT_DATE.toLocaleString()}`
+const TEST_TEXT = CURRENT_DATE.toLocaleString()
 const TEST_NUMBER = Date.now()
 
 let page: Page
@@ -64,37 +64,48 @@ test.describe.serial('OG email trigger', () => {
     await expect(
       formPage.locator('a:has-text("Submit another response")'),
     ).toBeVisible({
-      timeout: 15000,
+      timeout: 15_000,
     })
+
     const responseIdContainer = await formPage
       .locator('p:has-text("Response ID")')
+      // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- Playwright innerText returns rendered text and never null
       .innerText()
+
     const responseIdMatches = responseIdContainer.match(
       /Response ID: ([a-z0-9]+)/,
     )
+
     if (!responseIdMatches || !responseIdMatches[1]) {
       throw new Error('Cannot find Response ID on FormSG post-submission page')
     }
+
     formResponseId = responseIdMatches[1]
     await formPage.close()
   })
 
   test('Can receive cased created via email', async () => {
     // wait 10 seconds for email to be sent, case to be created, webhook to be invoked
-    await wait(10000)
+    await wait(10_000)
 
     await page.goto(`/execution-pipe/${PIPE_ID}`)
+
     const firstExecution = page
       .locator(`a[data-test="execution-row"]:has-text("${PIPE_NAME}")`)
       .first()
+
     const nextPageHref = await firstExecution.getAttribute('href')
+
     if (!nextPageHref) {
       throw new Error('Unable to find link for latest execution')
     }
+
     await page.goto(nextPageHref)
+
     const sendStepCard = page.locator(
       '.chakra-card:has-text("1. Ownself Gather")',
     )
+
     await expect(sendStepCard).toBeVisible()
     await sendStepCard.locator('button:has-text("DATA OUT")').click()
     const dataOutTab = sendStepCard.locator('div[role="tabpanel"]').nth(1)
@@ -126,11 +137,13 @@ test.describe.serial('OG email trigger', () => {
         .locator('+span')
         .textContent(),
     ).toBeDefined()
+
     const caseSource = await dataOutTab
       .locator(`label:has-text("source")`)
       .first()
       .locator('+span')
       .textContent()
+
     expect(caseSource).toBe('"email"')
     expect(
       await dataOutTab
@@ -139,11 +152,13 @@ test.describe.serial('OG email trigger', () => {
         .locator('+span')
         .textContent(),
     ).toBeDefined()
+
     const role = await dataOutTab
       .locator(`label:has-text("role")`)
       .first()
       .locator('+span')
       .textContent()
+
     expect(role).toBe('"email"')
     expect(
       await dataOutTab
@@ -152,11 +167,13 @@ test.describe.serial('OG email trigger', () => {
         .locator('+span')
         .textContent(),
     ).toBeDefined()
+
     const caseEmailSubject = await dataOutTab
       .locator(`label:has-text("subject")`)
       .first()
       .locator('+span')
       .textContent()
+
     expect(caseEmailSubject).toBe(
       `"Response received - [E2E] Send email to OG (${formResponseId})"`,
     )
@@ -168,9 +185,11 @@ test.describe.serial('OG email trigger', () => {
     })
 
     const emailsWithSubmission = emails.filter((email) =>
-      email.subject.match(/End to End OG Email Trigger/),
+      /End to End OG Email Trigger/.exec(email.subject),
     )
+
     const firstEmail = emailsWithSubmission[0]
+
     if (!firstEmail) {
       throw new Error('Couldnt find email from OG Email Trigger')
     }
@@ -184,9 +203,10 @@ test.describe.serial('OG email trigger', () => {
     expect(emailSubject).toBe(`${SUBJECT_PREFIX}`)
 
     const plainTextContent = emailContent
-      ?.replace(/<[^>]*>/g, ' ')
-      .replace(/\s+/g, ' ')
+      ?.replaceAll(/<[^>]*>/g, ' ')
+      .replaceAll(/\s+/g, ' ')
       .trim()
+
     expect(plainTextContent).toContain('OG case created by email')
     expect(plainTextContent).toMatch(/Case source:\s*email/)
     expect(plainTextContent).toMatch(/Case created by:\s*Email/)
@@ -194,11 +214,14 @@ test.describe.serial('OG email trigger', () => {
     const caseCreatedAtMatch = plainTextContent?.match(
       /Case created at:\s*(\S+)/,
     )
+
     const caseTimestampMatch = plainTextContent?.match(
       /Case timestamp:\s*(\d+)/,
     )
+
     const caseCreatedAt = caseCreatedAtMatch?.[1]
     const caseTimestamp = caseTimestampMatch?.[1]
+
     if (!caseCreatedAt || !caseTimestamp) {
       throw new Error(
         'Could not parse "Case created at" / "Case timestamp" from email content',

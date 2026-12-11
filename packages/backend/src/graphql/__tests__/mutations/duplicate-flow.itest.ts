@@ -1,13 +1,14 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import { beforeEach, describe, expect, it, MockInstance, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import duplicateFlow from '@/graphql/mutations/duplicate-flow'
 import logger from '@/helpers/logger'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 // Real-DB integration tests for the endStepId forward-reference remap when a
 // whole flow is duplicated.
@@ -16,18 +17,19 @@ describe('duplicateFlow endStepId remap', () => {
   let context: Context
   let loggerErrorSpy: MockInstance
 
-  async function seedFlow(
-    specs: Array<{
+  const seedFlow = async (
+    specs: {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
       config?: Record<string, any>
-    }>,
-  ): Promise<{ flow: Flow; steps: Step[] }> {
+    }[],
+  ): Promise<{ flow: Flow; steps: Step[] }> => {
     const flow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Source Flow',
       updatedBy: owner.id,
     })
+
     const steps = (await flow.$relatedQuery('steps').insertAndFetch(
       specs.map((spec, index) => ({
         key: spec.key ?? undefined,
@@ -38,6 +40,7 @@ describe('duplicateFlow endStepId remap', () => {
         config: spec.config ?? {},
       })),
     )) as unknown as Step[]
+
     return { flow, steps }
   }
 
@@ -46,6 +49,7 @@ describe('duplicateFlow endStepId remap', () => {
       .where('name', '[COPY] Source Flow')
       .first()
       .throwIfNotFound()
+
     return copy.$relatedQuery('steps').orderBy('position', 'asc')
   }
 
@@ -62,7 +66,7 @@ describe('duplicateFlow endStepId remap', () => {
       isAdminOperation: false,
     } as unknown as Context
 
-    loggerErrorSpy = vi.spyOn(logger, 'error').mockImplementation(() => logger)
+    loggerErrorSpy = vi.spyOn(logger, 'error')
   })
 
   it('remaps a block marker to the copied endStep id', async () => {
@@ -71,6 +75,7 @@ describe('duplicateFlow endStepId remap', () => {
       { key: 'ifThen', appKey: 'toolbox', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     const [, ifThen, s3] = steps
     await ifThen.$query().patch({ config: { endStepId: s3.id } })
 
@@ -89,6 +94,7 @@ describe('duplicateFlow endStepId remap', () => {
       { key: 'ifThen', appKey: 'toolbox', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     const [, ifThen] = steps
     await ifThen.$query().patch({ config: { endStepId: ifThen.id } })
 
@@ -106,6 +112,7 @@ describe('duplicateFlow endStepId remap', () => {
       { key: 'ifThen', appKey: 'toolbox', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     const [, ifThen] = steps
     await ifThen.$query().patch({ config: { endStepId: 'does-not-exist' } })
 
@@ -146,6 +153,7 @@ describe('duplicateFlow endStepId remap', () => {
     const { flow } = await seedFlow([
       { key: 'newSubmission', appKey: 'formsg', type: 'trigger' },
     ])
+
     const firstCopy = await duplicateFlow(
       {},
       { input: { id: flow.id } },
@@ -167,6 +175,7 @@ describe('duplicateFlow endStepId remap', () => {
       { key: 'newSubmission', appKey: 'formsg', type: 'trigger' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     await flow.$query().patch({
       config: {
         aiBuilderConfig: {
@@ -187,6 +196,7 @@ describe('duplicateFlow endStepId remap', () => {
       { input: { id: flow.id } },
       context,
     )
+
     const copy = await Flow.query().findById(duplicated!.id!)
     const copies = await copiedSteps()
 
@@ -197,7 +207,7 @@ describe('duplicateFlow endStepId remap', () => {
     const original = await Flow.query().findById(flow.id)
     const originalTrigger = await Step.query().findById(steps[0].id)
     expect(original!.config?.aiBuilderConfig?.traceId).toBe('trace-source')
-    expect(originalTrigger!.config.aiBuilderConfig).toEqual([
+    expect(originalTrigger!.config.aiBuilderConfig).toStrictEqual([
       { traceId: 'trace-source', tool: 'create_pipe' },
     ])
   })
@@ -206,6 +216,7 @@ describe('duplicateFlow endStepId remap', () => {
     const { flow, steps } = await seedFlow([
       { key: 'newSubmission', appKey: 'formsg', type: 'trigger' },
     ])
+
     await steps[0].$query().patch({
       config: { adminOverride: { customWebhookResponse: 'ok' } },
     })
@@ -241,6 +252,7 @@ describe('duplicateFlow endStepId remap', () => {
     const { flow } = await seedFlow([
       { key: 'newSubmission', appKey: 'formsg', type: 'trigger' },
     ])
+
     const stranger = await User.query().insert({
       email: `${randomUUID()}@open.gov.sg`,
     })

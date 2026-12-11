@@ -5,8 +5,8 @@
   "types": "./index.d.ts",
   "version": "1.108.0",
   "scripts": {
-    "lint": "oxlint . --no-error-on-unmatched-pattern",
-    "lint:fix": "oxlint . --fix --no-error-on-unmatched-pattern",
+    "lint": "oxlint -c ../../oxlint.blocking.json . --no-error-on-unmatched-pattern",
+    "lint:fix": "oxlint -c ../../oxlint.blocking.json . --fix --no-error-on-unmatched-pattern",
     "format": "oxfmt --check .",
     "format:fix": "oxfmt --write ."
   }

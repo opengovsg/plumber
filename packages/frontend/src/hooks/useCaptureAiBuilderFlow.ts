@@ -13,7 +13,7 @@ import {
  * analytics on this flow stay attributable even on visits after the
  * initial AI builder hand-off.
  */
-export function useCaptureAiBuilderFlow(flow: IFlow | undefined): void {
+export const useCaptureAiBuilderFlow = (flow: IFlow | undefined): void => {
   const posthog = usePostHog()
   const [searchParams] = useSearchParams()
   const isFromAiBuilder = searchParams.get('from') === 'ai-builder'
@@ -23,8 +23,10 @@ export function useCaptureAiBuilderFlow(flow: IFlow | undefined): void {
     if (!aiBuilderTraceId) {
       return
     }
+
     setAiBuilderEventFlow(isFromAiBuilder)
     posthog.capture('ai_builder:editing_flow')
+
     return clearAiBuilderEventFlow
   }, [aiBuilderTraceId, isFromAiBuilder, posthog])
 }

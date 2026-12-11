@@ -1,10 +1,8 @@
 import type { IGlobalVariable } from '@plumber/types'
 import type { AxiosRequestConfig, AxiosResponse } from 'axios'
 
-import {
-  getM365TenantInfo,
-  type M365TenantInfo,
-} from '@/config/app-env-vars/m365'
+import { getM365TenantInfo } from '@/config/app-env-vars/m365'
+import type { M365TenantInfo } from '@/config/app-env-vars/m365'
 import HttpError from '@/errors/http'
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
@@ -30,11 +28,11 @@ const CONFIG_SESSION_ERROR_CODES: ReadonlySet<string> = new Set([
   'invalidSessionUnsupportedWorkbook',
 ])
 
-async function refreshSessionId(
+const refreshSessionId = async (
   tenant: M365TenantInfo,
   fileId: string,
   $: IGlobalVariable,
-): Promise<string> {
+): Promise<string> => {
   const createSessionResponse = await $.http
     .post<{ id: string }>(
       `/v1.0/sites/:sharePointSiteId/drive/items/:fileId/workbook/createSession`,
@@ -49,9 +47,11 @@ async function refreshSessionId(
       },
     )
     .catch(rethrowHttpErrorAsStepError)
+
   const sessionId = createSessionResponse.data.id
 
   await setSessionIdInRedis(tenant, fileId, sessionId)
+
   return sessionId
 }
 
@@ -106,6 +106,7 @@ export default class WorkbookSession {
 
     const tenant = getM365TenantInfo(authData.tenantKey)
     let sessionId = await getSessionIdFromRedis(tenant, fileId)
+
     if (!sessionId) {
       sessionId = await refreshSessionId(tenant, fileId, $)
     }
@@ -132,11 +133,11 @@ export default class WorkbookSession {
   ): Promise<AxiosResponse<T>> {
     try {
       const response = await this.$.http.request<T>({
-        ...(config ?? {}),
+        ...config,
         url: `/v1.0/sites/:sharePointSiteId/drive/items/:fileId/workbook${apiEndpoint}`,
-        method: method,
+        method,
         headers: {
-          ...(config?.headers ?? {}),
+          ...config?.headers,
           'workbook-session-id': this.sessionId,
         },
         urlPathParams: {
@@ -147,9 +148,9 @@ export default class WorkbookSession {
       })
 
       return response
-    } catch (err) {
-      if (!(err instanceof HttpError)) {
-        throw err
+    } catch (error) {
+      if (!(error instanceof HttpError)) {
+        throw error
       }
 
       // Invalidate our current session if Graph API tells us that it's expired
@@ -160,12 +161,13 @@ export default class WorkbookSession {
       // Since we serialize writes to the same file, we can safely retry all
       // session-related errors.
 
-      const graphApiInnerError = tryParseGraphApiError(err)?.innerError?.code
+      const graphApiInnerError = tryParseGraphApiError(error)?.innerError?.code
+
       if (
         !graphApiInnerError ||
         !graphApiInnerError.startsWith('invalidSession')
       ) {
-        throw toStepError(err)
+        throw toStepError(error)
       }
 
       logger.warn('M365 Excel session was invalidated.', {

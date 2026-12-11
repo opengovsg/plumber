@@ -10,7 +10,7 @@ import Execution from '../execution'
 import FlowCollaborator from '../flow-collaborators'
 import FlowConnections from '../flow-connections'
 import FlowTransfer from '../flow-transfers'
-import ExtendedQueryBuilder from '../query-builder'
+import type ExtendedQueryBuilder from '../query-builder'
 import Step from '../step'
 import User from '../user'
 import BaseFlow from './base'
@@ -166,9 +166,11 @@ class Flow extends BaseFlow {
     const triggerStep = await this.$relatedQuery('steps').findOne({
       type: 'trigger',
     })
+
     if (!triggerStep) {
       throw new Error(`Flow ${this.id} has no trigger step`)
     }
+
     return triggerStep
   }
 

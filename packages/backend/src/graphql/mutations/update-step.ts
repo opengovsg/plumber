@@ -1,4 +1,4 @@
-import { IAction } from '@/../../types'
+import type { IAction } from '@/../../types'
 import apps from '@/apps'
 import { getEndStepConfigForUpdateStep } from '@/apps/toolbox/actions/if-then/infra/handle-update-step'
 import { BadUserInputError } from '@/errors/graphql-errors'
@@ -20,9 +20,11 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
   context,
 ) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
+
   const {
     id,
     appKey,
@@ -31,25 +33,32 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     flow: inputFlow,
     parameters: inputParameters,
   } = input
+
   if (!id) {
     throw new BadUserInputError('Missing id')
   }
+
   if (!appKey || !key) {
     throw new BadUserInputError('Missing appKey or key')
   }
+
   if (!inputConnection) {
     throw new BadUserInputError('Missing connection')
   }
+
   if (!inputFlow?.id || !inputFlow.updatedAt) {
     throw new BadUserInputError('Missing flow')
   }
+
   if (!inputParameters) {
     throw new BadUserInputError('Missing parameters')
   }
+
   const flowId = inputFlow.id
   const flowUpdatedAt = inputFlow.updatedAt
 
   const triggerOrAction = await App.findTriggerOrActionByKey(appKey, key)
+
   if (!triggerOrAction) {
     logger.error({
       event: 'updateStep: no such trigger or action',
@@ -94,9 +103,11 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     // to avoid misuse and saving invalid step parameters
     if (step.type === 'action') {
       const action = triggerOrAction as IAction
+
       if (action?.hiddenFromUser) {
         throw new BadUserInputError('Action can only be updated by system')
       }
+
       action?.validateStepParameters?.(inputParameters)
     }
 
@@ -118,10 +129,11 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     })
 
     let parameters = inputParameters
-    let version = step.version
+    let { version } = step
 
     // transform the parameters if the step has a stepTransformer
     const transformer = apps[appKey]?.stepTransformer
+
     if (transformer) {
       parameters = transformer.transformStepParameters(
         key,
@@ -156,7 +168,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
         config: {
           ...existingConfig,
           // NOTE: check for undefined to allow empty string, which defaults to the action/trigger name
-          ...(stepName !== undefined ? { stepName } : {}),
+          ...(stepName === undefined ? {} : { stepName }),
           ...endStepConfig,
         },
       })
@@ -203,6 +215,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     // do this instead of spreading the updatedStep so that it preserves the Model instance
     updatedStep.flow.updatedAt = updatedFlow.updatedAt
     updatedStep.flow.updatedBy = context.currentUser.id
+
     return updatedStep
   })
 

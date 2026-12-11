@@ -1,5 +1,6 @@
-import { IStep } from '@plumber/types'
-import { PartialModelObject, raw } from 'objection'
+import type { IStep } from '@plumber/types'
+import type { PartialModelObject } from 'objection'
+import { raw } from 'objection'
 
 import {
   repairEndStepsOnReorder,
@@ -15,9 +16,11 @@ const updateStepPositions: NonNullable<
   MutationResolvers['updateStepPositions']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
+
   const { stepPositions } = input
 
   if (
@@ -71,7 +74,8 @@ const updateStepPositions: NonNullable<
       )
     }
 
-    const flow = stepsFromParams[0].flow
+    const { flow } = stepsFromParams[0]
+
     if (flow.active) {
       throw new BadUserInputError(
         'Pipe is active. Cannot update step in active pipe!',
@@ -79,15 +83,16 @@ const updateStepPositions: NonNullable<
     }
 
     const flowUpdatedAt = input.flow.updatedAt
+
     if (!flowUpdatedAt) {
       throw new BadUserInputError('Missing flow.updatedAt')
     }
+
     flow.assertNotUpdatedSince(flowUpdatedAt, context.currentUser.id)
 
-    const foundStepIds = stepsFromParams.map((step) => step.id)
-    const missingStepIds = stepIds.filter(
-      (id: string) => !foundStepIds.includes(id),
-    )
+    const foundStepIds = new Set(stepsFromParams.map((step) => step.id))
+
+    const missingStepIds = stepIds.filter((id: string) => !foundStepIds.has(id))
 
     if (missingStepIds.length > 0) {
       throw new BadUserInputError('Failed to update: steps were not found')
@@ -97,7 +102,14 @@ const updateStepPositions: NonNullable<
     // e.g., non grouped steps, or actions within an if-then branch
     // validate that the step positions are not out of bounds
     const minPosition = stepsFromParams[0].position
-    const maxPosition = stepsFromParams[stepsFromParams.length - 1].position
+    const lastStepFromParams = stepsFromParams.at(-1)
+
+    if (!lastStepFromParams) {
+      throw new BadUserInputError('Failed to update: steps were not found')
+    }
+
+    const maxPosition = lastStepFromParams.position
+
     if (
       stepPositions.some((obj) => obj.position > maxPosition) ||
       stepPositions.some((obj) => obj.position < minPosition)
@@ -121,6 +133,7 @@ const updateStepPositions: NonNullable<
       const patchData: PartialModelObject<Step> = {
         position: stepPosition.position,
       }
+
       if (stepPosition.config) {
         patchData.config = stepPosition.config.approval
           ? raw(`jsonb_set(config, '{approval}', ?::jsonb, true)`, [
@@ -128,6 +141,7 @@ const updateStepPositions: NonNullable<
             ])
           : raw(`config - 'approval'`)
       }
+
       await Step.query(trx).findById(stepPosition.id).patch(patchData)
     }
 
@@ -149,6 +163,7 @@ const updateStepPositions: NonNullable<
 
     // sanity check that all step positions are contiguous
     const contiguousPositions = updatedFlow.steps.map((step) => step.position)
+
     if (
       !contiguousPositions.every((position, index) => position === index + 1)
     ) {

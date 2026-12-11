@@ -41,15 +41,13 @@ vi.mock('@/apps/databricks/auth/token-persistence', () => ({
   getDatabricksToken: async () => 'token-value',
 }))
 
-async function createUser(): Promise<User> {
-  return User.query().insertAndFetch({
+const createUser = async (): Promise<User> =>
+  User.query().insertAndFetch({
     email: `user-${randomUUID()}@plumber.gov.sg`,
   })
-}
 
-function contextFor(user: User): Context {
-  return { currentUser: user, isAdminOperation: false } as unknown as Context
-}
+const contextFor = (user: User): Context =>
+  ({ currentUser: user, isAdminOperation: false }) as unknown as Context
 
 describe('dynamic data action entries', () => {
   let viewer: User
@@ -178,7 +176,7 @@ describe('dynamic data action entries', () => {
       contextFor(editor),
     )
 
-    expect(result).toEqual({ newValue: 'new_table' })
+    expect(result).toStrictEqual({ newValue: 'new_table' })
     expect(mocks.executeStatement).toHaveBeenCalledWith(
       'CREATE TABLE `new_table`;',
     )
@@ -191,7 +189,7 @@ describe('dynamic data action entries', () => {
       contextFor(viewer),
     )
 
-    expect(result).toEqual([
+    expect(result).toStrictEqual([
       { name: 'existing_table', value: 'existing_table' },
     ])
   })

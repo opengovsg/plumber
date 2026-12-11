@@ -5,7 +5,7 @@ import { archivalDb, archivalDbReader } from '../db'
 
 const PRIVATE_VALUE = 'alice@example.com'
 
-function invalidUuidError(): pg.DatabaseError {
+const invalidUuidError = (): pg.DatabaseError => {
   const err = new pg.DatabaseError(
     `invalid input syntax for type uuid: "${PRIVATE_VALUE}"`,
     0,
@@ -18,7 +18,7 @@ function invalidUuidError(): pg.DatabaseError {
   return err
 }
 
-function permissionDeniedError(): pg.DatabaseError {
+const permissionDeniedError = (): pg.DatabaseError => {
   const err = new pg.DatabaseError(
     'permission denied for table users',
     0,
@@ -29,9 +29,9 @@ function permissionDeniedError(): pg.DatabaseError {
   return err
 }
 
-async function queryError(
+const queryError = async (
   query: PromiseLike<unknown>,
-): Promise<pg.DatabaseError> {
+): Promise<pg.DatabaseError> => {
   try {
     await query
   } catch (err) {
@@ -71,7 +71,7 @@ describe('archival db query errors', () => {
     vi.restoreAllMocks()
   })
 
-  function expectRedacted(err: pg.DatabaseError): void {
+  const expectRedacted = (err: pg.DatabaseError): void => {
     expect(err).toBeInstanceOf(pg.DatabaseError)
     expect(err.code).toBe('22P02')
     expect(err.detail).toBeUndefined()

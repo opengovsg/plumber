@@ -1,4 +1,5 @@
-import { createContext, ReactNode, useContext, useState } from 'react'
+import type { ReactNode } from 'react'
+import { createContext, useContext, useState } from 'react'
 
 interface ShareModalContextProps {
   onClose: () => void
@@ -10,11 +11,13 @@ const ShareModalContext = createContext<ShareModalContextProps | null>(null)
 
 export const useShareModalContext = () => {
   const context = useContext(ShareModalContext)
+
   if (!context) {
     throw new Error(
       'useShareModalContext must be used within a ShareModalContextProvider',
     )
   }
+
   return context
 }
 

@@ -1,6 +1,6 @@
-import { Request, Response } from 'express'
+import type { Request, Response } from 'express'
 
-import User from '@/models/user'
+import type User from '@/models/user'
 
 export interface UnauthenticatedContext {
   req: Request

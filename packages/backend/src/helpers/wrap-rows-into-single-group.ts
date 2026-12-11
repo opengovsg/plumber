@@ -10,6 +10,6 @@ import type { IMultiRowGroup } from '@plumber/types'
  * single source of truth for the old → new collapse; the evaluator and frontend
  * do not duplicate it.
  */
-export function wrapRowsIntoSingleGroup<T>(rows: T[]): IMultiRowGroup<T>[] {
-  return [{ rows }]
-}
+export const wrapRowsIntoSingleGroup = <T>(rows: T[]): IMultiRowGroup<T>[] => [
+  { rows },
+]

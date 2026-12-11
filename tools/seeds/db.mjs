@@ -30,8 +30,8 @@ client
   .then(() => {
     console.log('db connected')
   })
-  .catch((e) => {
-    console.log(e)
+  .catch((error) => {
+    console.log(error)
     console.log('Could not connect to database')
     process.exit(1)
   })

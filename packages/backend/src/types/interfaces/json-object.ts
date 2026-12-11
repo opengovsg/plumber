@@ -4,6 +4,6 @@ interface JSONObject {
   [x: string]: JSONValue
 }
 
-type JSONArray = Array<JSONValue>
+type JSONArray = JSONValue[]
 
 export default JSONObject

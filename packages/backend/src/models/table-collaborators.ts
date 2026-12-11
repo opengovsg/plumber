@@ -1,5 +1,5 @@
-import { IGlobalVariable, ITableCollabRole } from '@plumber/types'
-import { Transaction } from 'objection'
+import type { IGlobalVariable, ITableCollabRole } from '@plumber/types'
+import type { Transaction } from 'objection'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import StepError from '@/errors/step'
@@ -67,6 +67,7 @@ class TableCollaborator extends Base {
       user_id: userId,
       table_id: tableId,
     })
+
     if (
       !collaborator ||
       TILE_COLLAB_ROLES.indexOf(collaborator.role) >
@@ -81,6 +82,7 @@ class TableCollaborator extends Base {
           kind: 'config',
         })
       }
+
       throw new ForbiddenError(
         'You do not have sufficient permissions for this tile',
       )
@@ -112,6 +114,7 @@ class TableCollaborator extends Base {
       const currentRoleIndex = TILE_COLLAB_ROLES.indexOf(
         existingCollaborator.role,
       )
+
       const newRoleIndex = TILE_COLLAB_ROLES.indexOf(role)
 
       /**

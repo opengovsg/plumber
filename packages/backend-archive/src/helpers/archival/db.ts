@@ -1,4 +1,5 @@
-import knex, { type Knex } from 'knex'
+import knex from 'knex'
+import type { Knex } from 'knex'
 import pg from 'pg'
 
 import { archivalConfig } from './config'
@@ -48,10 +49,10 @@ export const archivalDbReader: Knex = knex({
  *
  * IMPORTANT: PostgreSQL echoes the rejected value in its message and detail, such as an invalid UUID.
  */
-function redactDatabaseError(
+const redactDatabaseError = (
   err: unknown,
   query: { method?: string; sql?: string },
-): void {
+): void => {
   if (!(err instanceof pg.DatabaseError)) {
     return
   }
@@ -81,9 +82,8 @@ const WRITE_TARGET =
 // A join reports its first table, which may not be the one that failed.
 const READ_TARGET = /^\s*select\b[\s\S]*?\bfrom\s+"([\w.]+)"/i
 
-function statementTarget(sql: string | undefined): string | undefined {
-  return (sql?.match(WRITE_TARGET) ?? sql?.match(READ_TARGET))?.[1]
-}
+const statementTarget = (sql: string | undefined): string | undefined =>
+  (sql?.match(WRITE_TARGET) ?? sql?.match(READ_TARGET))?.[1]
 
 // knex emits this before it rejects the query, so the rewrite reaches every caller.
 archivalDb.on('query-error', redactDatabaseError)

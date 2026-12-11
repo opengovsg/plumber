@@ -35,11 +35,9 @@ vi.mock('@/helpers/logger', () => ({
 
 const langfusePrompt = { prompt: 'from langfuse', isFallback: false }
 
-function enoent() {
-  return Object.assign(new Error('missing'), { code: 'ENOENT' })
-}
+const enoent = () => Object.assign(new Error('missing'), { code: 'ENOENT' })
 
-describe('getPrompt', () => {
+describe(getPrompt, () => {
   beforeEach(() => {
     mocks.isDev = true
     mocks.promptGet.mockResolvedValue(langfusePrompt)
@@ -125,6 +123,7 @@ describe('getPrompt', () => {
       'AI_BUILDER_PROMPT_SOURCE is langfuse',
       () => {
         process.env.AI_BUILDER_PROMPT_SOURCE = 'langfuse'
+
         return 'chat'
       },
     ],
@@ -132,6 +131,7 @@ describe('getPrompt', () => {
       'the app is not in dev',
       () => {
         mocks.isDev = false
+
         return 'chat'
       },
     ],

@@ -47,7 +47,7 @@ const NOW = new Date('2026-11-10T17:00:00.000Z')
 
 describe('planExecutionDays', () => {
   it('writes yesterday provisionally and the day before as final', () => {
-    expect(planExecutionDays(readJobState([]), YESTERDAY, 1)).toEqual({
+    expect(planExecutionDays(readJobState([]), YESTERDAY, 1)).toStrictEqual({
       final: ['2026-11-09'],
       provisional: ['2026-11-10'],
     })
@@ -60,7 +60,7 @@ describe('planExecutionDays', () => {
       completions: [{ day: '2026-11-06', version: 1, full: false }],
     }
 
-    expect(planExecutionDays(state, YESTERDAY, 1).final).toEqual([
+    expect(planExecutionDays(state, YESTERDAY, 1).final).toStrictEqual([
       '2026-11-07',
       '2026-11-08',
       '2026-11-09',
@@ -74,42 +74,40 @@ describe('planExecutionDays', () => {
       'bronze/_completion/execution_daily/day=2026-11-08.v1.json',
     ])
 
-    expect(planExecutionDays(state, YESTERDAY, 2).final).toEqual(['2026-11-09'])
+    expect(planExecutionDays(state, YESTERDAY, 2).final).toStrictEqual([
+      '2026-11-09',
+    ])
   })
 })
 
 describe('finalAsOf', () => {
   it('reads a day as it stood at the start of the day after next', () => {
-    expect(finalAsOf('2026-11-09')).toEqual(
+    expect(finalAsOf('2026-11-09')).toStrictEqual(
       new Date('2026-11-10T16:00:00.000Z'),
     )
   })
 })
 
 describe('writeExecutionTables', () => {
-  function dayTable(): ExecutionDayTable<{ id: string }> {
-    return {
-      name: 'execution_daily',
-      version: 1,
-      columns: { id: 'STRING' },
-      fetchDay: vi.fn(async () => [{ id: 'row' }]),
-    }
-  }
+  const dayTable = (): ExecutionDayTable<{ id: string }> => ({
+    name: 'execution_daily',
+    version: 1,
+    columns: { id: 'STRING' },
+    fetchDay: vi.fn(async () => [{ id: 'row' }]),
+  })
 
-  function snapshotTable(): ExecutionSnapshotTable<{ id: string }> {
-    return {
-      name: 'execution_inflight',
-      version: 1,
-      columns: { id: 'STRING' },
-      fetchSnapshot: vi.fn(async () => [{ id: 'open' }]),
-    }
-  }
+  const snapshotTable = (): ExecutionSnapshotTable<{ id: string }> => ({
+    name: 'execution_inflight',
+    version: 1,
+    columns: { id: 'STRING' },
+    fetchSnapshot: vi.fn(async () => [{ id: 'open' }]),
+  })
 
-  async function write(
+  const write = async (
     dayTables: ExecutionDayTable<{ id: string }>[],
     snapshotTables: ExecutionSnapshotTable<{ id: string }>[],
     source: CompletionSource = 'nightly',
-  ) {
+  ) => {
     dir ??= await mkdtemp(path.join(tmpdir(), 'executions-'))
     await writeExecutionTables({
       db,
@@ -140,12 +138,12 @@ describe('writeExecutionTables', () => {
     })
     expect(
       (await readdir(path.join(dir!, 'silver/execution_daily'))).sort(),
-    ).toEqual(['day=2026-11-09.parquet', 'day=2026-11-10.parquet'])
+    ).toStrictEqual(['day=2026-11-09.parquet', 'day=2026-11-10.parquet'])
     expect(
       (await readdir(path.join(dir!, 'bronze/_completion/execution_daily')))
         .filter((key) => key.startsWith('day='))
         .sort(),
-    ).toEqual(['day=2026-11-09.v1.json'])
+    ).toStrictEqual(['day=2026-11-09.v1.json'])
   })
 
   it('rewrites a provisional day as final the next night, and never a final day', async () => {
@@ -167,7 +165,7 @@ describe('writeExecutionTables', () => {
 
     expect(
       vi.mocked(table.fetchDay).mock.calls.map(([, query]) => query.window),
-    ).toEqual([sgtDayWindow('2026-11-10'), sgtDayWindow('2026-11-11')])
+    ).toStrictEqual([sgtDayWindow('2026-11-10'), sgtDayWindow('2026-11-11')])
   })
 
   it('writes only final days outside the nightly run', async () => {
@@ -175,9 +173,9 @@ describe('writeExecutionTables', () => {
 
     await write([table], [], 'backfill')
 
-    expect(await readdir(path.join(dir!, 'silver/execution_daily'))).toEqual([
-      'day=2026-11-09.parquet',
-    ])
+    expect(
+      await readdir(path.join(dir!, 'silver/execution_daily')),
+    ).toStrictEqual(['day=2026-11-09.parquet'])
   })
 
   it('leaves a final day to a writer that finished it during the read', async () => {
@@ -198,7 +196,7 @@ describe('writeExecutionTables', () => {
 
     expect(
       await readdir(path.join(dir!, 'silver/execution_daily')).catch(() => []),
-    ).toEqual([])
+    ).toStrictEqual([])
     expect(logger.warn).toHaveBeenCalledWith({
       event: 'analytics.export.day.superseded',
       job: 'execution_daily',
@@ -270,7 +268,7 @@ describe('writeExecutionTables', () => {
 })
 
 // Holds files in memory, since the history and the floor read one completion file per day back to 2023.
-function memoryBucket() {
+const memoryBucket = () => {
   const files = new Map<string, { body: Buffer; at: Date }>()
   const sink = async (key: string, body: Buffer) => {
     files.set(key, { body, at: new Date() })
@@ -313,7 +311,7 @@ describe('executionArchivalFloor', () => {
   it('keeps every run until the history is written', async () => {
     expect(
       await executionArchivalFloor(memoryBucket().store, NOW, tables),
-    ).toEqual(sgtDayWindow(EXECUTION_HISTORY_START).start)
+    ).toStrictEqual(sgtDayWindow(EXECUTION_HISTORY_START).start)
   })
 
   it('starts at the earliest day either table has not finalised', async () => {
@@ -321,9 +319,9 @@ describe('executionArchivalFloor', () => {
     bucket.seed('execution_daily', historyTo('2026-11-09'))
     bucket.seed('execution_step_daily', historyTo('2026-11-07'))
 
-    expect(await executionArchivalFloor(bucket.store, NOW, tables)).toEqual(
-      sgtDayWindow('2026-11-08').start,
-    )
+    expect(
+      await executionArchivalFloor(bucket.store, NOW, tables),
+    ).toStrictEqual(sgtDayWindow('2026-11-08').start)
   })
 
   it('starts after the last final day once every day is final', async () => {
@@ -331,9 +329,9 @@ describe('executionArchivalFloor', () => {
     bucket.seed('execution_daily', historyTo('2026-11-09'))
     bucket.seed('execution_step_daily', historyTo('2026-11-09'))
 
-    expect(await executionArchivalFloor(bucket.store, NOW, tables)).toEqual(
-      sgtDayWindow('2026-11-10').start,
-    )
+    expect(
+      await executionArchivalFloor(bucket.store, NOW, tables),
+    ).toStrictEqual(sgtDayWindow('2026-11-10').start)
   })
 })
 
@@ -345,7 +343,7 @@ describe('writeExecutionHistory', () => {
     fetchDay: vi.fn(async () => [{ id: 'row' }]),
   })
 
-  function history(
+  const history = (
     bucket: ReturnType<typeof memoryBucket>,
     tables: ExecutionDayTable<{ id: string }>[],
     {
@@ -353,8 +351,8 @@ describe('writeExecutionHistory', () => {
       clock = (): number => 0,
       signal,
     }: { budgetMs?: number; clock?: () => number; signal?: AbortSignal } = {},
-  ) {
-    return writeExecutionHistory({
+  ) =>
+    writeExecutionHistory({
       db,
       sink: bucket.sink,
       store: bucket.store,
@@ -365,10 +363,9 @@ describe('writeExecutionHistory', () => {
       clock,
       signal,
     })
-  }
 
   // Counts time in fetches, so a budget reads as a number of day writes.
-  function ticking(table: ExecutionDayTable<{ id: string }>) {
+  const ticking = (table: ExecutionDayTable<{ id: string }>) => {
     let now = 0
     vi.mocked(table.fetchDay).mockImplementation(async () => {
       now += 10
@@ -396,8 +393,8 @@ describe('writeExecutionHistory', () => {
       await bucket.store.lastModified(
         `bronze/_completion/execution_daily/day=${lastDay}.v1.json`,
       ),
-    ).toEqual(new Date(0))
-    expect(await bucket.store.list('silver/')).toEqual([])
+    ).toStrictEqual(new Date(0))
+    expect(await bucket.store.list('silver/')).toStrictEqual([])
   })
 
   it('writes every table for a day before the next, at the final time', async () => {
@@ -417,7 +414,7 @@ describe('writeExecutionHistory', () => {
 
     await history(bucket, tables)
 
-    expect(order).toEqual([
+    expect(order).toStrictEqual([
       `execution_daily ${sgtDayWindow('2026-11-07').start.toISOString()}`,
       `execution_daily ${sgtDayWindow('2026-11-08').start.toISOString()}`,
       `execution_step_daily ${sgtDayWindow('2026-11-08').start.toISOString()}`,
@@ -449,10 +446,10 @@ describe('writeExecutionHistory', () => {
       'execution_daily',
       '2026-11-09',
     )
-    expect(checkCoverage(state, '2026-11-09', 1).missing).toEqual([])
-    expect(vi.mocked(table.fetchDay).mock.calls.at(-1)?.[1].window).toEqual(
-      sgtDayWindow('2023-04-11'),
-    )
+    expect(checkCoverage(state, '2026-11-09', 1).missing).toStrictEqual([])
+    expect(
+      vi.mocked(table.fetchDay).mock.calls.at(-1)?.[1].window,
+    ).toStrictEqual(sgtDayWindow('2023-04-11'))
   })
 
   it('stops at the time budget and reports what is left', async () => {
@@ -496,7 +493,7 @@ describe('writeExecutionHistory', () => {
       bucket
         .completed('execution_daily')
         .filter((key) => key >= 'day=2026-11-07'),
-    ).toEqual(['day=2026-11-07.v1.json', 'day=2026-11-09.v1.json'])
+    ).toStrictEqual(['day=2026-11-07.v1.json', 'day=2026-11-09.v1.json'])
   })
 
   it('stops for the night after repeated failures, even mid-day', async () => {

@@ -13,6 +13,7 @@ describe('chatRequestSchema', () => {
       const result = chatRequestSchema.safeParse({
         messages: [validMessage],
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -21,6 +22,7 @@ describe('chatRequestSchema', () => {
         messages: [validMessage],
         sessionId: '550e8400-e29b-41d4-a716-446655440000',
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -30,6 +32,7 @@ describe('chatRequestSchema', () => {
           { role: 'assistant', parts: [{ type: 'text', text: 'Hi' }] },
         ],
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -45,6 +48,7 @@ describe('chatRequestSchema', () => {
           },
         ],
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -82,6 +86,7 @@ describe('chatRequestSchema', () => {
           },
         ],
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -102,6 +107,7 @@ describe('chatRequestSchema', () => {
           },
         ],
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -120,6 +126,7 @@ describe('chatRequestSchema', () => {
           },
         ],
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -140,6 +147,7 @@ describe('chatRequestSchema', () => {
           },
         ],
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -176,12 +184,15 @@ describe('chatRequestSchema', () => {
           },
         ],
       })
+
       expect(result.success).toBe(true)
+
       if (result.success) {
         const part = result.data.messages[0].parts[0] as {
-          data: { steps: Array<{ approval?: unknown }> }
+          data: { steps: { approval?: unknown }[] }
         }
-        expect(part.data.steps[0].approval).toEqual({
+
+        expect(part.data.steps[0].approval).toStrictEqual({
           branch: 'reject',
           stepId: '550e8400-e29b-41d4-a716-446655440002',
         })
@@ -205,6 +216,7 @@ describe('chatRequestSchema', () => {
           },
         ],
       })
+
       expect(result.success).toBe(true)
     })
   })
@@ -214,6 +226,7 @@ describe('chatRequestSchema', () => {
       const result = chatRequestSchema.safeParse({
         messages: [],
       })
+
       expect(result.success).toBe(false)
       expect(result.error?.issues[0].message).toBe(
         'Messages array must contain at least one message',
@@ -237,6 +250,7 @@ describe('chatRequestSchema', () => {
           { role: 'system', parts: [{ type: 'text', text: 'You are...' }] },
         ],
       })
+
       expect(result.success).toBe(false)
     })
 
@@ -244,6 +258,7 @@ describe('chatRequestSchema', () => {
       const result = chatRequestSchema.safeParse({
         messages: [{ role: 'admin', parts: [{ type: 'text', text: 'Hello' }] }],
       })
+
       expect(result.success).toBe(false)
     })
   })
@@ -253,6 +268,7 @@ describe('chatRequestSchema', () => {
       const result = chatRequestSchema.safeParse({
         messages: [{ role: 'user', parts: [] }],
       })
+
       expect(result.success).toBe(false)
       expect(result.error?.issues[0].message).toBe(
         'Message must have at least one part',
@@ -261,17 +277,21 @@ describe('chatRequestSchema', () => {
 
     it('should accept exactly 100 parts', () => {
       const parts = Array(100).fill({ type: 'text', text: 'part' })
+
       const result = chatRequestSchema.safeParse({
         messages: [{ role: 'user', parts }],
       })
+
       expect(result.success).toBe(true)
     })
 
     it('should reject more than 100 parts', () => {
       const parts = Array(101).fill({ type: 'text', text: 'part' })
+
       const result = chatRequestSchema.safeParse({
         messages: [{ role: 'user', parts }],
       })
+
       expect(result.success).toBe(false)
       expect(result.error?.issues[0].message).toBe(
         'Message cannot have more than 100 parts',
@@ -287,14 +307,17 @@ describe('chatRequestSchema', () => {
       const result = chatRequestSchema.safeParse({
         messages: [{ role: 'assistant', parts: [{ type: 'text', text: '' }] }],
       })
+
       expect(result.success).toBe(true)
     })
 
     it('should reject text exceeding 10000 characters', () => {
-      const longText = 'a'.repeat(10001)
+      const longText = 'a'.repeat(10_001)
+
       const result = chatRequestSchema.safeParse({
         messages: [{ role: 'user', parts: [{ type: 'text', text: longText }] }],
       })
+
       expect(result.success).toBe(false)
       expect(result.error?.issues[0].message).toBe(
         'Text cannot exceed 10000 characters',
@@ -302,10 +325,12 @@ describe('chatRequestSchema', () => {
     })
 
     it('should accept text at exactly 10000 characters', () => {
-      const maxText = 'a'.repeat(10000)
+      const maxText = 'a'.repeat(10_000)
+
       const result = chatRequestSchema.safeParse({
         messages: [{ role: 'user', parts: [{ type: 'text', text: maxText }] }],
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -315,9 +340,11 @@ describe('chatRequestSchema', () => {
           { role: 'user', parts: [{ type: 'text', text: '  hello  ' }] },
         ],
       })
+
       expect(result.success).toBe(true)
+
       if (result.success) {
-        expect(result.data.messages[0].parts[0]).toEqual({
+        expect(result.data.messages[0].parts[0]).toStrictEqual({
           type: 'text',
           text: 'hello',
         })
@@ -334,6 +361,7 @@ describe('chatRequestSchema', () => {
         chatId: validUuid,
         ddRumSessionId: '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -342,6 +370,7 @@ describe('chatRequestSchema', () => {
         messages: [validMessage],
         sessionId: validUuid,
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -349,6 +378,7 @@ describe('chatRequestSchema', () => {
       const result = chatRequestSchema.safeParse({
         messages: [validMessage],
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -359,6 +389,7 @@ describe('chatRequestSchema', () => {
           messages: [validMessage],
           [field]: '',
         })
+
         expect(result.success).toBe(true)
       },
     )
@@ -370,6 +401,7 @@ describe('chatRequestSchema', () => {
           messages: [validMessage],
           [field]: 'not-a-uuid',
         })
+
         expect(result.success).toBe(false)
         expect(result.error?.issues[0].message).toBe('Must be a valid UUID')
       },

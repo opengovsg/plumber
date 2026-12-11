@@ -1,9 +1,10 @@
 import type { FormControlOptions, SystemStyleObject } from '@chakra-ui/react'
 import type { UseComboboxPropGetters, UseComboboxState } from 'downshift'
-import { createContext, MutableRefObject, RefObject, useContext } from 'react'
+import type { MutableRefObject, RefObject } from 'react'
+import { createContext, useContext } from 'react'
 import type { VirtuosoHandle } from 'react-virtuoso'
 
-import { ComboboxItem } from './types'
+import type { ComboboxItem } from './types'
 
 export interface SharedSelectContextReturnProps<
   Item extends ComboboxItem = ComboboxItem,

@@ -20,21 +20,17 @@ interface TemplatePreviewListProps {
   isNested?: boolean
 }
 
-function toPreviewStep(step: ITemplateStep): PreviewStep {
-  return {
+const toPreviewStep = (step: ITemplateStep): PreviewStep =>
+  ({
     position: step.position,
     appKey: step.appKey,
     key: step.eventKey,
     parameters: step.parameters ?? {},
-  } as PreviewStep
-}
+  }) as PreviewStep
 
-function isOnlyContinueIf(step: ITemplateStep): boolean {
-  return (
-    step.appKey === TOOLBOX_APP_KEY &&
-    step.eventKey === TOOLBOX_ACTIONS.OnlyContinueIf
-  )
-}
+const isOnlyContinueIf = (step: ITemplateStep): boolean =>
+  step.appKey === TOOLBOX_APP_KEY &&
+  step.eventKey === TOOLBOX_ACTIONS.OnlyContinueIf
 
 export default function TemplatePreviewList({
   items,

@@ -12,7 +12,7 @@ import {
 } from '@chakra-ui/react'
 import { Button } from '@opengovsg/design-system-react'
 import type { IStep } from '@plumber/types'
-import { RefObject } from 'react'
+import type { RefObject } from 'react'
 import { BiCheck, BiX } from 'react-icons/bi'
 
 import { FORMSG_APP_KEY } from '@/helpers/formsg'
@@ -29,20 +29,18 @@ interface UnpublishConfirmationDialogProps {
   steps: IStep[]
 }
 
-function ConsequenceRow({
+const ConsequenceRow = ({
   icon,
   children,
 }: {
   icon: typeof BiCheck
   children: string
-}) {
-  return (
-    <Flex alignItems="flex-start" gap={2}>
-      <Icon as={icon} boxSize={5} mt="2px" color="base.content.default" />
-      <Text textStyle="body-1">{children}</Text>
-    </Flex>
-  )
-}
+}) => (
+  <Flex alignItems="flex-start" gap={2}>
+    <Icon as={icon} boxSize={5} mt="2px" color="base.content.default" />
+    <Text textStyle="body-1">{children}</Text>
+  </Flex>
+)
 
 export default function UnpublishConfirmationDialog(
   props: UnpublishConfirmationDialogProps,

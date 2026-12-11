@@ -12,44 +12,55 @@ if ((process.env.APP_ENV ?? 'development') === 'development') {
 
 const isDev = (process.env.APP_ENV ?? 'development') === 'development'
 
-function requireInt(name: string, defaultValue: number): number {
+const requireInt = (name: string, defaultValue: number): number => {
   const raw = process.env[name]
-  const value = parseInt(raw ?? String(defaultValue), 10)
+  const value = Number.parseInt(raw ?? String(defaultValue), 10)
+
   if (isNaN(value)) {
-    throw new Error(`${name} must be a valid integer, got: "${raw}"`)
+    throw new TypeError(`${name} must be a valid integer, got: "${raw}"`)
   }
+
   return value
 }
 
-function requireString(name: string): string {
+const requireString = (name: string): string => {
   const value = process.env[name]
+
   if (!value) {
     throw new Error(`${name} must be set`)
   }
+
   return value
 }
 
-function requireIntStrict(name: string): number {
+const requireIntStrict = (name: string): number => {
   const raw = process.env[name]
+
   if (raw === undefined || raw === '') {
     throw new Error(`${name} must be set`)
   }
-  const value = parseInt(raw, 10)
+
+  const value = Number.parseInt(raw, 10)
+
   if (isNaN(value)) {
-    throw new Error(`${name} must be a valid integer, got: "${raw}"`)
+    throw new TypeError(`${name} must be a valid integer, got: "${raw}"`)
   }
+
   return value
 }
 
 // Falls back to devDefault in dev; throws in non-dev envs.
-function devString(name: string, devDefault: string): string {
+const devString = (name: string, devDefault: string): string => {
   const value = process.env[name]
+
   if (value) {
     return value
   }
+
   if (isDev) {
     return devDefault
   }
+
   throw new Error(`${name} must be set`)
 }
 
@@ -67,14 +78,16 @@ export const archivalConfig = {
   // execution_steps fetch, Phase 5 cleanup fetches). Must be set explicitly —
   // reads never fall back to the writer. Use localhost for local dev.
   postgresReaderHost: requireString('ARCHIVE_POSTGRES_READER_HOST'),
-  // S3 dev credentials (prod uses IAM role — no explicit credentials needed)
-  s3Endpoint: isDev ? requireString('S3_ENDPOINT') : process.env.S3_ENDPOINT,
-  s3AccessKey: isDev
-    ? requireString('S3_ACCESS_KEY')
-    : process.env.S3_ACCESS_KEY,
-  s3SecretKey: isDev
-    ? requireString('S3_SECRET_KEY')
-    : process.env.S3_SECRET_KEY,
+  // Prod uses an IAM role, so only dev sets an S3 endpoint and credentials.
+  s3Dev: isDev
+    ? {
+        endpoint: requireString('S3_ENDPOINT'),
+        credentials: {
+          accessKeyId: requireString('S3_ACCESS_KEY'),
+          secretAccessKey: requireString('S3_SECRET_KEY'),
+        },
+      }
+    : undefined,
   // Archival job settings
   archiveEnabled: process.env.ARCHIVE_ENABLED === 'true',
   archiveDryRun: process.env.ARCHIVE_DRY_RUN === 'true',

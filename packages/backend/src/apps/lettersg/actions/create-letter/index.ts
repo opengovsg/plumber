@@ -1,5 +1,5 @@
 import type { IRawAction } from '@plumber/types'
-import { ZodError } from 'zod'
+import type { ZodError } from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
 import StepError, { GenericSolution } from '@/errors/step'
@@ -9,9 +9,8 @@ import { downloadAndStoreAttachmentInS3 } from '../../helpers/attachment'
 import getDataOutMetadata from './get-data-out-metadata'
 import { requestSchema, responseSchema } from './schema'
 
-function getFirstZodErrorMessage(error: ZodError): string {
-  return `${fromZodError(error).details[0].message}`
-}
+const getFirstZodErrorMessage = (error: ZodError): string =>
+  `${fromZodError(error).details[0].message}`
 
 const action: IRawAction = {
   name: 'Create letter',
@@ -137,6 +136,7 @@ const action: IRawAction = {
       $.setActionItem({
         raw: response,
       })
+
       return
     }
 
@@ -144,11 +144,13 @@ const action: IRawAction = {
 
     // Note: s3 won't allow for template names with .., we only need to replace / with _ because of how we denote a S3 ID
     const templateName = templateData.name.replaceAll('/', '_')
+
     const attachmentS3Key = await downloadAndStoreAttachmentInS3(
       $,
       response.publicId,
       templateName,
     )
+
     $.setActionItem({
       raw: {
         ...response,

@@ -18,23 +18,27 @@ const NOW = new Date('2026-10-20T00:00:00.000Z').getTime()
 
 const mocks = vi.hoisted(() => {
   // Stands in for any Objection query chain and resolves to `value` when awaited.
-  function queryResolving(value: unknown): unknown {
+  const queryResolving = (value: unknown): unknown => {
     const query: unknown = new Proxy((): void => undefined, {
       get: (_target, prop): unknown =>
         prop === 'then'
           ? (resolve: (v: unknown) => void) => resolve(value)
           : (): unknown => query,
     })
+
     return query
   }
 
   // Mimics Redis SET with NX, the only Redis behavior the rule depends on.
   const redisStore = new Map<string, string>()
+
   const redisSet = vi.fn(async (key: string, value: string, ...args) => {
     if (args.includes('NX') && redisStore.has(key)) {
       return null
     }
+
     redisStore.set(key, value)
+
     return 'OK'
   })
 
@@ -93,15 +97,17 @@ afterEach(() => {
 describe('recordLateScheduledStart', () => {
   const QUEUE_NAME = '{app-actions-slack}'
 
-  async function loadRecordLateScheduledStart(graceSeconds?: string) {
+  const loadRecordLateScheduledStart = async (graceSeconds?: string) => {
     vi.stubEnv('DELAY_STEP_GRACE_SECONDS', graceSeconds)
     vi.resetModules()
+
     const { recordLateScheduledStart } =
       await import('../helpers/record-late-scheduled-start.js')
+
     return recordLateScheduledStart
   }
 
-  function makeJob({
+  const makeJob = ({
     id = 'job-1',
     executionId = 'execution-1',
     latenessMs,
@@ -111,8 +117,8 @@ describe('recordLateScheduledStart', () => {
     executionId?: string
     latenessMs?: number
     retryTimestamp?: number
-  }) {
-    return {
+  }) =>
+    ({
       id,
       data: {
         flowId: 'flow-1',
@@ -121,16 +127,14 @@ describe('recordLateScheduledStart', () => {
         ...(latenessMs === undefined ? {} : { scheduledAt: NOW - latenessMs }),
         ...data,
       },
-    } as never
-  }
+    }) as never
 
-  function lateCount(rateLimited = false) {
-    return mocks.incrementMetric.mock.calls.filter(
+  const lateCount = (rateLimited = false) =>
+    mocks.incrementMetric.mock.calls.filter(
       ([name, tags]) =>
         name === 'plumber.executions.late_after_delay' &&
         tags.rate_limited === String(rateLimited),
     ).length
-  }
 
   it('counts a job starting 300,001 ms after scheduledAt once', async () => {
     const recordLateScheduledStart = await loadRecordLateScheduledStart()
@@ -194,7 +198,7 @@ describe('recordLateScheduledStart', () => {
     const recordLateScheduledStart = await loadRecordLateScheduledStart()
 
     await recordLateScheduledStart({
-      job: makeJob({ latenessMs: 3_600_000, retryTimestamp: NOW - 1_000 }),
+      job: makeJob({ latenessMs: 3_600_000, retryTimestamp: NOW - 1000 }),
       queueName: QUEUE_NAME,
       rateLimited: false,
     })
@@ -223,7 +227,7 @@ describe('recordLateScheduledStart', () => {
 
   it('does not count a late re-run of a job whose first start was on time', async () => {
     const recordLateScheduledStart = await loadRecordLateScheduledStart()
-    const job = makeJob({ latenessMs: 1_000 })
+    const job = makeJob({ latenessMs: 1000 })
 
     await recordLateScheduledStart({
       job,
@@ -293,8 +297,8 @@ describe('recordLateScheduledStart', () => {
   })
 })
 
-describe('advanceAfterStep', () => {
-  async function advanceFrom(currStep: { appKey: string; key: string }) {
+describe(advanceAfterStep, () => {
+  const advanceFrom = async (currStep: { appKey: string; key: string }) => {
     await advanceAfterStep({
       processResult: {
         flowId: 'flow-1',
@@ -312,6 +316,7 @@ describe('advanceAfterStep', () => {
         job: {} as never,
       },
     })
+
     return mocks.enqueueActionJob.mock.calls[0][0].jobData
   }
 
@@ -327,7 +332,7 @@ describe('advanceAfterStep', () => {
   )
 
   it('sets scheduledAt to now when a past delayUntil target gives a negative delay', async () => {
-    mocks.delayAsMilliseconds.mockReturnValueOnce(-1_500)
+    mocks.delayAsMilliseconds.mockReturnValueOnce(-1500)
 
     const jobData = await advanceFrom({ appKey: 'delay', key: 'delayUntil' })
 
@@ -411,6 +416,6 @@ describe('bulk retry', () => {
 
     const { scheduledAt: _scheduledAt, ...rest } = jobData
     expect(mocks.enqueueActionJob).toHaveBeenCalledOnce()
-    expect(mocks.enqueueActionJob.mock.calls[0][0].jobData).toEqual(rest)
+    expect(mocks.enqueueActionJob.mock.calls[0][0].jobData).toStrictEqual(rest)
   })
 })

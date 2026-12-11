@@ -11,7 +11,7 @@ describe('EmailSuppressionEntry model', () => {
 
   describe('jsonSchema', () => {
     it('should require email and reason', () => {
-      expect(EmailSuppressionEntry.jsonSchema.required).toEqual([
+      expect(EmailSuppressionEntry.jsonSchema.required).toStrictEqual([
         'email',
         'reason',
       ])
@@ -21,14 +21,14 @@ describe('EmailSuppressionEntry model', () => {
   describe('getSuppressedEmails', () => {
     it('should return empty array for empty input', async () => {
       const result = await EmailSuppressionEntry.getSuppressedEmails([])
-      expect(result).toEqual([])
+      expect(result).toStrictEqual([])
     })
   })
 
   describe('whitelistEmails', () => {
     it('should return empty array for empty input', async () => {
       const result = await EmailSuppressionEntry.whitelistEmails([])
-      expect(result).toEqual([])
+      expect(result).toStrictEqual([])
     })
   })
 })

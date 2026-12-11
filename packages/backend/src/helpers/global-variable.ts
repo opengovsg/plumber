@@ -1,4 +1,4 @@
-import {
+import type {
   IActionItem,
   IApp,
   IGlobalVariable,
@@ -10,16 +10,16 @@ import { isEqual } from 'lodash'
 
 import appConfig from '@/config/app'
 import EarlyExitError from '@/errors/early-exit'
-import Connection from '@/models/connection'
-import Execution from '@/models/execution'
-import Flow from '@/models/flow'
-import Step from '@/models/step'
-import User from '@/models/user'
+import type Connection from '@/models/connection'
+import type Execution from '@/models/execution'
+import type Flow from '@/models/flow'
+import type Step from '@/models/step'
+import type User from '@/models/user'
 
 import createHttpClient from './http-client'
 import { retryOnTransientDbError } from './retry-on-transient-db-error'
 
-type GlobalVariableOptions = {
+interface GlobalVariableOptions {
   connection?: Connection
   app: IApp
   flow?: Flow
@@ -76,12 +76,13 @@ const globalVariable = async (
         }
 
         $.auth.data = updatedAuthData
+
         return null
       },
       data: connection?.formattedData,
       connectionId: connection?.id,
     },
-    app: app,
+    app,
     flow: {
       id: flow?.id,
       name: flow?.name,
@@ -127,6 +128,7 @@ const globalVariable = async (
       if (options?.sameExecution && !execution?.id) {
         throw new Error('Execution ID is required to get last execution step')
       }
+
       return (
         await step?.getLastExecutionStep({
           executionId: options?.sameExecution ? execution?.id : undefined,
@@ -177,12 +179,13 @@ const globalVariable = async (
   })
 
   if (flow) {
-    const webhookUrl = appConfig.webhookUrl + '/webhooks/' + flow.id
+    const webhookUrl = `${appConfig.webhookUrl}/webhooks/${flow.id}`
     $.webhookUrl = webhookUrl
   }
 
   if (flow && step?.isTrigger) {
     const triggerCommand = await step.getTriggerCommand()
+
     if (triggerCommand?.type === 'webhook') {
       $.flow.setRemoteWebhookId = async (remoteWebhookId) => {
         await flow.$query().patchAndFetch({
@@ -203,9 +206,11 @@ const globalVariable = async (
     if (testRun || (flow && step?.isAction)) {
       return false
     }
+
     if (!lastInternalIds) {
       lastInternalIds = await flow?.lastInternalIds(500)
     }
+
     return lastInternalIds?.includes(internalId) ?? false
   }
 

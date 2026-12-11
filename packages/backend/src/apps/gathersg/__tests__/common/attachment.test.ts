@@ -6,16 +6,21 @@ import { makeHttpError } from '@/test/make-http-error'
 import { processAttachments } from '../../common/attachment'
 
 const mocks = vi.hoisted(() => ({
-  putObject: vi.fn(),
-  logError: vi.fn(),
+  putObject: vi.fn<(typeof import('@/helpers/s3'))['putObject']>(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
-  default: { error: mocks.logError, warn: vi.fn(), info: vi.fn() },
+  default: {
+    error: mocks.logError,
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  },
 }))
 
 vi.mock('@/helpers/s3', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/helpers/s3')>()
+
   return {
     ...actual,
     COMMON_S3_BUCKET: 'common-bucket',
@@ -25,6 +30,7 @@ vi.mock('@/helpers/s3', async (importOriginal) => {
 })
 
 const MOCK_CASE_UUID = 'Aa1Bb2Cc3Dd4Ee5Ff6Gg7H'
+
 const MOCK_ATTACHMENTS = {
   'attach-uuid-1': {
     name: 'invoice.pdf',
@@ -33,14 +39,16 @@ const MOCK_ATTACHMENTS = {
   },
 }
 
-describe('processAttachments', () => {
+describe(processAttachments, () => {
   let $: IGlobalVariable
   let httpGet: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
     mocks.putObject.mockReset()
     mocks.putObject.mockResolvedValue('s3:common-bucket:key')
-    httpGet = vi.fn(async () => ({ data: Buffer.from('file-content') }))
+    httpGet = vi.fn<() => Promise<{ data: Buffer<ArrayBuffer> }>>(async () => ({
+      data: Buffer.from('file-content'),
+    }))
 
     $ = {
       execution: { id: 'execution-id-123' },

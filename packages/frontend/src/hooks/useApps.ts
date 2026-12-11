@@ -17,7 +17,7 @@ const appsCache: {
   fetchPromise: null,
 }
 
-async function fetchApps(): Promise<IApp[]> {
+const fetchApps = async (): Promise<IApp[]> => {
   const response = await fetch('/api/apps', {
     method: 'GET',
     headers: {
@@ -31,10 +31,11 @@ async function fetchApps(): Promise<IApp[]> {
   }
 
   const result = await response.json()
+
   return result.data as IApp[]
 }
 
-export function useApps(): UseAppsResult {
+export const useApps = (): UseAppsResult => {
   const [data, setData] = useState<IApp[]>(appsCache.all ?? [])
   const [loading, setLoading] = useState(!appsCache.all)
   const [error, setError] = useState<Error | null>(null)
@@ -43,6 +44,7 @@ export function useApps(): UseAppsResult {
     if (appsCache.all) {
       setData(appsCache.all)
       setLoading(false)
+
       return
     }
 
@@ -62,8 +64,8 @@ export function useApps(): UseAppsResult {
 
         setData(apps)
         setError(null)
-      } catch (err) {
-        setError(err instanceof Error ? err : new Error(String(err)))
+      } catch (error_) {
+        setError(error_ instanceof Error ? error_ : new Error(String(error_)))
         appsCache.fetchPromise = null
       } finally {
         setLoading(false)

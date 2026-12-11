@@ -31,12 +31,10 @@ if (databricksConfigParseResult.success === false) {
 
 export const databricksConfig = Object.freeze(databricksConfigParseResult.data)
 
-export function readNewDatabricksConfig() {
-  return {
-    serverHostname: process.env.DATABRICKS_NEW_SERVER_HOSTNAME,
-    httpPath: process.env.DATABRICKS_NEW_HTTP_PATH,
-    catalog: process.env.DATABRICKS_NEW_CATALOG,
-    clientId: process.env.DATABRICKS_NEW_CLIENT_ID,
-    clientSecret: process.env.DATABRICKS_NEW_CLIENT_SECRET,
-  }
-}
+export const readNewDatabricksConfig = () => ({
+  serverHostname: process.env.DATABRICKS_NEW_SERVER_HOSTNAME,
+  httpPath: process.env.DATABRICKS_NEW_HTTP_PATH,
+  catalog: process.env.DATABRICKS_NEW_CATALOG,
+  clientId: process.env.DATABRICKS_NEW_CLIENT_ID,
+  clientSecret: process.env.DATABRICKS_NEW_CLIENT_SECRET,
+})

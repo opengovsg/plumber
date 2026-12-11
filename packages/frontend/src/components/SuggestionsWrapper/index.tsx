@@ -1,6 +1,6 @@
 import { Box, Divider, Flex, Text } from '@chakra-ui/react'
 
-import { StepWithVariables } from '@/helpers/variables'
+import type { StepWithVariables } from '@/helpers/variables'
 
 interface SuggestionsWrapperProps {
   suggestionType: 'attachments' | 'variables'
@@ -21,19 +21,11 @@ const HEADERS = {
   },
 }
 
-const PanelHeader = ({ children }: { children: string }) => {
-  return (
-    <Text
-      pt={4}
-      px={4}
-      pb={2}
-      textStyle="subhead-1"
-      color="base.content.medium"
-    >
-      {children}
-    </Text>
-  )
-}
+const PanelHeader = ({ children }: { children: string }) => (
+  <Text pt={4} px={4} pb={2} textStyle="subhead-1" color="base.content.medium">
+    {children}
+  </Text>
+)
 
 export default function SuggestionsWrapper(props: SuggestionsWrapperProps) {
   const {

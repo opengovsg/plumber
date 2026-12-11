@@ -1,15 +1,15 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
+import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import slackApp from '@/apps/slack'
 import verifyConnection from '@/graphql/mutations/verify-connection'
-import * as globalVariableModule from '@/helpers/global-variable'
-import App from '@/models/app'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import {
   generateMockCollaborator,
@@ -18,10 +18,7 @@ import {
 } from './flow.mock'
 import { generateMockContext } from './tiles/table.mock'
 
-const globalVariable = vi.fn().mockResolvedValue({})
-const verifyCredentials = vi.fn().mockResolvedValue(undefined)
-
-describe('verifyConnection', () => {
+describe(verifyConnection, () => {
   let context: Context
   let owner: User
   let editor: User
@@ -30,17 +27,13 @@ describe('verifyConnection', () => {
   let testFlow: Flow
   let ownerConnection: Connection
   let collaboratorConnection: Connection
+  let verifyCredentials: MockInstance
 
   beforeEach(async () => {
-    vi.spyOn(globalVariableModule, 'default').mockImplementation(
-      globalVariable as never,
-    )
-    vi.spyOn(App, 'findOneByKey').mockImplementation((async () => ({
-      key: 'slack',
-      auth: {
-        verifyCredentials,
-      },
-    })) as never)
+    // Verifying Slack credentials calls the Slack API, so only that step is stubbed.
+    verifyCredentials = vi
+      .spyOn(slackApp.auth!, 'verifyCredentials')
+      .mockResolvedValue(undefined)
 
     await FlowConnections.query().delete()
     await Connection.query().delete()
@@ -240,6 +233,7 @@ describe('verifyConnection', () => {
         formattedData: { screenName: 'Other Flow Slack' },
         verified: false,
       })
+
       await FlowConnections.query().insert({
         flowId: otherFlow.id,
         connectionId: otherFlowConnection.id,
@@ -286,7 +280,7 @@ describe('verifyConnection', () => {
       const updated = await Connection.query().findById(ownerConnection.id)
       expect(updated!.verified).toBe(true)
       expect(updated!.draft).toBe(false)
-      expect(updated!.updatedAt).toEqual(alreadyVerified.updatedAt)
+      expect(updated!.updatedAt).toStrictEqual(alreadyVerified.updatedAt)
     })
 
     it('should call verifyCredentials exactly once', async () => {

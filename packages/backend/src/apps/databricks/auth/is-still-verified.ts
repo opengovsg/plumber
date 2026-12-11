@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 
 import Connection from '@/models/connection'
 
@@ -28,6 +28,7 @@ const isStillVerified = async ($: IGlobalVariable) => {
   ) {
     return true
   }
+
   return checkSchemaExists($)
 }
 

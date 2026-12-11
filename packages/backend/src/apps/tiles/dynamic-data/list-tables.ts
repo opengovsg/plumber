@@ -1,4 +1,4 @@
-import {
+import type {
   DynamicDataOutput,
   IDynamicData,
   IGlobalVariable,
@@ -15,10 +15,12 @@ const dynamicData: IDynamicData = {
     if (!$.user?.id) {
       throw new Error('No user found')
     }
+
     try {
       const currentUser = await User.query()
         .findById($.user.id)
         .throwIfNotFound()
+
       const tiles = await currentUser
         .$relatedQuery('tables')
         .whereIn('role', ['owner', 'editor'])
@@ -30,9 +32,9 @@ const dynamicData: IDynamicData = {
           name: tile.name,
         })),
       }
-    } catch (e) {
-      logger.error(e)
-      throw new Error('Unable to fetch list of tiles')
+    } catch (error) {
+      logger.error(error)
+      throw new Error('Unable to fetch list of tiles', { cause: error })
     }
   },
 }

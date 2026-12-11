@@ -7,7 +7,7 @@ const INDEX_NAME = 'executions_created_at_id_index'
  *
  * id breaks ties, because executions inserted in the same millisecond share created_at.
  */
-export async function up(knex: Knex): Promise<void> {
+export const up = async (knex: Knex): Promise<void> => {
   // A canceled or failed CREATE INDEX CONCURRENTLY leaves an invalid index that IF NOT EXISTS would keep.
   const { rows } = await knex.raw<{ rows: { indisvalid: boolean }[] }>(
     `SELECT i.indisvalid
@@ -26,7 +26,7 @@ export async function up(knex: Knex): Promise<void> {
   )
 }
 
-export async function down(knex: Knex): Promise<void> {
+export const down = async (knex: Knex): Promise<void> => {
   await knex.raw(`DROP INDEX CONCURRENTLY IF EXISTS ${INDEX_NAME}`)
 }
 

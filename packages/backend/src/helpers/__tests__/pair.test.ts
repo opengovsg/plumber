@@ -22,6 +22,7 @@ describe('structuredOutputProviderOptions', () => {
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),
     )
+
     const bedrock = createBedrockAnthropic({
       region: 'ap-southeast-1',
       apiKey: 'test-key',
@@ -37,7 +38,7 @@ describe('structuredOutputProviderOptions', () => {
 
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     const body = JSON.parse(init.body as string)
-    expect(object).toEqual({ answer: 'ok' })
+    expect(object).toStrictEqual({ answer: 'ok' })
     expect(body.tool_choice).toBeUndefined()
     expect(body.output_config.format.type).toBe('json_schema')
   })

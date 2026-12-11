@@ -16,6 +16,7 @@ const isStillVerified: NonNullable<
         campaignId,
       },
     })
+
     return true
   } catch (error) {
     if (!(error instanceof HttpError)) {
@@ -26,11 +27,15 @@ const isStillVerified: NonNullable<
       error.response.status === 400 &&
       error.response.data?.error?.code === 'invalid_ip_address_used'
     ) {
-      throw new Error("Plumber's IPs are not whitelisted in your campaign")
+      throw new Error("Plumber's IPs are not whitelisted in your campaign", {
+        cause: error,
+      })
     }
 
     if (error.response.status === 401) {
-      throw new Error('Provided API key is not for the provided campaign')
+      throw new Error('Provided API key is not for the provided campaign', {
+        cause: error,
+      })
     }
 
     throw error

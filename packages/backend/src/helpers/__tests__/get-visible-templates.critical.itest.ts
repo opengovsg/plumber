@@ -31,7 +31,7 @@ describe('community template visibility', () => {
   it("lists another user's template before the built-in templates", async () => {
     const ids = (await getVisibleTemplates()).map(({ id }) => id)
 
-    expect(ids).toEqual([template.id, ...TEMPLATES.map(({ id }) => id)])
+    expect(ids).toStrictEqual([template.id, ...TEMPLATES.map(({ id }) => id)])
   })
 
   it('lets another user create a pipe from the template', async () => {

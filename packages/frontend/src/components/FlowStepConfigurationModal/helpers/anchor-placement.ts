@@ -18,7 +18,7 @@ export type AnchorPlacement = 'inside-if-then-block' | 'after-if-then-block'
  * `actionSteps` must be the MRF-filtered action-step list (trigger removed),
  * matching what `isStepInsideIfThenBlock` expects.
  */
-export function isAnchorInsideIfThenBlock({
+export const isAnchorInsideIfThenBlock = ({
   anchorPlacement,
   anchorStep,
   actionSteps,
@@ -28,13 +28,15 @@ export function isAnchorInsideIfThenBlock({
   anchorStep?: IStep
   actionSteps: IStep[]
   groupingActions: Set<string>
-}): boolean {
+}): boolean => {
   if (anchorPlacement) {
     return anchorPlacement === 'inside-if-then-block'
   }
+
   if (!anchorStep) {
     return false
   }
+
   return isStepInsideIfThenBlock(anchorStep, actionSteps, groupingActions)
 }
 
@@ -44,7 +46,7 @@ export function isAnchorInsideIfThenBlock({
  * A for-each has no bounded extent, so anchoring on the for-each step itself
  * counts as inside its body, same as anchoring on a step already inside it.
  */
-export function isAnchorInsideForEachBody({
+export const isAnchorInsideForEachBody = ({
   anchorStep,
   actionSteps,
   groupingActions,
@@ -52,10 +54,11 @@ export function isAnchorInsideForEachBody({
   anchorStep?: IStep
   actionSteps: IStep[]
   groupingActions: Set<string>
-}): boolean {
+}): boolean => {
   if (!anchorStep) {
     return false
   }
+
   return (
     isForEachStep(anchorStep) ||
     isStepInsideForEachBody(anchorStep, actionSteps, groupingActions)

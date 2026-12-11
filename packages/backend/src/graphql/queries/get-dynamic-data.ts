@@ -27,10 +27,11 @@ const getDynamicData: NonNullable<QueryResolvers['getDynamicData']> = async (
   if (!step || !step.appKey) {
     return null
   }
+
   const { appKey } = step
 
   const app = apps[appKey]
-  const connection = step.connection
+  const { connection } = step
 
   // if app requires connection, only proceed if connection has been set up
   if (app.auth && !connection) {
@@ -137,18 +138,17 @@ const getDynamicData: NonNullable<QueryResolvers['getDynamicData']> = async (
           })
 
         const { parameterKey } = APP_CONNECTION_FIELDS[appKey]
-        const allowedValues = flowConnections
-          .map((flowConnection) => {
-            return parameterKey
-              ? flowConnection.metadata[parameterKey]
-              : undefined
-          })
-          .filter((value) => value !== undefined)
-          .flat()
 
-        return fetchedData.data.filter((data) =>
-          allowedValues.includes(data.value),
+        const allowedValues = new Set(
+          flowConnections
+            .map((flowConnection) =>
+              parameterKey ? flowConnection.metadata[parameterKey] : undefined,
+            )
+            .filter((value) => value !== undefined)
+            .flat(),
         )
+
+        return fetchedData.data.filter((data) => allowedValues.has(data.value))
       }
     }
   }

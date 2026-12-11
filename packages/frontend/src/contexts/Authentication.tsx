@@ -1,7 +1,8 @@
-import { FetchResult, useMutation, useQuery } from '@apollo/client'
+import type { FetchResult } from '@apollo/client'
+import { useMutation, useQuery } from '@apollo/client'
 import { Center } from '@chakra-ui/react'
 import { datadogRum } from '@datadog/browser-rum'
-import { IUser } from '@plumber/types'
+import type { IUser } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { createContext, useEffect } from 'react'
 
@@ -14,7 +15,7 @@ type CurrentUser = Pick<
   'id' | 'email' | 'createdAt' | 'updatedAt'
 > | null
 
-export type AuthenticationContextParams = {
+export interface AuthenticationContextParams {
   currentUser: CurrentUser
   logout: () => Promise<FetchResult<{ logout: { isSso: boolean } }>>
 }
@@ -23,7 +24,7 @@ export const AuthenticationContext = createContext(
   {} as AuthenticationContextParams,
 )
 
-type AuthenticationProviderProps = {
+interface AuthenticationProviderProps {
   children: React.ReactNode
 }
 
@@ -31,12 +32,15 @@ export const AuthenticationProvider = ({
   children,
 }: AuthenticationProviderProps) => {
   const posthog = usePostHog()
+
   const { data, loading: fetchingCurrentUser } = useQuery<{
     getCurrentUser: CurrentUser
   }>(GET_CURRENT_USER, {
     fetchPolicy: 'no-cache',
   })
+
   const currentUser = data?.getCurrentUser
+
   const [logout] = useMutation(LOGOUT, {
     refetchQueries: [GET_CURRENT_USER],
     awaitRefetchQueries: true,

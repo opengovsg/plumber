@@ -1,9 +1,9 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { ProcessedColumn } from '@/apps/toolbox/common/get-for-each-variables'
 import {
   isCheckboxItems,
-  ProcessedColumn,
   processItems,
 } from '@/apps/toolbox/common/get-for-each-variables'
 import StepError from '@/errors/step'
@@ -16,12 +16,18 @@ import {
 } from '../../../common/constants'
 
 const mocks = vi.hoisted(() => ({
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
 }))
 
 vi.mock('@/apps/toolbox/common/get-for-each-variables', () => ({
-  isCheckboxItems: vi.fn(),
-  processItems: vi.fn(),
+  isCheckboxItems:
+    vi.fn<
+      (typeof import('@/apps/toolbox/common/get-for-each-variables'))['isCheckboxItems']
+    >(),
+  processItems:
+    vi.fn<
+      (typeof import('@/apps/toolbox/common/get-for-each-variables'))['processItems']
+    >(),
 }))
 
 const mockedIsCheckboxItems = vi.mocked(isCheckboxItems)
@@ -110,7 +116,7 @@ describe('For each action', () => {
       execution: {
         testRun: false,
       },
-      getLastExecutionStep: vi.fn(),
+      getLastExecutionStep: vi.fn<IGlobalVariable['getLastExecutionStep']>(),
       setActionItem: mocks.setActionItem,
     } as unknown as IGlobalVariable
   })
@@ -139,7 +145,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -184,7 +190,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -263,7 +269,7 @@ describe('For each action', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },
       })
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -301,7 +307,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -332,7 +338,7 @@ describe('For each action', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
         },
       })
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -345,6 +351,7 @@ describe('For each action', () => {
         rows: [] as any[],
         columns: VALID_TABLE_DATA.columns,
       }
+
       const stringifiedTableFieldData = JSON.stringify(mockTableFieldData)
 
       $.step.parameters.items = stringifiedTableFieldData
@@ -353,11 +360,13 @@ describe('For each action', () => {
           items: mockTableFieldData,
         },
       })
+
       const processedResult = {
         rows: [] as any[],
         columns: VALID_TABLE_DATA.columns,
         inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
       }
+
       mockedProcessItems.mockReturnValue(processedResult)
       const result = await action.run!($)
 
@@ -371,7 +380,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'stop-execution',
           stepId: 'for-each',
@@ -407,7 +416,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'stop-execution',
           stepId: 'for-each',
@@ -458,7 +467,7 @@ describe('For each action', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },
       })
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -496,7 +505,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -532,7 +541,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'stop-execution',
           stepId: 'for-each',
@@ -563,7 +572,7 @@ describe('For each action', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
         },
       })
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -576,15 +585,18 @@ describe('For each action', () => {
         rows: [] as any[],
         columns: VALID_TABLE_DATA.columns,
       }
+
       const stringifiedTableFieldData = JSON.stringify(mockTableFieldData)
 
       $.step.parameters.items = stringifiedTableFieldData
       $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+
       const processedResult = {
         rows: [] as any[],
         columns: newColumns,
         inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
       }
+
       mockedProcessItems.mockReturnValue(processedResult)
       const result = await action.run!($)
 
@@ -598,7 +610,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'stop-execution',
           stepId: 'for-each',
@@ -645,9 +657,8 @@ describe('For each action', () => {
       mockedProcessItems.mockImplementationOnce(() => {
         throw new TypeError('columns is not iterable')
       })
-      const loggerErrorSpy = vi
-        .spyOn(logger, 'error')
-        .mockImplementation(() => logger)
+
+      const loggerErrorSpy = vi.spyOn(logger, 'error').mockReturnValue(logger)
 
       await expect(action.run!($)).rejects.toMatchObject({
         kind: 'internal',

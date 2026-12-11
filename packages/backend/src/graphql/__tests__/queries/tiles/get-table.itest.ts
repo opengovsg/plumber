@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -6,10 +6,10 @@ import { NotFoundError } from '@/errors/graphql-errors/not-found'
 import TableMetadataResolver from '@/graphql/custom-resolvers/table-metadata'
 import getTable from '@/graphql/queries/tiles/get-table'
 import TableCollaborator from '@/models/table-collaborators'
-import TableMetadata from '@/models/table-metadata'
-import { DatabaseType } from '@/models/tiles/types'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type TableMetadata from '@/models/table-metadata'
+import type { DatabaseType } from '@/models/tiles/types'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import {
   generateMockContext,
@@ -33,6 +33,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         userId: context.currentUser.id,
         databaseType,
       })
+
       dummyTable = mockTable.table
       editor = mockTable.editor
       viewer = mockTable.viewer
@@ -43,6 +44,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         databaseType,
       })
     })
+
     it('should return table metadata with ordered columns', async () => {
       const table = await getTable(
         {},
@@ -51,6 +53,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       expect(table).toMatchObject({
         id: dummyTable.id,
         name: dummyTable.name,
@@ -61,7 +64,8 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         {},
         null as unknown as Context,
       )
-      expect(columns!.map((c) => c.id)).toEqual(dummyColumnIds)
+
+      expect(columns!.map((c) => c.id)).toStrictEqual(dummyColumnIds)
     })
 
     it('should return table metadata with role', async () => {
@@ -72,6 +76,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       expect(table.role).toBe('owner')
     })
 
@@ -80,6 +85,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         userId: context.currentUser.id,
         databaseType,
       })
+
       const table = await getTable(
         {},
         {
@@ -87,11 +93,13 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       const columns = await TableMetadataResolver.columns(
         table,
         {},
         null as unknown as Context,
       )
+
       expect(columns).toHaveLength(0)
     })
 
@@ -156,12 +164,17 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       const collaborators = await TableMetadataResolver.collaborators(
         table,
         {},
         null as unknown as Context,
       )
-      expect(collaborators).toEqual([
+
+      // Spread each User model so the comparison checks fields, not the class.
+      expect(
+        collaborators?.map((collaborator) => ({ ...collaborator })),
+      ).toStrictEqual([
         { email: context.currentUser.email, role: 'owner' },
         { email: editor.email, role: 'editor' },
         { email: viewer.email, role: 'viewer' },

@@ -12,6 +12,7 @@ import tracer from '@/helpers/tracer'
 import { makeActionJobId } from '@/queues/action'
 
 const FIRST_START_MARKER_TTL_SECONDS = 24 * 60 * 60
+
 // Matches the 30-day SLO window.
 const LATE_EXECUTION_MARKER_TTL_SECONDS = 30 * 24 * 60 * 60
 
@@ -21,7 +22,7 @@ const LATE_EXECUTION_MARKER_TTL_SECONDS = 30 * 24 * 60 * 60
  *
  * IMPORTANT: never throws, so a metric failure cannot fail the step.
  */
-export async function recordLateScheduledStart({
+export const recordLateScheduledStart = async ({
   job,
   queueName,
   rateLimited,
@@ -29,7 +30,7 @@ export async function recordLateScheduledStart({
   job: JobPro<IActionJobData>
   queueName: string
   rateLimited: boolean
-}): Promise<void> {
+}): Promise<void> => {
   const { flowId, executionId, stepId, scheduledAt, retryTimestamp } = job.data
 
   // Only consider jobs scheduled by a delay action, not jobs delayed by retries or rate limits.
@@ -50,6 +51,7 @@ export async function recordLateScheduledStart({
       FIRST_START_MARKER_TTL_SECONDS,
       'NX',
     )
+
     if (isFirstStart !== 'OK') {
       return
     }
@@ -72,6 +74,7 @@ export async function recordLateScheduledStart({
       LATE_EXECUTION_MARKER_TTL_SECONDS,
       'NX',
     )
+
     if (isFirstLateStep !== 'OK') {
       return
     }
@@ -88,11 +91,11 @@ export async function recordLateScheduledStart({
       rateLimited,
       latenessMs,
     })
-  } catch (err) {
+  } catch (error) {
     logger.error('Failed to record late execution', {
       event: 'late-execution-record-failed',
-      errorName: err instanceof Error ? err.name : undefined,
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorName: error instanceof Error ? error.name : undefined,
+      errorMessage: error instanceof Error ? error.message : String(error),
       flowId,
       executionId,
       stepId,

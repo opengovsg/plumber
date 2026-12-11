@@ -1,13 +1,8 @@
-import type { Writable } from 'stream'
+import type { Writable } from 'node:stream'
 
-import { IRequest } from '@plumber/types'
-import express, {
-  NextFunction,
-  Request,
-  RequestHandler,
-  Response,
-  Router,
-} from 'express'
+import type { IRequest } from '@plumber/types'
+import type { NextFunction, Request, RequestHandler, Response } from 'express'
+import express, { Router } from 'express'
 import multer from 'multer'
 
 import appConfig from '@/config/app'
@@ -16,6 +11,7 @@ import { MAX_BODY_DEPTH } from '@/helpers/check-webhook-body-shape'
 import logger from '@/helpers/logger'
 
 const MAX_MULTIPART_FIELDS = 1000
+
 // append-field turns `a[N]` into an array of length N + 1, and a dense list never needs N above the field count.
 const MAX_MULTIPART_ARRAY_INDEX = MAX_MULTIPART_FIELDS
 
@@ -33,13 +29,14 @@ const OVERSIZED_BODY_DRAIN_MS = 5000
 
 const oversizedRequests = new WeakSet<Request>()
 
-function rejectOversizedBody(req: Request, res: Response) {
+const rejectOversizedBody = (req: Request, res: Response) => {
   logger.warn({
     event: 'webhook-body-oversized',
     url: req.url,
     msg: 'Rejected oversized webhook body',
   })
   res.status(413).send('Request body too large')
+
   if (req.readableEnded) {
     return
   }
@@ -50,10 +47,11 @@ function rejectOversizedBody(req: Request, res: Response) {
 }
 
 // Busboy has no total size limit, so a body could otherwise grow to fields x fieldSize.
-function pipeWithSizeLimit(req: Request, busboy: Writable) {
+const pipeWithSizeLimit = (req: Request, busboy: Writable) => {
   let receivedBytes = 0
   req.on('data', (chunk: Buffer) => {
     receivedBytes += chunk.length
+
     if (
       receivedBytes > appConfig.requestBodySizeLimitBytes &&
       !oversizedRequests.has(req)
@@ -63,10 +61,13 @@ function pipeWithSizeLimit(req: Request, busboy: Writable) {
       busboy.destroy()
       // Discards the rest of the body, because multer only calls back once the body ends.
       req.resume()
+
       if (req.res === undefined) {
         req.socket.destroy()
+
         return
       }
+
       rejectOversizedBody(req, req.res)
     }
   })
@@ -87,7 +88,7 @@ const multerOptions: MulterOptionsWithLimits = {
 const router: Router = Router()
 const uploadNone = multer(multerOptions).none()
 
-function getMultipartErrorResponse(err: unknown) {
+const getMultipartErrorResponse = (err: unknown) => {
   if (
     err instanceof multer.MulterError &&
     err.code === 'LIMIT_UNEXPECTED_FILE'
@@ -97,6 +98,7 @@ function getMultipartErrorResponse(err: unknown) {
       message: 'Invalid request, file upload is not supported.',
     }
   }
+
   return { status: 400, message: 'Invalid multipart data' }
 }
 
@@ -114,6 +116,7 @@ router.use((req, res, next) => {
     if (oversizedRequests.has(req)) {
       return
     }
+
     if (!err) {
       return next()
     }
@@ -155,15 +158,18 @@ const exposeError =
         headers: req.headers,
       })
       await handler(req, res, next)
-    } catch (err) {
-      logger.error(err)
-      next(err)
+    } catch (error) {
+      logger.error(error)
+      next(error)
     }
   }
 
 router.get('/:flowId', exposeError(webhookHandler))
+
 router.put('/:flowId', exposeError(webhookHandler))
+
 router.patch('/:flowId', exposeError(webhookHandler))
+
 router.post('/:flowId', exposeError(webhookHandler))
 
 export default router

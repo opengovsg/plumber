@@ -3,7 +3,7 @@ import {
   Redlock,
   ResourceLockedError,
 } from '@sesamecare-oss/redlock'
-import { type Span } from 'dd-trace'
+import type { Span } from 'dd-trace'
 
 import { REDIS_DB_INDEX } from '@/config/redis'
 
@@ -51,9 +51,8 @@ const AUTOMATIC_EXTENSION_THRESHOLD_MS = 500
 // app-data keys (the client sets no keyPrefix).
 const LOCK_KEY_NAMESPACE = 'distributed-lock'
 
-function makeLockResourceKey(key: string): string {
-  return makeRedisAppDataKey(LOCK_KEY_NAMESPACE, `${key}:lock`)
-}
+const makeLockResourceKey = (key: string): string =>
+  makeRedisAppDataKey(LOCK_KEY_NAMESPACE, `${key}:lock`)
 
 const redlock = new Redlock([redisAppDataClient], {
   // IMPORTANT: redlock runs SELECT <db> inside its Lua scripts and defaults to
@@ -76,6 +75,7 @@ redlock.on('error', (err) => {
   if (err instanceof ResourceLockedError) {
     return
   }
+
   logger.error('Redlock background error', { event: 'redlock-error', err })
 })
 
@@ -114,14 +114,14 @@ redlock.on('error', (err) => {
  */
 type Outcome<T> = { ok: true; value: T } | { ok: false; error: unknown }
 
-export async function withLock<T>(
+export const withLock = async <T>(
   lockKey: string,
   fn: () => Promise<T>,
   opts: {
     span?: Span | null
     onContention: (lockKey: string) => Promise<T> | T
   },
-): Promise<T> {
+): Promise<T> => {
   const start = Date.now()
   let outcome: Outcome<T> | null = null
 
@@ -134,6 +134,7 @@ export async function withLock<T>(
           'lock.wait_ms': Date.now() - start,
           'lock.contended': false,
         })
+
         try {
           outcome = { ok: true, value: await fn() }
         } catch (error) {
@@ -141,33 +142,39 @@ export async function withLock<T>(
         }
       },
     )
-  } catch (err) {
+  } catch (error) {
     if (outcome === null) {
       // The routine never ran, so this is an acquisition failure. redlock
       // surfaces "could not acquire after the up-front retry" as ExecutionError.
-      if (err instanceof ExecutionError) {
+      if (error instanceof ExecutionError) {
         opts.span?.addTags({
           'lock.wait_ms': Date.now() - start,
           'lock.contended': true,
         })
+
         return opts.onContention(lockKey)
       }
-      throw err
+
+      throw error
     }
+
     logger.error('Failed to release distributed lock', {
       event: 'lock-release-failed',
       lockKey,
-      err,
+      err: error,
     })
   }
 
   // Cast: TS does not track assignments made inside the `using` callback.
   const settled = outcome as Outcome<T> | null
+
   if (settled === null) {
     throw new Error('withLock: routine did not run')
   }
+
   if (settled.ok === false) {
     throw settled.error
   }
+
   return settled.value
 }

@@ -1,9 +1,9 @@
-import { FormField } from '@opengovsg/formsg-sdk'
-import { DecryptedAttachments } from '@opengovsg/formsg-sdk/dist/types'
+import type { FormField } from '@opengovsg/formsg-sdk'
+import type { DecryptedAttachments } from '@opengovsg/formsg-sdk/dist/types'
 
 import logger from '@/helpers/logger'
 
-import { getSdk } from '../common/form-env'
+import type { getSdk } from '../common/form-env'
 import { downloadEncryptedAttachment } from './download-encrypted-attachment'
 
 /**
@@ -21,12 +21,12 @@ import { downloadEncryptedAttachment } from './download-encrypted-attachment'
  * @param attachmentDownloadUrls - Map of field ID to presigned S3 download URL
  * @param formFields - All decrypted form fields - it will be filtered to attachment fields only later
  */
-export async function decryptFormAttachmentsV3OrV4(
+export const decryptFormAttachmentsV3OrV4 = async (
   formSgSdk: ReturnType<typeof getSdk>,
   submissionSecretKey: string,
   attachmentDownloadUrls: Record<string, string>,
   formFields: FormField[],
-): Promise<DecryptedAttachments> {
+): Promise<DecryptedAttachments> => {
   if (Object.keys(attachmentDownloadUrls).length === 0) {
     return {}
   }
@@ -38,6 +38,7 @@ export async function decryptFormAttachmentsV3OrV4(
       if (field.fieldType === 'attachment' && field.answer) {
         acc[field._id] = field.answer
       }
+
       return acc
     },
     {} as Record<string, string>,
@@ -71,13 +72,15 @@ export async function decryptFormAttachmentsV3OrV4(
           filename: filenames[fieldId] ?? fieldId,
           content: decryptedBinary,
         }
-      } catch (err) {
+      } catch (error) {
         logger.error({
           event: 'formsg-v3-attachment-error',
           fieldId,
-          error: err,
+          error,
         })
-        throw new Error('Error downloading or decrypting V3 attachment')
+        throw new Error('Error downloading or decrypting V3 attachment', {
+          cause: error,
+        })
       }
     }),
   )

@@ -1,7 +1,7 @@
 import { useMutation } from '@apollo/client'
 import { Flex, Text } from '@chakra-ui/react'
 import { IconButton, Tag, useToast } from '@opengovsg/design-system-react'
-import { IFlowCollaborator, IFlowCollabRole } from '@plumber/types'
+import type { IFlowCollaborator, IFlowCollabRole } from '@plumber/types'
 import { useCallback, useContext, useState } from 'react'
 import { BiTrash } from 'react-icons/bi'
 
@@ -37,6 +37,7 @@ const CollaboratorListRow = ({
 
   const onDeleteHandler = useCallback(async () => {
     setIsDeleting(true)
+
     try {
       await deleteCollaborator({
         variables: {
@@ -83,7 +84,7 @@ const CollaboratorListRow = ({
           <IconButton
             colorScheme="critical"
             onClick={onDeleteHandler}
-            aria-label={'remove collaborator'}
+            aria-label="remove collaborator"
             variant="clear"
             isLoading={isDeleting}
             icon={<BiTrash />}

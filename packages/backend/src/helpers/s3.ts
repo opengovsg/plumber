@@ -12,7 +12,8 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3'
-import { createPresignedPost, PresignedPost } from '@aws-sdk/s3-presigned-post'
+import type { PresignedPost } from '@aws-sdk/s3-presigned-post'
+import { createPresignedPost } from '@aws-sdk/s3-presigned-post'
 import { MAX_ATTACHMENT_FILE_SIZE_BYTES } from '@plumber/shared'
 
 import appConfig from '@/config/app'
@@ -23,19 +24,17 @@ export const COMMON_S3_MOCK_FOLDER_PREFIX = `s3:${COMMON_S3_BUCKET}:mock/`
 
 const MALWARE_SCAN_TAG_KEY = 'GuardDutyMalwareScanStatus'
 const ATTACHMENT_TYPE_TAG_KEY = 'AttachmentType'
+
 export const ATTACHMENT_TYPE = {
   TRANSITIVE: 'transitive',
   TEST: 'test',
   MANUAL: 'manual',
 } as const
 
-export function buildAttachmentTypeTagging(
+export const buildAttachmentTypeTagging = (
   type: (typeof ATTACHMENT_TYPE)[keyof typeof ATTACHMENT_TYPE],
-): string {
-  return `${encodeURIComponent(ATTACHMENT_TYPE_TAG_KEY)}=${encodeURIComponent(
-    type,
-  )}`
-}
+): string =>
+  `${encodeURIComponent(ATTACHMENT_TYPE_TAG_KEY)}=${encodeURIComponent(type)}`
 
 export const MALWARE_SCAN_STATUS = {
   THREATS_FOUND: 'THREATS_FOUND',
@@ -49,6 +48,7 @@ export const MALWARE_SCAN_STATUS = {
 }
 
 export const MALWARE_SCAN_SUCCESS = MALWARE_SCAN_STATUS.NO_THREATS_FOUND
+
 export const MALWARE_SCAN_FAILURE = [
   MALWARE_SCAN_STATUS.THREATS_FOUND,
   MALWARE_SCAN_STATUS.UNSUPPORTED,
@@ -59,49 +59,60 @@ export const MALWARE_SCAN_FAILURE = [
 // Kept as its own export so GatherSG tests can mock a smaller limit.
 export const MAX_FILE_SIZE = MAX_ATTACHMENT_FILE_SIZE_BYTES
 
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 function throwAttachmentError(
   errorType: string | undefined,
   metadata: Record<string, string>,
 ): never {
   switch (errorType) {
-    case MALWARE_SCAN_STATUS.THREATS_FOUND:
+    case MALWARE_SCAN_STATUS.THREATS_FOUND: {
       throw new StepError({
         name: `Attachment malware scan found threats in: ${metadata.filename}`,
         solution: 'Please delete the attachment and try again.',
         kind: 'config',
       })
-    case MALWARE_SCAN_STATUS.UNSUPPORTED:
+    }
+
+    case MALWARE_SCAN_STATUS.UNSUPPORTED: {
       throw new StepError({
         name: `Unsupported attachment: ${metadata.filename}`,
         solution: 'Please delete the attachment and try again.',
         kind: 'config',
       })
-    case MALWARE_SCAN_STATUS.PENDING:
+    }
+
+    case MALWARE_SCAN_STATUS.PENDING: {
       throw new StepError({
         name: `Attachment malware scan in progress`,
         solution: 'Please try again in a few minutes.',
         kind: 'internal',
       })
-    case MALWARE_SCAN_STATUS.FAILED:
+    }
+
+    case MALWARE_SCAN_STATUS.FAILED: {
       throw new StepError({
         name: `Attachment malware scan failed`,
         solution: 'Please try again in a few minutes.',
         kind: 'third-party',
       })
+    }
+
     // A missing scan tag lands here. It usually means GuardDuty has not scanned the file yet.
-    default:
+    default: {
       throw new StepError({
         name: `Attachment malware scan failed`,
         solution: 'Please try again in a few minutes.',
         kind: 'internal',
       })
+    }
   }
 }
 
-function requireDevEnv(name: string, value: string | undefined): string {
+const requireDevEnv = (name: string, value: string | undefined): string => {
   if (!value) {
     throw new Error(`${name} environment variable needs to be set for dev!`)
   }
+
   return value
 }
 
@@ -132,7 +143,7 @@ export interface S3IdData {
  * @returns Details about the S3 object if the input satisfies the S3 ID
  * format; null otherwise.
  */
-export function parseS3Id(id: string): S3IdData | null {
+export const parseS3Id = (id: string): S3IdData | null => {
   if (!id.startsWith('s3:')) {
     return null
   }
@@ -175,12 +186,12 @@ export function parseS3Id(id: string): S3IdData | null {
  * *Note 2:* This doesn't validate `objectKey`; the caller is expected to make
  * sure it's formatted correctly.
  */
-export async function getPresignedPost(
+export const getPresignedPost = async (
   bucket: string,
   objectKey: string,
   contentType: string,
   metadata: Record<string, string>,
-): Promise<PresignedPost> {
+): Promise<PresignedPost> => {
   if (!metadata || Object.keys(metadata).length === 0) {
     throw new Error('Metadata is required')
   }
@@ -190,6 +201,7 @@ export async function getPresignedPost(
   const devMalwareTag = appConfig.isDev
     ? `<Tag><Key>${MALWARE_SCAN_TAG_KEY}</Key><Value>${MALWARE_SCAN_STATUS.NO_THREATS_FOUND}</Value></Tag>`
     : ''
+
   const tagging = `<Tagging><TagSet><Tag><Key>${ATTACHMENT_TYPE_TAG_KEY}</Key><Value>${ATTACHMENT_TYPE.MANUAL}</Value></Tag>${devMalwareTag}</TagSet></Tagging>`
 
   const presignedPost = await createPresignedPost(s3Client, {
@@ -230,10 +242,10 @@ export async function getPresignedPost(
  *
  * *Note 2:* This will return true even if the objectKey does not exist.
  */
-export async function deleteObjects(
+export const deleteObjects = async (
   bucket: string,
   objectKeys: ObjectIdentifier[],
-) {
+) => {
   try {
     const res = await s3Client.send(
       new DeleteObjectsCommand({
@@ -244,12 +256,12 @@ export async function deleteObjects(
 
     if (res.$metadata.httpStatusCode === 200) {
       return true
-    } else {
-      throw new Error('Error deleting object')
     }
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
-    throw new Error(`Error deleting object: ${message}`)
+
+    throw new Error('Error deleting object')
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    throw new Error(`Error deleting object: ${message}`, { cause: error })
   }
 }
 
@@ -272,13 +284,13 @@ export interface PutObjectParams {
   tagging?: PutObjectCommandInput['Tagging']
 }
 
-export async function putObject({
+export const putObject = async ({
   bucket,
   objectKey,
   body,
   metadata,
   tagging,
-}: PutObjectParams): Promise<string> {
+}: PutObjectParams): Promise<string> => {
   await s3Client.send(
     new PutObjectCommand({
       Bucket: bucket,
@@ -288,6 +300,7 @@ export async function putObject({
       Tagging: tagging,
     }),
   )
+
   return `s3:${bucket}:${objectKey}`
 }
 
@@ -296,14 +309,15 @@ export interface S3Object {
   data: Uint8Array
 }
 
-function assertMetadataMatches(
+const assertMetadataMatches = (
   idData: S3IdData,
   metadata: Record<string, string> | undefined,
   metadataToCheck: Record<string, string>,
-): void {
+): void => {
   for (const [key, expectedValue] of Object.entries(metadataToCheck)) {
     // s3 converts metadata keys to lowercase
     const storedValue = metadata?.[key.toLocaleLowerCase()]
+
     if (storedValue !== expectedValue) {
       throw new Error(
         `S3 metadata mismatch for ${idData.objectKey}: expected ${key}=${expectedValue}, got ${storedValue}`,
@@ -312,28 +326,30 @@ function assertMetadataMatches(
   }
 }
 
-async function assertManualUploadScanned(
+const assertManualUploadScanned = async (
   idData: S3IdData,
   metadata: Record<string, string> | undefined,
-): Promise<void> {
+): Promise<void> => {
   if (!metadata?.manualupload || !JSON.parse(metadata.manualupload)) {
     return
   }
+
   const { isValid, scanStatus } = await checkObjectScanStatus(
     idData.bucket,
     idData.objectKey,
   )
+
   if (!isValid) {
     throwAttachmentError(scanStatus, metadata)
   }
 }
 
-async function assertObjectAccessible(
+const assertObjectAccessible = async (
   id: string,
   idData: S3IdData,
   metadata: Record<string, string> | undefined,
   metadataToCheck: Record<string, string> | undefined,
-): Promise<void> {
+): Promise<void> => {
   // We ignore metadataToCheck for common S3 mock folder
   if (
     id.startsWith(COMMON_S3_MOCK_FOLDER_PREFIX) ||
@@ -342,15 +358,18 @@ async function assertObjectAccessible(
   ) {
     return
   }
+
   assertMetadataMatches(idData, metadata, metadataToCheck)
   await assertManualUploadScanned(idData, metadata)
 }
 
-function parseS3IdOrThrow(id: string): S3IdData {
+const parseS3IdOrThrow = (id: string): S3IdData => {
   const idData = parseS3Id(id)
+
   if (!idData) {
     throw new Error(`Invalid S3 ID: ${id}`)
   }
+
   return idData
 }
 
@@ -369,27 +388,31 @@ export class ObjectSizeExceededError extends Error {
  * IMPORTANT: stops the download once the body exceeds that size, so memory
  * stays within the size check even if S3 sends more than it reported.
  */
-async function readBodyWithinLimit(
+const readBodyWithinLimit = async (
   id: string,
   body: unknown,
   maxBytes: number,
-): Promise<Uint8Array> {
+): Promise<Uint8Array> => {
   if (
     typeof (body as AsyncIterable<Uint8Array>)?.[Symbol.asyncIterator] !==
     'function'
   ) {
-    throw new Error(`Object body for ${id} is not a stream`)
+    throw new TypeError(`Object body for ${id} is not a stream`)
   }
+
   const buffer = new Uint8Array(maxBytes)
   let length = 0
+
   for await (const chunk of body as AsyncIterable<Uint8Array>) {
     if (length + chunk.byteLength > maxBytes) {
       ;(body as { destroy?: () => void }).destroy?.()
       throw new ObjectSizeExceededError(id, maxBytes)
     }
+
     buffer.set(chunk, length)
     length += chunk.byteLength
   }
+
   return buffer.subarray(0, length)
 }
 
@@ -406,10 +429,10 @@ export interface S3ObjectHead {
  * Lets callers enforce a byte budget before buffering. A HEAD holds no
  * connection afterwards, so many checks cannot exhaust the S3 socket pool.
  */
-export async function headObjectFromS3Id(
+export const headObjectFromS3Id = async (
   id: string,
   metadataToCheck?: Record<string, string>,
-): Promise<S3ObjectHead> {
+): Promise<S3ObjectHead> => {
   const idData = parseS3IdOrThrow(id)
 
   const {
@@ -438,12 +461,15 @@ export async function headObjectFromS3Id(
           IfMatch: etag,
         }),
       )
+
       if (!objectData) {
         throw new Error(`No object body for ${id}`)
       }
+
       if (contentLength === undefined) {
         throw new Error(`No object size for ${id}`)
       }
+
       return readBodyWithinLimit(id, objectData, contentLength)
     },
   }
@@ -455,10 +481,10 @@ export async function headObjectFromS3Id(
  * If the ID has an invalid format, or we don't receive an object body, this
  * throws an `Error`.
  */
-export async function getObjectFromS3Id(
+export const getObjectFromS3Id = async (
   id: string,
   metadataToCheck?: Record<string, string>,
-): Promise<S3Object> {
+): Promise<S3Object> => {
   const idData = parseS3IdOrThrow(id)
 
   const { Body: objectData, Metadata: metadata } = await s3Client.send<
@@ -472,10 +498,10 @@ export async function getObjectFromS3Id(
 
   try {
     await assertObjectAccessible(id, idData, metadata, metadataToCheck)
-  } catch (e) {
+  } catch (error) {
     // An unread body holds its pooled connection open.
     ;(objectData as { destroy?: () => void }).destroy?.()
-    throw e
+    throw error
   }
 
   return {
@@ -484,7 +510,10 @@ export async function getObjectFromS3Id(
   }
 }
 
-export async function checkObjectScanStatus(bucket: string, objectKey: string) {
+export const checkObjectScanStatus = async (
+  bucket: string,
+  objectKey: string,
+) => {
   const { TagSet } = await s3Client.send(
     new GetObjectTaggingCommand({ Bucket: bucket, Key: objectKey }),
   )
@@ -492,6 +521,7 @@ export async function checkObjectScanStatus(bucket: string, objectKey: string) {
   if (!TagSet || !TagSet.length) {
     return { isValid: false, scanStatus: MALWARE_SCAN_STATUS.PENDING }
   }
+
   const scanStatus = TagSet.find(
     (obj) => obj.Key === MALWARE_SCAN_TAG_KEY,
   )?.Value
@@ -500,18 +530,20 @@ export async function checkObjectScanStatus(bucket: string, objectKey: string) {
     return { isValid: true }
   }
 
-  return { isValid: false, scanStatus: scanStatus }
+  return { isValid: false, scanStatus }
 }
 
 export const validateObjectKey = (objectKey: string) => {
   // validate characters in object key
   const invalidCharacters = /[\\{}^`%~#<>|[\]]/
+
   if (invalidCharacters.test(objectKey)) {
     return false
   }
 
   // validate length of object key
   const byteLength = Buffer.byteLength(objectKey, 'utf-8')
+
   return byteLength <= 1024
 }
 
@@ -521,8 +553,10 @@ export const validateObjectKey = (objectKey: string) => {
 export const validateManualUploadId = (id: string): boolean => {
   const UUID_PATTERN =
     '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+
   const s3IdPattern = new RegExp(
     `^s3:[^:]+:${UUID_PATTERN}\\/${UUID_PATTERN}\\/.+$`,
   )
+
   return s3IdPattern.test(id)
 }

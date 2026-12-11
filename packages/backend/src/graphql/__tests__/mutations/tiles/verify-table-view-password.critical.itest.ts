@@ -34,10 +34,12 @@ describe('verify table view password lockout', () => {
 
   beforeEach(async () => {
     const ownerContext = await generateMockContext()
+
     const mockTable = await generateMockTable({
       userId: ownerContext.currentUser.id,
       databaseType: 'pg',
     })
+
     table = mockTable.table
     viewOnlyKey = await enableViewPassword(table)
     table = (await TableMetadata.query().findById(table.id))!
@@ -130,7 +132,7 @@ describe('verify table view password lockout', () => {
         { input: { tableId: bracedId, password: VIEW_PASSWORD } },
         context,
       ),
-    ).resolves.toEqual(expect.any(String))
+    ).resolves.toStrictEqual(expect.any(String))
 
     // A fresh allowance: every attempt is checked, none is locked out.
     for (let i = 0; i < MAX_FAILED_ATTEMPTS; i++) {

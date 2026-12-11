@@ -9,15 +9,17 @@ const DEFAULT_TIMEOUT_MS = 30_000
  * Same credential path as packages/backend/src/helpers/langfuse.ts.
  * Secrets are injected by scripts/with-human-dev-env.mjs, not read from a .env file.
  */
-export function buildLangfuseClient(
+export const buildLangfuseClient = (
   project,
   env,
   { timeout = DEFAULT_TIMEOUT_MS } = {},
-) {
+) => {
   const credentialEnv = PROJECT_CREDENTIAL_ENV[project]
+
   if (!credentialEnv) {
     throw new Error(`Unknown Langfuse project "${project}".`)
   }
+
   const credentials = {
     publicKey: env[credentialEnv.publicKey],
     secretKey: env[credentialEnv.secretKey],

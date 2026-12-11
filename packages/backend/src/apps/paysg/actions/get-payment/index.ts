@@ -24,6 +24,7 @@ const action: IRawAction = {
     const paymentServiceId = $.auth.data.paymentServiceId as string
 
     const request = requestSchema.safeParse($.step.parameters)
+
     if (!request.success) {
       const firstError = fromZodError(request.error).details[0]
       throw new StepError({
@@ -43,6 +44,7 @@ const action: IRawAction = {
       .catch(rethrowAsPaySgStepError)
 
     const response = responseSchema.safeParse(rawResponse.data)
+
     if (!response.success) {
       const firstError = fromZodError(response.error).details[0]
       throw new StepError({

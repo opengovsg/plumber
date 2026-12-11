@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,18 +11,17 @@ import flowQueue from '@/queues/flow'
 
 import { unpublishPipeService } from '../unpublish-pipe'
 
-async function createUser(label: string): Promise<User> {
-  return User.query().insertAndFetch({
+const createUser = async (label: string): Promise<User> =>
+  User.query().insertAndFetch({
     id: randomUUID(),
     email: `${label}-${randomUUID()}@example.com`,
   })
-}
 
-async function createPipe(
+const createPipe = async (
   user: User,
   trigger: 'scheduler' | 'webhook',
   active = true,
-): Promise<Flow> {
+): Promise<Flow> => {
   const flow = await Flow.query().insertAndFetch({
     id: randomUUID(),
     name: `${trigger} pipe`,
@@ -62,7 +61,7 @@ async function createPipe(
   })
 }
 
-describe('unpublishPipeService', () => {
+describe(unpublishPipeService, () => {
   beforeEach(() => {
     vi.restoreAllMocks()
   })
@@ -70,13 +69,13 @@ describe('unpublishPipeService', () => {
   it('unpublishes a scheduled pipe when no repeatable job remains', async () => {
     const owner = await createUser('scheduler-owner')
     const flow = await createPipe(owner, 'scheduler')
-    vi.spyOn(logger, 'warn').mockImplementation(() => logger)
+    vi.spyOn(logger, 'warn')
     vi.spyOn(flowQueue, 'getRepeatableJobs').mockResolvedValue([])
 
     const result = await unpublishPipeService(owner, flow.id)
     const updatedFlow = await Flow.query().findById(flow.id)
 
-    expect(result).toEqual({ pipeId: flow.id, active: false })
+    expect(result).toStrictEqual({ pipeId: flow.id, active: false })
     expect(updatedFlow!.active).toBe(false)
     expect(updatedFlow!.publishedAt).toBeNull()
   })
@@ -97,7 +96,7 @@ describe('unpublishPipeService', () => {
     const owner = await createUser('inactive-owner')
     const flow = await createPipe(owner, 'webhook', false)
 
-    await expect(unpublishPipeService(owner, flow.id)).resolves.toEqual({
+    await expect(unpublishPipeService(owner, flow.id)).resolves.toStrictEqual({
       pipeId: flow.id,
       active: false,
       alreadyInactive: true,
@@ -115,7 +114,7 @@ describe('unpublishPipeService', () => {
       updatedBy: owner.id,
     })
 
-    await expect(unpublishPipeService(editor, flow.id)).resolves.toEqual({
+    await expect(unpublishPipeService(editor, flow.id)).resolves.toStrictEqual({
       pipeId: flow.id,
       active: false,
     })

@@ -24,10 +24,10 @@ const EMAIL = {
   recipient: 'officer@example.gov.sg',
 }
 
-function makePostmanError(
+const makePostmanError = (
   code: string,
   response?: { status: number; data: unknown },
-): AxiosError {
+): AxiosError => {
   const config = {
     headers: new AxiosHeaders({ Authorization: 'Bearer postman-api-key' }),
     method: 'post',
@@ -49,12 +49,8 @@ function makePostmanError(
   )
 }
 
-function loggedText(): string {
-  return JSON.stringify([
-    mocks.logger.error.mock.calls,
-    mocks.logger.info.mock.calls,
-  ])
-}
+const loggedText = (): string =>
+  JSON.stringify([mocks.logger.error.mock.calls, mocks.logger.info.mock.calls])
 
 describe('sendEmail via Postman', () => {
   beforeEach(() => {

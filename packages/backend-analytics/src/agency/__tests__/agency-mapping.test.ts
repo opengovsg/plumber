@@ -26,16 +26,16 @@ const DOMAINS_CSV = [
 
 const mapping = buildAgencyMapping(AGENCIES_CSV, DOMAINS_CSV)
 
-describe('parseCsv', () => {
+describe(parseCsv, () => {
   it('reads quoted fields with commas and escaped quotes', () => {
-    expect(parseCsv('a,"b, c","say ""hi"""\r\nd,e,f\n')).toEqual([
+    expect(parseCsv('a,"b, c","say ""hi"""\r\nd,e,f\n')).toStrictEqual([
       ['a', 'b, c', 'say "hi"'],
       ['d', 'e', 'f'],
     ])
   })
 })
 
-describe('buildAgencyMapping', () => {
+describe(buildAgencyMapping, () => {
   it('reads both files', () => {
     expect(mapping.agencies.get('mccy.gov.sg')?.agency_name).toBe(
       'Ministry of Culture, Community and Youth',
@@ -73,7 +73,7 @@ describe('buildAgencyMapping', () => {
   })
 })
 
-describe('resolveAgency', () => {
+describe(resolveAgency, () => {
   it.each([
     ['tech.gov.sg', 'tech.gov.sg', 'tech.gov.sg'],
     ['hive.gov.sg', 'tech.gov.sg', 'hive.gov.sg'],
@@ -81,7 +81,7 @@ describe('resolveAgency', () => {
     ['a.b.tech.gov.sg', 'tech.gov.sg', 'tech.gov.sg'],
     ['scri.cris.sg', 'cris.sg', 'cris.sg'],
   ])('maps %s to %s through %s', (domain, canonical, matchedDomain) => {
-    expect(resolveAgency(mapping, domain)).toEqual({
+    expect(resolveAgency(mapping, domain)).toStrictEqual({
       agency: mapping.agencies.get(canonical),
       matchedDomain,
     })
@@ -95,7 +95,7 @@ describe('resolveAgency', () => {
   )
 })
 
-describe('emailDomain', () => {
+describe(emailDomain, () => {
   it.each([
     ['Officer@Tech.Gov.SG', 'tech.gov.sg'],
     ['a@b@tech.gov.sg ', 'tech.gov.sg'],
@@ -111,6 +111,7 @@ describe('the committed mapping files', () => {
 
   it('load without errors and map every domain to a known agency', () => {
     expect(committed.domains.size).toBeGreaterThan(0)
+
     for (const canonical of committed.domains.values()) {
       expect(committed.agencies.has(canonical)).toBe(true)
     }

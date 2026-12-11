@@ -24,13 +24,14 @@ vi.mock('../../auth/resolve-credentials', () => ({
     generation === 'new' ? CREATED : LEGACY,
 }))
 
-function withGeneration(generation: unknown): IGlobalVariable {
-  return { auth: { data: { generation } } } as unknown as IGlobalVariable
-}
+const withGeneration = (generation: unknown): IGlobalVariable =>
+  ({ auth: { data: { generation } } }) as unknown as IGlobalVariable
 
 describe('resolveDatabricksConnection', () => {
   it('uses legacy credentials and key when generation is missing', () => {
-    expect(resolveDatabricksConnection(withGeneration(undefined))).toEqual({
+    expect(
+      resolveDatabricksConnection(withGeneration(undefined)),
+    ).toStrictEqual({
       generation: 'legacy',
       credentials: LEGACY,
       tokenRedisKey: 'databricks:authToken:legacy-client:legacy.example',
@@ -38,7 +39,7 @@ describe('resolveDatabricksConnection', () => {
   })
 
   it('uses new credentials and key for a new row', () => {
-    expect(resolveDatabricksConnection(withGeneration('new'))).toEqual({
+    expect(resolveDatabricksConnection(withGeneration('new'))).toStrictEqual({
       generation: 'new',
       credentials: CREATED,
       tokenRedisKey: 'databricks:authToken:new-client:new.example',

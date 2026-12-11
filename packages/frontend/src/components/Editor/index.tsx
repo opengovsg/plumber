@@ -10,22 +10,25 @@ import { StepsList } from './components/StepsList'
 import { EDITOR_RIGHT_DRAWER_WIDTH } from './constants'
 import { editorStyles } from './styles'
 
-type EditorProps = {
+interface EditorProps {
   isNested?: boolean
 }
 
 export default function Editor(props: EditorProps): React.ReactElement {
   const { isNested } = props
   const { currentStepId, flow } = useContext(EditorContext)
-  const currentStep = useMemo(() => {
-    return flow.steps.find((step) => step.id === currentStepId)
-  }, [currentStepId, flow])
+
+  const currentStep = useMemo(
+    () => flow.steps.find((step) => step.id === currentStepId),
+    [currentStepId, flow],
+  )
 
   const { isDrawerOpen, isMobile } = useContext(EditorContext)
 
   const rightDrawerTransform = isDrawerOpen
     ? 'translateX(0)'
     : 'translateX(100%)'
+
   const rightDrawerWidth = isDrawerOpen
     ? isMobile
       ? '100vw'

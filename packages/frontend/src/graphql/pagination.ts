@@ -8,7 +8,7 @@ export type TEdge<TNode> =
     }
   | Reference
 
-export type TPageInfo = {
+export interface TPageInfo {
   currentPage: number
   totalCount: number
 }
@@ -18,7 +18,7 @@ export type TExisting<TNode> = Readonly<{
   pageInfo: TPageInfo
 }>
 
-export type TIncoming<TNode> = {
+export interface TIncoming<TNode> {
   edges: TEdge<TNode>[]
   pageInfo: TPageInfo
 }
@@ -29,44 +29,41 @@ export type CustomFieldPolicy<TNode> = FieldPolicy<
   TIncoming<TNode> | null
 >
 
-const makeEmptyData = <TNode>(): TExisting<TNode> => {
-  return {
-    edges: [],
-    pageInfo: {
-      currentPage: 1,
-      totalCount: 0,
-    },
-  }
-}
+const makeEmptyData = <TNode>(): TExisting<TNode> => ({
+  edges: [],
+  pageInfo: {
+    currentPage: 1,
+    totalCount: 0,
+  },
+})
 
-function offsetLimitPagination<TNode = Reference>(
+const offsetLimitPagination = <TNode = Reference>(
   keyArgs: KeyArgs = false,
-): CustomFieldPolicy<TNode> {
-  return {
-    keyArgs,
-    merge(existing, incoming, { args }) {
-      if (!existing) {
-        existing = makeEmptyData<TNode>()
-      }
+): CustomFieldPolicy<TNode> => ({
+  keyArgs,
+  merge(existing, incoming, { args }) {
+    if (!existing) {
+      existing = makeEmptyData<TNode>()
+    }
 
-      if (!incoming || incoming === null) {
-        return existing
-      }
+    if (!incoming || incoming === null) {
+      return existing
+    }
 
-      const existingEdges = existing?.edges || []
-      const incomingEdges = incoming.edges || []
+    const existingEdges = existing?.edges || []
+    const incomingEdges = incoming.edges || []
 
-      if (args) {
-        const newEdges = [...existingEdges, ...incomingEdges]
-        return {
-          pageInfo: incoming.pageInfo,
-          edges: newEdges,
-        }
-      } else {
-        return existing
+    if (args) {
+      const newEdges = [...existingEdges, ...incomingEdges]
+
+      return {
+        pageInfo: incoming.pageInfo,
+        edges: newEdges,
       }
-    },
-  }
-}
+    }
+
+    return existing
+  },
+})
 
 export default offsetLimitPagination

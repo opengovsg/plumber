@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'crypto'
+import { timingSafeEqual } from 'node:crypto'
 
 import { tileViewPasswordMaxLength } from '@plumber/shared'
 
@@ -61,6 +61,7 @@ const verifyTableViewPassword: NonNullable<
     table.viewOnlyKey,
     table.viewOnlyPassword.tokenNonce,
   )
+
   return token
 }
 

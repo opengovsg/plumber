@@ -1,4 +1,4 @@
-import { IStepConfig } from '@plumber/types'
+import type { IStepConfig } from '@plumber/types'
 
 import { fixupEndStepOnCreateStep } from '@/apps/toolbox/actions/if-then/infra/handle-create-step'
 import {
@@ -26,15 +26,19 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
   context,
 ) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
+
   const flowId = input.flow?.id
   const flowUpdatedAt = input.flow?.updatedAt
   const previousStepId = input.previousStep?.id
+
   if (!flowId || !flowUpdatedAt) {
     throw new BadUserInputError('Missing flow')
   }
+
   if (!previousStepId) {
     throw new BadUserInputError('Missing previousStep')
   }
@@ -118,6 +122,7 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
       extractSelfEndStepIntent(input.config as IStepConfig)
 
     let step: Step
+
     try {
       step = await createActionStepCore({
         trx,
@@ -134,6 +139,7 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
       if (error instanceof InvalidApprovalConfigError) {
         throw new BadUserInputError('Invalid approval config')
       }
+
       throw error
     }
 
@@ -142,8 +148,10 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
       const preInsertSteps = (
         await flow.$relatedQuery('steps', trx).orderBy('position', 'asc')
       ).filter((flowStep) => flowStep.id !== step.id)
+
       await upgradeIfThenV1Blocks(trx, flow, preInsertSteps)
     }
+
     // IMPORTANT: throws (and rolls back the whole creation) on any marker
     // violation.
     const fixupEndStep = () =>
@@ -160,12 +168,12 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
     // delete a blank previousStep and pin the block to the new step instead.
     // Rule 2 (tail-extend) only extends an explicit V2 block, so it needs the
     // upgrade first.
-    if (input.previousBlockId != null) {
-      await fixupEndStep()
+    if (input.previousBlockId == null) {
       await upgradeLegacyBlocks()
+      await fixupEndStep()
     } else {
-      await upgradeLegacyBlocks()
       await fixupEndStep()
+      await upgradeLegacyBlocks()
     }
 
     await assertStepTileAccess({

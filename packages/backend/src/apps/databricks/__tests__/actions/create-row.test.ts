@@ -41,7 +41,7 @@ describe('create row', () => {
       },
       flow: { id: 'flow-id' },
       execution: { id: 'execution-id', testRun: false },
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
     } as unknown as IGlobalVariable
   })
 
@@ -73,7 +73,7 @@ describe('create row', () => {
       new Error('Failed to connect to Databricks'),
     )
 
-    const error = await createRowAction.run!($).catch((e) => e)
+    const error = await createRowAction.run!($).catch((error_) => error_)
 
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({
@@ -88,7 +88,7 @@ describe('create row', () => {
       new Error('[UNRESOLVED_COLUMN] column `name` cannot be resolved'),
     )
 
-    const error = await createRowAction.run!($).catch((e) => e)
+    const error = await createRowAction.run!($).catch((error_) => error_)
 
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({

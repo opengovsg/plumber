@@ -15,7 +15,7 @@
  * IMPORTANT: adding a key is backward compatible. Changing or removing an
  * existing one is not. Confirm with the user before such a snapshot update.
  */
-import { IGlobalVariable, IRequest } from '@plumber/types'
+import type { IGlobalVariable, IRequest } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
 import { decryptFormResponse } from '../../auth/decrypt-form-response'
@@ -31,7 +31,11 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/helpers/logger', () => ({
-  default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
+  default: {
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  },
 }))
 
 vi.mock('../../common/form-env', () => ({
@@ -74,7 +78,7 @@ const submission = {
   },
 }
 
-function makeSchema() {
+const makeSchema = () => {
   const extraFields: FormSchemaField[] = [
     { _id: 'optText', fieldType: 'textfield', title: 'Optional text' },
     { _id: 'optCheckbox', fieldType: 'checkbox', title: 'Optional checkbox' },
@@ -87,18 +91,20 @@ function makeSchema() {
     // Last, so the fields above keep their order.
     { _id: 'head1', fieldType: 'section', title: 'Header title' },
   ]
+
   const formFields: FormSchemaField[] = [
     ...makeExampleV4FormSchema().form.form_fields,
     ...extraFields,
   ]
+
   return { form: { form_fields: formFields } }
 }
 
 // decryptFormResponse only runs on the webhook path, where request is set.
 type GlobalVariableWithRequest = IGlobalVariable & { request: IRequest }
 
-function makeGlobalVariable(): GlobalVariableWithRequest {
-  return {
+const makeGlobalVariable = (): GlobalVariableWithRequest =>
+  ({
     request: {
       headers: { 'x-formsg-signature': 'signature' },
       body: {
@@ -113,8 +119,7 @@ function makeGlobalVariable(): GlobalVariableWithRequest {
     auth: { data: { privateKey: 'secretkey' } },
     step: { id: 'stepId', parameters: {} },
     flow: { id: 'flowId', hasFileProcessingActions: false, isActive: true },
-  } as unknown as GlobalVariableWithRequest
-}
+  }) as unknown as GlobalVariableWithRequest
 
 describe('FormSG v4 trigger output contract', () => {
   it('matches the saved snapshot', async () => {
@@ -124,7 +129,7 @@ describe('FormSG v4 trigger output contract', () => {
 
     const result = await decryptFormResponse($)
 
-    expect(result).toEqual({ verified: true, internalId: 'submissionId' })
+    expect(result).toStrictEqual({ verified: true, internalId: 'submissionId' })
     await expect(JSON.stringify($.request.body, null, 2)).toMatchFileSnapshot(
       './__snapshots__/decrypt-form-response.contract.v4.json',
     )

@@ -7,16 +7,16 @@ interface RichTextPreviewProps {
   stepNameById: Map<string, string>
 }
 
-const ALLOWED_HREF_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:']
+const ALLOWED_HREF_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:'])
 
 // Goes through the URL API rather than a hand-rolled scheme regex, so it
 // inherits the same tab/newline stripping browsers apply before navigating
 // (otherwise "java\tscript:" reads as scheme-less and slips through). A
 // relative href resolves against `base` and inherits its (allowed) protocol,
 // matching the original "no scheme = safe" intent.
-export function isAllowedHref(href: string, base: string): boolean {
+export const isAllowedHref = (href: string, base: string): boolean => {
   try {
-    return ALLOWED_HREF_PROTOCOLS.includes(new URL(href, base).protocol)
+    return ALLOWED_HREF_PROTOCOLS.has(new URL(href, base).protocol)
   } catch {
     return false
   }
@@ -25,25 +25,28 @@ export function isAllowedHref(href: string, base: string): boolean {
 // Parses via DOMParser rather than regex: attribute values it returns are
 // already unquoted and HTML-entity-decoded, so a scheme like javascript:
 // can't hide behind missing quotes or an `&colon;` encoding.
-export function sanitizeRichTextHtml(html: string): string {
+export const sanitizeRichTextHtml = (html: string): string => {
   const doc = new DOMParser().parseFromString(html, 'text/html')
   doc.querySelectorAll('a[href]').forEach((anchor) => {
     const href = anchor.getAttribute('href') ?? ''
+
     if (!isAllowedHref(href, window.location.origin)) {
       anchor.setAttribute('href', '#')
     }
   })
+
   return doc.body.innerHTML
 }
 
 // A variable's `id` is `step.<stepId>.<path>`; look up by the bare step id.
-function getVariableStepName(
+const getVariableStepName = (
   variableId: string,
   stepNameById: Map<string, string>,
-): string | undefined {
+): string | undefined => {
   if (!variableId.startsWith('step.')) {
     return undefined
   }
+
   return stepNameById.get(variableId.split('.')[1])
 }
 

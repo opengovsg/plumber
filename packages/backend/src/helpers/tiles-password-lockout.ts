@@ -33,9 +33,8 @@ const tilePasswordLimiter = new RateLimiterRedis({
   storeClient: createRedisClient(REDIS_DB_INDEX.RATE_LIMIT),
 })
 
-function makeLockoutKey(tableId: string, clientIp: string): string {
-  return `${tableId}:${clientIp}`
-}
+const makeLockoutKey = (tableId: string, clientIp: string): string =>
+  `${tableId}:${clientIp}`
 
 /**
  * Charges an attempt against the caller's allowance, throwing once it is spent.
@@ -43,10 +42,10 @@ function makeLockoutKey(tableId: string, clientIp: string): string {
  * IMPORTANT: call this before using the comparison result, so that concurrent
  * guesses cannot all clear a check-then-increment test.
  */
-export async function consumeTilePasswordAttempt(
+export const consumeTilePasswordAttempt = async (
   tableId: string,
   clientIp: string,
-): Promise<void> {
+): Promise<void> => {
   try {
     await tilePasswordLimiter.consume(makeLockoutKey(tableId, clientIp))
   } catch (error) {
@@ -79,10 +78,10 @@ export async function consumeTilePasswordAttempt(
  * IMPORTANT: this only reads. Refusing at exactly MAX_FAILED_ATTEMPTS would
  * skip the consume that starts the block, so the threshold is above it.
  */
-export async function assertTilePasswordNotBlocked(
+export const assertTilePasswordNotBlocked = async (
   tableId: string,
   clientIp: string,
-): Promise<void> {
+): Promise<void> => {
   let consumedPoints: number
   try {
     const res = await tilePasswordLimiter.get(makeLockoutKey(tableId, clientIp))
@@ -103,10 +102,10 @@ export async function assertTilePasswordNotBlocked(
   }
 }
 
-export async function clearTilePasswordAttempts(
+export const clearTilePasswordAttempts = async (
   tableId: string,
   clientIp: string,
-): Promise<void> {
+): Promise<void> => {
   try {
     await tilePasswordLimiter.delete(makeLockoutKey(tableId, clientIp))
   } catch (error) {

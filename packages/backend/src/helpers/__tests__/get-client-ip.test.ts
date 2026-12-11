@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getClientIp } from '../get-client-ip'
 
-function mockRequest({
+const mockRequest = ({
   xForwardedFor,
   cfConnectingIp,
   remoteAddress,
@@ -11,14 +11,17 @@ function mockRequest({
   xForwardedFor?: string
   cfConnectingIp?: string
   remoteAddress?: string
-}): Request {
+}): Request => {
   const headers: Record<string, string> = {}
+
   if (xForwardedFor !== undefined) {
     headers['x-forwarded-for'] = xForwardedFor
   }
+
   if (cfConnectingIp !== undefined) {
     headers['cf-connecting-ip'] = cfConnectingIp
   }
+
   return {
     headers,
     socket: { remoteAddress },
@@ -27,7 +30,7 @@ function mockRequest({
 
 // 173.245.48.0/20 and 2400:cb00::/32 are published Cloudflare edge ranges.
 // 203.0.113.x / 198.51.100.x / 2001:db8:: are non-Cloudflare documentation ranges.
-describe('getClientIp', () => {
+describe(getClientIp, () => {
   describe('orange cloud — peer is a Cloudflare edge IP', () => {
     it('returns cf-connecting-ip, which Cloudflare sets authoritatively', () => {
       // Values differ to prove the client is sourced from cf-connecting-ip, not
@@ -36,6 +39,7 @@ describe('getClientIp', () => {
         xForwardedFor: '198.51.100.99, 173.245.48.1',
         cfConnectingIp: '203.0.113.42',
       })
+
       expect(getClientIp(req)).toBe('203.0.113.42')
     })
 
@@ -44,6 +48,7 @@ describe('getClientIp', () => {
         xForwardedFor: '6.6.6.6, 7.7.7.7, 173.245.48.1',
         cfConnectingIp: '203.0.113.42',
       })
+
       expect(getClientIp(req)).toBe('203.0.113.42')
     })
 
@@ -52,6 +57,7 @@ describe('getClientIp', () => {
         xForwardedFor: '2001:db8::5, 2400:cb00::1',
         cfConnectingIp: '2001:db8::99',
       })
+
       expect(getClientIp(req)).toBe('2001:db8::99')
     })
 
@@ -60,6 +66,7 @@ describe('getClientIp', () => {
         xForwardedFor: '198.51.100.99, 173.245.48.1',
         cfConnectingIp: '::ffff:203.0.113.42',
       })
+
       expect(getClientIp(req)).toBe('203.0.113.42')
     })
 
@@ -85,6 +92,7 @@ describe('getClientIp', () => {
         xForwardedFor: '203.0.113.42',
         cfConnectingIp: '9.9.9.9',
       })
+
       expect(getClientIp(req)).toBe('203.0.113.42')
     })
 
@@ -115,6 +123,7 @@ describe('getClientIp', () => {
         cfConnectingIp: '9.9.9.9',
         remoteAddress: '198.51.100.7',
       })
+
       expect(getClientIp(req)).toBe('198.51.100.7')
     })
 

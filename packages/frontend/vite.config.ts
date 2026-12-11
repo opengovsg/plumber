@@ -13,6 +13,7 @@ export default ({ mode }: { mode: string }) => {
   const backendPort = process.env.DEV_BACKEND_PORT || '3000'
   const frontendPort = Number(process.env.DEV_FRONTEND_PORT) || 3001
   const backendTarget = `http://localhost:${backendPort}`
+
   const uploadSourceMaps = Boolean(
     process.env.POSTHOG_API_KEY && process.env.POSTHOG_PROJECT_ID,
   )

@@ -1,6 +1,6 @@
-import { type IJSONObject } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 
-export type GatherSGError = {
+export interface GatherSGError {
   presentable: boolean // not sure what this is
   code: string
   message: string

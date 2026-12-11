@@ -9,16 +9,15 @@ import {
   parseAuthData,
 } from '../../common/auth-data'
 
-function makeGlobalVariable(auth: unknown): IGlobalVariable {
-  return { auth } as unknown as IGlobalVariable
-}
+const makeGlobalVariable = (auth: unknown): IGlobalVariable =>
+  ({ auth }) as unknown as IGlobalVariable
 
 describe('m365-excel parseAuthData', () => {
   it.each([
     ['the connection data is missing', { data: undefined }],
     ['the auth object is missing', undefined],
   ])('returns missing when %s', (_, auth) => {
-    expect(parseAuthData(makeGlobalVariable(auth))).toEqual({
+    expect(parseAuthData(makeGlobalVariable(auth))).toStrictEqual({
       status: 'missing',
     })
   })
@@ -40,7 +39,7 @@ describe('m365-excel parseAuthData', () => {
           data: { tenantKey: 'sg-govt', folderId: 'folder-1' },
         }),
       ),
-    ).toEqual({
+    ).toStrictEqual({
       status: 'ok',
       data: { tenantKey: 'sg-govt', folderId: 'FOLDER-1' },
     })
@@ -50,10 +49,11 @@ describe('m365-excel parseAuthData', () => {
 describe('m365-excel extractAuthDataWithPlumberFolder', () => {
   it('throws a non-StepError for missing auth data, because callers outside a step use it', () => {
     let error: unknown
+
     try {
       extractAuthDataWithPlumberFolder(makeGlobalVariable(undefined))
-    } catch (e) {
-      error = e
+    } catch (error_) {
+      error = error_
     }
 
     expect(error).toBeInstanceOf(z.ZodError)

@@ -1,16 +1,13 @@
-import {
-  ApolloQueryResult,
-  OperationVariables,
-  useMutation,
-} from '@apollo/client'
+import type { ApolloQueryResult, OperationVariables } from '@apollo/client'
+import { useMutation } from '@apollo/client'
 import { useToast } from '@opengovsg/design-system-react'
 import { MAX_ATTACHMENT_COUNT } from '@plumber/shared'
 import { useContext, useState } from 'react'
-import { FieldValues, UseFormGetValues } from 'react-hook-form'
+import type { FieldValues, UseFormGetValues } from 'react-hook-form'
 
-import { type CheckboxVariable } from '@/components/AttachmentSuggestions/components/Checkbox'
+import type { CheckboxVariable } from '@/components/AttachmentSuggestions/components/Checkbox'
+import type { AttachmentConfigInput } from '@/components/AttachmentSuggestions/utils'
 import {
-  AttachmentConfigInput,
   createUpdateStep,
   reformatToAttachmentConfig,
 } from '@/components/AttachmentSuggestions/utils'
@@ -42,25 +39,25 @@ export const useS3Operations = (
   const [isDeleting, setIsDeleting] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [deleteFile] = useMutation(DELETE_UPLOADED_FILE)
+
   const [generatePresignedPost] = useMutation(GENERATE_PRESIGNED_POST, {
     refetchQueries: [GET_FLOW],
   })
+
   const [updateFlowConfig] = useMutation(UPDATE_FLOW_CONFIG)
   const [updateStep] = useMutation(UPDATE_STEP)
 
   const getConfigInput = (
     flowId: string,
     attachments: AttachmentConfigInput[],
-  ) => {
-    return {
-      variables: {
-        input: {
-          id: flowId,
-          attachments: attachments,
-        },
+  ) => ({
+    variables: {
+      input: {
+        id: flowId,
+        attachments,
       },
-    }
-  }
+    },
+  })
 
   const deleteUploadedFile = async (file: any) => {
     try {
@@ -73,11 +70,13 @@ export const useS3Operations = (
       // before clicking "Continue," the file would be deleted, but other
       // inputs remain visible in the UI without being saved.
       const currentAttachments = getValues(name) || []
+
       const mutationInput = createUpdateStep(
         flow,
         getValues(),
         currentAttachments,
       )
+
       await updateStep({ variables: { input: mutationInput } })
 
       await deleteFile({
@@ -97,6 +96,7 @@ export const useS3Operations = (
       triggerToast(`${displayedValue} deleted successfully`, 'success')
       setIsDeleting(false)
       options.onSuccess?.(filename)
+
       return true
     } catch (error) {
       console.error('Error deleting file:', error)
@@ -104,6 +104,7 @@ export const useS3Operations = (
       setIsDeleting(false)
       const errorMessage = error instanceof Error ? error.message : ''
       options.onError?.('file', 'deleteError', errorMessage)
+
       return false
     }
   }
@@ -132,6 +133,7 @@ export const useS3Operations = (
           },
         },
       })
+
       const presignedPost = res.data?.generatePresignedPost?.presignedPost
       const s3Id = res.data?.generatePresignedPost?.s3Id
 
@@ -144,6 +146,7 @@ export const useS3Operations = (
         if (value === null) {
           return
         }
+
         formData.append(key, value as string)
       })
       formData.set('Content-Type', file.type)
@@ -172,13 +175,15 @@ export const useS3Operations = (
         const currentAttachments = getValues(name) || []
 
         const updatedAttachments = []
+
         const canAutoSelect =
           options.canAutoSelect?.(file) ??
           currentAttachments.length < MAX_ATTACHMENT_COUNT
-        if (!canAutoSelect) {
-          updatedAttachments.push(...currentAttachments)
-        } else {
+
+        if (canAutoSelect) {
           updatedAttachments.push(...currentAttachments, s3Id)
+        } else {
+          updatedAttachments.push(...currentAttachments)
         }
 
         const mutationInput = createUpdateStep(
@@ -195,16 +200,17 @@ export const useS3Operations = (
         triggerToast(`${filename} uploaded successfully`, 'success')
         setIsUploading(false)
         options.onSuccess?.(filename)
+
         return {
           success: true,
           key: presignedPost.fields.key,
           url: `${presignedPost.url}${presignedPost.fields.key}`,
         }
-      } else {
-        throw new Error('Failed to upload file')
       }
+
+      throw new Error('Failed to upload file')
     } catch (error) {
-      console.error('Error uploading to S3: ', error)
+      console.error('Error uploading to S3:', error)
       triggerToast(`Failed to upload ${file.name}`, 'error')
       setIsUploading(false)
       const errorMessage = error instanceof Error ? error.message : ''

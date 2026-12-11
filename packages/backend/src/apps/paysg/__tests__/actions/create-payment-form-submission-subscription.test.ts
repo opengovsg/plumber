@@ -16,7 +16,7 @@ describe('create payment form submission subscription', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           apiKey: 'paysg_stag_abcd',
           paymentServiceId: 'sample-payment-service-id',
@@ -43,7 +43,7 @@ describe('create payment form submission subscription', () => {
       http: {
         post: mocks.httpPost,
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
     } as unknown as IGlobalVariable
   })

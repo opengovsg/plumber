@@ -71,20 +71,16 @@ export interface McpNestedStepInput {
   mrfBranch?: 'approve' | 'reject'
 }
 
-function isIfThenInput(step: { appKey?: string; key?: string | null }) {
-  return step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.IF_THEN
-}
+const isIfThenInput = (step: { appKey?: string; key?: string | null }) =>
+  step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.IF_THEN
 
-function isNamedLayoutStep(step: { appKey?: string; key?: string | null }) {
-  return (
-    isIfThenInput(step) ||
-    (step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.FOR_EACH)
-  )
-}
+const isNamedLayoutStep = (step: { appKey?: string; key?: string | null }) =>
+  isIfThenInput(step) ||
+  (step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.FOR_EACH)
 
-function layoutRuleError(
+const layoutRuleError = (
   issues: { code: string; message: string }[],
-): string | null {
+): string | null => {
   const messages = [
     ...new Set(
       issues
@@ -92,6 +88,7 @@ function layoutRuleError(
         .map((issue) => issue.message),
     ),
   ]
+
   return messages.length > 0
     ? `Pipe contains invalid action steps: ${messages.join('. ')}.`
     : null
@@ -101,23 +98,23 @@ function layoutRuleError(
  * Layout rule issues of each MRF execution path. The full action list merges
  * the approve and reject paths, so it cannot check these rules itself.
  */
-function getExecutionPathIssues(actions: McpStepInput[]) {
-  return getMrfExecutionPaths(actions).flatMap((path) => {
+const getExecutionPathIssues = (actions: McpStepInput[]) =>
+  getMrfExecutionPaths(actions).flatMap((path) => {
     const result = z
       .array(z.custom<McpStepInput>())
       .superRefine(validateExecutionPathRules)
       .safeParse(path)
+
     return result.success ? [] : result.error.issues
   })
-}
 
 /**
  * Flattens the create_pipe tree into positioned steps. Each If block's extent
  * becomes `ifThenChildCount`, which the layout rules and the markers share.
  */
-export function flattenNestedSteps(
+export const flattenNestedSteps = (
   nestedSteps: McpNestedStepInput[],
-): McpStepInput[] {
+): McpStepInput[] => {
   const flattened: McpStepInput[] = []
 
   const visit = (steps: McpNestedStepInput[], isTopLevel: boolean) => {
@@ -130,6 +127,7 @@ export function flattenNestedSteps(
           `Only toolbox/ifThen steps can contain nested steps (found on ${rest.appKey}/${rest.key}).`,
         )
       }
+
       if (isIfThen && children !== undefined && children.length === 0) {
         throw new Error('An If block must contain at least one step.')
       }
@@ -139,6 +137,7 @@ export function flattenNestedSteps(
         type: isTopLevel && index === 0 ? 'trigger' : 'action',
         position: flattened.length + 1,
       }
+
       flattened.push(flattenedStep)
 
       if (isIfThen && children !== undefined) {
@@ -150,6 +149,7 @@ export function flattenNestedSteps(
   }
 
   visit(nestedSteps, true)
+
   return flattened
 }
 
@@ -157,16 +157,17 @@ export function flattenNestedSteps(
  * The workflow of an MRF form, or undefined for any other form. Fetched before
  * the pipe exists so a bad URL fails without leaving a half-built pipe.
  */
-async function getMrfWorkflowForTrigger(
+const getMrfWorkflowForTrigger = async (
   triggerStep: McpStepInput,
   formUrl: string,
   hasPlacements: boolean,
-) {
+) => {
   if (triggerStep.appKey !== 'formsg' || triggerStep.key !== 'newSubmission') {
     throw new UserFacingError('form_url only applies to a FormSG trigger.')
   }
 
   const result = await fetchPublicForm(formUrl)
+
   if ('error' in result) {
     // Without mrf_stage the pipe is built as a normal one, so a form that
     // cannot be fetched must not block it.
@@ -174,15 +175,18 @@ async function getMrfWorkflowForTrigger(
       logger.warn('create_pipe: could not check the form for MRF stages', {
         error: result.error,
       })
-      return undefined
+
+      return
     }
+
     throw new UserFacingError(result.error)
   }
 
   const { form } = result
+
   // A form left in multirespondent mode with no workflow is a normal form.
   if (form.responseMode !== 'multirespondent' || !form.workflow?.length) {
-    return undefined
+    return
   }
 
   try {
@@ -194,7 +198,7 @@ async function getMrfWorkflowForTrigger(
   }
 }
 
-export async function createFlowWithStepsService({
+export const createFlowWithStepsService = async ({
   user,
   name,
   steps: requestedSteps,
@@ -208,8 +212,9 @@ export async function createFlowWithStepsService({
   // Pass the form's URL for a FormSG trigger so an MRF form's stage steps
   // are created too.
   formUrl?: string
-}): Promise<Flow> {
+}): Promise<Flow> => {
   const trimmedName = name.trim()
+
   if (!trimmedName) {
     throw new Error('Pipe name needs to have at least 1 character.')
   }
@@ -240,6 +245,7 @@ export async function createFlowWithStepsService({
       if (index === 0) {
         return step.position === 1
       }
+
       return step.position === requestedSteps[index - 1].position + 1
     })
   ) {
@@ -247,6 +253,7 @@ export async function createFlowWithStepsService({
   }
 
   const ldFlags = await getAllLdFlags(user.email)
+
   const mrfWorkflow = formUrl
     ? await getMrfWorkflowForTrigger(
         requestedSteps[0],
@@ -254,6 +261,7 @@ export async function createFlowWithStepsService({
         requestedSteps.some((step) => step.mrfStage || step.mrfBranch),
       )
     : undefined
+
   validateMrfPlacements(requestedSteps, mrfWorkflow)
   const steps = mrfWorkflow ? orderMrfPipeSteps(requestedSteps) : requestedSteps
 
@@ -262,12 +270,15 @@ export async function createFlowWithStepsService({
 
   if (allKeysProvided) {
     const restrictedApps = getRestrictedAppKeys(ldFlags)
+
     const triggerSchema = generateSchema(
       z.object({ type: z.literal('trigger') }),
       'trigger',
       restrictedApps,
     )
+
     const validatedTrigger = triggerSchema.safeParse(steps[0])
+
     if (!validatedTrigger.success) {
       logger.error(
         'Failed to create flow with steps: Pipe must always start with a trigger',
@@ -277,15 +288,19 @@ export async function createFlowWithStepsService({
     }
 
     const actionSteps = steps.slice(1)
+
     if (actionSteps.length > 0) {
       const actionStepsSchema = getActionStepsSchema(restrictedApps, {
         checkExecutionPath: !mrfWorkflow,
       })
+
       const validatedActions = actionStepsSchema.safeParse(actionSteps)
+
       const issues = [
         ...(validatedActions.success ? [] : validatedActions.error.issues),
         ...(mrfWorkflow ? getExecutionPathIssues(actionSteps) : []),
       ]
+
       if (issues.length > 0) {
         logger.error(
           'Failed to create flow with steps: Pipe contains invalid action steps',
@@ -301,14 +316,17 @@ export async function createFlowWithStepsService({
   } else if (steps.some(isNamedLayoutStep)) {
     // A missing key skips the full schema, which also skips these rules.
     const actionSteps = steps.slice(1)
+
     const layout = z
       .array(z.custom<McpStepInput>())
       .superRefine(mrfWorkflow ? validateBlockRules : validateActionStepsRules)
       .safeParse(actionSteps)
+
     const message = layoutRuleError([
       ...(layout.success ? [] : layout.error.issues),
       ...(mrfWorkflow ? getExecutionPathIssues(actionSteps) : []),
     ])
+
     if (message) {
       throw new Error(message)
     }
@@ -337,12 +355,15 @@ export async function createFlowWithStepsService({
     })
 
     let ifThenCount = 0
+
     const insertedSteps = await createdFlow.$relatedQuery('steps', trx).insert(
       stepsToInsert.map((step) => {
         let defaults: Record<string, unknown> = {}
+
         if (isIfThenInput(step)) {
           defaults = { branchName: `Branch ${++ifThenCount}`, depth: 0 }
         }
+
         return {
           version: getStepVersion(step.appKey, step.key ?? undefined),
           type: step.type,
@@ -351,7 +372,7 @@ export async function createFlowWithStepsService({
           config: createStepAiBuilderConfig(traceId, 'create_pipe'),
           parameters: {
             ...defaults,
-            ...(step.parameters ?? {}),
+            ...step.parameters,
           } as IJSONObject,
           position: step.position,
           updatedBy: user.id,
@@ -371,15 +392,20 @@ export async function createFlowWithStepsService({
       if (!isIfThenInput(step)) {
         continue
       }
+
       const childCount = getIfThenChildCount(stepsToInsert, index)
+
       if (childCount === 0) {
         continue
       }
+
       const ifThenStep = insertedSteps[index]
       const endStep = insertedSteps[index + childCount]
+
       if (!endStep) {
         throw new Error('If block extends past the last step of the pipe')
       }
+
       validateEndStepWrite({
         flowSteps: insertedSteps,
         ifThenStepId: ifThenStep.id,
@@ -428,6 +454,7 @@ export async function createFlowWithStepsService({
     // Re-read, since createMrfSteps added steps and reordered positions.
     const withMrfSteps = await flow.$query().withGraphFetched('steps')
     withMrfSteps.steps.sort((a, b) => a.position - b.position)
+
     return withMrfSteps
   }
 

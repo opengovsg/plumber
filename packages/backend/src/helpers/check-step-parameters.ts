@@ -1,7 +1,8 @@
-import { IJSONObject } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 
 export const VARIABLE_REGEX =
   /({{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z-_ ]+)+}})/
+
 const GLOBAL_VARIABLE_REGEX = new RegExp(VARIABLE_REGEX, 'g')
 
 /**
@@ -10,13 +11,13 @@ const GLOBAL_VARIABLE_REGEX = new RegExp(VARIABLE_REGEX, 'g')
  * @param stepIdSet set of step id(s) that are being deleted
  * @returns this returns whether parameters are referencing a step that is being deleted
  */
-export function hasStepReference(
+export const hasStepReference = (
   stepParams: IJSONObject,
   stepIdSet: Set<string>,
-) {
+) => {
   const missing = new Set()
 
-  function traverse(obj: any) {
+  const traverse = (obj: any) => {
     if (!obj) {
       return
     }
@@ -28,6 +29,7 @@ export function hasStepReference(
       while ((match = regex.exec(obj)) !== null) {
         try {
           const stepId = match[1].split('.')[1]
+
           if (stepIdSet.has(stepId)) {
             missing.add(stepId)
           }
@@ -43,5 +45,6 @@ export function hasStepReference(
   }
 
   traverse(stepParams)
+
   return missing.size > 0
 }

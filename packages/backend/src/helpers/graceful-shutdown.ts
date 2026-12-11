@@ -9,20 +9,22 @@ type Drain = () => Promise<unknown>
  *
  * IMPORTANT: Flushing earlier drops spans from work that is still finishing.
  */
-export function registerGracefulShutdown(
+export const registerGracefulShutdown = (
   signals: NodeJS.Signals[],
   drains: Drain[],
-): void {
+): void => {
   let isShuttingDown = false
 
-  async function shutdown(signal: NodeJS.Signals): Promise<void> {
+  const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
     if (isShuttingDown) {
       return
     }
+
     isShuttingDown = true
     logger.info(`${signal}: draining before shutdown`)
 
     const results = await Promise.allSettled(drains.map((drain) => drain()))
+
     for (const result of results) {
       if (result.status === 'rejected') {
         logger.error('Failed to drain during shutdown', {
@@ -38,6 +40,7 @@ export function registerGracefulShutdown(
         error: errorMessage(error),
       })
     }
+
     try {
       await shutdownTelemetry()
     } catch (error) {
@@ -45,6 +48,7 @@ export function registerGracefulShutdown(
         error: errorMessage(error),
       })
     }
+
     logger.info(`${signal}: shutdown complete`)
   }
 
@@ -53,6 +57,5 @@ export function registerGracefulShutdown(
   }
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
+const errorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error)

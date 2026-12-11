@@ -1,4 +1,4 @@
-import { type JobsProOptions } from '@taskforcesh/bullmq-pro'
+import type { JobsProOptions } from '@taskforcesh/bullmq-pro'
 
 import appConfig from '@/config/app'
 

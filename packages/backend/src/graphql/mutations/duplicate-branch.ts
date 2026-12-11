@@ -1,4 +1,4 @@
-import { IStepConfig } from '@plumber/types'
+import type { IStepConfig } from '@plumber/types'
 import { raw } from 'objection'
 
 import {
@@ -19,21 +19,27 @@ const duplicateBranch: NonNullable<
   MutationResolvers['duplicateBranch']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
+
   const flowId = input.flow?.id
   const flowUpdatedAt = input.flow?.updatedAt
   const firstPreviousStepId = input.previousStep?.id
+
   if (!flowId || !flowUpdatedAt) {
     throw new BadUserInputError('Missing flow')
   }
+
   if (!firstPreviousStepId) {
     throw new BadUserInputError('Missing previousStep')
   }
+
   if (!input.steps) {
     throw new BadUserInputError('Missing steps')
   }
+
   const inputSteps = input.steps
 
   return await Step.transaction(async (trx) => {
@@ -54,10 +60,12 @@ const duplicateBranch: NonNullable<
     // this entire query fails
     const newSteps: Step[] = []
     let previousStepId = firstPreviousStepId
+
     for (const branchStep of inputSteps) {
       if (!branchStep) {
         throw new BadUserInputError('Missing step')
       }
+
       const { connection, key, appKey, parameters, config } = branchStep
 
       // if connectionId is specified, verify that the connection exists

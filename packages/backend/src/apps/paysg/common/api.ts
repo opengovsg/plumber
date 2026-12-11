@@ -9,7 +9,7 @@ const STAGING_ENV_BASE_URL = 'https://api-staging.pay.gov.sg'
 const LIVE_ENV_API_KEY_PREFIX = 'paysg_live_'
 const LIVE_ENV_BASE_URL = 'https://api.pay.gov.sg'
 
-export function getEnvironmentFromApiKey(apiKey: string): PaySgEnvironment {
+export const getEnvironmentFromApiKey = (apiKey: string): PaySgEnvironment => {
   if (apiKey.startsWith(LIVE_ENV_API_KEY_PREFIX)) {
     return PaySgEnvironment.Live
   }
@@ -21,13 +21,16 @@ export function getEnvironmentFromApiKey(apiKey: string): PaySgEnvironment {
   throw new Error('API key has unrecognized prefix!')
 }
 
-export function getApiBaseUrl(apiKey: string): string {
+export const getApiBaseUrl = (apiKey: string): string => {
   const env = getEnvironmentFromApiKey(apiKey)
 
   switch (env) {
-    case PaySgEnvironment.Live:
+    case PaySgEnvironment.Live: {
       return LIVE_ENV_BASE_URL
-    case PaySgEnvironment.Staging:
+    }
+
+    case PaySgEnvironment.Staging: {
       return STAGING_ENV_BASE_URL
+    }
   }
 }

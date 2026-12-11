@@ -9,24 +9,22 @@ import { describe, expect, it } from 'vitest'
 
 import { getModelErrorKind } from '@/apps/pair/common/get-model-error-kind'
 
-function makeApiCallError(statusCode?: number): APICallError {
-  return new APICallError({
+const makeApiCallError = (statusCode?: number): APICallError =>
+  new APICallError({
     message: 'Model error',
     url: 'https://bedrock-runtime.ap-southeast-1.amazonaws.com/model/claude/invoke',
     requestBodyValues: {},
     statusCode,
   })
-}
 
-function makeRetryError(lastError: unknown): RetryError {
-  return new RetryError({
+const makeRetryError = (lastError: unknown): RetryError =>
+  new RetryError({
     message: 'Failed after 3 attempts',
     reason: 'maxRetriesExceeded',
     errors: [lastError],
   })
-}
 
-describe('getModelErrorKind', () => {
+describe(getModelErrorKind, () => {
   it.each([400, 401, 403, 404, 429])(
     'returns internal for an API call error with status %i',
     (statusCode) => {

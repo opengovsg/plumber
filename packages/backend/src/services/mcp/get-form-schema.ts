@@ -2,7 +2,8 @@ import type { FormEnv } from '@/apps/formsg/common/form-env'
 import { getMrfStepName } from '@/apps/formsg/common/get-mrf-step-name'
 import { mrfWorkflowDataSchema } from '@/apps/formsg/common/types'
 
-import { fetchPublicForm, type PublicFormField } from './fetch-public-form'
+import { fetchPublicForm } from './fetch-public-form'
+import type { PublicFormField } from './fetch-public-form'
 
 const MAX_OPTIONS = 10
 
@@ -33,7 +34,7 @@ export interface McpFormField {
   options?: string[]
   /** Number of options omitted when the list is longer than MAX_OPTIONS. */
   optionsTruncated?: number
-  columns?: Array<{ id: string; title: string }>
+  columns?: { id: string; title: string }[]
   myInfoAttr?: string
 }
 
@@ -60,7 +61,7 @@ export interface McpFormSchema {
 
 export type McpFormSchemaResult = McpFormSchema | { error: string }
 
-function toMcpFormField(field: PublicFormField): McpFormField {
+const toMcpFormField = (field: PublicFormField): McpFormField => {
   const answerType = ANSWER_ARRAY_FIELD_TYPES.has(field.fieldType)
     ? 'answerArray'
     : 'answer'
@@ -76,6 +77,7 @@ function toMcpFormField(field: PublicFormField): McpFormField {
 
   if (field.fieldOptions?.length) {
     result.options = field.fieldOptions.slice(0, MAX_OPTIONS)
+
     if (field.fieldOptions.length > MAX_OPTIONS) {
       result.optionsTruncated = field.fieldOptions.length - MAX_OPTIONS
     }
@@ -97,16 +99,19 @@ function toMcpFormField(field: PublicFormField): McpFormField {
  * connection or secret key is involved. Errors are returned as data
  * ({ error }), never thrown, so the LLM can relay them.
  */
-export async function getFormSchemaService(
+export const getFormSchemaService = async (
   formUrlOrId: string,
-): Promise<McpFormSchemaResult> {
+): Promise<McpFormSchemaResult> => {
   const result = await fetchPublicForm(formUrlOrId)
+
   if ('error' in result) {
     return result
   }
+
   const { formId, env, form } = result
 
   const isStorageMode = Boolean(form.publicKey)
+
   // A form can be left in 'multirespondent' responseMode without ever having
   // its workflow set up — Plumber (and the FormSG trigger's own MRF check,
   // see triggers/new-submission/index.ts) treats that as a single-respondent
@@ -115,14 +120,18 @@ export async function getFormSchemaService(
     form.responseMode === 'multirespondent' && (form.workflow?.length ?? 0) > 0
 
   const warnings: string[] = []
+
   if (!isStorageMode) {
     warnings.push(
       'This form is not a storage mode form, so it cannot be connected to Plumber.',
     )
   }
+
   let mrfStages: McpMrfStage[] | undefined
+
   if (isMrf) {
     const workflow = mrfWorkflowDataSchema.safeParse(form.workflow)
+
     if (workflow.success) {
       mrfStages = workflow.data.map((stage, index) => ({
         name: getMrfStepName(stage.step_name, index),

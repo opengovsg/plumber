@@ -36,7 +36,7 @@ const forEach = (id: string): IStep =>
 // for-each today.
 const GROUPING_ACTIONS = new Set(['toolbox-ifThen', 'toolbox-forEach'])
 
-describe('isAnchorInsideIfThenBlock', () => {
+describe(isAnchorInsideIfThenBlock, () => {
   it('believes a launcher that places the step after a block, over its anchor', () => {
     // The add-after-block button's anchor is the block's last child, which
     // is itself inside the block. Its step lands outside.
@@ -110,6 +110,7 @@ describe('isAnchorInsideIfThenBlock', () => {
 
   it('reads a step in a block nested under a for-each as inside a block', () => {
     const nestedChild = plain('nestedChild')
+
     const actionSteps = [
       forEach('forEach'),
       plain('inBody'),
@@ -138,7 +139,7 @@ describe('isAnchorInsideIfThenBlock', () => {
   })
 })
 
-describe('isAnchorInsideForEachBody', () => {
+describe(isAnchorInsideForEachBody, () => {
   it('counts a for-each step as its own body, since a step after it lands there', () => {
     const forEachStep = forEach('forEach')
     const actionSteps = [plain('before'), forEachStep, plain('inBody')]
@@ -167,6 +168,7 @@ describe('isAnchorInsideForEachBody', () => {
 
   it('counts a step inside a block nested in the body', () => {
     const nestedChild = plain('nestedChild')
+
     const actionSteps = [
       forEach('forEach'),
       markedIfThen('nestedIfThen', 'nestedChild'),

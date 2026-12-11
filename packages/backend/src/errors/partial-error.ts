@@ -1,4 +1,5 @@
-import StepError, { type StepErrorOptions } from './step'
+import StepError from './step'
+import type { StepErrorOptions } from './step'
 
 interface PartialStepErrorArgs extends StepErrorOptions {
   partialRetry: {

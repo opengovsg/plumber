@@ -10,14 +10,12 @@ const mocks = vi.hoisted(() => ({
   httpPost: vi.fn(),
 }))
 
-function twilioErrorBody(code: number, message: string) {
-  return {
-    code,
-    message,
-    more_info: `https://www.twilio.com/docs/errors/${code}`,
-    status: 400,
-  }
-}
+const twilioErrorBody = (code: number, message: string) => ({
+  code,
+  message,
+  more_info: `https://www.twilio.com/docs/errors/${code}`,
+  status: 400,
+})
 
 describe('send sms', () => {
   let $: IGlobalVariable
@@ -34,7 +32,7 @@ describe('send sms', () => {
     })
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: { accountSid: 'AC123', authToken: 'token' },
       },
       step: {
@@ -51,7 +49,7 @@ describe('send sms', () => {
       http: {
         post: mocks.httpPost,
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
     } as unknown as IGlobalVariable
   })
 
@@ -79,13 +77,15 @@ describe('send sms', () => {
   })
 
   it.each([
-    21211, 21212, 21265, 21266, 21267, 21408, 21602, 21603, 21604, 21606, 21607,
-    21608, 21610, 21612, 21614, 21617, 21659, 21660, 21661, 21910,
+    21_211, 21_212, 21_265, 21_266, 21_267, 21_408, 21_602, 21_603, 21_604,
+    21_606, 21_607, 21_608, 21_610, 21_612, 21_614, 21_617, 21_659, 21_660,
+    21_661, 21_910,
   ])('throws a config StepError for Twilio error code %i', async (code) => {
     const httpError = makeHttpError({
       status: 400,
       data: twilioErrorBody(code, 'Twilio says no'),
     })
+
     mocks.httpPost.mockRejectedValueOnce(httpError)
 
     await expect(sendSmsAction.run!($)).rejects.toMatchObject({
@@ -100,7 +100,7 @@ describe('send sms', () => {
   it.each([
     {
       label: 'an unlisted Twilio error code',
-      data: twilioErrorBody(21264, 'x'),
+      data: twilioErrorBody(21_264, 'x'),
     },
     { label: 'no Twilio error code', data: undefined },
   ])('throws an internal StepError for a 400 with $label', async ({ data }) => {
@@ -201,7 +201,9 @@ describe('send sms', () => {
     const error = new Error('boom')
     mocks.httpPost.mockRejectedValueOnce(error)
 
-    const thrown = await sendSmsAction.run!($).catch((e: unknown) => e)
+    const thrown = await sendSmsAction.run!($).catch(
+      (error_: unknown) => error_,
+    )
 
     expect(thrown).toBe(error)
     expect(thrown).not.toBeInstanceOf(StepError)

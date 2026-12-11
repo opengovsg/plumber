@@ -20,7 +20,7 @@ interface DragDropInputProps {
   required?: boolean
 }
 
-function DragDropInput(props: DragDropInputProps) {
+const DragDropInput = (props: DragDropInputProps) => {
   const {
     name,
     defaultValue,
@@ -30,6 +30,7 @@ function DragDropInput(props: DragDropInputProps) {
     required,
     ...inputProps
   } = props
+
   const { readOnly } = useContext(EditorContext)
   const [dragging, setDragging] = useState(false)
 
@@ -45,6 +46,7 @@ function DragDropInput(props: DragDropInputProps) {
         if (!e.target) {
           return
         }
+
         const text = e.target.result?.toString()
 
         if (!text || !SECRET_KEY_REGEX.test(text)) {
@@ -57,8 +59,10 @@ function DragDropInput(props: DragDropInputProps) {
             { shouldFocus: true },
           )
         }
+
         setValue(name, text, { shouldValidate: true })
       }
+
       reader.readAsText(file)
     },
     [name, setError, setValue],
@@ -89,6 +93,7 @@ function DragDropInput(props: DragDropInputProps) {
       setDragging(false)
 
       const file = e.dataTransfer.files?.[0]
+
       if (!file) {
         return
       }
@@ -106,62 +111,60 @@ function DragDropInput(props: DragDropInputProps) {
       render={({
         field: { onChange: controllerOnChange, ...field },
         fieldState: { error },
-      }) => {
-        return (
-          <>
-            <FormControl isInvalid={!!error} isReadOnly={readOnly}>
-              {label && (
-                <FormLabel
-                  isRequired={required}
-                  description={
-                    description && (
-                      <Markdown linkTarget="_blank">{description}</Markdown>
-                    )
-                  }
-                >
-                  {label}
-                </FormLabel>
-              )}
-              <Stack spacing="0.5rem" direction="row">
-                <Input
-                  {...inputProps}
-                  {...field}
-                  {...(dragging
-                    ? {
-                        py: 12,
-                        backgroundColor: 'primary.50',
-                        borderColor: 'primary.500',
-                        borderWidth: 2,
-                        borderStyle: 'dashed',
-                        _focusVisible: {
-                          boxShadow: 'none',
-                        },
-                      }
-                    : undefined)}
-                  type="password"
-                  onChange={(...args) => controllerOnChange(...args)}
-                  onDragEnter={readOnly ? undefined : handleDragEnter}
-                  onDragLeave={readOnly ? undefined : handleDragLeave}
-                  onDragOver={readOnly ? undefined : handleDragOver}
-                  onDrop={readOnly ? undefined : handleDrop}
-                  placeholder={
-                    dragging
-                      ? 'Drop your file here'
-                      : (placeholder ?? 'Enter or drop your file here')
-                  }
-                  transition="padding 0.2s ease-out"
-                />
-                <FileUpload
-                  accept="text/plain"
-                  processFile={processFile}
-                  disabled={readOnly}
-                />
-              </Stack>
-              {error && <FormErrorMessage>{error?.message}</FormErrorMessage>}
-            </FormControl>
-          </>
-        )
-      }}
+      }) => (
+        <>
+          <FormControl isInvalid={!!error} isReadOnly={readOnly}>
+            {label && (
+              <FormLabel
+                isRequired={required}
+                description={
+                  description && (
+                    <Markdown linkTarget="_blank">{description}</Markdown>
+                  )
+                }
+              >
+                {label}
+              </FormLabel>
+            )}
+            <Stack spacing="0.5rem" direction="row">
+              <Input
+                {...inputProps}
+                {...field}
+                {...(dragging
+                  ? {
+                      py: 12,
+                      backgroundColor: 'primary.50',
+                      borderColor: 'primary.500',
+                      borderWidth: 2,
+                      borderStyle: 'dashed',
+                      _focusVisible: {
+                        boxShadow: 'none',
+                      },
+                    }
+                  : undefined)}
+                type="password"
+                onChange={(...args) => controllerOnChange(...args)}
+                onDragEnter={readOnly ? undefined : handleDragEnter}
+                onDragLeave={readOnly ? undefined : handleDragLeave}
+                onDragOver={readOnly ? undefined : handleDragOver}
+                onDrop={readOnly ? undefined : handleDrop}
+                placeholder={
+                  dragging
+                    ? 'Drop your file here'
+                    : (placeholder ?? 'Enter or drop your file here')
+                }
+                transition="padding 0.2s ease-out"
+              />
+              <FileUpload
+                accept="text/plain"
+                processFile={processFile}
+                disabled={readOnly}
+              />
+            </Stack>
+            {error && <FormErrorMessage>{error?.message}</FormErrorMessage>}
+          </FormControl>
+        </>
+      )}
     />
   )
 }

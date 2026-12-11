@@ -18,21 +18,19 @@ vi.mock('@/helpers/s3', async () => {
 
 const MB = 1024 * 1024
 
-function makeObject(name: string, sizeInBytes: number | undefined) {
-  return {
-    name,
-    sizeInBytes,
-    read: vi.fn(async () => new Uint8Array([1])),
-  }
-}
+const makeObject = (name: string, sizeInBytes: number | undefined) => ({
+  name,
+  sizeInBytes,
+  read: vi.fn(async () => new Uint8Array([1])),
+})
 
 const $ = {
   flow: { id: 'flow-id' },
   execution: { testRun: false },
 } as unknown as IGlobalVariable
 
-function run(attachmentsList: string[], maxAttachmentCount?: number) {
-  return filterAttachments({
+const run = (attachmentsList: string[], maxAttachmentCount?: number) =>
+  filterAttachments({
     $,
     attachmentsList,
     isPartialRetry: false,
@@ -40,7 +38,6 @@ function run(attachmentsList: string[], maxAttachmentCount?: number) {
     extensionPolicy: { mode: 'allow', extensions: ['pdf'] },
     maxAttachmentCount,
   })
-}
 
 describe('filterAttachments', () => {
   let objects: Record<string, ReturnType<typeof makeObject>>
@@ -72,7 +69,7 @@ describe('filterAttachments', () => {
 
     const result = await run(['s3:b:1/a.pdf', 's3:b:1/b.pdf'])
 
-    expect(result.attachmentFiles.map((f) => f.fileName)).toEqual([
+    expect(result.attachmentFiles.map((f) => f.fileName)).toStrictEqual([
       'a.pdf',
       'b.pdf',
     ])
@@ -85,7 +82,7 @@ describe('filterAttachments', () => {
     const result = await run(['s3:b:1/a.pdf', 's3:b:1/b.pdf'])
 
     expect(result.limitExceeded).toBe('totalSize')
-    expect(result.attachmentFiles).toEqual([])
+    expect(result.attachmentFiles).toStrictEqual([])
     for (const obj of Object.values(objects)) {
       expect(obj.read).not.toHaveBeenCalled()
     }
@@ -107,7 +104,7 @@ describe('filterAttachments', () => {
     const result = await run(['s3:b:1/big.pdf', 's3:b:1/virus.exe'])
 
     expect(result.limitExceeded).toBe('totalSize')
-    expect(result.invalidAttachments).toEqual(['virus.exe'])
+    expect(result.invalidAttachments).toStrictEqual(['virus.exe'])
   })
 
   it('rejects before reading any attachment when there are more than the maximum count', async () => {
@@ -121,7 +118,7 @@ describe('filterAttachments', () => {
     )
 
     expect(result.limitExceeded).toBe('attachmentCount')
-    expect(result.invalidAttachments).toEqual(['c.exe'])
+    expect(result.invalidAttachments).toStrictEqual(['c.exe'])
     for (const obj of Object.values(objects)) {
       expect(obj.read).not.toHaveBeenCalled()
     }
@@ -134,7 +131,9 @@ describe('filterAttachments', () => {
     const result = await run(['s3:b:1/a.pdf', 's3:b:1/c.exe'], 1)
 
     expect(result.limitExceeded).toBeNull()
-    expect(result.attachmentFiles.map((f) => f.fileName)).toEqual(['a.pdf'])
+    expect(result.attachmentFiles.map((f) => f.fileName)).toStrictEqual([
+      'a.pdf',
+    ])
   })
 
   it('excludes unsupported attachments from the size total without reading them', async () => {
@@ -143,8 +142,10 @@ describe('filterAttachments', () => {
 
     const result = await run(['s3:b:1/a.pdf', 's3:b:1/big.exe'])
 
-    expect(result.attachmentFiles.map((f) => f.fileName)).toEqual(['a.pdf'])
-    expect(result.invalidAttachments).toEqual(['big.exe'])
+    expect(result.attachmentFiles.map((f) => f.fileName)).toStrictEqual([
+      'a.pdf',
+    ])
+    expect(result.invalidAttachments).toStrictEqual(['big.exe'])
     expect(objects['s3:b:1/big.exe'].read).not.toHaveBeenCalled()
   })
 

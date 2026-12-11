@@ -49,7 +49,7 @@ import { buildFields, toRecord } from './lib/output/fields.mjs'
 import { buildOutputPath, createWriter } from './lib/output/writer.mjs'
 import { describeError } from './lib/utils/errors.mjs'
 
-function printPlan(options) {
+const printPlan = (options) => {
   console.log(
     `\nExporting ${options.project} sessions (${options.environment}) as ${options.format}`,
   )
@@ -71,7 +71,7 @@ function printPlan(options) {
 /**
  * Lists sessions in the range. A listing failure keeps what was already listed, so a long export is not lost.
  */
-async function listAvailableSessions(client, options) {
+const listAvailableSessions = async (client, options) => {
   const sessions = []
   try {
     await listSessions(client, options, (session) => sessions.push(session))
@@ -87,7 +87,7 @@ async function listAvailableSessions(client, options) {
   }
 }
 
-async function writeExport(client, options, sessions, outPath) {
+const writeExport = async (client, options, sessions, outPath) => {
   const fields = buildFields(options.include)
   const baseUrl = (process.env.PAIR_ROME_BASE_URL ?? '').replace(/\/+$/, '')
   const writer = createWriter(
@@ -115,11 +115,11 @@ async function writeExport(client, options, sessions, outPath) {
   }
 }
 
-function reportResults(
+const reportResults = (
   options,
   outPath,
   { saved, failures, skipped, listingError },
-) {
+) => {
   if (saved === 0 && failures.length === 0) {
     rmSync(outPath)
     console.log(
@@ -151,7 +151,7 @@ function reportResults(
   }
 }
 
-async function main() {
+const main = async () => {
   const options = await resolveOptions(process.argv.slice(2))
   const client = buildLangfuseClient(options.project, process.env, {
     timeout: CLIENT_TIMEOUT_MS,

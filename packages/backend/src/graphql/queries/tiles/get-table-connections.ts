@@ -20,9 +20,11 @@ const getTableConnections: NonNullable<
   QueryResolvers['getTableConnections']
 > = async (_parent, params, context) => {
   const { tableIds } = params
+
   if (!tableIds) {
     throw new Error('tableIds is required')
   }
+
   if (tableIds.length === 0) {
     return {}
   }
@@ -60,15 +62,16 @@ const getTableConnections: NonNullable<
     const result = distinctTableFlows.reduce(
       (acc: TableConnection, row: ExtendedFlow) => {
         acc[row.tableid] = row.count
+
         return acc
       },
       {},
     )
 
     return result
-  } catch (e) {
-    logger.error(e)
-    throw new Error('Error fetching table connections')
+  } catch (error) {
+    logger.error(error)
+    throw new Error('Error fetching table connections', { cause: error })
   }
 }
 

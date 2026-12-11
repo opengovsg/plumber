@@ -1,11 +1,11 @@
-import {
+import type {
   DynamicDataOutput,
   IDynamicData,
   IGlobalVariable,
 } from '@plumber/types'
 
 import { templateSchema } from './schema'
-import { type Template } from './types'
+import type { Template } from './types'
 
 const dynamicData: IDynamicData = {
   key: 'getTemplateIds',

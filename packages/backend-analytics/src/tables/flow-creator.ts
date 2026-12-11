@@ -9,9 +9,8 @@ export const FIRST_APPROVED_TRANSFER = `(
 /**
  * SQL that joins each pipe aliased `flowAlias` to its first approved transfer. Use with `flowCreatorSql`.
  */
-export function firstApprovedTransferJoin(flowAlias: string): string {
-  return `LEFT JOIN ${FIRST_APPROVED_TRANSFER} ON first_transfer.flow_id = ${flowAlias}.id`
-}
+export const firstApprovedTransferJoin = (flowAlias: string): string =>
+  `LEFT JOIN ${FIRST_APPROVED_TRANSFER} ON first_transfer.flow_id = ${flowAlias}.id`
 
 /**
  * SQL for the user who created the pipe aliased `flowAlias`. Needs `firstApprovedTransferJoin`.
@@ -19,6 +18,5 @@ export function firstApprovedTransferJoin(flowAlias: string): string {
  * IMPORTANT: a transfer rewrites flows.user_id, so the creator is the old owner of the pipe's
  * first approved transfer.
  */
-export function flowCreatorSql(flowAlias: string): string {
-  return `coalesce(first_transfer.old_owner_id, ${flowAlias}.user_id)`
-}
+export const flowCreatorSql = (flowAlias: string): string =>
+  `coalesce(first_transfer.old_owner_id, ${flowAlias}.user_id)`

@@ -5,13 +5,12 @@ import convertTableAnswerArrayToTableObject from '../../common/process-table-fie
 const COL_1_ID = Buffer.from('Col 1').toString('hex')
 const COL_2_ID = Buffer.from('Col 2').toString('hex')
 
-function columnsOf(tableObject: string) {
-  return JSON.parse(tableObject).columns.map(
+const columnsOf = (tableObject: string) =>
+  JSON.parse(tableObject).columns.map(
     ({ id, label }: { id: string; label: string }) => ({ id, label }),
   )
-}
 
-describe('convertTableAnswerArrayToTableObject', () => {
+describe(convertTableAnswerArrayToTableObject, () => {
   it.each([
     ['an empty', []],
     ['a filled', [['a', '1']]],
@@ -24,7 +23,7 @@ describe('convertTableAnswerArrayToTableObject', () => {
           ['Name (optional', 'Qty'],
         ),
       ),
-    ).toEqual([
+    ).toStrictEqual([
       { id: COL_1_ID, label: 'Name (optional' },
       { id: COL_2_ID, label: 'Qty' },
     ])
@@ -39,7 +38,7 @@ describe('convertTableAnswerArrayToTableObject', () => {
           ['Name'],
         ),
       ),
-    ).toEqual([
+    ).toStrictEqual([
       { id: COL_1_ID, label: 'Col 1' },
       { id: COL_2_ID, label: 'Col 2' },
     ])

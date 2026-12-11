@@ -29,7 +29,7 @@ describe('template Toolbox topology', () => {
       .throwIfNotFound()
   })
 
-  async function saveTemplate(steps: ITemplateStep[]): Promise<string> {
+  const saveTemplate = async (steps: ITemplateStep[]): Promise<string> => {
     const template = await Template.query().insertGraph({
       name: 'Topology template',
       description: '',
@@ -178,7 +178,7 @@ describe('template Toolbox topology', () => {
     const steps = await flow.$relatedQuery('steps').orderBy('position')
     expect(steps[2].config.endStepId).toBe(steps[4].id)
     for (const step of steps.slice(2, 5)) {
-      expect(step.config.approval).toEqual({
+      expect(step.config.approval).toStrictEqual({
         branch: 'reject',
         stepId: steps[1].id,
       })

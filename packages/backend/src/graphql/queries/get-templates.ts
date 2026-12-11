@@ -8,6 +8,7 @@ const getTemplates: NonNullable<QueryResolvers['getTemplates']> = async (
   params,
 ) => {
   const tag = params?.tag
+
   if (!tag) {
     // Community templates have no tags, so only an untagged query includes them.
     return getVisibleTemplates()
@@ -17,6 +18,7 @@ const getTemplates: NonNullable<QueryResolvers['getTemplates']> = async (
     if (!template.tags) {
       return false
     }
+
     return template.tags.some((templateTag) => templateTag === tag)
   })
 }

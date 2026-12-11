@@ -10,7 +10,7 @@ if ((process.env.APP_ENV ?? 'development') === 'development') {
   config({ path: path.resolve(__dirname, '../../../.env-example') })
 }
 
-export type AppEnvConfig = {
+export interface AppEnvConfig {
   appEnv: string
   isProd: boolean
   isDev: boolean

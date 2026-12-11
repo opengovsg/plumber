@@ -1,6 +1,6 @@
 import z from 'zod'
 
-import { type TransformSpec } from '@/apps/formatter/common/transform-spec'
+import type { TransformSpec } from '@/apps/formatter/common/transform-spec'
 import { ensureZodObjectKey } from '@/helpers/zod-utils'
 
 import { timeUnitEnum, timeUnitOptions } from '../../common/time-units'
@@ -32,9 +32,8 @@ export const fieldSchema = z
     ops: params.addSubtractDateTimeOps,
   }))
 
-function sentenceCase(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
+const sentenceCase = (s: string): string =>
+  s.charAt(0).toUpperCase() + s.slice(1)
 
 export const fields: TransformSpec['fields'] = [
   {

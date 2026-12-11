@@ -1,7 +1,7 @@
 import { useMutation } from '@apollo/client'
 import { Icon } from '@chakra-ui/react'
 import { Button, Spinner, useToast } from '@opengovsg/design-system-react'
-import { IExecution } from '@plumber/types'
+import type { IExecution } from '@plumber/types'
 import { useCallback, useContext, useState } from 'react'
 import { TbArrowForwardUpDouble } from 'react-icons/tb'
 
@@ -23,6 +23,7 @@ export const RetryAllIterationsButton = ({
   const [hasBulkRetried, setHasBulkRetried] = useState(false)
 
   const [bulkRetryIterations] = useMutation(BULK_RETRY_ITERATIONS)
+
   const onBulkRetry = useCallback(async () => {
     try {
       setIsBulkRetrying(true)
@@ -35,7 +36,7 @@ export const RetryAllIterationsButton = ({
       const result = await bulkRetryIterations({
         variables: {
           input: {
-            executionId: executionId,
+            executionId,
           },
         },
       })

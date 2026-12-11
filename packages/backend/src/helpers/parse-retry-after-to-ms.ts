@@ -8,25 +8,27 @@
  * @returns Non-negative (>= 0) number of milliseconds to wait before retrying,
  * or null on failure (badly formatted value, or retry-after in the past)
  */
-export function parseRetryAfterToMs(
+export const parseRetryAfterToMs = (
   rawHeaderValue: string | null | undefined,
-): number | null {
+): number | null => {
   const retryAfter = parseRetryAfter(rawHeaderValue)
+
   return retryAfter === null ? null : getRetryAfterDelayInMs(retryAfter)
 }
 
 // A date stays absolute, so its delay can be measured later.
 export type RetryAfter = { delayInMs: number } | { retryAtMs: number }
 
-export function parseRetryAfter(
+export const parseRetryAfter = (
   rawHeaderValue: string | null | undefined,
-): RetryAfter | null {
+): RetryAfter | null => {
   if (!rawHeaderValue) {
     return null
   }
 
   // Try parsing as seconds.
   const retryAfterSeconds = Number(rawHeaderValue)
+
   if (!isNaN(retryAfterSeconds)) {
     return retryAfterSeconds >= 0
       ? { delayInMs: retryAfterSeconds * 1000 }
@@ -35,14 +37,18 @@ export function parseRetryAfter(
 
   // Try parsing as date.
   const retryAtMs = new Date(rawHeaderValue).getTime()
+
   return isNaN(retryAtMs) ? null : { retryAtMs }
 }
 
-export function getRetryAfterDelayInMs(retryAfter: RetryAfter): number | null {
+export const getRetryAfterDelayInMs = (
+  retryAfter: RetryAfter,
+): number | null => {
   if ('delayInMs' in retryAfter) {
     return retryAfter.delayInMs
   }
 
   const delayInMs = retryAfter.retryAtMs - Date.now()
+
   return delayInMs >= 0 ? delayInMs : null
 }

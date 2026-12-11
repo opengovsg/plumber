@@ -1,4 +1,5 @@
-import { type PartialModelObject, raw } from 'objection'
+import { raw } from 'objection'
+import type { PartialModelObject } from 'objection'
 import pLimit from 'p-limit'
 import { z } from 'zod'
 
@@ -67,7 +68,9 @@ const updateTable: NonNullable<MutationResolvers['updateTable']> = async (
       const results = await table
         .$relatedQuery('columns', trx)
         .max('position as position') // aliasing for more convenient typing
+
       const maxPosition = results[0].position || 0
+
       const tableMetadataColumns = await table
         .$relatedQuery('columns', trx)
         .insert(
@@ -97,12 +100,14 @@ const updateTable: NonNullable<MutationResolvers['updateTable']> = async (
         modifiedColumns.map(async (column) => {
           const { id, config, ...rest } = column
           const patch: PartialModelObject<TableColumnMetadata> = rest
+
           if (config?.width !== undefined) {
             patch.config = raw(
               `jsonb_set(config, '{width}', to_jsonb(?::integer), true)`,
               [config.width],
             )
           }
+
           return limit(() =>
             table
               .$relatedQuery('columns', trx)
@@ -117,10 +122,12 @@ const updateTable: NonNullable<MutationResolvers['updateTable']> = async (
   if (deletedColumns?.length) {
     await TableColumnMetadata.transaction(async (trx) => {
       const columns = await table.$relatedQuery('columns', trx)
+
       // There needs to be at least one column left
       if (columns.length <= deletedColumns.length) {
         throw new Error('Cannot delete all columns')
       }
+
       if (
         deletedColumns.some(
           (columnId) => !columns.some((c) => c.id === columnId),
@@ -128,6 +135,7 @@ const updateTable: NonNullable<MutationResolvers['updateTable']> = async (
       ) {
         throw new BadUserInputError('Column does not exist')
       }
+
       await table
         .$relatedQuery('columns')
         .delete()

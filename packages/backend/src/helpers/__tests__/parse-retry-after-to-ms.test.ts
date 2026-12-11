@@ -5,7 +5,7 @@ import {
   parseRetryAfterToMs,
 } from '../parse-retry-after-to-ms'
 
-describe('parseRetryAfterToMs', () => {
+describe(parseRetryAfterToMs, () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('01 June 2024 00:00:00 GMT'))
@@ -23,13 +23,13 @@ describe('parseRetryAfterToMs', () => {
   )
 
   it.each([
-    { input: '42', expectedValue: 42000 },
+    { input: '42', expectedValue: 42_000 },
     { input: '1', expectedValue: 1000 },
     { input: '0', expectedValue: 0 },
   ])(
     'correctly parses Retry-After given in seconds',
     ({ input, expectedValue }) => {
-      expect(parseRetryAfterToMs(input)).toEqual(expectedValue)
+      expect(parseRetryAfterToMs(input)).toStrictEqual(expectedValue)
     },
   )
 
@@ -45,7 +45,7 @@ describe('parseRetryAfterToMs', () => {
   ])(
     'correctly parses Retry-After given as a future date',
     ({ input, expectedValue }) => {
-      expect(parseRetryAfterToMs(input)).toEqual(expectedValue)
+      expect(parseRetryAfterToMs(input)).toStrictEqual(expectedValue)
     },
   )
 
@@ -66,14 +66,14 @@ describe('parseRetryAfterToMs', () => {
   )
 })
 
-describe('parseRetryAfter', () => {
+describe(parseRetryAfter, () => {
   it('keeps a date absolute', () => {
-    expect(parseRetryAfter('Sat, 01 June 2024 01:00:00 GMT')).toEqual({
+    expect(parseRetryAfter('Sat, 01 June 2024 01:00:00 GMT')).toStrictEqual({
       retryAtMs: new Date('01 June 2024 01:00:00 GMT').getTime(),
     })
   })
 
   it('keeps seconds relative', () => {
-    expect(parseRetryAfter('42')).toEqual({ delayInMs: 42_000 })
+    expect(parseRetryAfter('42')).toStrictEqual({ delayInMs: 42_000 })
   })
 })

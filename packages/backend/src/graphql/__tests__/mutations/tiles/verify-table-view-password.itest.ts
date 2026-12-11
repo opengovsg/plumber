@@ -6,7 +6,7 @@ import verifyTableViewPassword from '@/graphql/mutations/tiles/verify-table-view
 import * as scrypt from '@/helpers/scrypt'
 import { MAX_FAILED_ATTEMPTS } from '@/helpers/tiles-password-lockout'
 import TableMetadata from '@/models/table-metadata'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockContext, generateMockTable } from './table.mock'
 import {
@@ -15,15 +15,14 @@ import {
   VIEW_PASSWORD,
 } from './view-password.mock'
 
-function verify(table: TableMetadata, context: Context, password: string) {
-  return verifyTableViewPassword(
+const verify = (table: TableMetadata, context: Context, password: string) =>
+  verifyTableViewPassword(
     {},
     { input: { tableId: table.id, password } },
     context,
   )
-}
 
-async function exhaustAttempts(table: TableMetadata, context: Context) {
+const exhaustAttempts = async (table: TableMetadata, context: Context) => {
   for (let i = 0; i < MAX_FAILED_ATTEMPTS; i++) {
     await expect(verify(table, context, `wrong-${i}`)).rejects.toThrow(
       ForbiddenError,
@@ -41,10 +40,12 @@ describe('verify table view password mutation', () => {
 
   beforeEach(async () => {
     const ownerContext = await generateMockContext()
+
     const mockTable = await generateMockTable({
       userId: ownerContext.currentUser.id,
       databaseType: 'pg',
     })
+
     table = mockTable.table
     viewOnlyKey = await enableViewPassword(table)
     table = (await TableMetadata.query().findById(table.id))!
@@ -55,7 +56,8 @@ describe('verify table view password mutation', () => {
       viewOnlyKey,
       clientIp: '10.0.0.1',
     })
-    await expect(verify(table, context, VIEW_PASSWORD)).resolves.toEqual(
+
+    await expect(verify(table, context, VIEW_PASSWORD)).resolves.toStrictEqual(
       expect.any(String),
     )
   })
@@ -150,7 +152,8 @@ describe('verify table view password mutation', () => {
         ForbiddenError,
       )
     }
-    await expect(verify(table, context, VIEW_PASSWORD)).resolves.toEqual(
+
+    await expect(verify(table, context, VIEW_PASSWORD)).resolves.toStrictEqual(
       expect.any(String),
     )
 
@@ -163,6 +166,7 @@ describe('verify table view password mutation', () => {
       viewOnlyKey,
       clientIp: '10.0.0.4',
     })
+
     const other = generateViewOnlyContext({
       viewOnlyKey,
       clientIp: '10.0.0.5',
@@ -173,19 +177,21 @@ describe('verify table view password mutation', () => {
       RateLimitedError,
     )
 
-    await expect(verify(table, other, VIEW_PASSWORD)).resolves.toEqual(
+    await expect(verify(table, other, VIEW_PASSWORD)).resolves.toStrictEqual(
       expect.any(String),
     )
   })
 
   it('locks out only the offending table', async () => {
     const ownerContext = await generateMockContext()
+
     const otherTable = (
       await generateMockTable({
         userId: ownerContext.currentUser.id,
         databaseType: 'pg',
       })
     ).table
+
     const otherViewOnlyKey = await enableViewPassword(otherTable)
 
     const clientIp = '10.0.0.6'
@@ -200,6 +206,6 @@ describe('verify table view password mutation', () => {
         generateViewOnlyContext({ viewOnlyKey: otherViewOnlyKey, clientIp }),
         VIEW_PASSWORD,
       ),
-    ).resolves.toEqual(expect.any(String))
+    ).resolves.toStrictEqual(expect.any(String))
   })
 })

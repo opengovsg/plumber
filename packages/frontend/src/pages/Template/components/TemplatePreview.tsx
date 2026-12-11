@@ -13,7 +13,7 @@ const SEE_MORE_LABEL = 'see more'
  * Shows one line of the description, then "… see more" directly after the cut.
  * CSS ellipsis cannot place a link beside the ellipsis, so the cut is measured.
  */
-function TemplateDescription({
+const TemplateDescription = ({
   description,
   isExpanded,
   onExpand,
@@ -21,7 +21,7 @@ function TemplateDescription({
   description: string
   isExpanded: boolean
   onExpand: () => void
-}) {
+}) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const measurerRef = useRef<HTMLSpanElement>(null)
   // Null while the full description fits on one line.
@@ -30,37 +30,47 @@ function TemplateDescription({
   useLayoutEffect(() => {
     const container = containerRef.current
     const measurer = measurerRef.current
+
     if (!container || !measurer || isExpanded) {
       return
     }
 
     const widthOf = (text: string) => {
       measurer.textContent = text
+
       return measurer.offsetWidth
     }
+
     const fit = () => {
       const maxWidth = container.clientWidth
+
       if (widthOf(description) <= maxWidth) {
         setCutText(null)
+
         return
       }
+
       let low = 0
       let high = description.length
+
       while (low < high) {
         const mid = Math.ceil((low + high) / 2)
         const candidate = `${description.slice(0, mid).trimEnd()}… ${SEE_MORE_LABEL}`
+
         if (widthOf(candidate) <= maxWidth) {
           low = mid
         } else {
           high = mid - 1
         }
       }
+
       setCutText(description.slice(0, low).trimEnd())
     }
 
     fit()
     const observer = new ResizeObserver(fit)
     observer.observe(container)
+
     return () => observer.disconnect()
   }, [description, isExpanded])
 
@@ -116,8 +126,10 @@ interface TemplatePreviewProps {
 export default function TemplatePreview(props: TemplatePreviewProps) {
   const { template, apps, onBack, onDismiss, replaceOnCreate, onBusyChange } =
     props
+
   const { name, description, steps } = template
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false)
+
   const { createFromTemplate, loading } = useCreateTemplatedFlow(
     template,
     onDismiss,

@@ -22,13 +22,13 @@ describe('tag or untag case', () => {
 
   beforeEach(() => {
     mocks.httpPost.mockReset()
-    mocks.httpPost.mockImplementation(() => ({
+    mocks.httpPost.mockReturnValue({
       data: MOCK_RESPONSE,
-    }))
+    })
 
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           apiKey: 'sample-api-key',
         },
@@ -49,7 +49,7 @@ describe('tag or untag case', () => {
       http: {
         post: mocks.httpPost,
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
     } as unknown as IGlobalVariable
   })
@@ -123,7 +123,7 @@ describe('tag or untag case', () => {
     mocks.httpPost.mockClear()
     await tagOrUntagCaseAction.run!($)
 
-    expect(mocks.httpPost).toHaveBeenCalledTimes(1)
+    expect(mocks.httpPost).toHaveBeenCalledOnce()
     expect(mocks.httpPost).toHaveBeenCalledWith(
       '/cases/:caseUuid/tag',
       expect.anything(),
@@ -175,7 +175,7 @@ describe('tag or untag case', () => {
     await expect(tagOrUntagCaseAction.run!($)).rejects.toThrow(
       'More than one case found for case ref 261007-00001',
     )
-    expect(mocks.httpPost).toHaveBeenCalledTimes(1)
+    expect(mocks.httpPost).toHaveBeenCalledOnce()
   })
 
   it('should throw step error for empty tag value', async () => {
@@ -208,6 +208,7 @@ describe('tag or untag case', () => {
       status: 404,
       statusText: 'Not Found',
     })
+
     mocks.httpPost.mockRejectedValueOnce(httpError)
 
     await expect(tagOrUntagCaseAction.run!($)).rejects.toThrow()
@@ -224,6 +225,7 @@ describe('tag or untag case', () => {
       status: 400,
       statusText: 'Bad Request',
     })
+
     mocks.httpPost.mockRejectedValueOnce(httpError)
 
     await expect(tagOrUntagCaseAction.run!($)).rejects.toThrow(
@@ -239,6 +241,7 @@ describe('tag or untag case', () => {
       status: 500,
       statusText: 'Internal Server Error',
     })
+
     mocks.httpPost.mockRejectedValueOnce(httpError)
 
     await expect(tagOrUntagCaseAction.run!($)).rejects.toThrow(

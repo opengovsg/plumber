@@ -1,4 +1,4 @@
-import { IGlobalVariable, IRawTrigger } from '@plumber/types'
+import type { IGlobalVariable, IRawTrigger } from '@plumber/types'
 
 const trigger: IRawTrigger = {
   name: 'Catch raw webhook',
@@ -14,6 +14,7 @@ const trigger: IRawTrigger = {
     const lastExecutionStep = await $.getLastExecutionStep({
       testRunOnly: true,
     })
+
     // Allow for empty webhook body
     await $.pushTriggerItem({
       raw: lastExecutionStep?.dataOut ?? {},

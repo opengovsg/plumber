@@ -5,6 +5,7 @@ import type { z } from 'zod/v4'
 vi.mock('@/services/mcp/apps', () => ({
   listAppsService: vi.fn().mockReturnValue([]),
 }))
+
 vi.mock('@/services/mcp/list-columns', () => ({
   listColumnsService: vi.fn().mockResolvedValue({
     columns: [],
@@ -12,21 +13,30 @@ vi.mock('@/services/mcp/list-columns', () => ({
     truncated: false,
   }),
 }))
+
 vi.mock('@/services/mcp/create-tile', () => ({
-  createTileService: vi.fn().mockResolvedValue({
-    id: 'tile-1',
-    name: 'Leave applications',
-    columns: [{ id: 'col-1', name: 'Name', position: 0 }],
-  }),
+  createTileService: vi
+    .fn<(typeof import('@/services/mcp/create-tile'))['createTileService']>()
+    .mockResolvedValue({
+      id: 'tile-1',
+      name: 'Leave applications',
+      columns: [{ id: 'col-1', name: 'Name', position: 0 }],
+    }),
 }))
+
 vi.mock('@/services/mcp/add-tile-columns', () => ({
-  addTileColumnsService: vi.fn().mockResolvedValue({
-    id: 'tile-1',
-    name: 'Leave applications',
-    columns: [{ id: 'col-1', name: 'Name', position: 0 }],
-    skipped: [],
-  }),
+  addTileColumnsService: vi
+    .fn<
+      (typeof import('@/services/mcp/add-tile-columns'))['addTileColumnsService']
+    >()
+    .mockResolvedValue({
+      id: 'tile-1',
+      name: 'Leave applications',
+      columns: [{ id: 'col-1', name: 'Name', position: 0 }],
+      skipped: [],
+    }),
 }))
+
 vi.mock('@/services/mcp/create-flow-with-steps', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/services/mcp/create-flow-with-steps')
@@ -35,36 +45,50 @@ vi.mock('@/services/mcp/create-flow-with-steps', async (importOriginal) => ({
     .fn()
     .mockResolvedValue({ id: 'f1', name: 'My Pipe', steps: [] }),
 }))
+
 vi.mock('@/services/mcp/update-step-parameters', () => ({
   updateStepParametersService: vi
     .fn()
     .mockResolvedValue({ step: { id: 's1', parameters: {} } }),
 }))
+
 vi.mock('@/services/mcp/create-step', () => ({
   createStepService: vi.fn().mockResolvedValue({ id: 's2', appKey: 'slack' }),
 }))
+
 vi.mock('@/services/mcp/get-flow', () => ({
   getFlowService: vi
-    .fn()
+    .fn<(typeof import('@/services/mcp/get-flow'))['getFlowService']>()
     .mockResolvedValue({ id: 'f1', name: 'My Pipe', active: false, steps: [] }),
 }))
+
 vi.mock('@/services/mcp/delete-step', () => ({
   deleteStepService: vi.fn().mockResolvedValue({ id: 'f1', steps: [] }),
 }))
+
 vi.mock('@/services/mcp/execute-step', () => ({
-  executeStepService: vi.fn(),
+  executeStepService:
+    vi.fn<
+      (typeof import('@/services/mcp/execute-step'))['executeStepService']
+    >(),
 }))
+
 vi.mock('@/services/mcp/get-form-schema', () => ({
-  getFormSchemaService: vi.fn().mockResolvedValue({
-    formId: 'a'.repeat(24),
-    env: 'prod',
-    title: 'Test Form',
-    isStorageMode: true,
-    isMrf: false,
-    fields: [],
-    warnings: [],
-  }),
+  getFormSchemaService: vi
+    .fn<
+      (typeof import('@/services/mcp/get-form-schema'))['getFormSchemaService']
+    >()
+    .mockResolvedValue({
+      formId: 'a'.repeat(24),
+      env: 'prod',
+      title: 'Test Form',
+      isStorageMode: true,
+      isMrf: false,
+      fields: [],
+      warnings: [],
+    }),
 }))
+
 vi.mock('@/services/mcp/register-connection', () => ({
   registerConnectionService: vi
     .fn()
@@ -75,17 +99,22 @@ vi.mock('@/services/mcp/connection-conflict-reply', () => ({
   findConnectionConflictReply: vi.fn().mockReturnValue({}),
 }))
 vi.mock('@/services/mcp/unpublish-pipe', () => ({
-  unpublishPipeService: vi.fn().mockResolvedValue({
-    pipeId: 'f1',
-    active: false,
-  }),
+  unpublishPipeService: vi
+    .fn<
+      (typeof import('@/services/mcp/unpublish-pipe'))['unpublishPipeService']
+    >()
+    .mockResolvedValue({
+      pipeId: 'f1',
+      active: false,
+    }),
 }))
+
 vi.mock('@/helpers/logger', () => ({
   default: {
-    http: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-    info: vi.fn(),
+    http: vi.fn<(typeof import('@/helpers/logger'))['default']['http']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   },
 }))
 
@@ -112,10 +141,10 @@ import { createMcpBridgeTools } from '../mcp-bridge-tools'
 const mockUser = { id: 'u1' } as any
 const mockTraceId = 'trace-123'
 
-describe('createMcpBridgeTools', () => {
+describe(createMcpBridgeTools, () => {
   it('contains list_apps and create_pipe tools', () => {
     const tools = createMcpBridgeTools(mockUser, mockTraceId)
-    expect(Object.keys(tools)).toEqual([
+    expect(Object.keys(tools)).toStrictEqual([
       'list_apps',
       'list_columns',
       'get_flow',
@@ -134,9 +163,10 @@ describe('createMcpBridgeTools', () => {
 
   it('each tool has description and execute function', () => {
     const tools = createMcpBridgeTools(mockUser, mockTraceId)
+
     for (const t of Object.values(tools)) {
       expect(t).toHaveProperty('description')
-      expect(typeof t.execute).toBe('function')
+      expect(t.execute).toBeTypeOf('function')
     }
   })
 
@@ -150,7 +180,7 @@ describe('createMcpBridgeTools', () => {
   })
 
   it('unpublish_pipe calls unpublishPipeService and reports the pipe change', async () => {
-    const onPipeChange = vi.fn()
+    const onPipeChange = vi.fn<(pipeId: string) => void>()
     const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
 
     const result = await tools.unpublish_pipe.execute!(
@@ -165,7 +195,7 @@ describe('createMcpBridgeTools', () => {
     expect(onPipeChange).toHaveBeenCalledWith(
       '123e4567-e89b-12d3-a456-426614174000',
     )
-    expect(result).toEqual({ pipeId: 'f1', active: false })
+    expect(result).toStrictEqual({ pipeId: 'f1', active: false })
   })
 
   it('returns a structured error when a step update hits a published pipe', async () => {
@@ -175,8 +205,9 @@ describe('createMcpBridgeTools', () => {
         type: 'editingPublishedPipeError',
       }),
     )
-    const onPipeChange = vi.fn()
+    const onPipeChange = vi.fn<(pipeId: string) => void>()
     const onStepUpdate = vi.fn()
+
     const tools = createMcpBridgeTools(
       mockUser,
       mockTraceId,
@@ -189,7 +220,7 @@ describe('createMcpBridgeTools', () => {
       { toolCallId: 'update_step_parameters', messages: [] },
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       error:
         'This pipe is published. Ask the user to unpublish it before making changes.',
       pipePublished: true,
@@ -209,7 +240,7 @@ describe('createMcpBridgeTools', () => {
       { toolCallId: 'execute_step', messages: [] },
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       error:
         'This pipe is published. Ask the user to unpublish it before making changes.',
       pipePublished: true,
@@ -218,7 +249,7 @@ describe('createMcpBridgeTools', () => {
 
   it('returns a structured error when creating a step on a published pipe', async () => {
     vi.mocked(createStepService).mockRejectedValueOnce(new PublishedPipeError())
-    const onPipeChange = vi.fn()
+    const onPipeChange = vi.fn<(pipeId: string) => void>()
     const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
 
     const result = await tools.create_step.execute!(
@@ -231,7 +262,7 @@ describe('createMcpBridgeTools', () => {
       { toolCallId: 'create_step', messages: [] },
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       error:
         'This pipe is published. Ask the user to unpublish it before making changes.',
       pipePublished: true,
@@ -241,7 +272,7 @@ describe('createMcpBridgeTools', () => {
 
   it('returns a structured error when deleting a step from a published pipe', async () => {
     vi.mocked(deleteStepService).mockRejectedValueOnce(new PublishedPipeError())
-    const onPipeChange = vi.fn()
+    const onPipeChange = vi.fn<(pipeId: string) => void>()
     const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
 
     const result = await tools.delete_step.execute!(
@@ -249,7 +280,7 @@ describe('createMcpBridgeTools', () => {
       { toolCallId: 'delete_step', messages: [] },
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       error:
         'This pipe is published. Ask the user to unpublish it before making changes.',
       pipePublished: true,
@@ -261,7 +292,7 @@ describe('createMcpBridgeTools', () => {
     vi.mocked(registerConnectionService).mockRejectedValueOnce(
       new PublishedPipeError(),
     )
-    const onPipeChange = vi.fn()
+    const onPipeChange = vi.fn<(pipeId: string) => void>()
     const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
 
     const result = await tools.register_connection.execute!(
@@ -273,7 +304,7 @@ describe('createMcpBridgeTools', () => {
       { toolCallId: 'register_connection', messages: [] },
     )
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       error:
         'This pipe is published. Ask the user to unpublish it before making changes.',
       pipePublished: true,
@@ -435,7 +466,7 @@ describe('createMcpBridgeTools', () => {
         },
         { toolCallId: 'create_tile', messages: [] },
       ),
-    ).resolves.toEqual({ error: 'Pipe not found' })
+    ).resolves.toStrictEqual({ error: 'Pipe not found' })
   })
 
   it('add_tile_columns calls addTileColumnsService with camelCase args', async () => {
@@ -485,7 +516,7 @@ describe('createMcpBridgeTools', () => {
         },
         { toolCallId: 'add_tile_columns', messages: [] },
       ),
-    ).resolves.toEqual({ error: 'Tile not found' })
+    ).resolves.toStrictEqual({ error: 'Tile not found' })
   })
 
   it('update_step_parameters calls updateStepParametersService with camelCase args', async () => {
@@ -579,12 +610,14 @@ describe('createMcpBridgeTools', () => {
 
   it('get_form_schema calls getFormSchemaService with the form url', async () => {
     const tools = createMcpBridgeTools(mockUser, mockTraceId)
+
     const result = await tools.get_form_schema.execute!(
-      { form_url: 'https://form.gov.sg/' + 'a'.repeat(24) },
+      { form_url: `https://form.gov.sg/${'a'.repeat(24)}` },
       { toolCallId: 'get_form_schema', messages: [] },
     )
+
     expect(vi.mocked(getFormSchemaService)).toHaveBeenCalledWith(
-      'https://form.gov.sg/' + 'a'.repeat(24),
+      `https://form.gov.sg/${'a'.repeat(24)}`,
     )
     expect(result).toMatchObject({ title: 'Test Form' })
   })
@@ -692,7 +725,7 @@ describe('createMcpBridgeTools', () => {
     vi.mocked(createFlowWithStepsService).mockRejectedValueOnce(
       new MrfPipeStepsError('Could not add a step.', 'f-partial'),
     )
-    const onPipeChange = vi.fn()
+    const onPipeChange = vi.fn<(pipeId: string) => void>()
     const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
 
     await expect(
@@ -767,7 +800,7 @@ describe('createMcpBridgeTools', () => {
       { toolCallId: 'create_pipe', messages: [] },
     )
     const { steps } = vi.mocked(createFlowWithStepsService).mock.lastCall![0]
-    expect(steps.map((step) => step.key)).toEqual([
+    expect(steps.map((step) => step.key)).toStrictEqual([
       'newSubmission',
       'ifThen',
       'sendMessageToChannel',
@@ -783,6 +816,7 @@ describe('createMcpBridgeTools', () => {
 
   it('create_pipe exposes If block nesting and guidance by default', () => {
     const tools = createMcpBridgeTools(mockUser, mockTraceId)
+
     const parsed = (tools.create_pipe.inputSchema as z.ZodType).parse({
       name: 'Block Pipe',
       steps: [
@@ -795,7 +829,7 @@ describe('createMcpBridgeTools', () => {
       ],
     }) as { steps: Record<string, unknown>[] }
 
-    expect(parsed.steps[1].steps).toEqual([
+    expect(parsed.steps[1].steps).toStrictEqual([
       { app_key: 'slack', action_key: 'sendMessageToChannel' },
     ])
     expect(tools.create_pipe.description).toContain('If block')
@@ -826,7 +860,7 @@ describe('createMcpBridgeTools', () => {
 
   describe('onPipeChange callback', () => {
     it('is called with pipeId after create_pipe succeeds', async () => {
-      const onPipeChange = vi.fn()
+      const onPipeChange = vi.fn<(pipeId: string) => void>()
       const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
       await tools.create_pipe.execute!(
         {
@@ -839,7 +873,7 @@ describe('createMcpBridgeTools', () => {
     })
 
     it('is called with pipe_id after update_step_parameters succeeds', async () => {
-      const onPipeChange = vi.fn()
+      const onPipeChange = vi.fn<(pipeId: string) => void>()
       const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
       await tools.update_step_parameters.execute!(
         { pipe_id: 'flow-1', step_id: 's1', parameters: {} },
@@ -849,7 +883,7 @@ describe('createMcpBridgeTools', () => {
     })
 
     it('is called with pipe_id after create_step succeeds', async () => {
-      const onPipeChange = vi.fn()
+      const onPipeChange = vi.fn<(pipeId: string) => void>()
       const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
       await tools.create_step.execute!(
         {
@@ -864,7 +898,7 @@ describe('createMcpBridgeTools', () => {
     })
 
     it('is called with pipe_id after delete_step succeeds', async () => {
-      const onPipeChange = vi.fn()
+      const onPipeChange = vi.fn<(pipeId: string) => void>()
       const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
       await tools.delete_step.execute!(
         { pipe_id: 'flow-1', step_id: 's1' },
@@ -874,7 +908,7 @@ describe('createMcpBridgeTools', () => {
     })
 
     it('is called with pipe_id after register_connection succeeds', async () => {
-      const onPipeChange = vi.fn()
+      const onPipeChange = vi.fn<(pipeId: string) => void>()
       const tools = createMcpBridgeTools(mockUser, mockTraceId, onPipeChange)
       await tools.register_connection.execute!(
         { pipe_id: 'flow-1', step_id: 'step-1', connection_id: 'conn-1' },
@@ -904,12 +938,14 @@ describe('createMcpBridgeTools', () => {
       })
 
       const onStepUpdate = vi.fn()
+
       const tools = createMcpBridgeTools(
         mockUser,
         mockTraceId,
         undefined,
         onStepUpdate,
       )
+
       await tools.update_step_parameters.execute!(
         {
           pipe_id: 'flow-1',

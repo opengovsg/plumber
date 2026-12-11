@@ -11,7 +11,8 @@ import { TEST_STEP_MAX_COLUMNS } from '../../common/constants'
 const mocks = vi.hoisted(() => ({
   acquire: vi.fn(),
   request: vi.fn(),
-  getTopNTableRows: vi.fn(),
+  getTopNTableRows:
+    vi.fn<(typeof import('../../common/get-top-n-table-rows'))['default']>(),
 }))
 
 vi.mock('../../common/workbook-session', () => ({
@@ -23,23 +24,23 @@ vi.mock('../../common/get-top-n-table-rows', () => ({
 }))
 
 vi.mock('../../FOR_RELEASE_PERIOD_ONLY', () => ({
-  RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024: vi.fn(),
+  RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024:
+    vi.fn<(userEmail: string, $?: IGlobalVariable) => Promise<undefined>>(),
 }))
 
 const COLUMNS = ['Name', 'Age']
 
-function makeGlobalVariable(
+const makeGlobalVariable = (
   parameters: Record<string, unknown>,
   testRun = false,
-): IGlobalVariable {
-  return {
+): IGlobalVariable =>
+  ({
     user: { email: 'tester@open.gov.sg' },
     flow: { id: 'flow-id' },
     step: { id: 'step-id', appKey: 'm365-excel', parameters },
     execution: { id: 'execution-id', testRun },
-    setActionItem: vi.fn(),
-  } as unknown as IGlobalVariable
-}
+    setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
+  }) as unknown as IGlobalVariable
 
 const lookupParameters = {
   fileId: 'file-1',
@@ -47,12 +48,16 @@ const lookupParameters = {
   filters: [{ lookupColumn: 'Name', lookupValue: 'Alice' }],
 }
 
-async function catchStepError(promise: Promise<unknown>): Promise<StepError> {
+const catchStepError = async (
+  promise: Promise<unknown>,
+): Promise<StepError> => {
   const error = await promise.then(
     (): unknown => undefined,
-    (err: unknown): unknown => err,
+    (error_: unknown): unknown => error_,
   )
+
   expect(error).toBeInstanceOf(StepError)
+
   return error as StepError
 }
 
@@ -73,6 +78,7 @@ describe('getTableRows', () => {
         makeGlobalVariable({ ...lookupParameters, filters: [] }),
       ),
     )
+
     expect(error.kind).toBe('config')
   })
 
@@ -85,9 +91,11 @@ describe('getTableRows', () => {
       rows: [],
       headerSheetRowIndex: 0,
     })
+
     const error = await catchStepError(
       getTableRowsAction.run!(makeGlobalVariable(lookupParameters, true)),
     )
+
     expect(error.kind).toBe('config')
   })
 
@@ -100,6 +108,7 @@ describe('getTableRows', () => {
         }),
       ),
     )
+
     expect(error.kind).toBe('config')
   })
 })
@@ -111,6 +120,7 @@ describe('getTableRow', () => {
         makeGlobalVariable({ ...lookupParameters, tableId: 'bad' }),
       ),
     )
+
     expect(error.kind).toBe('config')
   })
 })
@@ -127,6 +137,7 @@ describe('updateTableRow', () => {
         makeGlobalVariable({ ...updateParameters, columnsToUpdate: [] }),
       ),
     )
+
     expect(error.kind).toBe('config')
   })
 
@@ -139,15 +150,18 @@ describe('updateTableRow', () => {
         }),
       ),
     )
+
     expect(error.kind).toBe('config')
     expect(mocks.request).not.toHaveBeenCalled()
   })
 
   it('throws an internal StepError when Graph returns an unexpected row after the update', async () => {
     mocks.request.mockResolvedValue({ data: { values: [] } })
+
     const error = await catchStepError(
       updateTableRowAction.run!(makeGlobalVariable(updateParameters)),
     )
+
     expect(error.kind).toBe('internal')
   })
 })

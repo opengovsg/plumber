@@ -7,8 +7,9 @@ import { getEnvironmentConfig } from './environments'
 
 const manifest = readFileSync(
   join(__dirname, 'fixture-manifest.example.json'),
-  'utf8',
+  'utf-8',
 )
+
 type FixtureManifest = Record<
   'staging' | 'uat',
   { pipes: Record<string, string>; forms: Record<string, string> }
@@ -30,20 +31,24 @@ void test('defaults to staging and preserves local URL overrides', () => {
 
 void test('UAT selects a separate fixture for every staging pipe and form', () => {
   const staging = getEnvironmentConfig(env)
+
   const uat = getEnvironmentConfig({
     ...env,
     E2E_ENV: 'uat',
     WEBHOOK_TESTER_HOSTNAME: observationUrl,
   })
+
   assert.equal(uat.baseUrl, 'https://uat.plumber.gov.sg')
   assert.equal(uat.webhookTesterHostname, observationUrl)
   assert.notEqual(uat.authStateFile, staging.authStateFile)
   assert.equal(Object.keys(uat.pipes).length, 13)
   assert.equal(Object.keys(uat.forms).length, 4)
+
   for (const id of Object.values(uat.pipes)) {
     assert.ok(!Object.values(staging.pipes).includes(id))
     assert.match(id, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/)
   }
+
   for (const id of Object.values(uat.forms)) {
     assert.ok(!Object.values(staging.forms).includes(id))
     assert.match(id, /^[a-f0-9]{24}$/)

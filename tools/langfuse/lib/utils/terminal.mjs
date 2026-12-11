@@ -2,7 +2,7 @@ import { ANSI } from '../constants.mjs'
 
 const NON_TTY_LOG_INTERVAL_MS = 5000
 
-export function printStatus(line, { keep = false } = {}) {
+export const printStatus = (line, { keep = false } = {}) => {
   if (process.stdout.isTTY) {
     process.stdout.write(`\r${line}${ANSI.clearToLineEnd}${keep ? '\n' : ''}`)
   } else {
@@ -10,7 +10,7 @@ export function printStatus(line, { keep = false } = {}) {
   }
 }
 
-export function createProgress(label) {
+export const createProgress = (label) => {
   const isTTY = process.stdout.isTTY
   const startedAt = Date.now()
   let lastLogged = 0

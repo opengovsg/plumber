@@ -1,4 +1,5 @@
-import { Flex, Grid, GridProps, Text } from '@chakra-ui/react'
+import type { GridProps } from '@chakra-ui/react'
+import { Flex, Grid, Text } from '@chakra-ui/react'
 import type { ITemplate } from '@plumber/types'
 
 import SearchEmptyState from '@/components/SearchEmptyState'

@@ -1,9 +1,11 @@
-import axios, { InternalAxiosRequestConfig } from 'axios'
+import type { InternalAxiosRequestConfig } from 'axios'
+import axios from 'axios'
 
 export { AxiosInstance as IHttpClient } from 'axios'
-import { URL } from 'url'
 
-import { IHttpClientParams } from '@plumber/types'
+import { URL } from 'node:url'
+
+import type { IHttpClientParams } from '@plumber/types'
 
 import HttpError from '@/errors/http'
 import RetriableError from '@/errors/retriable-error'

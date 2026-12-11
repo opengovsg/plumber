@@ -47,23 +47,21 @@ const ALL_LOGO_IMAGES: LogoImageProps[] = [
   },
 ]
 
-const LogoImage = ({ src, alt }: LogoImageProps) => {
-  return (
-    <Image
-      src={src}
-      alt={alt}
-      width={158}
-      height={48}
-      maxH={24}
-      w="full"
-      objectFit="contain"
-      filter="grayscale(100%) contrast(1.2) brightness(1.1)"
-      opacity={0.7}
-      transition="all 0.3s ease"
-      _hover={{ filter: 'grayscale(0%)', opacity: 1 }}
-    />
-  )
-}
+const LogoImage = ({ src, alt }: LogoImageProps) => (
+  <Image
+    src={src}
+    alt={alt}
+    width={158}
+    height={48}
+    maxH={24}
+    w="full"
+    objectFit="contain"
+    filter="grayscale(100%) contrast(1.2) brightness(1.1)"
+    opacity={0.7}
+    transition="all 0.3s ease"
+    _hover={{ filter: 'grayscale(0%)', opacity: 1 }}
+  />
+)
 
 export default function Agencies() {
   return (
@@ -107,7 +105,7 @@ export default function Agencies() {
               _hover={{ color: 'primary.600' }}
               onClick={(e) => {
                 e.preventDefault()
-                document.getElementById('use-cases')?.scrollIntoView({
+                document.querySelector('#use-cases')?.scrollIntoView({
                   behavior: 'smooth',
                   block: 'start',
                 })

@@ -36,6 +36,7 @@ const GuideItem = ({ type }: { type: 'icon' | 'button' }) => {
       </Button>
     )
   }
+
   return (
     <TouchableTooltip label="Guide" aria-label="guide tooltip">
       <IconButton
@@ -84,6 +85,7 @@ const SettingsItem = ({
       </Button>
     )
   }
+
   return (
     <TouchableTooltip label="Settings" aria-label="settings tooltip">
       <IconButton
@@ -108,6 +110,7 @@ const SettingsItem = ({
 
 const ExecutionsItem = ({ type }: { type: 'icon' | 'button' }) => {
   const { flowId } = useContext(EditorContext)
+
   if (type === 'button') {
     return (
       <Button
@@ -122,6 +125,7 @@ const ExecutionsItem = ({ type }: { type: 'icon' | 'button' }) => {
       </Button>
     )
   }
+
   return (
     <TouchableTooltip label="Executions" aria-label="executions-tooltip">
       <IconButton
@@ -140,52 +144,47 @@ const ExecutionsItem = ({ type }: { type: 'icon' | 'button' }) => {
   )
 }
 
-const ViewOnlyTag = () => {
-  return (
-    <Tag {...tagStyles}>
-      <TagLeftIcon as={MdOutlineRemoveRedEye} />
-      <TagLabel>View only</TagLabel>
-    </Tag>
-  )
-}
+const ViewOnlyTag = () => (
+  <Tag {...tagStyles}>
+    <TagLeftIcon as={MdOutlineRemoveRedEye} />
+    <TagLabel>View only</TagLabel>
+  </Tag>
+)
 
-const LiveTag = () => {
-  return (
-    <TouchableTooltip
-      label="Your pipe is running. It will do the steps you set up."
-      aria-label="live tooltip"
+const LiveTag = () => (
+  <TouchableTooltip
+    label="Your pipe is running. It will do the steps you set up."
+    aria-label="live tooltip"
+  >
+    <Tag
+      {...tagStyles}
+      colorScheme="success"
+      bgColor="transparent"
+      mr={4}
+      pointerEvents="auto"
     >
-      <Tag
-        {...tagStyles}
-        colorScheme="success"
-        bgColor="transparent"
-        mr={4}
-        pointerEvents="auto"
-      >
-        <Box position="relative" boxSize={2} flexShrink={0}>
-          <Box
-            position="absolute"
-            inset={0}
-            borderRadius="full"
-            bg="currentColor"
-            sx={{
-              animation:
-                'live-dot-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite',
-              '@keyframes live-dot-ping': {
-                '75%, 100%': {
-                  transform: 'scale(2.2)',
-                  opacity: 0,
-                },
+      <Box position="relative" boxSize={2} flexShrink={0}>
+        <Box
+          position="absolute"
+          inset={0}
+          borderRadius="full"
+          bg="currentColor"
+          sx={{
+            animation: 'live-dot-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite',
+            '@keyframes live-dot-ping': {
+              '75%, 100%': {
+                transform: 'scale(2.2)',
+                opacity: 0,
               },
-            }}
-          />
-          <Box boxSize={2} borderRadius="full" bg="currentColor" />
-        </Box>
-        <TagLabel>Live</TagLabel>
-      </Tag>
-    </TouchableTooltip>
-  )
-}
+            },
+          }}
+        />
+        <Box boxSize={2} borderRadius="full" bg="currentColor" />
+      </Box>
+      <TagLabel>Live</TagLabel>
+    </Tag>
+  </TouchableTooltip>
+)
 
 interface EditorToolbarProps {
   loading: boolean

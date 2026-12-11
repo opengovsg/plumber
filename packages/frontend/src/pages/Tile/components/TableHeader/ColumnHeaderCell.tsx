@@ -14,7 +14,7 @@ import {
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@opengovsg/design-system-react'
-import { Header } from '@tanstack/react-table'
+import type { Header } from '@tanstack/react-table'
 import { memo, useState } from 'react'
 import { BiTrash } from 'react-icons/bi'
 import { GoChevronDown, GoFilter } from 'react-icons/go'
@@ -24,7 +24,7 @@ import { POPOVER_MOTION_PROPS } from '@/theme/constants'
 
 import { BORDER_COLOR, HEADER_COLOR } from '../../constants'
 import { useTableContext } from '../../contexts/TableContext'
-import { GenericRowData } from '../../types'
+import type { GenericRowData } from '../../types'
 import { ColumnFilter } from './ColumnFilter'
 import ColumnResizer from './ColumnResizer'
 import ColumnSort from './ColumnSort'
@@ -39,18 +39,18 @@ interface ColumnHeaderCellProps {
   isFiltered: boolean
 }
 
-function ColumnHeaderCell({
+const ColumnHeaderCell = ({
   header,
   columnName,
   columnWidth,
   sortDir,
   isFiltered,
-}: ColumnHeaderCellProps) {
+}: ColumnHeaderCellProps) => {
   const { mode, tableColumns } = useTableContext()
   const { id } = header
   const { isOpen, onClose, onOpen } = useDisclosure()
   const [isDeletionModalOpen, setIsDeletionModalOpen] = useState(false)
-  const column = header.getContext().column
+  const { column } = header.getContext()
 
   const {
     attributes,
@@ -76,7 +76,7 @@ function ColumnHeaderCell({
       style={{ ...style }}
       scaleX={1}
       w={columnWidth}
-      borderRightWidth={'0.5px'}
+      borderRightWidth="0.5px"
       borderColor={BORDER_COLOR.DEFAULT}
       ref={setNodeRef}
       zIndex={isDragging ? 2 : undefined}
@@ -171,7 +171,7 @@ function ColumnHeaderCell({
           </PopoverBody>
           {/* Disallow deletion of last column */}
           {isEditMode && tableColumns.length > 1 && (
-            <PopoverFooter justifyContent="flex-start" display={'flex'} px={4}>
+            <PopoverFooter justifyContent="flex-start" display="flex" px={4}>
               <Button
                 leftIcon={<Icon as={BiTrash} boxSize={4} />}
                 variant="link"

@@ -4,14 +4,12 @@ import Step from '@/models/step'
 
 type QueryChain = Record<string, ReturnType<typeof vi.fn>>
 
-export function spyOnStepQuery(
+export const spyOnStepQuery = (
   implementation: (...args: unknown[]) => QueryChain,
-): ReturnType<typeof vi.spyOn> {
-  return vi.spyOn(Step, 'query').mockImplementation(implementation as never)
-}
+): ReturnType<typeof vi.spyOn> =>
+  vi.spyOn(Step, 'query').mockImplementation(implementation as never)
 
-export function createStepQueryChain(
-  chain: QueryChain,
-): (...args: unknown[]) => QueryChain {
-  return () => chain
-}
+export const createStepQueryChain =
+  (chain: QueryChain): ((...args: unknown[]) => QueryChain) =>
+  () =>
+    chain

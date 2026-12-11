@@ -13,13 +13,15 @@ const SES_ENV_KEYS = [
 
 type SesEnv = Partial<Record<(typeof SES_ENV_KEYS)[number], string>>
 
-async function loadSesConfig(env: SesEnv) {
+const loadSesConfig = async (env: SesEnv) => {
   for (const key of SES_ENV_KEYS) {
     vi.stubEnv(key, env[key])
   }
+
   vi.resetModules()
   const { default: appConfig } =
     (await import('@/config/app/index.js')) as unknown as typeof import('@/config/app/index.js')
+
   return appConfig.ses
 }
 
@@ -55,7 +57,7 @@ describe('appConfig.ses', () => {
         SES_SECRET_ACCESS_KEY: 'vapt-secret',
       })
 
-      expect(ses.credentials).toEqual({
+      expect(ses.credentials).toStrictEqual({
         accessKeyId: 'AKIAVAPT',
         secretAccessKey: 'vapt-secret',
       })
@@ -85,7 +87,7 @@ describe('appConfig.ses', () => {
 })
 
 describe('appConfig.launchDarklyOffline', () => {
-  async function loadOffline(appEnv: string, offline: string | undefined) {
+  const loadOffline = async (appEnv: string, offline: string | undefined) => {
     vi.stubEnv('APP_ENV', appEnv)
     vi.stubEnv('LAUNCH_DARKLY_OFFLINE', offline)
     vi.resetModules()

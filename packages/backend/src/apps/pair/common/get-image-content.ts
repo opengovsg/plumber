@@ -1,7 +1,7 @@
 import StepError from '@/errors/step'
 import { COMMON_S3_BUCKET, getObjectFromS3Id, parseS3Id } from '@/helpers/s3'
 
-function getMimeType(extension: string): string {
+const getMimeType = (extension: string): string => {
   const mimeTypes: Record<string, string> = {
     jpg: 'image/jpeg',
     jpeg: 'image/jpeg',
@@ -9,8 +9,10 @@ function getMimeType(extension: string): string {
     webp: 'image/webp',
     pdf: 'application/pdf',
   }
+
   const normalizedExtension = extension.toLowerCase()
   const mimeType = mimeTypes[normalizedExtension]
+
   if (!mimeType) {
     throw new StepError({
       name: `${extension} files are not supported`,
@@ -18,10 +20,11 @@ function getMimeType(extension: string): string {
       kind: 'config',
     })
   }
+
   return mimeType
 }
 
-async function getImageContent(s3Id: string, flowId: string) {
+const getImageContent = async (s3Id: string, flowId: string) => {
   /**
    * `getObjectFromS3Id` trusts the bucket embedded in `s3Id` as-is; the
    * `image` step parameter is user-controlled, so pin it to the app's own

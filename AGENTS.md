@@ -10,8 +10,7 @@ This uses a pnpm workspaces monorepo:
 
 ## Language and phrasing
 
-These rules apply to all output, including code comments and commit
-messages. Follow them to maintain maximum clarity and eliminate filler:
+These rules apply to all output, including code comments and commit messages. Follow them to maintain maximum clarity and eliminate filler:
 
 - ONE CONCEPT PER SENTENCE: Write short, direct sentences.
   - Max 20 words for instructions/procedures.
@@ -40,9 +39,7 @@ messages. Follow them to maintain maximum clarity and eliminate filler:
 
 Do **not** run these yourself unless the user asks — the human runs the dev server in their own terminal.
 
-**Node version:** run `nvm use` (repo `.nvmrc`) before any `pnpm`, `npm`, `npx`, or `node`
-command. Claude Code does this automatically via a hook. Other agents must do it
-explicitly, e.g. `nvm use && pnpm --filter backend run lint`.
+**Node version:** run `nvm use` (repo `.nvmrc`) before any `pnpm`, `npm`, `npx`, or `node` command. Claude Code does this automatically via a hook. Other agents must do it explicitly, e.g. `nvm use && pnpm --filter backend run lint`.
 
 **Human dev loop** (for context, so you understand what state the human's environment is in):
 
@@ -50,20 +47,12 @@ explicitly, e.g. `nvm use && pnpm --filter backend run lint`.
 - `pnpm run dev` — runs backend + frontend + worker. The human re-runs / restarts this on backend changes; the frontend hot-reloads on its own.
 - `pnpm run teardown` — tears the Docker services back down when the human is done.
 
-**Secrets:** there is no `packages/backend/.env`. Never create or read one. Never run
-`pnpm run dev` or `pnpm run setup` either. Both fetch secrets from 1Password behind a
-biometric prompt that an agent cannot answer.
+**Secrets:** there is no `packages/backend/.env`. Never create or read one. Never run `pnpm run dev` or `pnpm run setup` either. Both fetch secrets from 1Password behind a biometric prompt that an agent cannot answer.
 
-- `pnpm run dev:sample-env` — run this instead. It boots backend, worker and frontend on
-  `.env-example` placeholders. Each linked worktree gets its own ports. The backend's LaunchDarkly client runs offline.
-- **`dev:sample-env` cannot reach real FormSG, M365, Postman, Databricks, sgID or SSO.**
-  Those calls fail with third-party authentication errors. That is expected, not a bug to
-  fix.
+- `pnpm run dev:sample-env` — run this instead. It boots backend, worker and frontend on `.env-example` placeholders. Each linked worktree gets its own ports. The backend's LaunchDarkly client runs offline.
+- **`dev:sample-env` cannot reach real FormSG, M365, Postman, Databricks, sgID or SSO.** Those calls fail with third-party authentication errors. That is expected, not a bug to fix.
 - `lint`, `typecheck` and `migrate` need nothing. They already read `.env-example`.
-- **`test:unit` needs Docker running** (`pnpm run setup`), even though it reads
-  `.env-example` and touches no schema. Backend unit tests create real Redis clients at
-  import time. Without Redis reachable, they retry the connection forever instead of
-  failing fast, and the run hangs with no test output.
+- **`test:unit` needs Docker running** (`pnpm run setup`), even though it reads `.env-example` and touches no schema. Backend unit tests create real Redis clients at import time. Without Redis reachable, they retry the connection forever instead of failing fast, and the run hangs with no test output.
 
 **Testing:**
 
@@ -105,13 +94,9 @@ Comments state WHY, never WHAT.
 
 Example:
 
-WRONG (traces the mechanism):
-/** * Whether execution has reached this MRF step. Normally the previous step * ran, but it may sit inside an if-then V2 block that a FALSE condition * skipped, so absence of an execution step proves nothing on its own...
-*/
+WRONG (traces the mechanism): /** * Whether execution has reached this MRF step. Normally the previous step * ran, but it may sit inside an if-then V2 block that a FALSE condition * skipped, so absence of an execution step proves nothing on its own... */
 
-RIGHT (states only the motivating problem):
-/** * Checks whether execution reached this sub-trigger. * * Handles MRF submissions arriving before earlier steps finish running.
-*/
+RIGHT (states only the motivating problem): /** * Checks whether execution reached this sub-trigger. * * Handles MRF submissions arriving before earlier steps finish running. */
 
 ## Skills
 
@@ -129,3 +114,137 @@ In-repo skill `langfuse-prompts`: draft, test and push AI Builder prompt version
 ### Skill overrides
 
 - **caveman**: default to `lite` mode (overrides the skill's own default of `full`).
+
+# Ultracite Code Standards
+
+This project uses **Ultracite**, a zero-config preset that enforces strict code quality standards through automated formatting and linting.
+
+## Quick Reference
+
+- **Format code**: `pnpm exec ultracite fix`
+- **Check for issues**: `pnpm exec ultracite check`
+- **Diagnose setup**: `pnpm exec ultracite doctor`
+
+CI does not run Ultracite. Run `pnpm run lint:ultracite` locally to see its errors. The CI `pnpm run lint` uses `oxlint.blocking.json`.
+
+Oxlint + Oxfmt (the underlying engine) provides robust linting and formatting. Most issues are automatically fixable.
+
+---
+
+## Core Principles
+
+Write code that is **accessible, performant, type-safe, and maintainable**. Focus on clarity and explicit intent over brevity.
+
+### Type Safety & Explicitness
+
+- Use explicit types for function parameters and return values when they enhance clarity
+- Prefer `unknown` over `any` when the type is genuinely unknown
+- Use const assertions (`as const`) for immutable values and literal types
+- Leverage TypeScript's type narrowing instead of type assertions
+- Use meaningful variable names instead of magic numbers - extract constants with descriptive names
+
+### Modern JavaScript/TypeScript
+
+- Write functions as arrow functions assigned to `const`, and define them above where they're used
+- Prefer `for...of` loops over `.forEach()` and indexed `for` loops
+- Use optional chaining (`?.`) and nullish coalescing (`??`) for safer property access
+- Prefer template literals over string concatenation
+- Use destructuring for object and array assignments
+- Use `const` by default, `let` only when reassignment is needed, never `var`
+
+### Async & Promises
+
+- Always `await` promises in async functions - don't forget to use the return value
+- Use `async/await` syntax instead of promise chains for better readability
+- Handle errors appropriately in async code with try-catch blocks
+- Don't use async functions as Promise executors
+
+### React & JSX
+
+- Use function components over class components
+- Call hooks at the top level only, never conditionally
+- When a hook dependency rule fires, first check whether the effect is needed, and whether adding the dependency changes when it runs
+- Use the `key` prop for elements in iterables (prefer unique IDs over array indices)
+- Nest children between opening and closing tags instead of passing as props
+- Don't define components inside other components
+- In JSX, work out a multi-way condition in a variable or helper above the `return`, not in a chain of ternaries
+
+### Accessibility
+
+- Use semantic HTML first; add ARIA only when no native element fits
+- Provide meaningful alt text for images
+- Use proper heading hierarchy
+- Add labels for form inputs
+- Make anything clickable a `<button>` or a link, so it works from the keyboard; don't add key handlers to a `<div>`
+- Use semantic elements (`<button>`, `<nav>`, etc.) instead of divs with roles
+
+### Error Handling & Debugging
+
+- Remove `console.log`, `debugger`, and `alert` statements from production code
+- Throw `Error` objects with descriptive messages, not strings or other values
+- Use `try-catch` blocks meaningfully - don't catch errors just to rethrow them
+- Prefer early returns over nested conditionals for error cases
+
+### Code Organization
+
+- Keep functions focused and under reasonable cognitive complexity limits
+- Extract complex conditions into well-named boolean variables
+- Use early returns to reduce nesting, and put braces around every `if` body, including a one-line guard
+- Use a single ternary for a choice between two values. For three or more outcomes, use early returns or a lookup; never nest ternaries
+- Group related code together and separate concerns
+- Avoid import cycles; move shared code into a module both sides import
+- Don't leave TODO or FIXME comments in new code. For an existing one, do the task, delete it if it's done, or leave it; never reword it to get past the linter
+
+### Security
+
+- Add `rel="noopener noreferrer"` when using `target="_blank"` on links
+- Avoid `dangerouslySetInnerHTML` unless absolutely necessary
+- Don't use `eval()` or assign directly to `document.cookie`
+- Validate and sanitize user input
+
+### Performance
+
+- Avoid spread syntax in accumulators within loops
+- Use top-level regex literals instead of creating them in loops
+- Avoid barrel files (index files that only re-export other modules) inside an app; a package's entry point is fine
+- Use proper image components (e.g., Next.js `<Image>`) over `<img>` tags
+
+### Framework-Specific Guidance
+
+**Next.js:**
+
+- Use Next.js `<Image>` component for images
+- Use `next/head` or App Router metadata API for head elements
+- Use Server Components for async data fetching instead of async Client Components
+
+**React 19+:**
+
+- Use ref as a prop instead of `React.forwardRef`
+
+**Solid/Svelte/Vue/Qwik:**
+
+- Use `class` and `for` attributes (not `className` or `htmlFor`)
+
+---
+
+## Testing
+
+- Write assertions inside `it()` or `test()` blocks
+- Avoid done callbacks in async tests - use async/await instead
+- Don't use `.only` or `.skip` in committed code
+- Keep test suites reasonably flat - avoid excessive `describe` nesting
+
+## When Oxlint + Oxfmt Can't Help
+
+Oxlint + Oxfmt will catch most mechanical issues automatically. Focus your attention on:
+
+1. **Business logic correctness** - Oxlint + Oxfmt can't validate your algorithms
+2. **Meaningful naming** - Use descriptive names for functions, variables, and types
+3. **Architecture decisions** - Component structure, data flow, and API design
+4. **Edge cases** - Handle boundary conditions and error states
+5. **User experience** - Accessibility, performance, and usability considerations
+6. **Documentation** - Add comments for complex logic, but prefer self-documenting code
+
+---
+
+Most formatting and common issues are automatically fixed by Oxlint + Oxfmt. Run `pnpm exec ultracite fix` before committing to ensure compliance.

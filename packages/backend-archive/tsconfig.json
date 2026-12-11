@@ -24,7 +24,8 @@
       "../../node_modules/@types",
       "node_modules/@types",
       "./src/types"
-    ]
+    ],
+    "strictNullChecks": true
   },
   "include": ["src/**/*"]
 }

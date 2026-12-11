@@ -23,30 +23,28 @@ interface CircleIndicatorProps {
 const CircleIndicator = ({
   onClick,
   isActiveIndicator,
-}: CircleIndicatorProps): JSX.Element => {
-  return (
-    <Box
-      width="0.75rem"
-      height="0.75rem"
-      padding="0.125rem"
-      borderRadius="full"
-      backgroundColor="secondary.200"
-      marginRight={isActiveIndicator ? '1.25rem' : '0.25rem'}
-      onClick={onClick}
-      _hover={{ backgroundColor: 'secondary.300' }}
-      _focus={
-        isActiveIndicator
-          ? undefined
-          : {
-              backgroundColor: 'secondary.300',
-              boxShadow: `0 0 0 1px var(--chakra-colors-secondary-400)`,
-            }
-      }
-      backgroundClip="content-box"
-      as="button"
-    />
-  )
-}
+}: CircleIndicatorProps): JSX.Element => (
+  <Box
+    width="0.75rem"
+    height="0.75rem"
+    padding="0.125rem"
+    borderRadius="full"
+    backgroundColor="secondary.200"
+    marginRight={isActiveIndicator ? '1.25rem' : '0.25rem'}
+    onClick={onClick}
+    _hover={{ backgroundColor: 'secondary.300' }}
+    _focus={
+      isActiveIndicator
+        ? undefined
+        : {
+            backgroundColor: 'secondary.300',
+            boxShadow: `0 0 0 1px var(--chakra-colors-secondary-400)`,
+          }
+    }
+    backgroundClip="content-box"
+    as="button"
+  />
+)
 
 interface ProgressIndicatorProps {
   numIndicators: number
@@ -59,9 +57,10 @@ export const ProgressIndicator = ({
   currActiveIdx,
   onClick,
 }: ProgressIndicatorProps): JSX.Element => {
-  const animationProps = useMemo(() => {
-    return { x: `${currActiveIdx + 0.125}rem` }
-  }, [currActiveIdx])
+  const animationProps = useMemo(
+    () => ({ x: `${currActiveIdx + 0.125}rem` }),
+    [currActiveIdx],
+  )
 
   return (
     <Box display="inline-flex" alignSelf="center">

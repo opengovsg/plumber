@@ -15,6 +15,7 @@ const deleteTableCollaborator: NonNullable<
   }
 
   const validatedEmail = await validateAndParseEmail(email)
+
   if (!validatedEmail) {
     throw new BadUserInputError('Invalid collaborator email')
   }
@@ -44,7 +45,7 @@ const deleteTableCollaborator: NonNullable<
 
   try {
     await collaboratorUser.$query().delete()
-  } catch (e) {
+  } catch (error) {
     logger.error({
       message: 'Failed to delete collaborator',
       data: {
@@ -52,9 +53,9 @@ const deleteTableCollaborator: NonNullable<
         email,
       },
       userId: context.currentUser.id,
-      error: e,
+      error,
     })
-    throw new Error('Failed to delete collaborator')
+    throw new Error('Failed to delete collaborator', { cause: error })
   }
 
   return true

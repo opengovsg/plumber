@@ -74,22 +74,27 @@ export default function ConnectFormPopover({
         credentials: 'include',
         signal: controller.signal,
       })
+
       if (!res.ok) {
         throw new Error(`Fetch failed: ${res.status}`)
       }
+
       const json = await res.json()
       const data: FormConnectionOption[] = json.data ?? []
 
       if (data.length === 0) {
         handleClose()
         onAddNewForm()
+
         return
       }
+
       setOptions(data)
-    } catch (err) {
-      if ((err as Error).name === 'AbortError') {
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') {
         return
       }
+
       // Can't list existing connections — fall back to adding a new form.
       handleClose()
       onAddNewForm()
@@ -101,14 +106,17 @@ export default function ConnectFormPopover({
     if (options === null || !isOpen) {
       return
     }
+
     searchInputRef.current?.focus()
   }, [options, isOpen])
 
   const normalisedQuery = searchQuery.trim().toLowerCase()
+
   const filteredOptions = (options ?? []).filter((opt) => {
     if (!normalisedQuery) {
       return true
     }
+
     return stripFormIdPrefix(opt.name).toLowerCase().includes(normalisedQuery)
   })
 

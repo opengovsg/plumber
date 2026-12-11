@@ -14,7 +14,7 @@ import {
 } from '@/components/ExecutionStep/components/StatusIcons'
 import { useExecutionStepStatus } from '@/components/ExecutionStep/hooks/useExecutionStepStatus'
 import { GET_EXECUTION_STEPS } from '@/graphql/queries/get-execution-steps'
-import { GroupStats } from '@/helpers/processExecutionSteps'
+import type { GroupStats } from '@/helpers/processExecutionSteps'
 import { EXECUTION_STEP_PER_PAGE, getLimitAndOffset } from '@/pages/Execution'
 
 import GroupStatusFilter, { GroupStatusType } from './GroupStatusFilter'
@@ -36,12 +36,14 @@ export default function ExecutionGroup(props: ExecutionGroupProps) {
     iterationMap,
     numStepsBeforeGroup,
   } = props
+
   const [debouncedIteration, setDebouncedIteration] = useState('1')
   // set the page internally within the ExecutionGroup component
   // just in case there are more than 100 steps within the group
   const [page, setPage] = useState(1)
   // NOTE: we use string here as the combobox value needs to be a string
   const [selectedIteration, setSelectedIteration] = useState('1')
+
   const [statusFilter, setStatusFilter] = useState<GroupStatusType>(
     GroupStatusType.All,
   )
@@ -62,12 +64,15 @@ export default function ExecutionGroup(props: ExecutionGroupProps) {
       iteration: Number(debouncedIteration) || null,
     },
   })
+
   const { pageInfo, edges } = data?.getExecutionSteps || {}
+
   const iterationSteps: IExecutionStep[] = edges?.map(
     (edge: { node: IExecutionStep }) => edge.node,
   )
 
   const hasError = iterationSteps?.some((step) => step.errorDetails)
+
   const allIterationsSuccessful =
     groupStats.waiting === 0 && groupStats.failure === 0
 
@@ -78,6 +83,7 @@ export default function ExecutionGroup(props: ExecutionGroupProps) {
       const firstKey = [...iterationMap.entries()].find(
         ([, value]) => value === statusFilter,
       )?.[0]
+
       setSelectedIteration(firstKey?.toString() || '1')
     }
   }, [iterationMap, statusFilter])
@@ -89,19 +95,19 @@ export default function ExecutionGroup(props: ExecutionGroupProps) {
     }
 
     return new Map(
-      [...iterationMap].filter(([_iteration, status]) => {
-        return status === statusFilter
-      }),
+      [...iterationMap].filter(
+        ([_iteration, status]) => status === statusFilter,
+      ),
     )
   }, [iterationMap, statusFilter])
 
   const { app, appName } = useExecutionStepStatus({
     appKey: groupingStep?.appKey ?? '',
-    status: !execution?.status
-      ? GroupStatusType.Waiting
-      : allIterationsSuccessful
+    status: execution?.status
+      ? allIterationsSuccessful
         ? GroupStatusType.Success
-        : GroupStatusType.Failure,
+        : GroupStatusType.Failure
+      : GroupStatusType.Waiting,
     errorDetails: hasError ? {} : null,
     execution,
     jobId: groupingStep?.jobId ?? undefined,
@@ -112,12 +118,15 @@ export default function ExecutionGroup(props: ExecutionGroupProps) {
     if (groupStats.failure > 0) {
       return failureIcon
     }
+
     if (groupStats.waiting > 0) {
       return waitingIcon
     }
+
     if (groupStats['partial-success'] > 0) {
       return partialIcon
     }
+
     return successIcon
   }, [groupStats])
 
@@ -174,20 +183,18 @@ export default function ExecutionGroup(props: ExecutionGroupProps) {
               />
               <Grid mb={{ base: '16px', sm: '40px' }} rowGap={6} minH="400px">
                 {iterationSteps &&
-                  iterationSteps.map((step: IExecutionStep, index: number) => {
-                    return (
-                      <ExecutionStep
-                        key={step.id}
-                        execution={execution}
-                        executionStep={step}
-                        // add 1 because the for-each step is not included in numStepsBeforeGroup
-                        // 0-based indexing is handled by getStepPosition in the ExecutionStep component
-                        index={index + 1 + numStepsBeforeGroup}
-                        page={page}
-                        isInForEach={true}
-                      />
-                    )
-                  })}
+                  iterationSteps.map((step: IExecutionStep, index: number) => (
+                    <ExecutionStep
+                      key={step.id}
+                      execution={execution}
+                      executionStep={step}
+                      // add 1 because the for-each step is not included in numStepsBeforeGroup
+                      // 0-based indexing is handled by getStepPosition in the ExecutionStep component
+                      index={index + 1 + numStepsBeforeGroup}
+                      page={page}
+                      isInForEach={true}
+                    />
+                  ))}
                 {!loading &&
                   pageInfo &&
                   pageInfo.totalCount > EXECUTION_STEP_PER_PAGE && (

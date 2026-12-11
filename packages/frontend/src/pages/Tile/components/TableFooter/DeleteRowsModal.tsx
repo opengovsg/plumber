@@ -40,11 +40,13 @@ export default function DeleteRowsModal({
   const onDelete = useCallback(async () => {
     setIsDeletingRows(true)
     const chunks = chunk(rowIdsToDelete, CHUNK_SIZE)
+
     for (const chunk of chunks) {
       await deleteRows(chunk)
       setNumDeletedRows((prev) => prev + chunk.length)
       removeRows(chunk)
     }
+
     setTimeout(() => {
       onClose()
     }, 1000)

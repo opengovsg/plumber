@@ -1,7 +1,7 @@
 import { useMutation } from '@apollo/client'
 import { Tooltip } from '@chakra-ui/react'
 import { IconButton } from '@opengovsg/design-system-react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { useCallback, useContext, useRef } from 'react'
 import { BiDuplicate } from 'react-icons/bi'
@@ -31,10 +31,12 @@ export default function DuplicateStepButton(props: DuplicateStepButtonProps) {
   const [createStep] = useMutation(CREATE_STEP, { refetchQueries: [GET_FLOW] })
   // The `step` prop lags behind a save made from the unsaved changes dialog.
   const savedStepRef = useRef<IStep | null>(null)
+
   const onDuplicateStep = useCallback(async () => {
     const savedStep = savedStepRef.current
     savedStepRef.current = null
     const source = savedStep?.id === step.id ? { ...step, ...savedStep } : step
+
     const duplicateConfig = {
       ...(source.config?.approval && {
         approval: source.config?.approval,

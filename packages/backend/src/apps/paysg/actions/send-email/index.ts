@@ -26,6 +26,7 @@ const action: IRawAction = {
     const paymentServiceId = $.auth.data.paymentServiceId as string
 
     const request = requestSchema.safeParse($.step.parameters)
+
     if (!request.success) {
       const firstError = fromZodError(request.error).details[0]
       throw new StepError({

@@ -37,16 +37,17 @@ export interface UseExecutionStepStatusReturn {
   customRetryButtonText?: string
 }
 
-export function useExecutionStepStatus({
+export const useExecutionStepStatus = ({
   appKey,
   status,
   errorDetails,
   execution,
   jobId,
-}: UseExecutionStepStatusProps): UseExecutionStepStatusReturn {
+}: UseExecutionStepStatusProps): UseExecutionStepStatusReturn => {
   const { data, loading } = useQuery(GET_APP, {
     variables: { key: appKey },
   })
+
   const app: IApp = data?.getApp
   const appName = app?.name ?? appKey
   const hasError = !!errorDetails
@@ -54,6 +55,7 @@ export function useExecutionStepStatus({
   const hasExecutionFailed = execution?.status === 'failure'
   const isPartialSuccess = status === 'success' && hasError
   const isDelayPaused = errorDetails?.name === ERROR_NAME_DELAY_PAUSED
+
   const canRetry =
     !isStepSuccessful &&
     !!jobId &&
@@ -64,15 +66,19 @@ export function useExecutionStepStatus({
     if (isDelayPaused) {
       return delayPausedIcon
     }
+
     if (isPartialSuccess) {
       return partialIcon
     }
+
     if (isStepSuccessful) {
       return successIcon
     }
+
     if (status === GroupStatusType.Waiting) {
       return waitingIcon
     }
+
     return failureIcon
   }, [isPartialSuccess, isStepSuccessful, status, isDelayPaused])
 
@@ -87,7 +93,8 @@ export function useExecutionStepStatus({
     ) {
       return 'Retry without attachments'
     }
-    return undefined
+
+    return
   }, [errorDetails])
 
   return {

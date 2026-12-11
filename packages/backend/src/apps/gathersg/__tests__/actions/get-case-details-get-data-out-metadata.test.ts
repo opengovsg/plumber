@@ -1,4 +1,4 @@
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
 import getDataOutMetadata from '../../actions/get-case-details/get-data-out-metadata'
@@ -6,7 +6,7 @@ import getDataOutMetadata from '../../actions/get-case-details/get-data-out-meta
 const mockObjectName = 'invoice.pdf'
 
 const mocks = vi.hoisted(() => ({
-  parseS3Id: vi.fn(() => ({
+  parseS3Id: vi.fn<(typeof import('@/helpers/s3'))['parseS3Id']>(() => ({
     bucket: 'common-bucket',
     objectKey: `exec/gathersg/case/attach-1/${mockObjectName}`,
     objectName: mockObjectName,
@@ -36,7 +36,7 @@ const minimalValidDataOut = {
 
 describe('get-case-details getDataOutMetadata', () => {
   it('returns null when dataOut is missing', async () => {
-    expect(await getDataOutMetadata({} as IExecutionStep)).toBeNull()
+    await expect(getDataOutMetadata({} as IExecutionStep)).resolves.toBeNull()
   })
 
   it('exposes attachment s3Id as file metadata like LetterSG', async () => {
@@ -46,7 +46,7 @@ describe('get-case-details getDataOutMetadata', () => {
 
     const result = await getDataOutMetadata(step)
 
-    expect(result?.data.attachments[0]).toEqual({
+    expect(result?.data.attachments[0]).toStrictEqual({
       attachmentUuid: { isHidden: true },
       name: { isHidden: true },
       mimeType: { isHidden: true },
@@ -83,7 +83,7 @@ describe('get-case-details getDataOutMetadata', () => {
 
     const result = await getDataOutMetadata(step)
 
-    expect(result?.data.attachments[0]).toEqual({
+    expect(result?.data.attachments[0]).toStrictEqual({
       attachmentUuid: { isHidden: true },
       name: { isHidden: true },
       mimeType: { isHidden: true },
@@ -105,7 +105,7 @@ describe('get-case-details getDataOutMetadata', () => {
 
     const result = await getDataOutMetadata(step)
 
-    expect(result?.data.attachments).toEqual([])
+    expect(result?.data.attachments).toStrictEqual([])
   })
 
   it('hides all fields for legacy record-shaped attachments', async () => {
@@ -128,7 +128,7 @@ describe('get-case-details getDataOutMetadata', () => {
 
     const result = await getDataOutMetadata(step)
 
-    expect(result?.data.attachments['attach-uuid-1']).toEqual({
+    expect(result?.data.attachments['attach-uuid-1']).toStrictEqual({
       name: { isHidden: true },
       mimeType: { isHidden: true },
       size: { isHidden: true },
@@ -169,7 +169,7 @@ describe('get-case-details getDataOutMetadata', () => {
     const result = await getDataOutMetadata(step)
 
     expect(result?.data.attachments).toHaveLength(1)
-    expect(result?.data.attachments[0]).toEqual({
+    expect(result?.data.attachments[0]).toStrictEqual({
       attachmentUuid: { isHidden: true },
       name: { isHidden: true },
       mimeType: { isHidden: true },

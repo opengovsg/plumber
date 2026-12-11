@@ -6,11 +6,11 @@ import {
   SESv2ServiceException,
   TooManyRequestsException,
 } from '@aws-sdk/client-sesv2'
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { ServiceException } from '@smithy/smithy-client'
 import { describe, expect, it, vi } from 'vitest'
 
-import HttpError from '@/errors/http'
+import type HttpError from '@/errors/http'
 import PartialStepError from '@/errors/partial-error'
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
@@ -22,36 +22,42 @@ import {
 } from '../../common/throw-errors'
 
 vi.mock('../../common/send-blacklist-email', () => ({
-  createRequestBlacklistFormLink: vi.fn(() => 'https://form.example'),
+  createRequestBlacklistFormLink: vi.fn<
+    (typeof import('../../common/send-blacklist-email'))['createRequestBlacklistFormLink']
+  >(() => 'https://form.example'),
 }))
 
-function makeGlobal(testRun = false): IGlobalVariable {
-  return {
+const makeGlobal = (testRun = false): IGlobalVariable =>
+  ({
     user: { email: 'tester@open.gov.sg' },
     execution: { id: 'execution-1', testRun },
     step: { id: 'step-1' },
     flow: { id: 'flow-1' },
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
-function makeNamedError(name: string, message: string, code?: string): Error {
+const makeNamedError = (
+  name: string,
+  message: string,
+  code?: string,
+): Error => {
   const error = new Error(message)
   error.name = name
+
   if (code !== undefined) {
     Object.assign(error, { code })
   }
+
   return error
 }
 
-function makeMessageRejected(message: string): MessageRejected {
-  return new MessageRejected({ message, $metadata: { httpStatusCode: 400 } })
-}
+const makeMessageRejected = (message: string): MessageRejected =>
+  new MessageRejected({ message, $metadata: { httpStatusCode: 400 } })
 
 type ThrowParams = Parameters<typeof throwPostmanStepError>[0]
 
-function catchThrown(
+const catchThrown = (
   params: Partial<ThrowParams> & Pick<ThrowParams, 'status' | 'error'>,
-): unknown {
+): unknown => {
   try {
     throwPostmanStepError({
       $: makeGlobal(),
@@ -61,15 +67,14 @@ function catchThrown(
       isRetryWithoutAttachments: false,
       ...params,
     })
-  } catch (thrown) {
-    return thrown
+  } catch (error) {
+    return error
   }
+
   throw new Error('throwPostmanStepError did not throw')
 }
 
-function readName(error: StepError): string {
-  return JSON.parse(error.message).name
-}
+const readName = (error: StepError): string => JSON.parse(error.message).name
 
 const postmanBlacklisted = () =>
   makeHttpError({
@@ -80,7 +85,7 @@ const postmanBlacklisted = () =>
     },
   })
 
-describe('throwPostmanStepError', () => {
+describe(throwPostmanStepError, () => {
   describe('config', () => {
     it.each([
       ['a Postman 400', postmanBlacklisted()],
@@ -332,7 +337,7 @@ describe('throwPostmanStepError', () => {
   })
 })
 
-describe('getSesErrorStatus', () => {
+describe(getSesErrorStatus, () => {
   it.each([
     [
       'TooManyRequestsException',

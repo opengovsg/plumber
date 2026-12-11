@@ -9,11 +9,11 @@ const SCORE_THRESHOLD = -1000
  * Each action name is scored on its own, because one joined string scores short
  * queries below the threshold.
  */
-export function searchApps(
+export const searchApps = (
   query: string,
   apps: IApp[],
   getActions: (app: IApp) => IAction[],
-): IApp[] {
+): IApp[] => {
   if (!query) {
     return apps
   }

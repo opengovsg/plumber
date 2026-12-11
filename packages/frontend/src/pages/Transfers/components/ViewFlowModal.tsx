@@ -20,6 +20,7 @@ interface ViewFlowModalProps {
 
 export default function ViewFlowModal(props: ViewFlowModalProps) {
   const { onClose, flowId } = props
+
   return (
     <Modal isOpen={true} onClose={onClose}>
       <ModalOverlay />

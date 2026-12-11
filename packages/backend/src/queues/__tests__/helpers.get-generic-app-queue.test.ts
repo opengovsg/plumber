@@ -13,12 +13,14 @@ describe('tests for apps with generic queue', () => {
     async (app) => {
       const appKey = app as keyof typeof QUEUE_CONCURRENCY
       const queue = getGenericAppQueue(appKey)
+
       const groupConfig = await queue.getGroupConfigForJob({
         flowId: 'some-flow-id',
         executionId: 'some-execution-id',
         stepId: 'some-step-id',
       })
-      expect(groupConfig).toEqual({ id: app })
+
+      expect(groupConfig).toStrictEqual({ id: app })
     },
   )
 
@@ -28,6 +30,7 @@ describe('tests for apps with generic queue', () => {
       const appKey = app as keyof typeof QUEUE_CONCURRENCY
       const queue = getGenericAppQueue(appKey)
       expect(queue.groupLimits.type).toBe('concurrency')
+
       if (queue.groupLimits.type === 'concurrency') {
         expect(queue.groupLimits.concurrency).toBe(QUEUE_CONCURRENCY[appKey])
       }
@@ -38,14 +41,17 @@ describe('tests for apps with generic queue', () => {
     const queue = getGenericAppQueue(
       'NOT_A_REAL_APP' as keyof typeof QUEUE_CONCURRENCY,
     )
+
     const groupConfig = await queue.getGroupConfigForJob({
       flowId: 'some-flow-id',
       executionId: 'some-execution-id',
       stepId: 'some-step-id',
     })
-    expect(groupConfig).toEqual({ id: 'NOT_A_REAL_APP' })
+
+    expect(groupConfig).toStrictEqual({ id: 'NOT_A_REAL_APP' })
 
     expect(queue.groupLimits.type).toBe('concurrency')
+
     if (queue.groupLimits.type === 'concurrency') {
       expect(queue.groupLimits.concurrency).toBe(2)
     }

@@ -18,6 +18,7 @@ export const requestSchema = z.object({
     .transform((params, context) => {
       const result = Object.create(null)
       const seenFields = new Set<string>()
+
       for (const { key, value } of params) {
         // no null keys are allowed
         if (!key) {
@@ -25,8 +26,10 @@ export const requestSchema = z.object({
             code: z.ZodIssueCode.custom,
             message: 'Key empty',
           })
+
           return z.NEVER
         }
+
         // catch duplicate fields
         if (seenFields.has(key)) {
           context.addIssue({
@@ -34,12 +37,15 @@ export const requestSchema = z.object({
             message: `${key} key is repeated`,
             fatal: true,
           })
+
           return z.NEVER
         }
+
         seenFields.add(key)
 
-        result[key] = value?.replace(/\u00A0/g, ' ') || ''
+        result[key] = value?.replaceAll('\u00A0', ' ') || ''
       }
+
       return result
     })
     .nullish(),
@@ -56,12 +62,14 @@ export const requestSchema = z.object({
         if (str.startsWith('{') || str.endsWith('}')) {
           JSON.parse(str) // to test for valid JSON
         }
+
         return str
       } catch {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'Invalid JSON data',
         })
+
         return z.NEVER
       }
     })

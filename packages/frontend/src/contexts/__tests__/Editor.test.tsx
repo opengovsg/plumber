@@ -23,7 +23,7 @@ const STEP = {
 const FLOW_ID = '11111111-1111-4111-8111-111111111111'
 const FLOW = { id: FLOW_ID, role: 'owner', steps: [STEP] } as IFlow
 
-function OpenStepDrawer() {
+const OpenStepDrawer = () => {
   const { setCurrentStepId, onDrawerOpen } = useContext(EditorContext)
   useEffect(() => {
     setCurrentStepId(STEP.id)
@@ -32,7 +32,7 @@ function OpenStepDrawer() {
   return null
 }
 
-function eventProperties() {
+const eventProperties = () => {
   const { $pathname: _pathname, ...rest } =
     addEditorEventContext({
       uuid: 'uuid-1',
@@ -87,7 +87,7 @@ describe('EditorProvider event context', () => {
       )
     })
 
-    expect(eventProperties()).toEqual({
+    expect(eventProperties()).toStrictEqual({
       flow_id: FLOW_ID,
       step_id: 'step-1',
       step_app_key: 'postman',
@@ -99,6 +99,6 @@ describe('EditorProvider event context', () => {
     })
 
     // The URL still names the pipe, but the drawer step is gone.
-    expect(eventProperties()).toEqual({ flow_id: FLOW_ID })
+    expect(eventProperties()).toStrictEqual({ flow_id: FLOW_ID })
   })
 })

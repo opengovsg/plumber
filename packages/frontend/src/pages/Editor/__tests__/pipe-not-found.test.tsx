@@ -40,8 +40,8 @@ const loggedInMock: MockedResponse = {
 }
 
 // Mirrors the ServerError that HttpLink raises for the backend's HTTP 404 NotFoundError.
-function notFoundServerError(): Error {
-  return Object.assign(
+const notFoundServerError = (): Error =>
+  Object.assign(
     new Error('Response not successful: Received status code 404'),
     {
       name: 'ServerError',
@@ -49,21 +49,19 @@ function notFoundServerError(): Error {
       result: { errors: [{ message: 'Pipe not found.', code: NOT_FOUND }] },
     },
   )
-}
 
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 
-function flushMacrotask(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 2))
-}
+const flushMacrotask = (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 2))
 
-async function renderAt(
+const renderAt = async (
   path: string,
   routePath: string,
   element: JSX.Element,
   mocks: readonly MockedResponse[],
-): Promise<void> {
+): Promise<void> => {
   root.render(
     <ThemeProvider>
       <MockedProvider mocks={[...mocks]} addTypename={false}>

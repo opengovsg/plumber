@@ -28,13 +28,8 @@ vi.mock('@/helpers/auth', () => ({
 }))
 vi.mock('@/helpers/send-email', () => ({ sendEmail: mocks.sendEmail }))
 
-function callRequestOtp() {
-  return requestOtp(
-    {},
-    { input: { email: 'officer@example.gov.sg' } },
-    {} as Context,
-  )
-}
+const callRequestOtp = () =>
+  requestOtp({}, { input: { email: 'officer@example.gov.sg' } }, {} as Context)
 
 describe('requestOtp', () => {
   beforeEach(() => {

@@ -21,21 +21,20 @@ const FLOW_C = '2d7d7c6c-3a9c-4a33-9b17-2d4d1d2c3c33'
 const NOW = Date.UTC(2026, 9, 20, 4, 0, 0)
 const GRACE_SECONDS = 900
 
-function scheduleEntries(runTimes: [string, number][]) {
-  return new Map(
+const scheduleEntries = (runTimes: [string, number][]) =>
+  new Map(
     runTimes.map(([flowId, runTimeMillis]) => [
       flowId,
       { member: `flow-${flowId}`, runTimeMillis },
     ]),
   )
-}
 
-function classify({
+const classify = ({
   publishedFlowIds,
   ...input
 }: Omit<Parameters<typeof classifySchedules>[0], 'publishedPipes'> & {
   publishedFlowIds: string[]
-}) {
+}) => {
   const { missingPipes, overduePipes } = classifySchedules({
     ...input,
     publishedPipes: publishedFlowIds.map((flowId) => ({
@@ -45,13 +44,14 @@ function classify({
       triggerParameters: {},
     })),
   })
+
   return {
     missingFlowIds: missingPipes.map((pipe) => pipe.flowId),
     overdueFlowIds: overduePipes.map(({ pipe }) => pipe.flowId),
   }
 }
 
-describe('classifySchedules', () => {
+describe(classifySchedules, () => {
   it('marks a published pipe with no schedule entry as missing', () => {
     const result = classify({
       publishedFlowIds: [FLOW_A],
@@ -60,7 +60,10 @@ describe('classifySchedules', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(result).toEqual({ missingFlowIds: [FLOW_A], overdueFlowIds: [] })
+    expect(result).toStrictEqual({
+      missingFlowIds: [FLOW_A],
+      overdueFlowIds: [],
+    })
   })
 
   it('keeps the schedule entry of an overdue pipe', () => {
@@ -82,7 +85,7 @@ describe('classifySchedules', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(overduePipes[0].scheduleEntry).toEqual(
+    expect(overduePipes[0].scheduleEntry).toStrictEqual(
       scheduleEntryByFlowId.get(FLOW_A),
     )
   })
@@ -97,7 +100,10 @@ describe('classifySchedules', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(result).toEqual({ missingFlowIds: [], overdueFlowIds: [FLOW_A] })
+    expect(result).toStrictEqual({
+      missingFlowIds: [],
+      overdueFlowIds: [FLOW_A],
+    })
   })
 
   it('treats a run time exactly G in the past as healthy', () => {
@@ -110,7 +116,7 @@ describe('classifySchedules', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(result).toEqual({ missingFlowIds: [], overdueFlowIds: [] })
+    expect(result).toStrictEqual({ missingFlowIds: [], overdueFlowIds: [] })
   })
 
   it('treats past run times within G and future run times as healthy', () => {
@@ -124,7 +130,7 @@ describe('classifySchedules', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(result).toEqual({ missingFlowIds: [], overdueFlowIds: [] })
+    expect(result).toStrictEqual({ missingFlowIds: [], overdueFlowIds: [] })
   })
 
   it('ignores schedule entries of pipes that are not published', () => {
@@ -138,7 +144,7 @@ describe('classifySchedules', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(result).toEqual({ missingFlowIds: [], overdueFlowIds: [] })
+    expect(result).toStrictEqual({ missingFlowIds: [], overdueFlowIds: [] })
   })
 
   it('classifies several pipes at once', () => {
@@ -152,14 +158,14 @@ describe('classifySchedules', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       missingFlowIds: [FLOW_A],
       overdueFlowIds: [FLOW_B],
     })
   })
 })
 
-describe('parseScheduleEntries', () => {
+describe(parseScheduleEntries, () => {
   it('reads the flow ID and run time from each entry', () => {
     const entries = parseScheduleEntries([
       `flow-${FLOW_A}`,
@@ -168,7 +174,7 @@ describe('parseScheduleEntries', () => {
       String(NOW + 1000),
     ])
 
-    expect(entries).toEqual(
+    expect(entries).toStrictEqual(
       new Map([
         [FLOW_A, { member: `flow-${FLOW_A}`, runTimeMillis: NOW }],
         [FLOW_B, { member: `flow-${FLOW_B}`, runTimeMillis: NOW + 1000 }],
@@ -182,7 +188,7 @@ describe('parseScheduleEntries', () => {
       String(NOW),
     ])
 
-    expect(entries).toEqual(
+    expect(entries).toStrictEqual(
       new Map([
         [
           FLOW_A,
@@ -198,11 +204,11 @@ describe('parseScheduleEntries', () => {
   it('skips entries that do not belong to a pipe', () => {
     const entries = parseScheduleEntries(['something-else', String(NOW)])
 
-    expect(entries).toEqual(new Map())
+    expect(entries).toStrictEqual(new Map())
   })
 })
 
-describe('parseSchedulerPipesCheckConfig', () => {
+describe(parseSchedulerPipesCheckConfig, () => {
   it('defaults G to 15 minutes', () => {
     expect(parseSchedulerPipesCheckConfig({}).missedRunGraceSeconds).toBe(900)
   })

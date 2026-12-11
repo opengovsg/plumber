@@ -4,7 +4,7 @@ import type { AuthData } from '../common/auth-data'
 
 const verifyConnectionRegistration: NonNullable<
   IAuth['verifyConnectionRegistration']
-> = async function ($) {
+> = async function verifyConnectionRegistration($) {
   const authData = $.auth.data as AuthData
 
   if (!$.user) {

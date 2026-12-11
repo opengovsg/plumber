@@ -16,14 +16,11 @@ import {
   STEP_PARAMETERS_TOO_LARGE_MESSAGE,
 } from '../step-parameter-limits'
 
-function flat(count: number): Record<string, string> {
-  return Object.fromEntries(
-    Array.from({ length: count }, (_, i) => [`key${i}`, 'v']),
-  )
-}
+const flat = (count: number): Record<string, string> =>
+  Object.fromEntries(Array.from({ length: count }, (_, i) => [`key${i}`, 'v']))
 
 // `levels` containers deep. The innermost container holds `leaf`.
-function nestedObjects(levels: number, leaf: unknown): unknown {
+const nestedObjects = (levels: number, leaf: unknown): unknown => {
   let value = leaf
   for (let i = 0; i < levels; i++) {
     value = { child: value }
@@ -31,7 +28,7 @@ function nestedObjects(levels: number, leaf: unknown): unknown {
   return value
 }
 
-function nestedArrays(levels: number, leaf: unknown): unknown {
+const nestedArrays = (levels: number, leaf: unknown): unknown => {
   let value = leaf
   for (let i = 0; i < levels; i++) {
     value = [value]

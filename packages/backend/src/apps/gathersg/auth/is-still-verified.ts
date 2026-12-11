@@ -11,12 +11,16 @@ export default async function isStillVerified(
   try {
     validateAuthData($)
     await verifyApiKey($)
+
     return true
   } catch (error) {
     if (error instanceof ZodError) {
       // Auth data validation failed: throws message from first error
-      throw new Error(fromZodError(error).details[0].message)
+      throw new TypeError(fromZodError(error).details[0].message, {
+        cause: error,
+      })
     }
+
     throw error
   }
 }

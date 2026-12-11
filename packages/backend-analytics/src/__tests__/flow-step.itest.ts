@@ -2,7 +2,8 @@ import type { Knex } from 'knex'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { sgtDayWindow } from '../sgt-day'
-import { fetchFlowStepPages, type FlowStepRow } from '../tables/flow-step'
+import { fetchFlowStepPages } from '../tables/flow-step'
+import type { FlowStepRow } from '../tables/flow-step'
 import { connectTestDb } from './helpers/test-db'
 
 const OWNER = '00000000-0000-0000-0000-00000000000a'
@@ -13,13 +14,15 @@ const STEP_DELETED = '00000000-0000-0000-0000-000000000002'
 const STEP_NEXT_DAY = '00000000-0000-0000-0000-000000000003'
 const STEP_OTHER_FLOW = '00000000-0000-0000-0000-000000000004'
 
-async function collect(
+const collect = async (
   pages: AsyncIterable<FlowStepRow[]>,
-): Promise<FlowStepRow[][]> {
+): Promise<FlowStepRow[][]> => {
   const result: FlowStepRow[][] = []
+
   for await (const page of pages) {
     result.push(page)
   }
+
   return result
 }
 
@@ -40,6 +43,7 @@ describe('flow_step against the migrated schema', () => {
       },
       { id: FLOW_B, name: 'b', user_id: OWNER },
     ])
+
     const step = (id: string, flowId: string, updatedAt: string) => ({
       id,
       flow_id: flowId,
@@ -51,6 +55,7 @@ describe('flow_step against the migrated schema', () => {
       parameters: { tableId: `table-${id.slice(-1)}` },
       updated_at: new Date(updatedAt),
     })
+
     // 10 Nov in Singapore runs from 9 Nov 16:00 to 10 Nov 16:00 UTC.
     await db('steps').insert([
       {
@@ -97,7 +102,7 @@ describe('flow_step against the migrated schema', () => {
       fetchFlowStepPages(db, sgtDayWindow('2026-11-10')),
     )
 
-    expect(rows.map((row) => row.step_id)).toEqual([
+    expect(rows.map((row) => row.step_id)).toStrictEqual([
       STEP_LAST_SECOND,
       STEP_DELETED,
       STEP_OTHER_FLOW,
@@ -135,18 +140,27 @@ describe('flow_step against the migrated schema', () => {
   it('reads the resource from the argument the catalog names', async () => {
     const window = sgtDayWindow('2026-11-10')
     const [unmapped] = await collect(fetchFlowStepPages(db, window, 50, {}))
+
     const [renamed] = await collect(
       fetchFlowStepPages(db, window, 50, { 'tiles.createTileRow': 'rowData' }),
     )
 
-    expect(unmapped.map((row) => row.resource_id)).toEqual([null, null, null])
-    expect(renamed.map((row) => row.resource_id)).toEqual([null, null, null])
+    expect(unmapped.map((row) => row.resource_id)).toStrictEqual([
+      null,
+      null,
+      null,
+    ])
+    expect(renamed.map((row) => row.resource_id)).toStrictEqual([
+      null,
+      null,
+      null,
+    ])
   })
 
   it('pages a full copy by pipe, then step, without gaps', async () => {
     const pages = await collect(fetchFlowStepPages(db, null, 2))
 
-    expect(pages.map((page) => page.map((row) => row.step_id))).toEqual([
+    expect(pages.map((page) => page.map((row) => row.step_id))).toStrictEqual([
       [STEP_LAST_SECOND, STEP_DELETED],
       [STEP_NEXT_DAY, STEP_OTHER_FLOW],
     ])

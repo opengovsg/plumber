@@ -10,7 +10,7 @@ export const schema = z.object({
     .string()
     .trim()
     .min(1)
-    .max(10000, { message: 'Prompt cannot exceed 10,000 characters' }),
+    .max(10_000, { message: 'Prompt cannot exceed 10,000 characters' }),
   responseFields: z
     .array(
       z
@@ -34,6 +34,7 @@ export const schema = z.object({
               if (!data.fieldCategories) {
                 return false
               }
+
               // Validate comma-separated values in a single pass
               const items = data.fieldCategories.split(',')
               const seen = new Set<string>()
@@ -48,14 +49,17 @@ export const schema = z.object({
 
                 // Check for duplicate (case-insensitive)
                 const lower = trimmed.toLowerCase()
+
                 if (seen.has(lower)) {
                   return false
                 }
+
                 seen.add(lower)
               }
 
               return true
             }
+
             return true
           },
           {
@@ -70,6 +74,7 @@ export const schema = z.object({
     .refine(
       (fields) => {
         const names = fields.map((f) => f.fieldName.toLowerCase())
+
         return new Set(names).size === names.length
       },
       {

@@ -17,7 +17,8 @@
       "ajv-formats": ["./node_modules/ajv-formats"],
       "knex": ["./node_modules/knex"],
       "objection": ["./node_modules/objection"]
-    }
+    },
+    "strictNullChecks": true
   },
   "files": ["../backend/src/exports/models.ts"]
 }

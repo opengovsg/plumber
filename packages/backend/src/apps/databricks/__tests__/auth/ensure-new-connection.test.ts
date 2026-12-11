@@ -32,7 +32,7 @@ afterEach(() => {
   connectionTransaction.mockReset()
 })
 
-function stubNewEnv() {
+const stubNewEnv = () => {
   for (const [key, value] of Object.entries(NEW_ENV)) {
     vi.stubEnv(key, value)
   }
@@ -59,7 +59,7 @@ describe('newConnectionCredentials', () => {
 
     await expect(
       newConnectionCredentials('owner@example.com'),
-    ).resolves.toEqual({
+    ).resolves.toStrictEqual({
       serverHostname: 'new.example',
       httpPath: '/sql/new',
       catalog: 'new_catalog',

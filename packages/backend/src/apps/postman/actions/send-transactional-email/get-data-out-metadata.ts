@@ -1,9 +1,10 @@
-import { IDataOutMetadata, IExecutionStep } from '@plumber/types'
+import type { IDataOutMetadata, IExecutionStep } from '@plumber/types'
 
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   executionStep: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut } = executionStep
+
   if (!dataOut) {
     return null
   }

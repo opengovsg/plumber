@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { buildTileSetupReply } from './tileSetupReply'
 
-describe('buildTileSetupReply', () => {
+describe(buildTileSetupReply, () => {
   it('includes name and columns', () => {
     expect(
       buildTileSetupReply('Review the tile', 'Leave applications', [

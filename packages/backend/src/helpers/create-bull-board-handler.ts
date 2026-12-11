@@ -30,7 +30,7 @@ const createBullBoardHandler = async (serverAdapter: ExpressAdapter) => {
         (queue) => new BullMQProAdapter(queue),
       ),
     ],
-    serverAdapter: serverAdapter,
+    serverAdapter,
     options: {
       uiConfig: {
         favIcon: {

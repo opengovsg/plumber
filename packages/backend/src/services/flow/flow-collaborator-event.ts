@@ -1,10 +1,8 @@
 import type { IFlowCollabRole } from '@plumber/types'
 import type { Transaction } from 'objection'
 
-import {
-  captureFlowEvent,
-  type FlowCollaboratorSource,
-} from '@/helpers/flow-events'
+import { captureFlowEvent } from '@/helpers/flow-events'
+import type { FlowCollaboratorSource } from '@/helpers/flow-events'
 
 export type FlowCollaboratorChange =
   | { type: 'added'; role: IFlowCollabRole }
@@ -25,16 +23,18 @@ interface ExistingCollaborator {
  *
  * Returns null when nothing changes, so a repeated save sends no event.
  */
-export function classifyCollaboratorUpsert(
+export const classifyCollaboratorUpsert = (
   existing: ExistingCollaborator | undefined,
   role: IFlowCollabRole,
-): FlowCollaboratorChange | null {
+): FlowCollaboratorChange | null => {
   if (!existing || existing.deletedAt) {
     return { type: 'added', role }
   }
+
   if (existing.role === role) {
     return null
   }
+
   return { type: 'role_changed', role, previousRole: existing.role }
 }
 
@@ -52,17 +52,18 @@ interface CollaboratorChangeInput {
  *
  * flow_collaborators overwrites a row on a role change or re-add, so these events are the only history.
  */
-export function captureCollaboratorChange({
+export const captureCollaboratorChange = ({
   actorUserId,
   flowId,
   collaboratorUserId,
   change,
   source,
   trx,
-}: CollaboratorChangeInput): void {
+}: CollaboratorChangeInput): void => {
   const common = { actorUserId, flowId, trx }
+
   switch (change.type) {
-    case 'added':
+    case 'added': {
       captureFlowEvent({
         ...common,
         event: 'flow_collaborator_added',
@@ -72,8 +73,11 @@ export function captureCollaboratorChange({
           source,
         },
       })
+
       return
-    case 'role_changed':
+    }
+
+    case 'role_changed': {
       captureFlowEvent({
         ...common,
         event: 'flow_collaborator_role_changed',
@@ -84,8 +88,11 @@ export function captureCollaboratorChange({
           source,
         },
       })
+
       return
-    case 'removed':
+    }
+
+    case 'removed': {
       captureFlowEvent({
         ...common,
         event: 'flow_collaborator_removed',
@@ -95,5 +102,6 @@ export function captureCollaboratorChange({
           source,
         },
       })
+    }
   }
 }

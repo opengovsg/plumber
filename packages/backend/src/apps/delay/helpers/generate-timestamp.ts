@@ -8,5 +8,6 @@ const VALID_DATETIME_FORMATS = [
 
 export default function generateTimestamp(date: string, time: string): number {
   const datetimeString = `${date} ${time}`
+
   return generateTimestampFromFormats(datetimeString, VALID_DATETIME_FORMATS)
 }

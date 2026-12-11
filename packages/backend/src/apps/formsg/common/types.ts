@@ -17,10 +17,10 @@ export interface FormSchemaField {
   fieldType: string
   title: string
   // for table fields
-  columns?: Array<{
+  columns?: {
     title: string
     _id: string
-  }>
+  }[]
   minimumRows?: number
   maximumRows?: number
   // for MyInfo children fields, in the order FormSG displays them
@@ -35,16 +35,16 @@ export interface FormSchema {
     _id: string
     title: string
     status: string
-    form_fields: Array<FormSchemaField>
+    form_fields: FormSchemaField[]
     authType: string
     isSubmitterIdCollectionEnabled: boolean
     payments_field?: {
       enabled: boolean
-      products: Array<{
+      products: {
         _id: string
         name: string
         amount_cents: number
-      }>
+      }[]
     }
   }
 }

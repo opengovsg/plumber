@@ -28,14 +28,13 @@ export const options = {
   },
 }
 
-const generatedRows = Array.from({ length: 1 }, (_, i) => {
-  return Array.from({ length: 10 }, (_, j) => {
-    return `'row${i}-col${j}'`
-  }).join(',')
-})
+const generatedRows = Array.from({ length: 1 }, (_, i) =>
+  Array.from({ length: 10 }, (_, j) => `'row${i}-col${j}'`).join(','),
+)
 
 export default function () {
   const db = sql.open(driver, __ENV.POSTGRES_TILES_URL)
+
   const result = db.exec(`
     INSERT INTO "public"."load_test_table_${
       exec.vu.idInInstance
@@ -43,6 +42,7 @@ export default function () {
       .map((row) => `('${crypto.randomUUID()}', ${row})`)
       .join(',\n')};
   `)
+
   // const result = db.exec(`
   //   SELECT 1 FROM "public"."load_test_table_${exec.vu.idInInstance}";
   // `)

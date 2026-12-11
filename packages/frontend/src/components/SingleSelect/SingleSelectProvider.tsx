@@ -1,17 +1,16 @@
+import type { FormControlOptions, ThemingProps } from '@chakra-ui/react'
 import {
-  FormControlOptions,
-  ThemingProps,
   useFormControlProps,
   useMultiStyleConfig,
   useTheme,
 } from '@chakra-ui/react'
 import { BxPlus } from '@opengovsg/design-system-react'
 import type { DropdownAddNewType } from '@plumber/types'
-import {
-  useCombobox,
-  type UseComboboxProps,
-  type UseComboboxState,
-  type UseComboboxStateChangeOptions,
+import { useCombobox } from 'downshift'
+import type {
+  UseComboboxProps,
+  UseComboboxState,
+  UseComboboxStateChangeOptions,
 } from 'downshift'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { VirtuosoHandle } from 'react-virtuoso'
@@ -19,11 +18,10 @@ import type { VirtuosoHandle } from 'react-virtuoso'
 import { removeProblematicWhitespace } from '../RichTextEditor/utils'
 import { VIRTUAL_LIST_ITEM_HEIGHT } from './constants'
 import { useLookupItems } from './hooks/useLookupItems'
-import {
-  SelectContext,
-  type SharedSelectContextReturnProps,
-} from './SelectContext'
-import { ADD_NEW_PLACEHOLDER_VALUE, type ComboboxItem } from './types'
+import { SelectContext } from './SelectContext'
+import type { SharedSelectContextReturnProps } from './SelectContext'
+import { ADD_NEW_PLACEHOLDER_VALUE } from './types'
+import type { ComboboxItem } from './types'
 import { defaultFilter } from './utils/defaultFilter'
 import {
   isItemAddNew,
@@ -66,13 +64,11 @@ export interface SingleSelectProviderProps<
   isBorderless?: boolean
 }
 
-function constructFreeSoloItem(freeSoloValue: string) {
-  return {
-    value: freeSoloValue,
-    label: freeSoloValue,
-    description: 'Use this custom value',
-  }
-}
+const constructFreeSoloItem = (freeSoloValue: string) => ({
+  value: freeSoloValue,
+  label: freeSoloValue,
+  description: 'Use this custom value',
+})
 
 export const SingleSelectProvider = ({
   items: allItems,
@@ -104,6 +100,7 @@ export const SingleSelectProvider = ({
   isBorderless = false,
 }: SingleSelectProviderProps): JSX.Element => {
   const theme = useTheme()
+
   // Required in case size is set in theme, we should respect the one set in theme.
   const size = useMemo(
     () =>
@@ -128,11 +125,14 @@ export const SingleSelectProvider = ({
         isAddNew: true,
         icon: BxPlus,
       }
+
       return [addNewByModalItem, ...allItems]
     }
+
     // Inline add-new: show a read-only hint at the bottom while the input is empty
     if (addNew?.type === 'inline') {
       const hintLabel = `Type to ${addNew.label.toLowerCase()}`
+
       return [
         ...allItems,
         {
@@ -143,6 +143,7 @@ export const SingleSelectProvider = ({
         },
       ]
     }
+
     return allItems
   }, [addNew, allItems])
 
@@ -165,19 +166,23 @@ export const SingleSelectProvider = ({
       const filtered = filterValue
         ? filter(allItems, filterValue)
         : allItemsWithAddNewOption
+
       return [...filtered]
     },
     [filter, allItems, allItemsWithAddNewOption],
   )
+
   const [filteredItems, setFilteredItems] = useState(allItemsWithAddNewOption)
 
   const memoizedSelectedItem = useMemo(() => {
     const fromItems = getItemByValue(value)
+
     if (fromItems) {
       return fromItems.item
     }
 
     const selectedItem = freeSolo && value ? constructFreeSoloItem(value) : null
+
     return selectedItem
   }, [getItemByValue, value, freeSolo])
 
@@ -220,13 +225,17 @@ export const SingleSelectProvider = ({
       const sanitisedInput = inputValue
         ? removeProblematicWhitespace(inputValue)
         : inputValue // if its undefined, we leave it as is
+
       const filteredItems = getFilteredItems(sanitisedInput)
+
       if (freeSolo) {
         addFreeSoloItem(filteredItems, sanitisedInput)
       }
+
       if (addNew?.type === 'inline') {
         addInlineNewOption(filteredItems, sanitisedInput)
       }
+
       setFilteredItems(filteredItems)
     },
     [
@@ -245,7 +254,7 @@ export const SingleSelectProvider = ({
     ) => {
       switch (type) {
         // Handle controlled `value` prop changes.
-        case useCombobox.stateChangeTypes.ControlledPropUpdatedSelectedItem:
+        case useCombobox.stateChangeTypes.ControlledPropUpdatedSelectedItem: {
           // Do nothing if selectedItem is null but yet previous state has inputValue.
           // This suggests that there is some initial input state that we want to keep.
           // This can only happen on first mount, since inputValue will be empty string
@@ -253,20 +262,25 @@ export const SingleSelectProvider = ({
           if (state.inputValue && !changes.selectedItem) {
             return { ...changes, inputValue: state.inputValue }
           }
+
           return {
             ...changes,
             // Clear inputValue on item selection
             inputValue: '',
           }
+        }
+
         case useCombobox.stateChangeTypes.InputKeyDownEscape: {
           if (isClearable) {
             return changes
           }
+
           return {
             ...changes,
             selectedItem: state.selectedItem,
           }
         }
+
         case useCombobox.stateChangeTypes.FunctionSelectItem:
         case useCombobox.stateChangeTypes.InputKeyDownEnter:
         case useCombobox.stateChangeTypes.InputBlur:
@@ -278,13 +292,17 @@ export const SingleSelectProvider = ({
             isOpen: false,
           }
         }
-        case useCombobox.stateChangeTypes.InputFocus:
+
+        case useCombobox.stateChangeTypes.InputFocus: {
           return {
             ...changes,
             isOpen: false, // keep the menu closed when input gets focused.
           }
-        default:
+        }
+
+        default: {
           return changes
+        }
       }
     },
     [isClearable],
@@ -334,25 +352,32 @@ export const SingleSelectProvider = ({
       if (type === useCombobox.stateChangeTypes.InputBlur) {
         return
       }
+
       if (!selectedItem) {
         onChange('')
       } else if (!isItemDisabled(selectedItem)) {
         const selectItemValue = itemToValue(selectedItem)
+
         if (isItemAddNew(selectedItem)) {
           addNew?.onSelected(inputValue)
+
           return
         }
+
         onChange(selectItemValue)
       }
     },
     onStateChange: ({ inputValue, type }) => {
       switch (type) {
         case useCombobox.stateChangeTypes.FunctionSetInputValue:
-        case useCombobox.stateChangeTypes.InputChange:
+        case useCombobox.stateChangeTypes.InputChange: {
           handleInputChange(inputValue)
           break
-        default:
+        }
+
+        default: {
           return
+        }
       }
     },
     stateReducer,
@@ -360,9 +385,8 @@ export const SingleSelectProvider = ({
   })
 
   const isItemSelected = useCallback(
-    (item: ComboboxItem) => {
-      return !!selectedItem && itemToValue(selectedItem) === itemToValue(item)
-    },
+    (item: ComboboxItem) =>
+      !!selectedItem && itemToValue(selectedItem) === itemToValue(item),
     [selectedItem],
   )
 
@@ -382,6 +406,7 @@ export const SingleSelectProvider = ({
     const itemsHaveDescription = filteredItems.some((item) =>
       itemToDescriptionString(item),
     )
+
     const itemHeight =
       fixedItemHeight ??
       VIRTUAL_LIST_ITEM_HEIGHT[itemsHaveDescription ? 'lg' : size]

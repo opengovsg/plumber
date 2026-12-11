@@ -104,15 +104,16 @@ const OPERATOR_PHRASES: Record<
  * IMPORTANT: one condition reads as a sentence, several collapse to a label,
  * since a sentence describing only the first would misstate the step.
  */
-export function getConditionBlockPreviewParts(
+export const getConditionBlockPreviewParts = (
   parameters: IJSONObject | undefined,
-): ConditionPreviewPart[] {
+): ConditionPreviewPart[] => {
   const groups = conditionGroupsSchema.parse(parameters?.conditions)
   let firstRowParts: ConditionPreviewPart[] | undefined
 
   for (const group of groups) {
     for (const row of group.rows) {
       const parts = formatConditionRow(row)
+
       if (parts.length === 0) {
         continue
       }
@@ -128,15 +129,17 @@ export function getConditionBlockPreviewParts(
   return firstRowParts ?? EMPTY_CONDITION_PREVIEW
 }
 
-export function getForEachBlockPreviewParts(
+export const getForEachBlockPreviewParts = (
   parameters: IJSONObject | undefined,
-): ConditionPreviewPart[] {
+): ConditionPreviewPart[] => {
   const items = forEachItemsSchema.parse(parameters?.items).trim()
+
   if (items.length === 0) {
     return EMPTY_FOR_EACH_PREVIEW
   }
 
   const itemParts = valueToParts(items, 'trailing')
+
   if (itemParts.length === 0) {
     return EMPTY_FOR_EACH_PREVIEW
   }
@@ -150,11 +153,14 @@ export function getForEachBlockPreviewParts(
   ]
 }
 
-function formatConditionRow(row: ConditionRowPreview): ConditionPreviewPart[] {
+const formatConditionRow = (
+  row: ConditionRowPreview,
+): ConditionPreviewPart[] => {
   const fieldParts = valueToParts(row.field, 'leading')
   const isNegated = row.is === 'not'
   const operatorKey = row.condition
   const operatorPhrase = getOperatorPhrase(operatorKey, isNegated)
+
   // "empty" is the one operator with nothing to compare against, so any value
   // left over in the row from a previous operator choice is not shown.
   const valueParts =
@@ -177,6 +183,7 @@ function formatConditionRow(row: ConditionRowPreview): ConditionPreviewPart[] {
     if (operatorPhrase || fieldParts.length > 0) {
       parts.push({ type: 'text', text: ' ' })
     }
+
     parts.push(...valueParts)
   }
 
@@ -184,10 +191,10 @@ function formatConditionRow(row: ConditionRowPreview): ConditionPreviewPart[] {
 }
 
 /** Splits user-typed parameter text into `literal` and `variable` parts. */
-function valueToParts(
+const valueToParts = (
   raw: string,
   position: ConditionSentencePosition,
-): ConditionPreviewPart[] {
+): ConditionPreviewPart[] => {
   if (!raw) {
     return []
   }
@@ -209,7 +216,7 @@ function valueToParts(
     }
 
     const segments = path.split('.').filter(Boolean)
-    const label = segments[segments.length - 1] ?? path
+    const label = segments.at(-1) ?? path
     // varInfoMap is keyed without the surrounding {{ }}.
     const id = full.slice(2, -2).split('|')[0]
 
@@ -232,12 +239,13 @@ function valueToParts(
  * Spells an unmapped operator behind "is", so a new backend operator still
  * previews instead of vanishing.
  */
-function getOperatorPhrase(operatorKey: string, isNegated: boolean): string {
+const getOperatorPhrase = (operatorKey: string, isNegated: boolean): string => {
   if (!operatorKey) {
     return ''
   }
 
   const phrases = OPERATOR_PHRASES[operatorKey]
+
   if (phrases) {
     return isNegated ? phrases.negative : phrases.affirmative
   }

@@ -44,11 +44,10 @@ vi.mock('../../auth/resolve-credentials', () => ({
     generation === 'new' ? CREATED : LEGACY,
 }))
 
-function withGeneration(generation: unknown): IGlobalVariable {
-  return {
+const withGeneration = (generation: unknown): IGlobalVariable =>
+  ({
     auth: { data: { generation } },
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
 describe('createSession', () => {
   beforeEach(() => {
@@ -89,7 +88,7 @@ describe('createSession', () => {
         initialSchema: 'user_example_com',
         initialCatalog: credentials.catalog,
       })
-      expect(result.credentials).toEqual(credentials)
+      expect(result.credentials).toStrictEqual(credentials)
       expect(result.schemaName).toBe('user_example_com')
     },
   )

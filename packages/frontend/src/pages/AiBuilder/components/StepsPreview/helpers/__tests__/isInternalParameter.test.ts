@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { isInternalParameter } from '../isInternalParameter'
 
-describe('isInternalParameter', () => {
+describe(isInternalParameter, () => {
   it('hides the MRF stage data on a FormSG step', () => {
     expect(isInternalParameter('formsg', 'mrf')).toBe(true)
   })

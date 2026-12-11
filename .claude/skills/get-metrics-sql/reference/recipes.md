@@ -1,15 +1,10 @@
 # Recipes
 
-Worked, end-to-end example queries. Each has every applicable rule from
-[gotchas.md](gotchas.md) already applied. These double as the skill's regression examples — if a
-generated query for one of these questions looks meaningfully different from its recipe, treat that
-as a signal to double-check against [glossary.md](glossary.md)/[gotchas.md](gotchas.md) before
-outputting it.
+Worked, end-to-end example queries. Each has every applicable rule from [gotchas.md](gotchas.md) already applied. These double as the skill's regression examples — if a generated query for one of these questions looks meaningfully different from its recipe, treat that as a signal to double-check against [glossary.md](glossary.md)/[gotchas.md](gotchas.md) before outputting it.
 
 ## Recipe 1: active pipes in the past quarter that ran a specific trigger and action
 
-**Question**: "How many pipes flowed in the past quarter using the gathersg trigger AND the slack
-action?"
+**Question**: "How many pipes flowed in the past quarter using the gathersg trigger AND the slack action?"
 
 ```sql
 BEGIN;
@@ -43,33 +38,21 @@ COMMIT;
 
 Notes:
 
-- "gathersg trigger" / "slack action" resolved via [resolving-app-keys.md](resolving-app-keys.md) to
-  `app_key='gathersg' AND type='trigger'` and `app_key='slack' AND type='action'`.
-- The app comes from `execution_steps.app_key`, which records what actually ran. `steps.app_key`
-  shows the pipe's current state. That misses steps removed or switched to another app after they ran.
+- "gathersg trigger" / "slack action" resolved via [resolving-app-keys.md](resolving-app-keys.md) to `app_key='gathersg' AND type='trigger'` and `app_key='slack' AND type='action'`.
+- The app comes from `execution_steps.app_key`, which records what actually ran. `steps.app_key` shows the pipe's current state. That misses steps removed or switched to another app after they ran.
 - `steps` is joined only for `type`, with no `deleted_at` guard. Deleted steps keep their rows.
-- A pipe counts only if both steps ran in the quarter. A slack action that every execution skipped,
-  e.g. behind an if-then branch, does not count.
+- A pipe counts only if both steps ran in the quarter. A slack action that every execution skipped, e.g. behind an if-then branch, does not count.
 - `execution_steps.app_key` exists only from Mar 2023. `execution_steps.key` exists only from Jun 2025. Filter on `es.key` only for periods after that.
-- `GROUP BY e.flow_id` with `bool_or` checks both conditions in one pass over `execution_steps`.
-  Separate `EXISTS` subqueries would scan it twice.
+- `GROUP BY e.flow_id` with `bool_or` checks both conditions in one pass over `execution_steps`. Separate `EXISTS` subqueries would scan it twice.
 - The OOM guard wraps the query because it reads `execution_steps`. See [gotchas.md](gotchas.md) §5.
-- "Past quarter" bounds: `now() AT TIME ZONE 'Asia/Singapore'` converts the current instant to a naive
-  SGT wall-clock value, `date_trunc('quarter', ...)` truncates it to the current SGT quarter start, and
-  the outer `AT TIME ZONE 'Asia/Singapore'` converts that naive value back to `timestamptz` — a single
-  conversion each way, per [gotchas.md](gotchas.md)'s timezone rule. `quarter_start`/`quarter_end` are
-  therefore `timestamptz`, directly comparable to `executions.created_at` (also `timestamptz`) with no
-  further conversion needed.
-- The `- interval '3 months'` applies to the naive SGT value, before converting back. On a
-  `timestamptz` the month math runs in the session timezone and can start the window a day early.
+- "Past quarter" bounds: `now() AT TIME ZONE 'Asia/Singapore'` converts the current instant to a naive SGT wall-clock value, `date_trunc('quarter', ...)` truncates it to the current SGT quarter start, and the outer `AT TIME ZONE 'Asia/Singapore'` converts that naive value back to `timestamptz` — a single conversion each way, per [gotchas.md](gotchas.md)'s timezone rule. `quarter_start`/`quarter_end` are therefore `timestamptz`, directly comparable to `executions.created_at` (also `timestamptz`) with no further conversion needed.
+- The `- interval '3 months'` applies to the naive SGT value, before converting back. On a `timestamptz` the month math runs in the session timezone and can start the window a day early.
 - `test_run = false` excludes test executions, per [glossary.md](glossary.md).
-- This is an active-pipe count, so no table has a `deleted_at` guard. See
-  [gotchas.md](gotchas.md)'s activity-metrics exception.
+- This is an active-pipe count, so no table has a `deleted_at` guard. See [gotchas.md](gotchas.md)'s activity-metrics exception.
 
 ## Recipe 2: agency breakdown of owners of published pipes containing an app
 
-**Question**: "What agency (email domain) do the owners of published pipes containing the slack
-action mostly come from?"
+**Question**: "What agency (email domain) do the owners of published pipes containing the slack action mostly come from?"
 
 ```sql
 SELECT
@@ -92,17 +75,13 @@ ORDER BY pipe_count DESC;
 
 Notes:
 
-- "Published" = `flows.active = true` (see [glossary.md](glossary.md)'s published-vs-active-pipe
-  disambiguation) — not the computed "active pipe" definition.
+- "Published" = `flows.active = true` (see [glossary.md](glossary.md)'s published-vs-active-pipe disambiguation) — not the computed "active pipe" definition.
 - "Owner" = `flows.user_id` joined to `users`, not a collaborator.
 - "Agency" = email domain via `split_part(u.email, '@', 2)`.
 
 ## Recipe 3: quarterly active-user retention (Grafana bar chart, fixed trailing window)
 
-**Question**: "What's the quarter-over-quarter retention rate of active users, as a Grafana bar
-chart?" — specifically, retention at 1/2/3/4-quarter gaps (see [glossary.md](glossary.md)'s
-gap-based definition), shown as a fixed trailing window of the last 3 quarters regardless of the
-selected Grafana time range.
+**Question**: "What's the quarter-over-quarter retention rate of active users, as a Grafana bar chart?" — specifically, retention at 1/2/3/4-quarter gaps (see [glossary.md](glossary.md)'s gap-based definition), shown as a fixed trailing window of the last 3 quarters regardless of the selected Grafana time range.
 
 ```sql
 WITH bounds AS (
@@ -208,35 +187,17 @@ ORDER BY bar.curr_quarter;
 
 Notes:
 
-- `executions.created_at` is `timestamptz` (confirmed against the live schema — see
-  [gotchas.md](gotchas.md)'s timezone gotcha), so bucketing uses a **single**
-  `e.created_at AT TIME ZONE 'Asia/Singapore'` conversion (not a round-trip through UTC), and the
-  range filter offsets `target_quarter` (naive, from the macro-cast `bounds` CTE) by whole months,
-  then converts it back to `timestamptz` once via `AT TIME ZONE 'Asia/Singapore'` before comparing
-  directly against `e.created_at`. The month offset must come before the conversion (see
-  [grafana.md](grafana.md)'s calendar-math rule).
-- No `deleted_at` guard on `executions`, `flows` or `users`. Users who flowed a since-deleted pipe
-  still count as active in that quarter. See [gotchas.md](gotchas.md)'s activity-metrics exception.
-- Each retention gap is pre-aggregated to one row per quarter in its own CTE before the final join —
-  this avoids a row-multiplying cross join that would happen if the current-quarter set and each
-  gap's base/retained sets were all `LEFT JOIN`ed directly off `bars` in one shot (correct via
-  `COUNT(DISTINCT ...)` either way, but needlessly expensive).
-- Grafana panel config: query format `Table`, visualization `Bar chart`, X-axis = `quarter`,
-  `Percent (0-100)` unit on the `retention_*_pct` columns — see [grafana.md](grafana.md).
-- `bars` is generated explicitly via `generate_series`, anchored only on `$__timeFrom()` (per
-  [grafana.md](grafana.md)'s fixed-trailing-window pattern) — this guarantees exactly 3 bars
-  regardless of the selected Grafana time range, and a quarter with zero activity still renders as a
-  zero bar rather than a missing one.
-- Expect `NULL`s on the higher-gap columns for the earliest displayed bars (e.g. the first bar has no
-  4-quarters-ago baseline within the pulled-back window) — that's `NULLIF` correctly producing no
-  ratio, not a bug.
-- To validate locally, substitute a literal timestamp for `$__timeFrom()` first (see
-  [grafana.md](grafana.md)) — `psql` has no macro expansion.
+- `executions.created_at` is `timestamptz` (confirmed against the live schema — see [gotchas.md](gotchas.md)'s timezone gotcha), so bucketing uses a **single** `e.created_at AT TIME ZONE 'Asia/Singapore'` conversion (not a round-trip through UTC), and the range filter offsets `target_quarter` (naive, from the macro-cast `bounds` CTE) by whole months, then converts it back to `timestamptz` once via `AT TIME ZONE 'Asia/Singapore'` before comparing directly against `e.created_at`. The month offset must come before the conversion (see [grafana.md](grafana.md)'s calendar-math rule).
+- No `deleted_at` guard on `executions`, `flows` or `users`. Users who flowed a since-deleted pipe still count as active in that quarter. See [gotchas.md](gotchas.md)'s activity-metrics exception.
+- Each retention gap is pre-aggregated to one row per quarter in its own CTE before the final join — this avoids a row-multiplying cross join that would happen if the current-quarter set and each gap's base/retained sets were all `LEFT JOIN`ed directly off `bars` in one shot (correct via `COUNT(DISTINCT ...)` either way, but needlessly expensive).
+- Grafana panel config: query format `Table`, visualization `Bar chart`, X-axis = `quarter`, `Percent (0-100)` unit on the `retention_*_pct` columns — see [grafana.md](grafana.md).
+- `bars` is generated explicitly via `generate_series`, anchored only on `$__timeFrom()` (per [grafana.md](grafana.md)'s fixed-trailing-window pattern) — this guarantees exactly 3 bars regardless of the selected Grafana time range, and a quarter with zero activity still renders as a zero bar rather than a missing one.
+- Expect `NULL`s on the higher-gap columns for the earliest displayed bars (e.g. the first bar has no 4-quarters-ago baseline within the pulled-back window) — that's `NULLIF` correctly producing no ratio, not a bug.
+- To validate locally, substitute a literal timestamp for `$__timeFrom()` first (see [grafana.md](grafana.md)) — `psql` has no macro expansion.
 
 ## Recipe 4: quarter-over-quarter active-user growth (Grafana, single window)
 
-**Question**: "How many active users did we have this quarter vs. the previous quarter, and what's
-the growth?" The viewer selects one quarter in the Grafana time picker.
+**Question**: "How many active users did we have this quarter vs. the previous quarter, and what's the growth?" The viewer selects one quarter in the Grafana time picker.
 
 ```sql
 WITH periods AS (
@@ -274,11 +235,7 @@ FROM counts;
 
 Notes:
 
-- `curr_start` / `curr_end` are the cast macros with no `AT TIME ZONE`. Only `prev_start` converts to
-  SGT, because it needs month arithmetic. See [grafana.md](grafana.md)'s macro-casting rules.
-- No `deleted_at` guard on `executions` or `flows`. See [gotchas.md](gotchas.md)'s activity-metrics
-  exception.
-- Selecting Q2 alone in a single-count panel must give the same number as `prev_qtr_active_users`
-  with Q3 selected. Use this to cross-check panels.
-- Grafana panel config: query format `Table`, visualization `Stat`, unit `Percent (0-100)` on
-  `pct_growth`.
+- `curr_start` / `curr_end` are the cast macros with no `AT TIME ZONE`. Only `prev_start` converts to SGT, because it needs month arithmetic. See [grafana.md](grafana.md)'s macro-casting rules.
+- No `deleted_at` guard on `executions` or `flows`. See [gotchas.md](gotchas.md)'s activity-metrics exception.
+- Selecting Q2 alone in a single-count panel must give the same number as `prev_qtr_active_users` with Q3 selected. Use this to cross-check panels.
+- Grafana panel config: query format `Table`, visualization `Stat`, unit `Percent (0-100)` on `pct_growth`.

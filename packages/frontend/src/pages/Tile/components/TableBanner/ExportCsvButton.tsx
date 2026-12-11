@@ -1,4 +1,5 @@
-import { ButtonProps, MenuButton, MenuItem, MenuList } from '@chakra-ui/react'
+import type { ButtonProps } from '@chakra-ui/react'
+import { MenuButton, MenuItem, MenuList } from '@chakra-ui/react'
 import { Button, Menu } from '@opengovsg/design-system-react'
 import { saveAs } from 'file-saver'
 import { useCallback } from 'react'
@@ -21,21 +22,24 @@ const ExportCsvButton = (props: ButtonProps) => {
           : allDataRef.current
 
       const csvString = buildCsv(dataToSave, tableColumns)
+
       if (csvString === null) {
         return
       }
 
       const filename = `${tableName
         .trim()
-        .replace(/[^a-z0-9]|\r?\n|\r/gim, '')
-        .replace(/\s+/g, '_')}_${dateString()}.csv`
+        .replaceAll(/[^a-z0-9]|\r?\n|\r/gim, '')
+        .replaceAll(/\s+/g, '_')}_${dateString()}.csv`
+
       /**
        * CAVEAT: we manually add the BOM ('\uFEFF') to ensure that exported csv files can be properly handled in Excel.
        * It avoids garbled characters and preserves special characters.
        */
-      const blob = new Blob(['\uFEFF' + csvString], {
+      const blob = new Blob([`\uFEFF${csvString}`], {
         type: 'text/csv;charset=utf-8',
       })
+
       saveAs(blob, filename)
     },
     [filteredDataRef, allDataRef, tableColumns, tableName],

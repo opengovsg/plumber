@@ -5,7 +5,7 @@ import {
   getChatToastMessage,
 } from './getChatToastMessage'
 
-describe('getChatToastMessage', () => {
+describe(getChatToastMessage, () => {
   it('returns empty string for blank messages so the toast can be skipped', () => {
     expect(getChatToastMessage(new Error(''))).toBe('')
     expect(getChatToastMessage(new Error('   '))).toBe('')

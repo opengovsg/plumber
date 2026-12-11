@@ -38,18 +38,15 @@ export interface CreateStepInput {
 }
 
 /** Inserting after the If step itself lands inside its block. */
-function isInsertInsideIfThenBlock(
+const isInsertInsideIfThenBlock = (
   flowSteps: Step[],
   previousStep: Step,
-): boolean {
-  return (
-    isIfThenStep(previousStep) ||
-    findEnclosingIfThenV2Block(flowSteps, previousStep) !== null
-  )
-}
+): boolean =>
+  isIfThenStep(previousStep) ||
+  findEnclosingIfThenV2Block(flowSteps, previousStep) !== null
 
 /** Throws unless the app key and action key name an action the AI Builder may create. */
-export function assertStepCreatable(appKey: string, key: string): void {
+export const assertStepCreatable = (appKey: string, key: string): void => {
   const lookup = lookupStepDefinition(appKey, key, 'action')
 
   if (lookup.kind === 'unknown') {
@@ -61,7 +58,9 @@ export function assertStepCreatable(appKey: string, key: string): void {
   }
 }
 
-export async function createStepService(input: CreateStepInput): Promise<Step> {
+export const createStepService = async (
+  input: CreateStepInput,
+): Promise<Step> => {
   assertStepCreatable(input.appKey, input.key)
 
   return Step.transaction(async (trx) => {
@@ -75,7 +74,7 @@ export async function createStepService(input: CreateStepInput): Promise<Step> {
  * The caller opens the transaction and sets it to SERIALIZABLE, so several
  * steps can be created in one.
  */
-export async function createStepInTransaction(
+export const createStepInTransaction = async (
   trx: Transaction,
   {
     user,
@@ -87,8 +86,9 @@ export async function createStepInTransaction(
     afterIfThenBlock = false,
     approvalBranch,
   }: CreateStepInput,
-): Promise<Step> {
+): Promise<Step> => {
   const isIfThen = appKey === TOOLBOX_APP_KEY && key === TOOLBOX_ACTIONS.IF_THEN
+
   const isForEach =
     appKey === TOOLBOX_APP_KEY && key === TOOLBOX_ACTIONS.FOR_EACH
 
@@ -116,18 +116,22 @@ export async function createStepInTransaction(
     .orderBy('position', 'asc')
 
   let previousStep = flowSteps.find((step) => step.id === previousStepId)
+
   if (!previousStep) {
     throw new Error('Previous step not found')
   }
 
   let previousBlockId: string | undefined
+
   if (afterIfThenBlock) {
     const block = findIfThenBlockEndingAt(flowSteps, previousStep)
+
     if (!block) {
       throw new UserFacingError(
         'after_if_then_block needs previous_step_id to be an If step or the last step inside its If block.',
       )
     }
+
     previousBlockId = block.ifThenStep.id
     previousStep = block.endStep
   } else if (isInsertInsideIfThenBlock(flowSteps, previousStep)) {
@@ -136,6 +140,7 @@ export async function createStepInTransaction(
         'An If block cannot contain another If. Pass after_if_then_block: true to add it after the current block instead.',
       )
     }
+
     if (isForEach) {
       throw new UserFacingError(
         'An If block cannot contain a For-each. Pass after_if_then_block: true to add it after the current block instead.',

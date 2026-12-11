@@ -1,4 +1,4 @@
-import { ITableCollabRole } from '@plumber/types'
+import type { ITableCollabRole } from '@plumber/types'
 
 import { BadUserInputError } from '@/errors/graphql-errors'
 import { getOrCreateUser } from '@/helpers/auth'
@@ -19,6 +19,7 @@ const upsertTableCollaborator: NonNullable<
   }
 
   const validatedEmail = await validateAndParseEmail(email)
+
   if (!validatedEmail) {
     throw new BadUserInputError('Invalid collaborator email')
   }
@@ -36,6 +37,7 @@ const upsertTableCollaborator: NonNullable<
      */
     await TableCollaborator.hasAccess(context.currentUser.id, tableId, 'owner')
     collaboratorUser = await User.query().findOne({ email })
+
     if (!collaboratorUser) {
       throw new BadUserInputError(
         'User not found. You can only transfer to users who have logged in at least once.',
@@ -48,6 +50,7 @@ const upsertTableCollaborator: NonNullable<
      */
     await TableCollaborator.hasAccess(context.currentUser.id, tableId, 'editor')
     collaboratorUser = await getOrCreateUser(validatedEmail)
+
     if (!collaboratorUser) {
       throw new BadUserInputError('Error creating user')
     }
@@ -66,6 +69,7 @@ const upsertTableCollaborator: NonNullable<
           user_id: collaboratorUser.id,
         })
         .withSoftDeleted()
+
       /**
        * Upsert collaborator here
        */
@@ -73,6 +77,7 @@ const upsertTableCollaborator: NonNullable<
         if (existingCollaborator.role === 'owner') {
           throw new BadUserInputError('Cannot change owner role')
         }
+
         await existingCollaborator
           .$query(trx)
           .patchAndFetch({
@@ -99,7 +104,7 @@ const upsertTableCollaborator: NonNullable<
           })
       }
     })
-  } catch (e) {
+  } catch (error) {
     logger.error({
       message: 'Failed to upsert collaborator',
       data: {
@@ -108,10 +113,11 @@ const upsertTableCollaborator: NonNullable<
         role,
       },
       userId: context.currentUser.id,
-      error: e,
+      error,
     })
     throw new Error(
-      e instanceof Error ? e.message : 'Failed to upsert collaborator',
+      error instanceof Error ? error.message : 'Failed to upsert collaborator',
+      { cause: error },
     )
   }
 

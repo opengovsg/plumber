@@ -28,7 +28,7 @@ const getGroupConfigForJob: IAppQueue['getGroupConfigForJob'] = async (
 
   // All other Tile actions are not grouped and do not need to be rate limited
   // as the write operations are fast and less expensive.
-  return undefined
+  return
 }
 
 const queueSettings = {

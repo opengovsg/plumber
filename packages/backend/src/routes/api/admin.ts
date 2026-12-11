@@ -23,10 +23,13 @@ const whitelistRequestSchema = z.object({
           code: z.ZodIssueCode.custom,
           message: 'emails must contain at least one non-empty value',
         })
+
         return
       }
+
       // Reject the whole request if any address is malformed, and name which.
       const invalid = emails.filter((email) => !validator.validate(email))
+
       if (invalid.length > 0) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -42,8 +45,10 @@ const whitelistRequestSchema = z.object({
 router.use((req, res, next) => {
   if (!req.context?.isAdminOperation) {
     res.status(403).json({ error: 'Admin access required' })
+
     return
   }
+
   next()
 })
 
@@ -58,11 +63,13 @@ router.post(
   '/email-suppression/whitelist',
   forwardAsyncErrors(async (req, res) => {
     const result = whitelistRequestSchema.safeParse(req.body)
+
     if (!result.success) {
       res.status(400).json({
         error: 'Invalid request body',
         details: result.error.issues,
       })
+
       return
     }
 

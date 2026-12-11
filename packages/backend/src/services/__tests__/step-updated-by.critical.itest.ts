@@ -134,7 +134,7 @@ describe('steps.updated_by', () => {
         context,
       )
 
-      expect(await updatedByOfFlowSteps(flow.id)).toEqual([editor.id])
+      expect(await updatedByOfFlowSteps(flow.id)).toStrictEqual([editor.id])
     })
   })
 
@@ -164,13 +164,15 @@ describe('steps.updated_by', () => {
         context,
       )
 
-      expect(await updatedByOfFlowSteps(newFlow!.id!)).toEqual([editor.id])
+      expect(await updatedByOfFlowSteps(newFlow!.id!)).toStrictEqual([
+        editor.id,
+      ])
     })
 
     it('is set by duplicateFlow', async () => {
       const copy = await duplicateFlow({}, { input: { id: flow.id } }, context)
 
-      expect(await updatedByOfFlowSteps(copy!.id!)).toEqual([editor.id])
+      expect(await updatedByOfFlowSteps(copy!.id!)).toStrictEqual([editor.id])
     })
 
     it('is set by createFlowFromTemplate', async () => {
@@ -182,7 +184,7 @@ describe('steps.updated_by', () => {
 
       const updatedBy = await updatedByOfFlowSteps(newFlow.id)
       expect(updatedBy).toHaveLength(template.steps.length)
-      expect(new Set(updatedBy)).toEqual(new Set([editor.id]))
+      expect(new Set(updatedBy)).toStrictEqual(new Set([editor.id]))
     })
 
     it('is set by the AI Builder createFlowWithSteps mutation', async () => {
@@ -201,7 +203,7 @@ describe('steps.updated_by', () => {
         context,
       )
 
-      expect(await updatedByOfFlowSteps(newFlow!.id!)).toEqual([
+      expect(await updatedByOfFlowSteps(newFlow!.id!)).toStrictEqual([
         editor.id,
         editor.id,
       ])
@@ -218,7 +220,7 @@ describe('steps.updated_by', () => {
         ],
       })
 
-      expect(await updatedByOfFlowSteps(newFlow.id)).toEqual([
+      expect(await updatedByOfFlowSteps(newFlow.id)).toStrictEqual([
         editor.id,
         editor.id,
       ])

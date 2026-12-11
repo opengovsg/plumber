@@ -7,16 +7,15 @@ export type WebhookBodyShape = 'ok' | 'too-many-array-holes' | 'too-deep'
 
 type Frame = { children: unknown[]; next: number }
 
-function isContainer(value: unknown): value is object {
-  return value !== null && typeof value === 'object'
-}
+const isContainer = (value: unknown): value is object =>
+  value !== null && typeof value === 'object'
 
 // IMPORTANT: keeps one frame per nesting level and reads only present elements, so wide, deep and 2^32-length bodies stay cheap.
-export function checkWebhookBodyShape(root: unknown): WebhookBodyShape {
+export const checkWebhookBodyShape = (root: unknown): WebhookBodyShape => {
   let holes = 0
   const frames: Frame[] = []
 
-  function enter(value: object): WebhookBodyShape {
+  const enter = (value: object): WebhookBodyShape => {
     if (frames.length >= MAX_BODY_DEPTH) {
       return 'too-deep'
     }

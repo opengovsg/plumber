@@ -1,9 +1,9 @@
 import { useMutation } from '@apollo/client'
-import { IStep, IStepApprovalBranch } from '@plumber/types'
+import type { IStep, IStepApprovalBranch } from '@plumber/types'
 import { useCallback, useContext } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
-import {
+import type {
   StepEnumType,
   StepPositionInput,
 } from '@/graphql/__generated__/graphql'
@@ -12,6 +12,7 @@ import { GET_FLOW } from '@/graphql/queries/get-flow'
 
 const useReorderSteps = (flowId: string) => {
   const { flow } = useContext(EditorContext)
+
   const [updateStepPositions] = useMutation(UPDATE_STEP_POSITIONS, {
     refetchQueries: [GET_FLOW],
   })
@@ -36,10 +37,12 @@ const useReorderSteps = (flowId: string) => {
       let nextPosition = reorderedSteps.length
         ? Math.min(...reorderedSteps.map((step) => step.position))
         : 2
+
       let currentApprovalBranch: {
         stepId: string
         branch: 'approve' | 'reject'
       } | null = null
+
       const allReorderedSteps: StepPositionInput[] = []
       reorderedSteps.forEach((reorderingStep) => {
         const isMrfStep = mrfSteps.some(
@@ -55,6 +58,7 @@ const useReorderSteps = (flowId: string) => {
                 step.config?.approval?.branch === 'reject' &&
                 step.config?.approval?.stepId === currentApprovalBranch?.stepId,
             ) as IStep[]
+
             stepsInRejectBranch.forEach((step) => {
               allReorderedSteps.push({
                 id: step.id,
@@ -63,6 +67,7 @@ const useReorderSteps = (flowId: string) => {
               })
             })
           }
+
           currentApprovalBranch = null
         }
 
@@ -82,21 +87,26 @@ const useReorderSteps = (flowId: string) => {
         const isMrfApprovalStep = mrfApprovalSteps.some(
           (mrfApprovalStep) => mrfApprovalStep.id === reorderingStep.id,
         )
+
         if (isMrfApprovalStep) {
           currentApprovalBranch = {
             branch: approvalBranches[reorderingStep.id],
             stepId: reorderingStep.id,
           }
+
           // if the current approval config is in the reject branch
           // we need to add the steps in the approve branch that was hidden
           if (currentApprovalBranch?.branch === 'reject') {
             const reorderingStepIndex = allSteps.findIndex(
               (step) => step.id === reorderingStep.id,
             )
+
             const stepsInApproveBranch = []
+
             // Search for non-mrf steps directly after the approval step
             for (let i = reorderingStepIndex + 1; i < allSteps.length; i++) {
               const step = allSteps[i]
+
               if (
                 !step.config?.approval &&
                 !mrfSteps.some((mrfStep) => mrfStep.id === step.id)
@@ -106,6 +116,7 @@ const useReorderSteps = (flowId: string) => {
                 break
               }
             }
+
             stepsInApproveBranch.forEach((step) => {
               allReorderedSteps.push({
                 id: step.id,
@@ -161,13 +172,14 @@ const useReorderSteps = (flowId: string) => {
             // Update steps with new positions
             const updatedSteps = flow.steps.map((step: IStep) => {
               const updatedStep = updatedStepMap.get(step.id)
-              return updatedStep !== undefined
-                ? {
+
+              return updatedStep === undefined
+                ? step
+                : {
                     ...step,
                     position: updatedStep.position,
                     config: { ...step.config, ...updatedStep.config },
                   }
-                : step
             })
 
             // Sort steps by position to maintain proper order
@@ -190,7 +202,7 @@ const useReorderSteps = (flowId: string) => {
     } catch (error) {
       // Fallback error handling (in case onError doesn't trigger)
       console.error(
-        'Error updating step positions: ',
+        'Error updating step positions:',
         error,
         JSON.stringify(stepPositions),
       )

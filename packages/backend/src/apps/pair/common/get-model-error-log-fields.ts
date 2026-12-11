@@ -1,7 +1,7 @@
 import { APICallError, RetryError } from 'ai'
 
 // IMPORTANT: never log the model error itself. Its request body holds the user's prompt.
-export function getModelErrorLogFields(error: unknown) {
+export const getModelErrorLogFields = (error: unknown) => {
   const apiCallError = RetryError.isInstance(error) ? error.lastError : error
 
   return {

@@ -12,25 +12,29 @@ export const GITBOOK_CONNECT_TIMEOUT_MS = 10_000
 
 export type GitbookMcpClient = Awaited<ReturnType<typeof createMCPClient>>
 
-export function closeQuietly(client: GitbookMcpClient): void {
+export const closeQuietly = (client: GitbookMcpClient): void => {
   void client.close().catch((): void => undefined)
 }
 
-export async function connectGitbookMcp(): Promise<{
+export const connectGitbookMcp = async (): Promise<{
   client: GitbookMcpClient
   tools: Awaited<ReturnType<GitbookMcpClient['tools']>>
-}> {
+}> => {
   let gaveUp = false
   let connectedClient: GitbookMcpClient | undefined
+
   const connecting = (async () => {
     const client = await createMCPClient({
       transport: { type: 'http', url: GITBOOK_MCP_URL },
     })
+
     connectedClient = client
+
     // IMPORTANT: a client that connects after the timeout would otherwise stay open.
     if (gaveUp) {
       closeQuietly(client)
     }
+
     return { client, tools: await client.tools() }
   })()
 
@@ -38,9 +42,11 @@ export async function connectGitbookMcp(): Promise<{
     return await withTimeout(connecting, GITBOOK_CONNECT_TIMEOUT_MS)
   } catch (error) {
     gaveUp = true
+
     if (connectedClient) {
       closeQuietly(connectedClient)
     }
+
     throw error
   }
 }

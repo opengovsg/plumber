@@ -29,7 +29,7 @@ interface FlowsInternalProps {
   flows: IFlow[]
 }
 
-function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
+const FlowsList = ({ isLoading, isSearching, flows }: FlowsInternalProps) => {
   const hasFlows = flows.length > 0
   const hasNoUserFlows = !hasFlows && !isSearching
   const isEmptySearchResults = !hasFlows && isSearching
@@ -54,6 +54,7 @@ function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
       />
     )
   }
+
   return (
     <Box>
       {flows.map((flow) => (
@@ -72,6 +73,7 @@ function FlowsList({ isLoading, isSearching, flows }: FlowsInternalProps) {
 export default function Executions() {
   const { input, page, status, setSearchParams, isSearching } =
     usePaginationAndFilter()
+
   const navigate = useNavigate()
 
   const { data, loading } = useQuery(GET_FLOWS, {
@@ -82,6 +84,7 @@ export default function Executions() {
   })
 
   const { pageInfo, edges } = data?.getFlows || {}
+
   const flows: IFlow[] = useMemo(
     () => edges?.map(({ node }: { node: IFlow }) => node) ?? [],
     [edges],
@@ -106,6 +109,7 @@ export default function Executions() {
       const matchingPipeIds = flows
         .filter((f) => f.name === input)
         .map((f) => f.id)
+
       if (matchingPipeIds.length === 1) {
         navigate(
           `${URLS.EXECUTIONS_FOR_FLOW(matchingPipeIds[0])}?status=failure`,

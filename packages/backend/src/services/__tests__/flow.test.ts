@@ -28,6 +28,7 @@ vi.mock('@/models/flow', () => {
       getTriggerStep: async () => mocks.triggerStep,
     }),
   }
+
   return { default: { query: () => query } }
 })
 
@@ -35,7 +36,7 @@ vi.mock('@/helpers/global-variable', () => ({
   default: mocks.globalVariable,
 }))
 
-describe('processFlow', () => {
+describe(processFlow, () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -58,7 +59,7 @@ describe('processFlow', () => {
 
       const output = await processFlow({ flowId: 'flow-id' })
 
-      expect(output).toEqual({ data: [expect.anything()] })
+      expect(output).toStrictEqual({ data: [expect.anything()] })
     },
   )
 })

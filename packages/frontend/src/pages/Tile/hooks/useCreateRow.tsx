@@ -1,11 +1,12 @@
 import { useMutation } from '@apollo/client'
-import { Dispatch, SetStateAction, useCallback, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
+import { useCallback, useState } from 'react'
 
 import { CREATE_ROW } from '@/graphql/mutations/tiles/create-row'
 
 import { NEW_ROW_ID, TEMP_ROW_ID_PREFIX } from '../constants'
 import { useTableContext } from '../contexts/TableContext'
-import { GenericRowData } from '../types'
+import type { GenericRowData } from '../types'
 
 interface CreateRowInput {
   input: {
@@ -18,9 +19,9 @@ interface CreateRowOutput {
   createRow: string
 }
 
-export function useCreateRow(
+export const useCreateRow = (
   setData: Dispatch<SetStateAction<GenericRowData[]>>,
-) {
+) => {
   const { tableId } = useTableContext()
   const [rowsCreated, setRowsCreated] = useState<Set<string>>(new Set())
 
@@ -32,6 +33,7 @@ export function useCreateRow(
         setTimeout(() => {
           setRowsCreated((prev) => {
             prev.delete(createdRowId)
+
             return new Set(prev)
           })
         }, 1000)
@@ -48,13 +50,16 @@ export function useCreateRow(
           ...data,
           rowId: tempRowId,
         }
-        if (oldData[oldData.length - 1]?.rowId === NEW_ROW_ID) {
+
+        if (oldData.at(-1)?.rowId === NEW_ROW_ID) {
           oldData.splice(-1, 0, newTempRow)
         } else {
           oldData.push(newTempRow)
         }
+
         return [...oldData]
       })
+
       const { data: mutationData } = await createRowMutation({
         variables: {
           input: {
@@ -63,6 +68,7 @@ export function useCreateRow(
           },
         },
       })
+
       if (mutationData?.createRow) {
         setData((oldData) => {
           const rowIndex = oldData.findIndex((row) => row.rowId === tempRowId)
@@ -70,12 +76,14 @@ export function useCreateRow(
             ...oldData[rowIndex],
             rowId: mutationData.createRow,
           }
+
           return [...oldData]
         })
       }
     },
     [createRowMutation, setData, tableId],
   )
+
   return {
     rowsCreated,
     createRow,

@@ -20,7 +20,7 @@ if (
   isNaN(M365_EXCEL_INTERVAL_BETWEEN_ACTIONS_MS) ||
   !Number.isInteger(M365_EXCEL_INTERVAL_BETWEEN_ACTIONS_MS)
 ) {
-  throw new Error(
+  throw new TypeError(
     'M365_EXCEL_INTERVAL_BETWEEN_ACTIONS_MS environment variable is not a valid integer!',
   )
 }
@@ -57,7 +57,7 @@ export interface M365TenantInfo {
   allowedSensitivityLabelGuids: ReadonlySet<string>
 }
 
-function makeTenantInfo(opts: Partial<M365TenantInfo>): M365TenantInfo {
+const makeTenantInfo = (opts: Partial<M365TenantInfo>): M365TenantInfo => {
   const {
     label,
     id,
@@ -118,8 +118,9 @@ export const m365TenantInfo = Object.freeze({
       process.env.M365_SG_MOE_ALLOWED_SENSITIVITY_LABEL_GUIDS_CSV,
     ),
   }),
-  ...(!appConfig.isProd
-    ? {
+  ...(appConfig.isProd
+    ? {}
+    : {
         'local-dev': makeTenantInfo({
           label: 'Local Development SharePoint',
           id: process.env.M365_LOCAL_DEV_TENANT_ID,
@@ -131,8 +132,7 @@ export const m365TenantInfo = Object.freeze({
             process.env.M365_LOCAL_DEV_ALLOWED_SENSITIVITY_LABEL_GUIDS_CSV,
           ),
         }),
-      }
-    : {}),
+      }),
 })
 
 //
@@ -142,21 +142,21 @@ export const m365TenantInfo = Object.freeze({
 export type M365TenantKey = keyof typeof m365TenantInfo
 
 // OK to cast Object.keys since m365TenantInfo is frozen.
-export const m365TenantKeys = Object.keys(
-  m365TenantInfo,
-) as Array<M365TenantKey>
+export const m365TenantKeys = Object.keys(m365TenantInfo) as M365TenantKey[]
 
-export function isM365TenantKey(key: string): key is M365TenantKey {
-  return Object.keys(m365TenantInfo).includes(key)
-}
+export const isM365TenantKey = (key: string): key is M365TenantKey =>
+  Object.keys(m365TenantInfo).includes(key)
 
-export function getM365TenantInfo(key: string): M365TenantInfo {
+export const getM365TenantInfo = (key: string): M365TenantInfo => {
   if (!isM365TenantKey(key)) {
     throw new Error(`${key} is an invalid M365 tenant.`)
   }
+
   const tenantInfo = m365TenantInfo[key]
+
   if (!tenantInfo) {
     throw new Error(`${key} is an invalid M365 tenant.`)
   }
+
   return tenantInfo
 }

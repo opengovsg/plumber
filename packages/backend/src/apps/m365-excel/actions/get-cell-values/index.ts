@@ -125,6 +125,7 @@ const action: IRawAction = {
             },
           },
         )
+
         return {
           cellAddress: cell.address,
           cellValue: response.data.values[0][0],

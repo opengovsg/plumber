@@ -210,7 +210,10 @@ describe('Postman SMS request error handler', () => {
         status: 504,
       })
 
-      const thrown = await requestErrorHandler!($, error).catch((e) => e)
+      const thrown = await requestErrorHandler!($, error).catch(
+        (error_) => error_,
+      )
+
       expect(thrown).toBeInstanceOf(StepError)
       expect(thrown).toMatchObject({ kind: 'third-party', cause: error })
     })
@@ -221,7 +224,10 @@ describe('Postman SMS request error handler', () => {
         code: 'ECONNRESET',
       })
 
-      const thrown = await requestErrorHandler!($, error).catch((e) => e)
+      const thrown = await requestErrorHandler!($, error).catch(
+        (error_) => error_,
+      )
+
       expect(thrown).toBeInstanceOf(StepError)
       expect(thrown).toMatchObject({ kind: 'third-party', cause: error })
     })

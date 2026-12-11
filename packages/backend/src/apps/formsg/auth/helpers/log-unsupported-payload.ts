@@ -12,7 +12,7 @@ export type UnsupportedPayloadReason =
  *
  * IMPORTANT: never pass answer values. They are respondent PII.
  */
-export function logUnsupportedPayload(
+export const logUnsupportedPayload = (
   reason: UnsupportedPayloadReason,
   details: {
     formId: string
@@ -20,7 +20,7 @@ export function logUnsupportedPayload(
     fieldType?: string
     key?: string
   },
-): void {
+): void => {
   logger.warn('Unsupported FormSG payload', {
     event: 'formsg-unsupported-payload',
     reason,

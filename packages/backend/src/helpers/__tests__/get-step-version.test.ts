@@ -17,7 +17,7 @@ vi.mock('@/apps', () => ({
 
 import { getStepVersion } from '../get-step-version'
 
-describe('getStepVersion', () => {
+describe(getStepVersion, () => {
   beforeEach(() => {
     vi.resetAllMocks()
   })

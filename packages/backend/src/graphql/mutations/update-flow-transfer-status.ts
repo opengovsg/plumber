@@ -27,11 +27,11 @@ const NOT_PENDING_ERROR_MESSAGE =
  * IMPORTANT: the status condition belongs in the UPDATE itself so two
  * concurrent approvals of the same transfer cannot both run.
  */
-async function leavePendingStatus(
+const leavePendingStatus = async (
   flowTransfer: FlowTransfer,
   status: Exclude<FlowTransfer['status'], 'pending'>,
   trx?: TransactionOrKnex,
-): Promise<FlowTransfer> {
+): Promise<FlowTransfer> => {
   const [updatedTransfer] = await FlowTransfer.query(trx)
     .patch({ status })
     .where({ id: flowTransfer.id, status: 'pending' })
@@ -54,6 +54,7 @@ const updateFlowTransferStatus: NonNullable<
   MutationResolvers['updateFlowTransferStatus']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
@@ -135,6 +136,7 @@ const updateFlowTransferStatus: NonNullable<
         stepIds.push(step.id)
         connectionIds.push(step.connectionId)
       }
+
       if (step.parameters.tableId) {
         tableIds.push(step.parameters.tableId as string)
       }
@@ -157,6 +159,7 @@ const updateFlowTransferStatus: NonNullable<
         (step) => step.appKey === 'm365-excel' && step.connectionId != null,
       )
       .map((step) => step.id)
+
     const numExcelNullified = await Step.query(trx)
       .patch({ connectionId: null, status: 'incomplete' })
       .where('flow_id', flow.id)
@@ -182,6 +185,7 @@ const updateFlowTransferStatus: NonNullable<
     const connectionDetails = await getConnectionDetails(
       flow?.steps.filter((step) => step.appKey !== 'm365-excel'),
     )
+
     const sharedConnections = connectionDetails.connection
     const sharedTables = connectionDetails.table
 
@@ -197,6 +201,7 @@ const updateFlowTransferStatus: NonNullable<
 
             if (duplicatedConnection) {
               const { id: newConnectionId } = duplicatedConnection
+
               const existingFlowConnection = await FlowConnections.query(
                 trx,
               ).findOne({
@@ -221,7 +226,7 @@ const updateFlowTransferStatus: NonNullable<
                   connectionId: newConnectionId,
                   addedBy: flow.userId,
                   connectionType: 'connection',
-                  metadata: metadata,
+                  metadata,
                 })
               }
 
@@ -237,7 +242,7 @@ const updateFlowTransferStatus: NonNullable<
                 connectionId: newConnectionId,
                 addedBy: flow.userId,
                 connectionType: 'connection',
-                metadata: metadata,
+                metadata,
               }
             }
           },
@@ -268,18 +273,23 @@ const updateFlowTransferStatus: NonNullable<
               role: 'editor',
               trx,
             })
-          } catch (e) {
-            if (e instanceof ForbiddenError) {
-              throw new Error(
+          } catch (error) {
+            if (error instanceof ForbiddenError) {
+              throw new TypeError(
                 'Previous owner does not have sufficient permissions to add you as an Editor of the Tile.',
+                { cause: error },
               )
             }
+
             // do nothing if the new owner of the pipe is already the owner of the tile
             if (
-              !(e instanceof BadUserInputError) &&
-              !(e instanceof Error && e.message === 'Cannot change owner role')
+              !(error instanceof BadUserInputError) &&
+              !(
+                error instanceof Error &&
+                error.message === 'Cannot change owner role'
+              )
             ) {
-              throw new Error(String(e))
+              throw new Error(String(error), { cause: error })
             }
           }
 
@@ -317,6 +327,7 @@ const updateFlowTransferStatus: NonNullable<
       existingCollaborator,
       'editor',
     )
+
     if (oldOwnerChange) {
       captureCollaboratorChange({
         actorUserId: context.currentUser.id,
@@ -328,17 +339,17 @@ const updateFlowTransferStatus: NonNullable<
       })
     }
 
-    if (!existingCollaborator) {
+    if (existingCollaborator) {
+      await existingCollaborator.$query(trx).patchAndFetch({
+        role: 'editor',
+        deletedAt: null,
+        updatedBy: context.currentUser.id,
+      })
+    } else {
       await FlowCollaborator.query(trx).insert({
         flowId: flow.id,
         userId: flow.userId,
         role: 'editor',
-        updatedBy: context.currentUser.id,
-      })
-    } else {
-      await existingCollaborator.$query(trx).patchAndFetch({
-        role: 'editor',
-        deletedAt: null,
         updatedBy: context.currentUser.id,
       })
     }
@@ -356,6 +367,7 @@ const updateFlowTransferStatus: NonNullable<
         flowId: flow.id,
         trx,
       })
+
       for (const collaborator of removed) {
         captureCollaboratorChange({
           actorUserId: context.currentUser.id,

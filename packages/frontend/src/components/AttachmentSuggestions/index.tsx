@@ -1,7 +1,7 @@
 import { useQuery } from '@apollo/client'
 import { FormControl, useDisclosure, useOutsideClick } from '@chakra-ui/react'
 import { FormErrorMessage, FormLabel } from '@opengovsg/design-system-react'
-import { TDataOutMetadatumType } from '@plumber/types'
+import type { TDataOutMetadatumType } from '@plumber/types'
 import { memo, useCallback, useContext, useRef, useState } from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 import Markdown from 'react-markdown'
@@ -9,11 +9,11 @@ import Markdown from 'react-markdown'
 import { EditorContext } from '@/contexts/Editor'
 import { StepExecutionsContext } from '@/contexts/StepExecutions'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
-import { type Variable } from '@/helpers/variables'
+import type { Variable } from '@/helpers/variables'
 import { useS3Operations } from '@/hooks/useS3Operations'
 
 import MenuAlertDialog from '../MenuAlertDialog'
-import { CheckboxVariable } from './components/Checkbox'
+import type { CheckboxVariable } from './components/Checkbox'
 import Suggestions from './components/Suggestions'
 import { useAttachmentOptions } from './hooks/useAttachmentOptions'
 import { validateFileExtension, validateFiles, validateFileSize } from './utils'
@@ -29,7 +29,7 @@ interface AttachmentSuggestionsProps {
   disableUpload?: boolean
 }
 
-function AttachmentSuggestions(props: AttachmentSuggestionsProps) {
+const AttachmentSuggestions = (props: AttachmentSuggestionsProps) => {
   const {
     name,
     required,
@@ -40,6 +40,7 @@ function AttachmentSuggestions(props: AttachmentSuggestionsProps) {
     maxFiles,
     disableUpload,
   } = props
+
   const { priorExecutionSteps } = useContext(StepExecutionsContext)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const wrapperRef = useRef(null)
@@ -88,27 +89,31 @@ function AttachmentSuggestions(props: AttachmentSuggestionsProps) {
 
       // NOTE: if the attachment has been deleted from the form
       // it also needs to be removed from the step parameters
-      const optionsWithVariables = options.map((o) =>
-        o.name.startsWith('s3:') ? o.name : `{{${o.name}}}`,
-      )
-      const currentValues = (getValues(name) ?? []).filter((v: string) =>
-        optionsWithVariables.includes(v),
+      const optionsWithVariables = new Set(
+        options.map((o) =>
+          o.name.startsWith('s3:') ? o.name : `{{${o.name}}}`,
+        ),
       )
 
-      if (!checked) {
-        onChange?.(currentValues.filter((v: string) => v !== nameToCheck))
-      } else {
+      const currentValues = (getValues(name) ?? []).filter((v: string) =>
+        optionsWithVariables.has(v),
+      )
+
+      if (checked) {
         const { isValid, error } = validateFiles(
           variable,
           options,
           currentValues,
           maxFiles,
         )
-        if (!isValid) {
-          setError(name, { type: 'invalidFile', message: error })
-        } else {
+
+        if (isValid) {
           onChange?.(currentValues.concat(nameToCheck))
+        } else {
+          setError(name, { type: 'invalidFile', message: error })
         }
+      } else {
+        onChange?.(currentValues.filter((v: string) => v !== nameToCheck))
       }
     },
     [getValues, name, setError, options, maxFiles],
@@ -131,7 +136,7 @@ function AttachmentSuggestions(props: AttachmentSuggestionsProps) {
         validateFiles(file, options, getValues(name) ?? [], maxFiles).isValid,
       onError: (filename: string, type: string, errorMessage: string) => {
         setError(name, {
-          type: type,
+          type,
           message: `Failed to ${
             type === 'uploadError' ? 'upload' : 'delete'
           } ${filename}. ${errorMessage}`,
@@ -160,14 +165,18 @@ function AttachmentSuggestions(props: AttachmentSuggestionsProps) {
        */
       const { isValid: isValidExtension, error: extensionError } =
         validateFileExtension(file)
+
       if (!isValidExtension) {
         setError(name, { type: 'invalidFile', message: extensionError })
+
         return
       }
 
       const { isValid: isValidSize, error: sizeError } = validateFileSize(file)
+
       if (!isValidSize) {
         setError(name, { type: 'invalidFile', message: sizeError })
+
         return
       }
 
@@ -185,52 +194,50 @@ function AttachmentSuggestions(props: AttachmentSuggestionsProps) {
       render={({
         field: { onChange, value: values },
         fieldState: { error },
-      }) => {
-        return (
-          <FormControl isInvalid={!!error} ref={wrapperRef}>
-            {label && (
-              <FormLabel
-                isRequired={required}
-                style={{ whiteSpace: 'pre-wrap' }}
-                description={
-                  description && (
-                    <Markdown linkTarget="_blank">{description}</Markdown>
-                  )
-                }
-              >
-                {label}
-              </FormLabel>
-            )}
-            <Suggestions
-              allOptions={options}
-              currentTab={currentTab}
-              isSuggestionsOpen={isSuggestionsOpen}
-              isUploading={isUploading}
-              loading={loading}
-              suggestions={suggestions}
-              values={values}
-              closeSuggestions={closeSuggestions}
-              onDelete={onDelete}
-              onSuggestionClick={(variable, checked) =>
-                onSuggestionClick(variable, checked, onChange)
+      }) => (
+        <FormControl isInvalid={!!error} ref={wrapperRef}>
+          {label && (
+            <FormLabel
+              isRequired={required}
+              style={{ whiteSpace: 'pre-wrap' }}
+              description={
+                description && (
+                  <Markdown linkTarget="_blank">{description}</Markdown>
+                )
               }
-              openSuggestions={openSuggestions}
-              processFile={processFile}
-              setCurrentTab={setCurrentTab}
-            />
-            <MenuAlertDialog
-              cancelRef={cancelRef}
-              dialogHeader="File"
-              dialogType="delete"
-              isDialogOpen={isDialogOpen}
-              isLoading={isDeleting}
-              onClick={onDeleteConfirm}
-              onDialogClose={onDialogClose}
-            />
-            {error && <FormErrorMessage>{error.message}</FormErrorMessage>}
-          </FormControl>
-        )
-      }}
+            >
+              {label}
+            </FormLabel>
+          )}
+          <Suggestions
+            allOptions={options}
+            currentTab={currentTab}
+            isSuggestionsOpen={isSuggestionsOpen}
+            isUploading={isUploading}
+            loading={loading}
+            suggestions={suggestions}
+            values={values}
+            closeSuggestions={closeSuggestions}
+            onDelete={onDelete}
+            onSuggestionClick={(variable, checked) =>
+              onSuggestionClick(variable, checked, onChange)
+            }
+            openSuggestions={openSuggestions}
+            processFile={processFile}
+            setCurrentTab={setCurrentTab}
+          />
+          <MenuAlertDialog
+            cancelRef={cancelRef}
+            dialogHeader="File"
+            dialogType="delete"
+            isDialogOpen={isDialogOpen}
+            isLoading={isDeleting}
+            onClick={onDeleteConfirm}
+            onDialogClose={onDialogClose}
+          />
+          {error && <FormErrorMessage>{error.message}</FormErrorMessage>}
+        </FormControl>
+      )}
     />
   )
 }

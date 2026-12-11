@@ -41,6 +41,7 @@ export default function PublishButton({
   setShouldWarnOnPublish: (shouldWarnOnPublish: boolean) => void
 }) {
   const posthog = usePostHog()
+
   const {
     flow,
     hasFlowTransfer,
@@ -97,9 +98,12 @@ export default function PublishButton({
           if (flow.active) {
             posthog.capture('flow_unpublished')
             onUnpublish()
+
             return
           }
+
           posthog.capture('flow_published')
+
           if (shouldWarnOnLeave) {
             setShouldWarnOnPublish(true)
             handleWarnOnLeave(e)

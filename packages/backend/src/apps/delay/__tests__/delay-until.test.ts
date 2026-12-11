@@ -1,5 +1,5 @@
 import '@/types/luxon-extensions'
-import { type IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { DateTime } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -20,7 +20,7 @@ const INVALID_DATE = '2025-12-32'
 const NOW = new Date('2026-01-01T00:00:00+08:00')
 
 const mocks = vi.hoisted(() => ({
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   getLastExecutionStep: vi.fn(),
 }))
 

@@ -1,5 +1,5 @@
-import { IGlobalVariable, IRawTrigger } from '@plumber/types'
-import { type ZodIssue, type ZodSafeParseError } from 'zod'
+import type { IGlobalVariable, IRawTrigger } from '@plumber/types'
+import type { ZodIssue, ZodSafeParseError } from 'zod'
 
 import StepError from '@/errors/step'
 
@@ -37,11 +37,13 @@ const trigger: IRawTrigger = {
 
   async testRun($: IGlobalVariable) {
     const { encryptionKey } = $.step.parameters
+
     if (encryptionKey) {
       const validation = encryptionKeySchema.safeParse(encryptionKey)
 
       if (!validation.success) {
         const { issues } = (validation as ZodSafeParseError<string>).error
+
         // combine all possible errors with the encryption key
         const error = issues
           .map((e: ZodIssue) => e.message)
@@ -59,6 +61,7 @@ const trigger: IRawTrigger = {
     const lastExecutionStep = await $.getLastExecutionStep({
       testRunOnly: true,
     })
+
     await $.pushTriggerItem({
       raw: lastExecutionStep?.dataOut ?? {},
       meta: {

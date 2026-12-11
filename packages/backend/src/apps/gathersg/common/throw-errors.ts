@@ -1,44 +1,51 @@
 import type { StepErrorKind } from '@plumber/types'
 
-import HttpError, { isNetworkError } from '@/errors/http'
+import type HttpError from '@/errors/http'
+import { isNetworkError } from '@/errors/http'
 import StepError from '@/errors/step'
 
-import { GatherSGError } from './types'
+import type { GatherSGError } from './types'
 
 // Gather sends no error code for this rejection, so its message is the only marker.
 const FIELD_NOT_ELIGIBLE_TO_UPLOAD_MESSAGE = 'Field is not eligible to upload.'
 
-function getCatchAllKind(
+const getCatchAllKind = (
   error: HttpError,
   code: string | undefined,
   message: string | undefined,
-): StepErrorKind {
+): StepErrorKind => {
   const status = error.response?.status
 
   if (status === 401 && code === 'UNAUTHENTICATED') {
     return 'config'
   }
+
   if (status === 400 && message === FIELD_NOT_ELIGIBLE_TO_UPLOAD_MESSAGE) {
     return 'config'
   }
+
   if (status === undefined) {
     return isNetworkError(error) ? 'third-party' : 'internal'
   }
+
   if (status >= 500) {
     return 'third-party'
   }
+
   return 'internal'
 }
 
-function getCatchAllReason(
+const getCatchAllReason = (
   error: HttpError,
   message: string | undefined,
-): string {
+): string => {
   if (message !== undefined) {
     return message
   }
+
   // A non-JSON body (e.g. an HTML 504 page) has no Gather error message.
   const status = error.response?.status
+
   return status === undefined
     ? error.message
     : `Ownself Gather returned HTTP ${status}`
@@ -47,6 +54,7 @@ function getCatchAllReason(
 export default function throwGatherSGStepError(error: HttpError): never {
   const { code, message, details } =
     (error.response?.data?.error as GatherSGError) || {}
+
   const errorStatus = error.response?.status
 
   if (errorStatus === 400 && code === 'RESOURCE_NOT_FOUND') {
@@ -60,10 +68,12 @@ export default function throwGatherSGStepError(error: HttpError): never {
 
   if (errorStatus === 422 && code === 'INVALID_INPUT') {
     const invalidFields = details?.fields as string[]
+
     const fieldList =
       Array.isArray(invalidFields) && invalidFields.length > 0
         ? invalidFields.join(', ')
         : 'unknown fields'
+
     throw new StepError({
       name: `Invalid or missing values for: ${fieldList}`,
       solution: `Check these fields in your step: ${fieldList}. Make sure each has a value. If any is a Dropdown, Checkbox, or Radio Button, use a value that exactly matches an option in Ownself Gather. If any is an attachment field, keep the total files at or below the maximum configured in Ownself Gather.`,

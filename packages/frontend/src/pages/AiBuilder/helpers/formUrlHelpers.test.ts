@@ -9,7 +9,7 @@ import {
   stripFormIdPrefix,
 } from '../helpers'
 
-describe('buildUrlSharedMessage', () => {
+describe(buildUrlSharedMessage, () => {
   it('shares the url plainly mid-conversation', () => {
     expect(
       buildUrlSharedMessage('https://form.gov.sg/654ab1234abc1a012345f1e0'),
@@ -28,7 +28,7 @@ describe('buildUrlSharedMessage', () => {
   })
 })
 
-describe('formatFormUrlLabel', () => {
+describe(formatFormUrlLabel, () => {
   it('drops the protocol and shortens the form id', () => {
     expect(
       formatFormUrlLabel('https://form.gov.sg/654ab1234abc1a012345f1e0'),
@@ -36,7 +36,7 @@ describe('formatFormUrlLabel', () => {
   })
 })
 
-describe('extractFormIdFromLabel', () => {
+describe(extractFormIdFromLabel, () => {
   it('pulls the form id out of a screenName', () => {
     expect(
       extractFormIdFromLabel(
@@ -50,7 +50,7 @@ describe('extractFormIdFromLabel', () => {
   })
 })
 
-describe('stripFormIdPrefix', () => {
+describe(stripFormIdPrefix, () => {
   it('drops the form-id segment from a screenName', () => {
     expect(
       stripFormIdPrefix('654ab1234abc1a012345f1e0 - Workshop Registration'),
@@ -70,7 +70,7 @@ describe('stripFormIdPrefix', () => {
   })
 })
 
-describe('formatUserMessageForDisplay', () => {
+describe(formatUserMessageForDisplay, () => {
   it('strips picker id suffixes', () => {
     expect(
       formatUserMessageForDisplay(

@@ -60,7 +60,7 @@ const blank = (id: string): IStep => ({ id }) as IStep
 // for-each today.
 const GROUPING_ACTIONS = new Set(['toolbox-ifThen', 'toolbox-forEach'])
 
-describe('deriveIfThenV1EndStep', () => {
+describe(deriveIfThenV1EndStep, () => {
   it('derives a 2-branch block up to the step before the next if-then', () => {
     const ifThenA = ifThen('ifThenA')
     const ifThenB = ifThen('ifThenB')
@@ -74,6 +74,7 @@ describe('deriveIfThenV1EndStep', () => {
     const ifThenA = ifThen('ifThenA')
     const ifThenB = ifThen('ifThenB')
     const ifThenC = ifThen('ifThenC')
+
     const steps = [
       ifThenA,
       plain('stepA'),
@@ -104,9 +105,11 @@ describe('deriveIfThenV1EndStep', () => {
 
   it('clamps a main-flow block to the step before an MRF submission step', () => {
     const ifThenA = ifThen('ifThenA')
+
     const rejectIfThen = ifThen('rejectIfThen', {
       config: { approval: { branch: 'reject', stepId: 'ifThenA' } },
     })
+
     const steps = [
       ifThenA,
       plain('stepA'),
@@ -120,9 +123,11 @@ describe('deriveIfThenV1EndStep', () => {
 
   it('clamps a main-flow block to the step before a rejection branch starts', () => {
     const ifThenA = ifThen('ifThenA')
+
     const rejectIfThen = ifThen('rejectIfThen', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const steps = [
       ifThenA,
       plain('stepA'),
@@ -137,6 +142,7 @@ describe('deriveIfThenV1EndStep', () => {
     const rejectIfThen = ifThen('rejectIfThen', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const steps = [
       rejectIfThen,
       approvalStep('rejectChild'),
@@ -151,6 +157,7 @@ describe('deriveIfThenV1EndStep', () => {
     const rejectIfThen = ifThen('rejectIfThen', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const steps = [rejectIfThen, mrfSubmission('mrfNext'), plain('mainAfter')]
 
     expect(deriveIfThenV1EndStep(steps, rejectIfThen).id).toBe('rejectIfThen')
@@ -160,6 +167,7 @@ describe('deriveIfThenV1EndStep', () => {
     const ifThenA = ifThen('ifThenA')
     const nested = ifThen('nested', { parameters: { depth: '1' } })
     const ifThenB = ifThen('ifThenB')
+
     const steps = [
       ifThenA,
       plain('stepA'),
@@ -173,7 +181,7 @@ describe('deriveIfThenV1EndStep', () => {
   })
 })
 
-describe('buildStepsList', () => {
+describe(buildStepsList, () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -182,7 +190,7 @@ describe('buildStepsList', () => {
     const s1 = plain('s1')
     const s2 = plain('s2')
 
-    expect(buildStepsList([s1, s2], GROUPING_ACTIONS)).toEqual([
+    expect(buildStepsList([s1, s2], GROUPING_ACTIONS)).toStrictEqual([
       { type: 'step', step: s1 },
       { type: 'step', step: s2 },
     ])
@@ -194,22 +202,24 @@ describe('buildStepsList', () => {
     const s3 = plain('s3')
     const s4 = plain('s4')
 
-    expect(buildStepsList([block, s2, s3, s4], GROUPING_ACTIONS)).toEqual([
-      {
-        type: 'ifThenBlock',
-        ifThenStep: block,
-        children: [s2, s3],
-        endStepId: 's3',
-        endStep: s3,
-        isExplicit: true,
-        isDangling: false,
-      },
-      { type: 'step', step: s4 },
-    ])
+    expect(buildStepsList([block, s2, s3, s4], GROUPING_ACTIONS)).toStrictEqual(
+      [
+        {
+          type: 'ifThenBlock',
+          ifThenStep: block,
+          children: [s2, s3],
+          endStepId: 's3',
+          endStep: s3,
+          isExplicit: true,
+          isDangling: false,
+        },
+        { type: 'step', step: s4 },
+      ],
+    )
   })
 
   it('treats a null marker as marker-less: GraphQL always sends the key', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
     // A null marker means if-then V1, not a corrupt if-then V2, so no
     // warning is expected.
     const ifThenA = nullMarkerIfThen('ifThenA')
@@ -219,7 +229,7 @@ describe('buildStepsList', () => {
 
     expect(
       buildStepsList([ifThenA, s2, ifThenB, s4], GROUPING_ACTIONS),
-    ).toEqual([
+    ).toStrictEqual([
       {
         type: 'ifThenBlock',
         ifThenStep: ifThenA,
@@ -246,7 +256,7 @@ describe('buildStepsList', () => {
     const block = markedIfThen('block', 'block')
     const s2 = plain('s2')
 
-    expect(buildStepsList([block, s2], GROUPING_ACTIONS)).toEqual([
+    expect(buildStepsList([block, s2], GROUPING_ACTIONS)).toStrictEqual([
       {
         type: 'ifThenBlock',
         ifThenStep: block,
@@ -261,13 +271,13 @@ describe('buildStepsList', () => {
   })
 
   it('flags a marker pointing at a missing step as dangling and falls back to the derived extent', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
     const block = markedIfThen('block', 'ghost')
     const s2 = plain('s2')
     const s3 = plain('s3')
 
     // No following if-then, so the derived extent runs to the end of the list.
-    expect(buildStepsList([block, s2, s3], GROUPING_ACTIONS)).toEqual([
+    expect(buildStepsList([block, s2, s3], GROUPING_ACTIONS)).toStrictEqual([
       {
         type: 'ifThenBlock',
         ifThenStep: block,
@@ -282,13 +292,13 @@ describe('buildStepsList', () => {
   })
 
   it('flags a marker pointing before the if-then as dangling and falls back to the derived extent', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
     const s1 = plain('s1')
     const block = markedIfThen('block', 's1')
 
     // No following if-then, so the derived extent self-references as an
     // empty block.
-    expect(buildStepsList([s1, block], GROUPING_ACTIONS)).toEqual([
+    expect(buildStepsList([s1, block], GROUPING_ACTIONS)).toStrictEqual([
       { type: 'step', step: s1 },
       {
         type: 'ifThenBlock',
@@ -311,7 +321,7 @@ describe('buildStepsList', () => {
 
     expect(
       buildStepsList([ifThenA, sA, ifThenB, sB], GROUPING_ACTIONS),
-    ).toEqual([
+    ).toStrictEqual([
       {
         type: 'ifThenBlock',
         ifThenStep: ifThenA,
@@ -340,7 +350,7 @@ describe('buildStepsList', () => {
 
     const result = buildStepsList([ifThenA, ifThenB, sB], GROUPING_ACTIONS)
 
-    expect(result).toEqual([
+    expect(result).toStrictEqual([
       {
         type: 'ifThenBlock',
         ifThenStep: ifThenA,
@@ -373,7 +383,7 @@ describe('buildStepsList', () => {
 
     expect(
       buildStepsList([p0, v1If, l1, v2If, n1, n2, pAfter], GROUPING_ACTIONS),
-    ).toEqual([
+    ).toStrictEqual([
       { type: 'step', step: p0 },
       {
         type: 'ifThenBlock',
@@ -398,7 +408,8 @@ describe('buildStepsList', () => {
   })
 
   it('honours the marker on an if-then inside an MRF rejection branch', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
+
     // A block inside a rejection branch is an ordinary if-then V2 block,
     // with no special-casing.
     const approvalIf = ifThen('approvalIf', {
@@ -407,10 +418,13 @@ describe('buildStepsList', () => {
         endStepId: 's2',
       },
     })
+
     const s2 = approvalStep('s2')
     const s3 = approvalStep('s3')
 
-    expect(buildStepsList([approvalIf, s2, s3], GROUPING_ACTIONS)).toEqual([
+    expect(
+      buildStepsList([approvalIf, s2, s3], GROUPING_ACTIONS),
+    ).toStrictEqual([
       {
         type: 'ifThenBlock',
         ifThenStep: approvalIf,
@@ -430,10 +444,13 @@ describe('buildStepsList', () => {
     const approvalIf = ifThen('approvalIf', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const s2 = approvalStep('s2')
     const s3 = approvalStep('s3')
 
-    expect(buildStepsList([approvalIf, s2, s3], GROUPING_ACTIONS)).toEqual([
+    expect(
+      buildStepsList([approvalIf, s2, s3], GROUPING_ACTIONS),
+    ).toStrictEqual([
       {
         type: 'ifThenBlock',
         ifThenStep: approvalIf,
@@ -451,7 +468,9 @@ describe('buildStepsList', () => {
     const s1 = plain('s1')
     const s2 = plain('s2')
 
-    expect(buildStepsList([forEachStep, s1, s2], GROUPING_ACTIONS)).toEqual([
+    expect(
+      buildStepsList([forEachStep, s1, s2], GROUPING_ACTIONS),
+    ).toStrictEqual([
       {
         type: 'forEachBlock',
         forEachStep,
@@ -472,7 +491,7 @@ describe('buildStepsList', () => {
 
     expect(
       buildStepsList([forEachStep, s1, v2If, n1, n2], GROUPING_ACTIONS),
-    ).toEqual([
+    ).toStrictEqual([
       {
         type: 'forEachBlock',
         forEachStep,
@@ -493,7 +512,7 @@ describe('buildStepsList', () => {
   })
 })
 
-describe('isIfThenBlockRegionConfined', () => {
+describe(isIfThenBlockRegionConfined, () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -518,6 +537,7 @@ describe('isIfThenBlockRegionConfined', () => {
     // follows the next if-then stays outside this block.
     const ifThenA = nullMarkerIfThen('ifThenA')
     const ifThenB = nullMarkerIfThen('ifThenB')
+
     const steps = [
       ifThenA,
       plain('a1'),
@@ -533,9 +553,11 @@ describe('isIfThenBlockRegionConfined', () => {
 
   it('is true for a main-flow block whose next if-then sits in a rejection branch', () => {
     const ifThenA = ifThen('ifThenA')
+
     const rejectIfThen = ifThen('rejectIfThen', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const steps = [
       ifThenA,
       plain('a1'),
@@ -570,6 +592,7 @@ describe('isIfThenBlockRegionConfined', () => {
 
   it('is false when an explicit top-level block reaches into a rejection branch', () => {
     const ifThenA = markedIfThen('ifThenA', 'a3')
+
     const steps = [
       ifThenA,
       plain('a1'),
@@ -585,9 +608,11 @@ describe('isIfThenBlockRegionConfined', () => {
     const approvalIfThen = ifThen('approvalIf', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const nextApprovalIfThen = ifThen('nextApprovalIf', {
       config: { approval: { branch: 'reject', stepId: 'someApprovalStep' } },
     })
+
     const steps = [
       approvalIfThen,
       approvalStep('a1'),
@@ -605,6 +630,7 @@ describe('isIfThenBlockRegionConfined', () => {
         endStepId: 'topLevel',
       },
     })
+
     const steps = [approvalIfThen, approvalStep('a1'), plain('topLevel')]
 
     expect(isIfThenBlockRegionConfined(steps, approvalIfThen)).toBe(false)
@@ -617,10 +643,12 @@ describe('isIfThenBlockRegionConfined', () => {
         endStepId: 'otherBranch',
       },
     })
+
     const otherBranchStep = {
       ...plain('otherBranch'),
       config: { approval: { branch: 'reject', stepId: 'otherApprovalStep' } },
     } as IStep
+
     const steps = [approvalIfThen, otherBranchStep]
 
     expect(isIfThenBlockRegionConfined(steps, approvalIfThen)).toBe(false)
@@ -633,6 +661,7 @@ describe('isIfThenBlockRegionConfined', () => {
         endStepId: 'approvalIf',
       },
     })
+
     const steps = [approvalIfThen, approvalStep('a1')]
 
     expect(isIfThenBlockRegionConfined(steps, approvalIfThen)).toBe(true)
@@ -646,7 +675,7 @@ describe('isIfThenBlockRegionConfined', () => {
   })
 })
 
-describe('isStepInsideIfThenBlock', () => {
+describe(isStepInsideIfThenBlock, () => {
   it('is true for a member of an if-then block, including its endStep', () => {
     const p0 = plain('p0')
     const block = markedIfThen('block', 'b2')
@@ -686,7 +715,7 @@ describe('isStepInsideIfThenBlock', () => {
   })
 })
 
-describe('isStepInsideForEachBody', () => {
+describe(isStepInsideForEachBody, () => {
   it('is true for any step within a for-each body, at any depth', () => {
     const forEachStep = forEach('forEach')
     const s1 = plain('s1')
@@ -720,7 +749,7 @@ describe('isStepInsideForEachBody', () => {
   })
 })
 
-describe('hasEmptyIfThenV2Block', () => {
+describe(hasEmptyIfThenV2Block, () => {
   it('is true for an if-then whose marker self-references (an empty block)', () => {
     const block = markedIfThen('block', 'block')
 
@@ -756,7 +785,7 @@ describe('hasEmptyIfThenV2Block', () => {
   })
 })
 
-describe('isBlankPlaceholderStep', () => {
+describe(isBlankPlaceholderStep, () => {
   it('is true for a step with neither appKey nor key', () => {
     expect(isBlankPlaceholderStep(blank('child'))).toBe(true)
   })
@@ -770,7 +799,7 @@ describe('isBlankPlaceholderStep', () => {
   })
 })
 
-describe('getEligibleVariableStepIds', () => {
+describe(getEligibleVariableStepIds, () => {
   it('mirrors the live repro: 3 sibling if-then blocks + plain steps, none of the blocks leak their children or their own condition id', () => {
     const p1 = plain('p1')
     const blockA = markedIfThen('blockA', 'a2')
@@ -787,7 +816,7 @@ describe('getEligibleVariableStepIds', () => {
 
     expect(
       getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'target'),
-    ).toEqual(['p1', 'p2'])
+    ).toStrictEqual(['p1', 'p2'])
   })
 
   it('returns an empty list when the target is the very first action step', () => {
@@ -797,7 +826,7 @@ describe('getEligibleVariableStepIds', () => {
 
     expect(
       getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'target'),
-    ).toEqual([])
+    ).toStrictEqual([])
   })
 
   it('contributes nothing from a block when the target is its own condition step', () => {
@@ -808,7 +837,7 @@ describe('getEligibleVariableStepIds', () => {
 
     expect(
       getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'block'),
-    ).toEqual(['before'])
+    ).toStrictEqual(['before'])
   })
 
   it("contributes nothing (not even the condition id) when the target is a block's first child", () => {
@@ -817,9 +846,9 @@ describe('getEligibleVariableStepIds', () => {
     const s3 = plain('s3')
     const steps = [block, s2, s3]
 
-    expect(getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 's2')).toEqual(
-      [],
-    )
+    expect(
+      getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 's2'),
+    ).toStrictEqual([])
   })
 
   it("includes only earlier same-block siblings (never the condition id) when the target is a block's later child", () => {
@@ -829,9 +858,9 @@ describe('getEligibleVariableStepIds', () => {
     const s4 = plain('s4')
     const steps = [block, s2, s3, s4]
 
-    expect(getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 's3')).toEqual([
-      's2',
-    ])
+    expect(
+      getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 's3'),
+    ).toStrictEqual(['s2'])
   })
 
   it('contributes nothing for an empty (self-referencing) if-then block before the target', () => {
@@ -841,7 +870,7 @@ describe('getEligibleVariableStepIds', () => {
 
     expect(
       getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'after'),
-    ).toEqual([])
+    ).toStrictEqual([])
   })
 
   it('treats a dangling-marker if-then like any other block: never its condition id, isDangling/isExplicit are irrelevant', () => {
@@ -855,7 +884,7 @@ describe('getEligibleVariableStepIds', () => {
 
     expect(
       getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'target'),
-    ).toEqual([])
+    ).toStrictEqual([])
   })
 
   it('applies uniformly to two consecutive marker-less if-then V1 branches: neither condition id, no children', () => {
@@ -867,7 +896,7 @@ describe('getEligibleVariableStepIds', () => {
 
     expect(
       getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'target'),
-    ).toEqual([])
+    ).toStrictEqual([])
   })
 
   it('excludes a later for-each entirely when the target precedes it', () => {
@@ -879,7 +908,7 @@ describe('getEligibleVariableStepIds', () => {
 
     expect(
       getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'target'),
-    ).toEqual(['before'])
+    ).toStrictEqual(['before'])
   })
 
   it('fully includes a for-each (own id + its not-yet-run body) when the target is the for-each step itself', () => {
@@ -893,7 +922,7 @@ describe('getEligibleVariableStepIds', () => {
 
     expect(
       getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'forEach'),
-    ).toEqual(['forEach', 's1', 's2'])
+    ).toStrictEqual(['forEach', 's1', 's2'])
   })
 
   it('fully flattens a for-each body when the target is nested inside an if-then within it, siblings included but not the condition id', () => {
@@ -904,12 +933,9 @@ describe('getEligibleVariableStepIds', () => {
     const n2 = plain('n2')
     const steps = [forEachStep, before, nestedIf, n1, n2]
 
-    expect(getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'n2')).toEqual([
-      'forEach',
-      'before',
-      'n1',
-      'n2',
-    ])
+    expect(
+      getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'n2'),
+    ).toStrictEqual(['forEach', 'before', 'n1', 'n2'])
   })
 
   it('excludes a later for-each when the target is inside an earlier top-level if-then block (V2 sibling coexistence)', () => {
@@ -922,9 +948,9 @@ describe('getEligibleVariableStepIds', () => {
     const f1 = plain('f1')
     const steps = [block, b1, b2, forEachStep, f1]
 
-    expect(getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'b2')).toEqual([
-      'b1',
-    ])
+    expect(
+      getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'b2'),
+    ).toStrictEqual(['b1'])
   })
 
   it('returns the full walk with no breaks when the target id is not present at all (simulates the trigger)', () => {
@@ -937,6 +963,6 @@ describe('getEligibleVariableStepIds', () => {
 
     expect(
       getEligibleVariableStepIds(steps, GROUPING_ACTIONS, 'trigger'),
-    ).toEqual(['s1', 's2'])
+    ).toStrictEqual(['s1', 's2'])
   })
 })

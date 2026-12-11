@@ -1,9 +1,9 @@
+import type { LinkProps } from '@chakra-ui/react'
 import {
   Box,
   forwardRef,
   Icon,
   Link,
-  LinkProps,
   ListItem,
   OrderedList,
   Text,
@@ -11,7 +11,8 @@ import {
 } from '@chakra-ui/react'
 import { useMemo } from 'react'
 import { BiLinkExternal } from 'react-icons/bi'
-import ReactMarkdown, { Components } from 'react-markdown'
+import type { Components } from 'react-markdown'
+import ReactMarkdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 
@@ -28,10 +29,12 @@ interface MarkdownRendererProps {
 
 export default function MarkdownRenderer(props: MarkdownRendererProps) {
   const { allowMultilineBreaks = true, source, components = {} } = props
+
   const processedSource = useMemo(() => {
     if (allowMultilineBreaks) {
-      return source.replace(/\n/gi, '&nbsp; \n')
+      return source.replaceAll(/\n/gi, '&nbsp; \n')
     }
+
     return source
   }, [source, allowMultilineBreaks])
 
@@ -58,51 +61,49 @@ export default function MarkdownRenderer(props: MarkdownRendererProps) {
     },
   }
 
-  const ExternalIcon = (): JSX.Element => {
-    return <Icon as={BiLinkExternal} verticalAlign="middle" ml="0.25rem" />
-  }
+  const ExternalIcon = (): JSX.Element => (
+    <Icon as={BiLinkExternal} verticalAlign="middle" ml="0.25rem" />
+  )
 
   // differentiates between an internal and external link when displaying
   const CustomLink = forwardRef<LinkProps, 'a'>(
-    ({ children: content, isExternal, ...props }, ref) => {
-      return (
-        <Link ref={ref} {...props} isExternal={isExternal}>
-          {content}
-          {isExternal && <ExternalIcon />}
-        </Link>
-      )
-    },
+    ({ children: content, isExternal, ...props }, ref) => (
+      <Link ref={ref} {...props} isExternal={isExternal}>
+        {content}
+        {isExternal && <ExternalIcon />}
+      </Link>
+    ),
   )
 
   const mdComponents: Components = {
     p: ({ ...props }) => <Text {...props} {...textStyles} />,
     ol: ({ ordered, ...props }) => {
       const newProps = { ordered: ordered.toString(), ...props }
+
       return <OrderedList {...newProps} {...listStyles} />
     },
     ul: ({ ordered, ...props }) => {
       const newProps = { ordered: ordered.toString(), ...props }
+
       return <UnorderedList {...newProps} {...listStyles} />
     },
     li: ({ ordered, ...props }) => {
       const newProps = { ordered: ordered.toString(), ...props }
+
       return <ListItem {...newProps} {...textStyles} />
     },
     a: ({ ...props }) => {
       const { href } = props
+
       // used for relative URL by setting the dynamic base URL
       const base = new URL(
         `${window.location.protocol}//${window.location.host}`,
       )
+
       const isExternal =
         (href && new URL(href, base).hostname !== base.hostname) || false
-      return (
-        <CustomLink
-          isExternal={isExternal}
-          {...props}
-          {...linkStyles}
-        ></CustomLink>
-      )
+
+      return <CustomLink isExternal={isExternal} {...props} {...linkStyles} />
     },
   }
 

@@ -35,11 +35,11 @@ describe('ExecutionStep.getLatestFailedStep', () => {
     await Execution.query().insert({ id: executionId, flowId })
   })
 
-  async function insertStep(
+  const insertStep = async (
     status: 'success' | 'failure',
     createdAt: string,
     kind?: string,
-  ): Promise<string> {
+  ): Promise<string> => {
     const id = randomUUID()
     await ExecutionStep.query().insert({
       id,

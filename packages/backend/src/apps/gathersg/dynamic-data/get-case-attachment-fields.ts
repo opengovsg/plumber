@@ -1,4 +1,4 @@
-import {
+import type {
   DynamicDataOutput,
   IDynamicData,
   IGlobalVariable,
@@ -8,11 +8,9 @@ import HttpError from '@/errors/http'
 import StepError from '@/errors/step'
 
 import { readStepErrorName } from '../common/case-identifier'
-import {
-  fetchCaseFields,
-  type GatherSGCaseField,
-} from '../common/fetch-case-fields'
-import { GatherSGCase, GatherSGError } from '../common/types'
+import { fetchCaseFields } from '../common/fetch-case-fields'
+import type { GatherSGCaseField } from '../common/fetch-case-fields'
+import type { GatherSGCase, GatherSGError } from '../common/types'
 import { resolveCaseUuid } from './get-case-fields'
 
 const dynamicData: IDynamicData = {
@@ -22,6 +20,7 @@ const dynamicData: IDynamicData = {
     try {
       const { caseUuid } = $.step.parameters
       const computedCaseUuid = await resolveCaseUuid($, caseUuid)
+
       if (!computedCaseUuid) {
         return { data: [] }
       }
@@ -51,16 +50,19 @@ const dynamicData: IDynamicData = {
       if (error instanceof HttpError && error.response?.status === 404) {
         const { message, code } =
           (error.response.data.error as GatherSGError) ?? {}
+
         if (code === 'RESOURCE_NOT_FOUND') {
           return { data: [], error: { message } }
         }
       }
 
       const message = error instanceof Error ? error.message : undefined
+
       const code =
         error && typeof error === 'object' && 'code' in error
           ? String(error.code)
           : undefined
+
       return {
         data: [],
         error: { message: message || code || 'Unknown error' },

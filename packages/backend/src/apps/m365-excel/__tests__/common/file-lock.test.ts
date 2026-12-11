@@ -5,7 +5,7 @@ import { getLockKey } from '../../common/file-lock'
 
 const mocks = vi.hoisted(() => ({
   getTenant: vi.fn(),
-  loggerError: vi.fn(),
+  loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/config/app-env-vars/m365', async (importOriginal) => ({
@@ -14,20 +14,23 @@ vi.mock('@/config/app-env-vars/m365', async (importOriginal) => ({
 }))
 
 vi.mock('@/helpers/logger', () => ({
-  default: { error: mocks.loggerError, info: vi.fn(), warn: vi.fn() },
+  default: {
+    error: mocks.loggerError,
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+  },
 }))
 
 const VALID_AUTH_DATA = { tenantKey: 'sg-govt', folderId: 'FOLDER' }
 
-function makeGlobalVariable(
+const makeGlobalVariable = (
   fileId?: string,
   authData: unknown = VALID_AUTH_DATA,
-): IGlobalVariable {
-  return {
+): IGlobalVariable =>
+  ({
     step: { parameters: fileId ? { fileId } : {} },
     auth: { data: authData },
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
 describe('m365-excel getLockKey', () => {
   beforeEach(() => {
@@ -36,13 +39,13 @@ describe('m365-excel getLockKey', () => {
   })
 
   it('derives <tenant>:<fileId> for a file-bound action', async () => {
-    expect(await getLockKey(makeGlobalVariable('file-xyz'))).toBe(
+    await expect(getLockKey(makeGlobalVariable('file-xyz'))).resolves.toBe(
       'TENANT-1:file-xyz',
     )
   })
 
   it('returns null when there is no fileId (nothing to lock)', async () => {
-    expect(await getLockKey(makeGlobalVariable())).toBeNull()
+    await expect(getLockKey(makeGlobalVariable())).resolves.toBeNull()
   })
 
   it.each([
@@ -51,9 +54,9 @@ describe('m365-excel getLockKey', () => {
   ])(
     'returns null without logging when the auth data is %s',
     async (_, authData) => {
-      expect(
-        await getLockKey(makeGlobalVariable('file-xyz', authData)),
-      ).toBeNull()
+      await expect(
+        getLockKey(makeGlobalVariable('file-xyz', authData)),
+      ).resolves.toBeNull()
       expect(mocks.loggerError).not.toHaveBeenCalled()
     },
   )
@@ -62,6 +65,6 @@ describe('m365-excel getLockKey', () => {
     mocks.getTenant.mockImplementation(() => {
       throw new Error('no tenant info')
     })
-    expect(await getLockKey(makeGlobalVariable('file-xyz'))).toBeNull()
+    await expect(getLockKey(makeGlobalVariable('file-xyz'))).resolves.toBeNull()
   })
 })

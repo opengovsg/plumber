@@ -4,28 +4,25 @@ import { findPreviousExecutableStep } from '../../actions/mrf-submission/previou
 
 const trigger = { id: 'trigger', position: 1 }
 
-function plainStep(id: string, position: number) {
-  return { id, position }
-}
+const plainStep = (id: string, position: number) => ({ id, position })
 
-function rejectBranchStep(id: string, position: number, mrfStepId: string) {
-  return {
-    id,
-    position,
-    config: { approval: { branch: 'reject' as const, stepId: mrfStepId } },
-  }
-}
+const rejectBranchStep = (id: string, position: number, mrfStepId: string) => ({
+  id,
+  position,
+  config: { approval: { branch: 'reject' as const, stepId: mrfStepId } },
+})
 
-describe('findPreviousExecutableStep', () => {
+describe(findPreviousExecutableStep, () => {
   it('returns the nearest preceding step', () => {
     const nearest = plainStep('nearest', 3)
     const flowSteps = [trigger, plainStep('earlier', 2), nearest]
 
-    expect(findPreviousExecutableStep(flowSteps, 4)).toEqual(nearest)
+    expect(findPreviousExecutableStep(flowSteps, 4)).toStrictEqual(nearest)
   })
 
   it('skips rejection-branch steps', () => {
     const mrfStep = plainStep('mrf-2', 2)
+
     const flowSteps = [
       trigger,
       mrfStep,
@@ -33,20 +30,20 @@ describe('findPreviousExecutableStep', () => {
       rejectBranchStep('reject-2', 4, 'mrf-2'),
     ]
 
-    expect(findPreviousExecutableStep(flowSteps, 5)).toEqual(mrfStep)
+    expect(findPreviousExecutableStep(flowSteps, 5)).toStrictEqual(mrfStep)
   })
 
   it('ignores steps at or after the given position', () => {
     const flowSteps = [trigger, plainStep('current', 2), plainStep('later', 3)]
 
-    expect(findPreviousExecutableStep(flowSteps, 2)).toEqual(trigger)
+    expect(findPreviousExecutableStep(flowSteps, 2)).toStrictEqual(trigger)
   })
 
   it('does not rely on the input being ordered by position', () => {
     const nearest = plainStep('nearest', 3)
     const flowSteps = [nearest, trigger, plainStep('earlier', 2)]
 
-    expect(findPreviousExecutableStep(flowSteps, 4)).toEqual(nearest)
+    expect(findPreviousExecutableStep(flowSteps, 4)).toStrictEqual(nearest)
   })
 
   it('returns undefined when nothing precedes the given position', () => {

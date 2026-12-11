@@ -1,11 +1,11 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 
 import StepError from '@/errors/step'
 import TableMetadata from '@/models/table-metadata'
 import { getTableOperations } from '@/models/tiles/factory'
 
 import { assertTileAccess } from '../../common/assert-tile-access'
-import { CreateRowOutput } from '../../types'
+import type { CreateRowOutput } from '../../types'
 import getDataOutMetadata from './get-data-out-metadata'
 
 const action: IRawAction = {
@@ -100,6 +100,7 @@ const action: IRawAction = {
     }
 
     const table = await TableMetadata.query().findById(tableId)
+
     if (!table) {
       throw new StepError({
         name: 'Tile not found',
@@ -117,6 +118,7 @@ const action: IRawAction = {
     const rowDataObject = rowData.reduce(
       (acc, { columnId, cellValue }) => {
         acc[columnId] = cellValue
+
         return acc
       },
       {} as Record<string, string>,

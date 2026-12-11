@@ -10,6 +10,5 @@ const baseTriggerSchema = z.object({
   config: z.object({ stepName: z.string().min(1).max(64) }).optional(),
 })
 
-export function getTriggerSchema(restrictedAppKeys: string[] = []) {
-  return generateSchema(baseTriggerSchema, 'trigger', restrictedAppKeys)
-}
+export const getTriggerSchema = (restrictedAppKeys: string[] = []) =>
+  generateSchema(baseTriggerSchema, 'trigger', restrictedAppKeys)

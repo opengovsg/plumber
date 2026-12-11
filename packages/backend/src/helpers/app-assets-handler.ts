@@ -1,6 +1,7 @@
 import path from 'node:path'
 
-import express, { Application } from 'express'
+import type { Application } from 'express'
+import express from 'express'
 
 import apps from '@/apps'
 
@@ -13,11 +14,12 @@ const appAssetsHandler = async (app: Application) => {
     // appKey comes from an unauthenticated route param, so it must be checked
     // against the app registry to stop path traversal into arbitrary files.
     const svgPath = path.resolve(appsBaseDir, appKey, 'assets/favicon.svg')
-    const isKnownApp = Object.prototype.hasOwnProperty.call(apps, appKey)
+    const isKnownApp = Object.hasOwn(apps, appKey)
     const isWithinAppsDir = svgPath.startsWith(appsBaseDir + path.sep)
 
     if (!isKnownApp || !isWithinAppsDir) {
       res.sendStatus(404)
+
       return
     }
 
@@ -28,6 +30,7 @@ const appAssetsHandler = async (app: Application) => {
        */
       fallthrough: false,
     }
+
     const staticFileHandler = express.static(svgPath, staticFileHandlerOptions)
 
     return staticFileHandler(req, res, next)

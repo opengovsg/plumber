@@ -7,7 +7,7 @@ import { useHandleDynamicLoadError } from '@/hooks/useHandleDynamicLoadError'
 
 import { theme as chakraTheme } from '../../theme'
 
-type ThemeProviderProps = {
+interface ThemeProviderProps {
   children: React.ReactNode
 }
 
@@ -18,6 +18,7 @@ const ThemeProvider = ({
   const ref = useRef<HTMLDivElement>(null)
   useDefaultZoom()
   useHandleDynamicLoadError()
+
   return (
     <ChakraThemeProvider
       theme={chakraTheme}

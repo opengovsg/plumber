@@ -8,7 +8,7 @@ import AppFlowRow from '@/components/FlowRow'
 import NoResultFound from '@/components/NoResultFound'
 import { GET_FLOWS } from '@/graphql/queries/get-flows'
 
-type AppFlowsProps = {
+interface AppFlowsProps {
   appKey: string
   appName: string
 }
@@ -24,7 +24,8 @@ export default function AppFlows(props: AppFlowsProps): React.ReactElement {
   const { appKey, appName } = props
   const [searchParams, setSearchParams] = useSearchParams()
   const connectionId = searchParams.get('connectionId') || undefined
-  const page = parseInt(searchParams.get('page') || '', 10) || 1
+  const page = Number.parseInt(searchParams.get('page') || '', 10) || 1
+
   const { data, loading } = useQuery(GET_FLOWS, {
     variables: {
       appKey,
@@ -32,6 +33,7 @@ export default function AppFlows(props: AppFlowsProps): React.ReactElement {
       ...getLimitAndOffset(page),
     },
   })
+
   const getFlows = data?.getFlows || {}
   const { pageInfo, edges } = getFlows
 

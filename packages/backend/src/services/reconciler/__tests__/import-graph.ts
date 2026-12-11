@@ -1,12 +1,13 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 
 import { parseSync } from 'oxc-parser'
 
 export const SRC_DIR = path.resolve(__dirname, '../../..')
 
-function resolveImport(fromFile: string, specifier: string): string | null {
+const resolveImport = (fromFile: string, specifier: string): string | null => {
   let basePath: string
+
   if (specifier.startsWith('@/')) {
     basePath = path.join(SRC_DIR, specifier.slice(2))
   } else if (specifier.startsWith('.')) {
@@ -23,6 +24,7 @@ function resolveImport(fromFile: string, specifier: string): string | null {
     `${basePath}.tsx`,
     path.join(basePath, 'index.ts'),
   ]
+
   return (
     candidates.find(
       (candidate) =>
@@ -33,13 +35,14 @@ function resolveImport(fromFile: string, specifier: string): string | null {
   )
 }
 
-export function collectReachableFiles(entryFile: string): Set<string> {
+export const collectReachableFiles = (entryFile: string): Set<string> => {
   const reached = new Set<string>([entryFile])
   const queue = [entryFile]
 
   while (queue.length > 0) {
     const file = queue.pop() as string
-    const source = fs.readFileSync(file, 'utf8')
+
+    const source = fs.readFileSync(file, 'utf-8')
     const { module } = parseSync(file, source)
     const specifiers = [
       ...module.staticImports.map((entry) => entry.moduleRequest.value),
@@ -57,6 +60,7 @@ export function collectReachableFiles(entryFile: string): Set<string> {
 
     for (const fileName of specifiers) {
       const resolved = resolveImport(file, fileName)
+
       if (resolved && !reached.has(resolved)) {
         reached.add(resolved)
         queue.push(resolved)

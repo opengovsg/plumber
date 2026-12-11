@@ -2,7 +2,7 @@ import type { IApp, IJSONObject } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
 import globalVariable from '@/helpers/global-variable'
-import Connection from '@/models/connection'
+import type Connection from '@/models/connection'
 import type Execution from '@/models/execution'
 
 describe('globalVariable auth persistence', () => {
@@ -21,7 +21,7 @@ describe('globalVariable auth persistence', () => {
     await $.auth.set(candidate)
     await $.auth.set({ screenName: 'Candidate bot' })
 
-    expect($.auth.data).toEqual({
+    expect($.auth.data).toStrictEqual({
       token: 'candidate-token',
       screenName: 'Candidate bot',
     })
@@ -30,6 +30,7 @@ describe('globalVariable auth persistence', () => {
 
   it('continues to persist auth updates by default', async () => {
     const patchAndFetch = vi.fn()
+
     const connection = {
       id: 'connection-id',
       formattedData: { token: 'stored-token' },
@@ -49,6 +50,7 @@ describe('globalVariable auth persistence', () => {
 
   it('does not persist auth updates when merged data is unchanged', async () => {
     const patchAndFetch = vi.fn()
+
     const connection = {
       id: 'connection-id',
       formattedData: {
@@ -62,7 +64,7 @@ describe('globalVariable auth persistence', () => {
     await $.auth.set({ screenName: 'Stored bot' })
 
     expect(patchAndFetch).not.toHaveBeenCalled()
-    expect($.auth.data).toEqual({
+    expect($.auth.data).toStrictEqual({
       token: 'stored-token',
       screenName: 'Stored bot',
     })
