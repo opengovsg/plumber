@@ -41,6 +41,7 @@ export default defineConfig({
     ...jsPlugins.jsPlugins,
     ...shadcn.jsPlugins,
     ...landmines.jsPlugins,
+    './scripts/oxlint-property-tests.mjs',
   ],
   options: { typeAware: true },
   settings: jsPluginSettings,
@@ -141,6 +142,12 @@ export default defineConfig({
     'valid-typeof': 'error',
   },
   overrides: [
+    {
+      files: ['**/*.property.test.ts', '**/*.property.itest.ts'],
+      rules: {
+        'plumber/require-property-assert': 'error',
+      },
+    },
     {
       // The vitest preset sets its rules in a test-file override. Turning one off needs a matching override that lists the plugin.
       files: vitest.overrides[0].files,
