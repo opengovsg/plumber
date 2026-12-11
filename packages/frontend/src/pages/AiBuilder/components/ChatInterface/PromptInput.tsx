@@ -22,12 +22,7 @@ import DynamicPicker from '@/pages/AiBuilder/components/ChatInterface/DynamicPic
 import SecretKeyWarningDialog from '@/pages/AiBuilder/components/ChatInterface/SecretKeyWarningDialog'
 import TileSetupPicker from '@/pages/AiBuilder/components/ChatInterface/TileSetupPicker'
 import ConnectFormPopover from '@/pages/AiBuilder/components/ConnectFormPopover'
-import IdeaButtons from '@/pages/AiBuilder/components/IdeaButtons'
-import {
-  AI_CHAT_IDEAS,
-  type AiChatIdea,
-  COMPOSER_BORDER_RADIUS,
-} from '@/pages/AiBuilder/constants'
+import { COMPOSER_BORDER_RADIUS } from '@/pages/AiBuilder/constants'
 import {
   buildNoOptionsFoundMessage,
   containsSecretKey,
@@ -40,7 +35,14 @@ import SendButton from './SendButton'
 
 interface PromptInputProps {
   isStreaming: boolean
-  showIdeas?: boolean
+  /** Start page: the form entrance lives in a row under the composer instead. */
+  hideFormEntrance?: boolean
+  /** Adds a little more room before the leading control. */
+  roomyLeading?: boolean
+  /** A 120px capsule, as on the start page and in the chat. */
+  large?: boolean
+  /** Start page: replaces the form entrance at the left of the capsule. */
+  leadingSlot?: React.ReactNode
   placeholder?: string
   initialValue?: string
   sendMessage: (message: string) => void
@@ -87,10 +89,17 @@ function FormChip({
     >
       <Image
         src="/apps/formsg/assets/favicon.svg"
-        boxSize="14px"
+        boxSize="16px"
+        flexShrink={0}
         alt="FormSG"
       />
-      <Text fontSize="sm" fontWeight="medium" noOfLines={1} color="gray.700">
+      <Text
+        fontSize="sm"
+        fontWeight="medium"
+        noOfLines={1}
+        color="gray.700"
+        title={form.label}
+      >
         {form.label}
       </Text>
       {form.isConnected === false && (
@@ -104,7 +113,10 @@ function FormChip({
 
 export default function PromptInput({
   isStreaming,
-  showIdeas = false,
+  hideFormEntrance = false,
+  roomyLeading = false,
+  large = false,
+  leadingSlot,
   placeholder = 'Send a message',
   initialValue = '',
   sendMessage,
@@ -262,9 +274,6 @@ export default function PromptInput({
     handleAnswer(clarification[currentQuestionIdx].options[optionIdx])
   }
 
-  // only show idea buttons if showIdeas is true and the user has not entered any text
-  const shouldShowIdeas = showIdeas && !input?.trim()
-
   if (tileSetup) {
     return (
       <TileSetupPicker
@@ -351,109 +360,128 @@ export default function PromptInput({
     )
   }
 
-  const showChipsRow = Boolean(
-    (onConnectForm && onSelectExistingForm) || attachedForm,
+  const actionIcon = (
+    <SendButton
+      onClick={handleSubmit}
+      isDisabled={!input?.trim()}
+      isStreaming={isStreaming}
+      onStop={cancelStream}
+    />
   )
+
+  // The form entrance sits at the left of the capsule, like an attach button.
+  const formEntrance = hideFormEntrance ? (
+    (leadingSlot ?? null)
+  ) : attachedForm?.isConnected ? (
+    <FormChip form={attachedForm} />
+  ) : onConnectForm && onSelectExistingForm ? (
+    <ConnectFormPopover
+      isStreaming={isStreaming}
+      onSelectExisting={onSelectExistingForm}
+      onAddNewForm={onConnectForm}
+    />
+  ) : attachedForm ? (
+    // Dead-end fallback: a URL is known but not connected, and
+    // there's no trigger left to retry through (e.g. post-pipe,
+    // before the LLM's connection picker has fired).
+    <FormChip form={attachedForm} />
+  ) : null
+
+  // Large input: the form entrance sits in a row under the text, with send at the far right.
+  const hasBottomRow = large && Boolean(formEntrance)
 
   return (
     <Box w="full" maxW="4xl">
       <Flex
-        direction="column"
+        flexDir={hasBottomRow ? 'column' : undefined}
+        justify={hasBottomRow ? 'space-between' : undefined}
+        align={hasBottomRow ? 'stretch' : 'flex-end'}
+        gap={1}
         bg="white"
         border="1px"
         borderColor="gray.200"
         borderRadius={COMPOSER_BORDER_RADIUS}
         boxShadow="0 1px 2px rgba(31, 41, 55, 0.04), 0 4px 16px rgba(31, 41, 55, 0.08)"
-        p={2}
+        pl={hasBottomRow ? 2 : formEntrance ? (roomyLeading ? 3 : 2) : 4}
+        pr={2}
+        py={hasBottomRow ? 2 : large ? 1 : 1.5}
         w="full"
-        minH={showIdeas ? '120px' : '50px'}
+        minH={large ? '120px' : '52px'}
         height="auto"
       >
-        <Flex direction="row" align="stretch" flex={1}>
-          <Textarea
-            ref={textareaRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyPress}
-            placeholder={shownPlaceholder}
-            w="full"
-            resize="none"
-            border="none"
-            bg="transparent"
-            p={3}
-            color="gray.900"
-            _placeholder={{ color: 'gray.500' }}
-            _focus={{ outline: 'none', boxShadow: 'none' }}
-            fontSize="base"
-            lineHeight="6"
-            maxH="calc(40vh - 100px)"
-            rows={1}
-            overflowY="auto"
-            sx={{
-              '&::-webkit-scrollbar': {
-                width: '8px',
-              },
-              '&::-webkit-scrollbar-track': {
-                background: 'transparent',
-              },
-              '&::-webkit-scrollbar-thumb': {
-                backgroundColor: 'rgba(0, 0, 0, 0.2)',
-                borderRadius: '4px',
-              },
-              '&::-webkit-scrollbar-thumb:hover': {
-                backgroundColor: 'rgba(0, 0, 0, 0.3)',
-              },
-            }}
-            onInput={handleResize}
-            onFocus={(e) => {
-              // prevent iOS Safari from zooming in on input focus
-              e.currentTarget.style.fontSize = '16px'
-            }}
-          />
-        </Flex>
-
-        <Flex px={1} pb={1} pt={1} align="center" gap={2}>
-          {showChipsRow &&
-            (attachedForm?.isConnected ? (
-              <FormChip form={attachedForm} />
-            ) : onConnectForm && onSelectExistingForm ? (
-              <ConnectFormPopover
-                isStreaming={isStreaming}
-                onSelectExisting={onSelectExistingForm}
-                onAddNewForm={onConnectForm}
-              />
-            ) : attachedForm ? (
-              // Dead-end fallback: a URL is known but not connected, and
-              // there's no trigger left to retry through (e.g. post-pipe,
-              // before the LLM's connection picker has fired).
-              <FormChip form={attachedForm} />
-            ) : null)}
-
-          <Flex ml="auto" alignSelf="flex-end" flexShrink={0}>
-            <SendButton
-              onClick={handleSubmit}
-              isDisabled={!input?.trim()}
-              isStreaming={isStreaming}
-              onStop={cancelStream}
-            />
+        {formEntrance && !hasBottomRow && (
+          <Flex
+            flexShrink={0}
+            align="center"
+            h={large ? '48px' : '40px'}
+            maxW="40%"
+          >
+            {formEntrance}
           </Flex>
-        </Flex>
+        )}
+        <Textarea
+          ref={textareaRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyPress}
+          placeholder={shownPlaceholder}
+          flex={hasBottomRow ? '0 0 auto' : 1}
+          minW={0}
+          resize="none"
+          border="none"
+          bg="transparent"
+          px={hasBottomRow ? 3 : 2}
+          py={large ? 3 : 2}
+          color="gray.900"
+          aria-label="Describe what you want to automate"
+          _placeholder={{ color: 'gray.500' }}
+          _focus={{ outline: 'none', boxShadow: 'none' }}
+          fontSize="base"
+          lineHeight="6"
+          // Fills the large box so the text starts at the top and the send button stays low.
+          minH={hasBottomRow ? '48px' : large ? '110px' : undefined}
+          maxH="calc(40vh - 100px)"
+          rows={1}
+          overflowY="auto"
+          sx={{
+            '&::-webkit-scrollbar': {
+              width: '8px',
+            },
+            '&::-webkit-scrollbar-track': {
+              background: 'transparent',
+            },
+            '&::-webkit-scrollbar-thumb': {
+              backgroundColor: 'rgba(0, 0, 0, 0.2)',
+              borderRadius: '4px',
+            },
+            '&::-webkit-scrollbar-thumb:hover': {
+              backgroundColor: 'rgba(0, 0, 0, 0.3)',
+            },
+          }}
+          onInput={handleResize}
+          onFocus={(e) => {
+            // prevent iOS Safari from zooming in on input focus
+            e.currentTarget.style.fontSize = '16px'
+          }}
+        />
+        {hasBottomRow ? (
+          <Flex align="center" justify="space-between" gap={2}>
+            {formEntrance}
+            <Flex flexShrink={0} align="center" pr={1}>
+              {actionIcon}
+            </Flex>
+          </Flex>
+        ) : (
+          <Flex
+            flexShrink={0}
+            align="center"
+            h={large ? '48px' : '40px'}
+            pr={1}
+          >
+            {actionIcon}
+          </Flex>
+        )}
       </Flex>
-
-      {showIdeas && (
-        <Box minH={{ base: '200px', md: '60px' }} mt={6}>
-          {shouldShowIdeas && (
-            <IdeaButtons
-              ideas={AI_CHAT_IDEAS}
-              onClick={(idea: AiChatIdea) => {
-                setInput(idea.input)
-                // trigger resize after state update
-                setTimeout(() => handleResize(), 0)
-              }}
-            />
-          )}
-        </Box>
-      )}
 
       <SecretKeyWarningDialog
         cancelRef={secretKeyDialogCancelRef}
