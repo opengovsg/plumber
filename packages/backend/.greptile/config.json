@@ -121,6 +121,12 @@
       "severity": "high"
     },
     {
+      "id": "prefer-property-based-tests",
+      "rule": "Prefer property-based testing with fast-check for new backend tests, especially parsing, serialization, transformations and retry calculations. Generate inputs that exercise the behaviour and assert meaningful invariants. Keep fixed examples for specific regressions and integration scenarios where they communicate the requirement better. Property-based unit tests use *.property.test.ts. Property-based integration tests use *.property.itest.ts. These files must call fc.assert.",
+      "scope": ["**/*.test.ts", "**/*.itest.ts"],
+      "severity": "medium"
+    },
+    {
       "id": "unit-tests-for-new-code",
       "rule": "New backend code should come with unit tests (*.test.ts). Flag new non-trivial logic with no tests.",
       "scope": ["src/**"],

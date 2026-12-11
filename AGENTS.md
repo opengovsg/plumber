@@ -75,6 +75,7 @@ biometric prompt that an agent cannot answer.
 ## Conventions
 
 - **Backend test file naming**: `*.test.ts` = unit (no DB), `*.itest.ts` = integration (real Postgres/Redis/DynamoDB via testcontainers, parallel with per-worker isolation). Don't mix.
+- **New backend tests**: use property-based testing with `fast-check`. Generate inputs that exercise the behaviour and assert meaningful invariants with `fc.assert`. Name unit tests `*.property.test.ts` and integration tests `*.property.itest.ts`. Create fresh mutable fixtures and reset shared mocks for each generated case. Keep fixed examples for specific regressions or integration scenarios when they communicate the requirement better. Preserve the separate naming and assertions required for business-critical tests.
 - **Business-critical tests**: tests pinning down an explicit, user-specified business rule live in their own `*.critical.test.ts` / `*.critical.itest.ts` file, separate from general coverage. Give the file a header comment stating the rule(s) verbatim. A failing test there means the implementation regressed. Confirm with the user before loosening or deleting the assertion.
 - **Package manager**: only use `pnpm`. Never use `npm`, `yarn`, or other package managers.
 - **Installing packages**: always pass the `-E` (exact version) flag, e.g. `pnpm --filter backend add -E <package>`.
