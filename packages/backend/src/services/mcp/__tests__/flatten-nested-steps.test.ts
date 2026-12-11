@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { flattenNestedSteps } from '../create-flow-with-steps'
 
-describe('flattenNestedSteps', () => {
+describe(flattenNestedSteps, () => {
   it('numbers steps depth-first and records each If block extent', () => {
     const result = flattenNestedSteps([
       { appKey: 'formsg', key: 'newSubmission' },

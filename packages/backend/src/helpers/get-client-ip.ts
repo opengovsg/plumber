@@ -4,7 +4,7 @@ import ipaddr from 'ipaddr.js'
 /**
  * Cloudflare's published edge IP ranges (https://www.cloudflare.com/ips/).
  */
-const CLOUDFLARE_CIDRS: ReadonlyArray<[ipaddr.IPv4 | ipaddr.IPv6, number]> = [
+const CLOUDFLARE_CIDRS: readonly [ipaddr.IPv4 | ipaddr.IPv6, number][] = [
   // IPv4 — https://www.cloudflare.com/ips-v4/
   '173.245.48.0/20',
   '103.21.244.0/22',
@@ -40,22 +40,26 @@ const CLOUDFLARE_CIDRS: ReadonlyArray<[ipaddr.IPv4 | ipaddr.IPv6, number]> = [
  * (`routing.http.xff_client_port`) is disabled, so it never appends an
  * `ip:port` suffix — re-add port stripping here if that setting is ever enabled.
  */
-function parseIp(value: string | undefined): ipaddr.IPv4 | ipaddr.IPv6 | null {
+const parseIp = (
+  value: string | undefined,
+): ipaddr.IPv4 | ipaddr.IPv6 | null => {
   if (!value) {
     return null
   }
+
   const trimmed = value.trim()
+
   if (!ipaddr.isValid(trimmed)) {
     return null
   }
+
   return ipaddr.process(trimmed)
 }
 
-function isCloudflareIp(addr: ipaddr.IPv4 | ipaddr.IPv6): boolean {
-  return CLOUDFLARE_CIDRS.some(
+const isCloudflareIp = (addr: ipaddr.IPv4 | ipaddr.IPv6): boolean =>
+  CLOUDFLARE_CIDRS.some(
     ([range, bits]) => range.kind() === addr.kind() && addr.match(range, bits),
   )
-}
 
 /**
  * The rightmost `X-Forwarded-For` entry — the address the ALB appended, i.e. the
@@ -63,15 +67,18 @@ function isCloudflareIp(addr: ipaddr.IPv4 | ipaddr.IPv6): boolean {
  * appends it AFTER any client-supplied entries, so nothing the client sends can
  * appear to its right. Returns null when there is no usable X-Forwarded-For.
  */
-function getForwardedPeer(req: Request): ipaddr.IPv4 | ipaddr.IPv6 | null {
+const getForwardedPeer = (req: Request): ipaddr.IPv4 | ipaddr.IPv6 | null => {
   const forwardedFor = req.headers['x-forwarded-for']
+
   const chain = Array.isArray(forwardedFor)
     ? forwardedFor.join(',')
     : (forwardedFor ?? '')
+
   const entries = chain
     .split(',')
     .map((entry) => entry.trim())
     .filter(Boolean)
+
   return parseIp(entries.at(-1))
 }
 
@@ -113,7 +120,7 @@ function getForwardedPeer(req: Request): ipaddr.IPv4 | ipaddr.IPv6 | null {
  * sanitises `cf-connecting-ip`); WARP / Worker egress uses different, unpublished
  * IPs that fail the check and are treated as grey.
  */
-export function getClientIp(req: Request): string {
+export const getClientIp = (req: Request): string => {
   const peer = getForwardedPeer(req)
 
   if (peer) {
@@ -122,8 +129,10 @@ export function getClientIp(req: Request): string {
       // peer only in the anomalous case where it is missing or invalid.
       const cfHeader = req.headers['cf-connecting-ip']
       const cfIp = parseIp(typeof cfHeader === 'string' ? cfHeader : undefined)
+
       return (cfIp ?? peer).toString()
     }
+
     // Grey cloud: the ALB-appended peer is the real client.
     return peer.toString()
   }
@@ -131,5 +140,6 @@ export function getClientIp(req: Request): string {
   // No X-Forwarded-For (e.g. a direct internal call). Fall back to the transport
   // peer, then give up.
   const socketIp = parseIp(req.socket?.remoteAddress)
+
   return socketIp ? socketIp.toString() : 'unknown'
 }

@@ -39,5 +39,6 @@ export default function () {
     triggerPayload(SINGLE_FILE_PATH, `${__VU}-${__ITER}`),
     JSON_HEADERS,
   )
+
   check(res, { 'trigger accepted': (r) => r.status === 200 })
 }

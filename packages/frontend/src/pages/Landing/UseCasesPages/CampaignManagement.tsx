@@ -8,39 +8,35 @@ import ContentSection from './components/ContentSection'
 import SummarySection from './components/SummarySection'
 import UseCaseLanding from './UseCaseLanding'
 
-function FirstContentBox() {
-  return (
-    <ContentBox headerText="The vision">
-      <MarkdownRenderer
-        source={dedent`
+const FirstContentBox = () => (
+  <ContentBox headerText="The vision">
+    <MarkdownRenderer
+      source={dedent`
         The team behind the SG60 Baby Gift initiative aimed to ensure a seamless citizen experience by:
 
         - Developing processes to coordinate large-scale registration, supported by government digital platforms to ensure efficient processing while minimising human error
         - Coordinating distribution across different stakeholders for community events and home deliveries
 
       `}
-        components={CommonMdComponents}
-      />
-    </ContentBox>
-  )
-}
+      components={CommonMdComponents}
+    />
+  </ContentBox>
+)
 
-function SecondContentBox() {
-  return (
-    <ContentBox headerText="Paving the way for transformation">
-      <MarkdownRenderer
-        source={dedent`
+const SecondContentBox = () => (
+  <ContentBox headerText="Paving the way for transformation">
+    <MarkdownRenderer
+      source={dedent`
         Jihua, a digital business analyst at PMO-SG, utilised Plumber as the central engine, together with FormSG and DistributeSG, to implement a streamlined process from Gift registration to distribution. Plumber's workflow automation helps:
 
         - Officers ensure accurate and efficient registration processing
         - Officers coordinate Gift distribution across different channels
         - Parents receive timely and personalised notifications
       `}
-        components={CommonMdComponents}
-      />
-    </ContentBox>
-  )
-}
+      components={CommonMdComponents}
+    />
+  </ContentBox>
+)
 
 export default function HumanResource() {
   return (

@@ -21,11 +21,13 @@ export default function FileUpload(props: FileUploadProps) {
     loading = false,
     processFile,
   } = props
+
   const fileUploadRef = useRef<HTMLInputElement | null>(null)
 
   const onFileChange = useCallback(
     ({ target }: React.ChangeEvent<HTMLInputElement>) => {
       const file = target.files?.[0]
+
       // Reset file input so the same file selected will trigger this onChange
       // function.
       if (fileUploadRef.current) {

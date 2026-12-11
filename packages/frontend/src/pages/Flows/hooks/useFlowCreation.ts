@@ -5,10 +5,8 @@ import { useNavigate } from 'react-router-dom'
 
 import * as URLS from '@/config/urls'
 import { CREATE_FLOW } from '@/graphql/mutations/create-flow'
-import {
-  FLOW_CREATE_MODE,
-  useCreateFlowContext,
-} from '@/pages/Flows/contexts/CreateFlowContext'
+import type { FLOW_CREATE_MODE } from '@/pages/Flows/contexts/CreateFlowContext'
+import { useCreateFlowContext } from '@/pages/Flows/contexts/CreateFlowContext'
 
 export const useFlowCreation = () => {
   const posthog = usePostHog()
@@ -33,11 +31,13 @@ export const useFlowCreation = () => {
           },
         },
       })
+
       if (response.data?.createFlow) {
         posthog.capture('flow_created', {
           flow_id: response.data.createFlow.id,
         })
       }
+
       navigate(URLS.FLOW_EDITOR(response.data?.createFlow?.id), {
         replace: true,
       })
@@ -52,16 +52,19 @@ export const useFlowCreation = () => {
       if (mode === 'ai') {
         options?.onClose?.()
         navigate(`${URLS.EDITOR}/ai`, { replace: true })
+
         return
       }
 
       if (mode === 'template') {
         options?.onClose?.()
         navigate(URLS.TEMPLATES)
+
         return
       }
 
       const trimmedFlowName = inputRef.current?.value.trim()
+
       if (!trimmedFlowName) {
         return
       }

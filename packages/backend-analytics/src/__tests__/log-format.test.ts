@@ -7,7 +7,7 @@ import { redactLogFields } from '../log-format'
 // winston writes the rendered line under this symbol.
 const MESSAGE = Symbol.for('message')
 
-function render(entry: Record<string, unknown>): Record<string, unknown> {
+const render = (entry: Record<string, unknown>): Record<string, unknown> => {
   const info = winston.format
     .combine(redactLogFields(), winston.format.json())
     .transform({ level: 'error', ...entry } as never) as Record<
@@ -18,8 +18,8 @@ function render(entry: Record<string, unknown>): Record<string, unknown> {
 }
 
 // Shaped like an error from the SDK's error deserializer.
-function sdkError(): Error {
-  return Object.assign(
+const sdkError = (): Error =>
+  Object.assign(
     new ResourceNotFoundException({
       $metadata: {
         httpStatusCode: 400,
@@ -40,7 +40,6 @@ function sdkError(): Error {
       code: 'ResourceNotFoundException',
     },
   )
-}
 
 describe('redactLogFields', () => {
   it('keeps only the safe fields of an AWS SDK error', () => {
@@ -49,7 +48,7 @@ describe('redactLogFields', () => {
       err: sdkError(),
     })
 
-    expect(err).toEqual({
+    expect(err).toStrictEqual({
       name: 'ResourceNotFoundException',
       message: 'The specified log group does not exist.',
       stack: expect.stringContaining('ResourceNotFoundException'),
@@ -63,7 +62,7 @@ describe('redactLogFields', () => {
     const signal = AbortSignal.timeout(1)
     await new Promise((resolve) => setTimeout(resolve, 20))
 
-    expect(render({ err: signal.reason }).err).toEqual({
+    expect(render({ err: signal.reason }).err).toStrictEqual({
       name: 'TimeoutError',
       message: expect.stringContaining('timeout'),
       stack: expect.any(String),
@@ -104,7 +103,7 @@ describe('redactLogFields', () => {
           items: [{ accessToken: 'xyz' }],
         },
       }),
-    ).toEqual({
+    ).toStrictEqual({
       level: 'error',
       event: 'analytics.export.error',
       password: '[REDACTED]',
@@ -126,7 +125,7 @@ describe('redactLogFields', () => {
       domains: [{ domain: 'agency.gov.sg', verifiedUsers: 3 }],
     }
 
-    expect(render(entry)).toEqual({ level: 'error', ...entry })
+    expect(render(entry)).toStrictEqual({ level: 'error', ...entry })
   })
 
   it('names class instances instead of walking into them', () => {

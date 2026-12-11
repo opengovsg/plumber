@@ -14,11 +14,15 @@ vi.mock('@/config/redis', () => ({
 }))
 
 vi.mock('@/helpers/logger', () => ({
-  default: { warn: vi.fn(), error: vi.fn() },
+  default: {
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  },
 }))
 
 vi.mock('rate-limiter-flexible', async (importOriginal) => {
   const actual = await importOriginal<typeof import('rate-limiter-flexible')>()
+
   return {
     ...actual,
     RateLimiterRedis: class {
@@ -47,7 +51,7 @@ describe('tiles password lockout', () => {
     vi.clearAllMocks()
   })
 
-  describe('consumeTilePasswordAttempt', () => {
+  describe(consumeTilePasswordAttempt, () => {
     it('resolves while the caller is within the allowance', async () => {
       mocks.consume.mockResolvedValue(new RateLimiterRes(19, 0, 1))
 
@@ -88,7 +92,7 @@ describe('tiles password lockout', () => {
     })
   })
 
-  describe('assertTilePasswordNotBlocked', () => {
+  describe(assertTilePasswordNotBlocked, () => {
     it('allows a caller with no recorded attempts', async () => {
       mocks.get.mockResolvedValue(null)
 
@@ -129,7 +133,7 @@ describe('tiles password lockout', () => {
     })
   })
 
-  describe('clearTilePasswordAttempts', () => {
+  describe(clearTilePasswordAttempts, () => {
     it('swallows a counter outage', async () => {
       mocks.deleteKey.mockRejectedValue(
         new Error('Redis connection is not ready'),

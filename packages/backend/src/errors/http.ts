@@ -1,4 +1,4 @@
-import { IJSONObject } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 import type {
   AxiosError,
   AxiosResponse,
@@ -9,8 +9,8 @@ import get from 'lodash.get'
 import {
   getRetryAfterDelayInMs,
   parseRetryAfter,
-  type RetryAfter,
 } from '@/helpers/parse-retry-after-to-ms'
+import type { RetryAfter } from '@/helpers/parse-retry-after-to-ms'
 
 import BaseError from './base'
 
@@ -32,7 +32,7 @@ export type SanitisedRequestConfig = Pick<
   'method' | 'url' | 'baseURL'
 >
 
-function toOrigin(url: string): string | undefined {
+const toOrigin = (url: string): string | undefined => {
   try {
     return new URL(url).origin
   } catch {
@@ -41,17 +41,16 @@ function toOrigin(url: string): string | undefined {
 }
 
 // Absolute URLs come from users (e.g. custom API), so their paths can hold secrets.
-function sanitiseUrl(url: string): string {
-  return toOrigin(url) ?? url.split(/[?#]/)[0]
-}
+const sanitiseUrl = (url: string): string =>
+  toOrigin(url) ?? url.split(/[?#]/)[0]
 
 /**
  * Logged errors must not leak request bodies or credentials (e.g. the Telegram
  * bot token in `baseURL`).
  */
-function sanitiseRequestConfig(
+const sanitiseRequestConfig = (
   config: InternalAxiosRequestConfig | undefined,
-): SanitisedRequestConfig | undefined {
+): SanitisedRequestConfig | undefined => {
   if (!config) {
     return undefined
   }
@@ -68,10 +67,11 @@ function sanitiseRequestConfig(
 
 const RETRY_AFTER_LIMIT_MS = 12 * 60 * 60 * 1000 // 12 hours
 const RETRIABLE_ERROR_SUBSTRINGS = ['ETIMEDOUT', 'ECONNRESET']
-const RETRIABLE_STATUS_CODES = [
+
+const RETRIABLE_STATUS_CODES = new Set([
   504,
   429, // Some 429s may not have Retry-After
-]
+])
 
 export type HttpRetryInfo =
   | { retriable: true; delayInMs: number | 'default' }
@@ -95,6 +95,7 @@ export default class HttpError extends BaseError {
     // Only preserve selected headers to avoid storing sensitive data.
     //
     const headers: Record<string, string> = {}
+
     if (error.response?.headers?.['retry-after']) {
       headers['retry-after'] = error.response?.headers?.['retry-after']
     }
@@ -136,6 +137,7 @@ export default class HttpError extends BaseError {
   getRetryInfo(): HttpRetryInfo {
     const retryAfterMs =
       this.retryAfter === null ? null : getRetryAfterDelayInMs(this.retryAfter)
+
     if (retryAfterMs !== null) {
       return retryAfterMs <= RETRY_AFTER_LIMIT_MS
         ? { retriable: true, delayInMs: retryAfterMs }
@@ -143,11 +145,13 @@ export default class HttpError extends BaseError {
     }
 
     const { status } = this.response
-    if (status !== undefined && RETRIABLE_STATUS_CODES.includes(status)) {
+
+    if (status !== undefined && RETRIABLE_STATUS_CODES.has(status)) {
       return { retriable: true, delayInMs: 'default' }
     }
 
     const errorString = JSON.stringify(get(this, 'details.error', ''))
+
     if (
       RETRIABLE_ERROR_SUBSTRINGS.some((substring) =>
         errorString.includes(substring),
@@ -175,10 +179,8 @@ const NETWORK_ERROR_CODES = new Set([
   'CERT_HAS_EXPIRED',
 ])
 
-export function isNetworkErrorCode(code: unknown): boolean {
-  return typeof code === 'string' && NETWORK_ERROR_CODES.has(code)
-}
+export const isNetworkErrorCode = (code: unknown): boolean =>
+  typeof code === 'string' && NETWORK_ERROR_CODES.has(code)
 
-export function isNetworkError(error: HttpError): boolean {
-  return error.response.status === undefined && isNetworkErrorCode(error.code)
-}
+export const isNetworkError = (error: HttpError): boolean =>
+  error.response.status === undefined && isNetworkErrorCode(error.code)

@@ -1,14 +1,15 @@
 // Avoid cyclic imports when importing m365ExcelApp
 import '@/apps'
 import type { IGlobalVariable } from '@plumber/types'
-import {
-  type AxiosPromise,
-  type CreateAxiosDefaults,
-  type InternalAxiosRequestConfig,
+import type {
+  AxiosPromise,
+  CreateAxiosDefaults,
+  InternalAxiosRequestConfig,
 } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import createHttpClient, { type IHttpClient } from '@/helpers/http-client'
+import createHttpClient from '@/helpers/http-client'
+import type { IHttpClient } from '@/helpers/http-client'
 
 import m365ExcelApp from '../..'
 import { MS_GRAPH_OAUTH_BASE_URL } from '../../common/constants'
@@ -21,6 +22,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('axios', async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
+
   const mockCreate: typeof actualAxios.create = (
     createConfig?: CreateAxiosDefaults,
   ) =>
@@ -28,6 +30,7 @@ vi.mock('axios', async (importOriginal) => {
       ...createConfig,
       adapter: async (config: InternalAxiosRequestConfig): AxiosPromise => {
         mocks.axiosRequestConfigSpy(config)
+
         return {
           data: 'test-data',
           status: 200,
@@ -82,6 +85,7 @@ describe('M365 before request interceptors', () => {
         id: 'test-exec-id',
       },
     } as unknown as IGlobalVariable
+
     http = createHttpClient({
       $,
       baseURL: 'http://localhost/mock-m365-graph-api',

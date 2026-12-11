@@ -22,6 +22,7 @@ vi.mock('@ai-sdk/mcp', () => ({
 
 vi.mock('ai', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ai')>()
+
   return {
     ...actual,
     streamText: vi
@@ -35,6 +36,7 @@ vi.mock('ai', async (importOriginal) => {
           if (onFinish) {
             mocks.onFinishPromise = onFinish({ text: '', ...mocks.finishUsage })
           }
+
           return { toUIMessageStream: vi.fn().mockReturnValue({}) }
         },
       ),
@@ -45,6 +47,7 @@ vi.mock('ai', async (importOriginal) => {
           void execute({
             writer: { merge: vi.fn(), write: mocks.writerWrite },
           })
+
           return {}
         },
       ),
@@ -126,6 +129,7 @@ vi.mock('@langfuse/tracing', () => ({
 
 vi.mock('@opentelemetry/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@opentelemetry/api')>()
+
   return {
     ...actual,
     trace: {
@@ -136,14 +140,8 @@ vi.mock('@opentelemetry/api', async (importOriginal) => {
 })
 
 import { experimental_createMCPClient } from '@ai-sdk/mcp'
-import {
-  convertToModelMessages,
-  createUIMessageStream,
-  type StreamTextTransform,
-  streamText,
-  type TextStreamPart,
-  type ToolSet,
-} from 'ai'
+import { convertToModelMessages, createUIMessageStream, streamText } from 'ai'
+import type { StreamTextTransform, TextStreamPart, ToolSet } from 'ai'
 
 import { getAiBuilderFlag } from '@/helpers/ai/get-ai-builder-flag'
 import { getPrompt } from '@/helpers/ai/get-prompt'
@@ -156,35 +154,33 @@ import Flow from '@/models/flow'
 // @ts-expect-error top-level await is supported by Vitest's ESM runner
 const { default: router } = await import('./index')
 
-function makeReq(body = {}) {
-  return {
-    body: {
-      messages: [{ role: 'user', parts: [{ type: 'text', text: 'hello' }] }],
-      ...body,
-    },
-    context: {
-      currentUser: { id: 'user-1', email: 'test@example.com' },
-    },
-  }
-}
+const makeReq = (body = {}) => ({
+  body: {
+    messages: [{ role: 'user', parts: [{ type: 'text', text: 'hello' }] }],
+    ...body,
+  },
+  context: {
+    currentUser: { id: 'user-1', email: 'test@example.com' },
+  },
+})
 
-function makeRes() {
-  return {
-    status: vi.fn().mockReturnThis(),
-    json: vi.fn(),
-    headersSent: false,
-    end: vi.fn(),
-  }
-}
+const makeRes = () => ({
+  status: vi.fn().mockReturnThis(),
+  json: vi.fn(),
+  headersSent: false,
+  end: vi.fn(),
+})
 
 import { createMcpBridgeTools } from '@/helpers/mcp-bridge-tools'
 
 // Runs the route's support URL transform over a model reply that writes the placeholder.
-async function streamSupportLink(): Promise<string> {
+const streamSupportLink = async (): Promise<string> => {
   const [[{ experimental_transform }]] = vi.mocked(streamText).mock.calls
+
   const transform = (
     experimental_transform as StreamTextTransform<ToolSet>[]
-  )[1]({ tools: {}, stopStream: () => undefined })
+  )[1]({ tools: {}, stopStream: () => {} })
+
   const reader = new ReadableStream<TextStreamPart<ToolSet>>({
     start(controller) {
       controller.enqueue({
@@ -198,12 +194,16 @@ async function streamSupportLink(): Promise<string> {
   })
     .pipeThrough(transform)
     .getReader()
+
   let text = ''
+
   for (;;) {
     const { done, value } = await reader.read()
+
     if (done) {
       return text
     }
+
     if (value.type === 'text-delta') {
       text += value.text
     }
@@ -220,6 +220,7 @@ describe('chat handler — GitBook MCP integration', () => {
       search_documentation: vi.fn(),
       get_page: vi.fn(),
     }
+
     const mockBridgeTools = { list_apps: vi.fn() }
     const mockClose = vi.fn().mockResolvedValue(undefined)
     vi.mocked(experimental_createMCPClient).mockResolvedValue({
@@ -240,15 +241,17 @@ describe('chat handler — GitBook MCP integration', () => {
         stopWhen: expect.anything(),
       }),
     )
-    expect(mockClose).toHaveBeenCalledTimes(1)
+    expect(mockClose).toHaveBeenCalledOnce()
 
     expect(createUIMessageStream).toHaveBeenCalledWith(
       expect.objectContaining({
         onError: expect.any(Function),
       }),
     )
+
     const toUIMessageStream =
       vi.mocked(streamText).mock.results[0]?.value?.toUIMessageStream
+
     expect(toUIMessageStream).toHaveBeenCalledWith(
       expect.objectContaining({
         onError: expect.any(Function),
@@ -286,7 +289,7 @@ describe('chat handler — GitBook MCP integration', () => {
       vi.fn(),
     )
 
-    expect(await streamSupportLink()).toBe(
+    await expect(streamSupportLink()).resolves.toBe(
       'https://form.gov.sg/64929532701266001209ac32?6a979221b8ae314641032f5c=123e4567-e89b-12d3-a456-426614174000',
     )
   })
@@ -296,7 +299,7 @@ describe('chat handler — GitBook MCP integration', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await handler(makeReq() as any, makeRes() as any, vi.fn())
 
-    expect(await streamSupportLink()).toBe(
+    await expect(streamSupportLink()).resolves.toBe(
       'https://form.gov.sg/64929532701266001209ac32',
     )
   })
@@ -308,7 +311,8 @@ describe('chat handler — GitBook MCP integration', () => {
 
     const [[{ messages, prepareStep, experimental_transform }]] =
       vi.mocked(streamText).mock.calls
-    expect(messages![0]).toEqual(
+
+    expect(messages![0]).toStrictEqual(
       expect.objectContaining({
         role: 'system',
         content: expect.stringContaining('Support: {{SUPPORT_FORM_URL}}'),
@@ -317,7 +321,7 @@ describe('chat handler — GitBook MCP integration', () => {
         },
       }),
     )
-    expect(prepareStep).toEqual(expect.any(Function))
+    expect(prepareStep).toStrictEqual(expect.any(Function))
     expect(experimental_transform).toHaveLength(3)
   })
 
@@ -337,7 +341,7 @@ describe('chat handler — GitBook MCP integration', () => {
     await handler(makeReq() as any, makeRes() as any, vi.fn())
 
     const [[{ tools }]] = vi.mocked(streamText).mock.calls
-    expect(Object.keys(tools ?? {})).toEqual([
+    expect(Object.keys(tools ?? {})).toStrictEqual([
       'create_pipe',
       'get_page',
       'search_docs',
@@ -370,9 +374,9 @@ describe('chat handler — GitBook MCP disabled', () => {
   })
 
   it('does not call the GitBook MCP client and streams with bridge tools only', async () => {
-    const infoSpy = vi.spyOn(logger, 'info').mockImplementation(() => logger)
-    const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => logger)
-    const warnSpy = vi.spyOn(logger, 'warn').mockImplementation(() => logger)
+    const infoSpy = vi.spyOn(logger, 'info').mockReturnValue(logger)
+    const errorSpy = vi.spyOn(logger, 'error').mockReturnValue(logger)
+    const warnSpy = vi.spyOn(logger, 'warn').mockReturnValue(logger)
 
     const handler = router.stack[0].route!.stack[0].handle
     const res = makeRes()
@@ -573,19 +577,23 @@ describe('chat handler continuation', () => {
 
     const [{ stopWhen }] = vi.mocked(streamText).mock.calls[0]
     const condition = Array.isArray(stopWhen) ? stopWhen[0] : stopWhen
+
     // Only the step count matters to the SDK condition.
     const steps = Array.from({ length: 19 }, () => ({})) as Parameters<
       NonNullable<typeof condition>
     >[0]['steps']
-    expect(await condition?.({ steps })).toBe(false)
-    expect(await condition?.({ steps: [...steps, steps[0]] })).toBe(true)
 
-    const toUIMessageStream =
-      vi.mocked(streamText).mock.results[0].value.toUIMessageStream
+    const stopsAfter19Steps = await condition?.({ steps })
+    expect(stopsAfter19Steps).toBe(false)
+
+    const stopsAfter20Steps = await condition?.({ steps: [...steps, steps[0]] })
+    expect(stopsAfter20Steps).toBe(true)
+
+    const { toUIMessageStream } = vi.mocked(streamText).mock.results[0].value
     const { messageMetadata } = toUIMessageStream.mock.calls[0][0]
     expect(
       messageMetadata({ part: { type: 'finish', finishReason: 'tool-calls' } }),
-    ).toEqual({
+    ).toStrictEqual({
       traceId: 'trace-123',
       model: 'mock-model',
       finishReason: 'tool-calls',
@@ -632,6 +640,7 @@ FIELD: columns
           ...mocks.finishUsage,
         })
       }
+
       return { toUIMessageStream: vi.fn().mockReturnValue({}) }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }) as unknown as typeof streamText)
@@ -654,7 +663,7 @@ FIELD: columns
 })
 
 describe('chat handler — data-pipeState connectionLabel resolution', () => {
-  function mockFlowSteps(steps: unknown[]) {
+  const mockFlowSteps = (steps: unknown[]) => {
     vi.mocked(Flow.query).mockReturnValue({
       findById: vi.fn().mockReturnValue({
         where: vi.fn().mockResolvedValue({
@@ -667,17 +676,18 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
     } as any)
   }
 
-  function mockConnections(connections: unknown[]) {
+  const mockConnections = (connections: unknown[]) => {
     vi.mocked(Connection.query).mockReturnValue({
       findByIds: vi.fn().mockResolvedValue(connections),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any)
   }
 
-  function getWrittenPipeState() {
+  const getWrittenPipeState = () => {
     const call = mocks.writerWrite.mock.calls.find(
       ([part]) => part.type === 'data-pipeState',
     )
+
     return call?.[0].data
   }
 
@@ -697,6 +707,7 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
     vi.mocked(createMcpBridgeTools).mockImplementation(
       (_user, _traceId, onPipeChange) => {
         onPipeChange?.('pipe-1')
+
         return { plumber_tool: vi.fn() } as unknown as ReturnType<
           typeof createMcpBridgeTools
         >
@@ -726,7 +737,7 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
     await handler(makeReq() as any, makeRes() as any, vi.fn())
     await mocks.onFinishPromise
 
-    expect(getWrittenPipeState()).toEqual(
+    expect(getWrittenPipeState()).toStrictEqual(
       expect.objectContaining({
         pipeId: 'pipe-1',
         steps: [
@@ -761,7 +772,7 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
     await handler(makeReq() as any, makeRes() as any, vi.fn())
     await mocks.onFinishPromise
 
-    expect(getWrittenPipeState().steps).toEqual([
+    expect(getWrittenPipeState().steps).toStrictEqual([
       expect.objectContaining({ connectionId: null, connectionLabel: null }),
     ])
     expect(vi.mocked(Connection.query)).not.toHaveBeenCalled()
@@ -788,7 +799,7 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
     await handler(makeReq() as any, makeRes() as any, vi.fn())
     await mocks.onFinishPromise
 
-    expect(getWrittenPipeState().steps).toEqual([
+    expect(getWrittenPipeState().steps).toStrictEqual([
       expect.objectContaining({
         connectionId: 'conn-deleted',
         connectionLabel: null,
@@ -819,11 +830,13 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
         connectionId: 'conn-1',
       },
     ])
+
     const findByIds = vi
       .fn()
       .mockResolvedValue([
         { id: 'conn-1', formattedData: { screenName: 'My Workspace' } },
       ])
+
     vi.mocked(Connection.query).mockReturnValue({
       findByIds,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -834,13 +847,13 @@ describe('chat handler — data-pipeState connectionLabel resolution', () => {
     await handler(makeReq() as any, makeRes() as any, vi.fn())
     await mocks.onFinishPromise
 
-    expect(findByIds).toHaveBeenCalledTimes(1)
+    expect(findByIds).toHaveBeenCalledOnce()
     expect(findByIds).toHaveBeenCalledWith(['conn-1'])
     expect(
       getWrittenPipeState().steps.map(
         (s: { connectionLabel: string | null }) => s.connectionLabel,
       ),
-    ).toEqual(['My Workspace', 'My Workspace'])
+    ).toStrictEqual(['My Workspace', 'My Workspace'])
   })
 })
 
@@ -851,26 +864,29 @@ describe('chat handler — observation span lifecycle', () => {
 
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
-  function deferred<T = void>() {
+  const deferred = <T = void>() => {
     let resolve!: (value: T) => void
     let reject!: (reason: unknown) => void
+
     const promise = new Promise<T>((res, rej) => {
       resolve = res
       reject = rej
     })
+
     return { promise, resolve, reject }
   }
 
   // The real response stream closes only after onFinish has finished.
-  function mockDrain(drained: Promise<void>) {
+  const mockDrain = (drained: Promise<void>) => {
     vi.mocked(pipeWebResponseToExpress).mockImplementationOnce(async () => {
       await mocks.onFinishPromise
       await drained
     })
   }
 
-  function startHandler(next = vi.fn()) {
+  const startHandler = (next = vi.fn()) => {
     const handler = router.stack[0].route!.stack[0].handle
+
     // oxlint-disable-next-line typescript/no-explicit-any
     return handler(makeReq() as any, makeRes() as any, next) as Promise<void>
   }
@@ -888,7 +904,7 @@ describe('chat handler — observation span lifecycle', () => {
     drain.resolve()
     await handled
 
-    expect(mocks.observationSpan.end).toHaveBeenCalledTimes(1)
+    expect(mocks.observationSpan.end).toHaveBeenCalledOnce()
     // Never end the AI SDK's own ai.streamText span from the callbacks.
     expect(trace.getActiveSpan).not.toHaveBeenCalled()
   })
@@ -904,6 +920,7 @@ describe('chat handler — observation span lifecycle', () => {
     vi.mocked(createMcpBridgeTools).mockImplementationOnce(
       (_user, _traceId, onPipeChange) => {
         onPipeChange?.('pipe-1')
+
         return {} as ReturnType<typeof createMcpBridgeTools>
       },
     )
@@ -916,6 +933,7 @@ describe('chat handler — observation span lifecycle', () => {
     }) => {
       onError({ error: new Error('boom') })
       mocks.onFinishPromise = onFinish({ text: '', ...mocks.finishUsage })
+
       return { toUIMessageStream: vi.fn().mockReturnValue({}) }
     }) as unknown as typeof streamText)
     mockDrain(Promise.resolve())
@@ -932,7 +950,7 @@ describe('chat handler — observation span lifecycle', () => {
     expect(mocks.writerWrite).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'data-pipeState' }),
     )
-    expect(mocks.observationSpan.end).toHaveBeenCalledTimes(1)
+    expect(mocks.observationSpan.end).toHaveBeenCalledOnce()
   })
 
   it('ends the span once when the handler fails before streamText starts', async () => {
@@ -941,7 +959,7 @@ describe('chat handler — observation span lifecycle', () => {
     await startHandler()
 
     expect(streamText).not.toHaveBeenCalled()
-    expect(mocks.observationSpan.end).toHaveBeenCalledTimes(1)
+    expect(mocks.observationSpan.end).toHaveBeenCalledOnce()
   })
 
   it('ends the span once when the handler rejects before the try block', async () => {
@@ -954,6 +972,6 @@ describe('chat handler — observation span lifecycle', () => {
     expect(next).toHaveBeenCalledExactlyOnceWith(error)
 
     expect(streamText).not.toHaveBeenCalled()
-    expect(mocks.observationSpan.end).toHaveBeenCalledTimes(1)
+    expect(mocks.observationSpan.end).toHaveBeenCalledOnce()
   })
 })

@@ -30,7 +30,7 @@ let root: Root
 let container: HTMLDivElement
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
 
-async function mount(menu = false) {
+const mount = async (menu = false) => {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -48,7 +48,7 @@ async function mount(menu = false) {
   await tick()
 }
 
-function edit(id: string, value: string) {
+const edit = (id: string, value: string) => {
   const input = document.getElementById(id) as
     | HTMLInputElement
     | HTMLTextAreaElement
@@ -60,7 +60,7 @@ function edit(id: string, value: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-function save() {
+const save = () => {
   document
     .querySelector('form')!
     .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))

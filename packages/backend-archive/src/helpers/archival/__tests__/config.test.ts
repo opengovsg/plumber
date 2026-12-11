@@ -17,9 +17,11 @@ describe('archival/config', () => {
 
   beforeEach(() => {
     vi.resetModules()
+
     for (const [k, v] of Object.entries(REQUIRED_ENV)) {
       process.env[k] = v
     }
+
     // Ensure we're in non-dev mode unless a test overrides this
     process.env.APP_ENV = 'production'
   })
@@ -28,6 +30,7 @@ describe('archival/config', () => {
     for (const k of Object.keys(REQUIRED_ENV)) {
       delete process.env[k]
     }
+
     delete process.env.APP_ENV
     delete process.env.RDS_PROXY_HOST
     delete process.env.ARCHIVE_MAX_RUNTIME_MS
@@ -36,7 +39,7 @@ describe('archival/config', () => {
   describe('requireIntStrict fields', () => {
     it('reads archiveMaxRuntimeMs from ARCHIVE_MAX_RUNTIME_MS', async () => {
       const { archivalConfig } = await import('../config.js')
-      expect(archivalConfig.archiveMaxRuntimeMs).toBe(14400000)
+      expect(archivalConfig.archiveMaxRuntimeMs).toBe(14_400_000)
     })
 
     it('throws when ARCHIVE_MAX_RUNTIME_MS is not set', async () => {

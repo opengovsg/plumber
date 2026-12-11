@@ -42,12 +42,12 @@ const FLOW_AI_SUGGESTION_SQL = `
 `
 
 // The array check guards jsonb_array_elements, which fails on a non-array value.
-function fetchSuggestedFlowPage(
+const fetchSuggestedFlowPage = (
   db: Knex,
   window: SgtDayWindow | null,
   afterId: string,
   pageSize: number,
-) {
+) => {
   const query = BaseFlow.query(db)
     .withSoftDeleted()
     .select('flows.id')
@@ -55,29 +55,33 @@ function fetchSuggestedFlowPage(
     .where('flows.id', '>', afterId)
     .orderBy('flows.id')
     .limit(pageSize)
+
   if (window) {
     query
       .where('flows.updated_at', '>=', window.start)
       .where('flows.updated_at', '<', window.end)
   }
+
   return query
 }
 
-export async function* fetchFlowAiSuggestionPages(
-  db: Knex,
-  window: SgtDayWindow | null,
-  pageSize = FLOW_AI_SUGGESTION_PAGE_SIZE,
-): AsyncGenerator<FlowAiSuggestionRow[]> {
-  for await (const flows of pageById<BaseFlow>(
-    (afterId, size) => fetchSuggestedFlowPage(db, window, afterId, size),
-    pageSize,
-  )) {
-    const result = await db.raw(FLOW_AI_SUGGESTION_SQL, [
-      flows.map((flow) => flow.id),
-    ])
-    yield z.array(flowAiSuggestionRowSchema).parse(result.rows)
+export const fetchFlowAiSuggestionPages =
+  async function* fetchFlowAiSuggestionPages(
+    db: Knex,
+    window: SgtDayWindow | null,
+    pageSize = FLOW_AI_SUGGESTION_PAGE_SIZE,
+  ): AsyncGenerator<FlowAiSuggestionRow[]> {
+    for await (const flows of pageById<BaseFlow>(
+      (afterId, size) => fetchSuggestedFlowPage(db, window, afterId, size),
+      pageSize,
+    )) {
+      const result = await db.raw(FLOW_AI_SUGGESTION_SQL, [
+        flows.map((flow) => flow.id),
+      ])
+
+      yield z.array(flowAiSuggestionRowSchema).parse(result.rows)
+    }
   }
-}
 
 /**
  * Every suggestion of each pipe whose updated_at falls on the day. A pipe's current list is its rows with the latest day.

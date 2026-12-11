@@ -11,6 +11,7 @@ const retryExecutionStep: NonNullable<
   MutationResolvers['retryExecutionStep']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
@@ -31,11 +32,14 @@ const retryExecutionStep: NonNullable<
   }
 
   const { jobId } = executionStep
+
   if (!jobId) {
     // The query filters on job_id being non-null.
     throw new Error(`Execution step ${executionStep.id} has no job id`)
   }
+
   const job = await getActionJob(jobId)
+
   if (!job) {
     // if job cannot be found anymore, remove the job id from the execution step so it cannot be retried again
     await executionStep.$query().patch({ jobId: null })
@@ -44,9 +48,10 @@ const retryExecutionStep: NonNullable<
 
   const originalJobData = job.data
   await job.updateData({ ...originalJobData, retryTimestamp: Date.now() })
+
   try {
     await job.retry()
-  } catch (err) {
+  } catch (error) {
     // job.retry() throws if the job isn't actually in the terminal "failed"
     // state (e.g. it's still sitting in BullMQ's own delayed/backoff state from
     // an earlier attempt - ExecutionStep gets a status:'failure' row on every
@@ -54,8 +59,9 @@ const retryExecutionStep: NonNullable<
     // Revert the stamp so we don't pollute telemetry for a retry that never
     // took effect.
     await job.updateData(originalJobData)
-    throw err
+    throw error
   }
+
   // allow for status to change to null in case there are delay actions after
   await Execution.query()
     .patch({ status: null })

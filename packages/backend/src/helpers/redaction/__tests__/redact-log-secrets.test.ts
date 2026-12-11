@@ -1,15 +1,16 @@
-import https from 'https'
-import { Writable } from 'stream'
+import https from 'node:https'
+import { Writable } from 'node:stream'
 
 import { afterEach, describe, expect, it } from 'vitest'
 import * as winston from 'winston'
 
 import { redactSecrets, sanitizeLogValue } from '../redact-log-secrets'
 
-async function captureLog(
+const captureLog = async (
   emit: (logger: winston.Logger) => void,
-): Promise<string> {
+): Promise<string> => {
   const chunks: string[] = []
+
   const stream = new Writable({
     write(chunk, _encoding, callback) {
       chunks.push(String(chunk))
@@ -35,17 +36,14 @@ async function captureLog(
   return chunks.join('')
 }
 
-async function captureRecord(
+const captureRecord = async (
   emit: (logger: winston.Logger) => void,
-): Promise<Record<string, any>> {
-  return JSON.parse(await captureLog(emit))
-}
+): Promise<Record<string, any>> => JSON.parse(await captureLog(emit))
 
 const sanitize = (value: unknown): unknown =>
   sanitizeLogValue(value, 0, new WeakSet())
 
-const hasOwn = (obj: object, prop: PropertyKey) =>
-  Object.prototype.hasOwnProperty.call(obj, prop)
+const hasOwn = (obj: object, prop: PropertyKey) => Object.hasOwn(obj, prop)
 
 const shouldOverride = (target: object, p: PropertyKey) =>
   p === 'dd' && !Reflect.has(target, p) && Reflect.isExtensible(target)
@@ -54,19 +52,21 @@ const shouldOverride = (target: object, p: PropertyKey) =>
  * Mirrors the proxy dd-trace wraps every winston record in when log injection
  * is on, from packages/dd-trace/src/plugins/log_plugin.js.
  */
-function injectTraceContext<T extends object>(
+const injectTraceContext = <T extends object>(
   record: T,
   holder: { dd: Record<string, string> },
-): T {
-  return new Proxy(record, {
+): T =>
+  new Proxy(record, {
     get(target, p, receiver) {
       if (shouldOverride(target, p)) {
         return holder.dd
       }
+
       return Reflect.get(target, p, receiver)
     },
     ownKeys(target) {
       const ownKeys = Reflect.ownKeys(target)
+
       return hasOwn(target, 'dd') || !Reflect.isExtensible(target)
         ? ownKeys
         : ['dd', ...ownKeys]
@@ -78,9 +78,8 @@ function injectTraceContext<T extends object>(
       )
     },
   })
-}
 
-describe('redactSecrets', () => {
+describe(redactSecrets, () => {
   const globalAgent = https.globalAgent as unknown as Record<string, unknown>
   const originalSockets = globalAgent.sockets
 
@@ -152,7 +151,7 @@ describe('redactSecrets', () => {
     expect(record.error.request).toBe('[ClientRequest]')
     expect(record.error.message).toBe('Request failed with status 500')
     expect(record.error.code).toBe('ERR_BAD_RESPONSE')
-    expect(typeof record.error.stack).toBe('string')
+    expect(record.error.stack).toBeTypeOf('string')
   })
 
   it('redacts secret-bearing keys in nested plain objects', async () => {
@@ -177,13 +176,13 @@ describe('redactSecrets', () => {
       }),
     )
 
-    expect(record.req.headers).toEqual({
+    expect(record.req.headers).toStrictEqual({
       authorization: '[REDACTED]',
       'x-api-key': '[REDACTED]',
       cookie: '[REDACTED]',
       'content-type': 'application/json',
     })
-    expect(record.details).toEqual({
+    expect(record.details).toStrictEqual({
       access_token: '[REDACTED]',
       refresh_token: '[REDACTED]',
       accessToken: '[REDACTED]',
@@ -230,7 +229,7 @@ describe('redactSecrets', () => {
     // Visibility. The fields this test pins down are the caller's own.
     delete record.dd
 
-    expect(record).toEqual({
+    expect(record).toStrictEqual({
       level: 'info',
       message: 'flow executed',
       timestamp: expect.any(String),
@@ -268,6 +267,7 @@ describe('redactSecrets', () => {
         env: 'prod',
       },
     }
+
     const record = injectTraceContext(
       { level: 'info', message: 'flow executed', apiKey: 'real-secret' },
       holder,
@@ -291,13 +291,13 @@ describe('redactSecrets', () => {
       logger.info('graph', { cyclic, first: shared, second: shared }),
     )
 
-    expect(record.cyclic).toEqual({ name: 'root', self: '[circular]' })
-    expect(record.first).toEqual({ id: 'shared' })
-    expect(record.second).toEqual({ id: 'shared' })
+    expect(record.cyclic).toStrictEqual({ name: 'root', self: '[circular]' })
+    expect(record.first).toStrictEqual({ id: 'shared' })
+    expect(record.second).toStrictEqual({ id: 'shared' })
   })
 })
 
-describe('sanitizeLogValue', () => {
+describe(sanitizeLogValue, () => {
   it('passes primitives through and drops functions', () => {
     expect(sanitize('Bearer eyJhbGciOiJIUzI1NiJ9')).toBe(
       'Bearer eyJhbGciOiJIUzI1NiJ9',
@@ -314,6 +314,7 @@ describe('sanitizeLogValue', () => {
 
   it('stops at the maximum depth', () => {
     let deep: Record<string, unknown> = { end: 'reached' }
+
     for (let i = 0; i < 12; i++) {
       deep = { nested: deep }
     }
@@ -341,6 +342,6 @@ describe('sanitizeLogValue', () => {
     const sanitized = sanitize(wide) as Record<string, unknown>
 
     expect(Object.keys(sanitized)).toHaveLength(20_000)
-    expect(sanitized.key19999).toEqual({ a: 1 })
+    expect(sanitized.key19999).toStrictEqual({ a: 1 })
   })
 })

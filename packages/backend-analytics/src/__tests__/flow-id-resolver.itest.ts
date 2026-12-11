@@ -35,14 +35,14 @@ describe('dbFlowIdResolver against the migrated schema', () => {
   })
 
   it('maps step ids to pipe ids, deleted steps included, skipping malformed ids', async () => {
-    expect(
-      await dbFlowIdResolver(db)([
+    await expect(
+      dbFlowIdResolver(db)([
         LIVE_STEP,
         DELETED_STEP,
         UNKNOWN_STEP,
         'not-a-uuid',
       ]),
-    ).toEqual(
+    ).resolves.toStrictEqual(
       new Map([
         [LIVE_STEP, FLOW],
         [DELETED_STEP, FLOW],
@@ -51,8 +51,8 @@ describe('dbFlowIdResolver against the migrated schema', () => {
   })
 
   it('skips the query when no id is a UUID', async () => {
-    expect(await dbFlowIdResolver({} as never)(['', 'not-a-uuid'])).toEqual(
-      new Map(),
-    )
+    await expect(
+      dbFlowIdResolver({} as never)(['', 'not-a-uuid']),
+    ).resolves.toStrictEqual(new Map())
   })
 })

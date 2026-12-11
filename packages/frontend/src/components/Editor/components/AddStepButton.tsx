@@ -1,6 +1,6 @@
 import { Box, Divider, useDisclosure } from '@chakra-ui/react'
 import { IconButton, TouchableTooltip } from '@opengovsg/design-system-react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { BiPlus } from 'react-icons/bi'
 
@@ -19,7 +19,7 @@ interface AddStepButtonProps {
   step: IStep
 }
 
-export function AddStepButton(props: AddStepButtonProps): JSX.Element {
+export const AddStepButton = (props: AddStepButtonProps): JSX.Element => {
   const posthog = usePostHog()
   const { isHidden, isLastStep, step, isDisabled, showEmptyAction } = props
   const { isOpen, onOpen, onClose } = useDisclosure()

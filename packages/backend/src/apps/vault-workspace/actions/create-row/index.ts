@@ -1,4 +1,4 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 
 import { throwVaultDeprecationError } from '../../common/throw-vault-deprecation-error'
 

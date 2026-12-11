@@ -1,9 +1,10 @@
-import http from 'http'
-import { AddressInfo } from 'net'
-import { Readable } from 'stream'
+import http from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { Readable } from 'node:stream'
 
-import { IGlobalVariable } from '@plumber/types'
-import axios, { AxiosError, AxiosRequestConfig } from 'axios'
+import type { IGlobalVariable } from '@plumber/types'
+import type { AxiosError, AxiosRequestConfig } from 'axios'
+import axios from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HttpError from '@/errors/http'
@@ -27,11 +28,13 @@ const mocks = vi.hoisted(() => ({
   stepQueryResult: vi.fn<() => any>(() => ({
     config: {},
   })),
-  addInterceptors: vi.fn(),
+  addInterceptors:
+    vi.fn<(typeof import('../../common/add-interceptors'))['default']>(),
 }))
 
 vi.mock('../../common/ip-resolver', () => {
   const originalModule = vi.importActual('../../common/ip-resolver')
+
   return {
     ...originalModule,
     safeAxiosLookup: mocks.isUrlAllowed,
@@ -58,7 +61,7 @@ describe('make http request', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {},
       },
       step: {
@@ -72,7 +75,7 @@ describe('make http request', () => {
       http: {
         request: mocks.httpRequest,
       } as unknown as IGlobalVariable['http'],
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
     } as unknown as IGlobalVariable
   })
@@ -82,15 +85,16 @@ describe('make http request', () => {
     vi.restoreAllMocks()
   })
 
-  async function runAndCatch(): Promise<StepError> {
-    const error = await makeRequestAction.run!($).catch((e: unknown) => e)
+  const runAndCatch = async (): Promise<StepError> => {
+    const error = await makeRequestAction.run!($).catch(
+      (error_: unknown) => error_,
+    )
     expect(error).toBeInstanceOf(StepError)
+
     return error as StepError
   }
 
-  function getName(error: StepError): string {
-    return JSON.parse(error.message).name
-  }
+  const getName = (error: StepError): string => JSON.parse(error.message).name
 
   it('invokes the webhook as configured', async () => {
     $.step.parameters.method = 'POST'
@@ -201,7 +205,9 @@ describe('make http request', () => {
       { key: 'Proxy-Authorization', value: 'Basic Zm9vOmJhcg==' },
     ]
 
-    const error = await makeRequestAction.testRun!($).catch((e: unknown) => e)
+    const error = await makeRequestAction.testRun!($).catch(
+      (error_: unknown) => error_,
+    )
 
     expect(error).toBeInstanceOf(StepError)
     expect(getName(error as StepError)).toBe(
@@ -218,7 +224,9 @@ describe('make http request', () => {
       headers: { Authorization: 'Bearer abc', Host: 'other.example.com' },
     }
 
-    const error = await makeRequestAction.testRun!($).catch((e: unknown) => e)
+    const error = await makeRequestAction.testRun!($).catch(
+      (error_: unknown) => error_,
+    )
 
     expect(error).toBeInstanceOf(StepError)
     expect(getName(error as StepError)).toBe(
@@ -233,7 +241,9 @@ describe('make http request', () => {
     $.step.parameters.url = 'http://test.local/endpoint'
     $.auth.data = { headers: { 'Authorization: Bearer sk-live-secret': 'x' } }
 
-    const error = await makeRequestAction.testRun!($).catch((e: unknown) => e)
+    const error = await makeRequestAction.testRun!($).catch(
+      (error_: unknown) => error_,
+    )
 
     expect(error).toBeInstanceOf(StepError)
     expect((error as StepError).message).not.toContain('sk-live-secret')
@@ -282,12 +292,14 @@ describe('make http request', () => {
     $.step.parameters.method = 'POST'
     $.step.parameters.data = 'meep meep'
     $.step.parameters.url = 'http://test.local/endpoint?1234'
+
     const error403 = {
       response: {
         status: 403,
         statusText: 'forbidden',
       },
     } as AxiosError
+
     const httpError = new HttpError(error403)
     mocks.httpRequest.mockRejectedValueOnce(httpError)
 
@@ -409,7 +421,7 @@ describe('make http request', () => {
     await expect(makeRequestAction.run!($)).rejects.toThrow(
       'No location header',
     )
-    expect(mocks.httpRequest).toHaveBeenCalledTimes(1)
+    expect(mocks.httpRequest).toHaveBeenCalledOnce()
   })
 
   it('should throw step error if user redirects to plumber', async () => {
@@ -453,7 +465,7 @@ describe('make http request', () => {
     mocks.stepQueryResult.mockResolvedValueOnce({
       config: {
         adminOverride: {
-          customApiTimeout: 360000,
+          customApiTimeout: 360_000,
         },
       },
     })
@@ -463,7 +475,7 @@ describe('make http request', () => {
 
     expect(mocks.httpRequest).toHaveBeenCalledWith(
       expect.objectContaining({
-        timeout: 360000,
+        timeout: 360_000,
         responseType: 'stream',
       }),
     )
@@ -506,10 +518,12 @@ describe('make http request', () => {
         },
       },
     })
+
     const timeoutError = makeHttpError({
       message: `timeout of ${testTimeout}ms exceeded`,
       code: 'ECONNABORTED',
     })
+
     mocks.httpRequest.mockRejectedValueOnce(timeoutError)
 
     const error = await runAndCatch()
@@ -559,7 +573,9 @@ describe('make http request', () => {
           }),
       )
 
-      const result = makeRequestAction.run!($).catch((e: unknown) => e)
+      const result = makeRequestAction.run!($).catch(
+        (error_: unknown) => error_,
+      )
       await called
       await vi.advanceTimersByTimeAsync(testTimeout)
       const error = (await result) as StepError
@@ -641,6 +657,7 @@ describe('make http request', () => {
         headers: { 'retry-after': '5' },
         message: 'Request failed with status code 429',
       })
+
       mocks.httpRequest.mockImplementationOnce(
         ({ signal }: { signal: AbortSignal }) =>
           new Promise((_, reject) => {
@@ -648,14 +665,16 @@ describe('make http request', () => {
           }),
       )
 
-      const result = makeRequestAction.run!($).catch((e: unknown) => e)
+      const result = makeRequestAction.run!($).catch(
+        (error_: unknown) => error_,
+      )
       await vi.advanceTimersByTimeAsync(testTimeout)
       const error = (await result) as StepError
 
       expect(error).toBeInstanceOf(StepError)
       expect(getName(error)).toBe('Status code: 429 (Too Many Requests) ')
       expect(error).toMatchObject({ kind: 'config', cause: rateLimited })
-      expect(rateLimited.getRetryInfo()).toEqual({
+      expect(rateLimited.getRetryInfo()).toStrictEqual({
         retriable: true,
         delayInMs: 5000,
       })
@@ -721,9 +740,11 @@ describe('make http request', () => {
     it('names the interrupted body instead of an undefined status', async () => {
       $.step.parameters.method = 'GET'
       $.step.parameters.url = 'http://test.local/endpoint'
+
       const interrupted = new HttpError({
         message: INTERRUPTED_BODY_MESSAGE,
       } as AxiosError)
+
       mocks.httpRequest.mockRejectedValueOnce(interrupted)
 
       const error = await runAndCatch()
@@ -741,9 +762,9 @@ describe('make http request', () => {
 
   describe('against a real server', () => {
     const testTimeout = 300
-    const closers: Array<() => Promise<void>> = []
+    const closers: (() => Promise<void>)[] = []
 
-    async function listen(handler: http.RequestListener) {
+    const listen = async (handler: http.RequestListener) => {
       const server = http.createServer(handler)
       await new Promise<void>((resolve) =>
         server.listen(0, '127.0.0.1', resolve),
@@ -753,6 +774,7 @@ describe('make http request', () => {
         await new Promise((resolve) => server.close(resolve))
       })
       const { port } = server.address() as AddressInfo
+
       return `http://127.0.0.1:${port}`
     }
 
@@ -762,9 +784,11 @@ describe('make http request', () => {
       mocks.stepQueryResult.mockResolvedValueOnce({
         config: { adminOverride: { customApiTimeout: testTimeout } },
       })
+
       const { default: realAddInterceptors } = await vi.importActual<
         typeof import('../../common/add-interceptors')
       >('../../common/add-interceptors')
+
       const client = axios.create()
       realAddInterceptors(client)
       // The mocked lookup is not a DNS resolver, and these URLs are IP literals.
@@ -791,7 +815,7 @@ describe('make http request', () => {
       expect(JSON.stringify(JSON.parse(error.message))).not.toContain(
         'SECRET_MARKER',
       )
-      expect(JSON.parse(error.message).details).toEqual({
+      expect(JSON.parse(error.message).details).toStrictEqual({
         error: 'Request failed with status code 429',
       })
       expect(error.kind).toBe('config')
@@ -799,8 +823,11 @@ describe('make http request', () => {
       const cause = error.cause as HttpError
       expect(cause.response.status).toBe(429)
       expect(cause.response.data).toBeUndefined()
-      expect(cause.response.headers).toEqual({ 'retry-after': '5' })
-      expect(cause.getRetryInfo()).toEqual({ retriable: true, delayInMs: 5000 })
+      expect(cause.response.headers).toStrictEqual({ 'retry-after': '5' })
+      expect(cause.getRetryInfo()).toStrictEqual({
+        retriable: true,
+        delayInMs: 5000,
+      })
     })
 
     it('still times out a 200 body that never ends', async () => {
@@ -822,6 +849,7 @@ describe('make http request', () => {
         res.writeHead(200, { 'content-type': 'application/json' })
         res.end('{"ok":true}')
       })
+
       $.step.parameters.url = await listen((_req, res) => {
         res.writeHead(302, { location: destination })
         res.write('never ends')
@@ -838,16 +866,20 @@ describe('make http request', () => {
 
     it('sends no third request when the destination redirects again', async () => {
       let thirdHits = 0
+
       const third = await listen((_req, res) => {
         thirdHits++
         res.end('{}')
       })
+
       let destinationHits = 0
+
       const destination = await listen((_req, res) => {
         destinationHits++
         res.writeHead(302, { location: third })
         res.end()
       })
+
       $.step.parameters.url = await listen((_req, res) => {
         res.writeHead(302, { location: destination })
         res.write('never ends')

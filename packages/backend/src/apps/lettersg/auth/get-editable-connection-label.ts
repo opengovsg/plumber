@@ -6,6 +6,7 @@ export default function getEditableConnectionLabel(
   formattedData?: IJSONObject,
 ): string {
   const screenName = formattedData?.screenName
+
   if (typeof screenName !== 'string') {
     return ''
   }

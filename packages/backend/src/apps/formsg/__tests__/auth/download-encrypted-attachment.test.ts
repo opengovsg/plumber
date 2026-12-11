@@ -2,13 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { downloadEncryptedAttachment } from '../../auth/download-encrypted-attachment'
 
-const mocks = vi.hoisted(() => {
-  return {
-    axiosGet: vi.fn(),
-    consoleError: vi.fn(),
-    consoleWarn: vi.fn(),
-  }
-})
+const mocks = vi.hoisted(() => ({
+  axiosGet: vi.fn(),
+  consoleError:
+    vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  consoleWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+}))
 
 vi.mock('@/helpers/logger', () => ({
   default: {
@@ -27,13 +26,11 @@ vi.mock('axios', () => ({
   },
 }))
 
-function axiosErrorWithStatus(status: number) {
-  return {
-    isAxiosError: true,
-    message: `Request failed with status code ${status}`,
-    response: { status },
-  }
-}
+const axiosErrorWithStatus = (status: number) => ({
+  isAxiosError: true,
+  message: `Request failed with status code ${status}`,
+  response: { status },
+})
 
 const URL = 'https://s3.ap-southeast-1.amazonaws.com/attachments.form.gov.sg/a'
 
@@ -41,15 +38,16 @@ const URL = 'https://s3.ap-southeast-1.amazonaws.com/attachments.form.gov.sg/a'
  * Freezes the clock and hands back a knob to wind it forward, so tests can
  * spend the download budget without waiting out real seconds.
  */
-function useSimulatedClock() {
+const useSimulatedClock = () => {
   let now = 1_000_000
   vi.spyOn(Date, 'now').mockImplementation(() => now)
+
   return (ms: number) => {
     now += ms
   }
 }
 
-describe('downloadEncryptedAttachment', () => {
+describe(downloadEncryptedAttachment, () => {
   afterEach(() => {
     vi.resetAllMocks()
     vi.restoreAllMocks()
@@ -64,7 +62,7 @@ describe('downloadEncryptedAttachment', () => {
 
       const result = await downloadEncryptedAttachment(URL)
 
-      expect(result).toEqual({ encryptedFile: 'payload' })
+      expect(result).toStrictEqual({ encryptedFile: 'payload' })
       expect(mocks.axiosGet).toHaveBeenCalledTimes(2)
     },
   )
@@ -76,7 +74,7 @@ describe('downloadEncryptedAttachment', () => {
       `Attachment download failed with status ${status}`,
     )
 
-    expect(mocks.axiosGet).toHaveBeenCalledTimes(1)
+    expect(mocks.axiosGet).toHaveBeenCalledOnce()
   })
 
   it('does not retry an error that did not come from axios', async () => {
@@ -86,7 +84,7 @@ describe('downloadEncryptedAttachment', () => {
       'Attachment download failed with TypeError: Download failed',
     )
 
-    expect(mocks.axiosGet).toHaveBeenCalledTimes(1)
+    expect(mocks.axiosGet).toHaveBeenCalledOnce()
   })
 
   it('gives up after 3 attempts when the 503 persists', async () => {
@@ -110,7 +108,9 @@ describe('downloadEncryptedAttachment', () => {
       response: { status: 404, headers: { 'x-amz-id-2': 'secretid' } },
     })
 
-    const error = await downloadEncryptedAttachment(URL).catch((err) => err)
+    const error = await downloadEncryptedAttachment(URL).catch(
+      (error_) => error_,
+    )
 
     expect(error).toBeInstanceOf(Error)
     expect(error.message).toBe(
@@ -166,7 +166,8 @@ describe('downloadEncryptedAttachment', () => {
     const timeouts = mocks.axiosGet.mock.calls.map(
       ([, config]) => config.timeout,
     )
-    expect(timeouts).toEqual([2000, 2000, 1000])
+
+    expect(timeouts).toStrictEqual([2000, 2000, 1000])
   })
 
   it('stops retrying once the budget is spent, before hitting the attempt cap', async () => {

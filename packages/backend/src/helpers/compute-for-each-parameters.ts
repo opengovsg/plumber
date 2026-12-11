@@ -1,4 +1,4 @@
-import {
+import type {
   IExecutionStep,
   IJSONObject,
   IJSONValue,
@@ -12,9 +12,9 @@ import {
   TOOLBOX_ACTIONS,
   TOOLBOX_APP_KEY,
 } from '@/apps/toolbox/common/constants'
-import Flow from '@/models/flow'
+import type Flow from '@/models/flow'
 
-export type ForEachContext = {
+export interface ForEachContext {
   executionStepMetadata: NextStepMetadata
   forEachStepPosition: number
   isForEachStep: boolean
@@ -30,7 +30,7 @@ export type ForEachContext = {
  * - isLastStep: whether the step is the last step in the pipe
 
  */
-export function getStepContext(
+export const getStepContext = (
   flow: Flow,
   step: IStep,
 ): {
@@ -38,11 +38,12 @@ export function getStepContext(
   stepPositions: Record<string, number>
   isForEachStep: boolean
   isLastStep: boolean
-} {
+} => {
   const isForEachStep =
     step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.FOR_EACH
 
   const stepApprovalConfig = step.config.approval
+
   const forEachSteps = flow.steps.filter(
     (currStep) =>
       currStep.appKey === TOOLBOX_APP_KEY &&
@@ -50,6 +51,7 @@ export function getStepContext(
       currStep.config.approval?.branch === stepApprovalConfig?.branch &&
       currStep.config.approval?.stepId === stepApprovalConfig?.stepId,
   )
+
   // NOTE: do not allow multiple for-each steps in a flow
   if (forEachSteps.length !== 1) {
     return {
@@ -72,6 +74,7 @@ export function getStepContext(
   const { stepPositions, lastStepId } = flow.steps.reduce(
     (acc, currStep) => {
       acc.stepPositions[currStep.id] = currStep.position
+
       // to account for MRF flows: only track the last step within the same branch
       if (
         currStep.config.approval?.branch === stepApprovalConfig?.branch &&
@@ -81,6 +84,7 @@ export function getStepContext(
         acc.maxPosition = currStep.position
         acc.lastStepId = currStep.id
       }
+
       return acc
     },
     {
@@ -107,7 +111,7 @@ export function getStepContext(
  * 2. from the for-each step itself (i.e., checkbox or table data)
  * 3. from a step within for-each
  */
-export function computeForEachParameters({
+export const computeForEachParameters = ({
   data,
   keyPath,
   executionSteps,
@@ -121,7 +125,7 @@ export function computeForEachParameters({
   executionStep: IExecutionStep
   stepId: string
   forEachContext: ForEachContext
-}): IJSONValue {
+}): IJSONValue => {
   const {
     executionStepMetadata: metadata,
     forEachStepPosition,
@@ -162,6 +166,7 @@ export function computeForEachParameters({
       (es) =>
         es.stepId === stepId && es.metadata.iteration === metadata?.iteration,
     )
+
     dataValue = get(iterationExecutionStep?.dataOut, keyPath) ?? ''
   }
 

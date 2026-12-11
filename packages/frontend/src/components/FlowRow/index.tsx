@@ -12,7 +12,7 @@ import {
 import { Badge, IconButton } from '@opengovsg/design-system-react'
 import type { IFlow } from '@plumber/types'
 import { DateTime } from 'luxon'
-import { ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { BiChevronRight, BiGroup } from 'react-icons/bi'
 import { Link } from 'react-router-dom'
 
@@ -21,7 +21,7 @@ import * as URLS from '@/config/urls'
 
 import FlowContextMenu from './FlowContextMenu'
 
-type FlowRowProps = {
+interface FlowRowProps {
   flow: IFlow
   isExecution?: boolean
   showMenu?: boolean
@@ -29,16 +29,17 @@ type FlowRowProps = {
   isShared?: boolean
 }
 
-function FlowRowTitle({
+const FlowRowTitle = ({
   flow,
   showTimestamp,
   isShared,
-}: Pick<FlowRowProps, 'flow' | 'showTimestamp' | 'isShared'>) {
-  const createdAt = DateTime.fromMillis(parseInt(flow.createdAt, 10))
-  const updatedAt = DateTime.fromMillis(parseInt(flow.updatedAt, 10))
+}: Pick<FlowRowProps, 'flow' | 'showTimestamp' | 'isShared'>) => {
+  const createdAt = DateTime.fromMillis(Number.parseInt(flow.createdAt, 10))
+  const updatedAt = DateTime.fromMillis(Number.parseInt(flow.updatedAt, 10))
   const isUpdated = updatedAt > createdAt
   const relativeCreatedAt = createdAt.toRelative()
   const relativeUpdatedAt = updatedAt.toRelative()
+
   return (
     <VStack alignItems="flex-start" justifyContent="center" maxW="100%">
       <Flex alignItems="center" gap={2} w="100%">

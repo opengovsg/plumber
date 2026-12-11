@@ -1,4 +1,5 @@
-import { As, Box, Flex, FormControl, useDisclosure } from '@chakra-ui/react'
+import type { As } from '@chakra-ui/react'
+import { Box, Flex, FormControl, useDisclosure } from '@chakra-ui/react'
 import {
   FormErrorMessage,
   FormLabel,
@@ -15,7 +16,8 @@ import { useController, useFormContext } from 'react-hook-form'
 import { BiHash, BiListOl, BiText } from 'react-icons/bi'
 import Markdown from 'react-markdown'
 
-import { ComboboxItem, SingleSelect } from '@/components/SingleSelect'
+import type { ComboboxItem } from '@/components/SingleSelect'
+import { SingleSelect } from '@/components/SingleSelect'
 import { EditorContext } from '@/contexts/Editor'
 import { StepExecutionsContext } from '@/contexts/StepExecutions'
 
@@ -55,6 +57,7 @@ const formComboboxOptions = (
   showOptionValue?: boolean,
 ) => {
   const result: ComboboxItem[] = []
+
   for (const option of options) {
     const item = {
       value: option['value']?.toString(),
@@ -66,15 +69,18 @@ const formComboboxOptions = (
         (showOptionValue ? option['value'].toString() : ''),
       icon: option.icon ? OPTION_ICONS[option.icon] : undefined,
     } satisfies ComboboxItem
+
     result.push(item)
   }
+
   return result
 }
 
-function ControlledAutocomplete(
+const ControlledAutocomplete = (
   props: ControlledAutocompleteProps,
-): React.ReactElement {
+): React.ReactElement => {
   const { control, getValues } = useFormContext()
+
   const {
     name,
     label,
@@ -93,8 +99,10 @@ function ControlledAutocomplete(
     variableTypes = null,
     noOptionsMessage,
   } = props
+
   const { allApps, readOnly, flowId } = useContext(EditorContext)
   const { priorExecutionSteps } = useContext(StepExecutionsContext)
+
   /**
    * allow extraction of specific variables to a dropdown, e.g., files from FormSG
    */
@@ -106,6 +114,7 @@ function ControlledAutocomplete(
         allApps,
       )
     }
+
     return formComboboxOptions(options, showOptionValue)
   }, [variableTypes, options, showOptionValue, priorExecutionSteps, allApps])
 
@@ -119,6 +128,7 @@ function ControlledAutocomplete(
     ) {
       return false
     }
+
     return rawFreeSolo
   }, [options, rawFreeSolo, readOnly])
 

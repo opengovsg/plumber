@@ -5,18 +5,21 @@ import { formatFromAddress } from '../ses-email-helper'
 
 const mocks = vi.hoisted(() => {
   const send = vi.fn(async () => ({}))
-  const SESv2Client = vi.fn(function (
+
+  const SESv2Client = vi.fn(function SESv2Client(
     this: { send: typeof send },
     _config: unknown,
   ) {
     this.send = send
   })
-  const SendEmailCommand = vi.fn(function (
+
+  const SendEmailCommand = vi.fn(function SendEmailCommand(
     this: { input: unknown },
     input: unknown,
   ) {
     this.input = input
   })
+
   return {
     send,
     SESv2Client,
@@ -55,21 +58,33 @@ vi.mock('@/models/email-suppression-entry', () => ({
   default: { getSuppressedEmails: mocks.getSuppressedEmails },
 }))
 
-vi.mock('@/helpers/launch-darkly', () => ({ getLdFlagValue: vi.fn() }))
+vi.mock('@/helpers/launch-darkly', () => ({
+  getLdFlagValue:
+    vi.fn<(typeof import('@/helpers/launch-darkly'))['getLdFlagValue']>(),
+}))
 
-vi.mock('@/helpers/metrics', () => ({ incrementMetric: vi.fn() }))
+vi.mock('@/helpers/metrics', () => ({
+  incrementMetric:
+    vi.fn<
+      (name: string, tags?: Record<string, string>, value?: number) => void
+    >(),
+}))
 
 vi.mock('@/helpers/logger', () => ({
-  default: { info: vi.fn(), error: vi.fn() },
+  default: {
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  },
 }))
 
 // getSesClient memoises its client, so every test needs a fresh module.
-async function importFresh() {
+const importFresh = async () => {
   vi.resetModules()
+
   return import('../ses-email-helper.js')
 }
 
-describe('formatFromAddress', () => {
+describe(formatFromAddress, () => {
   it('leaves a simple display name unquoted', () => {
     expect(formatFromAddress('HR Department', 'info@plumber.gov.sg')).toBe(
       'HR Department <info@plumber.gov.sg>',
@@ -112,7 +127,7 @@ describe('getSesClient', () => {
     const { getSesClient } = await importFresh()
     getSesClient()
 
-    expect(mocks.SESv2Client).toHaveBeenCalledTimes(1)
+    expect(mocks.SESv2Client).toHaveBeenCalledOnce()
     expect(mocks.SESv2Client.mock.calls[0][0]).toMatchObject({
       region: 'ap-southeast-2',
       credentials: 'temporary-credentials-provider',
@@ -166,7 +181,7 @@ describe('getSesClient', () => {
     const { getSesClient } = await importFresh()
 
     expect(getSesClient()).toBe(getSesClient())
-    expect(mocks.SESv2Client).toHaveBeenCalledTimes(1)
+    expect(mocks.SESv2Client).toHaveBeenCalledOnce()
   })
 })
 

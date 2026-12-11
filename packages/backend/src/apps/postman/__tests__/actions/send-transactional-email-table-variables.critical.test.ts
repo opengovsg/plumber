@@ -74,19 +74,18 @@ const tableVariable = (path: string, columnCount: number) =>
   )}}}`
 const wide = tableVariable('wide', MAX_TABLE_VARIABLE_COLUMNS)
 
-function render(parameters: Record<string, unknown>) {
-  return computeParameters(
+const render = (parameters: Record<string, unknown>) =>
+  computeParameters(
     parameters as IJSONObject,
     executionSteps,
     sendTransactionalEmail.preprocessVariable,
   )
-}
 
 const countTables = (value: unknown) =>
   (JSON.stringify(value).match(/<table/g) ?? []).length
 
-function makeGlobal(parameters: IJSONObject, testRun: boolean) {
-  return {
+const makeGlobal = (parameters: IJSONObject, testRun: boolean) =>
+  ({
     step: { parameters, position: 2 },
     execution: { testRun },
     user: { email: 'tester@open.gov.sg' },
@@ -95,8 +94,7 @@ function makeGlobal(parameters: IJSONObject, testRun: boolean) {
     http: { post: vi.fn() },
     setActionItem: vi.fn(),
     getLastExecutionStep: vi.fn(),
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
 describe('send email table variables', () => {
   beforeEach(() => {
@@ -121,7 +119,7 @@ describe('send email table variables', () => {
   it('never saves the limit flag with the parameters', () => {
     const result = render({ body: tableVariable('tooLong', 1) })
     expect(isTableLimitExceeded(result)).toBe(true)
-    expect(JSON.parse(JSON.stringify(result))).toEqual({ body: '' })
+    expect(JSON.parse(JSON.stringify(result))).toStrictEqual({ body: '' })
   })
 
   describe.each([

@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import createHttpClient from '@/helpers/http-client'
@@ -31,7 +31,7 @@ describe('http request interceptors', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {},
       },
       step: {
@@ -44,7 +44,7 @@ describe('http request interceptors', () => {
         },
         version: 1,
       },
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
     } as unknown as IGlobalVariable
     $.http = createHttpClient({
@@ -59,6 +59,7 @@ describe('http request interceptors', () => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
+
   it.each([
     'http://staging.plumber.gov.sg/webhooks/abc-def-123',
     'https://www.plumber.gov.sg/webhooks/abc-def-123',
@@ -107,6 +108,7 @@ describe('http request interceptors', () => {
       vi.clearAllMocks()
       vi.restoreAllMocks()
     })
+
     it.each([
       'http://staging.plumber.gov.sg/webhooks/abc-def-123',
       'https://www.plumber.gov.sg/webhooks/abc-def-123',

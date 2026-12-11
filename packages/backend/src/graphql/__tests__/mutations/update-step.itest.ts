@@ -1,31 +1,22 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { NotFoundError } from 'objection'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import apps from '@/apps'
+import { transformLookupConditionsToFilters } from '@/apps/m365-excel/common/transform-step-parameters'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import updateStep from '@/graphql/mutations/update-step'
+import Connection from '@/models/connection'
 import Flow from '@/models/flow'
-import FlowCollaborator from '@/models/flow-collaborators'
+import FlowConnections from '@/models/flow-connections'
 import Step from '@/models/step'
 import TableCollaborator from '@/models/table-collaborators'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
-import { generateMockFlow, generateMockStep } from '../mutations/flow.mock'
-import { generateMockUser } from './flow.mock'
-import { mockConnectionsRelatedQuery } from './related-query-mock'
-import { generateMockContext } from './tiles/table.mock'
-import {
-  createMockWithAccessibleSteps,
-  setAssertNotUpdatedSinceSpy,
-  setPatchLastUpdatedSpy,
-} from './with-accessible.mock'
-
-const mockConnectionId = '8c2a70d1-e78b-431e-9069-a4d8f97883f5'
-const mockFlowId = '8c2a70d1-e78b-431e-9069-a4d8f97883f6'
-const mockStepId = '8c2a70d1-e78b-431e-9069-a4d8f97883f7'
+import { generateMockCollaborator, generateMockUser } from './flow.mock'
+import { generateMockContext, generateMockTable } from './tiles/table.mock'
 
 describe('updateStep mutation', () => {
   let context: Context
@@ -34,628 +25,316 @@ describe('updateStep mutation', () => {
   let viewer: User
   let nonCollaborator: User
   let testFlow: Flow
-  let testFlowISODateString!: string
-  let testInputTimestampString: string
-  let patchAndFetchByIdSpy: ReturnType<typeof vi.fn>
-  const patchLastUpdatedSpy = vi.fn().mockResolvedValue({})
-  const assertNotUpdatedSinceSpy = vi.fn().mockResolvedValue({})
+  let step: Step
+  let connection: Connection
 
-  let genericInputParams = {
-    id: mockStepId,
-    flow: { id: mockFlowId, updatedAt: testFlowISODateString },
-    key: 'sendTransactionalEmail',
-    appKey: 'postman',
-    parameters: { testParam: 'value' },
-    connection: { id: mockConnectionId },
+  const createConnection = (key: string, userId = owner.id) =>
+    Connection.query().insertAndFetch({ key, userId, formattedData: {} })
+
+  const shareWithFlow = (connectionId: string) =>
+    FlowConnections.addFlowConnection({
+      flowId: testFlow.id,
+      connectionId,
+      addedBy: owner.id,
+      connectionType: 'connection',
+    })
+
+  const reloadStep = () => Step.query().findById(step.id).throwIfNotFound()
+
+  const flowInput = async () => {
+    const flow = await Flow.query().findById(testFlow.id).throwIfNotFound()
+
+    return {
+      id: flow.id,
+      updatedAt: String(new Date(flow.updatedAt).getTime()),
+    }
   }
 
+  const run = async (
+    overrides: Record<string, unknown> = {},
+    as: User = owner,
+  ) =>
+    updateStep(
+      {},
+      {
+        input: {
+          id: step.id,
+          flow: await flowInput(),
+          key: 'sendTransactionalEmail',
+          appKey: 'postman',
+          parameters: { testParam: 'value' },
+          connection: { id: connection.id },
+          ...overrides,
+        },
+      },
+      { ...context, currentUser: as },
+    )
+
   beforeEach(async () => {
-    vi.resetAllMocks()
-    // Create a mock context with a current user
     context = await generateMockContext()
     owner = context.currentUser
 
-    // Set the global spy for patchFlowLastUpdated
-    setPatchLastUpdatedSpy(patchLastUpdatedSpy)
-    setAssertNotUpdatedSinceSpy(assertNotUpdatedSinceSpy)
-
-    // Create test users
     editor = await generateMockUser('editor')
     viewer = await generateMockUser('viewer')
     nonCollaborator = await generateMockUser('nonCollaborator')
 
-    // Create a test flow
-    testFlow = await generateMockFlow(context, mockFlowId)
-    testFlowISODateString = testFlow.updatedAt
-    testInputTimestampString = String(new Date(testFlow.updatedAt).getTime())
-
-    // Set up the patchFlowLastUpdatedSpy to return an updated timestamp
-    patchLastUpdatedSpy.mockResolvedValue({
-      updatedAt: new Date(Date.now() + 1000).toISOString(), // 1 second later
+    testFlow = await owner.$relatedQuery('flows').insertAndFetch({
+      name: 'Update Step Flow',
+      updatedBy: owner.id,
     })
-    assertNotUpdatedSinceSpy.mockResolvedValue(true)
+    await generateMockCollaborator(testFlow.id, editor.id, owner.id, 'editor')
+    await generateMockCollaborator(testFlow.id, viewer.id, owner.id, 'viewer')
 
-    genericInputParams = {
-      ...genericInputParams,
-      flow: { id: mockFlowId, updatedAt: testInputTimestampString },
-    }
+    connection = await createConnection('postman')
 
-    // Create a test step
-    await generateMockStep(
-      context,
-      'sendTransactionalEmail',
-      'postman',
-      'action',
-      mockFlowId,
-      1,
-      { testParam: 'value' },
-    )
+    const [, action] = (await testFlow.$relatedQuery('steps').insertAndFetch([
+      {
+        appKey: 'formsg',
+        key: 'newSubmission',
+        type: 'trigger',
+        position: 1,
+        parameters: {},
+      },
+      {
+        appKey: 'postman',
+        key: 'sendTransactionalEmail',
+        type: 'action',
+        position: 2,
+        status: 'completed',
+        parameters: { testParam: 'value' },
+      },
+    ])) as unknown as Step[]
+    step = action
+  })
 
-    // Create spy for patchAndFetchById
-    patchAndFetchByIdSpy = vi.fn().mockImplementation((id, data) => ({
-      id,
-      ...data,
-      withGraphFetched: vi.fn().mockResolvedValue({
-        id,
-        ...data,
-        connection: { id: mockConnectionId, userId: owner.id },
-        flowId: mockFlowId,
-        flow: { userId: owner.id, updatedAt: testFlowISODateString },
-      }),
-    }))
-
-    // Mock Step.query
-    vi.spyOn(Step, 'query').mockReturnValue({
-      patchAndFetchById: patchAndFetchByIdSpy,
-    } as any)
-
-    // Mock context.currentUser.withAccessible for steps
-    context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps({
-      owner,
-      currentUser: context.currentUser,
-      flowId: mockFlowId,
-      stepKey: 'sendTransactionalEmail',
-      stepAppKey: 'postman',
-      stepConnection: { id: mockConnectionId, userId: owner.id },
-      flowUpdatedAt: testFlowISODateString,
-    })
-
-    mockConnectionsRelatedQuery(context.currentUser, {
-      connectionKey: 'postman',
-      connectionId: mockConnectionId,
-    })
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it('should successfully update a step', async () => {
-    const input = {
-      ...genericInputParams,
-      parameters: { updatedParam: 'newValue' },
-    }
+    await run({ parameters: { updatedParam: 'newValue' } })
 
-    await updateStep({}, { input }, context)
-
-    expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(mockStepId, {
+    const updated = await reloadStep()
+    expect(updated).toMatchObject({
       key: 'sendTransactionalEmail',
       appKey: 'postman',
-      connectionId: mockConnectionId,
+      connectionId: connection.id,
       parameters: { updatedParam: 'newValue' },
       status: 'completed',
       config: {},
-      updatedBy: context.currentUser.id,
+      updatedBy: owner.id,
     })
   })
 
   it('should update step with a connection', async () => {
-    const connectionId = mockConnectionId
-    const input = {
-      ...genericInputParams,
-      connection: { id: connectionId },
-    }
+    expect((await reloadStep()).connectionId).toBeNull()
 
-    await updateStep({}, { input }, context)
+    await run({ connection: { id: connection.id } })
 
-    expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(mockStepId, {
-      key: 'sendTransactionalEmail',
-      appKey: 'postman',
-      connectionId,
-      parameters: { testParam: 'value' },
-      status: 'completed',
-      config: {},
-      updatedBy: context.currentUser.id,
-    })
+    expect((await reloadStep()).connectionId).toBe(connection.id)
   })
 
   it('should throw error if connection not found', async () => {
-    const input = {
-      ...genericInputParams,
-      parameters: { testParam: 'value' },
-      connection: { id: randomUUID() },
-    }
-
-    mockConnectionsRelatedQuery(context.currentUser, {
-      connectionId: randomUUID(),
-      connectionKey: 'postman',
-      connectionNotFound: true,
-    })
-
-    await expect(updateStep({}, { input }, context)).rejects.toThrow(
+    await expect(run({ connection: { id: randomUUID() } })).rejects.toThrow(
       NotFoundError,
     )
-    expect(patchAndFetchByIdSpy).not.toHaveBeenCalled()
+    expect((await reloadStep()).connectionId).toBeNull()
   })
 
   it('should throw error if step not found', async () => {
-    const input = {
-      ...genericInputParams,
-      id: 'non-existent-step',
-    }
-
-    context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps({
-      owner,
-      currentUser: context.currentUser,
-      stepKey: 'sendTransactionalEmail',
-      stepAppKey: 'postman',
-      stepNotFound: true,
-    })
-
-    await expect(updateStep({}, { input }, context)).rejects.toThrow(
-      BadUserInputError,
+    await expect(run({ id: randomUUID() })).rejects.toStrictEqual(
+      new BadUserInputError('Step not found'),
     )
-    expect(patchAndFetchByIdSpy).not.toHaveBeenCalled()
   })
 
   it('should set status to incomplete when key or appKey changes', async () => {
-    const input = {
-      ...genericInputParams,
+    await run({
       key: 'sendMessage',
       appKey: 'telegram-bot',
-      //  remove connection from input for testing purposes
-      connection: { id: null } as any,
-    }
+      connection: { id: null },
+    })
 
-    await updateStep({}, { input }, context)
-
-    expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(mockStepId, {
+    expect(await reloadStep()).toMatchObject({
       key: 'sendMessage',
       appKey: 'telegram-bot',
       connectionId: null,
-      parameters: { testParam: 'value' },
       status: 'incomplete',
-      config: {},
-      updatedBy: context.currentUser.id,
     })
   })
 
   it('should throw an error if the key or appKey is not found', async () => {
-    const input = {
-      ...genericInputParams,
-      key: 'invalidKey',
-    }
-
-    await expect(updateStep({}, { input }, context)).rejects.toThrow(
-      BadUserInputError,
-    )
-
-    const input2 = {
-      ...genericInputParams,
-      appKey: 'invalidAppKey',
-    }
-
-    await expect(updateStep({}, { input: input2 }, context)).rejects.toThrow(
+    await expect(run({ key: 'invalidKey' })).rejects.toThrow(BadUserInputError)
+    await expect(run({ appKey: 'invalidAppKey' })).rejects.toThrow(
       BadUserInputError,
     )
   })
 
   it('should set status to incomplete when explicitly requested', async () => {
-    const input = {
-      ...genericInputParams,
-      status: 'incomplete',
-    }
+    await run({ status: 'incomplete' })
 
-    await updateStep({}, { input }, context)
-
-    expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(mockStepId, {
-      key: 'sendTransactionalEmail',
-      appKey: 'postman',
-      connectionId: mockConnectionId,
-      parameters: { testParam: 'value' },
-      status: 'incomplete',
-      config: {},
-      updatedBy: context.currentUser.id,
-    })
+    expect((await reloadStep()).status).toBe('incomplete')
   })
 
   it('should update step name', async () => {
-    const input = {
-      ...genericInputParams,
-      config: { stepName: 'Updated Step Name' },
-    }
+    await run({ config: { stepName: 'Updated Step Name' } })
 
-    await updateStep({}, { input }, context)
-
-    expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(mockStepId, {
-      key: 'sendTransactionalEmail',
-      appKey: 'postman',
-      connectionId: mockConnectionId,
-      parameters: { testParam: 'value' },
-      status: 'completed',
-      config: { stepName: 'Updated Step Name' },
-      updatedBy: context.currentUser.id,
+    expect((await reloadStep()).config).toStrictEqual({
+      stepName: 'Updated Step Name',
     })
   })
 
   it('should allow for empty step name', async () => {
-    const input = {
-      ...genericInputParams,
-      config: { stepName: '' },
-    }
+    await run({ config: { stepName: '' } })
 
-    await updateStep({}, { input }, context)
-
-    expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(mockStepId, {
-      key: 'sendTransactionalEmail',
-      appKey: 'postman',
-      connectionId: mockConnectionId,
-      parameters: { testParam: 'value' },
-      status: 'completed',
-      config: { stepName: '' },
-      updatedBy: context.currentUser.id,
-    })
+    expect((await reloadStep()).config).toStrictEqual({ stepName: '' })
   })
 
-  it('updating step name should not update template config', async () => {
-    // Override the steps query to return template config
-    context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps({
-      owner,
-      currentUser: context.currentUser,
-      stepKey: 'sendTransactionalEmail',
-      stepAppKey: 'postman',
-      stepId: mockStepId,
-      stepConfig: {
-        stepName: 'some-step-name',
-        templateConfig: { appEventKey: 'existingAppEventKey' },
-      },
-      stepConnection: { id: mockConnectionId },
-      flowUpdatedAt: testFlowISODateString,
-    })
+  it.each(['Updated Step Name', ''])(
+    'updating step name to %j should not update template config',
+    async (stepName) => {
+      const templateConfig = { appEventKey: 'existingAppEventKey' }
+      await step
+        .$query()
+        .patch({ config: { stepName: 'some-step-name', templateConfig } })
 
-    const input = {
-      ...genericInputParams,
-      config: { stepName: 'Updated Step Name' },
-    }
+      await run({ config: { stepName } })
 
-    await updateStep({}, { input }, context)
+      expect((await reloadStep()).config).toStrictEqual({
+        stepName,
+        templateConfig,
+      })
+    },
+  )
 
-    expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(mockStepId, {
-      key: 'sendTransactionalEmail',
-      appKey: 'postman',
-      connectionId: mockConnectionId,
-      parameters: { testParam: 'value' },
-      status: 'completed',
-      config: {
-        stepName: 'Updated Step Name',
-        templateConfig: { appEventKey: 'existingAppEventKey' },
-      },
-      updatedBy: context.currentUser.id,
-    })
+  it('should update the flow last updated timestamp when updating a step', async () => {
+    await shareWithFlow(connection.id)
+    const before = await Flow.query().findById(testFlow.id).throwIfNotFound()
 
-    // Verify the existing templateConfig was preserved in the result
-    expect(
-      patchAndFetchByIdSpy.mock.results[0].value.config.templateConfig,
-    ).toEqual({
-      appEventKey: 'existingAppEventKey',
-    })
-    expect(patchAndFetchByIdSpy.mock.results[0].value.config.stepName).toEqual(
-      'Updated Step Name',
+    await run({}, editor)
+
+    const after = await Flow.query().findById(testFlow.id).throwIfNotFound()
+    expect(new Date(after.updatedAt).getTime()).toBeGreaterThan(
+      new Date(before.updatedAt).getTime(),
     )
-  })
-
-  it('updating empty step name should not update template config', async () => {
-    // Override the steps query to return template config
-    context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps({
-      owner,
-      currentUser: context.currentUser,
-      stepKey: 'sendTransactionalEmail',
-      stepAppKey: 'postman',
-      stepConfig: {
-        stepName: 'some-step-name',
-        templateConfig: { appEventKey: 'existingAppEventKey' },
-      },
-      flowUpdatedAt: testFlowISODateString,
-    })
-
-    const input = {
-      ...genericInputParams,
-      config: { stepName: '' },
-    }
-
-    await updateStep({}, { input }, context)
-
-    expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(mockStepId, {
-      key: 'sendTransactionalEmail',
-      appKey: 'postman',
-      connectionId: mockConnectionId,
-      parameters: { testParam: 'value' },
-      status: 'completed',
-      config: {
-        stepName: '',
-        templateConfig: { appEventKey: 'existingAppEventKey' },
-      },
-      updatedBy: context.currentUser.id,
-    })
-
-    // Verify the existing templateConfig was preserved in the result
-    expect(
-      patchAndFetchByIdSpy.mock.results[0].value.config.templateConfig,
-    ).toEqual({
-      appEventKey: 'existingAppEventKey',
-    })
-    expect(patchAndFetchByIdSpy.mock.results[0].value.config.stepName).toEqual(
-      '',
-    )
-  })
-
-  it('should call patchLastUpdated when updating a step', async () => {
-    // Mock the access control to return step data (has access)
-    context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps({
-      owner,
-      currentUser: context.currentUser,
-      stepKey: 'sendTransactionalEmail',
-      stepAppKey: 'postman',
-      flowUpdatedAt: testFlowISODateString,
-    })
-    await updateStep({}, { input: { ...genericInputParams } }, context)
-    expect(patchLastUpdatedSpy).toHaveBeenCalledTimes(1)
+    expect(after.updatedBy).toBe(editor.id)
   })
 
   it('should throw an error if the parameters are invalid', async () => {
-    const input = {
-      ...genericInputParams,
-      appKey: 'toolbox',
-      key: 'forEach',
-      parameters: { items: 'not a valid items variable' },
-    }
-    await expect(updateStep({}, { input }, context)).rejects.toThrow(
-      BadUserInputError,
-    )
+    await expect(
+      run({
+        appKey: 'toolbox',
+        key: 'forEach',
+        parameters: { items: 'not a valid items variable' },
+        connection: {},
+      }),
+    ).rejects.toThrow(BadUserInputError)
+    expect((await reloadStep()).appKey).toBe('postman')
   })
 
   describe('access control', () => {
-    it.each(['nonCollaborator', 'viewer'])(
+    it.each(['nonCollaborator', 'viewer'] as const)(
       'should throw error if user does not have necessary permissions: %s',
       async (role) => {
-        context.currentUser =
-          role === 'nonCollaborator' ? nonCollaborator : viewer
-        const input = { ...genericInputParams }
+        const user = role === 'nonCollaborator' ? nonCollaborator : viewer
 
-        // Mock the access control to return null for step (no access)
-        context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps(
-          {
-            owner,
-            currentUser: context.currentUser,
-            stepKey: 'sendTransactionalEmail',
-            stepAppKey: 'postman',
-            stepNotFound: true,
-            flowUpdatedAt: testFlowISODateString,
-          },
+        await expect(run({}, user)).rejects.toStrictEqual(
+          new BadUserInputError('Step not found'),
         )
-
-        await expect(updateStep({}, { input }, context)).rejects.toThrow(
-          BadUserInputError,
-        )
-        expect(patchAndFetchByIdSpy).not.toHaveBeenCalled()
+        expect((await reloadStep()).updatedBy).toBeNull()
       },
     )
 
-    it.each(['editor', 'owner'])(
+    it.each(['editor', 'owner'] as const)(
       'should allow updating of step if user has the permissions: %s',
       async (role) => {
-        context.currentUser = role === 'editor' ? editor : owner
-        const input = {
-          ...genericInputParams,
-          parameters: { updatedParam: 'newValue' },
-        }
+        const user = role === 'editor' ? editor : owner
+        // Editors only see connections shared with the pipe.
+        await shareWithFlow(connection.id)
 
-        // Mock the access control to return step data (has access)
-        context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps(
-          {
-            owner,
-            currentUser: context.currentUser,
-            stepKey: 'sendTransactionalEmail',
-            stepAppKey: 'postman',
-            flowUpdatedAt: testFlowISODateString,
-          },
-        )
+        await run({ parameters: { updatedParam: 'newValue' } }, user)
 
-        mockConnectionsRelatedQuery(context.currentUser, {
-          connectionId: mockConnectionId,
-          connectionKey: 'postman',
-        })
-
-        await expect(updateStep({}, { input }, context)).resolves.not.toThrow()
-        expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(mockStepId, {
-          key: 'sendTransactionalEmail',
-          appKey: 'postman',
-          connectionId: mockConnectionId,
+        expect(await reloadStep()).toMatchObject({
+          connectionId: connection.id,
           parameters: { updatedParam: 'newValue' },
           status: 'completed',
-          config: {},
-          updatedBy: context.currentUser.id,
+          updatedBy: user.id,
         })
       },
     )
   })
 
   describe('version assignment', () => {
-    it('does not include version in patch when app has no stepTransformer', async () => {
-      // postman has no stepTransformer
-      await updateStep({}, { input: { ...genericInputParams } }, context)
+    const legacyLookup = { lookupColumn: 'Email', lookupValue: 'a@b.com' }
 
-      expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(
-        mockStepId,
-        expect.not.objectContaining({ version: expect.anything() }),
-      )
+    const runLegacyLookup = async (dbVersion: number) => {
+      const excel = await createConnection('m365-excel')
+      await step.$query().patch({
+        appKey: 'm365-excel',
+        key: 'getTableRow',
+        version: dbVersion,
+        connectionId: excel.id,
+      })
+
+      await run({
+        appKey: 'm365-excel',
+        key: 'getTableRow',
+        parameters: legacyLookup,
+        connection: { id: excel.id },
+      })
+    }
+
+    it('does not change version when app has no stepTransformer', async () => {
+      const { version } = await reloadStep()
+
+      await run()
+
+      expect((await reloadStep()).version).toBe(version)
     })
 
     it('transforms parameters and sets latest version when app has a stepTransformer', async () => {
-      const mockTransformStepParameters = vi
-        .fn()
-        .mockReturnValue({ transformed: true })
-      const mockGetLatestStepVersion = vi.fn().mockReturnValue(3)
-      const originalPostman = apps['postman']
-      apps['postman'] = {
-        ...originalPostman,
-        stepTransformer: {
-          transformStepParameters: mockTransformStepParameters,
-          getLatestStepVersion: mockGetLatestStepVersion,
-        },
-      }
+      await runLegacyLookup(1)
 
-      context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps({
-        owner,
-        currentUser: context.currentUser,
-        stepKey: 'sendTransactionalEmail',
-        stepAppKey: 'postman',
-        stepVersion: 1,
-        stepConnection: { id: mockConnectionId, userId: owner.id },
-        flowUpdatedAt: testFlowISODateString,
+      expect(await reloadStep()).toMatchObject({
+        parameters: transformLookupConditionsToFilters(legacyLookup),
+        version: 2,
       })
-
-      try {
-        await updateStep({}, { input: { ...genericInputParams } }, context)
-
-        expect(mockTransformStepParameters).toHaveBeenCalledWith(
-          'sendTransactionalEmail',
-          genericInputParams.parameters,
-          1, // step.version is undefined in mock, falls back to 1
-        )
-        expect(mockGetLatestStepVersion).toHaveBeenCalledWith(
-          'sendTransactionalEmail',
-        )
-        expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(
-          mockStepId,
-          expect.objectContaining({
-            parameters: { transformed: true },
-            version: 3,
-          }),
-        )
-      } finally {
-        apps['postman'] = originalPostman
-      }
     })
 
     it('uses step.version from DB (not frontend) when transforming — stale frontend fix', async () => {
-      const mockTransformStepParameters = vi
-        .fn()
-        .mockReturnValue({ upgraded: true })
-      const mockGetLatestStepVersion = vi.fn().mockReturnValue(2)
-      const originalPostman = apps['postman']
-      apps['postman'] = {
-        ...originalPostman,
-        stepTransformer: {
-          transformStepParameters: mockTransformStepParameters,
-          getLatestStepVersion: mockGetLatestStepVersion,
-        },
-      }
+      // The DB step is already at the latest version, so the payload is not
+      // re-transformed even though it uses the legacy shape.
+      await runLegacyLookup(2)
 
-      // DB step is at version 1 (old format)
-      context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps({
-        owner,
-        currentUser: context.currentUser,
-        stepKey: 'sendTransactionalEmail',
-        stepAppKey: 'postman',
-        stepVersion: 1,
-        stepConnection: { id: mockConnectionId, userId: owner.id },
-        flowUpdatedAt: testFlowISODateString,
+      expect(await reloadStep()).toMatchObject({
+        parameters: legacyLookup,
+        version: 2,
       })
-
-      try {
-        // Frontend sends params in old format (stale)
-        await updateStep(
-          {},
-          {
-            input: {
-              ...genericInputParams,
-              parameters: { oldFormatParam: 'value' },
-            },
-          },
-          context,
-        )
-
-        // Transformer should be called with DB version (1), not whatever frontend thinks
-        expect(mockTransformStepParameters).toHaveBeenCalledWith(
-          'sendTransactionalEmail',
-          { oldFormatParam: 'value' },
-          1,
-        )
-        expect(patchAndFetchByIdSpy).toHaveBeenCalledWith(
-          mockStepId,
-          expect.objectContaining({
-            parameters: { upgraded: true },
-            version: 2,
-          }),
-        )
-      } finally {
-        apps['postman'] = originalPostman
-      }
     })
   })
 
   describe('FlowConnections integration', () => {
-    let patchSpy: any
-    let addSpy: any
+    let patchSpy: MockInstance
+    let addSpy: MockInstance
 
-    beforeEach(async () => {
-      // esModuleInterop double-wraps .default on a value-level dynamic import of a
-      // nodenext CJS module; typeof import(...) models it correctly, so cast through it.
-      const { default: FlowConnections } =
-        (await import('@/models/flow-connections.js')) as unknown as typeof import('@/models/flow-connections.js')
+    const observeFlowConnections = () => {
       patchSpy = vi.spyOn(FlowConnections, 'patchFlowConnectionMetadata')
       addSpy = vi.spyOn(FlowConnections, 'addFlowConnection')
-
-      context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps({
-        owner,
-        currentUser: owner,
-        stepKey: 'sendMessage',
-        stepAppKey: 'slack',
-        flowId: mockFlowId,
-        stepRole: 'owner',
-        flowUpdatedAt: testFlowISODateString,
-      })
-
-      mockConnectionsRelatedQuery(context.currentUser, {
-        connectionKey: 'slack',
-        connectionId: mockConnectionId,
-      })
-    })
+    }
 
     it('should call patchFlowConnectionMetadata or addFlowConnection when its an excel app', async () => {
-      context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps({
-        owner,
-        currentUser: context.currentUser,
-        stepKey: 'createTableRow',
-        stepAppKey: 'm365-excel',
-        flowId: mockFlowId,
-        flowUpdatedAt: testFlowISODateString,
-      })
+      const excel = await createConnection('m365-excel')
+      observeFlowConnections()
 
-      mockConnectionsRelatedQuery(context.currentUser, {
-        connectionKey: 'm365-excel',
-        connectionId: mockConnectionId,
-      })
-
-      const input = {
-        ...genericInputParams,
+      await run({
         appKey: 'm365-excel',
         key: 'createTableRow',
         parameters: { fileId: '1234567890' },
-      }
-
-      await updateStep({}, { input }, context)
+        connection: { id: excel.id },
+      })
 
       expect(patchSpy).toHaveBeenCalledWith({
-        flowId: mockFlowId,
-        connectionId: mockConnectionId,
+        flowId: testFlow.id,
+        connectionId: excel.id,
         parameterKey: 'fileId',
         parameterValue: '1234567890',
         addedBy: owner.id,
@@ -664,22 +343,21 @@ describe('updateStep mutation', () => {
       expect(addSpy).toHaveBeenCalled()
     })
 
-    it('should call patchFlowConnectionMetadata when app has connection fields and parameter exists', async () => {
-      const input = {
-        id: mockStepId,
-        flow: { id: mockFlowId, updatedAt: testFlowISODateString },
-        key: 'sendMessageToChannel',
-        appKey: 'slack',
-        parameters: { channel: 'C1234567890' },
-        connection: { id: mockConnectionId },
-      }
+    it('should call addFlowConnection when app has connection fields and parameter exists', async () => {
+      const slack = await createConnection('slack')
+      observeFlowConnections()
 
-      await updateStep({}, { input }, context)
+      await run({
+        appKey: 'slack',
+        key: 'sendMessageToChannel',
+        parameters: { channel: 'C1234567890' },
+        connection: { id: slack.id },
+      })
 
       expect(patchSpy).not.toHaveBeenCalled()
       expect(addSpy).toHaveBeenCalledWith({
-        flowId: mockFlowId,
-        connectionId: mockConnectionId,
+        flowId: testFlow.id,
+        connectionId: slack.id,
         addedBy: owner.id,
         connectionType: 'connection',
         trx: expect.anything(),
@@ -687,19 +365,19 @@ describe('updateStep mutation', () => {
     })
 
     it('should call addFlowConnection when app has connection fields but parameter does not exist', async () => {
-      const input = {
-        ...genericInputParams,
+      const slack = await createConnection('slack')
+      observeFlowConnections()
+
+      await run({
         appKey: 'slack',
         key: 'sendMessageToChannel',
-        parameters: { message: 'Hello world' }, // No channel parameter
-        connection: { id: mockConnectionId },
-      }
-
-      await updateStep({}, { input }, context)
+        parameters: { message: 'Hello world' },
+        connection: { id: slack.id },
+      })
 
       expect(addSpy).toHaveBeenCalledWith({
-        flowId: mockFlowId,
-        connectionId: mockConnectionId,
+        flowId: testFlow.id,
+        connectionId: slack.id,
         addedBy: owner.id,
         connectionType: 'connection',
         trx: expect.anything(),
@@ -708,155 +386,67 @@ describe('updateStep mutation', () => {
     })
 
     it('should not call FlowConnections methods when step role is not owner', async () => {
-      const { default: FlowConnections } =
-        (await import('@/models/flow-connections.js')) as unknown as typeof import('@/models/flow-connections.js')
-      const patchSpy = vi.spyOn(FlowConnections, 'patchFlowConnectionMetadata')
-      const addSpy = vi.spyOn(FlowConnections, 'addFlowConnection')
+      const slack = await createConnection('slack')
+      await shareWithFlow(slack.id)
+      observeFlowConnections()
 
-      // Mock step with role 'editor' (not owner)
-      context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps({
-        owner,
-        currentUser: owner,
-        stepKey: 'sendMessageToChannel',
-        stepAppKey: 'slack',
-        flowId: mockFlowId,
-        stepRole: 'editor', // Not owner
-        flowUpdatedAt: testFlowISODateString,
-      })
-
-      // Mock FlowConnections query for getConnection validation
-      // Since role is 'editor', getConnection will query FlowConnections table
-      vi.spyOn(FlowConnections, 'query').mockReturnValue({
-        findOne: vi.fn().mockReturnValue({
-          withGraphFetched: vi.fn().mockReturnValue({
-            throwIfNotFound: vi.fn().mockResolvedValue({
-              connection: { id: mockConnectionId, key: 'slack' },
-            }),
-          }),
-        }),
-      } as any)
-
-      const input = {
-        ...genericInputParams,
-        key: 'sendMessageToChannel',
-        appKey: 'slack',
-        parameters: { channel: 'C1234567890' },
-        connection: { id: mockConnectionId },
-      }
-
-      await updateStep({}, { input }, context)
+      await run(
+        {
+          appKey: 'slack',
+          key: 'sendMessageToChannel',
+          parameters: { channel: 'C1234567890' },
+          connection: { id: slack.id },
+        },
+        editor,
+      )
 
       expect(patchSpy).not.toHaveBeenCalled()
       expect(addSpy).not.toHaveBeenCalled()
     })
 
     it('should not call FlowConnections methods when app does not have connection fields', async () => {
-      const { default: FlowConnections } =
-        (await import('@/models/flow-connections.js')) as unknown as typeof import('@/models/flow-connections.js')
-      const patchSpy = vi.spyOn(FlowConnections, 'patchFlowConnectionMetadata')
-      const addSpy = vi.spyOn(FlowConnections, 'addFlowConnection')
+      observeFlowConnections()
 
-      // Mock step with postman that doesn't have connection fields
-      context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps({
-        owner,
-        currentUser: owner,
-        stepKey: 'sendTransactionalEmail',
-        stepAppKey: 'postman',
-        stepRole: 'owner',
-        flowUpdatedAt: testFlowISODateString,
-      })
-
-      const input = {
-        ...genericInputParams,
-        appKey: 'postman',
-        parameters: { testParam: 'value' },
-        connection: {},
-      }
-
-      await updateStep({}, { input }, context)
+      await run({ connection: {} })
 
       expect(patchSpy).not.toHaveBeenCalled()
       expect(addSpy).not.toHaveBeenCalled()
     })
 
     it('should call add to flow_connections and add table collaborator for tiles app with tableId parameter', async () => {
-      const mockTableId = randomUUID()
-      const { default: FlowConnections } =
-        (await import('@/models/flow-connections.js')) as unknown as typeof import('@/models/flow-connections.js')
-      // mock the check that the user has access to the tile
-      vi.spyOn(TableCollaborator, 'hasAccess').mockResolvedValue(undefined)
-      const addCollaboratorSpy = vi
-        .spyOn(TableCollaborator, 'upgradeOrInsertCollaborator')
-        .mockResolvedValue(undefined)
-      const patchSpy = vi.spyOn(FlowConnections, 'patchFlowConnectionMetadata')
-      const addSpy = vi
-        .spyOn(FlowConnections, 'addFlowConnection')
-        .mockResolvedValue({
-          flowId: mockFlowId,
-          connectionId: mockTableId,
-          addedBy: owner.id,
-          connectionType: 'table',
-          metadata: {},
-        } as any)
-      const getCollaboratorsSpy = vi
-        .spyOn(FlowCollaborator, 'getCollaborators')
-        .mockResolvedValue([
-          { userId: editor.id, role: 'editor' } as any,
-          { userId: viewer.id, role: 'viewer' } as any,
-        ])
-
-      // Mock step with tiles app
-      context.currentUser.withAccessibleSteps = createMockWithAccessibleSteps({
-        owner,
-        currentUser: owner,
-        stepKey: 'createTileRow',
-        stepAppKey: 'tiles',
-        stepRole: 'owner',
-        flowUpdatedAt: testFlowISODateString,
+      const { table } = await generateMockTable({
+        userId: owner.id,
+        databaseType: 'pg',
       })
+      observeFlowConnections()
 
-      const input = {
-        ...genericInputParams,
+      await run({
         appKey: 'tiles',
         key: 'createTileRow',
         connection: {},
-        parameters: { tableId: mockTableId },
-      }
-
-      await updateStep({}, { input }, context)
+        parameters: { tableId: table.id },
+      })
 
       expect(patchSpy).not.toHaveBeenCalled()
       expect(addSpy).toHaveBeenCalledWith({
-        flowId: mockFlowId,
-        connectionId: mockTableId,
+        flowId: testFlow.id,
+        connectionId: table.id,
         addedBy: owner.id,
         connectionType: 'table',
         trx: expect.anything(),
       })
-      expect(getCollaboratorsSpy).toHaveBeenCalled()
-      expect(getCollaboratorsSpy).toHaveBeenCalledWith({
-        flowId: mockFlowId,
-        trx: expect.anything(),
-      })
-      expect(addCollaboratorSpy).toHaveBeenCalledTimes(2)
-      expect(addCollaboratorSpy).toHaveBeenCalledWith({
-        userId: editor.id,
-        tableId: mockTableId,
-        role: 'editor',
-        trx: expect.anything(),
-      })
-      expect(addCollaboratorSpy).toHaveBeenCalledWith({
-        userId: viewer.id,
-        tableId: mockTableId,
-        role: 'viewer',
-        trx: expect.anything(),
-      })
+
+      // The pipe's collaborators become collaborators on the tile.
+      const tileRoles = await TableCollaborator.query()
+        .where({ table_id: table.id })
+        .whereIn('user_id', [editor.id, viewer.id])
+      expect(
+        Object.fromEntries(tileRoles.map(({ userId, role }) => [userId, role])),
+      ).toStrictEqual({ [editor.id]: 'editor', [viewer.id]: 'viewer' })
     })
   })
 })
 
-// Real-DB integration tests, kept separate from the mock-based suite above so
-// writes hit real flow steps and can actually roll back.
 describe('updateStep endStepId config merge', () => {
   let testFlow: Flow
   let owner: User
@@ -865,16 +455,16 @@ describe('updateStep endStepId config merge', () => {
 
   const flowInput = () => ({ id: testFlow.id, updatedAt: flowTimestamp })
 
-  async function seedSteps(
-    specs: Array<{
+  const seedSteps = async (
+    specs: {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
       config?: Record<string, any>
       parameters?: Record<string, any>
-    }>,
-  ): Promise<Step[]> {
-    return testFlow.$relatedQuery('steps').insertAndFetch(
+    }[],
+  ): Promise<Step[]> =>
+    testFlow.$relatedQuery('steps').insertAndFetch(
       specs.map((spec, index) => ({
         key: spec.key ?? undefined,
         appKey: spec.appKey ?? undefined,
@@ -884,7 +474,6 @@ describe('updateStep endStepId config merge', () => {
         config: spec.config ?? {},
       })),
     ) as unknown as Promise<Step[]>
-  }
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()
@@ -905,11 +494,6 @@ describe('updateStep endStepId config merge', () => {
       updatedBy: owner.id,
     })
     flowTimestamp = String(new Date(testFlow.updatedAt).getTime())
-
-    vi.spyOn(Flow.prototype, 'patchLastUpdated').mockResolvedValue({
-      ...testFlow,
-      updatedAt: testFlow.updatedAt,
-    } as any)
   })
 
   it('writes a self-referencing endStepId onto a new-style if-then', async () => {
@@ -943,6 +527,7 @@ describe('updateStep endStepId config merge', () => {
       { key: 'ifThen', appKey: 'toolbox', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     await ifThen.$query().patch({
       config: { endStepId: stepA.id, stepName: 'orig' },
     })
@@ -1024,7 +609,7 @@ describe('updateStep endStepId config merge', () => {
 
     const reloaded = await reload(ifThen.id)
     expect(reloaded.config.endStepId).toBeUndefined()
-    expect(reloaded.config.approval).toEqual({
+    expect(reloaded.config.approval).toStrictEqual({
       branch: 'reject',
       stepId: 'someApprovalStep',
     })

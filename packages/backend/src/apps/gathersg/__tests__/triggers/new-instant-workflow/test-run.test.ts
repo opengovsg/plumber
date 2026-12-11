@@ -7,8 +7,8 @@ describe('newInstantWorkflow testRun', () => {
   it('tags an invalid encryption key as config', async () => {
     const $ = {
       step: { parameters: { encryptionKey: 'short' } },
-      getLastExecutionStep: vi.fn(),
-      pushTriggerItem: vi.fn(),
+      getLastExecutionStep: vi.fn<IGlobalVariable['getLastExecutionStep']>(),
+      pushTriggerItem: vi.fn<IGlobalVariable['pushTriggerItem']>(),
     } as unknown as IGlobalVariable
 
     await expect(trigger.testRun!($)).rejects.toMatchObject({

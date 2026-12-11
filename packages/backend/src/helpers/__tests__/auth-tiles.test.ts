@@ -15,7 +15,7 @@ import {
 } from '../auth-tiles'
 
 describe('auth-tiles', () => {
-  describe('verifyTilePassword', () => {
+  describe(verifyTilePassword, () => {
     it('returns true for the correct password', async () => {
       const viewOnlyKey = 'view-only-key'
       const hash = await hashTilePassword('password123', viewOnlyKey)
@@ -51,7 +51,7 @@ describe('auth-tiles', () => {
     })
   })
 
-  describe('verifyViewToken', () => {
+  describe(verifyViewToken, () => {
     const tileId = 'tile-1'
     const viewOnlyKey = 'vok-1'
     const tokenNonce = 'nonce-1'
@@ -93,6 +93,7 @@ describe('auth-tiles', () => {
         { tileId, viewOnlyKey, tokenNonce },
         'different-secret',
       )
+
       expect(verifyViewToken(badToken, tileId, viewOnlyKey, tokenNonce)).toBe(
         false,
       )
@@ -106,6 +107,7 @@ describe('auth-tiles', () => {
           expiresIn: '-1s',
         },
       ) as unknown as string // sorry for force casting, im not sure why it's not typed properly
+
       expect(
         verifyViewToken(expiredToken, tileId, viewOnlyKey, tokenNonce),
       ).toBe(false)

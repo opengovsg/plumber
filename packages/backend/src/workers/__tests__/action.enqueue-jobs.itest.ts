@@ -14,31 +14,18 @@ import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
 import { actionQueuesByName } from '@/queues/action'
 import { appActionWorkers, mainActionWorker } from '@/workers/action'
 
-import {
-  backupWorker,
-  flushQueue,
-  restoreWorker,
-  type WorkerState,
-} from './test-helpers'
+import { backupWorker, flushQueue, restoreWorker } from './test-helpers'
+import type { WorkerState } from './test-helpers'
 
 const mocks = vi.hoisted(() => ({
   processAction: vi.fn(async () => ({})),
   enqueueActionJob: vi.fn(async () => ({})),
 }))
 
-vi.mock('@/helpers/tracer', () => ({
-  default: {
-    scope: vi.fn(() => ({
-      active: vi.fn(),
-    })),
-    wrap: vi.fn((_, callback) => callback),
-  },
-}))
-
 vi.mock('@/models/step', () => ({
   default: {
     query: vi.fn(() => ({
-      findById: vi.fn(() => ({
+      findById: vi.fn<() => { appKey: string }>(() => ({
         appKey: 'some-app',
       })),
     })),
@@ -47,7 +34,8 @@ vi.mock('@/models/step', () => ({
 
 vi.mock('@/models/execution', () => ({
   default: {
-    setStatus: vi.fn(),
+    setStatus:
+      vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
   },
 }))
 
@@ -58,6 +46,7 @@ vi.mock('@/services/action', () => ({
 vi.mock('@/queues/action', async (importOriginal) => {
   const actualModule =
     await importOriginal<typeof import('@/queues/action.js')>()
+
   return {
     ...actualModule,
     enqueueActionJob: mocks.enqueueActionJob,
@@ -66,10 +55,12 @@ vi.mock('@/queues/action', async (importOriginal) => {
 
 describe('Action worker job enqueueing', () => {
   let originalWorkerState: WorkerState | null = null
+
   // This is needed as we need to mock enqueueActionJob to test.
   let unmockedEnqueueActionJob:
     | (typeof import('@/queues/action.js'))['enqueueActionJob']
     | null = null
+
   let mainActionQueue:
     | (typeof import('@/queues/action.js'))['mainActionQueue']
     | null = null
@@ -129,6 +120,7 @@ describe('Action worker job enqueueing', () => {
         resolve()
       })
     })
+
     await unmockedEnqueueActionJob!({
       appKey: null,
       actionKey: null,
@@ -166,6 +158,7 @@ describe('Action worker job enqueueing', () => {
         }
       })
     })
+
     await unmockedEnqueueActionJob!({
       appKey: null,
       actionKey: null,

@@ -25,13 +25,14 @@ export const setCurrentUserContext = forwardAsyncErrors(
  * Returns 401 if the user is not authenticated.
  * Caveat: Allow rest API calls where user is not authenticated.
  */
-export function requireAuthentication(
+export const requireAuthentication = (
   req: Request,
   res: Response,
   next: NextFunction,
-) {
+) => {
   if (!req.context?.currentUser) {
     res.status(401).json({ error: 'Not Authorised!' })
+
     return
   }
 
@@ -42,13 +43,11 @@ export function requireAuthentication(
  * Type guard to ensure the request has an authenticated context.
  * Use this in route handlers to get type-safe access to currentUser.
  */
-function hasAuthenticatedContext(
+const hasAuthenticatedContext = (
   req: Request,
-): req is Request & { context: Context } {
-  return Boolean(req.context?.currentUser)
-}
+): req is Request & { context: Context } => Boolean(req.context?.currentUser)
 
-export function getAuthenticatedContext(req: Request): Context {
+export const getAuthenticatedContext = (req: Request): Context => {
   if (!hasAuthenticatedContext(req)) {
     throw new Error('User must be authenticated')
   }
@@ -61,13 +60,14 @@ export function getAuthenticatedContext(req: Request): Context {
  * Admins are limited to read-only operations by default.
  * Returns 403 if the request is an admin operation.
  */
-export function blockAdminOperations(
+export const blockAdminOperations = (
   req: Request,
   res: Response,
   next: NextFunction,
-) {
+) => {
   if (req.context?.isAdminOperation) {
     res.status(403).json({ error: 'Admin operations are read-only' })
+
     return
   }
 
@@ -78,11 +78,11 @@ export function blockAdminOperations(
  * Middleware to allow admin operations (bypass the admin mutation block).
  * Use this for specific endpoints where admins should have write access.
  */
-export function allowAdminOperations(
+export const allowAdminOperations = (
   _req: Request,
   _res: Response,
   next: NextFunction,
-) {
+) => {
   // This middleware does nothing but can be used to explicitly allow admin operations
   // by placing it before blockAdminMutations in the middleware chain
   next()

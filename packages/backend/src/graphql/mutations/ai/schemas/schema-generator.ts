@@ -9,28 +9,28 @@ import { isUserVisible } from '@/services/step-definition'
 
 import { ifThenChildCountSchema, ifThenParametersSchema } from './actions.zod'
 
-function getActiveApps(restrictedAppKeys: string[] = []) {
-  return Object.fromEntries(
+const getActiveApps = (restrictedAppKeys: string[] = []) =>
+  Object.fromEntries(
     Object.entries(apps).filter(
       ([appKey]) => !restrictedAppKeys.includes(appKey),
     ),
   ) as typeof apps
-}
 
 /**
  * Generic schema generator for actions or triggers
  */
-export function generateSchema(
+export const generateSchema = (
   baseSchema: z.ZodObject<any>,
   schemaType: 'action' | 'trigger',
   restrictedAppKeys: string[] = [],
   { includeHidden = false }: { includeHidden?: boolean } = {},
-) {
+) => {
   const activeApps = getActiveApps(restrictedAppKeys)
 
   const schemas = Object.entries(activeApps)
     .flatMap(([appKey, app]) => {
       const isVisible = includeHidden ? () => true : isUserVisible
+
       const keys =
         schemaType === 'action'
           ? app?.actions?.filter(isVisible).map((action) => action.key) || []

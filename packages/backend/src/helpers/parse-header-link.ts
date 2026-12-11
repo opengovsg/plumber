@@ -1,17 +1,17 @@
-type TParameters = {
+interface TParameters {
   // A parameter with no '=' in it parses to an undefined value.
   [key: string]: string | undefined
   rel?: string
 }
 
-type TReference = {
+interface TReference {
   uri: string
   parameters: TParameters
 }
 
 type TRel = 'next' | 'prev' | 'first' | 'last'
 
-type TParsedLinkHeader = {
+interface TParsedLinkHeader {
   next?: TReference
   prev?: TReference
   first?: TReference
@@ -32,6 +32,7 @@ export default function parseLinkHeader(link: string): TParsedLinkHeader {
       string,
       ...string[],
     ]
+
     const trimmedUriReference = rawUriReference.trim()
 
     const reference = trimmedUriReference.slice(1, -1)

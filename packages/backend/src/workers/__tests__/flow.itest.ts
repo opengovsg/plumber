@@ -6,27 +6,22 @@ import {
   describe,
   expect,
   it,
+  type MockInstance,
   vi,
 } from 'vitest'
 
+import logger from '@/helpers/logger'
 import flowQueue from '@/queues/flow'
 import { worker as flowWorker } from '@/workers/flow'
 
-import {
-  backupWorker,
-  flushQueue,
-  restoreWorker,
-  type WorkerState,
-} from './test-helpers'
+import { backupWorker, flushQueue, restoreWorker } from './test-helpers'
+import type { WorkerState } from './test-helpers'
 
 const mocks = vi.hoisted(() => ({
   processFlow: vi.fn(async () => ({
     data: [],
     error: null,
   })),
-  logInfo: vi.fn(),
-  logError: vi.fn(),
-  logWarn: vi.fn(),
   flowQueryResult: vi.fn(() => ({
     active: true,
     getTriggerStep: vi.fn(async () => ({})),
@@ -35,15 +30,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/queues/trigger', () => ({
   default: {
-    add: vi.fn(),
-  },
-}))
-
-vi.mock('@/helpers/logger', () => ({
-  default: {
-    info: mocks.logInfo,
-    error: mocks.logError,
-    warn: mocks.logWarn,
+    add: vi.fn<(typeof import('@/queues/trigger'))['default']['add']>(),
   },
 }))
 
@@ -61,6 +48,9 @@ vi.mock('@/services/flow', () => ({
   processFlow: mocks.processFlow,
 }))
 
+let logInfo: MockInstance<typeof logger.info>
+let logError: MockInstance<typeof logger.error>
+
 describe('Flow worker', () => {
   let originalWorkerState: WorkerState | null = null
 
@@ -71,6 +61,8 @@ describe('Flow worker', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    logInfo = vi.spyOn(logger, 'info')
+    logError = vi.spyOn(logger, 'error')
     mocks.processFlow.mockReset()
     mocks.processFlow.mockResolvedValue({
       data: [],
@@ -103,6 +95,7 @@ describe('Flow worker', () => {
           resolve()
         })
       })
+
       const job = await flowQueue.add(
         'test-job',
         {
@@ -112,9 +105,10 @@ describe('Flow worker', () => {
           jobId: 'test-job-id',
         },
       )
+
       await jobProcessed
 
-      expect(mocks.logInfo).toHaveBeenCalledWith(
+      expect(logInfo).toHaveBeenCalledWith(
         `JOB ID: ${job.id} - FLOW ID: test-flow-id has started!`,
       )
     })
@@ -129,6 +123,7 @@ describe('Flow worker', () => {
           resolve()
         })
       })
+
       const job = await flowQueue.add(
         'test-job',
         {
@@ -138,9 +133,10 @@ describe('Flow worker', () => {
           jobId: 'test-job-id',
         },
       )
+
       await jobProcessed
 
-      expect(mocks.logError).toHaveBeenCalledWith(
+      expect(logError).toHaveBeenCalledWith(
         `JOB ID: ${job.id} - FLOW ID: test-flow-id has failed to start with some error`,
       )
     })
@@ -155,6 +151,7 @@ describe('Flow worker', () => {
           resolve()
         })
       })
+
       await flowQueue.add(
         'test-job',
         {
@@ -166,7 +163,7 @@ describe('Flow worker', () => {
       )
       await jobProcessed
 
-      expect(mocks.logError).toHaveBeenCalledWith(
+      expect(logError).toHaveBeenCalledWith(
         'Worker errored with callback error',
         expect.any(Object),
       )

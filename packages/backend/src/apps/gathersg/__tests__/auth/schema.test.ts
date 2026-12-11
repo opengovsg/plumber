@@ -12,6 +12,7 @@ describe('gathersg auth schema', () => {
           name: 'John Doe',
         },
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -22,6 +23,7 @@ describe('gathersg auth schema', () => {
           name: 'Jane Doe',
         },
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -36,6 +38,7 @@ describe('gathersg auth schema', () => {
           name: 'Creator',
         },
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -49,6 +52,7 @@ describe('gathersg auth schema', () => {
           submissionId: 'submission-456',
         },
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -62,6 +66,7 @@ describe('gathersg auth schema', () => {
           submissionId: 'sub-789xyz',
         },
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -73,6 +78,7 @@ describe('gathersg auth schema', () => {
           uuid: 'email',
         },
       })
+
       expect(result.success).toBe(true)
     })
   })
@@ -85,6 +91,7 @@ describe('gathersg auth schema', () => {
           role: 'email',
         },
       })
+
       expect(result.success).toBe(false)
     })
 
@@ -96,6 +103,7 @@ describe('gathersg auth schema', () => {
           uuid: 'email',
         },
       })
+
       expect(result.success).toBe(false)
     })
 
@@ -107,6 +115,7 @@ describe('gathersg auth schema', () => {
           uuid: 'email',
         },
       })
+
       expect(result.success).toBe(false)
     })
 
@@ -118,6 +127,7 @@ describe('gathersg auth schema', () => {
           uuid: 'some-real-uuid',
         },
       })
+
       expect(result.success).toBe(false)
     })
   })
@@ -129,6 +139,7 @@ describe('gathersg auth schema', () => {
           name: 'John Doe',
         },
       })
+
       expect(result.success).toBe(false)
     })
 
@@ -138,7 +149,9 @@ describe('gathersg auth schema', () => {
           name: 'Regular User',
         },
       })
+
       expect(result.success).toBe(false)
+
       if (!result.success) {
         const { issues } = (result as ZodSafeParseError<unknown>).error
         expect(
@@ -157,6 +170,7 @@ describe('gathersg auth schema', () => {
           name: 'Creator',
         },
       })
+
       expect(result.success).toBe(false)
     })
 
@@ -170,6 +184,7 @@ describe('gathersg auth schema', () => {
         updatedBy: null,
         createdBy: null,
       })
+
       expect(result.success).toBe(false)
     })
   })
@@ -184,6 +199,7 @@ describe('gathersg auth schema', () => {
           submissionId: 'submission-456',
         },
       })
+
       expect(result.success).toBe(false)
     })
 
@@ -196,6 +212,7 @@ describe('gathersg auth schema', () => {
           formId: 'form-123',
         },
       })
+
       expect(result.success).toBe(false)
     })
 
@@ -209,6 +226,7 @@ describe('gathersg auth schema', () => {
           submissionId: 'submission-456',
         },
       })
+
       expect(result.success).toBe(false)
     })
 
@@ -222,6 +240,7 @@ describe('gathersg auth schema', () => {
           submissionId: '',
         },
       })
+
       expect(result.success).toBe(false)
     })
 
@@ -231,6 +250,7 @@ describe('gathersg auth schema', () => {
           name: 'FormSG',
         },
       })
+
       expect(result.success).toBe(false)
     })
   })
@@ -243,6 +263,7 @@ describe('gathersg auth schema', () => {
           name: 'John Doe',
         },
       })
+
       expect(result.success).toBe(false)
     })
 
@@ -253,6 +274,7 @@ describe('gathersg auth schema', () => {
           name: '',
         },
       })
+
       expect(result.success).toBe(false)
     })
 
@@ -263,6 +285,7 @@ describe('gathersg auth schema', () => {
           name: '',
         },
       })
+
       expect(result.success).toBe(false)
     })
   })
@@ -279,6 +302,7 @@ describe('gathersg auth schema', () => {
           name: 'Creator',
         },
       })
+
       expect(result.success).toBe(true)
     })
 
@@ -293,6 +317,7 @@ describe('gathersg auth schema', () => {
           name: 'Creator',
         },
       })
+
       expect(result.success).toBe(false)
     })
   })

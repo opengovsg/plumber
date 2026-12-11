@@ -46,20 +46,18 @@ const byActionRank = (a: IApp, b: IApp) =>
 
 // Deprecated apps have no category. A server on an older release sends values
 // this build does not know. Both land in the last card so they stay reachable.
-export function getIntentKey(app: IApp): AppCategory {
-  return app.category && app.category in STEP_INTENT_COPY
+export const getIntentKey = (app: IApp): AppCategory =>
+  app.category && app.category in STEP_INTENT_COPY
     ? app.category
     : FALLBACK_INTENT_KEY
-}
 
-export function groupAppsByIntent(apps: IApp[]): IntentWithApps[] {
-  return STEP_INTENTS.map((intent) => ({
+export const groupAppsByIntent = (apps: IApp[]): IntentWithApps[] =>
+  STEP_INTENTS.map((intent) => ({
     intent,
     apps: apps
       .filter((app) => getIntentKey(app) === intent.key)
       .sort(byActionRank),
   })).filter(({ apps }) => apps.length > 0)
-}
 
 // Apps that share a logo with another app, so the card preview shows it once.
 const LOGO_BRAND_BY_APP_KEY: Record<string, string> = {
@@ -67,7 +65,7 @@ const LOGO_BRAND_BY_APP_KEY: Record<string, string> = {
 }
 
 /** One app per logo, so a card never shows the same logo twice. */
-export function getPreviewApps(apps: IApp[]): IApp[] {
+export const getPreviewApps = (apps: IApp[]): IApp[] => {
   const seenBrands = new Set<string>()
   return apps.filter((app) => {
     const brand = LOGO_BRAND_BY_APP_KEY[app.key] ?? app.key

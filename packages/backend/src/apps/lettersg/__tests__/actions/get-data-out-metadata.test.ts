@@ -1,9 +1,10 @@
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
 import getDataOutMetadata from '../../actions/create-letter/get-data-out-metadata'
 
 const mockS3ObjectName = 'letter.pdf'
+
 const mocks = vi.hoisted(() => ({
   parseS3Id: vi.fn(() => ({
     objectName: mockS3ObjectName,
@@ -35,10 +36,13 @@ describe('Test getDataOutMetadata', () => {
         attachment: 's3:test:123/letter.pdf',
       },
     } as unknown as IExecutionStep
+
     const testMetadata = await getDataOutMetadata(testExecutionStep)
-    expect(testMetadata!.attachment.label).toEqual('Attachment')
-    expect(testMetadata!.attachment.type).toEqual('file')
-    expect(testMetadata!.attachment.displayedValue).toEqual(mockS3ObjectName)
+    expect(testMetadata!.attachment.label).toStrictEqual('Attachment')
+    expect(testMetadata!.attachment.type).toStrictEqual('file')
+    expect(testMetadata!.attachment.displayedValue).toStrictEqual(
+      mockS3ObjectName,
+    )
   })
 
   it('default keys remain untouched', async () => {
@@ -47,7 +51,8 @@ describe('Test getDataOutMetadata', () => {
         ...mockDataOut,
       },
     } as unknown as IExecutionStep
+
     const testMetadata = await getDataOutMetadata(testExecutionStep)
-    expect(testMetadata!.publicId.label).toEqual('publicId')
+    expect(testMetadata!.publicId.label).toStrictEqual('publicId')
   })
 })

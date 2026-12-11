@@ -12,9 +12,11 @@ type FlowResolver = NonNullable<Resolvers['Flow']>
 
 const template: FlowResolver['template'] = async (parent) => {
   const templateId = parent?.config?.templateConfig?.templateId
+
   if (!templateId) {
     return null
   }
+
   return TEMPLATES.find((template) => template.id === templateId)
 }
 
@@ -24,10 +26,12 @@ const collaborators: FlowResolver['collaborators'] = async (parent) => {
   }
 
   let collaborators = parent?.collaborators
+
   if (!collaborators) {
     const flowCollaborators = await FlowCollaborator.query()
       .where({ flow_id: parent.id })
       .withGraphFetched('user')
+
     collaborators = flowCollaborators
   }
 
@@ -41,17 +45,15 @@ const collaborators: FlowResolver['collaborators'] = async (parent) => {
   return sortBy(
     [ownerCollaborator, ...(collaborators ?? [])],
     [
-      (collaborator) => {
-        return ['owner', 'editor', 'viewer'].indexOf(collaborator?.role)
-      },
+      (collaborator) =>
+        ['owner', 'editor', 'viewer'].indexOf(collaborator?.role),
     ],
   )
 }
 
-const role: FlowResolver['role'] = async (parent) => {
+const role: FlowResolver['role'] = async (parent) =>
   // Return the computed role from the query
-  return (parent as any)?.role || 'viewer'
-}
+  (parent as any)?.role || 'viewer'
 
 // in collaborators, we introduced the concept of notificationRecipients,
 // which is an array that may contain 'editor' and/or 'viewer'.
@@ -60,9 +62,7 @@ const role: FlowResolver['role'] = async (parent) => {
 // to avoid gql errors, we force it to return an empty array
 const notificationRecipients: NonNullable<
   FlowErrorConfigResolvers['notificationRecipients']
-> = (parent) => {
-  return parent?.notificationRecipients ?? []
-}
+> = (parent) => parent?.notificationRecipients ?? []
 
 export const FlowErrorConfig: FlowErrorConfigResolvers = {
   notificationRecipients,

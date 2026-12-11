@@ -5,14 +5,16 @@ import { replaceSupportFormUrlPlaceholder } from './support-form-url-transform'
 
 const URL = 'https://form.gov.sg/abc?field=chat-1'
 
-async function run(
+const run = async (
   chunks: TextStreamPart<ToolSet>[],
-): Promise<TextStreamPart<ToolSet>[]> {
+): Promise<TextStreamPart<ToolSet>[]> => {
   const transform = replaceSupportFormUrlPlaceholder(URL)({
     tools: {},
-    stopStream: () => undefined,
+    stopStream: () => {},
   })
+
   const output: TextStreamPart<ToolSet>[] = []
+
   const reader = new ReadableStream<TextStreamPart<ToolSet>>({
     start(controller) {
       chunks.forEach((chunk) => controller.enqueue(chunk))
@@ -21,26 +23,25 @@ async function run(
   })
     .pipeThrough(transform)
     .getReader()
+
   for (;;) {
     const { done, value } = await reader.read()
+
     if (done) {
       return output
     }
+
     output.push(value)
   }
 }
 
-function deltas(...texts: string[]): TextStreamPart<ToolSet>[] {
-  return texts.map((text) => ({ type: 'text-delta', id: 't1', text }))
-}
+const deltas = (...texts: string[]): TextStreamPart<ToolSet>[] =>
+  texts.map((text) => ({ type: 'text-delta', id: 't1', text }))
 
-function joinedText(parts: TextStreamPart<ToolSet>[]): string {
-  return parts
-    .map((part) => (part.type === 'text-delta' ? part.text : ''))
-    .join('')
-}
+const joinedText = (parts: TextStreamPart<ToolSet>[]): string =>
+  parts.map((part) => (part.type === 'text-delta' ? part.text : '')).join('')
 
-describe('replaceSupportFormUrlPlaceholder', () => {
+describe(replaceSupportFormUrlPlaceholder, () => {
   it('replaces a placeholder inside one delta', async () => {
     const output = await run([
       ...deltas('Use [the form]({{SUPPORT_FORM_URL}}).'),
@@ -74,7 +75,7 @@ describe('replaceSupportFormUrlPlaceholder', () => {
       { type: 'text-end', id: 't1' },
     ])
 
-    expect(output.map((part) => part.type)).toEqual([
+    expect(output.map((part) => part.type)).toStrictEqual([
       'text-delta',
       'text-delta',
       'text-end',
@@ -89,6 +90,6 @@ describe('replaceSupportFormUrlPlaceholder', () => {
       toolName: 'create_pipe',
     }
 
-    expect(await run([chunk])).toEqual([chunk])
+    await expect(run([chunk])).resolves.toStrictEqual([chunk])
   })
 })

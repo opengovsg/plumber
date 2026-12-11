@@ -11,12 +11,12 @@ interface IsRunTimeJobPendingInput {
   runTimeMillis: number
 }
 
-export async function isRunTimeJobPending({
+export const isRunTimeJobPending = async ({
   jobsRedis,
   flowId,
   scheduleEntryMember,
   runTimeMillis,
-}: IsRunTimeJobPendingInput): Promise<boolean> {
+}: IsRunTimeJobPendingInput): Promise<boolean> => {
   // Entries in the older member format map to several possible job IDs.
   const jobIds = getRepeatDelayedJobIds({
     name: `flow-${flowId}`,
@@ -32,6 +32,7 @@ export async function isRunTimeJobPending({
       'timestamp',
       'processedOn',
     )
+
     if (timestamp !== null) {
       return processedOn === null
     }

@@ -32,7 +32,7 @@ const GRACE_SECONDS = 900
 // Tuesday 2026-10-20 12:00 in Singapore.
 const NOW = Date.UTC(2026, 9, 20, 4, 0, 0)
 
-describe('findOverduePipeMissedRuns', () => {
+describe(findOverduePipeMissedRuns, () => {
   it('counts run times after T that are more than G in the past', () => {
     const missedRuns = findOverduePipeMissedRuns({
       flowId: FLOW_ID,
@@ -43,7 +43,7 @@ describe('findOverduePipeMissedRuns', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       {
         flowId: FLOW_ID,
         runTimeMillis: NOW - 2 * HOUR,
@@ -67,7 +67,7 @@ describe('findOverduePipeMissedRuns', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       { flowId: FLOW_ID, runTimeMillis: NOW - 2 * HOUR, reason: 'overdue' },
       {
         flowId: FLOW_ID,
@@ -87,7 +87,7 @@ describe('findOverduePipeMissedRuns', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       {
         flowId: FLOW_ID,
         runTimeMillis: NOW,
@@ -106,11 +106,12 @@ describe('findOverduePipeMissedRuns', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([])
+    expect(missedRuns).toStrictEqual([])
   })
 
   it('does not count run times older than the look-back cap', () => {
     const capMillis = MISSED_RUN_MARKER_TTL_SECONDS * 1000
+
     const missedRuns = findOverduePipeMissedRuns({
       flowId: FLOW_ID,
       pattern: HOURLY,
@@ -121,7 +122,7 @@ describe('findOverduePipeMissedRuns', () => {
     })
 
     expect(missedRuns).toHaveLength(7 * 24)
-    expect(missedRuns[0]).toEqual({
+    expect(missedRuns[0]).toStrictEqual({
       flowId: FLOW_ID,
       runTimeMillis: NOW - capMillis,
       reason: 'stuck-at-earlier-timestamp',
@@ -130,11 +131,11 @@ describe('findOverduePipeMissedRuns', () => {
   })
 
   it('sets the look-back cap to 7 days', () => {
-    expect(MISSED_RUN_MARKER_TTL_SECONDS).toBe(604800)
+    expect(MISSED_RUN_MARKER_TTL_SECONDS).toBe(604_800)
   })
 })
 
-describe('findMissingPipeMissedRuns', () => {
+describe(findMissingPipeMissedRuns, () => {
   it('counts run times after the publish time that are more than G in the past', () => {
     const missedRuns = findMissingPipeMissedRuns({
       flowId: FLOW_ID,
@@ -145,7 +146,7 @@ describe('findMissingPipeMissedRuns', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       {
         flowId: FLOW_ID,
         runTimeMillis: NOW - 2 * HOUR,
@@ -160,12 +161,12 @@ describe('findMissingPipeMissedRuns', () => {
       flowId: FLOW_ID,
       pattern: HOURLY,
       publishedAtMillis: NOW - 30 * 24 * HOUR,
-      latestExecutionMillis: NOW - 2 * HOUR + 5_000,
+      latestExecutionMillis: NOW - 2 * HOUR + 5000,
       nowMillis: NOW,
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       { flowId: FLOW_ID, runTimeMillis: NOW - HOUR, reason: 'no-redis-entry' },
     ])
   })
@@ -180,7 +181,7 @@ describe('findMissingPipeMissedRuns', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns).toEqual([
+    expect(missedRuns).toStrictEqual([
       { flowId: FLOW_ID, runTimeMillis: NOW - HOUR, reason: 'no-redis-entry' },
     ])
   })
@@ -195,10 +196,9 @@ describe('findMissingPipeMissedRuns', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns.map((missedRun) => missedRun.runTimeMillis)).toEqual([
-      NOW,
-      NOW + HOUR,
-    ])
+    expect(
+      missedRuns.map((missedRun) => missedRun.runTimeMillis),
+    ).toStrictEqual([NOW, NOW + HOUR])
   })
 
   it('does not count run times older than the look-back cap', () => {
@@ -232,7 +232,7 @@ describe('findMissingPipeMissedRuns', () => {
         ...input,
         latestExecutionMillis: getLookBackStartMillis(NOW) - 1,
       }),
-    ).toEqual(
+    ).toStrictEqual(
       findMissingPipeMissedRuns({ ...input, latestExecutionMillis: undefined }),
     )
   })
@@ -250,14 +250,16 @@ describe('findMissingPipeMissedRuns', () => {
       graceSeconds: GRACE_SECONDS,
     })
 
-    expect(missedRuns.map((missedRun) => missedRun.runTimeMillis)).toEqual([
+    expect(
+      missedRuns.map((missedRun) => missedRun.runTimeMillis),
+    ).toStrictEqual([
       Date.UTC(2026, 9, 19, 1, 0, 0),
       Date.UTC(2026, 9, 20, 1, 0, 0),
     ])
   })
 })
 
-describe('getSchedulePattern', () => {
+describe(getSchedulePattern, () => {
   it('uses the trigger interval that publishing uses', () => {
     expect(getSchedulePattern('everyHour', { triggersOnWeekend: false })).toBe(
       '0 * * * 1-5',

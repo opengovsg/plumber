@@ -25,6 +25,7 @@ describe('sso login cookie', () => {
       nonce: 'nonce',
       codeVerifier: 'verifier',
     }
+
     setSsoLoginCookie(res, transaction)
 
     const cookieOptions = {
@@ -32,6 +33,7 @@ describe('sso login cookie', () => {
       sameSite: 'strict',
       secure: true,
     }
+
     expect(res.cookie).toHaveBeenCalledWith(
       'plumber-sso-login',
       expect.any(String),
@@ -39,9 +41,11 @@ describe('sso login cookie', () => {
     )
 
     const token = (res.cookie as ReturnType<typeof vi.fn>).mock.calls[0][1]
+
     const req = {
       cookies: { 'plumber-sso-login': token },
     } as unknown as Request
+
     expect(consumeSsoLoginCookie(req, res)).toMatchObject(transaction)
     expect(res.clearCookie).toHaveBeenCalledWith(
       'plumber-sso-login',

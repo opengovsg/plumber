@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -13,8 +13,14 @@ const mocks = vi.hoisted(() => ({
   request: vi.fn(),
   // runBatch authorizes file access ONCE per batch (every job in a batch shares
   // one connection). Default: access granted; the denial test overrides it.
-  validateCanAccessFile: vi.fn(),
-  validateFileSharedWithFlow: vi.fn(),
+  validateCanAccessFile:
+    vi.fn<
+      (typeof import('../../common/file-privacy'))['validateCanAccessFile']
+    >(),
+  validateFileSharedWithFlow:
+    vi.fn<
+      (typeof import('../../common/flow-shared-files'))['validateFileSharedWithFlow']
+    >(),
   parseAuthData: vi.fn(),
   constructRow: vi.fn(),
   loggerError: vi.fn(),
@@ -23,7 +29,11 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/helpers/logger', () => ({
-  default: { error: mocks.loggerError, info: vi.fn(), warn: vi.fn() },
+  default: {
+    error: mocks.loggerError,
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+  },
 }))
 
 vi.mock('../../common/workbook-session', () => ({
@@ -51,7 +61,9 @@ vi.mock('../../common/workbook-helpers/tables', async (importOriginal) => {
     await importOriginal<
       typeof import('../../common/workbook-helpers/tables')
     >()
+
   mocks.realConstructRow = actual.constructMsGraphValuesArrayForRowWrite
+
   return {
     ...actual,
     constructMsGraphValuesArrayForRowWrite: mocks.constructRow,
@@ -61,7 +73,8 @@ vi.mock('../../common/workbook-helpers/tables', async (importOriginal) => {
 // Keep this a true unit test: the test-run rate-limit guard constructs a real
 // Redis-backed rate limiter at import time, so stub the whole module out.
 vi.mock('../../FOR_RELEASE_PERIOD_ONLY', () => ({
-  RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024: vi.fn(),
+  RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024:
+    vi.fn<(userEmail: string, $?: IGlobalVariable) => Promise<undefined>>(),
 }))
 
 // 0-indexed header row => header sits at sheet row HEADER_ROW_INDEX + 1 (= 10).
@@ -72,7 +85,7 @@ const TABLE_COLUMNS = ['Name', 'Age']
 // data) that runBatch asserts is uniform across a batch. Defaults make every
 // job share one identity (the normal case: group affinity pins a batch to one
 // connection); the mixed-batch tests vary one dimension to exercise the guard.
-function makeGlobalVariable(
+const makeGlobalVariable = (
   parameters: Record<string, unknown>,
   identity: {
     email?: string
@@ -81,8 +94,8 @@ function makeGlobalVariable(
     folderId?: string
     flowId?: string
   } = {},
-): IGlobalVariable {
-  return {
+): IGlobalVariable =>
+  ({
     user: { email: identity.email ?? 'tester@open.gov.sg' },
     auth: {
       connectionId: identity.connectionId ?? 'conn-default',
@@ -103,37 +116,33 @@ function makeGlobalVariable(
       id: 'execution-id',
       testRun: false,
     },
-    setActionItem: vi.fn(),
-  } as unknown as IGlobalVariable
-}
+    setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
+  }) as unknown as IGlobalVariable
 
-function rowParameters(name: string, age: string) {
-  return {
-    fileId: 'file-1',
-    tableId: '{table-1}',
-    columnValues: [
-      { columnName: 'Name', value: name },
-      { columnName: 'Age', value: age },
-    ],
-  }
-}
+const rowParameters = (name: string, age: string) => ({
+  fileId: 'file-1',
+  tableId: '{table-1}',
+  columnValues: [
+    { columnName: 'Name', value: name },
+    { columnName: 'Age', value: age },
+  ],
+})
 
 // Returns the config object passed to each POST /rows request.
-function postCalls() {
-  return mocks.request.mock.calls.filter(([, method]) => method === 'post')
-}
+const postCalls = () =>
+  mocks.request.mock.calls.filter(([, method]) => method === 'post')
 
-function getCalls() {
-  return mocks.request.mock.calls.filter(([, method]) => method === 'get')
-}
+const getCalls = () =>
+  mocks.request.mock.calls.filter(([, method]) => method === 'get')
 
 // First-inserted-row table-index returned by the POST (Approach A).
-function mockGraph(firstRowIndex: number) {
+const mockGraph = (firstRowIndex: number) => {
   mocks.request.mockImplementation(
     async (_endpoint: string, method: string) => {
       if (method === 'get') {
         return { data: { rowIndex: HEADER_ROW_INDEX, values: [TABLE_COLUMNS] } }
       }
+
       return { data: { index: firstRowIndex } }
     },
   )
@@ -171,7 +180,7 @@ describe('createTableRow runBatch', () => {
     const [, , postConfig] = postCalls()[0]
     expect(postConfig.data.index).toBeNull()
     // Each job contributes one ordered row, in batch order.
-    expect(postConfig.data.values).toEqual([
+    expect(postConfig.data.values).toStrictEqual([
       ['Alice', '30'],
       ['Bob', '40'],
       ['Carol', '50'],
@@ -222,6 +231,7 @@ describe('createTableRow runBatch', () => {
             data: { rowIndex: HEADER_ROW_INDEX, values: [TABLE_COLUMNS] },
           }
         }
+
         throw new Error('Graph POST failed')
       },
     )
@@ -253,7 +263,7 @@ describe('createTableRow runBatch', () => {
     const results = await createTableRowAction.runBatch!(jobs)
 
     // The valid job committed; the bad one was reported failed and excluded.
-    expect(results[0]).toEqual({ status: 'success' })
+    expect(results[0]).toStrictEqual({ status: 'success' })
     expect(results[1]).toMatchObject({
       status: 'failed',
       error: { kind: 'config' },
@@ -262,7 +272,7 @@ describe('createTableRow runBatch', () => {
     // One POST carrying only the valid job's row.
     expect(postCalls()).toHaveLength(1)
     const [, , postConfig] = postCalls()[0]
-    expect(postConfig.data.values).toEqual([['Alice', '30']])
+    expect(postConfig.data.values).toStrictEqual([['Alice', '30']])
 
     expect(jobs[0].$.setActionItem).toHaveBeenCalled()
     expect(jobs[1].$.setActionItem).not.toHaveBeenCalled()
@@ -290,7 +300,7 @@ describe('createTableRow runBatch', () => {
     const results = await createTableRowAction.runBatch!(jobs)
 
     // The bad-column job is isolated; the whole batch is NOT sunk.
-    expect(results[0]).toEqual({ status: 'success' })
+    expect(results[0]).toStrictEqual({ status: 'success' })
     expect(results[1]).toMatchObject({
       status: 'failed',
       error: { kind: 'config' },
@@ -299,12 +309,12 @@ describe('createTableRow runBatch', () => {
     expect(
       JSON.parse((results[1] as { error: StepError }).error.message).name,
     ).toBe('Column "Nonexistent" does not exist in your table.')
-    expect(results[2]).toEqual({ status: 'success' })
+    expect(results[2]).toStrictEqual({ status: 'success' })
 
     // One POST carrying only the two valid rows; the un-buildable row is excluded.
     expect(postCalls()).toHaveLength(1)
     const [, , postConfig] = postCalls()[0]
-    expect(postConfig.data.values).toEqual([
+    expect(postConfig.data.values).toStrictEqual([
       ['Alice', '30'],
       ['Carol', '50'],
     ])
@@ -352,18 +362,20 @@ describe('createTableRow runBatch', () => {
 
     // One access check authorizes the entire batch (every job shares one
     // connection), and all three rows land in the single POST.
-    expect(mocks.validateCanAccessFile).toHaveBeenCalledTimes(1)
+    expect(mocks.validateCanAccessFile).toHaveBeenCalledOnce()
     expect(postCalls()).toHaveLength(1)
     expect(postCalls()[0][2].data.values).toHaveLength(3)
   })
 
   it('fails the whole batch when the shared file-access check is denied', async () => {
     mocks.validateCanAccessFile.mockReset()
+
     const denial = new StepError({
       name: 'You need write access to use this file in your pipe.',
       solution: 'Ask the file owner to give you edit access, then try again.',
       kind: 'config',
     })
+
     mocks.validateCanAccessFile.mockRejectedValue(denial)
 
     const jobs = [
@@ -375,7 +387,7 @@ describe('createTableRow runBatch', () => {
 
     // The batch shares one connection, so access is checked once and a denial
     // isolates every job - no session, no POST, no outputs.
-    expect(mocks.validateCanAccessFile).toHaveBeenCalledTimes(1)
+    expect(mocks.validateCanAccessFile).toHaveBeenCalledOnce()
     expect(results.every((r) => r.status === 'failed')).toBe(true)
     results.forEach((r) => expect((r as { error: unknown }).error).toBe(denial))
     expect(mocks.acquire).not.toHaveBeenCalled()
@@ -401,7 +413,7 @@ describe('createTableRow runBatch', () => {
       const results = await createTableRowAction.runBatch!(jobs)
 
       results.forEach((r) => {
-        expect(r).toEqual({ status: 'failed', error: notShared })
+        expect(r).toStrictEqual({ status: 'failed', error: notShared })
       })
       expect(mocks.validateCanAccessFile).not.toHaveBeenCalled()
       expect(mocks.acquire).not.toHaveBeenCalled()
@@ -434,7 +446,7 @@ describe('createTableRow runBatch', () => {
 
       const results = await createTableRowAction.runBatch!(jobs)
 
-      expect(results.map((r) => r.status)).toEqual([
+      expect(results.map((r) => r.status)).toStrictEqual([
         'failed',
         'success',
         'failed',
@@ -442,7 +454,7 @@ describe('createTableRow runBatch', () => {
       ])
       expect(mocks.validateFileSharedWithFlow).toHaveBeenCalledTimes(2)
       expect(postCalls()).toHaveLength(1)
-      expect(postCalls()[0][2].data.values).toEqual([
+      expect(postCalls()[0][2].data.values).toStrictEqual([
         ['Bob', '40'],
         ['Dave', '60'],
       ])
@@ -481,6 +493,7 @@ describe('createTableRow runBatch', () => {
     'wraps %s in an internal StepError for every job',
     async (_, arrange, expectedMessage) => {
       arrange()
+
       const jobs = [
         { $: makeGlobalVariable(rowParameters('Alice', '30')) },
         { $: makeGlobalVariable(rowParameters('Bob', '40')) },
@@ -495,7 +508,7 @@ describe('createTableRow runBatch', () => {
         expect(error.kind).toBe('internal')
         expect(error.cause).toBeInstanceOf(Error)
         expect(error.cause).not.toBeInstanceOf(StepError)
-        expect(JSON.parse(error.message).details).toEqual({
+        expect(JSON.parse(error.message).details).toStrictEqual({
           error: expectedMessage,
         })
       })
@@ -505,6 +518,7 @@ describe('createTableRow runBatch', () => {
 
   it('fails every job with a config StepError when the connection is missing', async () => {
     mocks.parseAuthData.mockReturnValue({ status: 'missing' })
+
     const jobs = [
       { $: makeGlobalVariable(rowParameters('Alice', '30')) },
       { $: makeGlobalVariable(rowParameters('Bob', '40')) },
@@ -542,6 +556,7 @@ describe('createTableRow runBatch', () => {
 
   it('logs one diagnostic for an unexpected access-check error shared by the batch', async () => {
     mocks.validateCanAccessFile.mockRejectedValue(new Error('boom'))
+
     const jobs = [
       { $: makeGlobalVariable(rowParameters('Alice', '30')) },
       { $: makeGlobalVariable(rowParameters('Bob', '40')) },
@@ -551,7 +566,7 @@ describe('createTableRow runBatch', () => {
 
     expect(mocks.loggerError).toHaveBeenCalledOnce()
     const [, fields] = mocks.loggerError.mock.calls[0]
-    expect(fields).toEqual({
+    expect(fields).toStrictEqual({
       event: 'm365-excel-create-table-row-unexpected-error',
       errorName: 'Error',
       errorMessage: 'boom',
@@ -580,6 +595,7 @@ describe('createTableRow runBatch', () => {
       .mockImplementationOnce(() => {
         throw buildError
       })
+
     const jobs = [
       { $: makeGlobalVariable(rowParameters('Alice', '30')) },
       { $: makeGlobalVariable(rowParameters('Bob', '40')) },
@@ -587,13 +603,15 @@ describe('createTableRow runBatch', () => {
 
     const results = await createTableRowAction.runBatch!(jobs)
 
-    expect(results[0]).toEqual({ status: 'success' })
+    expect(results[0]).toStrictEqual({ status: 'success' })
     const { error } = results[1] as { status: 'failed'; error: StepError }
     expect(results[1].status).toBe('failed')
     expect(error).toBeInstanceOf(StepError)
     expect(error.kind).toBe('internal')
     expect(error.cause).toBe(buildError)
-    expect(JSON.parse(error.message).details).toEqual({ error: 'unexpected' })
+    expect(JSON.parse(error.message).details).toStrictEqual({
+      error: 'unexpected',
+    })
   })
 
   it('rethrows a transient access-check error so the whole batch retries', async () => {
@@ -676,15 +694,16 @@ describe('createTableRow runBatch', () => {
     const jobs = [{ $: makeGlobalVariable(rowParameters('Alice', '30')) }]
 
     const error = await createTableRowAction.runBatch!(jobs).catch(
-      (err: unknown) => err,
+      (error_: unknown) => error_,
     )
+
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({ kind: 'config' })
     expect(postCalls()).toHaveLength(0)
   })
 
   it('is a no-op for an empty batch', async () => {
-    await expect(createTableRowAction.runBatch!([])).resolves.toEqual([])
+    await expect(createTableRowAction.runBatch!([])).resolves.toStrictEqual([])
     expect(mocks.acquire).not.toHaveBeenCalled()
   })
 })
@@ -710,7 +729,7 @@ describe('createTableRow run (single-row delegation)', () => {
 
     expect(postCalls()).toHaveLength(1)
     const [, , postConfig] = postCalls()[0]
-    expect(postConfig.data.values).toEqual([['Solo', '99']])
+    expect(postConfig.data.values).toStrictEqual([['Solo', '99']])
     // 9 + 1 + (0 + 0) + 1 = 11
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: { sheetRowNumber: 11, success: true },

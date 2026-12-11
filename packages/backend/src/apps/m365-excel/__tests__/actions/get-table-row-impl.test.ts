@@ -9,7 +9,7 @@ import getTopNTableRows from '../../common/get-top-n-table-rows'
 // Mock the getTopNTableRows function
 vi.mock('../../common/get-top-n-table-rows')
 
-describe('getTableRowImpl', () => {
+describe(getTableRowImpl, () => {
   const mockSession = {} as any
   const mockGlobalVariable = {} as any
   const tableId = '{test-table-id}'
@@ -40,7 +40,7 @@ describe('getTableRowImpl', () => {
         filters: [{ lookupColumn: 'Name', lookupValue: 'Bob' }],
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         tableRowIndex: 1,
         sheetRowNumber: 3,
         row: ['Bob', 'bob@example.com', '30', 'B', 'No'],
@@ -84,7 +84,7 @@ describe('getTableRowImpl', () => {
       })
 
       // Should match Alice (first matching row, Charlie also matches)
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         tableRowIndex: 0,
         sheetRowNumber: 2,
         row: ['Alice', 'alice@example.com', '25', 'A', 'Yes'],
@@ -104,7 +104,7 @@ describe('getTableRowImpl', () => {
       })
 
       // Alice and Charlie both match (Group=A, RSVP-ed=Yes), should return Alice
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         tableRowIndex: 0,
         sheetRowNumber: 2,
         row: ['Alice', 'alice@example.com', '25', 'A', 'Yes'],
@@ -153,7 +153,7 @@ describe('getTableRowImpl', () => {
         ],
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         tableRowIndex: 2,
         sheetRowNumber: 4,
         row: ['Charlie', 'charlie@example.com', '35', 'A', 'Yes'],
@@ -182,6 +182,7 @@ describe('getTableRowImpl', () => {
         { length: TEST_STEP_MAX_COLUMNS + 1 },
         (_, i) => `Column ${i}`,
       )
+
       vi.mocked(getTopNTableRows).mockResolvedValue({
         columns,
         rows: [],
@@ -193,7 +194,8 @@ describe('getTableRowImpl', () => {
         session: mockSession,
         tableId,
         filters: [{ lookupColumn: 'Column 0', lookupValue: 'value' }],
-      }).catch((err: unknown) => err)
+      }).catch((error_: unknown) => error_)
+
       expect(error).toBeInstanceOf(StepError)
       expect(error).toMatchObject({ kind: 'config' })
     })
@@ -235,7 +237,7 @@ describe('getTableRowImpl', () => {
         ],
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         tableRowIndex: 0,
         sheetRowNumber: 2,
         row: ['Alice', ''],
@@ -260,7 +262,7 @@ describe('getTableRowImpl', () => {
         filters: [{ lookupColumn: 'Name', lookupValue: 'Bob' }],
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         tableRowIndex: 1,
         sheetRowNumber: 8, // headerIndex(5) + tableRowIndex(1) + 2
         row: ['Bob', 'bob@example.com'],
@@ -286,7 +288,7 @@ describe('getTableRowImpl', () => {
         filters: [{ lookupColumn: 'Status', lookupValue: 'Active' }],
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         tableRowIndex: 2,
         sheetRowNumber: 4,
         row: ['Charlie', 'Active'],
@@ -311,7 +313,7 @@ describe('getTableRowImpl', () => {
         filters: [{ lookupColumn: 'Name', lookupValue: 'Alice' }],
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         tableRowIndex: 1,
         sheetRowNumber: 3,
         row: ['Alice', 'alice2@example.com'],

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { Message } from '@/hooks/useChatStream'
+import type { Message } from '@/hooks/useChatStream'
 
 import { extractLastFormUrl } from '../helpers'
 
 const makeMessage = (text: string, isUser = true): Message =>
   ({ id: text, text, isUser }) as Message
 
-describe('extractLastFormUrl', () => {
+describe(extractLastFormUrl, () => {
   it('returns undefined when no messages mention a form URL', () => {
     const messages = [makeMessage('help me automate a slack alert')]
     expect(extractLastFormUrl(messages)).toBeUndefined()
@@ -19,6 +19,7 @@ describe('extractLastFormUrl', () => {
         'my form is https://form.gov.sg/654ab1234abc1a012345f1e0 thanks',
       ),
     ]
+
     expect(extractLastFormUrl(messages)).toBe(
       'https://form.gov.sg/654ab1234abc1a012345f1e0',
     )
@@ -30,6 +31,7 @@ describe('extractLastFormUrl', () => {
         'see https://stg.form.gov.sg/admin/form/654ab1234abc1a012345f1e0',
       ),
     ]
+
     expect(extractLastFormUrl(messages)).toBe(
       'https://stg.form.gov.sg/admin/form/654ab1234abc1a012345f1e0',
     )
@@ -41,6 +43,7 @@ describe('extractLastFormUrl', () => {
       makeMessage('some assistant reply', false),
       makeMessage('actually use https://form.gov.sg/bbbbb1234abc1a012345f1e0'),
     ]
+
     expect(extractLastFormUrl(messages)).toBe(
       'https://form.gov.sg/bbbbb1234abc1a012345f1e0',
     )
@@ -52,6 +55,7 @@ describe('extractLastFormUrl', () => {
         'either https://form.gov.sg/aaaab1234abc1a012345f1e0 or https://form.gov.sg/bbbbb1234abc1a012345f1e0',
       ),
     ]
+
     expect(extractLastFormUrl(messages)).toBe(
       'https://form.gov.sg/bbbbb1234abc1a012345f1e0',
     )
@@ -61,6 +65,7 @@ describe('extractLastFormUrl', () => {
     const messages = [
       makeMessage('https://example.com/654ab1234abc1a012345f1e0'),
     ]
+
     expect(extractLastFormUrl(messages)).toBeUndefined()
   })
 })

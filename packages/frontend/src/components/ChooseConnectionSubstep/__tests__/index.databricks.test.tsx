@@ -58,7 +58,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function connectedSentence(): string {
+const connectedSentence = (): string => {
   const paragraph = container.querySelector('p')
   if (!paragraph) {
     return ''
@@ -70,10 +70,10 @@ function connectedSentence(): string {
   return (copy.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
-async function renderDrawer(
+const renderDrawer = async (
   formattedData: IJSONObject,
   generation?: string | null,
-): Promise<void> {
+): Promise<void> => {
   const step: IStep = {
     id: 'step-1',
     appKey: DATABRICKS_APP_KEY,

@@ -4,8 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UserFacingError } from '@/errors/user-facing-error'
 
 const mocks = vi.hoisted(() => ({
-  getDynamicDataService: vi.fn(),
-  logError: vi.fn(),
+  getDynamicDataService:
+    vi.fn<
+      (typeof import('@/services/mcp/get-dynamic-data'))['getDynamicDataService']
+    >(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/services/mcp/get-dynamic-data', async (importOriginal) => ({
@@ -28,25 +31,19 @@ import router from './dynamic-data'
 
 const STEP_ID = '11111111-1111-4111-8111-111111111111'
 
-function makeReq(body: Record<string, unknown>) {
-  return {
-    body,
-    context: {
-      currentUser: { id: 'user-1', email: 'test@example.com' },
-    },
-  }
-}
+const makeReq = (body: Record<string, unknown>) => ({
+  body,
+  context: {
+    currentUser: { id: 'user-1', email: 'test@example.com' },
+  },
+})
 
-function makeRes() {
-  return {
-    status: vi.fn().mockReturnThis(),
-    json: vi.fn(),
-  }
-}
+const makeRes = () => ({
+  status: vi.fn().mockReturnThis(),
+  json: vi.fn(),
+})
 
-function getHandler() {
-  return router.stack[0].route!.stack[0].handle
-}
+const getHandler = () => router.stack[0].route!.stack[0].handle
 
 describe('POST /api/dynamic-data', () => {
   beforeEach(() => {
@@ -124,6 +121,7 @@ describe('POST /api/dynamic-data', () => {
     const error = new DynamicDataPrerequisiteError(
       "Missing required value for 'tableId'",
     )
+
     vi.mocked(getDynamicDataService).mockRejectedValue(error)
     const res = makeRes()
     const handler = getHandler()
@@ -198,6 +196,7 @@ describe('POST /api/dynamic-data', () => {
         data: { access_token: 'leaked-token' },
       },
     )
+
     vi.mocked(getDynamicDataService).mockRejectedValue(axiosError)
     const res = makeRes()
     const handler = getHandler()

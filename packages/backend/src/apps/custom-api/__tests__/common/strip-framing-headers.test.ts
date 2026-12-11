@@ -12,9 +12,9 @@ const $ = {
   execution: { id: 'execution-id' },
 } as unknown as IGlobalVariable
 
-function buildRequestConfig(
+const buildRequestConfig = (
   headers: Record<string, string>,
-): InternalAxiosRequestConfig {
+): InternalAxiosRequestConfig => {
   const axiosHeaders = new AxiosHeaders()
   for (const [name, value] of Object.entries(headers)) {
     axiosHeaders.set(name, value)
@@ -37,7 +37,8 @@ describe('stripFramingHeaders', () => {
 
     await stripFramingHeaders($, requestConfig)
 
-    expect(requestConfig.headers.toJSON()).toEqual({
+    // toJSON() returns a null-prototype object, so spread it into a plain one for strict equality.
+    expect({ ...requestConfig.headers.toJSON() }).toStrictEqual({
       Authorization: 'Bearer sk-live-secret',
     })
     expect(warnSpy).toHaveBeenCalledTimes(1)

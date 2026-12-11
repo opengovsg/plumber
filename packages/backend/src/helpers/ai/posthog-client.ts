@@ -8,7 +8,7 @@ const { projectToken, host } = appConfig.posthog
 export const posthogClient =
   projectToken && host ? new PostHog(projectToken, { host }) : undefined
 
-type AiTelemetryContext = {
+interface AiTelemetryContext {
   distinctId: string
   // Groups calls in PostHog AI observability. The context's `sessionId` maps to the web `$session_id` instead.
   aiSessionId: string
@@ -19,13 +19,14 @@ type AiTelemetryContext = {
  *
  * Only PostHog's copy of each span gets these attributes, so Rome is unaffected.
  */
-export function withAiTelemetryContext<T>(
+export const withAiTelemetryContext = <T>(
   { distinctId, aiSessionId }: AiTelemetryContext,
   fn: () => T,
-): T {
+): T => {
   if (!posthogClient) {
     return fn()
   }
+
   return posthogClient.withContext(
     { distinctId, properties: { $ai_session_id: aiSessionId } },
     fn,

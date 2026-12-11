@@ -5,13 +5,24 @@ import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
 import { advanceAfterStep } from '../helpers/advance-after-step'
 
 const mocks = vi.hoisted(() => ({
-  handleFailedStepAndThrow: vi.fn(),
-  patchIterationStatus: vi.fn(),
-  setStatus: vi.fn(),
-  processForEachStatus: vi.fn(),
-  enqueueActionJob: vi.fn(),
-  delayAsMilliseconds: vi.fn(),
-  countExecutionEnd: vi.fn(),
+  handleFailedStepAndThrow:
+    vi.fn<(typeof import('@/helpers/actions'))['handleFailedStepAndThrow']>(),
+  patchIterationStatus:
+    vi.fn<
+      (typeof import('@/models/execution-step'))['default']['patchIterationStatus']
+    >(),
+  setStatus:
+    vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
+  processForEachStatus:
+    vi.fn<
+      (typeof import('@/workers/helpers/for-each-status-manager'))['default']
+    >(),
+  enqueueActionJob:
+    vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
+  delayAsMilliseconds:
+    vi.fn<(typeof import('@/helpers/delay-as-milliseconds'))['default']>(),
+  countExecutionEnd:
+    vi.fn<(typeof import('@/helpers/execution-end'))['countExecutionEnd']>(),
 }))
 
 vi.mock('@/helpers/actions', () => ({
@@ -59,25 +70,23 @@ const context = {
   job: {} as never,
 }
 
-function makeCurrStep(overrides: Record<string, unknown> = {}) {
-  return {
+const makeCurrStep = (overrides: Record<string, unknown> = {}) =>
+  ({
     id: 'curr-step-1',
     appKey: 'postman',
     key: 'sendTransactionalEmail',
     ...overrides,
-  } as never
-}
+  }) as never
 
-function makeExecutionStep(overrides: Record<string, unknown> = {}) {
-  return {
+const makeExecutionStep = (overrides: Record<string, unknown> = {}) =>
+  ({
     isFailed: false,
     errorDetails: null,
     dataOut: null,
     ...overrides,
-  } as never
-}
+  }) as never
 
-describe('advanceAfterStep', () => {
+describe(advanceAfterStep, () => {
   beforeEach(() => {
     mocks.processForEachStatus.mockResolvedValue(false)
   })

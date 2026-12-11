@@ -29,10 +29,11 @@ vi.mock('@aws-sdk/credential-providers', () => ({
 
 vi.mock('@/config/app', () => ({ default: mocks.appConfig }))
 
-async function loadProviderSettings(isDev: boolean): Promise<unknown> {
+const loadProviderSettings = async (isDev: boolean): Promise<unknown> => {
   mocks.appConfig.isDev = isDev
   vi.resetModules()
   await import('../pair.js')
+
   return mocks.createBedrockAnthropic.mock.calls[0][0]
 }
 
@@ -42,7 +43,7 @@ describe('Bedrock auth', () => {
   })
 
   it('signs requests with the ECS task role in non-dev environments', async () => {
-    expect(await loadProviderSettings(false)).toEqual({
+    await expect(loadProviderSettings(false)).resolves.toStrictEqual({
       region: 'ap-southeast-1',
       apiKey: '',
       credentialProvider: 'task-role-credential-provider',
@@ -50,7 +51,7 @@ describe('Bedrock auth', () => {
   })
 
   it('uses the BEDROCK_API_KEY from 1Password in local dev', async () => {
-    expect(await loadProviderSettings(true)).toEqual({
+    await expect(loadProviderSettings(true)).resolves.toStrictEqual({
       region: 'ap-southeast-1',
       apiKey: 'dev-api-key-from-1password',
     })

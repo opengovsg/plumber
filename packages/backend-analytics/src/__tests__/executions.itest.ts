@@ -34,6 +34,7 @@ interface RunFixture {
 }
 
 let runNumber = 0
+
 const runId = () =>
   `00000000-0000-0000-0000-${String(++runNumber).padStart(12, '0')}`
 
@@ -164,8 +165,8 @@ type DailyEvent = Pick<
 const sorted = <T>(rows: T[]) =>
   [...rows].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
 
-function events(rows: DailyEvent[]): DailyEvent[] {
-  return sorted(
+const events = (rows: DailyEvent[]): DailyEvent[] =>
+  sorted(
     rows.map(({ event, start_day, test_run, duration_bucket, count }) => ({
       event,
       start_day,
@@ -174,7 +175,6 @@ function events(rows: DailyEvent[]): DailyEvent[] {
       count,
     })),
   )
-}
 
 describe('execution tables against the migrated schema', () => {
   let db: Knex
@@ -238,7 +238,7 @@ describe('execution tables against the migrated schema', () => {
     expect(
       rows.every((row) => row.flow_id === FLOW && row.owner_user_id === OWNER),
     ).toBe(true)
-    expect(events(rows)).toEqual(
+    expect(events(rows)).toStrictEqual(
       events([
         // Every run created on the day except the test runs. Test runs only start.
         {
@@ -304,7 +304,9 @@ describe('execution tables against the migrated schema', () => {
   })
 
   it('puts a run that waited on a Delay on the day it finished', async () => {
-    expect(events(await fetchExecutionDaily(db, final('2026-11-13')))).toEqual([
+    expect(
+      events(await fetchExecutionDaily(db, final('2026-11-13'))),
+    ).toStrictEqual([
       {
         event: 'succeeded',
         start_day: DAY,
@@ -316,7 +318,9 @@ describe('execution tables against the migrated schema', () => {
   })
 
   it('counts a retry before the day is final as a plain success', async () => {
-    expect(events(await fetchExecutionDaily(db, final('2026-11-11')))).toEqual([
+    expect(
+      events(await fetchExecutionDaily(db, final('2026-11-11'))),
+    ).toStrictEqual([
       {
         event: 'succeeded',
         start_day: DAY,
@@ -328,11 +332,13 @@ describe('execution tables against the migrated schema', () => {
   })
 
   it('replaces a final failure when a later retry succeeds, and keeps a repeated failure out', async () => {
-    expect(events(await fetchExecutionDaily(db, final('2026-11-14')))).toEqual(
-      [],
-    )
+    expect(
+      events(await fetchExecutionDaily(db, final('2026-11-14'))),
+    ).toStrictEqual([])
     // The plain run and the for-each run.
-    expect(events(await fetchExecutionDaily(db, final('2026-11-15')))).toEqual([
+    expect(
+      events(await fetchExecutionDaily(db, final('2026-11-15'))),
+    ).toStrictEqual([
       {
         event: 'retry_succeeded',
         start_day: DAY,
@@ -348,21 +354,23 @@ describe('execution tables against the migrated schema', () => {
       window: sgtDayWindow(DAY),
       asOf: sgt('2026-11-11T01:00:00'),
     })
-    expect(events(beforeRetry).filter((row) => row.event === 'failed')).toEqual(
-      [
-        {
-          event: 'failed',
-          start_day: DAY,
-          test_run: false,
-          duration_bucket: '<1m',
-          count: 4,
-        },
-      ],
-    )
+
+    expect(
+      events(beforeRetry).filter((row) => row.event === 'failed'),
+    ).toStrictEqual([
+      {
+        event: 'failed',
+        start_day: DAY,
+        test_run: false,
+        duration_bucket: '<1m',
+        count: 4,
+      },
+    ])
   })
 
   it('counts each step attempt on the day it ran, marking retried attempts', async () => {
     const rows = await fetchExecutionStepDaily(db, final(DAY))
+
     const summary = sorted(
       rows.map(({ step_id, status, error_kind, retried, test_run, count }) => ({
         step_id,
@@ -373,7 +381,8 @@ describe('execution tables against the migrated schema', () => {
         count,
       })),
     )
-    expect(summary).toEqual(
+
+    expect(summary).toStrictEqual(
       sorted([
         // The auto-retried run, and the run retried the next day, before as_of.
         {
@@ -458,9 +467,10 @@ describe('execution tables against the migrated schema', () => {
       last_step_status: 'success',
       count: 1,
     }
+
     expect(
       sorted(await fetchExecutionInflight(db, sgt('2026-11-16T00:00:00'))),
-    ).toEqual(
+    ).toStrictEqual(
       sorted([
         { ...openRun, age_bucket: '1d-7d' },
         { ...openRun, age_bucket: '30d-90d' },
@@ -567,10 +577,11 @@ describe('execution owner across a pipe transfer', () => {
 
     const owners = (rows: { owner_user_id: string | null }[]) =>
       rows.map((row) => row.owner_user_id).sort()
+
     expect(started.every((row) => row.event === 'started')).toBe(true)
-    expect(owners(started)).toEqual([OLD_OWNER, NEW_OWNER])
-    expect(owners(finished)).toEqual([OLD_OWNER, NEW_OWNER])
-    expect(owners(steps)).toEqual([OLD_OWNER, NEW_OWNER])
+    expect(owners(started)).toStrictEqual([OLD_OWNER, NEW_OWNER])
+    expect(owners(finished)).toStrictEqual([OLD_OWNER, NEW_OWNER])
+    expect(owners(steps)).toStrictEqual([OLD_OWNER, NEW_OWNER])
   })
 })
 
@@ -723,7 +734,7 @@ describe('execution_inflight snapshot time', () => {
       created_at: db.fn.now(),
     })
 
-    expect(await fetchExecutionInflight(db)).toEqual([
+    await expect(fetchExecutionInflight(db)).resolves.toStrictEqual([
       expect.objectContaining({
         flow_id: SNAPSHOT_FLOW,
         owner_user_id: SNAPSHOT_OWNER,

@@ -1,18 +1,12 @@
 import { Box, Spinner, Tooltip, useDisclosure } from '@chakra-ui/react'
 import type { TFieldPreviewType } from '@plumber/types'
-import { Editor } from '@tiptap/react'
-import {
-  lazy,
-  type MouseEvent,
-  type ReactNode,
-  Suspense,
-  useCallback,
-  useState,
-  useTransition,
-} from 'react'
+import type { Editor } from '@tiptap/react'
+import { lazy, Suspense, useCallback, useState, useTransition } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { RiEyeLine } from 'react-icons/ri'
 
-import { substituteForPreview, type VariableInfoMap } from './utils'
+import { substituteForPreview } from './utils'
+import type { VariableInfoMap } from './utils'
 
 const LazyViewAsEmailModal = lazy(() => import('@/components/ViewAsEmailModal'))
 
@@ -22,21 +16,24 @@ interface PreviewerProps {
   html: string
 }
 
-function usePreviewer(previewType: TFieldPreviewType | undefined) {
+const usePreviewer = (previewType: TFieldPreviewType | undefined) => {
   const preloadPreviewer = useCallback(() => {
     switch (previewType) {
-      case 'email':
+      case 'email': {
         import('@/components/ViewAsEmailModal')
         break
+      }
     }
   }, [previewType])
 
   const renderPreviewer = useCallback(
     (props: PreviewerProps): ReactNode => {
       switch (previewType) {
-        case 'email':
+        case 'email': {
           return <LazyViewAsEmailModal {...props} title="Preview your email" />
+        }
       }
+
       return null
     },
     [previewType],

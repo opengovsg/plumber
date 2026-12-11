@@ -25,11 +25,11 @@ const limit = pLimit(MAX_CONCURRENT_HASHES)
  * IMPORTANT: this rejects with RateLimitedError when the queue is full. Call it
  * before charging an OTP or password attempt, so a rejection spends none.
  */
-export async function hashWithScrypt(
+export const hashWithScrypt = async (
   secret: string,
   salt: string,
   keylen: number,
-): Promise<Buffer> {
+): Promise<Buffer> => {
   // p-limit counts a call as pending until a later microtask starts it, so cap
   // the total rather than pendingCount alone.
   if (

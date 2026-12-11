@@ -10,9 +10,9 @@ import type User from '@/models/user'
 import {
   getMrfTestStartStep,
   isMrfStep,
-  type MrfStageTestResult,
   testRemainingMrfSteps,
 } from '@/services/test-mrf-steps'
+import type { MrfStageTestResult } from '@/services/test-mrf-steps'
 import testStep from '@/services/test-step'
 
 import { PublishedPipeError } from './published-pipe-error'
@@ -29,10 +29,10 @@ export interface McpExecuteStepResult {
   failedStepId: string | null
 }
 
-export async function executeStepService(
+export const executeStepService = async (
   user: User,
   stepId: string,
-): Promise<McpExecuteStepResult> {
+): Promise<McpExecuteStepResult> => {
   const requestedStep = await user
     .withAccessibleSteps({ requiredRole: 'editor' })
     .withGraphFetched('flow')
@@ -81,6 +81,7 @@ export async function executeStepService(
   let resultStep = step
   let executionStep = startExecutionStep
   let stageFailure: MrfStageTestResult | undefined
+
   if (!startExecutionStep.isFailed) {
     const completedStep = await step.$query().patchAndFetch({
       status: 'completed',
@@ -94,14 +95,17 @@ export async function executeStepService(
         { preferMock: true },
         user,
       )
+
       // Each stage has its own submission and field set. The model wires
       // downstream variables from this output.
       stageFailure = stageResults.find(
         (result) => result.executionStep.isFailed,
       )
+
       const stageResult =
         stageResults.find((result) => result.step.id === requestedStep.id) ??
         stageFailure
+
       if (stageResult && requestedStep.id !== step.id) {
         resultStep = stageResult.step
         executionStep = stageResult.executionStep
@@ -112,6 +116,7 @@ export async function executeStepService(
   const command = resultStep.isAction
     ? await resultStep.getActionCommand()
     : await resultStep.getTriggerCommand()
+
   const dataOutMetadata: IDataOutMetadata | null = await (
     command?.getDataOutMetadata?.(executionStep) ?? Promise.resolve(null)
   ).catch((error: Error): IDataOutMetadata | null => {
@@ -121,6 +126,7 @@ export async function executeStepService(
       key: resultStep.key,
       error: error.message,
     })
+
     return null
   })
 

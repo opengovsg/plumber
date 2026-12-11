@@ -13,7 +13,7 @@ import {
   Tr,
 } from '@chakra-ui/react'
 import { Tag } from '@opengovsg/design-system-react'
-import { IFlow } from '@plumber/types'
+import type { IFlow } from '@plumber/types'
 import { useContext, useRef, useState } from 'react'
 
 import AppIcon from '@/components/AppIcon'
@@ -50,6 +50,7 @@ const StatusTag = ({ inUse }: { inUse: boolean }) => {
       </Tag>
     )
   }
+
   return (
     <Tag
       bg="interaction.sub-subtle.default"
@@ -86,20 +87,19 @@ const OverflowTooltip = ({ label }: { label: string }) => {
   )
 }
 
-const TableHeader = () => {
-  return (
-    <Thead>
-      <Tr bg="interaction.neutral-subtle.default">
-        {COLUMNS.map((column) => (
-          <Th key={column}>{column}</Th>
-        ))}
-      </Tr>
-    </Thead>
-  )
-}
+const TableHeader = () => (
+  <Thead>
+    <Tr bg="interaction.neutral-subtle.default">
+      {COLUMNS.map((column) => (
+        <Th key={column}>{column}</Th>
+      ))}
+    </Tr>
+  </Thead>
+)
 
 const TableRow = (props: TableRowProps) => {
   const { connection, flow, hasEditPermission } = props
+
   const {
     connectionId,
     connectionName,
@@ -163,6 +163,7 @@ export default function ConnectionsTable() {
         if (flowConnection.connectionType === 'table') {
           return step?.parameters?.tableId === flowConnection.connectionId
         }
+
         return step?.connection?.id === flowConnection.connectionId
       }) ?? []
 
@@ -176,12 +177,14 @@ export default function ConnectionsTable() {
     // First, sort by whether connection is in use (in use first, not in use last)
     const aInUse = a.positions.length > 0 ? 0 : 1
     const bInUse = b.positions.length > 0 ? 0 : 1
+
     if (aInUse !== bInUse) {
       return aInUse - bInUse
     }
 
     // Then sort by app name
     const appCompare = a.appName.localeCompare(b.appName)
+
     if (appCompare !== 0) {
       return appCompare
     }

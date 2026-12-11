@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   http: vi.fn(),
-  warn: vi.fn(),
+  warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
@@ -18,7 +18,7 @@ import {
   wrapMcpToolsWithUsageLogs,
 } from '../mcp-tool-usage-log'
 
-describe('wrapMcpToolsWithUsageLogs', () => {
+describe(wrapMcpToolsWithUsageLogs, () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -46,7 +46,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
         status: 'success',
       }),
     )
-    expect(mocks.http.mock.calls[0][0]['response-time']).toEqual(
+    expect(mocks.http.mock.calls[0][0]['response-time']).toStrictEqual(
       expect.any(Number),
     )
   })
@@ -65,7 +65,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
 
     await expect(
       tools.create_tile.execute({ name: 'Leave' } as never),
-    ).resolves.toEqual({ error: 'Unable to create tile' })
+    ).resolves.toStrictEqual({ error: 'Unable to create tile' })
 
     expect(mocks.http).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -123,7 +123,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
       tools.search_documentation.execute({
         query: 'how to send sms',
       } as never),
-    ).resolves.toEqual({ error: GITBOOK_UNAVAILABLE_MESSAGE })
+    ).resolves.toStrictEqual({ error: GITBOOK_UNAVAILABLE_MESSAGE })
 
     expect(mocks.http).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -141,6 +141,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
 
   it('skips later gitbook calls in the same chat message after one fails', async () => {
     const getPage = vi.fn()
+
     const tools = wrapMcpToolsWithUsageLogs(
       {
         search_documentation: {
@@ -153,7 +154,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
 
     await tools.search_documentation.execute({} as never)
 
-    await expect(tools.get_page.execute({} as never)).resolves.toEqual({
+    await expect(tools.get_page.execute({} as never)).resolves.toStrictEqual({
       error: GITBOOK_UNAVAILABLE_MESSAGE,
     })
     expect(getPage).not.toHaveBeenCalled()
@@ -164,6 +165,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
 
   it('keeps calling plumber tools after one fails', async () => {
     const listApps = vi.fn().mockResolvedValue([])
+
     const tools = wrapMcpToolsWithUsageLogs(
       {
         create_pipe: {
@@ -177,7 +179,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
     await expect(tools.create_pipe.execute({} as never)).rejects.toThrow()
     await tools.list_apps.execute({} as never)
 
-    expect(listApps).toHaveBeenCalledTimes(1)
+    expect(listApps).toHaveBeenCalledOnce()
   })
 
   describe('gitbook timeout', () => {
@@ -193,7 +195,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
       const tools = wrapMcpToolsWithUsageLogs(
         {
           search_documentation: {
-            execute: vi.fn().mockReturnValue(new Promise(() => undefined)),
+            execute: vi.fn().mockReturnValue(new Promise(() => {})),
           },
         },
         { source: 'gitbook', traceId: 'trace-8' },
@@ -202,7 +204,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
       const result = tools.search_documentation.execute({} as never)
       await vi.advanceTimersByTimeAsync(GITBOOK_TOOL_TIMEOUT_MS)
 
-      await expect(result).resolves.toEqual({
+      await expect(result).resolves.toStrictEqual({
         error: GITBOOK_UNAVAILABLE_MESSAGE,
       })
       expect(mocks.warn).toHaveBeenCalledWith('MCP tool failed', {
@@ -213,7 +215,8 @@ describe('wrapMcpToolsWithUsageLogs', () => {
     })
 
     it('does not time out plumber tool calls', async () => {
-      let resolve: (value: unknown) => void = () => undefined
+      let resolve: (value: unknown) => void = () => {}
+
       const tools = wrapMcpToolsWithUsageLogs(
         {
           create_pipe: {
@@ -231,7 +234,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
       await vi.advanceTimersByTimeAsync(GITBOOK_TOOL_TIMEOUT_MS * 2)
       resolve({ id: 'flow-1' })
 
-      await expect(result).resolves.toEqual({ id: 'flow-1' })
+      await expect(result).resolves.toStrictEqual({ id: 'flow-1' })
       expect(mocks.warn).not.toHaveBeenCalled()
     })
   })
@@ -326,6 +329,7 @@ describe('wrapMcpToolsWithUsageLogs', () => {
 
   it('leaves tools without execute unchanged', () => {
     const passthrough = vi.fn()
+
     const tools = wrapMcpToolsWithUsageLogs(
       { search_documentation: passthrough },
       { source: 'gitbook', traceId: 'trace-4' },

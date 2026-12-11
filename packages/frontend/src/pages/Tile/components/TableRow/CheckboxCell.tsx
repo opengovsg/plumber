@@ -1,11 +1,11 @@
 import { Icon } from '@chakra-ui/react'
-import { CellContext } from '@tanstack/react-table'
+import type { CellContext } from '@tanstack/react-table'
 import { useCallback, useState } from 'react'
 import { BsPlus } from 'react-icons/bs'
 
 import { BORDER_COLOR, NEW_ROW_ID, Z_INDEX_CELL } from '../../constants'
 import { useRowContext } from '../../contexts/RowContext'
-import { CellType, GenericRowData } from '../../types'
+import type { CellType, GenericRowData } from '../../types'
 
 export default function CheckboxCell({
   row,
@@ -14,8 +14,10 @@ export default function CheckboxCell({
 }: CellContext<GenericRowData, unknown>) {
   const { sortedIndex, className, isHighlightingRow, backgroundColor } =
     useRowContext()
+
   const [onHover, setOnHover] = useState(false)
   const tableMeta = table.options.meta
+
   const selectFirstCell = useCallback(() => {
     const firstCell = row.getVisibleCells()[1]
     tableMeta?.setActiveCell(firstCell as CellType)

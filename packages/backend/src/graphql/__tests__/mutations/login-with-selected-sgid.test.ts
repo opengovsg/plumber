@@ -6,10 +6,10 @@ import type User from '@/models/user'
 import type Context from '@/types/express/context'
 
 const mocks = vi.hoisted(() => ({
-  setAuthCookie: vi.fn(),
-  getOrCreateUser: vi.fn(),
-  sendOnboardingEmail: vi.fn(),
-  updateLastLogin: vi.fn(),
+  setAuthCookie: vi.fn<(typeof import('@/helpers/auth'))['setAuthCookie']>(),
+  getOrCreateUser: vi.fn<(email: string) => Promise<User>>(),
+  sendOnboardingEmail: vi.fn<(user: User) => Promise<void>>(),
+  updateLastLogin: vi.fn<(id: string) => Promise<void>>(),
   logError: vi.fn(),
   verifyJwt: vi.fn(),
 }))
@@ -89,7 +89,7 @@ describe('Login with selected SGID', () => {
     expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
       userId: 'abc-def',
     })
-    expect(result.success).toEqual(true)
+    expect(result.success).toStrictEqual(true)
   })
 
   it('should throw error if multi-hat user provided an invalid work email', async () => {

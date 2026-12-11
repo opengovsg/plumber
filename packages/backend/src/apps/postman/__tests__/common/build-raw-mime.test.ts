@@ -13,11 +13,10 @@ const baseInput = {
   headers: { 'X-Plumber-Transport': 'ses' },
 }
 
-async function build(input: Parameters<typeof buildRawEmail>[0]) {
-  return (await buildRawEmail(input)).toString('utf-8')
-}
+const build = async (input: Parameters<typeof buildRawEmail>[0]) =>
+  (await buildRawEmail(input)).toString('utf-8')
 
-describe('buildRawEmail', () => {
+describe(buildRawEmail, () => {
   it('builds a multipart/mixed message with the html body and transport header', async () => {
     const raw = await build(baseInput)
 
@@ -96,7 +95,7 @@ describe('buildRawEmail', () => {
   })
 })
 
-describe('withRecipient', () => {
+describe(withRecipient, () => {
   it('prepends a To header without disturbing the rest of the message', async () => {
     const raw = await buildRawEmail({ ...baseInput, to: undefined })
     const withTo = withRecipient(raw, 'dave@open.gov.sg').toString('utf-8')
@@ -112,10 +111,11 @@ describe('withRecipient', () => {
     const forAlice = withRecipient(shared, 'alice@open.gov.sg').toString(
       'utf-8',
     )
+
     const forBob = withRecipient(shared, 'bob@open.gov.sg').toString('utf-8')
 
     // Only the prepended To: line should differ between the two.
-    expect(forAlice.replace(/^To:.*\r\n/, '')).toEqual(
+    expect(forAlice.replace(/^To:.*\r\n/, '')).toStrictEqual(
       forBob.replace(/^To:.*\r\n/, ''),
     )
     expect(forAlice).toMatch(/^To: alice@open\.gov\.sg\r\n/)

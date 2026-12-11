@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { sanitizeEmailHtml } from '../sanitize-email-html'
 
-describe('sanitizeEmailHtml', () => {
+describe(sanitizeEmailHtml, () => {
   it('keeps allowlisted formatting tags', () => {
     const html = '<p>Hello <strong>world</strong> <em>now</em></p>'
     expect(sanitizeEmailHtml(html)).toBe(html)
@@ -48,6 +48,7 @@ describe('sanitizeEmailHtml', () => {
   it('preserves inline style on table cells (Plumber-generated formatting)', () => {
     const html =
       '<td style="background-color: #f2f2f2; font-weight: 600;"><p style="margin: 0;">A</p></td>'
+
     // xss normalises CSS whitespace (`: ` -> `:`) but preserves the properties.
     const out = sanitizeEmailHtml(html)
     expect(out).toContain('background-color:#f2f2f2')
@@ -82,15 +83,19 @@ describe('sanitizeEmailHtml', () => {
     // Mirror of the markup/styles in helpers/format-table-variable.ts — if the
     // allowlist or CSS whitelist ever drops one of these, table emails regress.
     const cell = 'border: 1px solid black; padding: 5px 10px; min-width: 100px;'
+
     const html =
       `<table style="border-collapse: collapse;"><tbody>` +
       `<tr><td style="${cell} background-color: #f2f2f2; font-weight: 600;"><p style="margin: 0;">Col</p></td></tr>` +
       `<tr><td style="${cell} background-color: #ffffff;"><p style="margin: 0;">Val</p></td></tr>` +
       `</tbody></table>`
+
     const out = sanitizeEmailHtml(html)
+
     for (const tag of ['<table', '<tbody>', '<tr>', '<td', '<p']) {
       expect(out).toContain(tag)
     }
+
     // xss normalises `: ` -> `:` but must preserve every property.
     for (const prop of [
       'border-collapse:collapse',

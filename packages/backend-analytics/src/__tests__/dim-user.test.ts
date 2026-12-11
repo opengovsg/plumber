@@ -10,10 +10,10 @@ import logger from '../logger'
 import {
   addAgency,
   createDimUserTable,
-  type DimUserRow,
   dimUserTable,
   toDimUserSqlRow,
 } from '../tables/dim-user'
+import type { DimUserRow } from '../tables/dim-user'
 
 vi.mock('../logger')
 
@@ -40,27 +40,25 @@ type SqlRow = Omit<
   'agency' | 'agency_name' | 'agency_category' | 'is_internal'
 >
 
-function sqlRow(email: string, isVerified = true): SqlRow {
-  return {
-    user_id: `user-${email}`,
-    email,
-    is_verified: isVerified,
-    signup_at: signupAt,
-    updated_at: signupAt,
-    last_login_at: null,
-    deleted_at: null,
-  }
-}
+const sqlRow = (email: string, isVerified = true): SqlRow => ({
+  user_id: `user-${email}`,
+  email,
+  is_verified: isVerified,
+  signup_at: signupAt,
+  updated_at: signupAt,
+  last_login_at: null,
+  deleted_at: null,
+})
 
 afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('addAgency', () => {
+describe(addAgency, () => {
   it('returns one row per user with every declared column', () => {
     const rows = addAgency([sqlRow('officer@tech.gov.sg')], mapping)
 
-    expect(Object.keys(rows[0]).sort()).toEqual(
+    expect(Object.keys(rows[0]).sort()).toStrictEqual(
       Object.keys(table.columns).sort(),
     )
     expect(rows[0]).toMatchObject({
@@ -83,7 +81,11 @@ describe('addAgency', () => {
       mapping,
     )
 
-    expect(rows.map((row) => row.is_internal)).toEqual([true, true, false])
+    expect(rows.map((row) => row.is_internal)).toStrictEqual([
+      true,
+      true,
+      false,
+    ])
   })
 
   it('maps a new subdomain to its parent domain and logs it', () => {
@@ -119,7 +121,7 @@ describe('addAgency', () => {
   })
 })
 
-describe('toDimUserSqlRow', () => {
+describe(toDimUserSqlRow, () => {
   it('reads the model columns and leaves a missing login time null', () => {
     // Built from database columns, so the snake case mappers run as in a query.
     const user = BaseUser.fromDatabaseJson({
@@ -131,7 +133,7 @@ describe('toDimUserSqlRow', () => {
       deleted_at: null,
     }) as Parameters<typeof toDimUserSqlRow>[0]
 
-    expect(toDimUserSqlRow(user)).toEqual({
+    expect(toDimUserSqlRow(user)).toStrictEqual({
       user_id: 'user-1',
       email: 'officer@tech.gov.sg',
       is_verified: true,
@@ -152,6 +154,7 @@ const AGENCY_FILES_HASH_BY_VERSION: Record<number, string> = {
 describe('dimUserTable.version', () => {
   it('changes whenever the agency files change', () => {
     const hash = createHash('sha256')
+
     for (const file of ['agencies.csv', 'agency-domains.csv']) {
       hash.update(readFileSync(path.join(AGENCY_DATA_DIR, file)))
     }

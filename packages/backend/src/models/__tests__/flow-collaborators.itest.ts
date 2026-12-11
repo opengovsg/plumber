@@ -1,6 +1,6 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import { IFlowCollabRole } from '@plumber/types'
+import type { IFlowCollabRole } from '@plumber/types'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
@@ -69,6 +69,7 @@ describe('flow collaborators model', () => {
         flowId,
         requiredRole: requiredRole as IFlowCollabRole,
       })
+
       expect(role).toBe(expectedRole)
     },
   )
@@ -160,6 +161,7 @@ describe('flow collaborators model', () => {
       const softDeleted = await FlowCollaborator.query()
         .withSoftDeleted()
         .findOne({ user_id: editorUserId, flow_id: flowId })
+
       expect(softDeleted).toBeTruthy()
       expect(softDeleted?.deletedAt).toBeTruthy()
     })
@@ -221,6 +223,7 @@ describe('flow collaborators model', () => {
       const withDeleted = await FlowCollaborator.query()
         .withSoftDeleted()
         .findOne({ user_id: viewerUserId, flow_id: flowId })
+
       expect(withDeleted).toBeTruthy()
       expect(withDeleted?.role).toBe('editor')
 

@@ -5,7 +5,7 @@ import appConfig from '@/config/app'
 import cache from './cache'
 import createLink from './link'
 
-type CreateClientOptions = {
+interface CreateClientOptions {
   onError?: (message: string) => void
   token?: string | null
 }
@@ -23,7 +23,7 @@ const client = new ApolloClient({
   },
 })
 
-export function createClient(options: CreateClientOptions): typeof client {
+export const createClient = (options: CreateClientOptions): typeof client => {
   const { onError, token } = options
   const link = createLink({ uri: GRAPHQL_URL, token, onError })
 

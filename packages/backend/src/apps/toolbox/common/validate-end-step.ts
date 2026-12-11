@@ -1,5 +1,6 @@
 import type { IStep, IStepConfig } from '@plumber/types'
-import { raw, Transaction } from 'objection'
+import type { Transaction } from 'objection'
+import { raw } from 'objection'
 
 import {
   deriveIfThenV1EndStep,
@@ -11,7 +12,7 @@ import {
   remapIfThenEndStepIdsOnDuplicateBranch,
 } from '@/apps/toolbox/actions/if-then/infra/end-step-utils'
 import logger from '@/helpers/logger'
-import Flow from '@/models/flow'
+import type Flow from '@/models/flow'
 import Step from '@/models/step'
 
 import {
@@ -20,8 +21,8 @@ import {
   isIfThenStep,
   isIfThenV2,
   isMrfSubmissionStep,
-  type StepLike,
 } from './constants'
+import type { StepLike } from './constants'
 
 // Loose enough for unit tests to pass partial objects instead of full Step
 // rows.
@@ -44,13 +45,15 @@ const SERVER_OWNED_CONFIG_KEYS = [BLOCK_END_STEP_ID] as const
  * Strips server-owned keys from a client-supplied config so a mutation only
  * persists the marker via its own server-side rules.
  */
-export function sanitizeServerSideConfig(
+export const sanitizeServerSideConfig = (
   config: IStepConfig | null | undefined,
-): IStepConfig {
-  const sanitized = { ...(config ?? {}) }
+): IStepConfig => {
+  const sanitized = { ...config }
+
   for (const key of SERVER_OWNED_CONFIG_KEYS) {
     delete sanitized[key]
   }
+
   return sanitized
 }
 
@@ -58,6 +61,7 @@ export function sanitizeServerSideConfig(
  * IMPORTANT: throws a plain Error, not BadUserInputError — these violations
  * are prevented by the frontend, so hitting one means a bug, not bad input.
  */
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 export function rejectEndStepWrite(
   reason: string,
   details: Record<string, unknown>,
@@ -71,6 +75,7 @@ export function rejectEndStepWrite(
  * place a user can trip a bad marker, most notably an empty block. So the
  * message here is actionable and the log level is warn, not error.
  */
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 function rejectPublishEndStep(
   reason: string,
   details: Record<string, unknown>,
@@ -96,12 +101,12 @@ interface EndStepViolation {
  * the invariant lives in one place. IMPORTANT: a self-referencing (empty)
  * block passes here. Only publish rejects it.
  */
-function checkEndStepWrite({
+const checkEndStepWrite = ({
   flowSteps,
   ifThenStepId,
   endStepId,
   flowId,
-}: EndStepWriteValidationArgs): EndStepViolation | null {
+}: EndStepWriteValidationArgs): EndStepViolation | null => {
   const ifThenStep = flowSteps.find((step) => step.id === ifThenStepId)
 
   // Target must be a toolbox/ifThen present in this flow.
@@ -111,6 +116,7 @@ function checkEndStepWrite({
 
   // endStep must exist in the same flow.
   const endStep = flowSteps.find((step) => step.id === endStepId)
+
   if (!endStep) {
     return {
       reason: 'end-step-not-in-flow',
@@ -135,6 +141,7 @@ function checkEndStepWrite({
   // IMPORTANT: a block that crosses this boundary would jump execution into
   // or out of a branch on FALSE.
   const blockRejectionBranchId = getRejectionBranchId(ifThenStep)
+
   for (const step of flowSteps) {
     if (
       step.position <= ifThenStep.position ||
@@ -142,12 +149,14 @@ function checkEndStepWrite({
     ) {
       continue
     }
+
     if (isMrfSubmissionStep(step)) {
       return {
         reason: 'mrf-step-in-region',
         details: { ifThenStepId, endStepId, offendingStepId: step.id, flowId },
       }
     }
+
     if (getRejectionBranchId(step) !== blockRejectionBranchId) {
       return {
         reason: 'approval-branch-crossed',
@@ -168,14 +177,18 @@ function checkEndStepWrite({
     if (other.id === ifThenStepId || !isIfThenV2(other)) {
       continue
     }
+
     const otherEnd = getIfThenEndStep(flowSteps, other)
+
     // Skip pre-existing dangling markers — out of scope for this write.
     if (!otherEnd) {
       continue
     }
+
     const overlaps =
       ifThenStep.position <= otherEnd.position &&
       other.position <= endStep.position
+
     if (overlaps) {
       return {
         reason: 'overlapping-blocks',
@@ -199,8 +212,11 @@ function checkEndStepWrite({
  * Exported for unit coverage — mutations should go through
  * `validateEndStepOn{Create,Update}Step` below instead.
  */
-export function validateEndStepWrite(args: EndStepWriteValidationArgs): void {
+export const validateEndStepWrite = (
+  args: EndStepWriteValidationArgs,
+): void => {
   const violation = checkEndStepWrite(args)
+
   if (violation) {
     rejectEndStepWrite(violation.reason, violation.details)
   }
@@ -216,14 +232,15 @@ export function validateEndStepWrite(args: EndStepWriteValidationArgs): void {
  *
  * `flowSteps` must be ordered by position ascending.
  */
-export function validateFlowBlocks(
+export const validateFlowBlocks = (
   flowSteps: ValidationStep[],
   flowId: string,
-): void {
+): void => {
   for (const step of flowSteps) {
     if (!isIfThenV2(step)) {
       continue
     }
+
     const endStepId = step.config?.[BLOCK_END_STEP_ID] ?? ''
 
     if (endStepId === step.id) {
@@ -236,6 +253,7 @@ export function validateFlowBlocks(
       endStepId,
       flowId,
     })
+
     if (violation) {
       rejectPublishEndStep(violation.reason, violation.details)
     }
@@ -252,31 +270,34 @@ export const SELF_END_STEP_SENTINEL = 'self'
  * Splits a create-step config into the config to insert and whether the
  * client asked to self-reference the new step's own marker.
  */
-export function extractSelfEndStepIntent(
+export const extractSelfEndStepIntent = (
   config: IStepConfig | null | undefined,
 ): {
   config: IStepConfig
   wantsSelfEndStep: boolean
-} {
-  const sanitized = { ...(config ?? {}) }
+} => {
+  const sanitized = { ...config }
+
   if (!Object.hasOwn(sanitized, BLOCK_END_STEP_ID)) {
     return { config: sanitized, wantsSelfEndStep: false }
   }
 
   const value = sanitized[BLOCK_END_STEP_ID]
   delete sanitized[BLOCK_END_STEP_ID]
+
   if (value !== SELF_END_STEP_SENTINEL) {
     rejectEndStepWrite('invalid-end-step-sentinel', { value })
   }
+
   return { config: sanitized, wantsSelfEndStep: true }
 }
 
 // Uses jsonb_set so this only touches endStepId, not the rest of config.
-export async function pinEndStep(
+export const pinEndStep = async (
   trx: Transaction,
   ifThenStepId: string,
   endStepId: string,
-): Promise<void> {
+): Promise<void> => {
   await Step.query(trx)
     .findById(ifThenStepId)
     .patch({
@@ -293,12 +314,12 @@ export async function pinEndStep(
  *
  * DB-only. The caller re-derives its own view of the flow afterward.
  */
-async function deleteBlankPlaceholderMembers(
+const deleteBlankPlaceholderMembers = async (
   trx: Transaction,
   flow: Flow,
   currentSteps: ValidationStep[],
   blankMemberIds: string[],
-): Promise<void> {
+): Promise<void> => {
   const targets = currentSteps
     .filter((step) => blankMemberIds.includes(step.id))
     .sort((a, b) => b.position - a.position)
@@ -328,13 +349,13 @@ async function deleteBlankPlaceholderMembers(
  * `cleaned` signals the caller's own step list is now stale and must be
  * re-fetched.
  */
-export async function deriveV1EndStepDroppingBlankMembers(
+export const deriveV1EndStepDroppingBlankMembers = async (
   trx: Transaction,
   flow: Flow,
   currentSteps: ValidationStep[],
   ifThenStep: ValidationStep,
   excludeStepIds: Set<string>,
-): Promise<{ endStep: ValidationStep; cleaned: boolean }> {
+): Promise<{ endStep: ValidationStep; cleaned: boolean }> => {
   const endStep = deriveIfThenV1EndStep(currentSteps, ifThenStep)
 
   const blankMemberIds = findBlankPlaceholderMemberIds(
@@ -358,12 +379,15 @@ export async function deriveV1EndStepDroppingBlankMembers(
   const refetchedSteps = (
     await flow.$relatedQuery('steps', trx).orderBy('position', 'asc')
   ).filter((step) => !excludeStepIds.has(step.id))
+
   const refetchedIfThenStep = refetchedSteps.find(
     (step) => step.id === ifThenStep.id,
   )
+
   if (!refetchedIfThenStep) {
     throw new Error(`If-then step ${ifThenStep.id} not found after refetch`)
   }
+
   return {
     endStep: deriveIfThenV1EndStep(refetchedSteps, refetchedIfThenStep),
     cleaned: true,
@@ -378,12 +402,12 @@ export async function deriveV1EndStepDroppingBlankMembers(
  * IMPORTANT: the derived extent is already region-confined, so an MRF pipe
  * upgrades without tripping the region checks in `checkEndStepWrite`.
  */
-export async function upgradeIfThenV1Blocks(
+export const upgradeIfThenV1Blocks = async (
   trx: Transaction,
   flow: Flow,
   flowSteps: ValidationStep[],
-  excludeStepIds: Set<string> = new Set(),
-): Promise<void> {
+  excludeStepIds = new Set<string>(),
+): Promise<void> => {
   const v1IfThens = flowSteps.filter(
     (step) =>
       isIfThenStep(step) && !isIfThenV2(step) && !excludeStepIds.has(step.id),
@@ -395,9 +419,11 @@ export async function upgradeIfThenV1Blocks(
     const liveIfThenStep = currentSteps.find(
       (step) => step.id === ifThenStep.id,
     )
+
     if (!liveIfThenStep) {
       throw new Error(`If-then step ${ifThenStep.id} not found in flow steps`)
     }
+
     const { endStep, cleaned } = await deriveV1EndStepDroppingBlankMembers(
       trx,
       flow,
@@ -405,6 +431,7 @@ export async function upgradeIfThenV1Blocks(
       liveIfThenStep,
       excludeStepIds,
     )
+
     if (cleaned) {
       currentSteps = await flow
         .$relatedQuery('steps', trx)
@@ -429,7 +456,7 @@ export async function upgradeIfThenV1Blocks(
  * IMPORTANT: a repaired marker only ever shrinks its block, so it stays
  * valid by construction. Structural mutations repair here, never reject.
  */
-export async function repairEndStepsOnDeleteStep({
+export const repairEndStepsOnDeleteStep = async ({
   trx,
   flow,
   stepsBeforeDelete,
@@ -437,14 +464,16 @@ export async function repairEndStepsOnDeleteStep({
   trx: Transaction
   flow: Flow
   stepsBeforeDelete: Step[]
-}): Promise<void> {
+}): Promise<void> => {
   const survivingSteps = await flow.$relatedQuery('steps', trx)
   const survivingIds = new Set(survivingSteps.map((step) => step.id))
+
   const deletedIds = stepsBeforeDelete
     .map((step) => step.id)
     .filter((id) => !survivingIds.has(id))
 
   const patches = reassignIfThenEndStepsOnDelete(stepsBeforeDelete, deletedIds)
+
   for (const { ifThenStepId, endStepId } of patches) {
     await pinEndStep(trx, ifThenStepId, endStepId)
     logger.info({
@@ -464,7 +493,7 @@ export async function repairEndStepsOnDeleteStep({
  * IMPORTANT: a repaired marker still points at a block member, so it stays
  * valid by construction. Structural mutations repair here, never reject.
  */
-export async function repairEndStepsOnReorder({
+export const repairEndStepsOnReorder = async ({
   trx,
   flow,
   preSteps,
@@ -474,8 +503,9 @@ export async function repairEndStepsOnReorder({
   flow: Flow
   preSteps: Step[]
   newPositions: { id: string; position: number }[]
-}): Promise<void> {
+}): Promise<void> => {
   const patches = reassignIfThenEndStepsOnReorder(preSteps, newPositions)
+
   for (const { ifThenStepId, endStepId } of patches) {
     await pinEndStep(trx, ifThenStepId, endStepId)
     logger.info({
@@ -495,7 +525,7 @@ export async function repairEndStepsOnReorder({
  * itself was corrupt, not this code. Logs and throws so the whole
  * duplication rolls back.
  */
-export async function remapEndStepIdsOnDuplicateFlow({
+export const remapEndStepIdsOnDuplicateFlow = async ({
   trx,
   originalFlowId,
   duplicatedFlowId,
@@ -507,7 +537,7 @@ export async function remapEndStepIdsOnDuplicateFlow({
   duplicatedFlowId: string
   sourceSteps: Step[]
   oldToNewStepIds: Record<string, string>
-}): Promise<void> {
+}): Promise<void> => {
   const { patches, danglingSourceStepIds } = remapIfThenEndStepIdsOnDuplicate(
     sourceSteps,
     oldToNewStepIds,
@@ -538,7 +568,7 @@ export async function remapEndStepIdsOnDuplicateFlow({
  * `previousStep` and only shift later positions, so the source rows'
  * positions are still valid to re-derive from here.
  */
-export async function remapEndStepIdsOnDuplicateBranch({
+export const remapEndStepIdsOnDuplicateBranch = async ({
   trx,
   flow,
   previousStepId,
@@ -548,11 +578,12 @@ export async function remapEndStepIdsOnDuplicateBranch({
   flow: Flow
   previousStepId: string
   newSteps: Step[]
-}): Promise<void> {
+}): Promise<void> => {
   const previousStep = await flow
     .$relatedQuery('steps', trx)
     .findOne({ id: previousStepId })
     .throwIfNotFound()
+
   const sourceSelection = await flow
     .$relatedQuery('steps', trx)
     .where('position', '>=', previousStep.position - newSteps.length + 1)
@@ -570,6 +601,7 @@ export async function remapEndStepIdsOnDuplicateBranch({
       sourceCount: sourceSelection.length,
       copyCount: newSteps.length,
     })
+
     return
   }
 

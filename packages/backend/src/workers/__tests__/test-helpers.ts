@@ -1,9 +1,9 @@
 import type { QueuePro, WorkerPro } from '@taskforcesh/bullmq-pro'
 
-export async function flushQueue(
+export const flushQueue = async (
   queue: QueuePro,
   worker: WorkerPro,
-): Promise<void> {
+): Promise<void> => {
   await queue.pause()
   await worker.pause()
 
@@ -17,16 +17,15 @@ export async function flushQueue(
 // So we save the original worker state and restore it later on for other
 // integration tests.
 export interface WorkerState {
-  listeners: Array<
-    [
-      ReturnType<WorkerPro['eventNames']>[number],
-      ReturnType<WorkerPro['listeners']>,
-    ]
-  >
+  listeners: [
+    ReturnType<WorkerPro['eventNames']>[number],
+    ReturnType<WorkerPro['listeners']>,
+  ][]
 }
 
-export async function backupWorker(worker: WorkerPro): Promise<WorkerState> {
+export const backupWorker = async (worker: WorkerPro): Promise<WorkerState> => {
   const listeners: WorkerState['listeners'] = []
+
   for (const eventName of worker.eventNames()) {
     listeners.push([eventName, worker.listeners(eventName)])
   }
@@ -36,11 +35,12 @@ export async function backupWorker(worker: WorkerPro): Promise<WorkerState> {
   }
 }
 
-export async function restoreWorker(
+export const restoreWorker = async (
   worker: WorkerPro,
   originalWorkerState: WorkerState,
-): Promise<void> {
+): Promise<void> => {
   worker.removeAllListeners()
+
   for (const [eventName, eventListeners] of originalWorkerState.listeners) {
     for (const listener of eventListeners) {
       worker.addListener(

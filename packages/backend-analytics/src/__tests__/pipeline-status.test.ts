@@ -25,16 +25,17 @@ vi.mock('../logger')
 
 const CHECKED_AT = new Date('2026-12-02T17:30:00.000Z')
 
-function day(day: string, version = 1, full = false): DayCompletion {
-  return { day, version, full }
-}
+const day = (day: string, version = 1, full = false): DayCompletion => ({
+  day,
+  version,
+  full,
+})
 
-function stateOf(job: string, completions: DayCompletion[], start?: string) {
-  return readJobState([
+const stateOf = (job: string, completions: DayCompletion[], start?: string) =>
+  readJobState([
     ...completions.map((completion) => completionKey(job, completion)),
     ...(start ? [startKey(job, start)] : []),
   ])
-}
 
 describe('toPipelineStatusRow', () => {
   it('starts history after the latest gap', () => {
@@ -45,7 +46,9 @@ describe('toPipelineStatusRow', () => {
       day('2026-11-30'),
     ])
 
-    expect(toPipelineStatusRow('execution_daily', state, CHECKED_AT)).toEqual({
+    expect(
+      toPipelineStatusRow('execution_daily', state, CHECKED_AT),
+    ).toStrictEqual({
       table_name: 'execution_daily',
       data_through: '2026-11-30',
       history_from: '2026-11-28',
@@ -139,7 +142,7 @@ describe('pipeline status files', () => {
         data_through,
         history_from,
       ]),
-    ).toEqual([
+    ).toStrictEqual([
       ['execution_daily', '2026-11-30', '2026-11-29'],
       ['flow_edit_daily', '2026-11-30', '2026-11-29'],
       ['flow_stage', '2026-11-29', '2026-11-29'],

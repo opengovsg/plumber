@@ -9,12 +9,12 @@ import {
   patchTableRow,
   updateTableRow,
 } from '../table-row-functions'
+import type { TestSetup } from './table-row-test-utils'
 import {
   cleanRowForComparison,
   createMultipleTestRows,
   createTestRowData,
   createTestSetup,
-  TestSetup,
 } from './table-row-test-utils'
 
 describe('table-row-functions: update operations', () => {
@@ -24,7 +24,7 @@ describe('table-row-functions: update operations', () => {
     setup = await createTestSetup()
   })
 
-  describe('updateTableRow', () => {
+  describe(updateTableRow, () => {
     it('should update an existing row with new data', async () => {
       const dataArray = createMultipleTestRows(3, setup.testColumnIds)
 
@@ -41,7 +41,7 @@ describe('table-row-functions: update operations', () => {
 
       const dbRows = await selectAllRows(setup.testTable.id)
       const cleanedRow = cleanRowForComparison(dbRows[0])
-      expect(cleanedRow).toEqual(dataArray[1])
+      expect(cleanedRow).toStrictEqual(dataArray[1])
     })
 
     it('should throw an error when attempting to update a non-existent row', async () => {
@@ -57,10 +57,11 @@ describe('table-row-functions: update operations', () => {
     })
   })
 
-  describe('patchTableRow', () => {
+  describe(patchTableRow, () => {
     describe('set operation', () => {
       it('should partially update a row with set operation', async () => {
         const originalData = createTestRowData(setup.testColumnIds)
+
         const { rowId } = await createTableRow({
           tableId: setup.testTable.id,
           data: originalData,
@@ -77,7 +78,7 @@ describe('table-row-functions: update operations', () => {
         })
 
         const dbRows = await selectAllRows(setup.testTable.id)
-        expect(dbRows[0]).toEqual(
+        expect(dbRows[0]).toStrictEqual(
           expect.objectContaining({ ...originalData, ...patchData }),
         )
       })
@@ -170,6 +171,7 @@ describe('table-row-functions: update operations', () => {
             },
           },
         })
+
         expect(result.data[setup.testColumnIds[0]]).toBe('5')
 
         const result2 = await patchTableRow({

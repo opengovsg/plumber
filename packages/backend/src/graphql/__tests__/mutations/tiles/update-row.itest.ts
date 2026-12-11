@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import updateRow from '@/graphql/mutations/tiles/update-row'
-import TableMetadata from '@/models/table-metadata'
+import type TableMetadata from '@/models/table-metadata'
 import * as ddbTableRowFunctions from '@/models/tiles/dynamodb/table-row/functions'
 import * as pgTableRowFunctions from '@/models/tiles/pg/table-row-functions'
-import { DatabaseType } from '@/models/tiles/types'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type { DatabaseType } from '@/models/tiles/types'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import {
   generateMockContext,
@@ -27,9 +27,11 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
     let dummyColumnIds: string[]
     let editor: User
     let viewer: User
+
     let createTableRow:
       | typeof pgTableRowFunctions.createTableRow
       | typeof ddbTableRowFunctions.createTableRow
+
     let getRawRowById:
       | typeof pgTableRowFunctions.getRawRowById
       | typeof ddbTableRowFunctions.getRawRowById
@@ -42,6 +44,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         userId: context.currentUser.id,
         databaseType: databaseType as 'ddb' | 'pg',
       })
+
       dummyTable = mockTable.table
       editor = mockTable.editor
       viewer = mockTable.viewer
@@ -103,11 +106,13 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         columnIds: dummyColumnIds,
         includeTimestamps: true,
       })
+
       expect(updatedId).toBe(rowToUpdate.rowId)
-      expect(updatedRow!.data).toEqual(newData)
+      expect(updatedRow!.data).toStrictEqual(newData)
+
       // check that createdAt does not change
       if ('createdAt' in updatedRow! && 'createdAt' in originalRow!) {
-        expect(Number(updatedRow.createdAt)).toEqual(
+        expect(Number(updatedRow.createdAt)).toStrictEqual(
           Number(originalRow.createdAt),
         )
       }
@@ -140,6 +145,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
       const newData = generateMockTableRowData({
         columnIds: dummyColumnIds.slice(2),
       })
+
       const updatedId = await updateRow(
         {},
         {
@@ -157,7 +163,9 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         tableId: dummyTable.id,
         columnIds: dummyColumnIds,
       }))!
+
       expect(updatedId).toBe(rowToUpdate.rowId)
+
       for (const column of dummyColumnIds.slice(0, 2)) {
         expect(updatedRowData[column]).toBeNull()
       }
@@ -176,6 +184,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
       const newData = generateMockTableRowData({
         columnIds: [...dummyColumnIds, 'invalid_column'],
       })
+
       await expect(
         updateRow(
           {},
@@ -212,6 +221,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         tableId: dummyTable.id,
         data: {},
       })
+
       const newData = generateMockTableRowData({ columnIds: dummyColumnIds })
 
       await expect(
@@ -226,17 +236,19 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           },
           context,
         ),
-      ).resolves.toEqual(rowToUpdate.rowId)
+      ).resolves.toStrictEqual(rowToUpdate.rowId)
     })
 
     it('should throw an error if user does not have edit access', async () => {
       const originalData = generateMockTableRowData({
         columnIds: dummyColumnIds,
       })
+
       const rowToUpdate = await createTableRow({
         tableId: dummyTable.id,
         data: originalData,
       })
+
       const newData = generateMockTableRowData({ columnIds: dummyColumnIds })
       context.currentUser = editor
       await expect(
@@ -251,7 +263,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           },
           context,
         ),
-      ).resolves.toEqual(rowToUpdate.rowId)
+      ).resolves.toStrictEqual(rowToUpdate.rowId)
 
       context.currentUser = viewer
 

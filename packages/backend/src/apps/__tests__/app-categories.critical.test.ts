@@ -21,7 +21,7 @@ describe('app categories', () => {
       .filter((app) => !app.category)
       .map((app) => app.key)
 
-    expect(appsWithoutCategory).toEqual([])
+    expect(appsWithoutCategory).toStrictEqual([])
   })
 
   it('ranks every app with a user-visible action within its card', () => {
@@ -29,11 +29,11 @@ describe('app categories', () => {
       .filter((app) => !ACTION_APPS_RANKING.includes(app.key))
       .map((app) => app.key)
 
-    expect(unrankedApps).toEqual([])
+    expect(unrankedApps).toStrictEqual([])
   })
 
   it('lists only registered apps as deprecated', () => {
-    expect(Object.keys(apps)).toEqual(
+    expect(Object.keys(apps)).toStrictEqual(
       expect.arrayContaining(DEPRECATED_APP_KEYS),
     )
   })

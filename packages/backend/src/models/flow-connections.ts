@@ -1,4 +1,4 @@
-import { Transaction } from 'objection'
+import type { Transaction } from 'objection'
 import z from 'zod'
 
 import Base from './base'
@@ -230,6 +230,7 @@ class FlowConnections extends Base {
       flow_id: flowId,
       connection_id: connectionId,
     })
+
     if (!flowConnection) {
       return null
     }
@@ -237,6 +238,7 @@ class FlowConnections extends Base {
     const parsed = sharedParameterValuesSchema.safeParse(
       flowConnection.metadata?.[parameterKey],
     )
+
     return parsed.success === true ? parsed.data : []
   }
 
@@ -248,14 +250,18 @@ class FlowConnections extends Base {
       if (!this.connection) {
         throw new Error('Connection relation was not loaded')
       }
+
       return this.connection
     }
+
     if (this.connectionType === 'table') {
       if (!this.table) {
         throw new Error('Table relation was not loaded')
       }
+
       return this.table
     }
+
     throw new Error('Connection type is not valid')
   }
 }

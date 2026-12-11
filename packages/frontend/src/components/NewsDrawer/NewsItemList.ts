@@ -5,11 +5,12 @@ import * as URLS from '@/config/urls'
 import ForEachAnimation from './assets/For-EachGraphic.json'
 import IfRepeatAnimation from './assets/If-Repeat.json'
 import IfThenAnimation from './assets/If-ThenGraphic.json'
-import { NewsItemProps } from './NewsItem'
+import type { NewsItemProps } from './NewsItem'
 import { NEW_ENHANCEMENT_TAG, NEW_FEATURE_TAG } from './NewsItemTag'
 
 const IF_THEN_EXTERNAL_LINK =
   'https://guide.plumber.gov.sg/user-guides/actions/toolbox'
+
 export const NEWS_ITEM_LIST: NewsItemProps[] = [
   {
     date: '2026-09-22',

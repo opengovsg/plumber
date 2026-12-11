@@ -9,11 +9,12 @@ import {
 } from '../../common/condition-group-limits'
 
 const row = { field: 'a', is: 'is', condition: 'equals', text: 'a' }
+
 const group = (numRows: number) => ({
   rows: Array.from({ length: numRows }, () => row),
 })
 
-describe('validateConditionGroupParameters', () => {
+describe(validateConditionGroupParameters, () => {
   it('accepts a valid grouped payload within the caps', () => {
     expect(() =>
       validateConditionGroupParameters({

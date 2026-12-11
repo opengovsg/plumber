@@ -30,21 +30,21 @@ export interface GetFlowInput {
   pipeId: string
 }
 
-function isKeyValueRow(
+const isKeyValueRow = (
   value: IJSONObject,
-): value is IJSONObject & { key: string; value: IJSONValue } {
-  return typeof value.key === 'string' && 'value' in value
-}
+): value is IJSONObject & { key: string; value: IJSONValue } =>
+  typeof value.key === 'string' && 'value' in value
 
 /**
  * Strips stored credentials before parameters reach the model context.
  *
  * Existing steps may still hold static secrets in Custom Headers, which are plain text.
  */
-function redactCredentials(value: IJSONValue): IJSONValue {
+const redactCredentials = (value: IJSONValue): IJSONValue => {
   if (Array.isArray(value)) {
     return value.map(redactCredentials)
   }
+
   if (value === null || typeof value !== 'object') {
     return value
   }
@@ -70,10 +70,10 @@ function redactCredentials(value: IJSONValue): IJSONValue {
  * so the AI Builder can read a pipe's steps, including the hidden FormSG MRF
  * stage steps that Plumber creates.
  */
-export async function getFlowService({
+export const getFlowService = async ({
   user,
   pipeId,
-}: GetFlowInput): Promise<McpFlow> {
+}: GetFlowInput): Promise<McpFlow> => {
   const flow = await user
     .withAccessibleFlows({ requiredRole: 'viewer' })
     .withGraphFetched({ steps: true })

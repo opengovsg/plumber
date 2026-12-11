@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from 'crypto'
+import { randomBytes, timingSafeEqual } from 'node:crypto'
 
 import jwt, { JsonWebTokenError } from 'jsonwebtoken'
 
@@ -19,70 +19,71 @@ const VIEW_TOKEN_EXPIRES_IN_SEC = 24 * 60 * 60 // 24 hours
 
 // Uses viewOnlyKey as salt - no separate salt column needed
 // When viewOnlyKey is changed, the password hash will be invalidated
-export async function hashTilePassword(
+export const hashTilePassword = async (
   password: string,
   viewOnlyKey: string,
-): Promise<string> {
-  return (
-    await hashWithScrypt(password, viewOnlyKey, SCRYPT_KEY_LENGTH)
-  ).toString('base64')
-}
+): Promise<string> =>
+  (await hashWithScrypt(password, viewOnlyKey, SCRYPT_KEY_LENGTH)).toString(
+    'base64',
+  )
 
-export async function verifyTilePassword(
+export const verifyTilePassword = async (
   password: string,
   storedHash: string,
   viewOnlyKey: string,
-): Promise<boolean> {
+): Promise<boolean> => {
   const inputHashBuffer = await hashWithScrypt(
     password,
     viewOnlyKey,
     SCRYPT_KEY_LENGTH,
   )
   const storedHashBuffer = Buffer.from(storedHash, 'base64')
+
   if (inputHashBuffer.length !== storedHashBuffer.length) {
     return false
   }
+
   return timingSafeEqual(inputHashBuffer, storedHashBuffer)
 }
 
-export function generateTokenNonce(): string {
-  return randomBytes(32).toString('base64')
-}
+export const generateTokenNonce = (): string =>
+  randomBytes(32).toString('base64')
 
 /**
  * This will be stored in session storage
  */
 
-export function generateViewToken(
+export const generateViewToken = (
   tileId: string,
   viewOnlyKey: string,
   tokenNonce: string,
-): string {
+): string =>
   /**
    * The token is invalidated when viewOnlyKey or tokenNonce (correlated with password) is changed
    */
-  return jwt.sign({ tileId, viewOnlyKey, tokenNonce }, sessionSecretKey, {
+  jwt.sign({ tileId, viewOnlyKey, tokenNonce }, sessionSecretKey, {
     expiresIn: VIEW_TOKEN_EXPIRES_IN_SEC,
   })
-}
 
-export function verifyViewToken(
+export const verifyViewToken = (
   token: string,
   tileId: string,
   viewOnlyKey: string,
   tokenNonce: string,
-): boolean {
+): boolean => {
   try {
     const payload = jwt.verify(token, sessionSecretKey) as TileViewTokenPayload
+
     return (
       payload.tileId === tileId &&
       payload.viewOnlyKey === viewOnlyKey &&
       payload.tokenNonce === tokenNonce
     )
-  } catch (err) {
-    if (err instanceof JsonWebTokenError) {
+  } catch (error) {
+    if (error instanceof JsonWebTokenError) {
       return false // expired, malformed, or invalid signature
     }
-    throw err
+
+    throw error
   }
 }

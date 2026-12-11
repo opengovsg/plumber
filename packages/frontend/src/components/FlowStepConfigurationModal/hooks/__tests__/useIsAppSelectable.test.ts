@@ -23,6 +23,7 @@ const plain = (id: string): IStep =>
 // carries one. A marker pointing at the if-then itself is an empty block.
 const ifThen = (id: string, endStepId: string): IStep => {
   const marker: Partial<IStep> = { config: { endStepId } }
+
   return {
     id,
     appKey: 'toolbox',
@@ -37,7 +38,7 @@ const forEach = (id: string): IStep =>
 
 const GROUPING_ACTIONS = new Set(['toolbox-ifThen', 'toolbox-forEach'])
 
-describe('getIfThenV2Selectability', () => {
+describe(getIfThenV2Selectability, () => {
   describe('inside an if-then block', () => {
     it('rejects both grouping actions when the launcher states the placement', () => {
       // The empty-block placeholder's anchor is the if-then step itself, which
@@ -52,11 +53,11 @@ describe('getIfThenV2Selectability', () => {
         groupingActions: GROUPING_ACTIONS,
       })
 
-      expect(result[TOOLBOX_ACTIONS.ForEach]).toEqual({
+      expect(result[TOOLBOX_ACTIONS.ForEach]).toStrictEqual({
         isSelectable: false,
         disabledReason: FOR_EACH_INSIDE_BLOCK_REASON,
       })
-      expect(result[TOOLBOX_ACTIONS.IfThen]).toEqual({
+      expect(result[TOOLBOX_ACTIONS.IfThen]).toStrictEqual({
         isSelectable: false,
         disabledReason: IF_THEN_INSIDE_BLOCK_REASON,
       })
@@ -104,7 +105,7 @@ describe('getIfThenV2Selectability', () => {
         groupingActions: GROUPING_ACTIONS,
       })
 
-      expect(result[TOOLBOX_ACTIONS.ForEach]).toEqual({
+      expect(result[TOOLBOX_ACTIONS.ForEach]).toStrictEqual({
         isSelectable: false,
         disabledReason: LAST_STEP_ONLY_REASON,
       })
@@ -121,7 +122,7 @@ describe('getIfThenV2Selectability', () => {
         groupingActions: GROUPING_ACTIONS,
       })
 
-      expect(result[TOOLBOX_ACTIONS.ForEach]).toEqual({
+      expect(result[TOOLBOX_ACTIONS.ForEach]).toStrictEqual({
         isSelectable: false,
         disabledReason: LAST_STEP_ONLY_REASON,
       })

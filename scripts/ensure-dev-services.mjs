@@ -31,7 +31,7 @@ const SERVICES = [
   'dynamodb',
 ]
 
-function runStep(command, args, options = {}) {
+const runStep = (command, args, options = {}) => {
   // Output goes to stderr, so callers that parse stdout only see their own lines.
   const result = spawnSync(command, args, {
     stdio: ['ignore', 2, 2],

@@ -16,7 +16,7 @@ import {
 const FLOW_ID = '00000000-0000-0000-0000-000000000001'
 const OTHER_FLOW_ID = '00000000-0000-0000-0000-000000000002'
 
-describe('removeMrfSteps', () => {
+describe(removeMrfSteps, () => {
   let context: Context
 
   beforeEach(async () => {
@@ -25,9 +25,8 @@ describe('removeMrfSteps', () => {
     await generateMockFlow(context, FLOW_ID)
   })
 
-  async function getStepsByFlow(flowId: string) {
-    return Step.query().where('flow_id', flowId).orderBy('position', 'asc')
-  }
+  const getStepsByFlow = async (flowId: string) =>
+    Step.query().where('flow_id', flowId).orderBy('position', 'asc')
 
   it('should delete all MRF action steps', async () => {
     await createMrfTriggerStep({ context, flowId: FLOW_ID })
@@ -51,16 +50,18 @@ describe('removeMrfSteps', () => {
     await removeMrfSteps(FLOW_ID)
 
     const updatedTrigger = await Step.query().findById(trigger.id)
-    expect(updatedTrigger!.parameters).toEqual({})
+    expect(updatedTrigger!.parameters).toStrictEqual({})
   })
 
   it('should delete reject branch steps', async () => {
     await createMrfTriggerStep({ context, flowId: FLOW_ID })
+
     const mrfStep = await createMrfActionStep({
       context,
       flowId: FLOW_ID,
       position: 2,
     })
+
     await createRejectBranchStep({
       context,
       flowId: FLOW_ID,
@@ -79,16 +80,19 @@ describe('removeMrfSteps', () => {
   it('should preserve non-MRF, non-reject action steps', async () => {
     await createMrfTriggerStep({ context, flowId: FLOW_ID })
     await createMrfActionStep({ context, flowId: FLOW_ID, position: 2 })
+
     const normalStep = await createNormalActionStep({
       context,
       flowId: FLOW_ID,
       position: 3,
     })
+
     const mrfStep2 = await createMrfActionStep({
       context,
       flowId: FLOW_ID,
       position: 4,
     })
+
     await createRejectBranchStep({
       context,
       flowId: FLOW_ID,
@@ -117,12 +121,13 @@ describe('removeMrfSteps', () => {
     const steps = await getStepsByFlow(FLOW_ID)
     // Trigger (pos 1) + 2 normal actions (pos 2, 3)
     expect(steps).toHaveLength(3)
-    expect(steps.map((s) => s.position)).toEqual([1, 2, 3])
+    expect(steps.map((s) => s.position)).toStrictEqual([1, 2, 3])
   })
 
   it('should work when trx is provided', async () => {
     await createMrfTriggerStep({ context, flowId: FLOW_ID })
     await createMrfActionStep({ context, flowId: FLOW_ID, position: 2 })
+
     const normalStep = await createNormalActionStep({
       context,
       flowId: FLOW_ID,
@@ -174,6 +179,6 @@ describe('removeMrfSteps', () => {
     // Trigger + normal action still present
     expect(steps).toHaveLength(2)
     // Trigger parameters should be reset to {}
-    expect(steps[0].parameters).toEqual({})
+    expect(steps[0].parameters).toStrictEqual({})
   })
 })

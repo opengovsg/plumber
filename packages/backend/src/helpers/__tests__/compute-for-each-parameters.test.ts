@@ -1,6 +1,6 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -8,12 +8,12 @@ import {
   TOOLBOX_ACTIONS,
   TOOLBOX_APP_KEY,
 } from '@/apps/toolbox/common/constants'
+import type { ForEachContext } from '@/helpers/compute-for-each-parameters'
 import {
   computeForEachParameters,
-  ForEachContext,
   getStepContext,
 } from '@/helpers/compute-for-each-parameters'
-import Flow from '@/models/flow'
+import type Flow from '@/models/flow'
 
 const triggerId = randomUUID()
 const randomForEachStepId = randomUUID()
@@ -76,7 +76,7 @@ const mockForEachTableExecutionStep = {
             'a7e29b3c-ef08-4016-964f-9226ce85325e': 'Li Hua',
             'adde3dbe-d88c-4ca3-96a8-9c0b0122b8a6': 'hello',
             'b3313cc9-27cc-465f-83c4-20fee42d59c1': 'lihua.lim957@outlook.com',
-            'e6269e93-d869-4384-9e1d-fdd127e4287f': 109480,
+            'e6269e93-d869-4384-9e1d-fdd127e4287f': 109_480,
             'f7d2cc56-672a-4485-8bd6-b359b3ac8343': 'Lim',
           },
           rowId: 'dc8984b2-7521-412d-8698-c0c21f754922',
@@ -89,7 +89,7 @@ const mockForEachTableExecutionStep = {
               'Block 422 Raffles Place #2-545',
             'a7e29b3c-ef08-4016-964f-9226ce85325e': 'Isaac',
             'b3313cc9-27cc-465f-83c4-20fee42d59c1': 'john.goh704@gmail.com',
-            'e6269e93-d869-4384-9e1d-fdd127e4287f': 278127,
+            'e6269e93-d869-4384-9e1d-fdd127e4287f': 278_127,
             'f7d2cc56-672a-4485-8bd6-b359b3ac8343': 'Goh',
           },
           rowId: '98040a94-5c10-4eab-ae4b-587c79ae5ed0',
@@ -103,7 +103,7 @@ const mockForEachTableExecutionStep = {
             'a7e29b3c-ef08-4016-964f-9226ce85325e': 'Wei Ming',
             'b3313cc9-27cc-465f-83c4-20fee42d59c1':
               'weiming.singh717@hotmail.com',
-            'e6269e93-d869-4384-9e1d-fdd127e4287f': 805877,
+            'e6269e93-d869-4384-9e1d-fdd127e4287f': 805_877,
             'f7d2cc56-672a-4485-8bd6-b359b3ac8343': 'Singh',
           },
           rowId: '88464fa3-acb5-454c-904f-bb72dc153a5d',
@@ -117,7 +117,7 @@ const mockForEachTableExecutionStep = {
             'a7e29b3c-ef08-4016-964f-9226ce85325e': 'Kumar',
             'adde3dbe-d88c-4ca3-96a8-9c0b0122b8a6': 'bye',
             'b3313cc9-27cc-465f-83c4-20fee42d59c1': 'kumar.chen803@gmail.com',
-            'e6269e93-d869-4384-9e1d-fdd127e4287f': 813351,
+            'e6269e93-d869-4384-9e1d-fdd127e4287f': 813_351,
             'f7d2cc56-672a-4485-8bd6-b359b3ac8343': 'Chen',
           },
           rowId: '13628595-dd01-4cb8-a6bd-fac80373441a',
@@ -290,7 +290,7 @@ const mockFlow = {
   ],
 } as unknown as Flow
 
-describe('getStepContext', () => {
+describe(getStepContext, () => {
   it('should return correct context when no for-each step exists', () => {
     const flowWithoutForEach = {
       steps: [
@@ -309,7 +309,7 @@ describe('getStepContext', () => {
       flowWithoutForEach.steps[0],
     )
 
-    expect(context).toEqual({
+    expect(context).toStrictEqual({
       forEachStepPosition: -1,
       stepPositions: {},
       isForEachStep: false,
@@ -321,7 +321,7 @@ describe('getStepContext', () => {
     const context = getStepContext(mockFlow, mockFlow.steps[1])
 
     expect(context.forEachStepPosition).toBe(2)
-    expect(context.stepPositions).toEqual({
+    expect(context.stepPositions).toStrictEqual({
       [mockFlow.steps[0].id]: 1,
       [mockFlow.steps[1].id]: 2,
       [mockFlow.steps[2].id]: 3,
@@ -335,7 +335,7 @@ describe('getStepContext', () => {
     const context = getStepContext(mockFlow, mockFlow.steps[3])
 
     expect(context.forEachStepPosition).toBe(2)
-    expect(context.stepPositions).toEqual({
+    expect(context.stepPositions).toStrictEqual({
       [mockFlow.steps[0].id]: 1,
       [mockFlow.steps[1].id]: 2,
       [mockFlow.steps[2].id]: 3,
@@ -361,7 +361,7 @@ describe('getStepContext', () => {
   it('should return correct step positions', () => {
     const context = getStepContext(mockFlow, mockFlow.steps[1])
 
-    expect(context.stepPositions).toEqual({
+    expect(context.stepPositions).toStrictEqual({
       [mockFlow.steps[0].id]: 1,
       [mockFlow.steps[1].id]: 2,
       [mockFlow.steps[2].id]: 3,
@@ -459,6 +459,7 @@ describe('getStepContext', () => {
       const flowWithOnlyApproveForEach = {
         steps: mockMrfFlow.steps.filter((s) => s.id !== rejectForEachStepId),
       } as unknown as Flow
+
       const rejectStep1 = mockMrfFlow.steps[4]
       const context = getStepContext(flowWithOnlyApproveForEach, rejectStep1)
       expect(context.forEachStepPosition).toBe(-1)
@@ -480,8 +481,9 @@ describe('getStepContext', () => {
   )
 })
 
-describe('computeForEachParameters', () => {
+describe(computeForEachParameters, () => {
   const baseIteration = 2
+
   const baseForEachContext: ForEachContext = {
     executionStepMetadata: { iteration: baseIteration },
     forEachStepPosition: 2,
@@ -524,7 +526,8 @@ describe('computeForEachParameters', () => {
           executionStepMetadata: { iteration },
         },
       })
-      expect(result).toEqual(expected)
+
+      expect(result).toStrictEqual(expected)
     },
   )
 
@@ -537,10 +540,10 @@ describe('computeForEachParameters', () => {
     { keyPath: `items.columns.1.value`, iteration: 2, expected: 'Goh' },
     { keyPath: `items.columns.1.value`, iteration: 3, expected: 'Singh' },
     { keyPath: `items.columns.1.value`, iteration: 4, expected: 'Chen' },
-    { keyPath: `items.columns.4.value`, iteration: 1, expected: 109480 },
-    { keyPath: `items.columns.4.value`, iteration: 2, expected: 278127 },
-    { keyPath: `items.columns.4.value`, iteration: 3, expected: 805877 },
-    { keyPath: `items.columns.4.value`, iteration: 4, expected: 813351 },
+    { keyPath: `items.columns.4.value`, iteration: 1, expected: 109_480 },
+    { keyPath: `items.columns.4.value`, iteration: 2, expected: 278_127 },
+    { keyPath: `items.columns.4.value`, iteration: 3, expected: 805_877 },
+    { keyPath: `items.columns.4.value`, iteration: 4, expected: 813_351 },
     { keyPath: `items.columns.7.value`, iteration: 1, expected: 'hello' },
     { keyPath: `items.columns.7.value`, iteration: 2, expected: '' },
     { keyPath: `items.columns.7.value`, iteration: 3, expected: '' },
@@ -589,6 +592,7 @@ describe('computeForEachParameters', () => {
     'should handle table data retrieval from for-each step',
     ({ keyPath, iteration, expected }) => {
       const executionStep = mockExecutionStepsTable[1] // for-each step
+
       const result = computeForEachParameters({
         data: executionStep.dataOut!,
         keyPath,
@@ -600,7 +604,8 @@ describe('computeForEachParameters', () => {
           executionStepMetadata: { iteration },
         },
       })
-      expect(result).toEqual(expected)
+
+      expect(result).toStrictEqual(expected)
     },
   )
 
@@ -616,6 +621,7 @@ describe('computeForEachParameters', () => {
     'should handle data retrieval from the correct iteration for an action step inside the for-each step',
     ({ keyPath, expected }) => {
       const executionStep = mockExecutionStepsAfterForEach[0]
+
       const result = computeForEachParameters({
         data: executionStep.dataOut!,
         keyPath,
@@ -624,12 +630,14 @@ describe('computeForEachParameters', () => {
         stepId: randomAction1StepId,
         forEachContext: baseForEachContext,
       })
-      expect(result).toEqual(expected)
+
+      expect(result).toStrictEqual(expected)
     },
   )
 
   it('should handle non-existent step id', () => {
     const executionStep = mockExecutionStepsAfterForEach[0]
+
     const result = computeForEachParameters({
       data: executionStep.dataOut!,
       keyPath: 'stringProp',
@@ -638,12 +646,14 @@ describe('computeForEachParameters', () => {
       stepId: 'non-existent-step-id',
       forEachContext: baseForEachContext,
     })
-    expect(result).toEqual('')
+
+    expect(result).toStrictEqual('')
   })
 
   it('should handle missing forEachContext gracefully', () => {
     const keyPath = `items.columns.${FOR_EACH_ITERATION_KEY}.value`
     const executionStep = mockExecutionStepsCheckbox[2]
+
     const result = computeForEachParameters({
       data: executionStep.dataOut!,
       keyPath,

@@ -1,14 +1,14 @@
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 
 import { TOOLBOX_ACTIONS, TOOLBOX_APP_KEY } from '@/helpers/toolbox'
 
-export type GroupedSteps = Array<{
+export type GroupedSteps = {
   iteration: number
   steps: IExecutionStep[]
   status: string
-}>
+}[]
 
-export type GroupStats = {
+export interface GroupStats {
   success: number
   failure: number
   waiting: number
@@ -33,10 +33,13 @@ export default function processExecutionSteps(
   const groupingStepIndex = executionSteps?.findIndex(
     (s) => s.appKey === TOOLBOX_APP_KEY && s.key === TOOLBOX_ACTIONS.ForEach,
   )
+
   const forEachStep = executionSteps?.find(
     (s) => s.appKey === TOOLBOX_APP_KEY && s.key === TOOLBOX_ACTIONS.ForEach,
   )
+
   const iterationStatus = forEachStep?.metadata?.iterationStatus
+
   if (groupingStepIndex === -1) {
     return {
       ...DEFAULT_EMPTY_RESULT,
@@ -50,7 +53,7 @@ export default function processExecutionSteps(
   const iterationMap = new Map<number, string>()
 
   Object.entries(iterationStatus ?? {}).forEach(([iterationKey, status]) => {
-    const iteration = parseInt(iterationKey.split('_')[1], 10)
+    const iteration = Number.parseInt(iterationKey.split('_')[1], 10)
     iterationMap.set(iteration, status ? status : 'waiting')
   })
 

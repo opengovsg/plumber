@@ -1,14 +1,17 @@
-import { type IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { APICallError } from 'ai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
 
 const mocks = vi.hoisted(() => ({
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   generateObject: vi.fn(),
-  getImageContent: vi.fn(),
-  logError: vi.fn(),
+  getImageContent:
+    vi.fn<
+      (typeof import('@/apps/pair/common/get-image-content'))['getImageContent']
+    >(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
@@ -200,6 +203,7 @@ describe('Process image action', () => {
         expect(error.message).not.toMatch(/Too many requests/)
         expect(error.message).toMatch(/Failed to process image/)
         expect(error.kind).toBe('internal')
+
         return true
       },
     )
@@ -280,6 +284,7 @@ describe('Process image action', () => {
       solution: 'Use another file.',
       kind: 'config',
     })
+
     mocks.getImageContent.mockRejectedValue(stepError)
 
     $.step.parameters = {

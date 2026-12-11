@@ -3,12 +3,12 @@ import type { Knex } from 'knex'
 import { z } from 'zod'
 
 import {
-  type AgencyMapping,
   emailDomain,
   loadAgencyMapping,
   resolveAgency,
   UNCLASSIFIED,
 } from '../agency/agency-mapping'
+import type { AgencyMapping } from '../agency/agency-mapping'
 import logger from '../logger'
 import type { SgtDayWindow } from '../sgt-day'
 import type { SilverChangeTable } from '../silver-change-tables'
@@ -47,40 +47,38 @@ const VERIFIED_CREATORS_SQL = `
 
 type UserWithVerification = BaseUser & { isVerified: boolean }
 
-export function toDimUserSqlRow(user: UserWithVerification): unknown {
-  return {
-    user_id: user.id,
-    email: user.email,
-    is_verified: user.isVerified,
-    signup_at: user.createdAt,
-    updated_at: user.updatedAt,
-    last_login_at: user.lastLoginAt ?? null,
-    deleted_at: user.deletedAt,
-  }
-}
+export const toDimUserSqlRow = (user: UserWithVerification): unknown => ({
+  user_id: user.id,
+  email: user.email,
+  is_verified: user.isVerified,
+  signup_at: user.createdAt,
+  updated_at: user.updatedAt,
+  last_login_at: user.lastLoginAt ?? null,
+  deleted_at: user.deletedAt,
+})
 
 type DomainCounts = Map<string, number>
 
-function countDomain(counts: DomainCounts, domain: string): void {
+const countDomain = (counts: DomainCounts, domain: string): void => {
   counts.set(domain, (counts.get(domain) ?? 0) + 1)
 }
 
-function sortedCounts(counts: DomainCounts) {
-  return [...counts.entries()]
+const sortedCounts = (counts: DomainCounts) =>
+  [...counts.entries()]
     .sort(([, a], [, b]) => b - a)
     .map(([domain, verifiedUsers]) => ({ domain, verifiedUsers }))
-}
 
-export function addAgency(
+export const addAgency = (
   rows: DimUserSqlRow[],
   mapping: AgencyMapping,
-): DimUserRow[] {
+): DimUserRow[] => {
   const unclassified: DomainCounts = new Map()
   const fallback: DomainCounts = new Map()
 
   const result = rows.map((row) => {
     const domain = emailDomain(row.email)
     const resolved = domain ? resolveAgency(mapping, domain) : null
+
     if (domain && row.is_verified) {
       if (!resolved) {
         countDomain(unclassified, domain)
@@ -88,6 +86,7 @@ export function addAgency(
         countDomain(fallback, `${domain} -> ${resolved.matchedDomain}`)
       }
     }
+
     return {
       ...row,
       agency: resolved?.agency.canonical ?? null,
@@ -106,6 +105,7 @@ export function addAgency(
     event: 'analytics.agency.fallback',
     domains: sortedCounts(fallback),
   })
+
   return result
 }
 
@@ -117,12 +117,12 @@ const CREATED_PIPE_ON_DAY_SQL = `users.id IN (
   WHERE fl.created_at >= ? AND fl.created_at < ?
 )`
 
-function fetchUserPage(
+const fetchUserPage = (
   db: Knex,
   window: SgtDayWindow | null,
   afterId: string,
   pageSize: number,
-) {
+) => {
   const query = BaseUser.query(db)
     .withSoftDeleted()
     .select(
@@ -144,6 +144,7 @@ function fetchUserPage(
     .where('users.id', '>', afterId)
     .orderBy('users.id')
     .limit(pageSize)
+
   // IMPORTANT: a nested where callback starts a builder without withSoftDeleted, which hides deleted users.
   if (window) {
     query.whereRaw(
@@ -151,10 +152,11 @@ function fetchUserPage(
       [window.start, window.end, window.start, window.end],
     )
   }
+
   return query.castTo<UserWithVerification[]>()
 }
 
-export async function* fetchDimUserPages(
+export const fetchDimUserPages = async function* fetchDimUserPages(
   db: Knex,
   window: SgtDayWindow | null,
   mapping: AgencyMapping,
@@ -174,28 +176,26 @@ export async function* fetchDimUserPages(
  *
  * IMPORTANT: a direct write to users skips updated_at. Re-baseline with --full after one.
  */
-export function createDimUserTable(
+export const createDimUserTable = (
   getMapping: () => AgencyMapping = loadAgencyMapping,
-): SilverChangeTable<DimUserRow> {
-  return {
-    name: 'dim_user',
-    // IMPORTANT: bump on any change to the agency files, or unchanged users keep their old agency. dim-user.test.ts enforces it.
-    version: 1,
-    columns: {
-      user_id: 'STRING',
-      email: 'STRING',
-      agency: 'STRING',
-      agency_name: 'STRING',
-      agency_category: 'STRING',
-      is_internal: 'BOOLEAN',
-      is_verified: 'BOOLEAN',
-      signup_at: 'TIMESTAMP',
-      updated_at: 'TIMESTAMP',
-      last_login_at: 'TIMESTAMP',
-      deleted_at: 'TIMESTAMP',
-    },
-    fetchPages: (db, window) => fetchDimUserPages(db, window, getMapping()),
-  }
-}
+): SilverChangeTable<DimUserRow> => ({
+  name: 'dim_user',
+  // IMPORTANT: bump on any change to the agency files, or unchanged users keep their old agency. dim-user.test.ts enforces it.
+  version: 1,
+  columns: {
+    user_id: 'STRING',
+    email: 'STRING',
+    agency: 'STRING',
+    agency_name: 'STRING',
+    agency_category: 'STRING',
+    is_internal: 'BOOLEAN',
+    is_verified: 'BOOLEAN',
+    signup_at: 'TIMESTAMP',
+    updated_at: 'TIMESTAMP',
+    last_login_at: 'TIMESTAMP',
+    deleted_at: 'TIMESTAMP',
+  },
+  fetchPages: (db, window) => fetchDimUserPages(db, window, getMapping()),
+})
 
 export const dimUserTable = createDimUserTable()

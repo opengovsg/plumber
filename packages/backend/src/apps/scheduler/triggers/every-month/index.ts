@@ -1,4 +1,4 @@
-import { IGlobalVariable, IRawTrigger } from '@plumber/types'
+import type { IGlobalVariable, IRawTrigger } from '@plumber/types'
 import { DateTime } from 'luxon'
 
 import StepError from '@/errors/step'
@@ -183,10 +183,13 @@ const trigger: IRawTrigger = {
         kind: 'internal',
       })
     }
+
     const nextCronDateTime = getNextCronDateTime(
       this.getInterval($.step.parameters),
     )
+
     const dateTime = DateTime.now()
+
     const dateTimeObjectRepresentation = getDateTimeObjectRepresentation(
       $.execution.testRun ? nextCronDateTime : dateTime,
     )

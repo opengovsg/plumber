@@ -15,10 +15,11 @@ export interface SchedulerPipesCheckConfig {
   missedRunGraceSeconds: number
 }
 
-export function parseSchedulerPipesCheckConfig(
+export const parseSchedulerPipesCheckConfig = (
   env: Record<string, string | undefined>,
-): SchedulerPipesCheckConfig {
+): SchedulerPipesCheckConfig => {
   const parsed = schedulerPipesCheckEnvSchema.parse(env)
+
   return {
     missedRunGraceSeconds: parsed.SCHEDULE_MISSED_RUN_GRACE_SECONDS,
   }

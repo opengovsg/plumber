@@ -60,11 +60,11 @@ const PIPELINE_STATUS_COLUMNS: ParquetColumns<PipelineStatusRow> = {
  *
  * A full copy holds every earlier day, so a run that reaches one covers all history.
  */
-export function toPipelineStatusRow(
+export const toPipelineStatusRow = (
   tableName: string,
   state: JobState,
   checkedAt: Date,
-): PipelineStatusRow {
+): PipelineStatusRow => {
   const days = new Set(state.completions.map((completion) => completion.day))
   const through = [...days].sort().at(-1) ?? null
   const lastFull = latestFullCopy(state.completions)
@@ -91,10 +91,10 @@ export function toPipelineStatusRow(
 
 // Jobs are found from the completion files, so a new day table needs no change here.
 // IMPORTANT: S3 lists every nested key but the local store lists only job folders, so jobs come from the first segment.
-export async function readPipelineStatus(
+export const readPipelineStatus = async (
   store: CompletionStore,
   checkedAt: Date,
-): Promise<PipelineStatusRow[]> {
+): Promise<PipelineStatusRow[]> => {
   const jobs = new Set<string>()
   for (const { key } of await store.list(COMPLETION_PREFIX)) {
     const job = key.slice(COMPLETION_PREFIX.length).split('/')[0]
@@ -132,12 +132,12 @@ interface WritePipelineStatusParams {
   signal?: AbortSignal
 }
 
-export async function writePipelineStatus({
+export const writePipelineStatus = async ({
   sink,
   store,
   now = new Date(),
   signal,
-}: WritePipelineStatusParams): Promise<void> {
+}: WritePipelineStatusParams): Promise<void> => {
   const rows = await readPipelineStatus(store, now)
   const key = buildSilverKey(PIPELINE_STATUS_TABLE)
   // Archival stops waiting at the deadline, so a late read must not then replace the snapshot.
@@ -167,13 +167,13 @@ interface ExportPipelineStatusParams {
  *
  * IMPORTANT: run it after every other export, so it sees that night's completion files.
  */
-export async function exportPipelineStatus({
+export const exportPipelineStatus = async ({
   s3Client,
   appEnv,
   bucket,
   now,
   signal,
-}: ExportPipelineStatusParams): Promise<void> {
+}: ExportPipelineStatusParams): Promise<void> => {
   if (!EXPORT_APP_ENVS.has(appEnv)) {
     logger.info({ event: 'analytics.pipeline_status.skipped', appEnv })
     return

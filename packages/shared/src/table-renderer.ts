@@ -66,13 +66,13 @@ const utf8 = new TextEncoder()
  * newline into <br> (3 more bytes) and fills each empty paragraph with &nbsp;
  * (5 more bytes). Whitespace-only cells are over-counted, never under-counted.
  */
-function sentByteLength(html: string): number {
+const sentByteLength = (html: string): number => {
   const newlines = html.split('\n').length - 1
   const emptyParagraphs = html.match(EMPTY_PARAGRAPH)?.length ?? 0
   return utf8.encode(html).length + 3 * newlines + 5 * emptyParagraphs
 }
 
-function cellToString(value: unknown): string {
+const cellToString = (value: unknown): string => {
   if (value === null || value === undefined) {
     return ''
   }
@@ -86,11 +86,11 @@ function cellToString(value: unknown): string {
  * Formats table data as an HTML table with inline CSS for email compatibility.
  * Both the sent email and the editor preview use this markup.
  */
-function formatAsHtml(
+const formatAsHtml = (
   rows: TableRow[],
   columns: TableColumn[],
   maxBytes: number,
-): RenderedTable | null {
+): RenderedTable | null => {
   const headerBg = '#F3F4F6' // gray.100
   const rowOddBg = '#FFFFFF' // white
   const rowEvenBg = '#F9FAFB' // gray.50
@@ -147,9 +147,9 @@ function formatAsHtml(
   return { html: parts.join(''), bytes }
 }
 
-function isTableData(
+const isTableData = (
   tableData: unknown,
-): tableData is { rows: TableRow[]; columns: TableColumn[] } {
+): tableData is { rows: TableRow[]; columns: TableColumn[] } => {
   if (!tableData || typeof tableData !== 'object') {
     return false
   }
@@ -181,9 +181,9 @@ function isTableData(
   return true
 }
 
-export function createTableRenderer(
+export const createTableRenderer = (
   options: TableRendererOptions = {},
-): TableRenderer {
+): TableRenderer => {
   const maxBytes = options.maxBytes ?? MAX_TABLE_VARIABLE_BYTES_PER_STEP
   let remainingBytes = maxBytes
   let isLimitExceeded = false

@@ -7,22 +7,20 @@ vi.mock('axios')
 
 const FORM_ID = '654ab1234abc1a012345f1e0'
 
-function mockForm(overrides: Record<string, unknown> = {}) {
-  return {
-    data: {
-      form: {
-        _id: FORM_ID,
-        title: 'Workshop Registration',
-        responseMode: 'encrypt',
-        publicKey: 'some-public-key',
-        form_fields: [] as unknown[],
-        ...overrides,
-      },
+const mockForm = (overrides: Record<string, unknown> = {}) => ({
+  data: {
+    form: {
+      _id: FORM_ID,
+      title: 'Workshop Registration',
+      responseMode: 'encrypt',
+      publicKey: 'some-public-key',
+      form_fields: [] as unknown[],
+      ...overrides,
     },
-  }
-}
+  },
+})
 
-describe('getFormSchemaService', () => {
+describe(getFormSchemaService, () => {
   beforeEach(() => {
     vi.mocked(axios.get).mockReset()
   })
@@ -71,7 +69,7 @@ describe('getFormSchemaService', () => {
       )
 
       expect(vi.mocked(axios.get)).not.toHaveBeenCalled()
-      expect(result).toEqual({ error: 'Invalid form url' })
+      expect(result).toStrictEqual({ error: 'Invalid form url' })
     })
 
     it('rejects a URL whose trailing 24 chars are not a hex form id', async () => {
@@ -80,14 +78,14 @@ describe('getFormSchemaService', () => {
       )
 
       expect(vi.mocked(axios.get)).not.toHaveBeenCalled()
-      expect(result).toEqual({ error: 'Invalid form id' })
+      expect(result).toStrictEqual({ error: 'Invalid form id' })
     })
 
     it('rejects inputs shorter than a form id', async () => {
       const result = await getFormSchemaService('abc123')
 
       expect(vi.mocked(axios.get)).not.toHaveBeenCalled()
-      expect(result).toEqual({ error: 'Invalid form id' })
+      expect(result).toStrictEqual({ error: 'Invalid form id' })
     })
   })
 
@@ -370,7 +368,7 @@ describe('getFormSchemaService', () => {
 
       const result = await getFormSchemaService(FORM_ID)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         error: expect.stringContaining('not public'),
       })
     })
@@ -383,7 +381,7 @@ describe('getFormSchemaService', () => {
 
       const result = await getFormSchemaService(FORM_ID)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         error: expect.stringContaining('does not exist'),
       })
     })
@@ -393,7 +391,7 @@ describe('getFormSchemaService', () => {
 
       const result = await getFormSchemaService(FORM_ID)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         error: expect.stringContaining('Unable to fetch form'),
       })
     })

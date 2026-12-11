@@ -19,8 +19,8 @@ const promptConfig = {
   version: 'canary',
 }
 
-function resolveFlag(config: Record<string, unknown>, enabled: boolean) {
-  return getAiBuilderFlag({
+const resolveFlag = (config: Record<string, unknown>, enabled: boolean) =>
+  getAiBuilderFlag({
     [AI_BUILDER_FEATURE_FLAG]: {
       enabled,
       config: {
@@ -29,7 +29,6 @@ function resolveFlag(config: Record<string, unknown>, enabled: boolean) {
       },
     },
   })
-}
 
 const availableFlag = {
   enabled: true,
@@ -41,7 +40,7 @@ const availableFlag = {
 
 describe('getAiBuilderFlag disabledMcpServers', () => {
   beforeEach(() => {
-    vi.spyOn(logger, 'warn').mockImplementation(() => logger)
+    vi.spyOn(logger, 'warn').mockReturnValue(logger)
   })
 
   afterEach(() => {
@@ -57,14 +56,14 @@ describe('getAiBuilderFlag disabledMcpServers', () => {
     ],
     ['drops an unknown server name', ['GitBook'], [], ['GitBook']],
   ])('%s', (_label, input, disabled, rejected) => {
-    expect(resolveFlag({ disabledMcpServers: input }, false)).toEqual({
+    expect(resolveFlag({ disabledMcpServers: input }, false)).toStrictEqual({
       enabled: false,
       config: {
         ...promptConfig,
         disabledMcpServers: disabled,
       },
     })
-    expect(logger.warn).toHaveBeenCalledTimes(1)
+    expect(logger.warn).toHaveBeenCalledOnce()
     expect(logger.warn).toHaveBeenCalledWith(
       'Rejected disabledMcpServers entries',
       { rejected },
@@ -75,13 +74,15 @@ describe('getAiBuilderFlag disabledMcpServers', () => {
     ['the list is empty', { disabledMcpServers: [] }],
     ['the list is missing', {}],
   ])('keeps every server available when %s', (_label, config) => {
-    expect(resolveFlag(config, true)).toEqual(availableFlag)
+    expect(resolveFlag(config, true)).toStrictEqual(availableFlag)
     expect(logger.warn).not.toHaveBeenCalled()
   })
 
   it('keeps every server available when the list is not an array', () => {
     const disabledMcpServers = { gitbook: false }
-    expect(resolveFlag({ disabledMcpServers }, true)).toEqual(availableFlag)
+    expect(resolveFlag({ disabledMcpServers }, true)).toStrictEqual(
+      availableFlag,
+    )
     expect(logger.warn).toHaveBeenCalledWith(
       'Rejected disabledMcpServers value',
       { disabledMcpServers },
@@ -99,7 +100,9 @@ describe('getAiBuilderFlag disabledMcpServers', () => {
       { [AI_BUILDER_FEATURE_FLAG]: { enabled: true, config: [] } },
     ],
   ])('uses the fallback when %s', (_label, flags) => {
-    expect(getAiBuilderFlag(flags)).toEqual(AI_BUILDER_FEATURE_FLAG_FALLBACK)
+    expect(getAiBuilderFlag(flags)).toStrictEqual(
+      AI_BUILDER_FEATURE_FLAG_FALLBACK,
+    )
     expect(logger.warn).not.toHaveBeenCalled()
   })
 })

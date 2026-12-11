@@ -33,7 +33,7 @@ vi.mock('../middleware/authentication', () => ({
 
 import router from '../template-description'
 
-async function request() {
+const request = async () => {
   const req = {
     body: { flowId: '11111111-1111-4111-8111-111111111111' },
     context: {

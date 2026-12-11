@@ -20,71 +20,65 @@ import { FlowStepConfigurationContext } from '../FlowStepConfigurationContext'
 import { useConnectionVerification } from '../hooks/useConnectionRegistration'
 import ConnectionHeader from './ConnectionHeader'
 
-export function ImageBox({
+export const ImageBox = ({
   imageUrl,
   boxSize,
 }: {
   imageUrl: string
   boxSize: number
-}) {
-  return (
-    <Image
-      src={imageUrl}
-      boxSize={boxSize}
-      borderStyle="solid"
-      fit="contain"
-      fallback={
-        <Icon
-          boxSize={boxSize}
-          as={BiQuestionMark}
-          color="base.content.default"
-        />
-      }
-    />
-  )
-}
+}) => (
+  <Image
+    src={imageUrl}
+    boxSize={boxSize}
+    borderStyle="solid"
+    fit="contain"
+    fallback={
+      <Icon
+        boxSize={boxSize}
+        as={BiQuestionMark}
+        color="base.content.default"
+      />
+    }
+  />
+)
 
-function SuccessfulConnectionHeader({ iconUrl }: { iconUrl: string }) {
-  return (
-    <Flex flexDir="column" alignItems="center" gap={4}>
-      <Flex justifyContent="center" alignItems="center" gap={4} mt={2}>
-        <ImageBox imageUrl={iconUrl} boxSize={14} />
-        <Icon as={BiRightArrowAlt} boxSize={6} color="base.content.default" />
-        <ImageBox imageUrl={microsoftFolder} boxSize={28} />
-      </Flex>
-      <Text textStyle="h4">Almost there! To start using your Excel files:</Text>
+const SuccessfulConnectionHeader = ({ iconUrl }: { iconUrl: string }) => (
+  <Flex flexDir="column" alignItems="center" gap={4}>
+    <Flex justifyContent="center" alignItems="center" gap={4} mt={2}>
+      <ImageBox imageUrl={iconUrl} boxSize={14} />
+      <Icon as={BiRightArrowAlt} boxSize={6} color="base.content.default" />
+      <ImageBox imageUrl={microsoftFolder} boxSize={28} />
     </Flex>
-  )
-}
+    <Text textStyle="h4">Almost there! To start using your Excel files:</Text>
+  </Flex>
+)
 
-function SuccessfulConnectionContent({
+const SuccessfulConnectionContent = ({
   userEmail,
   handleSubmit,
 }: {
   userEmail: string
   handleSubmit: () => Promise<void>
-}) {
-  return (
-    <Flex flexDir="column" gap={3}>
-      <Text fontSize="sm" ml={4}>
-        {`1. Find the `}
-        <Text as="span" textDecoration="underline">
-          {userEmail}
-        </Text>
-        {` folder we just created under 'Shared'`}
+}) => (
+  <Flex flexDir="column" gap={3}>
+    <Text fontSize="sm" ml={4}>
+      {`1. Find the `}
+      <Text as="span" textDecoration="underline">
+        {userEmail}
       </Text>
-      <Text fontSize="sm" ml={4}>
-        {`2. Place your Excel files in this folder to start using them`}
-      </Text>
+      {` folder we just created under 'Shared'`}
+    </Text>
+    <Text fontSize="sm" ml={4}>
+      2. Place your Excel files in this folder to start using them
+    </Text>
 
-      <Button isFullWidth onClick={handleSubmit} mt={4}>
-        Ok, got it!
-      </Button>
-    </Flex>
-  )
-}
+    <Button isFullWidth onClick={handleSubmit} mt={4}>
+      Ok, got it!
+    </Button>
+  </Flex>
+)
 
-function ConfigurationConnectionContent({
+const ConfigurationConnectionContent = ({
   userEmail,
   onRegisterConnection,
   isLoading,
@@ -92,32 +86,30 @@ function ConfigurationConnectionContent({
   userEmail: string
   onRegisterConnection: () => Promise<void>
   isLoading: boolean
-}) {
-  return (
-    <Flex flexDir="column" gap={3}>
-      <Text>How it works:</Text>
-      <Text fontSize="sm" ml={4}>
-        {`1. We'll create a folder named `}
-        <Text as="span" textDecoration="underline">
-          {userEmail}
-        </Text>
+}) => (
+  <Flex flexDir="column" gap={3}>
+    <Text>How it works:</Text>
+    <Text fontSize="sm" ml={4}>
+      {`1. We'll create a folder named `}
+      <Text as="span" textDecoration="underline">
+        {userEmail}
       </Text>
-      <Text fontSize="sm" ml={4}>
-        {`2. You can use any Excel file in this folder in your workflow`}
-      </Text>
+    </Text>
+    <Text fontSize="sm" ml={4}>
+      2. You can use any Excel file in this folder in your workflow
+    </Text>
 
-      <Button
-        isFullWidth
-        size="lg"
-        onClick={onRegisterConnection}
-        isLoading={isLoading}
-        mt={4}
-      >
-        Connect
-      </Button>
-    </Flex>
-  )
-}
+    <Button
+      isFullWidth
+      size="lg"
+      onClick={onRegisterConnection}
+      isLoading={isLoading}
+      mt={4}
+    >
+      Connect
+    </Button>
+  </Flex>
+)
 
 interface ConfigureExcelConnectionProps {
   onBack: () => void
@@ -153,12 +145,14 @@ export default function ConfigureExcelConnection(
     if (testResultLoading || !testResult) {
       return false
     }
+
     if (
       testResult?.connectionVerified === false ||
       testResult?.registrationVerified === false
     ) {
       return false
     }
+
     return true
   }, [testResult, testResultLoading])
 

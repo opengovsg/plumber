@@ -1,8 +1,7 @@
-import { IJSONObject } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 
-import delayForAsMilliseconds, {
-  TDelayForUnit,
-} from './delay-for-as-milliseconds'
+import type { TDelayForUnit } from './delay-for-as-milliseconds'
+import delayForAsMilliseconds from './delay-for-as-milliseconds'
 import delayUntilAsMilliseconds from './delay-until-as-milliseconds'
 
 const delayAsMilliseconds = (stepKey: string, dataOut: IJSONObject) => {

@@ -1,4 +1,4 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 import qs from 'qs'
 
 import { rethrowAsTwilioStepError } from '../../common/twilio-http-error'
@@ -54,6 +54,7 @@ const action: IRawAction = {
         }),
       )
       .catch(rethrowAsTwilioStepError)
+
     const { from, to, body, status, sid } = response.data
     $.setActionItem({ raw: { from, to, body, status, sid, success: true } })
   },

@@ -104,7 +104,7 @@ describe('runBoundedExport', () => {
 
     expect(await failed).toBe(false)
     expect(await stopped).toBe(false)
-    expect(vi.mocked(logger.error).mock.calls).toEqual([
+    expect(vi.mocked(logger.error).mock.calls).toStrictEqual([
       [expect.objectContaining({ timedOut: false })],
       [expect.objectContaining({ timedOut: false })],
     ])

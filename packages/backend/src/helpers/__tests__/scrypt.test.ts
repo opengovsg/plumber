@@ -89,7 +89,7 @@ describe('hashWithScrypt', () => {
       mocks.scrypt.mockImplementation(mocks.actualScrypt)
     }
 
-    expect(results.slice(0, -1).map((r) => r.status)).toEqual(
+    expect(results.slice(0, -1).map((r) => r.status)).toStrictEqual(
       calls.map(() => 'fulfilled'),
     )
     expect(results[results.length - 1]).toMatchObject({

@@ -10,13 +10,14 @@ const APP_EXTENSIONS: Record<string, FrontEndAppExtension> = {
   ...formsgExtensions,
 }
 
-export function getExtension(
+export const getExtension = (
   appKey?: string,
   stepKey?: string,
-): FrontEndAppExtension | null {
+): FrontEndAppExtension | null => {
   if (!appKey || !stepKey) {
     return null
   }
+
   return APP_EXTENSIONS[`${appKey}-${stepKey}`] ?? null
 }
 

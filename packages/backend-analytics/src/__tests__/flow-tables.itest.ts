@@ -24,7 +24,9 @@ const COPY_DELETED_AT = new Date('2026-11-12T00:00:00.000Z')
 const MANUAL_UPDATED_AT = new Date('2026-11-10T08:00:00.000Z')
 const AI_UPDATED_AT = new Date('2026-11-11T08:00:00.000Z')
 
-async function readPages<Row>(pages: AsyncIterable<Row[]>): Promise<Row[][]> {
+const readPages = async <Row>(
+  pages: AsyncIterable<Row[]>,
+): Promise<Row[][]> => {
   const result: Row[][] = []
   for await (const page of pages) {
     result.push(page)
@@ -166,7 +168,7 @@ describe('pipe tables against the migrated schema', () => {
       fetchFlowStagePages(db, sgtDayWindow('2026-11-10')),
     )
 
-    expect(rows).toEqual([
+    expect(rows).toStrictEqual([
       expect.objectContaining({
         flow_id: MANUAL_FLOW,
         updated_at: MANUAL_UPDATED_AT,
@@ -177,7 +179,7 @@ describe('pipe tables against the migrated schema', () => {
   it('flow_stage pages a full copy by pipe id without gaps', async () => {
     const pages = await readPages(fetchFlowStagePages(db, null, 3))
 
-    expect(pages.map((page) => page.map((row) => row.flow_id))).toEqual([
+    expect(pages.map((page) => page.map((row) => row.flow_id))).toStrictEqual([
       [AI_FLOW, COPY_FLOW, MANUAL_FLOW],
       [OLD_FLOW],
     ])
@@ -190,7 +192,7 @@ describe('pipe tables against the migrated schema', () => {
       rows.filter(
         (row) => row.flow_id === COPY_FLOW && row.user_id === NEW_OWNER,
       ),
-    ).toEqual([
+    ).toStrictEqual([
       expect.objectContaining({
         access_id: ownerAccessId(COPY_FLOW),
         role: 'owner',
@@ -207,7 +209,7 @@ describe('pipe tables against the migrated schema', () => {
     const rows = (await readPages(fetchFlowAccessPages(db, null))).flat()
     const copyRows = rows.filter((row) => row.flow_id === COPY_FLOW)
 
-    expect(copyRows).toEqual(
+    expect(copyRows).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
           user_id: EDITOR,
@@ -229,7 +231,7 @@ describe('pipe tables against the migrated schema', () => {
     ).flat()
 
     // The edit to MANUAL_FLOW re-sends its owner row, not its unchanged viewer.
-    expect(rows.map((row) => row.access_id)).toEqual([
+    expect(rows.map((row) => row.access_id)).toStrictEqual([
       ownerAccessId(MANUAL_FLOW),
       collaboratorAccessId(COPY_FLOW, EDITOR),
     ])
@@ -240,7 +242,7 @@ describe('pipe tables against the migrated schema', () => {
       await readPages(fetchFlowAccessPages(db, sgtDayWindow('2026-11-12')))
     ).flat()
 
-    expect(rows.map((row) => row.access_id)).toEqual([
+    expect(rows.map((row) => row.access_id)).toStrictEqual([
       collaboratorAccessId(COPY_FLOW, NEW_OWNER),
       collaboratorAccessId(COPY_FLOW, EDITOR),
       collaboratorAccessId(COPY_FLOW, VIEWER),
@@ -251,24 +253,26 @@ describe('pipe tables against the migrated schema', () => {
   it('flow_access pages owners and collaborators without gaps', async () => {
     const pages = await readPages(fetchFlowAccessPages(db, null, 2))
 
-    expect(pages.map((page) => page.map((row) => row.access_id))).toEqual([
-      [ownerAccessId(AI_FLOW), ownerAccessId(COPY_FLOW)],
-      [ownerAccessId(MANUAL_FLOW), ownerAccessId(OLD_FLOW)],
+    expect(pages.map((page) => page.map((row) => row.access_id))).toStrictEqual(
       [
-        collaboratorAccessId(COPY_FLOW, NEW_OWNER),
-        collaboratorAccessId(COPY_FLOW, EDITOR),
+        [ownerAccessId(AI_FLOW), ownerAccessId(COPY_FLOW)],
+        [ownerAccessId(MANUAL_FLOW), ownerAccessId(OLD_FLOW)],
+        [
+          collaboratorAccessId(COPY_FLOW, NEW_OWNER),
+          collaboratorAccessId(COPY_FLOW, EDITOR),
+        ],
+        [
+          collaboratorAccessId(COPY_FLOW, VIEWER),
+          collaboratorAccessId(MANUAL_FLOW, VIEWER),
+        ],
       ],
-      [
-        collaboratorAccessId(COPY_FLOW, VIEWER),
-        collaboratorAccessId(MANUAL_FLOW, VIEWER),
-      ],
-    ])
+    )
   })
 
   it('flow_ai_suggestion reads one row per suggested step', async () => {
     const rows = (await readPages(fetchFlowAiSuggestionPages(db, null))).flat()
 
-    expect(rows).toEqual([
+    expect(rows).toStrictEqual([
       expect.objectContaining({
         flow_id: AI_FLOW,
         position: 1,
@@ -293,7 +297,7 @@ describe('pipe tables against the migrated schema', () => {
       fetchFlowAiSuggestionPages(db, sgtDayWindow('2026-11-10')),
     )
 
-    expect(changed.flat().map((row) => row.position)).toEqual([1, 2])
-    expect(unchanged).toEqual([])
+    expect(changed.flat().map((row) => row.position)).toStrictEqual([1, 2])
+    expect(unchanged).toStrictEqual([])
   })
 })

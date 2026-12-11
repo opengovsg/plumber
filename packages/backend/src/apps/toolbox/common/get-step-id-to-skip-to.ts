@@ -11,24 +11,24 @@ import {
   isOnlyContinueIfStep,
 } from './constants'
 
-async function loadFlowSteps($: IGlobalVariable): Promise<Step[]> {
-  return Step.query()
+const loadFlowSteps = async ($: IGlobalVariable): Promise<Step[]> =>
+  Step.query()
     .where('flow_id', $.flow.id)
     .orderBy('position', 'asc')
     .throwIfNotFound()
-}
 
 /**
  * Resolves the last step (inclusive) of an if-then V2 block. Throws on a
  * corrupt marker instead of silently degrading — a bad marker is a data bug.
  */
-function resolveEndStepOrThrow(
+const resolveEndStepOrThrow = (
   ifThen: Step,
   flowSteps: Step[],
   flowId: string,
-): Step {
+): Step => {
   const endStepId = ifThen.config[BLOCK_END_STEP_ID] as string
   const endStep = flowSteps.find((step) => step.id === endStepId)
+
   if (!endStep) {
     logger.error({
       event: 'if-then-dangling-end-step',
@@ -40,6 +40,7 @@ function resolveEndStepOrThrow(
       `If-then step ${ifThen.id} has a dangling endStepId ${endStepId}`,
     )
   }
+
   if (endStep.position < ifThen.position) {
     logger.error({
       event: 'if-then-end-step-before-self',
@@ -53,6 +54,7 @@ function resolveEndStepOrThrow(
       `If-then step ${ifThen.id} has an endStepId ${endStepId} positioned before itself`,
     )
   }
+
   return endStep
 }
 
@@ -60,29 +62,32 @@ function resolveEndStepOrThrow(
  * Resolves where execution should resume after a FALSE conditional (if-then or
  * only-continue-if); null means stop.
  */
-export async function getStepIdToSkipTo(
+export const getStepIdToSkipTo = async (
   $: IGlobalVariable,
-): Promise<string | null> {
+): Promise<string | null> => {
   if (isIfThenStep($.step)) {
     return getIfThenStepIdToSkipTo($)
   }
+
   if (isOnlyContinueIfStep($.step)) {
     return getOnlyContinueIfStepIdToSkipTo($)
   }
+
   throw new Error(`Unexpected call to getStepIdToSkipTo from step ${$.step.id}`)
 }
 
 /**
  * if-then FALSE: $.step is the if-then whose single-branch block is skipped.
  */
-async function getIfThenStepIdToSkipTo(
+const getIfThenStepIdToSkipTo = async (
   $: IGlobalVariable,
-): Promise<string | null> {
+): Promise<string | null> => {
   // $.step is the trimmed execution object without `config` (global-variable.ts),
   // so the endStepId marker and approval config are read from the step's own DB
   // row (a full Objection Step).
   const flowSteps = await loadFlowSteps($)
   const ifThenStep = flowSteps.find((step) => step.id === $.step.id)
+
   if (!ifThenStep) {
     throw new StepError({
       name: `Step ${$.step.id} not found in its own flow's steps`,
@@ -99,6 +104,7 @@ async function getIfThenStepIdToSkipTo(
   }
 
   const endStep = resolveEndStepOrThrow(ifThenStep, flowSteps, $.flow.id)
+
   // Empty block (self-ref): getNextStep on the if-then is the same fall-through
   // as condition TRUE.
   // MRF rejection branch: getNextStep already stops at the branch edge, so a
@@ -111,13 +117,15 @@ async function getIfThenStepIdToSkipTo(
  * ranges no earlier block can enclose a step the nearest one doesn't, so there
  * is no outward walk.
  */
-async function getOnlyContinueIfStepIdToSkipTo(
+const getOnlyContinueIfStepIdToSkipTo = async (
   $: IGlobalVariable,
-): Promise<string | null> {
+): Promise<string | null> => {
   const flowSteps = await loadFlowSteps($)
+
   const indexOfCurrentStep = flowSteps.findIndex(
     (step) => step.id === $.step.id,
   )
+
   const nearestPrecedingIfThen = flowSteps
     .slice(0, indexOfCurrentStep + 1)
     .reverse()
@@ -143,15 +151,17 @@ async function getOnlyContinueIfStepIdToSkipTo(
   const enclosesOci =
     nearestPrecedingIfThen.position < $.step.position &&
     $.step.position <= endStep.position
+
   if (!enclosesOci) {
     return null
   }
+
   return (await endStep.getNextStep())?.id ?? null
 }
 
-export async function getIfThenV1StepIdToSkipTo(
+export const getIfThenV1StepIdToSkipTo = async (
   $: IGlobalVariable,
-): Promise<IStep['id'] | null> {
+): Promise<IStep['id'] | null> => {
   // PERF-FIXME: Objectionjs does no caching, so this will almost always be
   // queried multiple times by the same worker during a test run. If it does
   // turn out to impact perf, we can LRU memoize this by executionId.
@@ -189,7 +199,7 @@ export async function getIfThenV1StepIdToSkipTo(
     return null
   }
 
-  let currDepth = parseInt(currBranchStep.parameters?.depth as string)
+  let currDepth = Number.parseInt(currBranchStep.parameters?.depth as string)
 
   if (isNaN(currDepth)) {
     logger.warn(
@@ -208,7 +218,8 @@ export async function getIfThenV1StepIdToSkipTo(
         return false
       }
 
-      let nextBranchDepth = parseInt(step.parameters?.depth as string)
+      let nextBranchDepth = Number.parseInt(step.parameters?.depth as string)
+
       if (isNaN(nextBranchDepth)) {
         logger.warn(
           `Branch depth for future branch step ${$.step.id} is not defined.`,
@@ -217,6 +228,7 @@ export async function getIfThenV1StepIdToSkipTo(
         // this point of time, we default the depth to 0.
         nextBranchDepth = 0
       }
+
       return nextBranchDepth <= currDepth
     })
 
@@ -228,6 +240,7 @@ export async function getIfThenV1StepIdToSkipTo(
   // or into a rejection branch belonging to a different MRF approval step.
   const currApproval = currBranchStep.config?.approval
   const nextApproval = nextBranchStep.config?.approval
+
   const isSameBranch =
     currApproval?.branch === 'reject' && nextApproval?.branch === 'reject'
       ? currApproval.stepId === nextApproval.stepId

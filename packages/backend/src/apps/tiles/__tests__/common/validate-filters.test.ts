@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import TableColumnMetadata from '@/models/table-column-metadata'
-import { TableRowFilter, TableRowFilterOperator } from '@/models/tiles/types'
+import type TableColumnMetadata from '@/models/table-column-metadata'
+import type { TableRowFilter } from '@/models/tiles/types'
+import { TableRowFilterOperator } from '@/models/tiles/types'
 
 import {
   validateDynamoDbFilterOperators,
@@ -11,7 +12,7 @@ import {
 
 const columns = [{ id: 'col-1' }] as TableColumnMetadata[]
 
-describe('validateFilters', () => {
+describe(validateFilters, () => {
   it('accepts a column that is in the tile', () => {
     expect(() =>
       validateFilters(
@@ -40,7 +41,7 @@ describe('validateFilters', () => {
   })
 })
 
-describe('validateFilterOperators', () => {
+describe(validateFilterOperators, () => {
   it.each(Object.values(TableRowFilterOperator))(
     'accepts the %s operator',
     (operator) => {
@@ -62,7 +63,7 @@ describe('validateFilterOperators', () => {
   )
 })
 
-describe('validateDynamoDbFilterOperators', () => {
+describe(validateDynamoDbFilterOperators, () => {
   const noOperator = (columnId: string) =>
     ({ columnId, value: 'x' }) as unknown as TableRowFilter
 

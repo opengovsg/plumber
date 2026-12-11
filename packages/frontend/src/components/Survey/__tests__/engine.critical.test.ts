@@ -9,43 +9,36 @@
 import { describe, expect, it } from 'vitest'
 
 import { SURVEY_CONFIG } from '../config'
-import {
-  ActiveSurvey,
-  checkHistory,
-  evaluate,
-  SurveyTrigger,
-  SurveyUserState,
-} from '../engine'
+import type { ActiveSurvey, SurveyTrigger, SurveyUserState } from '../engine'
+import { checkHistory, evaluate } from '../engine'
 
 const NOW = new Date('2026-06-01T00:00:00Z')
 
-function daysAgo(days: number): Date {
-  return new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000)
-}
+const daysAgo = (days: number): Date =>
+  new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000)
 
-function makeUser(overrides: Partial<SurveyUserState> = {}): SurveyUserState {
-  return {
-    signupAt: daysAgo(365),
-    lastPromptAt: null,
-    lastCsatAt: null,
-    lastSeqAt: { pipe: null, regular: null, aiBuilder: null },
-    ...overrides,
-  }
-}
+const makeUser = (
+  overrides: Partial<SurveyUserState> = {},
+): SurveyUserState => ({
+  signupAt: daysAgo(365),
+  lastPromptAt: null,
+  lastCsatAt: null,
+  lastSeqAt: { pipe: null, regular: null, aiBuilder: null },
+  ...overrides,
+})
 
-function run(
+const run = (
   trigger: SurveyTrigger,
   user: SurveyUserState,
   sessionPromptShown = false,
-) {
-  return evaluate({
+) =>
+  evaluate({
     trigger,
     user,
     sessionPromptShown,
     config: SURVEY_CONFIG,
     now: NOW,
   })
-}
 
 const aiBuilderExit: SurveyTrigger = {
   isPausePoint: false,
@@ -89,7 +82,7 @@ describe.each([
   shown: ActiveSurvey
 }[])('$survey', ({ trigger, actedOnAt, shown }) => {
   it('shows again 14 days after the user acted on it', () => {
-    expect(run(trigger, makeUser(actedOnAt(daysAgo(14))))).toEqual(shown)
+    expect(run(trigger, makeUser(actedOnAt(daysAgo(14))))).toStrictEqual(shown)
   })
 
   it('stays hidden within 14 days of the user acting on it', () => {
@@ -103,6 +96,7 @@ describe.each([
       lastRespondedAt: daysAgo(days),
       lastDismissedAt: null,
     })
+
     expect(checkHistory(shown, responded(14), SURVEY_CONFIG, NOW)).toBe('show')
     expect(checkHistory(shown, responded(13), SURVEY_CONFIG, NOW)).toBe(
       'cooldown',
@@ -135,7 +129,7 @@ describe('SEQ after publish', () => {
         }),
         true,
       ),
-    ).toEqual({ type: 'SEQ', flow: 'pipe', trigger: 'completion' })
+    ).toStrictEqual({ type: 'SEQ', flow: 'pipe', trigger: 'completion' })
   })
 })
 
@@ -146,11 +140,11 @@ describe('SEQ on AI Builder exit across surveys', () => {
         aiBuilderExit,
         makeUser({ lastPromptAt: daysAgo(1), lastCsatAt: daysAgo(1) }),
       ),
-    ).toEqual({ type: 'NONE', reason: 'global_gate' })
+    ).toStrictEqual({ type: 'NONE', reason: 'global_gate' })
   })
 
   it('stays hidden in a session where the user answered the publish SEQ', () => {
-    expect(run(aiBuilderExit, makeUser(), true)).toEqual({
+    expect(run(aiBuilderExit, makeUser(), true)).toStrictEqual({
       type: 'NONE',
       reason: 'session_gate',
     })

@@ -93,25 +93,23 @@ export const EXECUTION_DAY_TABLES = [
 
 export const EXECUTION_SNAPSHOT_TABLES = [executionInflightTable]
 
-export function lastFinalDay(yesterday: string): string {
-  return addSgtDays(yesterday, -(FINAL_LAG_DAYS - 1))
-}
+export const lastFinalDay = (yesterday: string): string =>
+  addSgtDays(yesterday, -(FINAL_LAG_DAYS - 1))
 
 // Step statuses settle within minutes of a row, so a day's rows are settled by the start of the day after next.
-export function finalAsOf(day: string): Date {
-  return sgtDayWindow(addSgtDays(day, FINAL_LAG_DAYS)).start
-}
+export const finalAsOf = (day: string): Date =>
+  sgtDayWindow(addSgtDays(day, FINAL_LAG_DAYS)).start
 
 /**
  * Picks the days to write as final, from the completion files, and the days still provisional.
  *
  * Final days catch up as far as planDays allows, skipping any day already final at any version.
  */
-export function planExecutionDays(
+export const planExecutionDays = (
   state: JobState,
   yesterday: string,
   version: number,
-): { final: string[]; provisional: string[] } {
+): { final: string[]; provisional: string[] } => {
   const lastFinal = lastFinalDay(yesterday)
   const provisional: string[] = []
   for (let day = yesterday; day > lastFinal; day = addSgtDays(day, -1)) {
@@ -123,7 +121,7 @@ export function planExecutionDays(
   return { final, provisional }
 }
 
-async function writeDayFile({
+const writeDayFile = async ({
   sink,
   table,
   day,
@@ -135,7 +133,7 @@ async function writeDayFile({
   day: string
   rows: SilverRow[]
   final: boolean
-}): Promise<string> {
+}): Promise<string> => {
   const body = encodeSilverTable(
     { columns: { day: 'STRING', ...table.columns } },
     rows.map((row) => ({ day, ...row })),
@@ -174,15 +172,14 @@ interface DayItem {
   final: boolean
 }
 
-function dayMarkers(objects: StoredObject[], day: string): string {
-  return objects
+const dayMarkers = (objects: StoredObject[], day: string): string =>
+  objects
     .filter((object) => parseCompletionKey(object.key)?.day === day)
     .map((object) => `${object.key}@${object.lastModified.getTime()}`)
     .sort()
     .join(',')
-}
 
-async function writeExecutionDay({
+const writeExecutionDay = async ({
   db,
   sink,
   store,
@@ -203,7 +200,7 @@ async function writeExecutionDay({
   source: CompletionSource
   // The table's completion files when this day was planned.
   plannedMarkers: StoredObject[]
-}): Promise<void> {
+}): Promise<void> => {
   const asOf = final ? finalAsOf(day) : now
   if (asOf > now) {
     throw new Error(
@@ -236,7 +233,7 @@ async function writeExecutionDay({
   }
 }
 
-async function writeExecutionDayTable(
+const writeExecutionDayTable = async (
   {
     db,
     sink,
@@ -247,7 +244,7 @@ async function writeExecutionDayTable(
   }: WriteExecutionTablesParams,
   table: ExecutionDayTable<SilverRow>,
   plan: (state: JobState) => DayItem[],
-): Promise<void> {
+): Promise<void> => {
   // Listed before planning, so no completion file in it can be newer than the plan.
   const plannedMarkers = await store.list(completionPrefix(table.name))
   await runWithCoverage(
@@ -282,12 +279,9 @@ async function writeExecutionDayTable(
   )
 }
 
-function nightlyPlan(
-  yesterday: string,
-  version: number,
-  source: CompletionSource,
-) {
-  return (state: JobState): DayItem[] => {
+const nightlyPlan =
+  (yesterday: string, version: number, source: CompletionSource) =>
+  (state: JobState): DayItem[] => {
     const { final, provisional } = planExecutionDays(state, yesterday, version)
     return [
       ...final.map((day) => ({ day, final: true })),
@@ -298,10 +292,9 @@ function nightlyPlan(
       })),
     ]
   }
-}
 
 // A snapshot cannot be caught up, so coverage reports only last night.
-async function writeExecutionSnapshotTable(
+const writeExecutionSnapshotTable = async (
   {
     db,
     sink,
@@ -310,7 +303,7 @@ async function writeExecutionSnapshotTable(
     source = 'nightly',
   }: WriteExecutionTablesParams,
   table: ExecutionSnapshotTable<SilverRow>,
-): Promise<void> {
+): Promise<void> => {
   let written = false
   try {
     const state = await loadJobState(store, table.name, yesterday)
@@ -349,9 +342,9 @@ async function writeExecutionSnapshotTable(
   }
 }
 
-export async function writeExecutionTables(
+export const writeExecutionTables = async (
   params: WriteExecutionTablesParams,
-): Promise<void> {
+): Promise<void> => {
   const {
     dayTables = EXECUTION_DAY_TABLES,
     snapshotTables = EXECUTION_SNAPSHOT_TABLES,
@@ -404,7 +397,7 @@ export const EXECUTION_HISTORY_MAX_FAILURES = 3
  *
  * Each day is written for every table before the next, since archival's floor is the earliest day either lacks.
  */
-export async function writeExecutionHistory({
+export const writeExecutionHistory = async ({
   db,
   sink,
   store,
@@ -414,7 +407,7 @@ export async function writeExecutionHistory({
   historyBudgetMs = EXECUTION_HISTORY_BUDGET_MS,
   clock = Date.now,
   signal,
-}: WriteExecutionTablesParams): Promise<void> {
+}: WriteExecutionTablesParams): Promise<void> => {
   const deadline = clock() + historyBudgetMs
   const lastFinal = lastFinalDay(yesterday)
   const history = sgtDaysBetween(EXECUTION_HISTORY_START, lastFinal)
@@ -503,11 +496,11 @@ export const EXECUTION_HISTORY_START = '2023-04-01'
  * IMPORTANT: archival must keep every run that started or ran a step on or after this. Before the history
  * backfill, that is every run.
  */
-export async function executionArchivalFloor(
+export const executionArchivalFloor = async (
   store: CompletionStore,
   now = new Date(),
   tables: ExecutionDayTable<SilverRow>[] = EXECUTION_DAY_TABLES,
-): Promise<Date> {
+): Promise<Date> => {
   const lastFinal = lastFinalDay(previousSgtDay(now))
   const history = sgtDaysBetween(EXECUTION_HISTORY_START, lastFinal)
   let floor = addSgtDays(lastFinal, 1)

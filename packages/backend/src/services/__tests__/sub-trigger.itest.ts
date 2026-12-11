@@ -12,10 +12,8 @@ import ExecutionStep from '@/models/execution-step'
 import { spyOnLogger } from '@/test/spy-on-logger'
 import type Context from '@/types/express/context'
 
-import {
-  processSubTrigger,
-  type ProcessSubTriggerOptions,
-} from '../sub-trigger'
+import { processSubTrigger } from '../sub-trigger'
+import type { ProcessSubTriggerOptions } from '../sub-trigger'
 
 const FLOW_ID = '00000000-0000-0000-0000-000000000001'
 
@@ -35,15 +33,14 @@ describe('processSubTrigger integration', () => {
     vi.restoreAllMocks()
   })
 
-  async function createExecution(internalId: string, testRun = false) {
-    return Execution.query().insertAndFetch({
+  const createExecution = async (internalId: string, testRun = false) =>
+    Execution.query().insertAndFetch({
       flowId: FLOW_ID,
       testRun,
       internalId,
     })
-  }
 
-  function createOptions(
+  const createOptions = (
     overrides: Partial<{
       flowId: string
       internalId: string
@@ -51,21 +48,19 @@ describe('processSubTrigger integration', () => {
       subtriggerType: string
       rawData: Record<string, unknown>
     }> = {},
-  ): ProcessSubTriggerOptions {
-    return {
-      flowId: overrides.flowId ?? FLOW_ID,
-      triggerItem: {
-        meta: {
-          internalId: overrides.internalId ?? 'internal-123',
-        },
-        raw: overrides.rawData ?? { field: 'value' },
-      } as unknown as ITriggerItem,
-      subtriggerData: {
-        type: overrides.subtriggerType ?? 'mrf',
-        mrfStepId: overrides.mrfStepId ?? 'wf-step-002',
-      } as SubtriggerData,
-    }
-  }
+  ): ProcessSubTriggerOptions => ({
+    flowId: overrides.flowId ?? FLOW_ID,
+    triggerItem: {
+      meta: {
+        internalId: overrides.internalId ?? 'internal-123',
+      },
+      raw: overrides.rawData ?? { field: 'value' },
+    } as unknown as ITriggerItem,
+    subtriggerData: {
+      type: overrides.subtriggerType ?? 'mrf',
+      mrfStepId: overrides.mrfStepId ?? 'wf-step-002',
+    } as SubtriggerData,
+  })
 
   describe('validation guards', () => {
     it('should return null when subtriggerData.type is not mrf', async () => {
@@ -84,6 +79,7 @@ describe('processSubTrigger integration', () => {
 
     it('should return null when internalId is missing', async () => {
       const options = createOptions()
+
       ;(
         options.triggerItem as unknown as { meta: { internalId: undefined } }
       ).meta.internalId = undefined
@@ -177,12 +173,14 @@ describe('processSubTrigger integration', () => {
         position: 2,
         formWorkflowStepId: 'wf-step-001',
       })
+
       const targetStep = await createMrfActionStep({
         context,
         flowId: FLOW_ID,
         position: 3,
         formWorkflowStepId: 'wf-step-002',
       })
+
       await createMrfActionStep({
         context,
         flowId: FLOW_ID,
@@ -226,6 +224,7 @@ describe('processSubTrigger integration', () => {
   describe('execution step creation', () => {
     it('should create execution step with correct fields', async () => {
       const execution = await createExecution('internal-123')
+
       const mrfStep = await createMrfActionStep({
         context,
         flowId: FLOW_ID,
@@ -241,14 +240,15 @@ describe('processSubTrigger integration', () => {
       const execStep = result!.executionStep!
       expect(execStep.stepId).toBe(mrfStep.id)
       expect(execStep.executionId).toBe(execution.id)
-      expect(execStep.dataIn).toEqual(mrfStep.parameters)
-      expect(execStep.dataOut).toEqual(rawData)
+      expect(execStep.dataIn).toStrictEqual(mrfStep.parameters)
+      expect(execStep.dataOut).toStrictEqual(rawData)
       expect(execStep.appKey).toBe('formsg')
       expect(execStep.key).toBe('mrfSubmission')
     })
 
     it('should return full result object with shouldExecute true', async () => {
       const execution = await createExecution('internal-123')
+
       const mrfStep = await createMrfActionStep({
         context,
         flowId: FLOW_ID,
@@ -259,7 +259,7 @@ describe('processSubTrigger integration', () => {
       const options = createOptions()
       const result = await processSubTrigger(options)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         executionId: execution.id,
         executionStep: expect.objectContaining({
           stepId: mrfStep.id,
@@ -272,6 +272,7 @@ describe('processSubTrigger integration', () => {
 
     it('should return null executionStep when execution step already exists (dedupe)', async () => {
       const execution = await createExecution('internal-123')
+
       const mrfStep = await createMrfActionStep({
         context,
         flowId: FLOW_ID,
@@ -286,7 +287,7 @@ describe('processSubTrigger integration', () => {
 
       // Second call should find existing and return null executionStep
       const secondResult = await processSubTrigger(options)
-      expect(secondResult).toEqual({
+      expect(secondResult).toStrictEqual({
         executionId: execution.id,
         executionStep: null,
         nextStep: expect.objectContaining({ id: mrfStep.id }),
@@ -298,6 +299,7 @@ describe('processSubTrigger integration', () => {
         execution_id: execution.id,
         step_id: mrfStep.id,
       })
+
       expect(allExecSteps).toHaveLength(1)
     })
   })

@@ -25,7 +25,7 @@ const USAGE = `Usage: analytics:export [--tables a,b] [--full] (--out <dir> | --
   --s3      Write to ANALYTICS_BUCKET, exactly as the nightly job does. Prod and staging only.
 Execution tables get final days only. execution_inflight is written by the nightly job only.`
 
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   const { values } = parseArgs({
     options: {
       tables: { type: 'string' },
@@ -34,6 +34,7 @@ async function main(): Promise<void> {
       full: { type: 'boolean', default: false },
     },
   })
+
   if (Boolean(values.out) === values.s3) {
     throw new Error(USAGE)
   }
@@ -66,6 +67,7 @@ async function main(): Promise<void> {
       store: localDirCompletionStore(dir),
     })
     logger.info({ event: 'analytics.export.local.done', dir })
+
     return
   }
 
@@ -85,8 +87,8 @@ main()
     await archivalDbReader.destroy()
     process.exit(0)
   })
-  .catch(async (err) => {
-    logger.error({ event: 'analytics.export.error', err })
+  .catch(async (error) => {
+    logger.error({ event: 'analytics.export.error', err: error })
     await archivalDbReader.destroy()
     process.exit(1)
   })

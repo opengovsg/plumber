@@ -4,7 +4,7 @@ import { describeError } from '../utils/errors.mjs'
 import { createProgress } from '../utils/terminal.mjs'
 
 // Tells Langfuse which field groups to compute for the last-trace lookup.
-export function buildListFields(include, needsFullTrace) {
+export const buildListFields = (include, needsFullTrace) => {
   if (needsFullTrace) {
     return 'core'
   }
@@ -16,7 +16,7 @@ export function buildListFields(include, needsFullTrace) {
   ].join(',')
 }
 
-async function fetchLastTrace(client, session, options, listFields) {
+const fetchLastTrace = async (client, session, options, listFields) => {
   const response = await client.api.trace.list(
     {
       page: 1,
@@ -43,7 +43,7 @@ async function fetchLastTrace(client, session, options, listFields) {
  *
  * Calls `onRecord` in session order. Sessions whose last trace is from another environment are counted in `skipped`.
  */
-export async function fetchLastTraces(client, sessions, options, onRecord) {
+export const fetchLastTraces = async (client, sessions, options, onRecord) => {
   const listFields = buildListFields(options.include, options.needsFullTrace)
   const progress = createProgress('Downloading last traces')
   const failures = []

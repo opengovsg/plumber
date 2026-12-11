@@ -1,6 +1,7 @@
 import { Box, MenuButton, MenuItem, MenuList, Text } from '@chakra-ui/react'
 import { Button, Menu } from '@opengovsg/design-system-react'
-import { type ReactNode, useContext } from 'react'
+import { useContext } from 'react'
+import type { ReactNode } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 
 import type { CheckStepButtonExtensionProps } from '@/app-extensions/types'
@@ -15,26 +16,24 @@ interface PostmanMenuItemProps {
   isDisabled?: boolean
 }
 
-function PostmanMenuItem({
+const PostmanMenuItem = ({
   title,
   description,
   onClick,
   isDisabled,
-}: PostmanMenuItemProps) {
-  return (
-    <MenuItem
-      display="block"
-      isDisabled={isDisabled}
-      _hover={isDisabled ? undefined : { bg: 'primary.50' }}
-      onClick={onClick}
-    >
-      <Text textStyle="body-1">{title}</Text>
-      <Box textStyle="body-2" mt={1} color="base.content.medium">
-        {description}
-      </Box>
-    </MenuItem>
-  )
-}
+}: PostmanMenuItemProps) => (
+  <MenuItem
+    display="block"
+    isDisabled={isDisabled}
+    _hover={isDisabled ? undefined : { bg: 'primary.50' }}
+    onClick={onClick}
+  >
+    <Text textStyle="body-1">{title}</Text>
+    <Box textStyle="body-2" mt={1} color="base.content.medium">
+      {description}
+    </Box>
+  </MenuItem>
+)
 
 export default function PostmanCheckStepButton({
   step,
@@ -59,18 +58,23 @@ export default function PostmanCheckStepButton({
     control,
     name: 'parameters.destinationEmail',
   })
+
   const liveDestinationEmailCc = useWatch({
     control,
     name: 'parameters.destinationEmailCc',
   })
+
   const substituteEmails = (value: unknown) =>
     typeof value === 'string' ? simpleSubstitute(value, varInfoMap).trim() : ''
+
   const toEmails = substituteEmails(
     liveDestinationEmail ?? step.parameters.destinationEmail,
   )
+
   const ccEmails = substituteEmails(
     liveDestinationEmailCc ?? step.parameters.destinationEmailCc,
   )
+
   const hasConfiguredEmails = Boolean(toEmails || ccEmails)
 
   return (

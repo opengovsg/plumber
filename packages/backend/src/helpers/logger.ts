@@ -11,9 +11,7 @@ const levels = {
   debug: 4,
 }
 
-const level = () => {
-  return appEnvConfig.isDev ? 'debug' : 'http'
-}
+const level = () => (appEnvConfig.isDev ? 'debug' : 'http')
 
 const colors = {
   error: 'red',

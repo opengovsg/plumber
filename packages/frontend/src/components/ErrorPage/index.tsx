@@ -22,7 +22,7 @@ export default function ErrorPage({
   )
 }
 
-function ErrorStatus({
+const ErrorStatus = ({
   label,
   heading,
   children,
@@ -30,41 +30,37 @@ function ErrorStatus({
   label: string
   heading: string
   children?: ReactNode
-}): JSX.Element {
-  return (
-    <>
-      <Text
-        fontSize="8xl"
-        fontWeight="bold"
-        color="primary.200"
-        lineHeight="1"
-        mt={4}
-      >
-        {label}
-      </Text>
-      <Heading as="h1" size="lg" color="base.content.strong" mt={4}>
-        {heading}
-      </Heading>
-      {children}
-    </>
-  )
-}
+}): JSX.Element => (
+  <>
+    <Text
+      fontSize="8xl"
+      fontWeight="bold"
+      color="primary.200"
+      lineHeight="1"
+      mt={4}
+    >
+      {label}
+    </Text>
+    <Heading as="h1" size="lg" color="base.content.strong" mt={4}>
+      {heading}
+    </Heading>
+    {children}
+  </>
+)
 
-export function Error403PageContent(): JSX.Element {
-  return (
-    <ErrorStatus label="403" heading="You do not have access to Plumber">
-      <Text mt={4} color="base.content.medium">
-        Your one.gov.sg account was verified, but this product does not
-        currently admit your account.
-      </Text>
-    </ErrorStatus>
-  )
-}
+export const Error403PageContent = (): JSX.Element => (
+  <ErrorStatus label="403" heading="You do not have access to Plumber">
+    <Text mt={4} color="base.content.medium">
+      Your one.gov.sg account was verified, but this product does not currently
+      admit your account.
+    </Text>
+  </ErrorStatus>
+)
 
-export function Error404PageContent(): JSX.Element {
-  return <ErrorStatus label="404" heading="This pipe leads nowhere" />
-}
+export const Error404PageContent = (): JSX.Element => (
+  <ErrorStatus label="404" heading="This pipe leads nowhere" />
+)
 
-export function ErrorUnexpectedPageContent(): JSX.Element {
-  return <ErrorStatus label="Oops" heading="Something went wrong" />
-}
+export const ErrorUnexpectedPageContent = (): JSX.Element => (
+  <ErrorStatus label="Oops" heading="Something went wrong" />
+)

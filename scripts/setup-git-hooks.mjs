@@ -8,9 +8,7 @@ import path from 'node:path'
  * A tracked core.hooksPath would run hooks from any checked-out branch, including untrusted PRs.
  */
 
-function git(...args) {
-  return execFileSync('git', args, { encoding: 'utf8' }).trim()
-}
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 
 const commonDir = git('rev-parse', '--path-format=absolute', '--git-common-dir')
 const target = path.join(commonDir, 'plumber-hooks')
@@ -45,4 +43,6 @@ try {
 git('config', '--local', 'core.hooksPath', target)
 
 console.log(`Installed git hooks to ${target}.`)
-console.log('Run `git fetch`, then re-run `pnpm run setup:git`, whenever develop-v2 changes .githooks.')
+console.log(
+  'Run `git fetch`, then re-run `pnpm run setup:git`, whenever develop-v2 changes .githooks.',
+)

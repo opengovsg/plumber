@@ -26,7 +26,9 @@ describe.each([
   ['BaseUser', BaseUser],
 ])('%s', (_name, model) => {
   it('defines no instance members', () => {
-    expect(Object.getOwnPropertyNames(model.prototype)).toEqual(['constructor'])
+    expect(Object.getOwnPropertyNames(model.prototype)).toStrictEqual([
+      'constructor',
+    ])
   })
 
   it('defines only column and relation statics', () => {
@@ -36,6 +38,7 @@ describe.each([
         !['length', 'name', 'prototype'].includes(name) &&
         !name.startsWith('$$'),
     )
-    expect(ALLOWED_STATICS).toEqual(expect.arrayContaining(statics))
+
+    expect(ALLOWED_STATICS).toStrictEqual(expect.arrayContaining(statics))
   })
 })

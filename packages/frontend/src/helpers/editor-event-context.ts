@@ -21,17 +21,17 @@ let flowContext: { flow_id: string } | null = null
 let stepContext: StepContext | null = null
 let aiBuilderContext: AiBuilderContext | null = null
 
-export function setEditorEventFlow(flowId: string): void {
+export const setEditorEventFlow = (flowId: string): void => {
   flowContext = { flow_id: flowId }
 }
 
-export function clearEditorEventFlow(): void {
+export const clearEditorEventFlow = (): void => {
   flowContext = null
 }
 
-export function setEditorEventStep(
+export const setEditorEventStep = (
   step: Pick<IStep, 'id' | 'appKey' | 'key'>,
-): void {
+): void => {
   stepContext = {
     step_id: step.id,
     step_app_key: step.appKey ?? undefined,
@@ -39,46 +39,43 @@ export function setEditorEventStep(
   }
 }
 
-export function clearEditorEventStep(): void {
+export const clearEditorEventStep = (): void => {
   stepContext = null
 }
 
-export function setAiBuilderEventFlow(isFirstEdit: boolean): void {
+export const setAiBuilderEventFlow = (isFirstEdit: boolean): void => {
   aiBuilderContext = { is_ai_builder_flow: true, is_first_edit: isFirstEdit }
 }
 
-export function clearAiBuilderEventFlow(): void {
+export const clearAiBuilderEventFlow = (): void => {
   aiBuilderContext = null
 }
 
 // An event about a step the user acted on names it, so the open drawer's step does not stand in.
-export function getStepEventProperties(
+export const getStepEventProperties = (
   step: Pick<IStep, 'id' | 'appKey' | 'key'>,
-): StepContext {
-  return {
-    step_id: step.id,
-    step_app_key: step.appKey ?? undefined,
-    step_action_key: step.key ?? undefined,
-  }
-}
+): StepContext => ({
+  step_id: step.id,
+  step_app_key: step.appKey ?? undefined,
+  step_action_key: step.key ?? undefined,
+})
 
 // PostHog autocapture turns each `data-ph-capture-attribute-<name>` on the
 // clicked element or its ancestors into a `<name>` event property.
-export function getStepCaptureAttributes(
+export const getStepCaptureAttributes = (
   step: Pick<IStep, 'id' | 'appKey' | 'key'>,
-): Record<string, string | undefined> {
-  return Object.fromEntries(
+): Record<string, string | undefined> =>
+  Object.fromEntries(
     Object.entries(getStepEventProperties(step)).map(([name, value]) => [
       `data-ph-capture-attribute-${name}`,
       value,
     ]),
   )
-}
 
-function fillMissing(
+const fillMissing = (
   properties: Record<string, unknown>,
   context: Record<string, unknown> | null,
-): void {
+): void => {
   if (!context) {
     return
   }
@@ -101,8 +98,8 @@ const EDITOR_PAGES = [
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // React Router decodes each segment before matching, so an encoded pipe ID still opens the editor.
-function decodePath(pathname: string): string {
-  return pathname
+const decodePath = (pathname: string): string =>
+  pathname
     .split('/')
     .map((segment) => {
       try {
@@ -112,12 +109,11 @@ function decodePath(pathname: string): string {
       }
     })
     .join('/')
-}
 
 // An uppercase pipe ID in the URL opens the same pipe, but the editor sets the lowercase ID the API returns.
-function readEditorPath(
+const readEditorPath = (
   pathname: unknown,
-): { flowId: string; isCanvas: boolean } | null {
+): { flowId: string; isCanvas: boolean } | null => {
   if (typeof pathname !== 'string') {
     return null
   }

@@ -20,7 +20,7 @@ describe('Condition is true', () => {
       1,
     )
 
-    expect(result).toEqual(expectedResult)
+    expect(result).toStrictEqual(expectedResult)
   })
 
   it.each([
@@ -38,7 +38,7 @@ describe('Condition is true', () => {
       1,
     )
 
-    expect(result).toEqual(expectedResult)
+    expect(result).toStrictEqual(expectedResult)
   })
 
   it.each([
@@ -56,7 +56,7 @@ describe('Condition is true', () => {
       1,
     )
 
-    expect(result).toEqual(expectedResult)
+    expect(result).toStrictEqual(expectedResult)
   })
 
   it.each([
@@ -74,7 +74,7 @@ describe('Condition is true', () => {
       1,
     )
 
-    expect(result).toEqual(expectedResult)
+    expect(result).toStrictEqual(expectedResult)
   })
 
   it.each([
@@ -92,7 +92,7 @@ describe('Condition is true', () => {
       1,
     )
 
-    expect(result).toEqual(expectedResult)
+    expect(result).toStrictEqual(expectedResult)
   })
 
   it.each([
@@ -112,7 +112,7 @@ describe('Condition is true', () => {
       1,
     )
 
-    expect(result).toEqual(expectedResult)
+    expect(result).toStrictEqual(expectedResult)
   })
 
   it.each([
@@ -132,7 +132,7 @@ describe('Condition is true', () => {
       1,
     )
 
-    expect(result).toEqual(expectedResult)
+    expect(result).toStrictEqual(expectedResult)
   })
 
   // check all date formats
@@ -152,7 +152,7 @@ describe('Condition is true', () => {
       1,
     )
 
-    expect(result).toEqual(expectedResult)
+    expect(result).toStrictEqual(expectedResult)
   })
 
   it.each([
@@ -170,7 +170,7 @@ describe('Condition is true', () => {
       1,
     )
 
-    expect(result).toEqual(expectedResult)
+    expect(result).toStrictEqual(expectedResult)
   })
 
   it.each([
@@ -203,7 +203,7 @@ describe('Condition is true', () => {
     ({ field, condition, text, expectedResult }) => {
       const result = conditionIsTrue({ field, is: 'is', condition, text }, 1)
 
-      expect(result).toEqual(expectedResult)
+      expect(result).toStrictEqual(expectedResult)
     },
   )
 
@@ -266,7 +266,7 @@ describe('Condition is true', () => {
         1,
       )
 
-      expect(result).toEqual(expectedResult)
+      expect(result).toStrictEqual(expectedResult)
     },
   )
 
@@ -285,7 +285,7 @@ describe('Condition is true', () => {
       1,
     )
 
-    expect(result).toEqual(expectedResult)
+    expect(result).toStrictEqual(expectedResult)
   })
 
   it.each<{ field?: IJSONValue; expectedResult: boolean }>([
@@ -313,26 +313,27 @@ describe('Condition is true', () => {
         },
         1,
       )
-      expect(result).toEqual(expectedResult)
+
+      expect(result).toStrictEqual(expectedResult)
     },
   )
 
   describe('errors', () => {
-    function catchStepError(fn: () => unknown): StepError {
+    const catchStepError = (fn: () => unknown): StepError => {
       try {
         fn()
-      } catch (err) {
-        if (err instanceof StepError) {
-          return err
+      } catch (error) {
+        if (error instanceof StepError) {
+          return error
         }
-        throw err
+
+        throw error
       }
+
       throw new Error('Expected a StepError')
     }
 
-    function nameOf(err: StepError): string {
-      return JSON.parse(err.message).name
-    }
+    const nameOf = (err: StepError): string => JSON.parse(err.message).name
 
     it.each([
       {

@@ -11,15 +11,15 @@ import MultiRow from '@/components/MultiRow'
 import { shouldHideEmptySourceDropdown } from '@/helpers/isFieldHidden'
 import useDynamicData from '@/hooks/useDynamicData'
 
-type RawOption = {
+interface RawOption {
   name: string
   value: string
 }
 
 const optionGenerator = (options: RawOption[]): IFieldDropdownOption[] =>
-  options?.map(({ name, value }) => ({ label: name as string, value: value }))
+  options?.map(({ name, value }) => ({ label: name as string, value }))
 
-type MultiRowInputProps = {
+interface MultiRowInputProps {
   schema: IField & { subFields: IField[]; addRowButtonText?: string }
   computedName: string
   stepId?: string
@@ -45,8 +45,9 @@ export default function MultiRowInput(props: MultiRowInputProps): JSX.Element {
     autofillable,
     maxAutofillOptions,
   } = props
+
   const { label, required, description, subFields, addRowButtonText } = schema
-  const type = schema.type
+  const { type } = schema
   const { setValue } = useFormContext()
 
   const hideProbeSubField = subFields.find(

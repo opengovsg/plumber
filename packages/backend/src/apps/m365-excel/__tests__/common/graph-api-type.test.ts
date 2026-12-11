@@ -6,14 +6,14 @@ import {
 } from '../../common/graph-api-type'
 
 describe('Graph API type', () => {
-  describe('getLastHitGraphApiType', () => {
+  describe(getLastHitGraphApiType, () => {
     it.each([
       '/v1.0/sites/SITE123/drive/items/FILE123/workbook/tables/headerRowRange/$select=count',
       '/v1.0/sites/SITE123/drive/items/FILE123/workbook/sheets',
       '/beta/sites/SITE123/drive/items/FILE123/workbook/tables/headerRowRange',
       'https://graph.microsoft.com/v1.0/sites/SITE123/drive/items/FILE123/workbook/tables/headerRowRange',
     ])('recognizes Excel endpoints', (url) => {
-      expect(getLastHitGraphApiType(url)).toEqual(GraphApiType.Excel)
+      expect(getLastHitGraphApiType(url)).toStrictEqual(GraphApiType.Excel)
     })
 
     it.each([
@@ -21,13 +21,13 @@ describe('Graph API type', () => {
       '/v1.0/sites/SITE123/drive/items/FILE123/permissions',
       'https://graph.microsoft.com/v1.0/sites/SITE123/drive/items/FILE123/?select=sensitivityLabel',
     ])('recognizes SharePoint endpoints', (url) => {
-      expect(getLastHitGraphApiType(url)).toEqual(GraphApiType.SharePoint)
+      expect(getLastHitGraphApiType(url)).toStrictEqual(GraphApiType.SharePoint)
     })
 
     it.each(['/v1.0/auth', '/v1.0/me', 'https://graph.microsoft.com/v1.0/me'])(
       'classifies other endpoints as others',
       (url) => {
-        expect(getLastHitGraphApiType(url)).toEqual(GraphApiType.Others)
+        expect(getLastHitGraphApiType(url)).toStrictEqual(GraphApiType.Others)
       },
     )
   })

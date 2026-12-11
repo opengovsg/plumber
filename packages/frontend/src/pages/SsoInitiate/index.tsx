@@ -15,19 +15,23 @@ export default function SsoInitiate(): JSX.Element {
   const [searchParams] = useSearchParams()
   const toast = useToast()
   const [hasFailed, setFailed] = useState(false)
+
   const [startSsoLogin] = useMutation(START_SSO_LOGIN, {
     context: { autoSnackbar: false },
   })
+
   const alreadyProcessed = useRef(false)
 
   useEffect(() => {
     if (alreadyProcessed.current) {
       return
     }
+
     alreadyProcessed.current = true
 
     const target =
       searchParams.get('target_link_uri') ?? searchParams.get('redirect')
+
     storePostLoginRedirect(target)
 
     const iss = searchParams.get('iss')
@@ -37,10 +41,13 @@ export default function SsoInitiate(): JSX.Element {
         const { data } = await startSsoLogin({
           variables: iss ? { input: { iss } } : {},
         })
+
         const authorizationUrl = data?.startSsoLogin?.authorizationUrl
+
         if (!authorizationUrl) {
           throw new Error('Missing authorization URL')
         }
+
         location.assign(authorizationUrl)
       } catch {
         // Otherwise a later OTP/SGID login inherits this abandoned target.
@@ -61,6 +68,7 @@ export default function SsoInitiate(): JSX.Element {
       isClosable: true,
       position: 'bottom-right',
     })
+
     return <Navigate to={URLS.LOGIN} replace />
   }
 

@@ -32,6 +32,7 @@ const rateLimiter = new RateLimiterRedis({
   storeClient: redisClient,
 })
 
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 function throwError($?: IGlobalVariable): never {
   if ($) {
     throw new StepError({
@@ -52,10 +53,10 @@ const RATE_LIMIT_TYPE_RATE_LIMITED = 'rate-limited'
 const RATE_LIMIT_TYPE_NOT_RATE_LIMITED = 'not-rate-limited'
 const RATE_LIMIT_TYPE_BANNED = 'banned'
 
-export async function RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024(
+export const RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024 = async (
   userEmail: string,
   $?: IGlobalVariable,
-) {
+) => {
   const rateLimitType = await getLdFlagValue<string>(
     LD_FLAG_RATE_LIMIT_TYPE,
     userEmail,
@@ -76,6 +77,7 @@ export async function RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024(
     if (!(error instanceof RateLimiterRes)) {
       throw error
     }
+
     throwError($)
   }
 }

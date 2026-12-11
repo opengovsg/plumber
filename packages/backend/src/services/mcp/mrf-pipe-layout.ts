@@ -8,26 +8,25 @@ import { getIfThenChildCount } from '@/graphql/mutations/ai/schemas/actions.zod'
 
 import type { McpStepInput } from './create-flow-with-steps'
 
-function isIfThen(step: McpStepInput): boolean {
-  return step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.IF_THEN
-}
+const isIfThen = (step: McpStepInput): boolean =>
+  step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.IF_THEN
 
-function isForEach(step: McpStepInput): boolean {
-  return (
-    step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.FOR_EACH
-  )
-}
+const isForEach = (step: McpStepInput): boolean =>
+  step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.FOR_EACH
 
 /** Groups the actions into units: one action, or an If step with its block. */
-function toUnits(actions: McpStepInput[]): McpStepInput[][] {
+const toUnits = (actions: McpStepInput[]): McpStepInput[][] => {
   const units: McpStepInput[][] = []
+
   for (let index = 0; index < actions.length; index++) {
     const blockSize = isIfThen(actions[index])
       ? getIfThenChildCount(actions, index)
       : 0
+
     units.push(actions.slice(index, index + 1 + blockSize))
     index += blockSize
   }
+
   return units
 }
 
@@ -37,16 +36,17 @@ const branchOf = (step: McpStepInput) => step.mrfBranch ?? 'approve'
  * Checks every action of an MRF pipe before anything is created. Each action
  * needs a stage, since the stage steps decide where it can go.
  */
-export function validateMrfPlacements(
+export const validateMrfPlacements = (
   steps: McpStepInput[],
   mrfWorkflow: ParsedMrfWorkflow | undefined,
-): void {
+): void => {
   if (!mrfWorkflow) {
     if (steps.some((step) => step.mrfStage || step.mrfBranch)) {
       throw new UserFacingError(
         'mrf_stage and mrf_branch only apply to an MRF form. Pass form_url for an MRF form.',
       )
     }
+
     return
   }
 
@@ -59,11 +59,13 @@ export function validateMrfPlacements(
         `Every action of an MRF pipe needs mrf_stage, a stage number from 1 to ${stageCount}.`,
       )
     }
+
     if (step.mrfStage < 1 || step.mrfStage > stageCount) {
       throw new UserFacingError(
         `mrf_stage ${step.mrfStage} does not exist. This form has stages 1 to ${stageCount}.`,
       )
     }
+
     if (
       step.mrfBranch === 'reject' &&
       (step.mrfStage === 1 ||
@@ -92,8 +94,9 @@ export function validateMrfPlacements(
  * the approve path before the reject path. The layout rules then check the
  * pipe that gets built, not the order the model listed the steps in.
  */
-export function orderMrfPipeSteps(steps: McpStepInput[]): McpStepInput[] {
+export const orderMrfPipeSteps = (steps: McpStepInput[]): McpStepInput[] => {
   const [trigger, ...actions] = steps
+
   const rank = (step: McpStepInput) =>
     (step.mrfStage ?? 0) * 2 + (branchOf(step) === 'reject' ? 1 : 0)
 
@@ -113,11 +116,12 @@ export function orderMrfPipeSteps(steps: McpStepInput[]): McpStepInput[] {
  * execution. A rejection at a stage runs the earlier stages' approve path and
  * that stage's reject path, but never the later stages.
  */
-export function getMrfExecutionPaths(
+export const getMrfExecutionPaths = (
   actions: McpStepInput[],
-): McpStepInput[][] {
+): McpStepInput[][] => {
   const units = toUnits(actions)
   const approveUnits = units.filter(([step]) => branchOf(step) === 'approve')
+
   const rejectStages = new Set(
     units
       .filter(([step]) => branchOf(step) === 'reject')

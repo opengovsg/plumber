@@ -16,22 +16,20 @@ const HEADER_NAME_TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/
 
 export const DISALLOWED_HEADERS_SOLUTION = 'Remove these headers.'
 
-export function isFramingHeaderName(name: string): boolean {
+export const isFramingHeaderName = (name: string): boolean => {
   const normalized = name.trim().toLowerCase()
   return FRAMING_HEADER_NAMES.has(normalized) || normalized.startsWith('proxy-')
 }
 
-function isHeaderNameToken(name: string): boolean {
-  return HEADER_NAME_TOKEN.test(name.trim())
-}
+const isHeaderNameToken = (name: string): boolean =>
+  HEADER_NAME_TOKEN.test(name.trim())
 
-export function isAllowedHeaderName(name: string): boolean {
-  return isHeaderNameToken(name) && !isFramingHeaderName(name)
-}
+export const isAllowedHeaderName = (name: string): boolean =>
+  isHeaderNameToken(name) && !isFramingHeaderName(name)
 
-export function getDisallowedHeadersError(
+export const getDisallowedHeadersError = (
   names: Iterable<string>,
-): string | undefined {
+): string | undefined => {
   const disallowedNames = Array.from(names).filter(
     (name) => !isAllowedHeaderName(name),
   )

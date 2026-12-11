@@ -14,7 +14,7 @@ export default function StatusInput({
   return (
     <InputGroup
       border="1px solid"
-      borderColor={'base.divider.strong'}
+      borderColor="base.divider.strong"
       borderRadius="4px"
       display="flex"
       alignItems="center"

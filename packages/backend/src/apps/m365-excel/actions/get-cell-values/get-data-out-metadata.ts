@@ -2,15 +2,17 @@ import type { IDataOutMetadata, IExecutionStep } from '@plumber/types'
 
 import type { DataOut } from './data-out'
 
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   executionStep: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut: rawDataOut } = executionStep
+
   if (!rawDataOut) {
     return null
   }
 
   const dataOut = rawDataOut as DataOut
+
   const metadata: IDataOutMetadata = {
     results: [],
   }

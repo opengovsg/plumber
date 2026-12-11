@@ -1,4 +1,8 @@
-import { IStep, IStepApprovalBranch, IStepApprovalConfig } from '@plumber/types'
+import type {
+  IStep,
+  IStepApprovalBranch,
+  IStepApprovalConfig,
+} from '@plumber/types'
 import get from 'lodash/get'
 
 import { getItem, setItem } from '@/helpers/storage'
@@ -15,11 +19,10 @@ export const FORMSG_TRIGGER_KEY = 'newSubmission'
  */
 export const MRF_APPROVAL_HINT_STORAGE_KEY = 'mrf.approvalHint.dismissed'
 
-export function hasSeenMrfApprovalHint(): boolean {
-  return getItem(MRF_APPROVAL_HINT_STORAGE_KEY) === 'true'
-}
+export const hasSeenMrfApprovalHint = (): boolean =>
+  getItem(MRF_APPROVAL_HINT_STORAGE_KEY) === 'true'
 
-export function dismissMrfApprovalHint(): void {
+export const dismissMrfApprovalHint = (): void => {
   setItem(MRF_APPROVAL_HINT_STORAGE_KEY, 'true')
 }
 
@@ -30,37 +33,32 @@ export function dismissMrfApprovalHint(): void {
  * continue if" sits before a downstream subtrigger, where a user is most likely
  * to assume it gates the rest of the workflow.
  */
-export function shouldWarnMrfOnlyContinueIf({
+export const shouldWarnMrfOnlyContinueIf = ({
   step,
   mrfSteps,
 }: {
   step: IStep
   mrfSteps: IStep[]
-}): boolean {
-  return (
-    isOnlyContinueIfStep(step) &&
-    mrfSteps.some((mrfStep) => mrfStep.position > step.position)
-  )
-}
+}): boolean =>
+  isOnlyContinueIfStep(step) &&
+  mrfSteps.some((mrfStep) => mrfStep.position > step.position)
 
-export function isMrfApprovalStep(step: IStep): boolean {
-  return (
-    step.appKey === FORMSG_APP_KEY &&
-    step.key === MRF_ACTION_KEY &&
-    !!get(step.parameters, 'mrf.approvalField', false)
-  )
-}
+export const isMrfApprovalStep = (step: IStep): boolean =>
+  step.appKey === FORMSG_APP_KEY &&
+  step.key === MRF_ACTION_KEY &&
+  !!get(step.parameters, 'mrf.approvalField', false)
 
 /**
  * Keeps only the steps on the approval path the user has selected. Selecting
  * "If rejected" on an approval step hides every later step that is not in that
  * step's reject path.
  */
-export function filterStepsByApprovalBranch<T extends IStep>(
+export const filterStepsByApprovalBranch = <T extends IStep>(
   steps: T[],
   approvalBranches: Record<string, IStepApprovalBranch>,
-): T[] {
+): T[] => {
   let firstRejectBranchStepId: string | null = null
+
   return steps.filter((step) => {
     if (
       firstRejectBranchStepId != null &&
@@ -71,6 +69,7 @@ export function filterStepsByApprovalBranch<T extends IStep>(
 
     if (!firstRejectBranchStepId && approvalBranches[step.id] === 'reject') {
       firstRejectBranchStepId = step.id
+
       return true
     }
 
@@ -88,13 +87,13 @@ export function filterStepsByApprovalBranch<T extends IStep>(
 /**
  * Helper function to check if the step to be created is within an MRF approval branch
  */
-export function getMrfApprovalConfig({
+export const getMrfApprovalConfig = ({
   previousStep,
   approvalBranches,
 }: {
   previousStep: IStep
   approvalBranches: Record<string, IStepApprovalBranch>
-}): IStepApprovalConfig | undefined {
+}): IStepApprovalConfig | undefined => {
   /**
    * If step to be created is a trigger, return undefined always
    */

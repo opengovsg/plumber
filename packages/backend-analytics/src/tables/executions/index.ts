@@ -4,12 +4,14 @@ import { z } from 'zod'
 
 import type { SgtDayWindow } from '../../sgt-day'
 import {
-  type ExecutionDailyRow,
   executionDailyRowSchema,
-  type ExecutionInflightRow,
   executionInflightRowSchema,
-  type ExecutionStepDailyRow,
   executionStepDailyRowSchema,
+} from './schema'
+import type {
+  ExecutionDailyRow,
+  ExecutionInflightRow,
+  ExecutionStepDailyRow,
 } from './schema'
 
 const SGT = 'Asia/Singapore'
@@ -88,9 +90,11 @@ const runAttempts = (
     )
     .whereColumn('es.execution_id', 'd.execution_id')
     .where('es.created_at', '<', asOf)
+
   if (from) {
     return attempts.where('es.created_at', '>=', from).toKnexQuery()
   }
+
   // IMPORTANT: OFFSET 0 stops Postgres flattening the lateral into a join that seq-scans all of execution_steps. Knex drops .offset(0).
   return trx.raw('(? OFFSET 0)', [attempts.toKnexQuery()])
 }
@@ -100,8 +104,9 @@ const NEXT_ATTEMPT_AT = `lead(a.created_at) OVER (PARTITION BY d.execution_id, a
 // IMPORTANT: a retry reopens a failed run. A manual retry is allowed for 30 days, and an automatic one can wait days. When an earlier final file already holds
 // its failure, the retry's outcome replaces that row instead of adding one.
 // For-each iterations keep saving rows after one fails, so a failure is any attempt not yet retried, not the last row.
-function finishedRunsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
+const finishedRunsQuery = (trx: Knex.Transaction, query: ExecutionDayQuery) => {
   const { window, asOf } = query
+
   const attempts = trx
     .from('day_runs as d')
     .select(
@@ -118,11 +123,13 @@ function finishedRunsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
       ),
     )
     .joinRaw('CROSS JOIN LATERAL ? AS a', [runAttempts(trx, query)])
+
   const failureState = trx.from('attempts').select(
     '*',
     trx.raw(`max(CASE WHEN status = 'failure' THEN coalesce(next_attempt_at, 'infinity') END)
       OVER (PARTITION BY execution_id ORDER BY created_at, id ROWS UNBOUNDED PRECEDING) > created_at AS failed_here`),
   )
+
   const runs = trx
     .from('failure_state')
     .select(
@@ -137,6 +144,7 @@ function finishedRunsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
       ), false) AS failure_counted`),
     )
     .groupBy('execution_id')
+
   // Rows after as_of mean the database has moved on, so its current status is not the status at as_of.
   const laterRows = BaseExecutionStep.query(trx)
     .withSoftDeleted()
@@ -145,6 +153,7 @@ function finishedRunsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
     .whereColumn('x.execution_id', 'r.execution_id')
     .where('x.created_at', '>=', asOf)
     .toKnexQuery()
+
   const outcomes = BaseExecution.query(trx)
     .withSoftDeleted()
     .alias('e')
@@ -167,6 +176,7 @@ function finishedRunsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
     .where('r.last_at', '<', window.end)
     .where('e.test_run', false)
     .toKnexQuery()
+
   return trx
     .with('day_runs', runsOnDay(trx, query))
     .with('attempts', attempts)
@@ -206,7 +216,7 @@ function finishedRunsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
 }
 
 // Rows saved before execution_steps had app_key (Mar 2023) or key (Jun 2025) take the step's current app-action.
-function stepAttemptsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
+const stepAttemptsQuery = (trx: Knex.Transaction, query: ExecutionDayQuery) => {
   const attempts = trx
     .from('day_runs as d')
     .select(
@@ -222,6 +232,7 @@ function stepAttemptsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
     .joinRaw('CROSS JOIN LATERAL ? AS a', [
       runAttempts(trx, query, query.window.start),
     ])
+
   return BaseExecution.query(trx)
     .withSoftDeleted()
     .alias('e')
@@ -254,7 +265,7 @@ function stepAttemptsQuery(trx: Knex.Transaction, query: ExecutionDayQuery) {
 // IMPORTANT: executions has no index on status, so this scans the table once a night on the reader.
 // Test runs never get a status, so they would pile up here as open forever.
 // IMPORTANT: the cutoff and ages read the statement's own start time. An earlier timestamp would drop runs started since and misplace runs that moved on.
-function inflightQuery(trx: Knex.Transaction, asOf: Date | null) {
+const inflightQuery = (trx: Knex.Transaction, asOf: Date | null) => {
   const lastStep = BaseExecutionStep.query(trx)
     .withSoftDeleted()
     .alias('es')
@@ -267,6 +278,7 @@ function inflightQuery(trx: Knex.Transaction, asOf: Date | null) {
     ])
     .limit(1)
     .toKnexQuery()
+
   return BaseExecution.query(trx)
     .withSoftDeleted()
     .alias('e')
@@ -324,51 +336,50 @@ const startedRunsQuery = (
     .toKnexQuery()
 
 // The export runs before archival in one task, so a slow query must not hold archival up all night.
-export const EXECUTION_QUERY_TIMEOUT_MS = 10 * 60 * 1_000
+export const EXECUTION_QUERY_TIMEOUT_MS = 10 * 60 * 1000
 
 // Knex returns the rows in the snake_case the row schemas read.
 // IMPORTANT: every model read keeps soft-deleted rows. Deleting a flow soft-deletes its runs, and they still happened.
-function readRows(
+const readRows = (
   db: Knex,
   build: (trx: Knex.Transaction) => Knex.QueryBuilder,
-): Promise<unknown[]> {
-  return db.transaction(async (trx) => {
+): Promise<unknown[]> =>
+  db.transaction(async (trx) => {
     await trx.raw(`SET LOCAL statement_timeout = ${EXECUTION_QUERY_TIMEOUT_MS}`)
+
     return build(trx)
   })
-}
 
 /**
  * Runs that started on the day, and runs whose last step falls on the day and that ended then.
  *
  * Each row lands on the day its event happened, so a run that waits for days on a Delay or an MRF step is counted once each way.
  */
-export async function fetchExecutionDaily(
+export const fetchExecutionDaily = async (
   db: Knex,
   query: ExecutionDayQuery,
-): Promise<ExecutionDailyRow[]> {
+): Promise<ExecutionDailyRow[]> => {
   const [started, finished] = await Promise.all([
     readRows(db, (trx) => startedRunsQuery(trx, query)),
     readRows(db, (trx) => finishedRunsQuery(trx, query)),
   ])
+
   return z.array(executionDailyRowSchema).parse([...started, ...finished])
 }
 
-export async function fetchExecutionStepDaily(
+export const fetchExecutionStepDaily = async (
   db: Knex,
   query: ExecutionDayQuery,
-): Promise<ExecutionStepDailyRow[]> {
-  return z
+): Promise<ExecutionStepDailyRow[]> =>
+  z
     .array(executionStepDailyRowSchema)
     .parse(await readRows(db, (trx) => stepAttemptsQuery(trx, query)))
-}
 
 // Tests pin `asOf`. The nightly snapshot leaves it unset, so it reads at query time.
-export async function fetchExecutionInflight(
+export const fetchExecutionInflight = async (
   db: Knex,
   asOf: Date | null = null,
-): Promise<ExecutionInflightRow[]> {
-  return z
+): Promise<ExecutionInflightRow[]> =>
+  z
     .array(executionInflightRowSchema)
     .parse(await readRows(db, (trx) => inflightQuery(trx, asOf)))
-}

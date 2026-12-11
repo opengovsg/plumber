@@ -16,7 +16,8 @@ import {
   generateMockTableColumns,
 } from '@/graphql/__tests__/mutations/tiles/table.mock'
 import { getTableOperations } from '@/models/tiles/factory'
-import { type DatabaseType, TableRowFilterOperator } from '@/models/tiles/types'
+import { TableRowFilterOperator } from '@/models/tiles/types'
+import type { DatabaseType } from '@/models/tiles/types'
 
 describe.each<DatabaseType>(['pg', 'ddb'])(
   'table row filters with an empty-string value (%s)',
@@ -28,10 +29,12 @@ describe.each<DatabaseType>(['pg', 'ddb'])(
 
     beforeEach(async () => {
       const context = await generateMockContext()
+
       const { table } = await generateMockTable({
         userId: context.currentUser.id,
         databaseType,
       })
+
       tableId = table.id
       ;[columnId] = await generateMockTableColumns({
         tableId,
@@ -57,7 +60,7 @@ describe.each<DatabaseType>(['pg', 'ddb'])(
         ],
       })
 
-      expect(rows.map((row) => row.rowId)).toEqual([blankRowId])
+      expect(rows.map((row) => row.rowId)).toStrictEqual([blankRowId])
     })
 
     it.each([

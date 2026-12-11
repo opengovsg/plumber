@@ -7,27 +7,33 @@ import getCellValuesAction from '../../actions/get-cell-values'
 import writeCellValuesAction from '../../actions/write-cell-values'
 
 const mocks = vi.hoisted(() => ({
-  acquire: vi.fn(),
+  acquire:
+    vi.fn<
+      (typeof import('../../common/workbook-session'))['default']['acquire']
+    >(),
 }))
 
 vi.mock('../../common/workbook-session', () => ({
   default: { acquire: mocks.acquire },
 }))
 
-function makeGlobalVariable(parameters: Record<string, unknown>) {
-  return {
+const makeGlobalVariable = (parameters: Record<string, unknown>) =>
+  ({
     step: { id: 'step-id', parameters },
     execution: { id: 'execution-id', testRun: false },
-    setActionItem: vi.fn(),
-  } as unknown as IGlobalVariable
-}
+    setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
+  }) as unknown as IGlobalVariable
 
-async function catchStepError(promise: Promise<unknown>): Promise<StepError> {
+const catchStepError = async (
+  promise: Promise<unknown>,
+): Promise<StepError> => {
   const error = await promise.then(
     (): unknown => undefined,
-    (err: unknown): unknown => err,
+    (error_: unknown): unknown => error_,
   )
+
   expect(error).toBeInstanceOf(StepError)
+
   return error as StepError
 }
 
@@ -46,6 +52,7 @@ describe('getCellValues', () => {
         }),
       ),
     )
+
     expect(error.kind).toBe('config')
     expect(mocks.acquire).not.toHaveBeenCalled()
   })
@@ -60,6 +67,7 @@ describe('getCellValues', () => {
         }),
       ),
     )
+
     expect(error.kind).toBe('config')
     expect(mocks.acquire).not.toHaveBeenCalled()
   })
@@ -76,6 +84,7 @@ describe('writeCellValues', () => {
         }),
       ),
     )
+
     expect(error.kind).toBe('config')
     expect(mocks.acquire).not.toHaveBeenCalled()
   })

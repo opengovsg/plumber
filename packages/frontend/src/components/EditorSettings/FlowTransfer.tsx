@@ -7,8 +7,10 @@ import {
   Input,
   TouchableTooltip,
 } from '@opengovsg/design-system-react'
-import { BaseSyntheticEvent, useCallback, useContext, useState } from 'react'
-import { FieldValues, useForm } from 'react-hook-form'
+import type { BaseSyntheticEvent } from 'react'
+import { useCallback, useContext, useState } from 'react'
+import type { FieldValues } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import * as yup from 'yup'
 
 import { EditorSettingsContext } from '@/contexts/EditorSettings'
@@ -41,6 +43,7 @@ export default function FlowTransfer() {
   } = useForm({
     resolver: yupResolver(inputSchema),
   })
+
   const onSubmit = useCallback(
     (_: FieldValues, event?: BaseSyntheticEvent) => {
       if (event) {
@@ -57,6 +60,7 @@ export default function FlowTransfer() {
 
   // boolean values to indicate whether infoboxes and button can be enabled
   const hasRequestedEmail = requestedEmail !== ''
+
   const shouldDisableInput =
     flow.active || hasRequestedEmail || flow.role !== 'owner'
 
@@ -82,9 +86,9 @@ export default function FlowTransfer() {
 
             <TouchableTooltip
               label={
-                flow.role !== 'owner'
-                  ? 'Only the Pipe owner can transfer ownership'
-                  : ''
+                flow.role === 'owner'
+                  ? ''
+                  : 'Only the Pipe owner can transfer ownership'
               }
             >
               <Input

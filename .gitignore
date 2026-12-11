@@ -158,3 +158,8 @@ docs/*
 
 # local analytics exports hold user emails
 analytics-out/
+
+# Local lint reports
+output.txt
+output-by-directory.md
+lint-breakdown.md

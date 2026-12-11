@@ -1,14 +1,13 @@
 import * as React from 'react'
-import type { UseFormProps } from 'react-hook-form'
-import {
+import type {
+  UseFormProps,
   FieldValues,
-  FormProvider,
   SubmitHandler,
-  useForm,
   UseFormReturn,
 } from 'react-hook-form'
+import { FormProvider, useForm } from 'react-hook-form'
 
-type FormProps = {
+interface FormProps {
   children?: React.ReactNode
   defaultValues?: UseFormProps['defaultValues']
   onSubmit?: SubmitHandler<FieldValues>

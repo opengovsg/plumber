@@ -15,9 +15,9 @@ const APPROVED = '00000000-0000-0000-0000-0000000000a1'
 const REJECTED = '00000000-0000-0000-0000-0000000000a2'
 const NEXT_DAY = '00000000-0000-0000-0000-0000000000a3'
 
-async function collect(
+const collect = async (
   pages: AsyncIterable<FlowTransferRow[]>,
-): Promise<FlowTransferRow[][]> {
+): Promise<FlowTransferRow[][]> => {
   const result: FlowTransferRow[][] = []
   for await (const page of pages) {
     result.push(page)
@@ -61,7 +61,7 @@ describe('flow_transfer against the migrated schema', () => {
       fetchFlowTransferPages(db, sgtDayWindow('2026-11-10')),
     )
 
-    expect(rows).toEqual([
+    expect(rows).toStrictEqual([
       expect.objectContaining({
         transfer_id: APPROVED,
         flow_id: FLOW,
@@ -76,9 +76,8 @@ describe('flow_transfer against the migrated schema', () => {
   it('pages a full copy by transfer id without gaps', async () => {
     const pages = await collect(fetchFlowTransferPages(db, null, 2))
 
-    expect(pages.map((page) => page.map((row) => row.transfer_id))).toEqual([
-      [APPROVED, REJECTED],
-      [NEXT_DAY],
-    ])
+    expect(
+      pages.map((page) => page.map((row) => row.transfer_id)),
+    ).toStrictEqual([[APPROVED, REJECTED], [NEXT_DAY]])
   })
 })

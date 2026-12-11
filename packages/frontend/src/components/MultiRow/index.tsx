@@ -1,7 +1,8 @@
 import { Flex } from '@chakra-ui/react'
 import { Button, FormLabel, IconButton } from '@opengovsg/design-system-react'
 import type { IField, IJSONValue } from '@plumber/types'
-import { ReactNode, useCallback, useContext, useEffect, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useMemo } from 'react'
 import {
   Controller,
   useFieldArray,
@@ -11,7 +12,8 @@ import {
 import { BiListPlus, BiPlus, BiTrash } from 'react-icons/bi'
 import Markdown from 'react-markdown'
 
-import InputCreator, { InputCreatorProps } from '@/components/InputCreator'
+import type { InputCreatorProps } from '@/components/InputCreator'
+import InputCreator from '@/components/InputCreator'
 import { EditorContext } from '@/contexts/Editor'
 import { isFieldHidden } from '@/helpers/isFieldHidden'
 
@@ -47,7 +49,7 @@ export type MultiRowProps = {
   onRequestRemoveLastRow?: () => void
 } & Omit<InputCreatorProps, 'schema' | 'namePrefix'>
 
-function MultiRow(props: MultiRowProps): JSX.Element {
+const MultiRow = (props: MultiRowProps): JSX.Element => {
   const {
     name,
     subFields,
@@ -74,9 +76,11 @@ function MultiRow(props: MultiRowProps): JSX.Element {
   // rows with deleted data.
   const newRowDefaultValue = useMemo(() => {
     const result: Record<string, unknown> = {}
+
     for (const subField of subFields) {
       result[subField.key] = subField.value ?? undefined
     }
+
     return result
   }, [subFields])
 
@@ -99,9 +103,11 @@ function MultiRow(props: MultiRowProps): JSX.Element {
   // Computed here rather than in MultiCol, which only sees its own row: a
   // column's header is dropped while every row hides that column.
   const rowValues = useWatch({ name, control })
+
   const visibleColumnKeys = useMemo(() => {
     const rowsToCheck =
       Array.isArray(rowValues) && rowValues.length ? rowValues : [{}]
+
     return new Set(
       subFields
         .filter((subField) =>
@@ -118,11 +124,13 @@ function MultiRow(props: MultiRowProps): JSX.Element {
     // if the first column is a variable-enabled string field
     const firstColIsRte =
       subFields?.[0]?.type === 'string' && subFields?.[0]?.variables
+
     if (firstColIsRte) {
       append({ ...newRowDefaultValue, isNew: true })
     } else {
       append(newRowDefaultValue)
     }
+
     // A nested useFieldArray's `append` (like `remove`) updates the form value
     // but does not fire the form's `watch` subject, so subscribers such as the
     // step validator gating "Check step" never recompute. Re-assert the
@@ -163,8 +171,10 @@ function MultiRow(props: MultiRowProps): JSX.Element {
         // remaining.
         const rowsToRender =
           !rows.length && required ? [{ ...newRowDefaultValue }] : rows
+
         const canRemoveRow =
           !required || rowsToRender.length > 1 || !!onRequestRemoveLastRow
+
         const canAddRow = maxRows == null || rowsToRender.length < maxRows
 
         // Deleting the last remaining row is delegated to the wrapper (e.g. to
@@ -173,8 +183,10 @@ function MultiRow(props: MultiRowProps): JSX.Element {
         const removeRow = (index: number) => {
           if (rowsToRender.length === 1 && onRequestRemoveLastRow) {
             onRequestRemoveLastRow()
+
             return
           }
+
           remove(index)
           // A nested useFieldArray's `remove` updates the form value but does not
           // fire the form's `watch` subject, so subscribers (e.g. the step
@@ -201,6 +213,7 @@ function MultiRow(props: MultiRowProps): JSX.Element {
 
             {rowsToRender.map((row, index) => {
               const namePrefix = `${name}.${index}`
+
               return (
                 <Flex
                   key={`${row.id}-${index}`}
@@ -294,9 +307,9 @@ function MultiRow(props: MultiRowProps): JSX.Element {
                   isLoading={isDynamicDataLoading}
                   onClick={onAutofillClick}
                 >
-                  {optionCount != null
-                    ? `Add all ${optionCount} fields`
-                    : 'Add all'}
+                  {optionCount == null
+                    ? 'Add all'
+                    : `Add all ${optionCount} fields`}
                 </Button>
               )}
               {addButtonSuffix}

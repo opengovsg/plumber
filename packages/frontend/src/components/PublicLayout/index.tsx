@@ -11,19 +11,22 @@ import {
 } from '@/helpers/post-login-redirect'
 import useAuthentication from '@/hooks/useAuthentication'
 
-type LayoutProps = {
+interface LayoutProps {
   children: React.ReactNode
 }
 
 export default function Layout({ children }: LayoutProps): React.ReactElement {
   const { currentUser } = useAuthentication()
+
   if (currentUser) {
     const urlParams = new URLSearchParams(window.location.search)
     const queryRedirect = urlParams.get('redirect')
     const storedRedirect = consumePostLoginRedirect()
+
     const redirectUrl = isSafeInternalPath(queryRedirect)
       ? queryRedirect
       : storedRedirect
+
     return <Navigate to={redirectUrl ?? URLS.DASHBOARD} replace />
   }
 

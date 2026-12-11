@@ -8,9 +8,9 @@ import { readDatabricksGeneration } from '../common/connection-generation'
 import { ensureDatabricksConnection } from './ensure-new-connection'
 import { loadDatabricksConnections } from './get-system-added-connections'
 
-export async function listDatabricksConnectionsForNewStep(
+export const listDatabricksConnectionsForNewStep = async (
   user: User,
-): Promise<McpConnection[]> {
+): Promise<McpConnection[]> => {
   const gateOn = await ensureDatabricksConnection(user, true)
   const connections = await loadDatabricksConnections(user)
   // The picker auto-assigns a single option, so a gated list must contain only the new row.

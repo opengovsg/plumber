@@ -20,6 +20,7 @@ export const requestSchema = createPaymentFormSubmissionRequestSchema.extend({
           code: z.ZodIssueCode.custom,
           message: 'Invalid payer email',
         })
+
         return z.NEVER
       }
 

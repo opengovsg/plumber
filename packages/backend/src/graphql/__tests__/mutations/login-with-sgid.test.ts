@@ -5,14 +5,17 @@ import type User from '@/models/user'
 import type Context from '@/types/express/context'
 
 const mocks = vi.hoisted(() => ({
-  sgidCallback: vi.fn(() => ({ accessToken: '123', sub: 'abc' })),
+  sgidCallback: vi.fn<() => { accessToken: string; sub: string }>(() => ({
+    accessToken: '123',
+    sub: 'abc',
+  })),
   sgidUserInfo: vi.fn(),
-  setAuthCookie: vi.fn(),
-  getOrCreateUser: vi.fn(),
-  sendOnboardingEmail: vi.fn(),
-  updateLastLogin: vi.fn(),
-  isWhitelistedEmail: vi.fn(),
-  logError: vi.fn(),
+  setAuthCookie: vi.fn<(typeof import('@/helpers/auth'))['setAuthCookie']>(),
+  getOrCreateUser: vi.fn<(email: string) => Promise<User>>(),
+  sendOnboardingEmail: vi.fn<(user: User) => Promise<void>>(),
+  updateLastLogin: vi.fn<(id: string) => Promise<void>>(),
+  isWhitelistedEmail: vi.fn<(email: string) => Promise<boolean>>(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   setCookie: vi.fn(),
   clearCookie: vi.fn(),
   signJwt: vi.fn(() => 'stub'),
@@ -35,11 +38,9 @@ const STUB_CONTEXT = {
 } as unknown as Context
 
 vi.mock('@opengovsg/sgid-client', () => ({
-  SgidClient: function () {
-    return {
-      callback: mocks.sgidCallback,
-      userinfo: mocks.sgidUserInfo,
-    }
+  SgidClient: class {
+    callback = mocks.sgidCallback
+    userinfo = mocks.sgidUserInfo
   },
 }))
 
@@ -82,6 +83,7 @@ describe('Login with SGID', () => {
         employment_title: 'Chief Barista',
       },
     ]
+
     mocks.sgidUserInfo.mockResolvedValueOnce({
       data: {
         'pocdex.public_officer_details': JSON.stringify(pocdexData),
@@ -99,7 +101,7 @@ describe('Login with SGID', () => {
     expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
       userId: 'abc-def',
     })
-    expect(result.publicOfficerEmployments).toEqual([
+    expect(result.publicOfficerEmployments).toStrictEqual([
       {
         workEmail: 'loong_loong@coffee.gov.sg',
         agencyName: 'Ministry of Coffee',
@@ -124,7 +126,7 @@ describe('Login with SGID', () => {
 
       expect(mocks.getOrCreateUser).not.toHaveBeenCalled()
       expect(mocks.setAuthCookie).not.toHaveBeenCalled()
-      expect(result.publicOfficerEmployments).toEqual([])
+      expect(result.publicOfficerEmployments).toStrictEqual([])
     },
   )
 
@@ -149,7 +151,7 @@ describe('Login with SGID', () => {
     expect(mocks.sendOnboardingEmail).not.toHaveBeenCalled()
     expect(mocks.updateLastLogin).not.toHaveBeenCalled()
     expect(mocks.setAuthCookie).not.toHaveBeenCalled()
-    expect(result.publicOfficerEmployments).toEqual([])
+    expect(result.publicOfficerEmployments).toStrictEqual([])
   })
 
   it('should exclude pocdex entries with missing / NA work emails (direct login due to one other email scenario)', async () => {
@@ -190,7 +192,7 @@ describe('Login with SGID', () => {
     expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
       userId: 'abc-def',
     })
-    expect(result.publicOfficerEmployments).toEqual([
+    expect(result.publicOfficerEmployments).toStrictEqual([
       {
         workEmail: 'loong@tea.gov.sg',
         agencyName: 'Ministry of Tea',
@@ -213,6 +215,7 @@ describe('Login with SGID', () => {
           employment_title: 'Bean Scientist',
         },
       ]
+
       mocks.isWhitelistedEmail.mockResolvedValueOnce(isWhitelisted)
       mocks.sgidUserInfo.mockResolvedValueOnce({
         data: {
@@ -229,7 +232,7 @@ describe('Login with SGID', () => {
         expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
           userId: 'abc-def',
         })
-        expect(result.publicOfficerEmployments).toEqual([
+        expect(result.publicOfficerEmployments).toStrictEqual([
           {
             workEmail: 'loong_loong@gahmen-coffee.com.sg',
             agencyName: 'Coffee Research Institute',
@@ -241,7 +244,7 @@ describe('Login with SGID', () => {
       } else {
         expect(mocks.getOrCreateUser).not.toHaveBeenCalled()
         expect(mocks.setAuthCookie).not.toHaveBeenCalled()
-        expect(result.publicOfficerEmployments).toEqual([])
+        expect(result.publicOfficerEmployments).toStrictEqual([])
       }
     },
   )
@@ -322,11 +325,13 @@ describe('Login with SGID', () => {
         employment_title: 'Derp',
       },
     ]
+
     mocks.sgidUserInfo.mockResolvedValueOnce({
       data: {
         'pocdex.public_officer_details': JSON.stringify(pocdexData),
       },
     })
+
     const expectedEntries = [
       {
         workEmail: 'loong_loong@potato.gov.sg',
@@ -346,7 +351,7 @@ describe('Login with SGID', () => {
 
     const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
 
-    expect(result.publicOfficerEmployments).toEqual(expectedEntries)
+    expect(result.publicOfficerEmployments).toStrictEqual(expectedEntries)
     expect(mocks.signJwt).toHaveBeenCalledWith(
       {
         publicOfficerEmployments: expectedEntries,
@@ -382,7 +387,7 @@ describe('Login with SGID', () => {
 
     const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
 
-    expect(result.publicOfficerEmployments).toEqual([
+    expect(result.publicOfficerEmployments).toStrictEqual([
       {
         workEmail: 'loong_loong@potato.gov.sg',
         agencyName: null,

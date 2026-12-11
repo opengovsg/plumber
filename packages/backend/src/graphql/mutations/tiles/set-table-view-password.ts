@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import {
   tileViewPasswordMaxLength,
@@ -25,11 +25,13 @@ const setTableViewPassword: NonNullable<
   MutationResolvers['setTableViewPassword']
 > = async (_parent, params, context) => {
   const result = setTableViewPasswordSchema.safeParse(params.input)
+
   if (!result.success) {
     throw new BadUserInputError(
       `Ensure password is ${tileViewPasswordMinLength}-${tileViewPasswordMaxLength} characters long`,
     )
   }
+
   const { tableId, password } = result.data
   // Must be at least editor
   await TableCollaborator.hasAccess(context.currentUser.id, tableId, 'editor')

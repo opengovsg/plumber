@@ -6,11 +6,10 @@ export const COMMUNITY_SEARCH_LIMIT = 20
 
 const BUILT_IN_IDS = new Set(TEMPLATES.map(({ id }) => id))
 
-function words(text: string): Set<string> {
-  return new Set(text.toLowerCase().match(/[a-z0-9]+/g) ?? [])
-}
+const words = (text: string): Set<string> =>
+  new Set(text.toLowerCase().match(/[a-z0-9]+/g) ?? [])
 
-function score(template: ITemplate, queryWords: Set<string>): number {
+const score = (template: ITemplate, queryWords: Set<string>): number => {
   const appKeys = template.steps.map(({ appKey }) => appKey ?? '').join(' ')
   const templateWords = words(
     `${template.name} ${template.description} ${appKeys}`,
@@ -31,10 +30,10 @@ function score(template: ITemplate, queryWords: Set<string>): number {
  * Community templates come from every user, so this bounds the AI search
  * request as the collection grows.
  */
-export function shortlistTemplates(
+export const shortlistTemplates = (
   query: string,
   templates: readonly ITemplate[],
-): ITemplate[] {
+): ITemplate[] => {
   const queryWords = words(query)
   const builtIn = templates.filter(({ id }) => BUILT_IN_IDS.has(id))
   const community = templates

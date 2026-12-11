@@ -2,10 +2,10 @@ import { IGlobalVariable } from '@plumber/types'
 
 import TableCollaborator from '@/models/table-collaborators'
 
-export async function assertTileAccess(
+export const assertTileAccess = async (
   $: IGlobalVariable,
   tableId: string,
-): Promise<void> {
+): Promise<void> => {
   if (!$.user) {
     throw new Error('Flow is missing an owner')
   }

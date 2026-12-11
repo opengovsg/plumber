@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-async function loadIsolation() {
+const loadIsolation = async () => {
   vi.resetModules()
+
   const { integrationTestIsolation } =
     await import('../integration-test-isolation.js')
+
   return integrationTestIsolation
 }
 
@@ -18,7 +20,7 @@ describe('integrationTestIsolation', () => {
     vi.stubEnv('REDIS_APP_DATA_DB', '2')
     vi.stubEnv('DYNAMODB_TABLE_SUFFIX', 'w1')
 
-    expect(await loadIsolation()).toEqual({
+    await expect(loadIsolation()).resolves.toStrictEqual({
       REDIS_DB_OFFSET: 0,
       REDIS_APP_DATA_DB: undefined,
       DYNAMODB_TABLE_SUFFIX: undefined,
@@ -30,7 +32,7 @@ describe('integrationTestIsolation', () => {
     vi.stubEnv('REDIS_APP_DATA_DB', '2')
     vi.stubEnv('DYNAMODB_TABLE_SUFFIX', 'w2')
 
-    expect(await loadIsolation()).toEqual({
+    await expect(loadIsolation()).resolves.toStrictEqual({
       REDIS_DB_OFFSET: 26,
       REDIS_APP_DATA_DB: 2,
       DYNAMODB_TABLE_SUFFIX: 'w2',

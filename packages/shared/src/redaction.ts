@@ -19,22 +19,21 @@ const NodeBuffer = (
   globalThis as { Buffer?: { isBuffer(value: unknown): boolean } }
 ).Buffer
 
-function isPlainObject(value: object): boolean {
+const isPlainObject = (value: object): boolean => {
   const prototype = Object.getPrototypeOf(value)
   return prototype === Object.prototype || prototype === null
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object'
-}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object'
 
-function redactEntries(
+const redactEntries = (
   entries: [string, unknown][],
   options: LogRedactionOptions,
   depth: number,
   seen: WeakSet<object>,
-): Record<string, unknown> {
-  return Object.fromEntries(
+): Record<string, unknown> =>
+  Object.fromEntries(
     entries.map(([key, nested]) => [
       key,
       SECRET_KEY_REGEXP.test(key)
@@ -42,14 +41,13 @@ function redactEntries(
         : sanitizeLogValue(nested, options, depth + 1, seen),
     ]),
   )
-}
 
-function sanitizeError(
+const sanitizeError = (
   err: Error,
   options: LogRedactionOptions,
   depth: number,
   seen: WeakSet<object>,
-): Record<string, unknown> {
+): Record<string, unknown> => {
   const fields = err as Error & Record<string, unknown>
   // A nested error keeps its prototype, so its message and stack stay non-enumerable.
   const sanitized: Record<string, unknown> = {
@@ -87,12 +85,12 @@ function sanitizeError(
  * IMPORTANT: only plain objects, arrays and errors are recursed into. Any other class instance becomes
  * `[ClassName]`, which cuts the walk at HTTP agents and sockets that expose other requests' credentials.
  */
-export function sanitizeLogValue(
+export const sanitizeLogValue = (
   value: unknown,
   options: LogRedactionOptions,
   depth = 0,
   seen: WeakSet<object> = new WeakSet(),
-): unknown {
+): unknown => {
   if (typeof value === 'function') {
     return undefined
   }
@@ -155,10 +153,10 @@ const PRESERVED_KEYS = new Set(['level', 'dd'])
  * IMPORTANT: `winston.format.errors` handles only an error passed as the whole entry. JSON drops a nested
  * error's message and stack, so `{ event, err }` would otherwise log `err: {}`.
  */
-export function redactLogRecord<Info extends Record<string, unknown>>(
+export const redactLogRecord = <Info extends Record<string, unknown>>(
   info: Info,
   options: LogRedactionOptions,
-): Info {
+): Info => {
   const seen = new WeakSet<object>()
   const record = info as Record<string, unknown>
   for (const key of Object.keys(record)) {

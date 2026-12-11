@@ -35,7 +35,7 @@ vi.mock('../../auth/token-persistence', () => ({
   getDatabricksToken: async () => 'token-value',
 }))
 
-async function createUser(): Promise<{ user: User; schemaName: string }> {
+const createUser = async (): Promise<{ user: User; schemaName: string }> => {
   const suffix = randomBytes(6).toString('hex')
   const user = await User.query().insertAndFetch({
     email: `Owner.${suffix}@Plumber.gov.sg`,
@@ -43,28 +43,26 @@ async function createUser(): Promise<{ user: User; schemaName: string }> {
   return { user, schemaName: `owner_${suffix}_plumber_gov_sg` }
 }
 
-async function insertConnection(
+const insertConnection = async (
   userId: string | null,
   screenName: string,
   key = 'databricks',
-): Promise<Connection> {
-  return Connection.query().insertAndFetch({
+): Promise<Connection> =>
+  Connection.query().insertAndFetch({
     key,
     userId,
     formattedData: { screenName },
     verified: true,
   })
-}
 
 // $.auth.data holds a decoy, so reading in-memory data instead of the row fails.
-function makeGlobalVariable(connection: Connection, runner: User) {
-  return {
+const makeGlobalVariable = (connection: Connection, runner: User) =>
+  ({
     auth: { connectionId: connection.id, data: { screenName: 'decoy_schema' } },
     user: runner,
     flow: { id: 'flow-id' },
     step: { id: 'step-id' },
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
 describe('Databricks schema resolution', () => {
   let warn: ReturnType<typeof vi.spyOn>

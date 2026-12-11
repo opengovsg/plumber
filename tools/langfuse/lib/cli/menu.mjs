@@ -17,7 +17,7 @@ const CTRL_C_EXIT_CODE = 130
 /**
  * Arrow-key menu. Enter picks the highlighted option, which starts on the default.
  */
-function ask(question, options, defaultKey) {
+const ask = (question, options, defaultKey) => {
   const { stdin, stdout } = process
   let index = Math.max(
     0,
@@ -53,7 +53,7 @@ function ask(question, options, defaultKey) {
       stdout.write(ANSI.showCursor)
     }
 
-    function onKeypress(text, key = {}) {
+    const onKeypress = (text, key = {}) => {
       if (key.ctrl && key.name === 'c') {
         cleanup()
         process.exit(CTRL_C_EXIT_CODE)
@@ -84,7 +84,7 @@ function ask(question, options, defaultKey) {
   })
 }
 
-async function askDate(label, defaultValue) {
+const askDate = async (label, defaultValue) => {
   const rl = createInterface({ input: process.stdin, output: process.stdout })
   try {
     for (;;) {
@@ -107,7 +107,7 @@ async function askDate(label, defaultValue) {
 const toOptions = (values) =>
   values.map((value) => ({ key: value, label: value }))
 
-export async function promptForMissing(flags) {
+export const promptForMissing = async (flags) => {
   const answers = { ...flags }
 
   answers.project ??= await ask(

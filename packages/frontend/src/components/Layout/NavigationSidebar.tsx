@@ -9,20 +9,21 @@ import { Link, matchPath, useLocation } from 'react-router-dom'
 
 import { LayoutNavigationContext } from '@/contexts/LayoutNavigation'
 
-import { DrawerLink } from '.'
+import type { DrawerLink } from '.'
 
 interface NavigationSidebarItemProps {
   link: DrawerLink
   closeDrawer: () => void
 }
 
-function NavigationSidebarItem({
+const NavigationSidebarItem = ({
   link,
   closeDrawer,
-}: NavigationSidebarItemProps): JSX.Element {
+}: NavigationSidebarItemProps): JSX.Element => {
   const { pathname } = useLocation()
 
   const { to, Icon: icon, text, otherLinks, isExternal } = link
+
   const selected = [to, ...(otherLinks || [])].some((link) =>
     matchPath(link, pathname),
   )

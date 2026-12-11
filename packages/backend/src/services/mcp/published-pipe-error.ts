@@ -17,17 +17,12 @@ export class PublishedPipeError extends UserFacingError {
   }
 }
 
-export function isPublishedPipeError(error: unknown): boolean {
-  return (
-    error instanceof PublishedPipeError ||
-    (error instanceof ValidationError &&
-      error.type === 'editingPublishedPipeError')
-  )
-}
+export const isPublishedPipeError = (error: unknown): boolean =>
+  error instanceof PublishedPipeError ||
+  (error instanceof ValidationError &&
+    error.type === 'editingPublishedPipeError')
 
-export function publishedPipeErrorResult(): PublishedPipeErrorResult {
-  return {
-    error: PUBLISHED_PIPE_ERROR_MESSAGE,
-    pipePublished: true,
-  }
-}
+export const publishedPipeErrorResult = (): PublishedPipeErrorResult => ({
+  error: PUBLISHED_PIPE_ERROR_MESSAGE,
+  pipePublished: true,
+})

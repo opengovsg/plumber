@@ -8,9 +8,8 @@ import {
   validateTransactionalEmailStepParameters,
 } from '../../common/parameters'
 
-function generateEmails(length: number) {
-  return Array.from({ length }, (_, i) => `user${i + 1}@example.com`).join(',')
-}
+const generateEmails = (length: number) =>
+  Array.from({ length }, (_, i) => `user${i + 1}@example.com`).join(',')
 
 // Stacked plus tags push the local part past the 64-character limit that
 // email-validator enforced.
@@ -34,11 +33,13 @@ describe('postman transactional email schema zod validation', () => {
   it('should validate a single valid email', () => {
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true) // using assert here for type assertion
-    expect(result.data.destinationEmail).toEqual(['recipient@example.com'])
-    expect(result.data.subject).toEqual('asd')
-    expect(result.data.body).toEqual('<p>hello</p><p>hihi</p>')
-    expect(result.data.replyTo).toEqual('replyto@example.com')
-    expect(result.data.senderName).toEqual('sender name')
+    expect(result.data.destinationEmail).toStrictEqual([
+      'recipient@example.com',
+    ])
+    expect(result.data.subject).toStrictEqual('asd')
+    expect(result.data.body).toStrictEqual('<p>hello</p><p>hihi</p>')
+    expect(result.data.replyTo).toStrictEqual('replyto@example.com')
+    expect(result.data.senderName).toStrictEqual('sender name')
   })
 
   it('should validate multiple valid emails', () => {
@@ -46,7 +47,7 @@ describe('postman transactional email schema zod validation', () => {
       'recipient@example.com, recipient2@example.com,recipient3@example.com'
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true) // using assert here for type assertion
-    expect(result.data.destinationEmail).toEqual([
+    expect(result.data.destinationEmail).toStrictEqual([
       'recipient@example.com',
       'recipient2@example.com',
       'recipient3@example.com',
@@ -57,12 +58,12 @@ describe('postman transactional email schema zod validation', () => {
     validPayload.destinationEmail = '   '
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true) // using assert here for type assertion
-    expect(result.data.destinationEmail).toEqual([])
+    expect(result.data.destinationEmail).toStrictEqual([])
 
     validPayload.destinationEmail = ''
     const result2 = transactionalEmailSchema.safeParse(validPayload)
     assert(result2.success === true) // using assert here for type assertion
-    expect(result2.data.destinationEmail).toEqual([])
+    expect(result2.data.destinationEmail).toStrictEqual([])
   })
 
   it('should allow for empty values', () => {
@@ -70,7 +71,7 @@ describe('postman transactional email schema zod validation', () => {
       'recipient@example.com,,recipient3@example.com'
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true) // using assert here for type assertion
-    expect(result.data.destinationEmail).toEqual([
+    expect(result.data.destinationEmail).toStrictEqual([
       'recipient@example.com',
       'recipient3@example.com',
     ])
@@ -78,14 +79,18 @@ describe('postman transactional email schema zod validation', () => {
     validPayload.destinationEmail = 'recipient@example.com,,'
     const result2 = transactionalEmailSchema.safeParse(validPayload)
     assert(result2.success === true) // using assert here for type assertion
-    expect(result2.data.destinationEmail).toEqual(['recipient@example.com'])
+    expect(result2.data.destinationEmail).toStrictEqual([
+      'recipient@example.com',
+    ])
   })
 
   it('should fail if any of the email string is invalid', () => {
     validPayload.destinationEmail = 'recipient,,recipient3@example.com'
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === false)
-    expect(result.error?.issues[0].message).toEqual('Invalid recipient emails')
+    expect(result.error?.issues[0].message).toStrictEqual(
+      'Invalid recipient emails',
+    )
   })
 
   it('accepts plus-tagged addresses whose local part exceeds 64 characters', () => {
@@ -93,7 +98,7 @@ describe('postman transactional email schema zod validation', () => {
     validPayload.destinationEmail = longLocalPartEmail
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true)
-    expect(result.data.destinationEmail).toEqual([longLocalPartEmail])
+    expect(result.data.destinationEmail).toStrictEqual([longLocalPartEmail])
   })
 
   it('accepts a mailbox of exactly 254 characters', () => {
@@ -102,21 +107,25 @@ describe('postman transactional email schema zod validation', () => {
     validPayload.destinationEmail = mailbox
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true)
-    expect(result.data.destinationEmail).toEqual([mailbox])
+    expect(result.data.destinationEmail).toStrictEqual([mailbox])
   })
 
   it('rejects a mailbox longer than 254 characters', () => {
     validPayload.destinationEmail = `${'a'.repeat(243)}@example.com`
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === false)
-    expect(result.error?.issues[0].message).toEqual('Invalid recipient emails')
+    expect(result.error?.issues[0].message).toStrictEqual(
+      'Invalid recipient emails',
+    )
   })
 
   it('still rejects addresses without a TLD', () => {
     validPayload.destinationEmail = 'user@localhost'
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === false)
-    expect(result.error?.issues[0].message).toEqual('Invalid recipient emails')
+    expect(result.error?.issues[0].message).toStrictEqual(
+      'Invalid recipient emails',
+    )
   })
 
   it('accepts local parts with RFC 5322 atext specials that email-validator allowed', () => {
@@ -125,21 +134,21 @@ describe('postman transactional email schema zod validation', () => {
     validPayload.destinationEmail = atextSpecialsEmail
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true)
-    expect(result.data.destinationEmail).toEqual([atextSpecialsEmail])
+    expect(result.data.destinationEmail).toStrictEqual([atextSpecialsEmail])
   })
 
   it('accepts a long plus-tagged reply-to address', () => {
     validPayload.replyTo = longLocalPartEmail
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true)
-    expect(result.data.replyTo).toEqual(longLocalPartEmail)
+    expect(result.data.replyTo).toStrictEqual(longLocalPartEmail)
   })
 
   it('should fail if email string is not defined', () => {
     validPayload.destinationEmail = undefined
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === false)
-    expect(result.error?.issues[0].message).toEqual(
+    expect(result.error?.issues[0].message).toStrictEqual(
       'Invalid input: expected string, received undefined',
     )
   })
@@ -148,21 +157,21 @@ describe('postman transactional email schema zod validation', () => {
     validPayload.subject = ''
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === false)
-    expect(result.error?.issues[0].message).toEqual('Empty subject')
+    expect(result.error?.issues[0].message).toStrictEqual('Empty subject')
   })
 
   it('should fail if empty body', () => {
     validPayload.body = ''
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === false)
-    expect(result.error?.issues[0].message).toEqual('Empty body')
+    expect(result.error?.issues[0].message).toStrictEqual('Empty body')
   })
 
   it('should fail if reply to string is invalid type', () => {
     validPayload.replyTo = 123
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === false)
-    expect(result.error?.issues[0].message).toEqual(
+    expect(result.error?.issues[0].message).toStrictEqual(
       'Invalid input: expected string, received number',
     )
   })
@@ -177,14 +186,16 @@ describe('postman transactional email schema zod validation', () => {
     validPayload.replyTo = 'xyz'
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === false)
-    expect(result.error?.issues[0].message).toEqual('Invalid reply to email')
+    expect(result.error?.issues[0].message).toStrictEqual(
+      'Invalid reply to email',
+    )
   })
 
   it('should fail if empty sender name', () => {
     validPayload.senderName = ''
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === false)
-    expect(result.error?.issues[0].message).toEqual('Empty sender name')
+    expect(result.error?.issues[0].message).toStrictEqual('Empty sender name')
   })
 
   it('preserves display-name specials in the sender name', () => {
@@ -195,7 +206,7 @@ describe('postman transactional email schema zod validation', () => {
     validPayload.senderName = 'Foo <x@y.com>'
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true)
-    expect(result.data.senderName).toEqual('Foo <x@y.com>')
+    expect(result.data.senderName).toStrictEqual('Foo <x@y.com>')
   })
 
   it('collapses whitespace (incl. newlines) in the sender name', () => {
@@ -204,14 +215,14 @@ describe('postman transactional email schema zod validation', () => {
     validPayload.senderName = 'Foo\r\nBcc: evil@example.com'
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true)
-    expect(result.data.senderName).toEqual('Foo Bcc: evil@example.com')
+    expect(result.data.senderName).toStrictEqual('Foo Bcc: evil@example.com')
   })
 
   it('collapses whitespace (incl. newlines) in the subject', () => {
     validPayload.subject = 'Hello\r\n\tworld   again'
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true)
-    expect(result.data.subject).toEqual('Hello world again')
+    expect(result.data.subject).toStrictEqual('Hello world again')
   })
 
   it('should work with legacy body value', () => {
@@ -226,7 +237,7 @@ describe('postman transactional email schema zod validation', () => {
       'recipientCc@example.com, recipientCc2@example.com,recipientCc3@example.com'
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true) // using assert here for type assertion
-    expect(result.data.destinationEmailCc).toEqual([
+    expect(result.data.destinationEmailCc).toStrictEqual([
       'recipientcc@example.com',
       'recipientcc2@example.com',
       'recipientcc3@example.com',
@@ -238,7 +249,7 @@ describe('postman transactional email schema zod validation', () => {
       'recipientCc@example.com, recipientCc2@example.com,recipientCc@example.com'
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true) // using assert here for type assertion
-    expect(result.data.destinationEmailCc).toEqual([
+    expect(result.data.destinationEmailCc).toStrictEqual([
       'recipientcc@example.com',
       'recipientcc2@example.com',
     ])
@@ -248,13 +259,14 @@ describe('postman transactional email schema zod validation', () => {
     ['invalid-cc-recipient'],
     ['invalid-cc-recipient2', 'valid@email.com'],
   ]
+
   it.each(invalidCcRecipients)(
     'should fail if invalid CC recipient',
     (...ccRecipients: string[]) => {
       validPayload.destinationEmailCc = ccRecipients.join(',')
       const result = transactionalEmailSchema.safeParse(validPayload)
       assert(result.success === false)
-      expect(result.error?.issues[0].message).toEqual('Invalid CC emails')
+      expect(result.error?.issues[0].message).toStrictEqual('Invalid CC emails')
     },
   )
 
@@ -270,7 +282,7 @@ describe('postman transactional email schema zod validation', () => {
       validPayload.destinationEmailCc = generateEmails(cc)
       const result = transactionalEmailSchema.safeParse(validPayload)
       assert(result.success === false)
-      expect(result.error?.issues[0].message).toEqual(
+      expect(result.error?.issues[0].message).toStrictEqual(
         'The total number of CC recipient emails must not exceed 49',
       )
     },
@@ -281,7 +293,7 @@ describe('postman transactional email schema zod validation', () => {
     const validLength = 255 - ' <info@plumber.gov.sg>'.length
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true)
-    expect(result.data.senderName).toEqual('a'.repeat(validLength))
+    expect(result.data.senderName).toStrictEqual('a'.repeat(validLength))
   })
 })
 
@@ -302,7 +314,7 @@ describe('postman transactional email attachments limit', () => {
       s3Id,
     ])
     assert(result.success === true)
-    expect(result.data).toEqual([s3Id])
+    expect(result.data).toStrictEqual([s3Id])
   })
 
   it('rejects more than the maximum number of attachments at runtime', () => {
@@ -310,7 +322,7 @@ describe('postman transactional email attachments limit', () => {
       Array(MAX_EMAIL_ATTACHMENT_COUNT + 1).fill(s3Id),
     )
     assert(result.success === false)
-    expect(result.error.issues[0].message).toEqual(
+    expect(result.error.issues[0].message).toStrictEqual(
       `You can attach at most ${MAX_EMAIL_ATTACHMENT_COUNT} files.`,
     )
   })

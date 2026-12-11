@@ -8,7 +8,8 @@ import {
   ModalOverlay,
   useDisclosure,
 } from '@chakra-ui/react'
-import { Button, ButtonProps } from '@opengovsg/design-system-react'
+import type { ButtonProps } from '@opengovsg/design-system-react'
+import { Button } from '@opengovsg/design-system-react'
 import { BiShareAlt } from 'react-icons/bi'
 
 import ShareLink from './ShareLink'
@@ -38,7 +39,7 @@ const ShareModal = () => {
             </>
           )}
         </ModalBody>
-        <ModalFooter></ModalFooter>
+        <ModalFooter />
       </ModalContent>
     </Modal>
   )

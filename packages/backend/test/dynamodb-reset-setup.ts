@@ -8,7 +8,7 @@ await ensureWorkerIsolation()
 
 const { default: client, tableName } = await import('../src/config/dynamodb')
 
-async function wipeDynamoTable(): Promise<void> {
+const wipeDynamoTable = async (): Promise<void> => {
   let exclusiveStartKey: Record<string, AttributeValue> | undefined
 
   do {
@@ -19,6 +19,7 @@ async function wipeDynamoTable(): Promise<void> {
     })
 
     const items = response.Items ?? []
+
     for (let index = 0; index < items.length; index += 25) {
       const chunk = items.slice(index, index + 25)
       await client.batchWriteItem({

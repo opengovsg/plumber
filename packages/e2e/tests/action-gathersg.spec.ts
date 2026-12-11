@@ -1,5 +1,5 @@
-import { randomBytes } from 'crypto'
-import { readFileSync } from 'fs'
+import { randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
 import test, { expect } from '@playwright/test'
 import Cryptr from 'cryptr'
@@ -37,6 +37,7 @@ test.describe.serial('GatherSG', () => {
         tag_2: TEST_TAG_2,
       },
     })
+
     expect(res.status()).toBe(200)
   })
 
@@ -44,7 +45,7 @@ test.describe.serial('GatherSG', () => {
     browser,
     request,
   }) => {
-    await wait(10000)
+    await wait(10_000)
 
     const page = await browser.newPage({
       baseURL: BASE_URL,
@@ -54,20 +55,27 @@ test.describe.serial('GatherSG', () => {
         ),
       ),
     })
+
     await page.goto(`/execution-pipe/${FLOW_ID_1}`)
+
     const firstExecution = page
       .locator(
         `a[data-test="execution-row"]:has-text("${CREATE_CASE_PIPE_NAME}")`,
       )
       .first()
+
     const nextPageHref = await firstExecution.getAttribute('href')
+
     if (!nextPageHref) {
       throw new Error('Unable to find link for latest execution')
     }
+
     await page.goto(nextPageHref)
+
     const sendStepCard = page.locator(
       '.chakra-card:has-text("2. Ownself Gather")',
     )
+
     await expect(sendStepCard).toBeVisible()
     await sendStepCard.locator('button:has-text("DATA OUT")').click()
     const dataOutTab = sendStepCard.locator('div[role="tabpanel"]').nth(1)
@@ -102,10 +110,13 @@ test.describe.serial('GatherSG', () => {
         },
       },
     )
+
     expect(res.status()).toBe(200)
+
     const {
       data: { uuid, fields, tags },
     } = await res.json()
+
     expect(uuid).toBe(caseUuid)
     expect(fields['Text field']).toBe(TEST_TEXT_FIELD)
     expect(fields['Number field']).toBe(TEST_NUMBER_FIELD)
@@ -125,14 +136,16 @@ test.describe.serial('GatherSG', () => {
     })
 
     // wait for the pipe to run
-    await wait(10000)
+    await wait(10_000)
 
     // check against the case details from OG directly
     expect(res.status()).toBe(200)
+
     const caseRes = await request.get(
       `https://gather.gov.sg/cms/api/cases/${caseUuid}`,
       { headers: { 'x-api-key': GATHERSG_API_KEY } },
     )
+
     const {
       data: { fields, tags },
     } = await caseRes.json()

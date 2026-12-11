@@ -16,19 +16,22 @@ logger.clear().add(
   }),
 )
 
-function parseArgs(): {
+const parseArgs = (): {
   flowId: string
   executionId: string | null
   restore: boolean
   bucket: string
-} {
+} => {
   const args = process.argv.slice(2)
+
   const get = (flag: string) => {
     const idx = args.indexOf(flag)
-    return idx !== -1 ? args[idx + 1] : null
+
+    return idx === -1 ? null : args[idx + 1]
   }
 
   const flowId = get('--flow-id')
+
   if (!flowId) {
     console.error(
       'Usage: rehydrate-execution --flow-id <id> [--execution-id <id>] [--restore]',
@@ -44,7 +47,7 @@ function parseArgs(): {
   }
 }
 
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   const { flowId, executionId, restore, bucket } = parseArgs()
   const opts = { bucket, s3Client: archiveS3Client }
 
@@ -86,9 +89,9 @@ async function main(): Promise<void> {
 }
 
 main()
-  .catch((err) => {
+  .catch((error) => {
     // The archival logger keeps only an error's safe fields. console.error would print an SDK error's raw response.
-    logger.error({ event: 'rehydration.run.error', err })
+    logger.error({ event: 'rehydration.run.error', err: error })
     // process.exit could cut off the log record on a pipe. The process exits once the pool closes.
     process.exitCode = 1
   })

@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 
 import logger from '@/helpers/logger'
 
-export function spyOnLogger(options?: {
+export const spyOnLogger = (options?: {
   error?: ReturnType<typeof vi.fn>
   warn?: ReturnType<typeof vi.fn>
   info?: ReturnType<typeof vi.fn>
@@ -10,7 +10,7 @@ export function spyOnLogger(options?: {
   error: ReturnType<typeof vi.fn>
   warn: ReturnType<typeof vi.fn>
   info: ReturnType<typeof vi.fn>
-} {
+} => {
   const spies = {
     error: options?.error ?? vi.fn(),
     warn: options?.warn ?? vi.fn(),

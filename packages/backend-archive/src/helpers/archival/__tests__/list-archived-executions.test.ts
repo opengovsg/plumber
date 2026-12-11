@@ -1,4 +1,5 @@
-import { ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3'
+import type { S3Client } from '@aws-sdk/client-s3'
+import { ListObjectsV2Command } from '@aws-sdk/client-s3'
 import { describe, expect, it, vi } from 'vitest'
 
 import { S3_PREFIX_EXECUTIONS } from '../build-s3-key'
@@ -6,11 +7,13 @@ import { listArchivedExecutions } from '../list-archived-executions'
 
 const baseOpts = { bucket: 'plumber-archive-executions-test' }
 
-function makeMockS3(pages: Array<{ keys: string[]; hasMore: boolean }>) {
+const makeMockS3 = (pages: { keys: string[]; hasMore: boolean }[]) => {
   let pageIdx = 0
+
   return {
     send: vi.fn().mockImplementation(() => {
       const page = pages[pageIdx++]
+
       return Promise.resolve({
         Contents: page.keys.map((key) => ({ Key: key })),
         NextContinuationToken: page.hasMore ? `token-${pageIdx}` : undefined,
@@ -19,7 +22,7 @@ function makeMockS3(pages: Array<{ keys: string[]; hasMore: boolean }>) {
   } as unknown as S3Client
 }
 
-describe('listArchivedExecutions', () => {
+describe(listArchivedExecutions, () => {
   it('returns execution IDs extracted from S3 keys', async () => {
     const s3 = makeMockS3([
       {
@@ -30,11 +33,13 @@ describe('listArchivedExecutions', () => {
         hasMore: false,
       },
     ])
+
     const ids = await listArchivedExecutions('flow-1', {
       ...baseOpts,
       s3Client: s3,
     })
-    expect(ids).toEqual(['exec-a', 'exec-b'])
+
+    expect(ids).toStrictEqual(['exec-a', 'exec-b'])
   })
 
   it('uses the correct prefix and bucket', async () => {
@@ -64,20 +69,24 @@ describe('listArchivedExecutions', () => {
         hasMore: false,
       },
     ])
+
     const ids = await listArchivedExecutions('flow-1', {
       ...baseOpts,
       s3Client: s3,
     })
-    expect(ids).toEqual(['exec-a', 'exec-b'])
-    expect((s3.send as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(2)
+
+    expect(ids).toStrictEqual(['exec-a', 'exec-b'])
+    expect(s3.send as ReturnType<typeof vi.fn>).toHaveBeenCalledTimes(2)
   })
 
   it('returns empty array when no objects exist', async () => {
     const s3 = makeMockS3([{ keys: [], hasMore: false }])
+
     const ids = await listArchivedExecutions('flow-1', {
       ...baseOpts,
       s3Client: s3,
     })
-    expect(ids).toEqual([])
+
+    expect(ids).toStrictEqual([])
   })
 })

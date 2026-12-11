@@ -2,9 +2,9 @@ import { NotFoundError } from 'objection'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { BadUserInputError } from '@/errors/graphql-errors'
-import TableMetadata from '@/models/table-metadata'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type TableMetadata from '@/models/table-metadata'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import deleteTableCollaborator from '../../../mutations/tiles/delete-table-collaborator'
 import { generateMockContext, generateMockTable } from './table.mock'
@@ -23,6 +23,7 @@ describe('delete table collaborators', () => {
       userId: context.currentUser.id,
       databaseType: 'ddb',
     })
+
     dummyTable = mockTable.table
     editor = mockTable.editor
     owner = mockTable.owner
@@ -40,14 +41,18 @@ describe('delete table collaborators', () => {
       },
       context,
     )
+
     const collaborators = await dummyTable
       .$relatedQuery('collaborators')
       .select('email', 'role', 'table_collaborators.deleted_at')
       .where('table_collaborators.deleted_at', null)
+
     expect(collaborators).toHaveLength(2)
+
     const addedCollaborator = collaborators.find(
       (col) => col.email === viewer.email,
     )
+
     expect(addedCollaborator).toBeUndefined()
   })
 

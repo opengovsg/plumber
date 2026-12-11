@@ -19,10 +19,10 @@ const tileTemplateDataSchema = z.object({
 
 // This replaces the keys of columns which are names to the column ids for row data
 // e.g. { Rating: 5 } --> { column_id: 5 }
-function replaceColumnNamesWithIds(
+const replaceColumnNamesWithIds = (
   rowData: IJSONObject[],
   columnNameToIdMap: Record<string, string>,
-) {
+) => {
   const replacedRowData: IJSONObject[] = []
   for (const row of rowData) {
     const newRow: IJSONObject = {}

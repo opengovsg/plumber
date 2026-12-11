@@ -11,7 +11,16 @@ import {
 } from '../../middleware/authentication'
 
 const mocks = vi.hoisted(() => ({
-  setGraphQLContext: vi.fn(),
+  setGraphQLContext:
+    vi.fn<
+      ({
+        req,
+        res,
+      }: {
+        req: Request
+        res: Response
+      }) => Promise<UnauthenticatedContext>
+    >(),
 }))
 
 vi.mock('@/helpers/authentication', () => ({
@@ -42,7 +51,7 @@ describe('API Authentication Middleware', () => {
     vi.restoreAllMocks()
   })
 
-  describe('setCurrentUserContext', () => {
+  describe(setCurrentUserContext, () => {
     it('should call GraphQL context function and attach context to request', async () => {
       const mockContext: UnauthenticatedContext = {
         req: mockReq as Request,
@@ -66,7 +75,7 @@ describe('API Authentication Middleware', () => {
         req: mockReq,
         res: mockRes,
       })
-      expect(mockReq.context).toEqual(mockContext)
+      expect(mockReq.context).toStrictEqual(mockContext)
       expect(mockNext).toHaveBeenCalledOnce()
     })
 
@@ -123,13 +132,13 @@ describe('API Authentication Middleware', () => {
         mockNext,
       )
 
-      expect(mockReq.context).toEqual(mockContext)
+      expect(mockReq.context).toStrictEqual(mockContext)
       expect(mockReq.context?.currentUser).toBeNull()
       expect(mockNext).toHaveBeenCalledOnce()
     })
   })
 
-  describe('requireAuthentication', () => {
+  describe(requireAuthentication, () => {
     it('should call next() when user is authenticated', () => {
       mockReq.context = {
         req: mockReq as Request,
@@ -195,7 +204,7 @@ describe('API Authentication Middleware', () => {
     })
   })
 
-  describe('getAuthenticatedContext', () => {
+  describe(getAuthenticatedContext, () => {
     it('should return context when user is authenticated', () => {
       const mockContext = {
         req: mockReq as Request,
@@ -211,7 +220,7 @@ describe('API Authentication Middleware', () => {
 
       const result = getAuthenticatedContext(mockReq as Request)
 
-      expect(result).toEqual(mockContext)
+      expect(result).toStrictEqual(mockContext)
       expect(result.currentUser).toBeDefined()
       expect(result.currentUser.id).toBe('test-user-id')
     })
@@ -252,12 +261,12 @@ describe('API Authentication Middleware', () => {
 
       const result = getAuthenticatedContext(mockReq as Request)
 
-      expect(result).toEqual(mockContext)
+      expect(result).toStrictEqual(mockContext)
       expect(result.isAdminOperation).toBe(true)
     })
   })
 
-  describe('blockAdminOperations', () => {
+  describe(blockAdminOperations, () => {
     it('should block admin operations with 403', () => {
       mockReq.context = {
         req: mockReq as Request,

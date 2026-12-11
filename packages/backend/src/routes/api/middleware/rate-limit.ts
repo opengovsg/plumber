@@ -29,11 +29,11 @@ const apiRateLimiter = new RateLimiterRedis({
  * Rate limit: 10 requests per minute per user/IP
  * Uses the same IP identification logic as GraphQL authentication.
  */
-export async function rateLimitApi(
+export const rateLimitApi = async (
   req: RequestWithContext,
   res: Response,
   next: NextFunction,
-) {
+) => {
   // Use user ID if available, otherwise fall back to IP address
   const userId = req.context?.currentUser?.id
   const userIp = getClientIp(req)
@@ -56,6 +56,7 @@ export async function rateLimitApi(
         error: 'Too many requests',
         message: 'Rate limit exceeded. Please try again later.',
       })
+
       return
     }
 

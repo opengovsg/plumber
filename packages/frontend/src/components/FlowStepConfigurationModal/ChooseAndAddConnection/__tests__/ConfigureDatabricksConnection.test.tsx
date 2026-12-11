@@ -66,7 +66,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderWith(selectedConnectionId: string) {
+const renderWith = (selectedConnectionId: string) => {
   const context = {
     modalState: { selectedConnectionId },
   } as unknown as ContextType<typeof FlowStepConfigurationContext>

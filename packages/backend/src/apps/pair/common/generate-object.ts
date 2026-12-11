@@ -1,6 +1,6 @@
-import { AttributeValue } from '@opentelemetry/api'
+import type { AttributeValue } from '@opentelemetry/api'
 import { generateObject as AiSdkGenerateObject } from 'ai'
-import z from 'zod'
+import type z from 'zod'
 
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
@@ -9,11 +9,11 @@ import { model, structuredOutputProviderOptions } from '@/helpers/pair'
 import { getModelErrorKind } from './get-model-error-kind'
 import { getModelErrorLogFields } from './get-model-error-log-fields'
 
-async function generateObject(
+const generateObject = async (
   prompt: string,
   schema: z.ZodObject<any>,
   metadata: Record<string, AttributeValue>,
-): Promise<any> {
+): Promise<any> => {
   try {
     const { object } = await AiSdkGenerateObject({
       model,

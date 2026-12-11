@@ -11,7 +11,7 @@ export type AsyncRequestHandler = (
  * strings 'route' and 'router' as routing control. Only an Error reliably
  * reaches the error path.
  */
-function toError(reason: unknown): Error {
+const toError = (reason: unknown): Error => {
   if (reason instanceof Error) {
     return reason
   }
@@ -26,14 +26,12 @@ function toError(reason: unknown): Error {
  * IMPORTANT: Express 4 ignores the returned promise, so an unforwarded
  * rejection becomes a process-level unhandled rejection.
  */
-export function forwardAsyncErrors(
-  handler: AsyncRequestHandler,
-): AsyncRequestHandler {
-  return async (req, res, next) => {
+export const forwardAsyncErrors =
+  (handler: AsyncRequestHandler): AsyncRequestHandler =>
+  async (req, res, next) => {
     try {
       await handler(req, res, next)
     } catch (err) {
       next(toError(err))
     }
   }
-}

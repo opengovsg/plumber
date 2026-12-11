@@ -13,6 +13,7 @@ const generateAuthUrl: NonNullable<
   MutationResolvers['generateAuthUrl']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
@@ -50,6 +51,7 @@ const generateAuthUrl: NonNullable<
   const app = await App.findOneByKey(connection.key)
 
   const $ = await globalVariable({ connection, app, user: context.currentUser })
+
   try {
     if (!app.auth?.generateAuthUrl) {
       throw new Error(`${connection.key} does not support auth URL generation`)

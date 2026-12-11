@@ -1,9 +1,9 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { generateMockContext } from '@/graphql/__tests__/mutations/tiles/table.mock'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import Flow from '../flow'
 import FlowConnections from '../flow-connections'
@@ -54,7 +54,9 @@ describe('FlowConnections model', () => {
       const hasCollaboratorsSpy = vi
         .spyOn(Flow, 'hasCollaborators')
         .mockResolvedValue(true)
+
       const mockConnectionId = randomUUID()
+
       const result = await FlowConnections.addFlowConnection({
         flowId: mockFlowId,
         connectionId: mockConnectionId,
@@ -96,7 +98,7 @@ describe('FlowConnections model', () => {
           connectionId,
           parameterKey: 'fileId',
         }),
-      ).resolves.toEqual(['file-1'])
+      ).resolves.toStrictEqual(['file-1'])
     })
 
     it('appends distinct values to an existing connection', async () => {
@@ -117,7 +119,7 @@ describe('FlowConnections model', () => {
         connectionId,
         parameterKey: 'fileId',
       })
-      expect(sharedValues?.sort()).toEqual(['file-1', 'file-2'])
+      expect(sharedValues?.sort()).toStrictEqual(['file-1', 'file-2'])
     })
 
     it('does not share the connection when the flow has no collaborators', async () => {
@@ -159,7 +161,7 @@ describe('FlowConnections model', () => {
           connectionId,
           parameterKey: 'fileId',
         }),
-      ).resolves.toEqual([])
+      ).resolves.toStrictEqual([])
     })
   })
 })

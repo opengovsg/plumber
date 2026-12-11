@@ -12,20 +12,20 @@ It has no entry point of its own. The archival task in [`backend-archive`](../ba
 
 `action_catalog` becomes one Parquet file at `silver/action_catalog/current.parquet`, replaced on every run. `flow_edit_daily`, the execution tables and `pipeline_status` have their own layouts (below). Every other table is a [change table](#change-tables).
 
-| Table                  | One row per                                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `flow_transfer`        | Pipe ownership transfer that changed on a Singapore day. See [Change tables](#change-tables).                             |
-| `dim_user`             | User that changed on a Singapore day, soft-deleted users included. Holds emails. See [Change tables](#change-tables).     |
-| `flow_stage`           | Pipe that changed on a Singapore day, with its creator, owner and creation path. See [Change tables](#change-tables).     |
-| `flow_access`          | User with access to a pipe that changed on a Singapore day: owner, editor or viewer. See [Change tables](#change-tables). |
-| `flow_ai_suggestion`   | Step the AI Builder proposed for a pipe that changed on a Singapore day. Join `flow_step` on `step_id`, not position.     |
-| `action_catalog`       | Trigger or action in the app registry, removed ones included.                                                             |
-| `flow_step`            | Step that changed on a Singapore day. See [flow_step](#flow_step).                                                        |
-| `flow_edit_daily`      | Pipe, user and edit operation on a Singapore day. See [flow_edit_daily](#flow_edit_daily).                                |
-| `execution_daily`      | Pipe and run event on a Singapore day. See [Execution tables](#execution-tables).                                         |
-| `execution_step_daily` | Step attempt outcome on a Singapore day. See [Execution tables](#execution-tables).                                       |
-| `execution_inflight`   | Group of open runs on a snapshot night. See [Execution tables](#execution-tables).                                        |
-| `pipeline_status`      | Day table, with how far its finished days reach. See [pipeline_status](#pipeline_status).                                 |
+| Table | One row per |
+| --- | --- |
+| `flow_transfer` | Pipe ownership transfer that changed on a Singapore day. See [Change tables](#change-tables). |
+| `dim_user` | User that changed on a Singapore day, soft-deleted users included. Holds emails. See [Change tables](#change-tables). |
+| `flow_stage` | Pipe that changed on a Singapore day, with its creator, owner and creation path. See [Change tables](#change-tables). |
+| `flow_access` | User with access to a pipe that changed on a Singapore day: owner, editor or viewer. See [Change tables](#change-tables). |
+| `flow_ai_suggestion` | Step the AI Builder proposed for a pipe that changed on a Singapore day. Join `flow_step` on `step_id`, not position. |
+| `action_catalog` | Trigger or action in the app registry, removed ones included. |
+| `flow_step` | Step that changed on a Singapore day. See [flow_step](#flow_step). |
+| `flow_edit_daily` | Pipe, user and edit operation on a Singapore day. See [flow_edit_daily](#flow_edit_daily). |
+| `execution_daily` | Pipe and run event on a Singapore day. See [Execution tables](#execution-tables). |
+| `execution_step_daily` | Step attempt outcome on a Singapore day. See [Execution tables](#execution-tables). |
+| `execution_inflight` | Group of open runs on a snapshot night. See [Execution tables](#execution-tables). |
+| `pipeline_status` | Day table, with how far its finished days reach. See [pipeline_status](#pipeline_status). |
 
 The export writes only when `APP_ENV` is `prod` or `staging`. Each environment has its own bucket. PostHog reads a bucket only if someone attaches it.
 
@@ -83,13 +83,13 @@ The backend logger keeps every enumerable error field (`errorFields: 'all'`) and
 
 These tables write day files the same way as [flow_step](#flow_step), under the same rules and known gaps. A row's current state is its row with the latest `day`, then the latest `updated_at`.
 
-| Table                | Key                    | Changes when                                                                                                                  |
-| -------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `flow_transfer`      | `transfer_id`          | A transfer is requested, approved or rejected.                                                                                |
-| `flow_stage`         | `flow_id`              | The pipe is edited, published, turned on or off, deleted, or transferred to a new owner.                                      |
-| `flow_access`        | `access_id`            | The owner row when the pipe changes. A collaborator row when it is added, changes role or is removed, or its pipe is deleted. |
-| `flow_ai_suggestion` | `flow_id` + `position` | The pipe changes. The file then holds the pipe's whole list.                                                                  |
-| `dim_user`           | `user_id`              | The user's row changes, such as a login or a deletion, or the user creates a pipe.                                            |
+| Table | Key | Changes when |
+| --- | --- | --- |
+| `flow_transfer` | `transfer_id` | A transfer is requested, approved or rejected. |
+| `flow_stage` | `flow_id` | The pipe is edited, published, turned on or off, deleted, or transferred to a new owner. |
+| `flow_access` | `access_id` | The owner row when the pipe changes. A collaborator row when it is added, changes role or is removed, or its pipe is deleted. |
+| `flow_ai_suggestion` | `flow_id` + `position` | The pipe changes. The file then holds the pipe's whole list. |
+| `dim_user` | `user_id` | The user's row changes, such as a login or a deletion, or the user creates a pipe. |
 
 Approving a transfer patches the pipe's owner, so `flow_stage` re-exports the pipe with its new `owner_user_id` and `creator_user_id`. `flow_stage` has no first-test or first-run columns. Views take them from `execution_daily`. `duplicated_from_flow_id` is the pipe a copy was made from. Copies made before 3 Nov have none. Bump a table's `version` when its columns or query change. The next night writes a full copy of that table.
 
@@ -103,10 +103,10 @@ Approving a transfer patches the pipe's owner, so `flow_stage` re-exports the pi
 
 Two files in `data/` map email domains to agencies. The export reads them at runtime.
 
-| File                 | Columns                                | Holds                                                                      |
-| -------------------- | -------------------------------------- | -------------------------------------------------------------------------- |
-| `agencies.csv`       | `canonical`, `agency_name`, `category` | One row per agency. `canonical` is its main email domain.                  |
-| `agency-domains.csv` | `domain`, `canonical`                  | One row per email domain, including subdomains, renamed domains and typos. |
+| File | Columns | Holds |
+| --- | --- | --- |
+| `agencies.csv` | `canonical`, `agency_name`, `category` | One row per agency. `canonical` is its main email domain. |
+| `agency-domains.csv` | `domain`, `canonical` | One row per email domain, including subdomains, renamed domains and typos. |
 
 A domain with no row falls back to its parent domain. `gt.tech.gov.sg` tries `tech.gov.sg`. The lookup never falls back to `gov.sg`, `edu.sg`, `com.sg` or `sg`. A domain that still has no match is `unclassified`. `dim_user` takes `agency`, `agency_name` and `agency_category` from this lookup. Its `is_internal` is true for every domain that maps to OGP.
 
@@ -154,11 +154,11 @@ The mutation log run also writes `silver/flow_edit_daily/day=YYYY-MM-DD.parquet`
 
 The execution tables count runs and step attempts. They hold no `data_in` or `data_out`. From `error_details` they keep only the error kind. Each row lands on the Singapore day its event happened, because a run can wait for days or months on a Delay or a FormSG MRF step. Each step is saved when it runs, so its row carries that day.
 
-| Table                  | Columns                                                                                                                       |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `execution_daily`      | `day`, `start_day`, `event`, `flow_id`, `owner_user_id`, `test_run`, `duration_bucket`, `count`                               |
+| Table | Columns |
+| --- | --- |
+| `execution_daily` | `day`, `start_day`, `event`, `flow_id`, `owner_user_id`, `test_run`, `duration_bucket`, `count` |
 | `execution_step_daily` | `day`, `flow_id`, `step_id`, `owner_user_id`, `app_key`, `action_key`, `test_run`, `status`, `error_kind`, `retried`, `count` |
-| `execution_inflight`   | `day`, `flow_id`, `owner_user_id`, `last_app_key`, `last_action_key`, `last_step_status`, `age_bucket`, `count`               |
+| `execution_inflight` | `day`, `flow_id`, `owner_user_id`, `last_app_key`, `last_action_key`, `last_step_status`, `age_bucket`, `count` |
 
 `owner_user_id` is the pipe's owner when the run started, so every row of one run keeps one owner across a transfer.
 

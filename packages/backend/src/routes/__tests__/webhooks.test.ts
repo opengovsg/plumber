@@ -61,9 +61,7 @@ describe('webhooks router multipart parsing', () => {
     mocks.webhookHandler.mockClear()
   })
 
-  function post(form: FormData) {
-    return fetch(url, { method: 'POST', body: form })
-  }
+  const post = (form: FormData) => fetch(url, { method: 'POST', body: form })
 
   it('passes ordinary fields through to the handler', async () => {
     const form = new FormData()
@@ -74,7 +72,10 @@ describe('webhooks router multipart parsing', () => {
     const response = await post(form)
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ name: 'Ada', items: ['a', 'b'] })
+    expect(await response.json()).toStrictEqual({
+      name: 'Ada',
+      items: ['a', 'b'],
+    })
   })
 
   it('accepts a dense indexed list that fills the field limit', async () => {

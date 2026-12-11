@@ -3,7 +3,7 @@ import { Knex } from 'knex'
 const INDEX_NAME = 'execution_steps_created_at_index'
 
 // The nightly analytics export reads each day's steps by created_at. A run can wait for months, so its execution's created_at cannot find them.
-export async function up(knex: Knex): Promise<void> {
+export const up = async (knex: Knex): Promise<void> => {
   // IMPORTANT: a canceled or failed CREATE INDEX CONCURRENTLY leaves an invalid
   // index behind. IF NOT EXISTS matches it by name and would skip the rebuild.
   const { rows } = await knex.raw<{ rows: { indisvalid: boolean }[] }>(
@@ -23,7 +23,7 @@ export async function up(knex: Knex): Promise<void> {
   )
 }
 
-export async function down(knex: Knex): Promise<void> {
+export const down = async (knex: Knex): Promise<void> => {
   await knex.raw(`DROP INDEX CONCURRENTLY IF EXISTS ${INDEX_NAME}`)
 }
 

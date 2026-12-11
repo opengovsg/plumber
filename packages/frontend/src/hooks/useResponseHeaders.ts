@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
-import { RESPONSE_HEADERS, type ResponseHeader } from '@/config/headers'
+import { RESPONSE_HEADERS } from '@/config/headers'
+import type { ResponseHeader } from '@/config/headers'
 import { GRAPHQL_URL } from '@/graphql/client'
 
 export const useResponseHeaders = () => {

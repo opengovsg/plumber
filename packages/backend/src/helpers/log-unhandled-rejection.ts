@@ -10,7 +10,7 @@ const UNREADABLE_REASON: RejectionDetails = {
   errorMessage: 'Rejection reason could not be read',
 }
 
-function describeReason(reason: unknown): RejectionDetails {
+const describeReason = (reason: unknown): RejectionDetails => {
   if (reason instanceof Error) {
     return {
       errorName: reason.name,
@@ -34,7 +34,7 @@ function describeReason(reason: unknown): RejectionDetails {
  * This listener must not throw. A throw here becomes an uncaught exception,
  * which exits the process.
  */
-export function logUnhandledRejection(reason: unknown): void {
+export const logUnhandledRejection = (reason: unknown): void => {
   let details: RejectionDetails
   try {
     details = describeReason(reason)

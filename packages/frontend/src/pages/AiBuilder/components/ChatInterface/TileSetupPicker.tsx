@@ -36,6 +36,7 @@ export default function TileSetupPicker({
 }: TileSetupPickerProps) {
   const [state, setState] = useState(() => initialTileSetupState(data))
   const showName = state.name !== null
+
   const canSave =
     state.columns.some((column) => column.trim()) &&
     (!showName || Boolean(state.name?.trim()))

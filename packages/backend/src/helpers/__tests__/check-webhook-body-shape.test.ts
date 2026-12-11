@@ -6,13 +6,13 @@ import {
   MAX_BODY_DEPTH,
 } from '../check-webhook-body-shape'
 
-function sparseArray(length: number): unknown[] {
+const sparseArray = (length: number): unknown[] => {
   const array: unknown[] = []
   array[length - 1] = 'last'
   return array
 }
 
-function nested(depth: number): unknown {
+const nested = (depth: number): unknown => {
   let value: unknown = 'leaf'
   for (let i = 0; i < depth; i++) {
     value = { child: value }

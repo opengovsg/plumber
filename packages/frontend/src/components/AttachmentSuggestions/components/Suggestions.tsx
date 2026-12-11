@@ -12,12 +12,13 @@ import FileUpload from '@/components/FileUpload'
 import PrimarySpinner from '@/components/PrimarySpinner'
 import SuggestionsWrapper from '@/components/SuggestionsWrapper'
 import { EditorContext } from '@/contexts/Editor'
-import { StepWithVariables, Variable } from '@/helpers/variables'
+import type { StepWithVariables, Variable } from '@/helpers/variables'
 import { POPOVER_MOTION_PROPS } from '@/theme/constants'
 
 import { boxStyles, divWrapperStyles, noVariablesTextStyles } from '../style'
-import { AttachmentConfigInput } from '../utils'
-import Checkbox, { type CheckboxVariable } from './Checkbox'
+import type { AttachmentConfigInput } from '../utils'
+import Checkbox from './Checkbox'
+import type { CheckboxVariable } from './Checkbox'
 import TagList from './TagList'
 
 interface SuggestionsProps {
@@ -60,6 +61,7 @@ export default function Suggestions(props: SuggestionsProps) {
   // Preserve scroll position across re-renders
   useLayoutEffect(() => {
     const container = scrollContainerRef.current
+
     if (container && scrollPositionRef.current > 0) {
       container.scrollTop = scrollPositionRef.current
     }
@@ -83,6 +85,7 @@ export default function Suggestions(props: SuggestionsProps) {
       >
         {suggestions.map((option: StepWithVariables, index: number) => {
           const { addNew, output } = option
+
           return (
             (!!output?.length || addNew) && (
               <Collapse
@@ -102,6 +105,7 @@ export default function Suggestions(props: SuggestionsProps) {
                 <Box data-test="attachment-group">
                   {output?.map((variable) => {
                     const { name } = variable
+
                     return (
                       <Checkbox
                         key={name}
@@ -132,12 +136,14 @@ export default function Suggestions(props: SuggestionsProps) {
     )
   }
 
-  const tags = useMemo(() => {
-    return allOptions.filter(
-      (option) =>
-        values.includes(option.name) || values.includes(`{{${option.name}}}`),
-    )
-  }, [allOptions, values])
+  const tags = useMemo(
+    () =>
+      allOptions.filter(
+        (option) =>
+          values.includes(option.name) || values.includes(`{{${option.name}}}`),
+      ),
+    [allOptions, values],
+  )
 
   return (
     <ChakraPopover

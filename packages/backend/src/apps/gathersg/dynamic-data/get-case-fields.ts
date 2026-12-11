@@ -1,4 +1,4 @@
-import {
+import type {
   DynamicDataOutput,
   IDynamicData,
   IGlobalVariable,
@@ -16,14 +16,15 @@ import {
   readStepErrorName,
   resolveCaseIdentifier,
 } from '../common/case-identifier'
+import type { GatherSGSelectionType } from '../common/constants'
 import {
   GATHERSG_EMAIL_TYPES,
   GATHERSG_NUMBER_TYPES,
   GATHERSG_SELECTION_TYPES,
-  GatherSGSelectionType,
 } from '../common/constants'
-import { fetchCaseFields, GatherSGCaseField } from '../common/fetch-case-fields'
-import { GatherSGCase, GatherSGError } from '../common/types'
+import type { GatherSGCaseField } from '../common/fetch-case-fields'
+import { fetchCaseFields } from '../common/fetch-case-fields'
+import type { GatherSGCase, GatherSGError } from '../common/types'
 
 export const getCaseUuidFromVariable = async (
   $: IGlobalVariable,
@@ -33,12 +34,12 @@ export const getCaseUuidFromVariable = async (
 
   if (/items.columns/.test(variable)) {
     // if variable from for each, then we compute slightly differently
-    const stepIdAndKeyPath = variable.replace(/{{step.|}}/g, '') as string
+    const stepIdAndKeyPath = variable.replaceAll(/{{step.|}}/g, '') as string
     const [stepId, ...keyPaths] = stepIdAndKeyPath.split('.')
 
-    const executionStep = testExecutionSteps.find((executionStep) => {
-      return executionStep.stepId === stepId
-    })
+    const executionStep = testExecutionSteps.find(
+      (executionStep) => executionStep.stepId === stepId,
+    )
 
     if (!executionStep) {
       return ''
@@ -59,13 +60,14 @@ export const getCaseUuidFromVariable = async (
         },
       },
     })
-  } else {
-    const { caseUuid } = computeParameters(
-      { caseUuid: variable },
-      testExecutionSteps,
-    )
-    return caseUuid
   }
+
+  const { caseUuid } = computeParameters(
+    { caseUuid: variable },
+    testExecutionSteps,
+  )
+
+  return caseUuid
 }
 
 /**
@@ -73,10 +75,10 @@ export const getCaseUuidFromVariable = async (
  * step is gone so callers skip GET /cases/:caseUuid.
  * urlcat throws on empty path params and GraphQL turns that into a full-page error.
  */
-export async function resolveCaseUuid(
+export const resolveCaseUuid = async (
   $: IGlobalVariable,
   caseUuid: unknown,
-): Promise<string> {
+): Promise<string> => {
   if (typeof caseUuid !== 'string' || !caseUuid.trim()) {
     return ''
   }
@@ -90,6 +92,7 @@ export async function resolveCaseUuid(
   }
 
   const trimmed = resolved.trim()
+
   if (!trimmed) {
     return ''
   }
@@ -104,28 +107,28 @@ export async function resolveCaseUuid(
 
 const processCaseFields = (
   caseFields: GatherSGCaseField[],
-): DynamicDataOutput => {
-  return {
-    data: caseFields.map((field) => {
-      let type: 'string' | 'number' | 'email' | GatherSGSelectionType = 'string'
-      if (GATHERSG_NUMBER_TYPES.includes(field.type)) {
-        type = 'number'
-      } else if (GATHERSG_EMAIL_TYPES.includes(field.type)) {
-        type = 'email'
-      } else if (
-        (GATHERSG_SELECTION_TYPES as readonly string[]).includes(field.type)
-      ) {
-        // Keep Ownself Gather type keys so autofill sets Dropdown/Checkbox/Radio.
-        type = field.type as GatherSGSelectionType
-      }
-      return {
-        name: field.name,
-        value: field.name,
-        type,
-      }
-    }),
-  }
-}
+): DynamicDataOutput => ({
+  data: caseFields.map((field) => {
+    let type: 'string' | 'number' | 'email' | GatherSGSelectionType = 'string'
+
+    if (GATHERSG_NUMBER_TYPES.includes(field.type)) {
+      type = 'number'
+    } else if (GATHERSG_EMAIL_TYPES.includes(field.type)) {
+      type = 'email'
+    } else if (
+      (GATHERSG_SELECTION_TYPES as readonly string[]).includes(field.type)
+    ) {
+      // Keep Ownself Gather type keys so autofill sets Dropdown/Checkbox/Radio.
+      type = field.type as GatherSGSelectionType
+    }
+
+    return {
+      name: field.name,
+      value: field.name,
+      type,
+    }
+  }),
+})
 
 const dynamicData: IDynamicData = {
   key: 'getCaseFields',
@@ -144,6 +147,7 @@ const dynamicData: IDynamicData = {
         return processCaseFields(filteredFields)
       } else if (caseUuid) {
         const computedCaseUuid = await resolveCaseUuid($, caseUuid)
+
         if (!computedCaseUuid) {
           return { data: [] }
         }
@@ -160,6 +164,7 @@ const dynamicData: IDynamicData = {
           $,
           caseTypeUuid: caseData.data.type.uuid,
         })
+
         return processCaseFields(filteredFields)
       }
 
@@ -201,10 +206,12 @@ const dynamicData: IDynamicData = {
       }
 
       const message = error instanceof Error ? error.message : undefined
+
       const code =
         error && typeof error === 'object' && 'code' in error
           ? String(error.code)
           : undefined
+
       return {
         data: [],
         error: { message: message || code || 'Unknown error' },

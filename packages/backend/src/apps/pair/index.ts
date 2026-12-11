@@ -1,4 +1,4 @@
-import { IApp } from '@plumber/types'
+import type { IApp } from '@plumber/types'
 
 import actions from './actions'
 
@@ -15,4 +15,5 @@ const app: IApp = {
   category: 'process_data',
   isNewApp: true,
 }
+
 export default app

@@ -13,7 +13,7 @@ const DEFAULT_PROJECT_ID = '604173'
 
 const print = (line) => process.stdout.write(`${line}\n`)
 
-async function main() {
+const main = async () => {
   const values = parsePushArgs(process.argv.slice(2))
   const apiKey = process.env.POSTHOG_PERSONAL_API_KEY
   if (!apiKey) {

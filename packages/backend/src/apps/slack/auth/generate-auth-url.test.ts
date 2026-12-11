@@ -3,9 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 import generateAuthUrl from './generate-auth-url'
 
-describe('generateAuthUrl', () => {
+describe(generateAuthUrl, () => {
   it('does not request search:read', async () => {
-    const set = vi.fn()
+    const set = vi.fn<IGlobalVariable['auth']['set']>()
+
     const $ = {
       app: {
         baseUrl: 'https://slack.com',

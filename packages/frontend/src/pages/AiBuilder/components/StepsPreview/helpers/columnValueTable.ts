@@ -1,10 +1,8 @@
 import type { IField } from '@plumber/types'
 
 import { getDynamicDropdownSource } from './dynamicFieldOptions'
-import {
-  type FieldWithOptions,
-  resolveOptionLabel,
-} from './resolveFieldDisplayValue'
+import { resolveOptionLabel } from './resolveFieldDisplayValue'
+import type { FieldWithOptions } from './resolveFieldDisplayValue'
 
 interface ColumnValueFieldShape {
   columnKey: string
@@ -20,10 +18,11 @@ interface ColumnValueFieldShape {
 // fields with a third subField (Tile/Excel's filters: column+operator+value)
 // and fields where the "key" subField is a plain string (PaySG metadata,
 // custom-api headers), since those aren't a dynamic column picker.
-function getColumnValueFieldShape(
+const getColumnValueFieldShape = (
   field: IField | undefined,
-): ColumnValueFieldShape | null {
+): ColumnValueFieldShape | null => {
   const subFields = (field as { subFields?: IField[] } | undefined)?.subFields
+
   if (!subFields || subFields.length !== 2) {
     return null
   }
@@ -31,12 +30,14 @@ function getColumnValueFieldShape(
   const dynamicIndex = subFields.findIndex(
     (f) => getDynamicDropdownSource(f) !== null,
   )
+
   if (dynamicIndex === -1) {
     return null
   }
 
   const columnField = subFields[dynamicIndex]
   const valueField = subFields[1 - dynamicIndex]
+
   if (!columnField.key || !valueField.key) {
     return null
   }
@@ -61,11 +62,12 @@ export interface ColumnValueRow {
 // column selector is a real misconfiguration the user should be able to see,
 // not something to hide. Only rows that aren't row objects at all are
 // dropped, since there's nothing to display for those.
-export function resolveColumnValueRows(
+export const resolveColumnValueRows = (
   field: IField | undefined,
   value: unknown,
-): ColumnValueRow[] | null {
+): ColumnValueRow[] | null => {
   const shape = getColumnValueFieldShape(field)
+
   if (!shape || !Array.isArray(value)) {
     return null
   }
@@ -75,9 +77,11 @@ export function resolveColumnValueRows(
       if (typeof item !== 'object' || item === null) {
         return null
       }
+
       const obj = item as Record<string, unknown>
       const rawColumn = obj[shape.columnKey]
       const rawValue = obj[shape.valueKey]
+
       return {
         column:
           rawColumn == null

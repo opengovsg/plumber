@@ -19,8 +19,9 @@ import {
   useBoolean,
   useDisclosure,
 } from '@chakra-ui/react'
-import { Attachment, Button, ButtonProps } from '@opengovsg/design-system-react'
-import { ITableColumnMetadata, ITableMetadata } from '@plumber/types'
+import type { ButtonProps } from '@opengovsg/design-system-react'
+import { Attachment, Button } from '@opengovsg/design-system-react'
+import type { ITableColumnMetadata, ITableMetadata } from '@plumber/types'
 import { chunk } from 'lodash'
 import Papa from 'papaparse'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -57,20 +58,26 @@ const DEFAULT_IMPORT_CHUNK_SIZE = {
   [DatabaseType.Pg]: 1000,
   [DatabaseType.Ddb]: 100,
 }
+
 const MIN_IMPORT_CHUNK_SIZE = {
   [DatabaseType.Pg]: 100,
   [DatabaseType.Ddb]: 50,
 }
 
-function calculateChunkSize(databaseType: DatabaseType, numberOfCols: number) {
+const calculateChunkSize = (
+  databaseType: DatabaseType,
+  numberOfCols: number,
+) => {
   // If the number of columns is less than or equal to 10, we use the default chunk size
   if (numberOfCols <= 10) {
     return DEFAULT_IMPORT_CHUNK_SIZE[databaseType]
   }
+
   // Otherwise, we want to reduce the chunk size as the number of columns increases
   const chunkSize = Math.floor(
     DEFAULT_IMPORT_CHUNK_SIZE[databaseType] * (10 / numberOfCols),
   )
+
   // Set the minimum chunk size
   return Math.max(chunkSize, MIN_IMPORT_CHUNK_SIZE[databaseType])
 }
@@ -89,10 +96,11 @@ const ImportStatus = ({
   const [isColumnDataExpanded, setIsColumnDataExpanded] = useBoolean(false)
 
   switch (importStatus) {
-    case 'ready':
+    case 'ready': {
       if (!columnsToCreate.length) {
         return null
       }
+
       return (
         <>
           <Button
@@ -108,41 +116,48 @@ const ImportStatus = ({
           </Button>
           <Collapse in={isColumnDataExpanded}>
             <List spacing={3} mt={4}>
-              {columnsToCreate.map((field, i) => {
-                return (
-                  <Flex key={i} alignItems="center">
-                    <ListIcon as={BiCheck} />
-                    <ListItem>{field}</ListItem>
-                  </Flex>
-                )
-              })}
+              {columnsToCreate.map((field, i) => (
+                <Flex key={i} alignItems="center">
+                  <ListIcon as={BiCheck} />
+                  <ListItem>{field}</ListItem>
+                </Flex>
+              ))}
             </List>
           </Collapse>
         </>
       )
-    case 'creating columns':
+    }
+
+    case 'creating columns': {
       return (
         <Box>
           <Text>Creating Columns</Text>
           <Progress mt={3} size="xs" isIndeterminate />
         </Box>
       )
-    case 'importing':
+    }
+
+    case 'importing': {
       return (
         <Box>
           <Text>{`Importing rows ${rowsImported} of ${rowsToImport}`}</Text>
           <Progress mt={3} size="xs" value={rowsImported} max={rowsToImport} />
         </Box>
       )
-    case 'completed':
+    }
+
+    case 'completed': {
       return (
         <Box>
           <Text>{`${rowsToImport} rows imported`}</Text>
           <Progress my={3} size="xs" value={100} />
         </Box>
       )
-    case 'error':
+    }
+
+    case 'error': {
       return null
+    }
   }
 }
 
@@ -161,6 +176,7 @@ export const ImportCsvModalContent = ({
   const { tableId, tableColumns, refetch, databaseType } = useTableContext()
   const { createColumns } = useUpdateTable()
   const [createRows] = useMutation(CREATE_ROWS)
+
   const [getTableData] = useLazyQuery<{
     getTable: ITableMetadata
   }>(GET_TABLE, {
@@ -175,8 +191,10 @@ export const ImportCsvModalContent = ({
   )
 
   const [importStatus, setImportStatus] = useState<IMPORT_STATUS>('ready')
+
   const isImporting =
     importStatus === 'importing' || importStatus === 'creating columns'
+
   const [rowsToImport, setRowsToImport] = useState(0)
   const [rowsImported, setRowsImported] = useState(0)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -196,8 +214,10 @@ export const ImportCsvModalContent = ({
       setImportStatus('ready')
       setRowsToImport(0)
       setRowsImported(0)
+
       return
     }
+
     // A file read can finish after the user has chosen another file.
     let cancelled = false
     setIsParsing(true)
@@ -207,13 +227,17 @@ export const ImportCsvModalContent = ({
         if (cancelled) {
           return
         }
+
         setIsParsing(false)
+
         if (!isValidParseResult(parseResult)) {
           setResult(null)
           setColumnsToCreate([])
           setErrorMsg(csvParseError(parseResult))
+
           return
         }
+
         setResult(parseResult.data)
         setColumnsToCreate(
           parseResult.meta.fields.filter(
@@ -222,6 +246,7 @@ export const ImportCsvModalContent = ({
         )
       },
     })
+
     return () => {
       cancelled = true
     }
@@ -230,9 +255,11 @@ export const ImportCsvModalContent = ({
   const createNewColumns = useCallback(async () => {
     await createColumns(columnsToCreate, onPreImport === undefined)
     const { data: updatedTableData } = await getTableData()
+
     if (!updatedTableData) {
       throw new Error('Unable to fetch updated table data')
     }
+
     return updatedTableData.getTable.columns
   }, [columnsToCreate, createColumns, getTableData, onPreImport])
 
@@ -245,15 +272,20 @@ export const ImportCsvModalContent = ({
       allColumns.forEach(({ name, id }) => {
         columnNameToIdMap[name] = id
       })
+
       return data.map((row) => {
         const mappedRow: Record<string, string> = {}
+
         for (const [key, value] of Object.entries(row)) {
           const columnId = columnNameToIdMap[key]
+
           if (!columnId) {
             throw new Error('Column not found')
           }
+
           mappedRow[columnId] = value
         }
+
         return mappedRow
       })
     },
@@ -269,9 +301,11 @@ export const ImportCsvModalContent = ({
     if (!result?.length && !columnsToCreate.length) {
       return
     }
+
     try {
       setImportStatus('creating columns')
       let allColumns = tableColumns
+
       if (columnsToCreate.length) {
         allColumns = await createNewColumns()
       }
@@ -294,20 +328,25 @@ export const ImportCsvModalContent = ({
               },
             },
           })
+
           if (i === chunkedData.length - 1 && !onPreImport) {
             await refetch()
           }
+
           setRowsImported((i + 1) * chunkSize)
         }
       }
+
       setImportStatus('completed')
+
       if (onPostImport) {
         setTimeout(() => onPostImport(), 1000)
       }
-    } catch (e) {
+    } catch (error) {
       setImportStatus('error')
-      if (e instanceof Error) {
-        setErrorMsg('Error: ' + e.message)
+
+      if (error instanceof Error) {
+        setErrorMsg(`Error: ${error.message}`)
       }
     }
   }, [
@@ -399,7 +438,7 @@ export const ImportCsvModalContent = ({
               isDisabled={!result?.length && !columnsToCreate.length}
               onClick={onPreImport ? onPreImport : onImport}
             >
-              Import {result ? result?.length + ' rows' : ''}
+              Import {result ? `${result?.length} rows` : ''}
             </Button>
           )}
         </Flex>
@@ -410,6 +449,7 @@ export const ImportCsvModalContent = ({
 
 const ImportCsvButton = (props: ButtonProps) => {
   const { isOpen, onOpen, onClose } = useDisclosure()
+
   return (
     <>
       <Button

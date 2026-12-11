@@ -1,4 +1,4 @@
-import { Strategy, UseFloatingReturn } from '@floating-ui/react'
+import type { Strategy, UseFloatingReturn } from '@floating-ui/react'
 import { createContext, useContext } from 'react'
 
 interface SelectPopoverContextReturn {

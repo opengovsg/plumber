@@ -63,7 +63,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function renderDrawer(generation?: 'legacy' | 'new') {
+const renderDrawer = async (generation?: 'legacy' | 'new') => {
   const step: IStep = {
     id: 'step-1',
     appKey: DATABRICKS_APP_KEY,

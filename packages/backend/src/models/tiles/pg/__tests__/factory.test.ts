@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { DynamoDBTableOperations } from '../../dynamodb/class'
 import { getTableOperations } from '../../factory'
-import { DatabaseType, TableOperations } from '../../types'
+import type { DatabaseType, TableOperations } from '../../types'
 import { PostgresTableOperations } from '../class'
 
-describe('getTableOperations', () => {
+describe(getTableOperations, () => {
   it('should return PostgresTableOperations when databaseType is pg', () => {
     const databaseType: DatabaseType = 'pg'
     const tableOperations: TableOperations = getTableOperations(databaseType)

@@ -10,20 +10,24 @@ import { wrapRowsIntoSingleGroup } from '@/helpers/wrap-rows-into-single-group'
  * Wrapping each old row in its own group would flip AND → OR and break existing
  * pipes. `branchName` / `depth` (and any other keys) are preserved. Idempotent.
  */
-export function transformIfThenConditions(
+export const transformIfThenConditions = (
   parameters: IJSONObject,
-): IJSONObject {
+): IJSONObject => {
   const { conditions, ...rest } = parameters
+
   if (!Array.isArray(conditions)) {
     return parameters
   }
+
   const alreadyMigrated = conditions.every(
     (condition) =>
       !!condition && typeof condition === 'object' && 'rows' in condition,
   )
+
   if (alreadyMigrated) {
     return parameters
   }
+
   return {
     ...rest,
     conditions: wrapRowsIntoSingleGroup(conditions) as unknown as IJSONValue,
@@ -37,16 +41,19 @@ export function transformIfThenConditions(
  * into a `conditions` array holding one group with one row. Idempotent;
  * unconfigured steps (no field and no condition) are left untouched.
  */
-export function transformOnlyContinueIfConditions(
+export const transformOnlyContinueIfConditions = (
   parameters: IJSONObject,
-): IJSONObject {
+): IJSONObject => {
   if (Array.isArray(parameters.conditions)) {
     return parameters
   }
+
   const { field, is, condition, text, ...rest } = parameters
+
   if (field === undefined && condition === undefined) {
     return parameters
   }
+
   return {
     ...rest,
     conditions: wrapRowsIntoSingleGroup([

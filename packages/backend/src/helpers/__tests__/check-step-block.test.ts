@@ -13,7 +13,7 @@ vi.mock('@/helpers/launch-darkly', () => ({
 
 vi.mock('@/helpers/logger', () => ({ default: { warn: mocks.warn } }))
 
-describe('isCheckStepBlocked', () => {
+describe(isCheckStepBlocked, () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })

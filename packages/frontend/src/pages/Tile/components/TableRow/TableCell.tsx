@@ -1,15 +1,7 @@
 import { Textarea } from '@chakra-ui/react'
-import { CellContext, Row, TableMeta } from '@tanstack/react-table'
-import {
-  ChangeEvent,
-  FocusEvent,
-  KeyboardEvent,
-  memo,
-  MouseEvent,
-  useCallback,
-  useEffect,
-  useRef,
-} from 'react'
+import type { CellContext, Row, TableMeta } from '@tanstack/react-table'
+import type { ChangeEvent, FocusEvent, KeyboardEvent, MouseEvent } from 'react'
+import { memo, useCallback, useEffect, useRef } from 'react'
 
 import {
   BORDER_COLOR,
@@ -25,17 +17,17 @@ import { useTableContext } from '../../contexts/TableContext'
 import { moveCell } from '../../helpers/cell-navigation'
 import { addLineBreak } from '../../helpers/line-break'
 import { shallowCompare } from '../../helpers/shallow-compare'
-import { CellType, GenericRowData } from '../../types'
+import type { CellType, GenericRowData } from '../../types'
 
 import styles from './TableCell.module.css'
 
-function TableCell({
+const TableCell = ({
   getValue,
   row,
   column,
   table,
   cell,
-}: CellContext<GenericRowData, string>) {
+}: CellContext<GenericRowData, string>) => {
   const { mode, isFetching } = useTableContext()
   const { onRightClick } = useContextMenuContext()
   const { sortedIndex: rowIndex, className, isEditingRow } = useRowContext()
@@ -51,6 +43,7 @@ function TableCell({
   const value = isEditingRow
     ? tableMeta.tempRowData.current?.[column.id]
     : getValue()
+
   const isHighlightingCell = tableMeta?.highlightedCell?.id === cell.id
 
   const startEditing = useCallback(
@@ -60,6 +53,7 @@ function TableCell({
         | MouseEvent<HTMLDivElement>,
     ) => {
       tableMeta?.setActiveCell(cell)
+
       if (!isViewMode && e.target instanceof HTMLTextAreaElement) {
         e.target.select()
       }
@@ -90,12 +84,15 @@ function TableCell({
       switch (e.key) {
         case 'Enter': {
           e.preventDefault()
+
           if (!isViewMode) {
             // Allow Alt+Enter to add new line
             if (e.altKey) {
               addLineBreak(e.currentTarget as HTMLTextAreaElement)
+
               return
             }
+
             if (row.id === NEW_ROW_ID || rowIndex === -1) {
               if (
                 !shallowCompare(tableMeta?.tempRowData.current, {
@@ -105,9 +102,11 @@ function TableCell({
                 tableMeta?.setActiveCell(null)
                 focusOnFirstCell(row)
               }
+
               return
             }
           }
+
           moveCell({
             table,
             row,
@@ -118,6 +117,7 @@ function TableCell({
           })
           break
         }
+
         // on tab
         case 'Tab': {
           e.preventDefault()
@@ -130,14 +130,17 @@ function TableCell({
           })
           break
         }
+
         case 'Escape': {
           tableMeta.setActiveCell(null)
           break
         }
       }
+
       if (!isViewMode) {
         return
       }
+
       /**
        * The following keydown events are only for readonly mode
        */
@@ -154,6 +157,7 @@ function TableCell({
           })
           break
         }
+
         case 'ArrowDown': {
           e.preventDefault()
           moveCell({
@@ -166,6 +170,7 @@ function TableCell({
           })
           break
         }
+
         case 'ArrowLeft': {
           e.preventDefault()
           moveCell({
@@ -178,6 +183,7 @@ function TableCell({
           })
           break
         }
+
         case 'ArrowRight': {
           e.preventDefault()
           moveCell({
@@ -190,6 +196,7 @@ function TableCell({
           })
           break
         }
+
         // Allow copying of cell value when focused
         case 'C':
         case 'c': {
@@ -198,6 +205,7 @@ function TableCell({
             const value = getValue()
             navigator.clipboard.writeText(value)
           }
+
           break
         }
       }
@@ -263,7 +271,7 @@ function TableCell({
       }}
       ref={cellContainerRef}
       className={styles.cell}
-      onContextMenu={!isViewMode ? onContextMenu : undefined}
+      onContextMenu={isViewMode ? undefined : onContextMenu}
     >
       {/* if editing new row, show text area for all cells in the row */}
       {isEditingCell ||

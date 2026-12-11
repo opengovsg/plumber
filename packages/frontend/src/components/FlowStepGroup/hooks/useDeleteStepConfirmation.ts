@@ -1,7 +1,8 @@
 import { useMutation } from '@apollo/client'
 import { useDisclosure } from '@chakra-ui/react'
-import { IStep } from '@plumber/types'
-import { MouseEventHandler, useCallback, useContext, useRef } from 'react'
+import type { IStep } from '@plumber/types'
+import type { MouseEventHandler } from 'react'
+import { useCallback, useContext, useRef } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
 import { DELETE_STEP } from '@/graphql/mutations/delete-step'
@@ -31,6 +32,7 @@ const useDeleteStepConfirmation = (
 
   const onDelete = useCallback(async () => {
     const flowInput = { updatedAt: flow.updatedAt }
+
     if (type === TOOLBOX_ACTIONS.ForEach) {
       /**
        *  deleting the entire for-each deletes the entire for-each loop
@@ -47,6 +49,7 @@ const useDeleteStepConfirmation = (
         variables: { input: { ids: idsToDelete, flow: flowInput } },
       })
     }
+
     onClose()
   }, [branchSteps, deleteStep, flow.updatedAt, groupedSteps, onClose, type])
 

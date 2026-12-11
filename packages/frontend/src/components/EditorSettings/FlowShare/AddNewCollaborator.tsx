@@ -8,9 +8,11 @@ import {
 } from '@chakra-ui/react'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { Button, Input } from '@opengovsg/design-system-react'
-import { IFlow, IFlowCollabRole } from '@plumber/types'
-import { BaseSyntheticEvent, useCallback, useRef, useState } from 'react'
-import { FieldValues, useForm } from 'react-hook-form'
+import type { IFlow, IFlowCollabRole } from '@plumber/types'
+import type { BaseSyntheticEvent } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import type { FieldValues } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import * as yup from 'yup'
 
 import CollaboratorRoleSelect from '@/components/CollaboratorRoleSelect'
@@ -53,6 +55,7 @@ const AddNewCollaborator = ({
       try {
         event?.preventDefault()
         const email = getValues('email')
+
         if (role === 'editor') {
           onOpen()
         } else {

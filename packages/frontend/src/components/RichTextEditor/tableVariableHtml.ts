@@ -28,7 +28,7 @@ const adaptedTables = new WeakMap<
   { columns: TableVariablePreviewData['columns']; rows: TableRow[] }
 >()
 
-function adaptTable(tableData: TableVariablePreviewData) {
+const adaptTable = (tableData: TableVariablePreviewData) => {
   let adapted = adaptedTables.get(tableData)
   if (!adapted) {
     adapted = {
@@ -45,11 +45,11 @@ function adaptTable(tableData: TableVariablePreviewData) {
  * into an HTML table string, or returns null when it can't be rendered (no table
  * data in varInfo, malformed modifier, or no valid selected columns).
  */
-export function renderTableVariableHtml(
+export const renderTableVariableHtml = (
   dataId: string,
   varInfo: VariableInfoMap,
   renderer: TableRenderer,
-): string | null {
+): string | null => {
   const modifierMatch = dataId.match(HEX_MODIFIER_SUFFIX_REGEX)
   if (!modifierMatch) {
     return null

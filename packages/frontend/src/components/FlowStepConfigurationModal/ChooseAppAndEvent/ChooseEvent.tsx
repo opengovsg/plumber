@@ -1,6 +1,6 @@
 import { Box, Flex, ModalBody, ModalHeader, Text } from '@chakra-ui/react'
 import { ModalCloseButton } from '@opengovsg/design-system-react'
-import { type IAction, IApp, ITrigger } from '@plumber/types'
+import { type IApp, type ITrigger, type IAction } from '@plumber/types'
 import { useCallback, useContext, useMemo } from 'react'
 
 import { getAppTriggerFlag } from '@/config/flags'
@@ -26,6 +26,7 @@ export default function ChooseEvent(props: ChooseEventProps): JSX.Element {
   const { modalState, isTrigger, patchModalState } = useContext(
     FlowStepConfigurationContext,
   )
+
   const { selectedApp } = modalState
 
   const filteredTriggersOrActions = useMemo(() => {
@@ -41,6 +42,7 @@ export default function ChooseEvent(props: ChooseEventProps): JSX.Element {
       if (!selectedApp.key) {
         return true
       }
+
       return getFlagValue(getAppTriggerFlag(selectedApp.key, trigger.key), true)
     })
   }, [selectedApp, isTrigger, getFlagValue])
@@ -79,43 +81,41 @@ export default function ChooseEvent(props: ChooseEventProps): JSX.Element {
       <ModalBody>
         <Flex flexDir="column" gap={3}>
           {filteredTriggersOrActions?.map(
-            (triggerOrAction: ITrigger | IAction) => {
-              return (
-                <Box
-                  key={triggerOrAction.key}
-                  p={4}
-                  borderWidth="1px"
-                  borderRadius="lg"
-                  onClick={() => onSelectAppEvent(selectedApp, triggerOrAction)}
-                  opacity={1}
-                  _hover={{
-                    bg: 'interaction.muted.neutral.hover',
-                    cursor: 'pointer',
-                  }}
-                  _active={{
-                    bg: 'interaction.muted.neutral.active',
-                  }}
-                  _focus={{
-                    outline: 'none',
-                    boxShadow: '0 0 0 2px var(--chakra-colors-primary-500)',
-                  }}
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      onSelectAppEvent(selectedApp, triggerOrAction)
-                    }
-                  }}
-                >
-                  <Flex alignItems="center" gap={2}>
-                    <Text textStyle="subhead-1">{triggerOrAction.name}</Text>
-                    {triggerOrAction?.isNew && <NewBadge />}
-                  </Flex>
-                  <Text textStyle="body-2" color="base.content.medium">
-                    {triggerOrAction.description}
-                  </Text>
-                </Box>
-              )
-            },
+            (triggerOrAction: ITrigger | IAction) => (
+              <Box
+                key={triggerOrAction.key}
+                p={4}
+                borderWidth="1px"
+                borderRadius="lg"
+                onClick={() => onSelectAppEvent(selectedApp, triggerOrAction)}
+                opacity={1}
+                _hover={{
+                  bg: 'interaction.muted.neutral.hover',
+                  cursor: 'pointer',
+                }}
+                _active={{
+                  bg: 'interaction.muted.neutral.active',
+                }}
+                _focus={{
+                  outline: 'none',
+                  boxShadow: '0 0 0 2px var(--chakra-colors-primary-500)',
+                }}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    onSelectAppEvent(selectedApp, triggerOrAction)
+                  }
+                }}
+              >
+                <Flex alignItems="center" gap={2}>
+                  <Text textStyle="subhead-1">{triggerOrAction.name}</Text>
+                  {triggerOrAction?.isNew && <NewBadge />}
+                </Flex>
+                <Text textStyle="body-2" color="base.content.medium">
+                  {triggerOrAction.description}
+                </Text>
+              </Box>
+            ),
           )}
         </Flex>
       </ModalBody>

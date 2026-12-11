@@ -1,4 +1,4 @@
-import { AxiosInstance, AxiosResponse } from 'axios'
+import type { AxiosInstance, AxiosResponse } from 'axios'
 
 import HttpError from '@/errors/http'
 import logger from '@/helpers/logger'
@@ -13,13 +13,10 @@ declare module 'axios' {
   }
 }
 
-function isFollowedRedirect(response: AxiosResponse): boolean {
-  return (
-    response.config?.skipRedirectBody === true &&
-    REDIRECT_STATUS_CODES.includes(response.status) &&
-    Boolean(response.headers?.location)
-  )
-}
+const isFollowedRedirect = (response: AxiosResponse): boolean =>
+  response.config?.skipRedirectBody === true &&
+  REDIRECT_STATUS_CODES.includes(response.status) &&
+  Boolean(response.headers?.location)
 
 const addInterceptors = (httpClient: AxiosInstance): void => {
   httpClient.interceptors.response.use(
@@ -29,10 +26,13 @@ const addInterceptors = (httpClient: AxiosInstance): void => {
         if (isFollowedRedirect(response)) {
           response.data.destroy()
           response.data = undefined
+
           return response
         }
+
         return await streamResponse(response)
       }
+
       return response
     },
     async (error) => {
@@ -48,6 +48,7 @@ const addInterceptors = (httpClient: AxiosInstance): void => {
           error.response.data = undefined
         }
       }
+
       throw new HttpError(error)
     },
   )

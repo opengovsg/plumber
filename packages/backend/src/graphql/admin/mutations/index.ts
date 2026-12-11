@@ -1,4 +1,4 @@
-import { AdminMutationResolvers } from '@/graphql/__generated__/types.generated'
+import type { AdminMutationResolvers } from '@/graphql/__generated__/types.generated'
 
 import pauseGroup from './pause-group'
 import resumeGroup from './resume-group'

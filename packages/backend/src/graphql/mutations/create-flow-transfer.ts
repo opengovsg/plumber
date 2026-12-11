@@ -94,6 +94,7 @@ const createFlowTransfer: NonNullable<
       oldOwnerId: context.currentUser.id,
       newOwnerId: newOwner.id,
     })
+
   return newTransfer
 }
 

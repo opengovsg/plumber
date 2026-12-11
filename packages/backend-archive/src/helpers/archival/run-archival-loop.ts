@@ -15,10 +15,10 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const atOrAfter = (at: string | Date, keepFrom: Date) =>
   new Date(at) >= keepFrom
 
-export async function runArchivalLoop(
+export const runArchivalLoop = async (
   signal: AbortSignal,
   { keepFrom = null }: { keepFrom?: Date | null } = {},
-): Promise<void> {
+): Promise<void> => {
   const {
     archiveDryRun: dryRun,
     archiveRetentionDays: retentionDays,
@@ -41,12 +41,14 @@ export async function runArchivalLoop(
   let totalTestArchived = 0
   let totalSkipped = 0
   let totalHeld = 0
+
   // IMPORTANT: store counts, not IDs. A flow can own 100k+ executions, and logging every ID
   // produced multi-MB lines that stdout could not flush before the process exited.
   const archivedByFlow = new Map<
     string,
     { executionsCount: number; testExecutionsCount: number }
   >()
+
   // SGT date (yyyy-MM-dd) -> appKey -> key -> count
   const stepCounts = new Map<string, Map<string, Map<string, number>>>()
   let nullStepCount = 0
@@ -82,6 +84,7 @@ export async function runArchivalLoop(
       .whereNotNull('deleted_at')
 
     let eligibilityQuery
+
     if (archiveDeletedFlowsOnly) {
       const base = archivalDbReader('executions').select(
         'executions.id as id',
@@ -93,6 +96,7 @@ export async function runArchivalLoop(
         'executions.updated_at as updatedAt',
         'executions.deleted_at as deletedAt',
       )
+
       if (archiveTestRuns) {
         eligibilityQuery = base.where((builder) => {
           builder
@@ -175,15 +179,16 @@ export async function runArchivalLoop(
         { column: 'executions.created_at' },
         { column: 'executions.id' },
       ])
-      .limit(batchSize)) as Array<ExecutionRow & { cursorCreatedAt: string }>
+      .limit(batchSize)) as (ExecutionRow & { cursorCreatedAt: string })[]
 
-    if (!rows.length) {
+    const last = rows.at(-1)
+
+    if (!last) {
       break
     }
 
     // Cursor advances regardless of outcome. Failed executions stay eligible and are
     // retried on the next scheduled run.
-    const last = rows[rows.length - 1]
     cursor = { createdAt: last.cursorCreatedAt, id: last.id }
 
     const batch: ExecutionRow[] = rows.map(
@@ -265,13 +270,15 @@ export async function runArchivalLoop(
               runAt,
               keepFrom,
             })
+
             return { execution, outcome, steps }
-          } catch (err) {
+          } catch (error) {
             logger.error({
               event: 'archival.execution.error',
               executionId: execution.id,
-              err,
+              err: error,
             })
+
             return {
               execution,
               outcome: 'skipped' as const,
@@ -294,18 +301,22 @@ export async function runArchivalLoop(
       }
 
       const { execution, outcome, steps } = settled.value
+
       if (outcome === 'archived') {
         batchArchived++
+
         const entry = archivedByFlow.get(execution.flowId) ?? {
           executionsCount: 0,
           testExecutionsCount: 0,
         }
+
         if (execution.testRun) {
           entry.testExecutionsCount++
           totalTestArchived++
         } else {
           entry.executionsCount++
         }
+
         archivedByFlow.set(execution.flowId, entry)
 
         if (!execution.testRun) {
@@ -318,8 +329,10 @@ export async function runArchivalLoop(
 
               const appMap =
                 stepCounts.get(date) ?? new Map<string, Map<string, number>>()
+
               const keyMap =
                 appMap.get(step.appKey) ?? new Map<string, number>()
+
               keyMap.set(step.key, (keyMap.get(step.key) ?? 0) + 1)
               appMap.set(step.appKey, keyMap)
               stepCounts.set(date, appMap)
@@ -366,15 +379,19 @@ export async function runArchivalLoop(
     string,
     Record<string, Record<string, number>>
   > = {}
+
   for (const [date, appMap] of stepCounts) {
     const appObj: Record<string, Record<string, number>> = {}
+
     for (const [appKey, keyMap] of appMap) {
       appObj[appKey] = Object.fromEntries(keyMap)
     }
+
     stepCountsObj[date] = appObj
   }
 
   const durationMs = Date.now() - startedAt
+
   const counts = {
     executions_archived: totalArchived,
     real_executions_archived: totalArchived - totalTestArchived,
@@ -406,10 +423,14 @@ export async function runArchivalLoop(
       }),
       contentType: 'application/json',
     })
-  } catch (err) {
+  } catch (error) {
     // The executions are already archived, so this log is the only remaining record of the run's counts.
-    logger.error({ event: 'archival.run.meta_write_failed', ...counts, err })
-    throw err
+    logger.error({
+      event: 'archival.run.meta_write_failed',
+      ...counts,
+      err: error,
+    })
+    throw error
   }
 
   logger.info({ event: 'archival.run.complete', ...counts })

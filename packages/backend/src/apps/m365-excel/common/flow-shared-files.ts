@@ -11,10 +11,10 @@ import FlowConnections from '@/models/flow-connections'
  * IMPORTANT: the list stays in force after the last collaborator leaves, so
  * steps they edited cannot open unshared files.
  */
-export async function validateFileSharedWithFlow(
+export const validateFileSharedWithFlow = async (
   $: IGlobalVariable,
   fileId: string,
-): Promise<void> {
+): Promise<void> => {
   const flowId = $.flow?.id
   if (!flowId) {
     throw new StepError({

@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { NotFoundError } from 'objection'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -8,7 +8,7 @@ import deleteFlowCollaborator from '@/graphql/mutations/delete-flow-collaborator
 import Flow from '@/models/flow'
 import FlowCollaborator from '@/models/flow-collaborators'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockContext } from './tiles/table.mock'
 
@@ -73,14 +73,17 @@ describe('delete flow collaborators', () => {
       { input: { flowId: dummyFlow.id, email: viewer.email } },
       context,
     )
+
     const flowCollaborators = await FlowCollaborator.query()
       .where('flow_id', dummyFlow.id)
       .where('deleted_at', null)
 
     expect(flowCollaborators).toHaveLength(1)
+
     const removedViewer = flowCollaborators.find(
       (col) => col.email === viewer.email,
     )
+
     expect(removedViewer).toBeUndefined()
   })
 
@@ -142,6 +145,7 @@ describe('delete flow collaborators', () => {
 
   it('should not distinguish nonexistent and inaccessible flows when leaving', async () => {
     context.currentUser = nonCollaborator
+
     const otherOwnerFlow = await Flow.query().insert({
       id: randomUUID(),
       name: 'other owner flow',

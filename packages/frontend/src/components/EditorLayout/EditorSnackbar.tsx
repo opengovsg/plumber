@@ -13,6 +13,7 @@ export default function EditorSnackbar(props: EditorSnackbarProps) {
   const { isOpen, handleUnpublish } = props
   const { hasEditPermission } = useContext(EditorContext)
   const snackbarText = 'To edit this pipe, you need to unpublish it first'
+
   return (
     <Box
       position="fixed"

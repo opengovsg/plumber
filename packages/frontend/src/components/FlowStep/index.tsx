@@ -35,7 +35,7 @@ import {
   SELECTED_BORDER_WIDTH,
 } from './styles'
 
-type FlowStepProps = {
+interface FlowStepProps {
   step: IStep
   isLastStep: boolean
   isNested?: boolean
@@ -102,6 +102,7 @@ export default function FlowStep(
     setCurrentStepId,
     setShouldWarnOnLeave,
   } = useContext(EditorContext)
+
   const {
     app,
     stepName: derivedStepName,
@@ -116,6 +117,7 @@ export default function FlowStep(
     isMrfStep,
     warnsMrfNoGate,
   } = useStepMetadata(step, allowReorder)
+
   const stepName = stepNameOverride ?? derivedStepName
 
   const {
@@ -139,11 +141,13 @@ export default function FlowStep(
   const handleClick = useCallback(() => {
     if (!app) {
       onModalOpen()
+
       return
     }
 
     if (shouldWarnOnLeave) {
       onWarningOpen()
+
       return
     }
 
@@ -191,6 +195,7 @@ export default function FlowStep(
   // generate help message only if template config exists
   const stepAppEventKey = `${step?.appKey}_${step?.key}`
   const templateStepAppEventKey = step.config.templateConfig?.appEventKey
+
   const stepTableId =
     step.appKey === 'tiles' && typeof step.parameters?.tableId === 'string'
       ? step.parameters.tableId
@@ -238,6 +243,7 @@ export default function FlowStep(
     : isApprovalStep
       ? undefined
       : '64px'
+
   const isSelectedCard = shouldHighlight && !isContainerHeader
 
   if (!allApps) {
@@ -246,184 +252,192 @@ export default function FlowStep(
 
   return (
     <FlowStepWrapper step={step}>
-      {!app ? (
+      {app ? (
+        selectedActionOrTrigger ? (
+          <Flex flexDir="row" w="100%">
+            <Flex
+              alignItems={isNested ? 'flex-start' : 'center'}
+              justifyContent="center"
+              flexDir="column"
+              flex={nestedHandleOffset ? undefined : '1'}
+              // Without flexShrink={0}, default flex-shrink would claw the
+              // margin nudge back out of this box's width instead of shifting
+              // its position.
+              flexShrink={nestedHandleOffset ? 0 : undefined}
+              w={
+                nestedHandleOffset
+                  ? `calc(100% - ${NESTED_DRAG_HANDLE_WIDTH}px)`
+                  : undefined
+              }
+              ml={nestedHandleOffset ? `${nestedHandleOffset}px` : undefined}
+              minW="0"
+            >
+              {showMrfReadOnlyNote && (
+                <Box
+                  borderColor={
+                    shouldHighlight
+                      ? 'base.content.brand'
+                      : 'base.divider.medium'
+                  }
+                  borderRadius="lg"
+                  borderBottomRadius="none"
+                  {...bannerFrameStyles(shouldHighlight, headerWidth)}
+                >
+                  <Infobox
+                    icon={<BiInfoCircle />}
+                    variant="secondary"
+                    style={{
+                      borderBottomLeftRadius: '0',
+                      borderBottomRightRadius: '0',
+                    }}
+                  >
+                    These steps are based on your form in FormSG. Plumber only
+                    reads your form and never makes changes to it.
+                  </Infobox>
+                </Box>
+              )}
+              {warnsMrfNoGate && (
+                <Box
+                  borderColor={
+                    shouldHighlight
+                      ? 'base.content.brand'
+                      : 'base.divider.medium'
+                  }
+                  borderRadius="lg"
+                  borderBottomRadius="none"
+                  {...bannerFrameStyles(shouldHighlight, headerWidth)}
+                  overflow="hidden"
+                >
+                  <Infobox
+                    icon={<BiSolidErrorCircle />}
+                    variant="warning"
+                    style={{
+                      borderBottomLeftRadius: '0',
+                      borderBottomRightRadius: '0',
+                    }}
+                  >
+                    This won&rsquo;t stop the next respondent. FormSG still
+                    sends them the form. &ldquo;Only continue if&rdquo; only
+                    skips the Plumber steps below.
+                  </Infobox>
+                </Box>
+              )}
+              {shouldTestStepAgain && (
+                <TestAgainInfobox
+                  isNested={isNested}
+                  shouldHighlight={shouldHighlight}
+                />
+              )}
+              {shouldShowTemplateMsg && (
+                <Box
+                  borderColor={
+                    shouldHighlight
+                      ? 'base.content.brand'
+                      : 'base.divider.medium'
+                  }
+                  borderRadius="lg"
+                  borderBottomRadius="none"
+                  {...bannerFrameStyles(shouldHighlight, headerWidth)}
+                >
+                  <Infobox
+                    icon={<BiInfoCircle />}
+                    variant="secondary"
+                    style={{
+                      borderBottomLeftRadius: '0',
+                      borderBottomRightRadius: '0',
+                    }}
+                  >
+                    <MarkdownRenderer
+                      source={templateStepHelpMessage}
+                      components={infoboxMdComponents}
+                    />
+                  </Infobox>
+                </Box>
+              )}
+              <Flex
+                flexDir="column"
+                data-test="flow-step"
+                {...flowStepStyles.container}
+                justifyContent="flex-start"
+                borderTopWidth={hasInfoBox ? 0 : '1px'}
+                borderColor={
+                  shouldHighlight ? 'base.content.brand' : 'base.divider.medium'
+                }
+                borderTopRadius={hasInfoBox ? 'none' : 'lg'}
+                h={cardHeight}
+                minH={isApprovalStep && !isNested ? '124px' : undefined}
+                w={headerWidth}
+                onClick={isClickable ? handleClick : undefined}
+                {...(!isClickable && { cursor: 'default', _hover: {} })}
+                {...containerHeaderStyles}
+                {...(isSelectedCard && {
+                  borderWidth: SELECTED_BORDER_WIDTH,
+                  borderTopWidth: hasInfoBox ? 0 : SELECTED_BORDER_WIDTH,
+                  mx: `-${SELECTED_BORDER_GROWTH}`,
+                  mb: `-${SELECTED_BORDER_GROWTH}`,
+                  mt: hasInfoBox ? 0 : `-${SELECTED_BORDER_GROWTH}`,
+                  w: growBox(headerWidth),
+                  h: growBox(cardHeight),
+                  minH:
+                    isApprovalStep && !isNested ? growBox('124px') : undefined,
+                })}
+              >
+                <Flex {...flowStepStyles.topHeader}>
+                  <StepAppIcon
+                    // The container header stands in for the whole block; its
+                    // own condition step being "complete" doesn't mean the
+                    // block is, so it never shows the checkmark badge.
+                    isCompleted={isContainerHeader ? false : isCompleted}
+                    isNested={isNested}
+                    isTestSuccessful={isTestSuccessful}
+                    shouldTestStepAgain={shouldTestStepAgain}
+                    app={app}
+                    step={step}
+                  />
+                  <StepNameAndDemo
+                    displayPosition={
+                      hideDisplayPosition ? undefined : displayPosition
+                    }
+                    stepName={stepName}
+                  />
+                  {isDeletable && (
+                    <Flex gap={1} ml="auto">
+                      {!isTrigger && (
+                        <DuplicateStepButton isNested={isNested} step={step} />
+                      )}
+                      <DeleteStepButton
+                        isNested={isNested}
+                        step={step}
+                        displayPosition={
+                          hideDisplayPosition ? undefined : displayPosition
+                        }
+                        stepName={stepName}
+                      />
+                    </Flex>
+                  )}
+                </Flex>
+                {isApprovalStep && <ApproveReject stepId={step.id} />}
+              </Flex>
+            </Flex>
+            {shouldShowDragHandle &&
+              (isNested ? (
+                <DragHandle isNested={isNested} onWarningOpen={onWarningOpen} />
+              ) : (
+                <Box position="absolute" left="100%" alignSelf="center">
+                  <DragHandle onWarningOpen={onWarningOpen} />
+                </Box>
+              ))}
+          </Flex>
+        ) : (
+          // GUARDRAIL: this only shows when the selected app is not found
+          <ErrorFlowStepHeader isNested={isNested} step={step} />
+        )
+      ) : (
         <EmptyFlowStepHeader
           isNested={isNested}
           isTrigger={isTrigger}
           onModalOpen={handleProceed}
         />
-      ) : !selectedActionOrTrigger ? (
-        // GUARDRAIL: this only shows when the selected app is not found
-        <ErrorFlowStepHeader isNested={isNested} step={step} />
-      ) : (
-        <Flex flexDir="row" w="100%">
-          <Flex
-            alignItems={isNested ? 'flex-start' : 'center'}
-            justifyContent="center"
-            flexDir="column"
-            flex={nestedHandleOffset ? undefined : '1'}
-            // Without flexShrink={0}, default flex-shrink would claw the
-            // margin nudge back out of this box's width instead of shifting
-            // its position.
-            flexShrink={nestedHandleOffset ? 0 : undefined}
-            w={
-              nestedHandleOffset
-                ? `calc(100% - ${NESTED_DRAG_HANDLE_WIDTH}px)`
-                : undefined
-            }
-            ml={nestedHandleOffset ? `${nestedHandleOffset}px` : undefined}
-            minW="0"
-          >
-            {showMrfReadOnlyNote && (
-              <Box
-                borderColor={
-                  shouldHighlight ? 'base.content.brand' : 'base.divider.medium'
-                }
-                borderRadius="lg"
-                borderBottomRadius="none"
-                {...bannerFrameStyles(shouldHighlight, headerWidth)}
-              >
-                <Infobox
-                  icon={<BiInfoCircle />}
-                  variant="secondary"
-                  style={{
-                    borderBottomLeftRadius: '0',
-                    borderBottomRightRadius: '0',
-                  }}
-                >
-                  These steps are based on your form in FormSG. Plumber only
-                  reads your form and never makes changes to it.
-                </Infobox>
-              </Box>
-            )}
-            {warnsMrfNoGate && (
-              <Box
-                borderColor={
-                  shouldHighlight ? 'base.content.brand' : 'base.divider.medium'
-                }
-                borderRadius="lg"
-                borderBottomRadius="none"
-                {...bannerFrameStyles(shouldHighlight, headerWidth)}
-                overflow="hidden"
-              >
-                <Infobox
-                  icon={<BiSolidErrorCircle />}
-                  variant="warning"
-                  style={{
-                    borderBottomLeftRadius: '0',
-                    borderBottomRightRadius: '0',
-                  }}
-                >
-                  This won&rsquo;t stop the next respondent. FormSG still sends
-                  them the form. &ldquo;Only continue if&rdquo; only skips the
-                  Plumber steps below.
-                </Infobox>
-              </Box>
-            )}
-            {shouldTestStepAgain && (
-              <TestAgainInfobox
-                isNested={isNested}
-                shouldHighlight={shouldHighlight}
-              />
-            )}
-            {shouldShowTemplateMsg && (
-              <Box
-                borderColor={
-                  shouldHighlight ? 'base.content.brand' : 'base.divider.medium'
-                }
-                borderRadius="lg"
-                borderBottomRadius="none"
-                {...bannerFrameStyles(shouldHighlight, headerWidth)}
-              >
-                <Infobox
-                  icon={<BiInfoCircle />}
-                  variant="secondary"
-                  style={{
-                    borderBottomLeftRadius: '0',
-                    borderBottomRightRadius: '0',
-                  }}
-                >
-                  <MarkdownRenderer
-                    source={templateStepHelpMessage}
-                    components={infoboxMdComponents}
-                  />
-                </Infobox>
-              </Box>
-            )}
-            <Flex
-              flexDir="column"
-              data-test="flow-step"
-              {...flowStepStyles.container}
-              justifyContent="flex-start"
-              borderTopWidth={hasInfoBox ? 0 : '1px'}
-              borderColor={
-                shouldHighlight ? 'base.content.brand' : 'base.divider.medium'
-              }
-              borderTopRadius={hasInfoBox ? 'none' : 'lg'}
-              h={cardHeight}
-              minH={isApprovalStep && !isNested ? '124px' : undefined}
-              w={headerWidth}
-              onClick={isClickable ? handleClick : undefined}
-              {...(!isClickable && { cursor: 'default', _hover: {} })}
-              {...containerHeaderStyles}
-              {...(isSelectedCard && {
-                borderWidth: SELECTED_BORDER_WIDTH,
-                borderTopWidth: hasInfoBox ? 0 : SELECTED_BORDER_WIDTH,
-                mx: `-${SELECTED_BORDER_GROWTH}`,
-                mb: `-${SELECTED_BORDER_GROWTH}`,
-                mt: hasInfoBox ? 0 : `-${SELECTED_BORDER_GROWTH}`,
-                w: growBox(headerWidth),
-                h: growBox(cardHeight),
-                minH:
-                  isApprovalStep && !isNested ? growBox('124px') : undefined,
-              })}
-            >
-              <Flex {...flowStepStyles.topHeader}>
-                <StepAppIcon
-                  // The container header stands in for the whole block; its
-                  // own condition step being "complete" doesn't mean the
-                  // block is, so it never shows the checkmark badge.
-                  isCompleted={isContainerHeader ? false : isCompleted}
-                  isNested={isNested}
-                  isTestSuccessful={isTestSuccessful}
-                  shouldTestStepAgain={shouldTestStepAgain}
-                  app={app}
-                  step={step}
-                />
-                <StepNameAndDemo
-                  displayPosition={
-                    hideDisplayPosition ? undefined : displayPosition
-                  }
-                  stepName={stepName}
-                />
-                {isDeletable && (
-                  <Flex gap={1} ml="auto">
-                    {!isTrigger && (
-                      <DuplicateStepButton isNested={isNested} step={step} />
-                    )}
-                    <DeleteStepButton
-                      isNested={isNested}
-                      step={step}
-                      displayPosition={
-                        hideDisplayPosition ? undefined : displayPosition
-                      }
-                      stepName={stepName}
-                    />
-                  </Flex>
-                )}
-              </Flex>
-              {isApprovalStep && <ApproveReject stepId={step.id} />}
-            </Flex>
-          </Flex>
-          {shouldShowDragHandle &&
-            (isNested ? (
-              <DragHandle isNested={isNested} onWarningOpen={onWarningOpen} />
-            ) : (
-              <Box position="absolute" left="100%" alignSelf="center">
-                <DragHandle onWarningOpen={onWarningOpen} />
-              </Box>
-            ))}
-        </Flex>
       )}
       {isModalOpen && (
         <FlowStepConfigurationModal

@@ -1,5 +1,5 @@
-import { ExpressAdapter } from '@bull-board/express'
-import { Application } from 'express'
+import type { ExpressAdapter } from '@bull-board/express'
+import type { Application } from 'express'
 
 import appConfig from '@/config/app'
 
@@ -9,10 +9,13 @@ import { forwardAsyncErrors } from './forward-async-errors'
 export const verifyIsAdminMiddleware = forwardAsyncErrors(
   async (req, res, next) => {
     const user = await getLoggedInUser(req)
+
     if (user?.email !== appConfig.adminUserEmail) {
       res.sendStatus(401)
+
       return
     }
+
     next()
   },
 )

@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import type { Request, Response } from 'express'
 import { NotFoundError } from 'objection'
@@ -11,7 +11,7 @@ import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockCollaborator, generateMockUser } from './flow.mock'
 
@@ -32,6 +32,7 @@ describe('createStep mutation integration tests', async () => {
   let nonCollaborator: User
   let testConnection: any
   let testFlowTimestampString: string
+
   let genericNewStepParams: {
     input: {
       flow: { id: string; updatedAt: string }
@@ -165,15 +166,16 @@ describe('createStep mutation integration tests', async () => {
     const steps = await testFlow
       .$relatedQuery('steps')
       .orderBy('position', 'asc')
+
     expect(steps).toHaveLength(4)
-    expect(steps.map((step) => step.id)).toEqual([
+    expect(steps.map((step) => step.id)).toStrictEqual([
       existingSteps[0].id,
       newStep!.id,
       existingSteps[1].id,
       existingSteps[2].id,
     ])
     // Also, check the ordering.
-    expect(steps.map((step) => step.position)).toEqual([1, 2, 3, 4])
+    expect(steps.map((step) => step.position)).toStrictEqual([1, 2, 3, 4])
   })
 
   it('should not shift steps if the previous step is the last step', async () => {
@@ -191,18 +193,20 @@ describe('createStep mutation integration tests', async () => {
 
     expect(newStep).toBeDefined()
     expect(newStep!.position).toBe(existingSteps[2].position + 1)
+
     const steps = await testFlow
       .$relatedQuery('steps')
       .orderBy('position', 'asc')
+
     expect(steps).toHaveLength(4)
-    expect(steps.map((step) => step.id)).toEqual([
+    expect(steps.map((step) => step.id)).toStrictEqual([
       existingSteps[0].id,
       existingSteps[1].id,
       existingSteps[2].id,
       newStep!.id,
     ])
     // Also, check the ordering.
-    expect(steps.map((step) => step.position)).toEqual([1, 2, 3, 4])
+    expect(steps.map((step) => step.position)).toStrictEqual([1, 2, 3, 4])
   })
 
   it('should call patchLastUpdated when creating a step', async () => {
@@ -217,8 +221,9 @@ describe('createStep mutation integration tests', async () => {
         previousStep: { id: existingSteps[2].id },
       },
     }
+
     await createStep({}, params, context)
-    expect(patchLastUpdatedSpy).toHaveBeenCalledTimes(1)
+    expect(patchLastUpdatedSpy).toHaveBeenCalledOnce()
   })
 
   it('throws an error if the flow does not belong to the current user', async () => {
@@ -324,6 +329,7 @@ describe('createStep mutation integration tests', async () => {
 
   it('creates a step with connection and adds flow connection for owner', async () => {
     context.currentUser = owner
+
     const params = {
       input: {
         flow: {
@@ -349,6 +355,7 @@ describe('createStep mutation integration tests', async () => {
       connection_id: testConnection.id,
       added_by: owner.id,
     })
+
     expect(flowConnection).toBeDefined()
   })
 
@@ -405,6 +412,7 @@ describe('createStep mutation integration tests', async () => {
     const otherUser = await User.query().insertAndFetch({
       email: 'other@example.com',
     })
+
     const otherUserConnection = await otherUser
       .$relatedQuery('connections')
       .insertAndFetch({
@@ -486,38 +494,28 @@ describe('createStep mutation integration tests', async () => {
     })
 
     it('uses the version from stepTransformer.getLatestStepVersion when app has a stepTransformer', async () => {
-      const mockGetLatestStepVersion = vi.fn().mockReturnValue(3)
-      const originalPostman = (apps as any)['postman']
-      apps['postman'] = {
-        ...originalPostman,
-        stepTransformer: {
-          getLatestStepVersion: mockGetLatestStepVersion,
-          transformStepParameters: vi.fn(),
-        },
-      }
+      // m365-excel's getTableRow has one parameter upgrade, so its latest version is 2.
+      const getLatestStepVersion = vi.spyOn(
+        apps['m365-excel'].stepTransformer!,
+        'getLatestStepVersion',
+      )
 
-      try {
-        const newStep = await createStep(
-          {},
-          {
-            input: {
-              flow: { id: testFlow.id, updatedAt: testFlowTimestampString },
-              previousStep: { id: existingSteps[0].id },
-              key: 'sendTransactionalEmail',
-              appKey: 'postman',
-              parameters: {},
-            },
+      const newStep = await createStep(
+        {},
+        {
+          input: {
+            flow: { id: testFlow.id, updatedAt: testFlowTimestampString },
+            previousStep: { id: existingSteps[0].id },
+            key: 'getTableRow',
+            appKey: 'm365-excel',
+            parameters: {},
           },
-          context,
-        )
+        },
+        context,
+      )
 
-        expect(mockGetLatestStepVersion).toHaveBeenCalledWith(
-          'sendTransactionalEmail',
-        )
-        expect((newStep as any).version).toBe(3)
-      } finally {
-        ;(apps as any)['postman'] = originalPostman
-      }
+      expect(getLatestStepVersion).toHaveBeenCalledWith('getTableRow')
+      expect((newStep as any).version).toBe(2)
     })
   })
 
@@ -546,6 +544,7 @@ describe('createStep mutation integration tests', async () => {
       const futureTimestamp = (
         new Date(testFlow.updatedAt).getTime() + 1000
       ).toString()
+
       const params = {
         input: {
           flow: {
@@ -569,7 +568,9 @@ describe('createStep mutation integration tests', async () => {
       const futureTimestamp = (
         new Date(testFlow.updatedAt).getTime() + 1000
       ).toString()
+
       context.currentUser = editor
+
       const params = {
         input: {
           flow: {
@@ -595,7 +596,9 @@ describe('createStep mutation integration tests', async () => {
       const oldTimestamp = (
         new Date(testFlow.updatedAt).getTime() - 5000
       ).toString()
+
       context.currentUser = editor
+
       const params = {
         input: {
           flow: {
@@ -667,16 +670,16 @@ describe('createStep endStepId write rules', () => {
 
   const flowInput = () => ({ id: testFlow.id, updatedAt: flowTimestamp })
 
-  async function seedSteps(
-    specs: Array<{
+  const seedSteps = async (
+    specs: {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
       config?: Record<string, any>
       parameters?: Record<string, any>
-    }>,
-  ): Promise<Step[]> {
-    return testFlow.$relatedQuery('steps').insertAndFetch(
+    }[],
+  ): Promise<Step[]> =>
+    testFlow.$relatedQuery('steps').insertAndFetch(
       specs.map((spec, index) => ({
         key: spec.key ?? undefined,
         appKey: spec.appKey ?? undefined,
@@ -686,7 +689,6 @@ describe('createStep endStepId write rules', () => {
         config: spec.config ?? {},
       })),
     ) as unknown as Promise<Step[]>
-  }
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()
@@ -780,7 +782,8 @@ describe('createStep endStepId write rules', () => {
     const steps = await testFlow
       .$relatedQuery('steps')
       .orderBy('position', 'asc')
-    expect(steps.map((step) => step.position)).toEqual(
+
+    expect(steps.map((step) => step.position)).toStrictEqual(
       steps.map((_step, index) => index + 1),
     )
   })
@@ -792,6 +795,7 @@ describe('createStep endStepId write rules', () => {
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     const [, ifThenA, stepA, other] = seeded
     await ifThenA.$query().patch({ config: { endStepId: stepA.id } })
 
@@ -822,6 +826,7 @@ describe('createStep endStepId write rules', () => {
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     const [, ifThenA, stepA, other] = seeded
     await ifThenA.$query().patch({ config: { endStepId: stepA.id } })
 
@@ -859,6 +864,7 @@ describe('createStep endStepId write rules', () => {
       },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     const [, ifThenApproval, stepA] = seeded
 
     await expect(
@@ -888,6 +894,7 @@ describe('createStep endStepId write rules', () => {
     const rejection = {
       approval: { branch: 'reject' as const, stepId: 'someApprovalStep' },
     }
+
     const [, , ifThenA, stepA] = await seedSteps([
       { key: 'newSubmission', appKey: 'formsg', type: 'trigger' },
       { key: 'mrfSubmission', appKey: 'formsg', type: 'action' },
@@ -929,6 +936,7 @@ describe('createStep endStepId write rules', () => {
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     const [, ifThenA, stepA] = seeded
     await ifThenA.$query().patch({ config: { endStepId: stepA.id } })
 
@@ -955,6 +963,7 @@ describe('createStep endStepId write rules', () => {
       { key: 'ifThen', appKey: 'toolbox', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     const [, ifThenA] = seeded
     await ifThenA.$query().patch({ config: { endStepId: ifThenA.id } })
 
@@ -981,6 +990,7 @@ describe('createStep endStepId write rules', () => {
     const rejection = {
       approval: { branch: 'reject' as const, stepId: 'someApprovalStep' },
     }
+
     const [, , ifThenA, existing] = await seedSteps([
       { key: 'newSubmission', appKey: 'formsg', type: 'trigger' },
       { key: 'mrfSubmission', appKey: 'formsg', type: 'action' },
@@ -992,6 +1002,7 @@ describe('createStep endStepId write rules', () => {
         config: rejection,
       },
     ])
+
     await ifThenA.$query().patch({
       config: { ...rejection, endStepId: ifThenA.id },
     })
@@ -1015,7 +1026,7 @@ describe('createStep endStepId write rules', () => {
     expect(block.config.endStepId).toBe(newStep!.id)
     // IMPORTANT: preserves the approval marker and doesn't swallow the
     // pre-existing step during the pin.
-    expect(block.config.approval).toEqual(rejection.approval)
+    expect(block.config.approval).toStrictEqual(rejection.approval)
     expect(newStep!.position).toBeLessThan((await reload(existing.id)).position)
   })
 
@@ -1025,6 +1036,7 @@ describe('createStep endStepId write rules', () => {
       { key: 'ifThen', appKey: 'toolbox', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     const [, ifThenA, stepA] = seeded
     await ifThenA.$query().patch({ config: { endStepId: stepA.id } })
 
@@ -1054,6 +1066,7 @@ describe('createStep endStepId write rules', () => {
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     const [, ifThenA, stepA, stepB] = seeded
     await ifThenA.$query().patch({ config: { endStepId: stepB.id } })
 
@@ -1079,6 +1092,7 @@ describe('createStep endStepId write rules', () => {
       { key: 'newSubmission', appKey: 'formsg', type: 'trigger' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     const [, existing] = seeded
 
     await expect(
@@ -1157,6 +1171,7 @@ describe('createStep endStepId write rules', () => {
     const rejection = {
       approval: { branch: 'reject' as const, stepId: 'someApprovalStep' },
     }
+
     const [, , existing] = await seedSteps([
       { key: 'newSubmission', appKey: 'formsg', type: 'trigger' },
       { key: 'mrfSubmission', appKey: 'formsg', type: 'action' },
@@ -1185,7 +1200,7 @@ describe('createStep endStepId write rules', () => {
 
     const reloaded = await reload(newStep!.id!)
     expect(reloaded.config.endStepId).toBe(newStep!.id)
-    expect(reloaded.config.approval).toEqual(rejection.approval)
+    expect(reloaded.config.approval).toStrictEqual(rejection.approval)
   })
 
   it('self-refs a new block created via previousBlockId, alongside pinning the block it follows', async () => {
@@ -1194,6 +1209,7 @@ describe('createStep endStepId write rules', () => {
       { key: 'ifThen', appKey: 'toolbox', type: 'action' },
       { key: 'sendTransactionalEmail', appKey: 'postman', type: 'action' },
     ])
+
     await ifThenA.$query().patch({ config: { endStepId: stepA.id } })
 
     const newIfThen = await createStep(
@@ -1319,7 +1335,8 @@ describe('createStep endStepId write rules', () => {
       const steps = await testFlow
         .$relatedQuery('steps')
         .orderBy('position', 'asc')
-      expect(steps.map((step) => step.position)).toEqual(
+
+      expect(steps.map((step) => step.position)).toStrictEqual(
         steps.map((_step, index) => index + 1),
       )
     })

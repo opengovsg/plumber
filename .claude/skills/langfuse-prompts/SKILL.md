@@ -1,10 +1,7 @@
 ---
 name: langfuse-prompts
 description: >
-  Help a developer improve an AI Builder Langfuse prompt. Drafts a new version
-  in the plumber-prompts repo, tests it locally and pushes it to Langfuse.
-  Use when asked to change, improve or test the AI Builder system prompt (chat,
-  chat-summary), push a prompt to Langfuse, or sync prompts from Langfuse.
+  Help a developer improve an AI Builder Langfuse prompt. Drafts a new version in the plumber-prompts repo, tests it locally and pushes it to Langfuse. Use when asked to change, improve or test the AI Builder system prompt (chat, chat-summary), push a prompt to Langfuse, or sync prompts from Langfuse.
 ---
 
 # Langfuse prompts

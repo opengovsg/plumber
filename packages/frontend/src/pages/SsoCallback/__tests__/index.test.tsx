@@ -45,25 +45,25 @@ const successfulLoginMock: MockedResponse = {
   result: { data: { loginWithSso: true } },
 }
 
-function LocationProbe(): JSX.Element {
+const LocationProbe = (): JSX.Element => {
   const { pathname } = useLocation()
+
   return <span data-testid="landed-on">{pathname}</span>
 }
 
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 
-function flushMacrotask(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 2))
-}
+const flushMacrotask = (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 2))
 
 // IMPORTANT: renders without `act()`. It batches the render that the awaited
 // GET_CURRENT_USER refetch triggers, which hides the ordering a browser
 // produces between that render and the code resuming after `loginWithSso`.
-async function renderCallback(
+const renderCallback = async (
   mocks: readonly MockedResponse[],
   search: string,
-): Promise<void> {
+): Promise<void> => {
   root.render(
     <ThemeProvider>
       <MockedProvider mocks={[...mocks]} addTypename={false}>
@@ -98,11 +98,8 @@ async function renderCallback(
   }
 }
 
-function landedOn(): string | null {
-  return (
-    container.querySelector('[data-testid="landed-on"]')?.textContent ?? null
-  )
-}
+const landedOn = (): string | null =>
+  container.querySelector('[data-testid="landed-on"]')?.textContent ?? null
 
 describe('SsoCallback post-login redirect', () => {
   beforeEach(() => {
@@ -111,16 +108,16 @@ describe('SsoCallback post-login redirect', () => {
       matches: false,
       media: query,
       onchange: null,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
       dispatchEvent: () => false,
     })) as unknown as typeof window.matchMedia
 
     sessionStorage.clear()
     container = document.createElement('div')
-    document.body.appendChild(container)
+    document.body.append(container)
     root = createRoot(container)
   })
 

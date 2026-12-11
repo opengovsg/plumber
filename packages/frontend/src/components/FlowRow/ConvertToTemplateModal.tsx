@@ -47,7 +47,7 @@ export default function ConvertToTemplateModal({
 
   useEffect(() => {
     const controller = new AbortController()
-    async function generate() {
+    const generate = async () => {
       try {
         const response = await fetch('/api/template-description', {
           method: 'POST',
@@ -77,7 +77,7 @@ export default function ConvertToTemplateModal({
     return () => controller.abort()
   }, [flow.id])
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!title.trim() || isGenerating || isSaving) {
       return

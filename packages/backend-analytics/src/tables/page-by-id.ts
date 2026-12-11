@@ -3,7 +3,7 @@ export const FIRST_UUID = '00000000-0000-0000-0000-000000000000'
 /**
  * Pages rows in key order from a keyset query that returns rows after the given key.
  */
-export async function* pageAfter<Row, Key>(
+export const pageAfter = async function* pageAfter<Row, Key>(
   fetchPage: (after: Key, pageSize: number) => PromiseLike<Row[]>,
   keyOf: (row: Row) => Key,
   first: Key,
@@ -22,9 +22,8 @@ export async function* pageAfter<Row, Key>(
   }
 }
 
-export function pageById<Row extends { id: string }>(
+export const pageById = <Row extends { id: string }>(
   fetchPage: (afterId: string, pageSize: number) => PromiseLike<Row[]>,
   pageSize: number,
-): AsyncGenerator<Row[]> {
-  return pageAfter(fetchPage, (row) => row.id, FIRST_UUID, pageSize)
-}
+): AsyncGenerator<Row[]> =>
+  pageAfter(fetchPage, (row) => row.id, FIRST_UUID, pageSize)

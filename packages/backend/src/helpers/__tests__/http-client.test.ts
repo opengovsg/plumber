@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('axios', async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
+
   const mockCreate: typeof actualAxios.create = (
     createConfig?: CreateAxiosDefaults,
   ) =>

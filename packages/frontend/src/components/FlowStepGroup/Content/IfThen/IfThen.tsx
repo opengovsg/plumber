@@ -1,30 +1,25 @@
 import { useMutation } from '@apollo/client'
 import { Box, Flex, useDisclosure } from '@chakra-ui/react'
 import { IconButton } from '@opengovsg/design-system-react'
-import { IStep } from '@plumber/types'
-import {
-  type MouseEventHandler,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-} from 'react'
+import type { IStep } from '@plumber/types'
+import { useCallback, useContext, useMemo, useRef } from 'react'
+import type { MouseEventHandler } from 'react'
 import { BiDuplicate, BiTrash } from 'react-icons/bi'
 
 import UnsavedChangesAlert from '@/components/Editor/components/UnsavedChangesAlert'
 import { MIN_FLOW_STEP_WIDTH } from '@/components/Editor/constants'
 import {
-  type IfThenBlock,
   isBlankPlaceholderStep,
   isStepInsideForEachBody,
 } from '@/components/Editor/helpers/steps-utils'
+import type { IfThenBlock } from '@/components/Editor/helpers/steps-utils'
 import { NESTED_FLOW_STEP_HEIGHT } from '@/components/FlowStep/styles'
 import MenuAlertDialog from '@/components/MenuAlertDialog'
 import { SortableList } from '@/components/SortableList'
 import { NESTED_DRAG_HANDLE_WIDTH } from '@/components/SortableList/components/SortableItem'
 import { EditorContext } from '@/contexts/Editor'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
-import { StepEnumType } from '@/graphql/__generated__/graphql'
+import type { StepEnumType } from '@/graphql/__generated__/graphql'
 import { DELETE_STEP } from '@/graphql/mutations/delete-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { getFlowStepHeaderWidth } from '@/helpers/editor'
@@ -70,6 +65,7 @@ export default function IfThen({
   allowReorder = false,
 }: IfThenProps): JSX.Element {
   const { ifThenStep, children } = block
+
   const {
     currentStepId,
     flow,
@@ -80,9 +76,11 @@ export default function IfThen({
     setCurrentStepId,
     shouldWarnOnLeave,
   } = useContext(EditorContext)
+
   const { actionStepsToDisplay, groupingActions } = useContext(
     StepsToDisplayContext,
   )
+
   const { handleReorderUpdate } = useReorderSteps(flow.id)
 
   const isEmptyBlock = children.length === 0
@@ -105,6 +103,7 @@ export default function IfThen({
     () => getConditionBlockPreviewParts(ifThenStep.parameters),
     [ifThenStep.parameters],
   )
+
   const isSelected = currentStepId === ifThenStep.id
 
   // IMPORTANT: assumes allowReorder already excludes read-only. The caller
@@ -125,10 +124,13 @@ export default function IfThen({
     onOpen: openDeleteConfirmationImpl,
     onClose: closeDeleteConfirmation,
   } = useDisclosure()
+
   const cancelDeleteButton = useRef<HTMLButtonElement>(null)
+
   const [deleteStep, { loading: isDeletingBlock }] = useMutation(DELETE_STEP, {
     refetchQueries: [GET_FLOW],
   })
+
   const openDeleteConfirmation = useCallback<MouseEventHandler>(
     (e) => {
       e.stopPropagation()
@@ -136,10 +138,12 @@ export default function IfThen({
     },
     [openDeleteConfirmationImpl],
   )
+
   const deleteBlock = useCallback(async () => {
     const idsToDelete = block.isExplicit
       ? [ifThenStep.id]
       : [ifThenStep.id, ...children.map((step) => step.id)]
+
     await deleteStep({
       variables: {
         input: { ids: idsToDelete, flow: { updatedAt: flow.updatedAt } },
@@ -167,7 +171,9 @@ export default function IfThen({
     () => [ifThenStep, ...children],
     [ifThenStep, children],
   )
+
   const cancelDuplicateButton = useRef<HTMLButtonElement>(null)
+
   const {
     canDuplicateBranch,
     duplicateConfirmationIsOpen,
@@ -189,6 +195,7 @@ export default function IfThen({
   } = useUnsavedChanges({
     onProceed: openDuplicateConfirmation,
   })
+
   const onDuplicate = useCallback(() => {
     if (shouldWarnOnLeave) {
       onWarningOpen()
@@ -208,7 +215,7 @@ export default function IfThen({
       handleReorderUpdate(stepPositions)
     } catch (error) {
       console.error(
-        'Error updating step positions: ',
+        'Error updating step positions:',
         error,
         JSON.stringify(stepPositions),
       )
@@ -264,7 +271,7 @@ export default function IfThen({
               }
               isSelected={isSelected}
               actions={
-                !readOnly ? (
+                readOnly ? undefined : (
                   <>
                     {canDuplicateBranch && (
                       <IconButton
@@ -285,7 +292,7 @@ export default function IfThen({
                       isDisabled={isDeletingBlock || isDuplicatingBranch}
                     />
                   </>
-                ) : undefined
+                )
               }
             />
 

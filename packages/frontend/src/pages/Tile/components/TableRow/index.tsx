@@ -1,5 +1,6 @@
-import { flexRender, Row, TableMeta } from '@tanstack/react-table'
-import { VirtualItem } from '@tanstack/react-virtual'
+import type { Row, TableMeta } from '@tanstack/react-table'
+import { flexRender } from '@tanstack/react-table'
+import type { VirtualItem } from '@tanstack/react-virtual'
 import { Fragment, useMemo } from 'react'
 
 import {
@@ -10,7 +11,7 @@ import {
   Z_INDEX,
 } from '../../constants'
 import { RowContextProvider } from '../../contexts/RowContext'
-import { GenericRowData } from '../../types'
+import type { GenericRowData } from '../../types'
 
 import styles from './TableCell.module.css'
 
@@ -30,25 +31,31 @@ export default function TableRow({
   const className = useMemo(() => {
     const isSavingRow = tableMeta.rowsUpdating[row.id]
     const isSavedRow = tableMeta.rowsCreated.has(row.id)
+
     if (isSavingRow === true) {
       return styles.saving
     }
+
     if (isSavingRow === false) {
       return styles.saved
     }
+
     if (row.id.startsWith(TEMP_ROW_ID_PREFIX)) {
       return styles.saving
     }
+
     if (isSavedRow) {
       return styles.saved
     }
-    return undefined
+
+    return
   }, [row.id, tableMeta.rowsCreated, tableMeta.rowsUpdating])
 
   const isHighlightingRow = useMemo(
     () => tableMeta.highlightedCell?.row.id === row.id,
     [tableMeta.highlightedCell?.row.id, row.id],
   )
+
   const isRowSelected = row.getIsSelected()
   const isEditingRow = tableMeta.activeCell?.row.id === row.id
 
@@ -56,9 +63,11 @@ export default function TableRow({
     if (isRowSelected) {
       return ROW_COLOR.SELECTED
     }
+
     if (isEditingRow) {
       return ROW_COLOR.EDITING
     }
+
     return (virtualRow?.index ?? 0) % 2 ? ROW_COLOR.EVEN : ROW_COLOR.ODD
   }, [isEditingRow, isRowSelected, virtualRow?.index])
 

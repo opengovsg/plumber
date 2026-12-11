@@ -18,9 +18,11 @@ const executeStep: NonNullable<MutationResolvers['executeStep']> = async (
   context,
 ) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
+
   const { stepId } = input
   const testRunMetadata = input.testRunMetadata ?? undefined
 
@@ -58,19 +60,19 @@ const executeStep: NonNullable<MutationResolvers['executeStep']> = async (
 
   let shouldContinueTestingMrfSteps = false
 
-  if (!executionStep.isFailed) {
-    const updatedStep = await stepToTest.$query().patchAndFetch({
-      // Update step status
-      status: 'completed',
-      // clear templateConfig in config when step is tested successfully
-      config: raw(`config - 'templateConfig'`),
-    })
-
-    // we check if the step is an MRF step again after testing
-    shouldContinueTestingMrfSteps = !!updatedStep.parameters.mrf
-  } else {
+  if (executionStep.isFailed) {
     return executionStep
   }
+
+  const updatedStep = await stepToTest.$query().patchAndFetch({
+    // Update step status
+    status: 'completed',
+    // clear templateConfig in config when step is tested successfully
+    config: raw(`config - 'templateConfig'`),
+  })
+
+  // we check if the step is an MRF step again after testing
+  shouldContinueTestingMrfSteps = !!updatedStep.parameters.mrf
 
   if (!shouldContinueTestingMrfSteps) {
     return executionStep

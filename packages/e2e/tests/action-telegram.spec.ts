@@ -1,5 +1,5 @@
-import { randomUUID } from 'crypto'
-import { readFileSync } from 'fs'
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
 import test, { expect } from '@playwright/test'
 import Cryptr from 'cryptr'
@@ -22,6 +22,7 @@ test.describe.serial('Action Telegram', () => {
         uuid,
       },
     })
+
     expect(res.status()).toBe(200)
   })
   test('Will send a Telegram message successfully', async ({ browser }) => {
@@ -33,14 +34,19 @@ test.describe.serial('Action Telegram', () => {
         ),
       ),
     })
+
     await page.goto(`/execution-pipe/${PIPE_IDS.telegram}`)
+
     const firstExecution = page
       .locator(`a[data-test="execution-row"]:has-text("${ACTION_PIPE_NAME}")`)
       .first()
+
     const nextPageHref = await firstExecution.getAttribute('href')
+
     if (!nextPageHref) {
       throw new Error('Unable to find link for latest execution')
     }
+
     await page.goto(nextPageHref)
     const sendStepCard = page.locator('.chakra-card:has-text("2. Telegram")')
     await expect(sendStepCard).toBeVisible()

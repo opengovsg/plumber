@@ -8,7 +8,7 @@ interface TagsProps {
   onClick: (option: any) => void
 }
 
-function TagList(props: TagsProps) {
+const TagList = (props: TagsProps) => {
   const { onClick, tags } = props
   const { readOnly } = useContext(EditorContext)
 
@@ -30,6 +30,7 @@ function TagList(props: TagsProps) {
     <>
       {tags?.map((tag, index) => {
         const { label, value } = tag
+
         return (
           <Tag
             key={`${index}-${label}-${value}`}

@@ -169,10 +169,9 @@ describe('custom api requests on the wire', () => {
     await makeRequestAction.run!($)
 
     expect(received).toHaveLength(2)
-    expect(received.map((request) => request.headers.connection)).toEqual([
-      'close',
-      'close',
-    ])
+    expect(received.map((request) => request.headers.connection)).toStrictEqual(
+      ['close', 'close'],
+    )
     expect(connectionCount).toBe(2)
   })
 

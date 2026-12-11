@@ -84,6 +84,5 @@ const emailXssFilter = new FilterXSS(XSS_EMAIL_OPTION)
  * (javascript:, vbscript:, data:text/html, ...). Note that data:image/* is
  * still permitted for <img> sources, which is safe in an email context.
  */
-export function sanitizeEmailHtml(html: string): string {
-  return emailXssFilter.process(html)
-}
+export const sanitizeEmailHtml = (html: string): string =>
+  emailXssFilter.process(html)

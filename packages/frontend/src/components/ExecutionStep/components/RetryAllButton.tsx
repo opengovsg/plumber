@@ -1,7 +1,7 @@
 import { useMutation } from '@apollo/client'
 import { Icon } from '@chakra-ui/react'
 import { Button, Spinner, useToast } from '@opengovsg/design-system-react'
-import { IExecution } from '@plumber/types'
+import type { IExecution } from '@plumber/types'
 import { useCallback, useContext, useState } from 'react'
 import { BiFastForward } from 'react-icons/bi'
 import { TbArrowForwardUpDouble } from 'react-icons/tb'
@@ -10,7 +10,7 @@ import { BULK_RETRY_EXECUTIONS_FLAG } from '@/config/flags'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import { BULK_RETRY_EXECUTIONS } from '@/graphql/mutations/bulk-retry-executions'
 
-import { RetryVariant } from './RetryButton'
+import type { RetryVariant } from './RetryButton'
 
 const variantConfigs: Record<
   RetryVariant,
@@ -42,8 +42,10 @@ export const RetryAllButton = ({
   const [isBulkRetrying, setIsBulkRetrying] = useState(false)
   const [hasBulkRetried, setHasBulkRetried] = useState(false)
   const [bulkRetryExecutions] = useMutation(BULK_RETRY_EXECUTIONS)
+
   const onBulkRetryExecutions = useCallback(async () => {
     setIsBulkRetrying(true)
+
     try {
       const result = await bulkRetryExecutions({
         variables: {
@@ -52,8 +54,10 @@ export const RetryAllButton = ({
           },
         },
       })
+
       let message =
         'Plumber has started retrying all failures for this pipe. Please check the executions page after a while to see updated status.'
+
       if (result.data?.bulkRetryExecutions?.numFailedExecutions === 0) {
         message = 'Plumber did not find any failed executions to retry.'
       } else if (!result.data?.bulkRetryExecutions?.allSuccessfullyRetried) {

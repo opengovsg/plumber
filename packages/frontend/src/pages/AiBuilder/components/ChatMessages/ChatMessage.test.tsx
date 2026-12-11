@@ -8,9 +8,10 @@ import ChatMessage from './ChatMessage'
 vi.mock('@/theme/components/Streamdown', () => ({
   ChakraStreamdown: () => null,
 }))
+
 vi.mock('./ChatMessageToolbar', () => ({ default: () => null }))
 
-describe('ChatMessage', () => {
+describe(ChatMessage, () => {
   it('shows user text that matches the Continue prompt', () => {
     const markup = renderToStaticMarkup(
       <ChatMessage

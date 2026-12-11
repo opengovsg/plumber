@@ -1,5 +1,6 @@
 import type { IActionJobData } from '@plumber/types'
-import { type JobPro, UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
 import {
   afterAll,
   afterEach,
@@ -8,50 +9,28 @@ import {
   describe,
   expect,
   it,
+  type MockInstance,
   vi,
 } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
 import { DEFAULT_JOB_OPTIONS } from '@/helpers/default-job-configuration'
+import logger from '@/helpers/logger'
 import {
   actionQueuesByName,
   enqueueActionJob,
   mainActionQueue,
 } from '@/queues/action'
+import { spyOnSpanTags } from '@/test/spy-on-span-tags'
 import { appActionWorkers, mainActionWorker } from '@/workers/action'
 
-import {
-  backupWorker,
-  flushQueue,
-  restoreWorker,
-  type WorkerState,
-} from './test-helpers'
+import { backupWorker, flushQueue, restoreWorker } from './test-helpers'
+import type { WorkerState } from './test-helpers'
 
 const mocks = vi.hoisted(() => ({
   processAction: vi.fn(async () => ({})),
   exponentialBackoffWithJitter: vi.fn(() => 1),
   handleFailedStepAndThrow: vi.fn(),
-  logInfo: vi.fn(),
-  logError: vi.fn(),
-  addSpanTags: vi.fn(),
-}))
-
-vi.mock('@/helpers/logger', () => ({
-  default: {
-    info: mocks.logInfo,
-    error: mocks.logError,
-  },
-}))
-
-vi.mock('@/helpers/tracer', () => ({
-  default: {
-    scope: vi.fn(() => ({
-      active: vi.fn(() => ({
-        addTags: mocks.addSpanTags,
-      })),
-    })),
-    wrap: vi.fn((_, callback) => callback),
-  },
 }))
 
 vi.mock('@/models/step', () => ({
@@ -64,7 +43,8 @@ vi.mock('@/models/step', () => ({
 
 vi.mock('@/models/execution', () => ({
   default: {
-    setStatus: vi.fn(),
+    setStatus:
+      vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
   },
 }))
 
@@ -80,6 +60,10 @@ vi.mock('@/helpers/backoff', () => ({
   exponentialBackoffWithJitter: mocks.exponentialBackoffWithJitter,
 }))
 
+let logInfo: MockInstance<typeof logger.info>
+let logError: MockInstance<typeof logger.error>
+let addSpanTags: ReturnType<typeof spyOnSpanTags>
+
 describe('Action worker', () => {
   let originalWorkerState: WorkerState | null = null
 
@@ -90,6 +74,9 @@ describe('Action worker', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    logInfo = vi.spyOn(logger, 'info')
+    logError = vi.spyOn(logger, 'error')
+    addSpanTags = spyOnSpanTags()
     mocks.processAction.mockReset()
     mocks.processAction.mockResolvedValue({})
     mocks.handleFailedStepAndThrow.mockReset()
@@ -134,6 +121,7 @@ describe('Action worker', () => {
           resolve()
         })
       })
+
       await enqueueActionJob({
         appKey: null,
         actionKey: null,
@@ -174,6 +162,7 @@ describe('Action worker', () => {
           }
         })
       })
+
       await enqueueActionJob({
         appKey: null,
         actionKey: null,
@@ -191,7 +180,7 @@ describe('Action worker', () => {
       await jobProcessed
 
       expect(mocks.exponentialBackoffWithJitter).toHaveBeenCalled()
-    }, 20000)
+    }, 20_000)
 
     it('does not retry non-executable executions', async () => {
       mocks.processAction.mockResolvedValueOnce({
@@ -208,6 +197,7 @@ describe('Action worker', () => {
           }
         })
       })
+
       await enqueueActionJob({
         appKey: null,
         actionKey: null,
@@ -237,6 +227,7 @@ describe('Action worker', () => {
           resolve()
         })
       })
+
       const job = await mainActionQueue.add(
         'test-job',
         {
@@ -246,13 +237,14 @@ describe('Action worker', () => {
         },
         DEFAULT_JOB_OPTIONS,
       )
+
       await jobProcessed
 
-      expect(mocks.logInfo).toHaveBeenCalledWith(
+      expect(logInfo).toHaveBeenCalledWith(
         `[action] JOB ID: ${job.id} - FLOW ID: test-flow-id has started!`,
         expect.anything(),
       )
-      expect(mocks.logInfo).toHaveBeenCalledWith(
+      expect(logInfo).toHaveBeenCalledWith(
         `[action] JOB ID: ${job.id} - FLOW ID: test-flow-id has completed!`,
         expect.anything(),
       )
@@ -271,6 +263,7 @@ describe('Action worker', () => {
           resolve()
         })
       })
+
       const job = await mainActionQueue.add(
         'test-job',
         {
@@ -280,11 +273,12 @@ describe('Action worker', () => {
         },
         DEFAULT_JOB_OPTIONS,
       )
+
       await jobProcessed
 
       // The log waits on the appKey lookup, so it lands after the `failed` event.
       await vi.waitFor(() =>
-        expect(mocks.logError).toHaveBeenCalledWith(
+        expect(logError).toHaveBeenCalledWith(
           `[action] JOB ID: ${job.id} - FLOW ID: test-flow-id has failed to start with some error`,
           expect.anything(),
         ),
@@ -299,11 +293,13 @@ describe('Action worker', () => {
       mocks.processAction.mockResolvedValueOnce({
         executionStep: { isFailed: false, nextStep: null },
       })
+
       const jobProcessed = new Promise<void>((resolve) => {
         mainActionWorker.on('error', async (_) => {
           resolve()
         })
       })
+
       await enqueueActionJob({
         appKey: null,
         actionKey: null,
@@ -317,7 +313,7 @@ describe('Action worker', () => {
       })
       await jobProcessed
 
-      expect(mocks.logError).toHaveBeenCalledWith(
+      expect(logError).toHaveBeenCalledWith(
         '[action] Worker errored with callback error',
         expect.any(Object),
       )
@@ -367,7 +363,7 @@ describe('Action worker', () => {
       })
       await jobProcessed
 
-      expect(mocks.addSpanTags).toHaveBeenCalledWith(
+      expect(addSpanTags).toHaveBeenCalledWith(
         expect.objectContaining({
           jobEnqueueTime: startTime,
           jobDelay: 0,
@@ -418,7 +414,7 @@ describe('Action worker', () => {
         await vi.advanceTimersByTimeAsync(delay)
         await jobProcessed
 
-        expect(mocks.addSpanTags).toHaveBeenCalledWith(
+        expect(addSpanTags).toHaveBeenCalledWith(
           expect.objectContaining({
             jobEnqueueTime: startTime,
             jobDelay: delay,
@@ -446,6 +442,7 @@ describe('Action worker', () => {
       // JobPro) since WorkerPro doesn't override it, but the job instance is
       // actually a JobPro at runtime - we need JobPro's updateData/retry below.
       let failedJob!: JobPro<IActionJobData>
+
       const jobFailed = new Promise<void>((resolve) => {
         mainActionWorker.on('failed', async (job) => {
           failedJob = job as unknown as JobPro<IActionJobData>
@@ -483,6 +480,7 @@ describe('Action worker', () => {
           resolve()
         })
       })
+
       mainActionWorker.on('active', async (_) => {
         // Advance clock by the mocked wait between the manual retry stamp and
         // the worker actually picking the job back up.
@@ -492,7 +490,7 @@ describe('Action worker', () => {
       await failedJob.retry()
       await jobProcessed
 
-      expect(mocks.addSpanTags).toHaveBeenCalledWith(
+      expect(addSpanTags).toHaveBeenCalledWith(
         expect.objectContaining({
           jobEnqueueTime: startTime,
           jobDelay: 0,

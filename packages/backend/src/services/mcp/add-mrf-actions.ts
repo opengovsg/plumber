@@ -37,6 +37,7 @@ interface Tail {
 }
 
 const MAX_ATTEMPTS = 3
+
 // Postgres serialization_failure, raised when a concurrent edit conflicts.
 const SERIALIZATION_FAILURE = '40001'
 
@@ -45,8 +46,9 @@ const SERIALIZATION_FAILURE = '40001'
  *
  * IMPORTANT: addMrfActions runs after the pipe commits, so a rejection there leaves a partial pipe.
  */
-export function assertMrfActionsWithinLimits(actions: McpStepInput[]): void {
+export const assertMrfActionsWithinLimits = (actions: McpStepInput[]): void => {
   let ifThenCount = 0
+
   for (const action of actions) {
     assertStepParametersWithinLimits({
       ...(isIfThenStep(action) && {
@@ -65,7 +67,7 @@ export function assertMrfActionsWithinLimits(actions: McpStepInput[]): void {
  * steps sit right after the trigger, which is why these actions can't be
  * inserted with the trigger.
  */
-export async function addMrfActions({
+export const addMrfActions = async ({
   user,
   flowId,
   actions,
@@ -79,7 +81,7 @@ export async function addMrfActions({
   // The pipe's AI Builder suggestions. suggested[0] is the trigger, so
   // actions[k] is suggested[k + 1].
   suggested: IFlowAiBuilderSuggestion[]
-}): Promise<string[]> {
+}): Promise<string[]> => {
   let current: McpStepInput | undefined
 
   try {
@@ -91,16 +93,20 @@ export async function addMrfActions({
     const flowSteps = await Step.query()
       .where('flow_id', flowId)
       .orderBy('position', 'asc')
+
     const stageSteps = flowSteps.filter(
       (step) => step.appKey === 'formsg' && step.key === 'mrfSubmission',
     )
+
     // Stage 1 is the trigger, so stage N is anchors[N - 1].
     const anchors = [flowSteps[0], ...stageSteps]
+
     // The steps inside an If block carry no stage of their own.
     const withMissingStage = actions.find(
       (action) =>
         action.mrfStage !== undefined && !anchors[action.mrfStage - 1],
     )
+
     if (withMissingStage) {
       current = withMissingStage
       throw new Error(`Stage ${withMissingStage.mrfStage} does not exist.`)
@@ -120,15 +126,18 @@ export async function addMrfActions({
             const stage = action.mrfStage as number
             const branch = action.mrfBranch ?? 'approve'
             const anchor = anchors[stage - 1]
+
             const approvalBranch =
               branch === 'reject'
                 ? { branch: 'reject' as const, stepId: anchor.id }
                 : undefined
+
             const blockSize = isIfThenStep(action)
               ? (action.ifThenChildCount ?? 0)
               : 0
 
             const groupKey = `${stage}:${branch}`
+
             let previous: Tail = tails.get(groupKey) ?? {
               stepId: anchor.id,
               isInsideBlock: false,
@@ -138,6 +147,7 @@ export async function addMrfActions({
               .slice(index, index + 1 + blockSize)
               .entries()) {
               current = member
+
               const created = await createStepInTransaction(trx, {
                 user,
                 pipeId: flowId,
@@ -157,6 +167,7 @@ export async function addMrfActions({
                 }),
                 ...member.parameters,
               }
+
               await Step.query(trx)
                 .patch({ parameters })
                 .where('steps.id', created.id)
@@ -179,11 +190,13 @@ export async function addMrfActions({
             ),
             trx,
           )
+
           return createdStepIds
         })
       } catch (error) {
         const isConflict =
           (error as { code?: string }).code === SERIALIZATION_FAILURE
+
         if (!isConflict || attempt >= MAX_ATTEMPTS) {
           throw error
         }

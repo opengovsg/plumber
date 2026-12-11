@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import TableCollaborator from '@/models/table-collaborators'
 
-export async function assertStepTileAccess({
+export const assertStepTileAccess = async ({
   userId,
   appKey,
   parameters,
@@ -15,7 +15,7 @@ export async function assertStepTileAccess({
   appKey: string | null | undefined
   parameters: IJSONObject | null | undefined
   trx?: Transaction
-}): Promise<void> {
+}): Promise<void> => {
   if (appKey !== 'tiles' || !parameters?.tableId) {
     return
   }

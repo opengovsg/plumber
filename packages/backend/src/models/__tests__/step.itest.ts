@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -11,6 +11,7 @@ import { explainQuery, indexNames, pathToFirstScan } from './explain-query'
 
 // Tiny test tables make sequential scans cheapest, which hides the plan shape.
 const NO_SEQSCAN = ['enable_seqscan = off']
+
 // Makes walking execution_steps_created_at_index look cheapest, as it did in prod.
 const NO_SORT = [...NO_SEQSCAN, 'enable_sort = off']
 
@@ -27,6 +28,7 @@ describe('step model', () => {
       id: randomUUID(),
       email: 'test@example.com',
     })
+
     await Flow.query().insert({
       id: flowId,
       name: 'test flow',
@@ -73,6 +75,7 @@ describe('step model', () => {
       const lastExecutionStep = await step.getLastExecutionStep({
         testRunOnly: true,
       })
+
       expect(lastExecutionStep).toHaveProperty('id', executionStepIds[2])
     })
 
@@ -96,9 +99,11 @@ describe('step model', () => {
           },
         ],
       })
+
       const lastExecutionStep = await step.getLastExecutionStep({
         testRunOnly: true,
       })
+
       expect(lastExecutionStep).toHaveProperty('id', executionStepIds[2])
     })
 
@@ -106,6 +111,7 @@ describe('step model', () => {
       const lastExecutionStep = await step.getLastExecutionStep({
         executionId: executionIds[1],
       })
+
       expect(lastExecutionStep).toHaveProperty('id', executionStepIds[1])
     })
 
@@ -134,12 +140,14 @@ describe('step model', () => {
           },
         ],
       })
+
       const lastExecutionStep = await step.getLastExecutionStep({
         additionalFilter: (qb) =>
           qb.andWhereRaw(
             "(metadata->>'isMock')::boolean IS DISTINCT FROM true",
           ),
       })
+
       expect(lastExecutionStep).toHaveProperty('id', executionStepIds[2])
       const newExecutionId = randomUUID()
       await Execution.query().insertGraph({
@@ -162,12 +170,14 @@ describe('step model', () => {
           },
         ],
       })
+
       const lastExecutionStep2 = await step.getLastExecutionStep({
         additionalFilter: (qb) =>
           qb.andWhereRaw(
             "(metadata->>'isMock')::boolean IS DISTINCT FROM true",
           ),
       })
+
       expect(lastExecutionStep2).toHaveProperty('id', newExecutionId)
     })
 
@@ -176,6 +186,7 @@ describe('step model', () => {
         additionalFilter: (qb) =>
           qb.andWhereRaw("(metadata->>'isMock')::boolean = true"),
       })
+
       expect(lastExecutionStep).toHaveProperty('id', executionStepIds[1])
     })
 
@@ -185,6 +196,7 @@ describe('step model', () => {
         additionalFilter: (qb) =>
           qb.andWhereRaw("(metadata->>'isMock')::boolean = true"),
       })
+
       expect(lastExecutionStep).toHaveProperty('id', executionStepIds[1])
     })
 
@@ -195,6 +207,7 @@ describe('step model', () => {
       const lastExecutionStep = await step.getLastExecutionStep({
         testRunOnly: true,
       })
+
       expect(lastExecutionStep).toHaveProperty('id', executionStepIds[2])
     })
 
@@ -213,12 +226,14 @@ describe('step model', () => {
       const lastExecutionStep = await otherTrigger.getLastExecutionStep({
         testRunOnly: true,
       })
+
       expect(lastExecutionStep).toBeUndefined()
     })
 
     it('should still find test executions created just before the trigger', async () => {
       // App servers stamp created_at with their own clocks, which can drift apart.
       const stepCreatedAt = new Date(step.createdAt).getTime()
+
       for (const [i, executionId] of executionIds.entries()) {
         await Execution.query()
           .findById(executionId)
@@ -230,6 +245,7 @@ describe('step model', () => {
       const lastExecutionStep = await step.getLastExecutionStep({
         testRunOnly: true,
       })
+
       expect(lastExecutionStep).toHaveProperty('id', executionStepIds[2])
     })
 
@@ -242,6 +258,7 @@ describe('step model', () => {
         () => step.getLastExecutionStep({ testRunOnly: true }),
         NO_SEQSCAN,
       )
+
       const path = pathToFirstScan(plan)
 
       expect(plan['Node Type']).toBe('Limit')
@@ -293,7 +310,7 @@ describe('step model', () => {
         NO_SEQSCAN,
       )
 
-      expect(indexNames(plan)).toEqual([
+      expect(indexNames(plan)).toStrictEqual([
         'executions_flow_id_test_run_created_at_index',
         'execution_steps_execution_id_index',
       ])
@@ -322,8 +339,9 @@ describe('step model', () => {
 
   describe('parameter limits', () => {
     const tooManyKeys = Object.fromEntries(
-      Array.from({ length: 5_001 }, (_, i) => [`key${i}`, 'v']),
+      Array.from({ length: 5001 }, (_, i) => [`key${i}`, 'v']),
     )
+
     const tooLarge = 'Step configuration is too large.'
 
     it('rejects an insert over the limits', async () => {
@@ -377,9 +395,11 @@ describe('step model', () => {
 
     it('rejects nesting deep enough to overflow recursive validation', async () => {
       let parameters: Record<string, unknown> = { leaf: 'v' }
+
       for (let i = 0; i < 100_000; i++) {
         parameters = { child: parameters }
       }
+
       // Inserts deep-clone input during validation. Patches do not.
       await expect(
         Step.query().insertAndFetch({
@@ -408,7 +428,7 @@ describe('step model', () => {
       await Step.query().findById(stepId).patch({ parameters })
 
       const stored = await Step.query().findById(stepId)
-      expect(stored?.parameters).toEqual(parameters)
+      expect(stored?.parameters).toStrictEqual(parameters)
     })
   })
 })

@@ -6,9 +6,9 @@ import logger from '@/helpers/logger'
  * Fails open, because a LaunchDarkly client that failed to start rejects every
  * call and would otherwise block Check step for good.
  */
-export async function isCheckStepBlocked(
+export const isCheckStepBlocked = async (
   userEmail: string | null,
-): Promise<boolean> {
+): Promise<boolean> => {
   try {
     return (
       (await getLdFlagValue<boolean>(
@@ -22,6 +22,7 @@ export async function isCheckStepBlocked(
       event: 'block-check-step-flag-error',
       error: error instanceof Error ? error.message : String(error),
     })
+
     return false
   }
 }

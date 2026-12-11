@@ -1,6 +1,6 @@
 import { ApolloError, useLazyQuery } from '@apollo/client'
 import { datadogRum } from '@datadog/browser-rum'
-import { ITableRow, ITableRowCsv } from '@plumber/types'
+import type { ITableRow, ITableRowCsv } from '@plumber/types'
 import { zipObject } from 'lodash'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -24,6 +24,7 @@ const convertCsvRowToObject = (
     console.warn(
       `Row data length (${dataArray.length}) doesn't match columnIds length (${columnIds.length})`,
     )
+
     // Create a new ITableRow with empty data object
     return {
       rowId: row.rowId,
@@ -50,10 +51,11 @@ const processRow = (
   if (typeof row.data === 'string') {
     return convertCsvRowToObject(row as ITableRowCsv, columnIds)
   }
+
   return row as ITableRow
 }
 
-export function useFetchAllRows({
+export const useFetchAllRows = ({
   tableId,
   urlViewOnlyKey,
   viewToken,
@@ -61,7 +63,7 @@ export function useFetchAllRows({
   tableId: string
   urlViewOnlyKey?: string
   viewToken?: string | null
-}) {
+}) => {
   const [rows, setRows] = useState<ITableRow[]>([])
   const [isThroughputError, setIsThroughputError] = useState(false)
   const [isFetching, setIsFetching] = useState(false)
@@ -91,47 +93,55 @@ export function useFetchAllRows({
       setIsFetching(true)
       let rowCount = 0
       let currentCursor = cursor
+
       const viewOnlyHeaders = urlViewOnlyKey
         ? {
             'x-tiles-view-key': urlViewOnlyKey,
             ...(viewToken && { 'x-tiles-view-token': viewToken }),
           }
         : undefined
+
       try {
         do {
           const { data, error } = await fetchAllRowsQuery({
             variables: {
               stringifiedCursor: currentCursor,
-              tableId: tableId,
+              tableId,
             },
             context: viewOnlyHeaders ? { headers: viewOnlyHeaders } : undefined,
           })
+
           if (generation !== fetchGenerationRef.current) {
             return
           }
+
           if (error) {
             throw error
           }
+
           if (!data?.getAllRows) {
             throw new Error('No data returned from getAllRows')
           }
+
           const { rows, columnIds } = data.getAllRows
 
           // Process all rows, converting CSV format to objects if needed
           const processedRows = rows.map((row: ITableRowCsv | ITableRow) =>
             processRow(row, columnIds),
           )
+
           rowCount += processedRows.length
           setRows((prev) => [...prev, ...processedRows])
           currentCursor = data?.getAllRows.stringifiedCursor ?? undefined
         } while (currentCursor)
-      } catch (e) {
+      } catch (error) {
         if (generation !== fetchGenerationRef.current) {
           return
         }
+
         if (
-          e instanceof ApolloError &&
-          parseGraphqlError(e).code === RATE_LIMITED
+          error instanceof ApolloError &&
+          parseGraphqlError(error).code === RATE_LIMITED
         ) {
           setIsThroughputError(true)
           cursorToContinueFrom.current = currentCursor
@@ -161,6 +171,7 @@ export function useFetchAllRows({
       setRows([])
       cursorToContinueFrom.current = undefined
     }
+
     await fetchAllRows(cursorToContinueFrom.current)
   }, [fetchAllRows, isThroughputError])
 

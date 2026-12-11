@@ -15,16 +15,17 @@ const paySgErrorBodySchema = z.object({
   error: z.object({ message: z.string() }),
 })
 
-function withPaySgMessage(prefix: string, error: HttpError): string {
+const withPaySgMessage = (prefix: string, error: HttpError): string => {
   const body = paySgErrorBodySchema.safeParse(error.response.data)
+
   return body.success && body.data.error.message
     ? `${prefix}: ${body.data.error.message}`
     : prefix
 }
 
 // PaySG documents each listed 4xx as caused by the request's own values or the user's PaySG account.
-function getPaySgStepErrorInfo(error: HttpError): PaySgStepErrorInfo {
-  const status = error.response.status
+const getPaySgStepErrorInfo = (error: HttpError): PaySgStepErrorInfo => {
+  const { status } = error.response
 
   if (status === undefined) {
     return isNetworkError(error)
@@ -41,46 +42,57 @@ function getPaySgStepErrorInfo(error: HttpError): PaySgStepErrorInfo {
   }
 
   switch (status) {
-    case 400:
+    case 400: {
       return {
         name: withPaySgMessage('PaySG rejected a field value', error),
         solution: GenericSolution.ReconfigureInvalidField,
         kind: 'config',
       }
-    case 401:
+    }
+
+    case 401: {
       return {
         name: 'PaySG did not accept your API key',
         solution:
           'Check that your PaySG API key is still active, then reconnect your PaySG connection.',
         kind: 'config',
       }
-    case 402:
+    }
+
+    case 402: {
       return {
         name: withPaySgMessage('PaySG could not process this request', error),
         solution:
           'Check that your PaySG payment service is fully set up, e.g. connected to Stripe, then try again.',
         kind: 'config',
       }
-    case 403:
+    }
+
+    case 403: {
       return {
         name: 'Your PaySG API key does not have permission for this action',
         solution:
           'Check the permissions of your PaySG API key, then reconnect your PaySG connection.',
         kind: 'config',
       }
-    case 404:
+    }
+
+    case 404: {
       return {
         name: 'PaySG could not find the payment, form or payment service',
         solution:
           'Check that the payment ID or form ID in this step exists in your PaySG payment service.',
         kind: 'config',
       }
-    case 429:
+    }
+
+    case 429: {
       return {
         name: 'Too many requests sent to PaySG',
         solution: 'Try again later.',
         kind: 'internal',
       }
+    }
   }
 
   if (status >= 500) {
@@ -101,9 +113,11 @@ function getPaySgStepErrorInfo(error: HttpError): PaySgStepErrorInfo {
   }
 }
 
+// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
 export function rethrowAsPaySgStepError(error: unknown): never {
   if (error instanceof HttpError) {
     throw new StepError({ ...getPaySgStepErrorInfo(error), cause: error })
   }
+
   throw error
 }

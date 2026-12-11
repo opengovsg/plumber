@@ -1,4 +1,4 @@
-import { IGlobalVariable, IRequest } from '@plumber/types'
+import type { IGlobalVariable, IRequest } from '@plumber/types'
 import { Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,6 +11,7 @@ import { NricFilter } from '../../triggers/new-submission'
 // TZ formatting replicated here (see appConfig) as tests don't load the app
 // config module.
 LuxonSettings.defaultZone = 'Asia/Singapore'
+
 LuxonSettings.defaultLocale = 'en-SG'
 
 const SUCCESS_DECRYPT_RESPONSE = {
@@ -28,6 +29,7 @@ const mocks = vi.hoisted(() => {
   const webhooksAuthenticate = vi.fn()
   const cryptoDecrypt = vi.fn()
   const cryptoDecryptWithAttachments = vi.fn()
+
   const mockSdk = {
     webhooks: {
       authenticate: webhooksAuthenticate,
@@ -42,13 +44,21 @@ const mocks = vi.hoisted(() => {
     webhooksAuthenticate,
     cryptoDecrypt,
     cryptoDecryptWithAttachments,
-    consoleError: vi.fn(),
-    consoleWarn: vi.fn(),
-    consoleInfo: vi.fn(),
+    consoleError:
+      vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+    consoleWarn:
+      vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    consoleInfo:
+      vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
     getSdk: vi.fn(() => mockSdk),
     parseFormEnv: vi.fn(),
-    whitelistEmails: vi.fn().mockResolvedValue([]),
-    storeAttachmentInS3: vi.fn(),
+    whitelistEmails: vi
+      .fn<(emails: string[]) => Promise<string[]>>()
+      .mockResolvedValue([]),
+    storeAttachmentInS3:
+      vi.fn<
+        (typeof import('../../auth/helpers/store-attachment-in-s3'))['default']
+      >(),
   }
 })
 
@@ -98,7 +108,7 @@ describe('decrypt form response', () => {
         },
       } as IRequest,
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           formId: 'something',
           privateKey: 'secretkey',
@@ -124,8 +134,8 @@ describe('decrypt form response', () => {
       user: {
         id: 'userid',
         email: 'test-email@open.gov.sg',
-        createdAt: `${new Date().getTime()}`,
-        updatedAt: `${new Date().getTime()}`,
+        createdAt: `${Date.now()}`,
+        updatedAt: `${Date.now()}`,
       },
       app: apps.formsg,
     } as unknown as IGlobalVariable
@@ -144,6 +154,7 @@ describe('decrypt form response', () => {
     const decryptMock = hasFileProcessingActions
       ? mocks.cryptoDecryptWithAttachments
       : mocks.cryptoDecrypt
+
     const mockDecryptedSubmission = (submission: any) =>
       hasFileProcessingActions
         ? mocks.cryptoDecryptWithAttachments.mockResolvedValueOnce({
@@ -158,7 +169,7 @@ describe('decrypt form response', () => {
 
     it('should fail if no request in global variable', async () => {
       delete $.request
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         FAILED_DECRYPT_RESPONSE,
       )
       expect(mocks.consoleError).toHaveBeenCalledWith(
@@ -170,10 +181,10 @@ describe('decrypt form response', () => {
       mocks.webhooksAuthenticate.mockImplementationOnce(() => {
         throw new Error('error')
       })
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         FAILED_DECRYPT_RESPONSE,
       )
-      expect(mocks.webhooksAuthenticate).toHaveBeenCalledTimes(1)
+      expect(mocks.webhooksAuthenticate).toHaveBeenCalledOnce()
       expect(mocks.consoleError).toHaveBeenCalledWith(
         'Unable to verify formsg signature',
       )
@@ -181,7 +192,7 @@ describe('decrypt form response', () => {
 
     it('should fail and give warning if no connection exists', async () => {
       delete ($.auth as Partial<typeof $.auth>).data
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         FAILED_DECRYPT_RESPONSE,
       )
       expect(mocks.consoleWarn).toHaveBeenCalledWith(
@@ -197,10 +208,10 @@ describe('decrypt form response', () => {
 
     it('should fail if unable to decrypt form response', async () => {
       mockDecryptedSubmission(null)
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         FAILED_DECRYPT_RESPONSE,
       )
-      expect(decryptMock).toHaveBeenCalledTimes(1)
+      expect(decryptMock).toHaveBeenCalledOnce()
       expect(mocks.consoleWarn).toHaveBeenCalledWith(
         'Unable to decrypt formsg response',
       )
@@ -208,10 +219,10 @@ describe('decrypt form response', () => {
 
     it('should extract submission ID', async () => {
       mockDecryptedSubmission({ responses: [] })
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           submissionId: 'submissionId',
         }),
@@ -220,10 +231,10 @@ describe('decrypt form response', () => {
 
     it('should extract submission time as a ISO 8601 SGT formatted string', async () => {
       mockDecryptedSubmission({ responses: [] })
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           submissionTime: '2023-07-06T18:26:27.505+08:00',
         }),
@@ -247,10 +258,10 @@ describe('decrypt form response', () => {
           },
         ],
       })
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             question1: {
@@ -303,10 +314,10 @@ describe('decrypt form response', () => {
       })
 
       it('should handle nric filter - do nothing', async () => {
-        await expect(decryptFormResponse($)).resolves.toEqual(
+        await expect(decryptFormResponse($)).resolves.toStrictEqual(
           SUCCESS_DECRYPT_RESPONSE,
         )
-        expect($.request!.body).toEqual(
+        expect($.request!.body).toStrictEqual(
           expect.objectContaining({
             fields: {
               question1: {
@@ -339,10 +350,10 @@ describe('decrypt form response', () => {
 
       it('it should handle nric filter - remove', async () => {
         $.step.parameters.nricFilter = NricFilter.Remove
-        await expect(decryptFormResponse($)).resolves.toEqual(
+        await expect(decryptFormResponse($)).resolves.toStrictEqual(
           SUCCESS_DECRYPT_RESPONSE,
         )
-        expect($.request!.body).toEqual(
+        expect($.request!.body).toStrictEqual(
           expect.objectContaining({
             fields: {
               question2: {
@@ -361,10 +372,10 @@ describe('decrypt form response', () => {
 
       it('it should handle nric filter - hash', async () => {
         $.step.parameters.nricFilter = NricFilter.Hash
-        await expect(decryptFormResponse($)).resolves.toEqual(
+        await expect(decryptFormResponse($)).resolves.toStrictEqual(
           SUCCESS_DECRYPT_RESPONSE,
         )
-        expect($.request!.body).toEqual(
+        expect($.request!.body).toStrictEqual(
           expect.objectContaining({
             fields: {
               question1: {
@@ -397,10 +408,10 @@ describe('decrypt form response', () => {
 
       it('it should handle nric filter - mask', async () => {
         $.step.parameters.nricFilter = NricFilter.Mask
-        await expect(decryptFormResponse($)).resolves.toEqual(
+        await expect(decryptFormResponse($)).resolves.toStrictEqual(
           SUCCESS_DECRYPT_RESPONSE,
         )
-        expect($.request!.body).toEqual(
+        expect($.request!.body).toStrictEqual(
           expect.objectContaining({
             fields: {
               question1: {
@@ -448,10 +459,10 @@ describe('decrypt form response', () => {
           cpUen: '987654321Z',
         },
       })
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           verifiedSubmitterInfo: {
             sgidUinFin: '12345678B',
@@ -480,10 +491,10 @@ describe('decrypt form response', () => {
           },
         ],
       })
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             question1_field_answer: {
@@ -528,10 +539,10 @@ describe('decrypt form response', () => {
           },
         ],
       })
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             childrenbirthrecords_abc_childdateofbirth_0: {
@@ -564,7 +575,7 @@ describe('decrypt form response', () => {
     it('attachment decryption function not called if pipe does not process files', async () => {
       $.flow.hasFileProcessingActions = false
       mocks.cryptoDecrypt.mockReturnValueOnce({ responses: [] })
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
       expect(mocks.cryptoDecryptWithAttachments).not.toHaveBeenCalled()
@@ -576,7 +587,7 @@ describe('decrypt form response', () => {
         attachments: {},
         content: { responses: [] },
       })
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
       expect(mocks.cryptoDecrypt).not.toHaveBeenCalled()
@@ -606,7 +617,7 @@ describe('decrypt form response', () => {
 
       await decryptFormResponse($)
 
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             attachmentField: expect.objectContaining({
@@ -633,8 +644,8 @@ describe('decrypt form response', () => {
 
       await decryptFormResponse($)
 
-      expect(mocks.storeAttachmentInS3).not.toBeCalled()
-      expect($.request!.body).toEqual(
+      expect(mocks.storeAttachmentInS3).not.toHaveBeenCalled()
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             attachmentField: expect.objectContaining({
@@ -653,7 +664,7 @@ describe('decrypt form response', () => {
       mocks.cryptoDecrypt.mockReturnValueOnce({ responses: [] })
       mocks.parseFormEnv.mockReturnValue('stg')
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
 
@@ -689,10 +700,10 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             addressFieldComplete: {
@@ -733,10 +744,10 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             textField: {
@@ -763,10 +774,10 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             checkboxField: {
@@ -797,10 +808,10 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             tableField: {
@@ -872,7 +883,7 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
       expect(
@@ -909,10 +920,10 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             checkboxField: {
@@ -983,10 +994,10 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             checkboxField: {
@@ -1015,10 +1026,10 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             signatureField: {
@@ -1045,10 +1056,10 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect($.request!.body).toEqual(
+      expect($.request!.body).toStrictEqual(
         expect.objectContaining({
           fields: {
             signatureField: {
@@ -1079,7 +1090,7 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
       expect(mocks.whitelistEmails).toHaveBeenCalledWith(['jack@open.gov.sg'])
@@ -1099,7 +1110,7 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
       expect(mocks.whitelistEmails).toHaveBeenCalledWith(['jane@open.gov.sg'])
@@ -1119,7 +1130,7 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
       expect(mocks.whitelistEmails).not.toHaveBeenCalled()
@@ -1138,7 +1149,7 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
       expect(mocks.whitelistEmails).not.toHaveBeenCalled()
@@ -1165,10 +1176,10 @@ describe('decrypt form response', () => {
         ],
       })
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
-      expect(mocks.whitelistEmails).toHaveBeenCalledTimes(1)
+      expect(mocks.whitelistEmails).toHaveBeenCalledOnce()
       expect(mocks.whitelistEmails).toHaveBeenCalledWith([
         'personal@open.gov.sg',
         'work@open.gov.sg',
@@ -1190,7 +1201,7 @@ describe('decrypt form response', () => {
       })
       mocks.whitelistEmails.mockRejectedValueOnce(new Error('db error'))
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
       expect(mocks.consoleError).toHaveBeenCalledWith(
@@ -1216,7 +1227,7 @@ describe('decrypt form response', () => {
       })
       mocks.whitelistEmails.mockResolvedValueOnce(['jack@open.gov.sg'])
 
-      await expect(decryptFormResponse($)).resolves.toEqual(
+      await expect(decryptFormResponse($)).resolves.toStrictEqual(
         SUCCESS_DECRYPT_RESPONSE,
       )
       expect(mocks.consoleInfo).toHaveBeenCalledWith(

@@ -6,7 +6,7 @@ import AppConnectionRow from '@/components/AppConnectionRow'
 import NoResultFound from '@/components/NoResultFound'
 import { GET_APP_CONNECTIONS } from '@/graphql/queries/get-app-connections'
 
-type AppConnectionsProps = {
+interface AppConnectionsProps {
   appKey: string
 }
 
@@ -14,10 +14,13 @@ export default function AppConnections(
   props: AppConnectionsProps,
 ): React.ReactElement {
   const { appKey } = props
+
   const { data, loading } = useQuery(GET_APP_CONNECTIONS, {
     variables: { key: appKey },
   })
+
   const appConnections: IConnection[] = data?.getApp?.connections || []
+
   const supportsConnectionEdit: boolean = Boolean(
     data?.getApp?.auth?.supportsConnectionEdit,
   )

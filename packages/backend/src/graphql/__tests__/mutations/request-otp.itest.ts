@@ -28,9 +28,8 @@ describe('requestOtp', () => {
     vi.restoreAllMocks()
   })
 
-  function callRequestOtp() {
-    return requestOtp({}, { input: { email: user.email } }, context)
-  }
+  const callRequestOtp = () =>
+    requestOtp({}, { input: { email: user.email } }, context)
 
   it('activates the OTP after its email sends', async () => {
     vi.spyOn(sendEmailModule, 'sendEmail').mockResolvedValueOnce(undefined)
@@ -38,7 +37,7 @@ describe('requestOtp', () => {
     await expect(callRequestOtp()).resolves.toBe(true)
 
     const stored = await User.query().findById(user.id)
-    expect(stored?.otpHash).toEqual(expect.any(String))
+    expect(stored?.otpHash).toStrictEqual(expect.any(String))
   })
 
   it('sends only one OTP for concurrent requests', async () => {
@@ -52,7 +51,7 @@ describe('requestOtp', () => {
     ])
 
     expect(sendEmail).toHaveBeenCalledTimes(1)
-    expect(results.map((result) => result.status).sort()).toEqual([
+    expect(results.map((result) => result.status).sort()).toStrictEqual([
       'fulfilled',
       'rejected',
     ])
