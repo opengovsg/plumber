@@ -9,6 +9,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import AddAppConnection from '@/components/AddAppConnection'
 import RedirectToLogin from '@/components/RedirectToLogin'
+import SiteWideBanner from '@/components/SiteWideBanner'
 import { TOP_NAV_HEIGHT } from '@/config/layout'
 import * as URLS from '@/config/urls'
 import useAuthentication from '@/hooks/useAuthentication'
@@ -328,12 +329,10 @@ function AiBuilderContent() {
           <title>{flowName} | WIP</title>
         </Helmet>
         <Flex h="100vh" flexDirection="column">
+          <SiteWideBanner />
           {!(isMobile && isDrawerOpen) && (
             <HStack
-              position="fixed"
-              top={0}
-              left={0}
-              right={0}
+              flexShrink={0}
               zIndex={10}
               bg="white"
               justifyContent="space-between"
@@ -377,8 +376,8 @@ function AiBuilderContent() {
             maxW="full"
             px={0}
             py={0}
-            mt={isMobile && isDrawerOpen ? 0 : TOP_NAV_HEIGHT}
             flex={1}
+            minH={0}
             overflowY="auto"
             bg="white"
           >

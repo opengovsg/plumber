@@ -6,6 +6,7 @@ import { Helmet } from 'react-helmet'
 import { useParams } from 'react-router-dom'
 
 import PrimarySpinner from '@/components/PrimarySpinner'
+import SiteWideBanner from '@/components/SiteWideBanner'
 import {
   INVALID_TILE_VIEW_KEY,
   INVALID_TILE_VIEW_TOKEN,
@@ -162,11 +163,8 @@ export default function Tile(): JSX.Element | null {
           content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
         />
       </Helmet>
-      <Flex
-        flexDir={{ base: 'column' }}
-        justifyContent="space-between"
-        alignItems="stretch"
-      >
+      <Flex flexDir="column" alignItems="stretch" h="100dvh">
+        <SiteWideBanner />
         <TableBanner />
         <Table />
       </Flex>

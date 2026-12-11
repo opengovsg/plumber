@@ -10,6 +10,7 @@ import Container from '@/components/Container'
 import EditableInput from '@/components/EditableInput'
 import Editor from '@/components/Editor'
 import DemoFlowModal from '@/components/FlowRow/DemoFlowModal'
+import SiteWideBanner from '@/components/SiteWideBanner'
 import { isStillOnPipe } from '@/components/Survey/abandon'
 import { useSurvey } from '@/components/Survey/SurveyProvider'
 import { NOT_FOUND } from '@/config/errors'
@@ -232,11 +233,9 @@ export default function EditorLayout() {
         <title>{flow?.name} | Pipe</title>
       </Helmet>
       <Flex h="100vh" flexDirection="column">
+        <SiteWideBanner />
         <HStack
-          position="fixed"
-          top={0}
-          left={0}
-          right={0}
+          flexShrink={0}
           zIndex={10}
           bg="white"
           justifyContent="space-between"
@@ -283,13 +282,7 @@ export default function EditorLayout() {
           />
         </HStack>
 
-        <Container
-          maxW="full"
-          p={0}
-          mt={TOP_NAV_HEIGHT}
-          flex={1}
-          overflowY="auto"
-        >
+        <Container maxW="full" p={0} flex={1} minH={0} overflowY="auto">
           <Editor />
         </Container>
       </Flex>

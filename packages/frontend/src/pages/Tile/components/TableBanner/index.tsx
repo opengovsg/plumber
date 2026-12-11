@@ -15,6 +15,7 @@ function TableBanner() {
     <Flex
       px={{ base: 4, md: 8 }}
       h={TOP_NAV_HEIGHT}
+      flexShrink={0}
       alignItems="center"
       justifyContent="space-between"
       overflow="hidden"

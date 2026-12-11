@@ -16,10 +16,7 @@ export default function Navbar() {
   return (
     <HStack
       spacing={0}
-      position="fixed"
-      top={0}
-      left={0}
-      right={0}
+      flexShrink={0}
       zIndex={10}
       bg="white"
       justifyContent="flex-start"

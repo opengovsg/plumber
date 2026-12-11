@@ -1,10 +1,9 @@
 import { FlexProps } from '@chakra-ui/react'
 
-import { CONTENT_MAX_HEIGHT } from '@/config/layout'
-
 export const editorStyles = {
   editorWrapper: {
     w: 'full',
+    h: 'full',
     overflowX: 'hidden' as FlexProps['overflowX'],
     justifyContent: 'center',
     pos: 'relative' as FlexProps['pos'],
@@ -13,7 +12,7 @@ export const editorStyles = {
     display: 'block',
     flexDir: 'column' as FlexProps['flexDir'],
     alignItems: 'center',
-    height: CONTENT_MAX_HEIGHT,
+    height: '100%',
     minH: '100%',
     maxW: 'full',
     overflowY: 'auto' as FlexProps['overflowY'],
@@ -24,8 +23,8 @@ export const editorStyles = {
   },
   dummyRightContainer: {
     pos: 'relative' as FlexProps['pos'],
-    maxHeight: CONTENT_MAX_HEIGHT,
-    h: CONTENT_MAX_HEIGHT,
+    maxHeight: '100%',
+    h: '100%',
     overflow: 'hidden' as FlexProps['overflow'],
     transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
     border: 'none',
@@ -40,8 +39,8 @@ export const editorStyles = {
     opacity: 0,
     right: 0,
     minWidth: 0,
-    maxHeight: CONTENT_MAX_HEIGHT,
-    h: CONTENT_MAX_HEIGHT,
+    maxHeight: '100%',
+    h: '100%',
     overflowY: 'auto' as FlexProps['overflowY'],
     transition: 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
   },

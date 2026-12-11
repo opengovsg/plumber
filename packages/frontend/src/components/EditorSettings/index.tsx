@@ -7,8 +7,8 @@ import { useParams } from 'react-router-dom'
 
 import PrimarySpinner from '@/components/PrimarySpinner'
 import RedirectToLogin from '@/components/RedirectToLogin'
+import SiteWideBanner from '@/components/SiteWideBanner'
 import { NOT_FOUND } from '@/config/errors'
-import { CONTENT_MAX_HEIGHT, TOP_NAV_HEIGHT } from '@/config/layout'
 import * as URLS from '@/config/urls'
 import { EditorSettingsProvider } from '@/contexts/EditorSettings'
 import { GET_FLOW_WITH_COLLABORATORS } from '@/graphql/queries/get-flow'
@@ -134,12 +134,12 @@ export default function EditorSettingsLayout(
   return (
     <EditorSettingsProvider flow={flow}>
       <Flex flexDir="column" h="100vh">
+        <SiteWideBanner />
         <Navbar />
         <Flex
           w="full"
           flex={1}
           flexDir={{ base: 'column', md: 'row' }}
-          mt={TOP_NAV_HEIGHT}
           minH="0"
         >
           {/* Mobile: drawer (no sticky) */}
@@ -147,14 +147,7 @@ export default function EditorSettingsLayout(
 
           {/* Desktop: sticky sidebar */}
           <Show above="md">
-            <Box
-              position="sticky"
-              top={TOP_NAV_HEIGHT}
-              height={CONTENT_MAX_HEIGHT}
-              overflowY="auto"
-            >
-              {desktopSidebarComponent}
-            </Box>
+            <Box overflowY="auto">{desktopSidebarComponent}</Box>
             <Divider
               orientation="vertical"
               borderColor="base.divider.medium"
