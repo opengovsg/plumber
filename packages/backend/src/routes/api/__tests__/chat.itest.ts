@@ -65,6 +65,7 @@ vi.mock('@/helpers/stream', () => ({
 vi.mock('@/helpers/logger', () => ({
   default: {
     info: vi.fn(),
+    warn: vi.fn(),
     error: mocks.loggerError,
   },
 }))
@@ -83,7 +84,9 @@ describe('Chat Route Handler', () => {
   let postHandler: (
     req: Partial<Request>,
     res: Partial<Response>,
+    next: (err?: unknown) => void,
   ) => Promise<unknown>
+  let errorHandler: (typeof import('@/helpers/error-handler'))['default']
 
   // Load the router outside the 5s test timeout. Parallel workers make the
   // first import of this graph slow enough to flake in CI.
@@ -98,13 +101,26 @@ describe('Chat Route Handler', () => {
     }
 
     postHandler = handler
+    errorHandler = (await import('@/helpers/error-handler')).default
   }, 30_000)
 
+  // Stands in for Express: the route passes errors to next, and the global handler answers them.
   async function executeChatPostHandler(
     req: Partial<Request>,
     res: Partial<Response>,
   ) {
-    return postHandler(req, res)
+    return postHandler(req, res, (err) => {
+      if (err) {
+        errorHandler(
+          err as Error,
+          req as Request,
+          res as Response,
+          (unhandled) => {
+            throw unhandled
+          },
+        )
+      }
+    })
   }
 
   beforeEach(() => {
@@ -278,11 +294,6 @@ describe('Chat Route Handler', () => {
       expect(mockRes.status).toHaveBeenCalledWith(400)
       expect(mockRes.json).toHaveBeenCalledWith({
         error: 'Invalid request body',
-        details: expect.arrayContaining([
-          expect.objectContaining({
-            message: 'Messages array must contain at least one message',
-          }),
-        ]),
       })
     })
 
