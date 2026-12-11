@@ -9,7 +9,8 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "prebuild": "rimraf ./dist",
+    "build": "tsc -p tsconfig.json && node ../../scripts/assert-no-dynamic-import.mjs dist",
     "prepare": "pnpm run build",
     "lint": "oxlint .",
     "lint:fix": "oxlint . --fix",
@@ -18,6 +19,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "rimraf": "4.4.1",
     "typescript": "catalog:"
   }
 }

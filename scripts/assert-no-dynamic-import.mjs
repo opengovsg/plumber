@@ -10,12 +10,17 @@ if (!distDir) {
   process.exit(1)
 }
 
+// tsc keeps whitespace and comments between `import` and `(` in its output.
+// IMPORTANT: Each comment must match in exactly one way. A looser pattern backtracks exponentially.
+const DYNAMIC_IMPORT =
+  /\bimport\s*(?:(?:\/\*(?:(?!\*\/)[\s\S])*\*\/|\/\/[^\n]*(?:\n|$))\s*)*\(/
+
 const offenders = readdirSync(distDir, { recursive: true })
-  .filter((file) => file.endsWith('.js'))
+  .filter((file) => /\.[cm]?js$/.test(file))
   // Vitest runs tests from src, so their compiled copies never execute.
-  .filter((file) => !/(__tests__|\.i?test\.js$)/.test(file))
+  .filter((file) => !/(__tests__|\.i?test\.[cm]?js$)/.test(file))
   .filter((file) =>
-    /\bimport\(/.test(readFileSync(join(distDir, file), 'utf8')),
+    DYNAMIC_IMPORT.test(readFileSync(join(distDir, file), 'utf8')),
   )
 
 if (offenders.length > 0) {
