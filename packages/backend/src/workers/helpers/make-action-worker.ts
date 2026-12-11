@@ -11,12 +11,16 @@ import { WORKER_CONCURRENCY } from '@/config/workers'
 import FileLockContentionError from '@/errors/file-lock-contention'
 import { keepErrorKindViaCause } from '@/errors/step'
 import { exponentialBackoffWithJitter } from '@/helpers/backoff'
+import logger from '@/helpers/logger'
+import { retryOnTransientDbError } from '@/helpers/retry-on-transient-db-error'
 import tracer from '@/helpers/tracer'
+import ExecutionStep from '@/models/execution-step'
 import Step from '@/models/step'
 import { makeActionJobId } from '@/queues/action'
 import { processAction } from '@/services/action'
 
 import { advanceAfterStep } from './advance-after-step'
+import { isStepDeleted } from './handle-failed-job'
 import { getJobQueueTimingTags } from './job-queue-timing'
 import { recordLateScheduledStart } from './record-late-scheduled-start'
 import { requeueOnFileLockContention } from './requeue-on-file-lock-contention'
@@ -142,6 +146,26 @@ export function makeActionWorker(
             // step was recorded, so this contention stays invisible.
             if (err instanceof FileLockContentionError) {
               return requeueOnFileLockContention(worker, job)
+            }
+            // IMPORTANT: a sibling can count the failure before
+            // handleFailedJob applies its deleted-step exclusion.
+            const iteration = jobData.metadata?.iteration
+            if (iteration && !(await isStepDeleted(jobData.stepId))) {
+              await retryOnTransientDbError(() =>
+                ExecutionStep.patchIterationStatus(
+                  jobData.executionId,
+                  iteration,
+                  'failure',
+                ),
+              ).catch((patchError) => {
+                logger.error('Failed to mark for-each iteration failed', {
+                  err: patchError,
+                  flowId: jobData.flowId,
+                  executionId: jobData.executionId,
+                  stepId: jobData.stepId,
+                  iteration,
+                })
+              })
             }
             // This happens when the prerequisite steps for the action fails
             // (e.g. db error, missing execution, flow, step, etc...) in such

@@ -1,6 +1,7 @@
 import { IStepConfig } from '@plumber/types'
 import { raw } from 'objection'
 
+import apps from '@/apps'
 import {
   remapEndStepIdsOnDuplicateBranch,
   sanitizeServerSideConfig,
@@ -78,7 +79,12 @@ const duplicateBranch: NonNullable<
           trx,
         })
 
-        if (!verifiedConnection) {
+        // Legacy steps can retain a connection after switching to an app without
+        // auth.
+        if (
+          !verifiedConnection ||
+          (appKey && apps[appKey]?.auth && verifiedConnection.key !== appKey)
+        ) {
           throw new BadUserInputError('Connection not found')
         }
       }

@@ -6,6 +6,7 @@ import { useCallback, useContext, useMemo, useState } from 'react'
 import { EditorContext } from '@/contexts/Editor'
 import { DUPLICATE_BRANCH } from '@/graphql/mutations/duplicate-branch'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
+import { getConnectionToCopy } from '@/helpers/duplicate-step-connection'
 
 export default function useDuplicateBranch(branchSteps: IStep[]) {
   const {
@@ -49,13 +50,14 @@ export default function useDuplicateBranch(branchSteps: IStep[]) {
         flow: { id: flow.id, updatedAt: flow.updatedAt },
         previousStep: { id: previousStepId },
         steps: branchSteps.map((step) => {
-          const { appKey, key, connection, parameters } = step
+          const { appKey, key, parameters } = step
+          const connection = getConnectionToCopy(step)
           const { branchName, ...restParameters } = parameters
           const newBranchName = `[COPY] ${branchName}`
           return {
             key,
             appKey,
-            ...(connection && { connection: { id: connection.id } }),
+            ...(connection && { connection }),
             parameters: {
               ...restParameters,
               ...(branchName && { branchName: newBranchName }),

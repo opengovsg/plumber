@@ -1,33 +1,52 @@
-import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import { UnrecoverableError, WorkerPro } from '@taskforcesh/bullmq-pro'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import FileLockContentionError from '@/errors/file-lock-contention'
 import StepError from '@/errors/step'
 
 import { makeActionWorker } from '../helpers/make-action-worker'
 
 const mocks = vi.hoisted(() => {
   const workerOn = vi.fn()
+  const rateLimitGroup = vi.fn()
 
   return {
     // BullMQ worker mocks
     workerConstructor: vi.fn(function () {
-      return { on: workerOn, close: vi.fn() }
+      return { on: workerOn, close: vi.fn(), rateLimitGroup }
     }),
     workerOn,
+    rateLimitGroup,
 
     // Misc mocks
     processOn: vi.fn(),
 
     // Processor mocks
     findStepById: vi.fn(),
+    findStepWithSoftDeleted: vi.fn(),
     processAction: vi.fn(),
     advanceAfterStep: vi.fn(),
     recordLateScheduledStart: vi.fn(),
+    patchIterationStatus: vi.fn(),
+    logError: vi.fn(),
   }
 })
 
+vi.mock('@/models/execution-step', () => ({
+  default: { patchIterationStatus: mocks.patchIterationStatus },
+}))
+
+vi.mock('@/helpers/logger', () => ({
+  default: { error: mocks.logError, info: vi.fn(), warn: vi.fn() },
+}))
+
 vi.mock('@/models/step', () => ({
-  default: { query: () => ({ findById: mocks.findStepById }) },
+  default: {
+    query: () => ({
+      findById: mocks.findStepById,
+      withSoftDeleted: () => ({ findById: mocks.findStepWithSoftDeleted }),
+    }),
+  },
 }))
 
 vi.mock('@/services/action', () => ({
@@ -47,10 +66,15 @@ vi.mock('@/queues/action', () => ({
   makeActionJobId: vi.fn(),
 }))
 
-vi.mock('@taskforcesh/bullmq-pro', async (importActual) => ({
-  ...(await importActual<typeof import('@taskforcesh/bullmq-pro')>()),
-  WorkerPro: mocks.workerConstructor,
-}))
+vi.mock('@taskforcesh/bullmq-pro', async (importActual) => {
+  const actual = await importActual<typeof import('@taskforcesh/bullmq-pro')>()
+  return {
+    ...actual,
+    WorkerPro: Object.assign(mocks.workerConstructor, {
+      RateLimitError: actual.WorkerPro.RateLimitError,
+    }),
+  }
+})
 
 vi.mock('process', async () => {
   const process = await vi.importActual<typeof import('process')>('process')
@@ -314,6 +338,142 @@ describe('makeActionWorker', () => {
 
       expect(thrown).toBeInstanceOf(UnrecoverableError)
       expect(thrown.cause).toBe(stepError)
+    })
+
+    describe('for-each iteration on a processAction rejection', () => {
+      const iterationJob = {
+        ...baseJob,
+        data: { ...baseJob.data, metadata: { iteration: 2 } },
+      }
+      const prepareError = new StepError({
+        name: 'n',
+        solution: 's',
+        kind: 'internal',
+      })
+
+      function makeWorker() {
+        makeActionWorker({
+          appKey: 'test-app',
+          queueName: '{test-app-queue}',
+          queueConfig: { isQueueDelayable: false, workerType: 'action' },
+        })
+      }
+
+      it('marks the iteration failed before rethrowing', async () => {
+        makeWorker()
+        let resolvePatch!: () => void
+        mocks.patchIterationStatus.mockReturnValueOnce(
+          new Promise<void>((resolve) => {
+            resolvePatch = resolve
+          }),
+        )
+        mocks.processAction.mockRejectedValueOnce(prepareError)
+
+        let settled = false
+        const result = getProcessor()(iterationJob)
+          .catch((error) => error)
+          .finally(() => {
+            settled = true
+          })
+        await vi.waitFor(() =>
+          expect(mocks.patchIterationStatus).toHaveBeenCalledWith(
+            'execution-1',
+            2,
+            'failure',
+          ),
+        )
+        expect(settled).toBe(false)
+        resolvePatch()
+
+        const thrown = (await result) as Error
+        expect(thrown).toBeInstanceOf(UnrecoverableError)
+        expect(thrown.cause).toBe(prepareError)
+      })
+
+      it('retries a transient patch error', async () => {
+        vi.useFakeTimers()
+        try {
+          makeWorker()
+          mocks.patchIterationStatus
+            .mockRejectedValueOnce(
+              Object.assign(new Error('reset'), { code: 'ECONNRESET' }),
+            )
+            .mockResolvedValueOnce(1)
+          mocks.processAction.mockRejectedValueOnce(prepareError)
+
+          const result = getProcessor()(iterationJob).catch((error) => error)
+          await vi.runAllTimersAsync()
+          const thrown = (await result) as Error
+
+          expect(mocks.patchIterationStatus).toHaveBeenCalledTimes(2)
+          expect(thrown.cause).toBe(prepareError)
+        } finally {
+          vi.useRealTimers()
+        }
+      })
+
+      it('logs a failed patch and still throws the original error', async () => {
+        makeWorker()
+        mocks.patchIterationStatus.mockRejectedValueOnce(new Error('boom'))
+        mocks.processAction.mockRejectedValueOnce(prepareError)
+
+        const thrown = (await getProcessor()(iterationJob).catch(
+          (error) => error,
+        )) as Error
+
+        expect(thrown).toBeInstanceOf(UnrecoverableError)
+        expect(thrown.cause).toBe(prepareError)
+        expect(mocks.logError).toHaveBeenCalledWith(
+          'Failed to mark for-each iteration failed',
+          expect.objectContaining({ executionId: 'execution-1', iteration: 2 }),
+        )
+      })
+
+      it('does not patch the iteration of a step deleted before the failure', async () => {
+        makeWorker()
+        mocks.findStepById.mockResolvedValueOnce({ id: 'step-1' })
+        mocks.findStepWithSoftDeleted.mockResolvedValueOnce({
+          id: 'step-1',
+          deletedAt: new Date(),
+        })
+        mocks.processAction.mockRejectedValueOnce(prepareError)
+
+        const thrown = (await getProcessor()(iterationJob).catch(
+          (error) => error,
+        )) as Error
+
+        expect(thrown).toBeInstanceOf(UnrecoverableError)
+        expect(thrown.cause).toBe(prepareError)
+        expect(mocks.patchIterationStatus).not.toHaveBeenCalled()
+      })
+
+      it('does not patch outside a for-each', async () => {
+        makeWorker()
+        mocks.processAction.mockRejectedValueOnce(prepareError)
+
+        await getProcessor()(baseJob).catch(() => undefined)
+
+        expect(mocks.patchIterationStatus).not.toHaveBeenCalled()
+      })
+
+      it('requeues on file lock contention without patching', async () => {
+        makeWorker()
+        mocks.processAction.mockRejectedValueOnce(
+          new FileLockContentionError('lock-key'),
+        )
+
+        const thrown = await getProcessor()(iterationJob).catch(
+          (error) => error,
+        )
+
+        const rateLimitError = WorkerPro.RateLimitError()
+        expect(mocks.rateLimitGroup).toHaveBeenCalled()
+        expect(thrown).toMatchObject({
+          name: rateLimitError.name,
+          message: rateLimitError.message,
+        })
+        expect(mocks.patchIterationStatus).not.toHaveBeenCalled()
+      })
     })
   })
 })

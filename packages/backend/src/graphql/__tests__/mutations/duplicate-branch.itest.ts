@@ -173,4 +173,53 @@ describe('duplicateBranch endStepId remap', () => {
       }),
     )
   })
+
+  describe('connection app key', () => {
+    it('copies a matching connection and a legacy connection on an app without auth', async () => {
+      const slackConnection = await owner
+        .$relatedQuery('connections')
+        .insertAndFetch({
+          key: 'slack',
+          formattedData: { screenName: 'Test Slack' },
+          verified: true,
+          draft: false,
+        })
+      const [trigger] = await seedSteps([
+        { key: 'newSubmission', appKey: 'formsg', type: 'trigger' },
+      ])
+
+      const result = await duplicateBranch(
+        {},
+        {
+          input: {
+            flow: flowInput(),
+            previousStep: { id: trigger.id },
+            steps: [
+              {
+                key: 'sendMessageToChannel',
+                appKey: 'slack',
+                connection: { id: slackConnection.id },
+                parameters: {},
+              },
+              {
+                key: 'findMultipleRows',
+                appKey: 'tiles',
+                connection: { id: slackConnection.id },
+                parameters: {},
+              },
+            ],
+          },
+        },
+        context,
+      )
+
+      const copiedSteps = await Promise.all(
+        result!.steps!.map((step) => reload(step!.id!)),
+      )
+      expect(copiedSteps.map((step) => step.connectionId)).toEqual([
+        slackConnection.id,
+        slackConnection.id,
+      ])
+    })
+  })
 })
