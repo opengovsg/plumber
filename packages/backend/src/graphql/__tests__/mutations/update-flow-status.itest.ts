@@ -291,6 +291,10 @@ describe(updateFlowStatus, () => {
       })
       const steps = await seedFlow()
       const actionStep = steps.find((step) => step.type === 'action')
+      if (!actionStep) {
+        throw new Error('Seeded flow has no action step')
+      }
+
       await Step.query()
         .findById(actionStep.id)
         .patch({ connectionId: connection.id })
