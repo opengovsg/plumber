@@ -282,65 +282,52 @@ describe(updateFlowStatus, () => {
   })
 
   describe('step connections', () => {
-    const attachConnectionToActionStep = async () => {
+    const seedFlowWithConnection = async () => {
       const connection = await Connection.query().insertAndFetch({
         userId: owner.id,
         key: 'custom-api',
         formattedData: { screenName: 'Test connection' },
         verified: true,
       })
-      const actionStep = await Step.query()
-        .findOne({
-          flow_id: fakeFlow.id,
-          type: 'action',
-        })
-        .throwIfNotFound()
+      const steps = await seedFlow()
+      const actionStep = steps.find((step) => step.type === 'action')
       await Step.query()
         .findById(actionStep.id)
         .patch({ connectionId: connection.id })
+
       return connection
     }
 
     it('publishes when every step connection is live', async () => {
-      await attachConnectionToActionStep()
+      await seedFlowWithConnection()
 
-      const result = await updateFlowStatus(
-        {},
-        { input: defaultInput },
-        context,
-      )
+      const result = await setStatus(true)
 
-      expect(result).toEqual(fakeFlow)
-      expect(patchSpy).toHaveBeenCalledTimes(1)
+      expect(result).toMatchObject({ id: flowId, active: true })
+      expect(await flowRepeatableJob()).toBeDefined()
     })
 
     it('rejects publishing when a step connection is deleted', async () => {
-      const connection = await attachConnectionToActionStep()
+      const connection = await seedFlowWithConnection()
       await Connection.query().findById(connection.id).delete()
 
-      await expect(
-        updateFlowStatus({}, { input: defaultInput }, context),
-      ).rejects.toThrow(
+      await expect(setStatus(true)).rejects.toThrow(
         'This pipe uses a connection that has been deleted. Switch the step to another connection before publishing.',
       )
 
-      expect(patchSpy).not.toHaveBeenCalled()
-      expect(flowQueue.add).not.toHaveBeenCalled()
+      expect((await loadFlow()).active).toBe(false)
+      expect(await flowRepeatableJob()).toBeUndefined()
     })
 
     it('still unpublishes when a step connection is deleted', async () => {
-      const connection = await attachConnectionToActionStep()
+      const connection = await seedFlowWithConnection()
+      await setStatus(true)
       await Connection.query().findById(connection.id).delete()
-      fakeFlow.active = true
 
-      const result = await updateFlowStatus(
-        {},
-        { input: { ...defaultInput, active: false } },
-        context,
-      )
+      const result = await setStatus(false)
 
-      expect(result).toEqual(fakeFlow)
-      expect(patchSpy).toHaveBeenCalledTimes(1)
+      expect(result).toMatchObject({ id: flowId, active: false })
+      expect(await flowRepeatableJob()).toBeUndefined()
     })
   })
 
