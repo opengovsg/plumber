@@ -15,6 +15,7 @@ import {
   REMOVE_AFTER_30_DAYS,
 } from '@/helpers/default-job-configuration'
 import logger from '@/helpers/logger'
+import Connection from '@/models/connection'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import type User from '@/models/user'
@@ -278,6 +279,60 @@ describe(updateFlowStatus, () => {
 
     expect((await loadFlow()).active).toBe(false)
     expect(getRepeatableJobsSpy).not.toHaveBeenCalled()
+  })
+
+  describe('step connections', () => {
+    const seedFlowWithConnection = async () => {
+      const connection = await Connection.query().insertAndFetch({
+        userId: owner.id,
+        key: 'custom-api',
+        formattedData: { screenName: 'Test connection' },
+        verified: true,
+      })
+      const steps = await seedFlow()
+      const actionStep = steps.find((step) => step.type === 'action')
+      if (!actionStep) {
+        throw new Error('Seeded flow has no action step')
+      }
+
+      await Step.query()
+        .findById(actionStep.id)
+        .patch({ connectionId: connection.id })
+
+      return connection
+    }
+
+    it('publishes when every step connection is live', async () => {
+      await seedFlowWithConnection()
+
+      const result = await setStatus(true)
+
+      expect(result).toMatchObject({ id: flowId, active: true })
+      expect(await flowRepeatableJob()).toBeDefined()
+    })
+
+    it('rejects publishing when a step connection is deleted', async () => {
+      const connection = await seedFlowWithConnection()
+      await Connection.query().findById(connection.id).delete()
+
+      await expect(setStatus(true)).rejects.toThrow(
+        'This pipe uses a connection that has been deleted. Switch the step to another connection before publishing.',
+      )
+
+      expect((await loadFlow()).active).toBe(false)
+      expect(await flowRepeatableJob()).toBeUndefined()
+    })
+
+    it('still unpublishes when a step connection is deleted', async () => {
+      const connection = await seedFlowWithConnection()
+      await setStatus(true)
+      await Connection.query().findById(connection.id).delete()
+
+      const result = await setStatus(false)
+
+      expect(result).toMatchObject({ id: flowId, active: false })
+      expect(await flowRepeatableJob()).toBeUndefined()
+    })
   })
 
   describe('access control', () => {
