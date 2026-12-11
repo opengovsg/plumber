@@ -11,7 +11,9 @@ if (!distDir) {
 }
 
 // tsc keeps whitespace and comments between `import` and `(` in its output.
-const DYNAMIC_IMPORT = /\bimport\s*(?:(?:\/\*[\s\S]*?\*\/|\/\/[^\n]*)\s*)*\(/
+// IMPORTANT: Each comment must match in exactly one way. A looser pattern backtracks exponentially.
+const DYNAMIC_IMPORT =
+  /\bimport\s*(?:(?:\/\*(?:(?!\*\/)[\s\S])*\*\/|\/\/[^\n]*(?:\n|$))\s*)*\(/
 
 const offenders = readdirSync(distDir, { recursive: true })
   .filter((file) => /\.[cm]?js$/.test(file))
