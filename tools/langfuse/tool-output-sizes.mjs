@@ -1,0 +1,340 @@
+/**
+ * Reports AI Builder tool output sizes and per-call model input tokens from Langfuse.
+ *
+ * Sizes the shape-preserving tool output caps and the compaction token threshold.
+ * Reads observations, because each trace's observations cover only its own turn.
+ *
+ * Credentials come from the dev 1Password environment, so run it through pnpm:
+ *   pnpm run tool-output-sizes [--environment=prod] [--days=30] [--token-days=1]
+ */
+import { buildLangfuseClient } from './lib/client.mjs'
+import {
+  CLIENT_TIMEOUT_MS,
+  MIN_PAGE_SIZE,
+  PAGE_SIZE,
+  REQUEST_OPTIONS,
+} from './lib/constants.mjs'
+import { describeError, fail, isQueryTimeout } from './lib/utils/errors.mjs'
+import { createProgress } from './lib/utils/terminal.mjs'
+
+const DAY_MS = 24 * 3_600_000
+const WINDOW_MS = 6 * 3_600_000
+const TOP_N = 10
+// Each model call observation carries the whole prompt, so pages stay small.
+const MODEL_CALL_PAGE_SIZE = 20
+const FLAGS = { environment: 'prod', days: '30', 'token-days': '1' }
+
+// Langfuse names each AI SDK tool span after its tool. The per-turn "ai-chat-stream" generation is excluded.
+const TOOL_CALL_QUERY = { type: 'TOOL' }
+const MODEL_CALL_QUERY = {
+  type: 'GENERATION',
+  name: 'ai-chat-stream:ai.streamText.doStream',
+}
+
+const NORMALIZED_INPUT_KEYS = [
+  'input',
+  'input_cached_tokens',
+  'input_cache_creation',
+  'input_cache_creation_5m',
+  'input_cache_creation_1h',
+]
+
+function parseFlags(argv) {
+  const values = { ...FLAGS }
+  for (const arg of argv) {
+    const match = /^--([a-z-]+)=(.+)$/.exec(arg)
+    if (!match || !(match[1] in FLAGS)) {
+      fail(
+        `Unknown argument "${arg}". Flags: ${Object.keys(FLAGS).join(', ')}.`,
+      )
+    }
+    values[match[1]] = match[2]
+  }
+  const days = Number(values.days)
+  const tokenDays = Number(values['token-days'])
+  if (!(days > 0) || !(tokenDays > 0)) {
+    fail('--days and --token-days must be positive numbers.')
+  }
+  return { environment: values.environment, days, tokenDays }
+}
+
+function parseJson(value) {
+  if (typeof value !== 'string') {
+    return value
+  }
+  try {
+    return JSON.parse(value)
+  } catch {
+    return undefined
+  }
+}
+
+function attributesOf(observation) {
+  return observation.metadata?.attributes ?? observation.metadata ?? {}
+}
+
+function byteSize(value) {
+  if (value === null || value === undefined) {
+    return 0
+  }
+  return Buffer.byteLength(
+    typeof value === 'string' ? value : JSON.stringify(value),
+  )
+}
+
+function toToolCall(observation) {
+  const operationId = attributesOf(observation)['ai.operationId']
+  if (operationId !== undefined && operationId !== 'ai.toolCall') {
+    return { id: observation.id, unclassified: true }
+  }
+  const output = parseJson(observation.output)
+  return {
+    id: observation.id,
+    tool: observation.name,
+    traceId: observation.traceId,
+    bytes:
+      observation.output === undefined ? null : byteSize(observation.output),
+    // The planned cap applies to dataOut, not the whole result.
+    dataOutBytes:
+      observation.name === 'execute_step' &&
+      output?.success === true &&
+      output.dataOut != null
+        ? byteSize(output.dataOut)
+        : null,
+  }
+}
+
+/**
+ * Returns the prompt size of one model call.
+ *
+ * IMPORTANT: Langfuse subtracts cache tokens from the AI SDK's already-uncached input and clamps at 0, so usageDetails
+ * undercounts. The provider's own counts are exact. Without them, the normalized buckets give a lower bound.
+ */
+function toModelCall(observation) {
+  const attributes = attributesOf(observation)
+  const anthropic = parseJson(
+    attributes['ai.response.providerMetadata'],
+  )?.anthropic
+  const uncached = Number(
+    attributes['ai.usage.inputTokens'] ?? anthropic?.usage?.input_tokens,
+  )
+  const reads = Number(
+    attributes['ai.usage.cachedInputTokens'] ??
+      anthropic?.usage?.cache_read_input_tokens,
+  )
+  const writes = Number(
+    anthropic?.cacheCreationInputTokens ??
+      anthropic?.usage?.cache_creation_input_tokens,
+  )
+  if ([uncached, reads, writes].every(Number.isFinite)) {
+    return { id: observation.id, exact: uncached + reads + writes }
+  }
+  const usage = observation.usageDetails ?? {}
+  const lowerBound = NORMALIZED_INPUT_KEYS.reduce(
+    (sum, key) => sum + (Number(usage[key]) || 0),
+    0,
+  )
+  // Aborted or failed calls carry no response attributes and zero usage.
+  if (lowerBound === 0) {
+    return { id: observation.id, missing: true }
+  }
+  return {
+    id: observation.id,
+    lowerBound,
+    attributeKeys: Object.keys(attributes),
+  }
+}
+
+/** Fetches one window in full, so a retry after a query timeout cannot double count. */
+async function fetchWindow(client, query, start, end, pageSize, toRow) {
+  let limit = pageSize
+  for (;;) {
+    try {
+      const rows = []
+      for (let page = 1; ; page++) {
+        const response = await client.api.observations.getMany(
+          {
+            ...query,
+            page,
+            limit,
+            fromStartTime: new Date(start).toISOString(),
+            toStartTime: new Date(end).toISOString(),
+          },
+          REQUEST_OPTIONS,
+        )
+        rows.push(...response.data.map(toRow))
+        if (page >= response.meta.totalPages) {
+          return rows
+        }
+      }
+    } catch (error) {
+      if (!isQueryTimeout(error) || limit <= MIN_PAGE_SIZE) {
+        fail(
+          `${describeError(error)} (window ${new Date(start).toISOString()}, page size ${limit})`,
+        )
+      }
+      limit = Math.max(MIN_PAGE_SIZE, Math.floor(limit / 2))
+    }
+  }
+}
+
+async function collectRows(client, query, from, to, pageSize, toRow, label) {
+  const windows = Math.ceil((to.getTime() - from.getTime()) / WINDOW_MS)
+  const progress = createProgress(label)
+  const seen = new Set()
+  const rows = []
+  progress.update(0, windows)
+  // IMPORTANT: Rome times out on large queries, so walk the range in small windows.
+  for (let i = 0; i < windows; i++) {
+    const start = from.getTime() + i * WINDOW_MS
+    const end = Math.min(start + WINDOW_MS, to.getTime())
+    for (const row of await fetchWindow(
+      client,
+      query,
+      start,
+      end,
+      pageSize,
+      toRow,
+    )) {
+      // Offset pages can repeat a row when timestamps tie.
+      if (!seen.has(row.id)) {
+        seen.add(row.id)
+        rows.push(row)
+      }
+    }
+    progress.update(i + 1, windows)
+  }
+  progress.finish()
+  return rows
+}
+
+// Nearest-rank percentile.
+function percentile(sorted, p) {
+  return sorted[Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)] ?? null
+}
+
+function summarize(values) {
+  const sorted = [...values].sort((a, b) => a - b)
+  return {
+    count: sorted.length,
+    p50: percentile(sorted, 50),
+    p90: percentile(sorted, 90),
+    p99: percentile(sorted, 99),
+    max: sorted.at(-1) ?? null,
+  }
+}
+
+function sizeRow(sizes) {
+  return {
+    ...summarize(sizes),
+    over20KB: sizes.filter((b) => b > 20_000).length,
+    over100KB: sizes.filter((b) => b > 100_000).length,
+  }
+}
+
+function reportToolCalls(rows) {
+  const sizesByTool = new Map()
+  const dataOutSizes = []
+  let unclassified = 0
+  let missingOutput = 0
+  for (const row of rows) {
+    if (row.unclassified) {
+      unclassified++
+      continue
+    }
+    if (row.bytes === null) {
+      missingOutput++
+      continue
+    }
+    if (!sizesByTool.has(row.tool)) {
+      sizesByTool.set(row.tool, [])
+    }
+    sizesByTool.get(row.tool).push(row.bytes)
+    if (row.dataOutBytes !== null) {
+      dataOutSizes.push(row.dataOutBytes)
+    }
+  }
+
+  console.log('Tool output bytes')
+  console.table({
+    ...Object.fromEntries(
+      [...sizesByTool.entries()].map(([tool, sizes]) => [tool, sizeRow(sizes)]),
+    ),
+    'execute_step dataOut (successful)': sizeRow(dataOutSizes),
+  })
+  console.log(
+    `Skipped: ${unclassified} non-tool TOOL observations, ${missingOutput} with no output.`,
+  )
+
+  const largest = rows
+    .filter((row) => !row.unclassified && row.bytes !== null)
+    .sort((a, b) => b.bytes - a.bytes)
+    .slice(0, TOP_N)
+    .map(({ tool, bytes, traceId }) => ({ tool, bytes, traceId }))
+  console.log(`\nLargest ${TOP_N} tool outputs`)
+  console.table(largest)
+}
+
+function reportModelCalls(rows) {
+  const exact = rows.filter((row) => row.exact !== undefined)
+  const lowerBound = rows.filter((row) => row.lowerBound !== undefined)
+  const missing = rows.filter((row) => row.missing).length
+
+  console.log(
+    '\nInput tokens per model call (uncached + cache read + cache write)',
+  )
+  console.table({
+    exact: summarize(exact.map((row) => row.exact)),
+    'lower bound (no provider counts)': summarize(
+      lowerBound.map((row) => row.lowerBound),
+    ),
+  })
+  console.log(
+    `Skipped: ${missing} model calls with no usage (aborted or failed).`,
+  )
+  if (lowerBound.length > 0) {
+    console.log(
+      'Metadata attribute keys on a lower-bound row:',
+      lowerBound[0].attributeKeys,
+    )
+  }
+}
+
+async function main() {
+  const { environment, days, tokenDays } = parseFlags(process.argv.slice(2))
+  const to = new Date()
+  const client = buildLangfuseClient('aiBuilder', process.env, {
+    timeout: CLIENT_TIMEOUT_MS,
+  })
+
+  console.log(
+    `AI Builder ${environment}: tool outputs over ${days} day(s), model calls over ${tokenDays} day(s), up to ${to.toISOString()}\n`,
+  )
+  reportToolCalls(
+    await collectRows(
+      client,
+      { ...TOOL_CALL_QUERY, environment },
+      new Date(to.getTime() - days * DAY_MS),
+      to,
+      PAGE_SIZE,
+      toToolCall,
+      'Tool calls',
+    ),
+  )
+  reportModelCalls(
+    await collectRows(
+      client,
+      { ...MODEL_CALL_QUERY, environment },
+      new Date(to.getTime() - tokenDays * DAY_MS),
+      to,
+      MODEL_CALL_PAGE_SIZE,
+      toModelCall,
+      'Model calls',
+    ),
+  )
+}
+
+main().catch((error) => {
+  console.error(describeError(error))
+  process.exitCode = 1
+})
