@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["import", "typescript"],
+  "jsPlugins": ["./scripts/oxlint-property-tests.mjs"],
   "env": {
     "builtin": true,
     "es2020": true,
@@ -87,6 +88,12 @@
     "valid-typeof": "error"
   },
   "overrides": [
+    {
+      "files": ["**/*.property.test.ts", "**/*.property.itest.ts"],
+      "rules": {
+        "plumber/require-property-assert": "error"
+      }
+    },
     {
       "files": ["**/*.ts", "**/*.tsx"],
       "rules": {
