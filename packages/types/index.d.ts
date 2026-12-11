@@ -392,6 +392,21 @@ export interface IBaseField {
   tooltipText?: string
 
   /**
+   * Splits typed or pasted emails into a comma separated list, so users do not
+   * have to type the separators themselves.
+   */
+  isEmailList?: boolean
+
+  /** Shows the field's email as a capsule. It takes one email and no separators. */
+  isSingleEmail?: boolean
+
+  /** Hides the variable panel. Variables already in the value still render. */
+  hidesVariablePanel?: boolean
+
+  /** Prefills the field with the signed-in user's email when it is empty. */
+  defaultsToUserEmail?: boolean
+
+  /**
    * Allows hiding a field if other fields' values don't fulfill some condition
    * ---
    * This currently only supports one condition for simplicity, but can be

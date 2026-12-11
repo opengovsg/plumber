@@ -76,11 +76,18 @@ export function withDefaultParameters(
   substeps: ISubstep[],
   actionOrTriggerKey: string | undefined,
   getFlagValue: LaunchDarklyContextData['getFlagValue'],
+  userEmail?: string,
 ): IStep {
   const defaultParameters: IJSONObject = {}
 
   for (const substep of substeps ?? []) {
     for (const arg of substep.arguments ?? []) {
+      // Saved steps store an empty string, so this also replaces blanks.
+      if (arg.defaultsToUserEmail && userEmail && !step.parameters[arg.key]) {
+        defaultParameters[arg.key] = userEmail
+        continue
+      }
+
       if (arg.value === undefined || step.parameters[arg.key] !== undefined) {
         continue
       }
@@ -105,8 +112,8 @@ export function withDefaultParameters(
   return {
     ...step,
     parameters: {
-      ...defaultParameters,
       ...step.parameters,
+      ...defaultParameters,
     },
   }
 }
@@ -121,6 +128,8 @@ export function validateSubstep(substep: ISubstep, step: IStep): boolean {
   return args.every((arg) => {
     if (
       arg.required === false ||
+      // Left blank, the backend falls back to the user's email.
+      arg.defaultsToUserEmail ||
       isFieldHidden(arg.hiddenIf, step.parameters)
     ) {
       return true
