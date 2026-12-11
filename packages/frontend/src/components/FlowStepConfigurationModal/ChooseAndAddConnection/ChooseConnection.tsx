@@ -121,12 +121,8 @@ export default function ChooseConnection(
           subtitle={
             hasNoConnections && (
               <MarkdownRenderer
-                source={
-                  `You don't have a ${selectedApp.name} connection yet.\n` +
-                  (selectedApp.authDocUrl
-                    ? `Set one up to add this step. Learn more in [our guide](${selectedApp.authDocUrl}).`
-                    : 'Set one up to add this step.')
-                }
+                // The guide link lives on the add-connection screen, where users need it.
+                source={`You don't have a ${selectedApp.name} connection yet.\nSet one up to add this step.`}
                 components={subtitleMdComponents}
               />
             )
