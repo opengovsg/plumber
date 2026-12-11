@@ -1,6 +1,6 @@
 import { Box, Divider, Flex, Icon, Text } from '@chakra-ui/react'
 import { IApp, IJSONObject, IStep } from '@plumber/types'
-import { useMemo, useState } from 'react'
+import { type KeyboardEvent, useMemo, useState } from 'react'
 import { BiInfoCircle } from 'react-icons/bi'
 import { RiArrowDownSLine, RiArrowUpSLine } from 'react-icons/ri'
 
@@ -134,9 +134,19 @@ export default function Step(props: StepProps) {
             {...flowStepStyles.topHeader}
             py={isNested ? 3 : 4}
             cursor={isToggleable ? 'pointer' : 'default'}
-            onClick={isToggleable ? () => setIsExpanded((v) => !v) : undefined}
             {...(isToggleable && {
+              role: 'button',
+              tabIndex: 0,
+              'aria-expanded': isExpanded,
+              onClick: () => setIsExpanded((v) => !v),
+              onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  setIsExpanded((v) => !v)
+                }
+              },
               _hover: { bg: 'interaction.muted.neutral.hover' },
+              layerStyle: 'focusRing.default',
             })}
           >
             <StepAppIcon

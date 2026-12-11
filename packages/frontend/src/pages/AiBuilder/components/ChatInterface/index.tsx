@@ -1,4 +1,3 @@
-import { useQuery } from '@apollo/client'
 import {
   Box,
   Flex,
@@ -24,7 +23,7 @@ import {
 import { createNewChatDraft } from '@/pages/AiBuilder/new-chat'
 
 import ComposerTools from '../ComposerTools'
-import { GET_START_PIPES, type PipeNode } from '../pickerData'
+import { useStartPipes } from '../pickerData'
 import { type PickerKind } from '../PickerPanel'
 import VisualCards from '../VisualCards'
 import ComposerDisclaimer from './ComposerDisclaimer'
@@ -155,16 +154,9 @@ export default function ChatInterface(props: ChatInterfaceProps) {
   const { currentUser } = useAuthentication()
   const firstName = getFirstNameFromEmail(currentUser?.email)
   // The heading depends on whether the user has pipes, so it waits for the check.
-  const { data: pipesData, error: pipesError } = useQuery<{
-    getFlows: { edges: Array<{ node: PipeNode }> }
-  }>(GET_START_PIPES, {
-    skip: !onSelectPipe,
-    fetchPolicy: 'cache-and-network',
-  })
-  const pipes = (pipesData?.getFlows?.edges ?? []).map((edge) => edge.node)
-  const hasPipes = pipes.length > 0
-  const isPipeCheckDone =
-    !onSelectPipe || pipesData !== undefined || pipesError !== undefined
+  const { pipes, hasPipes, isPipeCheckDone } = useStartPipes(
+    Boolean(onSelectPipe),
+  )
   const startCopy = buildStartCopy({
     firstName,
     pipeCount: pipes.length,

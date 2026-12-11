@@ -21,7 +21,7 @@ const ROW_FADE_UP = keyframes`
   to { opacity: 1; transform: none; }
 `
 
-// Rows rise in one after another. Rows past the eighth share a delay.
+// Only the first eight rows stagger, so a long list does not keep its last rows waiting.
 const ROW_STAGGER = Object.fromEntries(
   Array.from({ length: 8 }, (_, index) => [
     `& > *:nth-of-type(${index + 1})`,

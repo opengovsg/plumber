@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
-import { MockedProvider } from '@apollo/client/testing'
+import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ThemeProvider from '@/components/ThemeProvider'
+import {
+  GET_START_PIPES,
+  SEARCH_START_PIPES,
+} from '@/graphql/queries/ai-builder/get-start-pipes'
 
 import ComposerTools from '../ComposerTools'
+import { useStartPipes } from '../pickerData'
 
 const NO_PIPES_TIP = 'You have no draft pipes to continue. Create a pipe first.'
 
@@ -37,16 +42,35 @@ function stubMatchMedia(): void {
   })) as unknown as typeof window.matchMedia
 }
 
-async function renderAndOpen(hasPipes: boolean): Promise<void> {
+// Wires the composer to the real draft check, as the start page does.
+function StartPageComposer() {
+  const { hasPipes } = useStartPipes(true)
+  return (
+    <ComposerTools
+      onSelectForm={vi.fn()}
+      onSelectPipe={vi.fn()}
+      hasPipes={hasPipes}
+    />
+  )
+}
+
+async function renderAndOpen(
+  hasPipes: boolean | 'from-check',
+  mocks: MockedResponse[] = [],
+): Promise<void> {
   await act(async () => {
     root.render(
-      <MockedProvider mocks={[]} addTypename={false}>
+      <MockedProvider mocks={mocks} addTypename={false}>
         <ThemeProvider>
-          <ComposerTools
-            onSelectForm={vi.fn()}
-            onSelectPipe={vi.fn()}
-            hasPipes={hasPipes}
-          />
+          {hasPipes === 'from-check' ? (
+            <StartPageComposer />
+          ) : (
+            <ComposerTools
+              onSelectForm={vi.fn()}
+              onSelectPipe={vi.fn()}
+              hasPipes={hasPipes}
+            />
+          )}
         </ThemeProvider>
       </MockedProvider>,
     )
@@ -106,6 +130,39 @@ describe('ComposerTools pipe option', () => {
       () =>
         document.body.querySelector('input[placeholder="Search pipes"]') !==
         null,
+    )
+  })
+
+  it('keeps pipe search reachable when the draft check fails', async () => {
+    await renderAndOpen('from-check', [
+      { request: { query: GET_START_PIPES }, error: new Error('Network down') },
+      {
+        request: { query: SEARCH_START_PIPES },
+        variableMatcher: () => true,
+        result: {
+          data: {
+            getFlows: {
+              edges: [
+                {
+                  node: {
+                    id: 'pipe-1',
+                    name: 'Leave approvals',
+                    active: false,
+                  },
+                },
+              ],
+            },
+          },
+        },
+      },
+    ])
+
+    await waitFor(() => pipeRow()?.disabled === false)
+    await act(async () => {
+      pipeRow()?.click()
+    })
+    await waitFor(
+      () => document.body.textContent?.includes('Leave approvals') === true,
     )
   })
 })

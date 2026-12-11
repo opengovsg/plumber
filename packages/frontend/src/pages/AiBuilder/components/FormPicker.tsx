@@ -3,10 +3,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BiPlus } from 'react-icons/bi'
 
 import { stripFormIdPrefix } from '../helpers'
-import { useFormOptions } from './pickerData'
+import { formListEmptyText, useFormOptions } from './pickerData'
 import { type PickerProps, PickerPanel, Row } from './PickerPanel'
 
-/** Opens a searchable list of the user's forms from whatever `renderAnchor` draws. */
 export default function FormPicker({
   placement,
   offset,
@@ -37,7 +36,7 @@ export default function FormPicker({
   }, [isOpen, onPickerChange])
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
-  const { forms, isLoaded } = useFormOptions(isOpen)
+  const { forms, ...formStatus } = useFormOptions(isOpen)
 
   const close = () => {
     setIsOpen(false)
@@ -69,7 +68,7 @@ export default function FormPicker({
         inputRef={searchRef}
         query={query}
         onQueryChange={setQuery}
-        emptyText={isLoaded ? 'No forms match your search.' : 'Loading…'}
+        emptyText={formListEmptyText(formStatus)}
         isEmpty={matches.length === 0}
         width={panelWidth}
         docked={docked}
