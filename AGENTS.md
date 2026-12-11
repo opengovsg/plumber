@@ -47,6 +47,8 @@ Do **not** run these yourself unless the user asks — the human runs the dev se
 - `pnpm run dev` — runs backend + frontend + worker. The human re-runs / restarts this on backend changes; the frontend hot-reloads on its own.
 - `pnpm run teardown` — tears the Docker services back down when the human is done.
 
+**Setup:** on a fresh checkout or worktree, follow [agents/SETUP.md](agents/SETUP.md) before installing dependencies or running the app.
+
 **Secrets:** there is no `packages/backend/.env`. Never create or read one. Never run `pnpm run dev` or `pnpm run setup` either. Both fetch secrets from 1Password behind a biometric prompt that an agent cannot answer.
 
 - `pnpm run dev:sample-env` — run this instead. It boots backend, worker and frontend on `.env-example` placeholders. Each linked worktree gets its own ports. The backend's LaunchDarkly client runs offline.
