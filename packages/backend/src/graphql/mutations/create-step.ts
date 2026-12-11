@@ -10,13 +10,13 @@ import { addFlowConnection } from '@/helpers/add-flow-connection'
 import { assertStepTileAccess } from '@/helpers/assert-step-tile-access'
 import logger from '@/helpers/logger'
 import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
-import App from '@/models/app'
 import Step from '@/models/step'
 import { getConnection } from '@/services/connection'
 import {
   createActionStepCore,
   InvalidApprovalConfigError,
 } from '@/services/create-action-step'
+import { lookupStepDefinition } from '@/services/step-definition'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
@@ -47,12 +47,9 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
    * appKey and key are optional, we allow creating of empty step for if-then branches
    */
   if (input.appKey && input.key) {
-    const triggerOrAction = await App.findTriggerOrActionByKey(
-      input.appKey,
-      input.key,
-    )
+    const lookup = lookupStepDefinition(input.appKey, input.key, 'action')
 
-    if (!triggerOrAction) {
+    if (lookup.kind === 'unknown') {
       logger.error({
         event: 'createStep: no such trigger or action',
         appKey: input.appKey,
@@ -61,7 +58,7 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
       throw new BadUserInputError('No such trigger or action')
     }
 
-    if (triggerOrAction?.hiddenFromUser) {
+    if (lookup.kind === 'hidden') {
       throw new BadUserInputError('Action can only be created by system')
     }
   }

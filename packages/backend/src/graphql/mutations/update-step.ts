@@ -1,4 +1,5 @@
-import type { IAction } from '@/../../types'
+import type { IRawAction } from '@plumber/types'
+
 import { getEndStepConfigForUpdateStep } from '@/apps/toolbox/actions/if-then/infra/handle-update-step'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import {
@@ -7,10 +8,10 @@ import {
 } from '@/helpers/add-flow-connection'
 import logger from '@/helpers/logger'
 import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
-import App from '@/models/app'
 import Step from '@/models/step'
 import { loadAccessibleStep } from '@/services/access'
 import { getConnection } from '@/services/connection'
+import { lookupStepDefinition } from '@/services/step-definition'
 import { prepareStepParameters } from '@/services/step-parameters'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
@@ -58,17 +59,6 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
   const flowId = inputFlow.id
   const flowUpdatedAt = inputFlow.updatedAt
 
-  const triggerOrAction = await App.findTriggerOrActionByKey(appKey, key)
-
-  if (!triggerOrAction) {
-    logger.error({
-      event: 'updateStep: no such trigger or action',
-      appKey,
-      key,
-    })
-    throw new BadUserInputError('No such trigger or action')
-  }
-
   const step = await Step.transaction(async (trx) => {
     const step = await loadAccessibleStep({
       user: context.currentUser,
@@ -80,6 +70,16 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
 
     if (!step) {
       throw new BadUserInputError('Step not found')
+    }
+
+    const lookup = lookupStepDefinition(appKey, key, step.type)
+    if (lookup.kind === 'unknown') {
+      logger.error({
+        event: 'updateStep: no such trigger or action',
+        appKey,
+        key,
+      })
+      throw new BadUserInputError('No such trigger or action')
     }
 
     step.flow.assertNotUpdatedSince(flowUpdatedAt, context.currentUser.id)
@@ -104,13 +104,11 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     // NOTE: we use this function to first validate the step parameters
     // to avoid misuse and saving invalid step parameters
     if (step.type === 'action') {
-      const action = triggerOrAction as IAction
-
-      if (action?.hiddenFromUser) {
+      if (lookup.kind === 'hidden') {
         throw new BadUserInputError('Action can only be updated by system')
       }
-
-      action?.validateStepParameters?.(inputParameters)
+      const action = lookup.definition as IRawAction
+      action.validateStepParameters?.(inputParameters)
     }
 
     const shouldInvalidate =
