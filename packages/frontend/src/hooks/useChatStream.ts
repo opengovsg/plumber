@@ -17,9 +17,12 @@ import { useSessionExpiredToast } from '@/hooks/useSessionExpiredToast'
 import { useAiBuilderContext } from '@/pages/AiBuilder/AiBuilderContext'
 import { MAX_MESSAGES } from '@/pages/AiBuilder/constants'
 import {
+  buildPipeContext,
   buildRequestMessages,
   deduplicateMessages,
   extractTextContent,
+  findLivePipeState,
+  mergeParameterLabels,
   isSilentStreamPhase,
   transformMessages,
 } from '@/pages/AiBuilder/helpers'
@@ -162,12 +165,26 @@ export function useChatStream(options: UseChatStreamOptions) {
   const showSessionExpiredToast = useSessionExpiredToast()
   const navigate = useNavigate()
   const location = useLocation()
-  const { ddSessionId, output, chatId, refetchTestExecutionSteps } =
-    useAiBuilderContext()
+  const {
+    ddSessionId,
+    output,
+    chatId,
+    flowName,
+    parameterLabelsByStepId: savedParameterLabels,
+    refetchTestExecutionSteps,
+  } = useAiBuilderContext()
 
-  // Use ref to always access the latest pipe output in prepareSendMessagesRequest
-  const outputRef = useRef(output)
-  outputRef.current = output
+  // A draft restored from session storage has no router state, so saves start from the context draft.
+  const draftRef = useRef({
+    flowName,
+    output,
+    parameterLabelsByStepId: savedParameterLabels,
+  })
+  draftRef.current = {
+    flowName,
+    output,
+    parameterLabelsByStepId: savedParameterLabels,
+  }
 
   // useChat captures onFinish on mount, so without a ref this would call a
   // stale refetch function tied to whatever query instance existed at mount.
@@ -178,9 +195,13 @@ export function useChatStream(options: UseChatStreamOptions) {
   // the conversation — every tool result and data-pipeState part (the only
   // places real step IDs ever appeared) is gone. Without this, the model has
   // no ground truth for step IDs on its first post-refresh turn and guesses.
-  // Fires once per mount only — after that, the live conversation carries its
-  // own tool-call history forward same as before.
-  const hasSentPipeContextRef = useRef(false)
+  // Resent on every request and rebuilt only when the pipe or its steps change,
+  // so the prompt-cache prefix stays stable and the ids never go stale.
+  const needsPipeContextRef = useRef<boolean | null>(null)
+  const pipeContextKeyRef = useRef('')
+  const pipeContextMessageRef = useRef<CustomUIMessage | null>(null)
+  // The backend counts the resync towards its message limit, so the limit check must too.
+  const [hasPipeContext, setHasPipeContext] = useState(false)
 
   // Track step readiness from data-isChatReady annotation
   // Initialize based on whether initialMessages contains a ready message.
@@ -244,48 +265,24 @@ export function useChatStream(options: UseChatStreamOptions) {
         return response
       },
       prepareSendMessagesRequest: ({ messages }) => {
-        // First request since mount: if a pipe already has real step IDs
-        // (data-pipeState survived in the persisted draft) but this mount's
-        // own conversation history doesn't carry them (post-refresh), resync
-        // the model with just the ID mapping it needs — not the full step
-        // config — so it doesn't have to guess a step_id for tool calls like
-        // get_dynamic_data.
-        const pipeContextMsgs: CustomUIMessage[] = []
-        if (!hasSentPipeContextRef.current) {
-          hasSentPipeContextRef.current = true
-          const currentSteps = outputRef.current?.pipeId
-            ? outputRef.current?.steps
-            : undefined
-          const configuredSteps = Array.isArray(currentSteps)
-            ? currentSteps.filter(
-                (s: { appKey?: string; key?: string }) => s.appKey && s.key,
-              )
-            : []
-          if (configuredSteps.length > 0) {
-            const stepIdMapping = configuredSteps
-              .map(
-                (
-                  s: { id: string; appKey: string; key: string; type: string },
-                  i: number,
-                ) => `${i + 1}. ${s.appKey}/${s.key} (${s.type}) — id: ${s.id}`,
-              )
-              .join('\n')
-            pipeContextMsgs.push({
-              id: 'pipe-context-resync',
-              role: 'assistant' as const,
-              parts: [
-                {
-                  type: 'text' as const,
-                  text: `[Internal resync — do not mention this to the user] Current pipe steps and their real IDs, for use as step_id in tool calls:\n${stepIdMapping}`,
-                },
-              ],
-            })
+        if (needsPipeContextRef.current === null) {
+          // A chat whose history carries the pipe's tool results needs no resync.
+          needsPipeContextRef.current = Boolean(draftRef.current.output?.pipeId)
+        }
+        if (needsPipeContextRef.current) {
+          const { key, message } = buildPipeContext(draftRef.current.output)
+          if (key !== pipeContextKeyRef.current) {
+            pipeContextKeyRef.current = key
+            pipeContextMessageRef.current = message
+            setHasPipeContext(Boolean(message))
           }
         }
 
         const allMessages = buildRequestMessages({
           initialMessages: initialMessagesRef.current,
-          pipeContextMessages: pipeContextMsgs,
+          pipeContextMessages: pipeContextMessageRef.current
+            ? [pipeContextMessageRef.current]
+            : [],
           messages,
         })
 
@@ -367,38 +364,25 @@ export function useChatStream(options: UseChatStreamOptions) {
       // type for the tool's output, no compile-time check on the state
       // string). Revisit if turn volume or this query's cost ever becomes
       // a real concern — see execute-step tool part detection discussion.
-      if (outputRef.current?.pipeId) {
+      if (draftRef.current.output?.pipeId) {
         refetchTestExecutionStepsRef.current().catch(() => {
           // no-op: naive label/value fallback is an acceptable outcome
         })
       }
 
-      // Get current output from the ref (ensures we see latest state from other navigates)
-      const currentOutput = locationRef.current.state?.output
+      // Router state carries updates from other navigates, layered on the context draft.
+      const savedState = { ...draftRef.current, ...locationRef.current.state }
+      const currentOutput = savedState.output
 
-      // Accumulate parameter labels alongside the rest of the draft (never
-      // persisted server-side) so they survive a refresh in lockstep with
-      // chatMessages/output instead of drifting via a separate store.
-      const previousParameterLabels: Record<
-        string,
-        Record<string, string>
-      > = locationRef.current.state?.parameterLabelsByStepId ?? {}
-      const parameterLabelsByStepId = { ...previousParameterLabels }
-      for (const part of lastMessage.parts ?? []) {
-        if (part.type === 'data-stepUpdate') {
-          const { stepId, parameterLabels } = (part as StepUpdatePart).data
-          if (parameterLabels) {
-            parameterLabelsByStepId[stepId] = {
-              ...parameterLabelsByStepId[stepId],
-              ...parameterLabels,
-            }
-          }
-        }
-      }
+      // Labels are never persisted server-side, so they travel with the draft to survive a refresh.
+      const parameterLabelsByStepId = mergeParameterLabels(
+        savedState.parameterLabelsByStepId,
+        lastMessage.parts,
+      )
 
       navigate(`${URLS.EDITOR}/ai`, {
         state: {
-          ...locationRef.current.state,
+          ...savedState,
           chatInput: allMessages[allMessages.length - 1].text,
           chatMessages: allMessages,
           parameterLabelsByStepId,
@@ -579,6 +563,11 @@ export function useChatStream(options: UseChatStreamOptions) {
     }
   }, [aiMessages])
 
+  const livePipeState = useMemo(
+    () => findLivePipeState(aiMessages),
+    [aiMessages],
+  )
+
   const hasHitStepLimit = useMemo(() => {
     if (status !== 'ready') {
       return false
@@ -600,8 +589,10 @@ export function useChatStream(options: UseChatStreamOptions) {
       buildRequestMessages({
         initialMessages: options?.initialMessages,
         messages: aiMessages,
-      }).length >= MAX_MESSAGES,
-    [aiMessages, isStreaming, options?.initialMessages],
+      }).length +
+        (hasPipeContext ? 1 : 0) >=
+        MAX_MESSAGES,
+    [aiMessages, isStreaming, options?.initialMessages, hasPipeContext],
   )
 
   // A stopped final turn leaves no summary to carry into New Chat.
@@ -620,6 +611,11 @@ export function useChatStream(options: UseChatStreamOptions) {
     setIsLastTurnAborted(false)
     exceededSizeLimitRef.current = false
     setHasExceededSizeLimit(false)
+    // A new chat that keeps the pipe needs its step ids resent.
+    needsPipeContextRef.current = null
+    pipeContextKeyRef.current = ''
+    pipeContextMessageRef.current = null
+    setHasPipeContext(false)
   }, [setMessages])
 
   // Wrapper for sendMessage that matches the expected signature
@@ -656,6 +652,7 @@ export function useChatStream(options: UseChatStreamOptions) {
     parameterLabelsByStepId,
     completedStepIds,
     hasPipe,
+    livePipeState,
     knownFormSchema,
   }
 }

@@ -1,7 +1,7 @@
-import { Button, Flex } from '@chakra-ui/react'
+import { Flex } from '@chakra-ui/react'
 import { useState } from 'react'
 
-import { useAiBuilderContext } from '@/pages/AiBuilder/AiBuilderContext'
+import PreviewWorkflowButton from '@/pages/AiBuilder/components/PreviewWorkflowButton'
 
 import { FeedbackButton } from './FeedbackButton'
 
@@ -14,7 +14,6 @@ export default function ChatMessageToolbar({
   traceId,
   shouldShowPreviewButton,
 }: ChatMessageToolbarProps) {
-  const { setIsDrawerOpen } = useAiBuilderContext()
   const [submittedFeedback, setSubmittedFeedback] = useState<
     'positive' | 'negative' | null
   >(null)
@@ -25,13 +24,7 @@ export default function ChatMessageToolbar({
 
   return (
     <>
-      {shouldShowPreviewButton && (
-        <Flex gap={1} alignItems="center" bottom={4} right={4} zIndex={5}>
-          <Button size="md" width="full" onClick={() => setIsDrawerOpen(true)}>
-            Preview workflow
-          </Button>
-        </Flex>
-      )}
+      {shouldShowPreviewButton && <PreviewWorkflowButton />}
       <Flex gap={1} mt={2}>
         <FeedbackButton
           feedbackType="positive"

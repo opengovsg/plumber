@@ -1,4 +1,5 @@
 import { TextPart } from 'ai'
+import { z } from 'zod'
 
 import {
   ClarificationPart,
@@ -7,6 +8,8 @@ import {
   DynamicPickerPart,
   IsChatReadyPart,
   Message,
+  PipeStatePart,
+  StepUpdatePart,
   TileSetupPart,
 } from '@/hooks/useChatStream'
 import {
@@ -292,6 +295,159 @@ export const deduplicateMessages = (messages: Message[]) => {
  *
  * The message limit counts this same history so it matches the backend's raw-message ceiling.
  */
+interface PipeContextStep {
+  id: string
+  appKey?: string | null
+  key?: string | null
+  type: string
+}
+
+/**
+ * Builds the resync message that gives the model a kept pipe's real ids.
+ *
+ * The key changes only when the pipe or its configured steps change, so callers can keep the message stable for the prompt cache.
+ */
+export const buildPipeContext = (
+  output: { pipeId?: string; steps?: unknown } | undefined,
+): { key: string; message: CustomUIMessage | null } => {
+  const pipeId = output?.pipeId
+  if (!pipeId) {
+    return { key: '', message: null }
+  }
+  const steps = Array.isArray(output.steps)
+    ? (output.steps as PipeContextStep[])
+    : []
+  const configuredSteps = steps.filter((s) => s.appKey && s.key)
+  // A pipe can have no configured steps, e.g. after its only trigger is deleted. The model still needs its id.
+  const stepList = configuredSteps.length
+    ? `\nCurrent pipe steps and their real IDs, for use as step_id in tool calls:\n${configuredSteps
+        .map(
+          (s, i) => `${i + 1}. ${s.appKey}/${s.key} (${s.type}) — id: ${s.id}`,
+        )
+        .join('\n')}`
+    : ''
+  return {
+    key: `${pipeId}:${configuredSteps
+      .map((s) => s.id)
+      .sort()
+      .join(',')}`,
+    message: {
+      id: 'pipe-context-resync',
+      // buildRequestMessages sets the final role from what precedes it.
+      role: 'user',
+      parts: [
+        {
+          type: 'text',
+          text: `[Internal resync — do not mention this to the user] Pipe id: ${pipeId}. Call get_flow for its full config.${stepList}`,
+        },
+      ],
+    },
+  }
+}
+
+// The Flow row that create_pipe returns. Blank steps carry null app and action keys.
+const createdFlowSchema = z.object({
+  id: z.string(),
+  steps: z.array(
+    z.object({
+      id: z.string(),
+      appKey: z.string().nullish(),
+      key: z.string().nullish(),
+      type: z.enum(['trigger', 'action']),
+      position: z.number(),
+      status: z.enum(['incomplete', 'completed']),
+      parameters: z.record(z.string(), z.unknown()).nullish(),
+      connectionId: z.string().nullish(),
+      config: z
+        .object({
+          stepName: z.string().nullish(),
+          endStepId: z.string().nullish(),
+          approval: z
+            .object({ branch: z.literal('reject'), stepId: z.string() })
+            .nullish(),
+        })
+        .nullish(),
+    }),
+  ),
+})
+
+const toPipeState = (
+  flow: z.infer<typeof createdFlowSchema>,
+): PipeStatePart['data'] => ({
+  pipeId: flow.id,
+  steps: flow.steps.map((step) => ({
+    id: step.id,
+    appKey: step.appKey ?? '',
+    key: step.key ?? '',
+    type: step.type,
+    position: step.position,
+    status: step.status,
+    parameters: step.parameters ?? {},
+    connectionId: step.connectionId ?? null,
+    connectionLabel: null,
+    endStepId: step.config?.endStepId ?? null,
+    stepName: step.config?.stepName ?? null,
+    approval: step.config?.approval ?? null,
+  })),
+})
+
+/**
+ * Finds the latest pipe snapshot in the live chat history.
+ *
+ * A turn stopped after create_pipe never saves its pipe, so a restart reads it from the tool result.
+ */
+export const findLivePipeState = (
+  messages: CustomUIMessage[],
+): PipeStatePart['data'] | null => {
+  let pipeState: PipeStatePart['data'] | null = null
+  for (const msg of messages) {
+    for (const part of msg.parts ?? []) {
+      if (part.type === 'data-pipeState') {
+        pipeState = (part as PipeStatePart).data
+      } else if (
+        part.type === 'tool-create_pipe' &&
+        part.state === 'output-available'
+      ) {
+        const parsed = createdFlowSchema.safeParse(part.output)
+        if (parsed.success) {
+          pipeState = toPipeState(parsed.data)
+        }
+      } else if (part.type === 'data-stepUpdate' && pipeState) {
+        // A stopped turn can save parameters after create_pipe but before its final snapshot.
+        const { stepId, parameters } = (part as StepUpdatePart).data
+        const current: PipeStatePart['data'] = pipeState
+        pipeState = {
+          ...current,
+          steps: current.steps.map((step) =>
+            step.id === stepId ? { ...step, parameters } : step,
+          ),
+        }
+      }
+    }
+  }
+  return pipeState
+}
+
+/**
+ * Adds the labels from a turn's step updates to the draft's saved labels.
+ */
+export const mergeParameterLabels = (
+  previous: Record<string, Record<string, string>> | undefined,
+  parts: CustomUIMessage['parts'],
+): Record<string, Record<string, string>> => {
+  const merged = { ...previous }
+  for (const part of parts) {
+    if (part.type !== 'data-stepUpdate') {
+      continue
+    }
+    const { stepId, parameterLabels } = (part as StepUpdatePart).data
+    if (parameterLabels) {
+      merged[stepId] = { ...merged[stepId], ...parameterLabels }
+    }
+  }
+  return merged
+}
+
 export const buildRequestMessages = ({
   initialMessages = [],
   pipeContextMessages = [],
@@ -312,7 +468,16 @@ export const buildRequestMessages = ({
       ...(msg.traceId && { metadata: { traceId: msg.traceId } }),
     }))
 
-  return [...initialMsgs, ...pipeContextMessages, ...messages].filter((msg) => {
+  // IMPORTANT: Bedrock rejects a conversation that starts with an assistant message.
+  const pipeContextRole: CustomUIMessage['role'] = initialMsgs.length
+    ? 'assistant'
+    : 'user'
+  const pipeContextMsgs = pipeContextMessages.map((msg) => ({
+    ...msg,
+    role: pipeContextRole,
+  }))
+
+  return [...initialMsgs, ...pipeContextMsgs, ...messages].filter((msg) => {
     if (msg.role !== 'assistant') {
       return true
     }

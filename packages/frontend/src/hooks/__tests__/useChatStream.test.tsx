@@ -22,12 +22,19 @@ vi.mock('@opengovsg/design-system-react', () => ({ useToast: () => toast }))
 vi.mock('@/hooks/useSessionExpiredToast', () => ({
   useSessionExpiredToast: () => vi.fn(),
 }))
+const context = vi.hoisted(() => ({
+  output: {} as Record<string, unknown>,
+  flowName: 'Build with AI',
+  parameterLabelsByStepId: {} as Record<string, Record<string, string>>,
+}))
 vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
   useAiBuilderContext: () => ({
-    output: {},
+    output: context.output,
+    flowName: context.flowName,
+    parameterLabelsByStepId: context.parameterLabelsByStepId,
     chatId: 'chat-1',
     ddSessionId: '',
-    refetchTestExecutionSteps: vi.fn(),
+    refetchTestExecutionSteps: vi.fn().mockResolvedValue(undefined),
   }),
 }))
 
@@ -175,5 +182,149 @@ describe('useChatStream', () => {
     }
     act(() => root.render(<RestoredProbe />))
     expect(hook.hasExceededSizeLimit).toBe(true)
+  })
+
+  it('resends pipe step ids as a user message when a new chat starts', async () => {
+    context.output = {
+      pipeId: 'pipe-1',
+      steps: [{ id: 'step-1', appKey: 'formsg', key: 'new', type: 'trigger' }],
+    }
+    function Probe() {
+      hook = useChatStream({})
+      return null
+    }
+    act(() => root.render(<Probe />))
+    fetchMock.mockResolvedValue(new Response('Too large', { status: 413 }))
+    const firstMessage = (call: number) =>
+      JSON.parse(fetchMock.mock.calls[call][1].body).messages[0]
+
+    act(() => hook.sendMessage('Add a step'))
+    await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    act(() => hook.sendMessage('Add another step'))
+    await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    act(() => hook.resetChat())
+    act(() => hook.sendMessage('Continue building my pipe.'))
+    await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+
+    for (const call of [0, 1, 2]) {
+      expect(firstMessage(call)).toMatchObject({
+        id: 'pipe-context-resync',
+        role: 'user',
+        parts: [
+          {
+            text: expect.stringMatching(/Pipe id: pipe-1[\s\S]*step-1/),
+          },
+        ],
+      })
+    }
+    context.output = {}
+  })
+
+  it('rebuilds the resync when the pipe gains a step, and counts it towards the message limit', async () => {
+    context.output = {
+      pipeId: 'pipe-1',
+      steps: [{ id: 'step-1', appKey: 'formsg', key: 'new', type: 'trigger' }],
+    }
+    const initialMessages: Message[] = Array.from(
+      { length: MAX_MESSAGES - 3 },
+      (_, index) => ({
+        id: `saved-${index}`,
+        text: 'Earlier message',
+        isUser: index % 2 === 0,
+        isChatReady: false,
+      }),
+    )
+    function Probe() {
+      hook = useChatStream({ initialMessages })
+      return null
+    }
+    act(() => root.render(<Probe />))
+    fetchMock.mockResolvedValue(new Response('Too large', { status: 413 }))
+    const resyncText = (call: number) =>
+      JSON.parse(fetchMock.mock.calls[call][1].body).messages.find(
+        (m: { id: string }) => m.id === 'pipe-context-resync',
+      ).parts[0].text
+
+    act(() => hook.sendMessage('Add a step'))
+    await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    expect(resyncText(0)).not.toContain('step-2')
+
+    context.output = {
+      pipeId: 'pipe-1',
+      steps: [
+        { id: 'step-1', appKey: 'formsg', key: 'new', type: 'trigger' },
+        { id: 'step-2', appKey: 'slack', key: 'send', type: 'action' },
+      ],
+    }
+    act(() => root.render(<Probe />))
+    act(() => hook.sendMessage('Add another step'))
+    await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(resyncText(1)).toContain('step-2')
+
+    // 147 saved + 2 sent + the resync reaches the backend's limit.
+    await waitForState(() => expect(hook.hasReachedLimit).toBe(true))
+    context.output = {}
+  })
+
+  it('sends the pipe id even when the pipe has no configured steps', async () => {
+    context.output = {
+      pipeId: 'pipe-1',
+      steps: [{ id: 'step-1', type: 'trigger' }],
+    }
+    function Probe() {
+      hook = useChatStream({})
+      return null
+    }
+    act(() => root.render(<Probe />))
+    fetchMock.mockResolvedValue(new Response('Too large', { status: 413 }))
+
+    act(() => hook.sendMessage('Set up a trigger'))
+    await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+
+    const [first] = JSON.parse(fetchMock.mock.calls[0][1].body).messages
+    expect(first.id).toBe('pipe-context-resync')
+    expect(first.parts[0].text).toContain('Pipe id: pipe-1')
+    expect(first.parts[0].text).not.toContain('step-1')
+    context.output = {}
+  })
+
+  it('keeps the saved draft when a turn without a pipe snapshot finishes on a restored draft', async () => {
+    context.output = { pipeId: 'pipe-1', steps: [] }
+    context.flowName = 'My pipe'
+    context.parameterLabelsByStepId = { 'step-1': { channel: '#ops' } }
+    function Probe() {
+      hook = useChatStream({})
+      return null
+    }
+    act(() => root.render(<Probe />))
+    fetchMock.mockImplementation(() => {
+      const stream = new ReadableStream<UIMessageChunk>({
+        start(controller) {
+          controller.enqueue({ type: 'start', messageId: 'reply' })
+          controller.enqueue({ type: 'text-start', id: 'text-1' })
+          controller.enqueue({
+            type: 'text-delta',
+            id: 'text-1',
+            delta: 'Which form?',
+          })
+          controller.enqueue({ type: 'text-end', id: 'text-1' })
+          controller.enqueue({ type: 'finish' })
+          controller.close()
+        },
+      })
+      return Promise.resolve(createUIMessageStreamResponse({ stream }))
+    })
+
+    act(() => hook.sendMessage('Add a step'))
+    await waitForState(() => expect(navigate).toHaveBeenCalled())
+
+    expect(navigate.mock.lastCall?.[1].state).toMatchObject({
+      output: { pipeId: 'pipe-1' },
+      flowName: 'My pipe',
+      parameterLabelsByStepId: { 'step-1': { channel: '#ops' } },
+    })
+    context.output = {}
+    context.flowName = 'Build with AI'
+    context.parameterLabelsByStepId = {}
   })
 })
