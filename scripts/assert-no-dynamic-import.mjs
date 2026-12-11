@@ -11,9 +11,9 @@ if (!distDir) {
 }
 
 const offenders = readdirSync(distDir, { recursive: true })
-  .filter((file) => file.endsWith('.js'))
+  .filter((file) => /\.[cm]?js$/.test(file))
   // Vitest runs tests from src, so their compiled copies never execute.
-  .filter((file) => !/(__tests__|\.i?test\.js$)/.test(file))
+  .filter((file) => !/(__tests__|\.i?test\.[cm]?js$)/.test(file))
   .filter((file) =>
     /\bimport\(/.test(readFileSync(join(distDir, file), 'utf8')),
   )
