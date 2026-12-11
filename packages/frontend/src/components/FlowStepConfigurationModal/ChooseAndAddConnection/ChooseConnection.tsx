@@ -122,7 +122,7 @@ export default function ChooseConnection(
             hasNoConnections && (
               <MarkdownRenderer
                 // The guide link lives on the add-connection screen, where users need it.
-                source={`You don't have a ${selectedApp.name} connection yet.\nSet one up to add this step.`}
+                source={`You don't have a ${selectedApp.name} connection yet.`}
                 components={subtitleMdComponents}
               />
             )
