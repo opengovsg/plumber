@@ -21,6 +21,22 @@ const ARROW_NUDGE = keyframes`
   50% { transform: translateX(6px); }
 `
 
+// Illustration tints from the card design. The theme has no pastel blue or pink scale to map them to.
+const CARD_PALETTE = {
+  form: {
+    accent: '#2F5FA8',
+    bg: '#F0F7FF',
+    border: '#E1EEFB',
+    bar: '#DCE9F7',
+  },
+  pipe: {
+    bg: '#FDF2FD',
+    border: '#F8E2F6',
+    bar: '#F8DDF6',
+    connector: '#F2C7EE',
+  },
+}
+
 const CARD_WIDTH = 192
 const CARD_HEIGHT = 252
 // The pink card tucks behind the blue one.
@@ -222,7 +238,6 @@ interface VisualCardsProps {
   onSelectPipe?: (name: string, pipeId: string) => void
 }
 
-/** Two illustrated cards. Blue opens the form list and pink opens the pipe list. */
 export default function VisualCards({
   isReady = true,
   showPipeCard = true,
@@ -238,14 +253,16 @@ export default function VisualCards({
     <Flex
       justify="center"
       opacity={isReady && !isFaded ? 1 : 0}
-      transition="opacity 0.25s"
+      // Hidden cards must also leave the tab order, which opacity alone does not do.
+      visibility={isReady && !isFaded ? 'visible' : 'hidden'}
+      transition="opacity 0.25s, visibility 0.25s"
       pointerEvents={isReady && !isFaded ? undefined : 'none'}
       // The other card fades out while a panel is open.
       sx={{
-        '& > *': { transition: 'opacity 0.25s' },
+        '& > *': { transition: 'opacity 0.25s, visibility 0.25s' },
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         '&:has([aria-expanded="true"]) > :not(:has([aria-expanded="true"])):not(.chakra-popover__popper)':
-          { opacity: 0, pointerEvents: 'none' },
+          { opacity: 0, visibility: 'hidden', pointerEvents: 'none' },
       }}
     >
       {onSelectForm && (
@@ -265,7 +282,7 @@ export default function VisualCards({
             <VisualCard
               label="Start from a form"
               actionLabel="Select form"
-              accent="#2F5FA8"
+              accent={CARD_PALETTE.form.accent}
               isOpen={isOpen}
               toggle={toggle}
               onPressStart={() => onPickerChange?.('form', true)}
@@ -275,8 +292,8 @@ export default function VisualCards({
               hoverTilt={-11}
               fanShift={-14}
               openShift={isSolo ? SOLO_SHIFT : BLUE_SHIFT}
-              bg="#F0F7FF"
-              borderColor="#E1EEFB"
+              bg={CARD_PALETTE.form.bg}
+              borderColor={CARD_PALETTE.form.border}
               zIndex={2}
             >
               {/* Both logos sit in a 32px row, with the drawn shapes starting on the
@@ -290,8 +307,8 @@ export default function VisualCards({
                 />
               </Flex>
               <Flex flexDir="column" gap={3} w="full">
-                {bar('#DCE9F7', '92%')}
-                {!isSolo && bar('#DCE9F7', '100%')}
+                {bar(CARD_PALETTE.form.bar, '92%')}
+                {!isSolo && bar(CARD_PALETTE.form.bar, '100%')}
               </Flex>
             </VisualCard>
           )}
@@ -319,8 +336,8 @@ export default function VisualCards({
                 hoverTilt={10}
                 fanShift={14}
                 openShift={PINK_SHIFT}
-                bg="#FDF2FD"
-                borderColor="#F8E2F6"
+                bg={CARD_PALETTE.pipe.bg}
+                borderColor={CARD_PALETTE.pipe.border}
                 zIndex={1}
               >
                 <Flex h="32px" w="full" align="flex-start" flexShrink={0}>
@@ -332,14 +349,14 @@ export default function VisualCards({
                   />
                 </Flex>
                 <Flex flexDir="column" align="center" w="full">
-                  {bar('#F8DDF6', '86%')}
+                  {bar(CARD_PALETTE.pipe.bar, '86%')}
                   <Box
                     h="16px"
                     borderLeft="2px dotted"
-                    borderColor="#F2C7EE"
+                    borderColor={CARD_PALETTE.pipe.connector}
                     my="2px"
                   />
-                  {bar('#F8DDF6', '78%')}
+                  {bar(CARD_PALETTE.pipe.bar, '78%')}
                 </Flex>
               </VisualCard>
             )}

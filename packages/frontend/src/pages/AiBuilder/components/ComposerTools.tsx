@@ -14,7 +14,7 @@ import { BiPlus } from 'react-icons/bi'
 import { PipeIcon } from '@/components/Icons'
 
 import { stripFormIdPrefix } from '../helpers'
-import { useFormOptions, usePipeSearch } from './pickerData'
+import { formListEmptyText, useFormOptions, usePipeSearch } from './pickerData'
 import { PickerPanel, Row } from './PickerPanel'
 
 // One width for every step, so the panel does not resize as you move between them.
@@ -43,7 +43,7 @@ export default function ComposerTools({
   const [step, setStep] = useState<Step>('choose')
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
-  const { forms, isLoaded } = useFormOptions(isOpen && step === 'form')
+  const { forms, ...formStatus } = useFormOptions(isOpen && step === 'form')
   const { pipes, loading } = usePipeSearch(isOpen && step === 'pipe', query)
 
   useEffect(() => {
@@ -150,7 +150,7 @@ export default function ComposerTools({
           inputRef={searchRef}
           query={query}
           onQueryChange={setQuery}
-          emptyText={isLoaded ? 'No forms match your search.' : 'Loading…'}
+          emptyText={formListEmptyText(formStatus)}
           isEmpty={matchingForms.length === 0}
           width={PANEL_WIDTH}
           onBack={() => goTo('choose')}
