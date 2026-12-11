@@ -7,6 +7,11 @@ This uses a pnpm workspaces monorepo:
 - [packages/backend/](packages/backend/) — server + workers. Scoped rules: [.claude/rules/backend.md](.claude/rules/backend.md).
 - [packages/frontend/](packages/frontend/) — React app. Scoped rules: [.claude/rules/frontend.md](.claude/rules/frontend.md).
 - [packages/types/](packages/types/) — shared `@plumber/types` (linked via `workspace:*` deps).
+- [packages/shared/](packages/shared/): shared runtime code (`@plumber/shared`).
+- [packages/backend-models/](packages/backend-models/): column-only backend models for packages outside the backend.
+- [packages/backend-archive/](packages/backend-archive/): ECS task that archives old executions to S3, plus a rehydrate CLI.
+- [packages/backend-analytics/](packages/backend-analytics/): analytics export library that `backend-archive` runs each night.
+- [packages/e2e/](packages/e2e/): Playwright end-to-end tests.
 
 ## Language and phrasing
 
@@ -87,11 +92,16 @@ biometric prompt that an agent cannot answer.
 - **Formatting and linting**: before committing, run `pnpm run format:fix` and `pnpm run lint:fix` (auto-fixes), then `pnpm run format`, `pnpm run lint` and `pnpm run typecheck`, fixing remaining errors. Scope to the workspace you touched: backend-only changes → `pnpm --filter backend run lint:fix`; frontend-only → `pnpm --filter frontend run lint:fix`; otherwise run the root commands.
 - **Production monitoring**: after completing a backend/frontend feature, offer to run the `setup-production-monitoring` skill to plan Datadog monitoring for it. For user-facing features, also offer `setup-feature-metrics` to set up PostHog success metrics.
 - **Commit messages**: keep the full message under 300 characters.
-- **Branches & PRs**: managed via Graphite (`gt`); use the `graphite` skill.
+- **Agent hooks**: [scripts/agent-hooks/](scripts/agent-hooks/) formats edited files under `packages/` and blocks `--no-verify` and `.env` reads. Claude Code, Codex and Cursor all run them. They need `jq`.
+  - Codex skips the hooks until you approve them in `/hooks`. It reads `.codex/hooks.json` from the main checkout, not from a linked worktree.
+  - Cursor CLI runs project hooks only in a trusted workspace (`cursor-agent --trust`).
+  - IMPORTANT: these hooks add friction. They are not a gate, because an agent can run without them. CI's required checks are the gate.
+- **Branches & PRs**: stack PRs with [gh-stack](https://github.com/github/gh-stack) (`gh stack`) and its `gh-stack` skill. Install it with `gh extension install github/gh-stack`. Use Graphite (`gt`) and the `graphite` skill only if the user says they prefer it.
   - **Branch name prefixes**: `feat/<…>` for features, `fix/<…>` for bugfixes, `chore/<…>` for everything else.
-  - **Before `gt submit`** (do both, in this order):
-    1. **Fix the branch name.** If the current branch doesn't use one of those prefixes (e.g. an auto-generated `claude/<slug>` worktree branch), rename it first: `git branch -m <name>` (works on untracked branches) or `gt rename <name>` (if already tracked). You **MUST** ask the user for the branch name whenever it is at all possible to ask — never auto-pick a name unless asking is genuinely impossible.
-    2. **Track the branch.** Ensure it is tracked onto the branch directly below it in the stack: `gt track --parent <branch-below>`. The parent is the branch immediately beneath it, or the trunk if it sits at the bottom of the stack (note: the trunk is not necessarily named `main`).
+  - **Before submitting** (do both, in this order):
+    1. **Fix the branch name.** Rename a branch that lacks one of those prefixes, such as an auto-generated `claude/<slug>` worktree branch. Use `git branch -m <name>`, or `gt rename <name>` for a branch Graphite already tracks. You **MUST** ask the user for the branch name. Pick one yourself only when you cannot ask.
+    2. **Stack the branch** on the branch directly below it, or on the trunk `develop-v2` at the bottom of the stack. With gh-stack, run `gh stack init --base develop-v2 <branch>` for a new stack, or `gh stack add <branch>` from the branch below. With Graphite, run `gt track --parent <branch-below>`.
+  - **Submit** with `gh stack submit --auto`, or `gt submit` with Graphite.
 
 ## Code comments
 
@@ -115,9 +125,9 @@ RIGHT (states only the motivating problem):
 
 ## Skills
 
-Skills live under `.claude/skills/` at the repo root and inside individual packages (e.g. [packages/frontend/.claude/skills/](packages/frontend/.claude/skills/), [packages/backend/.claude/skills/](packages/backend/.claude/skills/)). Prefer repo-committed skills over locally/globally-installed ones.
+Skills live under `.claude/skills/` at the repo root and inside individual packages ([packages/frontend/.claude/skills/](packages/frontend/.claude/skills/), [packages/e2e/.claude/skills/](packages/e2e/.claude/skills/)). Prefer repo-committed skills over locally/globally-installed ones.
 
-There are two kinds of skills, distinguished by whether they are listed in the sibling `skills-lock.json` (root, `packages/frontend/`, `packages/backend/`):
+There are two kinds of skills, distinguished by whether they are listed in the sibling `skills-lock.json` (root, `packages/frontend/`):
 
 - **Upstream skills** — listed in `skills-lock.json`, installed via `skills add <repo> --skill <name> --agent claude-code -y`. Do **not** edit their files (`SKILL.md`, etc.); upstream updates may be merged later and would clobber local changes. Per-repo overrides to their behavior go in the "Skill overrides" section below (or in the relevant `rules/*.md` for package-scoped ones).
 - **Plumber-specific skills** — anything in `.claude/skills/` that is **not** in `skills-lock.json`. These are authored in-repo and are freely editable. Create one with `skills init <name>` from the directory whose `.claude/skills/` should host it (repo root for cross-cutting skills, package root for package-scoped ones).
@@ -125,6 +135,14 @@ There are two kinds of skills, distinguished by whether they are listed in the s
 In-repo skills: `setup-production-monitoring` — plan production monitoring for a feature (grills on failure modes, finds existing signals in the code, outputs a plan + Datadog monitor JSON in chat). `setup-feature-metrics`: set up a feature's rollout, success metrics, dashboard and alerts in PostHog after the author approves a plan. `write-dogfooding-doc`: write a Notion dogfooding doc from a set of changes, with personas and a scenario plan the developer approves.
 
 In-repo skill `langfuse-prompts`: draft, test and push AI Builder prompt versions through the private `plumber-prompts` repo. See [tools/langfuse/PROMPTS.md](tools/langfuse/PROMPTS.md).
+
+More in-repo skills:
+
+- `adversarial-review`: read-only review that challenges the design, assumptions and failure modes of local changes.
+- `bump-dependency`: research and apply a pnpm dependency bump across the monorepo.
+- `get-metrics-sql`: turn a business-metrics question about pipes, executions or users into Postgres SQL.
+- `publish-release`: tag `develop-v2` and draft a production release.
+- `create-e2e-test` (in `packages/e2e`): add a Playwright E2E spec or the fixture it needs.
 
 ### Skill overrides
 

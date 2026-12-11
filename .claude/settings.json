@@ -8,6 +8,21 @@
             "type": "command",
             "command": "jq -c -f \"$CLAUDE_PROJECT_DIR/.claude/hooks/bash-hook-for-nvm.jq\"",
             "statusMessage": "nvm use"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/scripts/agent-hooks/guard-shell.sh\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/scripts/agent-hooks/format-file.sh\""
           }
         ]
       }
@@ -45,6 +60,7 @@
       "mcp__codegraph__codegraph_impact",
       "mcp__codegraph__codegraph_files",
       "mcp__codegraph__codegraph_status"
-    ]
+    ],
+    "deny": ["Read(**/.env)", "Read(**/.env.*)"]
   }
 }
