@@ -43,6 +43,6 @@ When the PostHog writer returns, add the dashboard link and every metric insight
 
 List every object the writer marked **created**, **updated** or **reused**. Leave out objects marked **failed**, and leave a metric out when it has no insight, for example a metric measured in Postgres. Write only URLs the writer returned. Without a PostHog tool, leave the links out and say so in the report.
 
-## Step 9: add the decision issue
+## Step 7: add the decision issue
 
 Add `"linearIssueUrl": "<issue URL>"` once the Linear issue exists. Leave it out when the reminder went to Slack.

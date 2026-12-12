@@ -1,6 +1,6 @@
 # Decision reminder
 
-How to set the step 9 reminder for the decision date. Use a Linear issue first. Use Slack when Linear is unreachable or the user asks for Slack.
+How to set the step 7 reminder for the decision date. Use a Linear issue first. Use Slack when Linear is unreachable or the user asks for Slack.
 
 ## Linear issue
 

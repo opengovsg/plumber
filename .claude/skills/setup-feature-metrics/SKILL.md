@@ -30,7 +30,7 @@ Hard rules:
 | `feature-metrics-posthog-scout` | 1, 2 | Read and query PostHog | Edit files, run commands |
 | `feature-metrics-code-writer` | 7 | Edit code, run lint and typecheck | Call PostHog |
 | `feature-metrics-posthog-writer` | 7 | Create and update PostHog objects | Edit files, run commands |
-| `feature-metrics-verifier` | 8 | Read code and PostHog, run checks | Edit files |
+| `feature-metrics-verifier` | 8 | Read code, PostHog, Notion and Linear, run checks | Edit files, write anywhere |
 
 Launch agents of the same step in one message, so they run in parallel. Wait for every result before starting the next step. Pass each one everything it needs in its prompt. Subagents see none of this conversation.
 
@@ -121,23 +121,20 @@ Launch both writers in parallel, each with the approved plan verbatim. Give the 
 - `feature-metrics-code-writer` when the plan has code changes.
 - `feature-metrics-posthog-writer` when the plan has PostHog objects and a PostHog tool is connected. Without one, list each object with the fields a human enters in the PostHog UI.
 
-When the PostHog writer returns, add its links to the experiment record, as [references/experiment-record.md](references/experiment-record.md) describes.
+When the writers return, or straight away when no writer runs:
 
-Done when both writers return a status for every plan item and, if the PostHog writer ran, the JSON file holds the links it returned.
+1. Create the Linear decision issue with [references/decision-reminder.md](references/decision-reminder.md). Use the Slack reminder in that file when Linear is unreachable or the user asks for Slack.
+2. Add the dashboard and issue links to the PRD's links table and to the experiment record, as [references/experiment-record.md](references/experiment-record.md) describes.
+
+Done when both writers return a status for every plan item, the decision issue or reminder exists, and the PRD and the record hold the links.
 
 ### 8. Verify and report
 
-Launch `feature-metrics-verifier` with the plan and both writers' results. Then report:
+Launch `feature-metrics-verifier` with the plan, both writers' results, the PRD URL and the Linear issue URL or Slack reminder details. Then report:
 
 - a table of every PostHog object, its URL and its verdict,
 - the code changes made and their verdicts,
-- the PRD URL and the path of the `experiments/<flag-key>.json` file,
+- the PRD URL, the decision issue URL and the path of the `experiments/<flag-key>.json` file, each with its verdict,
 - every failure a human must fix,
 - the decision date,
 - open items: metrics that wait on deployed code, lifecycle steps left to the user, and signals a human tracks.
-
-### 9. Create the decision issue
-
-Create the Linear decision issue with [references/decision-reminder.md](references/decision-reminder.md). Use the Slack reminder in that file when Linear is unreachable or the user asks for Slack. Then add the issue and dashboard links to the PRD and the experiment record.
-
-Done when the PRD and the record link the issue or the Slack reminder.
