@@ -6,13 +6,15 @@ How to turn a hypothesis into metrics a human can act on. Read this at step 4 of
 
 | Role | Count | Answers | Example (AI Builder step suggestions) |
 | --- | --- | --- | --- |
-| **Primary** | Exactly one | Did the hypothesis hold? | Share of AI Builder pipes that reach a first real run within 30 days. |
+| **Primary** | Exactly one | Did the hypothesis hold? | 7-day activation rate of new users who opened AI Builder. |
 | **Adoption** | One | Did users find and use the feature? | Users who accepted a suggested step, per week. |
-| **Guardrail** | One to three | Did the feature hurt something else? | Feature error rate. AI Builder messages per pipe. |
+| **Guardrail** | One to three | Did the feature hurt something else? | Feature error rate. Drop-off from created to tested. |
 
 When PostHog cannot compute the primary metric, such as first real runs in Postgres, keep it as the primary and add a PostHog **proxy** row for the dashboard. The verdict still uses the primary.
 
-The primary metric measures an outcome, not usage. "Suggestions accepted" is adoption. "Pipes that reach a first real run" is an outcome.
+The primary metric measures an outcome, not usage. "Suggestions accepted" is adoption. "New users with a pipe running within 7 days" is an outcome.
+
+The primary metric counts users. It is one driver in [metric-tree.md](metric-tree.md), such as an activation rate or retained active users, for one segment, and the plan names both. Runs, cost per run and time saved are diagnostic only, so they never fill the primary row.
 
 Every metric names its **event**, its **filter** (flag, enrollment property or variant), its **aggregation** (unique users, count, ratio, funnel conversion) and its **window**.
 
@@ -20,20 +22,30 @@ Every metric names its **event**, its **filter** (flag, enrollment property or v
 
 Propose candidates from the feature's shape before asking anything:
 
-| The feature… | Primary candidates | Guardrail candidates |
-| --- | --- | --- |
-| Adds a new way to create pipes | Funnel from creation through publish to first real run, split by creation path | Activation of users who skip the feature |
-| Changes the editor or a testing step | Conversion from step added to pipe published | Time to publish. Drop-off at the changed step. |
-| Adds user-generated content | Content created per creator, and its reuse by others | Team moderation effort. Low-quality content share. |
-| Adds an AI Builder capability | Messages to pipe opened in editor, to pipe published | AI Builder error rate. Messages per session. |
-| Changes onboarding or empty states | 7-day and 30-day activation | Support tickets on the changed flow |
+| The feature… | Primary candidates | Funnel to watch | Guardrail candidates |
+| --- | --- | --- | --- |
+| Adds a new way to create pipes | 7-day activation, split by creation path | Full funnel, split by creation path | Activation of users who skip the feature |
+| Changes the editor or a testing step | 7-day activation | Created to tested, tested to published | Time to publish. Drop-off at the changed stage. |
+| Adds user-generated content | Newly activated users who started from shared content | Created to first real run, for pipes built from content | Team moderation effort. Low-quality content share. |
+| Adds an AI Builder capability | 7-day activation of AI Builder users | Created to published, for AI Builder pipes | AI Builder error rate. Messages per session. |
+| Changes onboarding or empty states | 7-day and 30-day activation | Created to tested, for new users' first pipes | Support tickets on the changed flow |
+
+## Pipe funnel
+
+The funnel in [metric-tree.md](metric-tree.md) is diagnostic. It shows where pipes stall. The primary metric decides promote, iterate or kill.
+
+- **Guardrail**: drop-off at the stage the feature changes.
+- **Comparison**: follow the rollout mode. Compare variants for an A/B experiment, enrolled vs other users for early access, and before vs after launch for a general release.
+- **No significance claim.** Variants split users, but the funnel counts pipes. One user's pipes are not independent, so report the funnel as descriptive.
+- **Variant join.** PostHog knows each user's variant, while tested and first real run live in Postgres. Splitting those stages by variant needs the variant's user ids joined to Postgres pipes. State in the plan whether the join happens or only created to published is split.
+- **Mature pipes only.** Count pipes created at least 30 days before the readout. For before vs after, use equal-length windows on each side of the launch and list other releases in those windows.
 
 Always add the **feature error rate** as a guardrail. Its threshold is 1%, or the measured 30-day baseline of the feature area when that is higher. Report the baseline beside the threshold. Exceptions reach PostHog as `$exception` events with source maps. Run `read-data-schema` on `$exception` properties to find the property that locates the feature's code. Define the rate as users with a feature exception divided by feature users.
 
 ## Plumber facts
 
-- **Activation** is the north-star metric. Baseline: about 15% at 7 days and 20% at 30 days. No approved definition exists in the PostHog metric catalog. Run `metric-list` first. If it is still empty, ask the user for the definition and offer to save it as a proposed catalog metric.
-- **Pipe lifecycle stages**: created, tested, published, first real run within 30 days, still running on days 30 to 60. PostHog sees `flow_created` and `flow_published`. Test runs and real executions live in Postgres. Agents cannot reach production Postgres. Write the query with the `get-metrics-sql` skill and mark the metric "human runs the query" in the plan. Postgres often already records feature usage, such as `flows.config.templateConfig.templateId`, so check it before adding events.
+- **North star**: active users per quarter. Its drivers and their definitions live in [metric-tree.md](metric-tree.md). Take baselines from the PostHog fact sheet or a `get-metrics-sql` query, never from memory. Run `metric-list` for an approved catalog definition. If none exists, use the metric tree definition and offer to save it as a proposed catalog metric.
+- **Postgres metrics**: the funnel stages and their sources live in [metric-tree.md](metric-tree.md). Agents cannot reach production Postgres. Write the query with the `get-metrics-sql` skill and mark the metric "human runs the query" in the plan. Postgres often already records feature usage, such as `flows.config.templateConfig.templateId`, so check it before adding events.
 - **Support load**: Zendesk syncs into the PostHog data warehouse as `zendesk_tickets` and related tables. Query them with `execute-sql` when the feature changes a user-facing flow. Read the sync warnings in the result. A paused sync makes the guardrail stale, so report it as human-tracked.
 
 ## Grilling

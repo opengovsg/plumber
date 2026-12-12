@@ -10,6 +10,7 @@ Render the plan in chat with this structure. Fill every section. Write "none" wh
 
 - **Pain point**: \<user problem\>
 - **Hypothesis**: If we ship \<X\>, \<metric\> moves because \<reason\>.
+- **North star link**: moves \<driver metric\> for \<segment\>, from the metric tree.
 - **Evidence**: \<numbers and their source\>. \<Supports / undercuts\> the hypothesis.
 - **Why run it**: \<one sentence, required when the evidence is weak\>
 
@@ -28,12 +29,12 @@ Render the plan in chat with this structure. Fill every section. Write "none" wh
 
 ### Metrics
 
-| Role | Metric | Event and filter | Aggregation and window | Source status |
-| --- | --- | --- | --- | --- |
-| Primary | \<name\> | `<event>` where \<filter\> | \<unique users, 7 days\> | flowing / in code, not flowing / missing / blocked |
-| Primary proxy (optional) | \<PostHog stand-in\> |  |  |  |
-| Adoption |  |  |  |  |
-| Guardrail | Feature error rate | `$exception` where \<feature filter\> | users with an exception ÷ feature users, daily |  |
+| Role | Metric | Moves | Event and filter | Aggregation and window | Source status |
+| --- | --- | --- | --- | --- | --- |
+| Primary | \<name\> | \<driver metric\>, \<segment\> | `<event>` where \<filter\> | \<unique users, 7 days\> | flowing / in code, not flowing / missing / blocked |
+| Primary proxy (optional) | \<PostHog stand-in\> |  |  |  |  |
+| Adoption |  |  |  |  |  |
+| Guardrail | Feature error rate |  | `$exception` where \<feature filter\> | users with an exception ÷ feature users, daily |  |
 
 Mark metrics measured outside PostHog (Postgres, Zendesk) with their source and who runs the query. Mark a metric **blocked** when the feature cannot produce its population yet, and name the missing capability.
 

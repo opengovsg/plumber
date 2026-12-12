@@ -37,7 +37,7 @@ Launch agents of the same step in one message, in the foreground, so they run in
 
 Before any discovery, ask the user two questions in one message:
 
-1. **Metric**: what metric are you measuring? This is the outcome the feature should move, such as "share of new pipes that reach a first real run".
+1. **Metric**: what metric are you measuring? This is the outcome the feature should move, such as "7-day activation rate".
 2. **Flag key**: what is the feature flag key? Accept "none yet". Then the slug becomes the key of the new flag.
 
 Wait for both answers. Treat the metric as the primary metric candidate and the flag key as the flag to use.
@@ -61,7 +61,7 @@ Done when both fact sheets are back.
 Write down three things, asking the user only for what the fact sheets cannot show:
 
 1. **Pain point**: the user problem this feature targets.
-2. **Hypothesis**: "If we ship X, metric Y moves because Z." Y is the user's metric from step 1.
+2. **Hypothesis**: "If we ship X, metric Y moves because Z." Y is the user's metric from step 1. Name the driver metric and segment in [references/metric-tree.md](references/metric-tree.md) that Y moves.
 3. **Evidence**: numbers that support or undercut the hypothesis.
 
 For numbers the fact sheets lack, relaunch `feature-metrics-posthog-scout` with the specific questions. Use the `get-metrics-sql` skill for Postgres facts such as pipe counts.
@@ -76,7 +76,7 @@ Pick one mode with [references/rollout-modes.md](references/rollout-modes.md): *
 
 Follow [references/metric-design.md](references/metric-design.md) to define:
 
-- one **primary metric** tied to the hypothesis. Start from the user's metric. Sharpen it into an event, filter and aggregation. If it measures usage rather than an outcome, propose an outcome metric and keep theirs as the adoption metric, with the user's agreement,
+- one **primary metric** tied to the hypothesis. Start from the user's metric. Sharpen it into an event, filter and aggregation. If it measures usage, runs or a pipe funnel stage rather than a user outcome, propose an outcome metric and keep theirs as the adoption metric, with the user's agreement,
 - an **adoption metric** that separates "nobody found it" from "it did not help",
 - one to three **guardrail metrics**, always including the feature's error rate,
 - the **decision criteria**: the decision date plus the result that means promote, iterate or kill.

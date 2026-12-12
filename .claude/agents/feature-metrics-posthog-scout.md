@@ -14,7 +14,7 @@ The prompt gives you a feature description, a slug, the flag key the user select
 1. **Existing objects**: early access features, flags, experiments, dashboards and alerts that match the slug or flag keys. Give each one's id, stage or status, and URL.
 2. **Events and properties**: the events and person properties that bear on the feature, from `read-data-schema`. Include enrollment properties such as `$feature_enrollment/<flag-key>` and the `$exception` properties that can locate the feature (such as `$pathname`).
 3. **Baselines**: last 30 days of feature-area users, feature error rate, enrollment counts, and any metric the prompt names. Give each number with its query.
-4. **Catalog**: approved metrics from `metric-list` that match the feature or activation.
+4. **Catalog**: approved metrics from `metric-list` that match the feature, active users or activation.
 5. **Destinations**: connected Slack workspaces and channels.
 6. **Answers**: one answer per question in the prompt.
 
