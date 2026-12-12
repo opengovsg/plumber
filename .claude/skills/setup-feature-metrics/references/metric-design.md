@@ -9,6 +9,7 @@ How to turn a hypothesis into metrics a human can act on. Read this at step 4 of
 | **Primary** | Exactly one | Did the hypothesis hold? | 7-day activation rate of new users who opened AI Builder. |
 | **Adoption** | One | Did users find and use the feature? | Users who accepted a suggested step, per week. |
 | **Guardrail** | One to three | Did the feature hurt something else? | Feature error rate. Drop-off from created to tested. |
+| **Health** | One | Did the segment the feature does not target stay flat? | Retained active users, for an activation feature. |
 
 When PostHog cannot compute the primary metric, such as first real runs in Postgres, keep it as the primary and add a PostHog **proxy** row for the dashboard. The verdict still uses the primary.
 
@@ -16,7 +17,9 @@ The primary metric measures an outcome, not usage. "Suggestions accepted" is ado
 
 The primary metric counts users. It is one driver in [metric-tree.md](metric-tree.md), such as an activation rate or retained active users, for one segment, and the plan names both. Runs, cost per run and time saved are diagnostic only, so they never fill the primary row.
 
-Every metric names its **event**, its **filter** (flag, enrollment property or variant), its **aggregation** (unique users, count, ratio, funnel conversion) and its **window**.
+Every metric names its **event**, its **filter** (flag, enrollment property or variant), its **aggregation** (unique users, count, ratio, funnel conversion) and its **window**. Write each ratio's definition as numerator ÷ denominator.
+
+Every metric also states an **expected direction**: up, flat or stays below a threshold. The team sets no numeric target at launch. The observed change on the decision date calibrates targets for later features.
 
 ## Deriving candidates
 
@@ -29,6 +32,8 @@ Propose candidates from the feature's shape before asking anything:
 | Adds user-generated content | Newly activated users who started from shared content | Created to first real run, for pipes built from content | Team moderation effort. Low-quality content share. |
 | Adds an AI Builder capability | 7-day activation of AI Builder users | Created to published, for AI Builder pipes | AI Builder error rate. Messages per session. |
 | Changes onboarding or empty states | 7-day and 30-day activation | Created to tested, for new users' first pipes | Support tickets on the changed flow |
+| Helps users manage many pipes, such as folders | 30-day retention signal, for active users with several pipes | None | 7-day activation. Support tickets on the changed flow. |
+| Wins back lapsed users | Reactivation rate | Published to first real run, for lapsed users' pipes | Unsubscribes or complaints, when it sends messages |
 
 ## Pipe funnel
 
@@ -52,20 +57,21 @@ Always add the **feature error rate** as a guardrail. Its threshold is 1%, or th
 
 Ask one question at a time, only on what the code and data cannot answer. Investigate instead of asking whenever an answer is findable.
 
-1. **Target**: what value of the primary metric means promote?
+1. **Expected direction**: confirm the direction for each metric, and the guardrail thresholds.
 2. **Minimum signal**: how many adopting users make the result readable? Below it, the outcome is "not enough signal", not a verdict.
-3. **Decision date**: default 30 days after launch. Shorten or extend it for the feature's traffic. Without a launch date, write it as "launch + N days".
+3. **Decision date**: default 30 days after launch. Shorten or extend it for the feature's traffic. Without a launch date, write it as "launch + N days". For a retention feature, decide on the 30-day retention signal and confirm with the 1-quarter retention rate at quarter end.
 4. **Alert destination**: which Slack channel or email receives alerts?
+5. **Linear project**: which Prumber project does the feature belong to? Read it from the Linear link when the user gave one.
 
 Stop when every metric has its definition and every question has an answer.
 
 ## Decision criteria
 
-Write all three outcomes into the plan and the dashboard description:
+The team decides on the decision date with the data. With no numeric target, the outcomes guide that call:
 
-- **Promote**: primary metric meets the target, guardrails hold, and the feature error rate stays below its threshold. Promotion needs no further engineering work.
-- **Iterate**: adoption is healthy but the primary metric misses the target.
-- **Kill**: adoption stays below the minimum signal after the decision date, or a guardrail breaks. Killing means rolling back or shipping as-is with no further investment. The plan's reversibility list decides which.
+- **Promote**: the primary metric moved in the expected direction, guardrails held, and the health metric stayed flat. Promotion needs no further engineering work.
+- **Iterate**: adoption is healthy but the primary metric did not move as expected.
+- **Kill**: adoption stays below the minimum signal after the decision date, or a guardrail breaks. Killing means removing the feature completely. The plan's reversibility list names what removal involves.
 
 ## Alerts
 

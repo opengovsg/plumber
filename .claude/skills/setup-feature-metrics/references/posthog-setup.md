@@ -28,7 +28,7 @@ Early access features have no dedicated skill. Run `info early-access-feature-cr
 - **Flag key**: the key the user gave in step 1. When no flag exists yet, use the slug. Early access flags are boolean. An experiment creates its own multivariate flag from the key.
 - **Names**: `<Feature>: <metric>` for insights, `<Feature> metrics` for the dashboard.
 - **Tags**: `feature:<slug>` on the dashboard, its insights and the flag.
-- **Dashboard description**: the hypothesis and the decision date in about 30 words. Example: "Step suggestions raise first real runs. Decide on 2026-12-16: promote, iterate or kill."
+- **Dashboard description**: the hypothesis, the decision date and the PRD link in about 30 words. Example: "Step suggestions raise 7-day activation. Decide on <decision date>: promote, iterate or kill. PRD: <PRD URL>."
 
 ## Order
 

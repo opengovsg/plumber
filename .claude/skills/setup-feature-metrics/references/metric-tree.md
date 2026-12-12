@@ -23,18 +23,31 @@ Each segment reaches the north star through one driver.
 | Segment | Definition | Sub-segments | Driver |
 | --- | --- | --- | --- |
 | **Not yet on Plumber** | Public officers who have not signed up. About 150k across WOG. | Out of scope for now. | Newly activated users |
-| **Signed up, not running** | Signed up, no pipe running on real data. **Dormant** after 30+ days. | Never created a pipe. Created a pipe, never published. Published, never ran. | Newly activated users |
-| **Previously active** | Had a pipe run on real data in an earlier quarter. | Active last quarter (keep active). Lapsed for 1+ quarters (win back). | Retained active users |
+| **Signed up, not running** | Signed up, no run yet. **Dormant** after 30+ days. | Never created a pipe. Created a pipe, never published. Published, never ran. | Newly activated users |
+| **Active last quarter** | Had a run last quarter. | None. | Retained active users, through the 1-quarter retention rate |
+| **Lapsed** | Had a run in an earlier quarter, but none last quarter. | None. | Retained active users, through the reactivation rate |
+
+## Choosing a segment
+
+Ask whose problem the feature solves:
+
+- **Activation**: it removes something that stops a user from getting a first run, such as editor friction, setup steps or empty states. Existing users have already got past it.
+- **Retention**: it fixes a problem that only appears once a user has pipes running, such as organising many pipes, maintenance or monitoring. New users do not hit it yet.
+
+When a feature helps both, pick the segment whose problem is worse for the primary metric. Track the other segment's driver as the health metric. Narrow the segment to the users the feature can help, such as users with several pipes for folders.
 
 ## Driver metrics
 
 | Metric | Definition | Use |
 | --- | --- | --- |
-| **Newly activated users per quarter** | Officers whose first pipe ran on real data this quarter. Split: within 30 days of sign-up, or later. | Shows whether growth comes from new officers. |
-| **Retained active users per quarter** | Officers active this quarter and in an earlier quarter. | Shows whether officers keep automating. |
-| **30-day activation rate** | Share of new users with at least one pipe running on real data within 30 days of first login. | Grouped by sign-up month. |
+| **Newly activated users per quarter** | Users whose first run happened this quarter. Split: within 30 days of sign-up, or later. | Shows whether growth comes from new users. |
+| **Retained active users per quarter** | Users active this quarter and in an earlier quarter. | Shows whether users keep automating. |
+| **30-day activation rate** | Share of new users with a first run within 30 days of first login. | Grouped by sign-up month. |
 | **7-day activation rate** | The same, within 7 days of first login. | Early signal after a feature launches. |
-| **Dormant pool activation rate** | Share of dormant users who get a first pipe running on real data in the quarter. | Grouped by quarter. |
+| **Dormant pool activation rate** | Share of dormant users with a first run in the quarter. | Grouped by quarter. |
+| **1-quarter retention rate** | Share of last quarter's active users with a run this quarter. | Moves for the active last quarter segment. `get-metrics-sql` Recipe 3 holds the SQL. |
+| **30-day retention signal** | Share of last quarter's active users with a run in the 30 days after launch. Compare with a control group, or with the same window a year earlier. | Early signal for a retention feature. Confirm with the 1-quarter retention rate. |
+| **Reactivation rate** | Share of lapsed users with a run this quarter. | Moves for the lapsed segment. |
 
 ## Supporting metrics: pipe funnel
 
@@ -61,10 +74,10 @@ PostHog alone shows created → published only. The full funnel is a Postgres qu
 
 These metrics add context. They never count towards the north star.
 
-- **Active pipes per quarter** shows depth. When pipes grow faster than users, existing users are doing more, not new officers joining.
+- **Active pipes per quarter** shows depth. When pipes grow faster than users, existing users are doing more, not new users joining.
 - **Cost per active user per quarter** ties cost to the north star.
 - **Ease of use** measures satisfaction with the no-code experience.
 
 ## Diagnostic only
 
-**Automation runs per quarter**, **cost per automation run** and **time saved** stay off the primary row. Power users inflate runs: one user accounts for about 40% of them. Time saved is an estimate from an assumed time per step, not a measurement. Use runs for capacity planning and infrastructure cost only.
+**Automation runs per quarter**, **cost per automation run** and **time saved** stay off the primary row. Power users inflate runs: a few users account for most of them. Time saved is an estimate from an assumed time per step, not a measurement. Use runs for capacity planning and infrastructure cost only.
