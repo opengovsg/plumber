@@ -31,7 +31,6 @@ Propose candidates from the feature's shape before asking anything:
 | --- | --- | --- | --- |
 | Adds a new way to create pipes | 7-day activation, split by creation path | Full funnel, split by creation path | Activation of users who skip the feature |
 | Changes the editor or a testing step | 7-day activation | Created to tested, tested to published | Time to publish. Drop-off at the changed stage. |
-| Adds user-generated content | Newly activated users who started from shared content | Created to first real run, for pipes built from content | Team moderation effort. Low-quality content share. |
 | Adds an AI Builder capability | 7-day activation of AI Builder users | Created to published, for AI Builder pipes | AI Builder error rate. Messages per session. |
 | Changes onboarding or empty states | 7-day and 30-day activation | Created to tested, for new users' first pipes | Support tickets on the changed flow |
 | Helps users manage many pipes, such as folders | 30-day retention signal, for active users with several pipes | None | 7-day activation. Support tickets on the changed flow. |
