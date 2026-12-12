@@ -2,6 +2,8 @@
 
 The team's agreed metrics, from the north star down to the drivers a feature can move and the funnel that explains them. Read this at steps 2 and 4 of the skill. A feature's primary metric names the driver it moves and the segment it targets.
 
+IMPORTANT: this file copies the Notion [Metrics](https://app.notion.com/p/12077dbba78880d380bde9ba3c94b557) page, which is the source of truth. When the two disagree, follow Notion and tell the user the copy is stale.
+
 ## North star
 
 **Active users per quarter**: user accounts that own a pipe with at least one **run** in the quarter. It equals **newly activated users** plus **retained active users**.
@@ -48,6 +50,12 @@ When a feature helps both, pick the segment whose problem is worse for the prima
 | **1-quarter retention rate** | Share of last quarter's active users with a run this quarter. | Moves for the active last quarter segment. `get-metrics-sql` Recipe 3 holds the SQL. |
 | **30-day retention signal** | Share of last quarter's active users with a run in the 30 days after launch. Compare with a control group, or with the same window a year earlier. | Early signal for a retention feature. Confirm with the 1-quarter retention rate. |
 | **Reactivation rate** | Share of lapsed users with a run this quarter. | Moves for the lapsed segment. |
+
+**First login** has no stored timestamp. Activation uses `users.created_at` as its start, counting only users whose `last_login_at` is set.
+
+- This excludes accounts that never logged in, such as abandoned OTP requests and invited collaborators who never signed in.
+- It starts the clock early for collaborators invited before their first login. Their activation rates read slightly low.
+- A `first_login_at` column would make this exact. Raise it with engineering before relying on small activation changes.
 
 ## Supporting metrics: pipe funnel
 
