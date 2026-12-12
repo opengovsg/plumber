@@ -73,10 +73,10 @@ The pipe funnel explains why an activation driver moved. It never fills the prim
 | --- | --- | --- |
 | Created | PostHog `flow_created` |  |
 | Tested | Postgres `executions` with `test_run = true` | Not in PostHog. |
-| Published | Postgres `flows.active` | PostHog `flow_published` fires on click, so it counts attempts. |
+| Published | PostHog `flow_publish_succeeded` | Server event, sent only when a publish succeeds. The browser's `flow_published` fires on click, so it counts attempts. |
 | First real run | Postgres `executions` with `test_run = false` | Not in PostHog. |
 
-PostHog alone shows created → published only. The full funnel is a Postgres query that a human runs.
+PostHog shows created → published. Tested and first real run are Postgres queries that a human runs.
 
 ## Read beside the north star
 

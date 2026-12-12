@@ -32,7 +32,7 @@ Hard rules:
 | `feature-metrics-posthog-writer` | 7 | Create and update PostHog objects | Edit files, run commands |
 | `feature-metrics-verifier` | 8 | Read code and PostHog, run checks | Edit files |
 
-Launch agents of the same step in one message, in the foreground, so they run in parallel and their results return directly. Pass each one everything it needs in its prompt. Subagents see none of this conversation.
+Launch agents of the same step in one message, so they run in parallel. Wait for every result before starting the next step. Pass each one everything it needs in its prompt. Subagents see none of this conversation.
 
 **Verify load-bearing claims.** Before a scout claim changes the rollout mode or marks a metric blocked, read the cited `file:line` yourself.
 
@@ -40,40 +40,44 @@ Launch agents of the same step in one message, in the foreground, so they run in
 
 ### 1. Gather and discover
 
-First ask for the feature's PRD link and Linear link, if they exist. Read what the user gives, as [references/prd.md](references/prd.md) describes. Use it to pre-fill the questions below and the later steps.
+Ask the user in one message for:
 
-Then ask the user two questions in one message:
+- the feature's **PRD link** and **Linear link**, if they exist,
+- the **flag key**. Accept "none yet". Then the slug becomes the key of the new flag.
 
-1. **Target**: which segment does the feature target, and which driver metric should it move? Offer the segments and drivers in [references/metric-tree.md](references/metric-tree.md), such as "dormant users, dormant pool activation rate". Accept a specific metric too.
-2. **Flag key**: what is the feature flag key? Accept "none yet". Then the slug becomes the key of the new flag.
-
-Wait for both answers. Treat a specific metric as a draft. Step 4 confirms or replaces it. Use the flag key as the flag.
+Read what the user gives, as [references/prd.md](references/prd.md) describes.
 
 Identify the change:
 
 - On a feature branch, take the diff against `develop-v2` (`jj diff --from develop-v2` or `git diff develop-v2...HEAD`).
-- With no diff, ask which feature to plan for. The feature may not be built yet. Plan its events from the description.
+- For a feature already merged, find its PRs in the `develop-v2` history and use their commits as the diff.
+- With neither, ask which feature to plan for. The feature may not be built yet. Plan its events from the description.
 
 Pick a kebab-case **slug** for the feature. Search the changed files for flag keys and flag checks, so the PostHog scout needs no second run. If the code checks a different key from the user's, ask which one is right before launching the scouts. Keep both answers in the draft plan. Step 6 writes them to the experiment record once the plan is approved.
+
+Check that a PostHog tool is reachable, as [references/posthog-setup.md](references/posthog-setup.md) describes. If it is not, tell the user before launching the scouts. Offer to connect it, or to continue without baselines and PostHog writes.
+
+Draft a **target**: one segment and one driver metric from [references/metric-tree.md](references/metric-tree.md), chosen from the pain point in the PRD or the description. Step 2 confirms it with the user.
 
 Then launch both scouts in parallel:
 
 - `feature-metrics-code-scout` with the diff range or feature description and the flag key.
-- `feature-metrics-posthog-scout` with the description, the slug, the flag keys, the driver metric and any draft metric, so it can report their events and baselines.
+- `feature-metrics-posthog-scout` with the description, the slug, the flag keys and the drafted driver metric, so it can report their events and baselines.
 
 Done when both fact sheets are back.
 
-### 2. Test the hypothesis
+### 2. Set the target and hypothesis
 
-Write down three things, asking the user only for what the fact sheets cannot show:
+Present these together in one message, since the pain point decides the segment:
 
-1. **Pain point**: the user problem this feature targets.
-2. **Hypothesis**: "If we ship X, metric Y moves for segment S because Z." Y is the driver metric from step 1.
-3. **Evidence**: numbers that support or undercut the hypothesis.
+1. **Pain point**: the user problem this feature targets, and who has it.
+2. **Target**: the segment and driver metric you recommend, with one sentence on why. Show the segments table from the metric tree beside it, so the user can pick another. Accept a specific metric as a draft. Step 4 confirms or replaces it.
+3. **Hypothesis**: "If we ship X, metric Y moves for segment S because Z." Y is the driver metric.
+4. **Evidence**: numbers that support or undercut the hypothesis.
 
-For numbers the fact sheets lack, relaunch `feature-metrics-posthog-scout` with the specific questions. Use the `get-metrics-sql` skill for Postgres facts such as pipe counts.
+Ask the user only for what the PRD and fact sheets cannot show. If the user changes the driver metric, relaunch `feature-metrics-posthog-scout` for its baseline. For other missing numbers, relaunch it with the specific questions. Use the `get-metrics-sql` skill for Postgres facts such as pipe counts.
 
-Done when all three are stated. If the evidence undercuts the hypothesis, say so and ask whether to continue. A weak case may still run as a cheap, reversible trial. Record that reason in the plan.
+Done when the user confirms the target and hypothesis. If the evidence undercuts the hypothesis, say so and ask whether to continue. A weak case may still run as a cheap, reversible trial. Record that reason in the plan.
 
 ### 3. Choose the rollout mode
 

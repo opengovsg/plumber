@@ -6,6 +6,8 @@ How to read and create PostHog objects through the PostHog MCP. Every subagent t
 
 The PostHog MCP exposes one `exec` tool that takes CLI-style commands: `search`, `info`, `schema`, `call` and `learn`. Follow the instructions in its tool description.
 
+PostHog may also sit behind the OGP Gateway MCP as the `posthog` server, which can be disabled. Only the main thread enables it, and only after the user agrees.
+
 If no PostHog tool is connected, return "PostHog not connected" and make no further calls.
 
 ## Load the PostHog skill first

@@ -14,7 +14,7 @@ Notion is reachable through the OGP Gateway MCP. Find the Notion tools with `por
 
 ## Step 1: read the PRD
 
-When the user gives a PRD link, fetch the page. Use its Problem, Context and research, and Hypothesis sections to pre-fill steps 2 and 4. Ask the user only for what the page leaves open.
+When the user gives a PRD link, fetch the page. Use its Problem, Context and research, and Hypothesis sections to draft the target and pre-fill steps 2 and 4. A page outside Plumber feature docs, such as a design doc, is context only. Step 6 still creates a PRD and links that page as **Design**.
 
 ## Step 6: write the brief
 
@@ -23,6 +23,6 @@ Write only Part 1 of the approved plan, the brief.
 - **PRD exists**: replace the page's **Success metrics** section with the brief. Leave every other section as it is. A page without that section gets it after **Overview**.
 - **No PRD**: create a page in the data source from the template. Set the title to the problem the feature solves. Fill **Overview** with the context gathered in steps 1 and 2. Then write the brief into **Success metrics**. Template content arrives after a short delay, so fetch the page again before editing it.
 
-Set these page properties from the plan: **Target segment**, **Rollout**, **Decision date**, **Decision** (`Pending`) and **Linear project**. Add the PostHog dashboard and the Linear decision issue to the links table at the top once step 7 creates them.
+Set these page properties from the plan: **Target segment**, **Rollout**, **Linear project**, **Area** and **Year / Q**. The decision date lives in the page body, not in a property. Add the PostHog dashboard and the Linear decision issue to the links table at the top once they exist. The template's empty link cells are `<td></td>`, so match that string when filling one.
 
 Escape angle brackets as `\<` in Notion content. Notion drops an unescaped `<word>` as an unknown tag.
