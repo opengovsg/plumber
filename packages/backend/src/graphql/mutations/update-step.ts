@@ -88,7 +88,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
       // if connectionId is specified, verify that the connection exists
       // this prevents editors from adding their own connections, only flow connections can be added
       const connection = await getConnection({
-        context,
+        user: context.currentUser,
         connectionId: inputConnection.id,
         flowId,
         includeOwnConnections: step.flow.role === 'owner',
