@@ -4,6 +4,7 @@ import apps from '@/apps'
 import { parseFormIdFormat } from '@/apps/formsg/auth/verify-credentials'
 import type { FormSchema } from '@/apps/formsg/common/types'
 import { fetchFormSchema } from '@/apps/formsg/triggers/new-submission/fetch-form-schema'
+import { logSendModeChange } from '@/apps/postman/common/log-send-mode-change'
 import { ForbiddenError } from '@/errors/graphql-errors'
 import { UserFacingError } from '@/errors/user-facing-error'
 import { addFlowConnection } from '@/helpers/add-flow-connection'
@@ -17,6 +18,7 @@ import Step from '@/models/step'
 import type User from '@/models/user'
 import { lookupStepDefinition } from '@/services/step-definition'
 
+import { filterStepParameters } from './filter-step-parameters'
 import { registerConnectionService } from './register-connection'
 import { appendStepAiBuilderEvent } from './step-ai-builder-config'
 import { verifyConnectionRegistrationService } from './verify-connection-registration'
@@ -92,150 +94,162 @@ export const updateStepParametersService = async ({
   connectionId,
   traceId,
 }: UpdateStepParametersInput): Promise<McpUpdateStepParametersResult> => {
-  const { step, rawApp, role } = await Step.transaction(async (trx) => {
-    const accessible = await user
-      .withAccessibleSteps({ requiredRole: 'editor', trx })
-      .findOne({
-        'steps.id': stepId,
-        'steps.flow_id': pipeId,
-      })
-
-    if (!accessible) {
-      throw new Error('Step not found')
-    }
-
-    // Re-fetch with a row lock to serialise concurrent tool calls for the same
-    // step. forUpdate() cannot be used on the withAccessibleSteps query
-    // directly because it has a LEFT JOIN, which PostgreSQL prohibits locking.
-    const step = await Step.query(trx).forUpdate().findById(stepId)
-
-    if (!step) {
-      throw new Error('Step cannot be updated')
-    }
-
-    if (!step.appKey || !step.key) {
-      throw new Error('No such trigger or action')
-    }
-
-    const lookup = lookupStepDefinition(step.appKey, step.key, step.type)
-
-    if (lookup.kind === 'unknown') {
-      throw new Error('No such trigger or action')
-    }
-
-    if (lookup.kind === 'hidden') {
-      throw new Error(
-        `${
-          step.type === 'trigger' ? 'Trigger' : 'Action'
-        } can only be updated by system`,
-      )
-    }
-
-    const { definition } = lookup
-    const rawApp = apps[step.appKey]
-
-    // Silently drop any keys not in this action/trigger's declared argument schema
-    const allowedKeys = new Set((definition.arguments ?? []).map((f) => f.key))
-
-    const filteredParameters = Object.fromEntries(
-      Object.entries(parameters).filter(([k]) => allowedKeys.has(k)),
-    ) as IJSONObject
-
-    let patchedParameters = filteredParameters
-    let { version } = step
-
-    const transformer = rawApp?.stepTransformer
-
-    if (transformer) {
-      patchedParameters = transformer.transformStepParameters(
-        step.key,
-        filteredParameters,
-        version,
-      ) as IJSONObject
-      version = transformer.getLatestStepVersion(step.key)
-    }
-
-    // Merge so repeated tool calls (one param at a time) accumulate rather than overwrite.
-    const mergedParameters = {
-      ...step.parameters,
-      ...patchedParameters,
-    } as IJSONObject
-
-    if (step.type === 'action') {
-      const action = definition as IRawAction
-      action.validateStepParameters?.(mergedParameters)
-    }
-
-    try {
-      await assertStepTileAccess({
-        userId: user.id,
-        appKey: step.appKey,
-        parameters: mergedParameters,
-        trx,
-      })
-    } catch (error) {
-      if (error instanceof ForbiddenError) {
-        throw new UserFacingError(
-          'You do not have permission to use this Tile in the step',
-        )
-      }
-      throw error
-    }
-
-    if (connectionId !== undefined) {
-      // Scoped to this pipe, not "any connection the user can see": a
-      // collaborator's broader accessible-connections set spans every flow
-      // they touch, which would let them attach another flow's connection here.
-      const connection = await Connection.query(trx)
-        .findById(connectionId)
-        .where(function connection() {
-          this.where('connections.user_id', user.id).orWhereExists(
-            FlowConnections.query(trx)
-              .whereColumn('flow_connections.connection_id', 'connections.id')
-              .where('flow_connections.flow_id', pipeId),
-          )
+  const { step, previousStep, rawApp, role } = await Step.transaction(
+    async (trx) => {
+      const accessible = await user
+        .withAccessibleSteps({ requiredRole: 'editor', trx })
+        .findOne({
+          'steps.id': stepId,
+          'steps.flow_id': pipeId,
         })
 
-      if (!connection) {
-        throw new Error('Connection not found')
+      if (!accessible) {
+        throw new Error('Step not found')
       }
 
-      if (connection.key !== step.appKey) {
+      // Re-fetch with a row lock to serialise concurrent tool calls for the same
+      // step. forUpdate() cannot be used on the withAccessibleSteps query
+      // directly because it has a LEFT JOIN, which PostgreSQL prohibits locking.
+      const step = await Step.query(trx).forUpdate().findById(stepId)
+
+      if (!step) {
+        throw new Error('Step cannot be updated')
+      }
+
+      if (!step.appKey || !step.key) {
+        throw new Error('No such trigger or action')
+      }
+
+      const lookup = lookupStepDefinition(step.appKey, step.key, step.type)
+
+      if (lookup.kind === 'unknown') {
+        throw new Error('No such trigger or action')
+      }
+
+      if (lookup.kind === 'hidden') {
         throw new Error(
-          `Connection app '${connection.key}' does not match step app '${step.appKey}'`,
+          `${
+            step.type === 'trigger' ? 'Trigger' : 'Action'
+          } can only be updated by system`,
         )
       }
-    }
 
-    if (
-      accessible.flow.role !== 'owner' &&
-      !(await isConnectionFieldSharedWithFlow({
-        flowId: pipeId,
-        appKey: step.appKey,
-        connectionId: connectionId ?? step.connectionId,
+      const { definition } = lookup
+      const rawApp = apps[step.appKey]
+
+      const filteredParameters = filterStepParameters(
+        definition.arguments,
+        parameters,
+      )
+
+      let patchedParameters = filteredParameters
+      let { version } = step
+
+      const transformer = rawApp?.stepTransformer
+
+      if (transformer) {
+        patchedParameters = transformer.transformStepParameters(
+          step.key,
+          filteredParameters,
+          version,
+        ) as IJSONObject
+        version = transformer.getLatestStepVersion(step.key)
+      }
+
+      // Merge so repeated tool calls (one param at a time) accumulate rather than overwrite.
+      const mergedParameters = {
+        ...step.parameters,
+        ...patchedParameters,
+      } as IJSONObject
+
+      if (step.type === 'action') {
+        const action = definition as IRawAction
+        action.validateStepParameters?.(mergedParameters)
+      }
+
+      try {
+        await assertStepTileAccess({
+          userId: user.id,
+          appKey: step.appKey,
+          parameters: mergedParameters,
+          trx,
+        })
+      } catch (error) {
+        if (error instanceof ForbiddenError) {
+          throw new UserFacingError(
+            'You do not have permission to use this Tile in the step',
+          )
+        }
+        throw error
+      }
+
+      if (connectionId !== undefined) {
+        // Scoped to this pipe, not "any connection the user can see": a
+        // collaborator's broader accessible-connections set spans every flow
+        // they touch, which would let them attach another flow's connection here.
+        const connection = await Connection.query(trx)
+          .findById(connectionId)
+          .where(function connection() {
+            this.where('connections.user_id', user.id).orWhereExists(
+              FlowConnections.query(trx)
+                .whereColumn('flow_connections.connection_id', 'connections.id')
+                .where('flow_connections.flow_id', pipeId),
+            )
+          })
+
+        if (!connection) {
+          throw new Error('Connection not found')
+        }
+
+        if (connection.key !== step.appKey) {
+          throw new Error(
+            `Connection app '${connection.key}' does not match step app '${step.appKey}'`,
+          )
+        }
+      }
+
+      if (
+        accessible.flow.role !== 'owner' &&
+        !(await isConnectionFieldSharedWithFlow({
+          flowId: pipeId,
+          appKey: step.appKey,
+          connectionId: connectionId ?? step.connectionId,
+          parameters: mergedParameters,
+          trx,
+        }))
+      ) {
+        throw new UserFacingError('Selected file is not shared with this pipe')
+      }
+
+      // Write parameters without connectionId; connectionId is set only after registration succeeds
+      const updatedStep = await Step.query(trx).patchAndFetchById(stepId, {
         parameters: mergedParameters,
-        trx,
-      }))
-    ) {
-      throw new UserFacingError('Selected file is not shared with this pipe')
-    }
+        version,
+        status: 'incomplete',
+        updatedBy: user.id,
+        ...(traceId && {
+          config: appendStepAiBuilderEvent(
+            step.config,
+            { traceId, tool: 'update_step_parameters' },
+            { skipIfRecorded: true },
+          ),
+        }),
+      })
 
-    // Write parameters without connectionId; connectionId is set only after registration succeeds
-    const updatedStep = await Step.query(trx).patchAndFetchById(stepId, {
-      parameters: mergedParameters,
-      version,
-      status: 'incomplete',
-      updatedBy: user.id,
-      ...(traceId && {
-        config: appendStepAiBuilderEvent(
-          step.config,
-          { traceId, tool: 'update_step_parameters' },
-          { skipIfRecorded: true },
-        ),
-      }),
-    })
+      return {
+        step: updatedStep,
+        previousStep: step,
+        rawApp,
+        role: accessible.flow.role,
+      }
+    },
+  )
 
-    return { step: updatedStep, rawApp, role: accessible.flow.role }
+  // Not awaited, so analytics never delays the tool call.
+  void logSendModeChange({
+    previous: previousStep,
+    updated: step,
+    source: 'ai_builder',
   })
 
   const result: McpUpdateStepParametersResult = { step }

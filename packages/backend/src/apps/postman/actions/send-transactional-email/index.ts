@@ -20,6 +20,7 @@ import {
   isTableLimitExceeded,
   isTableVariableMarker,
 } from '@/helpers/compute-parameters'
+import { getLdFlagValue } from '@/helpers/launch-darkly'
 import logger from '@/helpers/logger'
 import type Step from '@/models/step'
 
@@ -33,6 +34,8 @@ import {
   sendTransactionalEmails,
 } from '../../common/email-helper'
 import {
+  SEND_MODE_KEY,
+  SendMode,
   transactionalEmailFields,
   transactionalEmailSchema,
   validateTransactionalEmailStepParameters,
@@ -168,6 +171,7 @@ const getSendEmailParams = (
     senderName,
     replyTo,
     attachments: savedAttachments,
+    [SEND_MODE_KEY]: sendMode,
   } = $.step.parameters
 
   // The editor saves [], but the API and MCP tools can save null.
@@ -185,6 +189,7 @@ const getSendEmailParams = (
       senderName,
       replyTo,
       attachments,
+      sendMode,
     }
   }
 
@@ -213,6 +218,7 @@ const getSendEmailParams = (
     senderName,
     replyTo,
     attachments,
+    sendMode,
   }
 }
 
@@ -237,6 +243,7 @@ const sendEmail = async (
     senderName,
     replyTo,
     attachments,
+    sendMode,
   } = getSendEmailParams($, testRunMetadata)
 
   if (isTableLimitExceeded($.step.parameters)) {
@@ -248,6 +255,7 @@ const sendEmail = async (
   }
 
   const result = transactionalEmailSchema.safeParse({
+    [SEND_MODE_KEY]: sendMode,
     destinationEmail,
     destinationEmailCc,
     senderName,
@@ -279,6 +287,19 @@ const sendEmail = async (
     })
   }
 
+  // Kill switch for combined mode. Serving the flag as false routes every
+  // combined step back to one email per recipient without touching stored
+  // steps. The fallback keeps combined on if LaunchDarkly is unreachable.
+  const combinedEnabled = await getLdFlagValue(
+    'ses_combined_send_enabled',
+    $.user.email,
+    true,
+  )
+  const effectiveSendMode: SendMode =
+    result.data[SEND_MODE_KEY] === 'combined' && !combinedEnabled
+      ? 'individual'
+      : result.data[SEND_MODE_KEY]
+
   let recipientsToSend = result.data.destinationEmail
 
   /**
@@ -304,6 +325,8 @@ const sendEmail = async (
     !$.execution.testRun,
   )
 
+  // CCs are not filtered here. They receive every email sent to a To recipient,
+  // retries included, so they keep a copy of each for audit.
   if (isPartialRetry && prevDataOutParseResult.success) {
     const { status, recipient } = prevDataOutParseResult.data
     recipientsToSend = recipient.filter(
@@ -380,24 +403,26 @@ const sendEmail = async (
     })
   }
 
-  const { dataOut, error, errorStatus } = await sendTransactionalEmails(
-    $.http,
-    recipientsToSend,
-    {
-      subject: result.data.subject,
-      // this is to make sure there's at least some content for every new line
-      // so on the email client the new line will have some height and show up
-      body: result.data.body.replaceAll(
-        /(<p\s?((style=")([a-zA-Z0-9:;.\s()\-,]*)("))?>)\s*(<\/p>)/g,
-        '<p style="margin: 0">&nbsp;</p>',
-      ),
-      ccList: result.data.destinationEmailCc,
-      replyTo: result.data.replyTo,
-      senderName: result.data.senderName,
-      attachments: attachmentFiles,
-    },
-    useSes,
-  )
+  const { dataOut, blacklistedCcs, error, errorStatus } =
+    await sendTransactionalEmails(
+      $.http,
+      recipientsToSend,
+      {
+        subject: result.data.subject,
+        // this is to make sure there's at least some content for every new line
+        // so on the email client the new line will have some height and show up
+        body: result.data.body.replaceAll(
+          /(<p\s?((style=")([a-zA-Z0-9:;.\s()\-,]*)("))?>)\s*(<\/p>)/g,
+          '<p style="margin: 0">&nbsp;</p>',
+        ),
+        ccList: result.data.destinationEmailCc,
+        replyTo: result.data.replyTo,
+        senderName: result.data.senderName,
+        attachments: attachmentFiles,
+        sendMode: effectiveSendMode,
+      },
+      useSes,
+    )
 
   /**
    * Patch the status of the recipients that were sent in the previous execution
@@ -442,11 +467,16 @@ const sendEmail = async (
    * Send blacklist notification email if any
    * If there are any invalid attachments, it will be included in this email
    */
-  if (blacklistedRecipients.length > 0 && !$.execution.testRun) {
+  if (
+    (blacklistedRecipients.length > 0 || blacklistedCcs.length > 0) &&
+    !$.execution.testRun
+  ) {
     try {
+      // The removal form and the notification treat every address alike, so
+      // CCs are merged in here rather than threaded through as a second list.
       await sendBlacklistEmail({
         ...defaultSendEmailParams,
-        blacklistedRecipients,
+        blacklistedRecipients: [...blacklistedRecipients, ...blacklistedCcs],
       })
     } catch (error_) {
       logger.error(error_)
@@ -455,6 +485,7 @@ const sendEmail = async (
         flowId: $.flow.id,
         executionId: $.execution.id,
         blacklistedRecipients,
+        blacklistedCcs,
         error: error_,
       })
     }
@@ -473,6 +504,7 @@ const sendEmail = async (
       error,
       isPartialSuccess: hasAtLeastOneSuccess || invalidAttachments.length > 0,
       blacklistedRecipients,
+      blacklistedCcs,
       invalidAttachments,
       isRetryWithoutAttachments,
     })

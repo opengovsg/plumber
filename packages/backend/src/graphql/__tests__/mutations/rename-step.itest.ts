@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import renameStep from '@/graphql/mutations/rename-step'
 import updateStep from '@/graphql/mutations/update-step'
+import { getStepVersion } from '@/helpers/get-step-version'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import type Context from '@/types/express/context'
@@ -52,6 +53,10 @@ describe('renameStep mutation', () => {
       { subject: 'Hello' },
       { stepName: 'Old name', endStepId: 'some-step-id' },
     )
+    // At the latest version, like a newly created step, so no migration runs.
+    await step
+      .$query()
+      .patch({ version: getStepVersion('postman', 'sendTransactionalEmail') })
     mrfStep = await generateMockStep(
       context,
       'mrfSubmission',

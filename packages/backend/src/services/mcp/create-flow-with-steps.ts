@@ -3,6 +3,7 @@ import z from 'zod'
 
 import { createMrfSteps } from '@/apps/formsg/triggers/new-submission/create-mrf-steps'
 import { parseMrfWorkflow } from '@/apps/formsg/triggers/new-submission/get-workflow-data'
+import { logSendModeChange } from '@/apps/postman/common/log-send-mode-change'
 import {
   BLOCK_END_STEP_ID,
   TOOLBOX_ACTIONS,
@@ -454,10 +455,28 @@ export const createFlowWithStepsService = async ({
     // Re-read, since createMrfSteps added steps and reordered positions.
     const withMrfSteps = await flow.$query().withGraphFetched('steps')
     withMrfSteps.steps.sort((a, b) => a.position - b.position)
+    logCreatedSendModes(withMrfSteps)
 
     return withMrfSteps
   }
 
   // Re-read, since the suggestions gained step ids after the insert.
-  return flow.$query().withGraphFetched('steps')
+  const created = await flow.$query().withGraphFetched('steps')
+  logCreatedSendModes(created)
+
+  return created
+}
+
+/**
+ * Steps created with a send mode never pass through update_step_parameters,
+ * which is where AI-builder send-mode changes are otherwise logged.
+ */
+function logCreatedSendModes(flow: Flow): void {
+  for (const step of flow.steps) {
+    void logSendModeChange({
+      previous: undefined,
+      updated: step,
+      source: 'ai_builder',
+    })
+  }
 }
