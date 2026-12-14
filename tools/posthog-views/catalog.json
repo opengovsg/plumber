@@ -99,8 +99,8 @@
     },
     "plumber_pipeline_status": {
       "data_through": "Latest Singapore day the table holds final data for.",
-      "history_from": "First day of the unbroken history that ends at data_through. Null when has_all_history is true.",
-      "has_all_history": "True once the history reaches the table's first possible day."
+      "history_from": "First day of the unbroken history that ends at data_through. Null when has_all_history is true. execution_daily and execution_step_daily are complete when this is 2023-04-01.",
+      "has_all_history": "True when the unbroken history reaches a full copy of the table. Day tables never write one, so it stays false for them. Read history_from instead."
     },
     "plumber_user_funnel": {
       "lifecycle_stage": "active, lapsed, published_never_ran, created_not_published or never_created. active means a real run in the current Singapore quarter.",
