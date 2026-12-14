@@ -17,6 +17,7 @@ import Step from '@/models/step'
 import type User from '@/models/user'
 import { lookupStepDefinition } from '@/services/step-definition'
 
+import { filterStepParameters } from './filter-step-parameters'
 import { registerConnectionService } from './register-connection'
 import { appendStepAiBuilderEvent } from './step-ai-builder-config'
 import { verifyConnectionRegistrationService } from './verify-connection-registration'
@@ -134,12 +135,10 @@ export const updateStepParametersService = async ({
     const { definition } = lookup
     const rawApp = apps[step.appKey]
 
-    // Silently drop any keys not in this action/trigger's declared argument schema
-    const allowedKeys = new Set((definition.arguments ?? []).map((f) => f.key))
-
-    const filteredParameters = Object.fromEntries(
-      Object.entries(parameters).filter(([k]) => allowedKeys.has(k)),
-    ) as IJSONObject
+    const filteredParameters = filterStepParameters(
+      definition.arguments,
+      parameters,
+    )
 
     let patchedParameters = filteredParameters
     let { version } = step
