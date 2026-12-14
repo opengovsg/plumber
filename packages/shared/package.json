@@ -16,10 +16,11 @@
     "lint:fix": "oxlint -c ../../oxlint.blocking.json . --fix",
     "format": "oxfmt --check .",
     "format:fix": "oxfmt --write .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {
     "rimraf": "4.4.1",
+    "tsrs": "catalog:",
     "typescript": "catalog:"
   }
 }
