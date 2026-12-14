@@ -147,6 +147,39 @@ describe('updateStep mutation', () => {
     )
   })
 
+  it.each([null, undefined, ''])(
+    'should throw when flow id is %j',
+    async (flowId) => {
+      const before = await reloadStep()
+
+      await expect(
+        updateStep(
+          {},
+          {
+            input: {
+              id: step.id,
+              flow: {
+                id: flowId as string,
+                updatedAt: (await flowInput()).updatedAt,
+              },
+              key: 'sendTransactionalEmail',
+              appKey: 'postman',
+              parameters: { testParam: 'value' },
+              connection: { id: connection.id },
+            },
+          },
+          context,
+        ),
+      ).rejects.toThrow(new BadUserInputError('Missing flow'))
+
+      expect(await reloadStep()).toMatchObject({
+        key: before.key,
+        parameters: before.parameters,
+        connectionId: before.connectionId,
+      })
+    },
+  )
+
   it('should set status to incomplete when key or appKey changes', async () => {
     await run({
       key: 'sendMessage',
