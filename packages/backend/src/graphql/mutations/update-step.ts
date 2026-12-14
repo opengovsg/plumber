@@ -1,5 +1,4 @@
 import type { IAction } from '@/../../types'
-import apps from '@/apps'
 import { getEndStepConfigForUpdateStep } from '@/apps/toolbox/actions/if-then/infra/handle-update-step'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import {
@@ -12,6 +11,7 @@ import App from '@/models/app'
 import Step from '@/models/step'
 import { loadAccessibleStep } from '@/services/access'
 import { getConnection } from '@/services/connection'
+import { prepareStepParameters } from '@/services/step-parameters'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
@@ -130,20 +130,12 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
       flowId,
     })
 
-    let parameters = inputParameters
-    let { version } = step
-
-    // transform the parameters if the step has a stepTransformer
-    const transformer = apps[appKey]?.stepTransformer
-
-    if (transformer) {
-      parameters = transformer.transformStepParameters(
-        key,
-        inputParameters,
-        version,
-      )
-      version = transformer.getLatestStepVersion(key)
-    }
+    const { parameters, version } = prepareStepParameters({
+      appKey,
+      key,
+      parameters: inputParameters,
+      version: step.version,
+    })
 
     if (
       step.flow.role !== 'owner' &&
