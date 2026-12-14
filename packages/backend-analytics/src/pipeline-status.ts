@@ -9,6 +9,11 @@ import {
   loadJobState,
 } from './day-completion'
 import {
+  EXECUTION_HISTORY_START,
+  executionDailyTable,
+  executionStepDailyTable,
+} from './execution-tables'
+import {
   EXPORT_APP_ENVS,
   s3Sink,
   type SilverSink,
@@ -37,6 +42,16 @@ const DERIVED_TABLES: Record<string, { table: string; fromVersion: number }[]> =
   {
     [MUTATION_LOG_TABLE]: [{ table: FLOW_EDIT_DAILY_TABLE, fromVersion: 2 }],
   }
+
+/**
+ * The first day a day table can hold, for tables that never write a full copy.
+ *
+ * Without it, an unbroken run back to that day still reads as partial history.
+ */
+const HISTORY_STARTS: Record<string, string> = {
+  [executionDailyTable.name]: EXECUTION_HISTORY_START,
+  [executionStepDailyTable.name]: EXECUTION_HISTORY_START,
+}
 
 // A type, not an interface, so it satisfies SilverRow's index signature.
 export type PipelineStatusRow = {
@@ -68,6 +83,7 @@ export const toPipelineStatusRow = (
   const days = new Set(state.completions.map((completion) => completion.day))
   const through = [...days].sort().at(-1) ?? null
   const lastFull = latestFullCopy(state.completions)
+  const historyStart = HISTORY_STARTS[tableName]
   const row = {
     table_name: tableName,
     data_through: through,
@@ -78,7 +94,10 @@ export const toPipelineStatusRow = (
   }
   let from = through
   for (;;) {
-    if (lastFull && from <= lastFull.day) {
+    if (
+      (lastFull && from <= lastFull.day) ||
+      (historyStart && from <= historyStart)
+    ) {
       return { ...row, history_from: null, has_all_history: true }
     }
     const previous = addSgtDays(from, -1)
