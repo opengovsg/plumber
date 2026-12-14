@@ -113,11 +113,11 @@ describe('appConfig.launchDarklyOffline', () => {
 })
 
 describe('appConfig.launchDarklyFlagFile', () => {
-  async function loadFlagFile(
+  const loadFlagFile = async (
     appEnv: string,
     offline: string | undefined,
     file: string | undefined,
-  ) {
+  ) => {
     vi.stubEnv('APP_ENV', appEnv)
     vi.stubEnv('LAUNCH_DARKLY_OFFLINE', offline)
     vi.stubEnv('LAUNCH_DARKLY_FLAG_FILE', file)

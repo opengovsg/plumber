@@ -5,9 +5,9 @@ import { FileDataSourceFactory } from '@launchdarkly/node-server-sdk/integration
 
 import type { AppConfig } from '@/config/app'
 
-export function getLdClientOptions(
+export const getLdClientOptions = (
   config: Pick<AppConfig, 'launchDarklyOffline' | 'launchDarklyFlagFile'>,
-): LDOptions {
+): LDOptions => {
   if (config.launchDarklyOffline !== true) {
     return {}
   }
