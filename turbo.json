@@ -26,6 +26,10 @@
     },
     "build": {
       "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/assert-no-dynamic-import.mjs"
+      ],
       "env": [
         "POSTHOG_API_KEY",
         "POSTHOG_PROJECT_ID",
