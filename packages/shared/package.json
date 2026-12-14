@@ -10,7 +10,7 @@
   ],
   "scripts": {
     "prebuild": "rimraf ./dist",
-    "build": "tsc -p tsconfig.json && node ../../scripts/assert-no-dynamic-import.mjs dist",
+    "build": "tsrs -p tsconfig.json && node ../../scripts/assert-no-dynamic-import.mjs dist",
     "prepare": "pnpm run build",
     "lint": "oxlint -c ../../oxlint.blocking.json .",
     "lint:fix": "oxlint -c ../../oxlint.blocking.json . --fix",

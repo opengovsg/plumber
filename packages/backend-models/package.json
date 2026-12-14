@@ -10,7 +10,7 @@
   ],
   "scripts": {
     "prebuild": "rimraf ./dist",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsrs -p tsconfig.build.json",
     "typecheck": "tsrs -p tsconfig.build.json --noEmit"
   },
   "dependencies": {
