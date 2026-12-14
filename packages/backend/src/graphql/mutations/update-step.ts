@@ -135,11 +135,17 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     const transformer = apps[appKey]?.stepTransformer
 
     if (transformer) {
-      parameters = transformer.transformStepParameters(
-        key,
-        inputParameters,
-        version,
-      )
+      // A step that just changed app or event has no legacy parameters to
+      // migrate. Its stored version belongs to the previous event, so running
+      // the migrations from it would mislabel a new step as legacy.
+      const isSameEvent = step.appKey === appKey && step.key === key
+      if (isSameEvent) {
+        parameters = transformer.transformStepParameters(
+          key,
+          inputParameters,
+          version,
+        )
+      }
       version = transformer.getLatestStepVersion(key)
     }
 

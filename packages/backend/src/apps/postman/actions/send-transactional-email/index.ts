@@ -33,6 +33,7 @@ import {
   sendTransactionalEmails,
 } from '../../common/email-helper'
 import {
+  SEND_MODE_KEY,
   transactionalEmailFields,
   transactionalEmailSchema,
   validateTransactionalEmailStepParameters,
@@ -168,6 +169,7 @@ const getSendEmailParams = (
     senderName,
     replyTo,
     attachments: savedAttachments,
+    [SEND_MODE_KEY]: sendMode,
   } = $.step.parameters
 
   // The editor saves [], but the API and MCP tools can save null.
@@ -185,6 +187,7 @@ const getSendEmailParams = (
       senderName,
       replyTo,
       attachments,
+      sendMode,
     }
   }
 
@@ -213,6 +216,7 @@ const getSendEmailParams = (
     senderName,
     replyTo,
     attachments,
+    sendMode,
   }
 }
 
@@ -237,6 +241,7 @@ const sendEmail = async (
     senderName,
     replyTo,
     attachments,
+    sendMode,
   } = getSendEmailParams($, testRunMetadata)
 
   if (isTableLimitExceeded($.step.parameters)) {
@@ -248,6 +253,7 @@ const sendEmail = async (
   }
 
   const result = transactionalEmailSchema.safeParse({
+    [SEND_MODE_KEY]: sendMode,
     destinationEmail,
     destinationEmailCc,
     senderName,
@@ -304,6 +310,8 @@ const sendEmail = async (
     !$.execution.testRun,
   )
 
+  // CCs are not filtered here. They receive every email sent to a To recipient,
+  // retries included, so they keep a copy of each for audit.
   if (isPartialRetry && prevDataOutParseResult.success) {
     const { status, recipient } = prevDataOutParseResult.data
     recipientsToSend = recipient.filter(
@@ -395,6 +403,7 @@ const sendEmail = async (
       replyTo: result.data.replyTo,
       senderName: result.data.senderName,
       attachments: attachmentFiles,
+      sendMode: result.data[SEND_MODE_KEY],
     },
     useSes,
   )

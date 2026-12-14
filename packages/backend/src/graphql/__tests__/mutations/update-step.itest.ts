@@ -284,9 +284,14 @@ describe('updateStep mutation', () => {
     }
 
     it('does not change version when app has no stepTransformer', async () => {
+      await step.$query().patch({ appKey: 'telegram-bot', key: 'sendMessage' })
       const { version } = await reloadStep()
 
-      await run()
+      await run({
+        appKey: 'telegram-bot',
+        key: 'sendMessage',
+        connection: { id: null },
+      })
 
       expect((await reloadStep()).version).toBe(version)
     })
@@ -309,6 +314,22 @@ describe('updateStep mutation', () => {
         parameters: legacyLookup,
         version: 2,
       })
+    })
+
+    it('does not run migrations when an empty step is given its app and event', async () => {
+      // Steps created without an app, such as if-then branch placeholders,
+      // sit at version 1 until the user picks an event for them.
+      await step.$query().patch({
+        appKey: null as unknown as string,
+        key: null as unknown as string,
+        version: 1,
+      })
+
+      await run({ parameters: {}, connection: { id: null } })
+
+      const updated = await reloadStep()
+      expect(updated.parameters).toStrictEqual({})
+      expect(updated.version).toBe(2)
     })
   })
 

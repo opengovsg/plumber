@@ -2,7 +2,7 @@ import { SendEmailCommand } from '@aws-sdk/client-sesv2'
 import { MAX_TOTAL_ATTACHMENT_SIZE_BYTES } from '@plumber/shared'
 import type { IHttpClient } from '@plumber/types'
 import FormData from 'form-data'
-import { sortBy } from 'lodash'
+import { chunk, sortBy } from 'lodash'
 import pLimit from 'p-limit'
 
 import appConfig from '@/config/app'
@@ -23,12 +23,17 @@ import {
   AttachmentSizeExceededError,
   EmailSizeExceededError,
 } from './attachment-size'
-import { buildRawEmail, withRecipient } from './build-raw-mime'
+import {
+  buildRawEmail,
+  recipientHeaderBytes,
+  withRecipients,
+} from './build-raw-mime'
 import { SES_MAX_EMAIL_SIZE_BYTES } from './constants'
 import type {
   PostmanEmailDataOut,
   PostmanEmailSendStatus,
 } from './data-out-validator'
+import type { SendMode } from './parameters'
 import { getPostmanErrorStatus, getSesErrorStatus } from './throw-errors'
 
 const ENDPOINT = '/v1/transactional/email/send'
@@ -68,19 +73,46 @@ interface SendTransactionalEmailResponse {
   opened_at: string | null
 }
 
-interface Email {
+/** What the email says. Identical for every send in a step. */
+interface EmailContent {
   subject: string
   body: string
   senderName: string
   attachments?: { fileName: string; data: Uint8Array }[]
   replyTo?: string
-  ccList?: string[]
 }
+
+/**
+ * The step's email as configured.
+ *
+ * IMPORTANT: ccList and sendMode are only read while planning the send groups.
+ * Send functions take EmailContent, so a send's CCs can only come from its
+ * SendGroup.
+ */
+interface Email extends EmailContent {
+  ccList?: string[]
+  sendMode: SendMode
+}
+
+/** Recipients left after the pre-send suppression check. */
+interface ResolvedRecipients {
+  to: string[]
+  cc: string[]
+  suppressed: Set<string>
+}
+
+/** One API call, holding every address that call is sent to. */
+interface SendGroup {
+  to: string[]
+  cc?: string[]
+}
+
+type SentParams = Omit<PostmanEmailDataOut, 'status' | 'recipient'>
 
 interface PostmanPromiseFulfilled {
   status: 'ACCEPTED'
   recipient: string
-  params: Omit<PostmanEmailDataOut, 'status' | 'recipient'>
+  params: SentParams
 }
 
 interface PostmanPromiseRejected {
@@ -89,30 +121,198 @@ interface PostmanPromiseRejected {
   error: unknown
 }
 
-const sendViaPostman = async (
+type GroupFailure = Omit<PostmanPromiseRejected, 'recipient'>
+
+interface SendOutcome {
+  dataOut: PostmanEmailDataOut
+  errorStatus?: PostmanEmailSendStatus
+  error?: unknown
+}
+
+// SES rejects a message with more than 50 destinations (To + CC + BCC).
+const SES_MAX_RECIPIENTS_PER_MESSAGE = 50
+
+const SES_RAW_SEND_CONCURRENCY = 3
+
+/**
+ * Resolve whether to route via SES for the given recipients. SES is used only
+ * when `ses_enabled` is true for every recipient; if the email carries
+ * attachments, `ses_attachments_enabled` must also be true for every recipient.
+ * Otherwise the batch goes via Postman.
+ */
+export async function resolveSesRouting(
+  recipients: string[],
+  hasAttachments: boolean,
+): Promise<boolean> {
+  const sesEnabledPerRecipient = await Promise.all(
+    recipients.map(isSesEnabledForRecipient),
+  )
+  if (!sesEnabledPerRecipient.every(Boolean)) {
+    return false
+  }
+  if (!hasAttachments) {
+    return true
+  }
+  const attachmentsEnabledPerRecipient = await Promise.all(
+    recipients.map(isSesAttachmentsEnabledForRecipient),
+  )
+  return attachmentsEnabledPerRecipient.every(Boolean)
+}
+
+/**
+ * Drops suppressed To and CC addresses, since re-sending to them would
+ * re-bounce and inflate the bounce rate. SES path only, because Postman checks
+ * its own blacklist.
+ */
+async function resolveRecipients(
+  recipients: string[],
+  ccList: string[] | undefined,
+  useSes: boolean,
+): Promise<ResolvedRecipients> {
+  let suppressed = new Set<string>()
+  if (useSes) {
+    suppressed = new Set(
+      await EmailSuppressionEntry.getSuppressedEmails([
+        ...recipients,
+        ...(ccList ?? []),
+      ]),
+    )
+
+    if (suppressed.size > 0) {
+      logger.info('Suppressed emails filtered out before sending', {
+        event: 'pre-send-suppression-check',
+        suppressedCount: suppressed.size,
+        totalRecipients: recipients.length,
+      })
+    }
+  }
+
+  return {
+    to: recipients.filter((r) => !suppressed.has(r)),
+    cc: (ccList ?? []).filter((cc) => !suppressed.has(cc)),
+    suppressed,
+  }
+}
+
+/**
+ * Combined mode batches To addresses. Every group carries every CC so CCs
+ * receive every email.
+ */
+function planSendGroups(
+  resolved: ResolvedRecipients,
+  sendMode: SendMode,
+  useSes: boolean,
+): SendGroup[] {
+  const isCombined = sendMode === 'combined'
+  if (isCombined && !useSes && resolved.to.length) {
+    // Postman's API takes one recipient per call, so combined mode cannot be
+    // honoured there. Deliver individually rather than fail the step.
+    logger.warn('Combined send mode fell back to Postman', {
+      event: 'postman-step-combined-mode-fallback',
+      recipientCount: resolved.to.length,
+    })
+    incrementMetric('postman.email.combined_fallback')
+  }
+
+  const batchSize =
+    isCombined && useSes
+      ? SES_MAX_RECIPIENTS_PER_MESSAGE - resolved.cc.length
+      : 1
+  // The CC field's validation caps CCs at 49. Without this, chunk would
+  // silently return no groups and every To recipient would go unsent.
+  if (batchSize < 1) {
+    throw new Error(
+      `Combined send needs fewer than ${SES_MAX_RECIPIENTS_PER_MESSAGE} CC recipients`,
+    )
+  }
+
+  return chunk(resolved.to, batchSize).map((to) => ({
+    to,
+    ...(resolved.cc.length > 0 && { cc: resolved.cc }),
+  }))
+}
+
+type SharedRawMessage =
+  | { status: 'not-needed' }
+  | { status: 'built'; message: Buffer }
+  | { status: 'failed'; error: unknown }
+
+/**
+ * Builds the raw MIME message once for every group, so attachments are
+ * base64-encoded once per step rather than once per send. The To and Cc headers
+ * come from each group, so withRecipients adds them per send.
+ */
+async function buildSharedRawMessage(
+  content: EmailContent,
+  groups: SendGroup[],
+): Promise<SharedRawMessage> {
+  if (!content.attachments?.length) {
+    return { status: 'not-needed' }
+  }
+  const totalAttachmentBytes = content.attachments.reduce(
+    (sum, attachment) => sum + attachment.data.byteLength,
+    0,
+  )
+  if (totalAttachmentBytes > MAX_TOTAL_ATTACHMENT_SIZE_BYTES) {
+    return { status: 'failed', error: new AttachmentSizeExceededError() }
+  }
+  if (!appConfig.ses.fromAddress) {
+    return {
+      status: 'failed',
+      error: new Error(
+        'SES_FROM_ADDRESS environment variable needs to be set!',
+      ),
+    }
+  }
+  try {
+    const message = await buildRawEmail({
+      from: formatFromAddress(content.senderName, appConfig.ses.fromAddress),
+      replyTo: content.replyTo,
+      subject: content.subject,
+      // Sanitise to match the server-side filtering the Postman path gets free.
+      html: sanitizeEmailHtml(content.body),
+      attachments: content.attachments,
+      headers: { 'X-Plumber-Transport': 'ses' },
+    })
+    // The To and Cc headers are added per send, after this message is built.
+    // A combined send's headers can hold 50 addresses, so they count too.
+    const maxHeaderBytes = Math.max(
+      ...groups.map((group) => recipientHeaderBytes(group.to, group.cc)),
+    )
+    if (message.byteLength + maxHeaderBytes > SES_MAX_EMAIL_SIZE_BYTES) {
+      return { status: 'failed', error: new EmailSizeExceededError() }
+    }
+    return { status: 'built', message }
+  } catch (e) {
+    return { status: 'failed', error: e }
+  }
+}
+
+async function sendViaPostman(
   http: IHttpClient,
-  recipientEmail: string,
-  email: Email,
-): Promise<PostmanPromiseFulfilled> => {
+  group: SendGroup,
+  content: EmailContent,
+): Promise<SentParams> {
+  // Postman groups always hold exactly one recipient.
+  const recipientEmail = group.to[0]
   const requestData = new FormData()
-  requestData.append('subject', email.subject)
-  requestData.append('body', email.body)
+  requestData.append('subject', content.subject)
+  requestData.append('body', content.body)
   requestData.append('recipient', recipientEmail)
   requestData.append(
     'from',
-    `${email.senderName} <${appConfig.postman.fromAddress}>`,
+    `${content.senderName} <${appConfig.postman.fromAddress}>`,
   )
   requestData.append('disable_tracking', 'true')
-
-  if ((email.ccList?.length ?? 0) > 0) {
-    requestData.append('cc', JSON.stringify(email.ccList))
+  if ((group.cc?.length ?? 0) > 0) {
+    requestData.append('cc', JSON.stringify(group.cc))
   }
 
-  if (email.replyTo) {
-    requestData.append('reply_to', email.replyTo)
+  if (content.replyTo) {
+    requestData.append('reply_to', content.replyTo)
   }
 
-  for (const attachment of email.attachments ?? []) {
+  for (const attachment of content.attachments ?? []) {
     // IMPORTANT: wrap without copying. Recipients send in parallel, so a copy
     // per recipient multiplies attachment memory by the recipient count.
     requestData.append(
@@ -136,39 +336,22 @@ const sendViaPostman = async (
       },
     },
   )
-
   const { body, subject, from, reply_to } = response.data.params
-
-  return {
-    status: 'ACCEPTED',
-    recipient: recipientEmail,
-    params: {
-      body,
-      subject,
-      from,
-      reply_to,
-      ...(email.ccList?.length && { cc: email.ccList }),
-    },
-  }
+  return { body, subject, from, reply_to }
 }
 
-const SES_RAW_SEND_CONCURRENCY = 3
-
-const sendViaSes = async (
-  recipientEmail: string,
-  email: Email,
-  // CC addresses to actually send to. Suppressed CCs are dropped from the SES
-  // call so we don't re-send to known-bad addresses (which would re-bounce and
-  // inflate the bounce rate). The full email.ccList is still reported in
-  // dataOut below — only the API call is filtered.
-  ccAddressesToSend: string[] | undefined,
-  // Raw MIME message built once per email (no `To:` header) by
-  // sendTransactionalEmails. Always set when email.attachments?.length (that's
-  // the caller's contract); the per-recipient `To:` header is added cheaply
-  // via withRecipient rather than rebuilding (and re-base64-encoding
-  // attachments for) every recipient.
+/**
+ * Sends one SES message to a group. Returns the dataOut params shared by every
+ * recipient in the group.
+ */
+async function sendViaSes(
+  group: SendGroup,
+  content: EmailContent,
+  // Set exactly when the email has attachments, which Content.Simple cannot
+  // carry.
   sharedRawMessage: Buffer | undefined,
-): Promise<PostmanPromiseFulfilled> => {
+  sendMode: SendMode,
+): Promise<SentParams> {
   if (!appConfig.ses.fromAddress) {
     throw new StepError({
       name: 'SES_FROM_ADDRESS environment variable needs to be set!',
@@ -179,40 +362,37 @@ const sendViaSes = async (
   }
 
   const client = getSesClient()
-
   // Address sent to SES: display name is RFC 5322-quoted when it contains
   // specials (e.g. a comma) so the header isn't malformed.
   const fromAddress = formatFromAddress(
-    email.senderName,
+    content.senderName,
     appConfig.ses.fromAddress,
   )
-
   // Human-readable form for dataOut — no quoting artifacts shown to the user.
-  const displayFrom = `${email.senderName} <${appConfig.ses.fromAddress}>`
+  const displayFrom = `${content.senderName} <${appConfig.ses.fromAddress}>`
 
   // Logged for rollout visibility — counts/sizes only, never filenames/content.
-  const attachmentCount = email.attachments?.length ?? 0
-
+  const attachmentCount = content.attachments?.length ?? 0
   const totalAttachmentBytes =
-    email.attachments?.reduce(
+    content.attachments?.reduce(
       (sum, attachment) => sum + attachment.data.byteLength,
       0,
     ) ?? 0
 
-  if (email.attachments?.length) {
-    // Attachments require a raw MIME message — Content.Simple can't carry them.
-    // From/Cc/Reply-To/Subject/body and the transport header all live in the
-    // shared MIME; To: is added per recipient below, and the envelope is still
-    // set via FromEmailAddress/Destination, matching the Simple path.
-    const rawMessage = withRecipient(sharedRawMessage as Buffer, recipientEmail)
+  const destination = {
+    ToAddresses: group.to,
+    ...(group.cc?.length && { CcAddresses: group.cc }),
+  }
+
+  if (sharedRawMessage) {
+    // The envelope is still set via FromEmailAddress/Destination, matching the
+    // Simple path.
+    const rawMessage = withRecipients(sharedRawMessage, group.to, group.cc)
 
     await client.send(
       new SendEmailCommand({
         FromEmailAddress: fromAddress,
-        Destination: {
-          ToAddresses: [recipientEmail],
-          ...(ccAddressesToSend?.length && { CcAddresses: ccAddressesToSend }),
-        },
+        Destination: destination,
         Content: { Raw: { Data: rawMessage } },
         ...(appConfig.ses.configurationSet && {
           ConfigurationSetName: appConfig.ses.configurationSet,
@@ -223,258 +403,175 @@ const sendViaSes = async (
     await client.send(
       new SendEmailCommand({
         FromEmailAddress: fromAddress,
-        Destination: {
-          ToAddresses: [recipientEmail],
-          ...(ccAddressesToSend?.length && { CcAddresses: ccAddressesToSend }),
-        },
+        Destination: destination,
         Content: {
           Simple: {
-            Subject: { Data: email.subject, Charset: 'utf-8' },
+            Subject: { Data: content.subject, Charset: 'utf-8' },
             Body: {
               // SES sends the body verbatim; sanitise to match the server-side
               // filtering the Postman path gets for free.
-              Html: { Data: sanitizeEmailHtml(email.body), Charset: 'utf-8' },
+              Html: { Data: sanitizeEmailHtml(content.body), Charset: 'utf-8' },
             },
             // Marks the message as sent via the SES direct path (absent =>
             // routed through Postman). Recipient-invisible; for triage only.
             Headers: [{ Name: 'X-Plumber-Transport', Value: 'ses' }],
           },
         },
-        ...(email.replyTo && { ReplyToAddresses: [email.replyTo] }),
+        ...(content.replyTo && { ReplyToAddresses: [content.replyTo] }),
         ...(appConfig.ses.configurationSet && {
           ConfigurationSetName: appConfig.ses.configurationSet,
         }),
       }),
     )
   }
-
-  incrementMetric('ses.email.sent')
+  // Counted per recipient so the bounce/complaint rate denominator holds in
+  // combined mode.
+  incrementMetric('ses.email.sent', {}, group.to.length)
 
   // TODO: remove this log once the SES rollout is verified and stable.
   logger.info('Postman step email sent via SES', {
     event: 'postman-step-ses-email-sent',
-    subject: email.subject,
+    subject: content.subject,
     from: fromAddress,
-    recipient: recipientEmail,
-    ccAddressesToSend,
+    recipients: group.to,
+    ccAddressesToSend: group.cc,
+    sendMode,
     attachmentCount,
     totalAttachmentBytes,
   })
 
   return {
-    status: 'ACCEPTED',
-    recipient: recipientEmail,
-    params: {
-      body: email.body,
-      subject: email.subject,
-      from: displayFrom,
-      reply_to: email.replyTo,
-      ...(email.ccList?.length && { cc: email.ccList }),
-    },
+    body: content.body,
+    subject: content.subject,
+    from: displayFrom,
+    reply_to: content.replyTo,
   }
 }
 
 /**
- * Resolve whether to route via SES for the given recipients. SES is used only
- * when `ses_enabled` is true for every recipient; if the email carries
- * attachments, `ses_attachments_enabled` must also be true for every recipient.
- * Otherwise the batch goes via Postman.
+ * Returns one settled result per group, in group order. A failed group rejects
+ * with a GroupFailure that every recipient in it shares.
  */
-export const resolveSesRouting = async (
-  recipients: string[],
-  hasAttachments: boolean,
-): Promise<boolean> => {
-  const sesEnabledPerRecipient = await Promise.all(
-    recipients.map(isSesEnabledForRecipient),
-  )
-
-  if (!sesEnabledPerRecipient.every(Boolean)) {
-    return false
-  }
-
-  if (!hasAttachments) {
-    return true
-  }
-
-  const attachmentsEnabledPerRecipient = await Promise.all(
-    recipients.map(isSesAttachmentsEnabledForRecipient),
-  )
-
-  return attachmentsEnabledPerRecipient.every(Boolean)
-}
-
-export const sendTransactionalEmails = async (
+async function sendGroups(
   http: IHttpClient,
-  recipients: string[],
-  email: Email,
-  // Whether to route via SES. Resolved once by the caller (see resolveSesRouting)
-  // on the *configured* attachments rather than the post-filter list, so the
-  // transport can't flip between runs when filtering strips attachments to zero.
+  groups: SendGroup[],
+  content: EmailContent,
   useSes: boolean,
-): Promise<{
-  dataOut: PostmanEmailDataOut
-  errorStatus?: PostmanEmailSendStatus
-  error?: unknown
-}> => {
-  // Pre-send suppression check (SES path only). CC addresses are included so a
-  // blacklisted CC can be dropped from the SES call rather than re-sent to
-  // (which would re-bounce and inflate the bounce rate). CC suppression is
-  // silent — the full ccList is still reported in dataOut.
-  let suppressedSet = new Set<string>()
+  sendMode: SendMode,
+): Promise<PromiseSettledResult<SentParams>[]> {
+  const rawMessage: SharedRawMessage =
+    useSes && groups.length
+      ? await buildSharedRawMessage(content, groups)
+      : { status: 'not-needed' }
 
-  if (useSes) {
-    const suppressedEmails = await EmailSuppressionEntry.getSuppressedEmails([
-      ...recipients,
-      ...(email.ccList ?? []),
-    ])
-
-    suppressedSet = new Set(suppressedEmails)
-
-    if (suppressedSet.size > 0) {
-      logger.info('Suppressed emails filtered out before sending', {
-        event: 'pre-send-suppression-check',
-        suppressedCount: suppressedSet.size,
-        totalRecipients: recipients.length,
-      })
-    }
-  }
-
-  const activeRecipients = recipients.filter((r) => !suppressedSet.has(r))
-  // Suppressed CCs are removed from the API call only — dataOut keeps the full
-  // ccList (CC status is not tracked per the field's documented behaviour).
-  const ccAddressesToSend = email.ccList?.filter((cc) => !suppressedSet.has(cc))
-
-  // Attachments, subject, body, cc and reply-to are identical across
-  // recipients — only the `To:` header differs. Build the (potentially large)
-  // base64-encoded MIME message once here rather than once per recipient
-  // inside sendViaSes; per-recipient `To:` is added cheaply via withRecipient.
-  // Any build/size-cap failure is captured and re-thrown inside each
-  // recipient's own try/catch below, so per-recipient status/error mapping
-  // (e.g. ATTACHMENT-SIZE-EXCEEDED) is unchanged.
-  let sharedRawMessage: Buffer | undefined
-  let attachmentBuildError: unknown
-
-  if (useSes && email.attachments?.length && activeRecipients.length) {
-    const totalAttachmentBytes = email.attachments.reduce(
-      (sum, attachment) => sum + attachment.data.byteLength,
-      0,
-    )
-
-    if (totalAttachmentBytes > MAX_TOTAL_ATTACHMENT_SIZE_BYTES) {
-      attachmentBuildError = new AttachmentSizeExceededError()
-    } else if (appConfig.ses.fromAddress) {
-      try {
-        sharedRawMessage = await buildRawEmail({
-          from: formatFromAddress(email.senderName, appConfig.ses.fromAddress),
-          cc: ccAddressesToSend,
-          replyTo: email.replyTo,
-          subject: email.subject,
-          // Sanitise to match the server-side filtering the Postman path gets free.
-          html: sanitizeEmailHtml(email.body),
-          attachments: email.attachments,
-          headers: { 'X-Plumber-Transport': 'ses' },
-        })
-
-        if (sharedRawMessage.byteLength > SES_MAX_EMAIL_SIZE_BYTES) {
-          sharedRawMessage = undefined
-          attachmentBuildError = new EmailSizeExceededError()
-        }
-      } catch (error) {
-        attachmentBuildError = error
-      }
-    } else {
-      attachmentBuildError = new Error(
-        'SES_FROM_ADDRESS environment variable needs to be set!',
-      )
-    }
-  }
-
-  // Logged once here (not per recipient below) since the same build error
-  // applies identically to every active recipient. AttachmentSizeExceededError
-  // is an expected/known outcome (user's attachments are just too big), so it's
-  // not logged — only genuine build failures (e.g. buildRawEmail throwing) are.
+  // Logged once here rather than per group, since every group fails with the
+  // same error. The size errors are expected outcomes (the user's email is too
+  // big), so only genuine build failures are logged.
   if (
-    useSes &&
-    attachmentBuildError &&
-    !(attachmentBuildError instanceof AttachmentSizeExceededError) &&
-    !(attachmentBuildError instanceof EmailSizeExceededError)
+    rawMessage.status === 'failed' &&
+    !(rawMessage.error instanceof AttachmentSizeExceededError) &&
+    !(rawMessage.error instanceof EmailSizeExceededError)
   ) {
+    const { error } = rawMessage
     logger.error('Email send failed via SES', {
       event: 'postman-step-ses-email-failed',
-      recipients: activeRecipients,
-      errorName:
-        attachmentBuildError instanceof Error
-          ? attachmentBuildError.name
-          : undefined,
-      errorMessage:
-        attachmentBuildError instanceof Error
-          ? attachmentBuildError.message
-          : String(attachmentBuildError),
+      recipients: groups.flatMap((group) => group.to),
+      errorName: error instanceof Error ? error.name : undefined,
+      errorMessage: error instanceof Error ? error.message : String(error),
     })
   }
 
   // Each in-flight raw SES send copies the whole MIME message, and the SDK
   // base64-encodes it again, so memory grows with parallel sends.
-  const limit = pLimit(sharedRawMessage ? SES_RAW_SEND_CONCURRENCY : Infinity)
-
-  const promises = activeRecipients.map((recipientEmail) =>
-    limit(async () => {
-      try {
-        if (useSes) {
-          if (attachmentBuildError) {
-            throw attachmentBuildError
-          }
-
-          return await sendViaSes(
-            recipientEmail,
-            email,
-            ccAddressesToSend,
-            sharedRawMessage,
-          )
-        }
-
-        return await sendViaPostman(http, recipientEmail, email)
-      } catch (error) {
-        // attachmentBuildError is already logged once above; only log genuine
-        // per-recipient send failures here to avoid logging it once per recipient.
-        if (useSes && error !== attachmentBuildError) {
-          logger.error('Email send failed via SES', {
-            event: 'postman-step-ses-email-failed',
-            recipient: recipientEmail,
-            errorName: error instanceof Error ? error.name : undefined,
-            // The AWS error message is the actual reason (e.g. unverified
-            // identity, malformed address/header). e.message is non-enumerable,
-            // so it must be logged explicitly — `error: e` alone drops it.
-            errorMessage:
-              error instanceof Error ? error.message : String(error),
-            httpStatus: (error as { $metadata?: { httpStatusCode?: number } })
-              ?.$metadata?.httpStatusCode,
-          })
-        }
-
-        throw {
-          status: useSes
-            ? getSesErrorStatus(error)
-            : getPostmanErrorStatus(error),
-          recipient: recipientEmail,
-          error,
-        } satisfies PostmanPromiseRejected
-      }
-    }),
+  const limit = pLimit(
+    rawMessage.status === 'built' ? SES_RAW_SEND_CONCURRENCY : Infinity,
   )
 
-  const results = await Promise.allSettled(promises)
+  return Promise.allSettled(
+    groups.map((group) =>
+      limit(async () => {
+        try {
+          if (!useSes) {
+            return await sendViaPostman(http, group, content)
+          }
+          if (rawMessage.status === 'failed') {
+            throw rawMessage.error
+          }
+          return await sendViaSes(
+            group,
+            content,
+            rawMessage.status === 'built' ? rawMessage.message : undefined,
+            sendMode,
+          )
+        } catch (e) {
+          const isBuildError =
+            rawMessage.status === 'failed' && e === rawMessage.error
+          if (useSes && !isBuildError) {
+            logger.error('Email send failed via SES', {
+              event: 'postman-step-ses-email-failed',
+              recipients: group.to,
+              errorName: e instanceof Error ? e.name : undefined,
+              // The AWS error message is the actual reason (e.g. unverified
+              // identity, malformed address/header). e.message is non-enumerable,
+              // so it must be logged explicitly — `error: e` alone drops it.
+              errorMessage: e instanceof Error ? e.message : String(e),
+              httpStatus: (e as { $metadata?: { httpStatusCode?: number } })
+                ?.$metadata?.httpStatusCode,
+            })
+          }
+          throw {
+            status: useSes ? getSesErrorStatus(e) : getPostmanErrorStatus(e),
+            error: e,
+          } satisfies GroupFailure
+        }
+      }),
+    ),
+  )
+}
+
+/**
+ * Maps group outcomes back to one status per configured recipient, in input
+ * order. Retries rely on dataOut.status[i] matching dataOut.recipient[i].
+ */
+function collectResults(
+  recipients: string[],
+  ccList: string[] | undefined,
+  suppressed: Set<string>,
+  groups: SendGroup[],
+  groupResults: PromiseSettledResult<SentParams>[],
+): SendOutcome {
+  // IMPORTANT: groups hold the unsuppressed recipients in input order. The
+  // index walk below depends on it.
+  const sendResults = groupResults.flatMap((result, groupIdx) =>
+    groups[groupIdx].to.map(
+      (recipientEmail): PromiseSettledResult<PostmanPromiseFulfilled> =>
+        result.status === 'fulfilled'
+          ? {
+              status: 'fulfilled',
+              value: {
+                status: 'ACCEPTED',
+                recipient: recipientEmail,
+                params: result.value,
+              },
+            }
+          : {
+              status: 'rejected',
+              reason: {
+                ...(result.reason as GroupFailure),
+                recipient: recipientEmail,
+              } satisfies PostmanPromiseRejected,
+            },
+    ),
+  )
+
   const status: PostmanEmailSendStatus[] = []
   const recipient: string[] = []
-  let params: Omit<PostmanEmailDataOut, 'status' | 'recipient'> | undefined
+  let params: SentParams | undefined
   const errors: PostmanPromiseRejected[] = []
 
-  // Merge suppressed entries and send results back into input order so
-  // dataOut.status[i] / dataOut.recipient[i] stay positionally aligned with
-  // the original recipients list (retry logic relies on this).
   let resultIdx = 0
   recipients.forEach((recipientEmail) => {
-    if (suppressedSet.has(recipientEmail)) {
+    if (suppressed.has(recipientEmail)) {
       status.push('BLACKLISTED')
       recipient.push(recipientEmail)
       errors.push({
@@ -484,21 +581,15 @@ export const sendTransactionalEmails = async (
           message: 'Email address is in suppression list',
         } as HttpError,
       })
-
       return
     }
 
-    const result = results[resultIdx++]
-
+    const result = sendResults[resultIdx++]
     if (result.status === 'fulfilled') {
       status.push(result.value.status)
       recipient.push(result.value.recipient)
-
-      if (!params) {
-        // params will be same for all successful recipients
-        //  so we store the first params only
-        params = result.value.params
-      }
+      // Every successful send shares the same params.
+      params ??= result.value.params
     } else {
       status.push(result.reason.status)
       recipient.push(result.reason.recipient)
@@ -529,12 +620,34 @@ export const sendTransactionalEmails = async (
   const dataOut = {
     status,
     recipient,
-    ...params,
+    // dataOut reports the configured CCs, including any that were suppressed.
+    ...(params && { ...params, ...(ccList?.length && { cc: ccList }) }),
   } satisfies PostmanEmailDataOut
-
   return {
     dataOut,
     error: sortedErrors.length ? sortedErrors[0].error : undefined,
     errorStatus: sortedErrors.length ? sortedErrors[0].status : undefined,
   }
+}
+
+export async function sendTransactionalEmails(
+  http: IHttpClient,
+  recipients: string[],
+  email: Email,
+  // Whether to route via SES. Resolved once by the caller (see resolveSesRouting)
+  // on the *configured* attachments rather than the post-filter list, so the
+  // transport can't flip between runs when filtering strips attachments to zero.
+  useSes: boolean,
+): Promise<SendOutcome> {
+  const { ccList, sendMode, ...content } = email
+  const resolved = await resolveRecipients(recipients, ccList, useSes)
+  const groups = planSendGroups(resolved, sendMode, useSes)
+  const groupResults = await sendGroups(http, groups, content, useSes, sendMode)
+  return collectResults(
+    recipients,
+    ccList,
+    resolved.suppressed,
+    groups,
+    groupResults,
+  )
 }
