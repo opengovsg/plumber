@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MAX_EMAIL_ATTACHMENT_COUNT } from '@/apps/postman/common/constants'
 import { BLOCK_END_STEP_ID } from '@/apps/toolbox/common/constants'
@@ -9,6 +9,7 @@ import { STEP_PARAMETERS_TOO_LARGE_MESSAGE } from '@/helpers/step-parameter-limi
 import Flow from '@/models/flow'
 import User from '@/models/user'
 import { setLdFlag } from '@/test/launch-darkly-flags'
+import { spyOnLogger } from '@/test/spy-on-logger'
 
 import { MrfPipeStepsError, MrfStageStepsError } from '../add-mrf-actions'
 import {
@@ -738,6 +739,74 @@ describe(createFlowWithStepsService, () => {
         traceId: 'trace-unknown-complete',
       }),
     ).rejects.toThrow('Pipe contains invalid action steps')
+  })
+
+  describe('send mode change log', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    async function createPostmanPipe(parameters?: Record<string, unknown>) {
+      const user = await User.query().insertAndFetch({
+        id: randomUUID(),
+        email: `create-pipe-send-mode-${randomUUID()}@example.com`,
+      })
+      const flow = await createFlowWithStepsService({
+        user,
+        name: 'Send Mode Pipe',
+        traceId: 'trace-send-mode',
+        steps: [
+          {
+            appKey: 'formsg',
+            key: 'newSubmission',
+            type: 'trigger',
+            position: 1,
+          },
+          {
+            appKey: 'postman',
+            key: 'sendTransactionalEmail',
+            type: 'action',
+            position: 2,
+            parameters,
+          },
+        ],
+      })
+      const step = flow.steps.find((s) => s.type === 'action')
+      if (!step) {
+        throw new Error('Expected the pipe to have an action step')
+      }
+      return step
+    }
+
+    it('logs a send mode the AI builder picks when creating a step', async () => {
+      const logs = spyOnLogger()
+
+      const step = await createPostmanPipe({ sendMode: 'individual' })
+
+      await vi.waitFor(() =>
+        expect(logs.info).toHaveBeenCalledWith(
+          'Postman step send mode changed',
+          expect.objectContaining({
+            from: 'combined',
+            to: 'individual',
+            source: 'ai_builder',
+            stepId: step.id,
+            hasRealRun: false,
+          }),
+        ),
+      )
+    })
+
+    it('does not log a step created on the default send mode', async () => {
+      const logs = spyOnLogger()
+
+      await createPostmanPipe()
+
+      expect(logs.info).not.toHaveBeenCalledWith(
+        'Postman step send mode changed',
+        expect.anything(),
+      )
+    })
   })
 
   describe('MRF forms', () => {

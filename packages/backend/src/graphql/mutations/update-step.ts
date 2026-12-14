@@ -1,5 +1,6 @@
 import type { IAction } from '@/../../types'
 import apps from '@/apps'
+import { logSendModeChange } from '@/apps/postman/common/log-send-mode-change'
 import { getEndStepConfigForUpdateStep } from '@/apps/toolbox/actions/if-then/infra/handle-update-step'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import {
@@ -68,6 +69,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     throw new BadUserInputError('No such trigger or action')
   }
 
+  let previousStep: Step | undefined
   const step = await Step.transaction(async (trx) => {
     const step = await context.currentUser
       .withAccessibleSteps({ requiredRole: 'editor', trx })
@@ -79,6 +81,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     if (!step) {
       throw new BadUserInputError('Step not found')
     }
+    previousStep = step
 
     step.flow.assertNotUpdatedSince(flowUpdatedAt, context.currentUser.id)
 
@@ -223,6 +226,13 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     updatedStep.flow.updatedBy = context.currentUser.id
 
     return updatedStep
+  })
+
+  // Not awaited, so analytics never delays the save response.
+  void logSendModeChange({
+    previous: previousStep,
+    updated: step,
+    source: 'editor',
   })
 
   return step
