@@ -1,4 +1,5 @@
 import apps from '@/apps'
+import { MAIN_ACTION_FLOW_CONCURRENCY } from '@/config/workers'
 import logger from '@/helpers/logger'
 import {
   actionBatchQueues,
@@ -25,7 +26,12 @@ export const mainActionWorker = makeActionWorker({
   queueConfig: {
     isQueueDelayable: false,
     workerType: 'action',
+    groupLimits: {
+      type: 'concurrency',
+      concurrency: MAIN_ACTION_FLOW_CONCURRENCY,
+    },
   },
+  groupLimitsCountAsRateLimit: false,
 })
 
 // Workers for app-specific action queues
