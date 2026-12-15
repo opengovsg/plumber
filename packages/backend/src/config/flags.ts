@@ -22,12 +22,6 @@ export const BLOCK_CHECK_STEP_FLAG = 'block-check-step'
 export const PLUMPRO_FEATURE_FLAG = 'plumpro'
 
 /**
- * Routes LetterSG jobs to their own queue. Turning it off rolls back to the main queue without a deploy.
- * TODO: Retire this flag in LaunchDarkly after the LetterSG queue rollout.
- */
-export const USE_LETTERSG_QUEUE_FLAG = 'use-queue-lettersg'
-
-/**
  * App flags regex
  */
 export const APP_FLAG_REGEX = /^app_.*$/
