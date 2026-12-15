@@ -84,6 +84,18 @@ async function renderAndOpen(
   await waitFor(() => pipeRow() !== undefined)
 }
 
+// A browser moves focus on mousedown and fires click later, with a render in between.
+async function pressLikeAUser(button: HTMLElement): Promise<void> {
+  await act(async () => {
+    button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    button.focus()
+  })
+  await act(async () => {
+    button.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    button.click()
+  })
+}
+
 function pipeRow(): HTMLButtonElement | undefined {
   return [...document.body.querySelectorAll('button')].find(
     (el) => el.textContent?.trim() === 'Continue a pipe',
@@ -102,6 +114,22 @@ describe('ComposerTools pipe option', () => {
     act(() => root.unmount())
     container.remove()
     document.body.innerHTML = ''
+  })
+
+  it('closes the panel when the user presses the plus again', async () => {
+    await renderAndOpen(true)
+    const plus = document.body.querySelector(
+      'button[aria-label="Add a form or pipe"]',
+    ) as HTMLButtonElement
+    await waitFor(() => plus.getAttribute('aria-expanded') === 'true')
+    // The panel takes focus when it opens.
+    await act(async () => {
+      pipeRow()?.focus()
+    })
+
+    await pressLikeAUser(plus)
+
+    expect(plus.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('is disabled with a tooltip when the user has no pipes', async () => {

@@ -85,8 +85,12 @@ export interface PickerProps {
   offset: [number, number]
   panelWidth: string
   docked?: { height: string; from?: 'left' | 'right' }
-  /** Draws the anchor, which must include a `PopoverAnchor`. */
-  renderAnchor: (state: { isOpen: boolean; toggle: () => void }) => ReactNode
+  /**
+   * Draws the anchor, which must include a `PopoverAnchor` and a `PopoverTrigger`.
+   *
+   * IMPORTANT: the trigger must be a `PopoverTrigger`, or pressing it while open closes and reopens the panel.
+   */
+  renderAnchor: (state: { isOpen: boolean }) => ReactNode
   onPickerChange?: OnPickerChange
 }
 
