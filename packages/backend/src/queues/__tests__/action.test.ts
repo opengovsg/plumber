@@ -212,7 +212,7 @@ describe('enqueueActionJob routing', () => {
     expect(actionBatchQueues['m365-excel'].add).not.toHaveBeenCalled()
   })
 
-  it('routes an app without a queue config to the main queue', async () => {
+  it('routes an app without a queue config to the main queue, grouped by pipe', async () => {
     await enqueueActionJob({
       appKey: null,
       actionKey: null,
@@ -224,7 +224,7 @@ describe('enqueueActionJob routing', () => {
     expect(actionQueuesByName[MAIN_ACTION_QUEUE_NAME].add).toHaveBeenCalledWith(
       'job-3',
       jobData,
-      jobOptions,
+      { ...jobOptions, group: { id: jobData.flowId } },
     )
   })
 

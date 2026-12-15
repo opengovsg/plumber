@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+// Caps one pipe's share of the main action worker's WORKER_ACTION_CONCURRENCY slots.
+export const MAIN_ACTION_FLOW_CONCURRENCY = 3
+
 export const WORKER_CONCURRENCY = {
   'm365-excel': 3,
   postman: 3,

@@ -273,6 +273,13 @@ describe(makeActionWorker, () => {
         rateLimited: true,
       },
       {
+        name: 'a grouped job whose group limits do not count as a rate limit',
+        queueConfig: groupLimitedQueueConfig,
+        groupLimitsCountAsRateLimit: false,
+        group: { id: 'flow-1' },
+        rateLimited: false,
+      },
+      {
         name: 'an ungrouped job on a group-limited queue',
         queueConfig: groupLimitedQueueConfig,
         group: undefined,
@@ -290,13 +297,19 @@ describe(makeActionWorker, () => {
       },
     ])(
       'records late scheduled starts before running the step for $name (rateLimited: $rateLimited)',
-      async ({ queueConfig, group, rateLimited }) => {
+      async ({
+        queueConfig,
+        groupLimitsCountAsRateLimit,
+        group,
+        rateLimited,
+      }) => {
         const job = { ...baseJob, opts: group ? { group } : {} }
         mocks.processAction.mockResolvedValueOnce({})
         makeActionWorker({
           appKey: 'test-app',
           queueName: '{test-app-queue}',
           queueConfig,
+          groupLimitsCountAsRateLimit,
         })
 
         await getProcessor()(job)
