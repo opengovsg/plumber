@@ -41,6 +41,13 @@ export type SendMode = z.infer<typeof sendModeSchema>
 
 export const DEFAULT_SEND_MODE: SendMode = 'combined'
 
+// Kill switch for combined mode. Served false, combined steps send one email
+// per recipient, and the editor shows combined as paused.
+export const COMBINED_SEND_FLAG = 'ses_combined_send_enabled'
+
+export const COMBINED_SEND_PAUSED_NOTICE =
+  'One email to all is paused. Emails currently send individually.'
+
 const recipientStringToArray = (value: string) => {
   const recipientArray = value
     .split(',')
@@ -104,6 +111,10 @@ export const transactionalEmailFields: IField[] = [
           value: 'combined' satisfies SendMode,
           description:
             'Sent as one email with everyone in To/CC. Large lists are split into emails of up to 50 addresses. CC recipients receive every email.',
+          pausedBy: {
+            flag: COMBINED_SEND_FLAG,
+            notice: COMBINED_SEND_PAUSED_NOTICE,
+          },
         },
         {
           label: 'Individual email to each recipient',

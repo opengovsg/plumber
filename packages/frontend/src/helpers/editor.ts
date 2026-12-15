@@ -1,6 +1,8 @@
 import { yupResolver } from '@hookform/resolvers/yup'
 import type {
   IField,
+  IFieldTabOption,
+  IFieldTabs,
   IJSONObject,
   IJSONValue,
   IStep,
@@ -72,6 +74,30 @@ export const isInputVisibleForStep = (
 // render (see FlowSubstep's initial `isValid` state). Backfilling here, into
 // the `defaultValues` passed to `useForm`, makes the default available
 // synchronously from the very first render.
+// Defaults to true, like the backend, so a LaunchDarkly outage pauses nothing.
+export const isTabOptionPaused = (
+  option: IFieldTabOption,
+  getFlagValue: LaunchDarklyContextData['getFlagValue'],
+): boolean =>
+  !!option.pausedBy && getFlagValue(option.pausedBy.flag, true) === false
+
+/** The tab a step without a stored selection starts on. */
+export const getDefaultTabValue = (
+  tabs: IFieldTabs,
+  getFlagValue: LaunchDarklyContextData['getFlagValue'],
+): string => {
+  const defaultOption = tabs.options.find(
+    (option) => option.value === tabs.value,
+  )
+  if (!defaultOption || !isTabOptionPaused(defaultOption, getFlagValue)) {
+    return tabs.value
+  }
+  return (
+    tabs.options.find((option) => !isTabOptionPaused(option, getFlagValue))
+      ?.value ?? tabs.value
+  )
+}
+
 export const withDefaultParameters = (
   step: IStep,
   substeps: ISubstep[],
@@ -101,7 +127,7 @@ export const withDefaultParameters = (
         tabs &&
         !tabs.options.some((o) => o.value === step.parameters[tabs.key])
       ) {
-        overrideParameters[tabs.key] = tabs.value
+        overrideParameters[tabs.key] = getDefaultTabValue(tabs, getFlagValue)
       }
 
       if (arg.value === undefined || step.parameters[arg.key] !== undefined) {

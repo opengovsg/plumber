@@ -34,6 +34,7 @@ import {
   sendTransactionalEmails,
 } from '../../common/email-helper'
 import {
+  COMBINED_SEND_FLAG,
   SEND_MODE_KEY,
   SendMode,
   transactionalEmailFields,
@@ -291,7 +292,7 @@ const sendEmail = async (
   // combined step back to one email per recipient without touching stored
   // steps. The fallback keeps combined on if LaunchDarkly is unreachable.
   const combinedEnabled = await getLdFlagValue(
-    'ses_combined_send_enabled',
+    COMBINED_SEND_FLAG,
     $.user.email,
     true,
   )
@@ -442,6 +443,14 @@ const sendEmail = async (
 
     dataOut.status = updatedStatus
     dataOut.recipient = prevDataOut.recipient
+  }
+
+  // Postman takes one recipient per call, so combined mode needs SES.
+  dataOut.sendMode =
+    useSes && effectiveSendMode === 'combined' ? 'combined' : 'individual'
+  if (effectiveSendMode !== result.data[SEND_MODE_KEY]) {
+    dataOut.sendModeNote =
+      'One email to all is paused, so this email was sent individually.'
   }
 
   /**

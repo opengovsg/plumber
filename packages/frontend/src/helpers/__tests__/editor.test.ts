@@ -107,3 +107,70 @@ describe('withDefaultParameters', () => {
     expect(result).toBe(step)
   })
 })
+
+describe('withDefaultParameters with a paused tab option', () => {
+  const PAUSABLE_FIELD = {
+    ...RECIPIENT_FIELD,
+    tabs: {
+      key: 'sendMode',
+      value: 'combined',
+      options: [
+        {
+          label: 'One email to all',
+          value: 'combined',
+          pausedBy: { flag: 'combined_flag', notice: 'Paused.' },
+        },
+        { label: 'Individual email to each recipient', value: 'individual' },
+      ],
+    },
+  } as IField
+
+  // Serves the pause flag, and false for the input-visibility flags.
+  const servingPauseFlag = (value: boolean | undefined) =>
+    ((flag: string, defaultValue: unknown) =>
+      flag === 'combined_flag' ? (value ?? defaultValue) : false) as never
+
+  it('starts a new step on the first option that is not paused', () => {
+    const result = withDefaultParameters(
+      makeStep({}),
+      makeSubsteps([PAUSABLE_FIELD]),
+      'sendTransactionalEmail',
+      servingPauseFlag(false),
+    )
+
+    expect(result.parameters.sendMode).toEqual('individual')
+  })
+
+  it('keeps a step already saved on the paused option', () => {
+    const result = withDefaultParameters(
+      makeStep({ sendMode: 'combined' }),
+      makeSubsteps([PAUSABLE_FIELD]),
+      'sendTransactionalEmail',
+      servingPauseFlag(false),
+    )
+
+    expect(result.parameters.sendMode).toEqual('combined')
+  })
+
+  it('starts a new step on the default while the flag is on', () => {
+    const result = withDefaultParameters(
+      makeStep({}),
+      makeSubsteps([PAUSABLE_FIELD]),
+      'sendTransactionalEmail',
+      servingPauseFlag(true),
+    )
+
+    expect(result.parameters.sendMode).toEqual('combined')
+  })
+
+  it('treats an unavailable flag as not paused, like the backend', () => {
+    const result = withDefaultParameters(
+      makeStep({}),
+      makeSubsteps([PAUSABLE_FIELD]),
+      'sendTransactionalEmail',
+      servingPauseFlag(undefined),
+    )
+
+    expect(result.parameters.sendMode).toEqual('combined')
+  })
+})

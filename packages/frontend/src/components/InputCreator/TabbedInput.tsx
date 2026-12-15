@@ -5,14 +5,17 @@ import {
   TabList,
   type TabProps,
   Tabs,
+  Tooltip,
 } from '@chakra-ui/react'
-import { FormLabel } from '@opengovsg/design-system-react'
+import { FormLabel, Infobox } from '@opengovsg/design-system-react'
 import type { IFieldTabs } from '@plumber/types'
 import { useContext } from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 
 import { EditorContext } from '@/contexts/Editor'
+import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import { captureFlowEvent } from '@/helpers/capture-flow-event'
+import { getDefaultTabValue, isTabOptionPaused } from '@/helpers/editor'
 
 interface TabbedInputProps {
   // Full react-hook-form path of the tab parameter, not of the input itself.
@@ -70,13 +73,15 @@ export default function TabbedInput(props: TabbedInputProps) {
   } = props
   const { control } = useFormContext()
   const { readOnly: editorReadOnly } = useContext(EditorContext)
+  const { getFlagValue } = useContext(LaunchDarklyContext)
   const readOnly = editorReadOnly || fieldReadOnly
+  const defaultValue = getDefaultTabValue(tabs, getFlagValue)
 
   return (
     <Controller
       name={name}
       control={control}
-      defaultValue={tabs.value}
+      defaultValue={defaultValue}
       render={({ field: { onChange, value } }) => {
         // withDefaultParameters normalises the form value before the editor
         // mounts, so the fallbacks only guard against a bare Controller.
@@ -84,11 +89,15 @@ export default function TabbedInput(props: TabbedInputProps) {
           (option) => option.value === value,
         )
         const defaultIndex = tabs.options.findIndex(
-          (option) => option.value === tabs.value,
+          (option) => option.value === defaultValue,
         )
         const selectedIndex =
           valueIndex >= 0 ? valueIndex : Math.max(defaultIndex, 0)
-        const { description } = tabs.options[selectedIndex]
+        const selected = tabs.options[selectedIndex]
+        // A step saved on a paused option keeps it, so it shows why it sends differently.
+        const pausedNotice = isTabOptionPaused(selected, getFlagValue)
+          ? selected.pausedBy?.notice
+          : undefined
 
         return (
           <FormControl>
@@ -128,23 +137,42 @@ export default function TabbedInput(props: TabbedInputProps) {
               mb={2}
             >
               <TabList gap={1} overflowX="auto">
-                {tabs.options.map((option) => (
-                  <Tab
-                    key={option.value}
-                    // Lets PostHog heatmaps and rage-click filters target a pill.
-                    data-attr={`tab-${tabs.key}-${option.value}`}
-                    {...tabStyle}
-                  >
-                    {option.label}
-                  </Tab>
-                ))}
+                {tabs.options.map((option) => {
+                  const isPaused = isTabOptionPaused(option, getFlagValue)
+
+                  return (
+                    <Tooltip
+                      key={option.value}
+                      label={option.pausedBy?.notice}
+                      isDisabled={!isPaused}
+                      hasArrow
+                      // A disabled tab fires no mouse events, so the wrapper takes the hover.
+                      shouldWrapChildren
+                    >
+                      <Tab
+                        // Lets PostHog heatmaps and rage-click filters target a pill.
+                        data-attr={`tab-${tabs.key}-${option.value}`}
+                        isDisabled={isPaused}
+                        {...tabStyle}
+                      >
+                        {option.label}
+                      </Tab>
+                    </Tooltip>
+                  )
+                })}
               </TabList>
             </Tabs>
 
-            {description && (
-              <FormLabel.Description whiteSpace="pre-wrap">
-                {description}
-              </FormLabel.Description>
+            {pausedNotice ? (
+              <Infobox variant="warning" textStyle="body-2">
+                {pausedNotice}
+              </Infobox>
+            ) : (
+              selected.description && (
+                <FormLabel.Description whiteSpace="pre-wrap">
+                  {selected.description}
+                </FormLabel.Description>
+              )
             )}
 
             <Box mt={2}>{children}</Box>

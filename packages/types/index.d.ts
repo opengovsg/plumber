@@ -554,6 +554,11 @@ export interface IFieldTabOption {
   // Shown below the pills while this tab is selected, in place of the field's
   // own description.
   description?: string
+  /**
+   * Pauses this option while the LaunchDarkly `flag` is served false. A paused
+   * option cannot be picked, and a step already on it shows `notice`.
+   */
+  pausedBy?: { flag: string; notice: string }
 }
 
 export interface IFieldAttachment extends IBaseField {

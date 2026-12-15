@@ -43,6 +43,18 @@ const getDataOutMetadata = async (
       label: 'Reply-To email',
       order: 7,
     },
+    sendMode: {
+      label: 'Sent as',
+      order: 8,
+      displayedValue:
+        dataOut.sendMode === 'combined'
+          ? 'One email to all'
+          : 'Individual email to each recipient',
+    },
+    sendModeNote: {
+      label: 'Send mode note',
+      order: 9,
+    },
   }
 
   return metadata

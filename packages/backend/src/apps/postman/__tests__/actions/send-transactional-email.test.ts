@@ -184,6 +184,7 @@ describe('send transactional email', () => {
     await expect(sendTransactionalEmail.run!($)).to.resolves.not.toThrow()
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED'],
         recipient: ['test@ogp.gov.sg'],
         subject: 'test subject',
@@ -305,6 +306,7 @@ describe('send transactional email', () => {
     await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'ACCEPTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -323,6 +325,7 @@ describe('send transactional email', () => {
     await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'ACCEPTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -364,6 +367,7 @@ describe('send transactional email', () => {
     await expect(run).rejects.toMatchObject({ kind: 'config' })
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'BLACKLISTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -425,6 +429,7 @@ describe('send transactional email', () => {
     await expect(sendTransactionalEmail.run!($)).rejects.toThrow(RetriableError)
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'BLACKLISTED', 'RATE-LIMITED'],
         recipient: recipients,
         subject: 'test subject',
@@ -497,6 +502,7 @@ describe('send transactional email', () => {
     await expect(sendTransactionalEmail.run!($)).rejects.toThrow(RetriableError)
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: [
           'ACCEPTED',
           'INTERMITTENT-ERROR',
@@ -538,6 +544,7 @@ describe('send transactional email', () => {
     await expect(sendTransactionalEmail.run!($)).rejects.toThrow(RetriableError)
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'ERROR'],
         recipient: recipients,
         subject: 'test subject',
@@ -569,6 +576,7 @@ describe('send transactional email', () => {
     expect($.http.post).toHaveBeenCalledTimes(2)
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'ACCEPTED', 'ACCEPTED', 'ACCEPTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -609,6 +617,7 @@ describe('send transactional email', () => {
     expect($.http.post).toHaveBeenCalledTimes(4)
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'ACCEPTED', 'ACCEPTED', 'ACCEPTED', 'ACCEPTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -648,6 +657,7 @@ describe('send transactional email', () => {
     expect($.http.post).toHaveBeenCalledOnce()
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED'],
         recipient: [$.user!.email],
         subject: 'test subject',
@@ -693,6 +703,7 @@ describe('send transactional email', () => {
     })
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'ACCEPTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -714,6 +725,7 @@ describe('send transactional email', () => {
       expect($.http.post).toHaveBeenCalledOnce()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
+          sendMode: 'individual',
           status: ['ACCEPTED'],
           recipient: ['me@example.com'],
           subject: 'test subject',
@@ -735,6 +747,7 @@ describe('send transactional email', () => {
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
+          sendMode: 'individual',
           status: ['ACCEPTED', 'ACCEPTED'],
           recipient: recipients,
           subject: 'test subject',
@@ -756,6 +769,7 @@ describe('send transactional email', () => {
       expect($.http.post).toHaveBeenCalledOnce()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
+          sendMode: 'individual',
           status: ['ACCEPTED'],
           recipient: ['me@example.com'],
           subject: 'test subject',
@@ -779,6 +793,7 @@ describe('send transactional email', () => {
       ).resolves.not.toThrow()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
+          sendMode: 'individual',
           status: ['ACCEPTED', 'ACCEPTED'],
           recipient: recipients,
           subject: 'test subject',
@@ -811,6 +826,7 @@ describe('send transactional email', () => {
         expect($.http.post).toHaveBeenCalledOnce()
         expect($.setActionItem).toHaveBeenCalledWith({
           raw: {
+            sendMode: 'individual',
             status: ['ACCEPTED'],
             recipient: ['me@example.com'],
             subject: 'test subject',
@@ -835,6 +851,7 @@ describe('send transactional email', () => {
       expect($.http.post).toHaveBeenCalledOnce()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
+          sendMode: 'individual',
           status: ['ACCEPTED'],
           recipient: ['collaborator@example.com'],
           subject: 'test subject',
@@ -889,6 +906,7 @@ describe('send transactional email', () => {
     expect($.http.post).toHaveBeenCalledTimes(2)
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'BLACKLISTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -1408,6 +1426,19 @@ describe('send transactional email', () => {
       })
     })
 
+    it('reports a combined send in the step output', async () => {
+      $.step.parameters.destinationEmail = 'a@open.gov.sg,b@open.gov.sg'
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: expect.objectContaining({ sendMode: 'combined' }),
+      })
+      expect($.setActionItem).not.toHaveBeenCalledWith({
+        raw: expect.objectContaining({ sendModeNote: expect.anything() }),
+      })
+    })
+
     it('defaults to combined mode when the step has no sendMode', async () => {
       delete $.step.parameters.sendMode
       $.step.parameters.destinationEmail = 'a@open.gov.sg,b@open.gov.sg'
@@ -1448,6 +1479,13 @@ describe('send transactional email', () => {
         { ToAddresses: ['b@open.gov.sg'], CcAddresses: ['cc@open.gov.sg'] },
         { ToAddresses: ['c@open.gov.sg'], CcAddresses: ['cc@open.gov.sg'] },
       ])
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: expect.objectContaining({
+          sendMode: 'individual',
+          sendModeNote:
+            'One email to all is paused, so this email was sent individually.',
+        }),
+      })
     })
 
     it('logs the send mode and chunk size when a chunk fails', async () => {
@@ -1585,13 +1623,23 @@ describe('send transactional email', () => {
     })
 
     it('falls back to individual Postman sends when LD routes away from SES', async () => {
-      mocks.getLdFlagValue.mockResolvedValue(false)
+      // Only the SES routing flags are off. Combined mode itself is not paused.
+      mocks.getLdFlagValue.mockImplementation(
+        async (flag: string) => flag === 'ses_combined_send_enabled',
+      )
       $.step.parameters.destinationEmail = 'a@open.gov.sg,b@open.gov.sg'
 
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
 
       expect(mocks.sesSend).not.toHaveBeenCalled()
       expect($.http.post).toHaveBeenCalledTimes(2)
+      // Not paused, so no note. The output still shows the individual sends.
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: expect.objectContaining({ sendMode: 'individual' }),
+      })
+      expect($.setActionItem).not.toHaveBeenCalledWith({
+        raw: expect.objectContaining({ sendModeNote: expect.anything() }),
+      })
     })
 
     it('sends to the test runner only on a test run', async () => {
