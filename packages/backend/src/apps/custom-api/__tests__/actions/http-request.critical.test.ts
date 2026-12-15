@@ -155,9 +155,9 @@ describe('custom-api http request: user endpoint failures', () => {
     )
     const executionError = await runAndCatch()
 
-    const runWith = (attemptsMade: number): unknown => {
+    const runWith = async (attemptsMade: number): Promise<unknown> => {
       try {
-        handleFailedStepAndThrow({
+        await handleFailedStepAndThrow({
           errorDetails: {},
           executionError,
           context: {
@@ -174,8 +174,8 @@ describe('custom-api http request: user endpoint failures', () => {
       return expect.unreachable()
     }
 
-    expect(runWith(0)).toBeInstanceOf(RetriableError)
-    const finalError = runWith(MAXIMUM_JOB_ATTEMPTS - 1) as Error
+    await expect(runWith(0)).resolves.toBeInstanceOf(RetriableError)
+    const finalError = (await runWith(MAXIMUM_JOB_ATTEMPTS - 1)) as Error
     expect(getStepErrorKind(finalError.cause)).toBe('config')
   })
 })

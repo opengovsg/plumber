@@ -23,9 +23,12 @@ const TWELVE_HOURS_IN_SECONDS = 12 * 60 * 60
 const makeConfigStepError = (cause: HttpError): StepError =>
   new StepError({ name: 'n', solution: 's', kind: 'config', cause })
 
-const runWith = (executionError: unknown, attemptsMade = 0): unknown => {
+const runWith = async (
+  executionError: unknown,
+  attemptsMade = 0,
+): Promise<unknown> => {
   try {
-    handleFailedStepAndThrow({
+    await handleFailedStepAndThrow({
       errorDetails: {},
       executionError,
       context: {
@@ -91,7 +94,7 @@ describe('handleFailedStepAndThrow retry rules', () => {
   describe('agrees with HttpError retry', () => {
     it.each([...RETRIABLE_CASES, ...UNRETRIABLE_CASES])(
       'for a raw HttpError and every StepError kind on %s',
-      (_, httpError) => {
+      async (_, httpError) => {
         const expected = httpError.getRetryInfo().retriable
           ? RetriableError
           : UnrecoverableError
@@ -110,44 +113,44 @@ describe('handleFailedStepAndThrow retry rules', () => {
         ]
 
         for (const error of errors) {
-          expect(runWith(error)).toBeInstanceOf(expected)
+          await expect(runWith(error)).resolves.toBeInstanceOf(expected)
         }
       },
     )
   })
 
-  it('never retries a config StepError caused by an unretriable HTTP 400', () => {
+  it('never retries a config StepError caused by an unretriable HTTP 400', async () => {
     const error = makeConfigStepError(makeHttpError({ status: 400 }))
 
-    expect(runWith(error)).toBeInstanceOf(UnrecoverableError)
+    await expect(runWith(error)).resolves.toBeInstanceOf(UnrecoverableError)
     expect(addSpanTags).toHaveBeenCalledWith({ willRetry: 'false' })
   })
 
-  it('never retries a config StepError without a cause', () => {
+  it('never retries a config StepError without a cause', async () => {
     const error = new StepError({ name: 'n', solution: 's', kind: 'config' })
 
-    expect(runWith(error)).toBeInstanceOf(UnrecoverableError)
+    await expect(runWith(error)).resolves.toBeInstanceOf(UnrecoverableError)
     expect(addSpanTags).toHaveBeenCalledWith({ willRetry: 'false' })
   })
 
-  it('retries a config StepError caused by a retriable HTTP 429 while attempts remain', () => {
+  it('retries a config StepError caused by a retriable HTTP 429 while attempts remain', async () => {
     const error = makeConfigStepError(makeHttpError({ status: 429 }))
 
-    expect(runWith(error)).toBeInstanceOf(RetriableError)
+    await expect(runWith(error)).resolves.toBeInstanceOf(RetriableError)
     expect(addSpanTags).toHaveBeenCalledWith({ willRetry: 'true' })
   })
 
-  it('keeps the config kind as a hidden cause on the final attempt', () => {
+  it('keeps the config kind as a hidden cause on the final attempt', async () => {
     const error = makeConfigStepError(makeHttpError({ status: 429 }))
 
-    const thrown = runWith(error, MAXIMUM_JOB_ATTEMPTS - 1) as Error
+    const thrown = (await runWith(error, MAXIMUM_JOB_ATTEMPTS - 1)) as Error
 
     expect(addSpanTags).toHaveBeenCalledWith({ willRetry: 'false' })
     expect(thrown.cause).toBe(error)
     expect(getStepErrorKind(thrown.cause)).toBe('config')
   })
 
-  it('keeps the config kind when the Retry-After is too long', () => {
+  it('keeps the config kind when the Retry-After is too long', async () => {
     const error = makeConfigStepError(
       makeHttpError({
         status: 429,
@@ -155,7 +158,7 @@ describe('handleFailedStepAndThrow retry rules', () => {
       }),
     )
 
-    const thrown = runWith(error) as Error
+    const thrown = (await runWith(error)) as Error
 
     expect(thrown).toBeInstanceOf(UnrecoverableError)
     expect(thrown.message).toBe(
@@ -167,7 +170,7 @@ describe('handleFailedStepAndThrow retry rules', () => {
 
   it.each<StepErrorKind>(['third-party', 'internal'])(
     'still retries a %s StepError caused by a retriable HTTP error',
-    (kind) => {
+    async (kind) => {
       const error = new StepError({
         name: 'n',
         solution: 's',
@@ -175,7 +178,7 @@ describe('handleFailedStepAndThrow retry rules', () => {
         cause: makeHttpError({ status: 504 }),
       })
 
-      expect(runWith(error)).toBeInstanceOf(RetriableError)
+      await expect(runWith(error)).resolves.toBeInstanceOf(RetriableError)
       expect(addSpanTags).toHaveBeenCalledWith({ willRetry: 'true' })
     },
   )

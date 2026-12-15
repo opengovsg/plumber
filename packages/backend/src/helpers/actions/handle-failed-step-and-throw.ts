@@ -4,7 +4,7 @@ import type { JobPro } from '@taskforcesh/bullmq-pro'
 import type { Span } from 'dd-trace'
 
 import HttpError from '@/errors/http'
-import RetriableError from '@/errors/retriable-error'
+import RetriableError, { DEFAULT_DELAY_MS } from '@/errors/retriable-error'
 import StepError, {
   getStepErrorKind,
   keepErrorKindViaCause,
@@ -12,6 +12,7 @@ import StepError, {
 import type ExecutionStep from '@/models/execution-step'
 
 import { MAXIMUM_JOB_ATTEMPTS } from '../default-job-configuration'
+import { extendGroupPause } from './extend-group-pause'
 
 /**
  * For queue and group delays, we need to manually check for max attempts ourselves
@@ -29,11 +30,10 @@ const checkIfAttemptsExhausted = (
   }
 }
 
-// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
-function handleRetriableError(
+const handleRetriableError = async (
   executionError: RetriableError,
   context: HandleFailedStepAndThrowParams['context'],
-): never {
+): Promise<never> => {
   const {
     delayType,
     delayInMs,
@@ -65,14 +65,28 @@ function handleRetriableError(
     }
 
     case 'group': {
-      checkIfAttemptsExhausted(job.attemptsStarted, maxAttempts, executionError)
       const groupId = job.opts?.group?.id
 
       if (groupId) {
-        worker.rateLimitGroup(job, delayInMs)
+        // Pause before the exhaustion check, so the group's next job also waits after a final 429.
+        // A failed pause propagates as a retriable internal failure.
+        const pauseMs = await extendGroupPause({
+          queueName: worker.name,
+          groupId,
+          delayInMs,
+        })
+
+        await worker.rateLimitGroup(job, pauseMs)
+        checkIfAttemptsExhausted(
+          job.attemptsStarted,
+          maxAttempts,
+          executionError,
+        )
         // oxlint-disable-next-line unicorn/throw-new-error -- BullMQ exposes RateLimitError as a factory function, not a class
         throw WorkerPro.RateLimitError()
       }
+
+      checkIfAttemptsExhausted(job.attemptsStarted, maxAttempts, executionError)
 
       // Like above, this _also_ shouldn't happen and we will pass it to our
       // retry handler for logging.
@@ -88,22 +102,60 @@ function handleRetriableError(
   }
 }
 
-// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
-function handleHttpError(
+/** A group pause has no BullMQ backoff, so it doubles here instead. */
+const getGroupRateLimitDelayInMs = (
+  retryAfterDelayInMs: number | 'default',
+  attemptsStarted: number,
+): number =>
+  retryAfterDelayInMs === 'default'
+    ? DEFAULT_DELAY_MS * 2 ** Math.max(attemptsStarted - 1, 0)
+    : retryAfterDelayInMs
+
+const handleHttpError = async (
   executionError: HttpError,
   errorDetails: HandleFailedStepAndThrowParams['errorDetails'],
   kind: StepErrorKind,
-): never {
+  context: HandleFailedStepAndThrowParams['context'],
+): Promise<never> => {
   const retryInfo = executionError.getRetryInfo()
 
   // Without strictNullChecks, only `=== true` narrows `retryInfo` for the branch below.
   if (retryInfo.retriable === true) {
-    throw new RetriableError({
+    const { job } = context
+
+    const shouldDelayGroup =
+      context.delayGroupOnRateLimit === true &&
+      executionError.response.status === 429 &&
+      job.opts?.group?.id !== undefined
+
+    if (shouldDelayGroup) {
+      return await handleRetriableError(
+        new RetriableError({
+          error: errorDetails ?? undefined,
+          delayInMs: getGroupRateLimitDelayInMs(
+            retryInfo.delayInMs,
+            job.attemptsStarted,
+          ),
+          delayType: 'group',
+          kind,
+        }),
+        context,
+      )
+    }
+
+    const stepRetryError = new RetriableError({
       error: errorDetails ?? undefined,
       delayInMs: retryInfo.delayInMs,
       delayType: 'step',
       kind,
     })
+
+    // Group pauses skip `attemptsMade`, so only `attemptsStarted` caps the total requests.
+    if (context.delayGroupOnRateLimit === true) {
+      return await handleRetriableError(stepRetryError, context)
+    }
+
+    throw stepRetryError
   }
 
   if (retryInfo.reason === 'retry-after-too-long') {
@@ -123,6 +175,8 @@ interface HandleFailedStepAndThrowParams {
 
   context: {
     isQueueDelayable: boolean
+    // Set from IAppQueue.delayGroupOnRateLimit.
+    delayGroupOnRateLimit?: boolean
     // dd-trace returns null when no span is active.
     span: Span | null
     worker: WorkerPro<IActionJobData>
@@ -130,10 +184,9 @@ interface HandleFailedStepAndThrowParams {
   }
 }
 
-// oxlint-disable-next-line func-style -- TypeScript only narrows after a never-returning call to a declared function
-export function handleFailedStepAndThrow(
+export const handleFailedStepAndThrow = async (
   params: HandleFailedStepAndThrowParams,
-): never {
+): Promise<never> => {
   let { executionError } = params
   const { errorDetails, context } = params
   const { span, job } = context
@@ -159,14 +212,15 @@ export function handleFailedStepAndThrow(
     }
 
     if (executionError instanceof RetriableError) {
-      return handleRetriableError(executionError, context)
+      return await handleRetriableError(executionError, context)
     }
 
     if (executionError instanceof HttpError) {
-      return handleHttpError(
+      return await handleHttpError(
         executionError,
         errorDetails,
         getStepErrorKind(params.executionError),
+        context,
       )
     }
 
