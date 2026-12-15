@@ -20,6 +20,8 @@ const turndownService = new TurndownService()
 const action: IRawAction = {
   name: 'Process text',
   key: 'sendPrompt',
+  // Only the assistant action calls a user's own Pair assistant.
+  noAuthRequired: true,
   description: 'Summarise, categorise, write or analyse textual data with AI',
   linkToGuide: 'https://guide.plumber.gov.sg/user-guides/actions/pair',
   arguments: [

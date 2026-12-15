@@ -1,6 +1,8 @@
 import type { IApp } from '@plumber/types'
 
 import actions from './actions'
+import auth from './auth'
+import queue from './queue'
 
 const app: IApp = {
   name: 'Pair',
@@ -11,7 +13,9 @@ const app: IApp = {
   baseUrl: '',
   apiBaseUrl: '',
   primaryColor: '',
+  auth,
   actions,
+  queue,
   category: 'process_data',
   isNewApp: true,
 }

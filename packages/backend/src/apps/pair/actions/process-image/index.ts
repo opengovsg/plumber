@@ -19,6 +19,8 @@ import { hasProvidedImage, schema } from './schema'
 const action: IRawAction = {
   name: 'Process image',
   key: 'processImage',
+  // Only the assistant action calls a user's own Pair assistant.
+  noAuthRequired: true,
   description: 'Extract data or synthesise content from an image or PDF',
   linkToGuide: 'https://guide.plumber.gov.sg/user-guides/actions/pair',
   arguments: [
