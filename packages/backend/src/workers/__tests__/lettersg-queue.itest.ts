@@ -1,7 +1,4 @@
-import { setTimeout } from 'node:timers/promises'
-
 import type { IActionJobData } from '@plumber/types'
-import type { WorkerPro } from '@taskforcesh/bullmq-pro'
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
@@ -41,7 +38,21 @@ const allActionWorkers = () => [
   ...Object.values(appActionBatchWorkers),
 ]
 
-const CAP_SETTLE_MS = 500
+const SIGNAL_TIMEOUT_MS = 10_000
+const OTHER_PIPE_API_KEY = 'test_other-pipe-key'
+
+// A bounded wait lets the test release held requests, so cleanup never stalls on a failed test.
+const waitOrThrow = async (promise: Promise<unknown>, message: string) => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), SIGNAL_TIMEOUT_MS)
+  })
+  try {
+    await Promise.race([promise, timeout])
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 // The backend's TypeScript lib predates Promise.withResolvers.
 const makeSignal = () => {
@@ -63,8 +74,8 @@ const letterResponse = () =>
     createdAt: 'Tue Dec 15 2026',
   })
 
-/** Builds one webhook -> createLetter pipe with `runCount` executions. */
-const createLetterRuns = async (runCount = 1) => {
+/** Builds one webhook -> createLetter pipe with `runCount` executions. The API key identifies the pipe in MSW handlers. */
+const createLetterRuns = async (runCount = 1, apiKey = 'test_itest-key') => {
   const user = await User.query()
     .findOne({ email: 'tester@open.gov.sg' })
     .throwIfNotFound()
@@ -73,7 +84,7 @@ const createLetterRuns = async (runCount = 1) => {
     key: 'lettersg',
     userId: user.id,
     verified: true,
-    formattedData: { apiKey: 'test_itest-key' },
+    formattedData: { apiKey },
   })
 
   const flow = await Flow.query().insertGraphAndFetch({
@@ -139,21 +150,30 @@ const enqueueLetterRun = async (
 const runLetterJob = async (): Promise<string> => {
   const [run] = await createLetterRuns()
 
+  let onMain: (job: { data: IActionJobData }) => void = () => undefined
+  let onLettersg: (job: { data: IActionJobData }) => void = () => undefined
   const completedOn = new Promise<string>((resolve) => {
-    const listen = (worker: WorkerPro<IActionJobData>) => {
-      worker.on('completed', (job) => {
+    const listenerFor =
+      (queueName: string) => (job: { data: IActionJobData }) => {
         if (job.data.executionId === run.executionId) {
-          resolve(worker.name)
+          resolve(queueName)
         }
-      })
-    }
-
-    listen(mainActionWorker)
-    listen(lettersgWorker)
+      }
+    onMain = listenerFor(mainActionWorker.name)
+    onLettersg = listenerFor(lettersgWorker.name)
+    mainActionWorker.on('completed', onMain)
+    lettersgWorker.on('completed', onLettersg)
   })
 
-  await enqueueLetterRun(run)
-  const queueName = await completedOn
+  let queueName: string
+  try {
+    await enqueueLetterRun(run)
+    await waitOrThrow(completedOn, 'The letter job never completed')
+    queueName = await completedOn
+  } finally {
+    mainActionWorker.off('completed', onMain)
+    lettersgWorker.off('completed', onLettersg)
+  }
 
   const steps = await ExecutionStep.query().where({
     execution_id: run.executionId,
@@ -210,41 +230,72 @@ describe('lettersg queue', () => {
     },
   )
 
-  it("runs at most LETTERSG_FLOW_CONCURRENCY of one pipe's letters at once", async () => {
-    await setLdFlag(USE_LETTERSG_QUEUE_FLAG, true)
-    const limitReached = makeSignal()
-    const release = makeSignal()
-    let inFlight = 0
-    let maxInFlight = 0
-    server.use(
-      http.post(LETTERS_URL, async () => {
-        inFlight += 1
-        maxInFlight = Math.max(maxInFlight, inFlight)
-        if (inFlight === LETTERSG_FLOW_CONCURRENCY) {
-          limitReached.resolve()
+  it(
+    "runs at most LETTERSG_FLOW_CONCURRENCY of one pipe's letters while another pipe's letter starts",
+    async () => {
+      await setLdFlag(USE_LETTERSG_QUEUE_FLAG, true)
+      const slowRuns = await createLetterRuns(LETTERSG_WORKER_CONCURRENCY)
+      const [otherRun] = await createLetterRuns(1, OTHER_PIPE_API_KEY)
+      const slowFlowId = slowRuns[0].flowId
+
+      const limitReached = makeSignal()
+      const otherPipeStarted = makeSignal()
+      const release = makeSignal()
+      const allCompleted = makeSignal()
+      let slowInFlight = 0
+      let completedCount = 0
+
+      server.use(
+        http.post(LETTERS_URL, async ({ request }) => {
+          if (
+            request.headers.get('authorization') ===
+            `Bearer ${OTHER_PIPE_API_KEY}`
+          ) {
+            otherPipeStarted.resolve()
+            return letterResponse()
+          }
+          slowInFlight += 1
+          if (slowInFlight === LETTERSG_FLOW_CONCURRENCY) {
+            limitReached.resolve()
+          }
+          await release.promise
+          return letterResponse()
+        }),
+      )
+      const onCompleted = () => {
+        completedCount += 1
+        if (completedCount === slowRuns.length + 1) {
+          allCompleted.resolve()
         }
-        await release.promise
-        inFlight -= 1
-        return letterResponse()
-      }),
-    )
-    const runs = await createLetterRuns(LETTERSG_WORKER_CONCURRENCY)
-    const allCompleted = makeSignal()
-    let completedCount = 0
-    lettersgWorker.on('completed', () => {
-      completedCount += 1
-      if (completedCount === runs.length) {
-        allCompleted.resolve()
       }
-    })
+      lettersgWorker.on('completed', onCompleted)
 
-    await Promise.all(runs.map(async (run) => await enqueueLetterRun(run)))
-    await limitReached.promise
-    // Gives the worker's spare slots time to take a 4th job if the cap failed.
-    await setTimeout(CAP_SETTLE_MS)
-    release.resolve()
-    await allCompleted.promise
+      try {
+        await Promise.all(
+          slowRuns.map(async (run) => await enqueueLetterRun(run)),
+        )
+        await enqueueLetterRun(otherRun)
+        await waitOrThrow(
+          Promise.all([limitReached.promise, otherPipeStarted.promise]),
+          'The first pipe never filled its cap, or the other pipe never started',
+        )
 
-    expect(maxInFlight).toBe(LETTERSG_FLOW_CONCURRENCY)
-  }, 20_000)
+        // Requests are still held, so BullMQ's active list shows the cap and not MSW timing.
+        const activeJobs = await lettersgQueue.getActive()
+        const activeSlowJobCount = activeJobs.filter(
+          (job) => job.data.flowId === slowFlowId,
+        ).length
+
+        release.resolve()
+        await waitOrThrow(allCompleted.promise, 'Held letters never completed')
+
+        expect(activeSlowJobCount).toBe(LETTERSG_FLOW_CONCURRENCY)
+      } finally {
+        release.resolve()
+        lettersgWorker.off('completed', onCompleted)
+      }
+    },
+    // Covers both signal waits plus fixture setup, so the test's own error fires before Vitest's.
+    2 * SIGNAL_TIMEOUT_MS + 10_000,
+  )
 })
