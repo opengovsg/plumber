@@ -141,6 +141,13 @@ export const updateFlowStatusService = async ({
     flow.updatedAt = lockedFlow.updatedAt
     flow.updatedBy = lockedFlow.updatedBy
     flow.config = lockedFlow.config
+    const steps = await Step.query(trx)
+      .where('flow_id', flow.id)
+      .orderBy('position', 'asc')
+    // Returns steps that match the version read under the lock.
+    if (flow.steps) {
+      flow.steps = steps
+    }
     if (flow.active === active) {
       return
     }
@@ -148,9 +155,6 @@ export const updateFlowStatusService = async ({
     previousPublishedAt = flow.publishedAt
 
     if (active) {
-      const steps = await Step.query(trx)
-        .where('flow_id', flow.id)
-        .orderBy('position', 'asc')
       validateFlowSteps(steps)
       validateFlowBlocks(steps, flow.id)
       await assertConnectionsAreLive(flow.id, trx)
