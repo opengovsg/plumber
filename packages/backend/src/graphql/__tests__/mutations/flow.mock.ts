@@ -1,25 +1,24 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import Flow from '@/models/flow'
 import FlowCollaborator from '@/models/flow-collaborators'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
-export async function generateMockFlow(
+export const generateMockFlow = async (
   context: Context,
   id: string,
   config?: Record<string, any>,
-) {
-  return await Flow.query().insertAndFetch({
+) =>
+  await Flow.query().insertAndFetch({
     id,
     name: 'Test Flow',
     userId: context.currentUser.id,
     config: config ?? {},
   })
-}
 
-export async function generateMockStep(
+export const generateMockStep = async (
   context: Context,
   key:
     | 'delayFor'
@@ -64,8 +63,8 @@ export async function generateMockStep(
   position: number,
   parameters?: Record<string, any>,
   config?: Record<string, any>,
-) {
-  return await Step.query().insert({
+) =>
+  await Step.query().insert({
     key,
     appKey: appKey ?? undefined,
     type,
@@ -74,27 +73,24 @@ export async function generateMockStep(
     parameters: parameters ?? {},
     config: config ?? {},
   })
-}
 
 export const generateMockUser = async (
   type: 'owner' | 'editor' | 'viewer' | 'nonCollaborator',
-): Promise<User> => {
-  return await User.query().insert({
+): Promise<User> =>
+  await User.query().insert({
     id: randomUUID(),
     email: `${type}@plumber.gov.sg`,
   })
-}
 
 export const generateMockCollaborator = async (
   flowId: string,
   userId: string,
   updatedBy: string,
   type: 'editor' | 'viewer',
-): Promise<FlowCollaborator> => {
-  return await FlowCollaborator.query().insert({
+): Promise<FlowCollaborator> =>
+  await FlowCollaborator.query().insert({
     flowId,
     userId,
     role: type,
     updatedBy,
   })
-}

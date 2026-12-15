@@ -1,6 +1,6 @@
 import { Modal, ModalContent, ModalOverlay } from '@chakra-ui/react'
-import { DemoVideoDetails } from '@plumber/types'
-import { ReactElement } from 'react'
+import type { DemoVideoDetails } from '@plumber/types'
+import type { ReactElement } from 'react'
 
 import DemoVideoModalContent from './DemoVideoModalContent'
 

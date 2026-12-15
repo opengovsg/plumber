@@ -8,17 +8,15 @@ import {
   shortlistTemplates,
 } from '../shortlist-templates'
 
-function communityTemplate(
+const communityTemplate = (
   index: number,
   name = `Template ${index}`,
-): ITemplate {
-  return {
-    id: `community-${index}`,
-    name,
-    description: '',
-    steps: [{ position: 1, appKey: 'formsg', eventKey: 'newSubmission' }],
-  }
-}
+): ITemplate => ({
+  id: `community-${index}`,
+  name,
+  description: '',
+  steps: [{ position: 1, appKey: 'formsg', eventKey: 'newSubmission' }],
+})
 
 describe('shortlistTemplates', () => {
   const community = Array.from({ length: 100 }, (_, index) =>
@@ -35,6 +33,7 @@ describe('shortlistTemplates', () => {
     expect(ids.filter((id) => id.startsWith('community-'))).toHaveLength(
       COMMUNITY_SEARCH_LIMIT,
     )
+
     for (const { id } of TEMPLATES) {
       expect(ids).toContain(id)
     }
@@ -54,7 +53,7 @@ describe('shortlistTemplates', () => {
   it('keeps the newest community templates when nothing matches', () => {
     const shortlist = shortlistTemplates('payroll', community)
 
-    expect(shortlist.map(({ id }) => id)).toEqual(
+    expect(shortlist.map(({ id }) => id)).toStrictEqual(
       community.slice(0, COMMUNITY_SEARCH_LIMIT).map(({ id }) => id),
     )
   })

@@ -6,8 +6,8 @@ import StepError from '@/errors/step'
 import roundtoDecimalPlacesAction from '../actions/round-to-decimal-places'
 
 const mocks = vi.hoisted(() => ({
-  setActionItem: vi.fn(),
-  logError: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
@@ -137,19 +137,13 @@ describe('perform calculation', () => {
     'rejects bad parameters (value = $value, op = $op, toDecimalPlaces = $toDecimalPlaces)',
     async (params) => {
       $.step.parameters = params
-      try {
-        await roundtoDecimalPlacesAction.run($)
-        expect.unreachable()
-      } catch (err) {
-        if (!(err instanceof StepError)) {
-          expect.unreachable()
-        } else {
-          expect(err.message).toEqual(
-            expect.stringContaining('Configuration problem: '),
-          )
-          expect(err.kind).toBe('config')
-        }
-      }
+
+      const result = roundtoDecimalPlacesAction.run($)
+      await expect(result).rejects.toBeInstanceOf(StepError)
+      await expect(result).rejects.toMatchObject({
+        message: expect.stringContaining('Configuration problem: '),
+        kind: 'config',
+      })
     },
   )
 

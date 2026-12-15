@@ -13,19 +13,17 @@ const trigger: IFlowStepsTrigger = {
   description: '',
 }
 
-function action(
+const action = (
   key: string,
   extra: Partial<IFlowStepsAction> = {},
-): IFlowStepsAction {
-  return {
-    type: 'action',
-    appKey: key === 'mrfSubmission' ? 'formsg' : 'postman',
-    key,
-    description: '',
-    config: { stepName: key },
-    ...extra,
-  }
-}
+): IFlowStepsAction => ({
+  type: 'action',
+  appKey: key === 'mrfSubmission' ? 'formsg' : 'postman',
+  key,
+  description: '',
+  config: { stepName: key },
+  ...extra,
+})
 
 const approvalProposal = [
   action('mrfSubmission', { isApproval: true }),
@@ -33,18 +31,18 @@ const approvalProposal = [
   action('rejectedEmail', { approvalBranch: 'reject' }),
 ]
 
-describe('toProposalSteps', () => {
+describe(toProposalSteps, () => {
   it('numbers the trigger and actions in order', () => {
     const steps = toProposalSteps(trigger, approvalProposal)
 
-    expect(steps.map((step) => step.position)).toEqual([1, 2, 3, 4])
+    expect(steps.map((step) => step.position)).toStrictEqual([1, 2, 3, 4])
   })
 
   it('marks the approval stage and ties the rejected action to it', () => {
     const steps = toProposalSteps(trigger, approvalProposal)
 
     expect(isApprovalPreviewStep(steps[1])).toBe(true)
-    expect(steps[3].config?.approval).toEqual({
+    expect(steps[3].config?.approval).toStrictEqual({
       branch: 'reject',
       stepId: steps[1].id,
     })
@@ -80,13 +78,18 @@ describe('toProposalSteps', () => {
       action('urgentEmail', { approvalBranch: 'reject' }),
       action('urgentSms', { approvalBranch: 'reject' }),
     ])
+
     const approvalId = steps[1].id as string
+
     const items = (branch: 'approve' | 'reject') =>
       buildPreviewItems(
         filterStepsByApprovalBranch(steps, { [approvalId]: branch }).slice(1),
       )
 
-    expect(items('approve').map((item) => item.type)).toEqual(['step', 'step'])
+    expect(items('approve').map((item) => item.type)).toStrictEqual([
+      'step',
+      'step',
+    ])
     expect(items('reject')).toMatchObject([
       { type: 'step', step: { key: 'mrfSubmission' } },
       {
@@ -116,17 +119,18 @@ describe('toProposalSteps', () => {
   it('shows the approved path first and the rejected path on request', () => {
     const steps = toProposalSteps(trigger, approvalProposal)
     const approvalId = steps[1].id as string
+
     const keys = (branch: 'approve' | 'reject') =>
       filterStepsByApprovalBranch(steps, { [approvalId]: branch }).map(
         (step) => step.key,
       )
 
-    expect(keys('approve')).toEqual([
+    expect(keys('approve')).toStrictEqual([
       'newSubmission',
       'mrfSubmission',
       'approvedEmail',
     ])
-    expect(keys('reject')).toEqual([
+    expect(keys('reject')).toStrictEqual([
       'newSubmission',
       'mrfSubmission',
       'rejectedEmail',

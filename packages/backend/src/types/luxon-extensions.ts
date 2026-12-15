@@ -1,4 +1,5 @@
-import { DateTime, LocaleOptions } from 'luxon'
+import type { LocaleOptions } from 'luxon'
+import { DateTime } from 'luxon'
 
 declare module 'luxon' {
   interface DateTime {
@@ -11,7 +12,7 @@ declare module 'luxon' {
   }
 }
 
-DateTime.prototype.toPlumberFormat = function (
+DateTime.prototype.toPlumberFormat = function toPlumberFormat(
   fmt: string,
   opts?: LocaleOptions,
 ): string {

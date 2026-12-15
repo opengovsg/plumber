@@ -17,10 +17,10 @@ import type { GenericRowData } from '../types'
  * spreadsheet software (leading =, +, -, @, tab, CR) are neutralised via
  * papaparse's `escapeFormulae` option (CWE-1236 / OWASP CSV Injection).
  */
-export function buildCsv(
+export const buildCsv = (
   rows: GenericRowData[],
   columns: ITableColumnMetadata[],
-): string | null {
+): string | null => {
   if (columns.length === 0) {
     return null
   }
@@ -45,6 +45,7 @@ export function buildCsv(
         row[columnIdToNameMap[key]] = value
       }
     })
+
     return row
   })
 

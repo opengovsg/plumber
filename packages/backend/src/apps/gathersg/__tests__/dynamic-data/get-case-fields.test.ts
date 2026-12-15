@@ -6,14 +6,17 @@ import { getTestExecutionSteps } from '@/helpers/get-test-execution-steps'
 import getCaseFields from '../../dynamic-data/get-case-fields'
 
 vi.mock('@/helpers/get-test-execution-steps', () => ({
-  getTestExecutionSteps: vi.fn(),
+  getTestExecutionSteps:
+    vi.fn<
+      (typeof import('@/helpers/get-test-execution-steps'))['getTestExecutionSteps']
+    >(),
 }))
 
 const MOCK_CASE_TYPE_UUID = 'case-type-uuid-123456'
 
 describe('getCaseFields', () => {
   it('maps GatherSG field types to string/number/email/dropdown/checkbox/radio, filtering out unsupported fields', async () => {
-    const httpGet = vi.fn().mockResolvedValue({
+    const httpGet = vi.fn<IGlobalVariable['http']['get']>().mockResolvedValue({
       data: {
         data: {
           uuid: MOCK_CASE_TYPE_UUID,
@@ -47,7 +50,7 @@ describe('getCaseFields', () => {
 
     const result = await getCaseFields.run($)
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       data: [
         { name: 'Text', value: 'Text', type: 'string' },
         { name: 'Number', value: 'Number', type: 'number' },
@@ -62,7 +65,7 @@ describe('getCaseFields', () => {
   })
 
   it('returns empty data when the caseUuid variable resolves to empty', async () => {
-    const httpGet = vi.fn()
+    const httpGet = vi.fn<IGlobalVariable['http']['get']>()
     vi.mocked(getTestExecutionSteps).mockResolvedValue([])
 
     const $ = {
@@ -77,17 +80,21 @@ describe('getCaseFields', () => {
 
     const result = await getCaseFields.run($)
 
-    expect(result).toEqual({ data: [] })
+    expect(result).toStrictEqual({ data: [] })
     expect(httpGet).not.toHaveBeenCalled()
   })
 
   it('resolves a case ref before loading fields', async () => {
     const caseUuid = '1234567890abcdefghijkl'
-    const httpPost = vi.fn().mockResolvedValue({
-      data: { total: 1, data: [{ uuid: caseUuid }] },
-    })
+
+    const httpPost = vi
+      .fn<IGlobalVariable['http']['post']>()
+      .mockResolvedValue({
+        data: { total: 1, data: [{ uuid: caseUuid }] },
+      })
+
     const httpGet = vi
-      .fn()
+      .fn<IGlobalVariable['http']['get']>()
       .mockResolvedValueOnce({
         data: { data: { type: { uuid: 'case-type-uuid' } } },
       })
@@ -114,21 +121,25 @@ describe('getCaseFields', () => {
     expect(httpGet).toHaveBeenCalledWith('/cases/:caseUuid', {
       urlPathParams: { caseUuid },
     })
-    expect(result.data).toEqual([
+    expect(result.data).toStrictEqual([
       { name: 'Text', value: 'Text', type: 'string' },
     ])
   })
 
   it('returns an error when a case ref matches more than one case', async () => {
-    const httpPost = vi.fn().mockResolvedValue({
-      data: {
-        data: [
-          { uuid: '1234567890abcdefghijkl' },
-          { uuid: 'abcdefghijklmnopqrstuv' },
-        ],
-      },
-    })
-    const httpGet = vi.fn()
+    const httpPost = vi
+      .fn<IGlobalVariable['http']['post']>()
+      .mockResolvedValue({
+        data: {
+          data: [
+            { uuid: '1234567890abcdefghijkl' },
+            { uuid: 'abcdefghijklmnopqrstuv' },
+          ],
+        },
+      })
+
+    const httpGet = vi.fn<IGlobalVariable['http']['get']>()
+
     const $ = {
       step: { parameters: { caseUuid: '261007-00001' } },
       http: { get: httpGet, post: httpPost },
@@ -136,7 +147,7 @@ describe('getCaseFields', () => {
 
     const result = await getCaseFields.run($)
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       data: [],
       error: {
         message: 'More than one case found for case ref 261007-00001',

@@ -6,10 +6,11 @@ import { describe, expect, it } from 'vitest'
 
 import { claimLocalExportDir } from '../completion-stores'
 
-describe('claimLocalExportDir', () => {
+describe(claimLocalExportDir, () => {
   it('ties a folder to the database that first wrote it', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'export-'))
     const prod = { appEnv: 'prod', host: 'prod-reader', database: 'plumber' }
+
     try {
       await claimLocalExportDir(dir, prod)
       await claimLocalExportDir(dir, prod)
@@ -27,6 +28,7 @@ describe('claimLocalExportDir', () => {
   it('ties a folder to the log group that first wrote its mutation log', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'export-'))
     const prod = { appEnv: 'prod', host: 'prod-reader', database: 'plumber' }
+
     try {
       await claimLocalExportDir(dir, prod)
       await claimLocalExportDir(dir, { ...prod, logGroup: 'prod-server' })

@@ -62,6 +62,7 @@ export default function PreviewConditionBlock({
   )
 
   const canToggle = isConfigured && !isActive
+
   const showParams = Boolean(
     parameters && (isActive || (isConfigured && isExpanded)),
   )

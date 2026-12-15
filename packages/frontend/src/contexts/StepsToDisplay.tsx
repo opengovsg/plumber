@@ -7,7 +7,7 @@ import { filterStepsByApprovalBranch } from '@/helpers/formsg'
 import { EditorContext } from './Editor'
 import { MrfContext } from './MrfContext'
 
-export type StepToDisplayContextValue = {
+export interface StepToDisplayContextValue {
   triggerStep: IStep | null
   appsWithActions: IApp[]
   groupingActions: Set<string> | null
@@ -28,11 +28,12 @@ interface StepExecutionsProviderProps {
   children: ReactNode
 }
 
-export function StepsToDisplayProvider({
+export const StepsToDisplayProvider = ({
   children,
-}: StepExecutionsProviderProps): JSX.Element {
+}: StepExecutionsProviderProps): JSX.Element => {
   const { allApps, flow, currentStepId, setCurrentStepId, onDrawerClose } =
     useContext(EditorContext)
+
   const { approvalBranches } = useContext(MrfContext)
 
   const allSteps = flow.steps
@@ -72,6 +73,7 @@ export function StepsToDisplayProvider({
     stepsToDisplay.forEach((step, index) => {
       map[step.id] = index + 1
     })
+
     return map
   }, [stepsToDisplay])
 

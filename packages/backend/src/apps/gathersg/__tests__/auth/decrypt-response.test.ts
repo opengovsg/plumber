@@ -2,7 +2,7 @@ import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  error: vi.fn(),
+  error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
@@ -26,7 +26,7 @@ const MOCK_FLOW: NonNullable<IGlobalVariable['flow']> = {
   isActive: true,
 }
 
-describe('processFields', () => {
+describe(processFields, () => {
   it('should process fields with whitespace, -, _', () => {
     const fields = {
       name: 'John Doe',
@@ -35,8 +35,9 @@ describe('processFields', () => {
       field_email: 'john.doe@example.com',
       'field email': 'john.doe@example.com',
     }
+
     const processedFields = processFields(fields)
-    expect(processedFields).toEqual(fields)
+    expect(processedFields).toStrictEqual(fields)
   })
 
   it.each([
@@ -54,18 +55,20 @@ describe('processFields', () => {
       name: 'John Doe',
       [field]: 'john.doe@example.com',
     }
+
     const hexEncodedField = `${HEX_ENCODED_FIELD_PREFIX}${Buffer.from(
       field,
     ).toString('hex')}`
+
     const processedFields = processFields(fields)
-    expect(processedFields).toEqual({
+    expect(processedFields).toStrictEqual({
       name: 'John Doe',
       [hexEncodedField]: 'john.doe@example.com',
     })
   })
 })
 
-describe('validateData', () => {
+describe(validateData, () => {
   beforeEach(() => {
     mocks.error.mockClear()
   })
@@ -78,7 +81,7 @@ describe('validateData', () => {
 
     const result = validateData(data, MOCK_FLOW, 'gathersg')
 
-    expect(result).toEqual(data)
+    expect(result).toStrictEqual(data)
     expect(mocks.error).not.toHaveBeenCalled()
   })
 
@@ -113,7 +116,7 @@ describe('validateData', () => {
   })
 })
 
-describe('decryptResponse', () => {
+describe(decryptResponse, () => {
   beforeEach(() => {
     mocks.error.mockReset()
   })
@@ -125,7 +128,7 @@ describe('decryptResponse', () => {
       webhookUrl: 'https://example.com/webhook',
     } as unknown as IGlobalVariable
 
-    await expect(decryptResponse($)).resolves.toEqual({
+    await expect(decryptResponse($)).resolves.toStrictEqual({
       verified: false,
       internalId: null,
     })

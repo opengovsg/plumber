@@ -36,6 +36,7 @@ const renameStep: NonNullable<MutationResolvers['renameStep']> = async (
   context,
 ) => {
   const parsed = renameStepSchema.safeParse(params.input)
+
   if (!parsed.success) {
     const issue = parsed.error.issues[0]
     // Only the name can fail through the editor, so only it gets user-facing copy.
@@ -45,6 +46,7 @@ const renameStep: NonNullable<MutationResolvers['renameStep']> = async (
         : `Invalid input: ${issue.path.join('.')}`,
     )
   }
+
   const {
     id,
     flow: { id: flowId, updatedAt: flowUpdatedAt },
@@ -58,6 +60,7 @@ const renameStep: NonNullable<MutationResolvers['renameStep']> = async (
         'steps.id': id,
         'steps.flow_id': flowId,
       })
+
     if (!accessibleStep) {
       throw new BadUserInputError(STEP_UNAVAILABLE_MESSAGE)
     }
@@ -69,13 +72,16 @@ const renameStep: NonNullable<MutationResolvers['renameStep']> = async (
     const step = await Step.query(trx)
       .forNoKeyUpdate()
       .findOne({ id, flow_id: flowId })
+
     if (!step) {
       throw new BadUserInputError(STEP_UNAVAILABLE_MESSAGE)
     }
+
     const flow = await Flow.query(trx)
       .forNoKeyUpdate()
       .findById(flowId)
       .throwIfNotFound()
+
     flow.assertNotUpdatedSince(flowUpdatedAt, context.currentUser.id)
 
     // Checked on the locked row, since a FormSG sync can claim the step while
@@ -86,6 +92,7 @@ const renameStep: NonNullable<MutationResolvers['renameStep']> = async (
         ? lookupStepDefinition(step.appKey, step.key, step.type).kind ===
           'hidden'
         : false
+
     if (isSystemStep || (step.appKey === 'formsg' && step.parameters?.mrf)) {
       throw new BadUserInputError('This step name cannot be changed')
     }
@@ -113,6 +120,7 @@ const renameStep: NonNullable<MutationResolvers['renameStep']> = async (
     // Keeps the Model instance instead of spreading it.
     renamedStep.flow.updatedAt = updatedFlow.updatedAt
     renamedStep.flow.updatedBy = context.currentUser.id
+
     return renamedStep
   })
 }

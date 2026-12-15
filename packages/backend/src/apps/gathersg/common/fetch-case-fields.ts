@@ -1,14 +1,14 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 
 import { UNSUPPORTED_FIELDS } from './constants'
 
-export type GatherSGCaseField = {
+export interface GatherSGCaseField {
   name: string
   type: string
   optional: boolean
 }
 
-type GatherSGCaseFields = {
+interface GatherSGCaseFields {
   data: {
     uuid: string
     name: string

@@ -17,7 +17,7 @@ import { useStepMetadata } from '@/hooks/useStepMetadata'
 import FlowStepConfigurationModal from '../FlowStepConfigurationModal'
 import LearnFromGuideInfobox from './LearnFromGuideInfobox'
 
-type StepProps = {
+interface StepProps {
   step: IStep
 }
 

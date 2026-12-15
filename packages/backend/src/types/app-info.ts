@@ -1,7 +1,7 @@
-import AuthenticationStepType from './authentication-step'
-import FieldType from './field'
+import type AuthenticationStepType from './authentication-step'
+import type FieldType from './field'
 
-type AppInfo = {
+interface AppInfo {
   name: string
   key: string
   iconUrl: string

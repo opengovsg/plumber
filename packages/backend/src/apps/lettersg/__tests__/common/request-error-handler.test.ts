@@ -1,5 +1,6 @@
 import type { IGlobalVariable } from '@plumber/types'
-import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import { AxiosError } from 'axios'
+import type { InternalAxiosRequestConfig } from 'axios'
 import MockAdapter from 'axios-mock-adapter'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -12,30 +13,36 @@ import app from '../..'
 import { getTemplateData } from '../../common/get-template-data'
 import requestErrorHandler from '../../common/request-error-handler'
 
-function makeGlobal(
+const makeGlobal = (
   beforeRequest: Parameters<typeof createHttpClient>[0]['beforeRequest'] = [],
-): IGlobalVariable {
+): IGlobalVariable => {
   const $ = {
     step: {
       parameters: { templateId: '123', letterParams: [] },
     },
     app,
   } as unknown as IGlobalVariable
+
   $.http = createHttpClient({
     $,
     baseURL: 'http://localhost/mock-lettersg-api',
     beforeRequest,
     requestErrorHandler,
   })
+
   return $
 }
 
-async function catchStepError(promise: Promise<unknown>): Promise<StepError> {
+const catchStepError = async (
+  promise: Promise<unknown>,
+): Promise<StepError> => {
   const error = await promise.then(
     (): unknown => undefined,
-    (err: unknown): unknown => err,
+    (error_: unknown): unknown => error_,
   )
+
   expect(error).toBeInstanceOf(StepError)
+
   return error as StepError
 }
 
@@ -49,6 +56,7 @@ describe('lettersg requestErrorHandler', () => {
   })
 
   const createLetter = () => $.http.post('/v1/letters', {})
+
   const getPdf = () =>
     $.http.get('/v1/letters/:publicId/pdfs', {
       urlPathParams: { publicId: 'abc' },
@@ -225,7 +233,7 @@ describe('lettersg requestErrorHandler', () => {
       .onPost('/v1/letters')
       .reply(503, { message: 'Temporarily unable to create PDF' })
 
-    const error = await createLetter().catch((err: unknown) => err)
+    const error = await createLetter().catch((error_: unknown) => error_)
 
     expect(error).toBeInstanceOf(RetriableError)
     expect(error).toMatchObject({ kind: 'third-party' })

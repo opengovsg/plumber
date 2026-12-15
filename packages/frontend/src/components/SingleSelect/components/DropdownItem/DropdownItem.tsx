@@ -3,7 +3,7 @@ import { dataAttr } from '@chakra-ui/utils'
 import { useMemo } from 'react'
 
 import { useSelectContext } from '../../SelectContext'
-import { ComboboxItem } from '../../types'
+import type { ComboboxItem } from '../../types'
 import {
   isItemDisabled,
   isItemHint,

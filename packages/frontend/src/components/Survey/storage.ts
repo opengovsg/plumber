@@ -6,6 +6,7 @@ import type { SeqCandidate, SeqFlow, SurveyUserState } from './engine'
 // IMPORTANT: Confetti tracks history per survey only, so the cross-survey gates
 // live in this browser. Per-survey history syncs in from Confetti when checked.
 const STATE_KEY_PREFIX = 'plumber:survey:v1:'
+
 // Per user, because logout keeps the tab and its sessionStorage.
 const SESSION_KEY_PREFIX = 'plumber:survey:session:'
 
@@ -38,16 +39,17 @@ const SessionStateSchema = z.object({
 
 type SessionState = z.infer<typeof SessionStateSchema>
 
-function readJson(storage: Storage, key: string): unknown {
+const readJson = (storage: Storage, key: string): unknown => {
   try {
     const raw = storage.getItem(key)
+
     return raw ? JSON.parse(raw) : undefined
   } catch {
     return undefined
   }
 }
 
-function writeJson(storage: Storage, key: string, value: unknown): void {
+const writeJson = (storage: Storage, key: string, value: unknown): void => {
   try {
     storage.setItem(key, JSON.stringify(value))
   } catch {
@@ -55,26 +57,27 @@ function writeJson(storage: Storage, key: string, value: unknown): void {
   }
 }
 
-function load(userId: string): StoredState {
+const load = (userId: string): StoredState => {
   const parsed = StoredStateSchema.safeParse(
     readJson(localStorage, `${STATE_KEY_PREFIX}${userId}`),
   )
+
   return parsed.success ? parsed.data : StoredStateSchema.parse({})
 }
 
-function save(userId: string, state: StoredState): void {
+const save = (userId: string, state: StoredState): void => {
   writeJson(localStorage, `${STATE_KEY_PREFIX}${userId}`, state)
 }
 
-function toDate(value: string | null): Date | null {
-  return value ? new Date(value) : null
-}
+const toDate = (value: string | null): Date | null =>
+  value ? new Date(value) : null
 
-export function loadUserState(
+export const loadUserState = (
   userId: string,
   signupAt: Date | null,
-): SurveyUserState {
+): SurveyUserState => {
   const state = load(userId)
+
   return {
     signupAt,
     lastPromptAt: toDate(state.lastPromptAt),
@@ -87,70 +90,82 @@ export function loadUserState(
   }
 }
 
-export function recordPrompt(
+export const recordPrompt = (
   userId: string,
   survey: { type: 'csat' } | { type: 'seq'; flow: SeqFlow },
   now: Date,
   // IMPORTANT: false keeps this prompt from delaying other surveys by the
   // global cooldown. The session gate still applies.
   { startsGlobalGate = true }: { startsGlobalGate?: boolean } = {},
-): void {
+): void => {
   const state = load(userId)
   const iso = now.toISOString()
+
   // History synced from Confetti can be older than what this browser holds.
   const later = (current: string | null) =>
     current && new Date(current) > now ? current : iso
+
   if (startsGlobalGate) {
     state.lastPromptAt = later(state.lastPromptAt)
   }
+
   if (survey.type === 'csat') {
     state.lastCsatAt = later(state.lastCsatAt)
   } else {
     state.lastSeqAt[survey.flow] = later(state.lastSeqAt[survey.flow])
+
     if (survey.flow === state.pendingAbandon?.flow) {
       state.pendingAbandon = null
     }
   }
+
   save(userId, state)
 }
 
-export function queueAbandon(
+export const queueAbandon = (
   userId: string,
   { flow, refId }: { flow: SeqFlow; refId: string },
   now: Date,
-): void {
+): void => {
   const state = load(userId)
+
   const expiresAt = new Date(
     now.getTime() + SURVEY_CONFIG.abandonQueueExpiryHours * 60 * 60 * 1000,
   )
+
   state.pendingAbandon = { flow, refId, expiresAt: expiresAt.toISOString() }
   save(userId, state)
 }
 
-export function clearAbandonForRef(userId: string, refId: string): void {
+export const clearAbandonForRef = (userId: string, refId: string): void => {
   const state = load(userId)
+
   if (state.pendingAbandon?.refId === refId) {
     state.pendingAbandon = null
     save(userId, state)
   }
 }
 
-export function getPendingAbandon(
+export const getPendingAbandon = (
   userId: string,
   now: Date,
-): SeqCandidate | null {
+): SeqCandidate | null => {
   const state = load(userId)
   const { pendingAbandon } = state
+
   if (!pendingAbandon) {
     return null
   }
+
   // Left in place, an expired abandon masks the real suppression reason on
   // every later dashboard visit.
   if (new Date(pendingAbandon.expiresAt) <= now) {
     state.pendingAbandon = null
     save(userId, state)
+
     return null
   }
+
   return {
     flow: pendingAbandon.flow,
     type: 'abandon',
@@ -159,22 +174,24 @@ export function getPendingAbandon(
   }
 }
 
-function loadSession(userId: string): SessionState {
+const loadSession = (userId: string): SessionState => {
   const parsed = SessionStateSchema.safeParse(
     readJson(sessionStorage, `${SESSION_KEY_PREFIX}${userId}`),
   )
+
   return parsed.success
     ? parsed.data
     : { sessionId: crypto.randomUUID(), promptShown: false }
 }
 
-export function getSession(userId: string): SessionState {
+export const getSession = (userId: string): SessionState => {
   const session = loadSession(userId)
   writeJson(sessionStorage, `${SESSION_KEY_PREFIX}${userId}`, session)
+
   return session
 }
 
-export function markSessionPromptShown(userId: string): void {
+export const markSessionPromptShown = (userId: string): void => {
   writeJson(sessionStorage, `${SESSION_KEY_PREFIX}${userId}`, {
     ...loadSession(userId),
     promptShown: true,

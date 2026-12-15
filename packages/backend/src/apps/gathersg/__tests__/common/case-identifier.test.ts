@@ -9,11 +9,10 @@ import {
 const MOCK_CASE_UUID = 'Aa1Bb2Cc3Dd4Ee5Ff6Gg7H'
 const MOCK_CASE_REF = '261007-00001'
 
-function makeGlobal(post: ReturnType<typeof vi.fn>): IGlobalVariable {
-  return {
+const makeGlobal = (post: ReturnType<typeof vi.fn>): IGlobalVariable =>
+  ({
     http: { post },
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
 describe('caseIdentifierSchema', () => {
   it('accepts a case uuid', () => {
@@ -39,7 +38,7 @@ describe('caseIdentifierSchema', () => {
   })
 })
 
-describe('resolveCaseIdentifier', () => {
+describe(resolveCaseIdentifier, () => {
   it('returns a case uuid without searching', async () => {
     const post = vi.fn()
 

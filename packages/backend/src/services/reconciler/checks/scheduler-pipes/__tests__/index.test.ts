@@ -4,12 +4,32 @@ import { createSchedulerPipesCheck, SCHEDULE_ENTRIES_KEY } from '..'
 import { createFakeMarkerRedis } from './fake-marker-redis'
 
 const mocks = vi.hoisted(() => ({
-  fetchPublishedScheduledPipes: vi.fn(),
-  fetchLatestExecutionTimes: vi.fn(),
-  gauge: vi.fn(),
-  increment: vi.fn(),
-  logInfo: vi.fn(),
-  logWarn: vi.fn(),
+  fetchPublishedScheduledPipes:
+    vi.fn<
+      (typeof import('../fetch-published-scheduled-pipes'))['fetchPublishedScheduledPipes']
+    >(),
+  fetchLatestExecutionTimes:
+    vi.fn<
+      (flowIds: string[], sinceMillis: number) => Promise<Map<string, number>>
+    >(),
+  gauge:
+    vi.fn<
+      (
+        stat: string,
+        value?: number,
+        tags?: Record<string, string | number> | string[],
+      ) => void
+    >(),
+  increment:
+    vi.fn<
+      (
+        stat: string,
+        value?: number,
+        tags?: Record<string, string | number> | string[],
+      ) => void
+    >(),
+  logInfo: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  logWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
 vi.mock('../fetch-published-scheduled-pipes', () => ({
@@ -32,7 +52,11 @@ vi.mock('@/helpers/tracer', () => ({
 }))
 
 vi.mock('@/helpers/logger', () => ({
-  default: { info: mocks.logInfo, warn: mocks.logWarn, error: vi.fn() },
+  default: {
+    info: mocks.logInfo,
+    warn: mocks.logWarn,
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  },
 }))
 
 const FLOW_HEALTHY = '0b9f9a8e-5c1e-4c55-9a39-0f6f3f0a1a11'
@@ -42,16 +66,14 @@ const FLOW_MISSING = '2d7d7c6c-3a9c-4a33-9b17-2d4d1d2c3c33'
 const NOW = Date.UTC(2026, 9, 20, 4, 0, 0)
 const HOUR = 3_600_000
 
-function pipe(flowId: string) {
-  return {
-    flowId,
-    publishedAt: '2026-01-01T00:00:00.000Z',
-    triggerKey: 'everyHour',
-    triggerParameters: { triggersOnWeekend: true },
-  }
-}
+const pipe = (flowId: string) => ({
+  flowId,
+  publishedAt: '2026-01-01T00:00:00.000Z',
+  triggerKey: 'everyHour',
+  triggerParameters: { triggersOnWeekend: true },
+})
 
-describe('createSchedulerPipesCheck', () => {
+describe(createSchedulerPipesCheck, () => {
   const zrange = vi.fn()
   const hmget = vi.fn()
   let markerRedis = createFakeMarkerRedis()
@@ -69,13 +91,12 @@ describe('createSchedulerPipesCheck', () => {
     vi.resetAllMocks()
   })
 
-  function makeCheck() {
-    return createSchedulerPipesCheck({
+  const makeCheck = () =>
+    createSchedulerPipesCheck({
       jobsRedis: { zrange, hmget },
       markerRedis: markerRedis.client,
       config: { missedRunGraceSeconds: 900 },
     })
-  }
 
   it('logs the heartbeat with problem pipe counts, not their IDs', async () => {
     mocks.fetchPublishedScheduledPipes.mockResolvedValue([

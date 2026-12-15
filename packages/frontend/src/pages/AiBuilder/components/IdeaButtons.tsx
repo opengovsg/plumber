@@ -1,7 +1,7 @@
 import { Flex, Text } from '@chakra-ui/react'
 import { Button } from '@opengovsg/design-system-react'
 
-import { type AiChatIdea } from '@/pages/AiBuilder/constants'
+import type { AiChatIdea } from '@/pages/AiBuilder/constants'
 
 interface IdeaButtonsProps {
   ideas: AiChatIdea[]

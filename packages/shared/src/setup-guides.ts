@@ -11,6 +11,5 @@ export const SETUP_GUIDE_APP_EVENTS = [
 
 export type SetupGuideAppEvent = (typeof SETUP_GUIDE_APP_EVENTS)[number]
 
-export function isSetupGuideAppEvent(key: string): key is SetupGuideAppEvent {
-  return (SETUP_GUIDE_APP_EVENTS as readonly string[]).includes(key)
-}
+export const isSetupGuideAppEvent = (key: string): key is SetupGuideAppEvent =>
+  (SETUP_GUIDE_APP_EVENTS as readonly string[]).includes(key)

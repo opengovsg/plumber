@@ -1,5 +1,5 @@
 import { Box, Divider, Flex, Icon, Text } from '@chakra-ui/react'
-import { IApp, IJSONObject, IStep } from '@plumber/types'
+import type { IApp, IJSONObject, IStep } from '@plumber/types'
 import { useMemo, useState } from 'react'
 import { BiInfoCircle } from 'react-icons/bi'
 import { RiArrowDownSLine, RiArrowUpSLine } from 'react-icons/ri'
@@ -31,13 +31,16 @@ interface StepProps {
 export default function Step(props: StepProps) {
   const { step, isNested, isLastStep, isActive, isConfigured, parameters } =
     props
+
   const { allApps, steps, approvalBranches, setApprovalBranch } =
     useAiBuilderContext()
+
   const [isExpanded, setIsExpanded] = useState(false)
 
   const app = allApps?.find(
     (currentApp: IApp) => currentApp.key === step?.appKey,
   )
+
   const { stepName } = getStepName(allApps, step as IStep)
 
   const stepNameById = useMemo(
@@ -169,20 +172,19 @@ export default function Step(props: StepProps) {
             )}
           </Flex>
 
-          {approvalBranch &&
-            step.id && (
-              // The rest of the card is inert while the step is pending, but the
-              // user still needs the tabs to look at the reject path.
-              <Box pointerEvents="auto">
-                <ApproveReject
-                  stepId={step.id}
-                  control={{
-                    branch: approvalBranch,
-                    onChange: (branch) => setApprovalBranch(step.id, branch),
-                  }}
-                />
-              </Box>
-            )}
+          {approvalBranch && step.id && (
+            // The rest of the card is inert while the step is pending, but the
+            // user still needs the tabs to look at the reject path.
+            <Box pointerEvents="auto">
+              <ApproveReject
+                stepId={step.id}
+                control={{
+                  branch: approvalBranch,
+                  onChange: (branch) => setApprovalBranch(step.id, branch),
+                }}
+              />
+            </Box>
+          )}
 
           {showParams && (
             <StepParameterRows

@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   triggerStep: {
     id: 'trigger-step-id',
     getTriggerCommand: vi.fn(),
-    getApp: vi.fn(async () => ({ key: 'scheduler' })),
+    getApp: vi.fn(() => ({ key: 'scheduler' })),
     $relatedQuery: vi.fn(async (): Promise<null> => null),
   },
   globalVariable: vi.fn(),
@@ -28,6 +28,7 @@ vi.mock('@/models/flow', () => {
       getTriggerStep: async () => mocks.triggerStep,
     }),
   }
+
   return { default: { query: () => query } }
 })
 
@@ -35,7 +36,7 @@ vi.mock('@/helpers/global-variable', () => ({
   default: mocks.globalVariable,
 }))
 
-describe('processFlow', () => {
+describe(processFlow, () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -43,7 +44,7 @@ describe('processFlow', () => {
   it.each<IRawTrigger>([everyHour, everyDay, everyWeek, everyMonth])(
     'runs the $key scheduler trigger as a method of its trigger',
     async (trigger) => {
-      mocks.triggerStep.getTriggerCommand.mockResolvedValue(trigger)
+      mocks.triggerStep.getTriggerCommand.mockReturnValue(trigger)
       const triggerOutput: { data: ITriggerItem[] } = { data: [] }
       mocks.globalVariable.mockResolvedValue({
         step: {
@@ -58,7 +59,7 @@ describe('processFlow', () => {
 
       const output = await processFlow({ flowId: 'flow-id' })
 
-      expect(output).toEqual({ data: [expect.anything()] })
+      expect(output).toStrictEqual({ data: [expect.anything()] })
     },
   )
 })

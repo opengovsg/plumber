@@ -1,10 +1,10 @@
-import { Transaction } from 'objection'
+import type { Transaction } from 'objection'
 
 import Connection from '@/models/connection'
 import FlowConnections from '@/models/flow-connections'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
-type GetConnectionParams = {
+interface GetConnectionParams {
   context: Context
   connectionId: string
   flowId: string
@@ -31,7 +31,7 @@ export const getConnection = async (params: GetConnectionParams) => {
 
     return await Connection.query(trx)
       .findById(connectionId)
-      .where(function () {
+      .where(function getConnection() {
         // connection is either owned by the user
         this.where('connections.user_id', context.currentUser.id).orWhereExists(
           // or accessible via flow_connections table

@@ -7,6 +7,7 @@ import ExecutionStep from '../execution-step'
 import Flow from '../flow'
 import Step from '../step'
 import User from '../user'
+import { explainQuery, indexNames } from './explain-query'
 
 describe('ExecutionStep.getLatestFailedStep', () => {
   let executionId: string
@@ -17,6 +18,7 @@ describe('ExecutionStep.getLatestFailedStep', () => {
       id: randomUUID(),
       email: 'test@example.com',
     })
+
     const flowId = randomUUID()
     await Flow.query().insert({ id: flowId, name: 'flow', userId: user.id })
     stepId = randomUUID()
@@ -34,11 +36,11 @@ describe('ExecutionStep.getLatestFailedStep', () => {
     await Execution.query().insert({ id: executionId, flowId })
   })
 
-  async function insertStep(
+  const insertStep = async (
     status: 'success' | 'failure',
     createdAt: string,
     kind?: string,
-  ): Promise<string> {
+  ): Promise<string> => {
     const id = randomUUID()
     await ExecutionStep.query().insert({
       id,
@@ -49,16 +51,19 @@ describe('ExecutionStep.getLatestFailedStep', () => {
       errorDetails: kind ? { kind } : null,
     })
     await ExecutionStep.query().findById(id).patch({ createdAt })
+
     return id
   }
 
   it('returns the most recent failed step', async () => {
     await insertStep('failure', '2026-10-20T00:00:00.000Z', 'config')
+
     const latestId = await insertStep(
       'failure',
       '2026-10-20T00:01:00.000Z',
       'third-party',
     )
+
     await insertStep('success', '2026-10-20T00:02:00.000Z')
 
     const step = await ExecutionStep.getLatestFailedStep(executionId)
@@ -73,5 +78,24 @@ describe('ExecutionStep.getLatestFailedStep', () => {
     await insertStep('success', '2026-10-20T00:00:00.000Z')
 
     expect(await ExecutionStep.getLatestFailedStep(executionId)).toBeUndefined()
+  })
+
+  it('fetches only the latest failed step from Postgres', async () => {
+    const plan = await explainQuery(
+      () => ExecutionStep.getLatestFailedStep(executionId),
+      ['enable_seqscan = off'],
+    )
+
+    expect(plan['Node Type']).toBe('Limit')
+  })
+
+  it('never walks execution_steps_created_at_index', async () => {
+    const plan = await explainQuery(
+      () => ExecutionStep.getLatestFailedStep(executionId),
+      // Makes walking the index look cheapest, as it did in prod for another query.
+      ['enable_seqscan = off', 'enable_sort = off'],
+    )
+
+    expect(indexNames(plan)).not.toContain('execution_steps_created_at_index')
   })
 })

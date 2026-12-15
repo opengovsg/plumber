@@ -2,7 +2,7 @@ import { useQuery } from '@apollo/client'
 import { Center } from '@chakra-ui/react'
 import { datadogRum } from '@datadog/browser-rum'
 import { useIsMobile } from '@opengovsg/design-system-react'
-import {
+import type {
   IApp,
   IExecutionStep,
   IStep,
@@ -22,13 +22,15 @@ import { GET_TEST_EXECUTION_STEPS } from '@/graphql/queries/get-test-execution-s
 import { filterStepsByApprovalBranch } from '@/helpers/formsg'
 import { extractVariables } from '@/helpers/variables'
 import { useApps } from '@/hooks/useApps'
-import { Message, PipeStatePart } from '@/hooks/useChatStream'
+import type { Message, PipeStatePart } from '@/hooks/useChatStream'
 
 import {
   buildPreviewItems,
   isApprovalPreviewStep,
-  type PreviewItem,
-  type PreviewStep,
+} from './components/StepsPreview/helpers/previewItems'
+import type {
+  PreviewItem,
+  PreviewStep,
 } from './components/StepsPreview/helpers/previewItems'
 import { toPreviewStep } from './components/StepsPreview/helpers/toPreviewStep'
 import { toProposalSteps } from './components/StepsPreview/helpers/toProposalSteps'
@@ -96,11 +98,13 @@ const AiBuilderContext = createContext<AIBuilderContextValue | undefined>(
 
 export const useAiBuilderContext = () => {
   const context = useContext(AiBuilderContext)
+
   if (!context) {
     throw new Error(
       'useAiBuilderContext must be used within a AiBuilderContextProvider',
     )
   }
+
   return context
 }
 
@@ -129,6 +133,7 @@ export const AiBuilderContextProvider = ({
     const hasSteps = output?.pipeId
       ? Array.isArray(output?.steps) && output.steps.length > 0
       : Boolean(output?.trigger || output?.actions?.length)
+
     const shouldOpen = !isMobile && hasSteps
 
     if (shouldOpen !== isDrawerOpen) {
@@ -150,6 +155,7 @@ export const AiBuilderContextProvider = ({
     if (output?.pipeId && Array.isArray(output?.steps)) {
       return (output as PipeStatePart['data']).steps.map(toPreviewStep)
     }
+
     // Phase 2a (proposal) and legacy path
     return toProposalSteps(output?.trigger, output?.actions || [])
   }, [output])
@@ -205,23 +211,29 @@ export const AiBuilderContextProvider = ({
   const { variableLabelsByPath, variableValuesByPath } = useMemo(() => {
     const labels = new Map<string, string>()
     const values = new Map<string, string>()
+
     const stepsWithVars = extractVariables(
       testExecutionStepsData?.getTestExecutionSteps ?? [],
       undefined,
       allApps,
     )
+
     for (const step of stepsWithVars) {
       for (const variable of step.output) {
         const path = variable.name.slice(`step.${step.id}.`.length)
+
         if (variable.label && variable.label !== path) {
           labels.set(variable.name, variable.label)
         }
+
         const displayValue = variable.displayedValue ?? variable.value
+
         if (displayValue != null && displayValue !== '') {
           values.set(variable.name, String(displayValue))
         }
       }
     }
+
     return { variableLabelsByPath: labels, variableValuesByPath: values }
   }, [testExecutionStepsData, allApps])
 

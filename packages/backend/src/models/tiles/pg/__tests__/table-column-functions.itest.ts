@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -7,8 +7,8 @@ import {
   generateMockTable,
 } from '@/graphql/__tests__/mutations/tiles/table.mock'
 import { checkIfTableHasColumn } from '@/graphql/__tests__/mutations/tiles/tiles-pg-helper'
-import TableMetadata from '@/models/table-metadata'
-import Context from '@/types/express/context'
+import type TableMetadata from '@/models/table-metadata'
+import type Context from '@/types/express/context'
 
 import {
   createTableColumns,
@@ -26,10 +26,11 @@ describe('table-column-functions', () => {
       userId: context.currentUser.id,
       databaseType: 'pg',
     })
+
     dummyTable = mockTable.table
   })
 
-  describe('createTableColumns', () => {
+  describe(createTableColumns, () => {
     it('should create single column when provided with one column ID', async () => {
       const columnId = randomUUID()
 
@@ -50,6 +51,7 @@ describe('table-column-functions', () => {
           checkIfTableHasColumn(dummyTable.id, columnId),
         ),
       )
+
       expect(columnChecks.every((exists) => exists)).toBe(true)
     })
 
@@ -110,7 +112,7 @@ describe('table-column-functions', () => {
     })
   })
 
-  describe('deleteTableColumns', () => {
+  describe(deleteTableColumns, () => {
     let existingColumnIds: string[]
 
     beforeEach(async () => {
@@ -124,6 +126,7 @@ describe('table-column-functions', () => {
           checkIfTableHasColumn(dummyTable.id, columnId),
         ),
       )
+
       expect(columnChecks.every((exists) => exists)).toBe(true)
     })
 
@@ -136,6 +139,7 @@ describe('table-column-functions', () => {
         dummyTable.id,
         columnIdToDelete,
       )
+
       expect(hasColumn).toBe(false)
 
       // Verify other columns still exist
@@ -144,6 +148,7 @@ describe('table-column-functions', () => {
           .slice(1)
           .map((columnId) => checkIfTableHasColumn(dummyTable.id, columnId)),
       )
+
       expect(otherColumnChecks.every((exists) => exists)).toBe(true)
     })
 
@@ -158,14 +163,17 @@ describe('table-column-functions', () => {
           checkIfTableHasColumn(dummyTable.id, columnId),
         ),
       )
+
       expect(deletedColumnChecks.every((exists) => !exists)).toBe(true)
 
       // Verify remaining column still exists
       const remainingColumn = existingColumnIds[2]
+
       const hasRemainingColumn = await checkIfTableHasColumn(
         dummyTable.id,
         remainingColumn,
       )
+
       expect(hasRemainingColumn).toBe(true)
     })
 
@@ -178,6 +186,7 @@ describe('table-column-functions', () => {
           checkIfTableHasColumn(dummyTable.id, columnId),
         ),
       )
+
       expect(columnChecks.every((exists) => exists)).toBe(true)
     })
 
@@ -211,6 +220,7 @@ describe('table-column-functions', () => {
         dummyTable.id,
         validColumnId,
       )
+
       expect(hasValidColumn).toBe(true)
     })
   })

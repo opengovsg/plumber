@@ -7,7 +7,8 @@ import {
   LETTERSG_STAGING_LABEL_SUFFIX,
   LetterSgEnvironment,
 } from '../common/api'
-import { AuthData, validateAuthData } from './auth-data'
+import type { AuthData } from './auth-data'
+import { validateAuthData } from './auth-data'
 import { verifyApiKey } from './verify-api-key'
 
 export default async function verifyCredentials(
@@ -17,6 +18,7 @@ export default async function verifyCredentials(
     const authData: AuthData = validateAuthData($)
     const env = getEnvironmentFromApiKey(authData.apiKey)
     const isStaging = env === LetterSgEnvironment.Staging
+
     const baseScreenName = authData.screenName.endsWith(
       LETTERSG_STAGING_LABEL_SUFFIX,
     )
@@ -35,8 +37,11 @@ export default async function verifyCredentials(
   } catch (error) {
     if (error instanceof ZodError) {
       // Auth data validation failed: throws message from first error
-      throw new Error(fromZodError(error).details[0].message)
+      throw new TypeError(fromZodError(error).details[0].message, {
+        cause: error,
+      })
     }
+
     throw error
   }
 }

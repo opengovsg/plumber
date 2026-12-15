@@ -1,19 +1,15 @@
-import { readFileSync } from 'fs'
-import { resolve } from 'path'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 import { assert, describe, expect, it } from 'vitest'
 
 import { parseSqsMessage, SesEventType } from '@/helpers/ses-event-parser'
 
-function loadFixture(name: string): string {
-  return readFileSync(
-    resolve(__dirname, '../../../ses-test-events', name),
-    'utf-8',
-  )
-}
+const loadFixture = (name: string): string =>
+  readFileSync(resolve(__dirname, '../../../ses-test-events', name), 'utf-8')
 
 describe('ses-event-parser', () => {
-  describe('parseSqsMessage', () => {
+  describe(parseSqsMessage, () => {
     it('should parse a permanent bounce event', () => {
       const result = parseSqsMessage(loadFixture('ses-bounce-permanent.json'))
       assert(result.eventType === SesEventType.Bounce) // narrows the union
@@ -64,6 +60,7 @@ describe('ses-event-parser', () => {
         Type: 'Notification',
         Message: JSON.stringify({ mail: {} }),
       })
+
       expect(() => parseSqsMessage(snsEnvelope)).toThrow(/eventType/)
     })
 
@@ -72,6 +69,7 @@ describe('ses-event-parser', () => {
         Type: 'Notification',
         Message: JSON.stringify({ eventType: 'Delivery', mail: {} }),
       })
+
       expect(() => parseSqsMessage(snsEnvelope)).toThrow(/eventType/)
     })
   })

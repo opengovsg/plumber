@@ -15,6 +15,7 @@ const getExecutionSteps: NonNullable<
     .throwIfNotFound()
 
   const { iteration } = params
+
   if (iteration != null && iteration > 0 && iteration <= 500) {
     // retrieves the latest execution steps for a specific iteration at a time
     const iterationSteps = execution

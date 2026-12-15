@@ -5,7 +5,10 @@ import { captureServerEvent } from '@/helpers/server-events'
 
 import { captureFlowEvent } from '../flow-events'
 
-vi.mock('@/helpers/server-events', () => ({ captureServerEvent: vi.fn() }))
+vi.mock('@/helpers/server-events', () => ({
+  captureServerEvent:
+    vi.fn<(typeof import('@/helpers/server-events'))['captureServerEvent']>(),
+}))
 
 const input = {
   event: 'flow_collaborator_added',
@@ -18,15 +21,14 @@ const input = {
   },
 } as const
 
-function fakeTransaction(executionPromise: Promise<unknown>): Transaction {
-  return { executionPromise } as unknown as Transaction
-}
+const fakeTransaction = (executionPromise: Promise<unknown>): Transaction =>
+  ({ executionPromise }) as unknown as Transaction
 
 beforeEach(() => {
   vi.mocked(captureServerEvent).mockClear()
 })
 
-describe('captureFlowEvent', () => {
+describe(captureFlowEvent, () => {
   it('sends at once without a transaction, with flow_id and the acting user', () => {
     captureFlowEvent(input)
 
@@ -44,6 +46,7 @@ describe('captureFlowEvent', () => {
 
   it('waits for the transaction to commit', async () => {
     let commit!: () => void
+
     const trx = fakeTransaction(
       new Promise<void>((resolve) => (commit = resolve)),
     )

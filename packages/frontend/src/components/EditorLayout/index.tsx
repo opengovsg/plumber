@@ -34,33 +34,40 @@ export default function EditorLayout() {
   const { flowId } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
+
   const [updateFlow] = useMutation(UPDATE_FLOW, {
     refetchQueries: [GET_FLOW], // need to refetch flow to get the latest updatedAt
   })
+
   const [updateFlowStatus, { loading: isUpdatingFlowStatus }] = useMutation(
     UPDATE_FLOW_STATUS,
     {
       refetchQueries: [GET_FLOW],
     },
   )
+
   const [shouldWarnOnPublish, setShouldWarnOnPublish] = useState(false)
   const [shouldWarnOnLeave, setShouldWarnOnLeave] = useState(false)
   const [leaveToUrl, setLeaveToUrl] = useState(URLS.FLOWS)
+
   const {
     isOpen: isWarningOpen,
     onOpen: onWarningOpen,
     onClose: onWarningClose,
   } = useDisclosure()
+
   const {
     isOpen: isUnpublishOpen,
     onOpen: onUnpublishOpen,
     onClose: onUnpublishClose,
   } = useDisclosure()
+
   const unpublishCancelRef = useRef(null)
 
   const { data, loading, error } = useQuery(GET_FLOW, {
     variables: { id: flowId },
   })
+
   const flow: IFlow = data?.getFlow
   const { requestSurvey, queueAbandonedSeq, clearAbandonedSeq } = useSurvey()
 
@@ -95,6 +102,7 @@ export default function EditorLayout() {
           },
         },
       })
+
       if (active && flowId) {
         clearAbandonedSeq(flowId)
         requestSurvey({
@@ -153,6 +161,7 @@ export default function EditorLayout() {
       if (!shouldWarnOnLeave) {
         return
       }
+
       e.preventDefault()
       e.returnValue = '' // legacy but still required by some browsers
     }
@@ -166,6 +175,7 @@ export default function EditorLayout() {
       if (!shouldWarnOnLeave) {
         return
       }
+
       window.history.pushState(null, '', window.location.href)
       onWarningOpen()
     }
@@ -191,8 +201,10 @@ export default function EditorLayout() {
     if (!flowId) {
       return
     }
+
     // Coming back to the pipe means the user did not leave it.
     clearAbandonedSeq(flowId)
+
     return () => {
       // The route has already changed when this cleanup runs.
       if (
@@ -260,7 +272,7 @@ export default function EditorLayout() {
                 boxSize={6}
                 color="base.content.default"
                 as={BiChevronLeft}
-              ></Icon>
+              />
             </Box>
 
             <Flex flex={1} minWidth={0}>

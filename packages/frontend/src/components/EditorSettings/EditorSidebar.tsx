@@ -3,7 +3,7 @@ import { SidebarContainer, SidebarItem } from '@opengovsg/design-system-react'
 import { Fragment } from 'react'
 import { Link, useMatch } from 'react-router-dom'
 
-import { DrawerLink, GroupedDrawerLinks } from '.'
+import type { DrawerLink, GroupedDrawerLinks } from '.'
 
 interface EditorSidebarItemProps {
   link: DrawerLink
@@ -15,10 +15,10 @@ interface EditorSidebarProps {
   closeDrawer: () => void
 }
 
-function EditorSidebarItem({
+const EditorSidebarItem = ({
   link,
   closeDrawer,
-}: EditorSidebarItemProps): JSX.Element {
+}: EditorSidebarItemProps): JSX.Element => {
   const { to, Icon: icon, text } = link
   const selected = useMatch({ path: to, end: true })
 

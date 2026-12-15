@@ -1,5 +1,6 @@
 import type { IActionJobData, StepErrorKind } from '@plumber/types'
-import { type JobPro, UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
@@ -52,17 +53,17 @@ const JOB = {
   attemptsStarted: 1,
 } as unknown as JobPro<IActionJobData>
 
-function makeFailedJobError(cause?: unknown): UnrecoverableError {
+const makeFailedJobError = (cause?: unknown): UnrecoverableError => {
   const err = new UnrecoverableError('step failed')
   keepErrorKindViaCause(err, cause)
+
   return err
 }
 
-function getFailureLogs() {
-  return mocks.loggerError.mock.calls.filter(
+const getFailureLogs = () =>
+  mocks.loggerError.mock.calls.filter(
     ([, meta]) => meta?.event === 'action-job-failed',
   )
-}
 
 describe('handleFailedJob failure log', () => {
   beforeEach(() => {
@@ -80,7 +81,7 @@ describe('handleFailedJob failure log', () => {
 
       await handleFailedJob(JOB, makeFailedJobError(stepError), 'queue')
 
-      expect(getFailureLogs()).toEqual([
+      expect(getFailureLogs()).toStrictEqual([
         [
           expect.any(String),
           expect.objectContaining({
@@ -145,6 +146,7 @@ describe('handleFailedJob failure log', () => {
       delayType: 'step',
       kind: 'third-party',
     })
+
     const lastAttemptJob = { ...JOB, attemptsMade: MAXIMUM_JOB_ATTEMPTS }
 
     await handleFailedJob(
@@ -181,7 +183,7 @@ describe('handleFailedJob failure log', () => {
       'queue',
     )
 
-    expect(getFailureLogs()).toEqual([
+    expect(getFailureLogs()).toStrictEqual([
       [
         expect.any(String),
         expect.objectContaining({

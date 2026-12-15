@@ -1,18 +1,18 @@
-import {
+import type {
   DynamicDataOutput,
   IDynamicData,
   IGlobalVariable,
 } from '@plumber/types'
 
-type GatherSGCaseStatus = {
-  data: Array<{
+interface GatherSGCaseStatus {
+  data: {
     color: string
     isDefault: boolean
     isFinal: boolean
     name: string
     seq: number
     uuid: string
-  }>
+  }[]
 }
 
 const dynamicData: IDynamicData = {
@@ -34,10 +34,12 @@ const dynamicData: IDynamicData = {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : undefined
+
       const code =
         error && typeof error === 'object' && 'code' in error
           ? String(error.code)
           : undefined
+
       return {
         data: [],
         error: { message: message || code || 'Unknown error' },

@@ -1,0 +1,17 @@
+{
+  "name": "@plumber/posthog-views",
+  "private": true,
+  "version": "1.0.0",
+  "description": "PostHog data warehouse views for Plumber analytics, pushed from the repo.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test 'lib/**/*.test.mjs'",
+    "lint": "oxlint -c ../../oxlint.blocking.json .",
+    "lint:fix": "oxlint -c ../../oxlint.blocking.json . --fix",
+    "format": "oxfmt --check .",
+    "format:fix": "oxfmt --write ."
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  }
+}

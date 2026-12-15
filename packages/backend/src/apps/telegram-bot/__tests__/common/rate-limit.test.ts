@@ -1,12 +1,12 @@
 import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { makeHttpError } from '@/../test/utils/make-http-error'
+import { makeHttpError } from '@/test/make-http-error'
 
 import rateLimitHandler from '../../common/interceptor/rate-limit'
 
 const mocks = vi.hoisted(() => ({
-  logError: vi.fn(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
@@ -33,7 +33,10 @@ describe('telegram rate limit handler', () => {
     await expect(rateLimitHandler!($, error)).rejects.toBe(error)
 
     expect(error.response.headers['retry-after']).toBe('75')
-    expect(error.getRetryInfo()).toEqual({ retriable: true, delayInMs: 75_000 })
+    expect(error.getRetryInfo()).toStrictEqual({
+      retriable: true,
+      delayInMs: 75_000,
+    })
   })
 
   it('leaves a 429 without a numeric Retry-After unchanged', async () => {
@@ -41,7 +44,7 @@ describe('telegram rate limit handler', () => {
 
     await expect(rateLimitHandler!($, error)).resolves.toBeUndefined()
 
-    expect(error.getRetryInfo()).toEqual({
+    expect(error.getRetryInfo()).toStrictEqual({
       retriable: true,
       delayInMs: 'default',
     })

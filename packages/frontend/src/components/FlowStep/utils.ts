@@ -1,19 +1,17 @@
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 
 import { isIfThenStep } from '@/helpers/toolbox'
 
-function findAdjacentSteps(
+const findAdjacentSteps = (
   steps: IStep[],
   position: number,
 ): {
   previousStep: IStep | undefined
   nextStep: IStep | undefined
-} {
-  return {
-    previousStep: steps.find((s) => s.position === position - 1),
-    nextStep: steps.find((s) => s.position === position + 1),
-  }
-}
+} => ({
+  previousStep: steps.find((s) => s.position === position - 1),
+  nextStep: steps.find((s) => s.position === position + 1),
+})
 
 /**
  * NOTE: this function checks if we should create an empty step.
@@ -29,13 +27,15 @@ function findAdjacentSteps(
  * marker-less if-then arrives over GraphQL with `endStepId: null` rather than
  * the key being absent.
  */
-function shouldCreateEmptyStep(prev?: IStep, next?: IStep): boolean {
+const shouldCreateEmptyStep = (prev?: IStep, next?: IStep): boolean => {
   if (!prev || !isIfThenStep(prev)) {
     return false
   }
+
   if (prev.config?.endStepId != null) {
     return false
   }
+
   return !next || isIfThenStep(next)
 }
 

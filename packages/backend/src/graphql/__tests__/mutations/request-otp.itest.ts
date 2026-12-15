@@ -28,9 +28,8 @@ describe('requestOtp', () => {
     vi.restoreAllMocks()
   })
 
-  function callRequestOtp() {
-    return requestOtp({}, { input: { email: user.email } }, context)
-  }
+  const callRequestOtp = () =>
+    requestOtp({}, { input: { email: user.email } }, context)
 
   it('activates the OTP after its email sends', async () => {
     vi.spyOn(sendEmailModule, 'sendEmail').mockResolvedValueOnce(undefined)
@@ -38,7 +37,7 @@ describe('requestOtp', () => {
     await expect(callRequestOtp()).resolves.toBe(true)
 
     const stored = await User.query().findById(user.id)
-    expect(stored?.otpHash).toEqual(expect.any(String))
+    expect(stored?.otpHash).toStrictEqual(expect.any(String))
   })
 
   it('sends only one OTP for concurrent requests', async () => {
@@ -52,7 +51,7 @@ describe('requestOtp', () => {
     ])
 
     expect(sendEmail).toHaveBeenCalledTimes(1)
-    expect(results.map((result) => result.status).sort()).toEqual([
+    expect(results.map((result) => result.status).sort()).toStrictEqual([
       'fulfilled',
       'rejected',
     ])
@@ -60,6 +59,7 @@ describe('requestOtp', () => {
 
   it('keeps a newer OTP when an older send finishes later', async () => {
     let finishOlderSend: () => void = () => undefined
+
     const sendEmail = vi
       .spyOn(sendEmailModule, 'sendEmail')
       .mockImplementationOnce(
@@ -75,7 +75,7 @@ describe('requestOtp', () => {
     })
 
     // A newer request reserved and activated its own OTP while the older send hung.
-    const newerOtpHash = user.hashOtp('NEWER2')
+    const newerOtpHash = await user.hashOtp('NEWER2')
     await User.query()
       .findById(user.id)
       .patch({

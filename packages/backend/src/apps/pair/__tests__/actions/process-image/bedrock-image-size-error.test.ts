@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest'
 
 import { isBedrockImageTooLargeError } from '../../../actions/process-image/bedrock-image-size-error'
 
-function makeApiCallError(
+const makeApiCallError = (
   message: string,
   { data }: { data?: unknown } = {},
-): APICallError {
-  return new APICallError({
+): APICallError =>
+  new APICallError({
     message,
     url: 'https://litellm.example.com/v1/chat/completions',
     requestBodyValues: {},
@@ -15,9 +15,8 @@ function makeApiCallError(
     responseBody: JSON.stringify(data ?? { error: { message } }),
     data: data ?? { error: { message } },
   })
-}
 
-describe('isBedrockImageTooLargeError', () => {
+describe(isBedrockImageTooLargeError, () => {
   it('returns true when the parsed error data contains the Bedrock image size message', () => {
     const error = makeApiCallError('unused top-level message', {
       data: {
@@ -38,6 +37,7 @@ describe('isBedrockImageTooLargeError', () => {
       'Error doing the fallback: litellm.BadRequestError: BedrockException - ' +
         '{"message":"image exceeds 5 MB maximum: 5899164 bytes > 5242880 bytes"}',
     ].join('\n')
+
     const error = makeApiCallError(message)
 
     expect(isBedrockImageTooLargeError(error)).toBe(true)

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { optionGenerator } from './option-generator'
 
 const SCHEMA = 'user_example_com'
+
 const ENV = JSON.stringify({
   hostname: 'example.cloud.databricks.com',
   catalog: 'main',
@@ -20,7 +21,7 @@ describe('optionGenerator', () => {
         },
         'databricks',
       ),
-    ).toEqual({
+    ).toStrictEqual({
       label: `[DEPRECATED] ${SCHEMA}`,
       value: 'legacy-id',
       description: 'owner schema',
@@ -44,7 +45,7 @@ describe('optionGenerator', () => {
         },
         'databricks',
       ),
-    ).toEqual(prefixed)
+    ).toStrictEqual(prefixed)
     expect(
       optionGenerator(
         {
@@ -54,7 +55,7 @@ describe('optionGenerator', () => {
         },
         'databricks',
       ),
-    ).toEqual(prefixed)
+    ).toStrictEqual(prefixed)
   })
 
   it('leaves a new Databricks connection unprefixed', () => {
@@ -83,7 +84,7 @@ describe('optionGenerator', () => {
         },
         'slack',
       ),
-    ).toEqual({
+    ).toStrictEqual({
       label: 'Acme',
       value: 'slack-id',
       description: 'channel note',
@@ -102,7 +103,7 @@ describe('optionGenerator', () => {
         },
         'formsg',
       ),
-    ).toEqual({
+    ).toStrictEqual({
       label: 'Leave application',
       value: 'form-prod',
       description: '654ab1234abc1a012345f1e0',
@@ -122,7 +123,7 @@ describe('optionGenerator', () => {
         },
         'formsg',
       ),
-    ).toEqual({
+    ).toStrictEqual({
       label: '[STAGING] Leave application',
       value: 'form-staging',
       description: '654ab1234abc1a012345f1e0 - shared pipe',

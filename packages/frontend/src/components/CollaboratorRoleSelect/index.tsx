@@ -1,6 +1,7 @@
 import { Menu, MenuButton, MenuItem, MenuList } from '@chakra-ui/react'
-import { Button, ButtonProps } from '@opengovsg/design-system-react'
-import { IFlowCollabRole, ITableCollabRole } from '@plumber/types'
+import type { ButtonProps } from '@opengovsg/design-system-react'
+import { Button } from '@opengovsg/design-system-react'
+import type { IFlowCollabRole, ITableCollabRole } from '@plumber/types'
 import { BiChevronDown } from 'react-icons/bi'
 
 const CollaboratorRoleSelect = ({
@@ -17,31 +18,29 @@ const CollaboratorRoleSelect = ({
   isEditable: boolean
   variant?: ButtonProps['variant']
   showOwnerOption?: boolean
-}) => {
-  return (
-    <Menu gutter={0}>
-      <MenuButton
-        as={Button}
-        pointerEvents={isEditable ? 'auto' : 'none'}
-        colorScheme="secondary"
-        variant={variant}
-        w={32}
-        px={6}
-        textTransform="capitalize"
-        rightIcon={isEditable ? <BiChevronDown /> : undefined}
-        textAlign={variant === 'clear' ? 'left' : 'center'}
-      >
-        {value}
-      </MenuButton>
-      <MenuList w={32}>
-        {userRole === 'owner' && showOwnerOption && (
-          <MenuItem onClick={() => onChange('owner')}>Owner</MenuItem>
-        )}
-        <MenuItem onClick={() => onChange('editor')}>Editor</MenuItem>
-        <MenuItem onClick={() => onChange('viewer')}>Viewer</MenuItem>
-      </MenuList>
-    </Menu>
-  )
-}
+}) => (
+  <Menu gutter={0}>
+    <MenuButton
+      as={Button}
+      pointerEvents={isEditable ? 'auto' : 'none'}
+      colorScheme="secondary"
+      variant={variant}
+      w={32}
+      px={6}
+      textTransform="capitalize"
+      rightIcon={isEditable ? <BiChevronDown /> : undefined}
+      textAlign={variant === 'clear' ? 'left' : 'center'}
+    >
+      {value}
+    </MenuButton>
+    <MenuList w={32}>
+      {userRole === 'owner' && showOwnerOption && (
+        <MenuItem onClick={() => onChange('owner')}>Owner</MenuItem>
+      )}
+      <MenuItem onClick={() => onChange('editor')}>Editor</MenuItem>
+      <MenuItem onClick={() => onChange('viewer')}>Viewer</MenuItem>
+    </MenuList>
+  </Menu>
+)
 
 export default CollaboratorRoleSelect

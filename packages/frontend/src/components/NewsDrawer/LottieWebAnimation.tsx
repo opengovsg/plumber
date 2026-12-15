@@ -1,5 +1,7 @@
-import { Box, BoxProps } from '@chakra-ui/react'
-import lottie, { AnimationConfigWithData } from 'lottie-web'
+import type { BoxProps } from '@chakra-ui/react'
+import { Box } from '@chakra-ui/react'
+import type { AnimationConfigWithData } from 'lottie-web'
+import lottie from 'lottie-web'
 import { useEffect, useRef } from 'react'
 
 interface LottieWebAnimationProps extends BoxProps {
@@ -24,6 +26,7 @@ export default function LottieWebAnimation(
       autoplay: true,
       animationData,
     })
+
     // cleanup function to prevent lottie from creating 2 animations without cleaning up the first one
     return () => instance.destroy()
   }, [animationData])

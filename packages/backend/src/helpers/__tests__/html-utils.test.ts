@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { escapeHtml, safeHtml, trustedHtml } from '../html-utils'
 
 describe('html utils', () => {
-  describe('escapeHtml', () => {
+  describe(escapeHtml, () => {
     it.each([
       ['&', '&amp;'],
       ['<', '&lt;'],
@@ -16,8 +16,10 @@ describe('html utils', () => {
 
     it('escapes mixed content with tags and attributes', () => {
       const s = `<img src=x onerror="alert('xss')"> & more`
+
       const e =
         '&lt;img src=x onerror=&quot;alert(&#039;xss&#039;)&quot;&gt; &amp; more'
+
       expect(escapeHtml(s)).toBe(e)
     })
 
@@ -49,12 +51,12 @@ describe('html utils', () => {
   })
 })
 
-describe('trustedHtml', () => {
+describe(trustedHtml, () => {
   it('should create a trusted HTML object', () => {
     const html = '<div>Hello World</div>'
     const trusted = trustedHtml(html)
 
-    expect(trusted).toEqual({
+    expect(trusted).toStrictEqual({
       __html: html,
       __trusted: true,
     })
@@ -69,7 +71,7 @@ describe('trustedHtml', () => {
   })
 })
 
-describe('safeHtml', () => {
+describe(safeHtml, () => {
   it('should escape multiple HTML values in a string', () => {
     const testVariable = '<b>Hello</b>'
     const testVariable2 = '<script>alert("XSS")</script>'
@@ -78,6 +80,7 @@ describe('safeHtml', () => {
       This is a test:&lt;b&gt;Hello&lt;/b&gt;.
       With a new line: &lt;script&gt;alert(&quot;XSS&quot;)&lt;/script&gt;
     `
+
     expect(safeHtml`
       This is a test:${testVariable}.
       With a new line: ${testVariable2}
@@ -105,6 +108,7 @@ describe('safeHtml', () => {
     const trustedList = trustedHtml(
       '<li>Safe item</li><li>Another safe item</li>',
     )
+
     const dangerousContent = '<script>alert("XSS")</script>'
     const safeText = 'Hello World'
 

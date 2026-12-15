@@ -20,6 +20,7 @@ export const CommonMdComponents: Components = {
  */
 export default function ContentBox(props: ContentBoxProps) {
   const { headerText, children } = props
+
   return (
     <Flex gap={8} flexDir="column">
       <Heading

@@ -1,4 +1,4 @@
-import { ComboboxItem } from '@opengovsg/design-system-react'
+import type { ComboboxItem } from '@opengovsg/design-system-react'
 import type {
   IApp,
   IExecutionStep,
@@ -10,11 +10,11 @@ import { extractVariables } from '@/helpers/variables'
 /**
  * @deprecated this function is unused, current resides in MultiSelect component
  */
-function extractVariablesAsItems(
+const extractVariablesAsItems = (
   executionSteps: IExecutionStep[],
   allowedTypes: TDataOutMetadatumType[] | null,
   allApps: IApp[],
-): ComboboxItem[] {
+): ComboboxItem[] => {
   const stepsWithVariables = extractVariables(
     executionSteps,
     undefined,
@@ -22,6 +22,7 @@ function extractVariablesAsItems(
   )
 
   const result: ComboboxItem[] = []
+
   for (const step of stepsWithVariables) {
     for (const variable of step.output) {
       // Remove variables with types we don't want; untyped variables are
@@ -40,6 +41,7 @@ function extractVariablesAsItems(
       })
     }
   }
+
   return result
 }
 

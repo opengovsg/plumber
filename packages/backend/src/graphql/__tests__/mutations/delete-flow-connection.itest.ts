@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -8,8 +8,8 @@ import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
 import Step from '@/models/step'
 import TableMetadata from '@/models/table-metadata'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import {
   generateMockCollaborator,
@@ -24,8 +24,8 @@ const createTilesStep = async (
   flowId: string,
   tableId: string,
   position: number,
-) => {
-  return await generateMockStep(
+) =>
+  await generateMockStep(
     context,
     'createTileRow',
     'tiles',
@@ -34,9 +34,8 @@ const createTilesStep = async (
     position,
     { tableId, data: { name: 'test' } },
   )
-}
 
-describe('deleteFlowConnection', () => {
+describe(deleteFlowConnection, () => {
   let context: Context
   let testFlow: Flow
   let owner: User
@@ -45,6 +44,7 @@ describe('deleteFlowConnection', () => {
   let nonCollaborator: User
   let testConnection: Connection
   let testTable: TableMetadata
+
   let defaultInput: {
     flowId: string
     connectionId: string
@@ -157,6 +157,7 @@ describe('deleteFlowConnection', () => {
         1,
         { message: 'test' },
       )
+
       await Step.query().patchAndFetchById(step1.id, {
         connectionId: testConnection.id,
       })
@@ -168,6 +169,7 @@ describe('deleteFlowConnection', () => {
         formattedData: { screenName: 'Test Postman' },
         verified: true,
       })
+
       const step2 = await generateMockStep(
         context,
         'sendTransactionalEmail',
@@ -177,6 +179,7 @@ describe('deleteFlowConnection', () => {
         2,
         { email: 'test@example.com' },
       )
+
       await Step.query().patchAndFetchById(step2.id, {
         connectionId: otherConnection.id,
       })
@@ -197,6 +200,7 @@ describe('deleteFlowConnection', () => {
         flow_id: testFlow.id,
         connection_id: testConnection.id,
       })
+
       expect(flowConnection).toBeDefined()
       expect(flowConnection!.connectionType).toBe('connection')
       expect(flowConnection!.addedBy).toBe(owner.id)
@@ -219,6 +223,7 @@ describe('deleteFlowConnection', () => {
         formattedData: { screenName: 'Test Postman' },
         verified: true,
       })
+
       const otherStep = await generateMockStep(
         context,
         'sendTransactionalEmail',
@@ -228,6 +233,7 @@ describe('deleteFlowConnection', () => {
         2,
         { email: 'test@example.com' },
       )
+
       await Step.query().patchAndFetchById(otherStep.id, {
         connectionId: otherConnection.id,
       })
@@ -245,6 +251,7 @@ describe('deleteFlowConnection', () => {
         flow_id: testFlow.id,
         connection_id: testConnection.id,
       })
+
       expect(flowConnection).toBeUndefined()
 
       // Check other flow connection is not deleted
@@ -252,6 +259,7 @@ describe('deleteFlowConnection', () => {
         flow_id: testFlow.id,
         connection_id: otherConnection.id,
       })
+
       expect(otherFlowConnection).toBeDefined()
       expect(otherFlowConnection!.connectionType).toBe('connection')
       expect(otherFlowConnection!.addedBy).toBe(owner.id)
@@ -263,6 +271,7 @@ describe('deleteFlowConnection', () => {
         flow_id: testFlow.id,
         connection_id: otherConnection.id,
       })
+
       expect(otherStepCheck).toBeDefined()
       expect(otherStepCheck!.connectionId).toBe(otherConnection.id)
       expect(otherStepCheck!.flowId).toBe(testFlow.id)
@@ -281,6 +290,7 @@ describe('deleteFlowConnection', () => {
         1,
         { message: 'test' },
       )
+
       await Step.query().patchAndFetchById(otherStep.id, {
         connectionId: testConnection.id,
       })
@@ -303,6 +313,7 @@ describe('deleteFlowConnection', () => {
         flow_id: testFlow.id,
         connection_id: testConnection.id,
       })
+
       expect(flowConnection).toBeUndefined()
     })
   })
@@ -346,6 +357,7 @@ describe('deleteFlowConnection', () => {
         flow_id: testFlow.id,
         connection_id: testTable.id,
       })
+
       expect(flowConnection).toBeDefined()
       expect(flowConnection!.connectionType).toBe('table')
       expect(flowConnection!.addedBy).toBe(owner.id)
@@ -368,6 +380,7 @@ describe('deleteFlowConnection', () => {
         name: 'Other Table',
         db: 'pg',
       })
+
       await createTilesStep(context, testFlow.id, otherTable.id, 2)
       await FlowConnections.query().insert({
         flowId: testFlow.id,
@@ -393,6 +406,7 @@ describe('deleteFlowConnection', () => {
         flow_id: testFlow.id,
         app_key: 'tiles',
       })
+
       expect(otherStep).toBeDefined()
       expect(otherStep!.parameters.tableId).toBe(otherTable.id)
       expect(otherStep!.flowId).toBe(testFlow.id)

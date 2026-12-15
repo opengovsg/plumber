@@ -4,24 +4,23 @@ import { DateTime } from 'luxon'
 import StepError from '@/errors/step'
 import { generateTimestampFromFormats } from '@/helpers/generate-timestamp-from-formats'
 
-export function makeConditionGroupError(
+export const makeConditionGroupError = (
   groupNumber: number,
   message: string,
   kind: StepErrorKind,
-): StepError {
-  return new StepError({
+): StepError =>
+  new StepError({
     name: `Error in condition group ${groupNumber}: ${message}`,
     solution: 'Check that the condition has been configured properly.',
     kind,
   })
-}
 
-function compareNumbers(
+const compareNumbers = (
   field: IJSONValue,
   condition: 'gte' | 'gt' | 'lte' | 'lt',
   value: IJSONValue,
   groupNumber: number,
-): boolean {
+): boolean => {
   // WARNING: can only compare safely up till Number.MAX_SAFE_INTEGER but BigInt cannot compare floats...
   if (isNaN(Number(field))) {
     throw makeConditionGroupError(
@@ -40,14 +39,21 @@ function compareNumbers(
   }
 
   switch (condition) {
-    case 'gte':
+    case 'gte': {
       return Number(field) >= Number(value)
-    case 'gt':
+    }
+
+    case 'gt': {
       return Number(field) > Number(value)
-    case 'lte':
+    }
+
+    case 'lte': {
       return Number(field) <= Number(value)
-    case 'lt':
+    }
+
+    case 'lt': {
       return Number(field) < Number(value)
+    }
   }
 }
 
@@ -64,25 +70,29 @@ const VALID_DATETIME_FORMATS = [
 ]
 
 // Plumber variables (e.g. scheduler, FormSG submission time) emit ISO 8601, which no fixed format matches.
-function parseDate(input: IJSONValue): number {
+const parseDate = (input: IJSONValue): number => {
   const timestamp = generateTimestampFromFormats(
     input as string,
     VALID_DATETIME_FORMATS,
   )
+
   if (!isNaN(timestamp) || typeof input !== 'string') {
     return timestamp
   }
+
   const isoDateTime = DateTime.fromISO(input)
-  return isoDateTime.isValid ? isoDateTime.toMillis() : NaN
+
+  return isoDateTime.isValid ? isoDateTime.toMillis() : Number.NaN
 }
 
-function compareDates(
+const compareDates = (
   field: IJSONValue,
   condition: 'before' | 'after',
   value: IJSONValue,
   groupNumber: number,
-) {
+) => {
   const fieldTimestamp = parseDate(field)
+
   if (isNaN(fieldTimestamp)) {
     throw makeConditionGroupError(
       groupNumber,
@@ -92,6 +102,7 @@ function compareDates(
   }
 
   const valueTimestamp = parseDate(value)
+
   if (isNaN(valueTimestamp)) {
     throw makeConditionGroupError(
       groupNumber,
@@ -101,10 +112,13 @@ function compareDates(
   }
 
   switch (condition) {
-    case 'before':
+    case 'before': {
       return fieldTimestamp < valueTimestamp
-    case 'after':
+    }
+
+    case 'after': {
       return fieldTimestamp > valueTimestamp
+    }
   }
 }
 
@@ -116,21 +130,28 @@ export default function conditionIsTrue(
   const { field, is, condition, text: value } = conditionArgs
 
   let result: boolean
+
   switch (condition) {
-    case 'equals':
+    case 'equals': {
       result = field === value
       break
+    }
+
     case 'before':
-    case 'after':
+    case 'after': {
       result = compareDates(field, condition, value, groupNumber)
       break
+    }
+
     case 'gte':
     case 'gt':
     case 'lte':
-    case 'lt':
+    case 'lt': {
       result = compareNumbers(field, condition, value, groupNumber)
       break
-    case 'contains':
+    }
+
+    case 'contains': {
       if (field === null || value === null) {
         throw makeConditionGroupError(
           groupNumber,
@@ -138,9 +159,12 @@ export default function conditionIsTrue(
           'config',
         )
       }
+
       result = field.toString().includes(value.toString())
       break
-    case 'begins':
+    }
+
+    case 'begins': {
       if (field === null || value === null) {
         throw makeConditionGroupError(
           groupNumber,
@@ -148,9 +172,12 @@ export default function conditionIsTrue(
           'config',
         )
       }
+
       result = field.toString().startsWith(value.toString())
       break
-    case 'empty':
+    }
+
+    case 'empty': {
       // `field` and `value` are a bit of a misnomer. They're both form fields
       // that the user inputs data into.  The "empty" condition is unary, so the
       // `value` field is hidden from the user. Thus we only need to check
@@ -161,12 +188,15 @@ export default function conditionIsTrue(
       // null or undefined
       result = field === null || field === undefined || field === ''
       break
-    default:
+    }
+
+    default: {
       throw makeConditionGroupError(
         groupNumber,
         `Conditional logic block contains an unknown operator: ${condition}`,
         'internal',
       )
+    }
   }
 
   if (is === 'not') {

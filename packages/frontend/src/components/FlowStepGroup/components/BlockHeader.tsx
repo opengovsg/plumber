@@ -12,6 +12,7 @@ import {
 import { BiSolidCheckCircle } from 'react-icons/bi'
 
 import { EditorContext } from '@/contexts/Editor'
+import { getStepCaptureAttributes } from '@/helpers/editor-event-context'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
 import UnsavedChangesAlert from '../../Editor/components/UnsavedChangesAlert'
@@ -81,6 +82,7 @@ export default function BlockHeader({
     if (isDrawerOpen && currentStepId === step.id) {
       setCurrentStepId(null)
       onDrawerClose()
+
       return
     }
 
@@ -120,6 +122,7 @@ export default function BlockHeader({
 
   useEffect(() => {
     const element = clampedTextRef.current
+
     if (!element) {
       return
     }
@@ -130,6 +133,7 @@ export default function BlockHeader({
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)
+
     return () => observer.disconnect()
   }, [conditionSentence, customStepName])
 
@@ -137,6 +141,8 @@ export default function BlockHeader({
     <>
       <Flex
         {...conditionBlockStyles.header}
+        // On the header only, so a click on a step inside the block names that step.
+        {...getStepCaptureAttributes(step)}
         position="relative"
         role="group"
         alignItems="center"

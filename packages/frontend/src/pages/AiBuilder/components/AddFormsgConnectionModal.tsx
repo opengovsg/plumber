@@ -19,13 +19,8 @@ import {
   Infobox,
   ModalCloseButton,
 } from '@opengovsg/design-system-react'
-import {
-  type DragEvent as ReactDragEvent,
-  type FormEvent,
-  useCallback,
-  useEffect,
-  useState,
-} from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import type { DragEvent as ReactDragEvent, FormEvent } from 'react'
 
 import FileUpload from '@/components/FileUpload'
 import { CREATE_CONNECTION } from '@/graphql/mutations/create-connection'
@@ -92,12 +87,15 @@ export default function AddFormsgConnectionModal({
     if (!isOpen) {
       return
     }
+
     const preventDefault = (event: DragEvent) => {
       event.preventDefault()
       event.stopPropagation()
     }
+
     window.addEventListener('dragover', preventDefault)
     window.addEventListener('drop', preventDefault)
+
     return () => {
       window.removeEventListener('dragover', preventDefault)
       window.removeEventListener('drop', preventDefault)
@@ -108,13 +106,17 @@ export default function AddFormsgConnectionModal({
     const reader = new FileReader()
     reader.onload = (e) => {
       const text = e.target?.result?.toString()
+
       if (!text || !SECRET_KEY_REGEX.test(text)) {
         setSecretKeyError('Selected file seems to be invalid')
+
         return
       }
+
       setSecretKeyError(null)
       setSecretKey(text)
     }
+
     reader.readAsText(file)
   }, [])
 
@@ -142,14 +144,17 @@ export default function AddFormsgConnectionModal({
     setDragging(false)
 
     const file = e.dataTransfer.files?.[0]
+
     if (!file) {
       return
     }
+
     processSecretKeyFile(file)
   }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+
     if (inProgress) {
       return
     }
@@ -159,6 +164,7 @@ export default function AddFormsgConnectionModal({
     // than any regex we could write (protocol-optional, any *.form.gov.sg
     // path shape) and already surfaces a clear error either way.
     const trimmedUrl = formUrl.trim()
+
     if (!trimmedUrl) {
       return
     }
@@ -166,10 +172,12 @@ export default function AddFormsgConnectionModal({
     if (variant === 'url-only') {
       onSubmitUrl(trimmedUrl)
       onClose()
+
       return
     }
 
     const trimmedSecretKey = secretKey.trim()
+
     if (!trimmedSecretKey || !flowId) {
       return
     }
@@ -179,6 +187,7 @@ export default function AddFormsgConnectionModal({
     // createConnection/verifyConnection unfiltered.
     if (!SECRET_KEY_REGEX.test(trimmedSecretKey)) {
       setSecretKeyError('Invalid secret key format')
+
       return
     }
 
@@ -202,6 +211,7 @@ export default function AddFormsgConnectionModal({
       })
 
       const connectionId = createData?.createConnection?.id
+
       if (!connectionId) {
         throw new Error('Connection could not be created')
       }
@@ -217,9 +227,9 @@ export default function AddFormsgConnectionModal({
 
       onSuccess(label, connectionId)
       onClose()
-    } catch (err) {
+    } catch (error) {
       setErrorMessage(
-        (err as Error).message ||
+        (error as Error).message ||
           'Something went wrong while connecting your form',
       )
     } finally {

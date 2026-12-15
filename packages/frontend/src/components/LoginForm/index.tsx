@@ -1,6 +1,7 @@
 import { useMutation } from '@apollo/client'
 import { AbsoluteCenter, Box, Divider, Flex, Text } from '@chakra-ui/react'
-import { type FormEvent, useContext, useState } from 'react'
+import { useContext, useState } from 'react'
+import type { FormEvent } from 'react'
 
 import { ONEGOV_FEATURE_FLAG, SGID_FEATURE_FLAG } from '@/config/flags'
 import { RESPONSE_HEADERS } from '@/config/headers'
@@ -21,6 +22,7 @@ export const LoginForm = (): JSX.Element => {
   const headers = useResponseHeaders()
 
   const [requestOtp, { loading: isRequestingOtp }] = useMutation(REQUEST_OTP)
+
   const [verifyOtp, { loading: isVerifyingOtp }] = useMutation(VERIFY_OTP, {
     refetchQueries: [GET_CURRENT_USER],
     awaitRefetchQueries: true,
@@ -33,16 +35,7 @@ export const LoginForm = (): JSX.Element => {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
-    if (!isOtpSent) {
-      await requestOtp({
-        variables: {
-          input: {
-            email,
-          },
-        },
-      })
-      setIsOtpSent(true)
-    } else {
+    if (isOtpSent) {
       await verifyOtp({
         variables: {
           input: {
@@ -51,11 +44,21 @@ export const LoginForm = (): JSX.Element => {
           },
         },
       })
+    } else {
+      await requestOtp({
+        variables: {
+          input: {
+            email,
+          },
+        },
+      })
+      setIsOtpSent(true)
     }
   }
 
   const shouldShowSgidLogin = getFlagValue(SGID_FEATURE_FLAG, false)
   const onegovFlagValue = getFlagValue(ONEGOV_FEATURE_FLAG, 'off')
+
   const shouldShowSsoLogin =
     onegovFlagValue === 'all' ||
     (onegovFlagValue === 'ogp' &&

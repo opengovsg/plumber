@@ -13,6 +13,7 @@ const dynamicData: IDynamicData = {
 
   async run($) {
     const { fileId, tableId } = $.step.parameters
+
     if (!fileId || !tableId) {
       return {
         data: [],
@@ -20,6 +21,7 @@ const dynamicData: IDynamicData = {
     }
 
     const parametersParseResult = parametersSchema.safeParse($.step.parameters)
+
     if (parametersParseResult.success === false) {
       throw new StepError({
         name: 'There was a problem with the input.',
@@ -49,7 +51,7 @@ const dynamicData: IDynamicData = {
 
     const columnNames = (
       await $.http.get<{
-        value: Array<{ name: string }>
+        value: { name: string }[]
       }>(
         '/v1.0/sites/:sharePointSiteId/drive/items/:fileId/workbook/tables/:tableId/columns?$select=name&$orderby=index',
         {

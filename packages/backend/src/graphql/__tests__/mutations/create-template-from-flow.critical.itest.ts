@@ -45,7 +45,7 @@ let flow: Flow
 let sourceTile: TableMetadata
 let tilesStep: Step
 
-async function seedFlow(): Promise<void> {
+const seedFlow = async (): Promise<void> => {
   await FlowCollaborator.query().delete()
   await Step.query().delete()
   await Template.query().delete()
@@ -65,6 +65,7 @@ async function seedFlow(): Promise<void> {
     position: 1,
     parameters: { encryptionKey: 'gather-secret' },
   })
+
   const triggerVariable = `{{step.${trigger.id}.fields.abc.answer}}`
   sourceTile = await owner.$relatedQuery('tables').insertGraph({
     name: 'Owner tile',
@@ -75,9 +76,11 @@ async function seedFlow(): Promise<void> {
       { name: 'Amount (SGD)', position: 1 },
     ],
   })
+
   const [nameColumn, amountColumn] = [...sourceTile.columns].sort(
     (a, b) => a.position - b.position,
   )
+
   tilesStep = await flow.$relatedQuery('steps').insertAndFetch({
     key: 'createTileRow',
     appKey: 'tiles',
@@ -124,43 +127,47 @@ async function seedFlow(): Promise<void> {
   ])
 }
 
-function expectNoSourceTileIds(parameters: Record<string, unknown>[]): void {
+const expectNoSourceTileIds = (parameters: Record<string, unknown>[]): void => {
   const serialized = JSON.stringify(parameters)
+
   for (const id of [sourceTile.id, ...sourceTile.columns.map((c) => c.id)]) {
     expect(serialized).not.toContain(id)
   }
 }
 
-function expectSanitized(parameters: Record<string, unknown>[]): void {
+const expectSanitized = (parameters: Record<string, unknown>[]): void => {
   const [gather, , excel, customApi] = parameters
   expectNoSourceTileIds(parameters)
   expect(gather.encryptionKey).toBeUndefined()
   expect(excel.fileId).toBeUndefined()
   expect(excel.worksheetId).toBeUndefined()
   expect(excel.tableId).toBeUndefined()
-  expect(excel.columnValues).toEqual([
+  expect(excel.columnValues).toStrictEqual([
     expect.objectContaining({ columnName: 'Name' }),
   ])
   expect(customApi.url).toBe('https://example.com')
-  expect(customApi.customHeaders).toEqual([
+  expect(customApi.customHeaders).toStrictEqual([
     { key: 'Content-Type', value: 'application/json' },
   ])
   expect(JSON.stringify(parameters)).not.toContain('{{step.')
 }
 
-async function userWithRole(role: IFlowCollabRole): Promise<User> {
+const userWithRole = async (role: IFlowCollabRole): Promise<User> => {
   if (role === 'owner') {
     return owner
   }
+
   const user = await User.query().insert({
     email: `${randomUUID()}@open.gov.sg`,
   })
+
   await FlowCollaborator.query().insert({
     flowId: flow.id,
     userId: user.id,
     role,
     updatedBy: owner.id,
   })
+
   return user
 }
 
@@ -212,15 +219,19 @@ describe('createTemplateFromFlow by the owner', () => {
       .findById(id)
       .withGraphFetched({ templateSteps: true })
       .throwIfNotFound()
+
     expect(template.userId).toBe(user.id)
+
     const stored = [...template.templateSteps]
       .map(({ data }) => data)
       .sort((a, b) => a.position - b.position)
+
     expectSanitized(stored.map((step) => step.parameters ?? {}))
   })
 
   it('lists sanitized parameters to every user', async () => {
     const { id } = await exportTemplate()
+
     const otherUser = await User.query().insert({
       email: `${randomUUID()}@open.gov.sg`,
     })
@@ -264,7 +275,7 @@ describe('createTemplateFromFlow tiles by the owner', () => {
     const { id } = await exportTemplate()
 
     const template = (await Template.findOneById(id))!
-    expect(template.steps[1].templateData).toEqual({
+    expect(template.steps[1].templateData).toStrictEqual({
       name: 'Owner tile',
       columns: ['Name', 'Amount (SGD)'],
     })
@@ -281,12 +292,13 @@ describe('createTemplateFromFlow tiles by the owner', () => {
       .findById(steps[1].parameters.tableId as string)
       .withGraphFetched({ columns: true })
       .throwIfNotFound()
-    expect(newTile.columns.map((column) => column.name)).toEqual([
+
+    expect(newTile.columns.map((column) => column.name)).toStrictEqual([
       'Name',
       'Amount (SGD)',
     ])
     const [nameColumn] = newTile.columns
-    expect(steps[1].parameters.rowData).toEqual([
+    expect(steps[1].parameters.rowData).toStrictEqual([
       { columnId: nameColumn.id, cellValue: '' },
     ])
   })
@@ -298,18 +310,19 @@ describe('createTemplateFromFlow tiles by the owner', () => {
 
     const tiles = result.steps[1]
     expect(tiles.parameters?.tableId).toBeUndefined()
-    expect(tiles.parameters?.rowData).toEqual([
+    expect(tiles.parameters?.rowData).toStrictEqual([
       expect.objectContaining({ columnId: '' }),
     ])
     expect(tiles).not.toHaveProperty('templateData')
   })
 
-  function expectTileDropped(steps: { parameters?: unknown }[]): void {
+  const expectTileDropped = (steps: { parameters?: unknown }[]): void => {
     const tiles = steps[1] as {
       parameters?: { tableId?: string; rowData?: unknown }
     }
+
     expect(tiles.parameters?.tableId).toBeUndefined()
-    expect(tiles.parameters?.rowData).toEqual([
+    expect(tiles.parameters?.rowData).toStrictEqual([
       expect.objectContaining({ columnId: '' }),
     ])
     expect(tiles).not.toHaveProperty('templateData')
@@ -334,12 +347,14 @@ describe('createTemplateFromFlow tiles by the owner', () => {
     const stranger = await User.query().insert({
       email: `${randomUUID()}@open.gov.sg`,
     })
+
     const privateTile = await stranger.$relatedQuery('tables').insertGraph({
       name: 'Private tile',
       role: 'owner',
       db: 'pg',
       columns: [{ name: 'Secret column', position: 0 }],
     })
+
     await tilesStep.$query().patch({
       parameters: {
         tableId: privateTile.id,
@@ -351,6 +366,7 @@ describe('createTemplateFromFlow tiles by the owner', () => {
 
     expectTileDropped(steps)
     const serialized = JSON.stringify((await Template.findOneById(id))!.steps)
+
     for (const privateValue of [
       'Private tile',
       'Secret column',
@@ -378,16 +394,18 @@ describe('createTemplateFromFlow step config by the owner', () => {
       contextFor(user),
     )
 
-    expect(result.steps[3].config).toEqual({ stepName: 'Call API' })
+    expect(result.steps[3].config).toStrictEqual({ stepName: 'Call API' })
 
     const newFlow = await createFlowFromTemplate(result.id, user)
+
     const step = await newFlow
       .$relatedQuery('steps')
       .findOne({ position: 4 })
       .throwIfNotFound()
+
     expect(step.config.adminOverride).toBeUndefined()
     expect(step.config.aiBuilderConfig).toBeUndefined()
-    expect(step.config.templateConfig).toEqual({
+    expect(step.config.templateConfig).toStrictEqual({
       appEventKey: 'custom-api_httpRequest',
     })
     expect(step.config.stepName).toBe('Call API')

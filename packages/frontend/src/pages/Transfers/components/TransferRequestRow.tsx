@@ -1,9 +1,9 @@
 import { useMutation } from '@apollo/client'
 import { Box, Divider, Flex, Icon, Text } from '@chakra-ui/react'
 import { IconButton, useToast } from '@opengovsg/design-system-react'
-import { IFlowTransfer } from '@plumber/types'
+import type { IFlowTransfer } from '@plumber/types'
 import { useCallback, useState } from 'react'
-import { type IconType } from 'react-icons'
+import type { IconType } from 'react-icons'
 import { BiCheck, BiX } from 'react-icons/bi'
 
 import client from '@/graphql/client'
@@ -26,8 +26,9 @@ interface ActionButtonProps {
   loading: boolean
 }
 
-function ActionButton(props: ActionButtonProps) {
+const ActionButton = (props: ActionButtonProps) => {
   const { ariaLabel, icon, onUpdateRequest, loading } = props
+
   return (
     <IconButton
       aria-label={ariaLabel}
@@ -43,10 +44,12 @@ function ActionButton(props: ActionButtonProps) {
 export default function TransferRequestRow(props: TransferRequestRowProps) {
   const { flowTransfer, isOpen, onOpen, onClose } = props
   const flowTransferId = flowTransfer.id
+
   const [isFlowTransferApproved, setIsFlowTransferApproved] =
     useState<boolean>(false)
 
   const toast = useToast()
+
   const [updateFlowTransferStatus, { loading }] = useMutation(
     UPDATE_FLOW_TRANSFER_STATUS,
   )

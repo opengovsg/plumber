@@ -1,9 +1,9 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { ProcessedColumn } from '@/apps/toolbox/common/get-for-each-variables'
 import {
   isCheckboxItems,
-  ProcessedColumn,
   processItems,
 } from '@/apps/toolbox/common/get-for-each-variables'
 import StepError from '@/errors/step'
@@ -13,15 +13,22 @@ import action from '../../../actions/for-each'
 import {
   FOR_EACH_INPUT_SOURCE,
   FOR_EACH_ITERATION_KEY,
+  FOR_EACH_MAX_COLUMNS,
 } from '../../../common/constants'
 
 const mocks = vi.hoisted(() => ({
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
 }))
 
 vi.mock('@/apps/toolbox/common/get-for-each-variables', () => ({
-  isCheckboxItems: vi.fn(),
-  processItems: vi.fn(),
+  isCheckboxItems:
+    vi.fn<
+      (typeof import('@/apps/toolbox/common/get-for-each-variables'))['isCheckboxItems']
+    >(),
+  processItems:
+    vi.fn<
+      (typeof import('@/apps/toolbox/common/get-for-each-variables'))['processItems']
+    >(),
 }))
 
 const mockedIsCheckboxItems = vi.mocked(isCheckboxItems)
@@ -110,7 +117,7 @@ describe('For each action', () => {
       execution: {
         testRun: false,
       },
-      getLastExecutionStep: vi.fn(),
+      getLastExecutionStep: vi.fn<IGlobalVariable['getLastExecutionStep']>(),
       setActionItem: mocks.setActionItem,
     } as unknown as IGlobalVariable
   })
@@ -139,7 +146,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -184,7 +191,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -263,7 +270,7 @@ describe('For each action', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },
       })
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -301,7 +308,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -332,7 +339,7 @@ describe('For each action', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
         },
       })
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -345,6 +352,7 @@ describe('For each action', () => {
         rows: [] as any[],
         columns: VALID_TABLE_DATA.columns,
       }
+
       const stringifiedTableFieldData = JSON.stringify(mockTableFieldData)
 
       $.step.parameters.items = stringifiedTableFieldData
@@ -353,15 +361,20 @@ describe('For each action', () => {
           items: mockTableFieldData,
         },
       })
+
       const processedResult = {
         rows: [] as any[],
         columns: VALID_TABLE_DATA.columns,
         inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
       }
+
       mockedProcessItems.mockReturnValue(processedResult)
       const result = await action.run!($)
 
-      expect(mockedProcessItems).toHaveBeenCalledWith(mockTableFieldData)
+      expect(mockedProcessItems).toHaveBeenCalledWith({
+        ...mockTableFieldData,
+        inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
+      })
       expect(mocks.setActionItem).toHaveBeenCalledWith({
         raw: {
           iteration: FOR_EACH_ITERATION_KEY,
@@ -371,7 +384,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'stop-execution',
           stepId: 'for-each',
@@ -407,7 +420,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'stop-execution',
           stepId: 'for-each',
@@ -458,7 +471,7 @@ describe('For each action', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },
       })
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -496,7 +509,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -532,7 +545,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'stop-execution',
           stepId: 'for-each',
@@ -563,7 +576,7 @@ describe('For each action', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
         },
       })
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'start-for-each',
           stepId: 'for-each',
@@ -576,19 +589,25 @@ describe('For each action', () => {
         rows: [] as any[],
         columns: VALID_TABLE_DATA.columns,
       }
+
       const stringifiedTableFieldData = JSON.stringify(mockTableFieldData)
 
       $.step.parameters.items = stringifiedTableFieldData
       $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+
       const processedResult = {
         rows: [] as any[],
         columns: newColumns,
         inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
       }
+
       mockedProcessItems.mockReturnValue(processedResult)
       const result = await action.run!($)
 
-      expect(mockedProcessItems).toHaveBeenCalledWith(mockTableFieldData)
+      expect(mockedProcessItems).toHaveBeenCalledWith({
+        ...mockTableFieldData,
+        inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
+      })
       expect(mocks.setActionItem).toHaveBeenCalledWith({
         raw: {
           iteration: FOR_EACH_ITERATION_KEY,
@@ -598,7 +617,7 @@ describe('For each action', () => {
         },
       })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'stop-execution',
           stepId: 'for-each',
@@ -633,6 +652,49 @@ describe('For each action', () => {
       },
     )
 
+    const tooManyColumns = Array.from(
+      { length: FOR_EACH_MAX_COLUMNS + 1 },
+      (_, i) => ({ id: `col${i}`, name: `Column ${i}`, value: `col${i}` }),
+    )
+
+    it.each([
+      {
+        description: 'table',
+        items: { ...VALID_TABLE_DATA, columns: tooManyColumns },
+      },
+      {
+        description: 'FormSG Table field',
+        items: JSON.stringify({ rows: [], columns: tooManyColumns }),
+      },
+    ])(
+      'should throw a config StepError without saving output for a $description with too many columns',
+      async ({ items }) => {
+        $.step.parameters.items = items
+
+        await expect(action.run!($)).rejects.toMatchObject({
+          message: expect.stringContaining(
+            `more than ${FOR_EACH_MAX_COLUMNS} columns`,
+          ),
+          kind: 'config',
+        })
+        expect(mockedProcessItems).not.toHaveBeenCalled()
+        expect(mocks.setActionItem).not.toHaveBeenCalled()
+      },
+    )
+
+    it('should throw a config StepError for a FormSG Table field failing the table schema', async () => {
+      $.step.parameters.items = JSON.stringify({
+        rows: [],
+        columns: [{ id: 'col1', name: 'Column 1' }],
+      })
+
+      await expect(action.run!($)).rejects.toMatchObject({
+        message: expect.stringContaining('Invalid input list'),
+        kind: 'config',
+      })
+      expect(mocks.setActionItem).not.toHaveBeenCalled()
+    })
+
     it('should throw a config StepError for an empty list in a test run', async () => {
       $.execution.testRun = true
       $.step.parameters.items = []
@@ -645,9 +707,8 @@ describe('For each action', () => {
       mockedProcessItems.mockImplementationOnce(() => {
         throw new TypeError('columns is not iterable')
       })
-      const loggerErrorSpy = vi
-        .spyOn(logger, 'error')
-        .mockImplementation(() => logger)
+
+      const loggerErrorSpy = vi.spyOn(logger, 'error').mockReturnValue(logger)
 
       await expect(action.run!($)).rejects.toMatchObject({
         kind: 'internal',

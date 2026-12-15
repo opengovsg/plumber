@@ -1,4 +1,8 @@
-import { IDataOutMetadata, IExecutionStep, IJSONArray } from '@plumber/types'
+import type {
+  IDataOutMetadata,
+  IExecutionStep,
+  IJSONArray,
+} from '@plumber/types'
 
 import {
   buildAttachmentMetadata,
@@ -7,7 +11,7 @@ import {
 import { decodeFieldName } from '../../common/utils'
 import { dataOutSchema } from './schema'
 
-type Attachment = {
+interface Attachment {
   attachmentUuid?: string
   name?: string
   mimeType?: string
@@ -15,24 +19,27 @@ type Attachment = {
   s3Id?: string
 }
 
-function resolveAttachments(
+const resolveAttachments = (
   attachments: Attachment[] | Record<string, unknown> | null | undefined,
-) {
+) => {
   // New format (array): each attachment has an s3Id and is surfaced as a
   // downloadable file link via buildAttachmentMetadata.
   if (Array.isArray(attachments)) {
     const keys: string[] = []
     const metadata: ReturnType<typeof buildAttachmentMetadata>[] = []
+
     for (const attachment of attachments) {
       if (attachment.attachmentUuid) {
         keys.push(attachment.attachmentUuid)
       }
+
       try {
         metadata.push(buildAttachmentMetadata(attachment))
       } catch {
         // skip malformed attachment without aborting the rest
       }
     }
+
     return { metadata, keys }
   }
 
@@ -42,6 +49,7 @@ function resolveAttachments(
   if (attachments) {
     const keys = Object.keys(attachments)
     const metadata = Object.create(null)
+
     for (const key of keys) {
       metadata[key] = {
         name: { isHidden: true },
@@ -49,26 +57,30 @@ function resolveAttachments(
         size: { isHidden: true },
       }
     }
+
     return { metadata, keys }
   }
 
   return { metadata: undefined, keys: [] as string[] }
 }
 
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   step: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut: rawDataOut } = step
+
   if (!rawDataOut) {
     return null
   }
 
   const parsedDataOut = dataOutSchema.safeParse(rawDataOut)
+
   if (!parsedDataOut.success) {
     return null
   }
 
   const { data: dataOut } = parsedDataOut.data
+
   if (!dataOut) {
     return null
   }
@@ -114,6 +126,7 @@ async function getDataOutMetadata(
   // tags are an array of strings and exist at the top level alongside the
   // uuid, caseRef, etc
   const tagsMetadata = Object.create(null)
+
   if (dataOut.tags && Array.isArray(dataOut.tags)) {
     for (let i = 0; i < dataOut.tags.length; i++) {
       tagsMetadata[i] = { label: `Tag` }

@@ -50,9 +50,11 @@ const RetryButton = ({
   variant = 'retry',
 }: RetryButtonProps) => {
   const posthog = usePostHog()
+
   const [isRetrySuccessful, setIsRetrySuccessful] = useState<boolean | null>(
     null,
   )
+
   const toast = useToast()
   const config = variantConfigs[variant]
 
@@ -97,23 +99,23 @@ const RetryButton = ({
         {customButtonText ?? config.defaultText}
       </Button>
     )
-  } else {
-    return (
-      <HStack
-        px={4}
-        color={
-          isRetrySuccessful
-            ? 'interaction.success.default'
-            : 'interaction.critical.default'
-        }
-      >
-        <Icon as={BiErrorCircle} boxSize={6} />
-        <Text textStyle="subhead-1">
-          {isRetrySuccessful ? config.successText : config.failureText}
-        </Text>
-      </HStack>
-    )
   }
+
+  return (
+    <HStack
+      px={4}
+      color={
+        isRetrySuccessful
+          ? 'interaction.success.default'
+          : 'interaction.critical.default'
+      }
+    >
+      <Icon as={BiErrorCircle} boxSize={6} />
+      <Text textStyle="subhead-1">
+        {isRetrySuccessful ? config.successText : config.failureText}
+      </Text>
+    </HStack>
+  )
 }
 
 export default RetryButton

@@ -1,4 +1,4 @@
-import {
+import type {
   DynamicDataOutput,
   IDynamicData,
   IGlobalVariable,
@@ -15,7 +15,7 @@ interface SlackConversation {
 
 interface ListChannelResponse {
   ok: boolean
-  channels: Array<SlackConversation>
+  channels: SlackConversation[]
   response_metadata?: {
     next_cursor: string
   }
@@ -62,12 +62,10 @@ const dynamicData: IDynamicData = {
 
       cursor = data.response_metadata?.next_cursor
 
-      const channels = data.channels.map((channel: SlackConversation) => {
-        return {
-          value: channel.id,
-          name: channel.name,
-        }
-      })
+      const channels = data.channels.map((channel: SlackConversation) => ({
+        value: channel.id,
+        name: channel.name,
+      }))
 
       result.data.push(...channels)
       pages++

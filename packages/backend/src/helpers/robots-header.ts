@@ -1,4 +1,4 @@
-import { NextFunction, Request, Response } from 'express'
+import type { NextFunction, Request, Response } from 'express'
 
 const robotsHeaderMiddleware = (
   req: Request,
@@ -9,6 +9,7 @@ const robotsHeaderMiddleware = (
   if (req.path.startsWith('/tiles/')) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow')
   }
+
   next()
 }
 

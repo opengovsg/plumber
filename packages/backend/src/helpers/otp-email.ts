@@ -20,11 +20,11 @@ const LOGO_URL = 'https://file.go.gov.sg/plumber-logo.png'
 
 export const OTP_EMAIL_SUBJECT = 'Your Plumber sign-in code'
 
-export function renderOtpEmailHtml(
+export const renderOtpEmailHtml = (
   otp: string,
   validityInMinutes: number,
-): string {
-  return `<table style="width:100%;background-color:${CANVAS};margin:0;padding:0;border-collapse:collapse;">
+): string =>
+  `<table style="width:100%;background-color:${CANVAS};margin:0;padding:0;border-collapse:collapse;">
   <tr>
     <td style="padding:32px 16px;text-align:center;font-family:${SANS};">
       <table style="width:480px;max-width:100%;margin:0 auto;text-align:left;background-color:${CARD};border:1px solid ${RULE};border-radius:12px;border-collapse:separate;border-spacing:0;">
@@ -84,4 +84,3 @@ export function renderOtpEmailHtml(
     </td>
   </tr>
 </table>`
-}

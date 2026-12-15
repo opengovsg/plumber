@@ -18,59 +18,60 @@ interface CreateSchedulerPipesCheckInput {
   config: SchedulerPipesCheckConfig
 }
 
-export function createSchedulerPipesCheck({
+export const createSchedulerPipesCheck = ({
   jobsRedis,
   markerRedis,
   config,
-}: CreateSchedulerPipesCheckInput): ReconcilerCheck {
-  return {
-    name: 'scheduler-pipes',
-    run: async () => {
-      // Postgres first: publishing writes the schedule entry before its transaction commits.
-      const publishedPipes = await fetchPublishedScheduledPipes()
-      const zrangeWithScores = await jobsRedis.zrange(
-        SCHEDULE_ENTRIES_KEY,
-        0,
-        -1,
-        'WITHSCORES',
-      )
+}: CreateSchedulerPipesCheckInput): ReconcilerCheck => ({
+  name: 'scheduler-pipes',
+  run: async () => {
+    // Postgres first: publishing writes the schedule entry before its transaction commits.
+    const publishedPipes = await fetchPublishedScheduledPipes()
 
-      const scheduleEntryByFlowId = parseScheduleEntries(zrangeWithScores)
-      const nowMillis = Date.now()
+    const zrangeWithScores = await jobsRedis.zrange(
+      SCHEDULE_ENTRIES_KEY,
+      0,
+      -1,
+      'WITHSCORES',
+    )
 
-      const { missingPipes, overduePipes } = classifySchedules({
-        publishedPipes,
-        scheduleEntryByFlowId,
-        nowMillis,
-        graceSeconds: config.missedRunGraceSeconds,
-      })
+    const scheduleEntryByFlowId = parseScheduleEntries(zrangeWithScores)
+    const nowMillis = Date.now()
 
-      const missedRuns = await collectMissedRuns({
-        jobsRedis,
-        missingPipes,
-        overduePipes,
-        nowMillis,
-        graceSeconds: config.missedRunGraceSeconds,
-      })
-      const newlyCountedMissedRunCount = await countMissedRuns({
-        markerRedis,
-        missedRuns,
-        nowMillis,
-      })
+    const { missingPipes, overduePipes } = classifySchedules({
+      publishedPipes,
+      scheduleEntryByFlowId,
+      nowMillis,
+      graceSeconds: config.missedRunGraceSeconds,
+    })
 
-      // The heartbeat log goes last, so it marks a completed run.
-      const logDetails = {
-        event: 'reconciler-scheduler-pipes-check',
-        publishedPipeCount: publishedPipes.length,
-        missingCount: missingPipes.length,
-        overdueCount: overduePipes.length,
-        newlyCountedMissedRunCount,
-      }
-      if (missingPipes.length > 0 || overduePipes.length > 0) {
-        logger.warn('Scheduler pipes check found problem pipes', logDetails)
-      } else {
-        logger.info('Scheduler pipes check found no problem pipes', logDetails)
-      }
-    },
-  }
-}
+    const missedRuns = await collectMissedRuns({
+      jobsRedis,
+      missingPipes,
+      overduePipes,
+      nowMillis,
+      graceSeconds: config.missedRunGraceSeconds,
+    })
+
+    const newlyCountedMissedRunCount = await countMissedRuns({
+      markerRedis,
+      missedRuns,
+      nowMillis,
+    })
+
+    // The heartbeat log goes last, so it marks a completed run.
+    const logDetails = {
+      event: 'reconciler-scheduler-pipes-check',
+      publishedPipeCount: publishedPipes.length,
+      missingCount: missingPipes.length,
+      overdueCount: overduePipes.length,
+      newlyCountedMissedRunCount,
+    }
+
+    if (missingPipes.length > 0 || overduePipes.length > 0) {
+      logger.warn('Scheduler pipes check found problem pipes', logDetails)
+    } else {
+      logger.info('Scheduler pipes check found no problem pipes', logDetails)
+    }
+  },
+})

@@ -1,5 +1,5 @@
 import type { IRawAction } from '@plumber/types'
-import z from 'zod'
+import type z from 'zod'
 
 import StepError from '@/errors/step'
 
@@ -14,7 +14,7 @@ import WorkbookSession from '../../common/workbook-session'
 import { RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024 } from '../../FOR_RELEASE_PERIOD_ONLY'
 import getDataOutMetadata from './get-data-out-metadata'
 import getTableRowImpl, { MAX_ROWS } from './implementation'
-import { dataOutSchema } from './schemas'
+import type { dataOutSchema } from './schemas'
 
 type DataOut = Required<z.infer<typeof dataOutSchema>>
 
@@ -117,6 +117,7 @@ const action: IRawAction = {
     const { fileId, tableId, filters } = parametersParseResult.data
 
     const session = await WorkbookSession.acquire($, fileId)
+
     const results = await getTableRowImpl({
       $,
       session,

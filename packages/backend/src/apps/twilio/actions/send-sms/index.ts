@@ -1,4 +1,4 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 import qs from 'qs'
 
 import { rethrowAsTwilioStepError } from '../../common/twilio-http-error'
@@ -7,6 +7,7 @@ const action: IRawAction = {
   name: 'Send an SMS',
   key: 'sendSms',
   description: 'Sends an SMS with Twilio',
+  sendsToRecipientsOnTest: true,
   arguments: [
     {
       label: 'From Number',
@@ -53,6 +54,7 @@ const action: IRawAction = {
         }),
       )
       .catch(rethrowAsTwilioStepError)
+
     const { from, to, body, status, sid } = response.data
     $.setActionItem({ raw: { from, to, body, status, sid, success: true } })
   },

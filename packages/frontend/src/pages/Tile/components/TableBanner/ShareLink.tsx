@@ -75,11 +75,12 @@ const ShareLink = () => {
           variant="outline"
           isLoading={isDeleting}
           onClick={onDelete}
-          aria-label={'Revoke'}
+          aria-label="Revoke"
           icon={<BiTrash />}
         />
       )
     }
+
     return (
       <Button variant="outline" isLoading={loading} onClick={onGenerate}>
         Generate new link
@@ -117,7 +118,7 @@ const ShareLink = () => {
                   icon={<BiCopy />}
                   colorScheme="secondary"
                   variant="clear"
-                  aria-label={'Copy'}
+                  aria-label="Copy"
                   onClick={() => copy(shareableLink ?? '')}
                 />
               </InputRightAddon>

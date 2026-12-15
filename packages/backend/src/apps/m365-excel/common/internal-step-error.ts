@@ -5,10 +5,11 @@ import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
 
 // A ZodError message is a raw JSON array of issues, which users cannot read.
-function describeError(error: unknown): string {
+const describeError = (error: unknown): string => {
   if (error instanceof z.ZodError) {
     return z.prettifyError(error)
   }
+
   return error instanceof Error ? error.message : String(error)
 }
 
@@ -17,11 +18,11 @@ function describeError(error: unknown): string {
  *
  * IMPORTANT: the StepError cause is non-enumerable, so logs and errorDetails would otherwise lose it.
  */
-export function toInternalStepError(
+export const toInternalStepError = (
   $: IGlobalVariable,
   error: unknown,
   { name, event }: { name: string; event: string },
-): StepError {
+): StepError => {
   const message = describeError(error)
   logger.error(name, {
     event,
@@ -31,6 +32,7 @@ export function toInternalStepError(
     stepId: $.step?.id,
     executionId: $.execution?.id,
   })
+
   return new StepError(
     {
       name,

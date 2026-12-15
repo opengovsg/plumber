@@ -27,15 +27,17 @@ process.on('uncaughtException', (err) => {
   try {
     if (!err) {
       logger.error('Worker uncaught undefined error')
+
       return
     }
+
     // catch-all just in case any errors bubble up and potentially crash the worker task
     logger.error(`Worker uncaught error with ${err.message}`, {
       err: err.stack,
     })
-  } catch (e) {
+  } catch (error) {
     // oxlint-disable-next-line no-console
     console.log('Error happened to logger')
-    console.error(e)
+    console.error(error)
   }
 })

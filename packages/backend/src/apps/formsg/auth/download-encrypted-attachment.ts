@@ -39,7 +39,7 @@ interface EncryptedAttachmentPayload {
  * the request headers and the response body along with it, so none of the
  * original is kept, not even as a cause.
  */
-function sanitiseError(error: unknown): Error {
+const sanitiseError = (error: unknown): Error => {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status
     const outcome = status ? `status ${status}` : 'no response'
@@ -62,9 +62,9 @@ function sanitiseError(error: unknown): Error {
  * Downloads one encrypted attachment from a FormSG presigned S3 URL, with
  * retries as needed.
  */
-export async function downloadEncryptedAttachment(
+export const downloadEncryptedAttachment = async (
   url: string,
-): Promise<EncryptedAttachmentPayload> {
+): Promise<EncryptedAttachmentPayload> => {
   const deadline = Date.now() + BUDGET_MS
 
   for (let attempt = 1; ; attempt += 1) {
@@ -78,11 +78,13 @@ export async function downloadEncryptedAttachment(
         responseType: 'json',
         timeout,
       })
+
       return data
     } catch (error) {
       const status = axios.isAxiosError(error)
         ? error.response?.status
         : undefined
+
       const isRetryable = status != null && RETRYABLE_STATUSES.has(status)
 
       if (attempt >= MAX_ATTEMPTS || !isRetryable) {

@@ -43,14 +43,17 @@ const columnNamesSchema = z
   )
   .superRefine((names, ctx) => {
     const seen = new Set<string>()
+
     for (const name of names) {
       const key = name.toLowerCase()
+
       if (seen.has(key)) {
         ctx.addIssue({
           code: 'custom',
           message: `Duplicate column name: ${name}`,
         })
       }
+
       seen.add(key)
     }
   })
@@ -70,36 +73,34 @@ const addTileColumnsFieldsSchema = z.object({
   columns: columnNamesSchema,
 })
 
-function parseOrThrow<TSchema extends z.ZodType>(
+const parseOrThrow = <TSchema extends z.ZodType>(
   schema: TSchema,
   data: unknown,
-): z.infer<TSchema> {
+): z.infer<TSchema> => {
   const result = schema.safeParse(data)
+
   if (!result.success) {
     throw new UserFacingError(firstZodParseError(result.error))
   }
+
   return result.data
 }
 
-export function parseTileName(name: string): string {
-  return parseOrThrow(tileNameSchema, name)
-}
+export const parseTileName = (name: string): string =>
+  parseOrThrow(tileNameSchema, name)
 
-export function parseColumnNames(columns: string[]): string[] {
-  return parseOrThrow(columnNamesSchema, columns)
-}
+export const parseColumnNames = (columns: string[]): string[] =>
+  parseOrThrow(columnNamesSchema, columns)
 
-export function parseCreateTileInput(input: {
+export const parseCreateTileInput = (input: {
   name: string
   columns: string[]
   pipeId?: string
-}): z.infer<typeof createTileFieldsSchema> {
-  return parseOrThrow(createTileFieldsSchema, input)
-}
+}): z.infer<typeof createTileFieldsSchema> =>
+  parseOrThrow(createTileFieldsSchema, input)
 
-export function parseAddTileColumnsInput(input: {
+export const parseAddTileColumnsInput = (input: {
   tableId: string
   columns: string[]
-}): z.infer<typeof addTileColumnsFieldsSchema> {
-  return parseOrThrow(addTileColumnsFieldsSchema, input)
-}
+}): z.infer<typeof addTileColumnsFieldsSchema> =>
+  parseOrThrow(addTileColumnsFieldsSchema, input)

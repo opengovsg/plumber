@@ -1,5 +1,6 @@
 import { Box, Divider, Flex, useDisclosure } from '@chakra-ui/react'
 import { IconButton, TouchableTooltip } from '@opengovsg/design-system-react'
+import { usePostHog } from 'posthog-js/react'
 import { useContext } from 'react'
 import { BiPlus } from 'react-icons/bi'
 
@@ -34,6 +35,7 @@ export function AddAfterBlockButton({
   isLastStep,
   isNested = false,
 }: AddAfterBlockButtonProps): JSX.Element {
+  const posthog = usePostHog()
   const { flow, readOnly, isDrawerOpen } = useContext(EditorContext)
   const { isOpen, onOpen, onClose } = useDisclosure()
 
@@ -64,6 +66,7 @@ export function AddAfterBlockButton({
         // Same reasoning as the top-level path below: the anchor (the block's
         // last child) reads as "inside" the block unless told otherwise.
         anchorPlacement="after-if-then-block"
+        entryPoint="after_block"
       />
     )
   }
@@ -98,7 +101,12 @@ export function AddAfterBlockButton({
         </Box>
         <TouchableTooltip label="Add step" placement="right" marginX="auto">
           <IconButton
-            onClick={handleProceed}
+            onClick={() => {
+              handleProceed()
+              posthog.capture('flow_editor:add_step_clicked', {
+                entry_point: 'after_block',
+              })
+            }}
             aria-label="Add step after block"
             icon={<BiPlus />}
             variant={isLastStep ? 'outline' : 'clear'}

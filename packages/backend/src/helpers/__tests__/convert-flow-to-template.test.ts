@@ -40,7 +40,7 @@ describe('convertFlowToTemplate', () => {
       { id: 'template-id', description: 'A description' },
     )
 
-    expect(template).toEqual({
+    expect(template).toStrictEqual({
       id: 'template-id',
       name: 'My flow',
       description: 'A description',
@@ -75,6 +75,7 @@ describe('convertFlowToTemplate', () => {
       stepName: 'Request',
       adminOverride: { customApiTimeout: 60000 },
     }
+
     const template = convertFlowToTemplate(
       {
         name: 'Flow',
@@ -92,7 +93,7 @@ describe('convertFlowToTemplate', () => {
       { id: 'id', description: '' },
     )
 
-    expect(template.steps[0].config).toEqual(config)
+    expect(template.steps[0].config).toStrictEqual(config)
     expect(template.steps[0].config).not.toBe(config)
     expect(template.steps[0].config?.adminOverride).not.toBe(
       config.adminOverride,
@@ -118,7 +119,7 @@ describe('convertFlowToTemplate', () => {
       { id: 'id', description: '' },
     )
 
-    expect(template.steps[0].parameters).toEqual({
+    expect(template.steps[0].parameters).toStrictEqual({
       attachments: ['{{step.<<step_id_1>>.x}}'],
     })
   })

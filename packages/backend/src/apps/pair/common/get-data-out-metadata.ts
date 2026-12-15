@@ -1,4 +1,4 @@
-import {
+import type {
   IDataOutMetadata,
   IDataOutMetadatum,
   IExecutionStep,
@@ -6,16 +6,17 @@ import {
 
 import { sanitizeOutputFieldName } from './schema'
 
-async function getDataOutMetadata(
+const getDataOutMetadata = async (
   executionStep: IExecutionStep,
-): Promise<IDataOutMetadata | null> {
+): Promise<IDataOutMetadata | null> => {
   const { dataOut } = executionStep
+
   if (!dataOut) {
     return null
   }
 
   const rawResponseFields = executionStep.step?.parameters?.responseFields as
-    | Array<{ fieldName: string }>
+    | { fieldName: string }[]
     | undefined
 
   const orderedKeys = Array.isArray(rawResponseFields)
@@ -26,11 +27,12 @@ async function getDataOutMetadata(
     (acc, key, index) => {
       if (key in dataOut) {
         acc[key] = {
-          label: key.replace(/_/g, ' '),
+          label: key.replaceAll('_', ' '),
           type: 'ai_response',
           order: index,
         }
       }
+
       return acc
     },
     {} as Record<string, IDataOutMetadatum>,

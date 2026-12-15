@@ -41,6 +41,7 @@ export const cacheConfig = {
         verifyConnection: {
           merge(existing, verifiedConnection, { readField, cache }) {
             const appKey = readField('key', verifiedConnection)
+
             const appCacheId = cache.identify({
               __typename: 'App',
               key: appKey,
@@ -51,10 +52,10 @@ export const cacheConfig = {
               fields: {
                 connections: (existingConnections) => {
                   const existingConnectionIndex = existingConnections.findIndex(
-                    (connection: IRef) => {
-                      return connection.__ref === verifiedConnection.__ref
-                    },
+                    (connection: IRef) =>
+                      connection.__ref === verifiedConnection.__ref,
                   )
+
                   const connectionExists = existingConnectionIndex !== -1
 
                   // newly created and verified connection

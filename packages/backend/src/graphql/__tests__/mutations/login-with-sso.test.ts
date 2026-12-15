@@ -6,15 +6,21 @@ import type User from '@/models/user'
 import type Context from '@/types/express/context'
 
 const mocks = vi.hoisted(() => ({
-  getLdFlagValue: vi.fn(),
-  ssoCallback: vi.fn(),
-  consumeSsoLoginCookie: vi.fn(),
-  validateAndParseEmail: vi.fn(),
-  setAuthCookie: vi.fn(),
-  getOrCreateUser: vi.fn(),
-  sendOnboardingEmail: vi.fn(),
-  updateLastLogin: vi.fn(),
-  logError: vi.fn(),
+  getLdFlagValue:
+    vi.fn<(typeof import('@/helpers/launch-darkly'))['getLdFlagValue']>(),
+  ssoCallback:
+    vi.fn<(typeof import('@/helpers/sso-client'))['ssoClient']['callback']>(),
+  consumeSsoLoginCookie:
+    vi.fn<(typeof import('@/helpers/sso-login'))['consumeSsoLoginCookie']>(),
+  validateAndParseEmail:
+    vi.fn<
+      (typeof import('@/helpers/email-validator'))['validateAndParseEmail']
+    >(),
+  setAuthCookie: vi.fn<(typeof import('@/helpers/auth'))['setAuthCookie']>(),
+  getOrCreateUser: vi.fn<(email: string) => Promise<User>>(),
+  sendOnboardingEmail: vi.fn<(user: User) => Promise<void>>(),
+  updateLastLogin: vi.fn<(id: string) => Promise<void>>(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 const STUB_PARAMS = {

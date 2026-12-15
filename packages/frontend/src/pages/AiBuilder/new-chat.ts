@@ -9,6 +9,7 @@ const CONTINUATION_PROMPT_REGEX = /<code[^>]*>([\s\S]*?)<\/code>/
  */
 export const extractContinuationPrompt = (lastMessageText?: string): string => {
   const match = lastMessageText?.match(CONTINUATION_PROMPT_REGEX)
+
   return match ? match[1].trim() : ''
 }
 

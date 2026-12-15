@@ -4,17 +4,13 @@ import { archivalConfig } from './config'
 
 export const archiveS3Client = new S3Client({
   region: 'ap-southeast-1',
-  ...(archivalConfig.isDev && {
-    credentials: {
-      accessKeyId: archivalConfig.s3AccessKey!,
-      secretAccessKey: archivalConfig.s3SecretKey!,
-    },
-    endpoint: archivalConfig.s3Endpoint,
+  ...(archivalConfig.s3Dev && {
+    ...archivalConfig.s3Dev,
     forcePathStyle: true,
   }),
 })
 
-type PutArchiveObjectParams = {
+interface PutArchiveObjectParams {
   s3Client: S3Client
   bucket: string
   key: string
@@ -23,14 +19,14 @@ type PutArchiveObjectParams = {
   metadata?: Record<string, string>
 }
 
-export async function putArchiveObject({
+export const putArchiveObject = async ({
   s3Client,
   bucket,
   key,
   body,
   contentType,
   metadata,
-}: PutArchiveObjectParams): Promise<void> {
+}: PutArchiveObjectParams): Promise<void> => {
   await s3Client.send(
     new PutObjectCommand({
       Bucket: bucket,

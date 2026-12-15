@@ -1,10 +1,11 @@
 import { Text } from '@chakra-ui/react'
-import { InfoboxProps } from '@opengovsg/design-system-react'
-import { IExecutionStep, IJSONObject, IStep } from '@plumber/types'
+import type { InfoboxProps } from '@opengovsg/design-system-react'
+import type { IExecutionStep, IJSONObject, IStep } from '@plumber/types'
 
-import { Variable } from '@/helpers/variables'
+import type { Variable } from '@/helpers/variables'
 
-import { simpleSubstitute, VariableInfoMap } from '../RichTextEditor/utils'
+import type { VariableInfoMap } from '../RichTextEditor/utils'
+import { simpleSubstitute } from '../RichTextEditor/utils'
 
 const FOR_EACH_INPUT_SOURCE = {
   M365_EXCEL: 'm365-excel',
@@ -20,15 +21,15 @@ type InputSource =
   (typeof FOR_EACH_INPUT_SOURCE)[keyof typeof FOR_EACH_INPUT_SOURCE]
 
 interface TableData {
-  rows: Array<{
+  rows: {
     data: Record<string, string | number>
     rowId?: string
-  }>
-  columns?: Array<{
+  }[]
+  columns?: {
     id: string
     name: string
     value: string
-  }>
+  }[]
   inputSource?: InputSource
 }
 
@@ -40,6 +41,7 @@ const getInputSource = (data: unknown): InputSource | null => {
   if (typeof data === 'string') {
     try {
       const parsed = JSON.parse(data)
+
       return hasInputSource(parsed)
         ? parsed.inputSource
         : FOR_EACH_INPUT_SOURCE.FORMSG_TABLE
@@ -58,13 +60,14 @@ const getInputSource = (data: unknown): InputSource | null => {
 // guardrail to not show the test result in the event that the app no longer exists
 // and users were shown the EmptyFlowStepHeader to "add" a new step.
 // it should already be handled by the ErrorFlowStepHeader, but just in case
-export function isSameAppAndAppKey(
+export const isSameAppAndAppKey = (
   step: IStep,
   executionStep: IExecutionStep | null,
-): boolean {
+): boolean => {
   if (!executionStep) {
     return false
   }
+
   return (
     step.appKey === executionStep.appKey &&
     // backward compatibility: executionStep.key is new and not available in old execution steps
@@ -82,6 +85,7 @@ const getTableData = (
   ) {
     return JSON.parse(data) as TableData
   }
+
   return data as TableData
 }
 
@@ -108,11 +112,14 @@ const compareAttachmentsArray = (
   if (!Array.isArray(paramValue) || !Array.isArray(lastTest)) {
     return false
   }
+
   if (paramValue.length !== lastTest.length) {
     return false
   }
+
   return paramValue.every((attachment, index) => {
     const lastTestAttachment = lastTest[index]
+
     // manually uploaded attachments will have the same value
     if (attachment === lastTestAttachment) {
       return true
@@ -120,6 +127,7 @@ const compareAttachmentsArray = (
 
     // attachments from FormSG will be using the s3 id
     const lastTestFilename = String(lastTestAttachment).split('/').pop()
+
     return simpleSubstitute(String(attachment), varInfoMap) === lastTestFilename
   })
 }
@@ -134,6 +142,7 @@ const deepCompare = (a: any, b: any, varInfoMap: VariableInfoMap): boolean => {
   if (typeof a === 'string' && Array.isArray(b)) {
     return matchesStringParamToArrayDataIn(a, b, varInfoMap)
   }
+
   if (Array.isArray(a) && typeof b === 'string') {
     return matchesStringParamToArrayDataIn(b, a, varInfoMap)
   }
@@ -146,15 +155,18 @@ const deepCompare = (a: any, b: any, varInfoMap: VariableInfoMap): boolean => {
     if (a.length !== b.length) {
       return false
     }
+
     return a.every((item, index) => deepCompare(item, b[index], varInfoMap))
   }
 
   if (typeof a === 'object' && a !== null && b !== null) {
     const aKeys = Object.keys(a)
     const bKeys = Object.keys(b)
+
     if (aKeys.length !== bKeys.length) {
       return false
     }
+
     return aKeys.every((key) => {
       // NOTE: special handling for nested attachment fields (e.g. gathersg's
       // update-case attachmentFields rows), which store s3 ids instead of
@@ -162,6 +174,7 @@ const deepCompare = (a: any, b: any, varInfoMap: VariableInfoMap): boolean => {
       if (key === 'attachments') {
         return compareAttachmentsArray(a[key], b[key], varInfoMap)
       }
+
       return deepCompare(a[key], b[key], varInfoMap)
     })
   }
@@ -169,6 +182,7 @@ const deepCompare = (a: any, b: any, varInfoMap: VariableInfoMap): boolean => {
   // Handle string values with substitution
   if (typeof a === 'string' && typeof b === 'string') {
     const substitutedA = simpleSubstitute(a, varInfoMap)
+
     return substitutedA === b
   }
 
@@ -197,6 +211,7 @@ export const matchParamsToDataIn = (
     if (paramValue === undefined) {
       return true
     }
+
     const lastTest = dataIn[key]
 
     // NOTE: special handling for postman attachments, which is an array of objects
@@ -212,6 +227,7 @@ export const matchParamsToDataIn = (
     // NOTE: special handling for inputs that allow a single file
     if (key === 'file') {
       const lastTestFilename = String(lastTest).split('/').pop()
+
       return (
         simpleSubstitute(String(paramValue), varInfoMap) === lastTestFilename
       )
@@ -239,9 +255,11 @@ export const matchParamsToDataIn = (
       const tableData = getTableData(lastTest, inputSource)
       const lastTestColumns = tableData?.columns?.map((c) => c.name) ?? []
       const mapKey = isFormSgTable ? searchKey : `${searchKey}.data`
-      const varInfo = Array.from(varInfoMap.entries())
+
+      const varInfo = [...varInfoMap.entries()]
         .filter(([key]) => key.includes(mapKey))
         .map(([, value]) => value)
+
       const varColumns = new Set(varInfo.map((item) => item.label))
 
       if (isFormSgTable) {
@@ -261,19 +279,19 @@ export const matchParamsToDataIn = (
         }
 
         return lastTestColumns.every((testCol) =>
-          Array.from(varColumns).some((varCol) => varCol.includes(testCol)),
+          [...varColumns].some((varCol) => varCol.includes(testCol)),
         )
-      } else {
-        const varRowsFound = varInfoMap.get(
-          `{{${searchKey}.rowsFound}}`,
-        )?.testRunValue
-
-        if (Number(varRowsFound) !== Number(tableData?.rows?.length)) {
-          return false
-        }
-
-        return lastTestColumns.every((label) => varColumns.has(label))
       }
+
+      const varRowsFound = varInfoMap.get(
+        `{{${searchKey}.rowsFound}}`,
+      )?.testRunValue
+
+      if (Number(varRowsFound) !== Number(tableData?.rows?.length)) {
+        return false
+      }
+
+      return lastTestColumns.every((label) => varColumns.has(label))
     }
 
     // Handle arrays and objects using deep comparison
@@ -301,11 +319,12 @@ export const matchParamsToDataIn = (
     }
 
     const substitutedParamValue = simpleSubstitute(paramValue, varInfoMap)
+
     return substitutedParamValue === lastTest
   })
 }
 
-export function getInfoBoxDetails({
+export const getInfoBoxDetails = ({
   isDirty,
   isIfThenStep,
   isLastTestExecutionCurrent,
@@ -327,7 +346,7 @@ export function getInfoBoxDetails({
   stepId: string
   testVariables: Variable[] | null
   isAiStep: boolean
-}): [InfoboxProps['variant'], React.ReactNode] {
+}): [InfoboxProps['variant'], React.ReactNode] => {
   if (isTestExecuting) {
     return ['unstyled', 'Checking step...']
   }
@@ -364,8 +383,10 @@ export function getInfoBoxDetails({
     // Edge case for If-then
     if (isIfThenStep) {
       const isConditionMet = testVariables?.[0]?.value as boolean
+
       return getIfThenOutput(isConditionMet, stepId)
     }
+
     return ['success', 'Step was set up successfully!']
   }
 
@@ -375,10 +396,10 @@ export function getInfoBoxDetails({
   return ['error', 'Failed to set up step']
 }
 
-export function getIfThenOutput(
+export const getIfThenOutput = (
   isConditionMet: boolean,
   stepId: string,
-): [InfoboxProps['variant'], React.ReactNode] {
+): [InfoboxProps['variant'], React.ReactNode] => {
   if (isConditionMet) {
     return [
       'success',
@@ -388,6 +409,7 @@ export function getIfThenOutput(
       </Text>,
     ]
   }
+
   return [
     'warning',
     <Text key={`${stepId}-if-then-warning-text`}>
@@ -397,20 +419,22 @@ export function getIfThenOutput(
   ]
 }
 
-function getForEachIterationCount(
+const getForEachIterationCount = (
   testExecutionSteps: IExecutionStep[],
   stepId: string,
-): number {
+): number => {
   const executionStep = testExecutionSteps.find(
     (step) => step.stepId === stepId,
   )
+
   return Number(executionStep?.dataOut?.iterations) ?? 0
 }
 
-export function getForEachDataMessage(
+export const getForEachDataMessage = (
   testExecutionSteps: IExecutionStep[],
   step: IStep,
-): string {
+): string => {
   const numberOfItems = getForEachIterationCount(testExecutionSteps, step.id)
+
   return `This for-each action will run on ${numberOfItems} items. The first item is shown below.`
 }

@@ -1,4 +1,4 @@
-import { IFlowCollabRole } from '@plumber/types'
+import type { IFlowAiBuilderSuggestion, IFlowCollabRole } from '@plumber/types'
 import type { ModelOptions, QueryContext, Transaction } from 'objection'
 import { ValidationError } from 'objection'
 
@@ -10,7 +10,7 @@ import Execution from '../execution'
 import FlowCollaborator from '../flow-collaborators'
 import FlowConnections from '../flow-connections'
 import FlowTransfer from '../flow-transfers'
-import ExtendedQueryBuilder from '../query-builder'
+import type ExtendedQueryBuilder from '../query-builder'
 import Step from '../step'
 import User from '../user'
 import BaseFlow from './base'
@@ -166,9 +166,11 @@ class Flow extends BaseFlow {
     const triggerStep = await this.$relatedQuery('steps').findOne({
       type: 'trigger',
     })
+
     if (!triggerStep) {
       throw new Error(`Flow ${this.id} has no trigger step`)
     }
+
     return triggerStep
   }
 
@@ -225,6 +227,25 @@ class Flow extends BaseFlow {
             to_jsonb(COALESCE(config->>'duplicateCount', '0')::int + 1),
             true
           )`,
+        ),
+      })
+  }
+
+  /**
+   * Writes only the suggested path, so a concurrent edit to other config keys
+   * is kept. Bypasses the model so this system write leaves updated_at alone.
+   */
+  static async saveAiBuilderSuggestions(
+    flowId: string,
+    suggested: IFlowAiBuilderSuggestion[],
+    trx: Transaction,
+  ): Promise<void> {
+    await trx(this.tableName)
+      .where('id', flowId)
+      .update({
+        config: trx.raw(
+          `jsonb_set(config, '{aiBuilderConfig,suggested}', ?::jsonb)`,
+          [JSON.stringify(suggested)],
         ),
       })
   }

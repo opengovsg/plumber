@@ -7,11 +7,14 @@ import {
   classifyCollaboratorUpsert,
 } from '../flow-collaborator-event'
 
-vi.mock('@/helpers/flow-events', () => ({ captureFlowEvent: vi.fn() }))
+vi.mock('@/helpers/flow-events', () => ({
+  captureFlowEvent:
+    vi.fn<(typeof import('@/helpers/flow-events'))['captureFlowEvent']>(),
+}))
 
-describe('classifyCollaboratorUpsert', () => {
+describe(classifyCollaboratorUpsert, () => {
   it('adds a user with no collaborator row', () => {
-    expect(classifyCollaboratorUpsert(undefined, 'viewer')).toEqual({
+    expect(classifyCollaboratorUpsert(undefined, 'viewer')).toStrictEqual({
       type: 'added',
       role: 'viewer',
     })
@@ -23,13 +26,17 @@ describe('classifyCollaboratorUpsert', () => {
         { role: 'viewer', deletedAt: '2026-11-01T00:00:00.000Z' },
         'editor',
       ),
-    ).toEqual({ type: 'added', role: 'editor' })
+    ).toStrictEqual({ type: 'added', role: 'editor' })
   })
 
   it('changes the role of an active collaborator', () => {
     expect(
       classifyCollaboratorUpsert({ role: 'viewer', deletedAt: null }, 'editor'),
-    ).toEqual({ type: 'role_changed', role: 'editor', previousRole: 'viewer' })
+    ).toStrictEqual({
+      type: 'role_changed',
+      role: 'editor',
+      previousRole: 'viewer',
+    })
   })
 
   it('reports no change when the role stays the same', () => {
@@ -39,7 +46,7 @@ describe('classifyCollaboratorUpsert', () => {
   })
 })
 
-describe('captureCollaboratorChange', () => {
+describe(captureCollaboratorChange, () => {
   const ids = {
     actorUserId: 'owner-1',
     flowId: 'flow-1',

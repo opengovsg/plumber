@@ -13,6 +13,7 @@ const dataOutMetadata: ExecutionStepResolver['dataOutMetadata'] = async (
     isAction,
     isTrigger,
   } = await parent.$relatedQuery('step')
+
   if (!appKey || !stepKey) {
     return null
   }
@@ -23,15 +24,18 @@ const dataOutMetadata: ExecutionStepResolver['dataOutMetadata'] = async (
   if (appKey !== parent.appKey) {
     return null
   }
+
   const app = await App.findOneByKey(appKey)
 
   if (isAction) {
     const action = app?.actions?.find((action) => action.key === stepKey)
+
     return (await action?.getDataOutMetadata?.(parent)) ?? null
   }
 
   if (isTrigger) {
     const trigger = app?.triggers?.find((trigger) => trigger.key === stepKey)
+
     return (await trigger?.getDataOutMetadata?.(parent)) ?? null
   }
 

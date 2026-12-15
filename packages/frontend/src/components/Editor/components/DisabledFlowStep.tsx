@@ -1,6 +1,6 @@
 import { Flex } from '@chakra-ui/react'
 import { TouchableTooltip } from '@opengovsg/design-system-react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { useContext } from 'react'
 
 import StepAppIcon from '@/components/FlowStep/components/StepAppIcon'
@@ -15,7 +15,7 @@ interface DisabledFlowStepProps {
   tooltipText: string
 }
 
-export function DisabledFlowStep(props: DisabledFlowStepProps) {
+export const DisabledFlowStep = (props: DisabledFlowStepProps) => {
   const { step, tooltipText } = props
 
   const { isMobile, isDrawerOpen } = useContext(EditorContext)

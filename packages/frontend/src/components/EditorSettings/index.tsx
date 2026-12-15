@@ -1,7 +1,8 @@
 import { ApolloError, useQuery } from '@apollo/client'
 import { Box, Center, Divider, Flex, Show } from '@chakra-ui/react'
-import { IFlow } from '@plumber/types'
-import { ElementType, ReactNode, useMemo, useState } from 'react'
+import type { IFlow } from '@plumber/types'
+import type { ElementType, ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { BiLink, BiMailSend, BiTransfer, BiUserPlus } from 'react-icons/bi'
 import { useParams } from 'react-router-dom'
 
@@ -20,13 +21,13 @@ import EditorDrawer from './EditorDrawer'
 import EditorSidebar from './EditorSidebar'
 import Navbar from './Navbar'
 
-export type DrawerLink = {
+export interface DrawerLink {
   Icon: ElementType
   text: string
   to: string
 }
 
-export type GroupedDrawerLinks = {
+export interface GroupedDrawerLinks {
   group: string
   links: DrawerLink[]
 }
@@ -43,9 +44,11 @@ export default function EditorSettingsLayout(
   const { currentUser } = useAuthentication()
 
   const { flowId } = useParams()
+
   const { data, loading, error } = useQuery(GET_FLOW_WITH_COLLABORATORS, {
     variables: { id: flowId },
   })
+
   const flow: IFlow = data?.getFlow
 
   const [isDrawerOpen, setDrawerOpen] = useState(false)
@@ -68,16 +71,16 @@ export default function EditorSettingsLayout(
               to: URLS.FLOW_EDITOR_TRANSFERS(flowId),
               group: 'Manage' as const,
             },
-            ...(flow?.role !== 'viewer'
-              ? [
+            ...(flow?.role === 'viewer'
+              ? []
+              : [
                   {
                     Icon: BiLink,
                     text: 'Connections',
                     to: URLS.FLOW_EDITOR_CONNECTIONS(flowId),
                     group: 'Manage' as const,
                   },
-                ]
-              : []),
+                ]),
             {
               Icon: BiMailSend,
               text: 'Notifications',

@@ -1,4 +1,4 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 
 import findMessage from './find-message'
 
@@ -61,7 +61,7 @@ const action: IRawAction = {
   ],
 
   async run($) {
-    const parameters = $.step.parameters
+    const { parameters } = $.step
     const query = parameters.query as string
     const sortBy = parameters.sortBy as string
     const sortDirection = parameters.sortDirection as string

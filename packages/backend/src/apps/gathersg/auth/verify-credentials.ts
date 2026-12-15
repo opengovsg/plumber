@@ -1,8 +1,9 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { ZodError } from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
-import { AuthData, validateAuthData } from './auth-data'
+import type { AuthData } from './auth-data'
+import { validateAuthData } from './auth-data'
 import { verifyApiKey } from './verify-api-key'
 
 const verifyCredentials = async ($: IGlobalVariable) => {
@@ -15,8 +16,11 @@ const verifyCredentials = async ($: IGlobalVariable) => {
   } catch (error) {
     if (error instanceof ZodError) {
       // Auth data validation failed: throws message from first error
-      throw new Error(fromZodError(error).details[0].message)
+      throw new TypeError(fromZodError(error).details[0].message, {
+        cause: error,
+      })
     }
+
     throw error
   }
 }

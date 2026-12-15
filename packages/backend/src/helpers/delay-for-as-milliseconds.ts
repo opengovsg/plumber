@@ -5,16 +5,25 @@ const delayAsMilliseconds = (
   delayForValue: number,
 ) => {
   switch (delayForUnit) {
-    case 'minutes':
+    case 'minutes': {
       return delayForValue * 60 * 1000
-    case 'hours':
+    }
+
+    case 'hours': {
       return delayForValue * 60 * 60 * 1000
-    case 'days':
+    }
+
+    case 'days': {
       return delayForValue * 24 * 60 * 60 * 1000
-    case 'weeks':
+    }
+
+    case 'weeks': {
       return delayForValue * 7 * 24 * 60 * 60 * 1000
-    default:
+    }
+
+    default: {
       return 0
+    }
   }
 }
 

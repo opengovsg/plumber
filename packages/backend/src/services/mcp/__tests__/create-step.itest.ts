@@ -1,6 +1,6 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
   createMrfActionStep,
@@ -15,22 +15,7 @@ import User from '@/models/user'
 import { createFlowWithStepsService } from '../create-flow-with-steps'
 import { createStepService } from '../create-step'
 
-const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
-}))
-
-vi.mock('@/helpers/launch-darkly', () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
-}))
-
-describe('createStepService', () => {
-  beforeEach(() => {
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
-  })
-
+describe(createStepService, () => {
   it('appends a new action step at the end of the pipe', async () => {
     const user = await User.query().insertAndFetch({
       id: randomUUID(),
@@ -72,8 +57,8 @@ describe('createStepService', () => {
     expect(step.key).toBe('sendMessageToChannel')
     expect(step.type).toBe('action')
     expect(step.position).toBe(3)
-    expect(step.parameters).toEqual({})
-    expect(step.config).toEqual({})
+    expect(step.parameters).toStrictEqual({})
+    expect(step.config).toStrictEqual({})
   })
 
   it('stamps the step when a traceId is provided', async () => {
@@ -108,7 +93,7 @@ describe('createStepService', () => {
       traceId: 'trace-create-step',
     })
 
-    expect(step.config).toEqual({
+    expect(step.config).toStrictEqual({
       aiBuilderConfig: [
         {
           traceId: 'trace-create-step',
@@ -165,18 +150,21 @@ describe('createStepService', () => {
 
     // The old position-2 step should have shifted to position 3
     const loadedFlow2 = await flow.$fetchGraph('steps')
+
     const positions = loadedFlow2.steps
       .map((s) => s.position)
       .sort((a, b) => a - b)
-    expect(positions).toEqual([1, 2, 3, 4])
+
+    expect(positions).toStrictEqual([1, 2, 3, 4])
   })
 
   describe('If blocks', () => {
-    async function createBlockPipe(label: string) {
+    const createBlockPipe = async (label: string) => {
       const user = await User.query().insertAndFetch({
         id: randomUUID(),
         email: `create-step-block-${label}-${randomUUID()}@example.com`,
       })
+
       // trigger → If [ slack ] → email
       const flow = await createFlowWithStepsService({
         user,
@@ -210,12 +198,15 @@ describe('createStepService', () => {
         ],
         traceId: `trace-block-${label}`,
       })
+
       const [trigger, ifThen, slack, email] = flow.steps
+
       return { user, flow, trigger, ifThen, slack, email }
     }
 
-    async function loadSteps(flowId: string) {
+    const loadSteps = async (flowId: string) => {
       const flow = await Flow.query().findById(flowId).throwIfNotFound()
+
       return (await flow.$fetchGraph('steps')).steps
     }
 
@@ -231,7 +222,7 @@ describe('createStepService', () => {
       })
 
       const steps = await loadSteps(flow.id)
-      expect(steps.map((s) => s.key)).toEqual([
+      expect(steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'ifThen',
         'sendMessageToChannel',
@@ -255,7 +246,7 @@ describe('createStepService', () => {
       })
 
       const steps = await loadSteps(flow.id)
-      expect(steps.map((s) => s.key)).toEqual([
+      expect(steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'ifThen',
         'sendMessageToChannel',
@@ -293,8 +284,9 @@ describe('createStepService', () => {
         key: 'ifThen',
         previousStepId: email.id,
       })
+
       expect(newIfThen.config.endStepId).toBe(newIfThen.id)
-      expect(newIfThen.parameters).toEqual({ depth: 0 })
+      expect(newIfThen.parameters).toStrictEqual({ depth: 0 })
 
       const telegram = await createStepService({
         user,
@@ -305,7 +297,7 @@ describe('createStepService', () => {
       })
 
       const steps = await loadSteps(flow.id)
-      expect(steps.map((s) => s.key)).toEqual([
+      expect(steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'ifThen',
         'sendMessageToChannel',
@@ -339,11 +331,12 @@ describe('createStepService', () => {
       ).rejects.toThrow('An If block cannot contain a For-each.')
     })
 
-    async function moveBlockToRejectionBranch(
+    const moveBlockToRejectionBranch = async (
       steps: Step[],
       endStepId: string,
-    ) {
+    ) => {
       const approval = { branch: 'reject' as const, stepId: 'mrf-1' }
+
       for (const step of steps) {
         await Step.query()
           .findById(step.id)
@@ -355,12 +348,14 @@ describe('createStepService', () => {
             },
           })
       }
+
       return approval
     }
 
     it('keeps the rejection branch when extending or following a rejection If block', async () => {
       const { user, flow, ifThen, slack, email } =
         await createBlockPipe('reject')
+
       const approval = await moveBlockToRejectionBranch(
         [ifThen, slack, email],
         slack.id,
@@ -374,6 +369,7 @@ describe('createStepService', () => {
         previousStepId: slack.id,
         traceId: 'trace-reject-inside',
       })
+
       const telegram = await createStepService({
         user,
         pipeId: flow.id,
@@ -384,7 +380,7 @@ describe('createStepService', () => {
       })
 
       const steps = await loadSteps(flow.id)
-      expect(steps.map((s) => s.key)).toEqual([
+      expect(steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'ifThen',
         'sendMessageToChannel',
@@ -393,11 +389,11 @@ describe('createStepService', () => {
         'sendTransactionalEmail',
       ])
       expect(steps[1].config.endStepId).toBe(sms.id)
-      expect(sms.config.approval).toEqual(approval)
-      expect(sms.config.aiBuilderConfig).toEqual([
+      expect(sms.config.approval).toStrictEqual(approval)
+      expect(sms.config.aiBuilderConfig).toStrictEqual([
         { traceId: 'trace-reject-inside', tool: 'create_step' },
       ])
-      expect(telegram.config.approval).toEqual(approval)
+      expect(telegram.config.approval).toStrictEqual(approval)
     })
 
     it('pins a legacy If block, so a step added after its last step stays inside', async () => {
@@ -422,6 +418,7 @@ describe('createStepService', () => {
     it('pins a legacy If block, then places a step after it with afterIfThenBlock on the If step', async () => {
       const { user, flow, ifThen, email } =
         await createBlockPipe('legacy-after')
+
       await Step.query().findById(ifThen.id).patch({ config: {} })
 
       const sms = await createStepService({
@@ -434,7 +431,7 @@ describe('createStepService', () => {
       })
 
       const steps = await loadSteps(flow.id)
-      expect(steps.map((s) => s.key)).toEqual([
+      expect(steps.map((s) => s.key)).toStrictEqual([
         'newSubmission',
         'ifThen',
         'sendMessageToChannel',
@@ -451,6 +448,7 @@ describe('createStepService', () => {
       id: randomUUID(),
       email: `create-step-foreach-branch-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user,
       name: 'Two loops',
@@ -470,6 +468,7 @@ describe('createStepService', () => {
       ],
       traceId: 'trace-foreach-branch',
     })
+
     await Step.query()
       .findById(flow.steps[1].id)
       .patch({
@@ -523,6 +522,7 @@ describe('createStepService', () => {
       id: randomUUID(),
       email: `owner-create-step-${randomUUID()}@example.com`,
     })
+
     const intruder = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `intruder-create-step-${randomUUID()}@example.com`,
@@ -558,6 +558,7 @@ describe('createStepService', () => {
       id: randomUUID(),
       email: `create-step-published-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user,
       name: 'Published Pipe',
@@ -571,6 +572,7 @@ describe('createStepService', () => {
       ],
       traceId: 'trace-create-published',
     })
+
     await Flow.knex().table('flows').where('id', flow.id).update({
       active: true,
     })
@@ -608,6 +610,7 @@ describe('createStepService', () => {
       ],
       traceId: 'trace-create-hidden',
     })
+
     const loadedFlow = await flow.$fetchGraph('steps')
 
     await expect(
@@ -619,7 +622,9 @@ describe('createStepService', () => {
         previousStepId: loadedFlow.steps[0].id,
       }),
     ).rejects.toThrow('Action can only be created by system')
-    expect(await Step.query().where('flow_id', flow.id)).toHaveLength(1)
+    await expect(Step.query().where('flow_id', flow.id)).resolves.toHaveLength(
+      1,
+    )
   })
 
   it('throws if the app does not exist', async () => {
@@ -627,6 +632,7 @@ describe('createStepService', () => {
       id: randomUUID(),
       email: `create-step-unknown-app-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user,
       name: 'Unknown App Pipe',
@@ -640,6 +646,7 @@ describe('createStepService', () => {
       ],
       traceId: 'trace-create-unknown-app',
     })
+
     const loadedFlow = await flow.$fetchGraph('steps')
 
     await expect(
@@ -651,7 +658,9 @@ describe('createStepService', () => {
         previousStepId: loadedFlow.steps[0].id,
       }),
     ).rejects.toThrow('No such trigger or action')
-    expect(await Step.query().where('flow_id', flow.id)).toHaveLength(1)
+    await expect(Step.query().where('flow_id', flow.id)).resolves.toHaveLength(
+      1,
+    )
   })
 
   describe('approval branching (MRF)', () => {
@@ -659,6 +668,7 @@ describe('createStepService', () => {
       const context = await generateMockContext()
       const flowId = randomUUID()
       await generateMockFlow(context, flowId)
+
       const mrfStep = await createMrfActionStep({
         context,
         flowId,
@@ -682,12 +692,14 @@ describe('createStepService', () => {
       const context = await generateMockContext()
       const flowId = randomUUID()
       await generateMockFlow(context, flowId)
+
       const mrfStep = await createMrfActionStep({
         context,
         flowId,
         position: 1,
         approvalField: 'approval_field',
       })
+
       // Two approve-branch steps already exist between the approval step and
       // the end of the flow.
       await createStepService({
@@ -710,7 +722,7 @@ describe('createStepService', () => {
       // Position 2 is the already-created approve-branch step, so the reject
       // step must land at 3, not naively at mrfStep.position + 1 (= 2).
       expect(step.position).toBe(3)
-      expect(step.config?.approval).toEqual({
+      expect(step.config?.approval).toStrictEqual({
         branch: 'reject',
         stepId: mrfStep.id,
       })
@@ -720,12 +732,14 @@ describe('createStepService', () => {
       const context = await generateMockContext()
       const flowId = randomUUID()
       await generateMockFlow(context, flowId)
+
       const mrfStep = await createMrfActionStep({
         context,
         flowId,
         position: 1,
         approvalField: 'approval_field',
       })
+
       const firstRejectStep = await createRejectBranchStep({
         context,
         flowId,
@@ -743,7 +757,7 @@ describe('createStepService', () => {
       })
 
       expect(step.position).toBe(3)
-      expect(step.config?.approval).toEqual({
+      expect(step.config?.approval).toStrictEqual({
         branch: 'reject',
         stepId: mrfStep.id,
       })
@@ -753,6 +767,7 @@ describe('createStepService', () => {
       const context = await generateMockContext()
       const flowId = randomUUID()
       await generateMockFlow(context, flowId)
+
       const normalStep = await createMrfActionStep({
         context,
         flowId,
@@ -773,16 +788,18 @@ describe('createStepService', () => {
     })
 
     describe('with If blocks', () => {
-      async function setUpApprovalStep() {
+      const setUpApprovalStep = async () => {
         const context = await generateMockContext()
         const flowId = randomUUID()
         await generateMockFlow(context, flowId)
+
         const approvalStep = await createMrfActionStep({
           context,
           flowId,
           position: 1,
           approvalField: 'approval_field',
         })
+
         const create = (
           input: Pick<
             Parameters<typeof createStepService>[0],
@@ -795,8 +812,10 @@ describe('createStepService', () => {
             pipeId: flowId,
             ...input,
           })
+
         const reload = (stepId: string) =>
           Step.query().findById(stepId).throwIfNotFound()
+
         return { approvalStep, create, reload }
       }
 
@@ -815,12 +834,14 @@ describe('createStepService', () => {
           previousStepId: approvalStep.id,
           approvalBranch,
         })
+
         const inner = await create({
           appKey: 'postman',
           key: 'sendTransactionalEmail',
           previousStepId: ifStep.id,
           approvalBranch,
         })
+
         const after = await create({
           appKey: 'postman',
           key: 'sendTransactionalEmail',
@@ -829,17 +850,21 @@ describe('createStepService', () => {
           approvalBranch,
         })
 
-        expect([ifStep, inner, after].map((s) => s.position)).toEqual([2, 3, 4])
+        expect([ifStep, inner, after].map((s) => s.position)).toStrictEqual([
+          2, 3, 4,
+        ])
+
         for (const step of [ifStep, inner, after]) {
-          expect((await reload(step.id)).config.approval).toEqual(
+          expect((await reload(step.id)).config.approval).toStrictEqual(
             approvalBranch,
           )
         }
+
         // The block ends at its inner step, not at the step after it, and
         // writing the end marker kept the approval config.
         const reloadedIf = await reload(ifStep.id)
         expect(reloadedIf.config.endStepId).toBe(inner.id)
-        expect(reloadedIf.config.approval).toEqual(approvalBranch)
+        expect(reloadedIf.config.approval).toStrictEqual(approvalBranch)
       })
 
       it('builds an If block on the approve path with no approval config', async () => {
@@ -850,13 +875,14 @@ describe('createStepService', () => {
           key: 'ifThen',
           previousStepId: approvalStep.id,
         })
+
         const inner = await create({
           appKey: 'postman',
           key: 'sendTransactionalEmail',
           previousStepId: ifStep.id,
         })
 
-        expect([ifStep, inner].map((s) => s.position)).toEqual([2, 3])
+        expect([ifStep, inner].map((s) => s.position)).toStrictEqual([2, 3])
         expect((await reload(ifStep.id)).config.approval).toBeUndefined()
         expect((await reload(inner.id)).config.approval).toBeUndefined()
         expect((await reload(ifStep.id)).config.endStepId).toBe(inner.id)
@@ -864,11 +890,13 @@ describe('createStepService', () => {
 
       it('places the first reject step after an If block on the approve path', async () => {
         const { approvalStep, create } = await setUpApprovalStep()
+
         const ifStep = await create({
           appKey: 'toolbox',
           key: 'ifThen',
           previousStepId: approvalStep.id,
         })
+
         const inner = await create({
           appKey: 'postman',
           key: 'sendTransactionalEmail',
@@ -887,6 +915,7 @@ describe('createStepService', () => {
 
       it('inherits the reject branch when creating an If step, matching the editor', async () => {
         const { approvalStep, create } = await setUpApprovalStep()
+
         const first = await create({
           appKey: 'postman',
           key: 'sendTransactionalEmail',
@@ -899,7 +928,8 @@ describe('createStepService', () => {
           key: 'ifThen',
           previousStepId: first.id,
         })
-        expect(step.config.approval).toEqual(REJECT(approvalStep.id))
+
+        expect(step.config.approval).toStrictEqual(REJECT(approvalStep.id))
         expect(step.position).toBe(first.position + 1)
         expect(step.config.endStepId).toBe(step.id)
       })

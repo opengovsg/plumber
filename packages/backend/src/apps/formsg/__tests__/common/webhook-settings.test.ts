@@ -1,5 +1,5 @@
-import { IGlobalVariable, IHttpClient } from '@plumber/types'
-import { AxiosError } from 'axios'
+import type { IGlobalVariable, IHttpClient } from '@plumber/types'
+import type { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
@@ -19,7 +19,7 @@ describe('formsg webhook registration', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           formId: '6443b3ce39eb170011772f98',
         },
@@ -27,14 +27,14 @@ describe('formsg webhook registration', () => {
       webhookUrl:
         'https://plumber.gov.sg/webhooks/f3a8b2d5-b62a-46ae-a419-4696bd92c3ff',
       http: {
-        post: vi.fn(),
-        patch: vi.fn(),
+        post: vi.fn<IHttpClient['post']>(),
+        patch: vi.fn<IHttpClient['patch']>(),
       } as unknown as IHttpClient, // deliberately cast,
       user: {
         id: 'abc-def',
         email: 'tester@open.gov.sg',
-        createdAt: `${new Date().getTime()}`,
-        updatedAt: `${new Date().getTime()}`,
+        createdAt: `${Date.now()}`,
+        updatedAt: `${Date.now()}`,
       },
       app: apps.formsg,
     } as unknown as IGlobalVariable
@@ -55,7 +55,7 @@ describe('formsg webhook registration', () => {
           },
         },
       })
-      await expect(verifyWebhookUrl($)).resolves.toEqual({
+      await expect(verifyWebhookUrl($)).resolves.toStrictEqual({
         registrationVerified: true,
         message: FORMSG_WEBHOOK_VERIFICATION_MESSAGE.VERIFIED,
       })
@@ -69,7 +69,7 @@ describe('formsg webhook registration', () => {
           },
         },
       })
-      await expect(verifyWebhookUrl($)).resolves.toEqual({
+      await expect(verifyWebhookUrl($)).resolves.toStrictEqual({
         registrationVerified: false,
         message: undefined,
       })
@@ -83,7 +83,7 @@ describe('formsg webhook registration', () => {
           },
         },
       })
-      await expect(verifyWebhookUrl($)).resolves.toEqual({
+      await expect(verifyWebhookUrl($)).resolves.toStrictEqual({
         registrationVerified: false,
         message: FORMSG_WEBHOOK_VERIFICATION_MESSAGE.ANOTHER_PIPE,
       })
@@ -97,7 +97,7 @@ describe('formsg webhook registration', () => {
           },
         },
       })
-      await expect(verifyWebhookUrl($)).resolves.toEqual({
+      await expect(verifyWebhookUrl($)).resolves.toStrictEqual({
         registrationVerified: false,
         message: FORMSG_WEBHOOK_VERIFICATION_MESSAGE.ANOTHER_ENDPOINT,
       })
@@ -109,8 +109,9 @@ describe('formsg webhook registration', () => {
           status: 500,
         },
       } as AxiosError
+
       $.http.post = vi.fn().mockRejectedValueOnce(new HttpError(error))
-      await expect(verifyWebhookUrl($)).resolves.toEqual({
+      await expect(verifyWebhookUrl($)).resolves.toStrictEqual({
         registrationVerified: false,
         message: FORMSG_WEBHOOK_VERIFICATION_MESSAGE.ERROR,
       })
@@ -122,8 +123,9 @@ describe('formsg webhook registration', () => {
           status: 403,
         },
       } as AxiosError
+
       $.http.post = vi.fn().mockRejectedValueOnce(new HttpError(error403))
-      await expect(verifyWebhookUrl($)).resolves.toEqual({
+      await expect(verifyWebhookUrl($)).resolves.toStrictEqual({
         registrationVerified: false,
         message: FORMSG_WEBHOOK_VERIFICATION_MESSAGE.UNAUTHORIZED,
       })
@@ -135,8 +137,9 @@ describe('formsg webhook registration', () => {
           status: 422,
         },
       } as AxiosError
+
       $.http.post = vi.fn().mockRejectedValueOnce(new HttpError(error422))
-      await expect(verifyWebhookUrl($)).resolves.toEqual({
+      await expect(verifyWebhookUrl($)).resolves.toStrictEqual({
         registrationVerified: false,
         message: FORMSG_WEBHOOK_VERIFICATION_MESSAGE.USER_NOT_FOUND,
       })
@@ -171,17 +174,20 @@ describe('formsg webhook registration', () => {
           status: 403,
         },
       } as AxiosError
+
       $.http.patch = vi.fn().mockRejectedValueOnce(new HttpError(error403))
       await expect(registerWebhookUrl($)).rejects.toThrow(
         FORMSG_WEBHOOK_REGISTRATION_MESSAGE.UNAUTHORIZED,
       )
     })
+
     it('should reject if user is not a registered formsg user', async () => {
       const error422 = {
         response: {
           status: 422,
         },
       } as AxiosError
+
       $.http.patch = vi.fn().mockRejectedValueOnce(new HttpError(error422))
       await expect(registerWebhookUrl($)).rejects.toThrow(
         FORMSG_WEBHOOK_REGISTRATION_MESSAGE.USER_NOT_FOUND,

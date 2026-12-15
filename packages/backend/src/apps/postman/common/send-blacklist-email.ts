@@ -6,6 +6,7 @@ import { escapeHtml, safeHtml, trustedHtml } from '@/helpers/html-utils'
 import { sendEmail } from '@/helpers/send-email'
 
 const MAX_LENGTH = 80
+
 const BLACKLIST_REQUEST_FORM_URL =
   'https://form.gov.sg/6661900c502545e6788fa3c4'
 
@@ -29,26 +30,26 @@ type BlacklistEmailFormProps = Omit<BlacklistEmailProps, 'flowName'>
 const blacklistRedisKey = (flowId: string, email: string) =>
   `blacklist-alert:${flowId}:${email}`
 
-function truncateFlowName(flowName: string) {
-  return flowName.length > MAX_LENGTH
-    ? flowName.slice(0, MAX_LENGTH) + '...'
+const truncateFlowName = (flowName: string) =>
+  flowName.length > MAX_LENGTH
+    ? `${flowName.slice(0, MAX_LENGTH)}...`
     : flowName
-}
 
-export function createRequestBlacklistFormLink({
+export const createRequestBlacklistFormLink = ({
   userEmail,
   executionId,
   blacklistedRecipients,
-}: BlacklistEmailFormProps) {
+}: BlacklistEmailFormProps) => {
   const queryParams = new URLSearchParams({
     '666190bbfdd7e4abe8973b76': blacklistedRecipients.join(','),
     '666190371ace7810ab47cf65': executionId,
     '666191476a8b859f7f792a63': userEmail,
   })
-  return BLACKLIST_REQUEST_FORM_URL + '?' + queryParams.toString()
+
+  return `${BLACKLIST_REQUEST_FORM_URL}?${queryParams.toString()}`
 }
 
-function createBodyErrorMessage(props: BlacklistEmailProps): string {
+const createBodyErrorMessage = (props: BlacklistEmailProps): string => {
   const { flowName, blacklistedRecipients } = props
 
   const formLink = createRequestBlacklistFormLink(props)
@@ -81,14 +82,16 @@ function createBodyErrorMessage(props: BlacklistEmailProps): string {
     <br>
     Plumber team
   `
+
   return bodyMessage
 }
 
-async function filterNotifiedEmails(
+const filterNotifiedEmails = async (
   flowId: string,
   emails: string[],
-): Promise<string[]> {
+): Promise<string[]> => {
   const blacklistKeys = emails.map((email) => blacklistRedisKey(flowId, email))
+
   /**
    * We cant use mget here to fetch multiple keys because our redis client has cluster mode enabled.
    * That means we cannot fetch keys from different slots in a single command. We can use braces to
@@ -98,13 +101,14 @@ async function filterNotifiedEmails(
   const isNotified = await Promise.all(
     blacklistKeys.map((key) => pipeErrorRedisClient.exists(key)),
   )
+
   return emails.filter((_, i) => !isNotified[i])
 }
 
-async function addBlacklistedEmailToRedis(
+const addBlacklistedEmailToRedis = async (
   flowId: string,
   emails: string[],
-): Promise<void> {
+): Promise<void> => {
   await Promise.all(
     emails.map(async (email) => {
       const errorKey = blacklistRedisKey(flowId, email)
@@ -115,17 +119,19 @@ async function addBlacklistedEmailToRedis(
         .exec()
     }),
   )
+
   return
 }
 
-export async function sendBlacklistEmail({
+export const sendBlacklistEmail = async ({
   flowName,
   flowId,
   userEmail,
   executionId,
   blacklistedRecipients,
-}: SendBlacklistEmailProps) {
+}: SendBlacklistEmailProps) => {
   const truncatedFlowName = truncateFlowName(flowName)
+
   const filteredBlacklist = await filterNotifiedEmails(
     flowId,
     blacklistedRecipients,

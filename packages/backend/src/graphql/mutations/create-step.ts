@@ -1,4 +1,4 @@
-import { IStepConfig } from '@plumber/types'
+import type { IStepConfig } from '@plumber/types'
 
 import { fixupEndStepOnCreateStep } from '@/apps/toolbox/actions/if-then/infra/handle-create-step'
 import {
@@ -6,10 +6,11 @@ import {
   upgradeIfThenV1Blocks,
 } from '@/apps/toolbox/common/validate-end-step'
 import { BadUserInputError } from '@/errors/graphql-errors'
+import { addFlowConnection } from '@/helpers/add-flow-connection'
 import { assertStepTileAccess } from '@/helpers/assert-step-tile-access'
 import logger from '@/helpers/logger'
+import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
 import App from '@/models/app'
-import FlowConnections from '@/models/flow-connections'
 import Step from '@/models/step'
 import { getConnection } from '@/services/connection'
 import {
@@ -25,15 +26,19 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
   context,
 ) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
+
   const flowId = input.flow?.id
   const flowUpdatedAt = input.flow?.updatedAt
   const previousStepId = input.previousStep?.id
+
   if (!flowId || !flowUpdatedAt) {
     throw new BadUserInputError('Missing flow')
   }
+
   if (!previousStepId) {
     throw new BadUserInputError('Missing previousStep')
   }
@@ -93,6 +98,19 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
       })
     }
 
+    if (
+      flow.role !== 'owner' &&
+      !(await isConnectionFieldSharedWithFlow({
+        flowId: flow.id,
+        appKey: input.appKey,
+        connectionId: input.connection?.id,
+        parameters: input.parameters,
+        trx,
+      }))
+    ) {
+      throw new BadUserInputError('Selected file is not shared with this pipe')
+    }
+
     const previousStep = await flow
       .$relatedQuery('steps', trx)
       .findOne({
@@ -104,6 +122,7 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
       extractSelfEndStepIntent(input.config as IStepConfig)
 
     let step: Step
+
     try {
       step = await createActionStepCore({
         trx,
@@ -120,6 +139,7 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
       if (error instanceof InvalidApprovalConfigError) {
         throw new BadUserInputError('Invalid approval config')
       }
+
       throw error
     }
 
@@ -128,8 +148,10 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
       const preInsertSteps = (
         await flow.$relatedQuery('steps', trx).orderBy('position', 'asc')
       ).filter((flowStep) => flowStep.id !== step.id)
+
       await upgradeIfThenV1Blocks(trx, flow, preInsertSteps)
     }
+
     // IMPORTANT: throws (and rolls back the whole creation) on any marker
     // violation.
     const fixupEndStep = () =>
@@ -146,12 +168,12 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
     // delete a blank previousStep and pin the block to the new step instead.
     // Rule 2 (tail-extend) only extends an explicit V2 block, so it needs the
     // upgrade first.
-    if (input.previousBlockId != null) {
-      await fixupEndStep()
+    if (input.previousBlockId == null) {
       await upgradeLegacyBlocks()
+      await fixupEndStep()
     } else {
-      await upgradeLegacyBlocks()
       await fixupEndStep()
+      await upgradeLegacyBlocks()
     }
 
     await assertStepTileAccess({
@@ -165,13 +187,9 @@ const createStep: NonNullable<MutationResolvers['createStep']> = async (
     // only add by default if the user is the owner of the flow
     // TODO (kevinkim-ogp): enhance this to allow editors to add connections
     if (input.connection?.id && flow.userId === context.currentUser.id) {
-      await FlowConnections.addFlowConnection({
-        flowId: flow.id,
-        connectionId: input.connection.id,
+      await addFlowConnection({
+        step,
         addedBy: context.currentUser.id,
-        // it is always connection when creating a step since table is selected
-        // only after the step is created
-        connectionType: 'connection',
         trx,
       })
     }

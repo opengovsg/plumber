@@ -27,14 +27,17 @@ const handleIntermittentError: MaybeThrowingHandler = ($, error) => {
     })
   }
 }
+
 //
 // Unknown intermittent error from m365
 //
 const handle404: ThrowingHandler = ($, error) => {
   const graphApiError = tryParseGraphApiError(error)
+
   if (!graphApiError) {
     throw error
   }
+
   // We only want to retry this specific error since it's a temporary blip
   if (
     graphApiError.code !== 'ResourceNotFound' ||
@@ -113,9 +116,12 @@ const handle429: ThrowingHandler = ($, error) => {
 //
 // Retry failures due to flakey M365 servers
 //
-const handle500and502and503: ThrowingHandler = function ($, error) {
+const handle500and502and503: ThrowingHandler = function handle500and502and503(
+  $,
+  error,
+) {
   // Log to monitor spikes, just in case
-  const status = error.response.status
+  const { status } = error.response
   logger.warn(`Received HTTP ${status} from MS Graph`, {
     event: `m365-http-${status}`,
     tenant: $.auth?.data?.tenantKey as string,
@@ -130,6 +136,7 @@ const handle500and502and503: ThrowingHandler = function ($, error) {
   // Microsoft _sometimes_ specifies a Retry-After when it returns 503.
   const retryAfterMs =
     parseRetryAfterToMs(error.response?.headers?.['retry-after']) ?? 'default'
+
   throw new RetriableError({
     error: `Encountered HTTP ${status} from MS`,
     delayInMs: retryAfterMs,
@@ -146,6 +153,7 @@ const handle500and502and503: ThrowingHandler = function ($, error) {
 // Live runs: retry up to 3 times, then fail with helpful message.
 //
 export const EXCEL_504_MAX_ATTEMPTS = 3
+
 const EXCEL_504_ERROR_MESSAGE = {
   name: 'Excel request timed out',
   solution: `This usually happens for one of two reasons:
@@ -159,18 +167,22 @@ const EXCEL_504_ERROR_MESSAGE = {
 
 // Unlike other 5xx, a workbook write's 504 is config: Graph times out on the
 // user's slow formulas.
-function get504Kind(config: SanitisedRequestConfig | undefined): StepErrorKind {
+const get504Kind = (
+  config: SanitisedRequestConfig | undefined,
+): StepErrorKind => {
   // Excludes the OAuth token renewal, which any action can trigger.
   const isWorkbookCall =
     getLastHitGraphApiType(config?.url ?? '') === GraphApiType.Excel
+
   const isWrite = config?.method !== undefined && config.method !== 'get'
   const isCreateSession = config?.url?.endsWith('/createSession') ?? false
+
   return isWorkbookCall && isWrite && !isCreateSession
     ? 'config'
     : 'third-party'
 }
 
-const handle504: ThrowingHandler = function ($, error) {
+const handle504: ThrowingHandler = function handle504($, error) {
   logger.warn('Received HTTP 504 from MS Graph', {
     event: 'm365-http-504',
     tenant: $.auth?.data?.tenantKey as string,
@@ -204,7 +216,7 @@ const handle504: ThrowingHandler = function ($, error) {
 //
 // Handle exceeding bandwidth limit
 //
-const handle509: ThrowingHandler = function ($, error) {
+const handle509: ThrowingHandler = function handle509($, error) {
   logger.error('Received HTTP 509 from MS Graph', {
     event: 'm365-http-509',
     tenant: $.auth?.data?.tenantKey as string,
@@ -219,6 +231,7 @@ const handle509: ThrowingHandler = function ($, error) {
   // We jam the entire queue to enable recovery.
   const retryAfterMs =
     parseRetryAfterToMs(error.response?.headers?.['retry-after']) ?? 'default'
+
   throw new RetriableError({
     error: 'Bandwidth limited by Microsoft Graph.',
     delayType: 'queue',
@@ -227,23 +240,42 @@ const handle509: ThrowingHandler = function ($, error) {
   })
 }
 
-const errorHandler: IApp['requestErrorHandler'] = async function ($, error) {
+const errorHandler: IApp['requestErrorHandler'] = async function errorHandler(
+  $,
+  error,
+) {
   switch (error.response.status) {
-    case 404: // Not found error (specifically Invalid version error blip, caused by intermittent m365 error)
+    case 404: {
+      // Not found error (specifically Invalid version error blip, caused by intermittent m365 error)
       return handle404($, error)
-    case 429: // Rate limited
+    }
+
+    case 429: {
+      // Rate limited
       return handle429($, error)
+    }
+
     case 500:
     case 502: // Bad gateway
-    case 503: // Transient error
+    case 503: {
+      // Transient error
       return handle500and502and503($, error)
-    case 504: // Gateway timeout - likely due to long-running formulas
+    }
+
+    case 504: {
+      // Gateway timeout - likely due to long-running formulas
       return handle504($, error)
-    case 509: // Bandwidth limit reached
+    }
+
+    case 509: {
+      // Bandwidth limit reached
       return handle509($, error)
-    default:
+    }
+
+    default: {
       handleIntermittentError($, error)
       throw error
+    }
   }
 }
 

@@ -7,14 +7,12 @@ import { describe, expect, it } from 'vitest'
 
 import buildConnectionEditCandidate from './build-connection-edit-candidate'
 
-function createAuth(fields: IField[]): IUserAddedConnectionAuth {
-  return {
-    connectionType: 'user-added',
-    fields,
-  }
-}
+const createAuth = (fields: IField[]): IUserAddedConnectionAuth => ({
+  connectionType: 'user-added',
+  fields,
+})
 
-describe('buildConnectionEditCandidate', () => {
+describe(buildConnectionEditCandidate, () => {
   it('only includes declared auth fields', () => {
     const auth = createAuth([
       {
@@ -34,7 +32,7 @@ describe('buildConnectionEditCandidate', () => {
           unexpected: 'value',
         },
       }),
-    ).toEqual({ token: 'new-token' })
+    ).toStrictEqual({ token: 'new-token' })
   })
 
   it('rejects a non-string required field', () => {
@@ -90,6 +88,7 @@ describe('buildConnectionEditCandidate', () => {
         required: false,
       },
     ])
+
     const storedData: IJSONObject = {
       screenName: 'Existing API',
       headers: {
@@ -108,7 +107,7 @@ describe('buildConnectionEditCandidate', () => {
           headers: '',
         },
       }),
-    ).toEqual({
+    ).toStrictEqual({
       label: 'Updated API',
       headers: 'Authorization=Bearer old-token\nX-Custom=value',
     })
@@ -137,7 +136,7 @@ describe('buildConnectionEditCandidate', () => {
         },
         submittedData: { headers: '' },
       }),
-    ).toEqual({ headers: 'Authorization=Bearer old-token' })
+    ).toStrictEqual({ headers: 'Authorization=Bearer old-token' })
   })
 
   it('uses new Custom API headers when provided', () => {
@@ -161,6 +160,6 @@ describe('buildConnectionEditCandidate', () => {
           headers: 'Authorization=Bearer new-token',
         },
       }),
-    ).toEqual({ headers: 'Authorization=Bearer new-token' })
+    ).toStrictEqual({ headers: 'Authorization=Bearer new-token' })
   })
 })

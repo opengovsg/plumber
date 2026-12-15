@@ -47,6 +47,7 @@ export const FeedbackButton = ({
   const posthog = usePostHog()
   const icon = feedbackType === 'positive' ? FaRegThumbsUp : FaRegThumbsDown
   const [updateChatFeedback] = useMutation(UPDATE_CHAT_FEEDBACK)
+
   const {
     dropdownLabel,
     dropdownOptions,
@@ -112,6 +113,8 @@ export const FeedbackButton = ({
         <IconButton
           variant="clear"
           colorScheme="secondary"
+          color="gray.500"
+          _hover={{ color: 'secondary.500' }}
           aria-label={feedbackType === 'positive' ? 'Thumbs up' : 'Thumbs down'}
           icon={
             <Icon as={icon} color={isSubmitted ? 'primary.500' : undefined} />

@@ -1,6 +1,6 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 
-import Step from '@/models/step'
+import type Step from '@/models/step'
 
 import { throwAisayDeprecationError } from '../../common/throw-aisay-deprecation-error'
 
@@ -50,9 +50,8 @@ const action: IRawAction = {
       ],
     },
   ],
-  doesFileProcessing: (step: Step) => {
-    return Boolean(step.parameters.file && step.parameters.file !== '')
-  },
+  doesFileProcessing: (step: Step) =>
+    Boolean(step.parameters.file && step.parameters.file !== ''),
 
   async run(_) {
     throwAisayDeprecationError()

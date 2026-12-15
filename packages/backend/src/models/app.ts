@@ -1,4 +1,4 @@
-import { IAction, IApp, ITrigger } from '@plumber/types'
+import type { IAction, IApp, ITrigger } from '@plumber/types'
 import { memoize } from 'lodash'
 
 import apps from '@/apps'
@@ -11,14 +11,14 @@ class App {
 
   static async findAll(name?: string, stripFuncs = true): Promise<IApp[]> {
     if (!name) {
-      return Promise.all(
+      return await Promise.all(
         this.list.map(
           async (name) => await this.findOneByName(name, stripFuncs),
         ),
       )
     }
 
-    return Promise.all(
+    return await Promise.all(
       this.list
         .filter((app) => app.includes(name.toLowerCase()))
         .map((name) => this.findOneByName(name, stripFuncs)),
@@ -43,6 +43,7 @@ class App {
   ): Promise<ITrigger | IAction | null> {
     try {
       const app = await this.findOneByKey(appKey)
+
       return (
         app.triggers?.find((trigger) => trigger.key === key) ||
         app.actions?.find((action) => action.key === key) ||
@@ -55,16 +56,18 @@ class App {
         appKey,
         key,
       })
+
       return null
     }
   }
 
-  static getAllAppsWithFunctions = memoize(async () => {
-    return await this.findAll(undefined, false)
-  })
+  static getAllAppsWithFunctions = memoize(
+    async () => await this.findAll(undefined, false),
+  )
 
   static getAllAppsWithConnections = memoize(async () => {
     const allApps = await this.findAll(undefined, false)
+
     return allApps.filter((app) => app.auth)
   })
 }

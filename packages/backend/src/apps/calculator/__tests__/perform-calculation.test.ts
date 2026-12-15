@@ -6,8 +6,8 @@ import StepError from '@/errors/step'
 import performCalculationAction from '../actions/perform-calculation'
 
 const mocks = vi.hoisted(() => ({
-  setActionItem: vi.fn(),
-  logError: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
@@ -74,19 +74,13 @@ describe('perform calculation', () => {
     'rejects bad parameters (firstNumber = $firstNumber, op = $op, secondNumber = $secondNumber)',
     async (params) => {
       $.step.parameters = params
-      try {
-        await performCalculationAction.run($)
-        expect.unreachable()
-      } catch (err) {
-        if (!(err instanceof StepError)) {
-          expect.unreachable()
-        } else {
-          expect(err.message).toEqual(
-            expect.stringContaining('Configuration problem: '),
-          )
-          expect(err.kind).toBe('config')
-        }
-      }
+
+      const result = performCalculationAction.run($)
+      await expect(result).rejects.toBeInstanceOf(StepError)
+      await expect(result).rejects.toMatchObject({
+        message: expect.stringContaining('Configuration problem: '),
+        kind: 'config',
+      })
     },
   )
 
@@ -97,22 +91,16 @@ describe('perform calculation', () => {
     'errors on invalid calculation ($firstNumber $op $secondNumber)',
     async (params) => {
       $.step.parameters = params
-      try {
-        await performCalculationAction.run($)
-        expect.unreachable()
-      } catch (err) {
-        if (!(err instanceof StepError)) {
-          expect.unreachable()
-        } else {
-          expect(err.message).toEqual(
-            expect.stringContaining(
-              "Error performing calculation: 'Division by zero'",
-            ),
-          )
-          expect(err.kind).toBe('config')
-          expect(mocks.logError).not.toHaveBeenCalled()
-        }
-      }
+
+      const result = performCalculationAction.run($)
+      await expect(result).rejects.toBeInstanceOf(StepError)
+      await expect(result).rejects.toMatchObject({
+        message: expect.stringContaining(
+          "Error performing calculation: 'Division by zero'",
+        ),
+        kind: 'config',
+      })
+      expect(mocks.logError).not.toHaveBeenCalled()
     },
   )
 

@@ -4,10 +4,11 @@ import { describeError } from '../utils/errors.mjs'
 import { createProgress } from '../utils/terminal.mjs'
 
 // Tells Langfuse which field groups to compute for the last-trace lookup.
-export function buildListFields(include, needsFullTrace) {
+export const buildListFields = (include, needsFullTrace) => {
   if (needsFullTrace) {
     return 'core'
   }
+
   return [
     'core',
     'io',
@@ -16,7 +17,7 @@ export function buildListFields(include, needsFullTrace) {
   ].join(',')
 }
 
-async function fetchLastTrace(client, session, options, listFields) {
+const fetchLastTrace = async (client, session, options, listFields) => {
   const response = await client.api.trace.list(
     {
       page: 1,
@@ -28,13 +29,17 @@ async function fetchLastTrace(client, session, options, listFields) {
     },
     REQUEST_OPTIONS,
   )
+
   const [last] = response.data
+
   if (!last) {
     return null
   }
+
   const trace = options.needsFullTrace
     ? await client.api.trace.get(last.id, REQUEST_OPTIONS)
     : last
+
   return { session, trace, traceCount: response.meta.totalItems }
 }
 
@@ -43,7 +48,7 @@ async function fetchLastTrace(client, session, options, listFields) {
  *
  * Calls `onRecord` in session order. Sessions whose last trace is from another environment are counted in `skipped`.
  */
-export async function fetchLastTraces(client, sessions, options, onRecord) {
+export const fetchLastTraces = async (client, sessions, options, onRecord) => {
   const listFields = buildListFields(options.include, options.needsFullTrace)
   const progress = createProgress('Downloading last traces')
   const failures = []
@@ -59,6 +64,7 @@ export async function fetchLastTraces(client, sessions, options, onRecord) {
         return await fetchLastTrace(client, session, options, listFields)
       } catch (error) {
         failures.push({ id: session.id, message: describeError(error) })
+
         return null
       } finally {
         progress.update(++done, sessions.length)
@@ -68,19 +74,24 @@ export async function fetchLastTraces(client, sessions, options, onRecord) {
       if (!result) {
         return
       }
+
       if (options.userId && result.trace.userId !== options.userId) {
         return
       }
+
       if (
         result.trace.environment !== undefined &&
         result.trace.environment !== options.environment
       ) {
         skipped++
+
         return
       }
+
       await onRecord(result)
     },
   )
   progress.finish()
+
   return { failures, skipped }
 }

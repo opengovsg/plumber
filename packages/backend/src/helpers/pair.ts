@@ -24,12 +24,11 @@ const bedrock = createBedrockAnthropic(
 
 const fallbackModel = bedrock(appConfig.bedrock.fallbackModel)
 
-function withFallback(modelId: string): LanguageModelV2 {
-  return wrapLanguageModel({
+const withFallback = (modelId: string): LanguageModelV2 =>
+  wrapLanguageModel({
     model: bedrock(modelId),
     middleware: fallbackMiddleware(fallbackModel),
   })
-}
 
 const model = withFallback(appConfig.bedrock.model)
 const imageModel = withFallback(appConfig.bedrock.imageModel)

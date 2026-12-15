@@ -50,6 +50,69 @@ function FlowStepConfigurationModalContent({
   return <InvalidModalScreen />
 }
 
+// Connection screens end in a full-width button, so the bottom padding matches its 24px side inset.
+const BOTTOM_PADDING: Record<string, number> = {
+  'choose-app': 4,
+  'choose-connection': 6,
+  'add-connection': 6,
+}
+
+function FlowStepConfigurationModalShell({
+  onClose,
+}: {
+  onClose: () => void
+}): JSX.Element {
+  const { modalState } = useContext(FlowStepConfigurationContext)
+
+  return (
+    <ModalContent
+      maxW="600px"
+      maxH="min(720px, 92vh)"
+      overflow="hidden"
+      borderRadius="lg"
+      pt={8}
+      pb={BOTTOM_PADDING[modalState.currentScreen] ?? 8}
+      position="relative"
+    >
+      <FlowStepConfigurationModalContent onClose={onClose} />
+      <LoadingOverlay />
+    </ModalContent>
+  )
+}
+
+// Event and configure screens hold unsaved input, so they ignore outside clicks.
+// While a submission is pending, every exit is blocked, or its callback would add the step after the modal closed.
+function FlowStepConfigurationModalFrame({
+  onClose,
+}: {
+  onClose: () => void
+}): JSX.Element {
+  const { modalState } = useContext(FlowStepConfigurationContext)
+  const isConnectionScreen =
+    modalState.currentScreen === 'choose-connection' ||
+    modalState.currentScreen === 'add-connection'
+  const isBusy = modalState.isLoading || modalState.isAddingConnection
+
+  return (
+    <Modal
+      isCentered
+      isOpen={true}
+      onClose={onClose}
+      closeOnOverlayClick={
+        (modalState.currentScreen === 'choose-app' || isConnectionScreen) &&
+        !isBusy
+      }
+      closeOnEsc={!isBusy}
+      size="xl"
+      scrollBehavior="inside"
+      autoFocus={false}
+    >
+      <ModalOverlay bg="base.canvas.overlay" />
+      <FlowStepConfigurationModalShell onClose={onClose} />
+    </Modal>
+  )
+}
+
 /**
  * This modal appears in two scenarios
  * 1. Adding a new step
@@ -81,29 +144,7 @@ export default function FlowStepConfigurationModal(
       anchorPlacement={anchorPlacement}
       step={step}
     >
-      <Modal
-        isCentered
-        isOpen={true}
-        onClose={onClose}
-        closeOnOverlayClick={false}
-        size="xl"
-        scrollBehavior="inside"
-        autoFocus={false}
-      >
-        <ModalOverlay bg="base.canvas.overlay" />
-        <ModalContent
-          maxW="600px"
-          maxH="90vh"
-          h="auto"
-          overflow="hidden"
-          borderRadius="lg"
-          py={8}
-          position="relative"
-        >
-          <FlowStepConfigurationModalContent onClose={onClose} />
-          <LoadingOverlay />
-        </ModalContent>
-      </Modal>
+      <FlowStepConfigurationModalFrame onClose={onClose} />
     </FlowStepConfigurationContextProvider>
   )
 }

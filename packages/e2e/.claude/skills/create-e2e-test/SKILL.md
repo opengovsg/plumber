@@ -5,8 +5,7 @@ description: Use when adding a new Playwright E2E spec to packages/e2e, or a fix
 
 # Create an E2E test
 
-Write a Playwright spec in `packages/e2e` that proves a Plumber feature works on a deployed environment.
-Templates, helpers and selector rules live in [REFERENCE.md](REFERENCE.md). Read it before step 3.
+Write a Playwright spec in `packages/e2e` that proves a Plumber feature works on a deployed environment. Templates, helpers and selector rules live in [REFERENCE.md](REFERENCE.md). Read it before step 3.
 
 Guardrails:
 
@@ -37,8 +36,7 @@ Read the feature diff and the newest spec of the same kind in `packages/e2e/test
 - One line per `test(...)`, naming the user-visible outcome.
 - Each new fixture: pipe or form, its purpose, and the manifest key.
 
-Plan the happy path plus one failure path users have hit before. Leave branch logic to unit and integration tests.
-Ask whether the feature is deployed to staging and UAT, and whether any feature flag is on for `internal-testing@open.gov.sg`.
+Plan the happy path plus one failure path users have hit before. Leave branch logic to unit and integration tests. Ask whether the feature is deployed to staging and UAT, and whether any feature flag is on for `internal-testing@open.gov.sg`.
 
 Done when the user approves the plan.
 

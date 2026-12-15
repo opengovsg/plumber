@@ -4,17 +4,13 @@ import type {
   ITableConfig,
 } from '@plumber/types'
 
-export function createTileAiBuilderConfig(traceId: string): ITableConfig {
-  return {
-    aiBuilderConfig: { traceId },
-  }
-}
+export const createTileAiBuilderConfig = (traceId: string): ITableConfig => ({
+  aiBuilderConfig: { traceId },
+})
 
-export function createColumnAiBuilderConfig(
+export const createColumnAiBuilderConfig = (
   traceId: string,
   tool: ITableColumnAiBuilderTool,
-): ITableColumnConfig {
-  return {
-    aiBuilderConfig: { traceId, tool },
-  }
-}
+): ITableColumnConfig => ({
+  aiBuilderConfig: { traceId, tool },
+})

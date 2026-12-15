@@ -7,7 +7,7 @@ export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
  *
  * Keeps output sorted by timestamp without holding every trace in memory.
  */
-export async function fetchInOrder(items, concurrency, fetchOne, onResult) {
+export const fetchInOrder = async (items, concurrency, fetchOne, onResult) => {
   const pending = new Map()
   const maxAhead = concurrency * MAX_AHEAD_PER_WORKER
   let waiters = []
@@ -16,11 +16,13 @@ export async function fetchInOrder(items, concurrency, fetchOne, onResult) {
   // IMPORTANT: only one drain may run at a time, or writes from two workers interleave.
   let draining = false
 
-  async function drain() {
+  const drain = async () => {
     if (draining) {
       return
     }
+
     draining = true
+
     try {
       while (pending.has(nextToEmit)) {
         const result = pending.get(nextToEmit)
@@ -36,19 +38,22 @@ export async function fetchInOrder(items, concurrency, fetchOne, onResult) {
     }
   }
 
-  async function worker() {
+  const worker = async () => {
     while (nextToFetch < items.length) {
       while (nextToFetch - nextToEmit >= maxAhead) {
         await new Promise((resolve) => waiters.push(resolve))
       }
+
       // Other workers may have claimed the last item while this one waited.
       if (nextToFetch >= items.length) {
         break
       }
+
       const index = nextToFetch++
       pending.set(index, await fetchOne(items[index]))
       await drain()
     }
+
     await drain()
   }
 

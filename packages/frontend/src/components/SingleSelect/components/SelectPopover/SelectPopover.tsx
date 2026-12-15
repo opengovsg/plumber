@@ -7,7 +7,8 @@ import {
   size,
   useFloating,
 } from '@floating-ui/react'
-import { PropsWithChildren, useLayoutEffect, useMemo, useRef } from 'react'
+import type { PropsWithChildren } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 
 import { useSelectContext } from '../../SelectContext'
 import { SelectPopoverContext } from './SelectPopoverContext'

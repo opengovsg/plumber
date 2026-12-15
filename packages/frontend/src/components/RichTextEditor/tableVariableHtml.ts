@@ -28,8 +28,9 @@ const adaptedTables = new WeakMap<
   { columns: TableVariablePreviewData['columns']; rows: TableRow[] }
 >()
 
-function adaptTable(tableData: TableVariablePreviewData) {
+const adaptTable = (tableData: TableVariablePreviewData) => {
   let adapted = adaptedTables.get(tableData)
+
   if (!adapted) {
     adapted = {
       columns: tableData.columns,
@@ -37,6 +38,7 @@ function adaptTable(tableData: TableVariablePreviewData) {
     }
     adaptedTables.set(tableData, adapted)
   }
+
   return adapted
 }
 
@@ -45,30 +47,36 @@ function adaptTable(tableData: TableVariablePreviewData) {
  * into an HTML table string, or returns null when it can't be rendered (no table
  * data in varInfo, malformed modifier, or no valid selected columns).
  */
-export function renderTableVariableHtml(
+export const renderTableVariableHtml = (
   dataId: string,
   varInfo: VariableInfoMap,
   renderer: TableRenderer,
-): string | null {
+): string | null => {
   const modifierMatch = dataId.match(HEX_MODIFIER_SUFFIX_REGEX)
+
   if (!modifierMatch) {
     return null
   }
+
   const basePath = dataId.replace(HEX_MODIFIER_SUFFIX_REGEX, '')
   const tableData = varInfo.get(`{{${basePath}}}`)?.table
+
   if (!tableData) {
     return null
   }
 
   let decodedModifier: string
+
   try {
     decodedModifier = hexDecode(modifierMatch[1])
   } catch {
     return null
   }
+
   if (!decodedModifier.startsWith('table:')) {
     return null
   }
+
   const selectedColumnIds = decodedModifier
     .slice('table:'.length)
     .split(',')
@@ -81,12 +89,16 @@ export function renderTableVariableHtml(
     !renderer.hasBudget
   ) {
     renderer.markLimitExceeded()
+
     return TABLE_OVER_LIMIT_NOTICE
   }
+
   const result = renderer.render(adaptTable(tableData), selectedColumnIds)
+
   if (result.success) {
     return result.html
   }
+
   // The backend sends nothing for any other rejected table.
   return result.error === 'limit_exceeded' ? TABLE_OVER_LIMIT_NOTICE : ''
 }

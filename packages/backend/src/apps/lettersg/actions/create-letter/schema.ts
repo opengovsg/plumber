@@ -16,6 +16,7 @@ export const requestSchema = z
       .transform((params, context) => {
         const result: Record<string, string> = Object.create(null)
         const seenFields = new Set<string>()
+
         for (const { field, value } of params) {
           // no null fields or values are allowed
           if (!field) {
@@ -23,15 +24,19 @@ export const requestSchema = z
               code: z.ZodIssueCode.custom,
               message: 'Field empty',
             })
+
             return z.NEVER
           }
+
           if (!value) {
             context.addIssue({
               code: z.ZodIssueCode.custom,
               message: 'Value empty',
             })
+
             return z.NEVER
           }
+
           // catch duplicate fields
           if (seenFields.has(field)) {
             context.addIssue({
@@ -39,11 +44,14 @@ export const requestSchema = z
               message: `${field} field is repeated`,
               fatal: true,
             })
+
             return z.NEVER
           }
+
           seenFields.add(field)
           result[field] = value
         }
+
         return result
       })
       .nullish(),

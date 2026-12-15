@@ -1,9 +1,10 @@
 import { useMutation } from '@apollo/client'
 import { Flex, useDisclosure } from '@chakra-ui/react'
 import { IconButton } from '@opengovsg/design-system-react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
-import { MouseEventHandler, useCallback, useContext, useRef } from 'react'
+import type { MouseEventHandler } from 'react'
+import { useCallback, useContext, useRef } from 'react'
 import { BiTrash } from 'react-icons/bi'
 
 import UnsavedChangesAlert from '@/components/Editor/components/UnsavedChangesAlert'
@@ -14,6 +15,10 @@ import { CREATE_STEP } from '@/graphql/mutations/create-step'
 import { DELETE_STEP } from '@/graphql/mutations/delete-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
 import { GET_TEST_EXECUTION_STEPS } from '@/graphql/queries/get-test-execution-steps'
+import {
+  getStepCaptureAttributes,
+  getStepEventProperties,
+} from '@/helpers/editor-event-context'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
 import { findAdjacentSteps, shouldCreateEmptyStep } from '../utils'
@@ -30,6 +35,7 @@ interface DeleteStepButtonProps {
 
 export default function DeleteStepButton(props: DeleteStepButtonProps) {
   const posthog = usePostHog()
+
   const {
     isNested,
     step,
@@ -37,12 +43,15 @@ export default function DeleteStepButton(props: DeleteStepButtonProps) {
     displayPosition,
     alwaysVisible = false,
   } = props
+
   const cancelRef = useRef<HTMLButtonElement>(null)
+
   const customBody = stepName
     ? `Are you sure you want to delete step **${
         displayPosition ? `${displayPosition}. ` : ''
       }${stepName}**? You can't undo this action afterwards.`
     : undefined
+
   const {
     isOpen: isDialogOpen,
     onOpen: onDialogOpen,
@@ -74,6 +83,7 @@ export default function DeleteStepButton(props: DeleteStepButtonProps) {
   const [deleteStep, { loading: isDeletingStep }] = useMutation(DELETE_STEP, {
     fetchPolicy: 'no-cache',
   })
+
   const [createStep, { loading: isCreatingStep }] = useMutation(CREATE_STEP, {
     fetchPolicy: 'no-cache',
   })
@@ -87,7 +97,9 @@ export default function DeleteStepButton(props: DeleteStepButtonProps) {
           input: { ids: [step.id], flow: { updatedAt: flow.updatedAt } },
         },
       })
+
       const updatedFlow = deletedStep.data?.deleteStep
+
       const { previousStep, nextStep } = findAdjacentSteps(
         flow?.steps,
         step.position,
@@ -111,7 +123,11 @@ export default function DeleteStepButton(props: DeleteStepButtonProps) {
       await client.refetchQueries({
         include: [GET_FLOW, GET_TEST_EXECUTION_STEPS],
       })
-      posthog.capture('flow_step_deleted')
+      // The user may have left this pipe while the delete was pending.
+      posthog.capture('flow_step_deleted', {
+        flow_id: flow.id,
+        ...getStepEventProperties(step),
+      })
 
       // NOTE: this ensures that the drawer is closed and step headers
       // return to the original width when the drawer is closed
@@ -166,6 +182,7 @@ export default function DeleteStepButton(props: DeleteStepButtonProps) {
         onClick={onDelete}
         isLoading={isDeletingStep || isCreatingStep}
         customBody={customBody}
+        captureAttributes={getStepCaptureAttributes(step)}
       />
 
       <UnsavedChangesAlert

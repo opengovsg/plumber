@@ -22,11 +22,13 @@ import { useTemplateBrowser } from './hooks/useTemplateBrowser'
 const TEMPLATES_TITLE = 'Templates'
 const TEMPLATES_COUNT = 9
 const COMMUNITY_SKELETON_COUNT = 3
+
 // Matches the left padding of PageTitle so content lines up with the heading.
 const GUTTER = { base: 2, md: 8 }
 
 export default function Templates(): JSX.Element {
   const navigate = useNavigate()
+
   const {
     templates,
     visibleTemplates,
@@ -37,6 +39,7 @@ export default function Templates(): JSX.Element {
     searchError,
     skeletonCount,
   } = useTemplateBrowser()
+
   const { data: apps, loading: appsLoading } = useApps()
 
   const { templateId } = useParams()
@@ -44,13 +47,17 @@ export default function Templates(): JSX.Element {
 
   const isLoading = templatesLoading || appsLoading
   const listedTemplates: ListedTemplate[] = templates
+
   const builtInTemplates = listedTemplates.filter(
     (template) => template.isBuiltIn,
   )
+
   const communityTemplates = listedTemplates.filter(
     (template) => !template.isBuiltIn,
   )
+
   const showCommunity = isLoading || communityTemplates.length > 0
+
   const onSelectTemplate = (template: ITemplate) =>
     navigate(URLS.TEMPLATE(template.id))
 

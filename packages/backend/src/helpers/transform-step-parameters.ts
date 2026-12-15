@@ -39,21 +39,23 @@ import type { IJSONObject } from '@plumber/types'
  *
  * @param transformers - Map of action key → ordered array of migration functions
  */
-function createVersionedStepTransformer(
+const createVersionedStepTransformer = (
   transformers: Record<string, ((parameters: IJSONObject) => IJSONObject)[]>,
-) {
-  function transformStepParameters(
+) => {
+  const transformStepParameters = (
     stepKey: string,
     stepParameters: IJSONObject,
     stepVersion: number,
-  ): IJSONObject {
+  ): IJSONObject => {
     const fns = transformers[stepKey]
+
     if (!fns) {
       return stepParameters
     }
 
     // startIndex < 0 guards against invalid version values (e.g. 0)
     const startIndex = stepVersion - 1
+
     if (startIndex < 0) {
       return stepParameters
     }
@@ -68,9 +70,8 @@ function createVersionedStepTransformer(
 
   // Version N+1 is the latest, where N is the number of transformers.
   // New steps should be created at this version so no transformation is needed.
-  function getLatestStepVersion(stepKey: string): number {
-    return (transformers[stepKey]?.length ?? 0) + 1
-  }
+  const getLatestStepVersion = (stepKey: string): number =>
+    (transformers[stepKey]?.length ?? 0) + 1
 
   return { transformStepParameters, getLatestStepVersion }
 }

@@ -3,26 +3,24 @@ import { describe, expect, it } from 'vitest'
 import { summarizeFlowEdits } from '../flow-edit-daily'
 import type { MutationLogRow } from '../parse-mutation-line'
 
-function mutation(
+const mutation = (
   overrides: Partial<Omit<MutationLogRow, 'ts'>> & { ts: string },
-): MutationLogRow {
-  return {
-    user_id: 'user-1',
-    operation: 'updateStep',
-    flow_id: 'flow-1',
-    step_id: null,
-    table_id: null,
-    connection_id: null,
-    app_key: null,
-    action_key: null,
-    resource_id: null,
-    http_status: 200,
-    ...overrides,
-    ts: new Date(overrides.ts),
-  }
-}
+): MutationLogRow => ({
+  user_id: 'user-1',
+  operation: 'updateStep',
+  flow_id: 'flow-1',
+  step_id: null,
+  table_id: null,
+  connection_id: null,
+  app_key: null,
+  action_key: null,
+  resource_id: null,
+  http_status: 200,
+  ...overrides,
+  ts: new Date(overrides.ts),
+})
 
-describe('summarizeFlowEdits', () => {
+describe(summarizeFlowEdits, () => {
   it('counts edits per pipe, user and operation, dated at Singapore midnight', () => {
     const rows = summarizeFlowEdits('2026-11-05', [
       mutation({ ts: '2026-11-05T03:00:00.000Z' }),
@@ -41,7 +39,7 @@ describe('summarizeFlowEdits', () => {
       }),
     ])
 
-    expect(rows).toEqual([
+    expect(rows).toStrictEqual([
       {
         day: new Date('2026-11-04T16:00:00.000Z'),
         flow_id: 'flow-1',
@@ -92,6 +90,6 @@ describe('summarizeFlowEdits', () => {
         mutation({ ts: '2026-11-05T01:00:00.000Z', user_id: null }),
         mutation({ ts: '2026-11-05T01:00:00.000Z', operation: null }),
       ]),
-    ).toEqual([])
+    ).toStrictEqual([])
   })
 })

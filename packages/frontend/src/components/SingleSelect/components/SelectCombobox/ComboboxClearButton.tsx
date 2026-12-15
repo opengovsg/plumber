@@ -19,6 +19,7 @@ export const ComboboxClearButton = (): JSX.Element | null => {
   } = useSelectContext()
 
   const [announceClearedInput, setAnnounceClearedInput] = useState(false)
+
   const handleClearSelection = useCallback(() => {
     selectItem(null)
     setAnnounceClearedInput(true)

@@ -16,7 +16,7 @@ const GENERIC_TABLE_EXPECTED_RESULT = {
   },
 }
 
-describe('getDataOutMetadata', () => {
+describe(getDataOutMetadata, () => {
   const createMockExecutionStep = (dataOut: any) => ({
     id: 'execution-step-id',
     executionId: 'execution-id',
@@ -58,11 +58,12 @@ describe('getDataOutMetadata', () => {
         inputSource: FOR_EACH_INPUT_SOURCE.STRING_ARRAY,
         items: ['Item 1'],
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         iteration: {
           label: 'Item number',
           displayedValue: '1',
@@ -90,11 +91,12 @@ describe('getDataOutMetadata', () => {
         inputSource: FOR_EACH_INPUT_SOURCE.STRING_ARRAY,
         items: ['Apple', 'Banana', 'Cherry'],
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         iteration: {
           label: 'Item number',
           displayedValue: '1',
@@ -122,11 +124,12 @@ describe('getDataOutMetadata', () => {
         inputSource: FOR_EACH_INPUT_SOURCE.STRING_ARRAY,
         items: ['', 'Non-empty item'],
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         iteration: {
           label: 'Item number',
           displayedValue: '1',
@@ -159,7 +162,7 @@ describe('getDataOutMetadata', () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         iteration: {
           label: 'Item number',
           displayedValue: '',
@@ -207,11 +210,12 @@ describe('getDataOutMetadata', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
         },
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         items: {
           columns: [
@@ -267,11 +271,12 @@ describe('getDataOutMetadata', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
         },
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         iteration: { label: 'Item number', displayedValue: '' },
         items: {
@@ -309,11 +314,12 @@ describe('getDataOutMetadata', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
         },
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         items: {
           columns: [
@@ -343,6 +349,7 @@ describe('getDataOutMetadata', () => {
       'should not hide column when the hex encoded column happens to be a number: %s',
       async (columnName) => {
         const testHexColumnId = Buffer.from(columnName).toString('hex')
+
         const dataOut = {
           iterations: 1,
           inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
@@ -359,10 +366,11 @@ describe('getDataOutMetadata', () => {
             inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
           },
         }
+
         const executionStep = createMockExecutionStep(dataOut)
         const result = await getDataOutMetadata(executionStep)
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           ...GENERIC_TABLE_EXPECTED_RESULT,
           items: {
             ...GENERIC_TABLE_EXPECTED_RESULT.items,
@@ -389,6 +397,7 @@ describe('getDataOutMetadata', () => {
       'should not hide columns when the hex encoded column name contains an e and appears like scientific notation: %s',
       async (columnName) => {
         const testHexColumnId = Buffer.from(columnName).toString('hex')
+
         const dataOut = {
           iterations: 1,
           inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
@@ -405,10 +414,11 @@ describe('getDataOutMetadata', () => {
             inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
           },
         }
+
         const executionStep = createMockExecutionStep(dataOut)
         const result = await getDataOutMetadata(executionStep)
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           ...GENERIC_TABLE_EXPECTED_RESULT,
           items: {
             ...GENERIC_TABLE_EXPECTED_RESULT.items,
@@ -435,6 +445,7 @@ describe('getDataOutMetadata', () => {
       'should not hide column when the column name happens to be a number: %s',
       async (columnName) => {
         const testHexColumnId = Buffer.from(columnName).toString('hex')
+
         const dataOut = {
           iterations: 1,
           inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
@@ -451,10 +462,11 @@ describe('getDataOutMetadata', () => {
             inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
           },
         }
+
         const executionStep = createMockExecutionStep(dataOut)
         const result = await getDataOutMetadata(executionStep)
 
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
           ...GENERIC_TABLE_EXPECTED_RESULT,
           items: {
             ...GENERIC_TABLE_EXPECTED_RESULT.items,
@@ -506,11 +518,12 @@ describe('getDataOutMetadata', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         items: {
           columns: [
@@ -571,11 +584,12 @@ describe('getDataOutMetadata', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         iteration: {
           label: 'Item number',
@@ -631,11 +645,12 @@ describe('getDataOutMetadata', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         items: {
           columns: [
@@ -702,11 +717,12 @@ describe('getDataOutMetadata', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.TILES,
         },
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         items: {
           columns: [
@@ -760,6 +776,7 @@ describe('getDataOutMetadata', () => {
         inputSource: 'unknown-source',
         items: ['some', 'data'],
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       await expect(getDataOutMetadata(executionStep)).resolves.toBeNull()
@@ -771,6 +788,7 @@ describe('getDataOutMetadata', () => {
         inputSource: null as any,
         items: ['some', 'data'],
       }
+
       const executionStep = createMockExecutionStep(dataOut)
       await expect(getDataOutMetadata(executionStep)).resolves.toBeNull()
     })
@@ -782,6 +800,7 @@ describe('getDataOutMetadata', () => {
         // missing required fields
         invalidField: 'invalid',
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       // This should throw because dataOutSchema.parse will fail
@@ -794,6 +813,7 @@ describe('getDataOutMetadata', () => {
         items: ['test'],
         // missing iterations field
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       await expect(getDataOutMetadata(executionStep)).resolves.toBeNull()
@@ -805,6 +825,7 @@ describe('getDataOutMetadata', () => {
         inputSource: FOR_EACH_INPUT_SOURCE.STRING_ARRAY,
         // missing items field
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       await expect(getDataOutMetadata(executionStep)).resolves.toBeNull()
@@ -838,6 +859,7 @@ describe('getDataOutMetadata', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
         },
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       const result = await getDataOutMetadata(executionStep)
@@ -846,6 +868,38 @@ describe('getDataOutMetadata', () => {
       expect(result?.items?.columns?.[0]?.value?.order).toBe(1)
       expect(result?.items?.columns?.[1]?.value?.order).toBe(2)
       expect(result?.items?.columns?.[2]?.value?.order).toBe(3)
+    })
+  })
+
+  describe('column count', () => {
+    it('should resolve metadata for tens of thousands of column keys in linear time', async () => {
+      const numColumns = 50_000
+      const columns: Record<string, any> = {}
+      for (let i = 0; i < numColumns; i++) {
+        columns[`col${i}`] = {
+          id: `col${i}`,
+          name: `Column ${i}`,
+          value: `items.rows.__ITERATION__.data.col${i}`,
+          order: i + 1,
+        }
+      }
+      const executionStep = createMockExecutionStep({
+        iterations: 0,
+        inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
+        items: {
+          columns,
+          rows: [],
+          inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
+        },
+      })
+
+      // Quadratic work over 50k keys takes minutes, so this bound only fails on a regression.
+      const start = performance.now()
+      const result = await getDataOutMetadata(executionStep)
+      const elapsedMs = performance.now() - start
+
+      expect(Object.keys(result?.items?.columns ?? {})).toHaveLength(numColumns)
+      expect(elapsedMs).toBeLessThan(5000)
     })
   })
 
@@ -874,11 +928,12 @@ describe('getDataOutMetadata', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
         },
       }
+
       const executionStep = createMockExecutionStep(dataOut)
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         ...GENERIC_TABLE_EXPECTED_RESULT,
         items: {
           columns: [

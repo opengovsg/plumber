@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import resolver from '@/graphql/custom-resolvers/execution-step'
-import ExecutionStep from '@/models/execution-step'
+import type ExecutionStep from '@/models/execution-step'
 import type Context from '@/types/express/context'
 
 const mocks = vi.hoisted(() => ({
@@ -68,12 +68,14 @@ describe('execution step', () => {
         isTrigger: true,
         isAction: false,
       })
+
       const result = await resolver.dataOutMetadata(
         executionStep,
         {},
         null as unknown as Context,
       )
-      expect(result).toEqual({ stringField: 'trigger1-metadata' })
+
+      expect(result).toStrictEqual({ stringField: 'trigger1-metadata' })
     })
 
     it('gets metadata from the appropriate action', async () => {
@@ -83,12 +85,14 @@ describe('execution step', () => {
         isTrigger: false,
         isAction: true,
       })
+
       const result = await resolver.dataOutMetadata(
         executionStep,
         {},
         null as unknown as Context,
       )
-      expect(result).toEqual({ stringField: 'action1-metadata' })
+
+      expect(result).toStrictEqual({ stringField: 'action1-metadata' })
     })
 
     it.each([true, false])(
@@ -113,15 +117,17 @@ describe('execution step', () => {
         mocks.$relatedQuery.mockReturnValueOnce({
           appKey: 'testApp',
           key: 'same-key',
-          isTrigger: isTrigger,
+          isTrigger,
           isAction: !isTrigger,
         })
+
         const result = await resolver.dataOutMetadata(
           executionStep,
           {},
           null as unknown as Context,
         )
-        expect(result).toEqual({
+
+        expect(result).toStrictEqual({
           stringField: isTrigger ? 'trigger-metadata' : 'action-metadata',
         })
       },
@@ -133,14 +139,16 @@ describe('execution step', () => {
         mocks.$relatedQuery.mockReturnValueOnce({
           appKey: 'testApp',
           key: 'does-not-exist',
-          isTrigger: isTrigger,
+          isTrigger,
           isAction: !isTrigger,
         })
+
         const result = await resolver.dataOutMetadata(
           executionStep,
           {},
           null as unknown as Context,
         )
+
         expect(result).toBeNull()
       },
     )
@@ -152,11 +160,13 @@ describe('execution step', () => {
         isTrigger: true,
         isAction: false,
       })
+
       const result = await resolver.dataOutMetadata(
         executionStep,
         {},
         null as unknown as Context,
       )
+
       expect(result).toBeNull()
     })
   })

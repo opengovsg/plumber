@@ -1,7 +1,8 @@
-import { TBeforeRequest } from '@plumber/types'
+import type { TBeforeRequest } from '@plumber/types'
 
 const addAuthHeader: TBeforeRequest = async ($, requestConfig) => {
   const authData = $.auth.data
+
   if (
     requestConfig.headers &&
     authData?.userAccessToken &&

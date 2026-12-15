@@ -7,24 +7,28 @@ import {
 } from '@/helpers/s3'
 import Step from '@/models/step'
 
-import { MutationResolvers } from '../__generated__/types.generated'
+import type { MutationResolvers } from '../__generated__/types.generated'
 
 const deleteUploadedFile: NonNullable<
   MutationResolvers['deleteUploadedFile']
 > = async (_parent, params, context) => {
   const { id, flowUpdatedAt } = params
+
   if (!validateManualUploadId(id)) {
     throw new Error('Invalid id')
   }
 
   const s3Id = parseS3Id(id)
+
   if (!s3Id) {
     throw new Error('Invalid id')
   }
+
   const { objectKey } = s3Id
 
   // check if user is an editor of the flow
   const flowId = objectKey.split('/')[0]
+
   const flow = await context.currentUser
     .withAccessibleFlows({ requiredRole: 'editor' })
     .findOne({ id: flowId })

@@ -1,14 +1,13 @@
-import { Request, RequestHandler, Response } from 'express'
+import type { Request, RequestHandler, Response } from 'express'
 import morgan from 'morgan'
 
 import logger from './logger'
 
 const morganOptions: morgan.Options<Request, Response> = {
-  skip: (req, _res) => {
-    return [/^\/$/, /^\/apps\/.+\/assets\/favicon\.svg$/].some((regex) =>
+  skip: (req, _res) =>
+    [/^\/$/, /^\/apps\/.+\/assets\/favicon\.svg$/].some((regex) =>
       regex.test(req.originalUrl),
-    )
-  },
+    ),
   stream: {
     write: (message) => {
       try {
@@ -24,25 +23,35 @@ const REQUEST_LOG_USER_ID = 'requestLogUserId'
 
 // The GraphQL context resolves the user after this middleware runs.
 // Morgan writes the line when the response finishes, so the id is set by then.
-export function setRequestLogUserId(res: Response, userId: string): void {
+export const setRequestLogUserId = (res: Response, userId: string): void => {
   res.locals[REQUEST_LOG_USER_ID] = userId
 }
 
-morgan.token('user-id', (_req: Request, res: Response) => {
-  return res.locals?.[REQUEST_LOG_USER_ID]
-})
+morgan.token(
+  'user-id',
+  (_req: Request, res: Response) => res.locals?.[REQUEST_LOG_USER_ID],
+)
 
 morgan.token('cf-connecting-ip', (req: Request) => {
   if (req.headers['cf-connecting-ip']) {
     return req.headers['cf-connecting-ip'] as string
   }
 })
+
+// Routers rewrite req.url while handling a request, so match the original path.
+const isGraphqlRequest = (req: Request): boolean =>
+  /^\/graphql\/?$/.test(req.originalUrl.split('?')[0])
+
 morgan.token('graphql-query', (req: Request) => {
+  if (!isGraphqlRequest(req)) {
+    return
+  }
+
   if (typeof req.body.query === 'string') {
     return req.body.query
-      .replace(/\s+/g, ' ')
-      .replace(/\n/g, '')
-      .replace(/"/g, "'")
+      .replaceAll(/\s+/g, ' ')
+      .replaceAll('\n', '')
+      .replaceAll('"', "'")
   }
 })
 
@@ -55,6 +64,10 @@ const SENSITIVE_MUTATIONS = [
 ]
 
 morgan.token('graphql-variables', (req: Request) => {
+  if (!isGraphqlRequest(req)) {
+    return
+  }
+
   if (req.body.variables) {
     // redact sensitive graphql variables related to connections
     if (typeof req.body.query === 'string') {
@@ -66,7 +79,13 @@ morgan.token('graphql-variables', (req: Request) => {
         return '[redacted]'
       }
     }
-    return JSON.stringify(req.body.variables).replace(/"/g, "'")
+
+    // IMPORTANT: morgan runs this after the response, outside Express error handling, so a throw crashes the server.
+    try {
+      return JSON.stringify(req.body.variables).replaceAll('"', "'")
+    } catch {
+      return '[unserializable]'
+    }
   }
 })
 

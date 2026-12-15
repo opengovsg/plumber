@@ -1,10 +1,11 @@
-import { IJSONObject } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 
 export default class BaseError extends Error {
   details = {}
 
   constructor(error?: string | IJSONObject) {
     let computedError: Record<string, unknown>
+
     try {
       computedError = JSON.parse(error as string)
     } catch {
@@ -12,6 +13,7 @@ export default class BaseError extends Error {
     }
 
     let computedMessage: string
+
     try {
       // challenge to input to see if it is stringified JSON
       JSON.parse(error as string)

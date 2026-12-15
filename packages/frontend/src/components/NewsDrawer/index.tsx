@@ -30,17 +30,21 @@ export default function NewsDrawer({
   const [localLatestTimestamp, setLocalLatestTimestamp] = useState(
     localStorage.getItem(LOCAL_STORAGE_LAST_READ_KEY),
   )
+
   const { getFlagValue } = useContext(LaunchDarklyContext)
 
-  const FILTERED_NEWS_ITEM_LIST = useMemo(() => {
-    return NEWS_ITEM_LIST.filter((item) => {
-      if (!item.ldFlagKey) {
-        return true
-      }
-      // default to true since flag may get deleted in future
-      return getFlagValue(item.ldFlagKey, true)
-    })
-  }, [getFlagValue])
+  const FILTERED_NEWS_ITEM_LIST = useMemo(
+    () =>
+      NEWS_ITEM_LIST.filter((item) => {
+        if (!item.ldFlagKey) {
+          return true
+        }
+
+        // default to true since flag may get deleted in future
+        return getFlagValue(item.ldFlagKey, true)
+      }),
+    [getFlagValue],
+  )
 
   // this fetches the latest time from the news
   const latestNewsTimestamp =
@@ -88,7 +92,7 @@ export default function NewsDrawer({
 
           <DrawerBody>
             <Stack
-              divider={<StackDivider borderColor="gray.300"></StackDivider>}
+              divider={<StackDivider borderColor="gray.300" />}
               spacing="1rem"
             >
               {FILTERED_NEWS_ITEM_LIST.map((item, index) => (

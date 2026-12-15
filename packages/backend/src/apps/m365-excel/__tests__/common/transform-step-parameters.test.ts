@@ -1,4 +1,4 @@
-import { IJSONObject } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import { stepTransformer } from '../../common/transform-step-parameters'
@@ -32,7 +32,9 @@ describe('transformStepParameters', () => {
         filters: [{ lookupColumn: 'Email', lookupValue: 'test@example.com' }],
       }
 
-      expect(transformStepParameters('getTableRow', input, 2)).toEqual(input)
+      expect(transformStepParameters('getTableRow', input, 2)).toStrictEqual(
+        input,
+      )
     })
   })
 
@@ -49,7 +51,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: 'file123',
         tableId: 'table456',
         filters: [
@@ -73,7 +75,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: 'file123',
         tableId: 'table456',
         filters: [
@@ -96,7 +98,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: 'file123',
         tableId: 'table456',
         filters: [
@@ -122,7 +124,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: 'file123',
         tableId: 'table456',
         columnsToUpdate: [{ columnName: 'Status', value: 'Complete' }],
@@ -152,7 +154,7 @@ describe('transformStepParameters', () => {
 
       const result = transformStepParameters('getTableRow', input, 1)
 
-      expect(result).toEqual(input)
+      expect(result).toStrictEqual(input)
     })
 
     it('is idempotent when called multiple times', () => {
@@ -164,19 +166,21 @@ describe('transformStepParameters', () => {
       }
 
       const firstTransform = transformStepParameters('getTableRow', input, 1)
+
       const secondTransform = transformStepParameters(
         'getTableRow',
         firstTransform,
         1,
       )
+
       const thirdTransform = transformStepParameters(
         'getTableRow',
         secondTransform,
         1,
       )
 
-      expect(firstTransform).toEqual(secondTransform)
-      expect(secondTransform).toEqual(thirdTransform)
+      expect(firstTransform).toStrictEqual(secondTransform)
+      expect(secondTransform).toStrictEqual(thirdTransform)
     })
 
     it('prefers filters when both old and new formats present', () => {
@@ -197,7 +201,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: 'file123',
         tableId: 'table456',
         filters: [
@@ -247,7 +251,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: 'file123',
         tableId: 'table456',
         filters: [
@@ -272,7 +276,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: 'file123',
         tableId: 'table456',
         filters: [
@@ -297,7 +301,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: 'file123',
         tableId: 'table456',
         filters: [
@@ -318,7 +322,7 @@ describe('transformStepParameters', () => {
 
       const result = transformStepParameters('getTableRow', input, 1)
 
-      expect(result).toEqual(input)
+      expect(result).toStrictEqual(input)
     })
 
     it('handles parameters with only lookupColumn (no lookupValue)', () => {
@@ -332,7 +336,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: 'file123',
         tableId: 'table456',
         filters: [
@@ -355,7 +359,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: 'file123',
         tableId: 'table456',
         filters: [
@@ -421,7 +425,7 @@ describe('transformStepParameters', () => {
 
       const result = transformStepParameters('someOtherAction', input, 1)
 
-      expect(result).toEqual(input)
+      expect(result).toStrictEqual(input)
       expect(result).not.toHaveProperty('filters')
     })
   })
@@ -439,7 +443,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: '01ABCDEFGHIJKLMNOPQRSTUVWXYZ',
         tableId: '{01ABCDEFGHIJKLMNOPQRSTUVWXYZ}',
         filters: [
@@ -465,7 +469,7 @@ describe('transformStepParameters', () => {
 
       const result = transformStepParameters('getTableRow', input, 2)
 
-      expect(result).toEqual(input)
+      expect(result).toStrictEqual(input)
     })
 
     it('handles update action with columnsToUpdate', () => {
@@ -490,7 +494,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: '01ABCDEFGHIJKLMNOPQRSTUVWXYZ',
         tableId: '{01ABCDEFGHIJKLMNOPQRSTUVWXYZ}',
         columnsToUpdate: [
@@ -541,7 +545,7 @@ describe('transformStepParameters', () => {
         1,
       )
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         fileId: 'file123',
         tableId: 'table456',
         filters: [

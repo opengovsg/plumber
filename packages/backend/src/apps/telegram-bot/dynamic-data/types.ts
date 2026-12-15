@@ -1,5 +1,5 @@
 // Reference: https://core.telegram.org/bots/api#user
-type TelegramUser = {
+interface TelegramUser {
   id: number
   is_bot: boolean
   first_name: string
@@ -14,7 +14,7 @@ type TelegramUser = {
 }
 
 // Reference: https://core.telegram.org/bots/api#chat
-type TelegramChat = {
+interface TelegramChat {
   id: number
   type: 'private' | 'group' | 'supergroup' | 'channel'
   title?: string
@@ -25,16 +25,16 @@ type TelegramChat = {
 }
 
 // Reference: https://core.telegram.org/bots/api#message
-type ForumTopic = {
+interface ForumTopic {
   name: string
 }
 
-export type HasTelegramChat = {
+export interface HasTelegramChat {
   chat: TelegramChat
 }
 
 // Reference: https://core.telegram.org/bots/api#message
-type TelegramMessage = {
+interface TelegramMessage {
   message_id: number
   message_thread_id?: number
   from?: TelegramUser
@@ -61,7 +61,7 @@ type TelegramMessage = {
 }
 
 // Reference: https://core.telegram.org/bots/api#update
-export type TelegramUpdate = {
+export interface TelegramUpdate {
   update_id: number
   message?: TelegramMessage
   edited_message?: TelegramMessage
@@ -79,9 +79,9 @@ export type TelegramUpdate = {
   chat_join_request?: unknown
 }
 
-export type TelegramGetUpdatesResponse = {
+export interface TelegramGetUpdatesResponse {
   ok: true
-  result: Array<TelegramUpdate>
+  result: TelegramUpdate[]
 }
 
 // Reference: https://core.telegram.org/bots/api#getupdates

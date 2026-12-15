@@ -4,9 +4,9 @@ import { ForbiddenError } from '@/errors/graphql-errors'
 import { BadUserInputError } from '@/errors/graphql-errors/bad-user-input'
 import logger from '@/helpers/logger'
 import FlowConnections from '@/models/flow-connections'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 
-import { MutationResolvers } from '../__generated__/types.generated'
+import type { MutationResolvers } from '../__generated__/types.generated'
 
 const deleteFlowConnection: NonNullable<
   MutationResolvers['deleteFlowConnection']
@@ -86,10 +86,12 @@ const deleteFlowConnection: NonNullable<
         error,
       },
     })
+
     if (error instanceof GraphQLError) {
       throw error
     }
-    throw new Error('Failed to delete flow connection')
+
+    throw new Error('Failed to delete flow connection', { cause: error })
   }
 }
 

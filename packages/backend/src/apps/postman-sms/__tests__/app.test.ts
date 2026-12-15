@@ -1,8 +1,8 @@
 import type { IActionJobData, IGlobalVariable } from '@plumber/types'
-import type { AxiosPromise } from 'axios'
+import type { AxiosAdapter, AxiosPromise, CreateAxiosDefaults } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import RetriableError from '@/errors/retriable-error'
+import RetriableError, { DEFAULT_DELAY_MS } from '@/errors/retriable-error'
 import globalVariable from '@/helpers/global-variable'
 
 import postmanSmsApp from '../'
@@ -24,7 +24,9 @@ const mocks = vi.hoisted(() => ({
     headers: {},
     config: requestConfig,
   })),
-  getPostmanEnv: vi.fn(() => PostmanEnv.Test),
+  getPostmanEnv: vi.fn<($: IGlobalVariable) => PostmanEnv>(
+    () => PostmanEnv.Test,
+  ),
   authDataParseResult: vi.fn(() => ({
     apiKey: 'test-api-key',
   })),
@@ -44,7 +46,9 @@ vi.mock('@/models/step', () => ({
   default: {
     query: vi.fn(() => ({
       findById: vi.fn(() => ({
-        throwIfNotFound: vi.fn(() => MOCK_STEP),
+        throwIfNotFound: vi.fn<() => { id: string; connectionId: string }>(
+          () => MOCK_STEP,
+        ),
       })),
     })),
   },
@@ -52,15 +56,35 @@ vi.mock('@/models/step', () => ({
 
 vi.mock('axios', async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
-  const mockCreate: typeof actualAxios.default.create = (createConfig) =>
-    actualAxios.default.create({
+
+  // Real adapters reject a non-2xx response. Without this, a mocked 429 resolves and skips requestErrorHandler.
+  const settleLikeRealAdapter: AxiosAdapter = async (requestConfig) => {
+    const response = await mocks.axiosRequestAdapter(requestConfig)
+
+    if (requestConfig.validateStatus?.(response.status) === false) {
+      throw new actualAxios.AxiosError(
+        `Request failed with status code ${response.status}`,
+        actualAxios.AxiosError.ERR_BAD_REQUEST,
+        requestConfig,
+        null,
+        response,
+      )
+    }
+
+    return response
+  }
+
+  const mockCreate: typeof actualAxios.create = (
+    createConfig?: CreateAxiosDefaults,
+  ) =>
+    actualAxios.create({
       ...createConfig,
-      adapter: mocks.axiosRequestAdapter,
+      adapter: settleLikeRealAdapter,
     })
 
   return {
     default: {
-      ...actualAxios.default,
+      ...actualAxios,
       create: mockCreate,
     },
   }
@@ -123,10 +147,10 @@ describe('Postman SMS app', () => {
       stepID: MOCK_STEP.id,
     } as unknown as IActionJobData))!
 
-    expect(groupId).toEqual(MOCK_STEP.connectionId)
+    expect(groupId).toStrictEqual(MOCK_STEP.connectionId)
   })
 
-  it('Throws a group delayed RetriableError if any Postman call responds with a HTTP 429', async () => {
+  it('Throws a step delayed RetriableError if any Postman call responds with a HTTP 429', async () => {
     mocks.axiosRequestAdapter.mockImplementation(async (requestConfig) => ({
       data: {},
       status: 429,
@@ -137,18 +161,15 @@ describe('Postman SMS app', () => {
       config: requestConfig,
     }))
 
-    try {
-      await $.http.get('localhost')
-    } catch (error) {
-      if (!(error instanceof RetriableError)) {
-        expect.unreachable()
-      }
-      expect(error.delayType).toEqual('group')
-      expect(error.delayInMs).toEqual(42000)
-    }
+    const error: unknown = await $.http
+      .get('localhost')
+      .catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(RetriableError)
+    expect(error).toMatchObject({ delayType: 'step', delayInMs: 42_000 })
   })
 
-  it('Throws a group delayed RetriableError with default delay if any Postman call responds with a HTTP 429 without retry-after', async () => {
+  it('Throws a step delayed RetriableError with default delay if any Postman call responds with a HTTP 429 without retry-after', async () => {
     mocks.axiosRequestAdapter.mockResolvedValue({
       data: {},
       status: 429,
@@ -157,14 +178,14 @@ describe('Postman SMS app', () => {
       config: {} as any,
     })
 
-    try {
-      await $.http.get('localhost')
-    } catch (error) {
-      if (!(error instanceof RetriableError)) {
-        expect.unreachable()
-      }
-      expect(error.delayType).toEqual('group')
-      expect(error.delayInMs).toEqual('default')
-    }
+    const error: unknown = await $.http
+      .get('localhost')
+      .catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(RetriableError)
+    expect(error).toMatchObject({
+      delayType: 'step',
+      delayInMs: DEFAULT_DELAY_MS,
+    })
   })
 })

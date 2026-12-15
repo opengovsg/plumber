@@ -24,16 +24,22 @@ const action = {
       )
 
       let result = ''
+
       switch (op) {
-        case 'roundOff':
+        case 'roundOff': {
           result = new Big(value).toFixed(toDecimalPlaces)
           break
-        case 'roundUp':
+        }
+
+        case 'roundUp': {
           result = new Big(value).toFixed(toDecimalPlaces, Big.roundUp)
           break
-        case 'roundDown':
+        }
+
+        case 'roundDown': {
           result = new Big(value).toFixed(toDecimalPlaces, Big.roundDown)
           break
+        }
       }
 
       $.setActionItem({

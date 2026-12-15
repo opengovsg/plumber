@@ -12,7 +12,8 @@ import * as URLS from '@/config/urls'
 import { LOGIN_WITH_SGID } from '@/graphql/mutations/login-with-sgid'
 import { GET_CURRENT_USER } from '@/graphql/queries/get-current-user'
 
-import SgidAccountSelect, { type Employment } from './SgidAccountSelect'
+import SgidAccountSelect from './SgidAccountSelect'
+import type { Employment } from './SgidAccountSelect'
 
 export default function SgidCallback(): JSX.Element {
   const toast = useToast()
@@ -20,6 +21,7 @@ export default function SgidCallback(): JSX.Element {
 
   const [hasFailed, setFailed] = useState<boolean>(false)
   const [employments, setEmployments] = useState<Employment[] | null>(null)
+
   const [loginWithSgid] = useMutation(LOGIN_WITH_SGID, {
     refetchQueries: [GET_CURRENT_USER],
     awaitRefetchQueries: true,
@@ -44,6 +46,7 @@ export default function SgidCallback(): JSX.Element {
 
     if (!authCode || !verifier || !nonce) {
       setFailed(true)
+
       return
     }
 
@@ -64,6 +67,7 @@ export default function SgidCallback(): JSX.Element {
 
       if (!publicOfficerEmployments) {
         setFailed(true)
+
         return
       }
 
@@ -82,6 +86,7 @@ export default function SgidCallback(): JSX.Element {
       isClosable: true,
       position: 'bottom-right',
     })
+
     return <Navigate to={URLS.LOGIN} replace />
   }
 

@@ -1,6 +1,6 @@
 import type { Model } from 'objection'
 
-import ExtendedQueryBuilder from '@/models/query-builder'
+import type ExtendedQueryBuilder from '@/models/query-builder'
 
 const paginate = async <TModel extends Model>(
   query: ExtendedQueryBuilder<TModel, TModel[]>,
@@ -21,12 +21,12 @@ const paginate = async <TModel extends Model>(
       currentPage: Math.ceil(offset / limit + 1),
       totalCount: count,
     },
-    edges: records.map((record: TModel) => {
+    edges: records.map((record: TModel) =>
       // TODO: remove this node key and return the record directly
-      return {
+      ({
         node: record,
-      }
-    }),
+      }),
+    ),
   }
 }
 

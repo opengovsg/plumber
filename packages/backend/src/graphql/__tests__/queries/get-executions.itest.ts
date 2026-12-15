@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -10,7 +10,7 @@ import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 const DEFAULT_LIMIT = 10
 const DEFAULT_OFFSET = 0
@@ -49,8 +49,8 @@ const createExecutionsWithStatuses = async (
     status: 'success' | 'failure' | null
     testRun: boolean
   }[],
-) => {
-  return await flow.$relatedQuery('executions').insertAndFetch(
+) =>
+  await flow.$relatedQuery('executions').insertAndFetch(
     executionMetadata.map((metadata, index) =>
       createExecutionData({
         testRun: metadata.testRun,
@@ -59,19 +59,18 @@ const createExecutionsWithStatuses = async (
       }),
     ),
   )
-}
 
 const createExecutionSteps = async (
   executionId: string,
-  steps: Array<{
+  steps: {
     stepId: string
-    attempts: Array<{
+    attempts: {
       dataIn: any
       dataOut: any
       status: 'success' | 'failure'
       createdAt?: string
-    }>
-  }>,
+    }[]
+  }[],
 ) => {
   const allSteps = []
 
@@ -100,15 +99,14 @@ const callGetExecutions = async (
   flowId: string,
   context: Context,
   params = {},
-) => {
-  return await getExecutions(
+) =>
+  await getExecutions(
     {},
     { flowId, ...DEFAULT_LIMIT_OFFSET, ...params },
     context,
   )
-}
 
-describe('getExecutions', () => {
+describe(getExecutions, () => {
   let context: Context
   let testUser: User
   let testFlow: Flow
@@ -195,7 +193,7 @@ describe('getExecutions', () => {
 
       // Check that executions are ordered by created_at desc
       const executionIds = result!.edges.map((edge) => edge!.node!.id)
-      expect(executionIds).toEqual([
+      expect(executionIds).toStrictEqual([
         executions[2].id,
         executions[1].id,
         executions[0].id,
@@ -238,7 +236,7 @@ describe('getExecutions', () => {
 
       // Verify execution steps are fetched correctly
       const stepIds = executionNode!.executionSteps!.map((step) => step!.stepId)
-      expect(stepIds).toEqual(
+      expect(stepIds).toStrictEqual(
         expect.arrayContaining([
           testSteps[0].id,
           testSteps[1].id,
@@ -302,7 +300,7 @@ describe('getExecutions', () => {
 
       // Check that all expected statuses are present (order may vary due to same created_at)
       const statuses = result!.edges.map((edge) => edge!.node!.status)
-      expect(statuses).toEqual(
+      expect(statuses).toStrictEqual(
         expect.arrayContaining(['success', 'failure', null]),
       )
       expect(statuses).toHaveLength(3)
@@ -315,6 +313,7 @@ describe('getExecutions', () => {
       const executions = Array.from({ length: 15 }, (_, i) =>
         createExecutionData({ internalId: `exec-${i}`, status: null }),
       )
+
       await testFlow.$relatedQuery('executions').insert(executions)
     })
 
@@ -337,7 +336,7 @@ describe('getExecutions', () => {
       // Ensure different results
       const firstPageIds = firstPage!.edges.map((edge) => edge!.node!.id)
       const secondPageIds = secondPage!.edges.map((edge) => edge!.node!.id)
-      expect(firstPageIds).not.toEqual(secondPageIds)
+      expect(firstPageIds).not.toStrictEqual(secondPageIds)
     })
 
     it('should handle last page correctly', async () => {
@@ -407,9 +406,12 @@ describe('getExecutions', () => {
       const step1ExecutionStep = executionNode!.executionSteps!.find(
         (es) => es!.stepId === testSteps[0].id,
       )
+
       expect(step1ExecutionStep).toBeDefined()
       expect(step1ExecutionStep!.status).toBe('success') // Latest one should be success
-      expect(step1ExecutionStep!.dataOut).toEqual({ output: 'retry-result' })
+      expect(step1ExecutionStep!.dataOut).toStrictEqual({
+        output: 'retry-result',
+      })
     })
 
     it('should handle multiple steps with multiple retries correctly', async () => {
@@ -519,16 +521,17 @@ describe('getExecutions', () => {
         const executionStep = executionNode!.executionSteps!.find(
           (es) => es!.stepId === testSteps[stepIndex].id,
         )
+
         expect(executionStep).toBeDefined()
         expect(executionStep!.status).toBe('success')
-        expect(executionStep!.dataOut).toEqual({ output: expectedOutput })
-        expect(executionStep!.dataIn).toEqual({ input: expectedInput })
+        expect(executionStep!.dataOut).toStrictEqual({ output: expectedOutput })
+        expect(executionStep!.dataIn).toStrictEqual({ input: expectedInput })
       })
 
       // Verify ordering by step_id within the execution
       const stepIds = executionNode!.executionSteps!.map((es) => es!.stepId)
       const sortedStepIds = [...stepIds].sort()
-      expect(stepIds).toEqual(sortedStepIds)
+      expect(stepIds).toStrictEqual(sortedStepIds)
     })
   })
 
@@ -549,12 +552,15 @@ describe('getExecutions', () => {
         .insertAndFetch(
           createExecutionData({ internalId: `exec-${createdAt}` }),
         )
+
       await execution.$query().patch({ createdAt })
+
       return execution
     }
 
     it('excludes executions older than 3 months for non-admin requests when archival is enabled', async () => {
       await createExecutionAt(testFlow, OLD_DATE)
+
       const recentExecution = await testFlow
         .$relatedQuery('executions')
         .insertAndFetch(createExecutionData({ internalId: 'exec-recent' }))
@@ -596,6 +602,7 @@ describe('getExecutions', () => {
       const otherUser = await User.query().findOne({
         email: 'viewer@open.gov.sg',
       })
+
       const otherFlow = await otherUser!.$relatedQuery('flows').insertAndFetch({
         name: 'Other User Flow',
       })

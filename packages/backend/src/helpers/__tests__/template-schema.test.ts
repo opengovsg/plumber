@@ -54,8 +54,8 @@ describe('templateSchema', () => {
       ],
     })
 
-    expect(template.steps[0].config).toEqual({})
-    expect(template.steps[1].config).toEqual({
+    expect(template.steps[0].config).toStrictEqual({})
+    expect(template.steps[1].config).toStrictEqual({
       stepName: 'Custom request',
       adminOverride: { customApiTimeout: 60000 },
     })
@@ -97,7 +97,11 @@ describe('templateSchema', () => {
       templateData: { name: 'Table', columns: ['Email'] },
     })
 
-    expect(result.error?.issues[0].path).toEqual(['steps', 0, 'templateData'])
+    expect(result.error?.issues[0].path).toStrictEqual([
+      'steps',
+      0,
+      'templateData',
+    ])
   })
 
   it('rejects template data the handler schema rejects', () => {
@@ -107,7 +111,7 @@ describe('templateSchema', () => {
       templateData: { name: 'Table', columns: 'Email' },
     })
 
-    expect(result.error?.issues[0].path).toEqual([
+    expect(result.error?.issues[0].path).toStrictEqual([
       'steps',
       0,
       'templateData',

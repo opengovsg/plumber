@@ -3,22 +3,24 @@ import axios from 'axios'
 import { createRedisClient, REDIS_DB_INDEX } from '@/config/redis'
 import logger from '@/helpers/logger'
 
-import { type DatabricksConnection } from './resolve-connection'
+import type { DatabricksConnection } from './resolve-connection'
 
 const redisClient = createRedisClient(REDIS_DB_INDEX.APP_DATA)
 
-export async function getDatabricksToken({
+export const getDatabricksToken = async ({
   generation,
   credentials,
   tokenRedisKey,
-}: DatabricksConnection): Promise<string> {
+}: DatabricksConnection): Promise<string> => {
   try {
     const cachedToken = await redisClient.get(tokenRedisKey)
+
     if (cachedToken) {
       logger.info('Databricks OAuth token read', {
         event: 'databricks-oauth-token-read',
         generation,
       })
+
       return cachedToken
     }
 
@@ -39,11 +41,12 @@ export async function getDatabricksToken({
         },
       },
     )
+
     const accessToken = response.data.access_token
     logger.info('Databricks OAuth token response', {
       event: 'databricks-oauth-token-response',
       generation,
-      accessToken: accessToken.slice(0, 10) + '...',
+      accessToken: `${accessToken.slice(0, 10)}...`,
     })
 
     // expires_in is in seconds, minus 1 minute of buffer
@@ -52,12 +55,12 @@ export async function getDatabricksToken({
     await redisClient.set(tokenRedisKey, accessToken, 'EX', expiresIn)
 
     return accessToken
-  } catch (e) {
+  } catch (error) {
     logger.error('Databricks OAuth token read error', {
       event: 'databricks-oauth-token-read-error',
       generation,
-      errorMessage: e instanceof Error ? e.message : undefined,
+      errorMessage: error instanceof Error ? error.message : undefined,
     })
-    throw new Error('Failed to get Databricks OAuth token')
+    throw new Error('Failed to get Databricks OAuth token', { cause: error })
   }
 }

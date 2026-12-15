@@ -1,7 +1,7 @@
 import { Stack, Text } from '@chakra-ui/react'
-import { ReactElement } from 'react'
+import type { ReactElement } from 'react'
 
-type NoResultFoundProps = {
+interface NoResultFoundProps {
   description: string
   action?: string
 }

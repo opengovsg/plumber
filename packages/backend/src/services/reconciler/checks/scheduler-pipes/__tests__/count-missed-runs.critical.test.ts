@@ -14,11 +14,15 @@ import type { MissedRun } from '../missed-runs'
 import { createFakeMarkerRedis } from './fake-marker-redis'
 
 const mocks = vi.hoisted(() => ({
-  logWarn: vi.fn(),
+  logWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
-  default: { info: vi.fn(), warn: mocks.logWarn, error: vi.fn() },
+  default: {
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+    warn: mocks.logWarn,
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  },
 }))
 
 // The real module connects to Redis on import.
@@ -30,7 +34,7 @@ const FLOW_ID = '0b9f9a8e-5c1e-4c55-9a39-0f6f3f0a1a11'
 const NOW = Date.UTC(2026, 9, 20, 4, 0, 0)
 const HOUR = 3_600_000
 const RUN_TIME = NOW - 3 * HOUR
-const WEEK_MILLIS = 604800 * 1000
+const WEEK_MILLIS = 604_800 * 1000
 
 const MISSED_RUNS: MissedRun[] = [
   { flowId: FLOW_ID, runTimeMillis: RUN_TIME, reason: 'overdue' },
@@ -46,14 +50,12 @@ const MISSED_RUNS: MissedRun[] = [
   },
 ]
 
-function missedRunLine(reason: MissedRun['reason']) {
-  return [
-    'Scheduler pipes check counted a missed run',
-    { event: 'reconciler-missed-run', flowId: FLOW_ID, reason },
-  ]
-}
+const missedRunLine = (reason: MissedRun['reason']) => [
+  'Scheduler pipes check counted a missed run',
+  { event: 'reconciler-missed-run', flowId: FLOW_ID, reason },
+]
 
-describe('countMissedRuns', () => {
+describe(countMissedRuns, () => {
   afterEach(() => {
     vi.clearAllMocks()
   })
@@ -68,7 +70,7 @@ describe('countMissedRuns', () => {
     })
 
     expect(count).toBe(3)
-    expect(mocks.logWarn.mock.calls).toEqual([
+    expect(mocks.logWarn.mock.calls).toStrictEqual([
       missedRunLine('overdue'),
       missedRunLine('stuck-at-earlier-timestamp'),
       missedRunLine('stuck-at-earlier-timestamp'),
@@ -83,11 +85,13 @@ describe('countMissedRuns', () => {
       missedRuns: MISSED_RUNS,
       nowMillis: NOW,
     })
+
     const secondCheck = await countMissedRuns({
       markerRedis: redis.client,
       missedRuns: MISSED_RUNS,
       nowMillis: NOW + HOUR,
     })
+
     const secondTask = await countMissedRuns({
       markerRedis: redis.client,
       missedRuns: [{ ...MISSED_RUNS[1], reason: 'no-redis-entry' }],
@@ -129,6 +133,7 @@ describe('countMissedRuns', () => {
 
   it('splits a reason with more than 169 run times across ZADDs and still counts each once', async () => {
     const redis = createFakeMarkerRedis()
+
     const missedRuns = Array.from({ length: 400 }, (_, index) => ({
       flowId: FLOW_ID,
       runTimeMillis: RUN_TIME - index * HOUR,
@@ -144,7 +149,8 @@ describe('countMissedRuns', () => {
     const runTimesPerZadd = redis.commands
       .filter(([command]) => command === 'zadd')
       .map((command) => (command.length - 3) / 2)
-    expect(runTimesPerZadd).toEqual([169, 169, 62])
+
+    expect(runTimesPerZadd).toStrictEqual([169, 169, 62])
     expect(count).toBe(400)
     expect(mocks.logWarn).toHaveBeenCalledTimes(400)
   })
@@ -167,15 +173,16 @@ describe('countMissedRuns', () => {
       nowMillis: NOW,
     })
 
-    expect([...(redis.sortedSets.get(key)?.keys() ?? [])]).toEqual([
+    expect([...(redis.sortedSets.get(key)?.keys() ?? [])]).toStrictEqual([
       String(twoWeeksAgo),
       String(RUN_TIME),
     ])
-    expect(redis.expirySecondsByKey.get(key)).toBe(604800)
+    expect(redis.expirySecondsByKey.get(key)).toBe(604_800)
   })
 
   it('sends one pipe to Redis at a time', async () => {
     const redis = createFakeMarkerRedis()
+
     const missedRuns = Array.from({ length: 25 }, (_, index) => ({
       flowId: `flow-${index}`,
       runTimeMillis: RUN_TIME,

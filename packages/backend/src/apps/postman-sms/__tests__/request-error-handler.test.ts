@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
+import { makeHttpError } from '@/test/make-http-error'
 
-import { makeHttpError } from '../../../../test/utils/make-http-error'
 import requestErrorHandler from '../common/request-error-handler'
 
 describe('Postman SMS request error handler', () => {
@@ -210,7 +210,10 @@ describe('Postman SMS request error handler', () => {
         status: 504,
       })
 
-      const thrown = await requestErrorHandler!($, error).catch((e) => e)
+      const thrown = await requestErrorHandler!($, error).catch(
+        (error_) => error_,
+      )
+
       expect(thrown).toBeInstanceOf(StepError)
       expect(thrown).toMatchObject({ kind: 'third-party', cause: error })
     })
@@ -221,7 +224,10 @@ describe('Postman SMS request error handler', () => {
         code: 'ECONNRESET',
       })
 
-      const thrown = await requestErrorHandler!($, error).catch((e) => e)
+      const thrown = await requestErrorHandler!($, error).catch(
+        (error_) => error_,
+      )
+
       expect(thrown).toBeInstanceOf(StepError)
       expect(thrown).toMatchObject({ kind: 'third-party', cause: error })
     })

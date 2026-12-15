@@ -8,7 +8,7 @@ import {
 
 describe('step AI builder config', () => {
   it('stamps create_pipe origin', () => {
-    expect(createStepAiBuilderConfig('trace-1', 'create_pipe')).toEqual({
+    expect(createStepAiBuilderConfig('trace-1', 'create_pipe')).toStrictEqual({
       aiBuilderConfig: [
         {
           traceId: 'trace-1',
@@ -19,11 +19,11 @@ describe('step AI builder config', () => {
   })
 
   it('skips empty trace ids', () => {
-    expect(createStepAiBuilderConfig('', 'create_pipe')).toEqual({})
+    expect(createStepAiBuilderConfig('', 'create_pipe')).toStrictEqual({})
   })
 
   it('stamps create_step origin', () => {
-    expect(createStepAiBuilderConfig('trace-2', 'create_step')).toEqual({
+    expect(createStepAiBuilderConfig('trace-2', 'create_step')).toStrictEqual({
       aiBuilderConfig: [
         {
           traceId: 'trace-2',
@@ -46,7 +46,7 @@ describe('step AI builder config', () => {
         },
         'trace-delete',
       ),
-    ).toEqual({
+    ).toStrictEqual({
       aiBuilderConfig: [
         {
           traceId: 'trace-create',
@@ -61,7 +61,7 @@ describe('step AI builder config', () => {
   })
 
   it('stamps delete_step on a user-created step', () => {
-    expect(stampStepDeletedByAi({}, 'trace-delete')).toEqual({
+    expect(stampStepDeletedByAi({}, 'trace-delete')).toStrictEqual({
       aiBuilderConfig: [
         {
           traceId: 'trace-delete',
@@ -85,7 +85,7 @@ describe('step AI builder config', () => {
       { skipIfRecorded: true },
     )
 
-    expect(first).toEqual({
+    expect(first).toStrictEqual({
       aiBuilderConfig: [
         {
           traceId: 'trace-create',
@@ -104,6 +104,6 @@ describe('step AI builder config', () => {
         { traceId: 'trace-update', tool: 'update_step_parameters' },
         { skipIfRecorded: true },
       ),
-    ).toEqual(first)
+    ).toStrictEqual(first)
   })
 })

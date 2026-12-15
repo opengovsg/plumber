@@ -11,9 +11,8 @@ import {
 import {
   flattenPreviewItem,
   isTestedPreviewBlock,
-  type PreviewItem,
-  type PreviewStep,
 } from './helpers/previewItems'
+import type { PreviewItem, PreviewStep } from './helpers/previewItems'
 import PreviewConditionBlock from './PreviewConditionBlock'
 import Step from './Step'
 
@@ -23,25 +22,28 @@ interface PreviewItemsProps {
   effectiveActiveStepId: string | null
 }
 
-function itemKey(item: PreviewItem): string {
+const itemKey = (item: PreviewItem): string => {
   switch (item.type) {
-    case 'step':
+    case 'step': {
       return `step-${item.step.id ?? item.step.position}`
-    case 'ifThenBlock':
+    }
+
+    case 'ifThenBlock': {
       return `if-${item.ifThenStep.id ?? item.ifThenStep.position}`
-    case 'forEachBlock':
+    }
+
+    case 'forEachBlock': {
       return `for-each-${item.forEachStep.id ?? item.forEachStep.position}`
+    }
   }
 }
 
 /** The vertical line between two consecutive top-level or nested items. */
-function Connector({ isNested }: { isNested: boolean }) {
-  return (
-    <Flex justifyContent="center" h={isNested ? 6 : 12}>
-      <Divider orientation="vertical" borderColor="base.divider.medium" />
-    </Flex>
-  )
-}
+const Connector = ({ isNested }: { isNested: boolean }) => (
+  <Flex justifyContent="center" h={isNested ? 6 : 12}>
+    <Divider orientation="vertical" borderColor="base.divider.medium" />
+  </Flex>
+)
 
 /**
  * Renders the action steps in editor order: plain steps, If blocks with the

@@ -37,6 +37,7 @@ export default function AnnouncementModal(props: AnnouncementModalProps) {
     onPrimaryAction,
     primaryActionLabel = 'Experience it now',
   } = props
+
   const [currActiveIdx, setCurrActiveIdx] = useState<number>(0)
   const currAnnouncement = ANNOUNCEMENT_ITEM_LIST[currActiveIdx]
   const isFirstAnnouncement = currActiveIdx === 0

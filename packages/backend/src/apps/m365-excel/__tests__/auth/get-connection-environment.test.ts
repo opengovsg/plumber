@@ -4,7 +4,7 @@ import getConnectionEnvironment from '../../auth/get-connection-environment'
 
 describe('M365 Excel getConnectionEnvironment', () => {
   it('maps the tenant key to its environment', () => {
-    expect(getConnectionEnvironment({ tenantKey: 'sg-moe' })).toEqual({
+    expect(getConnectionEnvironment({ tenantKey: 'sg-moe' })).toStrictEqual({
       id: 'sg-moe',
       label: 'SG MOE SharePoint',
     })

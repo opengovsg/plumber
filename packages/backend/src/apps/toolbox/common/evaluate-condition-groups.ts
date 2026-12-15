@@ -22,9 +22,9 @@ import conditionIsTrue, { makeConditionGroupError } from './condition-is-true'
  * will not surface at runtime — the frontend "Check step" validation covers
  * completeness.
  */
-export function evaluateConditionGroups(
+export const evaluateConditionGroups = (
   groups: IMultiRowGroup<IConditionRow>[],
-): boolean {
+): boolean => {
   for (let i = 0; i < groups.length; i++) {
     try {
       if (
@@ -34,14 +34,18 @@ export function evaluateConditionGroups(
       ) {
         return true
       }
-    } catch (err) {
-      if (err instanceof StepError) {
-        throw err
+    } catch (error) {
+      if (error instanceof StepError) {
+        throw error
       }
+
       // Fail-fast, but name the offending group for the user.
-      const errorMessage = err instanceof Error ? err.message : String(err)
+      const errorMessage =
+        error instanceof Error ? error.message : String(error)
+
       throw makeConditionGroupError(i + 1, errorMessage, 'internal')
     }
   }
+
   return false
 }

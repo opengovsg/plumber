@@ -13,6 +13,7 @@ const verifyConnection: NonNullable<
   MutationResolvers['verifyConnection']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
@@ -49,6 +50,7 @@ const verifyConnection: NonNullable<
   if (!app.auth?.verifyCredentials) {
     throw new Error('App does not support credential verification')
   }
+
   await app.auth.verifyCredentials($)
 
   // First-time add still needs this write (verified starts false). Skip when

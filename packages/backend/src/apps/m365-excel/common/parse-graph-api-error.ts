@@ -20,9 +20,9 @@ const graphApiErrorSchema = z.object({
  * This only parses the top level and 2nd level errors. It returns null if there
  * was a parsing error.
  */
-export function tryParseGraphApiError(
+export const tryParseGraphApiError = (
   err: HttpError,
-): z.infer<typeof graphApiErrorSchema> | null {
+): z.infer<typeof graphApiErrorSchema> | null => {
   try {
     return graphApiErrorSchema.parse(err.response?.data?.error)
   } catch {

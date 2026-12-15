@@ -9,7 +9,7 @@ const templates: ITemplate[] = [
   { id: 'tiles', name: 'Tiles', description: 'Track in Tiles', steps: [] },
 ]
 
-describe('searchTemplates', () => {
+describe(searchTemplates, () => {
   it('orders matches by probability and drops those below the floor', async () => {
     const evaluateTemplates = vi.fn().mockResolvedValue({
       slack: 0.4,
@@ -23,7 +23,7 @@ describe('searchTemplates', () => {
       evaluateTemplates,
     })
 
-    expect(ids).toEqual(['email', 'slack'])
+    expect(ids).toStrictEqual(['email', 'slack'])
     expect(evaluateTemplates).toHaveBeenCalledWith({
       query: 'notify people',
       templates,
@@ -39,7 +39,7 @@ describe('searchTemplates', () => {
       evaluateTemplates,
     })
 
-    expect(ids).toEqual([])
+    expect(ids).toStrictEqual([])
   })
 
   it('skips the model call for a blank query', async () => {
@@ -51,7 +51,7 @@ describe('searchTemplates', () => {
       evaluateTemplates,
     })
 
-    expect(ids).toEqual([])
+    expect(ids).toStrictEqual([])
     expect(evaluateTemplates).not.toHaveBeenCalled()
   })
 })

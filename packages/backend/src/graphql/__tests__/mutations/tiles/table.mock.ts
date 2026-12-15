@@ -1,29 +1,27 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import { Request, Response } from 'express'
+import type { Request, Response } from 'express'
 
 import Step from '@/models/step'
 import TableCollaborator from '@/models/table-collaborators'
 import TableColumnMetadata from '@/models/table-column-metadata'
-import TableMetadata from '@/models/table-metadata'
+import type TableMetadata from '@/models/table-metadata'
 import { createTableColumns } from '@/models/tiles/pg/table-column-functions'
 import { createTable } from '@/models/tiles/pg/table-functions'
-import { DatabaseType } from '@/models/tiles/types'
+import type { DatabaseType } from '@/models/tiles/types'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
-export async function generateMockContext(): Promise<Context> {
-  return {
-    req: null as unknown as Request,
-    res: null as unknown as Response,
-    currentUser: (await User.query().findOne({
-      email: 'tester@open.gov.sg',
-    }))!,
-    isAdminOperation: false,
-  }
-}
+export const generateMockContext = async (): Promise<Context> => ({
+  req: null as unknown as Request,
+  res: null as unknown as Response,
+  currentUser: (await User.query().findOne({
+    email: 'tester@open.gov.sg',
+  }))!,
+  isAdminOperation: false,
+})
 
-export async function generateMockTable({
+export const generateMockTable = async ({
   userId,
   databaseType,
 }: {
@@ -34,15 +32,17 @@ export async function generateMockTable({
   owner: User
   editor: User
   viewer: User
-}> {
+}> => {
   const currentUser = (await User.query().findById(userId))!
   const editor = (await User.query().findOne({ email: 'editor@open.gov.sg' }))!
   const viewer = (await User.query().findOne({ email: 'viewer@open.gov.sg' }))!
+
   const table = await currentUser.$relatedQuery('tables').insert({
     name: 'Test Table',
     role: 'owner',
     db: databaseType,
   })
+
   await TableCollaborator.query().insert([
     {
       userId: editor.id,
@@ -69,7 +69,7 @@ export async function generateMockTable({
 }
 
 // generate mock flow including steps
-export async function generateMockFlow({
+export const generateMockFlow = async ({
   userId,
   tableId,
   numSteps,
@@ -77,13 +77,15 @@ export async function generateMockFlow({
   userId: string
   tableId: string
   numSteps: number
-}) {
+}) => {
   const currentUser = (await User.query().findById(userId))!
 
   const tableName = `test-flow-${tableId}`
+
   const flowRes = await currentUser.$relatedQuery('flows').insert({
     name: tableName,
   })
+
   const flowId = flowRes.id
 
   for (let i = 0; i < numSteps; i++) {
@@ -95,7 +97,7 @@ export async function generateMockFlow({
   }
 }
 
-export async function generateMockStep({
+export const generateMockStep = async ({
   tableId,
   flowId,
   position,
@@ -103,22 +105,22 @@ export async function generateMockStep({
   tableId: string
   flowId: string
   position?: number
-}) {
+}) => {
   await Step.query().insert({
     key: 'createTileRow',
     appKey: 'tiles',
     type: 'action',
     parameters: {
       rowData: [],
-      tableId: tableId,
+      tableId,
     },
-    flowId: flowId,
+    flowId,
     status: 'incomplete',
-    position: position,
+    position,
   })
 }
 
-export async function generateMockTableColumns({
+export const generateMockTableColumns = async ({
   tableId,
   numColumns = 5,
   databaseType,
@@ -126,8 +128,9 @@ export async function generateMockTableColumns({
   tableId: string
   numColumns?: number
   databaseType: DatabaseType
-}): Promise<string[]> {
+}): Promise<string[]> => {
   const promises = []
+
   for (let i = 0; i < numColumns; i++) {
     promises.push(
       TableColumnMetadata.query().insert({
@@ -140,23 +143,26 @@ export async function generateMockTableColumns({
       }),
     )
   }
+
   const columnIds = (await Promise.all(promises)).map((column) => column.id)
+
   if (databaseType === 'pg') {
     await createTableColumns(tableId, columnIds)
   }
+
   return columnIds
 }
 
-export function generateMockTableRowData({
+export const generateMockTableRowData = ({
   columnIds,
 }: {
   columnIds: string[]
-}): Record<string, string> {
-  return columnIds.reduce(
+}): Record<string, string> =>
+  columnIds.reduce(
     (acc, id) => {
       acc[id] = `test_${randomUUID()}`
+
       return acc
     },
     {} as Record<string, string>,
   )
-}

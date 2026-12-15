@@ -1,13 +1,9 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import get from 'lodash.get'
 
 import { FORM_ID_LENGTH } from '../common/constants'
-import {
-  FormEnv,
-  getSdk,
-  parseFormEnv,
-  parseFormIdAsUrl,
-} from '../common/form-env'
+import type { FormEnv } from '../common/form-env'
+import { getSdk, parseFormEnv, parseFormIdAsUrl } from '../common/form-env'
 import { fetchFormSchema } from '../triggers/new-submission/fetch-form-schema'
 
 // ref: https://stackoverflow.com/questions/475074/regex-to-parse-or-validate-base64-data/475217#475217
@@ -33,12 +29,13 @@ export const verifyFormCreds = async (
   }
 
   const formsgSdk = getSdk(env)
+
   if (!formsgSdk.crypto.valid(publicKey, secretKey)) {
     throw new Error('Invalid secret key')
   }
 
   // Prefix label with "[$env]" for non-prod environments
-  const prefix = env !== 'prod' ? `[${env.toUpperCase()}] ` : ''
+  const prefix = env === 'prod' ? '' : `[${env.toUpperCase()}] `
   await $.auth.set({
     screenName: `${prefix}${formId} - ${formTitle}`,
     env,
@@ -52,6 +49,7 @@ export const parseSecretKeyFormat = ($: IGlobalVariable): string => {
   ) {
     throw new Error('Invalid secret key format')
   }
+
   return $.auth.data.privateKey as string
 }
 
@@ -83,9 +81,8 @@ export const parseFormIdFromInput = (rawFormId: unknown): string => {
   return formId
 }
 
-export const parseFormIdFormat = ($: IGlobalVariable): string => {
-  return parseFormIdFromInput($.auth.data?.formId)
-}
+export const parseFormIdFormat = ($: IGlobalVariable): string =>
+  parseFormIdFromInput($.auth.data?.formId)
 
 const verifyCredentials = async ($: IGlobalVariable) => {
   const secretKey = parseSecretKeyFormat($)

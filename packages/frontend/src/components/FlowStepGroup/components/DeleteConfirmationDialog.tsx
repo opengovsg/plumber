@@ -7,7 +7,7 @@ import {
   AlertDialogOverlay,
 } from '@chakra-ui/react'
 import { Button } from '@opengovsg/design-system-react'
-import { RefObject } from 'react'
+import type { RefObject } from 'react'
 
 interface DeleteConfirmationDialogProps {
   cancelRef: RefObject<HTMLButtonElement>
@@ -22,6 +22,7 @@ export default function DeleteConfirmationDialog(
   props: DeleteConfirmationDialogProps,
 ) {
   const { cancelRef, name, isOpen, onClose, onDelete, onCancel } = props
+
   return (
     <AlertDialog
       isOpen={isOpen}

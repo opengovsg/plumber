@@ -1,4 +1,4 @@
-import { IStep, IStepApprovalBranch } from '@plumber/types'
+import type { IStep, IStepApprovalBranch } from '@plumber/types'
 import { isEqual } from 'lodash'
 import get from 'lodash/get'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
@@ -29,17 +29,17 @@ interface MrfContextProviderProps {
   children: React.ReactNode
 }
 
-function generateDefaultApprovalBranches(
+const generateDefaultApprovalBranches = (
   mrfApprovalSteps: IStep[],
-): Record<string, IStepApprovalBranch> {
-  return mrfApprovalSteps.reduce(
+): Record<string, IStepApprovalBranch> =>
+  mrfApprovalSteps.reduce(
     (acc, step) => {
       acc[step.id] = 'approve'
+
       return acc
     },
     {} as Record<string, IStepApprovalBranch>,
   )
-}
 
 export const MrfContextProvider = ({ children }: MrfContextProviderProps) => {
   const { flow } = useContext(EditorContext)
@@ -79,6 +79,7 @@ export const MrfContextProvider = ({ children }: MrfContextProviderProps) => {
     ) {
       return
     }
+
     setApprovalBranches(generateDefaultApprovalBranches(mrfApprovalSteps))
     setDisabledMrfStepToDisplay(null)
   }, [approvalBranches, mrfApprovalSteps])
@@ -98,9 +99,11 @@ export const MrfContextProvider = ({ children }: MrfContextProviderProps) => {
       ...prev,
       [stepId]: branch,
     }))
+
     if (branch === 'reject') {
       const nextMrfStepId =
         mrfSteps[mrfSteps.findIndex((mrfStep) => mrfStep.id === stepId) + 1]
+
       setDisabledMrfStepToDisplay(nextMrfStepId ?? null)
     } else {
       setDisabledMrfStepToDisplay(null)

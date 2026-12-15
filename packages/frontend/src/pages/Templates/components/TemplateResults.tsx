@@ -1,5 +1,8 @@
-import { Flex, Grid, GridProps, Text } from '@chakra-ui/react'
+import type { GridProps } from '@chakra-ui/react'
+import { Flex, Grid, Text } from '@chakra-ui/react'
 import type { ITemplate } from '@plumber/types'
+
+import SearchEmptyState from '@/components/SearchEmptyState'
 
 import TemplateTile from './TemplateTile'
 import TemplateTileSkeleton from './TemplateTileSkeleton'
@@ -27,13 +30,19 @@ export default function TemplateResults(props: TemplateResultsProps) {
 
   return (
     <Flex flexDir="column" rowGap={8}>
-      {isSearching && !isLoading && templates.length === 0 && (
-        <Text textStyle="body-1">
-          {searchError
-            ? 'Template search is unavailable. Try again later.'
-            : 'No matching templates found.'}
-        </Text>
-      )}
+      {isSearching &&
+        !isLoading &&
+        templates.length === 0 &&
+        (searchError ? (
+          <Text textStyle="body-1">
+            Template search is unavailable. Try again later.
+          </Text>
+        ) : (
+          <SearchEmptyState
+            title="No templates found"
+            subtitle="Try different keywords or check for typos."
+          />
+        ))}
 
       <Grid
         gridTemplateColumns={{

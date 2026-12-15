@@ -1,4 +1,4 @@
-import { IRawAction } from '@plumber/types'
+import type { IRawAction } from '@plumber/types'
 import { ZodError } from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
@@ -177,9 +177,11 @@ const action: IRawAction = {
     if (parameterKey === 'value' && Array.isArray(variableValue)) {
       return variableValue
     }
+
     if (Array.isArray(variableValue)) {
       return variableValue.join(', ')
     }
+
     return variableValue
   },
 
@@ -199,6 +201,7 @@ const action: IRawAction = {
 
       const rawResponse = await $.http.post('/cases', payload)
       const response = responseSchema.safeParse(rawResponse.data)
+
       if (!response.success) {
         const firstError = fromZodError(response.error).details[0]
         // internal: only an Ownself Gather API change breaks this, and Plumber owns keeping up with it.
@@ -208,6 +211,7 @@ const action: IRawAction = {
           kind: 'internal',
         })
       }
+
       const { data } = response.data
 
       $.setActionItem({
@@ -223,6 +227,7 @@ const action: IRawAction = {
         flowId: $.flow?.id,
         stepId: $.step.id,
       })
+
       if (error instanceof ZodError) {
         const firstError = fromZodError(error).details[0]
         throw new StepError({
@@ -231,14 +236,18 @@ const action: IRawAction = {
           kind: 'config',
         })
       }
+
       if (error instanceof StepError) {
         throw error
       }
+
       if (error instanceof HttpError) {
         throwGatherSGStepError(error)
       }
+
       const errorMessage =
         error instanceof Error ? error.message : String(error)
+
       throw new StepError({
         name: `An error occurred: '${errorMessage}'`,
         solution: 'Please check that you have configured your step correctly',

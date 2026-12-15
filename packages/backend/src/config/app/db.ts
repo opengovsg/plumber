@@ -1,7 +1,7 @@
 import './load-app-env'
 import { requireEnv } from './require-env'
 
-export type DbConfig = {
+export interface DbConfig {
   postgresDatabase: string
   postgresPort: number
   postgresHost: string
@@ -12,7 +12,7 @@ export type DbConfig = {
 
 const dbConfig: DbConfig = {
   postgresDatabase: process.env.POSTGRES_DATABASE || 'plumber_dev',
-  postgresPort: parseInt(process.env.POSTGRES_PORT || '5432'),
+  postgresPort: Number.parseInt(process.env.POSTGRES_PORT || '5432'),
   postgresHost:
     process.env.RDS_PROXY_HOST || process.env.POSTGRES_HOST || 'localhost',
   postgresUsername: requireEnv(

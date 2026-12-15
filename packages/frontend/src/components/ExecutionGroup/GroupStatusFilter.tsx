@@ -2,7 +2,7 @@ import { Flex, Tag } from '@chakra-ui/react'
 import startCase from 'lodash/startCase'
 import { useMemo } from 'react'
 
-import { GroupStats } from '@/helpers/processExecutionSteps'
+import type { GroupStats } from '@/helpers/processExecutionSteps'
 
 import { SingleSelect } from '../SingleSelect/SingleSelect'
 
@@ -22,6 +22,7 @@ interface GroupStatusFilterProps {
 
 const getLabel = (status: GroupStatusType, count: number) => {
   let colorScheme = 'gray'
+
   if (status === GroupStatusType.Success) {
     colorScheme = 'success'
   } else if (status === GroupStatusType.Failure) {
@@ -32,6 +33,7 @@ const getLabel = (status: GroupStatusType, count: number) => {
   ) {
     colorScheme = 'warning'
   }
+
   return (
     <Flex alignItems="center" gap={4}>
       {startCase(status)} {getTag(colorScheme, count)}
@@ -39,13 +41,11 @@ const getLabel = (status: GroupStatusType, count: number) => {
   )
 }
 
-const getTag = (colorScheme: string, text: string | number) => {
-  return (
-    <Tag colorScheme={colorScheme} size="xs" borderRadius="lg">
-      {text}
-    </Tag>
-  )
-}
+const getTag = (colorScheme: string, text: string | number) => (
+  <Tag colorScheme={colorScheme} size="xs" borderRadius="lg">
+    {text}
+  </Tag>
+)
 
 export default function GroupStatusFilter({
   statusFilter,
@@ -59,6 +59,7 @@ export default function GroupStatusFilter({
       waiting,
       'partial-success': partialSuccess,
     } = groupStats
+
     const allCount = success + failure + waiting + partialSuccess
 
     return [

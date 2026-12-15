@@ -1,7 +1,8 @@
 import { Flex, Text } from '@chakra-ui/react'
-import { Tile, TileProps } from '@opengovsg/design-system-react'
-import { ReactElement } from 'react'
-import { IconType } from 'react-icons'
+import type { TileProps } from '@opengovsg/design-system-react'
+import { Tile } from '@opengovsg/design-system-react'
+import type { ReactElement } from 'react'
+import type { IconType } from 'react-icons'
 
 export interface OptionTileProps extends Omit<
   TileProps,

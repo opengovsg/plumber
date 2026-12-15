@@ -1,4 +1,4 @@
-import { IAction, IApp, IStep, ITrigger } from '@plumber/types'
+import type { IAction, IApp, IStep, ITrigger } from '@plumber/types'
 
 import {
   isForEachStep as checkForEachStep,
@@ -53,9 +53,10 @@ export default function getStepName(
   const apps: IApp[] = allApps?.filter((app: IApp) =>
     isTrigger ? !!app.triggers?.length : !!app.actions?.length,
   )
+
   const app = apps?.find((currentApp: IApp) => currentApp.key === appKey)
 
-  const actionsOrTriggers: Array<ITrigger | IAction> =
+  const actionsOrTriggers: (ITrigger | IAction)[] =
     (isTrigger ? app?.triggers : app?.actions) || []
 
   const selectedActionOrTrigger = actionsOrTriggers.find(

@@ -12,8 +12,9 @@ describe('postman dataOutSchema', () => {
       status: ['ACCEPTED'],
       recipient: ["user!#$%&'*+/=?^_`{|}~name@example.com"],
     })
+
     assert(result.success === true)
-    expect(result.data.recipient).toEqual([
+    expect(result.data.recipient).toStrictEqual([
       "user!#$%&'*+/=?^_`{|}~name@example.com",
     ])
   })
@@ -24,8 +25,9 @@ describe('postman dataOutSchema', () => {
       recipient: ['recipient@example.com'],
       reply_to: "user!#$%&'*+/=?^_`{|}~name@example.com",
     })
+
     assert(result.success === true)
-    expect(result.data.reply_to).toEqual(
+    expect(result.data.reply_to).toStrictEqual(
       "user!#$%&'*+/=?^_`{|}~name@example.com",
     )
   })

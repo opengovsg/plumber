@@ -3,22 +3,24 @@ export const DATABRICKS_GENERATIONS = ['legacy', 'new'] as const
 
 export type DatabricksGeneration = (typeof DATABRICKS_GENERATIONS)[number]
 
-export function parseDatabricksGeneration(
+export const parseDatabricksGeneration = (
   generation: unknown,
-): DatabricksGeneration {
+): DatabricksGeneration => {
   if (generation === undefined || generation === null) {
     return 'legacy'
   }
+
   if (generation === 'legacy' || generation === 'new') {
     return generation
   }
+
   throw new Error('Unknown Databricks generation')
 }
 
 // A bad stored value must not fail a connection read. Writes still use the strict parse.
-export function readDatabricksGeneration(
+export const readDatabricksGeneration = (
   generation: unknown,
-): DatabricksGeneration | null {
+): DatabricksGeneration | null => {
   if (
     generation === undefined ||
     generation === null ||
@@ -27,5 +29,6 @@ export function readDatabricksGeneration(
   ) {
     return parseDatabricksGeneration(generation)
   }
+
   return null
 }

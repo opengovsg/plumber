@@ -1,5 +1,6 @@
 import { createBedrockAnthropic } from '@ai-sdk/amazon-bedrock/anthropic'
-import { generateText, type ModelMessage, stepCountIs, tool } from 'ai'
+import { generateText, stepCountIs, tool } from 'ai'
+import type { ModelMessage } from 'ai'
 import { describe, expect, it, vi } from 'vitest'
 import z from 'zod'
 
@@ -17,7 +18,10 @@ vi.mock('@/apps', () => ({
 }))
 
 vi.mock('@/services/mcp/list-connections', () => ({
-  listConnectionsService: vi.fn(),
+  listConnectionsService:
+    vi.fn<
+      (typeof import('@/services/mcp/list-connections'))['listConnectionsService']
+    >(),
 }))
 
 const BASE_PROMPT = [
@@ -29,14 +33,15 @@ const BASE_PROMPT = [
 ].join('\n')
 
 type AnthropicBlock = Record<string, unknown> & { type: string }
+
 interface AnthropicRequestBody {
   system: AnthropicBlock[]
   tools: AnthropicBlock[]
   messages: { role: string; content: AnthropicBlock[] }[]
 }
 
-function anthropicResponse(content: unknown[], stopReason: string) {
-  return new Response(
+const anthropicResponse = (content: unknown[], stopReason: string) =>
+  new Response(
     JSON.stringify({
       id: 'msg_1',
       type: 'message',
@@ -48,9 +53,8 @@ function anthropicResponse(content: unknown[], stopReason: string) {
     }),
     { status: 200, headers: { 'content-type': 'application/json' } },
   )
-}
 
-async function runTwoSteps({
+const runTwoSteps = async ({
   restrictedApps,
   history,
   withConnection,
@@ -58,7 +62,7 @@ async function runTwoSteps({
   restrictedApps: string[]
   history: ModelMessage[]
   withConnection: boolean
-}): Promise<AnthropicRequestBody[]> {
+}): Promise<AnthropicRequestBody[]> => {
   const fetchMock = vi
     .fn()
     .mockResolvedValueOnce(
@@ -77,6 +81,7 @@ async function runTwoSteps({
     .mockResolvedValueOnce(
       anthropicResponse([{ type: 'text', text: 'Done.' }], 'end_turn'),
     )
+
   const bedrock = createBedrockAnthropic({
     region: 'ap-southeast-1',
     apiKey: 'test-key',
@@ -117,7 +122,7 @@ async function runTwoSteps({
   )
 }
 
-function cachedBlockPaths(body: AnthropicRequestBody): string[] {
+const cachedBlockPaths = (body: AnthropicRequestBody): string[] => {
   const paths: string[] = []
   body.tools.forEach(
     (block, i) => block.cache_control && paths.push(`tools.${i}`),
@@ -130,15 +135,15 @@ function cachedBlockPaths(body: AnthropicRequestBody): string[] {
       (block, j) => block.cache_control && paths.push(`messages.${i}.${j}`),
     ),
   )
+
   return paths
 }
 
-function withoutCacheControl(blocks: AnthropicBlock[]): AnthropicBlock[] {
-  return blocks.map(({ cache_control: _cacheControl, ...rest }) => ({
+const withoutCacheControl = (blocks: AnthropicBlock[]): AnthropicBlock[] =>
+  blocks.map(({ cache_control: _cacheControl, ...rest }) => ({
     ...rest,
     type: rest.type as string,
   }))
-}
 
 const history: ModelMessage[] = [
   { role: 'user', content: 'Make a pipe for my leave form.' },
@@ -156,16 +161,20 @@ describe('Bedrock request cache boundaries', () => {
       history,
       withConnection: true,
     })
+
     const [b] = await runTwoSteps({
       restrictedApps: [],
       history: [{ role: 'user', content: 'Hi' }],
       withConnection: false,
     })
 
-    expect(a.tools).toEqual(b.tools)
-    expect(a.tools.map((t) => t.name)).toEqual(['create_pipe', 'update_step'])
-    expect(a.system[0]).toEqual(b.system[0])
-    expect(a.system[0].cache_control).toEqual({ type: 'ephemeral' })
+    expect(a.tools).toStrictEqual(b.tools)
+    expect(a.tools.map((t) => t.name)).toStrictEqual([
+      'create_pipe',
+      'update_step',
+    ])
+    expect(a.system[0]).toStrictEqual(b.system[0])
+    expect(a.system[0].cache_control).toStrictEqual({ type: 'ephemeral' })
     expect(a.system[0].text).toContain('Support: {{SUPPORT_FORM_URL}}')
     expect(a.system[0].text).not.toContain('conn-1')
     expect(a.system).toHaveLength(2)
@@ -181,19 +190,19 @@ describe('Bedrock request cache boundaries', () => {
       withConnection: false,
     })
 
-    expect(cachedBlockPaths(step1)).toEqual([
+    expect(cachedBlockPaths(step1)).toStrictEqual([
       'system.0',
       'messages.0.0',
       'messages.2.0',
     ])
-    expect(step2.messages.map((m) => m.role)).toEqual([
+    expect(step2.messages.map((m) => m.role)).toStrictEqual([
       'user',
       'assistant',
       'user',
       'assistant',
       'user',
     ])
-    expect(cachedBlockPaths(step2)).toEqual([
+    expect(cachedBlockPaths(step2)).toStrictEqual([
       'system.0',
       'messages.2.0',
       'messages.4.0',
@@ -225,6 +234,7 @@ describe('Bedrock request cache boundaries', () => {
         ],
       },
     ]).flat()
+
     const [step1] = await runTwoSteps({
       restrictedApps: [],
       history: [
@@ -238,7 +248,7 @@ describe('Bedrock request cache boundaries', () => {
 
     const lastIndex = step1.messages.length - 1
     expect(lastIndex).toBeGreaterThan(20)
-    expect(cachedBlockPaths(step1)).toEqual([
+    expect(cachedBlockPaths(step1)).toStrictEqual([
       'system.0',
       'messages.0.0',
       `messages.${lastIndex}.0`,
@@ -253,10 +263,10 @@ describe('Bedrock request cache boundaries', () => {
     })
 
     for (const body of [step1, step2]) {
-      expect(withoutCacheControl(body.messages[0].content)).toEqual([
+      expect(withoutCacheControl(body.messages[0].content)).toStrictEqual([
         { type: 'text', text: 'Make a pipe for my leave form.' },
       ])
-      expect(withoutCacheControl(body.messages[2].content)).toEqual([
+      expect(withoutCacheControl(body.messages[2].content)).toStrictEqual([
         { type: 'text', text: 'The one called "Leave form" {{x}}.' },
       ])
     }

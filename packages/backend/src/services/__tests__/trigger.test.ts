@@ -1,4 +1,4 @@
-import { IFlowConfig } from '@plumber/types'
+import type { IFlowConfig } from '@plumber/types'
 import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,12 +6,15 @@ import { processTrigger } from '../trigger'
 
 const mocks = vi.hoisted(() => {
   const executionStep = { id: 'exec-step-id', isFailed: false }
+
   const execution = {
     id: 'execution-id',
     $relatedQuery: vi.fn(() => ({
       insertAndFetch: vi.fn(() => ({
         onConflict: vi.fn(() => ({
-          ignore: vi.fn(() => executionStep),
+          ignore: vi.fn<() => { id: string; isFailed: boolean }>(
+            () => executionStep,
+          ),
         })),
       })),
     })),
@@ -71,18 +74,17 @@ vi.mock('@/models/execution', () => ({
   },
 }))
 
-describe('processTrigger', () => {
+describe(processTrigger, () => {
   beforeEach(() => {
     mocks.flow.config = null
     mocks.incrementMetric.mockClear()
   })
 
   describe('execution end count', () => {
-    function getCountedOutcomes(): string[] {
-      return mocks.incrementMetric.mock.calls
+    const getCountedOutcomes = (): string[] =>
+      mocks.incrementMetric.mock.calls
         .filter(([name]) => name === 'plumber.executions.ended')
         .map(([, tags]) => tags.outcome)
-    }
 
     it.each([
       {
@@ -98,7 +100,7 @@ describe('processTrigger', () => {
     ])('counts a trigger error with $label', async ({ error, outcome }) => {
       await processTrigger({ flowId: 'flow-id', stepId: 'step-id', error })
 
-      expect(getCountedOutcomes()).toEqual([outcome])
+      expect(getCountedOutcomes()).toStrictEqual([outcome])
     })
 
     it('does not count a trigger error in a test run', async () => {
@@ -109,13 +111,13 @@ describe('processTrigger', () => {
         testRun: true,
       })
 
-      expect(getCountedOutcomes()).toEqual([])
+      expect(getCountedOutcomes()).toStrictEqual([])
     })
 
     it('does not count a trigger without an error', async () => {
       await processTrigger({ flowId: 'flow-id', stepId: 'step-id' })
 
-      expect(getCountedOutcomes()).toEqual([])
+      expect(getCountedOutcomes()).toStrictEqual([])
     })
   })
 

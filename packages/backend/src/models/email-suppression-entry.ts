@@ -73,6 +73,7 @@ class EmailSuppressionEntry extends Base {
   // already lowercases, e.g. recipient parsing + the dataOut schema.)
   async $beforeInsert(queryContext: QueryContext): Promise<void> {
     await super.$beforeInsert(queryContext)
+
     if (this.email) {
       this.email = this.email.toLowerCase()
     }
@@ -83,6 +84,7 @@ class EmailSuppressionEntry extends Base {
     queryContext: QueryContext,
   ): Promise<void> {
     await super.$beforeUpdate(opts, queryContext)
+
     // `email` is absent on patches that don't touch it (e.g. whitelistEmails).
     if (this.email) {
       this.email = this.email.toLowerCase()
@@ -183,6 +185,7 @@ class EmailSuppressionEntry extends Base {
     }
 
     const lowercasedEmails = emails.map((email) => email.toLowerCase())
+
     const results = await this.query()
       .patch({
         lastWhitelistedAt: new Date().toISOString(),

@@ -1,7 +1,7 @@
 import { useMutation } from '@apollo/client'
 import { useDisclosure } from '@chakra-ui/react'
 import { IconButton, TouchableTooltip } from '@opengovsg/design-system-react'
-import { IFlow } from '@plumber/types'
+import type { IFlow } from '@plumber/types'
 import { useCallback, useRef } from 'react'
 import { BiTrash } from 'react-icons/bi'
 
@@ -9,7 +9,7 @@ import MenuAlertDialog from '@/components/MenuAlertDialog'
 import { DELETE_FLOW_CONNECTION } from '@/graphql/mutations/delete-flow-connection'
 import { GET_FLOW_CONNECTIONS } from '@/graphql/queries/get-flow-connections'
 
-import { SharedConnection } from './ConnectionsTable'
+import type { SharedConnection } from './ConnectionsTable'
 
 interface DeleteFlowConnectionButtonProps {
   flow: IFlow
@@ -25,6 +25,7 @@ export default function DeleteFlowConnectionButton(
   const isDisabled = isActive
 
   const cancelRef = useRef<HTMLButtonElement>(null)
+
   const {
     isOpen: isDialogOpen,
     onOpen: onDialogOpen,
@@ -44,6 +45,7 @@ export default function DeleteFlowConnectionButton(
       onCompleted: () => onDialogClose(),
     })
   }, [deleteConnection, flow.id, connectionId, connectionType, onDialogClose])
+
   return (
     <TouchableTooltip
       label={

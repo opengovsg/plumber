@@ -1,61 +1,48 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  MockInstance,
-  vi,
-} from 'vitest'
+import { NotFoundError } from 'objection'
+import type { MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ForbiddenError } from '@/errors/graphql-errors'
-import { NotFoundError } from '@/errors/graphql-errors/not-found'
+import apps from '@/apps'
 import executeStep from '@/graphql/mutations/execute-step'
 import Execution from '@/models/execution'
+import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 import User from '@/models/user'
-import { TestStepOptions, TestStepResult } from '@/services/test-step'
-import * as testStepModule from '@/services/test-step'
-import Context from '@/types/express/context'
+import * as testStepModule from '@/services/test-step.js'
+import type Context from '@/types/express/context'
 
-import { generateMockUser } from './flow.mock'
+import { generateMockCollaborator, generateMockUser } from './flow.mock'
 import { generateMockContext } from './tiles/table.mock'
 
-const mockFlowId = '8c2a70d1-e78b-431e-9069-a4d8f97883f6'
-const mockStepId = '8c2a70d1-e78b-431e-9069-a4d8f97883f7'
+// Importing the action module directly loads it before the apps registry, which crashes on a circular import.
+const sendTransactionalEmail = apps.postman.actions!.find(
+  (action) => action.key === 'sendTransactionalEmail',
+)!
 
-const getMockResolvedValue = (userId: string) => {
-  return {
-    id: mockStepId,
-    key: 'sendTransactionalEmail',
-    appKey: 'postman',
-    status: 'completed',
-    flowId: mockFlowId,
-    parameters: {},
-    flow: {
-      id: mockFlowId,
-      userId,
-      testExecutionId: null as string | null,
-      $query: vi.fn().mockReturnValue({
-        patch: vi.fn().mockResolvedValue({}),
-      }),
-    },
-    $query: vi.fn().mockReturnValue({
-      patch: vi.fn().mockResolvedValue({}),
-      patchAndFetch: vi.fn().mockResolvedValue({
-        id: mockStepId,
+const insertFlowWithEmailAction = async (userId: string, name: string) =>
+  await Flow.query().insertGraphAndFetch({
+    userId,
+    name,
+    steps: [
+      {
+        key: 'catchRawWebhook',
+        appKey: 'webhook',
+        type: 'trigger',
+        position: 1,
+        status: 'completed',
+      },
+      {
         key: 'sendTransactionalEmail',
         appKey: 'postman',
-        status: 'completed',
-        flowId: mockFlowId,
-        parameters: {},
-      }),
-    }),
-  }
-}
+        type: 'action',
+        position: 2,
+        status: 'incomplete',
+      },
+    ],
+  })
 
 describe('executeStep mutation - access control', () => {
   let context: Context
@@ -63,21 +50,11 @@ describe('executeStep mutation - access control', () => {
   let editor: User
   let viewer: User
   let nonCollaborator: User
-  let testStepSpy: MockInstance<
-    (options: TestStepOptions) => Promise<TestStepResult>
-  >
-  beforeEach(async () => {
-    testStepSpy = vi
-      .spyOn(testStepModule, 'default')
-      .mockImplementation((() => ({
-        executionStep: {
-          id: 'execution-step-1',
-          stepId: '8c2a70d1-e78b-431e-9069-a4d8f97883f7',
-          isFailed: false,
-        },
-        executionId: '8c2a70d1-e78b-431e-9069-a4d8f97883f8',
-      })) as never)
+  let actionStep: Step
 
+  let testStepSpy: MockInstance<typeof testStepModule.default>
+
+  beforeEach(async () => {
     context = await generateMockContext()
     owner = context.currentUser
 
@@ -85,113 +62,110 @@ describe('executeStep mutation - access control', () => {
     editor = await generateMockUser('editor')
     viewer = await generateMockUser('viewer')
     nonCollaborator = await generateMockUser('nonCollaborator')
+
+    const flow = await insertFlowWithEmailAction(
+      owner.id,
+      'executeStep access control flow',
+    )
+
+    ;[, actionStep] = flow.steps
+
+    await generateMockCollaborator(flow.id, editor.id, owner.id, 'editor')
+    await generateMockCollaborator(flow.id, viewer.id, owner.id, 'viewer')
+
+    // Running the step would send a real email, so the test records a successful test run instead.
+    testStepSpy = vi
+      .spyOn(testStepModule, 'default')
+      .mockImplementation(async ({ stepId }) => {
+        const execution = await Execution.query().insert({
+          flowId: flow.id,
+          testRun: true,
+        })
+
+        const executionStep = await ExecutionStep.query().insert({
+          executionId: execution.id,
+          stepId,
+          status: 'success',
+          dataOut: {},
+        })
+
+        return { executionStep, executionId: execution.id }
+      })
   })
 
-  afterEach(() => vi.clearAllMocks())
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const testedExecutionStep = async () => {
+    const { executionStep } = await testStepSpy.mock.results[0].value
+
+    return executionStep
+  }
 
   describe('access control', () => {
     it('should allow owner to execute step successfully', async () => {
-      context.currentUser.withAccessibleSteps = vi
-        .fn()
-        .mockImplementation(({ _type, _requiredRole }) => {
-          return {
-            withGraphFetched: vi.fn().mockReturnValue({
-              findById: vi.fn().mockReturnValue({
-                throwIfNotFound: vi
-                  .fn()
-                  .mockReturnValue(getMockResolvedValue(owner.id)),
-              }),
-            }),
-          }
-        })
-
       const input = {
-        stepId: mockStepId,
+        stepId: actionStep.id,
         testRunMetadata: { testKey: 'testValue' },
       }
 
       const result = await executeStep({}, { input }, context)
 
       expect(testStepSpy).toHaveBeenCalledWith({
-        stepId: mockStepId,
+        stepId: actionStep.id,
         testRunMetadata: { testKey: 'testValue' },
         loggedInUser: context.currentUser,
       })
 
-      expect(result).toBeDefined()
-      expect(result.id).toBe('execution-step-1')
+      expect(result).toBe(await testedExecutionStep())
     })
 
     it('should allow editor to execute step successfully', async () => {
       context.currentUser = editor
-      context.currentUser.withAccessibleSteps = vi
-        .fn()
-        .mockImplementation(({ _type, _requiredRole }) => {
-          return {
-            withGraphFetched: vi.fn().mockReturnValue({
-              findById: vi.fn().mockReturnValue({
-                throwIfNotFound: vi
-                  .fn()
-                  .mockReturnValue(getMockResolvedValue(editor.id)),
-              }),
-            }),
-          }
-        })
 
       const input = {
-        stepId: mockStepId,
+        stepId: actionStep.id,
         testRunMetadata: { testKey: 'testValue' },
       }
+
       const result = await executeStep({}, { input }, context)
 
       expect(testStepSpy).toHaveBeenCalledWith({
-        stepId: mockStepId,
+        stepId: actionStep.id,
         testRunMetadata: { testKey: 'testValue' },
         loggedInUser: context.currentUser,
       })
 
-      expect(result).toBeDefined()
-      expect(result.id).toBe('execution-step-1')
+      expect(result).toBe(await testedExecutionStep())
     })
 
     it('should reject viewer from executing step', async () => {
       context.currentUser = viewer
-      context.currentUser.withAccessibleSteps = vi
-        .fn()
-        .mockImplementation(({ _type, _requiredRole }) => {
-          throw new ForbiddenError(
-            'You do not have sufficient permissions for this pipe',
-          )
-        })
 
       const input = {
-        stepId: mockStepId,
+        stepId: actionStep.id,
         testRunMetadata: { testKey: 'testValue' },
       }
 
       await expect(executeStep({}, { input }, context)).rejects.toThrow(
-        ForbiddenError,
+        NotFoundError,
       )
+      expect(testStepSpy).not.toHaveBeenCalled()
     })
 
     it('should reject non-collaborator from executing step', async () => {
       context.currentUser = nonCollaborator
-      context.currentUser.withAccessibleSteps = vi
-        .fn()
-        .mockImplementation(({ _type, _requiredRole }) => {
-          throw new ForbiddenError(
-            'You do not have sufficient permissions for this pipe',
-          )
-        })
 
       const input = {
-        stepId: mockStepId,
+        stepId: actionStep.id,
         testRunMetadata: { testKey: 'testValue' },
       }
 
       await expect(executeStep({}, { input }, context)).rejects.toThrow(
-        ForbiddenError,
+        NotFoundError,
       )
+      expect(testStepSpy).not.toHaveBeenCalled()
     })
   })
 
@@ -200,93 +174,19 @@ describe('executeStep mutation - access control', () => {
       testRunMetadata: { testKey: 'testValue' },
     }
 
-    context.currentUser.withAccessibleSteps = vi
-      .fn()
-      .mockImplementation(({ _type, _requiredRole }) => {
-        if (_type === 'step' && _requiredRole === 'editor') {
-          return {
-            withGraphFetched: vi.fn().mockReturnValue({
-              findById: vi.fn().mockReturnValue({
-                throwIfNotFound: vi.fn().mockReturnValue({
-                  id: mockStepId,
-                  key: 'sendTransactionalEmail',
-                  appKey: 'postman',
-                  status: 'completed',
-                  flow: {
-                    id: mockFlowId,
-                    userId: 'owner-user-id',
-                    testExecutionId: null,
-                    $query: vi.fn().mockReturnValue({
-                      patch: vi.fn().mockResolvedValue({}),
-                    }),
-                  },
-                  $query: vi.fn().mockReturnValue({
-                    patch: vi.fn().mockResolvedValue({}),
-                  }),
-                }),
-              }),
-            }),
-          }
-        }
-        return {
-          withGraphFetched: vi.fn().mockReturnValue({
-            findById: vi.fn().mockReturnValue({
-              throwIfNotFound: vi.fn().mockReturnValue(null),
-            }),
-          }),
-        }
-      })
-
     await expect(executeStep({}, { input } as any, context)).rejects.toThrow()
   })
 
   it('should call testStep service with correct parameters', async () => {
-    context.currentUser.withAccessibleSteps = vi
-      .fn()
-      .mockImplementation(({ _type, _requiredRole }) => {
-        return {
-          withGraphFetched: vi.fn().mockReturnValue({
-            findById: vi.fn().mockReturnValue({
-              throwIfNotFound: vi.fn().mockReturnValue({
-                id: mockStepId,
-                key: 'sendTransactionalEmail',
-                appKey: 'postman',
-                status: 'completed',
-                flowId: mockFlowId,
-                flow: {
-                  id: mockFlowId,
-                  userId: 'owner-user-id',
-                  testExecutionId: null,
-                  $query: vi.fn().mockReturnValue({
-                    patch: vi.fn().mockResolvedValue({}),
-                  }),
-                },
-                $query: vi.fn().mockReturnValue({
-                  patch: vi.fn().mockResolvedValue({}),
-                  patchAndFetch: vi.fn().mockResolvedValue({
-                    id: mockStepId,
-                    key: 'sendTransactionalEmail',
-                    appKey: 'postman',
-                    status: 'completed',
-                    flowId: mockFlowId,
-                    parameters: {},
-                  }),
-                }),
-              }),
-            }),
-          }),
-        }
-      })
-
     const input = {
-      stepId: mockStepId,
+      stepId: actionStep.id,
       testRunMetadata: { testKey: 'testValue' },
     }
 
     await executeStep({}, { input }, context)
 
     expect(testStepSpy).toHaveBeenCalledWith({
-      stepId: mockStepId,
+      stepId: actionStep.id,
       testRunMetadata: { testKey: 'testValue' },
       loggedInUser: context.currentUser,
     })
@@ -298,20 +198,6 @@ describe('executeStep mutation - access control', () => {
       testRunMetadata: { testKey: 'testValue' },
     }
 
-    context.currentUser.withAccessibleSteps = vi
-      .fn()
-      .mockImplementation(({ _type, _requiredRole }) => {
-        return {
-          withGraphFetched: vi.fn().mockReturnValue({
-            findById: vi.fn().mockReturnValue({
-              throwIfNotFound: vi.fn(() => {
-                throw new NotFoundError('Step not found')
-              }),
-            }),
-          }),
-        }
-      })
-
     await expect(executeStep({}, { input }, context)).rejects.toThrow(
       NotFoundError,
     )
@@ -322,66 +208,43 @@ describe('executeStep mutation - testRunMetadata propagation to actions', () => 
   let context: Context
   let flow: Flow
   let actionStep: Step
-  let testRunSpy: ReturnType<typeof vi.fn>
+
+  let testRunSpy: MockInstance<
+    NonNullable<typeof sendTransactionalEmail.testRun>
+  >
 
   beforeEach(async () => {
     vi.resetAllMocks()
 
     context = await generateMockContext()
 
-    flow = await Flow.query().insertGraphAndFetch({
-      userId: context.currentUser.id,
-      name: 'testRunMetadata propagation flow',
-      steps: [
-        {
-          key: 'mock-trigger',
-          appKey: 'mock-app',
-          type: 'trigger',
-          position: 1,
-          status: 'completed',
-        },
-        {
-          key: 'mock-action',
-          appKey: 'mock-app',
-          type: 'action',
-          position: 2,
-          status: 'completed',
-        },
-      ],
-    })
+    flow = await insertFlowWithEmailAction(
+      context.currentUser.id,
+      'testRunMetadata propagation flow',
+    )
     actionStep = flow.steps[1]
 
     const execution = await Execution.query().insertAndFetch({
       flowId: flow.id,
       testRun: true,
     })
+
     await flow.$query().patch({ testExecutionId: execution.id })
 
-    testRunSpy = vi.fn().mockResolvedValue({})
-
-    vi.spyOn(Step.prototype, 'getApp').mockResolvedValue({
-      key: 'mock-app',
-      apiBaseUrl: null,
-      beforeRequest: [],
-      requestErrorHandler: null,
-    } as any)
-    vi.spyOn(Step.prototype, 'getActionCommand').mockResolvedValue({
-      run: vi.fn(),
-      testRun: testRunSpy,
-      preprocessVariable: undefined,
-    } as any)
-    vi.spyOn(Step.prototype, 'getNextStep').mockResolvedValue(undefined)
+    // The real testRun sends an email through Postman.
+    testRunSpy = vi
+      .spyOn(sendTransactionalEmail, 'testRun')
+      .mockResolvedValue(undefined)
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
     vi.restoreAllMocks()
   })
 
   it("forwards testRunMetadata to the action's testRun handler", async () => {
     const { default: realTestStep } = await vi.importActual<
-      typeof import('@/services/test-step')
-    >('@/services/test-step')
+      typeof import('@/services/test-step.js')
+    >('@/services/test-step.js')
 
     const testRunMetadata = { 'fake:key': { hello: 'world' } }
 
@@ -390,14 +253,15 @@ describe('executeStep mutation - testRunMetadata propagation to actions', () => 
       testRunMetadata,
     })
 
-    expect(testRunSpy).toHaveBeenCalledTimes(1)
-    expect(testRunSpy.mock.calls[0][1]).toEqual(testRunMetadata)
+    expect(testRunSpy).toHaveBeenCalledOnce()
+    expect(testRunSpy.mock.calls[0][1]).toStrictEqual(testRunMetadata)
   })
 
   it("exposes the logged-in user on the action's $ without replacing the pipe owner", async () => {
     const { default: realTestStep } = await vi.importActual<
       typeof import('@/services/test-step')
     >('@/services/test-step')
+
     const collaborator = await User.query().insert({
       id: randomUUID(),
       email: `collaborator-${randomUUID()}@plumber.gov.sg`,
@@ -408,9 +272,9 @@ describe('executeStep mutation - testRunMetadata propagation to actions', () => 
       loggedInUser: collaborator,
     })
 
-    expect(testRunSpy).toHaveBeenCalledTimes(1)
+    expect(testRunSpy).toHaveBeenCalledOnce()
     const $ = testRunSpy.mock.calls[0][0]
-    expect($.loggedInUser.id).toBe(collaborator.id)
-    expect($.user.id).toBe(context.currentUser.id)
+    expect($.loggedInUser?.id).toBe(collaborator.id)
+    expect($.user?.id).toBe(context.currentUser.id)
   })
 })

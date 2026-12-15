@@ -1,12 +1,11 @@
 import {
   InvalidToolInputError,
-  type LanguageModel,
   NoSuchToolError,
   readUIMessageStream,
   streamText,
   tool,
-  type ToolSet,
 } from 'ai'
+import type { LanguageModel, ToolSet } from 'ai'
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod/v4'
 
@@ -16,13 +15,15 @@ import {
 } from '../repair-tool-call'
 
 vi.mock('@/helpers/logger', () => ({
-  default: { warn: vi.fn() },
+  default: {
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+  },
 }))
 
 const tools = { list_apps: {}, get_form_schema: {} } as unknown as ToolSet
 
-function repair(toolName: string, error?: Error) {
-  return repairMalformedToolName({
+const repair = (toolName: string, error?: Error) =>
+  repairMalformedToolName({
     system: undefined,
     messages: [],
     toolCall: {
@@ -39,11 +40,10 @@ function repair(toolName: string, error?: Error) {
         availableTools: Object.keys(tools),
       })) as NoSuchToolError,
   })
-}
 
-describe('repairMalformedToolName', () => {
+describe(repairMalformedToolName, () => {
   it('strips trailing markup from a tool name that matches a registered tool', async () => {
-    expect(await repair('list_apps" />')).toEqual({
+    await expect(repair('list_apps" />')).resolves.toStrictEqual({
       type: 'tool-call',
       toolCallId: 'tooluse_1',
       toolName: 'list_apps',
@@ -52,20 +52,20 @@ describe('repairMalformedToolName', () => {
   })
 
   it('returns null when the cleaned name is not a registered tool', async () => {
-    expect(await repair('made_up_tool" />')).toBeNull()
+    await expect(repair('made_up_tool" />')).resolves.toBeNull()
   })
 
   it('returns null for names that are only inherited object properties', async () => {
-    expect(await repair('toString" />')).toBeNull()
+    await expect(repair('toString" />')).resolves.toBeNull()
   })
 
   it('returns null when a registered name is followed by non-markup text', async () => {
-    expect(await repair('list_apps:preview')).toBeNull()
-    expect(await repair('list_apps" /> extra')).toBeNull()
+    await expect(repair('list_apps:preview')).resolves.toBeNull()
+    await expect(repair('list_apps" /> extra')).resolves.toBeNull()
   })
 
   it('returns null when nothing valid precedes the junk', async () => {
-    expect(await repair('" />')).toBeNull()
+    await expect(repair('" />')).resolves.toBeNull()
   })
 
   it('returns null for errors other than an unknown tool', async () => {
@@ -74,11 +74,13 @@ describe('repairMalformedToolName', () => {
       toolInput: '{',
       cause: new Error('bad json'),
     })
-    expect(await repair('list_apps', error)).toBeNull()
+
+    await expect(repair('list_apps', error)).resolves.toBeNull()
   })
 })
 
 type LanguageModelV2 = Exclude<LanguageModel, string>
+
 type LanguageModelV2StreamPart =
   Awaited<
     ReturnType<LanguageModelV2['doStream']>
@@ -107,28 +109,27 @@ describe('streamText with a malformed tool name', () => {
     },
   ]
 
-  function mockModel(parts: LanguageModelV2StreamPart[]): LanguageModelV2 {
-    return {
-      specificationVersion: 'v2',
-      provider: 'mock',
-      modelId: 'mock',
-      supportedUrls: {},
-      doGenerate: async () => {
-        throw new Error('not used')
-      },
-      doStream: async () => ({
-        stream: new ReadableStream<LanguageModelV2StreamPart>({
-          start(controller) {
-            parts.forEach((part) => controller.enqueue(part))
-            controller.close()
-          },
-        }),
+  const mockModel = (parts: LanguageModelV2StreamPart[]): LanguageModelV2 => ({
+    specificationVersion: 'v2',
+    provider: 'mock',
+    modelId: 'mock',
+    supportedUrls: {},
+    doGenerate: async () => {
+      throw new Error('not used')
+    },
+    doStream: async () => ({
+      stream: new ReadableStream<LanguageModelV2StreamPart>({
+        start(controller) {
+          parts.forEach((part) => controller.enqueue(part))
+          controller.close()
+        },
       }),
-    }
-  }
+    }),
+  })
 
-  async function streamWithBadName() {
+  const streamWithBadName = async () => {
     const execute = vi.fn().mockResolvedValue([{ key: 'slack' }])
+
     const result = streamText({
       model: mockModel(chunks),
       prompt: 'hi',
@@ -138,18 +139,20 @@ describe('streamText with a malformed tool name', () => {
     })
 
     let message
+
     for await (const m of readUIMessageStream({
       stream: result.toUIMessageStream(),
     })) {
       message = m
     }
+
     return { message, execute }
   }
 
   it('runs the tool and keeps the malformed name out of the UI message', async () => {
     const { message, execute } = await streamWithBadName()
 
-    expect(execute).toHaveBeenCalledTimes(1)
+    expect(execute).toHaveBeenCalledOnce()
     const toolParts = message?.parts.filter((p) => p.type.startsWith('tool-'))
     expect(toolParts).toHaveLength(1)
     expect(toolParts?.[0]).toMatchObject({

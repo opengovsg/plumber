@@ -10,8 +10,9 @@ import type { PreviewStep } from './previewItems'
  * the editor does. Without this, an MRF stage step shows its action name
  * instead of the stage name.
  */
-export function toPreviewStep(step: PipeStateStep): PreviewStep {
+export const toPreviewStep = (step: PipeStateStep): PreviewStep => {
   const { stepName, approval, ...rest } = step
+
   const config: IStepConfig = {
     ...(stepName && { stepName }),
     ...(approval && { approval }),

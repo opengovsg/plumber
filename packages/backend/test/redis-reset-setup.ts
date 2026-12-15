@@ -13,6 +13,6 @@ const redisClients = [...new Set(Object.values(REDIS_DB_INDEX))].map((db) =>
 )
 
 beforeEach(async () => {
-  await Promise.all(redisClients.map((client) => client.flushdb()))
+  await Promise.all(redisClients.map(async (client) => await client.flushdb()))
   console.info('vite: Redis flushed')
 })

@@ -8,7 +8,7 @@ import EditMode from './EditMode'
 import ImportExportToolbar from './ImportExportToolbar'
 import RefreshButton from './RefreshButton'
 
-function TableBanner() {
+const TableBanner = () => {
   const { tableName, role } = useTableContext()
 
   return (

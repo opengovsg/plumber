@@ -41,10 +41,13 @@ const csvRowSchema = z.object({
     if (!value) {
       return null
     }
+
     if (!isSgtDay(value)) {
       ctx.addIssue({ code: 'custom', message: `Invalid date ${value}` })
+
       return z.NEVER
     }
+
     return sgtDayWindow(value).start
   }),
 })
@@ -56,69 +59,71 @@ export type ActionCatalogRow = z.output<typeof csvRowSchema> & {
 /**
  * Parses action-catalog.csv. A blank launch date is not entered yet.
  */
-export function parseActionCatalog(text: string): ActionCatalogRow[] {
+export const parseActionCatalog = (text: string): ActionCatalogRow[] => {
   const [header, ...lines] = parseCsv(text)
+
   if (header?.join(',') !== HEADER.join(',')) {
     throw new Error(`action-catalog.csv header must be ${HEADER.join(',')}`)
   }
+
   const seen = new Set<string>()
+
   return lines.map((cells, index): ActionCatalogRow => {
     const row = csvRowSchema.parse(
       Object.fromEntries(HEADER.map((name, i) => [name, cells[i] ?? ''])),
     )
+
     const key = `${row.app_key}.${row.action_key}`
+
     if (seen.has(key)) {
       throw new Error(`action-catalog.csv line ${index + 2} repeats ${key}`)
     }
+
     seen.add(key)
+
     // Complexity marks are a later ticket, PLU-1039.
     return { ...row, complexity: null }
   })
 }
 
-export function readActionCatalog(): ActionCatalogRow[] {
-  return parseActionCatalog(readFileSync(ACTION_CATALOG_PATH, 'utf8'))
-}
+export const readActionCatalog = (): ActionCatalogRow[] =>
+  parseActionCatalog(readFileSync(ACTION_CATALOG_PATH, 'utf-8'))
 
 /**
  * Lists every `app_key.action_key` pair in the catalog, removed ones included.
  */
-export function catalogActionKeys(rows: ActionCatalogRow[]): Set<string> {
-  return new Set(rows.map((row) => `${row.app_key}.${row.action_key}`))
-}
+export const catalogActionKeys = (rows: ActionCatalogRow[]): Set<string> =>
+  new Set(rows.map((row) => `${row.app_key}.${row.action_key}`))
 
 /**
  * Maps `app_key.action_key` to the argument that names the step's resource.
  */
-export function resourceParameters(
+export const resourceParameters = (
   rows: ActionCatalogRow[],
-): Record<string, string> {
-  return Object.fromEntries(
+): Record<string, string> =>
+  Object.fromEntries(
     rows.flatMap((row): [string, string][] =>
       row.resource_parameter
         ? [[`${row.app_key}.${row.action_key}`, row.resource_parameter]]
         : [],
     ),
   )
-}
 
-export function createActionCatalogTable(
-  readCatalog: () => string = () => readFileSync(ACTION_CATALOG_PATH, 'utf8'),
-): SilverTable<ActionCatalogRow> {
-  return {
-    name: 'action_catalog',
-    columns: {
-      app_key: 'STRING',
-      action_key: 'STRING',
-      name: 'STRING',
-      is_trigger: 'BOOLEAN',
-      is_active: 'BOOLEAN',
-      resource_parameter: 'STRING',
-      launched_at: 'TIMESTAMP',
-      complexity: 'STRING',
-    },
-    fetchRows: async () => parseActionCatalog(readCatalog()),
-  }
-}
+export const createActionCatalogTable = (
+  readCatalog: () => string = () => readFileSync(ACTION_CATALOG_PATH, 'utf-8'),
+): SilverTable<ActionCatalogRow> => ({
+  name: 'action_catalog',
+  columns: {
+    app_key: 'STRING',
+    action_key: 'STRING',
+    name: 'STRING',
+    is_trigger: 'BOOLEAN',
+    is_active: 'BOOLEAN',
+    resource_parameter: 'STRING',
+    launched_at: 'TIMESTAMP',
+    complexity: 'STRING',
+  },
+  fetchRows: async () => parseActionCatalog(readCatalog()),
+})
 
 export const actionCatalogTable = createActionCatalogTable()

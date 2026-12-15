@@ -11,12 +11,13 @@ const TEMPLATE_DATA_HANDLERS: Record<string, TemplateDataHandler> = {
   tiles_updateSingleRow: tileTemplateDataHandler,
 }
 
-export function getTemplateDataHandler(
+export const getTemplateDataHandler = (
   appKey: string | null | undefined,
   eventKey: string | null | undefined,
-): TemplateDataHandler | undefined {
+): TemplateDataHandler | undefined => {
   if (!appKey || !eventKey) {
     return undefined
   }
+
   return TEMPLATE_DATA_HANDLERS[`${appKey}_${eventKey}`]
 }

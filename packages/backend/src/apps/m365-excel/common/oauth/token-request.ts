@@ -1,12 +1,10 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import FormData from 'form-data'
 import jwt from 'jsonwebtoken'
 
-import {
-  getM365TenantInfo,
-  type M365TenantInfo,
-} from '@/config/app-env-vars/m365'
+import { getM365TenantInfo } from '@/config/app-env-vars/m365'
+import type { M365TenantInfo } from '@/config/app-env-vars/m365'
 import type { IHttpClient } from '@/helpers/http-client'
 
 import { MS_GRAPH_OAUTH_BASE_URL } from '../constants'
@@ -18,7 +16,7 @@ export interface MsGraphAccessToken {
 }
 
 // https://learn.microsoft.com/en-us/entra/identity-platform/certificate-credentials
-function makeClientAssertion(tenant: M365TenantInfo): string {
+const makeClientAssertion = (tenant: M365TenantInfo): string => {
   const currTimeSeconds = Math.round(Date.now() / 1000)
 
   const header = {
@@ -26,6 +24,7 @@ function makeClientAssertion(tenant: M365TenantInfo): string {
     typ: 'JWT',
     x5t: Buffer.from(tenant.clientThumbprint, 'hex').toString('base64url'),
   }
+
   const payload = {
     jti: randomUUID(),
 
@@ -48,10 +47,10 @@ interface RawMsGraphAccessTokenResponse {
 }
 
 // https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow
-export async function makeAccessTokenRequest(
+export const makeAccessTokenRequest = async (
   tenantKey: string,
   httpClient: IHttpClient,
-): Promise<MsGraphAccessToken> {
+): Promise<MsGraphAccessToken> => {
   const tenant = getM365TenantInfo(tenantKey)
 
   const requestTimestamp = Date.now()
@@ -79,6 +78,7 @@ export async function makeAccessTokenRequest(
   if (!response?.data?.access_token) {
     throw new Error('Access token is missing from MS auth response')
   }
+
   if (!response?.data?.expires_in) {
     throw new Error('Access token expiry is missing from MS auth response')
   }

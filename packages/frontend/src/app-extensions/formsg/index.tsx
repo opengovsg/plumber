@@ -4,10 +4,10 @@ import CheckStepButton from './triggers/check-step-button'
 
 const extensions = {
   'formsg-newSubmission': {
-    CheckStepButton: CheckStepButton,
+    CheckStepButton,
   },
   'formsg-mrfSubmission': {
-    CheckStepButton: CheckStepButton,
+    CheckStepButton,
   },
 } satisfies Record<string, FrontEndAppExtension>
 

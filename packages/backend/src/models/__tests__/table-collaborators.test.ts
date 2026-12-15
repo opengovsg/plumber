@@ -7,9 +7,9 @@ import TableCollaborator from '@/models/table-collaborators'
 
 const $ = {} as IGlobalVariable
 
-function mockCollaborator(
+const mockCollaborator = (
   collaborator: Partial<TableCollaborator> | undefined,
-) {
+) => {
   vi.spyOn(TableCollaborator, 'query').mockReturnValue({
     findOne: vi.fn().mockResolvedValue(collaborator),
   } as never)

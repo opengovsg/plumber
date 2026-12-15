@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -10,10 +10,12 @@ import { runAfterCommit } from '../after-commit'
 describe('runAfterCommit with a real transaction', () => {
   it('runs after the commit, when the data is visible outside the transaction', async () => {
     const flowId = randomUUID()
+
     const user = await User.query().insert({
       id: randomUUID(),
       email: `after-commit-${randomUUID()}@plumber.gov.sg`,
     })
+
     let committedFlow: Promise<Flow | undefined> | undefined
 
     await Flow.transaction(async (trx) => {
@@ -36,7 +38,7 @@ describe('runAfterCommit with a real transaction', () => {
   })
 
   it('never runs when the transaction rolls back', async () => {
-    const fn = vi.fn()
+    const fn = vi.fn<() => void>()
 
     await expect(
       Flow.transaction(async (trx) => {

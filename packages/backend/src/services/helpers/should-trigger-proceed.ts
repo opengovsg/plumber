@@ -1,15 +1,15 @@
 import logger from '@/helpers/logger'
 import { retryOnTransientDbError } from '@/helpers/retry-on-transient-db-error'
 import Execution from '@/models/execution'
-import ExecutionStep from '@/models/execution-step'
+import type ExecutionStep from '@/models/execution-step'
 
-import { ProcessTriggerOptions } from '../trigger'
+import type { ProcessTriggerOptions } from '../trigger'
 
 type CanTriggerProceedOptions = ProcessTriggerOptions & {
   stepAppKey: string | undefined
 }
 
-type ProcessTriggerResult = {
+interface ProcessTriggerResult {
   flowId: string
   stepId: string
   executionId: string | null
@@ -66,6 +66,7 @@ const checkDuplicateExecution = async (
     logger.error(
       `${appKey}: ${flowId}-${internalId} is already being processed`,
     )
+
     return { isDuplicate: true, executionId: undefined }
   }
 
@@ -86,21 +87,20 @@ export const shouldTriggerProceed = async (
   const createResult = (
     executionId: string | null,
     shouldExecute: boolean,
-  ): ProcessTriggerResult => {
-    return {
-      flowId,
-      stepId,
-      executionId,
-      executionStep: null,
-      shouldExecute,
-    }
-  }
+  ): ProcessTriggerResult => ({
+    flowId,
+    stepId,
+    executionId,
+    executionStep: null,
+    shouldExecute,
+  })
 
   switch (stepAppKey) {
     case 'formsg': {
       if (!triggerItem) {
         throw new Error(`Trigger item not found for step: ${stepId}`)
       }
+
       const { isDuplicate, executionId } = await checkDuplicateExecution(
         flowId,
         triggerItem.meta.internalId,
@@ -118,9 +118,11 @@ export const shouldTriggerProceed = async (
       if (!triggerItem) {
         throw new Error(`Trigger item not found for step: ${stepId}`)
       }
+
       // check that this execution has not already been processed for this particular flow
       // the internalId is comprised of: {uuid}-{createdAt or updatedAt}
-      const internalId = triggerItem.meta.internalId
+      const { internalId } = triggerItem.meta
+
       const { isDuplicate, executionId } = await checkDuplicateExecution(
         flowId,
         internalId,
@@ -134,7 +136,8 @@ export const shouldTriggerProceed = async (
       return createResult(null, true)
     }
 
-    default:
+    default: {
       return createResult(null, true)
+    }
   }
 }

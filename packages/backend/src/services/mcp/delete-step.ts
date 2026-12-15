@@ -1,6 +1,7 @@
-import Flow from '@/models/flow'
+import type Flow from '@/models/flow'
 import Step from '@/models/step'
 import type User from '@/models/user'
+import { loadAccessibleStep } from '@/services/access'
 import { deleteStepsInTransaction } from '@/services/delete-steps'
 
 import { PublishedPipeError } from './published-pipe-error'
@@ -12,25 +13,28 @@ export interface DeleteStepInput {
   traceId?: string
 }
 
-export async function deleteStepService({
+export const deleteStepService = async ({
   user,
   pipeId,
   stepId,
   traceId,
-}: DeleteStepInput): Promise<Flow> {
-  return Step.transaction(async (trx) => {
+}: DeleteStepInput): Promise<Flow> =>
+  await Step.transaction(async (trx) => {
     await trx.raw('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;')
 
-    const step = await user
-      .withAccessibleSteps({ requiredRole: 'editor', trx })
-      .withGraphFetched('flow')
-      .findOne({ 'steps.id': stepId, 'steps.flow_id': pipeId })
+    const step = await loadAccessibleStep({
+      user,
+      stepId,
+      flowId: pipeId,
+      role: 'editor',
+      trx,
+    })
 
     if (!step) {
       throw new Error('Step not found')
     }
 
-    const flow = step.flow
+    const { flow } = step
 
     if (flow.active) {
       throw new PublishedPipeError()
@@ -56,4 +60,3 @@ export async function deleteStepService({
       .withGraphJoined('steps')
       .orderBy('steps.position', 'asc')
   })
-}

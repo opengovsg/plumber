@@ -8,7 +8,8 @@ import {
   VStack,
 } from '@chakra-ui/react'
 import { Button, IconButton, Input } from '@opengovsg/design-system-react'
-import { type FormEvent, useState } from 'react'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { BiHide, BiShow } from 'react-icons/bi'
 
 import { FORBIDDEN, RATE_LIMITED } from '@/config/errors'
@@ -59,19 +60,26 @@ export default function TilePasswordPrompt({
     } catch (error) {
       if (!(error instanceof ApolloError)) {
         setErrorMessage('Something went wrong. Please try again.')
+
         return
       }
+
       const { code } = parseGraphqlError(error)
+
       if (code === FORBIDDEN) {
         setErrorMessage('Incorrect password. Please try again.')
+
         return
       }
+
       if (code === RATE_LIMITED) {
         setErrorMessage(
           'Too many attempts. Please wait a while before trying again.',
         )
+
         return
       }
+
       setErrorMessage('Something went wrong. Please try again.')
     }
   }

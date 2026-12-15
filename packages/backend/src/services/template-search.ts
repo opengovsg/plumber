@@ -26,7 +26,7 @@ export type EvaluateTemplates = (input: {
   templates: readonly ITemplate[]
 }) => Promise<Record<string, number>>
 
-function describeTemplate(template: ITemplate): string {
+const describeTemplate = (template: ITemplate): string => {
   const appKeys = [
     ...new Set(
       template.steps.flatMap((step): string[] =>
@@ -34,6 +34,7 @@ function describeTemplate(template: ITemplate): string {
       ),
     ),
   ]
+
   return `Template "${template.name}": ${
     template.description
   }. Apps used: ${appKeys.join(', ')}.`
@@ -45,7 +46,8 @@ function describeTemplate(template: ITemplate): string {
  * The backend pins `ai@5`, which predates `experimental_evaluate`.
  */
 const evaluateWithJev: EvaluateTemplates = async ({ query, templates }) => {
-  const apiKey = appConfig.aiGateway.apiKey
+  const { apiKey } = appConfig.aiGateway
+
   if (!apiKey) {
     throw new TemplateSearchNotConfiguredError()
   }
@@ -91,6 +93,7 @@ const evaluateWithJev: EvaluateTemplates = async ({ query, templates }) => {
   }
 
   const { answers } = evaluationResponseSchema.parse(await response.json())
+
   return Object.fromEntries(
     Object.entries(answers).map(([id, answer]) => [
       id,
@@ -104,7 +107,7 @@ const evaluateWithJev: EvaluateTemplates = async ({ query, templates }) => {
  *
  * Returns every match above the floor because the caller hides some templates.
  */
-export async function searchTemplates({
+export const searchTemplates = async ({
   query,
   templates,
   evaluateTemplates = evaluateWithJev,
@@ -112,8 +115,9 @@ export async function searchTemplates({
   query: string
   templates: readonly ITemplate[]
   evaluateTemplates?: EvaluateTemplates
-}): Promise<string[]> {
+}): Promise<string[]> => {
   const trimmed = query.trim()
+
   if (!trimmed || templates.length === 0) {
     return []
   }

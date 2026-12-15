@@ -1,13 +1,11 @@
-import User from '@/models/user'
+import type User from '@/models/user'
 
 import type { QueryResolvers } from '../__generated__/types.generated'
 
-const getCurrentUser: NonNullable<QueryResolvers['getCurrentUser']> = async (
+const getCurrentUser: NonNullable<QueryResolvers['getCurrentUser']> = (
   _parent,
   _params,
   context,
-): Promise<User | null> => {
-  return context.currentUser
-}
+): User | null => context.currentUser
 
 export default getCurrentUser

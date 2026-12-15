@@ -9,6 +9,7 @@ const deleteFlow: NonNullable<MutationResolvers['deleteFlow']> = async (
   context,
 ) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
@@ -42,11 +43,13 @@ const deleteFlow: NonNullable<MutationResolvers['deleteFlow']> = async (
       COMMON_S3_BUCKET,
       flow.config.attachments.map((attachment) => {
         const s3Id = parseS3Id(attachment.value)
+
         if (!s3Id) {
           throw new Error(
             `Invalid S3 id for flow attachment: ${attachment.name}`,
           )
         }
+
         return { Key: s3Id.objectKey }
       }),
     )

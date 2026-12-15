@@ -5,33 +5,38 @@ import {
   GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
-  type S3Client,
 } from '@aws-sdk/client-s3'
+import type { S3Client } from '@aws-sdk/client-s3'
 import { z } from 'zod'
 
-import {
-  COMPLETION_PREFIX,
-  type CompletionStore,
-  type StoredObject,
+import { COMPLETION_PREFIX } from './day-completion'
+import type {
+  CompletionStore,
+  StoredFile,
+  StoredObject,
 } from './day-completion'
 
-function isMissingS3Object(err: unknown): boolean {
-  const name = (err as { name?: string }).name
+const isMissingS3Object = (err: unknown): boolean => {
+  const { name } = err as { name?: string }
+
   return name === 'NoSuchKey' || name === 'NotFound'
 }
 
-function isMissingFile(err: unknown): boolean {
-  return (err as NodeJS.ErrnoException).code === 'ENOENT'
-}
+const isMissingFile = (err: unknown): boolean =>
+  (err as NodeJS.ErrnoException).code === 'ENOENT'
 
-export function s3CompletionStore(
+export const s3CompletionStore = (
   s3Client: S3Client,
   bucket: string,
-): CompletionStore {
+  signal?: AbortSignal,
+): CompletionStore => {
+  const options = { abortSignal: signal }
+
   return {
     list: async (prefix) => {
       const objects: StoredObject[] = []
       let token: string | undefined
+
       do {
         const page = await s3Client.send(
           new ListObjectsV2Command({
@@ -39,86 +44,112 @@ export function s3CompletionStore(
             Prefix: prefix,
             ContinuationToken: token,
           }),
+          options,
         )
+
         for (const { Key, LastModified } of page.Contents ?? []) {
           if (Key && LastModified) {
             objects.push({ key: Key, lastModified: LastModified })
           }
         }
+
         token = page.NextContinuationToken
       } while (token)
+
       return objects
     },
     read: async (key) => {
       try {
         const object = await s3Client.send(
           new GetObjectCommand({ Bucket: bucket, Key: key }),
+          options,
         )
+
         const bytes = await object.Body?.transformToByteArray()
-        return bytes ? Buffer.from(bytes) : null
-      } catch (err) {
-        if (isMissingS3Object(err)) {
+
+        return bytes && object.LastModified
+          ? { body: Buffer.from(bytes), lastModified: object.LastModified }
+          : null
+      } catch (error) {
+        if (isMissingS3Object(error)) {
           return null
         }
-        throw err
+
+        throw error
       }
     },
     lastModified: async (key) => {
       try {
         const head = await s3Client.send(
           new HeadObjectCommand({ Bucket: bucket, Key: key }),
+          options,
         )
+
         return head.LastModified ?? null
-      } catch (err) {
-        if (isMissingS3Object(err)) {
+      } catch (error) {
+        if (isMissingS3Object(error)) {
           return null
         }
-        throw err
+
+        throw error
       }
     },
   }
 }
 
-export function localDirCompletionStore(dir: string): CompletionStore {
+export const localDirCompletionStore = (dir: string): CompletionStore => {
   const modifiedAt = async (key: string): Promise<Date | null> => {
     try {
       return (await stat(path.join(dir, key))).mtime
-    } catch (err) {
-      if (isMissingFile(err)) {
+    } catch (error) {
+      if (isMissingFile(error)) {
         return null
       }
-      throw err
+
+      throw error
     }
   }
+
   return {
     list: async (prefix) => {
       let names: string[]
+
       try {
         names = await readdir(path.join(dir, prefix))
-      } catch (err) {
-        if (isMissingFile(err)) {
+      } catch (error) {
+        if (isMissingFile(error)) {
           return []
         }
-        throw err
+
+        throw error
       }
+
       const objects: StoredObject[] = []
+
       for (const name of names) {
         const key = `${prefix}${name}`
         const lastModified = await modifiedAt(key)
+
         if (lastModified) {
           objects.push({ key, lastModified })
         }
       }
+
       return objects
     },
-    read: async (key) => {
+    read: async (key): Promise<StoredFile | null> => {
       try {
-        return await readFile(path.join(dir, key))
-      } catch (err) {
-        if (isMissingFile(err)) {
+        const file = path.join(dir, key)
+        // Stat first, so a rewrite between the two calls drops the file instead of trusting it.
+        const { mtime } = await stat(file)
+
+        return { body: await readFile(file), lastModified: mtime }
+      } catch (error) {
+        if (isMissingFile(error)) {
           return null
         }
-        throw err
+
+        throw error
       }
     },
     lastModified: modifiedAt,
@@ -145,25 +176,30 @@ const describe = ({ appEnv, host, database, logGroup }: ExportSource) =>
  *
  * Completion files say a day is done, not where its rows came from, so a folder reused against another database would skip days.
  */
-export async function claimLocalExportDir(
+export const claimLocalExportDir = async (
   dir: string,
   source: ExportSource,
-): Promise<void> {
+): Promise<void> => {
   const file = path.join(dir, LOCAL_SOURCE_KEY)
   let existing: string | null = null
+
   try {
-    existing = await readFile(file, 'utf8')
-  } catch (err) {
-    if (!isMissingFile(err)) {
-      throw err
+    existing = await readFile(file, 'utf-8')
+  } catch (error) {
+    if (!isMissingFile(error)) {
+      throw error
     }
   }
+
   if (existing === null) {
     await mkdir(path.dirname(file), { recursive: true, mode: 0o700 })
     await writeFile(file, JSON.stringify(source), { mode: 0o600 })
+
     return
   }
+
   const claimed = exportSourceSchema.parse(JSON.parse(existing))
+
   if (
     claimed.appEnv !== source.appEnv ||
     claimed.host !== source.host ||
@@ -176,6 +212,7 @@ export async function claimLocalExportDir(
       `${dir} holds an export from ${describe(claimed)}, but this run reads ${describe(source)}. Use a new folder.`,
     )
   }
+
   if (claimed.logGroup === undefined && source.logGroup !== undefined) {
     await writeFile(
       file,

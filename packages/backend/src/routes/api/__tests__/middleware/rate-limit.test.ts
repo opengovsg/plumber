@@ -12,16 +12,20 @@ const mocks = vi.hoisted(() => ({
     warn: vi.fn(),
     error: vi.fn(),
   },
-  createRedisClient: vi.fn(),
+  createRedisClient:
+    vi.fn<(typeof import('@/config/redis'))['createRedisClient']>(),
 }))
 
 vi.mock('rate-limiter-flexible', async (importOriginal) => {
   const actual = await importOriginal<typeof import('rate-limiter-flexible')>()
+
   return {
     ...actual,
-    RateLimiterRedis: vi.fn(function () {
-      return mocks.rateLimiterRedis
-    }),
+    RateLimiterRedis: vi.fn(
+      class {
+        consume = mocks.rateLimiterRedis.consume
+      },
+    ),
   }
 })
 
@@ -71,7 +75,7 @@ describe('Rate Limiting Middleware', () => {
     vi.restoreAllMocks()
   })
 
-  describe('rateLimitApi', () => {
+  describe(rateLimitApi, () => {
     it('should allow request when under rate limit', async () => {
       mocks.rateLimiterRedis.consume.mockResolvedValueOnce({})
 

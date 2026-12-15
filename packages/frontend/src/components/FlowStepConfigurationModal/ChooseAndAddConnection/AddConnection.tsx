@@ -16,13 +16,13 @@ import computeAuthStepVariables from '@/helpers/computeAuthStepVariables'
 import { getOpenerOrigin } from '@/helpers/window'
 
 import Form from '../../Form'
-import { infoboxMdComponents } from '../../MarkdownRenderer/CustomMarkdownComponents'
 import BackButton from '../BackButton'
 import { DEFAULT_ADD_CONNECTION_LABEL } from '../constants'
 import { FlowStepConfigurationContext } from '../FlowStepConfigurationContext'
 import { useConnectionVerification } from '../hooks/useConnectionRegistration'
 import InvalidModalScreen from '../InvalidModalScreen'
 import ConnectionHeader from './ConnectionHeader'
+import { subtitleMdComponents } from './subtitleMdComponents'
 
 type AddConnectionProps = {
   handleConnectionChange: (
@@ -42,11 +42,10 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
     FlowStepConfigurationContext,
   )
   const { flowId } = useContext(EditorContext)
-  const { selectedApp } = modalState
+  const { selectedApp, isAddingConnection } = modalState
   const { name, authDocUrl, key, auth } = selectedApp || {}
 
   const [error, setError] = useState<IJSONObject | null>(null)
-  const [inProgress, setInProgress] = useState(false)
   const steps = auth?.authenticationSteps
   const connectionModalLabel = auth?.connectionModalLabel
 
@@ -123,7 +122,7 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
         return
       }
 
-      setInProgress(true)
+      patchModalState({ isAddingConnection: true })
       setError(null)
 
       const response: Response = {
@@ -132,33 +131,29 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
         flowId,
       }
 
-      let stepIndex = 0
-      while (stepIndex < steps.length) {
-        const step = steps[stepIndex]
-        const variables = computeAuthStepVariables(step.arguments, response)
-
+      try {
+        for (const step of steps) {
+          const variables = computeAuthStepVariables(step.arguments, response)
+          try {
+            response[step.name] = await processStep(step, variables)
+          } catch (err) {
+            const error = err as IJSONObject
+            setError((error.graphQLErrors as IJSONObject[])?.[0])
+            return
+          }
+        }
         try {
-          const stepResponse = await processStep(step, variables)
-
-          response[step.name] = stepResponse
-        } catch (err) {
-          const error = err as IJSONObject
-          setError((error.graphQLErrors as IJSONObject[])?.[0])
-          setInProgress(false)
-
-          break
-        }
-
-        stepIndex++
-
-        if (stepIndex === steps.length) {
           await handleAddConnection(response)
+        } catch (err) {
+          // Without this, the loading overlay stays up and every exit stays blocked.
+          patchModalState({ isLoading: false })
+          setError({ message: (err as Error).message })
         }
+      } finally {
+        patchModalState({ isAddingConnection: false })
       }
-
-      setInProgress(false)
     },
-    [steps, key, flowId, handleAddConnection],
+    [steps, key, flowId, handleAddConnection, patchModalState],
   )
 
   const onBack = () => patchModalState({ currentScreen: 'choose-connection' })
@@ -170,7 +165,7 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
   return (
     <>
       <ModalHeader pt={0} mt={-4}>
-        <BackButton onBack={onBack} />
+        <BackButton onBack={onBack} isDisabled={isAddingConnection} />
       </ModalHeader>
       <ConnectionHeader
         selectedApp={selectedApp}
@@ -178,10 +173,25 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
           connectionModalLabel?.addConnectionLabel ??
           DEFAULT_ADD_CONNECTION_LABEL
         }
+        subtitle={
+          authDocUrl && (
+            <MarkdownRenderer
+              source={`Visit [our guide](${authDocUrl}) to learn how to connect ${name}.`}
+              components={subtitleMdComponents}
+            />
+          )
+        }
       />
-      <ModalCloseButton mt={2} size="xs" colorScheme="secondary" />
+      <ModalCloseButton
+        isDisabled={isAddingConnection}
+        mt={2}
+        size="xs"
+        colorScheme="secondary"
+        // Matches the 20px chevron on the Back button.
+        sx={{ svg: { boxSize: '20px' } }}
+      />
 
-      <ModalBody mt={2}>
+      <ModalBody mt={6} pb={0}>
         {auth?.connectionType !== 'user-added' ? (
           <>
             <Text textStyle="h4">Error</Text>
@@ -189,15 +199,6 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
           </>
         ) : (
           <Flex flexDir="column" gap={2}>
-            {authDocUrl && (
-              <Infobox>
-                <MarkdownRenderer
-                  source={`Visit [our guide](${authDocUrl}) to learn how to connect ${name}.`}
-                  components={infoboxMdComponents}
-                />
-              </Infobox>
-            )}
-
             {error && (
               <Infobox variant="error">
                 <Text textStyle="subhead-1">{error.message as string}</Text>
@@ -217,12 +218,12 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
 
                 <Button
                   type="submit"
-                  isLoading={inProgress}
+                  isLoading={isAddingConnection}
                   data-test="create-connection-button"
                   size="lg"
                   mt={2}
                 >
-                  Connect
+                  {`Connect ${name}`}
                 </Button>
               </Flex>
             </Form>

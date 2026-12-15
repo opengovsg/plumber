@@ -18,6 +18,7 @@ export default function AvatarDropdownMenu() {
 
   const onLogoutClick = async () => {
     const { data } = await logout()
+
     if (data?.logout?.isSso) {
       toast({
         title: 'You have been logged out of Plumber',
@@ -26,6 +27,7 @@ export default function AvatarDropdownMenu() {
         isClosable: true,
       })
     }
+
     await apolloClient.clearStore()
     navigate(URLS.ROOT)
   }

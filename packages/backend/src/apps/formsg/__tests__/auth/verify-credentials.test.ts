@@ -1,4 +1,4 @@
-import { IGlobalVariable, IHttpClient } from '@plumber/types'
+import type { IGlobalVariable, IHttpClient } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
@@ -9,22 +9,18 @@ import {
   verifyFormCreds,
 } from '../../auth/verify-credentials'
 
-const mocks = vi.hoisted(() => {
-  return {
-    // note: do not mock implementation here as it does not reset for each test
-    cryptoValid: vi.fn(),
-  }
-})
+const mocks = vi.hoisted(() => ({
+  // note: do not mock implementation here as it does not reset for each test
+  cryptoValid: vi.fn(),
+}))
 
-vi.mock('@opengovsg/formsg-sdk', () => {
-  return {
-    default: () => ({
-      crypto: {
-        valid: mocks.cryptoValid,
-      },
-    }),
-  }
-})
+vi.mock('@opengovsg/formsg-sdk', () => ({
+  default: () => ({
+    crypto: {
+      valid: mocks.cryptoValid,
+    },
+  }),
+}))
 
 describe('verify credentials', () => {
   let $: IGlobalVariable
@@ -33,14 +29,14 @@ describe('verify credentials', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           formId: '6443b3ce39eb170011772f98',
           privateKey: '/vuJ3+VUF0WOmAAdtg6g0YLa0Eh9WkRsaJ2UWLs+waQ=',
         },
       },
       http: {
-        get: vi.fn().mockResolvedValue({
+        get: vi.fn<IHttpClient['get']>().mockResolvedValue({
           data: {
             form: {
               title: 'Test Form',
@@ -83,20 +79,20 @@ describe('verify credentials', () => {
       'www.form.gov.sg/',
       'stg.form.gov.sg/admin/',
     ])('should accept a valid form url (%s)', (url) => {
-      const formId = $.auth.data.formId
+      const { formId } = $.auth.data
       $.auth.data.formId = url + formId
       expect(parseFormIdFormat($)).toBe(formId)
     })
 
     it('should throw an error if invalid form url', () => {
-      const formId = $.auth.data.formId
-      $.auth.data.formId = 'https://firm.gov.sg/' + formId
+      const { formId } = $.auth.data
+      $.auth.data.formId = `https://firm.gov.sg/${formId}`
       expect(() => parseFormIdFormat($)).toThrow('Invalid form url')
     })
 
     it('should throw an error if invalid form url', () => {
-      const formId = $.auth.data.formId
-      $.auth.data.formId = 'https://firm.gov.sg/' + formId
+      const { formId } = $.auth.data
+      $.auth.data.formId = `https://firm.gov.sg/${formId}`
       expect(() => parseFormIdFormat($)).toThrow('Invalid form url')
     })
   })

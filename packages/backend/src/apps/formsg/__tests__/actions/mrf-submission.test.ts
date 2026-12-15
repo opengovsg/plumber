@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -6,7 +6,8 @@ const mocks = vi.hoisted(() => ({
   stepQueryWhere: vi.fn(),
   executionStepQueryFindOne: vi.fn(),
   executionStepQueryWhere: vi.fn(),
-  getDataOutMetadata: vi.fn(),
+  getDataOutMetadata:
+    vi.fn<(typeof import('../../common/get-data-out-metadata'))['default']>(),
 }))
 
 vi.mock('@/models/step', () => ({
@@ -33,8 +34,8 @@ vi.mock('../../common/get-data-out-metadata', () => ({
 
 vi.mock('@/helpers/logger', () => ({
   default: {
-    info: vi.fn(),
-    error: vi.fn(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
   },
 }))
 
@@ -45,10 +46,10 @@ import action from '../../actions/mrf-submission/index'
 const run = action.run!
 const testRun = action.testRun!
 
-function createMockGlobalVariable(
+const createMockGlobalVariable = (
   overrides: Partial<Record<string, unknown>> = {},
-): IGlobalVariable {
-  return {
+): IGlobalVariable =>
+  ({
     step: {
       id: 'current-step-id',
       position: 2,
@@ -65,11 +66,10 @@ function createMockGlobalVariable(
     flow: { id: 'flow-id' },
     app: { name: 'formsg' },
     execution: { id: 'execution-id' },
-    setActionItem: vi.fn(),
-    getLastExecutionStep: vi.fn(),
+    setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
+    getLastExecutionStep: vi.fn<IGlobalVariable['getLastExecutionStep']>(),
     ...overrides,
-  } as unknown as IGlobalVariable
-}
+  }) as unknown as IGlobalVariable
 
 describe('mrf-submission action', () => {
   beforeEach(() => {
@@ -134,6 +134,7 @@ describe('mrf-submission action', () => {
     it('should return mock data directly when testing with mock data', async () => {
       const $ = createMockGlobalVariable()
       const mockDataOut = { field1: 'value1' }
+
       const mockMetadata = {
         isMock: true,
         lastTestSubmissionDate: '2024-01-01',
@@ -197,6 +198,7 @@ describe('mrf-submission action', () => {
 
     it('should return data when current workflow step is completed', async () => {
       const $ = createMockGlobalVariable()
+
       const mockDataOut = {
         workflowContent: {
           workflow: [
@@ -232,22 +234,24 @@ describe('mrf-submission action', () => {
      * Both query chains resolve on `orderBy`, so that's where the mocked rows
      * are attached.
      */
-    function setupRunMocks({
+    const setupRunMocks = ({
       flowSteps = [PREVIOUS_STEP],
       executionSteps = [],
     }: {
       flowSteps?: unknown[]
       executionSteps?: unknown[]
-    } = {}) {
+    } = {}) => {
       const flowStepsChain = {
         orderBy: vi.fn().mockResolvedValue(flowSteps),
       }
+
       mocks.stepQueryWhere.mockReturnValue(flowStepsChain)
 
       const executionStepChain = {
         whereIn: vi.fn().mockReturnThis(),
         orderBy: vi.fn().mockResolvedValue(executionSteps),
       }
+
       mocks.executionStepQueryWhere.mockReturnValue(executionStepChain)
 
       // Chain mock for the rejection-branch lookup, which is still one query.
@@ -261,9 +265,7 @@ describe('mrf-submission action', () => {
       return { flowStepsChain, executionStepChain, rejectStepChain }
     }
 
-    function ranSuccessfully(stepId: string) {
-      return { stepId, isFailed: false }
-    }
+    const ranSuccessfully = (stepId: string) => ({ stepId, isFailed: false })
 
     it('should throw when previous executable step is not found', async () => {
       const $ = createMockGlobalVariable()
@@ -283,7 +285,7 @@ describe('mrf-submission action', () => {
 
       const result = await run($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -296,7 +298,7 @@ describe('mrf-submission action', () => {
 
       const result = await run($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -310,7 +312,7 @@ describe('mrf-submission action', () => {
 
       const result = await run($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -445,9 +447,11 @@ describe('mrf-submission action', () => {
 
     it('should jump to rejection branch step when rejected', async () => {
       const $ = createMockGlobalVariable()
+
       const { flowStepsChain, rejectStepChain } = setupRunMocks({
         executionSteps: [ranSuccessfully(PREVIOUS_STEP.id)],
       })
+
       ;($.getLastExecutionStep as ReturnType<typeof vi.fn>).mockResolvedValue({
         dataOut: {
           workflowContent: {
@@ -470,7 +474,7 @@ describe('mrf-submission action', () => {
 
       const result = await run($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: {
           command: 'jump-to-step',
           stepId: 'reject-step-id',
@@ -480,9 +484,11 @@ describe('mrf-submission action', () => {
 
     it('should stop execution when rejected but no rejection branch exists', async () => {
       const $ = createMockGlobalVariable()
+
       const { flowStepsChain, rejectStepChain } = setupRunMocks({
         executionSteps: [ranSuccessfully(PREVIOUS_STEP.id)],
       })
+
       ;($.getLastExecutionStep as ReturnType<typeof vi.fn>).mockResolvedValue({
         dataOut: {
           workflowContent: {
@@ -504,13 +510,14 @@ describe('mrf-submission action', () => {
 
       const result = await run($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'stop-execution' },
       })
     })
 
     it('should continue when the previous executable step was skipped by a FALSE if-then V2 block', async () => {
       const $ = createMockGlobalVariable()
+
       const ifThenStep = {
         id: 'if-then-id',
         position: 1,
@@ -518,6 +525,7 @@ describe('mrf-submission action', () => {
         key: 'ifThen',
         config: { endStepId: 'prev-step-id' },
       }
+
       // The block's only child is the previous executable step, so it has no
       // execution step of its own — the if-then's FALSE result is the proof.
       setupRunMocks({
@@ -545,6 +553,7 @@ describe('mrf-submission action', () => {
 
     it('should pause execution while a TRUE if-then V2 block is still running', async () => {
       const $ = createMockGlobalVariable()
+
       const ifThenStep = {
         id: 'if-then-id',
         position: 1,
@@ -552,6 +561,7 @@ describe('mrf-submission action', () => {
         key: 'ifThen',
         config: { endStepId: 'prev-step-id' },
       }
+
       // Condition met, so the block is running and its last step has not
       // finished — the workflow must not move past this MRF step yet.
       setupRunMocks({
@@ -567,7 +577,7 @@ describe('mrf-submission action', () => {
 
       const result = await run($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })

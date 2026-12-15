@@ -1,13 +1,10 @@
 import type { IActionBatchQueue, IActionJobData } from '@plumber/types'
-import {
-  type JobPro,
-  type JobsProOptions,
-  type QueuePro,
-} from '@taskforcesh/bullmq-pro'
+import type { JobPro, JobsProOptions, QueuePro } from '@taskforcesh/bullmq-pro'
 
 import apps from '@/apps'
 import logger from '@/helpers/logger'
 import { makeActionQueue } from '@/queues/helpers/make-action-queue'
+import { shouldUseLettersgQueue } from '@/queues/helpers/should-use-lettersg-queue'
 
 //
 // Queue storage
@@ -30,6 +27,7 @@ export const mainActionQueue = makeActionQueue({
   queueName: MAIN_ACTION_QUEUE_NAME,
   redisConnectionPrefix: MAIN_ACTION_QUEUE_REDIS_CONNECTION_PREFIX,
 })
+
 actionQueuesByName[MAIN_ACTION_QUEUE_NAME] = mainActionQueue
 
 // App-specific action queues
@@ -44,6 +42,7 @@ for (const [appKey, app] of Object.entries(apps)) {
   }
 
   const queueName = `{app-actions-${appKey}}`
+
   const queue = makeActionQueue({
     queueName,
   })
@@ -73,11 +72,13 @@ const batchActionsByAppKey = new Map<string, Map<string, IActionBatchQueue>>()
 
 for (const [appKey, app] of Object.entries(apps)) {
   const batchActions = (app.actions ?? []).filter((action) => action.batch)
+
   if (batchActions.length === 0) {
     continue
   }
 
   const queueName = `{app-actions-${appKey}-batch}`
+
   const queue = makeActionQueue({
     queueName,
   })
@@ -86,11 +87,13 @@ for (const [appKey, app] of Object.entries(apps)) {
   actionBatchQueues[appKey] = queue
 
   const actionsByKey = new Map<string, IActionBatchQueue>()
+
   for (const action of batchActions) {
     if (action.batch) {
       actionsByKey.set(action.key, action.batch)
     }
   }
+
   batchActionsByAppKey.set(appKey, actionsByKey)
 }
 
@@ -109,13 +112,13 @@ interface EnqueueActionJobParams {
   jobOptions: Omit<JobsProOptions, 'group'>
 }
 
-export async function enqueueActionJob({
+export const enqueueActionJob = async ({
   appKey,
   actionKey,
   jobName,
   jobData,
   jobOptions,
-}: EnqueueActionJobParams): Promise<JobPro<IActionJobData>> {
+}: EnqueueActionJobParams): Promise<JobPro<IActionJobData>> => {
   // Batch-enabled actions take precedence over the per-app / main queue.
   const batchConfig =
     appKey && actionKey
@@ -136,6 +139,14 @@ export async function enqueueActionJob({
     return await mainActionQueue.add(jobName, jobData, jobOptions)
   }
 
+  // TODO: Remove this fallback once all LetterSG jobs use the dedicated queue.
+  if (
+    appKey === 'lettersg' &&
+    !(await shouldUseLettersgQueue(jobData.flowId))
+  ) {
+    return await mainActionQueue.add(jobName, jobData, jobOptions)
+  }
+
   const appQueue = appActionQueues[appKey]
   const groupConfig = await apps[appKey].queue?.getGroupConfigForJob?.(jobData)
 
@@ -149,10 +160,10 @@ export async function enqueueActionJob({
  * This is stored in the "jobId" column in our ExecutionStep table - it
  * identifies exactly which queue and the job came from.
  */
-export function makeActionJobId(
+export const makeActionJobId = (
   queueName: string,
   bullMqJobId: string,
-): string {
+): string => {
   // By legacy convention, job IDs in the main queue should just be the BullMQ job ID.
   if (queueName === MAIN_ACTION_QUEUE_NAME) {
     return bullMqJobId
@@ -161,10 +172,12 @@ export function makeActionJobId(
   return `${queueName}:${bullMqJobId}`
 }
 
-function parseActionJobId(actionJobId: string): {
+const parseActionJobId = (
+  actionJobId: string,
+): {
   queueName: string
   bullMqJobId: string
-} {
+} => {
   // Legacy convention - jobs in the main action queue do not have ":"
   if (!actionJobId.includes(':')) {
     return {
@@ -174,6 +187,7 @@ function parseActionJobId(actionJobId: string): {
   }
 
   const [queueName, bullMqJobId] = actionJobId.split(':')
+
   return {
     queueName,
     bullMqJobId,
@@ -188,10 +202,11 @@ function parseActionJobId(actionJobId: string): {
  * @param actionJobId The ID constructed by makeActionJobId (usually stored in
  * the jobId column in the ExecutionStep table).
  */
-export async function getActionJob(
+export const getActionJob = async (
   actionJobId: string,
-): Promise<ReturnType<QueuePro<IActionJobData>['getJob']>> {
+): Promise<ReturnType<QueuePro<IActionJobData>['getJob']>> => {
   const { queueName, bullMqJobId } = parseActionJobId(actionJobId)
+
   return await actionQueuesByName[queueName].getJob(bullMqJobId)
 }
 

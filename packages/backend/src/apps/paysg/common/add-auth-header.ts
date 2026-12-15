@@ -1,4 +1,4 @@
-import { TBeforeRequest } from '@plumber/types'
+import type { TBeforeRequest } from '@plumber/types'
 
 import logger from '@/helpers/logger'
 

@@ -3,7 +3,7 @@ import * as React from 'react'
 import AppIcon from '@/components/AppIcon'
 import IntermediateStepCount from '@/components/IntermediateStepCount'
 
-type FlowAppIconsProps = {
+interface FlowAppIconsProps {
   steps: { name?: string; iconUrl?: string | null }[]
 }
 

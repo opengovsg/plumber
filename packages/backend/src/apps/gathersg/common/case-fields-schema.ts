@@ -29,8 +29,10 @@ const toStringArray = (
         code: z.ZodIssueCode.custom,
         message: `List value empty for field: ${field}`,
       })
+
       return z.NEVER
     }
+
     return value.map((item) => String(item))
   }
 
@@ -43,13 +45,16 @@ const toStringArray = (
     code: z.ZodIssueCode.custom,
     message: `Invalid list value for field: ${field}. Provide a string or string array value.`,
   })
+
   return z.NEVER
 }
 
 const transformCaseFields = (params: CaseField[], context: z.RefinementCtx) => {
   const result: Record<string, string | number | null | string[]> =
     Object.create(null)
+
   const seenFields = new Set<string>()
+
   for (const { field, fieldType, value } of params) {
     /**
      * No null fields are allowed
@@ -60,6 +65,7 @@ const transformCaseFields = (params: CaseField[], context: z.RefinementCtx) => {
         code: z.ZodIssueCode.custom,
         message: 'Field empty',
       })
+
       return z.NEVER
     }
 
@@ -70,8 +76,10 @@ const transformCaseFields = (params: CaseField[], context: z.RefinementCtx) => {
         message: `${field} field is repeated`,
         fatal: true,
       })
+
       return z.NEVER
     }
+
     seenFields.add(field)
 
     // Right now, we will attempt to parse the value to the field type
@@ -79,38 +87,47 @@ const transformCaseFields = (params: CaseField[], context: z.RefinementCtx) => {
       result[field] = null
     } else if (fieldType === 'number') {
       const parsedValue = Number(value)
+
       if (isNaN(parsedValue)) {
         context.addIssue({
           code: z.ZodIssueCode.custom,
           message: `Invalid number type for field: ${field}`,
         })
+
         return z.NEVER
       }
+
       result[field] = parsedValue
     } else if (fieldType === 'email') {
       const emailResult = z.string().trim().email().safeParse(value)
+
       if (!emailResult.success) {
         context.addIssue({
           code: z.ZodIssueCode.custom,
           message: `Invalid email for field: ${field}`,
         })
+
         return z.NEVER
       }
+
       result[field] = emailResult.data
     } else if (
       fieldType != null &&
       (LIST_LIKE_FIELD_TYPES as readonly string[]).includes(fieldType)
     ) {
       const listValue = toStringArray(field, value, context)
+
       if (listValue === z.NEVER) {
         return z.NEVER
       }
+
       result[field] = listValue
     } else {
       result[field] =
         (typeof value === 'string' ? value : value?.join(', ')) ?? null
     }
   }
+
   return result
 }
 

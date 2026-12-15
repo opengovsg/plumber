@@ -32,7 +32,7 @@ export type DynamicPickerData =
   | { question: string; stepId: string; key: string }
   | { question: string; appKey: string }
 
-export type DynamicPickerPart = {
+export interface DynamicPickerPart {
   type: 'data-dynamicPicker'
   data: DynamicPickerData
 }
@@ -51,7 +51,7 @@ export interface ColumnTableData {
   rows: ColumnTableRow[]
 }
 
-export type ColumnTablePart = {
+export interface ColumnTablePart {
   type: 'data-columnTable'
   data: ColumnTableData
 }
@@ -62,7 +62,7 @@ export interface TileSetupData {
   columns: string[]
 }
 
-export type TileSetupPart = {
+export interface TileSetupPart {
   type: 'data-tileSetup'
   data: TileSetupData
 }
@@ -92,7 +92,7 @@ export type CustomUIMessage = UIMessage<{
 }>
 
 // Type for the step status data annotation
-export type IsChatReadyPart = {
+export interface IsChatReadyPart {
   type: 'data-isChatReady'
   data: {
     isChatReady: boolean
@@ -102,7 +102,7 @@ export type IsChatReadyPart = {
   }
 }
 
-export type PipeStateStep = {
+export interface PipeStateStep {
   id: string
   appKey: string
   key: string
@@ -120,7 +120,7 @@ export type PipeStateStep = {
   approval?: IStepApprovalConfig | null
 }
 
-export type PipeStatePart = {
+export interface PipeStatePart {
   type: 'data-pipeState'
   data: {
     pipeId: string
@@ -136,14 +136,14 @@ export interface ClarificationQuestion {
 }
 
 // Type for clarification questions data annotation
-export type ClarificationPart = {
+export interface ClarificationPart {
   type: 'data-clarification'
   data: {
     questions: ClarificationQuestion[]
   }
 }
 
-export type StepUpdatePart = {
+export interface StepUpdatePart {
   type: 'data-stepUpdate'
   data: {
     stepId: string
@@ -156,11 +156,12 @@ export interface UseChatStreamOptions {
   initialMessages?: Message[]
 }
 
-export function useChatStream(options: UseChatStreamOptions) {
+export const useChatStream = (options: UseChatStreamOptions) => {
   const toast = useToast()
   const showSessionExpiredToast = useSessionExpiredToast()
   const navigate = useNavigate()
   const location = useLocation()
+
   const { ddSessionId, output, chatId, refetchTestExecutionSteps } =
     useAiBuilderContext()
 
@@ -223,12 +224,14 @@ export function useChatStream(options: UseChatStreamOptions) {
       credentials: 'include',
       fetch: async (input, init) => {
         const response = await fetch(input, init)
+
         // REST chat bypasses Apollo's error link, so an expired session would
         // otherwise surface as a raw "Not Authorised!" error toast.
         if (response.status === 401) {
           showSessionExpiredToast()
           throw new Error(NOT_AUTHORISED)
         }
+
         return response
       },
       prepareSendMessagesRequest: ({ messages }) => {
@@ -239,16 +242,20 @@ export function useChatStream(options: UseChatStreamOptions) {
         // config — so it doesn't have to guess a step_id for tool calls like
         // get_dynamic_data.
         const pipeContextMsgs: CustomUIMessage[] = []
+
         if (!hasSentPipeContextRef.current) {
           hasSentPipeContextRef.current = true
+
           const currentSteps = outputRef.current?.pipeId
             ? outputRef.current?.steps
             : undefined
+
           const configuredSteps = Array.isArray(currentSteps)
             ? currentSteps.filter(
                 (s: { appKey?: string; key?: string }) => s.appKey && s.key,
               )
             : []
+
           if (configuredSteps.length > 0) {
             const stepIdMapping = configuredSteps
               .map(
@@ -258,6 +265,7 @@ export function useChatStream(options: UseChatStreamOptions) {
                 ) => `${i + 1}. ${s.appKey}/${s.key} (${s.type}) — id: ${s.id}`,
               )
               .join('\n')
+
             pipeContextMsgs.push({
               id: 'pipe-context-resync',
               role: 'assistant' as const,
@@ -284,6 +292,7 @@ export function useChatStream(options: UseChatStreamOptions) {
           chatId: chatIdRef.current,
           ddRumSessionId: ddSessionId,
         }
+
         return { body }
       },
     }),
@@ -292,14 +301,17 @@ export function useChatStream(options: UseChatStreamOptions) {
       if (error.message === NOT_AUTHORISED) {
         return
       }
+
       // '' for AbortError (user clicked stop) or an empty transport message.
       // Also unwraps JSON HTTP bodies so pre-stream 400/403/500s do not toast
       // as raw `{"error":...}` strings from DefaultChatTransport.
       const title = getChatToastMessage(error)
+
       if (!title) {
         return
       }
       posthog?.capture('ai_builder:error_shown', { error_message: title })
+
       toast({
         title,
         status: 'error',
@@ -310,6 +322,7 @@ export function useChatStream(options: UseChatStreamOptions) {
     },
     onFinish: ({ messages, isAbort }) => {
       setIsLastTurnAborted(isAbort)
+
       // if the chat stream is cancelled, isAbort will be true
       if (isAbort) {
         return
@@ -325,7 +338,11 @@ export function useChatStream(options: UseChatStreamOptions) {
         ...transformedMessages,
       ])
 
-      const lastMessage = messages[messages.length - 1]
+      const lastMessage = messages.at(-1)
+
+      if (!lastMessage) {
+        return
+      }
 
       // Phase 2b+: DB-backed pipe state from data-pipeState event
       const pipeStatePart = lastMessage.parts.find(
@@ -372,10 +389,13 @@ export function useChatStream(options: UseChatStreamOptions) {
         string,
         Record<string, string>
       > = locationRef.current.state?.parameterLabelsByStepId ?? {}
+
       const parameterLabelsByStepId = { ...previousParameterLabels }
+
       for (const part of lastMessage.parts ?? []) {
         if (part.type === 'data-stepUpdate') {
           const { stepId, parameterLabels } = (part as StepUpdatePart).data
+
           if (parameterLabels) {
             parameterLabelsByStepId[stepId] = {
               ...parameterLabelsByStepId[stepId],
@@ -388,7 +408,7 @@ export function useChatStream(options: UseChatStreamOptions) {
       navigate(`${URLS.EDITOR}/ai`, {
         state: {
           ...locationRef.current.state,
-          chatInput: allMessages[allMessages.length - 1].text,
+          chatInput: allMessages.at(-1)?.text,
           chatMessages: allMessages,
           parameterLabelsByStepId,
           // pipeStatePart: replace output with DB pipe state (Phase 2b+)
@@ -427,8 +447,9 @@ export function useChatStream(options: UseChatStreamOptions) {
 
     // If streaming, exclude the last assistant message (shown via currentResponse)
     if (isActivelyStreaming && messagesToTransform.length > 0) {
-      const lastMsg = messagesToTransform[messagesToTransform.length - 1]
-      if (lastMsg.role === 'assistant') {
+      const lastMsg = messagesToTransform.at(-1)
+
+      if (lastMsg?.role === 'assistant') {
         messagesToTransform = messagesToTransform.slice(0, -1)
       }
     }
@@ -441,6 +462,7 @@ export function useChatStream(options: UseChatStreamOptions) {
     )
 
     const transformedMessages = transformMessages(messagesToTransform)
+
     const combined = deduplicateMessages([
       ...initialMsgs,
       ...transformedMessages,
@@ -448,10 +470,12 @@ export function useChatStream(options: UseChatStreamOptions) {
 
     // Ensure only the last message with isChatReady: true keeps the flag
     let lastReadyIndex = -1
+
     const allMessages = combined.map((msg, index) => {
       if (msg.isChatReady) {
         lastReadyIndex = index
       }
+
       return { ...msg, isChatReady: false }
     })
 
@@ -470,10 +494,12 @@ export function useChatStream(options: UseChatStreamOptions) {
       return ''
     }
 
-    const lastMessage = aiMessages[aiMessages.length - 1]
+    const lastMessage = aiMessages.at(-1)
+
     if (lastMessage && lastMessage.role === 'assistant') {
       return extractTextContent(lastMessage)
     }
+
     return ''
   }, [aiMessages, status])
 
@@ -486,7 +512,8 @@ export function useChatStream(options: UseChatStreamOptions) {
       return false
     }
 
-    const lastMessage = aiMessages[aiMessages.length - 1]
+    const lastMessage = aiMessages.at(-1)
+
     return isSilentStreamPhase(
       lastMessage?.role === 'assistant' ? lastMessage : undefined,
     )
@@ -514,35 +541,44 @@ export function useChatStream(options: UseChatStreamOptions) {
       if (msg.role !== 'assistant') {
         continue
       }
+
       for (const part of msg.parts ?? []) {
         if (part.type === 'data-stepUpdate') {
           const { stepId, parameters, parameterLabels } = (
             part as StepUpdatePart
           ).data
+
           byStepId[stepId] = parameters
+
           if (parameterLabels) {
             labelsByStepId[stepId] = parameterLabels
           }
+
           latestStepId = stepId
         }
+
         if (part.type === 'data-pipeState') {
           pipeSeen = true
+
           for (const step of (part as PipeStatePart).data.steps) {
             if (step.status === 'completed') {
               completed.add(step.id)
             }
           }
         }
+
         const toolPart = part as {
           type: string
           output?: { title?: unknown; formId?: unknown; error?: unknown }
         }
+
         // get_form_schema is registered via the static tool() helper (not
         // dynamicTool()), so the AI SDK always streams its result as
         // tool-get_form_schema — dynamic-tool is reserved for MCP-client
         // tools (e.g. the GitBook MCP integration) that AI SDK can't type
         // statically, and never applies to this tool.
         const isFormSchemaResult = toolPart.type === 'tool-get_form_schema'
+
         if (
           isFormSchemaResult &&
           typeof toolPart.output?.title === 'string' &&
@@ -571,7 +607,9 @@ export function useChatStream(options: UseChatStreamOptions) {
     if (status !== 'ready') {
       return false
     }
-    const lastMessage = aiMessages[aiMessages.length - 1]
+
+    const lastMessage = aiMessages.at(-1)
+
     return (
       lastMessage?.role === 'assistant' &&
       lastMessage.metadata?.finishReason === 'tool-calls'

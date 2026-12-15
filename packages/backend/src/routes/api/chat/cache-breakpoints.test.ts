@@ -8,20 +8,21 @@ import {
 
 const CACHE_CONTROL = { cacheControl: { type: 'ephemeral' } }
 
-function cachedIndexes(messages: ModelMessage[]): number[] {
-  return messages.flatMap((message, index) =>
+const cachedIndexes = (messages: ModelMessage[]): number[] =>
+  messages.flatMap((message, index) =>
     message.providerOptions?.anthropic?.cacheControl ? [index] : [],
   )
-}
 
 const system: ModelMessage = { role: 'system', content: 'prompt' }
 const user: ModelMessage = { role: 'user', content: 'hello' }
+
 const assistant: ModelMessage = {
   role: 'assistant',
   content: [
     { type: 'tool-call', toolCallId: 'a', toolName: 'list_apps', input: {} },
   ],
 }
+
 const tool: ModelMessage = {
   role: 'tool',
   content: [
@@ -34,7 +35,7 @@ const tool: ModelMessage = {
   ],
 }
 
-describe('createCacheBreakpointPreparer', () => {
+describe(createCacheBreakpointPreparer, () => {
   it("marks the previous turn's user message on a turn's first step", () => {
     const prepare = createCacheBreakpointPreparer()
     const nextUser: ModelMessage = { role: 'user', content: 'thanks' }
@@ -43,27 +44,28 @@ describe('createCacheBreakpointPreparer', () => {
       messages: [system, user, assistant, tool, assistant, tool, nextUser],
     })
 
-    expect(cachedIndexes(messages)).toEqual([1, 6])
+    expect(cachedIndexes(messages)).toStrictEqual([1, 6])
   })
 
   it('moves the conversation breakpoint each step and keeps only the previous one', () => {
     const prepare = createCacheBreakpointPreparer()
+
     const history: ModelMessage[] = [
       { ...system, providerOptions: { anthropic: CACHE_CONTROL } },
       user,
     ]
 
-    expect(cachedIndexes(prepare({ messages: history }).messages)).toEqual([
-      0, 1,
-    ])
+    expect(
+      cachedIndexes(prepare({ messages: history }).messages),
+    ).toStrictEqual([0, 1])
     history.push(assistant, tool)
-    expect(cachedIndexes(prepare({ messages: history }).messages)).toEqual([
-      0, 1, 3,
-    ])
+    expect(
+      cachedIndexes(prepare({ messages: history }).messages),
+    ).toStrictEqual([0, 1, 3])
     history.push(assistant, tool)
-    expect(cachedIndexes(prepare({ messages: history }).messages)).toEqual([
-      0, 3, 5,
-    ])
+    expect(
+      cachedIndexes(prepare({ messages: history }).messages),
+    ).toStrictEqual([0, 3, 5])
   })
 
   it('does not mutate the input messages', () => {
@@ -77,6 +79,7 @@ describe('createCacheBreakpointPreparer', () => {
 
   it('keeps other anthropic provider options on the message', () => {
     const prepare = createCacheBreakpointPreparer()
+
     const message: ModelMessage = {
       ...user,
       providerOptions: { anthropic: { foo: 'bar' }, other: { baz: 1 } },
@@ -84,14 +87,14 @@ describe('createCacheBreakpointPreparer', () => {
 
     const { messages } = prepare({ messages: [message] })
 
-    expect(messages[0].providerOptions).toEqual({
+    expect(messages[0].providerOptions).toStrictEqual({
       anthropic: { foo: 'bar', ...CACHE_CONTROL },
       other: { baz: 1 },
     })
   })
 })
 
-describe('sumCacheWriteInputTokens', () => {
+describe(sumCacheWriteInputTokens, () => {
   it('sums cache writes across steps and skips steps without them', () => {
     expect(
       sumCacheWriteInputTokens([

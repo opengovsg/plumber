@@ -7,6 +7,7 @@ interface StepNameAndDemoProps {
 
 export default function StepNameAndDemo(props: StepNameAndDemoProps) {
   const { stepName, displayPosition } = props
+
   return (
     <>
       <Flex direction="column" align="start" flex={1} flexShrink={1} minW={0}>

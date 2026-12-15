@@ -1,4 +1,4 @@
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import getDataOutMetadata from '../../triggers/get-data-out-metadata'
@@ -10,8 +10,9 @@ describe('Test getDataOutMetadata', () => {
         pretty_date: {},
       },
     } as unknown as IExecutionStep
+
     const testMetadata = await getDataOutMetadata(testExecutionStep)
-    expect(testMetadata!.pretty_date.label).toEqual('Date')
+    expect(testMetadata!.pretty_date.label).toStrictEqual('Date')
   })
 
   it('pretty_time to convert to Time', async () => {
@@ -20,8 +21,9 @@ describe('Test getDataOutMetadata', () => {
         pretty_time: {},
       },
     } as unknown as IExecutionStep
+
     const testMetadata = await getDataOutMetadata(testExecutionStep)
-    expect(testMetadata!.pretty_time.label).toEqual('Time')
+    expect(testMetadata!.pretty_time.label).toStrictEqual('Time')
   })
 
   it('ISO_date_time to convert to date and time', async () => {
@@ -30,8 +32,11 @@ describe('Test getDataOutMetadata', () => {
         ISO_date_time: {},
       },
     } as unknown as IExecutionStep
+
     const testMetadata = await getDataOutMetadata(testExecutionStep)
-    expect(testMetadata!.ISO_date_time.label).toEqual('Standard date and time')
+    expect(testMetadata!.ISO_date_time.label).toStrictEqual(
+      'Standard date and time',
+    )
   })
 
   it('pretty_day_of_week to convert to day of the week', async () => {
@@ -40,8 +45,11 @@ describe('Test getDataOutMetadata', () => {
         pretty_day_of_week: {},
       },
     } as unknown as IExecutionStep
+
     const testMetadata = await getDataOutMetadata(testExecutionStep)
-    expect(testMetadata!.pretty_day_of_week.label).toEqual('Day of the week')
+    expect(testMetadata!.pretty_day_of_week.label).toStrictEqual(
+      'Day of the week',
+    )
   })
 
   it('default keys to remain untouched', async () => {
@@ -50,7 +58,8 @@ describe('Test getDataOutMetadata', () => {
         someDefaultKey: {},
       },
     } as unknown as IExecutionStep
+
     const testMetadata = await getDataOutMetadata(testExecutionStep)
-    expect(testMetadata!.someDefaultKey.label).toEqual('someDefaultKey')
+    expect(testMetadata!.someDefaultKey.label).toStrictEqual('someDefaultKey')
   })
 })

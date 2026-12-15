@@ -19,12 +19,13 @@ const IMAGE_TOO_LARGE_MESSAGE_PATTERN =
 /**
  * Returns true if `error` is Bedrock's "image too large" validation error.
  */
-export function isBedrockImageTooLargeError(error: unknown): boolean {
+export const isBedrockImageTooLargeError = (error: unknown): boolean => {
   if (!APICallError.isInstance(error)) {
     return false
   }
 
   const parsedData = errorDataSchema.safeParse(error.data)
+
   const message = parsedData.success
     ? parsedData.data.error.message
     : error.message

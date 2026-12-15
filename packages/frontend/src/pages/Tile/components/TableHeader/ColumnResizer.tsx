@@ -1,11 +1,12 @@
 import { Box } from '@chakra-ui/react'
-import { Header } from '@tanstack/react-table'
-import { MouseEvent, useCallback, useMemo } from 'react'
+import type { Header } from '@tanstack/react-table'
+import type { MouseEvent } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { HEADER_COLOR } from '../../constants'
 import { useTableContext } from '../../contexts/TableContext'
 import { useUpdateTable } from '../../hooks/useUpdateTable'
-import { GenericRowData } from '../../types'
+import type { GenericRowData } from '../../types'
 
 interface ColumnResizerProps {
   header: Header<GenericRowData, unknown>
@@ -21,9 +22,7 @@ export default function ColumnResizer({ header }: ColumnResizerProps) {
     updateColumns([{ id: header.id, config: { width: newSize } }])
   }, [header, updateColumns])
 
-  const resizeHandler = useMemo(() => {
-    return header.getResizeHandler()
-  }, [header])
+  const resizeHandler = useMemo(() => header.getResizeHandler(), [header])
 
   const onResizeStart = useCallback(
     (e: MouseEvent<HTMLDivElement>) => {
@@ -31,6 +30,7 @@ export default function ColumnResizer({ header }: ColumnResizerProps) {
       if (isEditMode) {
         document.addEventListener('mouseup', onMouseUp, { once: true })
       }
+
       return resizeHandler(e)
     },
     [isEditMode, onMouseUp, resizeHandler],
@@ -42,7 +42,7 @@ export default function ColumnResizer({ header }: ColumnResizerProps) {
       h="100%"
       cursor="col-resize"
       // this is necessary to prevent scrolling when resizing
-      userSelect={'none'}
+      userSelect="none"
       _hover={{
         bg: HEADER_COLOR.HOVER,
       }}

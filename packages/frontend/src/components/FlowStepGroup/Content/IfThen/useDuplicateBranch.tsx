@@ -1,6 +1,6 @@
 import { useMutation } from '@apollo/client'
 import { useDisclosure } from '@chakra-ui/react'
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { useCallback, useContext, useMemo, useState } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
@@ -15,6 +15,7 @@ export default function useDuplicateBranch(branchSteps: IStep[]) {
   } = useDisclosure()
 
   const [isDuplicatingBranch, setIsDuplicatingBranch] = useState(false)
+
   const { flow, isDrawerOpen, onDrawerOpen, setCurrentStepId } =
     useContext(EditorContext)
 
@@ -23,12 +24,12 @@ export default function useDuplicateBranch(branchSteps: IStep[]) {
     refetchQueries: [GET_FLOW],
   })
 
-  const canDuplicateBranch = useMemo(() => {
-    return (
+  const canDuplicateBranch = useMemo(
+    () =>
       branchSteps.length >= 2 &&
-      branchSteps.every((step) => step.appKey && step.key)
-    )
-  }, [branchSteps])
+      branchSteps.every((step) => step.appKey && step.key),
+    [branchSteps],
+  )
 
   const onDuplicateBranch = async () => {
     closeDuplicateConfirmation()
@@ -40,7 +41,8 @@ export default function useDuplicateBranch(branchSteps: IStep[]) {
     setIsDuplicatingBranch(true)
 
     try {
-      const previousStepId = branchSteps[branchSteps.length - 1]?.id
+      const previousStepId = branchSteps.at(-1)?.id
+
       if (!previousStepId) {
         return
       }
@@ -52,6 +54,7 @@ export default function useDuplicateBranch(branchSteps: IStep[]) {
           const { appKey, key, connection, parameters } = step
           const { branchName, ...restParameters } = parameters
           const newBranchName = `[COPY] ${branchName}`
+
           return {
             key,
             appKey,
@@ -74,11 +77,12 @@ export default function useDuplicateBranch(branchSteps: IStep[]) {
       const newSteps = duplicatedBranch.data.duplicateBranch.steps
 
       setCurrentStepId(newSteps[0].id)
+
       if (!isDrawerOpen) {
         onDrawerOpen()
       }
-    } catch (err) {
-      console.error('Error duplicating branch', err)
+    } catch (error) {
+      console.error('Error duplicating branch', error)
     } finally {
       setIsDuplicatingBranch(false)
     }

@@ -13,6 +13,7 @@ const processMutation = async (
   variables: IJSONObject,
 ) => {
   const mutation = MUTATIONS[step.name]
+
   const mutationResponse = await apolloClient.mutate({
     mutation,
     variables: { input: variables },
@@ -20,6 +21,7 @@ const processMutation = async (
       autoSnackbar: false,
     },
   })
+
   const responseData = mutationResponse.data[step.name]
 
   return responseData
@@ -31,7 +33,7 @@ const parseUrlSearchParams = (event: any) => {
   return getObjectOfEntries(searchParams.entries())
 }
 
-function getObjectOfEntries(iterator: any) {
+const getObjectOfEntries = (iterator: any) => {
   const result: any = {}
 
   for (const [key, value] of iterator) {
@@ -44,17 +46,19 @@ function getObjectOfEntries(iterator: any) {
 const processOpenWithPopup = (
   step: IAuthenticationStep,
   variables: IJSONObject,
-) => {
-  return new Promise((resolve, reject) => {
+) =>
+  new Promise((resolve, reject) => {
     const windowFeatures =
       'toolbar=no, titlebar=no, menubar=no, width=500, height=700, top=100, left=100'
-    const url = variables.url
+
+    const { url } = variables
 
     const popup = window.open(
       url as string,
       '_blank',
       windowFeatures,
     ) as WindowProxy
+
     popup?.focus()
 
     const closeCheckIntervalId = setInterval(() => {
@@ -64,7 +68,7 @@ const processOpenWithPopup = (
       }
     }, 1000)
 
-    const messageHandler = async (event: MessageEvent) => {
+    const messageHandler = (event: MessageEvent) => {
       if (
         event.data.source !== 'plumber' ||
         // if message source is from a different origin, reject
@@ -87,15 +91,14 @@ const processOpenWithPopup = (
 
     window.addEventListener('message', messageHandler, false)
   })
-}
 
 export const processStep = async (
   step: IAuthenticationStep,
   variables: IJSONObject,
 ): Promise<any> => {
   if (step.type === AuthenticationSteps.Mutation) {
-    return processMutation(step, variables)
+    return await processMutation(step, variables)
   } else if (step.type === AuthenticationSteps.OpenWithPopup) {
-    return processOpenWithPopup(step, variables)
+    return await processOpenWithPopup(step, variables)
   }
 }

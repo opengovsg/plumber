@@ -1,5 +1,6 @@
-import { Knex, knex } from 'knex'
-import pg from 'pg'
+import type { Knex } from 'knex'
+import { knex } from 'knex'
+import type pg from 'pg'
 
 import appConfig from './app'
 

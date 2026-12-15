@@ -13,20 +13,18 @@ interface CreateReconcilerChecksInput {
   markerRedis: Pick<Redis, 'pipeline'>
 }
 
-export function createReconcilerChecks({
+export const createReconcilerChecks = ({
   jobsRedis,
   markerRedis,
-}: CreateReconcilerChecksInput): ReconcilerCheck[] {
-  return [
-    createSchedulerPipesCheck({
-      jobsRedis,
-      markerRedis,
-      config: parseSchedulerPipesCheckConfig(process.env),
-    }),
-    createDelayedJobsCheck({
-      jobsRedis,
-      queues: ACTION_QUEUES,
-      graceSeconds: DELAY_STEP_GRACE_SECONDS,
-    }),
-  ]
-}
+}: CreateReconcilerChecksInput): ReconcilerCheck[] => [
+  createSchedulerPipesCheck({
+    jobsRedis,
+    markerRedis,
+    config: parseSchedulerPipesCheckConfig(process.env),
+  }),
+  createDelayedJobsCheck({
+    jobsRedis,
+    queues: ACTION_QUEUES,
+    graceSeconds: DELAY_STEP_GRACE_SECONDS,
+  }),
+]

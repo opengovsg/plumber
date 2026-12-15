@@ -1,4 +1,5 @@
 import type { IGlobalVariable, IHttpClient } from '@plumber/types'
+import type { CreateAxiosDefaults, InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HttpError from '@/errors/http'
@@ -11,10 +12,13 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('axios', async (importOriginal) => {
   const actualAxios = await importOriginal<typeof import('axios')>()
-  const mockCreate: typeof actualAxios.default.create = (createConfig) =>
-    actualAxios.default.create({
+
+  const mockCreate: typeof actualAxios.create = (
+    createConfig?: CreateAxiosDefaults,
+  ) =>
+    actualAxios.create({
       ...createConfig,
-      adapter: async (requestConfig) => {
+      adapter: async (requestConfig: InternalAxiosRequestConfig) => {
         mocks.axiosRequestUrlSpy(requestConfig.url)
 
         const response = {
@@ -24,6 +28,7 @@ vi.mock('axios', async (importOriginal) => {
           headers: new actualAxios.AxiosHeaders(),
           config: requestConfig,
         }
+
         if (requestConfig.url?.startsWith('/fail')) {
           throw new actualAxios.AxiosError(
             'Request failed',
@@ -40,7 +45,7 @@ vi.mock('axios', async (importOriginal) => {
 
   return {
     default: {
-      ...actualAxios.default,
+      ...actualAxios,
       create: mockCreate,
     },
   }

@@ -4,12 +4,11 @@ import {
   ModalContent,
   ModalOverlay,
 } from '@chakra-ui/react'
-import { FormEvent, useState } from 'react'
+import type { FormEvent } from 'react'
+import { useState } from 'react'
 
-import {
-  FLOW_CREATE_MODE,
-  useCreateFlowContext,
-} from '@/pages/Flows/contexts/CreateFlowContext'
+import type { FLOW_CREATE_MODE } from '@/pages/Flows/contexts/CreateFlowContext'
+import { useCreateFlowContext } from '@/pages/Flows/contexts/CreateFlowContext'
 import { useFlowCreation } from '@/pages/Flows/hooks/useFlowCreation'
 import { TEMPLATE_MODAL_HEIGHT } from '@/pages/Template/constants'
 
@@ -47,8 +46,10 @@ export default function CreateFlowModal(props: CreateFlowModalProps) {
     // Templates stay inside this modal so the user does not lose their place.
     if (mode === 'template') {
       setIsChoosingTemplate(true)
+
       return
     }
+
     handleModeSubmit({ onClose, mode })
   }
 

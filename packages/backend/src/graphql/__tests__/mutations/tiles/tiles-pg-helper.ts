@@ -1,16 +1,12 @@
 import { tilesClient } from '@/config/tiles-database'
 
-export async function checkIfTableExists(tableId: string) {
-  return tilesClient.schema.hasTable(tableId)
-}
+export const checkIfTableExists = async (tableId: string) =>
+  tilesClient.schema.hasTable(tableId)
 
-export async function checkIfTableHasColumn(
+export const checkIfTableHasColumn = async (
   tableId: string,
   columnName: string,
-) {
-  return tilesClient.schema.hasColumn(tableId, columnName)
-}
+) => tilesClient.schema.hasColumn(tableId, columnName)
 
-export async function selectAllRows(tableId: string) {
-  return tilesClient(tableId).select('*')
-}
+export const selectAllRows = async (tableId: string) =>
+  tilesClient(tableId).select('*')

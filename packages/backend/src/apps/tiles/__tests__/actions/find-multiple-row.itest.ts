@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
@@ -14,14 +14,11 @@ import TableMetadata from '@/models/table-metadata'
 import * as ddbTableRowFunctions from '@/models/tiles/dynamodb/table-row/functions'
 import { getTableOperations } from '@/models/tiles/factory'
 import * as pgTableRowFunctions from '@/models/tiles/pg/table-row-functions'
-import {
-  DatabaseType,
-  TableRowFilter,
-  TableRowFilterOperator,
-} from '@/models/tiles/types'
-import User from '@/models/user'
+import type { DatabaseType, TableRowFilter } from '@/models/tiles/types'
+import { TableRowFilterOperator } from '@/models/tiles/types'
+import type User from '@/models/user'
 import { createStepQueryChain, spyOnStepQuery } from '@/test/spy-on-step-query'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import tiles from '../..'
 import findMultipleRowsAction from '../../actions/find-multiple-rows'
@@ -115,7 +112,7 @@ describe.each([['ddb'], ['pg']] as const)(
         app: {
           name: tiles.name,
         },
-        setActionItem: vi.fn(),
+        setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       } as unknown as IGlobalVariable
     })
 
@@ -203,6 +200,7 @@ describe.each([['ddb'], ['pg']] as const)(
           rows: [],
           stringifiedCursor: undefined,
         })
+
       await findMultipleRowsAction.run!($)
       expect(getTableRowsSpy).toHaveBeenCalledWith({
         columnIds: dummyColumnIds,
@@ -236,6 +234,7 @@ describe.each([['ddb'], ['pg']] as const)(
               },
             ]
           : []
+
         const getTableRowsSpy = vi.spyOn(
           databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
           'getTableRows',
@@ -245,6 +244,7 @@ describe.each([['ddb'], ['pg']] as const)(
 
         const { rows: fetchedRows } =
           await getTableRowsSpy.mock.results[0].value
+
         expect(fetchedRows).toHaveLength(FIND_MULTIPLE_ROWS_LIMIT)
         expect($.setActionItem).toHaveBeenCalledWith({
           raw: expect.objectContaining({

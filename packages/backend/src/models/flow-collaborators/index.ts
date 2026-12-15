@@ -1,5 +1,5 @@
-import { IFlowCollabRole } from '@plumber/types'
-import { Transaction } from 'objection'
+import type { IFlowCollabRole } from '@plumber/types'
+import type { Transaction } from 'objection'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import { checkUserPermission } from '@/helpers/check-user-permission'
@@ -89,11 +89,8 @@ class FlowCollaborator extends BaseFlowCollaborator {
   }: {
     flowId: string
     trx?: Transaction
-  }) => {
-    return await this.query(trx)
-      .where({ flow_id: flowId })
-      .withGraphFetched('user')
-  }
+  }) =>
+    await this.query(trx).where({ flow_id: flowId }).withGraphFetched('user')
 
   static deleteCollaborator = async ({
     userId,
@@ -103,13 +100,12 @@ class FlowCollaborator extends BaseFlowCollaborator {
     userId: string
     flowId: string
     trx?: Transaction
-  }) => {
-    return await this.query(trx)
+  }) =>
+    await this.query(trx)
       .delete()
       .where({ user_id: userId, flow_id: flowId })
       .returning('*')
       .throwIfNotFound({ message: 'No such collaborator found' })
-  }
 
   static upsertCollaborator = async ({
     userId,
@@ -137,14 +133,14 @@ class FlowCollaborator extends BaseFlowCollaborator {
           updatedBy,
         })
         .withSoftDeleted()
-    } else {
-      return await this.query(trx).insert({
-        userId,
-        flowId,
-        role,
-        updatedBy,
-      })
     }
+
+    return await this.query(trx).insert({
+      userId,
+      flowId,
+      role,
+      updatedBy,
+    })
   }
 }
 

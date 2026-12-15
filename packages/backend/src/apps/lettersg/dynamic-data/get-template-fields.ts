@@ -1,4 +1,4 @@
-import {
+import type {
   DynamicDataOutput,
   IDynamicData,
   IGlobalVariable,
@@ -11,6 +11,7 @@ const dynamicData: IDynamicData = {
   name: 'Get Template Fields',
   async run($: IGlobalVariable): Promise<DynamicDataOutput> {
     const { templateId } = $.step.parameters
+
     if (!templateId) {
       return {
         data: [],

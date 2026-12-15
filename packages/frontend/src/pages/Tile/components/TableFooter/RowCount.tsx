@@ -32,9 +32,9 @@ export default function RowCount({ rowCount, rowSelection }: RowCountProps) {
       )}
       <Text textStyle="body-2" whiteSpace="nowrap">
         {rowCountToShow}
-        {' row' +
-          (rowCountToShow > 1 ? 's' : '') +
-          (numRowsSelected ? ' selected' : '')}
+        {` row${
+          rowCountToShow > 1 ? 's' : ''
+        }${numRowsSelected ? ' selected' : ''}`}
       </Text>
     </Flex>
   )

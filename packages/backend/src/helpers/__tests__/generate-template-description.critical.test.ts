@@ -9,10 +9,12 @@ const mocks = vi.hoisted(() => ({
   generateText: vi.fn(),
   model: { modelId: 'bedrock-model' },
 }))
+
 vi.mock('ai', async (importOriginal) => ({
   ...(await importOriginal<typeof import('ai')>()),
   generateText: mocks.generateText,
 }))
+
 vi.mock('@/helpers/pair', () => ({ model: mocks.model }))
 
 import {
@@ -77,8 +79,12 @@ describe('template description generation', () => {
       event: 'If',
       blockEndsAt: 3,
     })
-    expect(content[1].configuredFields).toEqual(['body', 'destinationEmail'])
+    expect(content[1].configuredFields).toStrictEqual([
+      'body',
+      'destinationEmail',
+    ])
     const serialized = JSON.stringify(content)
+
     for (const privateValue of [
       'confidential message',
       'private@example.com',

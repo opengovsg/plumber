@@ -5,7 +5,7 @@ import { createPlumberFolder } from '../common/create-plumber-folder'
 import { RATE_LIMIT_FOR_RELEASE_ONLY_REMOVE_AFTER_JULY_2024 } from '../FOR_RELEASE_PERIOD_ONLY'
 
 const registerConnection: NonNullable<IAuth['registerConnection']> =
-  async function ($) {
+  async function registerConnection($) {
     const authData = $.auth.data as AuthData
 
     if (authData.folderId) {

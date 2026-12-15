@@ -1,4 +1,4 @@
-import { IGlobalVariable, IRawTrigger } from '@plumber/types'
+import type { IGlobalVariable, IRawTrigger } from '@plumber/types'
 import { DateTime } from 'luxon'
 
 import StepError from '@/errors/step'
@@ -9,9 +9,9 @@ import getNextCronDateTime from '../../common/get-next-cron-date-time'
 import getDataOutMetadata from '../get-data-out-metadata'
 
 const trigger: IRawTrigger = {
-  name: 'Schedule hourly',
+  name: 'Hourly',
   key: 'everyHour',
-  description: 'Triggers every hour',
+  description: 'Pipe runs every hour',
   arguments: [
     {
       label: 'Trigger on weekends?',
@@ -52,10 +52,13 @@ const trigger: IRawTrigger = {
         kind: 'internal',
       })
     }
+
     const nextCronDateTime = getNextCronDateTime(
       this.getInterval($.step.parameters),
     )
+
     const dateTime = DateTime.now()
+
     const dateTimeObjectRepresentation = getDateTimeObjectRepresentation(
       $.execution.testRun ? nextCronDateTime : dateTime,
     )

@@ -7,6 +7,7 @@ const deleteConnection: NonNullable<
   MutationResolvers['deleteConnection']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }

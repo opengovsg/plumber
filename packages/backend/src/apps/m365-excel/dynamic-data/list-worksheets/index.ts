@@ -13,6 +13,7 @@ const dynamicData: IDynamicData = {
 
   async run($) {
     const { fileId } = $.step.parameters
+
     if (!fileId) {
       return {
         data: [],
@@ -20,6 +21,7 @@ const dynamicData: IDynamicData = {
     }
 
     const parametersParseResult = parametersSchema.safeParse($.step.parameters)
+
     if (parametersParseResult.success === false) {
       throw new StepError({
         name: 'There was a problem with the input.',
@@ -48,7 +50,7 @@ const dynamicData: IDynamicData = {
     const tenant = getM365TenantInfo(authData.tenantKey)
 
     const results = await $.http.get<{
-      value: Array<{ id: string; name: string }>
+      value: { id: string; name: string }[]
     }>(
       '/v1.0/sites/:sharePointSiteId/drive/items/:fileId/workbook/worksheets?$select=id,name',
       {

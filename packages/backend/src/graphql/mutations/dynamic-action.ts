@@ -1,4 +1,4 @@
-import { IDynamicAction } from '@plumber/types'
+import type { IDynamicAction } from '@plumber/types'
 
 import apps from '@/apps'
 import { BadUserInputError } from '@/errors/graphql-errors'
@@ -29,7 +29,7 @@ const dynamicAction: NonNullable<MutationResolvers['dynamicAction']> = async (
   }
 
   const app = apps[step.appKey]
-  const connection = step.connection
+  const { connection } = step
 
   // if app requires connection, only proceed if connection has been set up
   if (app.auth && !connection) {

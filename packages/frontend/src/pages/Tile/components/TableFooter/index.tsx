@@ -13,54 +13,56 @@ interface TableFooterProps {
   parentRef: React.RefObject<HTMLDivElement>
 }
 
-function TableFooter({ rowCount, rowSelection, parentRef }: TableFooterProps) {
-  return (
-    <Flex
-      w="100%"
-      bg="white"
-      position="sticky"
-      bottom={0}
-      left={0}
-      right={0}
-      zIndex={Z_INDEX.FOOTER}
-      minH={`${ROW_HEIGHT.FOOTER}px`}
-      maxH={`${ROW_HEIGHT.FOOTER}px`}
-      justifyContent="space-between"
-      boxSizing="content-box"
-      borderTopWidth={1}
-    >
-      <Flex>
-        <RowCount rowCount={rowCount} rowSelection={rowSelection} />
-        {Object.keys(rowSelection).length > 0 && <DeleteRowsButton />}
-      </Flex>
-      <Flex>
-        <Button
-          variant="clear"
-          size="xs"
-          h="100%"
-          onClick={() => scrollToTop(parentRef)}
-          px={{ base: 2, md: 4 }}
-        >
-          To top{' '}
-          <Kbd bg="white" display={{ base: 'none', md: 'flex' }}>
-            home
-          </Kbd>
-        </Button>
-        <Button
-          variant="clear"
-          size="xs"
-          h="100%"
-          px={{ base: 2, md: 4 }}
-          onClick={() => scrollToBottom(parentRef)}
-        >
-          To bottom{' '}
-          <Kbd bg="white" display={{ base: 'none', md: 'flex' }}>
-            end
-          </Kbd>
-        </Button>
-      </Flex>
+const TableFooter = ({
+  rowCount,
+  rowSelection,
+  parentRef,
+}: TableFooterProps) => (
+  <Flex
+    w="100%"
+    bg="white"
+    position="sticky"
+    bottom={0}
+    left={0}
+    right={0}
+    zIndex={Z_INDEX.FOOTER}
+    minH={`${ROW_HEIGHT.FOOTER}px`}
+    maxH={`${ROW_HEIGHT.FOOTER}px`}
+    justifyContent="space-between"
+    boxSizing="content-box"
+    borderTopWidth={1}
+  >
+    <Flex>
+      <RowCount rowCount={rowCount} rowSelection={rowSelection} />
+      {Object.keys(rowSelection).length > 0 && <DeleteRowsButton />}
     </Flex>
-  )
-}
+    <Flex>
+      <Button
+        variant="clear"
+        size="xs"
+        h="100%"
+        onClick={() => scrollToTop(parentRef)}
+        px={{ base: 2, md: 4 }}
+      >
+        To top{' '}
+        <Kbd bg="white" display={{ base: 'none', md: 'flex' }}>
+          home
+        </Kbd>
+      </Button>
+      <Button
+        variant="clear"
+        size="xs"
+        h="100%"
+        px={{ base: 2, md: 4 }}
+        onClick={() => scrollToBottom(parentRef)}
+      >
+        To bottom{' '}
+        <Kbd bg="white" display={{ base: 'none', md: 'flex' }}>
+          end
+        </Kbd>
+      </Button>
+    </Flex>
+  </Flex>
+)
 
 export default memo(TableFooter)

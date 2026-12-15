@@ -30,6 +30,7 @@ export const options = {
 
 export default function () {
   const db = sql.open(driver, __ENV.POSTGRES_TILES_URL)
+
   const result = db.exec(`
     UPDATE "public"."load_test_table_${exec.vu.idInInstance}" SET "column2" = 'updated' WHERE "rowId" = 'to update';
   `)

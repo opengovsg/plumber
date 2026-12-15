@@ -1,8 +1,5 @@
-import {
-  HeadObjectCommand,
-  PutObjectCommand,
-  S3Client,
-} from '@aws-sdk/client-s3'
+import type { S3Client } from '@aws-sdk/client-s3'
+import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
 import type { Knex } from 'knex'
 import { Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -53,25 +50,35 @@ const mockSteps: ExecutionStepRow[] = [
   },
 ]
 
-function makeMockS3(contentLength = 42) {
-  return {
+const makeMockS3 = (contentLength = 42) =>
+  ({
     send: vi.fn().mockImplementation((cmd) => {
       if (cmd instanceof HeadObjectCommand) {
         return Promise.resolve({ ContentLength: contentLength })
       }
+
       return Promise.resolve({})
     }),
-  } as unknown as S3Client
-}
+  }) as unknown as S3Client
 
-function makeMockKnex() {
+// What the writer holds for the run when the delete transaction rechecks it.
+const makeMockKnex = (
+  current: { count: string; latest: Date | null } = {
+    count: String(mockSteps.length),
+    latest: new Date(mockSteps[0].createdAt),
+  },
+) => {
   const deleteStepsFn = vi.fn().mockResolvedValue(1)
   const deleteExecFn = vi.fn().mockResolvedValue(1)
   const incrementFlowsFn = vi.fn().mockResolvedValue(1)
 
-  function makeTableProxy(table: string) {
+  const makeTableProxy = (table: string) => {
     const proxy: Record<string, unknown> = {
       where: vi.fn(() => proxy),
+      forUpdate: vi.fn(() => proxy),
+      select: vi.fn().mockResolvedValue([{ id: mockExecution.id }]),
+      count: vi.fn(() => proxy),
+      max: vi.fn().mockResolvedValue([current]),
       delete:
         table === 'execution_steps'
           ? deleteStepsFn
@@ -81,12 +88,13 @@ function makeMockKnex() {
       increment:
         table === 'flows' ? incrementFlowsFn : vi.fn().mockResolvedValue(0),
     }
+
     return proxy
   }
 
   const knexClient = {
     transaction: vi.fn(
-      async (cb: (trx: (table: string) => unknown) => Promise<void>) =>
+      async (cb: (trx: (table: string) => unknown) => Promise<unknown>) =>
         cb(makeTableProxy),
     ),
     _deleteStepsFn: deleteStepsFn,
@@ -97,6 +105,7 @@ function makeMockKnex() {
     _deleteExecFn: ReturnType<typeof vi.fn>
     _incrementFlowsFn: ReturnType<typeof vi.fn>
   }
+
   return knexClient
 }
 
@@ -106,7 +115,7 @@ const baseOpts = {
   runAt: '2025-01-15T00:00:00.000Z',
 }
 
-describe('archiveExecution', () => {
+describe(archiveExecution, () => {
   it('non-test executions use executions/ key prefix', async () => {
     const s3 = makeMockS3()
     const knexClient = makeMockKnex()
@@ -120,8 +129,9 @@ describe('archiveExecution', () => {
     const putCall = (s3.send as ReturnType<typeof vi.fn>).mock.calls.find(
       ([cmd]) => cmd instanceof PutObjectCommand,
     )
-    expect(putCall[0].input.Bucket).toBe('plumber-archive-test')
-    expect(putCall[0].input.Key).toMatch(
+
+    expect(putCall?.[0].input.Bucket).toBe('plumber-archive-test')
+    expect(putCall?.[0].input.Key).toMatch(
       new RegExp(`^${S3_PREFIX_EXECUTIONS}/`),
     )
   })
@@ -139,7 +149,8 @@ describe('archiveExecution', () => {
     const putCall = (s3.send as ReturnType<typeof vi.fn>).mock.calls.find(
       ([cmd]) => cmd instanceof PutObjectCommand,
     )
-    expect(putCall[0].input.Key).toMatch(
+
+    expect(putCall?.[0].input.Key).toMatch(
       new RegExp(`^${S3_PREFIX_TEST_EXECUTIONS}/`),
     )
   })
@@ -157,6 +168,39 @@ describe('archiveExecution', () => {
     expect(result).toBe('archived')
     expect((knexClient as any)._deleteStepsFn).toHaveBeenCalledOnce()
     expect((knexClient as any)._deleteExecFn).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a run whose writer has a step on or after the analytics floor', async () => {
+    const knexClient = makeMockKnex({
+      count: '2',
+      latest: new Date('2026-11-20T00:00:00.000Z'),
+    })
+
+    const result = await archiveExecution(mockExecution, mockSteps, {
+      ...baseOpts,
+      s3Client: makeMockS3(),
+      knexClient,
+      keepFrom: new Date('2026-11-20T00:00:00.000Z'),
+    })
+
+    expect(result).toBe('held')
+    expect((knexClient as any)._deleteStepsFn).not.toHaveBeenCalled()
+  })
+
+  it('skips a run that gained a step after its steps were read', async () => {
+    const knexClient = makeMockKnex({
+      count: '2',
+      latest: new Date(mockSteps[0].createdAt),
+    })
+
+    const result = await archiveExecution(mockExecution, mockSteps, {
+      ...baseOpts,
+      s3Client: makeMockS3(),
+      knexClient,
+    })
+
+    expect(result).toBe('skipped')
+    expect((knexClient as any)._deleteStepsFn).not.toHaveBeenCalled()
   })
 
   it('returns archived but skips DB delete when dryRun=true', async () => {
@@ -190,11 +234,13 @@ describe('archiveExecution', () => {
 
   it('returns skipped and does not delete when HeadObject throws', async () => {
     const knexClient = makeMockKnex()
+
     const s3 = {
       send: vi.fn().mockImplementation((cmd) => {
         if (cmd instanceof HeadObjectCommand) {
           return Promise.reject(new Error('S3 503'))
         }
+
         return Promise.resolve({})
       }),
     } as unknown as S3Client
@@ -231,7 +277,8 @@ describe('archiveExecution', () => {
       const putCall = (s3.send as ReturnType<typeof vi.fn>).mock.calls.find(
         ([cmd]) => cmd instanceof PutObjectCommand,
       )
-      expect(putCall[0].input.Metadata['archived-at']).toBe(
+
+      expect(putCall?.[0].input.Metadata['archived-at']).toBe(
         '2025-01-15T08:00:00.000+08:00',
       )
     })
@@ -253,7 +300,8 @@ describe('archiveExecution', () => {
       const putCall = (s3.send as ReturnType<typeof vi.fn>).mock.calls.find(
         ([cmd]) => cmd instanceof PutObjectCommand,
       )
-      expect(putCall[0].input.Metadata['archived-at']).toBe(
+
+      expect(putCall?.[0].input.Metadata['archived-at']).toBe(
         '2025-01-16T00:00:00.000+08:00',
       )
     })
@@ -272,7 +320,8 @@ describe('archiveExecution', () => {
     const putCall = (s3.send as ReturnType<typeof vi.fn>).mock.calls.find(
       ([cmd]) => cmd instanceof PutObjectCommand,
     )
-    expect(putCall[0].input.Key).toBe(
+
+    expect(putCall?.[0].input.Key).toBe(
       `${S3_PREFIX_EXECUTIONS}/flow_id=flow-1/year=2025/month=01/execution_id=exec-1.json.gz`,
     )
   })

@@ -7,10 +7,8 @@ import { getTableOperations } from '@/models/tiles/factory'
 import type User from '@/models/user'
 
 import { createColumnAiBuilderConfig } from './tile-ai-builder-config'
-import {
-  parseAddTileColumnsInput,
-  type TileColumnResult,
-} from './tile-column-names'
+import { parseAddTileColumnsInput } from './tile-column-names'
+import type { TileColumnResult } from './tile-column-names'
 
 export interface AddTileColumnsInput {
   user: User
@@ -26,12 +24,12 @@ export interface AddTileColumnsResult {
   skipped: string[]
 }
 
-export async function addTileColumnsService({
+export const addTileColumnsService = async ({
   user,
   tableId,
   columns,
   traceId,
-}: AddTileColumnsInput): Promise<AddTileColumnsResult> {
+}: AddTileColumnsInput): Promise<AddTileColumnsResult> => {
   const { tableId: parsedTableId, columns: columnNames } =
     parseAddTileColumnsInput({ tableId, columns })
 
@@ -43,21 +41,25 @@ export async function addTileColumnsService({
         'You do not have permission to add columns to this Tile',
       )
     }
+
     throw error
   }
 
   const table = await TableMetadata.query().findById(parsedTableId)
+
   if (!table) {
     throw new UserFacingError('Tile not found')
   }
 
   const existing = await table.$relatedQuery('columns')
+
   const existingKeys = new Set(
     existing.map((column) => column.name.toLowerCase()),
   )
 
   const skipped: string[] = []
   const toAdd: string[] = []
+
   for (const name of columnNames) {
     if (existingKeys.has(name.toLowerCase())) {
       skipped.push(name)
@@ -72,7 +74,9 @@ export async function addTileColumnsService({
       const results = await table
         .$relatedQuery('columns', trx)
         .max('position as position')
+
       const maxPosition = results[0].position || 0
+
       const inserted = await table
         .$relatedQuery('columns', trx)
         .insert(

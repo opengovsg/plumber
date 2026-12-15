@@ -36,6 +36,7 @@ export default function () {
       Math.random() * 1000,
     )}-col1';
   `)
+
   // const result = db.exec(`
   //   SELECT 1 FROM "public"."load_test_table_${exec.vu.idInInstance}";
   // `)

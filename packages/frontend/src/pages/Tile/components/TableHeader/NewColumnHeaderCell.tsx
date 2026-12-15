@@ -16,11 +16,12 @@ import {
   Input,
   PopoverCloseButton,
 } from '@opengovsg/design-system-react'
-import { HeaderContext } from '@tanstack/react-table'
-import { FormEvent, useCallback, useRef, useState } from 'react'
+import type { HeaderContext } from '@tanstack/react-table'
+import type { FormEvent } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { FiPlus } from 'react-icons/fi'
 
-import { GenericRowData } from '@/pages/Tile/types'
+import type { GenericRowData } from '@/pages/Tile/types'
 import { POPOVER_MOTION_PROPS } from '@/theme/constants'
 
 import { HEADER_COLOR } from '../../constants'
@@ -41,9 +42,11 @@ export default function NewColumnHeaderCell({
   const onSubmit = useCallback(
     async (e: FormEvent) => {
       e.preventDefault()
+
       if (!newColumnName.length) {
         return
       }
+
       await createColumns([newColumnName])
       setNewColumnName('')
       onClose()
@@ -70,7 +73,7 @@ export default function NewColumnHeaderCell({
         <Flex
           h="100%"
           position="relative"
-          w={column.getSize() + 'px'}
+          w={`${column.getSize()}px`}
           _hover={{
             bg: HEADER_COLOR.HOVER,
           }}

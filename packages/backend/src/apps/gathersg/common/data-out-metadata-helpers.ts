@@ -1,16 +1,17 @@
-import { IJSONArray } from '@plumber/types'
+import type { IJSONArray } from '@plumber/types'
 
 import { parseS3Id } from '@/helpers/s3'
 
 import { HEX_ENCODED_FIELD_PREFIX } from './constants'
 
 // Helper function to build metadata for a single attachment entry
-export function buildAttachmentMetadata(attachment: {
+export const buildAttachmentMetadata = (attachment: {
   attachmentUuid?: string | null
   name?: string | null
   s3Id?: string | null
-}) {
+}) => {
   const name = attachment.name ?? ''
+
   const s3Id =
     typeof attachment.s3Id === 'string' && attachment.s3Id.length > 0
       ? attachment.s3Id
@@ -34,7 +35,7 @@ export function buildAttachmentMetadata(attachment: {
 }
 
 // Helper function to decode hex-encoded field keys
-export function decodeFieldKey(key: string): string {
+export const decodeFieldKey = (key: string): string => {
   try {
     if (key.startsWith(HEX_ENCODED_FIELD_PREFIX)) {
       const hexPart = key.replace(HEX_ENCODED_FIELD_PREFIX, '')
@@ -48,6 +49,7 @@ export function decodeFieldKey(key: string): string {
 
       return decodedLabel
     }
+
     return key
   } catch {
     return key
@@ -55,25 +57,26 @@ export function decodeFieldKey(key: string): string {
 }
 
 // Helper function to check if an array contains only attachment keys
-export function isAttachmentKeyArray(
+export const isAttachmentKeyArray = (
   array: any[],
   attachmentKeys: string[],
-): boolean {
+): boolean => {
   // Empty arrays should not be treated as attachment arrays
   if (array.length === 0) {
     return false
   }
+
   return array.every(
     (item) => typeof item === 'string' && attachmentKeys.includes(item),
   )
 }
 
 // Helper function to create metadata for direct arrays
-export function createArrayMetadata(
+export const createArrayMetadata = (
   decodedLabel: string,
   fieldValue: any[],
   attachmentKeys: string[],
-): Record<string, any> | any[] {
+): Record<string, any> | any[] => {
   // Handle empty arrays first
   if (fieldValue.length === 0) {
     return []
@@ -97,11 +100,11 @@ export function createArrayMetadata(
 }
 
 // Helper function to create metadata for a single field
-export function createFieldMetadata(
+export const createFieldMetadata = (
   key: string,
   fieldValue: any,
   attachmentKeys: string[],
-): Record<string, any> | any[] {
+): Record<string, any> | any[] => {
   const decodedLabel = decodeFieldKey(key)
 
   // Handle converted primitive array (has _array property)
@@ -131,10 +134,10 @@ export function createFieldMetadata(
 }
 
 // Helper function to create metadata for object arrays
-export function createObjectArrayMetadata(
+export const createObjectArrayMetadata = (
   decodedLabel: string,
   array: IJSONArray,
-): Record<string, any> {
+): Record<string, any> => {
   const rowsMetadata: Record<string, any> = {}
 
   for (let i = 0; i < array.length; i++) {
@@ -157,26 +160,28 @@ export function createObjectArrayMetadata(
 }
 
 // Helper function to create metadata for optional nested objects
-export function createOptionalNestedMetadata<T extends Record<string, any>>(
+export const createOptionalNestedMetadata = <T extends Record<string, any>>(
   data: T | null | undefined,
   fieldLabels: Record<keyof T, string>,
-): Record<string, { label: string }> | { isHidden: true } {
+): Record<string, { label: string }> | { isHidden: true } => {
   if (!data) {
     return { isHidden: true }
   }
 
   const metadata: Record<string, { label: string }> = {}
+
   for (const [key, label] of Object.entries(fieldLabels)) {
     metadata[key] = { label }
   }
+
   return metadata
 }
 
 // Helper function to create metadata for the "email" object GatherSG attaches
 // when a case is auto-created from an inbound email.
-export function createEmailMetadata(
+export const createEmailMetadata = (
   email: unknown,
-): Record<string, any> | { isHidden: true } {
+): Record<string, any> | { isHidden: true } => {
   if (!email) {
     return { isHidden: true }
   }
@@ -191,11 +196,11 @@ export function createEmailMetadata(
 }
 
 // Helper function to create metadata for primitive arrays (with _array property)
-export function createPrimitiveArrayMetadata(
+export const createPrimitiveArrayMetadata = (
   decodedLabel: string,
   array: any[],
   attachmentKeys: string[],
-): Record<string, any> {
+): Record<string, any> => {
   // Handle attachment key arrays
   if (isAttachmentKeyArray(array, attachmentKeys)) {
     return { label: decodedLabel, isHidden: true }
@@ -206,6 +211,7 @@ export function createPrimitiveArrayMetadata(
   //   existing Pipes (although the variable will appear as missing in subsequent steps)
   // - Show the array elements in the variable list, this is the intended behaviour
   const arrayElements: Record<string, any> = {}
+
   for (let i = 0; i < array.length; i++) {
     arrayElements[i] = {
       type: 'text',

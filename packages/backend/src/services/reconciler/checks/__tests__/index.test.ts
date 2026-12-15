@@ -3,15 +3,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createReconcilerChecks } from '..'
 
 vi.mock('../scheduler-pipes/fetch-published-scheduled-pipes', () => ({
-  fetchPublishedScheduledPipes: vi.fn(),
+  fetchPublishedScheduledPipes:
+    vi.fn<
+      (typeof import('../scheduler-pipes/fetch-published-scheduled-pipes'))['fetchPublishedScheduledPipes']
+    >(),
 }))
 
 vi.mock('../scheduler-pipes/fetch-latest-execution-times', () => ({
-  fetchLatestExecutionTimes: vi.fn(),
+  fetchLatestExecutionTimes:
+    vi.fn<
+      (flowIds: string[], sinceMillis: number) => Promise<Map<string, number>>
+    >(),
 }))
 
 vi.mock('@/helpers/redis-app-data', () => ({
-  makeRedisAppDataKey: vi.fn(),
+  makeRedisAppDataKey:
+    vi.fn<(typeof import('@/helpers/redis-app-data'))['makeRedisAppDataKey']>(),
 }))
 
 const REDIS_CLIENTS = {
@@ -19,7 +26,7 @@ const REDIS_CLIENTS = {
   markerRedis: { pipeline: vi.fn() },
 }
 
-describe('createReconcilerChecks', () => {
+describe(createReconcilerChecks, () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })
@@ -27,7 +34,7 @@ describe('createReconcilerChecks', () => {
   it('includes the scheduler pipes and delayed jobs checks', () => {
     const checks = createReconcilerChecks(REDIS_CLIENTS)
 
-    expect(checks).toEqual([
+    expect(checks).toStrictEqual([
       { name: 'scheduler-pipes', run: expect.any(Function) },
       { name: 'delayed-jobs', run: expect.any(Function) },
     ])

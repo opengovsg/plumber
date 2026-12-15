@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import appAssetsHandler from './app-assets-handler'
 
-describe('appAssetsHandler', () => {
+describe(appAssetsHandler, () => {
   let server: ReturnType<express.Application['listen']> | undefined
 
   afterEach(() => {
@@ -18,6 +18,7 @@ describe('appAssetsHandler', () => {
     await appAssetsHandler(app)
     server = app.listen(0)
     const { port } = server.address() as AddressInfo
+
     return `http://localhost:${port}`
   }
 

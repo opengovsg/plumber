@@ -1,8 +1,9 @@
 import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { makeHttpError } from '@/test/make-http-error'
+
 import app from '../..'
-import { makeHttpError } from '../../../../../test/utils/make-http-error'
 import verifyCredentials from '../../auth/verify-credentials'
 
 const mocks = vi.hoisted(() => ({
@@ -14,7 +15,7 @@ describe('Verify credentials', () => {
   beforeEach(() => {
     $ = {
       auth: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
           apiKey: 'paysg_stag_abcd',
           paymentServiceId: 'sample-payment-service-id',

@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,16 +13,11 @@ import { registerConnectionService } from '../register-connection'
 const mocks = vi.hoisted(() => ({
   isStillVerified: vi.fn().mockResolvedValue(true),
   registerConnection: vi.fn().mockResolvedValue(undefined),
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
   globalVariable: vi.fn().mockResolvedValue({}),
 }))
 
-vi.mock('@/helpers/global-variable', () => ({ default: mocks.globalVariable }))
-
-vi.mock('@/helpers/launch-darkly', () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
+vi.mock('@/helpers/global-variable', () => ({
+  default: mocks.globalVariable,
 }))
 
 vi.mock('@/apps', () => ({
@@ -39,15 +34,13 @@ vi.mock('@/apps', () => ({
   },
 }))
 
-describe('registerConnectionService', () => {
+describe(registerConnectionService, () => {
   let user: User
   let triggerStepId: string
   let connection: Connection
 
   beforeEach(async () => {
     vi.clearAllMocks()
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
     mocks.isStillVerified.mockResolvedValue(true)
     mocks.registerConnection.mockResolvedValue(undefined)
     mocks.globalVariable.mockResolvedValue({})

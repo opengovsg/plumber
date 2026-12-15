@@ -1,6 +1,7 @@
-import { readFileSync } from 'fs'
+import { readFileSync } from 'node:fs'
 
-import { expect, type Locator, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import Cryptr from 'cryptr'
 
 import {
@@ -48,9 +49,11 @@ test.describe.serial('Suggestions Popper', () => {
     const subjectFormField = sideDrawer.locator(
       'div[data-test="text-input-group"]:has-text("Subject")',
     )
+
     const subjectInput = subjectFormField.locator(
       'div[class="editor"] div[contenteditable="true"]',
     )
+
     const popper = getPopperFor(subjectFormField, 0)
 
     // Should pop up when clicking on the input field without stealing focus.
@@ -86,9 +89,11 @@ test.describe.serial('Suggestions Popper', () => {
     const bodyFormField = sideDrawer.locator(
       'div[data-test="text-input-group"]:has-text("Body")',
     )
+
     const bodyEditor = bodyFormField.locator(
       'div[class="editor"] div[contenteditable="true"]',
     )
+
     const popper = getPopperFor(bodyFormField, 1)
 
     // Should pop up when clicking on the input field without stealing focus.
@@ -131,6 +136,7 @@ test.describe.serial('Suggestions Popper', () => {
     const subjectFormField = sideDrawer.locator(
       'div[data-test="text-input-group"]:has-text("Subject")',
     )
+
     const subjectInput = subjectFormField.locator(
       'div[class="editor"] div[contenteditable="true"]',
     )
@@ -155,6 +161,7 @@ test.describe.serial('Suggestions Popper', () => {
     const subjectFormField = sideDrawer.locator(
       'div[data-test="text-input-group"]:has-text("Subject")',
     )
+
     const subjectInput = subjectFormField.locator(
       'div[class="editor"] div[contenteditable="true"]',
     )

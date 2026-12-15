@@ -7,7 +7,7 @@ import {
   storePostLoginRedirect,
 } from '../post-login-redirect'
 
-describe('isSafeInternalPath', () => {
+describe(isSafeInternalPath, () => {
   it('accepts same-origin relative paths', () => {
     expect(isSafeInternalPath('/')).toBe(true)
     expect(isSafeInternalPath('/pipes')).toBe(true)
@@ -33,7 +33,7 @@ describe('isSafeInternalPath', () => {
   })
 })
 
-describe('storePostLoginRedirect', () => {
+describe(storePostLoginRedirect, () => {
   // The frontend suite runs in node, so these browser globals are absent.
   beforeAll(() => {
     const store = new Map<string, string>()

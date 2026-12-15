@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import { parseApiTimestamp, surveyMetadata } from '../surveys'
 
-describe('parseApiTimestamp', () => {
+describe(parseApiTimestamp, () => {
   it('parses epoch milliseconds from the API', () => {
-    expect(parseApiTimestamp('1730000000000')).toEqual(new Date(1730000000000))
+    expect(parseApiTimestamp('1730000000000')).toStrictEqual(
+      new Date(1_730_000_000_000),
+    )
   })
 
   it('parses an ISO string', () => {
-    expect(parseApiTimestamp('2026-06-01T00:00:00.000Z')).toEqual(
+    expect(parseApiTimestamp('2026-06-01T00:00:00.000Z')).toStrictEqual(
       new Date('2026-06-01T00:00:00.000Z'),
     )
   })
@@ -21,7 +23,7 @@ describe('parseApiTimestamp', () => {
   )
 })
 
-describe('surveyMetadata', () => {
+describe(surveyMetadata, () => {
   it('sends the pipe id when the SEQ has one', () => {
     expect(
       surveyMetadata({
@@ -30,7 +32,7 @@ describe('surveyMetadata', () => {
         trigger: 'completion',
         pipeId: 'pipe-1',
       }),
-    ).toEqual({
+    ).toStrictEqual({
       survey_type: 'seq',
       seq_source: 'pipe',
       seq_trigger: 'completion',

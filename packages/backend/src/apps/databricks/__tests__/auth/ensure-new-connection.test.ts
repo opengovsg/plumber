@@ -32,7 +32,7 @@ afterEach(() => {
   connectionTransaction.mockReset()
 })
 
-function stubNewEnv() {
+const stubNewEnv = () => {
   for (const [key, value] of Object.entries(NEW_ENV)) {
     vi.stubEnv(key, value)
   }
@@ -59,7 +59,7 @@ describe('newConnectionCredentials', () => {
 
     await expect(
       newConnectionCredentials('owner@example.com'),
-    ).resolves.toEqual({
+    ).resolves.toStrictEqual({
       serverHostname: 'new.example',
       httpPath: '/sql/new',
       catalog: 'new_catalog',
@@ -92,6 +92,7 @@ describe('ensureDatabricksConnection', () => {
       async (fn: (trx: unknown) => unknown) =>
         fn({ raw: async (): Promise<void> => undefined }),
     )
+
     const user = {
       id: 'user-1',
       email: 'owner@example.com',

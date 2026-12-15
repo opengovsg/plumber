@@ -12,22 +12,24 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../logger', () => ({ default: mocks.logger }))
+
 vi.mock('../ses-email-helper', () => ({
   isSesEnabledForRecipient: vi.fn(async () => false),
   sendEmailViaSes: vi.fn(),
 }))
 
 const OTP = 'ABC123'
+
 const EMAIL = {
   subject: 'Your sign-in code',
   body: `<p>Your OTP is ${OTP}</p>`,
   recipient: 'officer@example.gov.sg',
 }
 
-function makePostmanError(
+const makePostmanError = (
   code: string,
   response?: { status: number; data: unknown },
-): AxiosError {
+): AxiosError => {
   const config = {
     headers: new AxiosHeaders({ Authorization: 'Bearer postman-api-key' }),
     method: 'post',
@@ -35,6 +37,7 @@ function makePostmanError(
     // axios replaces `data` with the serialised body before sending.
     data: JSON.stringify(EMAIL),
   } as InternalAxiosRequestConfig
+
   return new AxiosError(
     'Request failed',
     code,
@@ -49,12 +52,8 @@ function makePostmanError(
   )
 }
 
-function loggedText(): string {
-  return JSON.stringify([
-    mocks.logger.error.mock.calls,
-    mocks.logger.info.mock.calls,
-  ])
-}
+const loggedText = (): string =>
+  JSON.stringify([mocks.logger.error.mock.calls, mocks.logger.info.mock.calls])
 
 describe('sendEmail via Postman', () => {
   beforeEach(() => {

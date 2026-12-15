@@ -4,7 +4,7 @@ import { ReactNodeViewRenderer } from '@tiptap/react'
 
 import { TableVariablePill } from './TableVariablePill'
 
-export type TableVariableOptions = {
+export interface TableVariableOptions {
   HTMLAttributes: Record<string, unknown>
 }
 
@@ -36,11 +36,12 @@ export const TableVariable = Node.create<TableVariableOptions>({
       // e.g., "step.uuid.data|7461626c653a636f6c312c636f6c32"
       id: {
         default: null,
-        parseHTML: (el) => el.getAttribute('data-id'),
+        parseHTML: (el) => el.dataset.id,
         renderHTML: (attrs) => {
           if (!attrs.id) {
             return {}
           }
+
           return {
             'data-id': attrs.id,
           }
@@ -87,6 +88,7 @@ export const TableVariable = Node.create<TableVariableOptions>({
           $head.parentOffset > 0
         ) {
           editor.commands.deleteRange({ from: $head.pos - 1, to: $head.pos })
+
           return true
         }
 
@@ -100,15 +102,17 @@ export const TableVariable = Node.create<TableVariableOptions>({
 
         if (nextNode?.isText && nextNode.text && nextNode.text.length > 0) {
           editor.commands.deleteRange({ from: $head.pos, to: $head.pos + 1 })
+
           return true
         }
 
         if (nextNode?.type.name === this.name) {
-          const nodeSize = nextNode.nodeSize
+          const { nodeSize } = nextNode
           editor.commands.deleteRange({
             from: $head.pos,
             to: $head.pos + nodeSize,
           })
+
           return true
         }
 

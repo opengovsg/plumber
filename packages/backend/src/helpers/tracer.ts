@@ -9,6 +9,8 @@ tracer.init({
   service: 'plumber',
   logger,
   env: appEnvConfig.appEnv,
+  // Event loop delay and heap per process show memory and latency trends before an OOM.
+  runtimeMetrics: true,
 })
 
 export default tracer

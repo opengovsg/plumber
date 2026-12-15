@@ -8,23 +8,24 @@
 // init context, so it has to happen at module load time either way.
 const pipes = JSON.parse(open('./pipes.json'))
 
-export function pipePaths(key, label) {
+export const pipePaths = (key, label) => {
   const value = pipes[key]
+
   if (!value) {
     throw new Error(
       `pipes.json is missing "${key}", needed for the ${label} pipe(s). Edit tools/load-tests/m365-batch/pipes.json with real webhook URLs before running.`,
     )
   }
+
   return Array.isArray(value) ? value : [value]
 }
 
-export function triggerPayload(jobId, seq) {
-  return JSON.stringify({
+export const triggerPayload = (jobId, seq) =>
+  JSON.stringify({
     jobId,
     seq,
     timestamp: Date.now(),
   })
-}
 
 export const JSON_HEADERS = {
   headers: {

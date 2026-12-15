@@ -5,8 +5,8 @@ import verifyCredentials from '../../auth/verify-credentials'
 import { LetterSgEnvironment } from '../../common/api'
 
 const mocks = vi.hoisted(() => ({
-  authSet: vi.fn(),
-  httpGet: vi.fn(),
+  authSet: vi.fn<IGlobalVariable['auth']['set']>(),
+  httpGet: vi.fn<IGlobalVariable['http']['get']>(),
 }))
 
 describe('LetterSG verifyCredentials', () => {

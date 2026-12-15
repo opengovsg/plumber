@@ -8,14 +8,14 @@
  */
 let alreadyWarned = false
 
-process.exit = ((code?: number | string | null): never => {
+process.exit = (code?: number | string | null): never => {
   if (!alreadyWarned) {
     alreadyWarned = true
     console.warn(`Ignored process.exit(${code ?? ''}) during tests.`)
   }
 
   return undefined as never
-}) as typeof process.exit
+}
 
 // Node's own process.exit calls through to this, so stubbing only the former
 // leaves a second way to kill the worker.

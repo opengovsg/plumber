@@ -30,14 +30,19 @@ const trigger: McpStepInput = {
   position: 1,
 }
 
-function action(
+const action = (
   key: string,
   mrfStage: number,
   extra: Partial<McpStepInput> = {},
   appKey = 'postman',
-): McpStepInput {
-  return { appKey, key, type: 'action', position: 0, mrfStage, ...extra }
-}
+): McpStepInput => ({
+  appKey,
+  key,
+  type: 'action',
+  position: 0,
+  mrfStage,
+  ...extra,
+})
 
 const forEach = (mrfStage: number, extra: Partial<McpStepInput> = {}) =>
   action('forEach', mrfStage, extra, 'toolbox')
@@ -47,7 +52,7 @@ const pipe = (...actions: McpStepInput[]) => [
   ...actions.map((a, i) => ({ ...a, position: i + 2 })),
 ]
 
-describe('validateMrfPlacements', () => {
+describe(validateMrfPlacements, () => {
   it('accepts a For-each at the end of the last stage', () => {
     expect(() =>
       validateMrfPlacements(pipe(action('email', 3), forEach(3)), workflow),
@@ -117,7 +122,7 @@ describe('validateMrfPlacements', () => {
   })
 })
 
-describe('orderMrfPipeSteps', () => {
+describe(orderMrfPipeSteps, () => {
   const keys = (steps: McpStepInput[]) => steps.map((s) => s.key)
 
   it('orders by stage, with the approve path before the reject path', () => {
@@ -129,7 +134,7 @@ describe('orderMrfPipeSteps', () => {
       ),
     )
 
-    expect(keys(ordered)).toEqual([
+    expect(keys(ordered)).toStrictEqual([
       'newSubmission',
       'approve2',
       'reject2',
@@ -142,7 +147,7 @@ describe('orderMrfPipeSteps', () => {
       pipe(action('b', 2), action('a', 2), action('c', 2)),
     )
 
-    expect(keys(ordered)).toEqual(['newSubmission', 'b', 'a', 'c'])
+    expect(keys(ordered)).toStrictEqual(['newSubmission', 'b', 'a', 'c'])
   })
 
   it('moves an If block with the steps inside it', () => {
@@ -153,7 +158,12 @@ describe('orderMrfPipeSteps', () => {
       { ...action('inner', 0), mrfStage: undefined, position: 4 },
     ])
 
-    expect(keys(ordered)).toEqual(['newSubmission', 'ifThen', 'inner', 'later'])
+    expect(keys(ordered)).toStrictEqual([
+      'newSubmission',
+      'ifThen',
+      'inner',
+      'later',
+    ])
   })
 
   it('renumbers the positions of the ordered steps', () => {
@@ -161,11 +171,11 @@ describe('orderMrfPipeSteps', () => {
       pipe(action('final', 3), action('approve2', 2)),
     )
 
-    expect(ordered.map((s) => s.position)).toEqual([1, 2, 3])
+    expect(ordered.map((s) => s.position)).toStrictEqual([1, 2, 3])
   })
 })
 
-describe('getMrfExecutionPaths', () => {
+describe(getMrfExecutionPaths, () => {
   it('ends a reject path at its stage and keeps the earlier approve steps', () => {
     const first = action('first', 1)
     const approved = action('approved', 2)
@@ -176,7 +186,7 @@ describe('getMrfExecutionPaths', () => {
       getMrfExecutionPaths([first, approved, rejected, last]).map((path) =>
         path.map((step) => step.key),
       ),
-    ).toEqual([
+    ).toStrictEqual([
       ['first', 'approved', 'last'],
       ['first', 'rejected'],
     ])
@@ -189,12 +199,13 @@ describe('getMrfExecutionPaths', () => {
       { mrfBranch: 'reject', ifThenChildCount: 1 },
       'toolbox',
     )
+
     const inside = action('inside', 0)
 
     expect(
       getMrfExecutionPaths([ifThen, inside, action('last', 3)]).map((path) =>
         path.map((step) => step.key),
       ),
-    ).toEqual([['last'], ['ifThen', 'inside']])
+    ).toStrictEqual([['last'], ['ifThen', 'inside']])
   })
 })

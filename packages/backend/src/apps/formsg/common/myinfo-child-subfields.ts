@@ -72,9 +72,8 @@ export const MYINFO_CHILD_SUBFIELD_MAP: Record<
   },
 }
 
-export function isChildSubfield(attr: string): attr is ChildSubfield {
-  return Object.prototype.hasOwnProperty.call(MYINFO_CHILD_SUBFIELD_MAP, attr)
-}
+export const isChildSubfield = (attr: string): attr is ChildSubfield =>
+  Object.hasOwn(MYINFO_CHILD_SUBFIELD_MAP, attr)
 
 export type ChildSubfieldKey =
   `${typeof CHILDREN_KEY_PREFIX}_${string}_${string}_${number}`
@@ -83,27 +82,27 @@ export type ChildSubfieldKey =
  * IMPORTANT: the key must never contain a dot. Dots delimit step and variable
  * paths, so a dotted key is unreachable via lodash get.
  */
-export function buildChildSubfieldKey(
+export const buildChildSubfieldKey = (
   fieldId: string,
   attr: string,
   childIndex: number,
-): ChildSubfieldKey {
-  return [CHILDREN_KEY_PREFIX, fieldId, attr, childIndex]
+): ChildSubfieldKey =>
+  [CHILDREN_KEY_PREFIX, fieldId, attr, childIndex]
     .join('_')
     .replaceAll('.', '_') as ChildSubfieldKey
-}
 
 /**
  * @param childIndex 0-based, and rendered 1-based to match FormSG.
  */
-export function buildChildSubfieldQuestion(
+export const buildChildSubfieldQuestion = (
   attr: string,
   childIndex: number,
-): string {
+): string => {
   // MyInfo may add attributes before we map them, so fall back to the raw attr.
   const details = isChildSubfield(attr)
     ? MYINFO_CHILD_SUBFIELD_MAP[attr]
     : undefined
+
   const displayLabel = details?.displayLabel ?? attr
   const myInfoPrefix = details?.isMyInfoFieldLabel ? '[MyInfo]' : ''
 

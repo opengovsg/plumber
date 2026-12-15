@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import get from 'lodash.get'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,12 +9,12 @@ import {
 import { generateMockContext } from '@/graphql/__tests__/mutations/tiles/table.mock'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
-import { ParsedMrfWorkflow } from '../../common/types'
+import type { ParsedMrfWorkflow } from '../../common/types'
 import { createMrfSteps } from '../../triggers/new-submission/create-mrf-steps'
 
-describe('createMrfSteps', () => {
+describe(createMrfSteps, () => {
   let context: Context
   let $: IGlobalVariable
   let mockFlow: Flow
@@ -47,7 +47,7 @@ describe('createMrfSteps', () => {
       app: {
         name: 'formsg',
       },
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
     } as unknown as IGlobalVariable
   })
 
@@ -84,17 +84,17 @@ describe('createMrfSteps', () => {
       .orderBy('position', 'asc')
 
     expect(allSteps).toHaveLength(3)
-    expect(allSteps.map((s) => s.position)).toEqual([1, 2, 3])
+    expect(allSteps.map((s) => s.position)).toStrictEqual([1, 2, 3])
 
     // Verify trigger step updated
-    expect(allSteps[0].parameters).toEqual({ mrf: mrfWorkflow.trigger })
+    expect(allSteps[0].parameters).toStrictEqual({ mrf: mrfWorkflow.trigger })
     expect(allSteps[0].config?.stepName).toBe('Step 1')
 
     // Verify action steps
     for (let i = 0; i < mrfWorkflow.actions.length; i++) {
       const step = allSteps[i + 1]
       expect(step.key).toBe('mrfSubmission')
-      expect(step.parameters).toEqual({ mrf: mrfWorkflow.actions[i] })
+      expect(step.parameters).toStrictEqual({ mrf: mrfWorkflow.actions[i] })
       expect(step.config?.stepName).toBe(mrfWorkflow.actions[i].defaultStepName)
       expect(step.connectionId).toBe(allSteps[0].connectionId)
       expect(step.version).toBe(1)
@@ -166,9 +166,9 @@ describe('createMrfSteps', () => {
     expect(allSteps).toHaveLength(3)
 
     // Verify updated parameters
-    expect(allSteps[0].parameters.mrf).toEqual(updatedWorkflow.trigger)
-    expect(allSteps[1].parameters.mrf).toEqual(updatedWorkflow.actions[0])
-    expect(allSteps[2].parameters.mrf).toEqual(updatedWorkflow.actions[1])
+    expect(allSteps[0].parameters.mrf).toStrictEqual(updatedWorkflow.trigger)
+    expect(allSteps[1].parameters.mrf).toStrictEqual(updatedWorkflow.actions[0])
+    expect(allSteps[2].parameters.mrf).toStrictEqual(updatedWorkflow.actions[1])
 
     // Verify config.stepName is updated with MRF prefix
     expect(allSteps[0].config?.stepName).toBe('Updated Trigger')
@@ -249,7 +249,9 @@ describe('createMrfSteps', () => {
     expect(get(allSteps[0].parameters, 'mrf.formWorkflowStepId')).toBe(
       'action-001',
     )
-    expect(get(allSteps[0].parameters, 'mrf.fields')).toEqual(['updatedField1'])
+    expect(get(allSteps[0].parameters, 'mrf.fields')).toStrictEqual([
+      'updatedField1',
+    ])
     expect(get(allSteps[1].parameters, 'mrf.formWorkflowStepId')).toBe(
       'action-003',
     )
@@ -440,6 +442,7 @@ describe('createMrfSteps', () => {
       let allSteps = await Step.query()
         .where('flow_id', mockFlowId)
         .orderBy('position', 'asc')
+
       expect(allSteps).toHaveLength(4)
 
       // Now delete the MRF action by updating with empty actions
@@ -539,6 +542,7 @@ describe('createMrfSteps', () => {
       let allSteps = await Step.query()
         .where('flow_id', mockFlowId)
         .orderBy('position', 'asc')
+
       expect(allSteps).toHaveLength(6)
 
       // Delete the first MRF action, keeping the second
@@ -664,6 +668,7 @@ describe('createMrfSteps', () => {
       let allSteps = await Step.query()
         .where('flow_id', mockFlowId)
         .orderBy('position', 'asc')
+
       expect(allSteps).toHaveLength(7)
 
       // Delete the middle MRF action (action-002), keeping first and third
@@ -740,6 +745,7 @@ describe('createMrfSteps', () => {
       const mrfSteps = await Step.query()
         .where('flow_id', mockFlowId)
         .where('key', 'mrfSubmission')
+
       expect(mrfSteps).toHaveLength(1)
       const mrfStepId = mrfSteps[0].id
 
@@ -769,6 +775,7 @@ describe('createMrfSteps', () => {
       let allSteps = await Step.query()
         .where('flow_id', mockFlowId)
         .orderBy('position', 'asc')
+
       expect(allSteps).toHaveLength(4)
 
       // Update the MRF step to remove the approval field
@@ -828,6 +835,7 @@ describe('createMrfSteps', () => {
       const mrfSteps = await Step.query()
         .where('flow_id', mockFlowId)
         .where('key', 'mrfSubmission')
+
       const originalMrfStepId = mrfSteps[0].id
 
       // Add reject branch steps referencing the original MRF step
@@ -875,6 +883,7 @@ describe('createMrfSteps', () => {
         .where('flow_id', mockFlowId)
         .where('key', 'mrfSubmission')
         .orderBy('position', 'asc')
+
       expect(allMrfSteps).toHaveLength(2)
       const newLastMrfStepId = allMrfSteps[1].id
 
@@ -917,6 +926,7 @@ describe('createMrfSteps', () => {
       const mrfSteps = await Step.query()
         .where('flow_id', mockFlowId)
         .where('key', 'mrfSubmission')
+
       const originalMrfStepId = mrfSteps[0].id
 
       // Add reject branch steps referencing the original MRF step
@@ -945,6 +955,7 @@ describe('createMrfSteps', () => {
       let allSteps = await Step.query()
         .where('flow_id', mockFlowId)
         .orderBy('position', 'asc')
+
       expect(allSteps).toHaveLength(4)
 
       // Add a new MRF action WITHOUT approvalField
@@ -990,6 +1001,7 @@ describe('createMrfSteps', () => {
       const rejectSteps = allSteps.filter(
         (step) => step.config?.approval?.branch === 'reject',
       )
+
       expect(rejectSteps).toHaveLength(0)
     })
   })

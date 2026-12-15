@@ -17,7 +17,7 @@ interface CreateMessageProps {
   submissionId: string
 }
 
-export function createInvalidAttachmentsMessage(props: CreateMessageProps) {
+export const createInvalidAttachmentsMessage = (props: CreateMessageProps) => {
   const { flowName, invalidAttachments, executionId, submissionId } = props
 
   const bodyMessage = safeHtml`
@@ -38,12 +38,13 @@ export function createInvalidAttachmentsMessage(props: CreateMessageProps) {
     </ul>
 
   `
+
   return bodyMessage
 }
 
-export async function sendInvalidAttachmentsEmail(
+export const sendInvalidAttachmentsEmail = async (
   props: SendInvalidAttachmentsEmailProps,
-) {
+) => {
   const { flowName, userEmail } = props
   const truncatedFlowName = truncateFlowName(flowName)
   const bodyContent = createInvalidAttachmentsMessage(props)
@@ -64,5 +65,6 @@ export async function sendInvalidAttachmentsEmail(
     recipient: userEmail,
     replyTo: 'support@plumber.gov.sg',
   })
+
   return
 }

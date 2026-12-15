@@ -7,16 +7,20 @@ const verifyCredentials = async ($: IGlobalVariable) => {
   const oauthRedirectUrlField = (
     $.app.auth as IUserAddedConnectionAuth
   ).fields?.find((field) => field.key == 'oAuthRedirectUrl')
+
   if (!oauthRedirectUrlField) {
     throw new Error('Slack auth definition is missing oAuthRedirectUrl field')
   }
+
   const redirectUri = oauthRedirectUrlField.value as string
+
   const params = {
     code: $.auth.data.code,
     client_id: $.auth.data.consumerKey,
     client_secret: $.auth.data.consumerSecret,
     redirect_uri: redirectUri,
   }
+
   const response = await $.http.post('/oauth.v2.access', null, { params })
 
   if (response.data.ok === false) {

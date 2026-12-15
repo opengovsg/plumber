@@ -2,7 +2,8 @@ import { useQuery } from '@apollo/client'
 import type { IField, IFieldDropdownSource } from '@plumber/types'
 import { get, set } from 'lodash'
 import { useEffect, useMemo } from 'react'
-import { type FieldValues, useFormContext } from 'react-hook-form'
+import { useFormContext } from 'react-hook-form'
+import type { FieldValues } from 'react-hook-form'
 
 import { GET_DYNAMIC_DATA } from '@/graphql/queries/get-dynamic-data'
 
@@ -11,10 +12,12 @@ import { GET_DYNAMIC_DATA } from '@/graphql/queries/get-dynamic-data'
  */
 type WatchedFormFields = ReadonlyMap<string, string>
 
-function processArguments(args: IFieldDropdownSource['arguments']): {
+const processArguments = (
+  args: IFieldDropdownSource['arguments'],
+): {
   nonFormFieldArgs: Readonly<Record<string, string>>
   watchedFormFields: WatchedFormFields
-} {
+} => {
   const nonFormFieldArgs: Record<string, string> = Object.create(null)
   const watchedFormFields = new Map()
 
@@ -22,8 +25,9 @@ function processArguments(args: IFieldDropdownSource['arguments']): {
     const { name, value } = arg
 
     const isVariable = value.startsWith('{') && value.endsWith('}')
+
     if (isVariable) {
-      const fieldPath = value.slice(1, value.length - 1)
+      const fieldPath = value.slice(1, -1)
       watchedFormFields.set(fieldPath, name)
     } else {
       nonFormFieldArgs[name] = value
@@ -33,14 +37,15 @@ function processArguments(args: IFieldDropdownSource['arguments']): {
   return { nonFormFieldArgs, watchedFormFields }
 }
 
-function getWatchedFormFieldValues(
+const getWatchedFormFieldValues = (
   watchedFormFields: WatchedFormFields,
   formFieldValues: FieldValues,
-): Readonly<Record<string, string>> {
+): Readonly<Record<string, string>> => {
   const result: Record<string, string> = Object.create(null)
 
   for (const [fieldPath, argumentName] of watchedFormFields.entries()) {
     const value = get(formFieldValues, fieldPath)
+
     if (value) {
       set(result, argumentName, value)
     }
@@ -59,12 +64,13 @@ function getWatchedFormFieldValues(
  *   when only probing options, so nothing is written to the form when the
  *   source arguments change.
  */
-function useDynamicData(
+const useDynamicData = (
   stepId: string | undefined,
   schema: IField,
   fieldName: string | null,
-) {
+) => {
   const { getValues, watch, setValue } = useFormContext()
+
   const { nonFormFieldArgs, watchedFormFields } = useMemo(() => {
     if (schema.type !== 'dropdown' || !schema.source) {
       return {
@@ -75,6 +81,7 @@ function useDynamicData(
 
     return processArguments(schema.source.arguments)
   }, [schema])
+
   const watchedFormFieldValues = useMemo(
     () => getWatchedFormFieldValues(watchedFormFields, getValues()),
     [
@@ -87,15 +94,17 @@ function useDynamicData(
   )
 
   const watchedFieldPaths = useMemo(
-    () => Array.from(watchedFormFields.keys()),
+    () => [...watchedFormFields.keys()],
     [watchedFormFields],
   )
+
   const missingSourceArguments = watch(watchedFieldPaths).some(
     (value) => value === null || value === undefined || value === '',
   )
 
   const shouldSkipQuery =
     !stepId || schema.type !== 'dropdown' || !schema.source
+
   const { called, data, error, loading, refetch } = useQuery(GET_DYNAMIC_DATA, {
     variables: {
       stepId,
@@ -135,9 +144,11 @@ function useDynamicData(
           watchedFormFields,
           newFieldValues,
         )
+
         // We check that there are no null/undefined values in the parameters,
         for (const [_, fieldPath] of watchedFormFields.entries()) {
           const value = get(parametersToRefetch, fieldPath)
+
           if (value == null) {
             // not all values are present, so we don't refetch
             return

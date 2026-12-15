@@ -5,7 +5,7 @@ import { RESET_CONNECTION } from './reset-connection'
 import { UPDATE_CONNECTION } from './update-connection'
 import { VERIFY_CONNECTION } from './verify-connection'
 
-type Mutations = {
+interface Mutations {
   [key: string]: any
 }
 

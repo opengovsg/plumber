@@ -16,7 +16,7 @@ vi.mock('@/models/step', () => ({
 }))
 
 vi.mock('@/helpers/s3', () => ({
-  parseS3Id: vi.fn(() => null),
+  parseS3Id: vi.fn<(typeof import('@/helpers/s3'))['parseS3Id']>(() => null),
 }))
 
 import getDataOutMetadata from '../../common/get-data-out-metadata'
@@ -27,10 +27,10 @@ const LATER_FIELD_ID = 'cccccccccccccccccccccccc'
 const CHILD_FIELD_KEY = `childrenbirthrecords_${EXISTING_FIELD_ID}_childname_0`
 const DELETED_CHILD_FIELD_KEY = `childrenbirthrecords_${DELETED_FIELD_ID}_childname_0`
 
-function createExecutionStep(
+const createExecutionStep = (
   metadata: IExecutionStep['metadata'],
-): IExecutionStep {
-  return {
+): IExecutionStep =>
+  ({
     stepId: 'test-step-id',
     metadata,
     dataOut: {
@@ -69,8 +69,7 @@ function createExecutionStep(
       submissionId: 'sub-123',
       formId: 'form-123',
     },
-  } as unknown as IExecutionStep
-}
+  }) as unknown as IExecutionStep
 
 describe('getDataOutMetadata - deleted questions', () => {
   beforeEach(() => {
@@ -84,8 +83,10 @@ describe('getDataOutMetadata - deleted questions', () => {
       }),
     )
 
-    expect(result!.fields[DELETED_FIELD_ID]).toEqual({ isHidden: true })
-    expect(result!.fields[DELETED_CHILD_FIELD_KEY]).toEqual({ isHidden: true })
+    expect(result!.fields[DELETED_FIELD_ID]).toStrictEqual({ isHidden: true })
+    expect(result!.fields[DELETED_CHILD_FIELD_KEY]).toStrictEqual({
+      isHidden: true,
+    })
     expect(result!.fields[CHILD_FIELD_KEY].isHidden).toBeUndefined()
   })
 
@@ -96,7 +97,9 @@ describe('getDataOutMetadata - deleted questions', () => {
       }),
     )
 
-    expect(result!.fields[LATER_FIELD_ID].question.label).toEqual('Question 2')
+    expect(result!.fields[LATER_FIELD_ID].question.label).toStrictEqual(
+      'Question 2',
+    )
   })
 
   it('hides a deleted children parent that an MRF step still lists', async () => {
@@ -115,7 +118,9 @@ describe('getDataOutMetadata - deleted questions', () => {
       }),
     )
 
-    expect(result!.fields[DELETED_CHILD_FIELD_KEY]).toEqual({ isHidden: true })
+    expect(result!.fields[DELETED_CHILD_FIELD_KEY]).toStrictEqual({
+      isHidden: true,
+    })
     expect(result!.fields[CHILD_FIELD_KEY].isHidden).toBeUndefined()
   })
 

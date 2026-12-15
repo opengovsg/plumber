@@ -6,6 +6,5 @@
 export const VALID_NUMBER_REGEX_STRING = '^-?(0|[1-9]\\d*)(\\.\\d+)?$'
 export const VALID_NUMBER_REGEX = new RegExp(VALID_NUMBER_REGEX_STRING)
 
-export function isValidNumericString(value: string): boolean {
-  return VALID_NUMBER_REGEX.test(value) && !isNaN(+value)
-}
+export const isValidNumericString = (value: string): boolean =>
+  VALID_NUMBER_REGEX.test(value) && !isNaN(+value)

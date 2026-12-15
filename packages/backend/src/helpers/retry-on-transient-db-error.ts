@@ -44,52 +44,63 @@ const TRANSIENT_MESSAGE_FRAGMENTS = [
   'timeout acquiring a connection',
 ]
 
-function extractErrorCode(err: unknown): string | undefined {
+const extractErrorCode = (err: unknown): string | undefined => {
   if (!err || typeof err !== 'object') {
     return undefined
   }
+
   const e = err as { code?: unknown; nativeError?: { code?: unknown } }
+
   if (typeof e.code === 'string') {
     return e.code
   }
+
   if (e.nativeError && typeof e.nativeError.code === 'string') {
     return e.nativeError.code
   }
+
   return undefined
 }
 
-function extractErrorMessages(err: unknown): string[] {
+const extractErrorMessages = (err: unknown): string[] => {
   if (!err || typeof err !== 'object') {
     return []
   }
+
   const e = err as {
     message?: unknown
     nativeError?: { message?: unknown }
   }
+
   const messages: string[] = []
+
   if (typeof e.message === 'string') {
     messages.push(e.message)
   }
+
   if (e.nativeError && typeof e.nativeError.message === 'string') {
     messages.push(e.nativeError.message)
   }
+
   return messages
 }
 
-function extractErrorMessage(err: unknown): string | undefined {
-  return extractErrorMessages(err)[0]
-}
+const extractErrorMessage = (err: unknown): string | undefined =>
+  extractErrorMessages(err)[0]
 
-export function isTransientDbError(err: unknown): boolean {
+export const isTransientDbError = (err: unknown): boolean => {
   const code = extractErrorCode(err)
+
   if (
     code &&
     (TRANSIENT_PG_CODES.has(code) || TRANSIENT_SOCKET_CODES.has(code))
   ) {
     return true
   }
+
   return extractErrorMessages(err).some((message) => {
     const lower = message.toLowerCase()
+
     return TRANSIENT_MESSAGE_FRAGMENTS.some((fragment) =>
       lower.includes(fragment),
     )
@@ -102,51 +113,51 @@ export interface RetryOnTransientDbErrorOpts {
   context?: Record<string, unknown>
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms))
 
-export async function retryOnTransientDbError<T>(
+export const retryOnTransientDbError = async <T>(
   fn: () => PromiseLike<T>,
   opts: RetryOnTransientDbErrorOpts = {},
-): Promise<T> {
+): Promise<T> => {
   const maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS
   const initialDelayMs = opts.initialDelayMs ?? DEFAULT_INITIAL_DELAY_MS
-  const context = opts.context
+  const { context } = opts
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
       return await fn()
-    } catch (err) {
-      if (!isTransientDbError(err)) {
-        throw err
+    } catch (error) {
+      if (!isTransientDbError(error)) {
+        throw error
       }
+
       const isFinalAttempt = attempt >= maxAttempts
+
       if (isFinalAttempt) {
         logger.error('Giving up after transient DB error retries', {
           event: 'db-retry-exhausted',
           attempts: attempt,
           maxAttempts,
-          errorCode: extractErrorCode(err),
-          errorMessage: extractErrorMessage(err),
+          errorCode: extractErrorCode(error),
+          errorMessage: extractErrorMessage(error),
           ...context,
         })
-        throw err
+        throw error
       }
 
       // Jitter spreads out retries from requests that failed together, such as
       // all pooled connections dropping during an RDS switchover.
       const delayMs =
-        Math.pow(2, attempt) * initialDelayMs +
-        Math.random() * initialDelayMs * attempt
+        2 ** attempt * initialDelayMs + Math.random() * initialDelayMs * attempt
 
       logger.warn('Retrying DB operation after transient error', {
         event: 'db-retry',
         attempt,
         nextAttempt: attempt + 1,
         maxAttempts,
-        errorCode: extractErrorCode(err),
-        errorMessage: extractErrorMessage(err),
+        errorCode: extractErrorCode(error),
+        errorMessage: extractErrorMessage(error),
         delayMs,
         ...context,
       })

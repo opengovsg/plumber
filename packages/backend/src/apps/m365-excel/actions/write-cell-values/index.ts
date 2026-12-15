@@ -102,20 +102,21 @@ const action: IRawAction = {
     const session = await WorkbookSession.acquire($, fileId)
 
     await Promise.all(
-      cells.map(async (cell) =>
-        session.request(
-          `/worksheets/:worksheetId/range(address=':cellAddress')`,
-          'patch',
-          {
-            data: {
-              values: [[cell.value]],
+      cells.map(
+        async (cell) =>
+          await session.request(
+            `/worksheets/:worksheetId/range(address=':cellAddress')`,
+            'patch',
+            {
+              data: {
+                values: [[cell.value]],
+              },
+              urlPathParams: {
+                worksheetId,
+                cellAddress: cell.address,
+              },
             },
-            urlPathParams: {
-              worksheetId,
-              cellAddress: cell.address,
-            },
-          },
-        ),
+          ),
       ),
     )
 

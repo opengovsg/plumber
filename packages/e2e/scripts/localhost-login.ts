@@ -1,13 +1,14 @@
 import 'dotenv/config'
-import { writeFileSync } from 'fs'
+import { writeFileSync } from 'node:fs'
 
 import Cryptr from 'cryptr'
 
 import { AUTH_FILE_ENCRYPTION_SECRET, AUTH_STATE_FILE } from '../config'
 
-export function login() {
+export const login = () => {
   // Remember to pass the cookie as the argument when running the script!
   const args = process.argv
+
   const storageState = {
     cookies: [
       {
@@ -21,6 +22,7 @@ export function login() {
       },
     ],
   }
+
   writeFileSync(
     AUTH_STATE_FILE,
     new Cryptr(AUTH_FILE_ENCRYPTION_SECRET).encrypt(

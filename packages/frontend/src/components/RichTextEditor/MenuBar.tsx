@@ -12,7 +12,7 @@ import {
 } from '@chakra-ui/react'
 import { Button, Link } from '@opengovsg/design-system-react'
 import type { TFieldPreviewType, TRteMenuOption } from '@plumber/types'
-import { Editor } from '@tiptap/react'
+import type { Editor } from '@tiptap/react'
 import { parse } from 'node-html-parser'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { LuHeading1, LuHeading2, LuHeading3, LuHeading4 } from 'react-icons/lu'
@@ -41,7 +41,8 @@ import { makeExternalLink } from '@/helpers/urls'
 
 import { BareEditor } from '.'
 import { PreviewButton } from './PreviewButton'
-import { simpleSubstitute, type VariableInfoMap } from './utils'
+import { simpleSubstitute } from './utils'
+import type { VariableInfoMap } from './utils'
 
 const DEFAULT_MENU_BUTTONS = [
   {
@@ -148,9 +149,11 @@ const DEFAULT_MENU_BUTTONS = [
     icon: <RiImageFill />,
     onClick: (editor: Editor) => {
       const url = window.prompt('URL')
+
       if (url === null) {
         return
       }
+
       editor.chain().focus().setImage({ src: url }).run()
     },
   },
@@ -248,6 +251,7 @@ export const MenuBar = ({
     onClose,
     onOpen: onDialogOpen,
   } = useDisclosure()
+
   const cancelRef = useRef(null)
   const [dialogValue, setDialogValue] = useState('')
   const [dialogLabel, setDialogLabel] = useState<RteMenuOption | null>(null)
@@ -262,6 +266,7 @@ export const MenuBar = ({
     if (!editor) {
       return false
     }
+
     const { from, to } = editor.state.selection
     let found = false
     editor.state.doc.nodesBetween(from, to, (node) => {
@@ -269,6 +274,7 @@ export const MenuBar = ({
         found = true
       }
     })
+
     return found
     // oxlint-disable-next-line react/exhaustive-deps
   }, [editor, editor?.state.selection])
@@ -279,6 +285,7 @@ export const MenuBar = ({
         if (!editor) {
           return
         }
+
         const previousUrl = editor.getAttributes('link').href
         setDialogLabel(RteMenuOption.LinkSet)
         setDialogValue(previousUrl)
@@ -288,6 +295,7 @@ export const MenuBar = ({
         if (!editor) {
           return
         }
+
         setDialogLabel(RteMenuOption.ImageAdd)
         setDialogValue('')
         onDialogOpen()
@@ -302,7 +310,9 @@ export const MenuBar = ({
         if (!editor) {
           return
         }
+
         const url = dialogValue
+
         // cancelled
         if (url === null) {
           return
@@ -311,6 +321,7 @@ export const MenuBar = ({
         // empty
         if (url === '') {
           editor.chain().focus().extendMarkRange('link').unsetLink().run()
+
           return
         }
 
@@ -327,10 +338,13 @@ export const MenuBar = ({
         if (!editor) {
           return
         }
+
         const url = dialogValue
+
         if (url === null) {
           return
         }
+
         editor.chain().focus().setImage({ src: url }).run()
         onDialogClose()
       },
@@ -370,6 +384,7 @@ export const MenuBar = ({
                 />
               )
             }
+
             const isDisabled =
               !editable ||
               (selectionContainsTableVariable &&
@@ -394,10 +409,13 @@ export const MenuBar = ({
                 className={`menu-item${isActive?.(editor) ? ' is-active' : ''}`}
                 onClick={() => {
                   const clickOverride = onClickOverrides[label]
+
                   if (clickOverride) {
                     clickOverride()
+
                     return
                   }
+
                   onClick(editor)
                 }}
               >

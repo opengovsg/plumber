@@ -9,7 +9,7 @@ import { RateLimitedError } from '@/errors/graphql-errors/rate-limited'
 import InvalidTileViewKeyError from '@/errors/invalid-tile-view-key'
 import InvalidTileViewTokenError from '@/errors/invalid-tile-view-password'
 import logger from '@/helpers/logger'
-import TableMetadata from '@/models/table-metadata'
+import type TableMetadata from '@/models/table-metadata'
 import { DYNAMODB_THROUGHPUT_EXCEEDED_ERROR_MESSAGE } from '@/models/tiles/dynamodb/helpers'
 import { getTableOperations } from '@/models/tiles/factory'
 
@@ -25,6 +25,7 @@ const getAllRows: NonNullable<QueryResolvers['getAllRows']> = async (
 
   try {
     let table: TableMetadata | undefined
+
     if (context.tilesViewKey) {
       const { table: fetchedTable } = await fetchTableWithViewOnlyCheck({
         tableId,
@@ -78,26 +79,30 @@ const getAllRows: NonNullable<QueryResolvers['getAllRows']> = async (
       columnIds,
       stringifiedCursor: newStringifiedCursor,
     }
-  } catch (e) {
-    logger.error(e)
-    if (e instanceof ObjectionNotFoundError) {
+  } catch (error) {
+    logger.error(error)
+
+    if (error instanceof ObjectionNotFoundError) {
       throw new NotFoundError('Table does not exist or you do not have access.')
     }
+
     if (
-      e instanceof Error &&
-      e.message.includes(DYNAMODB_THROUGHPUT_EXCEEDED_ERROR_MESSAGE)
+      error instanceof Error &&
+      error.message.includes(DYNAMODB_THROUGHPUT_EXCEEDED_ERROR_MESSAGE)
     ) {
       throw new RateLimitedError(
         'Unable to fetch rows at the moment. Please retry in a bit.',
       )
     }
+
     if (
-      e instanceof InvalidTileViewKeyError ||
-      e instanceof InvalidTileViewTokenError
+      error instanceof InvalidTileViewKeyError ||
+      error instanceof InvalidTileViewTokenError
     ) {
-      throw e
+      throw error
     }
-    throw new Error('Error fetching rows')
+
+    throw new Error('Error fetching rows', { cause: error })
   }
 }
 

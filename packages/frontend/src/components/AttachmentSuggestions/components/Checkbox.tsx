@@ -12,7 +12,7 @@ import { BsDot } from 'react-icons/bs'
 
 import { formatFileSizeToStr } from '@/components/AttachmentSuggestions/utils'
 import { toPrettyDateString } from '@/helpers/dateTime'
-import { Variable } from '@/helpers/variables'
+import type { Variable } from '@/helpers/variables'
 
 export interface CheckboxVariable extends Variable {
   updatedAt?: string | number
@@ -30,8 +30,9 @@ interface CheckboxProps {
   addNew?: boolean
 }
 
-function Checkbox(props: CheckboxProps) {
+const Checkbox = (props: CheckboxProps) => {
   const { variable, isChecked, onClick, allowDelete, onDelete } = props
+
   const {
     displayedValue,
     label,
@@ -41,18 +42,16 @@ function Checkbox(props: CheckboxProps) {
     uploaded,
   } = variable
 
-  const getInfoText = (info?: number | string | null) => {
-    return (
-      <Text
-        textStyle="body-2"
-        noOfLines={1}
-        color="base.content.medium"
-        overflowX="hidden"
-      >
-        {info ?? ''}
-      </Text>
-    )
-  }
+  const getInfoText = (info?: number | string | null) => (
+    <Text
+      textStyle="body-2"
+      noOfLines={1}
+      color="base.content.medium"
+      overflowX="hidden"
+    >
+      {info ?? ''}
+    </Text>
+  )
 
   return (
     <ChakraCheckbox

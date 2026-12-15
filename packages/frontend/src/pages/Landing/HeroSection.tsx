@@ -79,7 +79,7 @@ export default function HeroSection() {
               _hover={{ textDecoration: 'none' }}
               onClick={(e) => {
                 e.preventDefault()
-                document.getElementById('use-cases')?.scrollIntoView({
+                document.querySelector('#use-cases')?.scrollIntoView({
                   behavior: 'smooth',
                   block: 'start',
                 })

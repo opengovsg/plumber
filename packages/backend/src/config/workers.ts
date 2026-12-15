@@ -1,6 +1,12 @@
 import { z } from 'zod'
 
+export const LETTERSG_WORKER_CONCURRENCY = 5
+
+// Caps one pipe's share of the lettersg worker, so one large pipe cannot starve other pipes.
+export const LETTERSG_FLOW_CONCURRENCY = 3
+
 export const WORKER_CONCURRENCY = {
+  lettersg: LETTERSG_WORKER_CONCURRENCY,
   'm365-excel': 3,
   postman: 3,
   'postman-sms': 3,

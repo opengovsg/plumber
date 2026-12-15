@@ -1,15 +1,8 @@
 // @vitest-environment jsdom
 import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  type Mock,
-  vi,
-} from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Mock } from 'vitest'
 
 import ThemeProvider from '@/components/ThemeProvider'
 
@@ -30,31 +23,34 @@ let root: ReturnType<typeof createRoot>
 let onSelectExisting: Mock<(label: string, connectionId: string) => void>
 let onAddNewForm: Mock<() => void>
 
-function flushMacrotask(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 2))
-}
+const flushMacrotask = (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 2))
 
-async function waitFor(predicate: () => boolean, attempts = 80): Promise<void> {
+const waitFor = async (
+  predicate: () => boolean,
+  attempts = 80,
+): Promise<void> => {
   for (let i = 0; i < attempts && !predicate(); i++) {
     await flushMacrotask()
   }
+
   expect(predicate()).toBe(true)
 }
 
-function stubMatchMedia(): void {
+const stubMatchMedia = (): void => {
   window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,
     onchange: null,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia
 }
 
-async function renderPopover(): Promise<void> {
+const renderPopover = async (): Promise<void> => {
   await act(async () => {
     root.render(
       <ThemeProvider>
@@ -68,10 +64,11 @@ async function renderPopover(): Promise<void> {
   })
 }
 
-async function openPopover(): Promise<void> {
+const openPopover = async (): Promise<void> => {
   const trigger = document.body.querySelector(
     'button',
   ) as HTMLButtonElement | null
+
   expect(trigger?.textContent).toContain('Connect your form')
   await act(async () => {
     trigger?.click()
@@ -79,25 +76,25 @@ async function openPopover(): Promise<void> {
   await waitFor(() => document.body.querySelector('input') !== null)
 }
 
-function searchInput(): HTMLInputElement {
-  return document.body.querySelector('input') as HTMLInputElement
-}
+const searchInput = (): HTMLInputElement =>
+  document.body.querySelector('input') as HTMLInputElement
 
-async function typeSearch(value: string): Promise<void> {
+const typeSearch = async (value: string): Promise<void> => {
   const input = searchInput()
   await act(async () => {
     const setter = Object.getOwnPropertyDescriptor(
       window.HTMLInputElement.prototype,
       'value',
     )?.set
+
     setter?.call(input, value)
     input.dispatchEvent(new Event('input', { bubbles: true }))
     input.dispatchEvent(new Event('change', { bubbles: true }))
   })
 }
 
-function optionLabels(): string[] {
-  return [...document.body.querySelectorAll('button')]
+const optionLabels = (): string[] =>
+  [...document.body.querySelectorAll('button')]
     .map((el) => el.textContent?.trim() ?? '')
     .filter(
       (text) =>
@@ -105,7 +102,6 @@ function optionLabels(): string[] {
         text !== 'Add a new form' &&
         text.length > 0,
     )
-}
 
 describe('ConnectFormPopover search', () => {
   beforeEach(() => {
@@ -120,7 +116,7 @@ describe('ConnectFormPopover search', () => {
       }),
     )
     container = document.createElement('div')
-    document.body.appendChild(container)
+    document.body.append(container)
     root = createRoot(container)
   })
 
@@ -135,14 +131,14 @@ describe('ConnectFormPopover search', () => {
     await openPopover()
 
     await typeSearch('workshop')
-    expect(optionLabels()).toEqual(['Workshop Registration'])
+    expect(optionLabels()).toStrictEqual(['Workshop Registration'])
 
     await typeSearch('LEAVE')
-    expect(optionLabels()).toEqual(['Leave Application'])
+    expect(optionLabels()).toStrictEqual(['Leave Application'])
 
     await typeSearch('654ab1234abc1a012345f1e0')
     expect(document.body.textContent).toContain('No matching forms')
-    expect(optionLabels()).toEqual([])
+    expect(optionLabels()).toStrictEqual([])
   })
 
   it('shows an empty-state message when no form names match', async () => {
@@ -151,7 +147,7 @@ describe('ConnectFormPopover search', () => {
 
     await typeSearch('zzz-not-a-form')
     expect(document.body.textContent).toContain('No matching forms')
-    expect(optionLabels()).toEqual([])
+    expect(optionLabels()).toStrictEqual([])
     expect(document.body.textContent).toContain('Add a new form')
   })
 
@@ -160,16 +156,18 @@ describe('ConnectFormPopover search', () => {
     await openPopover()
 
     await typeSearch('workshop')
+
     const matching = [...document.body.querySelectorAll('button')].find(
       (el) => el.textContent?.trim() === 'Workshop Registration',
     )
+
     expect(matching).toBeTruthy()
 
     await act(async () => {
       matching?.click()
     })
 
-    expect(onSelectExisting).toHaveBeenCalledTimes(1)
+    expect(onSelectExisting).toHaveBeenCalledOnce()
     expect(onSelectExisting).toHaveBeenCalledWith(WORKSHOP_LABEL, WORKSHOP_ID)
   })
 
@@ -185,11 +183,12 @@ describe('ConnectFormPopover search', () => {
 
     await typeSearch('workshop')
     expect(searchInput().value).toBe('workshop')
-    expect(optionLabels()).toEqual(['Workshop Registration'])
+    expect(optionLabels()).toStrictEqual(['Workshop Registration'])
 
     const addNew = [...document.body.querySelectorAll('button')].find(
       (el) => el.textContent?.trim() === 'Add a new form',
     )
+
     expect(addNew).toBeTruthy()
     await act(async () => {
       addNew?.click()
@@ -199,7 +198,7 @@ describe('ConnectFormPopover search', () => {
 
     await openPopover()
     expect(searchInput().value).toBe('')
-    expect(optionLabels()).toEqual([
+    expect(optionLabels()).toStrictEqual([
       'Workshop Registration',
       'Leave Application',
     ])

@@ -7,13 +7,8 @@ import {
   Portal,
 } from '@chakra-ui/react'
 import { useToast } from '@opengovsg/design-system-react'
-import {
-  createContext,
-  ReactNode,
-  useCallback,
-  useContext,
-  useState,
-} from 'react'
+import type { ReactNode } from 'react'
+import { createContext, useCallback, useContext, useState } from 'react'
 import { BiCopy, BiTrash } from 'react-icons/bi'
 
 import DeleteRowsModal from '../components/TableFooter/DeleteRowsModal'
@@ -27,9 +22,11 @@ const ContextMenuContext = createContext<ContextMenuContextProps | null>(null)
 
 export const useContextMenuContext = () => {
   const context = useContext(ContextMenuContext)
+
   if (!context) {
     return {} as ContextMenuContextProps
   }
+
   return context
 }
 
@@ -48,6 +45,7 @@ export const ContextMenuContextProvider = ({
 }: ContextMenuContextProviderProps) => {
   const [position, setPosition] = useState<[number, number] | null>(null)
   const [rowIdsSelected, setRowIdsSelected] = useState<string[]>([])
+
   const toast = useToast({
     title: 'Row ID copied to clipboard',
     description: 'You can use this in the Update single row step',
@@ -62,11 +60,12 @@ export const ContextMenuContextProvider = ({
   const onRightClick = useCallback(
     (rowId: string, pos: [number, number]) => {
       setPosition(pos)
-      if (!rowsSelected.includes(rowId)) {
+
+      if (rowsSelected.includes(rowId)) {
+        setRowIdsSelected(rowsSelected)
+      } else {
         clearRowSelection()
         setRowIdsSelected([rowId])
-      } else {
-        setRowIdsSelected(rowsSelected)
       }
     },
     [clearRowSelection, rowsSelected],

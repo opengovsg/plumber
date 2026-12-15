@@ -1,12 +1,12 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
 import deleteUploadedFile from '@/graphql/mutations/delete-uploaded-file'
-import Flow from '@/models/flow'
+import type Flow from '@/models/flow'
 import Step from '@/models/step'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import {
   generateMockCollaborator,
@@ -24,13 +24,15 @@ const mockS3Id = `s3:${mockBucket}:${mockFlowId}/${randomUUID()}/${mockObjectNam
 
 const mocks = vi.hoisted(() => ({
   s3Client: {
-    send: vi.fn(() => ({
+    send: vi.fn<() => { $metadata: { httpStatusCode: number } }>(() => ({
       $metadata: {
         httpStatusCode: 200,
       },
     })),
   },
-  parseS3Id: vi.fn(() => ({
+  parseS3Id: vi.fn<
+    () => { bucket: string; objectKey: string; objectName: string }
+  >(() => ({
     bucket: mockBucket,
     objectKey: mockObjectKey,
     objectName: mockObjectName,
@@ -39,26 +41,25 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@aws-sdk/client-s3', () => ({
-  S3Client: function () {
-    return mocks.s3Client
+  S3Client: class {
+    send = mocks.s3Client.send
   },
   PutObjectCommand: mocks.PutObjectCommand,
   GetObjectCommand: vi.fn(),
   DeleteObjectsCommand: vi.fn(),
 }))
 
-function createMockS3Id(mockFileName: string) {
-  return `s3:${mockBucket}:${mockFlowId}/${randomUUID()}/${mockFileName}.txt`
-}
+const createMockS3Id = (mockFileName: string) =>
+  `s3:${mockBucket}:${mockFlowId}/${randomUUID()}/${mockFileName}.txt`
 
-async function createMockStep(
+const createMockStep = async (
   context: Context,
   flowId: string,
   position: number,
   params: Record<string, any>,
   config: Record<string, any> = {},
-) {
-  return generateMockStep(
+) =>
+  generateMockStep(
     context,
     'sendTransactionalEmail',
     'postman',
@@ -68,7 +69,6 @@ async function createMockStep(
     params,
     config,
   )
-}
 
 describe('deleteFromS3', () => {
   let context: Context

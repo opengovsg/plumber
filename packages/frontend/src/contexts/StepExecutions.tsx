@@ -10,7 +10,7 @@ export const StepExecutionsContext = createContext<{
   priorExecutionSteps: IExecutionStep[]
 }>({ priorExecutionSteps: [] })
 
-type StepExecutionsProviderProps = {
+interface StepExecutionsProviderProps {
   children: React.ReactNode
   currentStep: IStep
 }

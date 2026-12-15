@@ -1,4 +1,4 @@
-import { Box, Flex } from '@chakra-ui/react'
+import { Box, Flex, Text } from '@chakra-ui/react'
 
 import { prepareAiText } from '@/pages/AiBuilder/helpers'
 import { ChakraStreamdown } from '@/theme/components/Streamdown'
@@ -11,18 +11,12 @@ interface StreamingMessageProps {
   showWorkingIndicator: boolean
 }
 
-const WorkingIndicator = ({ label }: { label: string }) => (
-  <Flex
-    gap={3}
-    w="full"
-    alignItems="center"
-    textStyle="subhead-2"
-    textTransform="uppercase"
-    fontWeight={500}
-    color="gray.500"
-  >
-    {label}
+export const WorkingIndicator = ({ label }: { label: string }) => (
+  <Flex gap={2} w="full" alignItems="center" role="status">
     <Loader />
+    <Text as="span" textStyle="subhead-2" fontWeight={400} color="gray.600">
+      {label}
+    </Text>
   </Flex>
 )
 
@@ -39,7 +33,7 @@ const StreamingMessage = ({
           </ChakraStreamdown>
           {showWorkingIndicator && (
             <Box mt={2}>
-              <WorkingIndicator label="Working" />
+              <WorkingIndicator label="Working…" />
             </Box>
           )}
         </Box>
@@ -47,7 +41,7 @@ const StreamingMessage = ({
     )
   }
 
-  return <WorkingIndicator label="Thinking" />
+  return <WorkingIndicator label="Thinking…" />
 }
 
 export default StreamingMessage

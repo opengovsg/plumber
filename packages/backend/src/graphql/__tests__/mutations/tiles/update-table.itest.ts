@@ -1,13 +1,13 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { BadUserInputError, ForbiddenError } from '@/errors/graphql-errors'
 import updateTable from '@/graphql/mutations/tiles/update-table'
-import TableMetadata from '@/models/table-metadata'
-import { DatabaseType } from '@/models/tiles/types'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type TableMetadata from '@/models/table-metadata'
+import type { DatabaseType } from '@/models/tiles/types'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import {
   generateMockContext,
@@ -32,6 +32,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         userId: context.currentUser.id,
         databaseType: databaseType as 'ddb' | 'pg',
       })
+
       dummyTable = mockTable.table
       editor = mockTable.editor
       viewer = mockTable.viewer
@@ -47,6 +48,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
     describe('table name changes', () => {
       it('is able to update table name', async () => {
         const newTableName = 'New Table Name'
+
         const updatedTable = await updateTable(
           {},
           {
@@ -60,6 +62,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           },
           context,
         )
+
         expect(updatedTable.name).toBe(newTableName)
       })
 
@@ -76,6 +79,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           },
           context,
         )
+
         expect(updatedTable.name).toBe('Test Table')
       })
 
@@ -99,7 +103,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           context,
         )
 
-        expect(updatedTable.config).toEqual({
+        expect(updatedTable.config).toStrictEqual({
           aiBuilderConfig: {
             traceId: 'trace-create',
           },
@@ -121,22 +125,45 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           },
           context,
         )
+
         const columns = await updatedTable
           .$relatedQuery('columns')
           .select('position', 'id')
           .orderBy('position')
-        expect(columns.length).toBe(3)
-        expect(columns.map((c) => c.position)).toEqual([0, 1, 2])
 
-        if (databaseType === 'pg') {
-          expect(
-            await checkIfTableHasColumn(dummyTable.id, columns[1].id),
-          ).toBe(true)
-          expect(
-            await checkIfTableHasColumn(dummyTable.id, columns[2].id),
-          ).toBe(true)
-        }
+        expect(columns).toHaveLength(3)
+        expect(columns.map((c) => c.position)).toStrictEqual([0, 1, 2])
       })
+
+      it.runIf(databaseType === 'pg')(
+        'should add the columns to the underlying pg table',
+        async () => {
+          const updatedTable = await updateTable(
+            {},
+            {
+              input: {
+                id: dummyTable.id,
+                addedColumns: ['New Column 1', 'New Column 2'],
+                modifiedColumns: [],
+                deletedColumns: [],
+              },
+            },
+            context,
+          )
+
+          const columns = await updatedTable
+            .$relatedQuery('columns')
+            .select('position', 'id')
+            .orderBy('position')
+
+          await expect(
+            checkIfTableHasColumn(dummyTable.id, columns[1].id),
+          ).resolves.toBe(true)
+          await expect(
+            checkIfTableHasColumn(dummyTable.id, columns[2].id),
+          ).resolves.toBe(true)
+        },
+      )
 
       it('should add columns to table with same name', async () => {
         const updatedTable = await updateTable(
@@ -151,9 +178,11 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           },
           context,
         )
+
         const tableColumnCount = await updatedTable
           .$relatedQuery('columns')
           .resultSize()
+
         expect(tableColumnCount).toBe(4)
       })
     })
@@ -177,6 +206,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           },
           context,
         )
+
         expect(updatedTable.columns[0].name).toBe('New Column Name')
       })
 
@@ -213,7 +243,8 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           },
           context,
         )
-        expect(updatedTable.columns[0].config).toEqual({
+
+        expect(updatedTable.columns[0].config).toStrictEqual({
           width: 100,
           aiBuilderConfig: {
             traceId: 'trace-create',
@@ -275,25 +306,54 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           },
           context,
         )
+
         const tableColumnCount = await dummyTable
           .$relatedQuery('columns')
           .resultSize()
+
         expect(tableColumnCount).toBe(1)
-        if (databaseType === 'pg') {
-          expect(
-            await checkIfTableHasColumn(
-              dummyTable.id,
-              updatedTable.columns[0].id,
-            ),
-          ).toBe(false)
-          expect(
-            await checkIfTableHasColumn(
-              dummyTable.id,
-              updatedTable.columns[1].id,
-            ),
-          ).toBe(false)
-        }
       })
+
+      it.runIf(databaseType === 'pg')(
+        'should delete the columns from the underlying pg table',
+        async () => {
+          // add more columns for deletion
+          const updatedTable = await updateTable(
+            {},
+            {
+              input: {
+                id: dummyTable.id,
+                addedColumns: ['New Column 1', 'New Column 2'],
+                modifiedColumns: [],
+              },
+            },
+            context,
+          )
+
+          await updateTable(
+            {},
+            {
+              input: {
+                id: dummyTable.id,
+                addedColumns: [],
+                modifiedColumns: [],
+                deletedColumns: [
+                  updatedTable.columns[0].id,
+                  updatedTable.columns[1].id,
+                ],
+              },
+            },
+            context,
+          )
+
+          await expect(
+            checkIfTableHasColumn(dummyTable.id, updatedTable.columns[0].id),
+          ).resolves.toBe(false)
+          await expect(
+            checkIfTableHasColumn(dummyTable.id, updatedTable.columns[1].id),
+          ).resolves.toBe(false)
+        },
+      )
 
       it('should not delete last column', async () => {
         await expect(() =>
@@ -338,6 +398,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
           .insert({
             name: 'Test Column',
           })
+
         await expect(
           updateTable(
             {},

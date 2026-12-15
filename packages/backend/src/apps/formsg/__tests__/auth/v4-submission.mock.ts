@@ -695,23 +695,21 @@ export const exampleV4Submission: DecryptedContentV4 = {
   },
 }
 
-export function makeExampleV4FormSchema() {
-  return {
-    form: {
-      form_fields: Object.entries(exampleV4Submission.responses).map(
-        ([_id, response]) => ({
-          _id,
-          fieldType: response.fieldType,
-          // Schema API doesn't have the "[Myinfo] " prefix
-          title: response.question.replace(/^\[Myinfo\] /, ''),
-          ...(response.fieldType === 'table' && {
-            columns: [
-              { title: 'Column 1', _id: '69eedec5fd2757b0584e0be6' },
-              { title: 'Column 2', _id: '69eedec5fd2757b0584e0be7' },
-            ],
-          }),
+export const makeExampleV4FormSchema = () => ({
+  form: {
+    form_fields: Object.entries(exampleV4Submission.responses).map(
+      ([_id, response]) => ({
+        _id,
+        fieldType: response.fieldType,
+        // Schema API doesn't have the "[Myinfo] " prefix
+        title: response.question.replace(/^\[Myinfo\] /, ''),
+        ...(response.fieldType === 'table' && {
+          columns: [
+            { title: 'Column 1', _id: '69eedec5fd2757b0584e0be6' },
+            { title: 'Column 2', _id: '69eedec5fd2757b0584e0be7' },
+          ],
         }),
-      ),
-    },
-  }
-}
+      }),
+    ),
+  },
+})

@@ -33,6 +33,7 @@ export const appActionWorkers: Record<
   keyof typeof apps,
   ReturnType<typeof makeActionWorker>
 > = Object.create(null)
+
 for (const [appKey, app] of Object.entries(apps)) {
   if (!app.queue) {
     continue
@@ -59,8 +60,10 @@ export const appActionBatchWorkers: Record<
   keyof typeof apps,
   ReturnType<typeof makeActionBatchWorker>
 > = Object.create(null)
+
 for (const [appKey, app] of Object.entries(apps)) {
   const batchQueue = actionBatchQueues[appKey]
+
   if (!batchQueue) {
     continue
   }
@@ -68,6 +71,7 @@ for (const [appKey, app] of Object.entries(apps)) {
   // All batch-enabled actions in an app share its single batch queue/worker;
   // the queue-level config (rate limit) is taken from the first such action.
   const batchConfig = (app.actions ?? []).find((action) => action.batch)?.batch
+
   if (!batchConfig) {
     continue
   }
@@ -79,13 +83,15 @@ for (const [appKey, app] of Object.entries(apps)) {
   })
 }
 
-export async function closeActionWorkers(): Promise<void> {
+export const closeActionWorkers = async (): Promise<void> => {
   logger.info('Closing all action workers')
+
   const allWorkers = [
     mainActionWorker,
     ...Object.values(appActionWorkers),
     ...Object.values(appActionBatchWorkers),
   ]
+
   await Promise.all(allWorkers.map((w) => w?.close()))
   logger.info('All action workers closed')
 }

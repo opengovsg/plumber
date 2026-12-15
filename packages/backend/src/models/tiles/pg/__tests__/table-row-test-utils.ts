@@ -4,8 +4,8 @@ import {
   generateMockTableColumns,
   generateMockTableRowData,
 } from '@/graphql/__tests__/mutations/tiles/table.mock'
-import TableMetadata from '@/models/table-metadata'
-import Context from '@/types/express/context'
+import type TableMetadata from '@/models/table-metadata'
+import type Context from '@/types/express/context'
 
 // Test constants
 export const TEST_ROW_COUNT = 10
@@ -13,13 +13,11 @@ export const PAGINATION_PAGE_SIZE = 4
 export const BULK_INSERT_COUNT = 33
 
 // Test data factories
-export const createTestRowData = (columnIds: string[]) => {
-  return generateMockTableRowData({ columnIds })
-}
+export const createTestRowData = (columnIds: string[]) =>
+  generateMockTableRowData({ columnIds })
 
-export const createMultipleTestRows = (count: number, columnIds: string[]) => {
-  return new Array(count).fill(0).map(() => createTestRowData(columnIds))
-}
+export const createMultipleTestRows = (count: number, columnIds: string[]) =>
+  new Array(count).fill(0).map(() => createTestRowData(columnIds))
 
 // Date test data factory for filtering tests
 export const createDateTestData = (columnIds: string[]) => {
@@ -89,6 +87,7 @@ export const createFilterTestData = (columnIds: string[]) => {
   let data = createDateTestData(columnIds)
   data = createStringTestData(columnIds, data)
   data = createNumericTestData(columnIds, data)
+
   return data
 }
 
@@ -98,6 +97,7 @@ export const cleanRowForComparison = (row: any) => {
   delete cleaned.rowId
   delete cleaned.createdAt
   delete cleaned.updatedAt
+
   return cleaned
 }
 
@@ -115,6 +115,7 @@ export const createTestSetup = async (): Promise<TestSetup> => {
     userId: context.currentUser.id,
     databaseType: 'pg',
   })
+
   const testTable = mockTable.table
 
   const testColumnIds = await generateMockTableColumns({

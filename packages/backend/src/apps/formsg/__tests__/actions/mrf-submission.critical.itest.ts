@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Execution from '@/models/execution'
@@ -57,11 +57,11 @@ describe('mrf-submission action gating rules (integration)', () => {
     )
   })
 
-  function createMrfActionStep(
+  const createMrfActionStep = (
     position: number,
     overrides?: { approvalField?: string },
-  ) {
-    return createMrfActionStepBase({
+  ) =>
+    createMrfActionStepBase({
       context,
       flowId: FLOW_ID,
       position,
@@ -69,13 +69,12 @@ describe('mrf-submission action gating rules (integration)', () => {
       fields: ['field-a'],
       approvalField: overrides?.approvalField,
     })
-  }
 
-  function createGlobalVariable(
+  const createGlobalVariable = (
     step: Step,
     execution: Execution,
-  ): IGlobalVariable {
-    return {
+  ): IGlobalVariable =>
+    ({
       step: {
         id: step.id,
         appKey: step.appKey,
@@ -92,7 +91,7 @@ describe('mrf-submission action gating rules (integration)', () => {
         id: execution.id,
         testRun: false,
       },
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       getLastExecutionStep: async (
         options: Partial<{
           sameExecution: boolean
@@ -103,19 +102,21 @@ describe('mrf-submission action gating rules (integration)', () => {
           executionId: options?.sameExecution ? execution.id : undefined,
           testRunOnly: options?.testRunOnly,
         })
+
         return result?.toJSON()
       },
-    } as unknown as IGlobalVariable
-  }
+    }) as unknown as IGlobalVariable
 
   describe('run', () => {
     // Rule A: the immediately preceding step failed.
     it('should pause execution when previous execution step is failed', async () => {
       const mrfStep = await createMrfActionStep(2)
+
       const execution = await Execution.query().insertAndFetch({
         flowId: FLOW_ID,
         testRun: false,
       })
+
       // Trigger's execution step is failed
       await ExecutionStep.query().insert({
         executionId: execution.id,
@@ -128,7 +129,7 @@ describe('mrf-submission action gating rules (integration)', () => {
       const $ = createGlobalVariable(mrfStep, execution)
       const result = await action.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -141,6 +142,7 @@ describe('mrf-submission action gating rules (integration)', () => {
     // than accidentally treated as "reached".
     it('should pause execution when an earlier (non-immediate) step in the region failed', async () => {
       const mrfStepA = await createMrfActionStep(2)
+
       const failedStep = await generateMockStep(
         context,
         'sendTransactionalEmail',
@@ -149,6 +151,7 @@ describe('mrf-submission action gating rules (integration)', () => {
         FLOW_ID,
         3,
       )
+
       // Positioned between the failure and mrfStepB, but never actually run:
       // the normal action worker halts at failedStep and never enqueues it.
       await generateMockStep(
@@ -165,6 +168,7 @@ describe('mrf-submission action gating rules (integration)', () => {
         flowId: FLOW_ID,
         testRun: false,
       })
+
       await ExecutionStep.query().insert({
         executionId: execution.id,
         stepId: triggerStep.id,
@@ -203,7 +207,7 @@ describe('mrf-submission action gating rules (integration)', () => {
       const $ = createGlobalVariable(mrfStepB, execution)
       const result = await action.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -212,6 +216,7 @@ describe('mrf-submission action gating rules (integration)', () => {
     // yet, so this must not be misread as "reached".
     it('should pause execution when previous execution step is missing', async () => {
       const mrfStep = await createMrfActionStep(2)
+
       const execution = await Execution.query().insertAndFetch({
         flowId: FLOW_ID,
         testRun: false,
@@ -221,7 +226,7 @@ describe('mrf-submission action gating rules (integration)', () => {
       const $ = createGlobalVariable(mrfStep, execution)
       const result = await action.run!($)
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -296,7 +301,7 @@ describe('mrf-submission action gating rules (integration)', () => {
       })
     })
 
-    async function insertIfThenExecutionStep(isConditionMet: boolean) {
+    const insertIfThenExecutionStep = async (isConditionMet: boolean) => {
       await ExecutionStep.query().insert({
         executionId: execution.id,
         stepId: ifThenStep.id,
@@ -306,7 +311,7 @@ describe('mrf-submission action gating rules (integration)', () => {
       })
     }
 
-    async function insertBlockChildExecutionStep() {
+    const insertBlockChildExecutionStep = async () => {
       await ExecutionStep.query().insert({
         executionId: execution.id,
         stepId: blockChild.id,
@@ -321,7 +326,7 @@ describe('mrf-submission action gating rules (integration)', () => {
 
       const $ = createGlobalVariable(mrfStep3, execution)
 
-      expect(await action.run!($)).toBeUndefined()
+      await expect(action.run!($)).resolves.toBeUndefined()
     })
 
     it('should continue when the block ran to its end', async () => {
@@ -330,7 +335,7 @@ describe('mrf-submission action gating rules (integration)', () => {
 
       const $ = createGlobalVariable(mrfStep3, execution)
 
-      expect(await action.run!($)).toBeUndefined()
+      await expect(action.run!($)).resolves.toBeUndefined()
     })
 
     it('should pause execution while a TRUE block is still running', async () => {
@@ -338,7 +343,7 @@ describe('mrf-submission action gating rules (integration)', () => {
 
       const $ = createGlobalVariable(mrfStep3, execution)
 
-      expect(await action.run!($)).toEqual({
+      await expect(action.run!($)).resolves.toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -346,7 +351,7 @@ describe('mrf-submission action gating rules (integration)', () => {
     it('should pause execution before the if-then itself has run', async () => {
       const $ = createGlobalVariable(mrfStep3, execution)
 
-      expect(await action.run!($)).toEqual({
+      await expect(action.run!($)).resolves.toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -362,7 +367,7 @@ describe('mrf-submission action gating rules (integration)', () => {
 
       const $ = createGlobalVariable(mrfStep3, execution)
 
-      expect(await action.run!($)).toEqual({
+      await expect(action.run!($)).resolves.toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -372,6 +377,7 @@ describe('mrf-submission action gating rules (integration)', () => {
       // last child.
       await mrfStep3.$query().patch({ position: 6 })
       await blockChild.$query().patch({ position: 5 })
+
       const onlyContinueIfStep = await generateMockStep(
         context,
         'onlyContinueIf',
@@ -380,6 +386,7 @@ describe('mrf-submission action gating rules (integration)', () => {
         FLOW_ID,
         4,
       )
+
       await insertIfThenExecutionStep(true)
       await ExecutionStep.query().insert({
         executionId: execution.id,
@@ -394,7 +401,7 @@ describe('mrf-submission action gating rules (integration)', () => {
         execution,
       )
 
-      expect(await action.run!($)).toBeUndefined()
+      await expect(action.run!($)).resolves.toBeUndefined()
     })
   })
 
@@ -467,7 +474,7 @@ describe('mrf-submission action gating rules (integration)', () => {
 
       const $ = createGlobalVariable(mrfStep3, execution)
 
-      expect(await action.run!($)).toEqual({
+      await expect(action.run!($)).resolves.toStrictEqual({
         nextStep: { command: 'pause-execution' },
       })
     })
@@ -483,7 +490,7 @@ describe('mrf-submission action gating rules (integration)', () => {
 
       const $ = createGlobalVariable(mrfStep3, execution)
 
-      expect(await action.run!($)).toBeUndefined()
+      await expect(action.run!($)).resolves.toBeUndefined()
     })
   })
 })

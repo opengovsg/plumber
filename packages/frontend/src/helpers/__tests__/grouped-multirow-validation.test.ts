@@ -25,7 +25,7 @@ const completeRow = { field: 'a', is: 'is', condition: 'equals', text: 'a' }
 const emptyOperatorRow = { field: 'a', is: 'is', condition: 'empty', text: '' }
 const incompleteRow = { field: 'a', is: 'is', condition: 'equals', text: '' }
 
-describe('isRowComplete', () => {
+describe(isRowComplete, () => {
   it('is true when all required subfields are filled', () => {
     expect(isRowComplete(completeRow, CONDITION_SUBFIELDS)).toBe(true)
   })
@@ -40,7 +40,7 @@ describe('isRowComplete', () => {
   })
 })
 
-describe('areRowsComplete', () => {
+describe(areRowsComplete, () => {
   it('is false for no rows', () => {
     expect(areRowsComplete([], CONDITION_SUBFIELDS)).toBe(false)
   })
@@ -55,7 +55,7 @@ describe('areRowsComplete', () => {
   })
 })
 
-describe('isGroupedMultiRowComplete', () => {
+describe(isGroupedMultiRowComplete, () => {
   it('is false when there are no groups', () => {
     expect(isGroupedMultiRowComplete([], CONDITION_SUBFIELDS)).toBe(false)
   })

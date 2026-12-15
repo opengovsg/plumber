@@ -7,7 +7,7 @@ export const MIN_FLOW_STEP_WIDTH = '320px'
  * Each field is identified by both its label and key to handle cases where
  * different actions may share the same key but have different labels.
  */
-type RestrictedField = {
+interface RestrictedField {
   /** display label of the field */
   label: string
   /** key of the field */

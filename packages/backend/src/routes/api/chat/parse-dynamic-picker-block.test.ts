@@ -4,12 +4,13 @@ import { parseDynamicPickerBlock } from './parse-dynamic-picker-block'
 
 const makeBlock = (inner: string) => `<!-- DYNAMIC_PICKER_DATA\n${inner}\n-->`
 
-describe('parseDynamicPickerBlock', () => {
+describe(parseDynamicPickerBlock, () => {
   it('returns correct data for a valid block', () => {
     const text = makeBlock(
       'Q: Which channel?\nSTEP_ID: step-uuid-123\nKEY: listChannels',
     )
-    expect(parseDynamicPickerBlock(text)).toEqual({
+
+    expect(parseDynamicPickerBlock(text)).toStrictEqual({
       question: 'Which channel?',
       stepId: 'step-uuid-123',
       key: 'listChannels',
@@ -20,7 +21,8 @@ describe('parseDynamicPickerBlock', () => {
     const text = makeBlock(
       'Q: Which channel: main or secondary?\nSTEP_ID: step-uuid-123\nKEY: listChannels',
     )
-    expect(parseDynamicPickerBlock(text)).toEqual({
+
+    expect(parseDynamicPickerBlock(text)).toStrictEqual({
       question: 'Which channel: main or secondary?',
       stepId: 'step-uuid-123',
       key: 'listChannels',
@@ -60,7 +62,7 @@ describe('parseDynamicPickerBlock', () => {
       makeBlock('Q: Dynamic question\nSTEP_ID: step-uuid-456\nKEY: listSheets'),
     ].join('\n')
 
-    expect(parseDynamicPickerBlock(text)).toEqual({
+    expect(parseDynamicPickerBlock(text)).toStrictEqual({
       question: 'Dynamic question',
       stepId: 'step-uuid-456',
       key: 'listSheets',
@@ -71,7 +73,7 @@ describe('parseDynamicPickerBlock', () => {
 describe('APP_KEY mode', () => {
   it('returns correct data for a valid APP_KEY block', () => {
     const text = makeBlock('Q: Which FormSG connection?\nAPP_KEY: formsg')
-    expect(parseDynamicPickerBlock(text)).toEqual({
+    expect(parseDynamicPickerBlock(text)).toStrictEqual({
       question: 'Which FormSG connection?',
       appKey: 'formsg',
     })
@@ -86,6 +88,7 @@ describe('APP_KEY mode', () => {
     const text = makeBlock(
       'Q: Which connection?\nAPP_KEY: formsg\nSTEP_ID: step-uuid\nKEY: listChannels',
     )
+
     expect(parseDynamicPickerBlock(text)).toBeNull()
   })
 

@@ -23,14 +23,15 @@ import { printStatus } from '../utils/terminal.mjs'
  *
  * Growth and shrinkage are capped per step, so one sparse or dense window cannot swing it wildly.
  */
-export function nextWindowMs({
+export const nextWindowMs = ({
   windowMs,
   totalItems,
   targetSessions,
   rangeMs,
-}) {
+}) => {
   const idealMs =
     totalItems === 0 ? windowMs * 2 : (windowMs * targetSessions) / totalItems
+
   return Math.round(
     Math.min(
       Math.max(idealMs, windowMs / 4, MIN_WINDOW_MS),
@@ -41,8 +42,9 @@ export function nextWindowMs({
 }
 
 // Older Langfuse servers ignore the environment filter, so verify each session.
-function filterByEnvironment(sessions, environment) {
+const filterByEnvironment = (sessions, environment) => {
   const result = { items: [], mismatched: 0, missing: 0 }
+
   for (const session of sessions) {
     if (session.environment === undefined) {
       result.missing++
@@ -50,12 +52,14 @@ function filterByEnvironment(sessions, environment) {
       result.mismatched++
       continue
     }
+
     result.items.push(session)
   }
+
   return result
 }
 
-async function fetchWindow(client, options, { from, to, limit }) {
+const fetchWindow = async (client, options, { from, to, limit }) => {
   const fetchPage = async (page) => {
     const response = await client.api.sessions.list(
       {
@@ -67,6 +71,7 @@ async function fetchWindow(client, options, { from, to, limit }) {
       },
       REQUEST_OPTIONS,
     )
+
     return {
       ...filterByEnvironment(response.data, options.environment),
       meta: response.meta,
@@ -75,10 +80,12 @@ async function fetchWindow(client, options, { from, to, limit }) {
 
   const first = await fetchPage(1)
   const pages = [first]
+
   const remainingPages = Array.from(
     { length: Math.max(first.meta.totalPages - 1, 0) },
     (_, i) => i + 2,
   )
+
   // Stops starting new pages once one fails, since the window will be retried anyway.
   let failed = false
   await fetchInOrder(
@@ -88,6 +95,7 @@ async function fetchWindow(client, options, { from, to, limit }) {
       if (failed) {
         return null
       }
+
       try {
         return await fetchPage(page)
       } catch (error) {
@@ -99,15 +107,17 @@ async function fetchWindow(client, options, { from, to, limit }) {
       pages.push(page)
     },
   )
+
   return { pages, totalItems: first.meta.totalItems }
 }
 
-function warnAboutEnvironment({ mismatched, missing }) {
+const warnAboutEnvironment = ({ mismatched, missing }) => {
   if (mismatched > 0) {
     console.warn(
       `Skipped ${mismatched} sessions from other environments. The server ignored the environment filter.`,
     )
   }
+
   if (missing > 0) {
     console.warn(
       `WARNING: ${missing} sessions have no environment field. They may come from any environment.`,
@@ -122,7 +132,7 @@ function warnAboutEnvironment({ mismatched, missing }) {
  * Walking backward meets the dense recent sessions first, before sparse history grows the window.
  * On a fatal error, `error.listedBackTo` marks how far back listing got.
  */
-export async function listSessions(client, options, onSession) {
+export const listSessions = async (client, options, onSession) => {
   const seen = new Set()
   const environmentCounts = { mismatched: 0, missing: 0 }
 
@@ -140,12 +150,14 @@ export async function listSessions(client, options, onSession) {
     const windowStart = new Date(
       Math.max(cursor.getTime() - windowMs, rangeStart.getTime()),
     )
+
     const pct = Math.floor(((rangeEnd - cursor) / rangeMs) * 100)
     printStatus(
       `Listing sessions: back to ${cursor.toISOString()} (${pct}%) · ${seen.size} found · window ${formatDuration(windowMs)}`,
     )
 
     let result
+
     try {
       result = await fetchWindow(client, options, {
         from: windowStart,
@@ -162,12 +174,15 @@ export async function listSessions(client, options, onSession) {
         await sleep(delayMs)
         continue
       }
+
       if (!isQueryTimeout(error)) {
         error.listedBackTo = cursor
         throw error
       }
+
       // Each timeout costs a full server timeout, so shrink aggressively and remember the lower ceiling.
       targetSessions = Math.max(MIN_PAGE_SIZE, Math.floor(targetSessions / 2))
+
       if (windowMs > MIN_WINDOW_MS) {
         windowMs = Math.max(MIN_WINDOW_MS, Math.floor(windowMs / 4))
         printStatus(
@@ -176,6 +191,7 @@ export async function listSessions(client, options, onSession) {
         )
         continue
       }
+
       if (limit > MIN_PAGE_SIZE) {
         limit = Math.max(MIN_PAGE_SIZE, Math.floor(limit / 2))
         printStatus(
@@ -184,6 +200,7 @@ export async function listSessions(client, options, onSession) {
         )
         continue
       }
+
       throw Object.assign(
         new Error(
           `Langfuse timed out on a ${formatDuration(windowMs)} window ending ${cursor.toISOString()} with ${limit} sessions per page.`,
@@ -194,12 +211,15 @@ export async function listSessions(client, options, onSession) {
 
     // The sessions endpoint has no sort option, so order each window here.
     const windowSessions = []
+
     for (const page of result.pages) {
       environmentCounts.mismatched += page.mismatched
       environmentCounts.missing += page.missing
       windowSessions.push(...page.items)
     }
+
     windowSessions.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+
     for (const session of windowSessions) {
       // Adjacent windows can share a boundary session.
       if (!seen.has(session.id)) {
@@ -217,6 +237,7 @@ export async function listSessions(client, options, onSession) {
       rangeMs,
     })
   }
+
   printStatus(`Listing sessions: done (100%) · ${seen.size} found`, {
     keep: true,
   })
@@ -225,12 +246,13 @@ export async function listSessions(client, options, onSession) {
   return seen.size
 }
 
-export async function getSession(client, { sessionId, environment }) {
+export const getSession = async (client, { sessionId, environment }) => {
   const session = await client.api.sessions
     .get(sessionId, REQUEST_OPTIONS)
     .catch((error) => {
       fail(`Could not load session ${sessionId}: ${describeError(error)}`)
     })
+
   if (
     session.environment !== undefined &&
     session.environment !== environment
@@ -239,5 +261,6 @@ export async function getSession(client, { sessionId, environment }) {
       `Session ${sessionId} is in "${session.environment}", not "${environment}". Pass --environment=${session.environment}.`,
     )
   }
+
   return { id: session.id, createdAt: session.createdAt }
 }

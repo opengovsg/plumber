@@ -8,20 +8,20 @@
  *   only the env vars it uses."
  * - "Add a datetime.ts, in case later reconciler code calls into Luxon."
  */
-import path from 'path'
+import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 import { collectReachableFiles, SRC_DIR } from './import-graph'
 
-const FORBIDDEN_FILES = ['worker.ts', 'server.ts', 'app.ts'].map((file) =>
-  path.join(SRC_DIR, file),
+const FORBIDDEN_FILES = new Set(
+  ['worker.ts', 'server.ts', 'app.ts'].map((file) => path.join(SRC_DIR, file)),
 )
+
 const FORBIDDEN_DIR = path.join(SRC_DIR, 'workers') + path.sep
 
-function isForbidden(file: string): boolean {
-  return FORBIDDEN_FILES.includes(file) || file.startsWith(FORBIDDEN_DIR)
-}
+const isForbidden = (file: string): boolean =>
+  FORBIDDEN_FILES.has(file) || file.startsWith(FORBIDDEN_DIR)
 
 describe('reconciler entry imports', () => {
   it('resolves `@/` imports, so the walk from the worker reaches its workers', () => {
@@ -39,7 +39,7 @@ describe('reconciler entry imports', () => {
         'services/reconciler/checks/scheduler-pipes/fetch-published-scheduled-pipes.ts',
       ),
     )
-    expect([...reached].filter(isForbidden)).toEqual([])
+    expect([...reached].filter(isForbidden)).toStrictEqual([])
   })
 
   it('never loads the full app config, whose required env vars the task omits', () => {

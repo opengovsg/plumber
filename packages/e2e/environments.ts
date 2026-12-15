@@ -29,32 +29,42 @@ const manifestSchema = z.object({
   uat: fixtureProfileSchema.optional(),
 })
 
-export function getEnvironmentConfig(env: NodeJS.ProcessEnv = process.env) {
+export const getEnvironmentConfig = (env: NodeJS.ProcessEnv = process.env) => {
   const environment = env.E2E_ENV || 'staging'
+
   if (!['staging', 'uat', 'production'].includes(environment)) {
     throw new Error(`Unsupported E2E_ENV: ${environment}`)
   }
 
   // Production retains the existing staging fixtures until production fixtures are supplied.
   const profileName = environment === 'uat' ? 'uat' : 'staging'
+
   if (!env.E2E_FIXTURE_MANIFEST) {
     throw new Error('E2E_FIXTURE_MANIFEST is required')
   }
+
   let manifest: unknown
+
   try {
     manifest = JSON.parse(env.E2E_FIXTURE_MANIFEST)
   } catch {
     throw new Error('E2E_FIXTURE_MANIFEST must contain valid JSON')
   }
+
   const parsed = manifestSchema.safeParse(manifest)
+
   if (!parsed.success) {
     throw new Error('E2E_FIXTURE_MANIFEST must contain valid pipe and form IDs')
   }
+
   const profile = parsed.data[profileName]
+
   if (!profile) {
     throw new Error(`E2E_FIXTURE_MANIFEST requires a ${profileName} profile`)
   }
+
   const baseUrl = env.BASE_URL || `https://${profileName}.plumber.gov.sg`
+
   if (
     environment === 'uat' &&
     new URL(baseUrl).hostname !== 'uat.plumber.gov.sg'

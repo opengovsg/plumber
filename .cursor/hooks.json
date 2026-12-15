@@ -7,6 +7,11 @@
         "timeout": 10,
         "loop_limit": 3
       }
+    ],
+    "afterFileEdit": [
+      {
+        "command": "pnpm exec ultracite fix --hook"
+      }
     ]
   }
 }

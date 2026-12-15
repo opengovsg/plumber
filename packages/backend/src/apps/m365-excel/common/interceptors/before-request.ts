@@ -11,7 +11,10 @@ import { getAccessToken } from '../oauth/token-cache'
 // 1. We sent a request and it reached Microsoft.
 // 2. Microsoft responds; response is routed by various routers on the net.
 // 3. One of the routers in the response trip crashes and we get a timeout.
-const usageTracker: TBeforeRequest = async function ($, requestConfig) {
+const usageTracker: TBeforeRequest = async function usageTracker(
+  $,
+  requestConfig,
+) {
   logger.info('Making request to MS Graph', {
     event: 'm365-ms-graph-request',
     tenant: $.auth.data?.tenantKey as string,
@@ -25,7 +28,10 @@ const usageTracker: TBeforeRequest = async function ($, requestConfig) {
   return requestConfig
 }
 
-const addAuthToken: TBeforeRequest = async function ($, requestConfig) {
+const addAuthToken: TBeforeRequest = async function addAuthToken(
+  $,
+  requestConfig,
+) {
   // Don't add token if we're trying to request a token.
   if (requestConfig.baseURL === MS_GRAPH_OAUTH_BASE_URL) {
     return requestConfig
@@ -50,8 +56,12 @@ const addAuthToken: TBeforeRequest = async function ($, requestConfig) {
 // Bound every m365 request so a hung call can't hold the renewed per-file lock
 // indefinitely (axios otherwise waits on the OS TCP timeout). See
 // M365_REQUEST_TIMEOUT_MS.
-const addRequestTimeout: TBeforeRequest = async function ($, requestConfig) {
+const addRequestTimeout: TBeforeRequest = async function addRequestTimeout(
+  $,
+  requestConfig,
+) {
   requestConfig.timeout = M365_REQUEST_TIMEOUT_MS
+
   return requestConfig
 }
 

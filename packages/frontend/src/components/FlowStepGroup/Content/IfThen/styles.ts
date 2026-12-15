@@ -1,4 +1,4 @@
-import { FlexProps } from '@chakra-ui/react'
+import type { FlexProps } from '@chakra-ui/react'
 
 /**
  * `boxSize` alone isn't enough: IconButton's own size sets a larger

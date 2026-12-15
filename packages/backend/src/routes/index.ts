@@ -8,7 +8,9 @@ import webhooksRouter from './webhooks'
 const router: Router = Router()
 
 router.use('/api', apiRouter)
+
 router.use('/graphql', graphQLInstance)
+
 router.use('/webhooks', webhooksRouter)
 
 export default router

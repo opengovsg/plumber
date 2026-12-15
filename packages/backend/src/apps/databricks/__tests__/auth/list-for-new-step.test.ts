@@ -48,7 +48,7 @@ describe('listDatabricksConnectionsForNewStep', () => {
 
     const result = await listDatabricksConnectionsForNewStep({} as never)
 
-    expect(result.map((connection) => connection.id)).toEqual(['new'])
+    expect(result.map((connection) => connection.id)).toStrictEqual(['new'])
   })
 
   it('lists every row when the gate is off', async () => {
@@ -56,7 +56,7 @@ describe('listDatabricksConnectionsForNewStep', () => {
 
     const result = await listDatabricksConnectionsForNewStep({} as never)
 
-    expect(result.map((connection) => connection.id)).toEqual([
+    expect(result.map((connection) => connection.id)).toStrictEqual([
       'bad',
       'legacy',
       'new',

@@ -14,13 +14,15 @@ const dynamicData: IDynamicData = {
 
   async run($: IGlobalVariable): Promise<DynamicDataOutput> {
     const authData = $.auth?.data as AuthData
+
     if (!authData || !authData.folderId || !authData.tenantKey) {
       throw new Error('Connect to M365 in the "Choose connection" step.')
     }
 
     const tenant = getM365TenantInfo(authData.tenantKey)
+
     const results = await $.http.get<{
-      value: Array<{ name: string; id: string }>
+      value: { name: string; id: string }[]
     }>(
       '/v1.0/sites/:sharePointSiteId/drive/items/:folderId/children?$select=id,name',
       {

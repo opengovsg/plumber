@@ -9,7 +9,7 @@ import debounce from 'lodash/debounce'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BiSearch, BiSolidXCircle } from 'react-icons/bi'
 
-type DebouncedSearchInputProps = {
+interface DebouncedSearchInputProps {
   onChange: (val: string) => void
   searchValue: string
   placeholder?: string

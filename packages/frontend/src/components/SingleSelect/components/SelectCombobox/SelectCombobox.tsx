@@ -63,6 +63,7 @@ export const SelectCombobox = forwardRef<HTMLInputElement>(
       if (isReadOnly || isDisabled) {
         return
       }
+
       return toggleMenu()
     }, [isDisabled, isReadOnly, toggleMenu])
 
@@ -70,12 +71,15 @@ export const SelectCombobox = forwardRef<HTMLInputElement>(
       if (isInitialLoading) {
         return 'Fetching options...'
       }
+
       if (isCreatingNewOption) {
         return 'Creating...'
       }
+
       if (selectedItem) {
         return selectedItemMeta.label
       }
+
       return ''
     }, [
       isCreatingNewOption,

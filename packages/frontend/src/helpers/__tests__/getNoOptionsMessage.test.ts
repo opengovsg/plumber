@@ -27,7 +27,7 @@ const baseParams = {
   missingSourceArguments: false,
 }
 
-describe('getNoOptionsMessage', () => {
+describe(getNoOptionsMessage, () => {
   it('returns the message when the source resolved to no options', () => {
     expect(getNoOptionsMessage(baseParams)).toBe(MESSAGE)
   })
@@ -76,6 +76,7 @@ describe('getNoOptionsMessage', () => {
       type: 'dropdown',
       noOptionsMessage: MESSAGE,
     } as unknown as IField
+
     expect(getNoOptionsMessage({ ...baseParams, field })).toBeUndefined()
   })
 
@@ -85,6 +86,7 @@ describe('getNoOptionsMessage', () => {
       type: 'string',
       noOptionsMessage: MESSAGE,
     } as unknown as IField
+
     expect(getNoOptionsMessage({ ...baseParams, field })).toBeUndefined()
   })
 })

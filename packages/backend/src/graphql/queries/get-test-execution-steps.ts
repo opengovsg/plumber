@@ -6,6 +6,7 @@ const getTestExecutionSteps: NonNullable<
   QueryResolvers['getTestExecutionSteps']
 > = async (_parent, params, context) => {
   const { flowId } = params
+
   // For checking if user is a collaborator
   const flow = await context.currentUser
     .withAccessibleFlows({ requiredRole: 'viewer' })
@@ -23,14 +24,17 @@ const getTestExecutionSteps: NonNullable<
   // successfully tested before
   const flowStepIds = flow.steps.map((step) => step.id)
   const completedStepIdsSet = new Set(flowStepIds)
+
   const filteredTestExecutionSteps = testExecutionSteps.filter(
     (executionStep) => {
       if (executionStep.isFailed) {
         return true
       }
+
       return completedStepIdsSet.has(executionStep.stepId)
     },
   )
+
   return filteredTestExecutionSteps
 }
 

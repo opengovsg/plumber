@@ -1,17 +1,19 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 
 import { getTemplateData } from '../common/get-template-data'
 
-export async function processMissingFields(
+export const processMissingFields = async (
   $: IGlobalVariable,
-): Promise<string[]> {
+): Promise<string[]> => {
   try {
     const { data } = await getTemplateData($)
 
     if (!data?.fields) {
       return []
     }
+
     const allTemplateFields: string[] = data.fields
+
     // follows subfield format for letterParams which is { field: string, value: string }
     const inputTemplateFields = $.step.parameters.letterParams as Record<
       string,
@@ -19,10 +21,12 @@ export async function processMissingFields(
     >[]
 
     // perform filter for fields that don't exist
-    const inputFieldsSet: Set<string> = new Set()
+    const inputFieldsSet = new Set<string>()
+
     for (const param of inputTemplateFields) {
       inputFieldsSet.add(param['field'])
     }
+
     return allTemplateFields.filter((field) => !inputFieldsSet.has(field))
   } catch {
     // not crucial so we don't alarm the user and return an empty array for the missing fields instead

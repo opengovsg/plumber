@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { selectAllRows } from '@/graphql/__tests__/mutations/tiles/tiles-pg-helper'
 
 import { createTableRow, createTableRows } from '../table-row-functions'
+import type { TestSetup } from './table-row-test-utils'
 import {
   createMultipleTestRows,
   createTestRowData,
   createTestSetup,
-  TestSetup,
 } from './table-row-test-utils'
 
 describe('table-row-functions: create operations', () => {
@@ -17,7 +17,7 @@ describe('table-row-functions: create operations', () => {
     setup = await createTestSetup()
   })
 
-  describe('createTableRow', () => {
+  describe(createTableRow, () => {
     it('should create a single row with the provided data', async () => {
       const data = createTestRowData(setup.testColumnIds)
 
@@ -61,7 +61,7 @@ describe('table-row-functions: create operations', () => {
     })
   })
 
-  describe('createTableRows', () => {
+  describe(createTableRows, () => {
     it('should create multiple rows with the provided data', async () => {
       const dataArray = createMultipleTestRows(3, setup.testColumnIds)
 
@@ -69,6 +69,7 @@ describe('table-row-functions: create operations', () => {
         tableId: setup.testTable.id,
         dataArray,
       })
+
       expect(rowIds).toHaveLength(3)
 
       const dbRows = await selectAllRows(setup.testTable.id)
@@ -82,6 +83,7 @@ describe('table-row-functions: create operations', () => {
         tableId: setup.testTable.id,
         dataArray,
       })
+
       expect(rowIds).toHaveLength(3)
 
       const dbRows = await selectAllRows(setup.testTable.id)

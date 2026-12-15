@@ -1,7 +1,7 @@
 import { useMutation } from '@apollo/client'
 import { Box, Text } from '@chakra-ui/react'
 import { Button, Infobox, useToast } from '@opengovsg/design-system-react'
-import { IStepError } from '@plumber/types'
+import type { IStepError } from '@plumber/types'
 import Markdown from 'react-markdown'
 
 import { RETRY_PARTIAL_STEP } from '@/graphql/mutations/retry-partial-step'

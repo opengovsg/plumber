@@ -7,11 +7,12 @@ const createTemplatedFlow: NonNullable<
   MutationResolvers['createTemplatedFlow']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
 
-  return createFlowFromTemplate(input.templateId, context.currentUser)
+  return await createFlowFromTemplate(input.templateId, context.currentUser)
 }
 
 export default createTemplatedFlow

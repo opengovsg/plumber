@@ -1,10 +1,9 @@
 import { useCallback, useState } from 'react'
 
-function getViewTokenStorageKey(tableId: string): string {
-  return `tile-view-token:${tableId}`
-}
+const getViewTokenStorageKey = (tableId: string): string =>
+  `tile-view-token:${tableId}`
 
-export function useViewToken(tableId: string) {
+export const useViewToken = (tableId: string) => {
   const [viewToken, setViewToken] = useState<string | null>(() =>
     sessionStorage.getItem(getViewTokenStorageKey(tableId)),
   )

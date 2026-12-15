@@ -35,7 +35,7 @@ import {
   versionPaths,
 } from './prompt-files.mjs'
 
-function run(cwd, ...args) {
+const run = (cwd, ...args) => {
   execFileSync(
     'git',
     ['-c', 'user.email=dev@example.com', '-c', 'user.name=Dev', ...args],
@@ -46,8 +46,9 @@ function run(cwd, ...args) {
 /**
  * Creates a bare origin with chat v1 and v2 on main, and a clone of it.
  */
-function withPromptsRepo(fn) {
+const withPromptsRepo = (fn) => {
   const dir = mkdtempSync(join(tmpdir(), 'prompts-'))
+
   try {
     const origin = join(dir, 'origin.git')
     const seed = join(dir, 'seed')
@@ -55,6 +56,7 @@ function withPromptsRepo(fn) {
     run(dir, 'init', '--bare', '--initial-branch=main', origin)
     run(dir, 'clone', origin, seed)
     mkdirSync(join(seed, 'aiBuilder/chat'), { recursive: true })
+
     for (const version of [1, 2]) {
       writeFileSync(
         join(seed, `aiBuilder/chat/v${version}.md`),
@@ -62,6 +64,7 @@ function withPromptsRepo(fn) {
       )
       writeFileSync(join(seed, `aiBuilder/chat/v${version}.meta.json`), '{}\n')
     }
+
     run(seed, 'add', '.')
     run(seed, 'commit', '-m', 'seed')
     run(seed, 'push', 'origin', 'HEAD:main')
@@ -82,6 +85,7 @@ test('parses flags, -m and the prompt name', () => {
     'pairAction',
     '--renumber',
   ])
+
   assert.equal(args.command, 'push')
   assert.equal(args.name, 'chat')
   assert.equal(args.message, 'Tighten tone')
@@ -111,16 +115,20 @@ test('keeps Langfuse folders in the path and rejects escapes', () => {
 
 test('lists versions numerically and prompts inside Langfuse folders', () => {
   const root = mkdtempSync(join(tmpdir(), 'prompts-'))
+
   try {
     const chat = join(root, 'aiBuilder/chat')
     const harness = join(root, 'aiBuilder/chat-eval-harness')
     const skill = join(root, 'aiBuilder/skills/form')
+
     for (const dir of [chat, harness, skill]) {
       mkdirSync(dir, { recursive: true })
     }
+
     for (const file of ['v10.md', 'v9.md', 'v10.meta.json', 'notes.txt']) {
       writeFileSync(join(chat, file), '')
     }
+
     writeFileSync(join(harness, 'v1.json'), '[]')
     writeFileSync(join(skill, 'v1.md'), '')
 
@@ -166,12 +174,14 @@ test('compares version lists and reserves distinct free numbers', () => {
 
 test('merges the version that landed first into a draft', () => {
   const labels = ['draft', 'v1', 'v2']
+
   const clean = threeWayMerge({
     base: 'one\ntwo\nthree\n',
     ours: 'ONE\ntwo\nthree\n',
     theirs: 'one\ntwo\nTHREE\n',
     labels,
   })
+
   assert.deepEqual(clean, { text: 'ONE\ntwo\nTHREE\n', conflicts: 0 })
 
   const clash = threeWayMerge({
@@ -180,6 +190,7 @@ test('merges the version that landed first into a draft', () => {
     theirs: 'theirs\n',
     labels,
   })
+
   assert.equal(clash.conflicts, 1)
   assert.equal(hasConflictMarkers(clash.text), true)
   assert.equal(hasConflictMarkers('a <<<<<<< b'), false)
@@ -228,8 +239,12 @@ test('allows only a draft that is the next version on both sides', () => {
 test('reads versions and changes from a prompts clone', () => {
   withPromptsRepo((repo) => {
     const chat = join(repo, 'aiBuilder/chat')
-    assert.doesNotThrow(() => assertPromptsRepo(repo))
-    assert.throws(() => assertPromptsRepo(chat), /clone/)
+    assert.doesNotThrow(() => {
+      assertPromptsRepo(repo)
+    })
+    assert.throws(() => {
+      assertPromptsRepo(chat)
+    }, /clone/)
 
     assert.deepEqual(listVersionsAtRef('origin/main', chat, repo), [1, 2])
     assert.deepEqual(
@@ -249,10 +264,13 @@ test('reads versions and changes from a prompts clone', () => {
 
 test('rejects a plain folder and finds main after the first push', () => {
   const dir = mkdtempSync(join(tmpdir(), 'prompts-'))
+
   try {
     const origin = join(dir, 'origin.git')
     const clone = join(dir, 'clone')
-    assert.throws(() => assertPromptsRepo(dir), /prompts:clone/)
+    assert.throws(() => {
+      assertPromptsRepo(dir)
+    }, /prompts:clone/)
     run(dir, 'init', '--bare', '--initial-branch=main', origin)
     run(dir, 'clone', origin, clone)
     assert.throws(() => mainRef(clone), /first commit/)
@@ -277,25 +295,32 @@ test('a rejected push leaves the draft unstaged so a renumber can land', () => {
     run(other, 'push', 'origin', 'HEAD:main')
 
     writeFileSync(join(chat, 'v3.md'), 'mine\n')
+
     const draft = {
       main: 'origin/main',
       message: 'my v3',
       paths: [join(chat, 'v3.md')],
     }
-    const commit = (args) => commitAndPush(args, repo)
+
+    const commit = (args) => {
+      commitAndPush(args, repo)
+    }
+
     const withIdentity = () => {
       run(repo, 'config', 'user.email', 'dev@example.com')
       run(repo, 'config', 'user.name', 'Dev')
     }
+
     withIdentity()
-    assert.throws(() => commit(draft), /pushed to origin\/main first/)
+    assert.throws(() => {
+      commit(draft)
+    }, /pushed to origin\/main first/)
     assert.deepEqual(changedFiles(chat, repo), [join(chat, 'v3.md')])
 
     run(repo, 'fetch', 'origin')
-    assert.throws(
-      () => fastForwardToMain('origin/main', 'Retry with --renumber.', repo),
-      /--renumber/,
-    )
+    assert.throws(() => {
+      fastForwardToMain('origin/main', 'Retry with --renumber.', repo)
+    }, /--renumber/)
     renameSync(join(chat, 'v3.md'), join(chat, 'v4.md'))
     fastForwardToMain('origin/main', 'unused', repo)
     commit({ ...draft, paths: [join(chat, 'v4.md')] })
@@ -314,14 +339,12 @@ test("reports git's own error when a push fails for a reason other than a race",
     run(repo, 'config', 'user.name', 'Dev')
     const draft = join(repo, 'aiBuilder/chat/v3.md')
     writeFileSync(draft, 'mine\n')
-    assert.throws(
-      () =>
-        commitAndPush(
-          { main: 'origin/main', message: 'v3', paths: [draft] },
-          repo,
-        ),
-      /git push failed[\s\S]*main is protected/,
-    )
+    assert.throws(() => {
+      commitAndPush(
+        { main: 'origin/main', message: 'v3', paths: [draft] },
+        repo,
+      )
+    }, /git push failed[\s\S]*main is protected/)
     assert.deepEqual(changedFiles(join(repo, 'aiBuilder/chat'), repo), [draft])
   })
 })

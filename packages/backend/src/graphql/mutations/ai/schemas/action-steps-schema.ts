@@ -17,10 +17,10 @@ const baseActionStepSchema = z.object({
 
 // Pass `checkExecutionPath: false` when the list merges separate execution
 // paths, then check each path with `validateExecutionPathRules`.
-export function getActionStepsSchema(
+export const getActionStepsSchema = (
   restrictedAppKeys: string[] = [],
   { checkExecutionPath = true }: { checkExecutionPath?: boolean } = {},
-) {
+) => {
   const actionStepSchema = generateSchema(
     baseActionStepSchema,
     'action',

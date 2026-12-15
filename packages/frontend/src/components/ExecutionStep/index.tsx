@@ -21,7 +21,7 @@ import { RetryAllButton } from './components/RetryAllButton'
 import RetryButton from './components/RetryButton'
 import { useExecutionStepStatus } from './hooks/useExecutionStepStatus'
 
-type ExecutionStepProps = {
+interface ExecutionStepProps {
   index: number
   page: number
   execution: IExecution
@@ -29,9 +29,8 @@ type ExecutionStepProps = {
   isInForEach?: boolean
 }
 
-const getStepPosition = (page: number, index: number) => {
-  return (page - 1) * EXECUTION_STEP_PER_PAGE + index + 1
-}
+const getStepPosition = (page: number, index: number) =>
+  (page - 1) * EXECUTION_STEP_PER_PAGE + index + 1
 
 export default function ExecutionStep({
   index,

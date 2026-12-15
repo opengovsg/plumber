@@ -49,10 +49,11 @@ import { buildFields, toRecord } from './lib/output/fields.mjs'
 import { buildOutputPath, createWriter } from './lib/output/writer.mjs'
 import { describeError } from './lib/utils/errors.mjs'
 
-function printPlan(options) {
+const printPlan = (options) => {
   console.log(
     `\nExporting ${options.project} sessions (${options.environment}) as ${options.format}`,
   )
+
   if (options.sessionId) {
     console.log(`Session: ${options.sessionId}`)
   } else {
@@ -60,9 +61,11 @@ function printPlan(options) {
       `Range: ${options.range.from?.toISOString() ?? 'all time'} → ${options.range.to.toISOString()}`,
     )
   }
+
   if (options.userId) {
     console.log(`User: ${options.userId}`)
   }
+
   console.log(
     `Extra fields: ${options.include.length ? options.include.join(', ') : 'none'}`,
   )
@@ -71,25 +74,30 @@ function printPlan(options) {
 /**
  * Lists sessions in the range. A listing failure keeps what was already listed, so a long export is not lost.
  */
-async function listAvailableSessions(client, options) {
+const listAvailableSessions = async (client, options) => {
   const sessions = []
+
   try {
     await listSessions(client, options, (session) => sessions.push(session))
+
     return { sessions }
   } catch (error) {
     if (error?.listedBackTo === undefined) {
       throw error
     }
+
     if (process.stdout.isTTY) {
       process.stdout.write('\n')
     }
+
     return { sessions, listingError: error }
   }
 }
 
-async function writeExport(client, options, sessions, outPath) {
+const writeExport = async (client, options, sessions, outPath) => {
   const fields = buildFields(options.include)
   const baseUrl = (process.env.PAIR_ROME_BASE_URL ?? '').replace(/\/+$/, '')
+
   const writer = createWriter(
     outPath,
     options.format,
@@ -98,6 +106,7 @@ async function writeExport(client, options, sessions, outPath) {
 
   try {
     await writer.start()
+
     const { failures, skipped } = await fetchLastTraces(
       client,
       sessions,
@@ -105,7 +114,9 @@ async function writeExport(client, options, sessions, outPath) {
       ({ session, trace, traceCount }) =>
         writer.add(toRecord(trace, fields, { baseUrl, session, traceCount })),
     )
+
     const saved = await writer.end()
+
     return { saved, failures, skipped }
   } catch (error) {
     // An unexpected error leaves invalid JSON, so drop the file instead of keeping a broken export.
@@ -115,11 +126,11 @@ async function writeExport(client, options, sessions, outPath) {
   }
 }
 
-function reportResults(
+const reportResults = (
   options,
   outPath,
   { saved, failures, skipped, listingError },
-) {
+) => {
   if (saved === 0 && failures.length === 0) {
     rmSync(outPath)
     console.log(
@@ -128,6 +139,7 @@ function reportResults(
   } else {
     console.log(`Saved ${saved} sessions to ${outPath}`)
   }
+
   if (skipped > 0) {
     console.warn(
       `Skipped ${skipped} sessions whose last trace is from another environment.`,
@@ -144,18 +156,22 @@ function reportResults(
 
   if (failures.length > 0) {
     console.error(`\n${failures.length} sessions failed to download:`)
+
     for (const { id, message } of failures) {
       console.error(`  ${id}: ${message}`)
     }
+
     process.exitCode = 1
   }
 }
 
-async function main() {
+const main = async () => {
   const options = await resolveOptions(process.argv.slice(2))
+
   const client = buildLangfuseClient(options.project, process.env, {
     timeout: CLIENT_TIMEOUT_MS,
   })
+
   printPlan(options)
 
   // Resolves before the export file opens, so a bad --sessionId or a listing crash leaves no file behind.

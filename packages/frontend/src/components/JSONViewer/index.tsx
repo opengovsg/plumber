@@ -1,7 +1,7 @@
 import type { IJSONObject } from '@plumber/types'
 import { JSONTree } from 'react-json-tree'
 
-type JSONViewerProps = {
+interface JSONViewerProps {
   data: IJSONObject
 }
 
@@ -42,7 +42,7 @@ const theme = {
   base0F: '#a16946',
 }
 
-function JSONViewer(props: JSONViewerProps) {
+const JSONViewer = (props: JSONViewerProps) => {
   const { data } = props
 
   return (

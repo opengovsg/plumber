@@ -15,13 +15,15 @@ export interface TemplatePreviewItem {
 
 const GROUPING_ACTIONS = new Set(['toolbox-forEach'])
 
-export function buildTemplatePreview(
+export const buildTemplatePreview = (
   templateSteps: ITemplateStep[],
-): TemplatePreviewItem[] {
+): TemplatePreviewItem[] => {
   const ordered = [...templateSteps].sort((a, b) => a.position - b.position)
+
   const byId = new Map(
     ordered.map((step) => [`<<step_id_${step.position}>>`, step]),
   )
+
   // The editor's read model only inspects identity, parameters, and config.
   const steps = ordered.map(
     (step) =>
@@ -34,9 +36,12 @@ export function buildTemplatePreview(
         config: step.config ?? {},
       }) as IStep,
   )
+
   const rejectionSteps = new Map<string, IStep[]>()
+
   for (const step of steps) {
     const ownerId = step.config.approval?.stepId
+
     if (ownerId) {
       const branch = rejectionSteps.get(ownerId) ?? []
       branch.push(step)
@@ -52,13 +57,16 @@ export function buildTemplatePreview(
           : item.type === 'forEachBlock'
             ? item.forEachStep
             : item.step
+
       const children =
         item.type === 'ifThenBlock'
           ? translate(buildStepsList(item.children, GROUPING_ACTIONS))
           : item.type === 'forEachBlock'
             ? translate(item.children)
             : []
+
       const branch = rejectionSteps.get(step.id) ?? []
+
       return {
         type: item.type,
         step: byId.get(step.id)!,

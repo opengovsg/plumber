@@ -1,10 +1,11 @@
 import type { IJSONObject, IStepConfig } from '@plumber/types'
-import { raw, type Transaction } from 'objection'
+import { raw } from 'objection'
+import type { Transaction } from 'objection'
 
 import { getStepVersion } from '@/helpers/get-step-version'
 import { validateApprovalConfig } from '@/helpers/validate-approval-config'
 import type Flow from '@/models/flow'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 
 export interface CreateActionStepCoreInput {
   trx: Transaction
@@ -26,7 +27,7 @@ export class InvalidApprovalConfigError extends Error {}
  * MCP tool, so approval-branch position math (see validateApprovalConfig)
  * can't drift between the two independently-maintained call sites.
  */
-export async function createActionStepCore({
+export const createActionStepCore = async ({
   trx,
   flow,
   previousStep,
@@ -36,12 +37,13 @@ export async function createActionStepCore({
   parameters,
   config,
   connectionId,
-}: CreateActionStepCoreInput): Promise<Step> {
+}: CreateActionStepCoreInput): Promise<Step> => {
   const validationResult = await validateApprovalConfig(
     config ?? {},
     previousStep,
     trx,
   )
+
   if (!validationResult.isApprovalConfigValid) {
     throw new InvalidApprovalConfigError('Invalid approval config')
   }

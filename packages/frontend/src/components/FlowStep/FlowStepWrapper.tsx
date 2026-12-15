@@ -1,12 +1,16 @@
 import { Flex } from '@chakra-ui/react'
 import { useIsMobile } from '@opengovsg/design-system-react'
+import type { IStep } from '@plumber/types'
+
+import { getStepCaptureAttributes } from '@/helpers/editor-event-context'
 
 interface FlowStepWrapperProps {
   children: React.ReactNode
+  step: IStep
 }
 
 export default function FlowStepWrapper(props: FlowStepWrapperProps) {
-  const { children } = props
+  const { children, step } = props
   const isMobile = useIsMobile()
 
   return (
@@ -20,6 +24,8 @@ export default function FlowStepWrapper(props: FlowStepWrapperProps) {
       // the left edge. alignSelf keeps it centred regardless of the parent.
       alignSelf="center"
       w="100%"
+      // Clicks on a card name its step even while the drawer is closed.
+      {...getStepCaptureAttributes(step)}
     >
       {children}
     </Flex>

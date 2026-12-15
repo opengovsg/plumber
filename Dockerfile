@@ -51,7 +51,9 @@ FROM node:22.23.4-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc6
 
 # The backend reads APP_VERSION at runtime. Build args do not carry across stages.
 ARG APP_VERSION
-ENV APP_VERSION=$APP_VERSION
+# IMPORTANT: Datadog Deployment Tracking detects deploys from DD_VERSION changes.
+ENV APP_VERSION=$APP_VERSION \
+  DD_VERSION=$APP_VERSION
 
 WORKDIR /opt/plumber
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { useEffect } from 'react'
-import { createRoot, Root } from 'react-dom/client'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,13 +14,16 @@ const auth = vi.hoisted(() => ({
 vi.mock('@/hooks/useAuthentication', () => ({
   default: () => ({ currentUser: auth.currentUser }),
 }))
+
 vi.mock('@/posthog', () => ({
   default: { capture: vi.fn() },
   isPostHogConfigured: false,
 }))
+
 vi.mock('@opengovsg/confetti', () => ({
   useRespondentState: () => ({ lastRespondedAt: null, lastDismissedAt: null }),
 }))
+
 // Renders the metadata Confetti would send, so tests can read the pipe id.
 vi.mock('@opengovsg/confetti/static', () => ({
   PopoverConfetti: ({ metadata }: { metadata: Record<string, string> }) => (
@@ -32,18 +36,19 @@ const LONG_AGO = String(Date.UTC(2020, 0, 1))
 const probe: { requestSurvey?: ReturnType<typeof useSurvey>['requestSurvey'] } =
   {}
 
-function Probe() {
+const Probe = () => {
   const { requestSurvey } = useSurvey()
   useEffect(() => {
     probe.requestSurvey = requestSurvey
   }, [requestSurvey])
+
   return null
 }
 
 let container: HTMLDivElement
 let root: Root
 
-function render() {
+const render = () => {
   act(() => {
     root.render(
       <SurveyProvider>
@@ -53,7 +58,7 @@ function render() {
   })
 }
 
-function publish(pipeId: string) {
+const publish = (pipeId: string) => {
   act(() => {
     probe.requestSurvey?.({
       isPausePoint: false,
@@ -62,11 +67,10 @@ function publish(pipeId: string) {
   })
 }
 
-function shownPipeIds(): string[] {
-  return [...container.querySelectorAll('[data-testid="popover"]')].map(
-    (el) => el.getAttribute('data-pipe-id') ?? '',
+const shownPipeIds = (): string[] =>
+  [...container.querySelectorAll<HTMLElement>('[data-testid="popover"]')].map(
+    (el) => el.dataset.pipeId ?? '',
   )
-}
 
 beforeEach(() => {
   ;(
@@ -76,7 +80,7 @@ beforeEach(() => {
   sessionStorage.clear()
   auth.currentUser = { id: 'user-a', createdAt: LONG_AGO }
   container = document.createElement('div')
-  document.body.appendChild(container)
+  document.body.append(container)
   root = createRoot(container)
   render()
 })
@@ -86,23 +90,23 @@ afterEach(() => {
   container.remove()
 })
 
-describe('SurveyProvider', () => {
+describe(SurveyProvider, () => {
   it('replaces an unanswered publish SEQ with the next publish', () => {
     publish('pipe-a')
     publish('pipe-b')
 
-    expect(shownPipeIds()).toEqual(['pipe-b'])
+    expect(shownPipeIds()).toStrictEqual(['pipe-b'])
   })
 
   it('drops an open survey when another user logs in', () => {
     publish('pipe-a')
-    expect(shownPipeIds()).toEqual(['pipe-a'])
+    expect(shownPipeIds()).toStrictEqual(['pipe-a'])
 
     auth.currentUser = undefined
     render()
     auth.currentUser = { id: 'user-b', createdAt: LONG_AGO }
     render()
 
-    expect(shownPipeIds()).toEqual([])
+    expect(shownPipeIds()).toStrictEqual([])
   })
 })

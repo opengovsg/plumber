@@ -47,11 +47,11 @@ export default function SgidAccountSelect(
 
       const success = result.data?.loginWithSelectedSgid?.success
 
-      if (!success) {
-        setFailed(true)
-      } else {
+      if (success) {
         return navigate(redirectUrl ?? URLS.DASHBOARD, { replace: true })
       }
+
+      setFailed(true)
     },
     [loginWithSelectedSgid, navigate, setFailed, redirectUrl],
   )

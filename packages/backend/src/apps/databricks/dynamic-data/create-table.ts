@@ -1,4 +1,8 @@
-import { IDynamicAction, IGlobalVariable, IJSONObject } from '@plumber/types'
+import type {
+  IDynamicAction,
+  IGlobalVariable,
+  IJSONObject,
+} from '@plumber/types'
 import validator from 'email-validator'
 import { z } from 'zod'
 
@@ -28,9 +32,11 @@ const dynamicData: IDynamicAction = {
       ...$.step.parameters,
       userEmail: $.user.email,
     })
+
     if (parametersParseResult.success === false) {
       throw new BadUserInputError(parametersParseResult.error.issues[0].message)
     }
+
     try {
       const { tableName } = parametersParseResult.data
 
@@ -41,23 +47,27 @@ const dynamicData: IDynamicAction = {
       const createTableOperation = await session.executeStatement(
         `CREATE TABLE \`${tableName}\`;`,
       )
+
       await createTableOperation.fetchAll()
+
       // We grant ALL PRIVILEGES to the current user to the table,
       // which includes reading, writing, altering table, and managing permis.
       const grantPermissionsOperation = await session.executeStatement(
         `GRANT ALL PRIVILEGES ON \`${tableName}\` TO \`${$.user.email}\`;`,
       )
+
       await grantPermissionsOperation.fetchAll()
       await endSession()
+
       return {
         newValue: tableName,
       }
-    } catch (e) {
+    } catch (error) {
       logger.error({
         event: 'databricks-dynamic-data-create-table',
-        error: e,
+        error,
       })
-      throw new Error('Failed to create table')
+      throw new Error('Failed to create table', { cause: error })
     }
   },
 }

@@ -1,4 +1,4 @@
-import {
+import type {
   IApp,
   IAuthenticationStep,
   IAuthenticationStepField,
@@ -16,27 +16,23 @@ const resetConnectionStep = {
   arguments: [connectionIdArgument],
 }
 
-function replaceCreateConnection(string: string) {
-  return string.replace('{createConnection.id}', '{connection.id}')
-}
+const replaceCreateConnection = (string: string) =>
+  string.replace('{createConnection.id}', '{connection.id}')
 
-function removeAppKeyArgument(args: IAuthenticationStepField[]) {
-  return args.filter((argument) => argument.name !== 'key')
-}
+const removeAppKeyArgument = (args: IAuthenticationStepField[]) =>
+  args.filter((argument) => argument.name !== 'key')
 
-function addConnectionId(step: IAuthenticationStep) {
+const addConnectionId = (step: IAuthenticationStep) => {
   step.arguments = step.arguments.map((argument) => {
     if (typeof argument.value === 'string') {
       argument.value = replaceCreateConnection(argument.value)
     }
 
     if (argument.properties) {
-      argument.properties = argument.properties.map((property) => {
-        return {
-          name: property.name,
-          value: replaceCreateConnection(property.value),
-        }
-      })
+      argument.properties = argument.properties.map((property) => ({
+        name: property.name,
+        value: replaceCreateConnection(property.value),
+      }))
     }
 
     return argument
@@ -45,8 +41,9 @@ function addConnectionId(step: IAuthenticationStep) {
   return step
 }
 
-function replaceCreateConnectionsWithUpdate(steps: IAuthenticationStep[]) {
+const replaceCreateConnectionsWithUpdate = (steps: IAuthenticationStep[]) => {
   const updatedSteps = cloneDeep(steps)
+
   return updatedSteps.map((step) => {
     const updatedStep = addConnectionId(step)
 
@@ -62,8 +59,9 @@ function replaceCreateConnectionsWithUpdate(steps: IAuthenticationStep[]) {
   })
 }
 
-function addReconnectionSteps(app: IApp): IApp {
-  const auth = app.auth
+const addReconnectionSteps = (app: IApp): IApp => {
+  const { auth } = app
+
   if (!auth) {
     throw new Error(`Cannot add reconnection steps for app '${app.key}'`)
   }
@@ -72,7 +70,8 @@ function addReconnectionSteps(app: IApp): IApp {
     return app
   }
 
-  const authenticationSteps = auth.authenticationSteps
+  const { authenticationSteps } = auth
+
   if (!authenticationSteps) {
     throw new Error(
       `Cannot add reconnection steps for app '${app.key}': authenticationSteps is not set`,

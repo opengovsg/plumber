@@ -1,4 +1,4 @@
-import { IUserAddedConnectionAuth } from '@plumber/types'
+import type { IUserAddedConnectionAuth } from '@plumber/types'
 
 import isStillVerified from './is-still-verified'
 import verifyCredentials from './verify-credentials'

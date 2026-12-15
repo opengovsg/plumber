@@ -1,7 +1,6 @@
 const MB = 1024 * 1024
 
-// Frontend picker limit for any attachment field. Postman also enforces it on
-// save and at send time.
+// Default limit for an attachment field that sets no maxFiles of its own.
 export const MAX_ATTACHMENT_COUNT = 10
 
 export const MAX_ATTACHMENT_FILE_SIZE_MB = 20

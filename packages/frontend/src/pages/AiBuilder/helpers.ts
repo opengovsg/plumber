@@ -35,8 +35,10 @@ export const stripHtmlComments = (text: string): string => {
 // Ensure markdown headings are preceded by a newline so the parser treats them
 // as block-level elements. Only fires when a heading marker immediately follows
 // non-newline content (e.g. "text.##### Heading" → "text.\n##### Heading").
+// IMPORTANT: the preceding character must not be '#', or "##### Step" splits
+// inside its own marker into "#" plus "#### Step".
 export const normalizeMarkdownHeadings = (text: string): string =>
-  text.replace(/([^\n])(#{1,6} )/g, '$1\n$2')
+  text.replace(/([^\n#])(#{1,6} )/g, '$1\n$2')
 
 export const prepareAiText = (text: string): string =>
   normalizeMarkdownHeadings(stripHtmlComments(text))

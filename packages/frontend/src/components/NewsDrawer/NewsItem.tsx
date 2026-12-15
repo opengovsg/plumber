@@ -1,8 +1,8 @@
 import { Box, Image, Text } from '@chakra-ui/react'
-import { AnimationConfigWithData } from 'lottie-web'
+import type { AnimationConfigWithData } from 'lottie-web'
 import { DateTime } from 'luxon'
 import React, { useMemo } from 'react'
-import { RequireExactlyOne } from 'type-fest'
+import type { RequireExactlyOne } from 'type-fest'
 
 import MarkdownRenderer from '@/components/MarkdownRenderer'
 
@@ -16,6 +16,7 @@ export type NewsItemMultimedia = RequireExactlyOne<
   },
   'url' | 'animationData'
 >
+
 export interface NewsItemProps {
   date: string
   tag: string
@@ -33,10 +34,12 @@ export default function NewsItem(props: NewsItemProps) {
   const formattedDate = DateTime.fromISO(date).toFormat(DATE_FORMAT, {
     locale: 'en-US',
   })
+
   const displayedMultimedia = useMemo(() => {
     if (!multimedia) {
       return
     }
+
     if (multimedia.animationData) {
       return (
         <LottieWebAnimation
@@ -45,6 +48,7 @@ export default function NewsItem(props: NewsItemProps) {
         />
       )
     }
+
     return <Image fit="fill" src={multimedia.url} title={title} alt={title} />
   }, [multimedia, title])
 
@@ -57,7 +61,7 @@ export default function NewsItem(props: NewsItemProps) {
       <Text textStyle="h6" mb={2} mt={4} color="base.content.default">
         {title}
       </Text>
-      <MarkdownRenderer source={details}></MarkdownRenderer>
+      <MarkdownRenderer source={details} />
       <Box mb="1rem" mt="2rem">
         {displayedMultimedia}
       </Box>

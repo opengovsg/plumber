@@ -12,9 +12,20 @@ export const AI_BUILDER_FEATURE_FLAG = 'ai-builder'
 export const BLOCK_NEW_LOGINS_FLAG = 'block-new-logins'
 
 /**
+ * Turns off Check step during a database incident without a deploy.
+ */
+export const BLOCK_CHECK_STEP_FLAG = 'block-check-step'
+
+/**
  * Marks power users. Must match the frontend's `useIsPlumPro` hook.
  */
 export const PLUMPRO_FEATURE_FLAG = 'plumpro'
+
+/**
+ * Routes LetterSG jobs to their own queue. Turning it off rolls back to the main queue without a deploy.
+ * TODO: Retire this flag in LaunchDarkly after the LetterSG queue rollout.
+ */
+export const USE_LETTERSG_QUEUE_FLAG = 'use-queue-lettersg'
 
 /**
  * App flags regex

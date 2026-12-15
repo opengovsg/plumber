@@ -21,23 +21,31 @@ const action = {
     try {
       const parsedParams = fieldSchema.parse($.step.parameters)
       const firstNumber = new Big(parsedParams.firstNumber)
-      const op = parsedParams.op
+      const { op } = parsedParams
       const secondNumber = new Big(parsedParams.secondNumber)
 
       let result = new Big(0)
+
       switch (op) {
-        case 'add':
+        case 'add': {
           result = firstNumber.plus(secondNumber)
           break
-        case 'subtract':
+        }
+
+        case 'subtract': {
           result = firstNumber.minus(secondNumber)
           break
-        case 'multiply':
+        }
+
+        case 'multiply': {
           result = firstNumber.mul(secondNumber)
           break
-        case 'divide':
+        }
+
+        case 'divide': {
           result = firstNumber.div(secondNumber)
           break
+        }
       }
 
       $.setActionItem({

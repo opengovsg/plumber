@@ -10,7 +10,9 @@ import { REDIS_LOGICAL_DATABASES } from './helpers/integration-constants'
 import { runKnexMigrations } from './helpers/run-knex-migrations'
 
 process.env.AWS_REGION = 'ap-southeast-1'
+
 process.env.AWS_ACCESS_KEY_ID = 'awsaccesskeyid'
+
 process.env.AWS_SECRET_ACCESS_KEY = 'awssecretaccesskey'
 
 // Postgres opens its port before the restarted server accepts connections.
@@ -56,7 +58,7 @@ const setupContainers = createGlobalSetup([
 
 const CONTAINERS_KEY = Symbol.for('plumber.integration.containers')
 
-type SharedContainers = {
+interface SharedContainers {
   ready: Promise<() => Promise<void>>
   references: number
 }
@@ -65,7 +67,7 @@ type GlobalWithContainers = typeof globalThis & {
   [CONTAINERS_KEY]?: SharedContainers
 }
 
-async function startContainers(project: TestProject) {
+const startContainers = async (project: TestProject) => {
   const stopContainers = await setupContainers(project)
   applyContainerEnv(project.getProvidedContext().testcontainers)
 
@@ -83,15 +85,18 @@ async function startContainers(project: TestProject) {
 // stops them.
 export default async (project: TestProject) => {
   const globalState = globalThis as GlobalWithContainers
+
   const shared = (globalState[CONTAINERS_KEY] ??= {
     ready: startContainers(project),
     references: 0,
   })
+
   shared.references += 1
   const stopContainers = await shared.ready
 
   return async () => {
     shared.references -= 1
+
     if (shared.references === 0) {
       delete globalState[CONTAINERS_KEY]
       await stopContainers()

@@ -13,7 +13,7 @@ import triggerQueue from '@/queues/trigger'
 
 const serverAdapter = new ExpressAdapter()
 
-const createBullBoardHandler = async (serverAdapter: ExpressAdapter) => {
+const createBullBoardHandler = (serverAdapter: ExpressAdapter) => {
   if (!appConfig.enableBullMQDashboard) {
     return
   }
@@ -30,7 +30,7 @@ const createBullBoardHandler = async (serverAdapter: ExpressAdapter) => {
         (queue) => new BullMQProAdapter(queue),
       ),
     ],
-    serverAdapter: serverAdapter,
+    serverAdapter,
     options: {
       uiConfig: {
         favIcon: {

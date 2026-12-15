@@ -21,12 +21,14 @@ const optionalTracingId = z
 // Limits to protect API and LLM costs.
 // Keep in sync with index.ts and frontend/src/pages/AiBuilder/constants.ts.
 const MAX_MESSAGES = 150
+
 // Hard reject ceiling, with headroom above MAX_MESSAGES so a legitimate request
 // at the boundary (e.g. one carrying the one-time pipe-context-resync message)
 // is never rejected before isAtLimit (index.ts) gets a chance to trigger the
 // chat-summary prompt.
 const MAX_RAW_MESSAGES = MAX_MESSAGES + 1
-const MAX_TEXT_LENGTH = 10000 // characters per message part (~2,500 tokens)
+const MAX_TEXT_LENGTH = 10_000 // characters per message part (~2,500 tokens)
+
 // A 20-step turn can exceed 50 parts before its tool results return on Continue.
 const MAX_PARTS_PER_MESSAGE = 100
 
@@ -110,6 +112,7 @@ const messagePartSchema = z.discriminatedUnion('type', [
         (d) => {
           const hasStepMode = Boolean(d.stepId && d.key)
           const hasAppMode = Boolean(d.appKey)
+
           return hasStepMode !== hasAppMode
         },
         {

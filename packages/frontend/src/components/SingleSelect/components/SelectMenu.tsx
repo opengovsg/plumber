@@ -49,15 +49,13 @@ export const SelectMenu = (): JSX.Element => {
             data={items}
             overscan={virtualListHeight / 2}
             style={{ height: virtualListHeight }}
-            itemContent={(index, item) => {
-              return (
-                <DropdownItem
-                  key={`${itemToValue(item)}${index}`}
-                  item={item}
-                  index={index}
-                />
-              )
-            }}
+            itemContent={(index, item) => (
+              <DropdownItem
+                key={`${itemToValue(item)}${index}`}
+                item={item}
+                index={index}
+              />
+            )}
           />
         )}
         {isEmpty && noOptionsMessage ? (

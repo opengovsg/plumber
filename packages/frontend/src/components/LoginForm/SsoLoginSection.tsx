@@ -13,9 +13,11 @@ export default function SsoLoginSection(): JSX.Element {
   const handleSsoLogin = useCallback(() => {
     const redirect = searchParams.get('redirect')
     const params = new URLSearchParams()
+
     if (isSafeInternalPath(redirect)) {
       params.set('redirect', redirect)
     }
+
     const query = params.toString()
     navigate({
       pathname: URLS.LOGIN_SSO,

@@ -18,19 +18,21 @@ export type DatabricksCredentials = Readonly<
   z.infer<typeof databricksConfigSchema>
 >
 
-function readNewConfiguration(): DatabricksCredentials {
+const readNewConfiguration = (): DatabricksCredentials => {
   const parsed = databricksConfigSchema.safeParse(readNewDatabricksConfig())
+
   if (!parsed.success) {
     throw new Error(
       `Invalid Databricks new configuration. Check ${NEW_CONFIGURATION_VARS.join(', ')}.`,
     )
   }
+
   return Object.freeze(parsed.data)
 }
 
-export function resolveDatabricksCredentials(
+export const resolveDatabricksCredentials = (
   generation: 'legacy' | 'new',
-): DatabricksCredentials {
+): DatabricksCredentials => {
   switch (generation) {
     case 'legacy':
       return databricksConfig

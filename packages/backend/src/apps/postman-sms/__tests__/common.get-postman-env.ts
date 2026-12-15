@@ -33,7 +33,7 @@ describe('Get postman env', () => {
     ({ apiKey, expectedEnv }) => {
       $.auth.data.apiKey = apiKey
 
-      expect(getPostmanEnv($)).toEqual(expectedEnv)
+      expect(getPostmanEnv($)).toStrictEqual(expectedEnv)
     },
   )
 

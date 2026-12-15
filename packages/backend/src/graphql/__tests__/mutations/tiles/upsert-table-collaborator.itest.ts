@@ -1,22 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { BadUserInputError, ForbiddenError } from '@/errors/graphql-errors'
-import TableMetadata from '@/models/table-metadata'
-import { DatabaseType } from '@/models/tiles/types'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type TableMetadata from '@/models/table-metadata'
+import type { DatabaseType } from '@/models/tiles/types'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import upsertTableCollaborator from '../../../mutations/tiles/upsert-table-collaborator'
 import { generateMockContext, generateMockTable } from './table.mock'
-
-const mocks = vi.hoisted(() => ({
-  // Empty string means no login block, so new collaborators are allowed.
-  getLdFlagValue: vi.fn().mockResolvedValue(''),
-}))
-
-vi.mock('@/helpers/launch-darkly', () => ({
-  getLdFlagValue: mocks.getLdFlagValue,
-}))
 
 describe.each<[DatabaseType]>([['ddb'], ['pg']])(
   'update table collaborators: %s',
@@ -34,6 +25,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         userId: context.currentUser.id,
         databaseType,
       })
+
       dummyTable = mockTable.table
       editor = mockTable.editor
       owner = mockTable.owner
@@ -52,13 +44,17 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       const collaborators = await dummyTable
         .$relatedQuery('collaborators')
         .where('table_collaborators.deleted_at', null)
+
       expect(collaborators).toHaveLength(4)
+
       const addedCollaborator = collaborators.find(
         (col) => col.email === 'viewer2@open.gov.sg',
       )
+
       expect(addedCollaborator).toHaveProperty('role', 'viewer')
     })
 
@@ -74,13 +70,17 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       const collaborators = await dummyTable
         .$relatedQuery('collaborators')
         .where('table_collaborators.deleted_at', null)
+
       expect(collaborators).toHaveLength(4)
+
       const addedCollaborator = collaborators.find(
         (col) => col.email === 'editor2@open.gov.sg',
       )
+
       expect(addedCollaborator).toHaveProperty('role', 'editor')
     })
 
@@ -96,13 +96,17 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         },
         context,
       )
+
       const collaborators = await dummyTable
         .$relatedQuery('collaborators')
         .where('table_collaborators.deleted_at', null)
+
       expect(collaborators).toHaveLength(3)
+
       const addedCollaborator = collaborators.find(
         (col) => col.email === 'editor@open.gov.sg',
       )
+
       expect(addedCollaborator).toHaveProperty('role', 'viewer')
     })
 
@@ -139,6 +143,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
         ),
       ).rejects.toThrow('Cannot change own role')
     })
+
     it('should not allow editing of own role', async () => {
       context.currentUser = editor
       await expect(
@@ -205,9 +210,11 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
             context,
           ),
         ).resolves.not.toThrow()
+
         const collaborators = await dummyTable
           .$relatedQuery('collaborators')
           .where('table_collaborators.deleted_at', null)
+
         expect(
           collaborators.find((col) => col.email === editor.email),
         ).toHaveProperty('role', 'owner')

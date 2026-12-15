@@ -6,8 +6,8 @@ import {
 } from '../previewBlockTitle'
 import type { PreviewStep } from '../previewItems'
 
-function step(key: string, extra: Partial<PreviewStep> = {}): PreviewStep {
-  return {
+const step = (key: string, extra: Partial<PreviewStep> = {}): PreviewStep =>
+  ({
     id: key,
     appKey: 'toolbox',
     key,
@@ -15,8 +15,7 @@ function step(key: string, extra: Partial<PreviewStep> = {}): PreviewStep {
     position: 1,
     parameters: {},
     ...extra,
-  } as PreviewStep
-}
+  }) as PreviewStep
 
 describe('preview block titles', () => {
   it('uses the branch name until a condition is saved', () => {

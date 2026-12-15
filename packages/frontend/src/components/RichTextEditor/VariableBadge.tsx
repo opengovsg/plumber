@@ -1,6 +1,6 @@
 import { Badge, Text } from '@chakra-ui/react'
 import { TouchableTooltip } from '@opengovsg/design-system-react'
-import { Node } from '@tiptap/pm/model'
+import type { Node } from '@tiptap/pm/model'
 import { NodeViewWrapper } from '@tiptap/react'
 import { useContext } from 'react'
 
@@ -17,6 +17,7 @@ export const VariableBadge = ({ node }: { node: Node }) => {
   // this happens when there is no value mapped properly
   const isEmpty = node.attrs.value === '' || node.attrs.value == null
   const value = String(node.attrs.value)
+
   const isTemplate = String(node.attrs.id).includes(
     PLACEHOLDER_TEMPLATE_STEP_ID,
   )
@@ -24,6 +25,7 @@ export const VariableBadge = ({ node }: { node: Node }) => {
   const stepId = node.attrs.id?.startsWith('step.')
     ? node.attrs.id.split('.')[1]
     : null
+
   const stepName =
     getVariableStepName?.(node.attrs.id) ??
     stepsWithVars.find((step) => step.id === stepId)?.name

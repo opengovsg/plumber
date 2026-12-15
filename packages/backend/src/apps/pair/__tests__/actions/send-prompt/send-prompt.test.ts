@@ -1,13 +1,13 @@
-import { type IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { APICallError } from 'ai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
 
 const mocks = vi.hoisted(() => ({
-  setActionItem: vi.fn(),
+  setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   generateObject: vi.fn(),
-  logError: vi.fn(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
@@ -52,7 +52,7 @@ describe('Send prompt action', () => {
   })
 
   it('throws a config StepError for an invalid field', async () => {
-    $.step.parameters.prompt = 'a'.repeat(10001)
+    $.step.parameters.prompt = 'a'.repeat(10_001)
 
     await expect(sendPromptAction.run!($)).rejects.toSatisfy(
       (error) =>

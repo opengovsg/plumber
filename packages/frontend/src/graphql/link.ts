@@ -2,7 +2,7 @@ import type { ApolloLink } from '@apollo/client'
 import { from, HttpLink } from '@apollo/client'
 import { onError } from '@apollo/client/link/error'
 import { removeTypenameFromVariables } from '@apollo/client/link/remove-typename'
-import { CustomGraphQLFormattedError } from '@plumber/types'
+import type { CustomGraphQLFormattedError } from '@plumber/types'
 
 import {
   INVALID_TILE_VIEW_KEY,
@@ -10,7 +10,7 @@ import {
   NOT_AUTHORISED,
 } from '@/config/errors'
 
-type CreateLinkOptions = {
+interface CreateLinkOptions {
   uri: string
   token?: string | null
   onError?: (message: string) => void
@@ -20,9 +20,11 @@ const createHttpLink = (
   options: Pick<CreateLinkOptions, 'uri' | 'token'>,
 ): ApolloLink => {
   const { uri, token } = options
+
   const headers = {
     authorization: token || '',
   }
+
   return new HttpLink({ uri, headers })
 }
 
@@ -37,12 +39,14 @@ const createErrorLink = (callback: CreateLinkOptions['onError']): ApolloLink =>
       if (autoSnackbar) {
         callback?.(NOT_AUTHORISED)
       }
+
       return
     }
 
     if (graphQLErrors) {
       graphQLErrors.forEach((error: unknown) => {
         const { message, code } = error as CustomGraphQLFormattedError
+
         // Password-protected tile errors are handled locally by the Tile page
         const noSnackbarErrors = [
           INVALID_TILE_VIEW_KEY,
@@ -60,6 +64,7 @@ const createErrorLink = (callback: CreateLinkOptions['onError']): ApolloLink =>
       if (autoSnackbar) {
         callback?.(networkError.toString())
       }
+
       // oxlint-disable-next-line no-console
       console.log(`[Network error]: ${networkError}`)
     }

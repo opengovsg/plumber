@@ -10,11 +10,11 @@ export const hexEncodedRowRecordSchema = z.record(
 
 export type HexEncodedRowRecord = z.infer<typeof hexEncodedRowRecordSchema>
 
-export function convertRowToHexEncodedRowRecord(args: {
+export const convertRowToHexEncodedRowRecord = (args: {
   row: string[]
   columns: string[]
   includeColumnName?: boolean
-}): HexEncodedRowRecord {
+}): HexEncodedRowRecord => {
   const { row, columns } = args
   const result: HexEncodedRowRecord = Object.create(null)
 
@@ -38,10 +38,10 @@ export const hexEncodedRowObjectSchema = z.record(
 
 export type HexEncodedRowObject = z.infer<typeof hexEncodedRowObjectSchema>
 
-export function convertRowToHexKeyedObject(args: {
+export const convertRowToHexKeyedObject = (args: {
   row: string[]
   columns: string[]
-}): HexEncodedRowObject {
+}): HexEncodedRowObject => {
   const { row, columns } = args
   const result: HexEncodedRowObject = Object.create(null)
 

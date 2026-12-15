@@ -1,4 +1,4 @@
-import { IFieldText } from '@plumber/types'
+import type { IFieldText } from '@plumber/types'
 import { cloneDeep } from 'lodash'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,7 +9,7 @@ import {
   VALUE_TO_TRANSFORM_FIELD_KEY,
 } from '../common/fixed-fields'
 import { setUpActionFields } from '../common/set-up-action-fields'
-import { type TransformSpec } from '../common/transform-spec'
+import type { TransformSpec } from '../common/transform-spec'
 
 const SAMPLE_COMMON_FIELD = {
   label: 'Sample Common field',
@@ -82,10 +82,12 @@ describe('Common utility functions', () => {
     })
 
     it('fixed fields use the correct keys', () => {
-      expect(VALUE_TO_TRANSFORM_FIELD.key).toEqual(VALUE_TO_TRANSFORM_FIELD_KEY)
+      expect(VALUE_TO_TRANSFORM_FIELD.key).toStrictEqual(
+        VALUE_TO_TRANSFORM_FIELD_KEY,
+      )
 
       const dropdown = createSelectTransformDropdown([])
-      expect(dropdown.key).toEqual(SELECT_TRANSFORM_DROPDOWN_FIELD_KEY)
+      expect(dropdown.key).toStrictEqual(SELECT_TRANSFORM_DROPDOWN_FIELD_KEY)
     })
   })
 
@@ -102,13 +104,14 @@ describe('Common utility functions', () => {
 
     it("result has fixed fields, common fields and each transform's fields in the input order", () => {
       const actionFields = setUpActionFields(sampleArgs)
+
       const expectedSelectTransformDropdown = createSelectTransformDropdown(
         sampleArgs.transforms,
       )
 
       // We use lots of objectContaing as the function inserts hiddenIf into the
       // fields, and these will be tested in a sepearate unit test.
-      expect(actionFields).toEqual([
+      expect(actionFields).toStrictEqual([
         // Fixed fields
         expect.objectContaining(expectedSelectTransformDropdown),
         expect.objectContaining(VALUE_TO_TRANSFORM_FIELD),
@@ -125,7 +128,7 @@ describe('Common utility functions', () => {
     it("hides each transform's fields until they are chosen", () => {
       const actionFields = setUpActionFields(sampleArgs)
 
-      expect(actionFields).toEqual(
+      expect(actionFields).toStrictEqual(
         expect.arrayContaining([
           ...SAMPLE_TRANSFORM_ONE.fields.map((field) =>
             expect.objectContaining({
@@ -154,7 +157,7 @@ describe('Common utility functions', () => {
     it('hides common fields until a transform is chosen', () => {
       const actionFields = setUpActionFields(sampleArgs)
 
-      expect(actionFields).toEqual(
+      expect(actionFields).toStrictEqual(
         expect.arrayContaining([
           {
             ...SAMPLE_COMMON_FIELD,

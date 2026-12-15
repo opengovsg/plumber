@@ -15,12 +15,13 @@ import { DatabaseType } from '@/graphql/__generated__/graphql'
 import { useTableContext } from '../../contexts/TableContext'
 import { useUpdateTable } from '../../hooks/useUpdateTable'
 
-function BreadCrumb() {
+const BreadCrumb = () => {
   const {
     tableName: initialTableName,
     hasEditPermission,
     databaseType,
   } = useTableContext()
+
   const { updateTableName } = useUpdateTable()
 
   const onSave = useCallback(

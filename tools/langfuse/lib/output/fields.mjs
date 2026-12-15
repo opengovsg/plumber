@@ -5,14 +5,16 @@ import { PASSTHROUGH_FIELDS } from '../constants.mjs'
  *
  * `request` and `steps` repeat the system prompt and tool definitions, which make up most of the export size.
  */
-export function slimOutput(output) {
+export const slimOutput = (output) => {
   const isAiSdkResult =
     output !== null &&
     typeof output === 'object' &&
     ('request' in output || 'steps' in output)
+
   if (!isAiSdkResult) {
     return output
   }
+
   return {
     text: output.text,
     object: output.object,
@@ -51,12 +53,13 @@ const OPTIONAL_FIELDS = {
   ],
 }
 
-export function buildFields(include) {
+export const buildFields = (include) => {
   const coreFields = include.includes('fullOutput')
     ? CORE_FIELDS.map((field) =>
         field[0] === 'output' ? ['output', (t) => t.output] : field,
       )
     : CORE_FIELDS
+
   return [
     ...coreFields,
     ...include.flatMap((field) => OPTIONAL_FIELDS[field] ?? []),
@@ -66,8 +69,7 @@ export function buildFields(include) {
   ]
 }
 
-export function toRecord(trace, fields, context) {
-  return Object.fromEntries(
+export const toRecord = (trace, fields, context) =>
+  Object.fromEntries(
     fields.map(([name, get]) => [name, get(trace, context) ?? null]),
   )
-}

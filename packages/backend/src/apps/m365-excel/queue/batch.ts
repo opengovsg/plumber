@@ -35,7 +35,7 @@ const getGroupConfigForJob: IActionBatchQueue['getGroupConfigForJob'] = async (
   const step = await Step.query().findById(jobData.stepId).throwIfNotFound()
   const fileId = step.parameters['fileId'] as string
   const tableId = step.parameters['tableId'] as string
-  const connectionId = step.connectionId
+  const { connectionId } = step
 
   if (!fileId) {
     throw new Error(

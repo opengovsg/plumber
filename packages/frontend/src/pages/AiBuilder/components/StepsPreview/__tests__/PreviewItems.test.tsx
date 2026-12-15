@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { buildPreviewItems, type PreviewStep } from '../helpers/previewItems'
+import { buildPreviewItems } from '../helpers/previewItems'
+import type { PreviewStep } from '../helpers/previewItems'
 import PreviewItems from '../PreviewItems'
 
 const mocks = vi.hoisted(() => ({
@@ -22,41 +23,43 @@ vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
     variableLabelsByPath: new Map(),
   }),
 }))
+
 vi.mock('@/pages/AiBuilder/StepConfigContext', () => ({
   useStepConfigContext: () => ({
     stepParametersByStepId: mocks.stepParametersByStepId,
     completedStepIds: mocks.completedStepIds,
   }),
 }))
+
 vi.mock('../StepParameterRows', () => ({
   default: ({ stepId }: { stepId: string }) => (
     <div data-testid="block-params" data-step={stepId} />
   ),
 }))
+
 vi.mock('../Step', () => ({
   default: ({ step }: { step: IStep }) => (
     <div data-testid="step" data-step={step.id} />
   ),
 }))
 
-function step(id: string, appKey: string, key: string): PreviewStep {
-  return {
+const step = (id: string, appKey: string, key: string): PreviewStep =>
+  ({
     id,
     appKey,
     key,
     type: 'action',
     position: 0,
     parameters: {},
-  } as PreviewStep
-}
+  }) as PreviewStep
 
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 
-function render(
+const render = (
   actionSteps: PreviewStep[],
   effectiveActiveStepId: string | null = null,
-): void {
+): void => {
   act(() => {
     root.render(
       <PreviewItems
@@ -68,13 +71,12 @@ function render(
   })
 }
 
-function attrs(selector: string, attribute: string): string[] {
-  return Array.from(container.querySelectorAll(selector)).map(
+const attrs = (selector: string, attribute: string): string[] =>
+  [...container.querySelectorAll(selector)].map(
     (element) => element.getAttribute(attribute) ?? '',
   )
-}
 
-describe('PreviewItems', () => {
+describe(PreviewItems, () => {
   beforeEach(() => {
     ;(
       globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -83,7 +85,7 @@ describe('PreviewItems', () => {
     mocks.completedStepIds = new Set()
     mocks.stepParametersByStepId = {}
     container = document.createElement('div')
-    document.body.appendChild(container)
+    document.body.append(container)
     root = createRoot(container)
   })
 
@@ -100,11 +102,11 @@ describe('PreviewItems', () => {
       step('c', 'postman', 'sendTransactionalEmail'),
     ])
 
-    expect(attrs('[data-testid="block"]', 'data-badge')).toEqual([
+    expect(attrs('[data-testid="block"]', 'data-badge')).toStrictEqual([
       'REPEAT',
       'IF',
     ])
-    expect(attrs('[data-testid="step"]', 'data-step')).toEqual(['b', 'c'])
+    expect(attrs('[data-testid="step"]', 'data-step')).toStrictEqual(['b', 'c'])
   })
 
   it("toggles a tested block's parameters from its header", () => {
@@ -128,8 +130,11 @@ describe('PreviewItems', () => {
     const header = container.querySelector<HTMLElement>(
       '[data-testid="block-header"]',
     )
+
     act(() => header?.click())
-    expect(attrs('[data-testid="block-params"]', 'data-step')).toEqual(['if'])
+    expect(attrs('[data-testid="block-params"]', 'data-step')).toStrictEqual([
+      'if',
+    ])
 
     act(() => header?.click())
     expect(container.querySelector('[data-testid="block-params"]')).toBeNull()
@@ -144,7 +149,9 @@ describe('PreviewItems', () => {
       'loop',
     )
 
-    expect(attrs('[data-testid="block-params"]', 'data-step')).toEqual(['loop'])
+    expect(attrs('[data-testid="block-params"]', 'data-step')).toStrictEqual([
+      'loop',
+    ])
     expect(container.querySelector('[data-testid="block-chevron"]')).toBeNull()
   })
 })

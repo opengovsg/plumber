@@ -10,7 +10,7 @@ import { Button } from '@opengovsg/design-system-react'
 
 import type { AutofillConfirmState } from './useAutofill'
 
-type AutofillConfirmDialogProps = {
+interface AutofillConfirmDialogProps {
   confirm: AutofillConfirmState
 }
 

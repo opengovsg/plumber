@@ -4,7 +4,7 @@ import { parseTileSetupBlock } from './parse-tile-setup-block'
 
 const makeBlock = (inner: string) => `<!-- TILE_SETUP_DATA\n${inner}\n-->`
 
-describe('parseTileSetupBlock', () => {
+describe(parseTileSetupBlock, () => {
   it('parses a create-tile block with name and columns', () => {
     const text = makeBlock(
       [
@@ -16,7 +16,7 @@ describe('parseTileSetupBlock', () => {
       ].join('\n'),
     )
 
-    expect(parseTileSetupBlock(text)).toEqual({
+    expect(parseTileSetupBlock(text)).toStrictEqual({
       question: 'Review the name and columns, then create.',
       name: 'Leave applications',
       columns: ['Applicant name', 'Start date'],
@@ -28,7 +28,7 @@ describe('parseTileSetupBlock', () => {
       ['Q: Add these columns?', 'COLUMNS:', '- Notes'].join('\n'),
     )
 
-    expect(parseTileSetupBlock(text)).toEqual({
+    expect(parseTileSetupBlock(text)).toStrictEqual({
       question: 'Add these columns?',
       name: null,
       columns: ['Notes'],

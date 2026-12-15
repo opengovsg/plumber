@@ -15,16 +15,15 @@ import Execution from '../execution'
 import Flow from '../flow'
 import User from '../user'
 
-async function insertExecution(testRun = false): Promise<string> {
+const insertExecution = async (testRun = false): Promise<string> => {
   const id = randomUUID()
   await Execution.query().insert({ id, flowId, testRun })
+
   return id
 }
 
-async function getStatus(executionId: string) {
-  return (await Execution.query().findById(executionId).throwIfNotFound())
-    .status
-}
+const getStatus = async (executionId: string) =>
+  (await Execution.query().findById(executionId).throwIfNotFound()).status
 
 let flowId: string
 
@@ -37,10 +36,12 @@ vi.mock('@/helpers/metrics', () => ({
 describe('Execution.setStatus', () => {
   beforeEach(async () => {
     mocks.incrementMetric.mockClear()
+
     const user = await User.query().insert({
       id: randomUUID(),
       email: 'test@example.com',
     })
+
     flowId = randomUUID()
     await Flow.query().insert({ id: flowId, name: 'flow', userId: user.id })
   })
@@ -107,7 +108,7 @@ describe('Execution.setStatus', () => {
     )
 
     expect(await getStatus(executionId)).toBe('success')
-    expect(mocks.incrementMetric.mock.calls).toEqual([
+    expect(mocks.incrementMetric.mock.calls).toStrictEqual([
       ['plumber.executions.ended', { outcome: 'failure-third-party' }],
     ])
   })

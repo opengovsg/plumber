@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 // packages/backend/src/services/mcp/__tests__/list-columns.itest.ts
 import type { IApp, IJSONObject } from '@plumber/types'
@@ -25,12 +25,14 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/apps', async (importOriginal) => {
   const real = await importOriginal<{ default: Record<string, IApp> }>()
+
   const replaceRun = (app: IApp, key: string, run: typeof vi.fn) => ({
     ...app,
     dynamicData: app.dynamicData?.map((d) =>
       d.key === key ? { ...d, run } : d,
     ),
   })
+
   return {
     default: {
       ...real.default,
@@ -52,13 +54,15 @@ vi.mock('@/apps', async (importOriginal) => {
 // field has `columnId` (dropdown, sourced from the `listColumns` dynamic-data
 // command) as its first subField, and `cellValue` (plain string) as its
 // second — matching packages/backend/src/apps/tiles/actions/create-row/index.ts.
-async function createTileWithColumns(userId: string, columnNames: string[]) {
+const createTileWithColumns = async (userId: string, columnNames: string[]) => {
   const user = await User.query().findById(userId)
+
   const table = await user!.$relatedQuery('tables').insert({
     name: 'Test Tile',
     role: 'owner',
     db: 'pg',
   })
+
   await createTable(table.id, [])
 
   const columns = await Promise.all(
@@ -70,6 +74,7 @@ async function createTileWithColumns(userId: string, columnNames: string[]) {
       }),
     ),
   )
+
   await createTableColumns(
     table.id,
     columns.map((c) => c.id),
@@ -78,19 +83,20 @@ async function createTileWithColumns(userId: string, columnNames: string[]) {
   return { table, columns }
 }
 
-async function setupFlowAndStep(
+const setupFlowAndStep = async (
   userId: string,
   appKey: string,
   key: string,
   parameters: IJSONObject = {},
   connectionId?: string,
-) {
+) => {
   const flow = await Flow.query().insertAndFetch({
     id: randomUUID(),
     userId,
     name: 'Test Flow',
     active: false,
   })
+
   await Step.query().insertAndFetch({
     id: randomUUID(),
     flowId: flow.id,
@@ -101,6 +107,7 @@ async function setupFlowAndStep(
     parameters: {},
     status: 'incomplete',
   })
+
   const step = await Step.query().insertAndFetch({
     id: randomUUID(),
     flowId: flow.id,
@@ -112,10 +119,11 @@ async function setupFlowAndStep(
     parameters,
     status: 'incomplete',
   })
+
   return { flow, step }
 }
 
-describe('listColumnsService', () => {
+describe(listColumnsService, () => {
   let user: User
 
   beforeEach(async () => {
@@ -132,6 +140,7 @@ describe('listColumnsService', () => {
       'Column B',
       'Column C',
     ])
+
     const { step } = await setupFlowAndStep(user.id, 'tiles', 'createTileRow', {
       tableId: table.id,
       rowData: [],
@@ -139,7 +148,7 @@ describe('listColumnsService', () => {
 
     const result = await listColumnsService({ user, stepId: step.id })
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       columns: columns.map((c) => ({ id: c.id, name: c.name })),
       alreadyConfigured: [],
       truncated: false,
@@ -154,6 +163,7 @@ describe('listColumnsService', () => {
         { name: 'Amount', value: 'Amount' },
       ],
     })
+
     const connection = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'lettersg',
@@ -162,6 +172,7 @@ describe('listColumnsService', () => {
       draft: false,
       formattedData: {},
     })
+
     const { step } = await setupFlowAndStep(
       user.id,
       'lettersg',
@@ -172,7 +183,7 @@ describe('listColumnsService', () => {
 
     const result = await listColumnsService({ user, stepId: step.id })
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       columns: [
         { id: 'Recipient Name', name: 'Recipient Name' },
         { id: 'Amount', name: 'Amount' },
@@ -188,6 +199,7 @@ describe('listColumnsService', () => {
     mocks.listTableColumnsRun.mockResolvedValue({
       data: [{ name: 'col1', value: 'col1' }],
     })
+
     const connection = await Connection.query().insertAndFetch({
       id: randomUUID(),
       key: 'databricks',
@@ -196,6 +208,7 @@ describe('listColumnsService', () => {
       draft: false,
       formattedData: {},
     })
+
     const { step } = await setupFlowAndStep(
       user.id,
       'databricks',
@@ -206,7 +219,7 @@ describe('listColumnsService', () => {
 
     const result = await listColumnsService({ user, stepId: step.id })
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       columns: [{ id: 'col1', name: 'col1' }],
       alreadyConfigured: [],
       truncated: false,
@@ -221,6 +234,7 @@ describe('listColumnsService', () => {
       'Column B',
       'Column C',
     ])
+
     const { step } = await setupFlowAndStep(user.id, 'tiles', 'createTileRow', {
       tableId: table.id,
       rowData: [{ columnId: columns[1].id, cellValue: 'already set' }],
@@ -228,16 +242,17 @@ describe('listColumnsService', () => {
 
     const result = await listColumnsService({ user, stepId: step.id })
 
-    expect(result.columns).toEqual([
+    expect(result.columns).toStrictEqual([
       { id: columns[0].id, name: columns[0].name },
       { id: columns[2].id, name: columns[2].name },
     ])
-    expect(result.alreadyConfigured).toEqual([columns[1].id])
+    expect(result.alreadyConfigured).toStrictEqual([columns[1].id])
   })
 
   it('caps at 50 columns and sets truncated: true', async () => {
     const columnNames = Array.from({ length: 60 }, (_, i) => `Column ${i}`)
     const { table } = await createTileWithColumns(user.id, columnNames)
+
     const { step } = await setupFlowAndStep(user.id, 'tiles', 'createTileRow', {
       tableId: table.id,
       rowData: [],
@@ -283,7 +298,9 @@ describe('listColumnsService', () => {
       id: randomUUID(),
       email: `list-columns-intruder-${randomUUID()}@example.com`,
     })
+
     const { table } = await createTileWithColumns(user.id, ['Column A'])
+
     const { step } = await setupFlowAndStep(user.id, 'tiles', 'createTileRow', {
       tableId: table.id,
       rowData: [],
@@ -296,6 +313,7 @@ describe('listColumnsService', () => {
 
   it('throws if the saved multirow-multicol value is not an array', async () => {
     const { table } = await createTileWithColumns(user.id, ['Column A'])
+
     const { step } = await setupFlowAndStep(user.id, 'tiles', 'createTileRow', {
       tableId: table.id,
       rowData: { columnId: 'not-an-array' },

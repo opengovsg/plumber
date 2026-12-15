@@ -10,14 +10,14 @@
   ],
   "scripts": {
     "prebuild": "rimraf ./dist",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsrs -p tsconfig.build.json && node ../../scripts/assert-no-dynamic-import.mjs dist",
     "test:unit": "vitest --config ./vitest.config.ts",
     "test:integration": "vitest run --config ./vitest.config.integration.ts",
-    "lint": "oxlint .",
-    "lint:fix": "oxlint . --fix",
+    "lint": "oxlint -c ../../oxlint.blocking.json .",
+    "lint:fix": "oxlint -c ../../oxlint.blocking.json . --fix",
     "format": "oxfmt --check .",
     "format:fix": "oxfmt --write .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@aws-sdk/client-cloudwatch-logs": "3.1027.0",
@@ -38,6 +38,7 @@
     "pg": "catalog:",
     "rimraf": "^4.4.1",
     "testcontainers": "11.14.0",
+    "tsrs": "catalog:",
     "typescript": "catalog:",
     "vitest": "^4.1.11"
   }

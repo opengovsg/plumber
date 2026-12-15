@@ -5,17 +5,19 @@ import {
 } from '@opentelemetry/sdk-trace-base'
 import { PostHogSpanProcessor } from '@posthog/ai/otel'
 import { PostHog } from 'posthog-node'
-import { expect, it } from 'vitest'
+import { expect, test } from 'vitest'
 
-it('attributes AI spans and preserves their full content', async () => {
+test('attributes AI spans and preserves their full content', async () => {
   const exporter = new InMemorySpanExporter()
   const client = new PostHog('phc_test', { host: 'http://127.0.0.1:1' })
+
   const processor = new PostHogSpanProcessor({
     projectToken: 'phc_test',
     client,
     privacyMode: false,
     _spanProcessor: new SimpleSpanProcessor(exporter),
   })
+
   const provider = new BasicTracerProvider({ spanProcessors: [processor] })
   // Spaces keep the library from redacting this as base64.
   const history = 'chat turn. '.repeat(400_000)

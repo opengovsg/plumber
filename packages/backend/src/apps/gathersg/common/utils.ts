@@ -1,6 +1,6 @@
 import { HEX_ENCODED_FIELD_PREFIX, INVALID_CHAR_REGEX } from './constants'
 
-export function processFields(fields: Record<string, any>) {
+export const processFields = (fields: Record<string, any>) => {
   const processedFields: Record<string, any> = {}
 
   for (const [key, value] of Object.entries(fields)) {
@@ -8,17 +8,20 @@ export function processFields(fields: Record<string, any>) {
       const hexKey = `${HEX_ENCODED_FIELD_PREFIX}${Buffer.from(key).toString(
         'hex',
       )}`
+
       processedFields[hexKey] = value
     } else {
       processedFields[key] = value
     }
   }
+
   return processedFields
 }
 
-export function decodeFieldName(key: string): string {
+export const decodeFieldName = (key: string): string => {
   // decode hex encoded field name to get the original field name
   let decodedLabel: string
+
   if (key.startsWith(HEX_ENCODED_FIELD_PREFIX)) {
     decodedLabel = Buffer.from(
       key.replace(HEX_ENCODED_FIELD_PREFIX, ''),
@@ -27,5 +30,6 @@ export function decodeFieldName(key: string): string {
   } else {
     decodedLabel = key
   }
+
   return decodedLabel
 }

@@ -5,6 +5,7 @@ import getCaseAttachmentFields from '../../dynamic-data/get-case-attachment-fiel
 import * as getCaseFields from '../../dynamic-data/get-case-fields'
 
 const MOCK_CASE_UUID = '1234567890abcdefghijkl'
+
 const DANGLING_CASE_UUID_VARIABLE =
   '{{step.aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.data.uuid}}'
 
@@ -48,7 +49,7 @@ describe('getCaseAttachmentFields', () => {
 
   it('returns only attachment-type fields', async () => {
     const result = await getCaseAttachmentFields.run($)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       data: [
         { name: 'photos', value: 'photos' },
         { name: 'documents', value: 'documents' },
@@ -59,7 +60,7 @@ describe('getCaseAttachmentFields', () => {
   it('returns empty data when no caseUuid', async () => {
     $.step.parameters.caseUuid = ''
     const result = await getCaseAttachmentFields.run($)
-    expect(result).toEqual({ data: [] })
+    expect(result).toStrictEqual({ data: [] })
     expect(mocks.httpGet).not.toHaveBeenCalled()
   })
 
@@ -69,7 +70,7 @@ describe('getCaseAttachmentFields', () => {
 
     const result = await getCaseAttachmentFields.run($)
 
-    expect(result).toEqual({ data: [] })
+    expect(result).toStrictEqual({ data: [] })
     expect(mocks.httpGet).not.toHaveBeenCalled()
   })
 })

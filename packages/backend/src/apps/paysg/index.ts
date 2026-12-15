@@ -7,8 +7,7 @@ import addAuthHeader from './common/add-auth-header'
 const app: IApp = {
   name: 'PaySG',
   key: 'paysg',
-  description:
-    'Create payment, get details of payments created and send emails to payees',
+  description: 'Collect payments, check status and email payees',
   iconUrl: '{BASE_URL}/apps/paysg/assets/favicon.svg',
   authDocUrl: 'https://guide.plumber.gov.sg/user-guides/actions/paysg',
   baseUrl: '',
@@ -17,7 +16,7 @@ const app: IApp = {
   beforeRequest: [addAuthHeader],
   auth,
   actions,
-  category: 'others',
+  category: 'connect_services',
 }
 
 export default app

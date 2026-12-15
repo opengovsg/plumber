@@ -1,10 +1,10 @@
 import tracer from './tracer'
 
-export function incrementMetric(
+export const incrementMetric = (
   name: string,
   tags: Record<string, string> = {},
   value = 1,
-): void {
+): void => {
   tracer.dogstatsd.increment(name, value, {
     ...tags,
   })

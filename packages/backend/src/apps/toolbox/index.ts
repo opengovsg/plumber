@@ -1,4 +1,4 @@
-import { IApp } from '@plumber/types'
+import type { IApp } from '@plumber/types'
 
 import actions from './actions'
 import { stepTransformer } from './common/transform-step-parameters'
@@ -15,7 +15,7 @@ const app: IApp = {
   stepTransformer,
   description:
     "Use Plumber's built in tools like If-then and Only continue if to add more functionality to your pipes",
-  category: 'logic',
+  category: 'control_flow',
 }
 
 export default app

@@ -31,6 +31,7 @@ const loginWithSso: NonNullable<MutationResolvers['loginWithSso']> = async (
   }
 
   const transaction = consumeSsoLoginCookie(context.req, context.res)
+
   if (!transaction || transaction.state !== state) {
     throw new Error('SSO login session is invalid or expired')
   }
@@ -45,6 +46,7 @@ const loginWithSso: NonNullable<MutationResolvers['loginWithSso']> = async (
     })
 
     const userEmail = await validateAndParseEmail(identity.email)
+
     if (!userEmail) {
       throw new ForbiddenError('You do not have access to Plumber')
     }

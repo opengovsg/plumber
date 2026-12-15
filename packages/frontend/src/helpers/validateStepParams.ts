@@ -1,4 +1,9 @@
-import { IExecutionStep, IJSONObject, IStep, ISubstep } from '@plumber/types'
+import type {
+  IExecutionStep,
+  IJSONObject,
+  IStep,
+  ISubstep,
+} from '@plumber/types'
 
 import { GLOBAL_VARIABLE_REGEX } from '@/components/RichTextEditor/utils'
 
@@ -9,7 +14,9 @@ interface VariableReference {
   path: string
 }
 
-function parseVariableReference(placeholder: string): VariableReference | null {
+const parseVariableReference = (
+  placeholder: string,
+): VariableReference | null => {
   // Table variables carry a `|<hex>` modifier that is not part of the path.
   const [reference] = placeholder.slice(2, -2).split('|')
   const [prefix, stepId, ...pathSegments] = reference.split('.')
@@ -30,10 +37,12 @@ const CHILDREN_KEY_PREFIX = 'childrenbirthrecords'
  * Only the parent appears in the form schema. Mirrors the backend's
  * `getChildrenFieldKey`.
  */
-function isCurrentFormsgField(formFieldIds: string[], fieldKey: string) {
+const isCurrentFormsgField = (formFieldIds: string[], fieldKey: string) => {
   const [prefix, parentFieldId] = fieldKey.split('_')
+
   const questionId =
     prefix === CHILDREN_KEY_PREFIX && parentFieldId ? parentFieldId : fieldKey
+
   return formFieldIds.includes(questionId)
 }
 
@@ -44,10 +53,10 @@ function isCurrentFormsgField(formFieldIds: string[], fieldKey: string) {
  * tested, so an absent ID proves deletion. dataOut cannot prove it, because
  * submissions omit questions hidden by logic or left unanswered.
  */
-function isDeletedFormsgField(
+const isDeletedFormsgField = (
   executionStep: IExecutionStep,
   path: string,
-): boolean {
+): boolean => {
   const formFieldIds = executionStep.metadata?.formFieldIds
 
   if (!formFieldIds || !path.startsWith(FORMSG_FIELD_PATH_PREFIX)) {
@@ -63,13 +72,13 @@ function isDeletedFormsgField(
   return !isCurrentFormsgField(formFieldIds, fieldKey)
 }
 
-export function hasMissingStepReference(
+export const hasMissingStepReference = (
   obj: IJSONObject,
   priorExecutionSteps: Map<string, IExecutionStep>,
-) {
+) => {
   let hasMissing = false
 
-  function traverse(value: any) {
+  const traverse = (value: any) => {
     if (!value || hasMissing) {
       return
     }
@@ -80,16 +89,19 @@ export function hasMissingStepReference(
 
       while ((match = regex.exec(value)) !== null) {
         const reference = parseVariableReference(match[1])
+
         if (!reference) {
           continue
         }
 
         const executionStep = priorExecutionSteps.get(reference.stepId)
+
         if (
           !executionStep ||
           isDeletedFormsgField(executionStep, reference.path)
         ) {
           hasMissing = true
+
           return
         }
       }
@@ -101,6 +113,7 @@ export function hasMissingStepReference(
   }
 
   traverse(obj)
+
   return hasMissing
 }
 
@@ -110,6 +123,7 @@ export const validateStepParams = (
   substeps: ISubstep[],
 ) => {
   const testResult = testExecutionSteps.find((ts) => ts.stepId === step.id)
+
   if (!testResult) {
     return {
       shouldTestStepAgain: false,
@@ -125,6 +139,7 @@ export const validateStepParams = (
    */
   const stepArgs = substeps.find((s) => s.key === 'setUpAction')?.arguments
   const stepParamKeys = stepArgs?.map((arg) => arg.key) || []
+
   const filteredParams = Object.fromEntries(
     Object.entries(step.parameters).filter(([key]) =>
       stepParamKeys.includes(key),

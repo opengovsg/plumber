@@ -1,4 +1,4 @@
-import { IJSONObject } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 
 import BaseError from './base'
 

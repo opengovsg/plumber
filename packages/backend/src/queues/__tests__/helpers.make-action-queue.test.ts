@@ -7,14 +7,16 @@ const mocks = vi.hoisted(() => {
 
   return {
     // BullMQ queue mocks
-    queueConstructor: vi.fn(function () {
-      return { on: queueOn }
-    }),
+    queueConstructor: vi.fn(
+      class {
+        on = queueOn
+      },
+    ),
     queueOn,
 
     // Misc mocks
     processOn: vi.fn(),
-    processExit: vi.fn(),
+    processExit: vi.fn<(code?: number | string | null | undefined) => never>(),
   }
 })
 
@@ -22,8 +24,9 @@ vi.mock('@taskforcesh/bullmq-pro', () => ({
   QueuePro: mocks.queueConstructor,
 }))
 
-vi.mock('process', async () => {
+vi.mock('node:process', async () => {
   const process = await vi.importActual<typeof import('process')>('process')
+
   return {
     default: {
       ...process,
@@ -39,7 +42,9 @@ vi.mock('@/config/redis', () => ({
 
 vi.mock('@/helpers/tracer', () => ({
   default: {
-    wrap: vi.fn(() => ({})),
+    wrap: vi.fn<(typeof import('@/helpers/tracer'))['default']['wrap']>(
+      () => ({}),
+    ),
   },
 }))
 
@@ -48,19 +53,22 @@ vi.mock('@/apps', () => ({
 }))
 
 vi.mock('@/helpers/generate-error-email', () => ({
-  isErrorEmailAlreadySent: vi.fn(),
-  sendErrorEmail: vi.fn(),
+  isErrorEmailAlreadySent: vi.fn<(flowId: string) => Promise<boolean>>(),
+  sendErrorEmail:
+    vi.fn<
+      (typeof import('@/helpers/generate-error-email'))['sendErrorEmail']
+    >(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
   default: {
-    error: vi.fn(),
-    warn: vi.fn(),
-    info: vi.fn(),
+    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   },
 }))
 
-describe('makeActionQueue', () => {
+describe(makeActionQueue, () => {
   afterEach(() => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
@@ -86,6 +94,7 @@ describe('makeActionQueue', () => {
 
   it('exits when redis refuses a connection', () => {
     makeActionQueue({ queueName: 'some-queue' })
+
     const onError = mocks.queueOn.mock.calls.find(
       ([event]) => event === 'error',
     )![1] as (err: Error) => void

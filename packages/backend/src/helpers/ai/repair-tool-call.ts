@@ -1,9 +1,5 @@
-import {
-  NoSuchToolError,
-  type StreamTextTransform,
-  type ToolCallRepairFunction,
-  type ToolSet,
-} from 'ai'
+import { NoSuchToolError } from 'ai'
+import type { StreamTextTransform, ToolCallRepairFunction, ToolSet } from 'ai'
 
 import logger from '@/helpers/logger'
 
@@ -11,11 +7,12 @@ import logger from '@/helpers/logger'
 // be a different intent, and repairing it could run a real-send tool.
 const NAME_WITH_TRAILING_MARKUP = /^([a-zA-Z0-9_-]+)[\s"'/<>]*$/
 
-function resolveRegisteredToolName(
+const resolveRegisteredToolName = (
   toolName: string,
   tools: ToolSet,
-): string | null {
+): string | null => {
   const cleanedName = NAME_WITH_TRAILING_MARKUP.exec(toolName)?.[1]
+
   return cleanedName && Object.hasOwn(tools, cleanedName) ? cleanedName : null
 }
 
@@ -34,6 +31,7 @@ export const repairMalformedToolName: ToolCallRepairFunction<ToolSet> = async ({
   }
 
   const cleanedName = resolveRegisteredToolName(toolCall.toolName, tools)
+
   if (!cleanedName) {
     return null
   }
@@ -42,6 +40,7 @@ export const repairMalformedToolName: ToolCallRepairFunction<ToolSet> = async ({
     toolName: toolCall.toolName,
     cleanedName,
   })
+
   return { ...toolCall, toolName: cleanedName }
 }
 
@@ -57,11 +56,14 @@ export const repairMalformedStreamedToolNames: StreamTextTransform<ToolSet> = ({
     transform(chunk, controller) {
       if (chunk.type === 'tool-input-start') {
         const cleanedName = resolveRegisteredToolName(chunk.toolName, tools)
+
         if (cleanedName) {
           controller.enqueue({ ...chunk, toolName: cleanedName })
+
           return
         }
       }
+
       controller.enqueue(chunk)
     },
   })

@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import TableCollaborator from '@/models/table-collaborators'
 import TableMetadata from '@/models/table-metadata'
@@ -8,7 +8,7 @@ import type { MutationResolvers } from '../../__generated__/types.generated'
 const createShareableTableLink: NonNullable<
   MutationResolvers['createShareableTableLink']
 > = async (_parent, params, context) => {
-  const tableId = params.tableId
+  const { tableId } = params
 
   await TableCollaborator.hasAccess(context.currentUser.id, tableId, 'editor')
 

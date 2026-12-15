@@ -1,9 +1,7 @@
-import { TableOperations } from '../types'
+import type { TableOperations } from '../types'
 import * as tableRowFunctions from './table-row/functions'
 
-function noOp(): Promise<void> {
-  return Promise.resolve()
-}
+const noOp = (): Promise<void> => Promise.resolve()
 
 export class DynamoDBTableOperations implements TableOperations {
   createTableRow = tableRowFunctions.createTableRow

@@ -1,4 +1,5 @@
-import { createContext, ReactNode, useContext } from 'react'
+import type { ReactNode } from 'react'
+import { createContext, useContext } from 'react'
 
 interface RowContextProps {
   sortedIndex: number
@@ -12,9 +13,11 @@ const RowContext = createContext<RowContextProps | undefined>(undefined)
 
 export const useRowContext = () => {
   const context = useContext(RowContext)
+
   if (!context) {
     throw new Error('useRowContext must be used within a RowContextProvider')
   }
+
   return context
 }
 
@@ -34,18 +37,16 @@ export const RowContextProvider = ({
   isEditingRow,
   backgroundColor,
   children,
-}: RowContextProviderProps) => {
-  return (
-    <RowContext.Provider
-      value={{
-        sortedIndex: sortedIndex ?? -1,
-        className,
-        isHighlightingRow,
-        isEditingRow,
-        backgroundColor,
-      }}
-    >
-      {children}
-    </RowContext.Provider>
-  )
-}
+}: RowContextProviderProps) => (
+  <RowContext.Provider
+    value={{
+      sortedIndex: sortedIndex ?? -1,
+      className,
+      isHighlightingRow,
+      isEditingRow,
+      backgroundColor,
+    }}
+  >
+    {children}
+  </RowContext.Provider>
+)

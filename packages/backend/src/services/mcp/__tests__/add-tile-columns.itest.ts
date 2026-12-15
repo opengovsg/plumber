@@ -1,6 +1,6 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { UserFacingError } from '@/errors/user-facing-error'
 import TableMetadata from '@/models/table-metadata'
@@ -14,25 +14,15 @@ import {
 import { addTileColumnsService } from '../add-tile-columns'
 import { createTileService } from '../create-tile'
 
-const mocks = vi.hoisted(() => ({
-  getLdFlagValue: vi.fn().mockResolvedValue('pg'),
-}))
-
-vi.mock('@/helpers/launch-darkly', () => ({
-  getLdFlagValue: mocks.getLdFlagValue,
-}))
-
-describe('addTileColumnsService', () => {
-  beforeEach(() => {
-    mocks.getLdFlagValue.mockResolvedValue('pg')
-  })
-
+describe(addTileColumnsService, () => {
   it('adds new columns and skips names that already exist', async () => {
     const context = await generateMockContext()
+
     const { table } = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
     })
+
     await generateMockTableColumns({
       tableId: table.id,
       numColumns: 1,
@@ -45,22 +35,24 @@ describe('addTileColumnsService', () => {
       columns: ['Test Column 0', 'New column'],
     })
 
-    expect(result.skipped).toEqual(['Test Column 0'])
+    expect(result.skipped).toStrictEqual(['Test Column 0'])
     expect(result.columns.map((column) => column.name)).toContain('New column')
     expect(result.columns.map((column) => column.name)).toContain(
       'Test Column 0',
     )
 
     const stored = await TableMetadata.query().findById(table.id)
-    expect(stored?.config).toEqual({})
+    expect(stored?.config).toStrictEqual({})
   })
 
   it('stamps each added column without updating the tile config', async () => {
     const context = await generateMockContext()
+
     const { table } = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
     })
+
     await generateMockTableColumns({
       tableId: table.id,
       numColumns: 1,
@@ -84,19 +76,21 @@ describe('addTileColumnsService', () => {
     const stored = await TableMetadata.query()
       .findById(table.id)
       .withGraphFetched('columns')
+
     const notes = stored?.columns.find((column) => column.name === 'Notes')
+
     const priority = stored?.columns.find(
       (column) => column.name === 'Priority',
     )
 
-    expect(stored?.config).toEqual({})
-    expect(notes?.config).toEqual({
+    expect(stored?.config).toStrictEqual({})
+    expect(notes?.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-add-1',
         tool: 'add_tile_columns',
       },
     })
-    expect(priority?.config).toEqual({
+    expect(priority?.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-add-2',
         tool: 'add_tile_columns',
@@ -106,10 +100,12 @@ describe('addTileColumnsService', () => {
 
   it('does not stamp config when every column name is skipped', async () => {
     const context = await generateMockContext()
+
     const { table } = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
     })
+
     await generateMockTableColumns({
       tableId: table.id,
       numColumns: 1,
@@ -124,11 +120,12 @@ describe('addTileColumnsService', () => {
     })
 
     const stored = await TableMetadata.query().findById(table.id)
-    expect(stored?.config).toEqual({})
+    expect(stored?.config).toStrictEqual({})
   })
 
   it('keeps the tile trace when add_tile_columns runs', async () => {
     const context = await generateMockContext()
+
     const created = await createTileService({
       user: context.currentUser,
       name: 'AI Tile',
@@ -146,21 +143,22 @@ describe('addTileColumnsService', () => {
     const stored = await TableMetadata.query()
       .findById(created.id)
       .withGraphFetched('columns')
+
     const status = stored?.columns.find((column) => column.name === 'Status')
     const extra = stored?.columns.find((column) => column.name === 'Extra')
 
-    expect(stored?.config).toEqual({
+    expect(stored?.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-create',
       },
     })
-    expect(status?.config).toEqual({
+    expect(status?.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-create',
         tool: 'create_tile',
       },
     })
-    expect(extra?.config).toEqual({
+    expect(extra?.config).toStrictEqual({
       aiBuilderConfig: {
         traceId: 'trace-add',
         tool: 'add_tile_columns',
@@ -170,10 +168,12 @@ describe('addTileColumnsService', () => {
 
   it('stamps columns from parallel add_tile_columns calls', async () => {
     const context = await generateMockContext()
+
     const { table } = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
     })
+
     await generateMockTableColumns({
       tableId: table.id,
       numColumns: 1,
@@ -198,24 +198,27 @@ describe('addTileColumnsService', () => {
     const stored = await TableMetadata.query()
       .findById(table.id)
       .withGraphFetched('columns')
+
     const notes = stored?.columns.find((column) => column.name === 'Notes')
+
     const priority = stored?.columns.find(
       (column) => column.name === 'Priority',
     )
 
-    expect(notes?.config.aiBuilderConfig).toEqual({
+    expect(notes?.config.aiBuilderConfig).toStrictEqual({
       traceId: 'trace-parallel-1',
       tool: 'add_tile_columns',
     })
-    expect(priority?.config.aiBuilderConfig).toEqual({
+    expect(priority?.config.aiBuilderConfig).toStrictEqual({
       traceId: 'trace-parallel-2',
       tool: 'add_tile_columns',
     })
-    expect(stored?.config).toEqual({})
+    expect(stored?.config).toStrictEqual({})
   })
 
   it('rejects viewers', async () => {
     const context = await generateMockContext()
+
     const { table, viewer } = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
@@ -232,10 +235,12 @@ describe('addTileColumnsService', () => {
 
   it('rejects users with no access', async () => {
     const context = await generateMockContext()
+
     const { table } = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
     })
+
     const stranger = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `stranger-${randomUUID()}@open.gov.sg`,

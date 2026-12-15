@@ -5,12 +5,13 @@ import { describe, expect, it, vi } from 'vitest'
 import storeAttachmentInS3 from '../../auth/helpers/store-attachment-in-s3'
 
 const mocks = vi.hoisted(() => ({
-  putObject: vi.fn(),
+  putObject: vi.fn<(typeof import('@/helpers/s3'))['putObject']>(),
 }))
 
 vi.mock('@/helpers/s3', () => ({
   ATTACHMENT_TYPE: { TRANSITIVE: 'transitive', TEST: 'test' },
-  buildAttachmentTypeTagging: vi.fn(),
+  buildAttachmentTypeTagging:
+    vi.fn<(typeof import('@/helpers/s3'))['buildAttachmentTypeTagging']>(),
   COMMON_S3_BUCKET: 'bucket',
   putObject: mocks.putObject,
 }))
@@ -22,7 +23,7 @@ const formField = {
   answer: '',
 } as FormField
 
-describe('storeAttachmentInS3', () => {
+describe(storeAttachmentInS3, () => {
   it('throws when the attachment map is missing', async () => {
     await expect(
       storeAttachmentInS3({} as IGlobalVariable, 'submission', formField, null),

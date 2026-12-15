@@ -2,8 +2,14 @@ import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  listConnectionsService: vi.fn(),
-  listDatabricksConnectionsForNewStep: vi.fn(),
+  listConnectionsService:
+    vi.fn<
+      (typeof import('@/services/mcp/list-connections'))['listConnectionsService']
+    >(),
+  listDatabricksConnectionsForNewStep:
+    vi.fn<
+      (typeof import('@/apps/databricks/auth/list-for-new-step'))['listDatabricksConnectionsForNewStep']
+    >(),
 }))
 
 vi.mock('@/services/mcp/list-connections', () => ({
@@ -13,7 +19,10 @@ vi.mock('@/services/mcp/list-connections', () => ({
 // The route's auth guard lives beside the GraphQL context setter. Loading the
 // real setter pulls in the whole model layer and blows the first test's timeout.
 vi.mock('@/helpers/authentication', () => ({
-  setCurrentUserContext: vi.fn(),
+  setCurrentUserContext:
+    vi.fn<
+      (typeof import('@/helpers/authentication'))['setCurrentUserContext']
+    >(),
 }))
 
 vi.mock('@/apps/databricks/auth/list-for-new-step', () => ({
@@ -21,18 +30,21 @@ vi.mock('@/apps/databricks/auth/list-for-new-step', () => ({
     mocks.listDatabricksConnectionsForNewStep,
 }))
 
-async function executeGetHandler(
+const executeGetHandler = async (
   req: Partial<Request>,
   res: Partial<Response>,
-) {
-  const mod = await import('../connections')
+) => {
+  const mod = await import('../connections.js')
   const router = mod.default
+
   const getHandler = (router as any).stack.find(
     (layer: any) => layer.route?.methods?.get,
   )?.route?.stack[0]?.handle
+
   if (!getHandler) {
     throw new Error('GET handler not found in connections router')
   }
+
   return getHandler(req, res)
 }
 

@@ -1,6 +1,6 @@
-import { Knex } from 'knex'
+import type { Knex } from 'knex'
 
-export async function up(knex: Knex): Promise<void> {
+export const up = async (knex: Knex): Promise<void> => {
   // Add index for execution_id foreign key in execution_steps table
   await knex.schema.table('execution_steps', (table) => {
     table.index('execution_id')
@@ -23,7 +23,7 @@ export async function up(knex: Knex): Promise<void> {
   })
 }
 
-export async function down(knex: Knex): Promise<void> {
+export const down = async (knex: Knex): Promise<void> => {
   await knex.schema.table('execution_steps', (table) => {
     table.dropIndex('execution_id')
   })

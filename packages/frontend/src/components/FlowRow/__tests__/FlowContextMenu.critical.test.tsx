@@ -7,14 +7,17 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ isPlumPro: false }))
+
 vi.mock('@apollo/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@apollo/client')>()),
   useMutation: () => [vi.fn(), { loading: false }],
 }))
+
 vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router-dom')>()),
   useNavigate: () => vi.fn(),
 }))
+
 vi.mock('@/hooks/useIsPlumPro', () => ({ default: () => mocks.isPlumPro }))
 
 import ThemeProvider from '@/components/ThemeProvider'
@@ -24,7 +27,7 @@ import FlowContextMenu from '../FlowContextMenu'
 let root: Root | undefined
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
 
-async function openMenu(role: IFlow['role'] = 'owner'): Promise<string[]> {
+const openMenu = async (role: IFlow['role'] = 'owner'): Promise<string[]> => {
   const flow = { id: 'flow-id', name: 'Pipe', role } as IFlow
   const container = document.createElement('div')
   document.body.appendChild(container)
@@ -36,11 +39,14 @@ async function openMenu(role: IFlow['role'] = 'owner'): Promise<string[]> {
       </ThemeProvider>,
     ),
   )
+
   const menuButton = document.querySelector(
     '[aria-label="Flow Row Menu Options"]',
   ) as HTMLButtonElement
+
   menuButton.click()
   await tick()
+
   return Array.from(document.querySelectorAll('[role="menuitem"]')).map(
     (item) => item.textContent ?? '',
   )

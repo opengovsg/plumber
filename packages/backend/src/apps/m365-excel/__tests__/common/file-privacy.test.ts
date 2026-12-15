@@ -1,8 +1,8 @@
 import type { IHttpClient } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { makeHttpError } from '@/../test/utils/make-http-error'
 import StepError from '@/errors/step'
+import { makeHttpError } from '@/test/make-http-error'
 
 import {
   getWriteAccessEmailCandidates,
@@ -16,42 +16,42 @@ vi.mock('@/config/app-env-vars/m365', () => ({
   }),
 }))
 
-describe('getWriteAccessEmailCandidates', () => {
+describe(getWriteAccessEmailCandidates, () => {
   it('adds the SWDA alias for legacy domains', () => {
-    expect(getWriteAccessEmailCandidates('test@wsg.gov.sg')).toEqual([
+    expect(getWriteAccessEmailCandidates('test@wsg.gov.sg')).toStrictEqual([
       'test@wsg.gov.sg',
       'test@swda.gov.sg',
     ])
-    expect(getWriteAccessEmailCandidates('test@ssg.gov.sg')).toEqual([
+    expect(getWriteAccessEmailCandidates('test@ssg.gov.sg')).toStrictEqual([
       'test@ssg.gov.sg',
       'test@swda.gov.sg',
     ])
-    expect(getWriteAccessEmailCandidates('test@ssg-wsg.gov.sg')).toEqual([
+    expect(getWriteAccessEmailCandidates('test@ssg-wsg.gov.sg')).toStrictEqual([
       'test@ssg-wsg.gov.sg',
       'test@swda.gov.sg',
     ])
   })
 
   it('returns only the original email for other domains', () => {
-    expect(getWriteAccessEmailCandidates('test@open.gov.sg')).toEqual([
+    expect(getWriteAccessEmailCandidates('test@open.gov.sg')).toStrictEqual([
       'test@open.gov.sg',
     ])
-    expect(getWriteAccessEmailCandidates('test@swda.gov.sg')).toEqual([
+    expect(getWriteAccessEmailCandidates('test@swda.gov.sg')).toStrictEqual([
       'test@swda.gov.sg',
     ])
   })
 })
 
-describe('validateCanAccessFile', () => {
+describe(validateCanAccessFile, () => {
   const authData = { tenantKey: 'local-dev' as const, folderId: 'FOLDER' }
-  const get = vi.fn()
+  const get = vi.fn<IHttpClient['get']>()
   const http = { get } as unknown as IHttpClient
 
-  function mockFileInfo(overrides: {
+  const mockFileInfo = (overrides: {
     labelId?: string | null
     folderId?: string
     writerEmail?: string
-  }) {
+  }) => {
     get.mockResolvedValue({
       data: {
         sensitivityLabel: {
@@ -77,14 +77,16 @@ describe('validateCanAccessFile', () => {
     })
   }
 
-  async function catchStepError(): Promise<StepError> {
+  const catchStepError = async (): Promise<StepError> => {
     const error = await validateCanAccessFile(
       'owner@open.gov.sg',
       authData,
       'file-id',
       http,
-    ).catch((err: unknown) => err)
+    ).catch((error_: unknown) => error_)
+
     expect(error).toBeInstanceOf(StepError)
+
     return error as StepError
   }
 
@@ -132,6 +134,7 @@ describe('validateCanAccessFile', () => {
       status: 404,
       data: { error: { code: 'itemNotFound' } },
     })
+
     get.mockRejectedValue(httpError)
     const error = await catchStepError()
     expect(error.kind).toBe('config')

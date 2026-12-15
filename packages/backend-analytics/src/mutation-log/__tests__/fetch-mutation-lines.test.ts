@@ -1,9 +1,9 @@
 import {
   GetQueryResultsCommand,
-  type ResultField,
   StartQueryCommand,
   StopQueryCommand,
 } from '@aws-sdk/client-cloudwatch-logs'
+import type { ResultField } from '@aws-sdk/client-cloudwatch-logs'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../logger')
@@ -19,69 +19,75 @@ import {
 const START = Date.parse('2026-11-04T16:00:00.000Z')
 const END = Date.parse('2026-11-05T16:00:00.000Z')
 
-function insightsTimestamp(ms: number): string {
-  return new Date(ms).toISOString().replace('T', ' ').replace('Z', '')
-}
+const insightsTimestamp = (ms: number): string =>
+  new Date(ms).toISOString().replace('T', ' ').replace('Z', '')
 
-function row(ms: number): ResultField[] {
-  return [
-    { field: '@timestamp', value: insightsTimestamp(ms) },
-    { field: 'query', value: 'mutation { logout }' },
-    { field: 'userId', value: 'user-1' },
-    { field: 'status', value: '200' },
-  ]
-}
+const row = (ms: number): ResultField[] => [
+  { field: '@timestamp', value: insightsTimestamp(ms) },
+  { field: 'query', value: 'mutation { logout }' },
+  { field: 'userId', value: 'user-1' },
+  { field: 'status', value: '200' },
+]
 
-const BYTES_PER_QUERY = 1_000
+const BYTES_PER_QUERY = 1000
 
 /**
  * Answers each query with rowsFor(startSec, endSec), after one Running poll.
  */
-function fakeClient(rowsFor: (startSec: number, endSec: number) => number[]) {
+const fakeClient = (
+  rowsFor: (startSec: number, endSec: number) => number[],
+) => {
   const queries = new Map<string, number[]>()
   const ranges: [number, number][] = []
+
   const send = vi.fn(async (command: unknown) => {
     if (command instanceof StartQueryCommand) {
       const { startTime = 0, endTime = 0 } = command.input
       ranges.push([startTime, endTime])
       const queryId = `q${ranges.length}`
       queries.set(queryId, rowsFor(startTime, endTime))
+
       return { queryId }
     }
+
     if (command instanceof GetQueryResultsCommand) {
       const id = command.input.queryId ?? ''
+
       if (!queries.has(`${id}-polled`)) {
         queries.set(`${id}-polled`, [])
+
         return { status: 'Running' }
       }
+
       return {
         status: 'Complete',
         results: queries.get(id)?.map(row),
         statistics: { bytesScanned: BYTES_PER_QUERY },
       }
     }
+
     throw new Error('unexpected command')
   })
+
   return { client: { send } as never, ranges }
 }
 
 const noSleep = async () => {}
 
-function stoppedQueries(
+const stoppedQueries = (
   send: ReturnType<typeof vi.fn>,
-): (string | undefined)[] {
-  return send.mock.calls
+): (string | undefined)[] =>
+  send.mock.calls
     .map(([command]) => command)
     .filter((command) => command instanceof StopQueryCommand)
     .map((command) => (command as StopQueryCommand).input.queryId)
-}
 
-describe('fetchMutationLines', () => {
+describe(fetchMutationLines, () => {
   it('keeps only lines inside the window', async () => {
     const { client } = fakeClient(() => [
       START - 1,
       START,
-      START + 1_000,
+      START + 1000,
       END - 1,
       END,
     ])
@@ -95,11 +101,9 @@ describe('fetchMutationLines', () => {
     })
 
     expect(bytesScanned).toBe(BYTES_PER_QUERY)
-    expect(lines.map((line) => Date.parse(`${line.timestamp}Z`))).toEqual([
-      START,
-      START + 1_000,
-      END - 1,
-    ])
+    expect(lines.map((line) => Date.parse(`${line.timestamp}Z`))).toStrictEqual(
+      [START, START + 1000, END - 1],
+    )
     expect(lines[0]).toMatchObject({
       query: 'mutation { logout }',
       userId: 'user-1',
@@ -109,12 +113,13 @@ describe('fetchMutationLines', () => {
   })
 
   it('splits a window that hits the result cap, without duplicates', async () => {
-    const hourSec = 3_600
+    const hourSec = 3600
+
     // A full cap for any window longer than an hour, else one line per second boundary.
     const { client, ranges } = fakeClient((startSec, endSec) =>
       endSec - startSec > hourSec
-        ? Array.from({ length: MAX_QUERY_RESULTS }, () => startSec * 1_000)
-        : [startSec * 1_000, endSec * 1_000],
+        ? Array.from({ length: MAX_QUERY_RESULTS }, () => startSec * 1000)
+        : [startSec * 1000, endSec * 1000],
     )
 
     const { lines } = await fetchMutationLines({
@@ -133,10 +138,11 @@ describe('fetchMutationLines', () => {
   })
 
   it('sums the bytes scanned by every query of a split window', async () => {
-    const hourSec = 3_600
+    const hourSec = 3600
+
     const { client, ranges } = fakeClient((startSec, endSec) =>
       endSec - startSec > hourSec
-        ? Array.from({ length: MAX_QUERY_RESULTS }, () => startSec * 1_000)
+        ? Array.from({ length: MAX_QUERY_RESULTS }, () => startSec * 1000)
         : [],
     )
 
@@ -156,6 +162,7 @@ describe('fetchMutationLines', () => {
 
   it('fails with a TimeoutError when the query runs too long', async () => {
     vi.useFakeTimers()
+
     const send = vi.fn(async (command: unknown) =>
       command instanceof StartQueryCommand
         ? { queryId: 'q1' }
@@ -170,14 +177,14 @@ describe('fetchMutationLines', () => {
           startMs: START,
           endMs: END,
           sleep: async () => {
-            vi.advanceTimersByTime(16 * 60 * 1_000)
+            vi.advanceTimersByTime(16 * 60 * 1000)
           },
         }),
       ).rejects.toMatchObject({
         name: 'TimeoutError',
         message: 'Logs Insights query timed out',
       })
-      expect(stoppedQueries(send)).toEqual(['q1'])
+      expect(stoppedQueries(send)).toStrictEqual(['q1'])
     } finally {
       vi.useRealTimers()
     }
@@ -199,7 +206,7 @@ describe('fetchMutationLines', () => {
         sleep: noSleep,
       }),
     ).rejects.toThrow('Logs Insights query ended as Failed')
-    expect(stoppedQueries(send)).toEqual([])
+    expect(stoppedQueries(send)).toStrictEqual([])
   })
 
   it('stops a stalled request when the signal aborts', async () => {
@@ -239,7 +246,7 @@ describe('fetchMutationLines', () => {
         signal: AbortSignal.timeout(10),
       }),
     ).rejects.toThrow('aborted due to timeout')
-    expect(stoppedQueries(send)).toEqual(['q1'])
+    expect(stoppedQueries(send)).toStrictEqual(['q1'])
   })
 
   it('keeps the original error when StopQuery fails', async () => {
@@ -247,9 +254,11 @@ describe('fetchMutationLines', () => {
       if (command instanceof StartQueryCommand) {
         return { queryId: 'q1' }
       }
+
       if (command instanceof StopQueryCommand) {
-        throw new Error('stop failed')
+        throw new TypeError('stop failed')
       }
+
       return { status: 'Running' }
     })
 
@@ -265,15 +274,16 @@ describe('fetchMutationLines', () => {
   })
 })
 
-describe('MUTATION_LOG_QUERY', () => {
+describe(MUTATION_LOG_QUERY, () => {
   it('admits a mutation logged with a leading space', () => {
     expect(MUTATION_LOG_QUERY).toContain('like /^\\s*mutation/')
   })
 })
 
-describe('fetchMcpToolLines', () => {
+describe(fetchMcpToolLines, () => {
   it('queries Plumber edit tools and returns each whole event', async () => {
     const event = '{"message":{"event":"mcp-tool","tool":"delete_step"}}'
+
     const send = vi.fn(async (command: unknown) =>
       command instanceof StartQueryCommand
         ? { queryId: 'q1' }
@@ -296,7 +306,9 @@ describe('fetchMcpToolLines', () => {
       sleep: noSleep,
     })
 
-    expect(lines).toEqual([{ timestamp: insightsTimestamp(START), event }])
+    expect(lines).toStrictEqual([
+      { timestamp: insightsTimestamp(START), event },
+    ])
     // The fake client returns no statistics.
     expect(bytesScanned).toBeNull()
     const [start] = send.mock.calls[0] as [StartQueryCommand]

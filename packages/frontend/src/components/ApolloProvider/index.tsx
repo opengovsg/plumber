@@ -7,7 +7,7 @@ import { NOT_AUTHORISED } from '@/config/errors'
 import { createClient } from '@/graphql/client'
 import { useSessionExpiredToast } from '@/hooks/useSessionExpiredToast'
 
-type ApolloProviderProps = {
+interface ApolloProviderProps {
   children: React.ReactNode
 }
 
@@ -19,12 +19,14 @@ const ApolloProvider = (props: ApolloProviderProps): React.ReactElement => {
     (message: string) => {
       if (message === NOT_AUTHORISED) {
         showSessionExpiredToast()
+
         return
       }
 
       // HACKFIX: we use this toast.isActive to prevent duplicate toasts from being shown.
       // there should be a better way to handle this from the ApolloClient.
       const id = `graphql-error-${message.slice(0, 15)}`
+
       if (!toast.isActive(id)) {
         toast({
           id,
@@ -48,11 +50,13 @@ const ApolloProvider = (props: ApolloProviderProps): React.ReactElement => {
     [showSessionExpiredToast, toast],
   )
 
-  const client = useMemo(() => {
-    return createClient({
-      onError,
-    })
-  }, [onError])
+  const client = useMemo(
+    () =>
+      createClient({
+        onError,
+      }),
+    [onError],
+  )
 
   return <BaseApolloProvider client={client} {...props} />
 }

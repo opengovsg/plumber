@@ -2,11 +2,29 @@
 # Sets up a new worktree with personal gitignored files from the main checkout, dependencies and a code index.
 # IMPORTANT: a non-zero exit makes `git worktree add` exit non-zero, though git keeps the worktree.
 FILES="op-dev.json"
+TRUSTED_REF="refs/remotes/origin/develop-v2"
+
+# Checkouts set up before `setup:git` installed hooks still run them from the checked-out branch.
+if [ "$(git config --get core.hooksPath)" = ".githooks" ]; then
+  echo "post-checkout: git runs hooks from whichever branch is checked out. Run \`git fetch\`, then \`pnpm run setup:git\`." >&2
+fi
 
 # Only a new checkout has a null previous HEAD. Branch switches pass a real one.
 [ "$1" = "0000000000000000000000000000000000000000" ] || exit 0
 main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 [ "$main" = "$(pwd -P)" ] && exit 0
+
+# Setup runs the checked-out code's install scripts, so an unmerged PR branch could run anything.
+# IMPORTANT: --first-parent excludes commits inside merged PR branches, which were never reviewed on their own.
+if ! git rev-list --first-parent "$TRUSTED_REF" 2>/dev/null | grep -qx "$(git rev-parse HEAD)"; then
+  echo "post-checkout: HEAD is not on origin/develop-v2, so worktree setup is skipped. If you trust this code, copy $FILES from the main checkout, then run \`pnpm install\` and \`codegraph init\`." >&2
+  exit 0
+fi
+
+# The installed hook is a copy, so it misses hook changes merged after the last install.
+if ! git show "$TRUSTED_REF:.githooks/post-checkout" 2>/dev/null | cmp -s - "$0"; then
+  echo "post-checkout: this hook differs from develop-v2's. Run \`git fetch\`, then \`pnpm run setup:git\`." >&2
+fi
 
 for f in $FILES; do
   [ -e "$main/$f" ] && [ ! -e "$f" ] || continue

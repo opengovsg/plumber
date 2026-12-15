@@ -2,7 +2,7 @@ import { Box, VStack } from '@chakra-ui/react'
 import { useIsMobile } from '@opengovsg/design-system-react'
 import { StickToBottom } from 'use-stick-to-bottom'
 
-import { Message } from '@/hooks/useChatStream'
+import type { Message } from '@/hooks/useChatStream'
 
 import ChatMessage from './ChatMessage'
 import StreamingMessage from './StreamingMessage'
@@ -35,6 +35,7 @@ export default function ChatMessages({
           {messages.map((message, index) => {
             const shouldShowPreview = isMobile && message.isChatReady
             const isLast = index === messages.length - 1
+
             return (
               <ChatMessage
                 key={message.id}

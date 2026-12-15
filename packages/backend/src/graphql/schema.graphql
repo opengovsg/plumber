@@ -359,11 +359,11 @@ type App {
 }
 
 enum AppCategory {
-  data
-  communication
-  logic
-  ai
-  others
+  store_find_data
+  send_message
+  control_flow
+  process_data
+  connect_services
 }
 
 type DemoVideoDetails {

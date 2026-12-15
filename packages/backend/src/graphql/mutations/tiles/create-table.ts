@@ -1,4 +1,4 @@
-import { MutationResolvers } from '@/graphql/__generated__/types.generated'
+import type { MutationResolvers } from '@/graphql/__generated__/types.generated'
 import { addFlowTableConnection } from '@/helpers/add-flow-connection'
 import TableMetadata from '@/models/table-metadata'
 import { getTableOperations } from '@/models/tiles/factory'
@@ -17,6 +17,7 @@ const PLACEHOLDER_COLUMNS = [
     position: 2,
   },
 ]
+
 const PLACEHOLDER_ROWS = new Array(5).fill({})
 
 const createTable: NonNullable<MutationResolvers['createTable']> = async (

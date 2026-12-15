@@ -1,10 +1,10 @@
-import { URL } from 'url'
+import { URL } from 'node:url'
 
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 
 import { throwSlackApiError } from '../../common/throw-slack-api-error'
 
-type TData = {
+interface TData {
   channel: string
   text: string
   username?: string
@@ -28,6 +28,7 @@ const postMessage = async ($: IGlobalVariable) => {
   if (sendAsBot) {
     // somehow slack doesn't recognise '0' as a valid username
     data.username = !botName || botName === '0' ? 'Plumber' : botName
+
     try {
       // challenging the input to check if it is a URL!
       new URL(botIcon)

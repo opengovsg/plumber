@@ -22,6 +22,7 @@ const startSsoLogin: NonNullable<MutationResolvers['startSsoLogin']> = async (
 
   // IdP-initiated login (OIDC Core §4). Never follow an attacker-named issuer.
   const iss = params.input?.iss
+
   if (iss && iss !== appConfig.sso.issuer) {
     throw new Error('SSO issuer mismatch')
   }

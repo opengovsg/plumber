@@ -14,19 +14,17 @@ import { PipeIcon } from '@/components/Icons'
 import RedirectToLogin from '@/components/RedirectToLogin'
 import SiteWideBanner from '@/components/SiteWideBanner'
 import * as URLS from '@/config/urls'
-import {
-  LayoutNavigationProvider,
-  LayoutNavigationProviderData,
-} from '@/contexts/LayoutNavigation'
+import type { LayoutNavigationProviderData } from '@/contexts/LayoutNavigation'
+import { LayoutNavigationProvider } from '@/contexts/LayoutNavigation'
 import useAuthentication from '@/hooks/useAuthentication'
 
 import NavigationSidebar from './NavigationSidebar'
 
-type PublicLayoutProps = {
+interface PublicLayoutProps {
   children: React.ReactNode
 }
 
-export type DrawerLink = {
+export interface DrawerLink {
   Icon: React.ElementType
   text: string
   to: string
@@ -81,14 +79,16 @@ export default function Layout({ children }: PublicLayoutProps): JSX.Element {
   const openDrawer = () => setDrawerOpen(true)
   const closeDrawer = () => setDrawerOpen(false)
 
-  const layoutNavigationProviderData = useMemo(() => {
-    return {
-      links: drawerLinks,
-      isDrawerOpen,
-      openDrawer,
-      closeDrawer,
-    } as LayoutNavigationProviderData
-  }, [isDrawerOpen])
+  const layoutNavigationProviderData = useMemo(
+    () =>
+      ({
+        links: drawerLinks,
+        isDrawerOpen,
+        openDrawer,
+        closeDrawer,
+      }) as LayoutNavigationProviderData,
+    [isDrawerOpen],
+  )
 
   if (!currentUser) {
     return <RedirectToLogin />

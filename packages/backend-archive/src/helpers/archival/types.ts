@@ -34,5 +34,7 @@ export const ArchivedPayloadSchema = z.object({
 })
 
 export type ExecutionRow = z.infer<typeof ExecutionRowSchema>
+
 export type ExecutionStepRow = z.infer<typeof ExecutionStepRowSchema>
+
 export type ArchivedPayload = z.infer<typeof ArchivedPayloadSchema>

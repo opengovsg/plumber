@@ -2,11 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { ColumnTableData } from '@/hooks/useChatStream'
 
-import {
-  buildColumnTableReply,
-  buildEditableRows,
-  type EditableColumnRow,
-} from './columnTableReply'
+import { buildColumnTableReply, buildEditableRows } from './columnTableReply'
+import type { EditableColumnRow } from './columnTableReply'
 
 const sampleData: ColumnTableData = {
   question: 'Review the columns',
@@ -18,9 +15,9 @@ const sampleData: ColumnTableData = {
   ],
 }
 
-describe('buildEditableRows', () => {
+describe(buildEditableRows, () => {
   it('maps draft/include to editable value/checked state', () => {
-    expect(buildEditableRows(sampleData)).toEqual([
+    expect(buildEditableRows(sampleData)).toStrictEqual([
       {
         id: 'col-a',
         name: 'Name',
@@ -32,7 +29,7 @@ describe('buildEditableRows', () => {
   })
 })
 
-describe('buildColumnTableReply', () => {
+describe(buildColumnTableReply, () => {
   it('includes only checked rows, in order', () => {
     const rows: EditableColumnRow[] = [
       {

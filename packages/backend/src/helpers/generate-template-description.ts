@@ -14,22 +14,27 @@ const descriptionSchema = z.string().trim().min(1)
  * Shortens text to under DESCRIPTION_CHAR_LIMIT, since the model does not
  * always follow the length in the prompt.
  */
-function fitDescription(text: string): string {
+const fitDescription = (text: string): string => {
   if (text.length < DESCRIPTION_CHAR_LIMIT) {
     return text
   }
+
   const head = text.slice(0, DESCRIPTION_CHAR_LIMIT - 1)
+
   const lastSentenceEnd = Math.max(
     head.lastIndexOf('. '),
     head.lastIndexOf('! '),
     head.lastIndexOf('? '),
   )
+
   if (lastSentenceEnd > 0) {
     return head.slice(0, lastSentenceEnd + 1)
   }
+
   const ellipsis = '…'
   const words = head.slice(0, -ellipsis.length)
   const lastSpace = words.lastIndexOf(' ')
+
   return `${(lastSpace > 0 ? words.slice(0, lastSpace) : words).trimEnd()}${ellipsis}`
 }
 
@@ -38,14 +43,17 @@ type DescriptionStep = Pick<
   'id' | 'position' | 'appKey' | 'key' | 'type' | 'parameters' | 'config'
 >
 
-export function buildTemplateDescriptionContent(steps: DescriptionStep[]) {
+export const buildTemplateDescriptionContent = (steps: DescriptionStep[]) => {
   const positions = new Map(steps.map((step) => [step.id, step.position]))
+
   const positionOf = (stepId: string | undefined) =>
     stepId ? positions.get(stepId) : undefined
+
   return [...steps]
     .sort((a, b) => a.position - b.position)
     .map((step) => {
       const app = step.appKey ? apps[step.appKey] : undefined
+
       // The registry holds raw events with `arguments`. Only getApp builds `substeps`.
       const command = (
         step.type === 'trigger' ? app?.triggers : app?.actions
@@ -53,6 +61,7 @@ export function buildTemplateDescriptionContent(steps: DescriptionStep[]) {
         | IRawTrigger
         | IRawAction
         | undefined
+
       // Literal inputs can contain credentials, personal data, or private files.
       return {
         position: step.position,
@@ -70,7 +79,7 @@ export function buildTemplateDescriptionContent(steps: DescriptionStep[]) {
     })
 }
 
-export async function generateTemplateDescription(steps: DescriptionStep[]) {
+export const generateTemplateDescription = async (steps: DescriptionStep[]) => {
   const { text } = await generateText({
     model,
     system:
@@ -84,5 +93,6 @@ export async function generateTemplateDescription(steps: DescriptionStep[]) {
     maxRetries: 0,
     abortSignal: AbortSignal.timeout(30000),
   })
+
   return fitDescription(descriptionSchema.parse(text))
 }

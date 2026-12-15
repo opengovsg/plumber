@@ -1,4 +1,4 @@
-import {
+import type {
   DynamicDataOutput,
   IDynamicData,
   IGlobalVariable,
@@ -7,8 +7,7 @@ import {
 import logger from '@/helpers/logger'
 
 import { createSession } from '../auth/create-client'
-import { constructSchemaName } from '../common/construct-schema-name'
-import { DatabrickColumnRes } from '../common/types'
+import type { DatabrickColumnRes } from '../common/types'
 
 const dynamicData: IDynamicData = {
   name: 'List Table Columns',
@@ -16,6 +15,7 @@ const dynamicData: IDynamicData = {
 
   async run($: IGlobalVariable): Promise<DynamicDataOutput> {
     const tableName = $.step.parameters.tableName as string
+
     if (!tableName) {
       return {
         data: [],
@@ -24,27 +24,33 @@ const dynamicData: IDynamicData = {
         },
       }
     }
-    const { session, endSession, credentials } = await createSession($)
+
+    const { session, endSession, credentials, schemaName } =
+      await createSession($)
+
     try {
       const operation = await session.getColumns({
         tableName: $.step.parameters.tableName as string,
         catalogName: credentials.catalog,
-        schemaName: constructSchemaName($),
+        schemaName,
       })
+
       const columns = (await operation.fetchAll({
         maxRows: 1000,
       })) as DatabrickColumnRes[]
+
       return {
         data: columns.map((column) => ({
           name: column.COLUMN_NAME,
           value: column.COLUMN_NAME,
         })),
       }
-    } catch (e) {
+    } catch (error) {
       logger.error({
         event: 'databricks-list-table-columns',
-        error: e,
+        error,
       })
+
       return {
         data: [],
         error: {

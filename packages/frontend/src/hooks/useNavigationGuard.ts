@@ -62,11 +62,11 @@ interface NavigationGuardState {
  *   navigateBack: () => navigate('/flows', { replace: true }),
  * })
  */
-export function useNavigationGuard({
+export const useNavigationGuard = ({
   when,
   onLeave,
   navigateBack,
-}: UseNavigationGuardOptions): NavigationGuardState {
+}: UseNavigationGuardOptions): NavigationGuardState => {
   const [showWarning, setShowWarning] = useState(false)
 
   const pendingNavigationRef = useRef<(() => void) | null>(null)
@@ -108,6 +108,7 @@ export function useNavigationGuard({
 
     return () => {
       window.removeEventListener('popstate', handler)
+
       if (window.history.state?.navigationGuard) {
         window.history.back()
       }
@@ -119,8 +120,10 @@ export function useNavigationGuard({
     if (!isActiveRef.current) {
       onLeaveRef.current?.()
       onConfirm()
+
       return
     }
+
     pendingNavigationRef.current = onConfirm
     setShowWarning(true)
   }, [])

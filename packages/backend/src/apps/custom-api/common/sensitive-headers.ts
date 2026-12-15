@@ -1,4 +1,4 @@
-import { SENSITIVE_HEADER_NAMES } from '@/helpers/redaction/sensitive-keys'
+import { SENSITIVE_HEADER_NAMES } from '@plumber/shared'
 
 /**
  * Same shape as the variable regex in compute-parameters.ts. Auth headers built
@@ -8,7 +8,7 @@ import { SENSITIVE_HEADER_NAMES } from '@/helpers/redaction/sensitive-keys'
 const STEP_VARIABLE_REGEXP =
   /{{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z-_ ]+)+(?:\|[a-fA-F0-9]+)?}}/i
 
-type CustomHeaderRow = {
+interface CustomHeaderRow {
   key?: string | null
   value?: string | null
 }
@@ -18,18 +18,20 @@ export const SENSITIVE_HEADERS_ERROR = 'Do not store secrets in Custom Headers'
 export const SENSITIVE_HEADERS_SOLUTION =
   'Create a Custom API connection and move these headers there. Connections keep credentials encrypted, while Custom Headers are stored as plain text.'
 
-export function isSensitiveHeaderName(key: string): boolean {
-  return SENSITIVE_HEADER_NAMES.has(key.trim().toLowerCase())
-}
+export const isSensitiveHeaderName = (key: string): boolean =>
+  SENSITIVE_HEADER_NAMES.has(key.trim().toLowerCase())
 
-export function hasStepVariable(value: string | null | undefined): boolean {
+export const hasStepVariable = (value: string | null | undefined): boolean => {
   if (!value) {
     return false
   }
+
   return STEP_VARIABLE_REGEXP.test(value)
 }
 
-export function getStaticSensitiveHeaderKeys(customHeaders: unknown): string[] {
+export const getStaticSensitiveHeaderKeys = (
+  customHeaders: unknown,
+): string[] => {
   if (!Array.isArray(customHeaders)) {
     return []
   }
@@ -39,17 +41,21 @@ export function getStaticSensitiveHeaderKeys(customHeaders: unknown): string[] {
 
   for (const row of customHeaders as CustomHeaderRow[]) {
     const key = row?.key?.trim()
+
     if (!key || !isSensitiveHeaderName(key)) {
       continue
     }
+
     if (hasStepVariable(row.value)) {
       continue
     }
 
     const dedupeKey = key.toLowerCase()
+
     if (seen.has(dedupeKey)) {
       continue
     }
+
     seen.add(dedupeKey)
     found.push(key)
   }

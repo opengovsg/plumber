@@ -14,8 +14,9 @@ const USER_ID = 'user-1'
 const NOW = new Date('2026-06-01T00:00:00Z')
 const STATE_KEY = `plumber:survey:v1:${USER_ID}`
 
-function memoryStorage() {
+const memoryStorage = () => {
   const data = new Map<string, string>()
+
   return {
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => data.set(key, value),
@@ -28,13 +29,13 @@ beforeEach(() => {
   vi.stubGlobal('sessionStorage', memoryStorage())
 })
 
-describe('recordPrompt', () => {
+describe(recordPrompt, () => {
   it('starts the global gate by default', () => {
     recordPrompt(USER_ID, { type: 'csat' }, NOW)
 
     const state = loadUserState(USER_ID, null)
-    expect(state.lastPromptAt).toEqual(NOW)
-    expect(state.lastCsatAt).toEqual(NOW)
+    expect(state.lastPromptAt).toStrictEqual(NOW)
+    expect(state.lastCsatAt).toStrictEqual(NOW)
   })
 
   it('leaves earlier prompt dates alone when the gate is not started', () => {
@@ -45,9 +46,9 @@ describe('recordPrompt', () => {
     })
 
     const state = loadUserState(USER_ID, null)
-    expect(state.lastPromptAt).toEqual(earlier)
-    expect(state.lastCsatAt).toEqual(earlier)
-    expect(state.lastSeqAt.pipe).toEqual(NOW)
+    expect(state.lastPromptAt).toStrictEqual(earlier)
+    expect(state.lastCsatAt).toStrictEqual(earlier)
+    expect(state.lastSeqAt.pipe).toStrictEqual(NOW)
   })
 })
 
@@ -57,12 +58,12 @@ describe('recordPrompt with an older date', () => {
     recordPrompt(USER_ID, { type: 'csat' }, new Date('2026-05-01T00:00:00Z'))
 
     const state = loadUserState(USER_ID, null)
-    expect(state.lastPromptAt).toEqual(NOW)
-    expect(state.lastCsatAt).toEqual(NOW)
+    expect(state.lastPromptAt).toStrictEqual(NOW)
+    expect(state.lastCsatAt).toStrictEqual(NOW)
   })
 })
 
-describe('loadUserState', () => {
+describe(loadUserState, () => {
   it('reads corrupt fields as never and keeps valid ones', () => {
     localStorage.setItem(
       STATE_KEY,
@@ -73,7 +74,7 @@ describe('loadUserState', () => {
       }),
     )
 
-    expect(loadUserState(USER_ID, null)).toEqual({
+    expect(loadUserState(USER_ID, null)).toStrictEqual({
       signupAt: null,
       lastPromptAt: NOW,
       lastCsatAt: null,

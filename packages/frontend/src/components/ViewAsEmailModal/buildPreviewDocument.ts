@@ -17,8 +17,11 @@ import { transformForClient } from '@emailens/engine'
 const CSP =
   "default-src 'none'; script-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; img-src data: https://file.go.gov.sg; style-src 'unsafe-inline'"
 
-export function buildPreviewDocument(html: string, clientId: string): string {
-  const transformed = transformForClient(html, clientId).html.replace(
+export const buildPreviewDocument = (
+  html: string,
+  clientId: string,
+): string => {
+  const transformed = transformForClient(html, clientId).html.replaceAll(
     // Replicate logic in backend - see send-transactional-email/index.ts
     /(<p\s?((style=")([a-zA-Z0-9:;.\s()\-,]*)("))?>)\s*(<\/p>)/g,
     '<p style="margin: 0">&nbsp;</p>',

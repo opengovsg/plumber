@@ -1,4 +1,4 @@
-import { IGlobalVariable, IRawAction } from '@plumber/types'
+import type { IGlobalVariable, IRawAction } from '@plumber/types'
 import { z } from 'zod'
 
 import StepError from '@/errors/step'
@@ -100,6 +100,7 @@ const createRowAction: IRawAction = {
 
   async run($: IGlobalVariable) {
     const parametersParseResult = insertRowSchema.safeParse($.step.parameters)
+
     if (parametersParseResult.success === false) {
       throw new StepError({
         name: 'Ensure your values are correct',
@@ -107,13 +108,15 @@ const createRowAction: IRawAction = {
         kind: 'config',
       })
     }
-    const { session, endSession } = await createSession($).catch((e) => {
+
+    const { session, endSession } = await createSession($).catch((error) => {
       throw new StepError({
         name: 'Failed to create session',
-        solution: e.message,
+        solution: error.message,
         kind: 'third-party',
       })
     })
+
     try {
       const { tableName, rowData } = parametersParseResult.data
       const columnNames = rowData.map((row) => row.columnName)
@@ -124,29 +127,36 @@ const createRowAction: IRawAction = {
         .join(',')}) VALUES (${columnValues
         .map((_val, index) => `:val${index}`)
         .join(',')})`
+
       const namedParameters = {} as Record<string, string>
+
       for (let i = 0; i < columnValues.length; i++) {
         namedParameters[`val${i}`] = columnValues[i]
       }
+
       const operation = await session.executeStatement(statement, {
         namedParameters,
       })
+
       await operation.fetchAll()
       $.setActionItem({
         raw: {
           success: true,
         },
       })
-    } catch (e) {
+    } catch (error) {
       logger.error({
         event: 'databricks-create-row',
         stepId: $.step?.id,
         flowId: $.flow?.id,
         executionId: $.execution?.id,
         testRun: $.execution?.testRun,
-        error: e,
+        error,
       })
-      const errorMessage = e instanceof Error ? e.message : String(e)
+
+      const errorMessage =
+        error instanceof Error ? error.message : String(error)
+
       throw new StepError({
         name: 'Failed to create row',
         solution: errorMessage,

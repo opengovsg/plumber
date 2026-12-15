@@ -15,6 +15,7 @@ export default function ChatMessageToolbar({
   shouldShowPreviewButton,
 }: ChatMessageToolbarProps) {
   const { setIsDrawerOpen } = useAiBuilderContext()
+
   const [submittedFeedback, setSubmittedFeedback] = useState<
     'positive' | 'negative' | null
   >(null)

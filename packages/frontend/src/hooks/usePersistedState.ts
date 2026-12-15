@@ -18,13 +18,14 @@ interface PersistedData<T> {
  * @example
  * const [formData, setFormData, clearFormData] = usePersistedState('workflow-draft', defaultForm)
  */
-export function usePersistedState<T>(
+export const usePersistedState = <T>(
   key: string,
   initialValue: T | (() => T),
-): [T, (value: T | ((prev: T) => T)) => void, () => void] {
+): [T, (value: T | ((prev: T) => T)) => void, () => void] => {
   const [state, setStateInternal] = useState<T>(() => {
     try {
       const stored = sessionStorage.getItem(key)
+
       if (stored !== null) {
         const parsed = JSON.parse(stored) as PersistedData<T>
 
@@ -42,6 +43,7 @@ export function usePersistedState<T>(
     } catch {
       // Corrupted data or storage unavailable — fall through
     }
+
     return initialValue instanceof Function ? initialValue() : initialValue
   })
 
@@ -51,15 +53,18 @@ export function usePersistedState<T>(
   const setState = useCallback((value: T | ((prev: T) => T)) => {
     setStateInternal((prev) => {
       const next = value instanceof Function ? value(prev) : value
+
       try {
         const dataToStore: PersistedData<T> = {
           value: next,
           timestamp: Date.now(),
         }
+
         sessionStorage.setItem(keyRef.current, JSON.stringify(dataToStore))
       } catch {
         // Storage full or unavailable — state still updates in memory
       }
+
       return next
     })
   }, [])
@@ -75,8 +80,10 @@ export function usePersistedState<T>(
   // If the key changes, re-read from storage
   useEffect(() => {
     keyRef.current = key
+
     try {
       const stored = sessionStorage.getItem(key)
+
       if (stored !== null) {
         const parsed = JSON.parse(stored) as PersistedData<T>
 

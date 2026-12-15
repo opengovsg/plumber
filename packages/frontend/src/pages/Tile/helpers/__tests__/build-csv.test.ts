@@ -12,7 +12,7 @@ const cols = (...names: string[]): ITableColumnMetadata[] =>
     config: {},
   })) as unknown as ITableColumnMetadata[]
 
-describe('buildCsv', () => {
+describe(buildCsv, () => {
   it('returns null when there are no columns (nothing to export)', () => {
     expect(buildCsv([], [])).toBeNull()
     expect(
@@ -29,6 +29,7 @@ describe('buildCsv', () => {
 
   it('produces header + data rows when rows are present', () => {
     const columns = cols('Name', 'Email')
+
     const rows = [
       { rowId: 'r1', col1: 'Alice', col2: 'alice@example.com' },
       { rowId: 'r2', col1: 'Bob', col2: 'bob@example.com' },
@@ -41,6 +42,7 @@ describe('buildCsv', () => {
 
   it('escapes values containing commas by wrapping them in double quotes', () => {
     const columns = cols('Name', 'Address')
+
     const rows = [
       { rowId: 'r1', col1: 'Alice', col2: '1 Main St, Apt 2' },
     ] as unknown as GenericRowData[]
@@ -52,6 +54,7 @@ describe('buildCsv', () => {
 
   it('escapes values containing double quotes by doubling them', () => {
     const columns = cols('Name', 'Quote')
+
     const rows = [
       { rowId: 'r1', col1: 'Alice', col2: 'She said "hi"' },
     ] as unknown as GenericRowData[]
@@ -63,6 +66,7 @@ describe('buildCsv', () => {
 
   it('escapes values containing newlines by wrapping them in double quotes', () => {
     const columns = cols('Name', 'Note')
+
     const rows = [
       { rowId: 'r1', col1: 'Alice', col2: 'line1\nline2' },
     ] as unknown as GenericRowData[]
@@ -77,6 +81,7 @@ describe('buildCsv', () => {
 
   it('maps row keys (column IDs) to column names in the output header', () => {
     const columns = cols('First Name', 'Last Name')
+
     const rows = [
       { rowId: 'r1', col1: 'Ada', col2: 'Lovelace' },
     ] as unknown as GenericRowData[]
@@ -91,6 +96,7 @@ describe('buildCsv', () => {
 
   it('emits an empty cell for a column missing from a row', () => {
     const columns = cols('Name', 'Email')
+
     const rows = [
       { rowId: 'r1', col1: 'Alice' }, // no col2
     ] as unknown as GenericRowData[]
@@ -102,6 +108,7 @@ describe('buildCsv', () => {
 describe('CSV formula injection protection (CWE-1236)', () => {
   it('prefixes a cell value starting with = to prevent formula execution', () => {
     const columns = cols('Name', 'Note')
+
     const rows = [
       { rowId: 'r1', col1: 'Alice', col2: `=cmd|'/C calc'!A0` },
     ] as unknown as GenericRowData[]
@@ -113,6 +120,7 @@ describe('CSV formula injection protection (CWE-1236)', () => {
 
   it('prefixes cell values starting with +, -, or @', () => {
     const columns = cols('Formula')
+
     const rows = [
       { rowId: 'r1', col1: '+1+1' },
       { rowId: 'r2', col1: '-2+3' },
@@ -134,6 +142,7 @@ describe('CSV formula injection protection (CWE-1236)', () => {
 
   it('does not alter values that merely contain, but do not start with, a formula trigger character', () => {
     const columns = cols('Name', 'Score')
+
     const rows = [
       { rowId: 'r1', col1: 'Alice', col2: '5 - 3 = 2' },
     ] as unknown as GenericRowData[]

@@ -17,6 +17,7 @@ const replaceConnectionCredentials: NonNullable<
   MutationResolvers['replaceConnectionCredentials']
 > = async (_parent, params, context) => {
   let input: z.infer<typeof replaceConnectionCredentialsInputSchema>
+
   try {
     input = replaceConnectionCredentialsInputSchema.parse(params.input)
   } catch (error) {
@@ -25,6 +26,7 @@ const replaceConnectionCredentials: NonNullable<
         fromZodError(error).details[0]?.message ?? 'Invalid connection data',
       )
     }
+
     throw error
   }
 
@@ -39,6 +41,7 @@ const replaceConnectionCredentials: NonNullable<
     storedData: connection.formattedData,
     submittedData: input.formattedData,
   })
+
   // Omit `connection` so verifyCredentials / $.auth.set cannot patch the
   // live row. Seed the candidate on $ in memory, then replace stored
   // credentials only after verify succeeds.
@@ -46,12 +49,14 @@ const replaceConnectionCredentials: NonNullable<
     app,
     user: context.currentUser,
   })
+
   $.auth.connectionId = connection.id
   await $.auth.set(candidate)
 
   if (!app.auth.verifyCredentials) {
     throw new Error('App does not support credential verification')
   }
+
   await app.auth.verifyCredentials($)
 
   const updatedConnection = await connection.$query().patchAndFetch({

@@ -1,10 +1,10 @@
-import { IGlobalVariable, IRawTrigger } from '@plumber/types'
-import { RelatedQueryBuilder } from 'objection'
+import type { IGlobalVariable, IRawTrigger } from '@plumber/types'
+import type { RelatedQueryBuilder } from 'objection'
 import { z } from 'zod'
 
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
-import ExecutionStep from '@/models/execution-step'
+import type ExecutionStep from '@/models/execution-step'
 
 import getDataOutMetadata from '../../common/get-data-out-metadata'
 import { getFormDetailsFromGlobalVariable } from '../../common/webhook-settings'
@@ -87,6 +87,7 @@ const trigger: IRawTrigger = {
 
     const testRunMetadataRes =
       formsgTestRunMetadataSchema.safeParse(testRunMetadata)
+
     if (!testRunMetadataRes.success) {
       throw new StepError({
         name: 'Something went wrong',
@@ -97,6 +98,7 @@ const trigger: IRawTrigger = {
 
     // data out should never be empty after test step is pressed once: either mock or actual data
     const { formId } = getFormDetailsFromGlobalVariable($)
+
     // We use last actual submission test execution step execution step
     const lastSubmittedTestExecutionStep = await $.getLastExecutionStep({
       testRunOnly: true,
@@ -120,6 +122,7 @@ const trigger: IRawTrigger = {
     ) {
       // Create MRF steps for multirespondent forms
       const mrfWorkflowData = parseWorkflowData($, formSchema)
+
       try {
         await createMrfSteps($, mrfWorkflowData)
       } catch (error) {

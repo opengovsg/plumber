@@ -20,21 +20,17 @@ interface TemplatePreviewListProps {
   isNested?: boolean
 }
 
-function toPreviewStep(step: ITemplateStep): PreviewStep {
-  return {
+const toPreviewStep = (step: ITemplateStep): PreviewStep =>
+  ({
     position: step.position,
     appKey: step.appKey,
     key: step.eventKey,
     parameters: step.parameters ?? {},
-  } as PreviewStep
-}
+  }) as PreviewStep
 
-function isOnlyContinueIf(step: ITemplateStep): boolean {
-  return (
-    step.appKey === TOOLBOX_APP_KEY &&
-    step.eventKey === TOOLBOX_ACTIONS.OnlyContinueIf
-  )
-}
+const isOnlyContinueIf = (step: ITemplateStep): boolean =>
+  step.appKey === TOOLBOX_APP_KEY &&
+  step.eventKey === TOOLBOX_ACTIONS.OnlyContinueIf
 
 export default function TemplatePreviewList({
   items,
@@ -43,6 +39,7 @@ export default function TemplatePreviewList({
 }: TemplatePreviewListProps) {
   const renderItem = (item: TemplatePreviewItem) => {
     const { step, children } = item
+
     if (item.type === 'step') {
       if (isOnlyContinueIf(step)) {
         return (
@@ -54,6 +51,7 @@ export default function TemplatePreviewList({
           />
         )
       }
+
       return (
         <TemplateStepContent
           app={apps.find((app) => app.key === step.appKey)}
@@ -64,6 +62,7 @@ export default function TemplatePreviewList({
     }
 
     const isIfThen = item.type === 'ifThenBlock'
+
     return (
       <TemplateConditionBlock
         label={`${isIfThen ? 'If' : 'Repeat'} block ${step.position}`}

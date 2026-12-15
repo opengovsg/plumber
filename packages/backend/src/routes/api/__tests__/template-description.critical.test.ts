@@ -8,10 +8,12 @@ const mocks = vi.hoisted(() => ({
   getLdFlagValue: vi.fn(),
   withAccessibleFlows: vi.fn(),
 }))
+
 vi.mock('@/config/redis', () => ({
   createRedisClient: vi.fn(),
   REDIS_DB_INDEX: { RATE_LIMIT: 1 },
 }))
+
 vi.mock('rate-limiter-flexible', async (importOriginal) => ({
   ...(await importOriginal<typeof import('rate-limiter-flexible')>()),
   // Vitest 4 only constructs mocks built from a function or class.
@@ -19,13 +21,17 @@ vi.mock('rate-limiter-flexible', async (importOriginal) => ({
     return { consume: mocks.consume }
   }),
 }))
+
 vi.mock('@/helpers/generate-template-description', () => ({
   generateTemplateDescription: mocks.generate,
 }))
+
 vi.mock('@/helpers/launch-darkly', () => ({
   getLdFlagValue: mocks.getLdFlagValue,
 }))
+
 vi.mock('@/helpers/logger', () => ({ default: { error: vi.fn() } }))
+
 // The real middleware loads every app, which this unit test does not need.
 vi.mock('../middleware/authentication', () => ({
   getAuthenticatedContext: (req: { context: unknown }) => req.context,
@@ -33,7 +39,7 @@ vi.mock('../middleware/authentication', () => ({
 
 import router from '../template-description'
 
-async function request() {
+const request = async () => {
   const req = {
     body: { flowId: '11111111-1111-4111-8111-111111111111' },
     context: {
@@ -44,10 +50,14 @@ async function request() {
       },
     },
   } as unknown as Request
+
   const res = { status: vi.fn().mockReturnThis(), json: vi.fn() }
+
   const handler = router.stack.find((layer) => layer.route?.path === '/')!
     .route!.stack[0]!.handle
+
   await handler(req, res as unknown as Response, vi.fn())
+
   return res
 }
 

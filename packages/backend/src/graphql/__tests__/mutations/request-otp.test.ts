@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { RateLimitedError } from '@/errors/graphql-errors/rate-limited'
 import requestOtp from '@/graphql/mutations/request-otp'
 import type Context from '@/types/express/context'
 
@@ -7,11 +8,12 @@ const mocks = vi.hoisted(() => {
   const patch = vi.fn((_fields: Record<string, unknown>) =>
     Object.assign(Promise.resolve(1), { where: async () => 1 }),
   )
+
   return {
     patch,
     user: {
       otpSentAt: null,
-      hashOtp: (otp: string) => `hash:${otp}`,
+      hashOtp: vi.fn(async (otp: string) => `hash:${otp}`),
       $query: () => ({ patch }),
     },
     sendEmail: vi.fn(),
@@ -19,21 +21,19 @@ const mocks = vi.hoisted(() => {
 })
 
 vi.mock('@/config/app', () => ({ default: { isDev: false } }))
+
 vi.mock('@/helpers/email-validator', () => ({
   validateAndParseEmail: vi.fn(async (email: string) => email),
 }))
+
 vi.mock('@/helpers/auth', () => ({
   getOrCreateUser: vi.fn(async () => mocks.user),
 }))
+
 vi.mock('@/helpers/send-email', () => ({ sendEmail: mocks.sendEmail }))
 
-function callRequestOtp() {
-  return requestOtp(
-    {},
-    { input: { email: 'officer@example.gov.sg' } },
-    {} as Context,
-  )
-}
+const callRequestOtp = () =>
+  requestOtp({}, { input: { email: 'officer@example.gov.sg' } }, {} as Context)
 
 describe('requestOtp', () => {
   beforeEach(() => {
@@ -49,6 +49,17 @@ describe('requestOtp', () => {
     expect(mocks.patch).toHaveBeenCalledWith(
       expect.objectContaining({ otpHash: null, otpSentAt: expect.any(Date) }),
     )
+  })
+
+  it('spends no cooldown and sends nothing when the hash queue is full', async () => {
+    mocks.user.hashOtp.mockRejectedValueOnce(
+      new RateLimitedError('Too many requests. Please try again shortly.'),
+    )
+
+    await expect(callRequestOtp()).rejects.toBeInstanceOf(RateLimitedError)
+
+    expect(mocks.patch).not.toHaveBeenCalled()
+    expect(mocks.sendEmail).not.toHaveBeenCalled()
   })
 
   it('stores the OTP hash only after the email sends', async () => {

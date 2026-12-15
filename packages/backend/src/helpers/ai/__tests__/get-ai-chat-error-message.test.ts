@@ -10,7 +10,7 @@ import {
   getAiChatErrorMessage,
 } from '../get-ai-chat-error-message'
 
-describe('getAiChatErrorMessage', () => {
+describe(getAiChatErrorMessage, () => {
   it('preserves UserFacingError messages', () => {
     expect(getAiChatErrorMessage(new UserFacingError('Step not found'))).toBe(
       'Step not found',
@@ -39,6 +39,7 @@ describe('getAiChatErrorMessage', () => {
       statusCode: 429,
       isRetryable: true,
     })
+
     expect(getAiChatErrorMessage(error)).toBe(
       'The AI service is temporarily busy. Please try again in a moment.',
     )
@@ -52,6 +53,7 @@ describe('getAiChatErrorMessage', () => {
       statusCode: 503,
       isRetryable: true,
     })
+
     expect(getAiChatErrorMessage(error)).toBe(
       'The AI service is temporarily unavailable. Please try again.',
     )
@@ -71,6 +73,7 @@ describe('getAiChatErrorMessage', () => {
         },
       },
     })
+
     expect(getAiChatErrorMessage(error)).toBe(
       'Your conversation is too long for the AI to process. Please start a new chat.',
     )
@@ -79,6 +82,7 @@ describe('getAiChatErrorMessage', () => {
   it('does not forward raw litellm strings', () => {
     const litellmDump =
       "litellm.exceptions.RateLimitError: RateLimitError: OpenAIException - Error code: 429 - {'error': {'message': 'Rate limit reached'}}"
+
     expect(getAiChatErrorMessage(new Error(litellmDump))).toBe(
       'The AI service is temporarily busy. Please try again in a moment.',
     )

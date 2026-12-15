@@ -2,8 +2,8 @@ import { ensureDatabricksConnection } from '@/apps/databricks/auth/ensure-new-co
 import { loadDatabricksConnections } from '@/apps/databricks/auth/get-system-added-connections'
 import { APP_KEY as DATABRICKS_APP_KEY } from '@/apps/databricks/common/constants'
 import App from '@/models/app'
-import Connection from '@/models/connection'
-import Context from '@/types/express/context'
+import type Connection from '@/models/connection'
+import type Context from '@/types/express/context'
 
 import type { QueryResolvers } from '../__generated__/types.generated'
 
@@ -88,6 +88,7 @@ const getApp: NonNullable<QueryResolvers['getApp']> = async (
         context.currentUser,
         params.ensureDatabricksNew === true,
       )
+
       return {
         ...app,
         connections: await loadDatabricksConnections(context.currentUser),
@@ -97,6 +98,7 @@ const getApp: NonNullable<QueryResolvers['getApp']> = async (
     if (!app.auth.getSystemAddedConnections) {
       throw new Error('System-added app does not list its connections')
     }
+
     const connections = await app.auth.getSystemAddedConnections(
       context.currentUser,
     )
@@ -148,6 +150,7 @@ const getApp: NonNullable<QueryResolvers['getApp']> = async (
       [...sharedConnections, ...connections].reduce(
         (acc, obj) => {
           acc[obj.id] = obj // last one wins
+
           return acc
         },
         {} as Record<string, Connection>,

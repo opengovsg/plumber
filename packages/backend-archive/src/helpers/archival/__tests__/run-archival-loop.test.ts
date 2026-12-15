@@ -21,15 +21,21 @@ vi.mock('../config', () => ({
     archiveIntraBatchConcurrency: 10,
   },
 }))
+
 vi.mock('../logger')
+
 vi.mock('../s3-client', () => ({
   archiveS3Client: {},
-  putArchiveObject: vi.fn().mockResolvedValue(undefined),
+  putArchiveObject: vi
+    .fn<(typeof import('../s3-client'))['putArchiveObject']>()
+    .mockResolvedValue(undefined),
 }))
+
 vi.mock('../archive-execution')
+
 vi.mock('../db', () => ({
-  archivalDb: vi.fn(),
-  archivalDbReader: vi.fn(),
+  archivalDb: vi.fn<(typeof import('../db'))['archivalDb']>(),
+  archivalDbReader: vi.fn<(typeof import('../db'))['archivalDbReader']>(),
 }))
 
 import { archiveExecution } from '../archive-execution'
@@ -40,65 +46,67 @@ import { runArchivalLoop } from '../run-archival-loop'
 import { putArchiveObject } from '../s3-client'
 import type { ExecutionRow, ExecutionStepRow } from '../types'
 
-function makeExecution(
+const makeExecution = (
   id: string,
   overrides: Partial<ExecutionRow> = {},
-): ExecutionRow {
-  return {
-    id,
-    flowId: 'flow-1',
-    status: 'success',
-    testRun: false,
-    internalId: null,
-    createdAt: '2024-01-01T00:00:00.000Z',
-    updatedAt: '2024-01-01T00:00:00.000Z',
-    deletedAt: null,
-    ...overrides,
-  }
-}
+): ExecutionRow => ({
+  id,
+  flowId: 'flow-1',
+  status: 'success',
+  testRun: false,
+  internalId: null,
+  createdAt: '2024-01-01T00:00:00.000Z',
+  updatedAt: '2024-01-01T00:00:00.000Z',
+  deletedAt: null,
+  ...overrides,
+})
 
-function makeStep(overrides: Partial<ExecutionStepRow> = {}): ExecutionStepRow {
-  return {
-    id: 'step-1',
-    executionId: 'exec-1',
-    stepId: 'step-def-1',
-    appKey: 'formsg',
-    key: 'trigger',
-    jobId: null,
-    status: 'success',
-    dataIn: {},
-    dataOut: {},
-    errorDetails: null,
-    metadata: {},
-    createdAt: '2024-01-01T00:00:01.000Z',
-    updatedAt: '2024-01-01T00:00:01.000Z',
-    deletedAt: null,
-    ...overrides,
-  }
-}
+const makeStep = (
+  overrides: Partial<ExecutionStepRow> = {},
+): ExecutionStepRow => ({
+  id: 'step-1',
+  executionId: 'exec-1',
+  stepId: 'step-def-1',
+  appKey: 'formsg',
+  key: 'trigger',
+  jobId: null,
+  status: 'success',
+  dataIn: {},
+  dataOut: {},
+  errorDetails: null,
+  metadata: {},
+  createdAt: '2024-01-01T00:00:01.000Z',
+  updatedAt: '2024-01-01T00:00:01.000Z',
+  deletedAt: null,
+  ...overrides,
+})
 
 // Callbacks captured from the executions query builder during each test run
 let capturedEligibilityCb: ((qb: any) => void) | null = null
+
 let capturedTestExecAntiJoin: {
   table: string
   col1: string
   col2: string
 } | null = null
+
 let capturedDeletedFlowsWhereIn: any = null
+
 // Bindings of each batch query's keyset condition
 let capturedKeysets: string[][] = []
 
 // Rows without a cursorCreatedAt get their createdAt in Postgres text form.
-function setupDb(
-  batches: Array<Array<ExecutionRow & { cursorCreatedAt?: string }>>,
+const setupDb = (
+  batches: (ExecutionRow & { cursorCreatedAt?: string })[][],
   stepsByExecutionId: Record<string, ExecutionStepRow[] | Error> = {},
-) {
+) => {
   let batchIdx = 0
   let currentStepsExecutionId: string | null = null
   capturedEligibilityCb = null
   capturedTestExecAntiJoin = null
   capturedDeletedFlowsWhereIn = null
   capturedKeysets = []
+
   const dbBatches = batches.map((batch) =>
     batch.map((row) => ({
       cursorCreatedAt: '2024-01-01 00:00:00+00',
@@ -120,10 +128,12 @@ function setupDb(
       if (args[0] === 'execution_steps.execution_id') {
         currentStepsExecutionId = args[1]
       }
+
       return stepsBuilder
     }),
     orderBy: vi.fn().mockImplementation(() => {
       const steps = stepsByExecutionId[currentStepsExecutionId ?? ''] ?? []
+
       return steps instanceof Error
         ? Promise.reject(steps)
         : Promise.resolve(steps)
@@ -136,18 +146,21 @@ function setupDb(
       .fn()
       .mockImplementation((table: string, col1: string, col2: string) => {
         capturedTestExecAntiJoin = { table, col1, col2 }
+
         return execBuilder
       }),
     where: vi.fn().mockImplementation((...args: any[]) => {
       if (typeof args[0] === 'function') {
         capturedEligibilityCb = args[0]
       }
+
       return execBuilder
     }),
     whereIn: vi.fn().mockImplementation((col: string, subquery: any) => {
       if (col === 'flow_id') {
         capturedDeletedFlowsWhereIn = subquery
       }
+
       return execBuilder
     }),
     whereNotIn: vi.fn().mockReturnThis(),
@@ -156,15 +169,18 @@ function setupDb(
       if (sql.includes('(executions.created_at, executions.id) >')) {
         capturedKeysets.push(bindings)
       }
+
       return execBuilder
     }),
     modify: vi.fn().mockImplementation((cb: (qb: any) => void) => {
       cb(execBuilder)
+
       return execBuilder
     }),
     orderBy: vi.fn().mockReturnThis(),
     limit: vi
       .fn()
+      // oxlint-disable-next-line vitest/prefer-mock-promise-shorthand -- each call must return the next batch, not the first one
       .mockImplementation(() => Promise.resolve(dbBatches[batchIdx++] ?? [])),
   }
 
@@ -172,11 +188,14 @@ function setupDb(
     if (table === 'flows') {
       return flowsBuilder
     }
+
     if (table === 'execution_steps') {
       return stepsBuilder
     }
+
     return execBuilder
   }
+
   ;(archivalDbReader as any).mockImplementation(tableRouter)
   ;(archivalDbReader as any).raw = vi
     .fn()
@@ -184,7 +203,7 @@ function setupDb(
   ;(archivalDb as any).mockImplementation(tableRouter)
 }
 
-describe('runArchivalLoop', () => {
+describe(runArchivalLoop, () => {
   // TZ formatting replicated here (see appConfig) as tests don't load the app
   // config module.
   beforeAll(() => {
@@ -223,14 +242,58 @@ describe('runArchivalLoop', () => {
     )
   })
 
+  it('keeps runs that started or ran a step on a day not final for analytics', async () => {
+    const keepFrom = new Date('2026-11-23T16:00:00.000Z')
+    const old = makeExecution('old')
+
+    const startedLate = makeExecution('started-late', {
+      createdAt: '2026-11-24T00:00:00.000Z',
+    })
+
+    const steppedLate = makeExecution('stepped-late')
+    setupDb([[old, startedLate, steppedLate], []], {
+      'stepped-late': [makeStep({ createdAt: '2026-11-23T16:00:00.000Z' })],
+    })
+
+    await runArchivalLoop(new AbortController().signal, { keepFrom })
+
+    expect(
+      vi.mocked(archiveExecution).mock.calls.map(([e]) => e.id),
+    ).toStrictEqual(['old'])
+    // started-late is held before its steps are read.
+    expect(
+      vi
+        .mocked(archivalDbReader)
+        .mock.calls.filter(([table]) => table === 'execution_steps'),
+    ).toHaveLength(2)
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'archival.run.complete',
+        executions_held_for_analytics: 2,
+        executions_skipped: 0,
+      }),
+    )
+
+    const metaCall = vi
+      .mocked(putArchiveObject)
+      .mock.calls.find(([args]) => args.key.startsWith('_meta/runs/'))
+
+    expect(JSON.parse(metaCall![0].body as string)).toMatchObject({
+      executionsHeldForAnalytics: 2,
+      executionsSkipped: 0,
+    })
+  })
+
   it('does not start a new batch after signal is aborted', async () => {
     const controller = new AbortController()
+
     // Use concurrency=1 so abort is observed before subsequent executions start
     ;(archivalConfig as any).archiveIntraBatchConcurrency = 1
     // A full first batch, so only the abort stops the second query.
     ;(archivalConfig as any).archiveBatchSize = 3
     vi.mocked(archiveExecution).mockImplementation(async () => {
       controller.abort()
+
       return 'archived'
     })
 
@@ -243,7 +306,7 @@ describe('runArchivalLoop', () => {
 
     // With concurrency=1: e1 runs and aborts; e2/e3 see signal.aborted before
     // calling archiveExecution. The second batch is never fetched.
-    expect(archiveExecution).toHaveBeenCalledTimes(1)
+    expect(archiveExecution).toHaveBeenCalledOnce()
   })
 
   it('continues processing remaining executions after one throws (allSettled)', async () => {
@@ -273,7 +336,7 @@ describe('runArchivalLoop', () => {
       executionId: 'e1',
       err: dbError,
     })
-    expect(archiveExecution).toHaveBeenCalledTimes(1)
+    expect(archiveExecution).toHaveBeenCalledOnce()
   })
 
   describe('keyset cursor', () => {
@@ -287,6 +350,7 @@ describe('runArchivalLoop', () => {
           (_r, i) =>
             vi.mocked(archivalDbReader).mock.calls[i][0] === 'executions',
         )!.value
+
       expect(execBuilder.orderBy).toHaveBeenCalledWith([
         { column: 'executions.created_at' },
         { column: 'executions.id' },
@@ -307,7 +371,7 @@ describe('runArchivalLoop', () => {
 
       await runArchivalLoop(new AbortController().signal)
 
-      expect(capturedKeysets).toEqual([[tiedAt, 'e3']])
+      expect(capturedKeysets).toStrictEqual([[tiedAt, 'e3']])
       expect(logger.info).toHaveBeenCalledWith(
         expect.objectContaining({
           event: 'archival.batch.complete',
@@ -321,7 +385,7 @@ describe('runArchivalLoop', () => {
 
       await runArchivalLoop(new AbortController().signal)
 
-      expect(archiveExecution).toHaveBeenCalledTimes(1)
+      expect(archiveExecution).toHaveBeenCalledOnce()
     })
   })
 
@@ -345,27 +409,33 @@ describe('runArchivalLoop', () => {
   })
 
   describe('cutoff date', () => {
-    function invokeActiveFlowBranch(branchIndex: 0 | 1): any[] {
+    const invokeActiveFlowBranch = (branchIndex: 0 | 1): any[] => {
       // The eligibility callback has three branches:
       //   where(deletedFlows), orWhere(nonTestActive), orWhere(testActive)
       // branchIndex 0 = nonTestActive (first orWhere), 1 = testActive (second orWhere)
       const whereCalls: any[][] = []
+
       const outerQb = {
         where: vi.fn().mockReturnThis(),
         orWhere: vi.fn().mockReturnThis(),
       }
+
       capturedEligibilityCb!(outerQb)
 
       const branchCb = outerQb.orWhere.mock.calls[branchIndex][0]
+
       const branchQb = {
         where: vi.fn().mockImplementation((...args: any[]) => {
           whereCalls.push(args)
+
           return branchQb
         }),
         whereIn: vi.fn().mockReturnThis(),
         whereNotIn: vi.fn().mockReturnThis(),
       }
+
       branchCb(branchQb)
+
       return whereCalls
     }
 
@@ -374,9 +444,11 @@ describe('runArchivalLoop', () => {
       await runArchivalLoop(new AbortController().signal)
 
       const whereCalls = invokeActiveFlowBranch(0)
+
       const cutoffCall = whereCalls.find(
         (args) => args[0] === 'executions.created_at',
       )
+
       expect(cutoffCall).toBeDefined()
       expect(cutoffCall![1]).toBe('<')
     })
@@ -393,9 +465,11 @@ describe('runArchivalLoop', () => {
       after.setDate(after.getDate() - 90)
 
       const whereCalls = invokeActiveFlowBranch(0)
+
       const cutoffCall = whereCalls.find(
         (args) => args[0] === 'executions.created_at',
       )
+
       const cutoff: Date = cutoffCall![2]
       expect(cutoff.getTime()).toBeGreaterThanOrEqual(before.getTime() - 100)
       expect(cutoff.getTime()).toBeLessThanOrEqual(after.getTime() + 100)
@@ -409,14 +483,17 @@ describe('runArchivalLoop', () => {
         where: vi.fn().mockReturnThis(),
         orWhere: vi.fn().mockReturnThis(),
       }
+
       capturedEligibilityCb!(outerQb)
 
       // The deleted-flows branch is the first .where() call
       const deletedFlowsCb = outerQb.where.mock.calls[0][0]
+
       const deletedFlowsQb = {
         where: vi.fn().mockReturnThis(),
         whereIn: vi.fn().mockReturnThis(),
       }
+
       deletedFlowsCb(deletedFlowsQb)
 
       expect(deletedFlowsQb.where).not.toHaveBeenCalledWith(
@@ -496,10 +573,11 @@ describe('runArchivalLoop', () => {
           where: vi.fn().mockReturnThis(),
           orWhere: vi.fn().mockReturnThis(),
         }
+
         capturedEligibilityCb!(outerQb)
         // Two branches: deleted-flows (where) + test-active (orWhere)
         expect(outerQb.where).toHaveBeenCalledOnce()
-        expect(outerQb.orWhere).toHaveBeenCalledTimes(1)
+        expect(outerQb.orWhere).toHaveBeenCalledOnce()
       })
 
       it('with archiveDeletedFlowsOnly=true and archiveTestRuns=true, test branch selects test_run=true with cutoff', async () => {
@@ -513,24 +591,31 @@ describe('runArchivalLoop', () => {
           where: vi.fn().mockReturnThis(),
           orWhere: vi.fn().mockReturnThis(),
         }
+
         capturedEligibilityCb!(outerQb)
 
         const testBranchCb = outerQb.orWhere.mock.calls[0][0] as (
           qb: any,
         ) => void
+
         const whereCalls: any[][] = []
+
         const testBranchQb = {
           where: vi.fn().mockImplementation((...args: any[]) => {
             whereCalls.push(args)
+
             return testBranchQb
           }),
         }
+
         testBranchCb(testBranchQb)
 
         expect(testBranchQb.where).toHaveBeenCalledWith('test_run', true)
+
         const cutoffCall = whereCalls.find(
           (args) => args[0] === 'executions.created_at',
         )
+
         expect(cutoffCall).toBeDefined()
         expect(cutoffCall![1]).toBe('<')
       })
@@ -553,7 +638,7 @@ describe('runArchivalLoop', () => {
 
         await runArchivalLoop(new AbortController().signal)
 
-        expect(capturedTestExecAntiJoin).toEqual({
+        expect(capturedTestExecAntiJoin).toStrictEqual({
           table: 'flows as f_tex',
           col1: 'executions.id',
           col2: 'f_tex.test_execution_id',
@@ -573,6 +658,7 @@ describe('runArchivalLoop', () => {
         where: vi.fn().mockReturnThis(),
         orWhere: vi.fn().mockReturnThis(),
       }
+
       capturedEligibilityCb!(outerQb)
 
       expect(outerQb.where).toHaveBeenCalledOnce()
@@ -587,15 +673,18 @@ describe('runArchivalLoop', () => {
         where: vi.fn().mockReturnThis(),
         orWhere: vi.fn().mockReturnThis(),
       }
+
       capturedEligibilityCb!(outerQb)
 
       const nonTestActiveCb = outerQb.orWhere.mock.calls[0][0] as (
         qb: any,
       ) => void
+
       const nonTestActiveQb = {
         where: vi.fn().mockReturnThis(),
         whereIn: vi.fn().mockReturnThis(),
       }
+
       nonTestActiveCb(nonTestActiveQb)
 
       expect(nonTestActiveQb.where).toHaveBeenCalledWith('test_run', false)
@@ -613,13 +702,16 @@ describe('runArchivalLoop', () => {
         where: vi.fn().mockReturnThis(),
         orWhere: vi.fn().mockReturnThis(),
       }
+
       capturedEligibilityCb!(outerQb)
 
       const testActiveCb = outerQb.orWhere.mock.calls[1][0] as (qb: any) => void
+
       const testActiveQb = {
         where: vi.fn().mockReturnThis(),
         whereNotIn: vi.fn().mockReturnThis(),
       }
+
       testActiveCb(testActiveQb)
 
       expect(testActiveQb.where).toHaveBeenCalledWith('test_run', true)
@@ -633,7 +725,7 @@ describe('runArchivalLoop', () => {
       setupDb([[]])
       await runArchivalLoop(new AbortController().signal)
 
-      expect(capturedTestExecAntiJoin).toEqual({
+      expect(capturedTestExecAntiJoin).toStrictEqual({
         table: 'flows as f_tex',
         col1: 'executions.id',
         col2: 'f_tex.test_execution_id',
@@ -675,9 +767,10 @@ describe('runArchivalLoop', () => {
       const metaCall = vi
         .mocked(putArchiveObject)
         .mock.calls.find(([args]) => args.key.startsWith('_meta/runs/'))
+
       expect(metaCall).toBeDefined()
       const payload = JSON.parse(metaCall![0].body as string)
-      expect(payload.stepCounts).toEqual({
+      expect(payload.stepCounts).toStrictEqual({
         '2024-01-01': {
           formsg: { trigger: 2 },
           postman: { 'send-sms': 1 },
@@ -712,8 +805,9 @@ describe('runArchivalLoop', () => {
       const metaCall = vi
         .mocked(putArchiveObject)
         .mock.calls.find(([args]) => args.key.startsWith('_meta/runs/'))!
+
       const payload = JSON.parse(metaCall[0].body as string)
-      expect(payload.stepCounts).toEqual({
+      expect(payload.stepCounts).toStrictEqual({
         '2024-01-01': { formsg: { trigger: 1 } },
         '2024-01-02': { formsg: { trigger: 1 } },
       })
@@ -749,9 +843,10 @@ describe('runArchivalLoop', () => {
       const metaCall = vi
         .mocked(putArchiveObject)
         .mock.calls.find(([args]) => args.key.startsWith('_meta/runs/'))!
+
       const payload = JSON.parse(metaCall[0].body as string)
       expect(payload.nullStepCount).toBe(2)
-      expect(payload.stepCounts).toEqual({
+      expect(payload.stepCounts).toStrictEqual({
         '2024-01-01': { formsg: { trigger: 1 } },
       })
     })
@@ -775,8 +870,9 @@ describe('runArchivalLoop', () => {
       const metaCall = vi
         .mocked(putArchiveObject)
         .mock.calls.find(([args]) => args.key.startsWith('_meta/runs/'))!
+
       const payload = JSON.parse(metaCall[0].body as string)
-      expect(payload.stepCounts).toEqual({})
+      expect(payload.stepCounts).toStrictEqual({})
       expect(payload.nullStepCount).toBe(0)
     })
 
@@ -798,6 +894,7 @@ describe('runArchivalLoop', () => {
       const metaCall = vi
         .mocked(putArchiveObject)
         .mock.calls.find(([args]) => args.key.startsWith('_meta/runs/'))
+
       expect(metaCall).toBeDefined()
       expect(metaCall![0].key).toMatch(/^_meta\/runs\/.+\.json$/)
       expect(metaCall![0].contentType).toBe('application/json')
@@ -811,8 +908,8 @@ describe('runArchivalLoop', () => {
         executionsSkipped: 0,
         flowsAffected: 1,
       })
-      expect(typeof payload.runAt).toBe('string')
-      expect(typeof payload.durationMs).toBe('number')
+      expect(payload.runAt).toBeTypeOf('string')
+      expect(payload.durationMs).toBeTypeOf('number')
     })
 
     it('does not log run.complete when the meta file write fails', async () => {
@@ -867,6 +964,7 @@ describe('runArchivalLoop', () => {
       const metaCall = vi
         .mocked(putArchiveObject)
         .mock.calls.find(([args]) => args.key.startsWith('_meta/runs/'))!
+
       const payload = JSON.parse(metaCall[0].body as string)
       expect(payload).toMatchObject({
         executionsArchived: 3,

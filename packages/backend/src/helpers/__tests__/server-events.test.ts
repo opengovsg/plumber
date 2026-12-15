@@ -2,15 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   capture: vi.fn(),
-  flush: vi.fn(),
-  warn: vi.fn(),
+  flush: vi.fn<() => Promise<void>>(),
+  warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
   config: { appEnv: 'prod', isDev: false },
 }))
 
 vi.mock('@/config/app', () => ({ default: mocks.config }))
+
 vi.mock('@/helpers/ai/posthog-client', () => ({
   posthogClient: { capture: mocks.capture, flush: mocks.flush },
 }))
+
 vi.mock('@/helpers/logger', () => ({ default: { warn: mocks.warn } }))
 
 import { captureServerEvent, flushServerEvents } from '../server-events'
@@ -27,7 +29,7 @@ beforeEach(() => {
   mocks.config.isDev = false
 })
 
-describe('captureServerEvent', () => {
+describe(captureServerEvent, () => {
   it.each(['prod', 'staging', 'uat'])(
     'sends the event tagged with environment %s',
     (appEnv) => {
@@ -69,7 +71,7 @@ describe('captureServerEvent', () => {
   })
 })
 
-describe('flushServerEvents', () => {
+describe(flushServerEvents, () => {
   it('flushes the client', async () => {
     mocks.flush.mockResolvedValue(undefined)
 

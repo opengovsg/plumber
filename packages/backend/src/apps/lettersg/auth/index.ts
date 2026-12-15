@@ -1,4 +1,4 @@
-import { IUserAddedConnectionAuth } from '@plumber/types'
+import type { IUserAddedConnectionAuth } from '@plumber/types'
 
 import getConnectionEnvironment from './get-connection-environment'
 import getEditableConnectionLabel from './get-editable-connection-label'

@@ -9,7 +9,10 @@ import listTables from '../../dynamic-data/list-tables'
 import listWorksheets from '../../dynamic-data/list-worksheets'
 
 const mocks = vi.hoisted(() => ({
-  validateCanAccessFile: vi.fn(),
+  validateCanAccessFile:
+    vi.fn<
+      (typeof import('../../common/file-privacy'))['validateCanAccessFile']
+    >(),
 }))
 
 vi.mock('../../common/file-privacy', () => ({
@@ -39,7 +42,7 @@ describe.each<[string, IDynamicData]>([
       step: { parameters: { fileId: 'not a file id!', tableId: '{table}' } },
     } as unknown as IGlobalVariable
 
-    const error = await dynamicData.run($).catch((err: unknown) => err)
+    const error = await dynamicData.run($).catch((error_: unknown) => error_)
     expect(error).toBeInstanceOf(StepError)
     expect(error).toMatchObject({ kind: 'config' })
     expect(mocks.validateCanAccessFile).not.toHaveBeenCalled()
@@ -53,12 +56,13 @@ describe.each<[string, IDynamicData]>([
         kind: 'config',
       }),
     )
+
     const $ = {
       user: { email: 'user@open.gov.sg' },
       step: { parameters: validParameters },
     } as unknown as IGlobalVariable
 
-    const error = await dynamicData.run($).catch((err: unknown) => err)
+    const error = await dynamicData.run($).catch((error_: unknown) => error_)
     expect(error).toBeInstanceOf(UserFacingError)
     expect((error as Error).message).toBe('File must be in your Plumber folder')
   })
@@ -66,6 +70,7 @@ describe.each<[string, IDynamicData]>([
   it('rethrows any other file access error unchanged', async () => {
     const accessError = new Error('boom')
     mocks.validateCanAccessFile.mockRejectedValue(accessError)
+
     const $ = {
       user: { email: 'user@open.gov.sg' },
       step: { parameters: validParameters },

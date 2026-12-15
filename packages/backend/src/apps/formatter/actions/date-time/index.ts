@@ -21,12 +21,17 @@ const action: IRawAction = {
     )
 
     switch (transformId) {
-      case addSubtractDateTime.id:
+      case addSubtractDateTime.id: {
         return await addSubtractDateTime.transformData($, valueToTransform)
-      case convertDateTime.id:
+      }
+
+      case convertDateTime.id: {
         return await convertDateTime.transformData($, valueToTransform)
-      default:
+      }
+
+      default: {
         throw new Error(`Unknown Date/Time transform: '${transformId}'`)
+      }
     }
   },
 }

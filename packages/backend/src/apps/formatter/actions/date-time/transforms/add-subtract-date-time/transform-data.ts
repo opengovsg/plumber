@@ -1,6 +1,7 @@
 import type { IGlobalVariable } from '@plumber/types'
-import { DateTime, type DurationLikeObject } from 'luxon'
-import z, { ZodError } from 'zod'
+import type { DateTime, DurationLikeObject } from 'luxon'
+import type z from 'zod'
+import { ZodError } from 'zod'
 
 import StepError, { GenericSolution } from '@/errors/step'
 import { firstZodParseError } from '@/helpers/zod-utils'
@@ -15,10 +16,10 @@ import { fieldSchema } from './fields'
 
 // NOTE: We always use calendar math
 // https://moment.github.io/luxon/#/math?id=calendar-math-vs-time-math
-function performDateMath(
+const performDateMath = (
   value: DateTime,
   ops: z.infer<typeof fieldSchema>['ops'],
-): DateTime {
+): DateTime => {
   let result = value
 
   // We always perform operations one-by-one, in user-specified order.
@@ -31,12 +32,15 @@ function performDateMath(
     } satisfies DurationLikeObject
 
     switch (op.opType) {
-      case 'add':
+      case 'add': {
         result = result.plus(duration)
         break
-      case 'subtract':
+      }
+
+      case 'subtract': {
         result = result.minus(duration)
         break
+      }
     }
   }
 
@@ -44,10 +48,11 @@ function performDateMath(
 }
 
 // Helper function to provide a nice StepError
-function getParams($: IGlobalVariable) /* inferred return type */ {
+const getParams = ($: IGlobalVariable) /* inferred return type */ => {
   try {
     const { dateTimeFormat } = dateTimeFormatSchema.parse($.step.parameters)
     const { ops } = fieldSchema.parse($.step.parameters)
+
     return { dateTimeFormat, ops }
   } catch (error) {
     if (!(error instanceof ZodError)) {
@@ -62,10 +67,10 @@ function getParams($: IGlobalVariable) /* inferred return type */ {
   }
 }
 
-function parseValue(
+const parseValue = (
   dateTimeFormat: z.infer<typeof dateTimeFormatSchema>['dateTimeFormat'],
   valueToTransform: string,
-): DateTime {
+): DateTime => {
   try {
     return parseDateTime(dateTimeFormat, valueToTransform)
   } catch (error) {

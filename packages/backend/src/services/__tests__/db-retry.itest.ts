@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,22 +6,21 @@ import { retryOnTransientDbError } from '@/helpers/retry-on-transient-db-error'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
-import Step from '@/models/step'
+import type Step from '@/models/step'
 import User from '@/models/user'
-import * as shouldTriggerProceedModule from '@/services/helpers/should-trigger-proceed'
 import { spyOnLogger } from '@/test/spy-on-logger'
 
 import { processTrigger } from '../trigger'
 
-const shouldTriggerProceed = vi.fn()
-
 // Simulates a Postgres failover / connection-drop error that the retry helper
 // classifies as transient (SQLSTATE 57P01 = admin_shutdown).
-function makeTransientPgError(): Error & { code: string } {
+const makeTransientPgError = (): Error & { code: string } => {
   const err = new Error(
     'terminating connection due to administrator command',
   ) as Error & { code: string }
+
   err.code = '57P01'
+
   return err
 }
 
@@ -32,10 +31,6 @@ describe('transient DB retry idempotency (real DB)', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
 
-    vi.spyOn(
-      shouldTriggerProceedModule,
-      'shouldTriggerProceed',
-    ).mockImplementation(shouldTriggerProceed as never)
     spyOnLogger()
 
     const user = await User.query().findOne({ email: 'tester@open.gov.sg' })
@@ -60,10 +55,8 @@ describe('transient DB retry idempotency (real DB)', () => {
     vi.restoreAllMocks()
   })
 
-  describe('processTrigger', () => {
+  describe(processTrigger, () => {
     it('creates exactly one execution + execution step when the insert transaction is retried after a transient error', async () => {
-      shouldTriggerProceed.mockResolvedValue({ shouldExecute: true })
-
       // Force the first committed transaction to surface a transient error (as
       // if the connection dropped after COMMIT), then succeed on the retry. The
       // retry re-runs the same closure, which reuses the precomputed ids and so
@@ -74,12 +67,14 @@ describe('transient DB retry idempotency (real DB)', () => {
         ...args: unknown[]
       ) => {
         txCalls += 1
+
         return (realTransaction as (...a: unknown[]) => Promise<unknown>)(
           ...args,
         ).then((result) => {
           if (txCalls === 1) {
             throw makeTransientPgError()
           }
+
           return result
         })
       }) as typeof Execution.transaction)
@@ -100,9 +95,11 @@ describe('transient DB retry idempotency (real DB)', () => {
       // No orphaned / duplicate rows: exactly one execution and one step.
       const executions = await Execution.query().where({ flow_id: flow.id })
       expect(executions).toHaveLength(1)
+
       const executionSteps = await ExecutionStep.query().where({
         execution_id: result.executionId,
       })
+
       expect(executionSteps).toHaveLength(1)
 
       // The committed step is returned to the caller (the trigger worker reads
@@ -110,7 +107,7 @@ describe('transient DB retry idempotency (real DB)', () => {
       expect(result.executionStep).not.toBeNull()
       expect(result.executionStep?.id).toBe(executionSteps[0].id)
       expect(result.executionStep?.isFailed).toBe(false)
-    }, 20000)
+    }, 20_000)
   })
 
   describe('retryOnTransientDbError + onConflict refetch', () => {
@@ -137,6 +134,7 @@ describe('transient DB retry idempotency (real DB)', () => {
           // attempt so we can prove the retry refetches the first (committed)
           // row rather than overwriting it or inserting a second one.
           const attemptLabel = attempts === 1 ? 'first' : 'second'
+
           const row = await ExecutionStep.query()
             .insertAndFetch({
               id: executionStepId,
@@ -156,6 +154,7 @@ describe('transient DB retry idempotency (real DB)', () => {
             // before the client receives the response.
             throw makeTransientPgError()
           }
+
           return row
         },
         { initialDelayMs: 1 },
@@ -170,7 +169,7 @@ describe('transient DB retry idempotency (real DB)', () => {
       // ...and the returned row is the one committed on the first attempt, not
       // the (ignored) retry payload.
       expect(result?.id).toBe(executionStepId)
-      expect(result?.dataOut).toEqual({ attempt: 'first' })
+      expect(result?.dataOut).toStrictEqual({ attempt: 'first' })
     })
 
     it('does not retry non-transient errors and leaves the committed row intact', async () => {
@@ -199,6 +198,7 @@ describe('transient DB retry idempotency (real DB)', () => {
           const err = new Error('non-transient failure') as Error & {
             code: string
           }
+
           err.code = '23505'
           throw err
         }),

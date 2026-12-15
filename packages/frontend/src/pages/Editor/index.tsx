@@ -8,5 +8,6 @@ export default function FlowEditor(): React.ReactElement {
   if (!currentUser) {
     return <RedirectToLogin />
   }
+
   return <EditorLayout />
 }

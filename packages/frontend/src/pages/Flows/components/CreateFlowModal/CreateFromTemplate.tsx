@@ -18,6 +18,7 @@ export default function CreateFromTemplate(props: CreateFromTemplateProps) {
   // Lives here so the search survives a trip to the preview and back.
   const browser = useTemplateBrowser()
   const { data: apps, loading: appsLoading } = useApps()
+
   const [selectedTemplate, setSelectedTemplate] = useState<ITemplate | null>(
     null,
   )

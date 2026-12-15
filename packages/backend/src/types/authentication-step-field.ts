@@ -1,4 +1,4 @@
-type AuthenticationStepField = {
+interface AuthenticationStepField {
   name: string
   value: string | null
   fields?: {

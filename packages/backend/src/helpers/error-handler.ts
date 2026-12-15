@@ -1,8 +1,8 @@
-import { Request, Response } from 'express'
+import type { Request, Response } from 'express'
 
 import logger from './logger'
 
-type Error = {
+interface Error {
   message: string
 }
 

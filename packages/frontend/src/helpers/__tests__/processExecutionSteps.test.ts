@@ -1,11 +1,11 @@
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import { TOOLBOX_ACTIONS, TOOLBOX_APP_KEY } from '@/helpers/toolbox'
 
 import processExecutionSteps from '../processExecutionSteps'
 
-describe('processExecutionSteps', () => {
+describe(processExecutionSteps, () => {
   const createMockStep = (
     appKey: string,
     key: string,
@@ -30,7 +30,7 @@ describe('processExecutionSteps', () => {
 
   it('should handle undefined executionSteps', () => {
     const result = processExecutionSteps(undefined as any)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       groupingStep: {},
       groupStats: { success: 0, failure: 0, waiting: 0, 'partial-success': 0 },
       iterationMap: new Map<number, string>(),
@@ -41,7 +41,7 @@ describe('processExecutionSteps', () => {
 
   it('should handle empty executionSteps array', () => {
     const result = processExecutionSteps([])
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       groupingStep: {},
       groupStats: { success: 0, failure: 0, waiting: 0, 'partial-success': 0 },
       hasGrouping: false,
@@ -55,8 +55,9 @@ describe('processExecutionSteps', () => {
       createMockStep('app1', 'action1'),
       createMockStep('app2', 'action2'),
     ]
+
     const result = processExecutionSteps(steps)
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       groupingStep: {},
       groupStats: { success: 0, failure: 0, waiting: 0, 'partial-success': 0 },
       hasGrouping: false,
@@ -80,11 +81,12 @@ describe('processExecutionSteps', () => {
         isLastStep: true,
       }),
     ]
+
     const result = processExecutionSteps(steps)
     expect(result.hasGrouping).toBe(true)
     expect(result.stepsBeforeGroup).toHaveLength(1)
     expect(result.iterationMap.size).toBe(1)
-    expect(result.groupStats).toEqual({
+    expect(result.groupStats).toStrictEqual({
       success: 1,
       failure: 0,
       waiting: 0,
@@ -116,10 +118,11 @@ describe('processExecutionSteps', () => {
         isLastStep: true,
       }),
     ]
+
     const result = processExecutionSteps(steps)
     expect(result.hasGrouping).toBe(true)
     expect(result.iterationMap.size).toBe(2)
-    expect(result.groupStats).toEqual({
+    expect(result.groupStats).toStrictEqual({
       success: 0,
       failure: 1,
       waiting: 0,
@@ -139,10 +142,11 @@ describe('processExecutionSteps', () => {
       createMockStep('app2', 'action2', 'success', { iteration: 1 }),
       // No isLastStep flag, so iteration is incomplete
     ]
+
     const result = processExecutionSteps(steps)
     expect(result.hasGrouping).toBe(true)
     expect(result.iterationMap.size).toBe(1)
-    expect(result.groupStats).toEqual({
+    expect(result.groupStats).toStrictEqual({
       success: 0,
       failure: 0,
       waiting: 1,

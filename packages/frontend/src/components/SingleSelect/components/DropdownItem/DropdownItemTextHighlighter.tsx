@@ -1,11 +1,13 @@
 import { chakra } from '@chakra-ui/react'
 import fuzzysort from 'fuzzysort'
-import { PropsWithChildren, useMemo } from 'react'
+import type { PropsWithChildren } from 'react'
+import { useMemo } from 'react'
 
 import { useSelectContext } from '../../SelectContext'
 
 const HighlightMark = ({ children }: PropsWithChildren) => {
   const { styles } = useSelectContext()
+
   return <chakra.mark sx={styles.highlight}>{children}</chakra.mark>
 }
 
@@ -21,10 +23,12 @@ export const DropdownItemTextHighlighter = ({
 }: DropdownItemTextHighlighterProps): JSX.Element => {
   const markedComponents = useMemo(() => {
     const result = fuzzysort.single(inputValue, textToHighlight)
+
     // Return the original text if no match is found.
     if (!result) {
       return textToHighlight
     }
+
     return fuzzysort.highlight(result, (m, i) => (
       <HighlightMark key={i}>{m}</HighlightMark>
     ))

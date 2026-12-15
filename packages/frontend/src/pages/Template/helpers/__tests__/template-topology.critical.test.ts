@@ -9,6 +9,7 @@ const plain = (position: number): ITemplateStep => ({
   appKey: 'postman',
   eventKey: 'sendTransactionalEmail',
 })
+
 const block = (position: number, end: number): ITemplateStep => ({
   position,
   appKey: 'toolbox',
@@ -24,8 +25,11 @@ describe('template preview topology', () => {
       plain(3),
       plain(4),
     ])
-    expect(items.map((item) => item.step.position)).toEqual([1, 2, 4])
-    expect(items[1].children.map((item) => item.step.position)).toEqual([3])
+
+    expect(items.map((item) => item.step.position)).toStrictEqual([1, 2, 4])
+    expect(items[1].children.map((item) => item.step.position)).toStrictEqual([
+      3,
+    ])
   })
 
   it('preserves multiple disjoint blocks and sorts by position', () => {
@@ -37,14 +41,15 @@ describe('template preview topology', () => {
       block(2, 3),
       plain(5),
     ])
-    expect(items.map((item) => item.step.position)).toEqual([1, 2, 4, 6])
+
+    expect(items.map((item) => item.step.position)).toStrictEqual([1, 2, 4, 6])
     expect(items[1].children[0].step.position).toBe(3)
     expect(items[2].children[0].step.position).toBe(5)
   })
 
   it('preserves empty self-referencing blocks', () => {
     const items = buildTemplatePreview([plain(1), block(2, 2), plain(3)])
-    expect(items[1].children).toEqual([])
+    expect(items[1].children).toStrictEqual([])
     expect(items[2].step.position).toBe(3)
   })
 
@@ -57,12 +62,15 @@ describe('template preview topology', () => {
       plain(5),
       plain(6),
     ])
+
     const repeat = items[1]
     expect(repeat.type).toBe('forEachBlock')
-    expect(repeat.children.map((item) => item.step.position)).toEqual([3, 6])
+    expect(repeat.children.map((item) => item.step.position)).toStrictEqual([
+      3, 6,
+    ])
     expect(
       repeat.children[0].children.map((item) => item.step.position),
-    ).toEqual([4, 5])
+    ).toStrictEqual([4, 5])
   })
 
   it('renders Repeat inside an explicit If without swallowing following steps', () => {
@@ -73,13 +81,15 @@ describe('template preview topology', () => {
       plain(4),
       plain(5),
     ])
-    expect(items.map((item) => item.step.position)).toEqual([1, 2, 5])
+
+    expect(items.map((item) => item.step.position)).toStrictEqual([1, 2, 5])
     expect(items[1].children[0].type).toBe('forEachBlock')
     expect(items[1].children[0].children[0].step.position).toBe(4)
   })
 
   it('separates an MRF rejection block from the normal sequence', () => {
     const approval = { branch: 'reject' as const, stepId: '<<step_id_2>>' }
+
     const items = buildTemplatePreview([
       plain(1),
       { position: 2, appKey: 'formsg', eventKey: 'mrfSubmission' },
@@ -87,7 +97,8 @@ describe('template preview topology', () => {
       { ...plain(4), config: { approval } },
       plain(5),
     ])
-    expect(items.map((item) => item.step.position)).toEqual([1, 2, 5])
+
+    expect(items.map((item) => item.step.position)).toStrictEqual([1, 2, 5])
     const branch = items[1].rejectionChildren
     expect(branch[0].type).toBe('ifThenBlock')
     expect(branch[0].children[0].step.position).toBe(4)
@@ -100,6 +111,7 @@ describe('template preview topology', () => {
       eventKey: 'ifThen',
       parameters: { depth },
     })
+
     const items = buildTemplatePreview([
       plain(1),
       legacy(2, 0),
@@ -108,7 +120,8 @@ describe('template preview topology', () => {
       legacy(5, 0),
       plain(6),
     ])
-    expect(items.map((item) => item.step.position)).toEqual([1, 2, 5])
+
+    expect(items.map((item) => item.step.position)).toStrictEqual([1, 2, 5])
     expect(items[1].children[0].step.position).toBe(3)
     expect(items[1].children[0].children[0].step.position).toBe(4)
     expect(items[2].children[0].step.position).toBe(6)
@@ -127,17 +140,19 @@ describe('template preview topology', () => {
       { position: 4, appKey: 'formsg', eventKey: 'mrfSubmission' },
       plain(5),
     ])
-    expect(items.map((item) => item.step.position)).toEqual([1, 2, 4, 5])
+
+    expect(items.map((item) => item.step.position)).toStrictEqual([1, 2, 4, 5])
     expect(items[1].children[0].step.position).toBe(3)
   })
 
   it('flags dangling markers without mutating template data', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
     try {
       const steps = [plain(1), block(2, 99), plain(3)]
       const before = structuredClone(steps)
       expect(buildTemplatePreview(steps)[1].isDangling).toBe(true)
-      expect(steps).toEqual(before)
+      expect(steps).toStrictEqual(before)
     } finally {
       warn.mockRestore()
     }

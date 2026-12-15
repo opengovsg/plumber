@@ -8,6 +8,5 @@ import { createRedisClient, REDIS_DB_INDEX } from '@/config/redis'
  */
 export const redisAppDataClient = createRedisClient(REDIS_DB_INDEX.APP_DATA)
 
-export function makeRedisAppDataKey(app: IApp['key'], key: string): string {
-  return `${app}:${key}`
-}
+export const makeRedisAppDataKey = (app: IApp['key'], key: string): string =>
+  `${app}:${key}`

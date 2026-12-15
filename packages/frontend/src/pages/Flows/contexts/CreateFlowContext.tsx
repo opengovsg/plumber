@@ -1,4 +1,5 @@
-import { createContext, ReactNode, useContext, useState } from 'react'
+import type { ReactNode } from 'react'
+import { createContext, useContext, useState } from 'react'
 
 interface CreateFlowContextProps {
   canUseAiBuilder: boolean
@@ -14,11 +15,13 @@ const CreateFlowContext = createContext<CreateFlowContextProps | null>(null)
 
 export const useCreateFlowContext = () => {
   const context = useContext(CreateFlowContext)
+
   if (!context) {
     throw new Error(
       'useCreateFlowContext must be used within a CreateFlowContextProvider',
     )
   }
+
   return context
 }
 

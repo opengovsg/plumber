@@ -1,5 +1,6 @@
 import { Flex, Hide, MenuButton, MenuList, Show } from '@chakra-ui/react'
-import { ButtonProps, IconButton, Menu } from '@opengovsg/design-system-react'
+import type { ButtonProps } from '@opengovsg/design-system-react'
+import { IconButton, Menu } from '@opengovsg/design-system-react'
 import { HiOutlineDotsVertical } from 'react-icons/hi'
 
 import { useTableContext } from '../../contexts/TableContext'

@@ -4,11 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { selectAllRows } from '@/graphql/__tests__/mutations/tiles/tiles-pg-helper'
 
 import { createTableRows, deleteTableRows } from '../table-row-functions'
-import {
-  createMultipleTestRows,
-  createTestSetup,
-  TestSetup,
-} from './table-row-test-utils'
+import type { TestSetup } from './table-row-test-utils'
+import { createMultipleTestRows, createTestSetup } from './table-row-test-utils'
 
 describe('table-row-functions: delete operations', () => {
   let setup: TestSetup
@@ -17,9 +14,10 @@ describe('table-row-functions: delete operations', () => {
     setup = await createTestSetup()
   })
 
-  describe('deleteTableRows', () => {
+  describe(deleteTableRows, () => {
     it('should delete multiple rows by their IDs', async () => {
       const dataArray = createMultipleTestRows(3, setup.testColumnIds)
+
       const rowIds = await createTableRows({
         tableId: setup.testTable.id,
         dataArray,

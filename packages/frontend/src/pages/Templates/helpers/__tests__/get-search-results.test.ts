@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import { getSearchResults, type ListedTemplate } from '../get-search-results'
 
-function makeTemplate(id: string): ListedTemplate {
-  return { id, name: id, description: '', steps: [] }
-}
+const makeTemplate = (id: string): ListedTemplate => ({
+  id,
+  name: id,
+  description: '',
+  steps: [],
+})
 
 const templates = [makeTemplate('a'), makeTemplate('b'), makeTemplate('c')]
 
@@ -16,7 +19,7 @@ describe('getSearchResults', () => {
       limit: 5,
     })
 
-    expect(results.map((template) => template.id)).toEqual(['c', 'a'])
+    expect(results.map((template) => template.id)).toStrictEqual(['c', 'a'])
   })
 
   it('drops matches the page does not list before applying the limit', () => {
@@ -26,6 +29,6 @@ describe('getSearchResults', () => {
       limit: 1,
     })
 
-    expect(results.map((template) => template.id)).toEqual(['b'])
+    expect(results.map((template) => template.id)).toStrictEqual(['b'])
   })
 })

@@ -10,9 +10,9 @@ import type { Variable } from '@/helpers/variables'
 
 import { getForEachDataMessage } from './utils'
 
-function getNoOutputMessage(
+const getNoOutputMessage = (
   selectedActionOrTrigger: TestResultsProps['selectedActionOrTrigger'],
-): string | null {
+): string | null => {
   // Type guard for ITrigger
   if (
     !selectedActionOrTrigger ||

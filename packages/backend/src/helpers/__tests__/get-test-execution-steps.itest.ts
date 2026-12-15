@@ -65,7 +65,7 @@ describe('get test execution steps', () => {
     it('should return test execution steps if there is only 1 test execution', async () => {
       const testExecutionSteps = await getTestExecutionSteps(flow.id)
       expect(testExecutionSteps).to.toHaveLength(3)
-      expect(testExecutionSteps.map((step) => step.id)).toEqual([
+      expect(testExecutionSteps.map((step) => step.id)).toStrictEqual([
         testExecution1.executionSteps[0].id,
         testExecution1.executionSteps[1].id,
         testExecution1.executionSteps[2].id,
@@ -89,9 +89,10 @@ describe('get test execution steps', () => {
           },
         ],
       })
+
       const testExecutionSteps = await getTestExecutionSteps(flow.id)
       expect(testExecutionSteps).to.toHaveLength(3)
-      expect(testExecutionSteps.map((step) => step.id)).toEqual([
+      expect(testExecutionSteps.map((step) => step.id)).toStrictEqual([
         testExecution2.executionSteps[0].id,
         testExecution2.executionSteps[1].id,
         testExecution1.executionSteps[2].id,
@@ -122,7 +123,7 @@ describe('get test execution steps', () => {
       })
       const testExecutionSteps = await getTestExecutionSteps(flow.id)
       expect(testExecutionSteps).to.toHaveLength(3)
-      expect(testExecutionSteps.map((step) => step.id)).toEqual([
+      expect(testExecutionSteps.map((step) => step.id)).toStrictEqual([
         testExecution1.executionSteps[0].id,
         testExecution1.executionSteps[1].id,
         testExecution1.executionSteps[2].id,
@@ -146,6 +147,7 @@ describe('get test execution steps', () => {
           },
         ],
       })
+
       const latestExecutionStep = await testExecution2
         .$relatedQuery('executionSteps')
         .insertAndFetch({
@@ -153,9 +155,10 @@ describe('get test execution steps', () => {
           status: 'success',
           dataOut: { someData: 'data' },
         })
+
       const testExecutionSteps = await getTestExecutionSteps(flow.id)
       expect(testExecutionSteps).to.toHaveLength(3)
-      expect(testExecutionSteps.map((step) => step.id)).toEqual([
+      expect(testExecutionSteps.map((step) => step.id)).toStrictEqual([
         testExecution2.executionSteps[0].id,
         latestExecutionStep.id,
         testExecution1.executionSteps[2].id,
@@ -179,6 +182,7 @@ describe('get test execution steps', () => {
           },
         ],
       })
+
       const latestExecutionStep = await testExecution2
         .$relatedQuery('executionSteps')
         .insertAndFetch({
@@ -186,9 +190,10 @@ describe('get test execution steps', () => {
           status: 'failure',
           dataOut: { someData: 'data' },
         })
+
       const testExecutionSteps = await getTestExecutionSteps(flow.id)
       expect(testExecutionSteps).to.toHaveLength(3)
-      expect(testExecutionSteps.map((step) => step.id)).toEqual([
+      expect(testExecutionSteps.map((step) => step.id)).toStrictEqual([
         testExecution2.executionSteps[0].id,
         latestExecutionStep.id,
         testExecution1.executionSteps[2].id,
@@ -214,11 +219,12 @@ describe('get test execution steps', () => {
           },
         ],
       })
+
       // If set to test execution 1, it will return 3 exec steps
       await flow.$query().patch({ testExecutionId: testExecution1.id })
       const testExecutionSteps = await getTestExecutionSteps(flow.id)
       expect(testExecutionSteps).to.toHaveLength(3)
-      expect(testExecutionSteps.map((step) => step.id)).toEqual([
+      expect(testExecutionSteps.map((step) => step.id)).toStrictEqual([
         testExecution1.executionSteps[0].id,
         testExecution1.executionSteps[1].id,
         testExecution1.executionSteps[2].id,
@@ -228,7 +234,7 @@ describe('get test execution steps', () => {
       await flow.$query().patch({ testExecutionId: testExecution2.id })
       const testExecutionSteps2 = await getTestExecutionSteps(flow.id)
       expect(testExecutionSteps2).to.toHaveLength(2)
-      expect(testExecutionSteps2.map((step) => step.id)).toEqual([
+      expect(testExecutionSteps2.map((step) => step.id)).toStrictEqual([
         testExecution2.executionSteps[0].id,
         testExecution2.executionSteps[1].id,
       ])

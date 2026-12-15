@@ -35,6 +35,7 @@ const setupContainers = createGlobalSetup([
 export default async (project: TestProject) => {
   const stopContainers = await setupContainers(project)
   const container = project.getProvidedContext().testcontainers.postgres
+
   const client = knex({
     client: 'pg',
     connection: {
@@ -44,18 +45,21 @@ export default async (project: TestProject) => {
     },
     migrations: { directory: BACKEND_MIGRATIONS_DIR, loadExtensions: ['.ts'] },
   })
+
   try {
     const [, pending] = await client.migrate.list()
+
     for (const { file, directory } of pending) {
       const { up } = await import(join(directory, file))
       await up(client)
     }
-  } catch (err) {
+  } catch (error) {
     // Vitest only registers the teardown this function returns, so a failed migration must stop Postgres itself.
     await stopContainers()
-    throw err
+    throw error
   } finally {
     await client.destroy()
   }
+
   return stopContainers
 }

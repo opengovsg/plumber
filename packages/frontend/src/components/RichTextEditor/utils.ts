@@ -1,13 +1,14 @@
-import { PlacementWithLogical } from '@chakra-ui/react'
-import { createTableRenderer, type TableRenderer } from '@plumber/shared'
-import { Editor } from '@tiptap/react'
+import type { PlacementWithLogical } from '@chakra-ui/react'
+import { createTableRenderer } from '@plumber/shared'
+import type { TableRenderer } from '@plumber/shared'
+import type { Editor } from '@tiptap/react'
+import type { Node } from 'node-html-parser'
 import {
   HTMLElement as NodeHTMLElement,
-  Node,
   parse,
   TextNode,
 } from 'node-html-parser'
-import { FieldValues, UseFormGetValues } from 'react-hook-form'
+import type { FieldValues, UseFormGetValues } from 'react-hook-form'
 
 import type { StepWithVariables, TableVariable } from '@/helpers/variables'
 
@@ -18,10 +19,10 @@ import {
 } from './tableVariableHtml'
 
 export interface TableVariablePreviewData {
-  columns: Array<{ id: string; name: string }>
+  columns: { id: string; name: string }[]
   // All rows, so the preview matches the full table the email sends — not the
   // truncated `sampleRows` used by the in-editor pill.
-  rows: Array<Record<string, unknown>>
+  rows: Record<string, unknown>[]
 }
 
 export interface VariableInfo {
@@ -41,11 +42,12 @@ export type VariableInfoMap = Map<string, VariableInfo>
 // no braces) label/value maps used outside the live editor, e.g. AI
 // Builder's read-only step preview. No table support: callers needing
 // table-variable rendering should use genVariableInfoMap instead.
-export function buildVariableInfoMapFromPaths(
+export const buildVariableInfoMapFromPaths = (
   labelsByPath: Map<string, string>,
   valuesByPath: Map<string, string>,
-): VariableInfoMap {
+): VariableInfoMap => {
   const map: VariableInfoMap = new Map()
+
   for (const [path, value] of valuesByPath) {
     // Fall back to the last path segment, not the full `step.<id>.<path>`
     // string, which is what a variable chip would otherwise display.
@@ -55,6 +57,7 @@ export function buildVariableInfoMapFromPaths(
       testRunValue: value,
     })
   }
+
   return map
 }
 
@@ -63,29 +66,33 @@ export function buildVariableInfoMapFromPaths(
 const VARIABLE_REGEX = new RegExp(
   `({{step\\.[\\da-f]{8}-(?:[\\da-f]{4}-){3}[\\da-f]{12}(?:\\.[\\da-zA-Z-_ ]+)+(?:\\|${HEX_MODIFIER_PATTERN})?}})`,
 )
+
 export const GLOBAL_VARIABLE_REGEX = new RegExp(VARIABLE_REGEX, 'g')
+
 /**
  * Used to generate substituted string for hyperlink checking
  */
-export function simpleSubstitute(
+export const simpleSubstitute = (
   original: string,
   varInfo: VariableInfoMap,
   renderer: TableRenderer = createTableRenderer(),
-): string {
-  return original.replaceAll(GLOBAL_VARIABLE_REGEX, (match) => {
+): string =>
+  original.replaceAll(GLOBAL_VARIABLE_REGEX, (match) => {
     const id = match.replace('{{', '').replace('}}', '')
     // Table variables (id ends with a `|hexModifier`) resolve to the rendered
     // HTML table, mirroring the backend's computeParameters. This keeps the
     // substituted body in sync with the test execution's dataIn so the step's
     // "set up successfully" check (matchParamsToDataIn) matches.
     const tableHtml = renderTableVariableHtml(id, varInfo, renderer)
+
     if (tableHtml != null) {
       return tableHtml
     }
+
     const varInfoForNode = varInfo.get(`{{${id}}}`)
+
     return varInfoForNode?.testRunValue || ''
   })
-}
 
 /**
  * Extracts every row's data from a table variable for the email preview.
@@ -96,31 +103,36 @@ export function simpleSubstitute(
  * value is always valid JSON from that single producer, so no parse guard is
  * needed; a malformed value should surface loudly rather than silently degrade.
  */
-function extractAllTableRows(
+const extractAllTableRows = (
   tableVar: TableVariable,
-): Array<Record<string, unknown>> {
+): Record<string, unknown>[] => {
   const parsed = JSON.parse(tableVar.value as string) as {
-    rows?: Array<{ data?: Record<string, unknown> }>
+    rows?: { data?: Record<string, unknown> }[]
   }
+
   return (parsed.rows ?? []).map((row) => row?.data ?? {})
 }
 
-export function genVariableInfoMap(
+export const genVariableInfoMap = (
   stepsWithVariables: StepWithVariables[],
-): VariableInfoMap {
+): VariableInfoMap => {
   const result: VariableInfoMap = new Map()
 
   for (const [stepPosition, step] of stepsWithVariables.entries()) {
     for (const variable of step.output) {
       const placeholderString = `{{${variable.name}}}`
+
       const label =
         variable.label ??
         variable.name.replace(`step.${step.id}.`, `step${stepPosition + 1}.`)
+
       const testRunValue = variable.displayedValue ?? String(variable.value)
+
       const entry: VariableInfo = {
         label,
         testRunValue,
       }
+
       if (variable.type === 'table') {
         const tableVar = variable as TableVariable
         entry.table = {
@@ -128,9 +140,11 @@ export function genVariableInfoMap(
           rows: extractAllTableRows(tableVar),
         }
       }
+
       result.set(placeholderString, entry)
     }
   }
+
   return result
 }
 
@@ -142,37 +156,44 @@ export function genVariableInfoMap(
  * DO NOT TRY to construct TableVariable div differently because the TableVariable id always changes when different columns are selected.
  * Instead, derive the values from the actual TableVariable in the TableVariablePill.tsx
  */
-function constructVariableElement(
+const constructVariableElement = (
   varInfo: VariableInfoMap,
   id: string,
-): NodeHTMLElement {
+): NodeHTMLElement => {
   const idComponents = id.split('.')
   const varInfoForNode = varInfo.get(`{{${id}}}`)
   const value = varInfoForNode?.testRunValue || ''
-  const label = varInfoForNode?.label || idComponents[idComponents.length - 1]
+  const label = varInfoForNode?.label || (idComponents.at(-1) ?? '')
   // Check if this is a table variable (has hex modifier)
   const isTableVariable = new RegExp(`\\|${HEX_MODIFIER_PATTERN}$`).test(id)
 
   const el = new NodeHTMLElement(isTableVariable ? 'div' : 'span', {})
+  // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
   el.setAttribute('data-type', isTableVariable ? 'tableVariable' : 'variable')
+  // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
   el.setAttribute('data-id', id)
+  // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
   el.setAttribute('data-label', label)
+  // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
   el.setAttribute('data-value', value)
   el.set_content(`{{${id}}}`)
+
   return el
 }
 
-function substituteTemplateStringWithSpan(
+const substituteTemplateStringWithSpan = (
   s: string,
   varInfo: VariableInfoMap,
-): Node[] {
+): Node[] => {
   const substrings = s.split(VARIABLE_REGEX)
   const nodes: Node[] = []
+
   for (const substring of substrings) {
     if (!VARIABLE_REGEX.test(substring)) {
       nodes.push(new TextNode(substring))
       continue
     }
+
     const id = substring.replace('{{', '').replace('}}', '')
     const variableElement = constructVariableElement(varInfo, id)
     nodes.push(variableElement)
@@ -181,12 +202,15 @@ function substituteTemplateStringWithSpan(
   return nodes
 }
 
-function recursiveSubstitute(
+const recursiveSubstitute = (
   el: NodeHTMLElement,
   varInfo: VariableInfoMap,
-): NodeHTMLElement {
+): NodeHTMLElement => {
+  // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
   const dataIdAttr = el.getAttribute('data-id')
+  // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
   const dataTypeAttr = el.getAttribute('data-type')
+
   if (
     (dataTypeAttr === 'variable' || dataTypeAttr === 'tableVariable') &&
     dataIdAttr != null
@@ -195,6 +219,7 @@ function recursiveSubstitute(
     // we should reconstruct a new element with the latest data
     return constructVariableElement(varInfo, dataIdAttr)
   }
+
   const newChildNodes: Node[] = []
   el.childNodes.forEach((n) => {
     if (n instanceof NodeHTMLElement) {
@@ -209,18 +234,21 @@ function recursiveSubstitute(
     }
   })
   el.childNodes = newChildNodes
+
   return el
 }
 
-export function substituteOldTemplates(
+export const substituteOldTemplates = (
   original: string,
   varInfo: VariableInfoMap,
-): string {
+): string => {
   if (!original) {
     return ''
   }
+
   const originalElem = parse(original)
   const substitutedDom = recursiveSubstitute(originalElem, varInfo)
+
   return substitutedDom.outerHTML
 }
 
@@ -237,10 +265,10 @@ export function substituteOldTemplates(
  * - Legacy `{{step.…}}` patterns remaining in plain text nodes are resolved
  *   via `simpleSubstitute`.
  */
-export function substituteForPreview(
+export const substituteForPreview = (
   html: string,
   varInfo: VariableInfoMap,
-): string {
+): string => {
   if (!html) {
     return ''
   }
@@ -248,31 +276,41 @@ export function substituteForPreview(
   const root = parse(html)
   const renderer = createTableRenderer()
 
-  function processChildren(parent: NodeHTMLElement): void {
+  const processChildren = (parent: NodeHTMLElement): void => {
     const newChildren: Node[] = []
+
     for (const child of parent.childNodes) {
       if (child instanceof NodeHTMLElement) {
+        // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
         const dataType = child.getAttribute('data-type')
+        // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
         const dataId = child.getAttribute('data-id')
+
         if (dataType === 'tableVariable' && dataId != null) {
           const tableHtml = renderTableVariableHtml(dataId, varInfo, renderer)
+
           if (tableHtml != null) {
             newChildren.push(...parse(tableHtml).childNodes)
             continue
           }
+
           // Couldn't render a table: fall back to the resolved text value.
           const basePath = dataId.replace(HEX_MODIFIER_SUFFIX_REGEX, '')
           const fromMap = varInfo.get(`{{${basePath}}}`)?.testRunValue
+          // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
           const fallback = child.getAttribute('data-value') ?? ''
           newChildren.push(new TextNode(fromMap ?? fallback))
           continue
         }
+
         if (dataType === 'variable' && dataId != null) {
           const fromMap = varInfo.get(`{{${dataId}}}`)?.testRunValue
+          // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
           const fallback = child.getAttribute('data-value') ?? ''
           newChildren.push(new TextNode(fromMap ?? fallback))
           continue
         }
+
         processChildren(child)
         newChildren.push(child)
       } else if (child instanceof TextNode) {
@@ -283,21 +321,24 @@ export function substituteForPreview(
         newChildren.push(child)
       }
     }
+
     parent.childNodes = newChildren
   }
 
   processChildren(root)
+
   return root.outerHTML
 }
 
-export function getPopoverPlacement(
+export const getPopoverPlacement = (
   editor: Editor | null,
-): PlacementWithLogical {
+): PlacementWithLogical => {
   if (typeof window === 'undefined' || editor == null) {
     return 'bottom-start'
   }
 
   const editorElement = editor?.view.dom as HTMLElement
+
   if (!editorElement) {
     return 'bottom-start'
   }
@@ -319,6 +360,7 @@ export const checkAutoFocus = (
   const fieldParentPath = pathParts.slice(0, -1).join('.')
   const rowData = getValues(fieldParentPath)
   const isNewRow = rowData?.isNew
+
   return { shouldAutoFocus: isNewRow && autoFocusProp, isNewRow, rowData }
 }
 
@@ -331,18 +373,20 @@ export const singleLineEditorScroll = (editor: Editor) => {
   const singleLineEditor = editor.view.dom.closest(
     '.single-line-editor',
   ) as HTMLElement
+
   if (singleLineEditor) {
     // Get the current cursor position
-    const pos = editor.state.selection.$head.pos
+    const { pos } = editor.state.selection.$head
     let targetVariable = findClosestVariableNode(editor, pos, singleLineEditor)
 
     // If we still haven't found it, fall back to the last variable
     if (!targetVariable) {
-      const variables = Array.from(
-        singleLineEditor.getElementsByClassName('node-variable'),
-      ) as HTMLElement[]
+      const variables = [
+        ...singleLineEditor.querySelectorAll('.node-variable'),
+      ] as HTMLElement[]
+
       if (variables.length > 0) {
-        targetVariable = variables[variables.length - 1]
+        targetVariable = variables.at(-1) ?? null
       }
     }
 
@@ -353,11 +397,11 @@ export const singleLineEditorScroll = (editor: Editor) => {
   }
 }
 
-export function findClosestVariableNode(
+export const findClosestVariableNode = (
   editor: any,
   pos: number,
   container: HTMLElement,
-): HTMLElement | null {
+): HTMLElement | null => {
   for (let offset = -1; offset <= 1; offset++) {
     const checkPos = Math.max(0, pos + offset)
     const domInfo = editor.view.domAtPos(checkPos)
@@ -368,49 +412,53 @@ export function findClosestVariableNode(
     }
 
     const prevSibling = node.previousElementSibling as HTMLElement
+
     if (prevSibling?.classList?.contains('node-variable')) {
       return prevSibling
     }
 
     const nextSibling = node.nextElementSibling as HTMLElement
+
     if (nextSibling?.classList?.contains('node-variable')) {
       return nextSibling
     }
   }
 
   // Fallback: last variable in the container
-  const variables = container.getElementsByClassName('node-variable')
-  return variables.length > 0
-    ? (variables[variables.length - 1] as HTMLElement)
-    : null
+  const variables = container.querySelectorAll('.node-variable')
+
+  return variables.item(variables.length - 1) as HTMLElement | null
 }
 
-export function scrollVariableIntoView(
+export const scrollVariableIntoView = (
   target: HTMLElement,
   container: HTMLElement,
-) {
+) => {
   const targetDiv = target
   const containerWidth = container.clientWidth
+
   const scrollLeft =
     targetDiv.offsetLeft - containerWidth + targetDiv.offsetWidth + 20
+
   container.scrollTo({
     left: Math.max(0, scrollLeft),
     behavior: 'smooth',
   })
 }
 
-export function removeProblematicWhitespace(text: string): string {
+export const removeProblematicWhitespace = (text: string): string => {
   if (!text) {
     return ''
   }
+
   return (
     text
       // Remove zero-width spaces
-      .replace(/(\u200B|\uFEFF|\u200C|\u200D|\u200E)/g, '')
+      .replaceAll(/(\u200B|\uFEFF|\u200C|\u200D|\u200E)/g, '')
       // Replace non-breaking space with regular space
-      .replace(/\u00A0/g, ' ')
+      .replaceAll('\u00A0', ' ')
       // Remove null character that breaks DB/JSON
       // oxlint-disable-next-line no-control-regex
-      .replace(/\x00/g, '')
+      .replaceAll('\0', '')
   )
 }

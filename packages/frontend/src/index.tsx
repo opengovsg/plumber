@@ -17,7 +17,7 @@ import { AuthenticationProvider } from '@/contexts/Authentication'
 import { LaunchDarklyProvider } from '@/contexts/LaunchDarkly'
 import posthog, { isPostHogConfigured } from '@/posthog'
 
-const container = document.getElementById('root')
+const container = document.querySelector('#root')
 
 if (!container) {
   throw new Error('Unable to find root element')
@@ -49,6 +49,7 @@ if (['prod', 'staging'].includes(appConfig.env)) {
     enableExperimentalFeatures: ['feature_flags'],
   })
 }
+
 root.render(
   <PostHogProvider client={posthog}>
     <ErrorBoundary

@@ -8,7 +8,7 @@ import {
   ModalOverlay,
 } from '@chakra-ui/react'
 
-import { Variable } from '@/helpers/variables'
+import type { Variable } from '@/helpers/variables'
 
 import RichTextEditor from '../RichTextEditor'
 

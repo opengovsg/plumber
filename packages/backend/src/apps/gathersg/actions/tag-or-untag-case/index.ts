@@ -52,6 +52,7 @@ const action: IRawAction = {
       const caseUuid = await resolveCaseIdentifier($, payload.caseUuid)
       payload.caseUuid = caseUuid
       const { tagOrUntag } = payload
+
       const rawResponse = await $.http.post(
         `/cases/:caseUuid/${tagOrUntag ? 'tag' : 'untag'}`,
         payload,
@@ -61,7 +62,9 @@ const action: IRawAction = {
           },
         },
       )
+
       const response = responseSchema.safeParse(rawResponse.data)
+
       if (!response.success) {
         // internal: only an Ownself Gather API change breaks this, and Plumber owns keeping up with it.
         throw new StepError({
@@ -96,6 +99,7 @@ const action: IRawAction = {
 
       const errorMessage =
         error instanceof Error ? error.message : String(error)
+
       throw new StepError({
         name: `An error occurred: '${errorMessage}'`,
         solution: 'Please check that you have configured your step correctly',

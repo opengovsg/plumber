@@ -14,6 +14,7 @@ const getTable: NonNullable<QueryResolvers['getTable']> = async (
   context,
 ) => {
   const { tableId } = params
+
   try {
     if (context.tilesViewKey) {
       const { table } = await fetchTableWithViewOnlyCheck({
@@ -31,19 +32,23 @@ const getTable: NonNullable<QueryResolvers['getTable']> = async (
       .$relatedQuery('tables')
       .findById(tableId)
       .throwIfNotFound()
+
     return table
-  } catch (e) {
-    logger.error(e)
-    if (e instanceof ObjectionNotFoundError) {
+  } catch (error) {
+    logger.error(error)
+
+    if (error instanceof ObjectionNotFoundError) {
       throw new NotFoundError('Table does not exist or you do not have access.')
     }
+
     if (
-      e instanceof InvalidTileViewTokenError ||
-      e instanceof InvalidTileViewKeyError
+      error instanceof InvalidTileViewTokenError ||
+      error instanceof InvalidTileViewKeyError
     ) {
-      throw e
+      throw error
     }
-    throw new Error('Error fetching table')
+
+    throw new Error('Error fetching table', { cause: error })
   }
 }
 

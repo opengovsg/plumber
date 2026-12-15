@@ -9,29 +9,36 @@ const attachmentS3IdsSchema = z
   .array(z.string())
   .transform((array, context) => {
     const result: string[] = []
+
     for (const value of array) {
       // A file-type variable resolves to "" when the upstream step
       // produced no file; skip these empty entries.
       if (!value) {
         continue
       }
+
       // parseS3Id returns null for non-S3 ids and throws on path
       // traversal; treat both as an invalid attachment.
       let parsedS3Id: ReturnType<typeof parseS3Id> = null
+
       try {
         parsedS3Id = parseS3Id(value)
       } catch {
         parsedS3Id = null
       }
+
       if (!parsedS3Id) {
         context.addIssue({
           code: z.ZodIssueCode.custom,
           message: `${value} is not a S3 ID.`,
         })
+
         return z.NEVER
       }
+
       result.push(value)
     }
+
     return result
   })
 
@@ -50,6 +57,7 @@ export const requestSchema = z
       .array(attachmentFieldRowSchema)
       .superRefine((rows, context) => {
         const seenFields = new Set<string>()
+
         for (const [index, row] of rows.entries()) {
           const field = row.field?.trim()
 
@@ -66,6 +74,7 @@ export const requestSchema = z
               path: [index, 'field'],
             })
           }
+
           seenFields.add(field)
         }
       })

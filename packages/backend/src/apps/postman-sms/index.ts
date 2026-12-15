@@ -1,4 +1,4 @@
-import { IApp } from '@plumber/types'
+import type { IApp } from '@plumber/types'
 
 import actions from './actions'
 import auth from './auth'
@@ -9,7 +9,7 @@ import queue from './queue'
 const app: IApp = {
   name: 'SMS by Postman',
   key: 'postman-sms',
-  description: 'Send SMSes via Postman',
+  description: 'Send an SMS with gov.sg sender ID',
   iconUrl: '{BASE_URL}/apps/postman-sms/assets/favicon.svg',
   beforeRequest,
   requestErrorHandler,
@@ -20,7 +20,7 @@ const app: IApp = {
   auth,
   actions,
   queue,
-  category: 'communication',
+  category: 'send_message',
 }
 
 export default app

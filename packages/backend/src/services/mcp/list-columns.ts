@@ -17,7 +17,7 @@ export interface ListColumnsInput {
 }
 
 export interface ListColumnsResult {
-  columns: Array<{ id: string; name: string }>
+  columns: { id: string; name: string }[]
   alreadyConfigured: string[]
   truncated: boolean
   valueRequired: boolean
@@ -25,26 +25,25 @@ export interface ListColumnsResult {
 
 const MAX_COLUMNS = 50
 
-const SUPPORTED_STEPS: ReadonlyArray<{ appKey: string; key: string }> = [
+const SUPPORTED_STEPS: readonly { appKey: string; key: string }[] = [
   { appKey: 'tiles', key: 'createTileRow' },
   { appKey: 'm365-excel', key: 'createTableRow' },
   { appKey: 'lettersg', key: 'createLetter' },
   { appKey: 'databricks', key: 'createDatabricksTableRow' },
 ]
 
-function findMultiRowMultiColField(
+const findMultiRowMultiColField = (
   rawTriggerOrAction: IRawAction | IRawTrigger | undefined,
-): IFieldMultiRowMultiCol | undefined {
-  return rawTriggerOrAction?.arguments?.find(
+): IFieldMultiRowMultiCol | undefined =>
+  rawTriggerOrAction?.arguments?.find(
     (field): field is IFieldMultiRowMultiCol =>
       field.type === 'multirow-multicol',
   )
-}
 
-export async function listColumnsService({
+export const listColumnsService = async ({
   user,
   stepId,
-}: ListColumnsInput): Promise<ListColumnsResult> {
+}: ListColumnsInput): Promise<ListColumnsResult> => {
   const step = await user
     .withAccessibleSteps({ requiredRole: 'viewer' })
     .findById(stepId)
@@ -56,6 +55,7 @@ export async function listColumnsService({
   const isSupportedStep = SUPPORTED_STEPS.some(
     (s) => s.appKey === step.appKey && s.key === step.key,
   )
+
   if (!isSupportedStep) {
     throw new UserFacingError(
       'list_columns only supports Tiles "Create row", M365 Excel "Create table row", LetterSG "Create letter", and Databricks "Create row" steps',
@@ -63,6 +63,7 @@ export async function listColumnsService({
   }
 
   const app = apps[step.appKey]
+
   const rawTriggerOrAction = (
     step.type === 'trigger'
       ? app?.triggers?.find((t) => t.key === step.key)
@@ -70,6 +71,7 @@ export async function listColumnsService({
   ) as IRawAction | IRawTrigger | undefined
 
   const field = findMultiRowMultiColField(rawTriggerOrAction)
+
   if (!field) {
     throw new UserFacingError(
       'Step has no multirow-multicol field to list columns for',
@@ -87,6 +89,7 @@ export async function listColumnsService({
   }
 
   const columnField = field.subFields[0]
+
   if (!columnField || columnField.type !== 'dropdown') {
     throw new UserFacingError(
       "Field's first subField has no dynamic-data source to list columns from",
@@ -94,6 +97,7 @@ export async function listColumnsService({
   }
 
   const key = columnField.source?.arguments.find((a) => a.name === 'key')?.value
+
   if (!key) {
     throw new UserFacingError(
       "Field's first subField has no dynamic-data source to list columns from",
@@ -101,6 +105,7 @@ export async function listColumnsService({
   }
 
   const savedValue = (step.parameters as IJSONObject | undefined)?.[field.key]
+
   if (savedValue !== undefined && !Array.isArray(savedValue)) {
     throw new UserFacingError(
       `Saved value for '${field.key}' is not an array. Call update_step_parameters to replace '${field.key}' with an array of objects (or [] if none are configured yet), then call list_columns again.`,
@@ -109,7 +114,8 @@ export async function listColumnsService({
 
   const data = await getDynamicDataService({ user, stepId, key })
 
-  const savedRows = (savedValue ?? []) as Array<Record<string, unknown>>
+  const savedRows = (savedValue ?? []) as Record<string, unknown>[]
+
   const alreadyConfigured = savedRows
     .map((row) => row[columnField.key])
     .filter((v): v is string => typeof v === 'string')

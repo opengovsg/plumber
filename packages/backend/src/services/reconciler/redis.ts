@@ -1,10 +1,10 @@
-import type { EventEmitter } from 'events'
+import type { EventEmitter } from 'node:events'
 
 import { createRedisClient, REDIS_DB_INDEX } from '@/config/redis'
 import logger from '@/helpers/logger'
 
 // ioredis prints unlistened 'error' events to stderr, outside our JSON logs.
-export function logReconcilerRedisErrors(client: EventEmitter): void {
+export const logReconcilerRedisErrors = (client: EventEmitter): void => {
   client.on('error', (error) => {
     logger.error('Reconciler Redis connection error', {
       event: 'reconciler-redis-error',
@@ -17,10 +17,11 @@ export function logReconcilerRedisErrors(client: EventEmitter): void {
 /**
  * Avoids `@/queues/flow`, whose exit-on-refused handler exits 0 during a Redis outage, so the run looks successful.
  */
-export function createReconcilerRedisClient(): ReturnType<
+export const createReconcilerRedisClient = (): ReturnType<
   typeof createRedisClient
-> {
+> => {
   const client = createRedisClient(REDIS_DB_INDEX.JOBS)
   logReconcilerRedisErrors(client)
+
   return client
 }

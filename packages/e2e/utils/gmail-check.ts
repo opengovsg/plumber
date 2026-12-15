@@ -1,4 +1,5 @@
-import { check_inbox, type Email } from 'gmail-tester'
+import { check_inbox } from 'gmail-tester'
+import type { Email } from 'gmail-tester'
 
 import { GMAIL_CREDENTIALS, GMAIL_TOKEN } from '../config'
 
@@ -19,7 +20,8 @@ export const checkGmail = async ({
 
   const oldLog = console.log
 
-  console.log = function () {}
+  console.log = function log() {}
+
   const emails = await check_inbox(GMAIL_CREDENTIALS, GMAIL_TOKEN, {
     subject,
     from,
@@ -32,5 +34,6 @@ export const checkGmail = async ({
   })
 
   console.log = oldLog
+
   return emails
 }

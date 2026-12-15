@@ -1,8 +1,11 @@
+import { SECRET_KEY_REGEXP } from '@plumber/shared'
 import type { IJSONObject, IJSONValue, IStepConfig } from '@plumber/types'
+import { NotFoundError } from 'objection'
 
 import { hasStepVariable } from '@/apps/custom-api/common/sensitive-headers'
-import { SECRET_KEY_REGEXP } from '@/helpers/redaction/sensitive-keys'
+import Flow from '@/models/flow'
 import type User from '@/models/user'
+import { loadAccessibleFlow } from '@/services/access'
 
 export const REDACTED_VALUE = '[REDACTED]'
 
@@ -30,21 +33,21 @@ export interface GetFlowInput {
   pipeId: string
 }
 
-function isKeyValueRow(
+const isKeyValueRow = (
   value: IJSONObject,
-): value is IJSONObject & { key: string; value: IJSONValue } {
-  return typeof value.key === 'string' && 'value' in value
-}
+): value is IJSONObject & { key: string; value: IJSONValue } =>
+  typeof value.key === 'string' && 'value' in value
 
 /**
  * Strips stored credentials before parameters reach the model context.
  *
  * Existing steps may still hold static secrets in Custom Headers, which are plain text.
  */
-function redactCredentials(value: IJSONValue): IJSONValue {
+const redactCredentials = (value: IJSONValue): IJSONValue => {
   if (Array.isArray(value)) {
     return value.map(redactCredentials)
   }
+
   if (value === null || typeof value !== 'object') {
     return value
   }
@@ -70,15 +73,20 @@ function redactCredentials(value: IJSONValue): IJSONValue {
  * so the AI Builder can read a pipe's steps, including the hidden FormSG MRF
  * stage steps that Plumber creates.
  */
-export async function getFlowService({
+export const getFlowService = async ({
   user,
   pipeId,
-}: GetFlowInput): Promise<McpFlow> {
-  const flow = await user
-    .withAccessibleFlows({ requiredRole: 'viewer' })
-    .withGraphFetched({ steps: true })
-    .findOne({ 'flows.id': pipeId })
-    .throwIfNotFound()
+}: GetFlowInput): Promise<McpFlow> => {
+  const flow = await loadAccessibleFlow({
+    user,
+    flowId: pipeId,
+    role: 'viewer',
+    graph: { steps: true },
+  })
+
+  if (!flow) {
+    throw new NotFoundError({ modelClass: Flow })
+  }
 
   const steps = [...flow.steps].sort((a, b) => a.position - b.position)
 

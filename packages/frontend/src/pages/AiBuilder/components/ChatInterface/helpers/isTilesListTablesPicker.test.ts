@@ -5,7 +5,7 @@ import { isTilesListTablesPicker } from './isTilesListTablesPicker'
 const TILES_STEP = { id: 'tile-step', appKey: 'tiles' }
 const EXCEL_STEP = { id: 'excel-step', appKey: 'm365-excel' }
 
-describe('isTilesListTablesPicker', () => {
+describe(isTilesListTablesPicker, () => {
   it('is true for a Tiles listTables step picker', () => {
     expect(
       isTilesListTablesPicker(

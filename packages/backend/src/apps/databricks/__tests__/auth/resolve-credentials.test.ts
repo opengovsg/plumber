@@ -21,7 +21,7 @@ afterEach(() => {
   vi.resetModules()
 })
 
-function stubLegacyEnv() {
+const stubLegacyEnv = () => {
   vi.stubEnv('DATABRICKS_SERVER_HOSTNAME', LEGACY.serverHostname)
   vi.stubEnv('DATABRICKS_HTTP_PATH', LEGACY.httpPath)
   vi.stubEnv('DATABRICKS_CATALOG', LEGACY.catalog)
@@ -29,7 +29,7 @@ function stubLegacyEnv() {
   vi.stubEnv('DATABRICKS_CLIENT_SECRET', LEGACY.clientSecret)
 }
 
-function stubNewEnv(overrides: Partial<Record<string, string>> = {}) {
+const stubNewEnv = (overrides: Partial<Record<string, string>> = {}) => {
   const values = {
     DATABRICKS_NEW_SERVER_HOSTNAME: CREATED.serverHostname,
     DATABRICKS_NEW_HTTP_PATH: CREATED.httpPath,
@@ -38,14 +38,16 @@ function stubNewEnv(overrides: Partial<Record<string, string>> = {}) {
     DATABRICKS_NEW_CLIENT_SECRET: CREATED.clientSecret,
     ...overrides,
   }
+
   for (const [key, value] of Object.entries(values)) {
     vi.stubEnv(key, value)
   }
 }
 
-async function loadResolver() {
+const loadResolver = async () => {
   vi.resetModules()
-  const loaded = await import('../../auth/resolve-credentials')
+  const loaded = await import('../../auth/resolve-credentials.js')
+
   return loaded.resolveDatabricksCredentials
 }
 
@@ -54,7 +56,7 @@ describe('resolveDatabricksCredentials', () => {
     stubLegacyEnv()
     const resolve = await loadResolver()
 
-    expect(resolve('legacy')).toEqual(LEGACY)
+    expect(resolve('legacy')).toStrictEqual(LEGACY)
   })
 
   it('returns the new credentials when the new vars are set', async () => {
@@ -62,7 +64,7 @@ describe('resolveDatabricksCredentials', () => {
     stubNewEnv()
     const resolve = await loadResolver()
 
-    expect(resolve('new')).toEqual(CREATED)
+    expect(resolve('new')).toStrictEqual(CREATED)
   })
 
   it('throws when the new hostname is empty', async () => {

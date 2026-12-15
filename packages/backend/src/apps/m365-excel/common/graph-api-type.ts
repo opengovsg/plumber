@@ -18,7 +18,7 @@ export enum GraphApiType {
  * This function is _not_ generic; it only works for the URLs used in this Excel
  * integration.
  */
-export function getLastHitGraphApiType(url: string): GraphApiType {
+export const getLastHitGraphApiType = (url: string): GraphApiType => {
   // For now, we don't have user-controlled data in our URL paths, so we can
   // just check for the presence of path segments, since our code guarantees
   // that segments are unique.

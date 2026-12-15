@@ -1,8 +1,9 @@
-import { createContext, ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { createContext } from 'react'
 
-import { DrawerLink } from '@/components/Layout'
+import type { DrawerLink } from '@/components/Layout'
 
-export type LayoutNavigationProviderData = {
+export interface LayoutNavigationProviderData {
   links: DrawerLink[]
   isDrawerOpen: boolean
   openDrawer: () => void
@@ -18,10 +19,11 @@ export const LayoutNavigationContext = createContext(
   {} as LayoutNavigationProviderData,
 )
 
-export function LayoutNavigationProvider(
+export const LayoutNavigationProvider = (
   props: LayoutNavigationProviderProps,
-): JSX.Element {
+): JSX.Element => {
   const { children, value } = props
+
   return (
     <LayoutNavigationContext.Provider value={value}>
       {children}

@@ -1,18 +1,19 @@
 import { confettiApiBaseUrl } from '@plumber/shared'
-import helmet, { HelmetOptions } from 'helmet'
+import type { HelmetOptions } from 'helmet'
+import helmet from 'helmet'
 
 import appConfig from '@/config/app'
 
 const posthogHost = 'https://a.plumber.gov.sg'
+
 const posthogAssetsHost = posthogHost
   ? `https://*.${new URL(posthogHost).hostname.split('.').slice(-3).join('.')}`
   : undefined
 
 // Array.filter(Boolean) doesn't narrow away `false` from the element type,
 // since Boolean isn't a type predicate.
-function isNonemptyString(value: string | false | undefined): value is string {
-  return typeof value === 'string' && value.trim() !== ''
-}
+const isNonemptyString = (value: string | false | undefined): value is string =>
+  typeof value === 'string' && value.trim() !== ''
 
 const helmetOptions: HelmetOptions = {
   contentSecurityPolicy: {

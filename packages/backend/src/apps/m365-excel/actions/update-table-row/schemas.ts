@@ -27,6 +27,7 @@ export const parametersSchema = lookupParametersSchema.extend({
             message: `Column '${columnToUpdate.columnName}' can only be updated once. Remove duplicate '${columnToUpdate.columnName}' columns from the 'Set up row to update' section.`,
             fatal: true,
           })
+
           return z.NEVER
         }
 

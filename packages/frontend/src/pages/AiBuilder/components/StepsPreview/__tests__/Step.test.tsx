@@ -18,12 +18,15 @@ vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
     setApprovalBranch: mocks.setApprovalBranch,
   }),
 }))
+
 vi.mock('@/components/FlowStep/components/StepAppIcon', () => ({
   default: () => null,
 }))
+
 vi.mock('@/components/FlowStep/components/StepNameAndDemo', () => ({
   default: () => null,
 }))
+
 vi.mock('../StepParameterRows', () => ({ default: () => null }))
 
 const step = {
@@ -38,19 +41,21 @@ const step = {
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 
-function render(): void {
+const render = (): void => {
   act(() => {
     root.render(<Step step={step} isLastStep />)
   })
 }
 
-function tab(label: string): HTMLElement {
-  const found = Array.from(container.querySelectorAll('[role="tab"]')).find(
+const tab = (label: string): HTMLElement => {
+  const found = [...container.querySelectorAll('[role="tab"]')].find(
     (element) => element.textContent === label,
   )
+
   if (!found) {
     throw new Error(`No tab labelled ${label}`)
   }
+
   return found as HTMLElement
 }
 
@@ -62,7 +67,7 @@ describe('Step approval tabs', () => {
     mocks.approvalBranches = {}
     mocks.setApprovalBranch.mockClear()
     container = document.createElement('div')
-    document.body.appendChild(container)
+    document.body.append(container)
     root = createRoot(container)
   })
 

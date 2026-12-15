@@ -26,21 +26,24 @@ export interface ConditionalExecutionRecord {
  * if none does. Blocks are depth-0 and pairwise disjoint, so at most one match
  * is possible.
  */
-export function findEnclosingIfThenV2Block(
+export const findEnclosingIfThenV2Block = (
   flowSteps: BlockScopedStep[],
   step: BlockScopedStep,
-): { ifThenStep: BlockScopedStep; endStep: BlockScopedStep } | null {
+): { ifThenStep: BlockScopedStep; endStep: BlockScopedStep } | null => {
   for (const candidate of flowSteps) {
     if (!isIfThenV2(candidate) || candidate.position >= step.position) {
       continue
     }
+
     const endStep = flowSteps.find(
       (flowStep) => flowStep.id === candidate.config?.[BLOCK_END_STEP_ID],
     )
+
     if (endStep && step.position <= endStep.position) {
       return { ifThenStep: candidate, endStep }
     }
   }
+
   return null
 }
 
@@ -49,11 +52,12 @@ export function findEnclosingIfThenV2Block(
  * contains `step`. Typically passed to `didConditionalStepSkip` next, to check
  * whether `step` was actually skipped rather than run.
  */
-export function getParentConditionalSteps(
+export const getParentConditionalSteps = (
   allFlowSteps: BlockScopedStep[],
   step: BlockScopedStep,
-): BlockScopedStep[] {
+): BlockScopedStep[] => {
   const block = findEnclosingIfThenV2Block(allFlowSteps, step)
+
   if (!block) {
     return []
   }
@@ -74,18 +78,21 @@ export function getParentConditionalSteps(
  * i.e. its condition was FALSE. Reads the dataOut its own action writes:
  * if-then `{ isConditionMet }`, only-continue-if `{ result }`.
  */
-export function didConditionalStepSkip(
+export const didConditionalStepSkip = (
   step: BlockScopedStep,
   executionStep: ConditionalExecutionRecord | null | undefined,
-): boolean {
+): boolean => {
   if (!executionStep || executionStep.isFailed) {
     return false
   }
+
   if (isIfThenStep(step)) {
     return executionStep.dataOut?.isConditionMet === false
   }
+
   if (isOnlyContinueIfStep(step)) {
     return executionStep.dataOut?.result === false
   }
+
   return false
 }

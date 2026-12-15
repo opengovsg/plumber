@@ -1,7 +1,7 @@
-import { ITableCollabRole, ITableConfig } from '@plumber/types'
+import type { ITableCollabRole, ITableConfig } from '@plumber/types'
 
 import Base from './base'
-import ExtendedQueryBuilder from './query-builder'
+import type ExtendedQueryBuilder from './query-builder'
 import TableCollaborator from './table-collaborators'
 import TableColumnMetadata from './table-column-metadata'
 import User from './user'
@@ -94,6 +94,7 @@ class TableMetadata extends Base {
         }
       }
     }
+
     return true
   }
 
@@ -108,12 +109,15 @@ class TableMetadata extends Base {
     const columnMap = new Map(columns.map((column) => [column.id, column.name]))
 
     const mappedData: Record<string, string> = {}
+
     for (const [key, value] of Object.entries(data)) {
       const columnName = columnMap.get(key)
+
       if (columnName) {
         mappedData[columnName] = value
       }
     }
+
     return mappedData
   }
 

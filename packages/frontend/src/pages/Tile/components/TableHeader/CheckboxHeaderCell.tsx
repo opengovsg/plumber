@@ -1,9 +1,9 @@
 import { Flex } from '@chakra-ui/react'
-import { HeaderContext } from '@tanstack/react-table'
+import type { HeaderContext } from '@tanstack/react-table'
 import { useEffect, useRef } from 'react'
 
 import { BORDER_COLOR, HEADER_COLOR, Z_INDEX_CELL } from '../../constants'
-import { GenericRowData } from '../../types'
+import type { GenericRowData } from '../../types'
 
 export default function CheckboxHeaderCell({
   column,
@@ -22,7 +22,7 @@ export default function CheckboxHeaderCell({
   return (
     <Flex
       as="label"
-      w={column.getSize() + 'px'}
+      w={`${column.getSize()}px`}
       alignItems="center"
       justifyContent="center"
       cursor="pointer"
@@ -33,7 +33,7 @@ export default function CheckboxHeaderCell({
         bgColor: HEADER_COLOR.HOVER,
       }}
       zIndex={Z_INDEX_CELL.CHECKBOX}
-      borderRightWidth={'0.5px'}
+      borderRightWidth="0.5px"
       borderColor={BORDER_COLOR.DEFAULT}
     >
       <input

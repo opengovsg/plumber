@@ -2,7 +2,7 @@
 import dedent from 'dedent'
 
 import TestLottieAnimation from './assets/Lottie-Lego.json'
-import { NewsItemProps } from './NewsItem'
+import type { NewsItemProps } from './NewsItem'
 import { NEW_ENHANCEMENT_TAG, NEW_FEATURE_TAG } from './NewsItemTag'
 
 // to dump into another file if there are too many links

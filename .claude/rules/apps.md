@@ -8,6 +8,8 @@ paths:
 
 Every integration lives under [packages/backend/src/apps/<key>/](../../packages/backend/src/apps/) and default-exports an `IApp` (`@plumber/types`) describing metadata, `triggers`, `actions`, optional `auth`, and optional `queue`. New apps must also be registered in [packages/backend/src/apps/index.ts](../../packages/backend/src/apps/index.ts). Triggers/actions are individual modules combined via an `index.ts` array (see e.g. [packages/backend/src/apps/postman/actions/index.ts](../../packages/backend/src/apps/postman/actions/index.ts)). Static assets in each app's `assets/` are served at `/apps/<key>/assets/...` via [packages/backend/src/helpers/app-assets-handler.ts](../../packages/backend/src/helpers/app-assets-handler.ts).
 
+IMPORTANT: An app with a user-visible action needs a `category`. It picks the app's card in the Add a step modal. Its place in `ACTION_APPS_RANKING` ([app-rankings.ts](../../packages/backend/src/apps/app-rankings.ts)) sets its order within the card. [app-categories.critical.test.ts](../../packages/backend/src/apps/__tests__/app-categories.critical.test.ts) fails when one is missing.
+
 IMPORTANT: Analytics labels app-actions from [packages/backend-analytics/data/action-catalog.csv](../../packages/backend-analytics/data/action-catalog.csv). After adding, renaming or removing a trigger or action, regenerate it and commit the file:
 
 ```bash

@@ -9,17 +9,18 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react'
+import type { ButtonProps } from '@opengovsg/design-system-react'
 import {
   Button,
-  ButtonProps,
   IconButton,
   Input,
   Menu,
   Tag,
   useToast,
 } from '@opengovsg/design-system-react'
-import { ITableCollaborator, ITableCollabRole } from '@plumber/types'
-import { FormEventHandler, useCallback, useContext, useState } from 'react'
+import type { ITableCollaborator, ITableCollabRole } from '@plumber/types'
+import type { FormEventHandler } from 'react'
+import { useCallback, useContext, useState } from 'react'
 import { BiChevronDown, BiTrash } from 'react-icons/bi'
 
 import { AuthenticationContext } from '@/contexts/Authentication'
@@ -147,6 +148,7 @@ const CollaboratorListRow = ({
 
   const onDeleteHandler = useCallback(async () => {
     setIsDeleting(true)
+
     try {
       await onDelete()
     } finally {
@@ -175,7 +177,7 @@ const CollaboratorListRow = ({
           <IconButton
             colorScheme="critical"
             onClick={onDeleteHandler}
-            aria-label={'remove collaborator'}
+            aria-label="remove collaborator"
             variant="clear"
             isLoading={isDeleting}
             icon={<BiTrash />}
@@ -189,11 +191,13 @@ const CollaboratorListRow = ({
 const TableCollaborators = () => {
   const { collaborators, tableId, hasEditPermission } = useTableContext()
   const { setEmailToTransfer } = useShareModalContext()
+
   const toast = useToast({
     status: 'success',
     duration: 3000,
     isClosable: true,
   })
+
   const [upsertCollaborator] = useMutation(UPSERT_TABLE_COLLABORATOR)
   const [deleteCollaborator] = useMutation(DELETE_TABLE_COLLABORATOR)
 
@@ -222,8 +226,10 @@ const TableCollaborators = () => {
     async (email: string, role: string, update?: boolean) => {
       if (role === 'owner') {
         setEmailToTransfer(email)
+
         return
       }
+
       await upsertCollaborator({
         variables: {
           input: {

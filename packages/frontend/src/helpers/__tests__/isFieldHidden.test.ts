@@ -14,7 +14,7 @@ const sourceDropdown = {
   },
 } as unknown as IField
 
-describe('shouldHideEmptySourceDropdown', () => {
+describe(shouldHideEmptySourceDropdown, () => {
   it('hides when configured, source-backed, done loading, and no options', () => {
     expect(shouldHideEmptySourceDropdown(sourceDropdown, [], false)).toBe(true)
   })
@@ -56,6 +56,7 @@ describe('shouldHideEmptySourceDropdown', () => {
       type: 'dropdown',
       hideWhenNoOptions: true,
     } as unknown as IField
+
     expect(shouldHideEmptySourceDropdown(field, [], false)).toBe(false)
   })
 
@@ -65,6 +66,7 @@ describe('shouldHideEmptySourceDropdown', () => {
       type: 'string',
       hideWhenNoOptions: true,
     } as unknown as IField
+
     expect(shouldHideEmptySourceDropdown(field, [], false)).toBe(false)
   })
 })

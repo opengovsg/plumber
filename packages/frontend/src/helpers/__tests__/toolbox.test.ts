@@ -1,4 +1,4 @@
-import { IStep } from '@plumber/types'
+import type { IStep } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -6,8 +6,8 @@ import {
   isOnlyContinueIfStep,
 } from '@/helpers/toolbox'
 
-function makeStep(overrides: Partial<IStep> = {}): IStep {
-  return {
+const makeStep = (overrides: Partial<IStep> = {}): IStep =>
+  ({
     id: 'step-1',
     type: 'action',
     position: 2,
@@ -16,27 +16,24 @@ function makeStep(overrides: Partial<IStep> = {}): IStep {
     parameters: {},
     config: {},
     ...overrides,
-  } as IStep
-}
+  }) as IStep
 
-function makeIfThenV1Step(overrides: Partial<IStep> = {}): IStep {
-  return makeStep({
+const makeIfThenV1Step = (overrides: Partial<IStep> = {}): IStep =>
+  makeStep({
     key: 'ifThen',
     parameters: { depth: '0', branchName: 'Branch 1' },
     ...overrides,
   })
-}
 
-function makeIfThenV2Step(id: string, endStepId: string = id): IStep {
-  return makeStep({
+const makeIfThenV2Step = (id: string, endStepId: string = id): IStep =>
+  makeStep({
     id,
     key: 'ifThen',
     parameters: { branchName: 'data == 1', conditions: [] },
     config: { endStepId },
   })
-}
 
-describe('isOnlyContinueIfStep', () => {
+describe(isOnlyContinueIfStep, () => {
   it('is true for a toolbox "Only continue if" step', () => {
     expect(isOnlyContinueIfStep(makeStep())).toBe(true)
   })
@@ -54,7 +51,7 @@ describe('isOnlyContinueIfStep', () => {
   })
 })
 
-describe('extractBranchesWithSteps', () => {
+describe(extractBranchesWithSteps, () => {
   it('splits off a same-depth if-then V1 branch', () => {
     const forEachStep = makeStep({ id: 'for-each', key: 'forEach' })
     const plainStep = makeStep({ id: 'plain', position: 3 })
@@ -66,7 +63,7 @@ describe('extractBranchesWithSteps', () => {
         [forEachStep, plainStep, ifThenStep, childStep],
         0,
       ),
-    ).toEqual([
+    ).toStrictEqual([
       [forEachStep, plainStep],
       [ifThenStep, childStep],
     ])
@@ -85,7 +82,7 @@ describe('extractBranchesWithSteps', () => {
 
     expect(
       extractBranchesWithSteps([forEachStep, plainStep, ifThenStep], 0),
-    ).toEqual([[forEachStep, plainStep], [ifThenStep]])
+    ).toStrictEqual([[forEachStep, plainStep], [ifThenStep]])
   })
 
   it('splits off each if-then V2 step in a sequence of blocks', () => {
@@ -95,11 +92,12 @@ describe('extractBranchesWithSteps', () => {
 
     expect(
       extractBranchesWithSteps([forEachStep, firstIfThen, secondIfThen], 0),
-    ).toEqual([[forEachStep], [firstIfThen], [secondIfThen]])
+    ).toStrictEqual([[forEachStep], [firstIfThen], [secondIfThen]])
   })
 
   it('still folds a just-chosen, unconfigured if-then into the current branch', () => {
     const forEachStep = makeStep({ id: 'for-each', key: 'forEach' })
+
     const freshIfThenStep = makeStep({
       id: 'fresh-if-then',
       key: 'ifThen',
@@ -107,8 +105,8 @@ describe('extractBranchesWithSteps', () => {
       config: {},
     })
 
-    expect(extractBranchesWithSteps([forEachStep, freshIfThenStep], 0)).toEqual(
-      [[forEachStep, freshIfThenStep]],
-    )
+    expect(
+      extractBranchesWithSteps([forEachStep, freshIfThenStep], 0),
+    ).toStrictEqual([[forEachStep, freshIfThenStep]])
   })
 })

@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -6,7 +6,7 @@ import renameStep from '@/graphql/mutations/rename-step'
 import updateStep from '@/graphql/mutations/update-step'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import {
   generateMockCollaborator,
@@ -24,6 +24,7 @@ describe('renameStep mutation', () => {
 
   const flowInput = async () => {
     const current = await Flow.query().findById(flow.id).throwIfNotFound()
+
     return {
       id: flow.id,
       updatedAt: String(new Date(current.updatedAt).getTime()),
@@ -75,11 +76,11 @@ describe('renameStep mutation', () => {
 
     expect(result?.config?.stepName).toBe('New name')
     const saved = await Step.query().findById(step.id).throwIfNotFound()
-    expect(saved.config).toEqual({
+    expect(saved.config).toStrictEqual({
       stepName: 'New name',
       endStepId: 'some-step-id',
     })
-    expect(saved.parameters).toEqual({ subject: 'Hello' })
+    expect(saved.parameters).toStrictEqual({ subject: 'Hello' })
     expect(
       (await Flow.query().findById(flow.id).throwIfNotFound()).active,
     ).toBe(true)
@@ -164,6 +165,7 @@ describe('renameStep mutation', () => {
       'This step no longer exists or you can no longer edit it. Refresh the page.',
     )
   })
+
   it('rejects the second of two concurrent renames from the same pipe version', async () => {
     const editor = await generateMockUser('editor')
     await generateMockCollaborator(
@@ -199,20 +201,24 @@ describe('renameStep mutation', () => {
     expect((rejected[0] as PromiseRejectedResult).reason.message).toContain(
       'This Pipe has been edited by another user',
     )
+
     const winner = (
       fulfilled[0] as PromiseFulfilledResult<
         Awaited<ReturnType<typeof renameStep>>
       >
     ).value
+
     expect(
       (await Step.query().findById(step.id).throwIfNotFound()).config.stepName,
     ).toBe(winner?.config?.stepName)
   })
+
   it('does not deadlock when a rename and a settings save hit the same draft step', async () => {
     await Flow.knex()('flows').where({ id: flow.id }).update({ active: false })
 
     for (let i = 0; i < 20; i++) {
       const version = await flowInput()
+
       const results = await Promise.allSettled([
         renameStep(
           {},
@@ -234,15 +240,19 @@ describe('renameStep mutation', () => {
           context,
         ),
       ])
+
       const errors = results
         .filter((r): r is PromiseRejectedResult => r.status === 'rejected')
         .map((r) => String(r.reason?.message ?? r.reason))
-      expect(errors).toEqual([])
+
+      expect(errors).toStrictEqual([])
     }
   })
+
   it('does not wait on the key-share locks that execution inserts take', async () => {
     // An execution insert on a live pipe holds these locks through its foreign keys.
     const trx = await Flow.knex().transaction()
+
     try {
       await trx.raw('select id from flows where id = ? for key share', [
         flow.id,
@@ -266,6 +276,7 @@ describe('renameStep mutation', () => {
           ),
         ),
       ])
+
       expect((result as Step).config.stepName).toBe('Live')
     } finally {
       await trx.commit()
@@ -276,6 +287,7 @@ describe('renameStep mutation', () => {
     const version = await flowInput()
     const trx = await Flow.knex().transaction()
     let rename: Promise<unknown>
+
     try {
       // Holds the step's row lock until commit, like a FormSG workflow sync.
       await trx('steps')
@@ -293,6 +305,7 @@ describe('renameStep mutation', () => {
     } finally {
       await trx.commit()
     }
+
     await expect(rename).rejects.toThrow('This step name cannot be changed')
   })
 })

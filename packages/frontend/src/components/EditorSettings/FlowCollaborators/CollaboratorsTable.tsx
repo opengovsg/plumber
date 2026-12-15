@@ -13,7 +13,7 @@ import {
   useDisclosure,
 } from '@chakra-ui/react'
 import { IconButton, Tag, useToast } from '@opengovsg/design-system-react'
-import { IFlow, IFlowCollaborator, IFlowCollabRole } from '@plumber/types'
+import type { IFlow, IFlowCollaborator, IFlowCollabRole } from '@plumber/types'
 import { useCallback, useContext, useRef, useState } from 'react'
 import { BiLogOut, BiTrash } from 'react-icons/bi'
 import { useNavigate } from 'react-router-dom'
@@ -36,19 +36,17 @@ interface TableRowProps {
 
 const COLUMNS = ['Collaborator', 'Role', '']
 
-const TableHeader = () => {
-  return (
-    <Thead>
-      <Tr bg="interaction.neutral-subtle.default">
-        {COLUMNS.map((column) => (
-          <Th key={column} px={column === 'Role' ? 12 : undefined}>
-            {column}
-          </Th>
-        ))}
-      </Tr>
-    </Thead>
-  )
-}
+const TableHeader = () => (
+  <Thead>
+    <Tr bg="interaction.neutral-subtle.default">
+      {COLUMNS.map((column) => (
+        <Th key={column} px={column === 'Role' ? 12 : undefined}>
+          {column}
+        </Th>
+      ))}
+    </Tr>
+  </Thead>
+)
 
 const TableRow = (props: TableRowProps) => {
   const { collaborator, flow, hasEditPermission, onRoleChange } = props
@@ -66,6 +64,7 @@ const TableRow = (props: TableRowProps) => {
   const [isDeleting, setIsDeleting] = useState(false)
 
   const cancelRef = useRef<HTMLButtonElement>(null)
+
   const {
     isOpen: isLeaveDialogOpen,
     onOpen: onLeaveDialogOpen,
@@ -79,6 +78,7 @@ const TableRow = (props: TableRowProps) => {
 
   const onDeleteHandler = useCallback(async () => {
     setIsDeleting(true)
+
     try {
       await deleteCollaborator({
         variables: {
@@ -99,6 +99,7 @@ const TableRow = (props: TableRowProps) => {
 
   const onLeaveHandler = useCallback(async () => {
     setIsDeleting(true)
+
     try {
       await deleteCollaborator({
         variables: {

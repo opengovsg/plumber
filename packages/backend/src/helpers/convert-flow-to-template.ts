@@ -15,14 +15,15 @@ type ConvertibleFlow = Pick<IFlow, 'name'> & {
  *
  * Step ids become `<<step_id_N>>` placeholders because the new flow's steps get fresh ids.
  */
-export function convertFlowToTemplate(
+export const convertFlowToTemplate = (
   flow: ConvertibleFlow,
   { id, description }: Pick<ITemplate, 'id' | 'description'>,
-): ITemplate {
+): ITemplate => {
   const steps = [...flow.steps].sort((a, b) => a.position - b.position)
 
   // validate that all steps have event key and app key
   const hasRequiredAttributes = steps.every(({ key, appKey }) => key && appKey)
+
   if (!hasRequiredAttributes) {
     throw new Error('Please ensure that all apps have an event trigger!')
   }

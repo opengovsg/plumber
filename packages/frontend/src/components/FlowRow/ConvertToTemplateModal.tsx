@@ -41,13 +41,15 @@ export default function ConvertToTemplateModal({
   const descriptionEdited = useRef(false)
   const titleRef = useRef<HTMLInputElement>(null)
   const toast = useToast()
+
   const [createTemplate, { loading: isSaving }] = useMutation(
     CREATE_TEMPLATE_FROM_FLOW,
   )
 
   useEffect(() => {
     const controller = new AbortController()
-    async function generate() {
+
+    const generate = async () => {
       try {
         const response = await fetch('/api/template-description', {
           method: 'POST',
@@ -56,10 +58,13 @@ export default function ConvertToTemplateModal({
           body: JSON.stringify({ flowId: flow.id }),
           signal: controller.signal,
         })
+
         if (!response.ok) {
           throw new Error('Description generation failed')
         }
+
         const result = responseSchema.parse(await response.json())
+
         if (!controller.signal.aborted && !descriptionEdited.current) {
           setDescription(result.description)
         }
@@ -73,15 +78,19 @@ export default function ConvertToTemplateModal({
         }
       }
     }
+
     void generate()
+
     return () => controller.abort()
   }, [flow.id])
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+
     if (!title.trim() || isGenerating || isSaving) {
       return
     }
+
     try {
       await createTemplate({
         variables: {

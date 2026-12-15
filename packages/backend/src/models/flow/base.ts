@@ -1,4 +1,4 @@
-import { IFlowConfig } from '@plumber/types'
+import type { IFlowConfig } from '@plumber/types'
 
 import Base from '../base'
 

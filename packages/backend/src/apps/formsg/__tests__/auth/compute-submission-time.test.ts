@@ -10,12 +10,13 @@ beforeAll(() => {
   LuxonSettings.defaultLocale = 'en-SG'
 })
 
-describe('computeSubmissionTime', () => {
+describe(computeSubmissionTime, () => {
   describe('SRF (non-MRF) forms', () => {
     it('returns submission creation time converted to SGT', () => {
       const result = computeSubmissionTime({
         created: '2024-01-15T08:30:00.000Z',
       })
+
       // UTC+8 => 16:30 SGT
       expect(result).toBe('2024-01-15T16:30:00.000+08:00')
     })
@@ -25,6 +26,7 @@ describe('computeSubmissionTime', () => {
         created: '2024-06-01T00:00:00.000Z',
         workflowContent: undefined,
       })
+
       expect(result).toBe('2024-06-01T08:00:00.000+08:00')
     })
 
@@ -37,6 +39,7 @@ describe('computeSubmissionTime', () => {
           submittedSteps: [],
         },
       })
+
       expect(result).toBe('2024-01-15T16:30:00.000+08:00')
     })
   })
@@ -56,6 +59,7 @@ describe('computeSubmissionTime', () => {
           ],
         },
       })
+
       // Uses submittedAt (10:00 UTC => 18:00 SGT), not created
       expect(result).toBe('2024-01-15T18:00:00.000+08:00')
     })
@@ -79,6 +83,7 @@ describe('computeSubmissionTime', () => {
           ],
         },
       })
+
       // Last step: 2024-01-16T03:45 UTC => 2024-01-16T11:45 SGT
       expect(result).toBe('2024-01-16T11:45:00.000+08:00')
     })
@@ -97,6 +102,7 @@ describe('computeSubmissionTime', () => {
           ],
         },
       })
+
       // 23:00 UTC => 07:00 next day SGT
       expect(result).toBe('2024-01-16T07:00:00.000+08:00')
     })

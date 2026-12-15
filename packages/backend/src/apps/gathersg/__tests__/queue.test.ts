@@ -30,12 +30,14 @@ describe('Queue config', () => {
     mocks.stepQueryResult.mockResolvedValueOnce({
       connectionId: 'mock-connection-id',
     })
+
     const groupConfig = await queue.getGroupConfigForJob!({
       flowId: 'test-flow-id',
       stepId: 'test-step-id',
       executionId: 'test-execution-id',
     })
-    expect(groupConfig).toEqual({
+
+    expect(groupConfig).toStrictEqual({
       id: 'mock-connection-id',
     })
   })
@@ -51,7 +53,7 @@ describe('Queue config', () => {
   })
 
   it('runs on an action worker and does not delay the whole queue', () => {
-    expect(queue.workerType).toEqual('action')
-    expect(queue.isQueueDelayable).toEqual(false)
+    expect(queue.workerType).toStrictEqual('action')
+    expect(queue.isQueueDelayable).toStrictEqual(false)
   })
 })

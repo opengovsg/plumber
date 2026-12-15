@@ -3,6 +3,7 @@
 import pg from 'pg'
 
 pg.types.setTypeParser(20, 'text', parseInt)
+
 import type { Knex } from 'knex'
 
 // IMPORTANT: import only DB config here. knexfile.ts uses this file, and the

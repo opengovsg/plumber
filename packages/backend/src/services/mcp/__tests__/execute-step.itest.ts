@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -14,17 +14,10 @@ import { executeStepService } from '../execute-step'
 
 const mocks = vi.hoisted(() => ({
   testStep: vi.fn(),
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
 }))
 
 vi.mock('@/services/test-step', () => ({
   default: mocks.testStep,
-}))
-
-vi.mock('@/helpers/launch-darkly', () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
 }))
 
 const makeExecutionStep = (
@@ -47,6 +40,7 @@ const makeExecutionStep = (
     errorDetails: null,
     ...overrides,
   }
+
   return {
     ...base,
     get isFailed(): boolean {
@@ -55,14 +49,11 @@ const makeExecutionStep = (
   }
 }
 
-describe('executeStepService', () => {
+describe(executeStepService, () => {
   let user: User
   let flow: Awaited<ReturnType<typeof createFlowWithStepsService>>
 
   beforeEach(async () => {
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
-
     user = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `execute-step-${randomUUID()}@example.com`,
@@ -97,6 +88,7 @@ describe('executeStepService', () => {
       id: randomUUID(),
       flowId: flow.id,
     })
+
     const execStep = makeExecutionStep({ dataOut: { output: 'data' } })
     mocks.testStep.mockResolvedValueOnce({
       executionStep: execStep,
@@ -141,11 +133,13 @@ describe('executeStepService', () => {
       id: randomUUID(),
       flowId: flow.id,
     })
+
     const execStep = makeExecutionStep({
       status: 'failure',
       dataOut: null,
       errorDetails: { message: 'Invalid credentials' },
     })
+
     mocks.testStep.mockResolvedValueOnce({
       executionStep: execStep,
       executionId: execution.id,
@@ -171,6 +165,7 @@ describe('executeStepService', () => {
       id: randomUUID(),
       flowId: flow.id,
     })
+
     const execStep = makeExecutionStep({ dataOut: { output: 'data' } })
     mocks.testStep.mockResolvedValueOnce({
       executionStep: execStep,
@@ -180,11 +175,13 @@ describe('executeStepService', () => {
     const sendEmailAction = apps.postman.actions!.find(
       (a) => a.key === 'sendTransactionalEmail',
     )!
+
     const actionWithMetadata = sendEmailAction as typeof sendEmailAction & {
       getDataOutMetadata: NonNullable<
         (typeof sendEmailAction)['getDataOutMetadata']
       >
     }
+
     const getDataOutMetadataSpy = vi
       .spyOn(actionWithMetadata, 'getDataOutMetadata')
       .mockRejectedValueOnce(new Error('schema mismatch'))
@@ -225,6 +222,7 @@ describe('executeStepService', () => {
 
     const succeeds = () =>
       ({ executionStep: makeExecutionStep(), executionId }) as never
+
     const fails = () =>
       ({
         executionStep: makeExecutionStep({
@@ -233,6 +231,7 @@ describe('executeStepService', () => {
         }),
         executionId,
       }) as never
+
     const statusOf = async (id: string) =>
       (await Step.query().findById(id))!.status
 
@@ -244,6 +243,7 @@ describe('executeStepService', () => {
         parameters: { mrf: { defaultStepName: 'Requestor' } },
       })
       stageIds = []
+
       for (const [index, name] of ['Approval', 'Final'].entries()) {
         const stage = await Step.query().insertAndFetch({
           flowId: flow.id,
@@ -255,8 +255,10 @@ describe('executeStepService', () => {
           config: { stepName: name },
           version: getStepVersion('formsg', 'mrfSubmission'),
         })
+
         stageIds.push(stage.id)
       }
+
       executionId = (
         await Execution.query().insertAndFetch({
           id: randomUUID(),
@@ -272,12 +274,12 @@ describe('executeStepService', () => {
 
       expect(result.success).toBe(true)
       expect(result.failedStepId).toBeNull()
-      expect(mocks.testStep.mock.calls.map(([arg]) => arg.stepId)).toEqual([
-        triggerId,
-        ...stageIds,
-      ])
+      expect(
+        mocks.testStep.mock.calls.map(([arg]) => arg.stepId),
+      ).toStrictEqual([triggerId, ...stageIds])
+
       for (const id of [triggerId, ...stageIds]) {
-        expect(await statusOf(id)).toBe('completed')
+        await expect(statusOf(id)).resolves.toBe('completed')
       }
     })
 
@@ -288,7 +290,7 @@ describe('executeStepService', () => {
 
       expect(mocks.testStep.mock.calls[0][0].stepId).toBe(triggerId)
       expect(result.stepId).toBe(stageIds[1])
-      expect(await statusOf(stageIds[0])).toBe('completed')
+      await expect(statusOf(stageIds[0])).resolves.toBe('completed')
     })
 
     it('returns the requested stage output and metadata', async () => {
@@ -306,6 +308,7 @@ describe('executeStepService', () => {
           order: 2,
         },
       }
+
       await Step.query()
         .findById(triggerId)
         .patch({
@@ -332,7 +335,9 @@ describe('executeStepService', () => {
           }),
           stepId,
         }
+
         executionStepIds.set(stepId, executionStep.id)
+
         return { executionStep, executionId } as never
       })
 
@@ -373,10 +378,10 @@ describe('executeStepService', () => {
 
       expect(result.success).toBe(false)
       expect(result.failedStepId).toBe(stageIds[0])
-      expect(result.errorDetails).toEqual({ error: 'boom' })
-      expect(await statusOf(triggerId)).toBe('completed')
-      expect(await statusOf(stageIds[0])).not.toBe('completed')
-      expect(await statusOf(stageIds[1])).not.toBe('completed')
+      expect(result.errorDetails).toStrictEqual({ error: 'boom' })
+      await expect(statusOf(triggerId)).resolves.toBe('completed')
+      await expect(statusOf(stageIds[0])).resolves.not.toBe('completed')
+      await expect(statusOf(stageIds[1])).resolves.not.toBe('completed')
       expect(mocks.testStep).toHaveBeenCalledTimes(2)
     })
 
@@ -386,8 +391,8 @@ describe('executeStepService', () => {
       const result = await executeStepService(user, triggerId)
 
       expect(result.success).toBe(false)
-      expect(mocks.testStep).toHaveBeenCalledTimes(1)
-      expect(await statusOf(stageIds[0])).not.toBe('completed')
+      expect(mocks.testStep).toHaveBeenCalledOnce()
+      await expect(statusOf(stageIds[0])).resolves.not.toBe('completed')
     })
   })
 })

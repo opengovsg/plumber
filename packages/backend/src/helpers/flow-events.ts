@@ -56,13 +56,13 @@ interface FlowEventInput<E extends keyof FlowServerEvents> {
  *
  * `distinct_id` is the acting user, so the event joins the same person as the browser's events.
  */
-export function captureFlowEvent<E extends keyof FlowServerEvents>({
+export const captureFlowEvent = <E extends keyof FlowServerEvents>({
   event,
   actorUserId,
   flowId,
   properties,
   trx,
-}: FlowEventInput<E>): void {
+}: FlowEventInput<E>): void => {
   runAfterCommit(trx, () =>
     captureServerEvent({
       distinctId: actorUserId,

@@ -52,8 +52,9 @@ export interface ForEachBlock {
  * the flow editor and the backend do. Nesting never shipped for if-then V2
  * blocks, so this is inert defense.
  */
-function parseDepth(step: IStep): number {
-  const depth = parseInt(step.parameters?.depth as string)
+const parseDepth = (step: IStep): number => {
+  const depth = Number.parseInt(step.parameters?.depth as string)
+
   return isNaN(depth) ? 0 : depth
 }
 
@@ -62,13 +63,11 @@ function parseDepth(step: IStep): number {
  * ever written for rejection branches, so its `stepId` identifies the branch
  * on its own.
  */
-function getRejectionBranchId(step: IStep): string | null {
-  return step.config?.approval?.stepId ?? null
-}
+const getRejectionBranchId = (step: IStep): string | null =>
+  step.config?.approval?.stepId ?? null
 
-function isMrfSubmissionStep(step: IStep): boolean {
-  return step.appKey === FORMSG_APP_KEY && step.key === MRF_ACTION_KEY
-}
+const isMrfSubmissionStep = (step: IStep): boolean =>
+  step.appKey === FORMSG_APP_KEY && step.key === MRF_ACTION_KEY
 
 /**
  * Derives an if-then V1 (marker-less) block's extent: the last step
@@ -79,10 +78,10 @@ function isMrfSubmissionStep(step: IStep): boolean {
  * IMPORTANT: callers may pass either the MRF-filtered display list or the full
  * `flow.steps`. The region clamp is what makes both agree.
  */
-export function deriveIfThenV1EndStep(
+export const deriveIfThenV1EndStep = (
   actionSteps: IStep[],
   ifThenStep: IStep,
-): IStep {
+): IStep => {
   const startIndex = actionSteps.findIndex((step) => step.id === ifThenStep.id)
   const currDepth = parseDepth(ifThenStep)
 
@@ -90,12 +89,15 @@ export function deriveIfThenV1EndStep(
     (step, index) =>
       index > startIndex && isIfThenStep(step) && parseDepth(step) <= currDepth,
   )
+
   const lastIndex =
     nextBoundaryIndex === -1 ? actionSteps.length - 1 : nextBoundaryIndex - 1
 
   const blockRejectionBranchId = getRejectionBranchId(ifThenStep)
+
   for (let index = startIndex + 1; index <= lastIndex; index++) {
     const step = actionSteps[index]
+
     if (
       isMrfSubmissionStep(step) ||
       getRejectionBranchId(step) !== blockRejectionBranchId
@@ -103,6 +105,7 @@ export function deriveIfThenV1EndStep(
       return actionSteps[index - 1]
     }
   }
+
   return actionSteps[lastIndex]
 }
 
@@ -110,18 +113,21 @@ export function deriveIfThenV1EndStep(
  * Resolves the if-then's endStep exactly as `buildIfThenBlock` would, so the
  * confinement check reasons about the same extent the block renders.
  */
-function resolveBlockEndStep(
+const resolveBlockEndStep = (
   flowSteps: IStep[],
   ifThenStep: IStep,
   startIndex: number,
-): IStep {
+): IStep => {
   const markerId = ifThenStep.config?.endStepId
+
   if (markerId != null) {
     const markerIndex = flowSteps.findIndex((step) => step.id === markerId)
+
     if (markerIndex !== -1 && markerIndex >= startIndex) {
       return flowSteps[markerIndex]
     }
   }
+
   return deriveIfThenV1EndStep(flowSteps, ifThenStep)
 }
 
@@ -134,11 +140,12 @@ function resolveBlockEndStep(
  * That list can hide a boundary step that still sits inside the block's
  * full-flow range.
  */
-export function isIfThenBlockRegionConfined(
+export const isIfThenBlockRegionConfined = (
   flowSteps: IStep[],
   ifThenStep: IStep,
-): boolean {
+): boolean => {
   const startIndex = flowSteps.findIndex((step) => step.id === ifThenStep.id)
+
   if (startIndex === -1) {
     return false
   }
@@ -149,6 +156,7 @@ export function isIfThenBlockRegionConfined(
 
   for (let index = startIndex + 1; index <= endIndex; index++) {
     const step = flowSteps[index]
+
     if (
       isMrfSubmissionStep(step) ||
       getRejectionBranchId(step) !== blockRejectionBranchId
@@ -156,6 +164,7 @@ export function isIfThenBlockRegionConfined(
       return false
     }
   }
+
   return true
 }
 
@@ -163,10 +172,10 @@ export function isIfThenBlockRegionConfined(
  * `groupingActions` is the set of `<appKey>-<key>` action ids that group
  * later steps (`groupsLaterSteps`): if-then and for-each today.
  */
-export function buildStepsList(
+export const buildStepsList = (
   actionSteps: IStep[],
   groupingActions: Set<string>,
-): StepsListItem[] {
+): StepsListItem[] => {
   const items: StepsListItem[] = []
   let index = 0
 
@@ -209,10 +218,10 @@ export function buildStepsList(
  * its own DB rows, uses `Object.hasOwn`, since there the key really can be
  * missing.)
  */
-function buildIfThenBlock(
+const buildIfThenBlock = (
   actionSteps: IStep[],
   startIndex: number,
-): { item: IfThenBlock; nextIndex: number } {
+): { item: IfThenBlock; nextIndex: number } => {
   const ifThenStep = actionSteps[startIndex]
   const hasExplicitMarker = ifThenStep.config?.endStepId != null
 
@@ -223,6 +232,7 @@ function buildIfThenBlock(
   if (hasExplicitMarker) {
     const markerId = ifThenStep.config?.endStepId
     const markerIndex = actionSteps.findIndex((step) => step.id === markerId)
+
     if (markerIndex === -1 || markerIndex < startIndex) {
       // A missing or behind-self marker is corrupt: degrade gracefully to the
       // derived extent and flag it rather than rendering a broken block.
@@ -259,8 +269,12 @@ function buildIfThenBlock(
   }
 }
 
-function getIfThenV1EndIndex(actionSteps: IStep[], ifThenStep: IStep): number {
+const getIfThenV1EndIndex = (
+  actionSteps: IStep[],
+  ifThenStep: IStep,
+): number => {
   const endStep = deriveIfThenV1EndStep(actionSteps, ifThenStep)
+
   return actionSteps.findIndex((step) => step.id === endStep.id)
 }
 
@@ -269,19 +283,21 @@ function getIfThenV1EndIndex(actionSteps: IStep[], ifThenStep: IStep): number {
  * if-then step itself is not "inside" its own block. Recurses into for-each
  * bodies so a step inside an if-then nested under a for-each still counts.
  */
-export function isStepInsideIfThenBlock(
+export const isStepInsideIfThenBlock = (
   step: IStep,
   actionSteps: IStep[],
   groupingActions: Set<string>,
-): boolean {
+): boolean => {
   const isInIfThenBlock = (items: StepsListItem[]): boolean =>
     items.some((item) => {
       if (item.type === 'ifThenBlock') {
         return item.children.some((child) => child.id === step.id)
       }
+
       if (item.type === 'forEachBlock') {
         return isInIfThenBlock(item.children)
       }
+
       return false
     })
 
@@ -296,32 +312,33 @@ export function isStepInsideIfThenBlock(
  * Takes the full `flow.steps`, not the MRF-filtered display list: a block on
  * an approval branch that is not on screen must still block publish.
  */
-export function hasEmptyIfThenV2Block(flowSteps: IStep[]): boolean {
-  return flowSteps.some(
+export const hasEmptyIfThenV2Block = (flowSteps: IStep[]): boolean =>
+  flowSteps.some(
     (step) => isIfThenStep(step) && step.config?.endStepId === step.id,
   )
-}
 
 /**
  * Whether `step` sits anywhere inside a for-each body (at any depth) — the
  * for-each step itself is not "inside" its own body.
  */
-export function isStepInsideForEachBody(
+export const isStepInsideForEachBody = (
   step: IStep,
   actionSteps: IStep[],
   groupingActions: Set<string>,
-): boolean {
+): boolean => {
   const bodyContainsStep = (items: StepsListItem[]): boolean =>
     items.some((item) => {
       if (item.type === 'step') {
         return item.step.id === step.id
       }
+
       if (item.type === 'ifThenBlock') {
         return (
           item.ifThenStep.id === step.id ||
           item.children.some((child) => child.id === step.id)
         )
       }
+
       return item.forEachStep.id === step.id || bodyContainsStep(item.children)
     })
 
@@ -340,9 +357,8 @@ export function isStepInsideForEachBody(
  * omits both fields together, for exactly this case, so a step is never
  * mid-configuration with just one of them unset.
  */
-export function isBlankPlaceholderStep(step: IStep): boolean {
-  return !step.appKey && !step.key
-}
+export const isBlankPlaceholderStep = (step: IStep): boolean =>
+  !step.appKey && !step.key
 
 /**
  * Ids of steps eligible as a "Use data from…" variable source for
@@ -356,11 +372,11 @@ export function isBlankPlaceholderStep(step: IStep): boolean {
  * IMPORTANT: `actionSteps` must already exclude the trigger, as
  * buildStepsList expects. Callers add the trigger's id back themselves.
  */
-export function getEligibleVariableStepIds(
+export const getEligibleVariableStepIds = (
   actionSteps: IStep[],
   groupingActions: Set<string>,
   targetStepId: string,
-): string[] {
+): string[] => {
   const items = buildStepsList(actionSteps, groupingActions)
   const result: string[] = []
 
@@ -369,6 +385,7 @@ export function getEligibleVariableStepIds(
       if (item.step.id === targetStepId) {
         break
       }
+
       result.push(item.step.id)
       continue
     }
@@ -377,15 +394,18 @@ export function getEligibleVariableStepIds(
       if (item.ifThenStep.id === targetStepId) {
         break
       }
+
       const childIndex = item.children.findIndex(
         (child) => child.id === targetStepId,
       )
+
       if (childIndex !== -1) {
         result.push(
           ...item.children.slice(0, childIndex).map((child) => child.id),
         )
         break
       }
+
       continue
     }
 
@@ -403,14 +423,15 @@ export function getEligibleVariableStepIds(
  * behaviour of including its full contents unconditionally. Still drops each
  * if-then block's own condition id, matching `getEligibleVariableStepIds`.
  */
-function flattenStepIds(items: StepsListItem[]): string[] {
-  return items.flatMap((item) => {
+const flattenStepIds = (items: StepsListItem[]): string[] =>
+  items.flatMap((item) => {
     if (item.type === 'step') {
       return [item.step.id]
     }
+
     if (item.type === 'ifThenBlock') {
       return item.children.map((child) => child.id)
     }
+
     return [item.forEachStep.id, ...flattenStepIds(item.children)]
   })
-}

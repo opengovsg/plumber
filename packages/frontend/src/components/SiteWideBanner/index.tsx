@@ -21,19 +21,22 @@ const SiteWideBanner = (): JSX.Element | null => {
   useEffect(() => {
     // message needs to be fetched everytime the page is re-rendered
     const message = getFlagValue(BANNER_TEXT_FLAG, '')
+
     const bannerMessageStored = getItemForSession(
       SESSION_STORAGE_HIDE_BANNER_KEY,
     )
-    if (message !== bannerMessageStored) {
-      setBannerMessage(message)
-    } else {
+
+    if (message === bannerMessageStored) {
       setBannerMessage(EMPTY_BANNER_MESSAGE)
+    } else {
+      setBannerMessage(message)
     }
   }, [getFlagValue])
 
   if (bannerMessage === EMPTY_BANNER_MESSAGE) {
     return null
   }
+
   return (
     <Box
       maxW="100vw"

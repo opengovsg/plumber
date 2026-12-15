@@ -1,6 +1,7 @@
 import { Flex, Text } from '@chakra-ui/react'
 import { IconButton, Input, useIsMobile } from '@opengovsg/design-system-react'
-import { KeyboardEvent, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
+import { useRef, useState } from 'react'
 import { FaCheck, FaTimes } from 'react-icons/fa'
 import { MdModeEdit } from 'react-icons/md'
 
@@ -59,7 +60,9 @@ export default function EditableInput({
     if (isSavingRef.current) {
       return
     }
+
     const trimmedValue = inputValue.trim()
+
     if (
       !allowEmpty &&
       (!trimmedValue.length || trimmedValue.length > maxLength)
@@ -68,6 +71,7 @@ export default function EditableInput({
     } else {
       isSavingRef.current = true
       setIsUpdating(true)
+
       try {
         await onSave(trimmedValue)
         setIsEditing(false)
@@ -84,9 +88,11 @@ export default function EditableInput({
     if (isSavingRef.current) {
       return
     }
+
     if (e.key === 'Enter') {
       handleSave()
     }
+
     if (e.key === 'Escape') {
       resetField()
     }

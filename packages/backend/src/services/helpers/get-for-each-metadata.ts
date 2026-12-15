@@ -1,7 +1,11 @@
-import { IActionRunResult, IJSONObject, NextStepMetadata } from '@plumber/types'
+import type {
+  IActionRunResult,
+  IJSONObject,
+  NextStepMetadata,
+} from '@plumber/types'
 
 import { FOR_EACH_MAX_ITERATIONS } from '@/apps/toolbox/common/constants'
-import { ForEachContext } from '@/helpers/compute-for-each-parameters'
+import type { ForEachContext } from '@/helpers/compute-for-each-parameters'
 
 export default function getForEachMetadata({
   forEachContext,
@@ -48,6 +52,7 @@ export default function getForEachMetadata({
     if (iterations && iterations > 0 && metadata) {
       metadata.iterations = iterations
       metadata.iterationStatus = {}
+
       for (let i = 0; i < iterations; i++) {
         metadata.iterationStatus[`iteration_${i + 1}`] = null
       }

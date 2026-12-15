@@ -51,7 +51,7 @@ const makeUser = () =>
     }),
   }) as any
 
-describe('verifyConnectionRegistrationService', () => {
+describe(verifyConnectionRegistrationService, () => {
   let user: ReturnType<typeof makeUser>
 
   beforeEach(() => {

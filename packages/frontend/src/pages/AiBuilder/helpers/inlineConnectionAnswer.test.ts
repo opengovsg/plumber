@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { buildPickerAnswerMessage, extractConnectionResult } from '../helpers'
 
-describe('buildPickerAnswerMessage', () => {
+describe(buildPickerAnswerMessage, () => {
   it('formats the question, label, and id into the picker answer contract', () => {
     expect(
       buildPickerAnswerMessage(
@@ -14,13 +14,14 @@ describe('buildPickerAnswerMessage', () => {
   })
 })
 
-describe('extractConnectionResult', () => {
+describe(extractConnectionResult, () => {
   it('returns the connection id and the user-entered screenName as label', () => {
     const response = {
       createConnection: { id: 'conn-123' },
       fields: { screenName: 'My Connection', apiKey: 'secret' },
     }
-    expect(extractConnectionResult(response, 'PaySG')).toEqual({
+
+    expect(extractConnectionResult(response, 'PaySG')).toStrictEqual({
       connectionId: 'conn-123',
       label: 'My Connection',
     })
@@ -31,7 +32,8 @@ describe('extractConnectionResult', () => {
       createConnection: { id: 'conn-456' },
       fields: { token: 'bot-token-value' },
     }
-    expect(extractConnectionResult(response, 'Telegram')).toEqual({
+
+    expect(extractConnectionResult(response, 'Telegram')).toStrictEqual({
       connectionId: 'conn-456',
       label: 'Telegram',
     })
@@ -46,7 +48,8 @@ describe('extractConnectionResult', () => {
         formattedData: { screenName: 'My PaySG Account [STAGING]' },
       },
     }
-    expect(extractConnectionResult(response, 'PaySG')).toEqual({
+
+    expect(extractConnectionResult(response, 'PaySG')).toStrictEqual({
       connectionId: 'conn-789',
       label: 'My PaySG Account [STAGING]',
     })
@@ -61,7 +64,8 @@ describe('extractConnectionResult', () => {
         formattedData: { screenName: 'Jane Doe @ Acme Workspace' },
       },
     }
-    expect(extractConnectionResult(response, 'Slack')).toEqual({
+
+    expect(extractConnectionResult(response, 'Slack')).toStrictEqual({
       connectionId: 'conn-abc',
       label: 'Jane Doe @ Acme Workspace',
     })

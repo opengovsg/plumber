@@ -13,8 +13,8 @@ import type {
   TDataOutMetadatumType,
   TFieldPreviewType,
   TRteMenuOption,
+  IJSONValue,
 } from '@plumber/types'
-import { IJSONValue } from '@plumber/types'
 import Document from '@tiptap/extension-document'
 import Hardbreak from '@tiptap/extension-hard-break'
 import Link from '@tiptap/extension-link'
@@ -36,10 +36,10 @@ import { Controller, useFormContext } from 'react-hook-form'
 import { EditorContext } from '@/contexts/Editor'
 import { StepExecutionsContext } from '@/contexts/StepExecutions'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
+import type { Variable } from '@/helpers/variables'
 import {
   extractVariables,
   filterVariables,
-  Variable,
   VISIBLE_VARIABLE_TYPES,
 } from '@/helpers/variables'
 import { POPOVER_MOTION_PROPS } from '@/theme/constants'
@@ -113,6 +113,7 @@ interface EditorProps {
   triggerContainerClassName?: string
   getVariableStepName?: (variableId: string) => string | undefined
 }
+
 const Editor = ({
   onChange,
   initialValue,
@@ -140,8 +141,10 @@ const Editor = ({
   const { allApps } = useContext(EditorContext)
   const isMobile = useIsMobile()
   const isMulticol = parentType === 'multicol'
+
   const hasCustomMenuOptions =
     !customRteMenuOptions || customRteMenuOptions.length > 0
+
   const shouldShowMenuBar = isRich && hasCustomMenuOptions && !isDisplayOnly
 
   // ref to track the defaultValue
@@ -153,18 +156,21 @@ const Editor = ({
       extractVariables(priorExecutionSteps, stepIdToOrder, allApps),
       (variable) => {
         const variableType = variable.type ?? 'text'
+
         if (variableTypes) {
           return variableTypes.includes(variableType)
-        } else {
-          return VISIBLE_VARIABLE_TYPES.includes(variableType)
         }
+
+        return VISIBLE_VARIABLE_TYPES.includes(variableType)
       },
     )
+
     const info = genVariableInfoMap(stepsWithVars)
+
     return [stepsWithVars, info]
   }, [allApps, priorExecutionSteps, stepIdToOrder, variableTypes])
 
-  const extensions: Array<any> = [
+  const extensions: any[] = [
     Placeholder.configure({
       placeholder,
     }),
@@ -186,12 +192,14 @@ const Editor = ({
     if (isRich || initialValue == null) {
       return initialValue
     }
+
     return escapeHtml(initialValue)
   }, [initialValue, isRich])
 
   let content = isDisplayOnly
     ? unsubstitutedValue
     : substituteOldTemplates(unsubstitutedValue, varInfo) // backward compatibility with old values from PowerInput
+
   // convert new line character into br elem so tiptap can load the content correctly
   content = content.replaceAll('\n', '<br>')
 
@@ -226,8 +234,10 @@ const Editor = ({
         // set controller value to empty string instead so the required rule can
         // work properly
         onChange('')
+
         return
       }
+
       onChange(
         isRich
           ? removeProblematicWhitespace(editor.getHTML())
@@ -242,9 +252,7 @@ const Editor = ({
       editorElement.style.maxHeight = isSingleLine ? '2.625rem' : ''
     },
     editorProps: {
-      transformPastedHTML: (html) => {
-        return substituteOldTemplates(html, varInfo)
-      },
+      transformPastedHTML: (html) => substituteOldTemplates(html, varInfo),
       // Variable nodes are selectable atoms for editing; suppress that
       // click-to-select in display-only mode so chips aren't "clickable".
       handleClickOn: (_view, _pos, node) =>
@@ -252,6 +260,7 @@ const Editor = ({
         (node.type.name === 'variable' || node.type.name === 'tableVariable'),
     },
   })
+
   useEffect(() => {
     // have to listen to editable as this element might not re-render upon
     // publish and unpublish of pipe
@@ -285,6 +294,7 @@ const Editor = ({
     (variable: Variable) => {
       // if the selection is a node, means the user clicked on a variable
       const selectionType = editor?.state?.selection?.toJSON()?.type
+
       if (
         singleVariableSelection &&
         editor?.getText().match(GLOBAL_VARIABLE_REGEX) &&
@@ -360,6 +370,7 @@ const Editor = ({
             if (!editable) {
               return
             }
+
             e.stopPropagation()
             openSuggestions()
           }}
@@ -368,12 +379,14 @@ const Editor = ({
             // want to close our popper.
             const editorContainer =
               e.currentTarget.closest('.single-line-editor') || e.currentTarget
+
             if (
               editorContainer.contains(e.relatedTarget) ||
               e.relatedTarget?.closest('.chakra-popover__content')
             ) {
               return
             }
+
             closeSuggestions()
           }}
           {...(isDisplayOnly && { style: { border: 'none' } })}
@@ -460,6 +473,7 @@ interface RichTextEditorProps {
   containerClassName?: string
   triggerContainerClassName?: string
 }
+
 const RichTextEditor = ({
   required,
   defaultValue,
@@ -485,6 +499,7 @@ const RichTextEditor = ({
 }: RichTextEditorProps) => {
   const { readOnly } = useContext(EditorContext)
   const { control, getValues } = useFormContext()
+
   const { shouldAutoFocus, isNewRow, rowData } = checkAutoFocus(
     name,
     getValues,
@@ -545,4 +560,5 @@ const RichTextEditor = ({
 }
 
 export const BareEditor = Editor
+
 export default RichTextEditor

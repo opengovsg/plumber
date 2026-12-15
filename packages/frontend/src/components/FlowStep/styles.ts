@@ -1,4 +1,4 @@
-import { FlexProps } from '@chakra-ui/react'
+import type { FlexProps } from '@chakra-ui/react'
 
 // Exported so a container that must align with a nested step it owns — an
 // if-then V2 block levelling its drag handle with its header — stays in sync

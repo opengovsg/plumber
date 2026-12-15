@@ -120,6 +120,12 @@ const colors = {
   utility: {
     // Filled in below...
   },
+  // Not in BbBear. Taken from the connection modal design.
+  'connection-header': {
+    'tile-border': '#D9DCE1',
+    'tile-ring': '#F1F2F4',
+    'link-icon': '#929292',
+  },
 }
 
 colors.utility = {

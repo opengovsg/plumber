@@ -5,10 +5,16 @@ import { recordLateScheduledStart } from '../record-late-scheduled-start'
 const NOW = new Date('2026-10-20T00:00:00.000Z').getTime()
 
 const mocks = vi.hoisted(() => ({
-  redisSet: vi.fn(),
-  incrementMetric: vi.fn(),
+  redisSet:
+    vi.fn<
+      (typeof import('@/helpers/redis-app-data'))['redisAppDataClient']['set']
+    >(),
+  incrementMetric:
+    vi.fn<
+      (name: string, tags?: Record<string, string>, value?: number) => void
+    >(),
   setTag: vi.fn(),
-  loggerWarn: vi.fn(),
+  loggerWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
   loggerError: vi.fn(),
 }))
 
@@ -34,8 +40,8 @@ vi.mock('@/queues/action', () => ({
     `${queueName}:${jobId}`,
 }))
 
-function makeJob(latenessMs: number) {
-  return {
+const makeJob = (latenessMs: number) =>
+  ({
     id: '42',
     data: {
       flowId: 'flow-1',
@@ -43,10 +49,9 @@ function makeJob(latenessMs: number) {
       stepId: 'step-2',
       scheduledAt: NOW - latenessMs,
     },
-  } as never
-}
+  }) as never
 
-describe('recordLateScheduledStart', () => {
+describe(recordLateScheduledStart, () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
@@ -85,12 +90,12 @@ describe('recordLateScheduledStart', () => {
 
   it('tags the active span with the lateness of an on-time start', async () => {
     await recordLateScheduledStart({
-      job: makeJob(1_234),
+      job: makeJob(1234),
       queueName: '{app-actions-slack}',
       rateLimited: false,
     })
 
-    expect(mocks.setTag).toHaveBeenCalledWith('delay.lateness_ms', 1_234)
+    expect(mocks.setTag).toHaveBeenCalledWith('delay.lateness_ms', 1234)
   })
 
   it('logs a late execution with its context', async () => {

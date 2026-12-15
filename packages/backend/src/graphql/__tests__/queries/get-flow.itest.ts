@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -9,11 +9,11 @@ import Flow from '@/models/flow'
 import FlowCollaborator from '@/models/flow-collaborators'
 import Step from '@/models/step'
 import User from '@/models/user'
-import Context from '@/types/express/context'
+import type Context from '@/types/express/context'
 
 import { generateMockContext } from '../mutations/tiles/table.mock'
 
-describe('getFlow', () => {
+describe(getFlow, () => {
   let context: Context
   let owner: User
   let editor: User
@@ -109,8 +109,9 @@ describe('getFlow', () => {
         {},
         context,
       )
+
       expect(collaborators).toHaveLength(3) // owner + editor + viewer
-      expect(collaborators).toEqual(
+      expect(collaborators).toStrictEqual(
         expect.arrayContaining([
           expect.objectContaining({
             flowId: mockFlow.id,
@@ -140,9 +141,11 @@ describe('getFlow', () => {
         {},
         context,
       )
+
       const ownerCollaborator = collaborators!.find(
         (c) => c.userId === owner.id,
       )
+
       expect(ownerCollaborator).toBeDefined()
       expect(ownerCollaborator!.role).toBe('owner')
       expect(ownerCollaborator!.flowId).toBe(mockFlow.id)
@@ -166,6 +169,7 @@ describe('getFlow', () => {
         {},
         context,
       )
+
       expect(collaborators).toHaveLength(3)
     })
 
@@ -187,6 +191,7 @@ describe('getFlow', () => {
         {},
         context,
       )
+
       expect(collaborators).toHaveLength(3)
     })
   })
@@ -279,9 +284,11 @@ describe('getFlow', () => {
       const result = await getFlow({}, { id: mockFlow.id }, context)
 
       expect(result!.steps).toHaveLength(2)
+
       const stepWithConnection = result!.steps!.find(
         (s) => s!.id === mockStep2.id,
       )
+
       expect(stepWithConnection!.connection).toBeDefined()
       expect(stepWithConnection!.connection!.id).toBe(connection.id)
     })

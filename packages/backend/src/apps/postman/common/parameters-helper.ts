@@ -1,12 +1,13 @@
 import { MAX_TOTAL_ATTACHMENT_SIZE_BYTES } from '@plumber/shared'
-import { IExecutionStep, IGlobalVariable, IJSONObject } from '@plumber/types'
+import type {
+  IExecutionStep,
+  IGlobalVariable,
+  IJSONObject,
+} from '@plumber/types'
 import { uniq } from 'lodash'
 
-import {
-  COMMON_S3_BUCKET,
-  headObjectFromS3Id,
-  S3ObjectHead,
-} from '@/helpers/s3'
+import type { S3ObjectHead } from '@/helpers/s3'
+import { COMMON_S3_BUCKET, headObjectFromS3Id } from '@/helpers/s3'
 import Flow from '@/models/flow'
 
 export type AttachmentExtensionPolicy =
@@ -19,45 +20,58 @@ export type AttachmentExtensionPolicy =
  * `block` mode (SES): permitted unless the extension is in the list; a file with
  * no extension is permitted (SES accepts it, and the malware scan still gates).
  */
-function isExtensionAllowed(
+const isExtensionAllowed = (
   fileType: string | undefined,
   policy: AttachmentExtensionPolicy,
-): boolean {
+): boolean => {
   if (!fileType) {
     // No extension: allowed under a block-list (SES), rejected under an allow-list.
     return policy.mode === 'block'
   }
+
   return policy.mode === 'allow'
     ? policy.extensions.includes(fileType)
     : !policy.extensions.includes(fileType)
 }
 
-export async function getDefaultReplyTo(flowId: string): Promise<string> {
+export const getDefaultReplyTo = async (flowId: string): Promise<string> => {
   const flow = await Flow.query()
     .findById(flowId)
     .withGraphFetched({ user: true })
     .throwIfNotFound()
+
   return flow.user.email
 }
 
-export async function filterAttachments({
+export interface FilterAttachmentsResult {
+  attachmentFiles: { fileName: string; data: Uint8Array }[]
+  invalidAttachments: string[]
+  submissionId: string | null
+  isRetryWithoutAttachments: boolean
+  limitExceeded: 'attachmentCount' | 'totalSize' | null
+}
+
+export const filterAttachments = async ({
   $,
   attachmentsList,
   isPartialRetry,
   lastExecutionStep,
   extensionPolicy,
+  maxAttachmentCount,
 }: {
   $: IGlobalVariable
   attachmentsList: string[]
   isPartialRetry: boolean
   lastExecutionStep: IExecutionStep | null
   extensionPolicy: AttachmentExtensionPolicy
-}) {
+  maxAttachmentCount?: number
+}): Promise<FilterAttachmentsResult> => {
   let submissionId: string | null = null
   const invalidAttachments: string[] = []
   const attachmentFiles: { fileName: string; data: Uint8Array }[] = []
 
   const errorName = lastExecutionStep?.errorDetails?.name
+
   const partialRetryButtonMessage = (
     lastExecutionStep?.errorDetails?.partialRetry as IJSONObject
   )?.buttonMessage
@@ -103,6 +117,7 @@ export async function filterAttachments({
   )
 
   const toRead: S3ObjectHead[] = []
+
   for (const { attachment, obj } of heads) {
     const fileName = obj.name
     const fileType = obj.name.split('.').pop()?.toLowerCase()
@@ -112,7 +127,9 @@ export async function filterAttachments({
       continue
     }
 
-    if (!isExtensionAllowed(fileType, extensionPolicy)) {
+    if (isExtensionAllowed(fileType, extensionPolicy)) {
+      toRead.push(obj)
+    } else {
       invalidAttachments.push(fileName)
 
       if (submissionId === null) {
@@ -121,26 +138,34 @@ export async function filterAttachments({
           attachment.indexOf('/', `s3:${COMMON_S3_BUCKET}:`.length),
         )
       }
-    } else {
-      toRead.push(obj)
     }
   }
 
-  // Checked before reading any body, so oversized attachments never reach
-  // memory. An unknown size counts as too large.
+  // Limits are checked before reading any body, and returned rather than
+  // thrown, so the caller can still report the invalid attachments found above.
+  if (maxAttachmentCount !== undefined && toRead.length > maxAttachmentCount) {
+    return {
+      attachmentFiles: [],
+      invalidAttachments,
+      submissionId,
+      isRetryWithoutAttachments,
+      limitExceeded: 'attachmentCount',
+    }
+  }
+
+  // An unknown size counts as too large.
   const totalSizeInBytes = toRead.reduce(
     (sum, obj) => sum + (obj.sizeInBytes ?? Infinity),
     0,
   )
-  // Returned rather than thrown, so the caller can still report the invalid
-  // attachments found above.
+
   if (totalSizeInBytes > MAX_TOTAL_ATTACHMENT_SIZE_BYTES) {
     return {
       attachmentFiles: [],
       invalidAttachments,
       submissionId,
       isRetryWithoutAttachments,
-      totalSizeExceeded: true,
+      limitExceeded: 'totalSize',
     }
   }
 
@@ -159,7 +184,7 @@ export async function filterAttachments({
       invalidAttachments,
       submissionId,
       isRetryWithoutAttachments,
-      totalSizeExceeded: false,
+      limitExceeded: null,
     }
   }
 
@@ -168,6 +193,6 @@ export async function filterAttachments({
     invalidAttachments,
     submissionId,
     isRetryWithoutAttachments,
-    totalSizeExceeded: false,
+    limitExceeded: null,
   }
 }

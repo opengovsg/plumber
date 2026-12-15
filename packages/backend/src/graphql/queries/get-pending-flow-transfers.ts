@@ -13,6 +13,7 @@ const getPendingFlowTransfers: NonNullable<
       newOwner: true,
       flow: true,
     })
+
   return flowTransfers
 }
 

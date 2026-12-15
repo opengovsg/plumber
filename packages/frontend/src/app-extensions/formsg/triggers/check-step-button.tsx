@@ -9,7 +9,7 @@ import {
 } from '@chakra-ui/react'
 import { Button, IconButton, Menu } from '@opengovsg/design-system-react'
 import { useCallback, useMemo } from 'react'
-import { IconType } from 'react-icons'
+import type { IconType } from 'react-icons'
 import { BiChevronDown } from 'react-icons/bi'
 import { PiRobot, PiUser } from 'react-icons/pi'
 
@@ -23,32 +23,30 @@ interface FormSGMenuItemProps {
   onClick: () => void
 }
 
-function FormSGMenuItem({
+const FormSGMenuItem = ({
   icon,
   title,
   description,
   isSelected,
   onClick,
-}: FormSGMenuItemProps) {
-  return (
-    <MenuItem
-      display="block"
-      bg={isSelected ? 'primary.50' : undefined}
-      _hover={{
-        bg: 'grey.100',
-      }}
-      onClick={onClick}
-    >
-      <Flex alignItems="center" gap={2}>
-        <Icon as={icon} fontSize={20} mb={0.5} />
-        <Text textStyle="body-1">{title}</Text>
-      </Flex>
-      <Text textStyle="body-2" mt={1} color="secondary.500">
-        {description}
-      </Text>
-    </MenuItem>
-  )
-}
+}: FormSGMenuItemProps) => (
+  <MenuItem
+    display="block"
+    bg={isSelected ? 'primary.50' : undefined}
+    _hover={{
+      bg: 'grey.100',
+    }}
+    onClick={onClick}
+  >
+    <Flex alignItems="center" gap={2}>
+      <Icon as={icon} fontSize={20} mb={0.5} />
+      <Text textStyle="body-1">{title}</Text>
+    </Flex>
+    <Text textStyle="body-2" mt={1} color="secondary.500">
+      {description}
+    </Text>
+  </MenuItem>
+)
 
 export default function FormSGCheckAgainButton({
   buttonProps,
@@ -63,6 +61,7 @@ export default function FormSGCheckAgainButton({
     if (!lastTestSubmissionDate) {
       return <Text>Check step again</Text>
     }
+
     if (isMock) {
       return (
         <>
@@ -71,6 +70,7 @@ export default function FormSGCheckAgainButton({
         </>
       )
     }
+
     return (
       <>
         <Icon as={PiUser} fontSize={20} mb={0.5} />
@@ -83,9 +83,11 @@ export default function FormSGCheckAgainButton({
     if (!lastTestSubmissionDate) {
       return onClick()
     }
+
     if (isMock) {
       return onClick({ preferMock: true })
     }
+
     return onClick({ preferMock: false })
   }, [lastTestSubmissionDate, isMock, onClick])
 

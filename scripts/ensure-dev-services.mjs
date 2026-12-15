@@ -21,6 +21,7 @@ const repoRoot = path.join(import.meta.dirname, '..')
 const backendDir = path.join(repoRoot, 'packages/backend')
 const backendRequire = createRequire(path.join(backendDir, 'package.json'))
 const MIGRATION_LOCK_TIMEOUT_MS = 300_000
+
 // The tunnel service needs CLOUDFLARE_TOKEN from 1Password, so it is left out.
 const SERVICES = [
   'postgres',
@@ -31,15 +32,17 @@ const SERVICES = [
   'dynamodb',
 ]
 
-function runStep(command, args, options = {}) {
+const runStep = (command, args, options = {}) => {
   // Output goes to stderr, so callers that parse stdout only see their own lines.
   const result = spawnSync(command, args, {
     stdio: ['ignore', 2, 2],
     ...options,
   })
+
   if (result.error) {
     fail(`cannot run ${command}. ${result.error.message}`)
   }
+
   return result.status === 0
 }
 
@@ -53,10 +56,13 @@ const context = spawnSync(
   ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'],
   { encoding: 'utf8' },
 )
+
 if (context.error) {
   fail(`cannot run docker. ${context.error.message}`)
 }
+
 const dockerHost = process.env.DOCKER_HOST || context.stdout.trim()
+
 // A named pipe on another machine looks like //host/pipe, so only the local //./pipe form counts.
 if (!/^(unix:\/\/|npipe:\/\/\/\/\.\/pipe\/)/.test(dockerHost)) {
   fail(
@@ -77,6 +83,7 @@ const compose = [
   '-f',
   path.join(backendDir, 'docker-compose.dev.yml'),
 ]
+
 if (
   !runStep('docker', [...compose, 'up', '-d', ...SERVICES]) ||
   !runStep('docker', [
@@ -94,8 +101,10 @@ if (
 // `pnpm run migrate` prompts for a target database. The shell allowlist limits knex to the .env-example placeholders.
 // IMPORTANT: worktrees share one database, so a branch-only migration makes knex reject older worktrees.
 const knexCli = backendRequire.resolve('knex/bin/cli.js')
+
 if (
-  !runStep(process.execPath, [knexCli, 'migrate:latest'], {
+  // knex only auto-loads TypeScript through ts-node and a few others, not tsx, so preload it for knexfile.ts.
+  !runStep(process.execPath, ['--import', 'tsx', knexCli, 'migrate:latest'], {
     cwd: backendDir,
     env: readShellEnv(),
   })
@@ -105,10 +114,12 @@ if (
 
 // DynamoDB Local can take longer than Postgres to accept requests after a cold start.
 const dynamodbDeadline = Date.now() + 60_000
+
 while (!(await isPortInUse(8000, '127.0.0.1'))) {
   if (Date.now() > dynamodbDeadline) {
     fail('DynamoDB Local did not start on port 8000.')
   }
+
   await sleep(1000)
 }
 
@@ -117,7 +128,7 @@ if (
   !runStep(
     process.execPath,
     [
-      backendRequire.resolve('ts-node/dist/bin.js'),
+      backendRequire.resolve('tsx/cli'),
       'src/db/dynamodb_seeds/create_table.ts',
     ],
     { cwd: backendDir, env: readShellEnv() },

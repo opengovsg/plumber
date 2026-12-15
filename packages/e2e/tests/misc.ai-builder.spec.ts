@@ -1,6 +1,7 @@
-import { readFileSync } from 'fs'
+import { readFileSync } from 'node:fs'
 
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import Cryptr from 'cryptr'
 
 import {
@@ -11,6 +12,7 @@ import {
 // import { closeAnnouncementModal } from '../utils/close-announcement-modal'
 
 let page: Page
+
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage({
     baseURL: BASE_URL,
@@ -57,7 +59,7 @@ test.describe.serial('AI Builder', () => {
 
     // should be able to see feedback buttons i.e., stream is done
     await expect(page.getByRole('button', { name: 'Thumbs up' })).toBeVisible({
-      timeout: 30000,
+      timeout: 30_000,
     })
     await expect(
       page.getByRole('button', { name: 'Thumbs down' }),

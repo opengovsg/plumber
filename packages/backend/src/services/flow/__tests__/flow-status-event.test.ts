@@ -5,7 +5,10 @@ import type Flow from '@/models/flow'
 
 import { captureFlowStatusChange } from '../flow-status-event'
 
-vi.mock('@/helpers/server-events', () => ({ captureServerEvent: vi.fn() }))
+vi.mock('@/helpers/server-events', () => ({
+  captureServerEvent:
+    vi.fn<(typeof import('@/helpers/server-events'))['captureServerEvent']>(),
+}))
 
 const flow = {
   id: 'flow-1',
@@ -17,7 +20,7 @@ beforeEach(() => {
   vi.mocked(captureServerEvent).mockClear()
 })
 
-describe('captureFlowStatusChange', () => {
+describe(captureFlowStatusChange, () => {
   it('sends a publish event for the acting user', () => {
     captureFlowStatusChange({
       flow,

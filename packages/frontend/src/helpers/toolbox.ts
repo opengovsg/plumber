@@ -17,12 +17,8 @@ export enum TOOLBOX_ACTIONS {
   OnlyContinueIf = 'onlyContinueIf',
 }
 
-export function isOnlyContinueIfStep(step: IStep): boolean {
-  return (
-    step.appKey === TOOLBOX_APP_KEY &&
-    step.key === TOOLBOX_ACTIONS.OnlyContinueIf
-  )
-}
+export const isOnlyContinueIfStep = (step: IStep): boolean =>
+  step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.OnlyContinueIf
 
 //
 // Helpers for If-then
@@ -30,9 +26,8 @@ export function isOnlyContinueIfStep(step: IStep): boolean {
 // TODO: Move into separate file if we get more toolbox stuff.
 //
 
-export function isIfThenStep(step: IStep): boolean {
-  return step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.IfThen
-}
+export const isIfThenStep = (step: IStep): boolean =>
+  step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.IfThen
 
 /**
  * Extracts an array of step arrays, with each step array containing steps that
@@ -43,7 +38,7 @@ export function isIfThenStep(step: IStep): boolean {
  *    depth === `currDepth`.
  * 2. The remaining elements are steps belonging to that branch.
  */
-export function extractBranchesWithSteps(
+export const extractBranchesWithSteps = (
   steps: IStep[],
 
   // We can't extract current depth from steps[0].parameters.depth - it may be
@@ -55,10 +50,10 @@ export function extractBranchesWithSteps(
   // can have undefined depth. Other branches with the same depth have to be
   // created via our createBranch callback, which sets the depth explicitly.
   currDepth: number,
-): Array<IStep[]> {
+): IStep[][] => {
   const [firstStep, ...remainingSteps] = steps
 
-  const result: Array<IStep[]> = []
+  const result: IStep[][] = []
   let branchWithSteps: IStep[] = [firstStep]
 
   for (const step of remainingSteps) {
@@ -67,7 +62,7 @@ export function extractBranchesWithSteps(
       continue
     }
 
-    const stepDepth = parseInt(step.parameters.depth as string)
+    const stepDepth = Number.parseInt(step.parameters.depth as string)
 
     // If depth is NaN, then this step is either a nested branch that was just
     // created by the user via the "Choose app & event" substep, or an if-then
@@ -84,6 +79,7 @@ export function extractBranchesWithSteps(
         branchWithSteps = [step]
         continue
       }
+
       branchWithSteps.push(step)
       continue
     }
@@ -107,6 +103,7 @@ export function extractBranchesWithSteps(
     // of this branch, so just return.
     if (stepDepth < currDepth) {
       result.push(branchWithSteps)
+
       return result
     }
   }
@@ -116,13 +113,10 @@ export function extractBranchesWithSteps(
   return result
 }
 
-export function isIfThenBranchCompleted(branchSteps: IStep[]): boolean {
-  return (
-    // Branches without concrete actions are not considered complete.
-    branchSteps.length > 1 &&
-    branchSteps.every((step) => step.status === 'completed')
-  )
-}
+export const isIfThenBranchCompleted = (branchSteps: IStep[]): boolean =>
+  // Branches without concrete actions are not considered complete.
+  branchSteps.length > 1 &&
+  branchSteps.every((step) => step.status === 'completed')
 
 /**
  * Scrappy O(n) function to check branch completion, including nested branches.
@@ -132,11 +126,12 @@ export function isIfThenBranchCompleted(branchSteps: IStep[]): boolean {
  * of callback system. We can optimize this in a separate PR if this is too
  * jank.
  */
-export function areAllIfThenBranchesCompleted(
+export const areAllIfThenBranchesCompleted = (
   allBranches: IStep[],
   depth: number,
-): boolean {
+): boolean => {
   const branches = extractBranchesWithSteps(allBranches, depth)
+
   return branches.every(isIfThenBranchCompleted)
 }
 
@@ -150,10 +145,10 @@ export function areAllIfThenBranchesCompleted(
  * config), so a block created inside an MRF rejection branch stays confined
  * to it, per the backend's region rule.
  */
-export function useIfThenV2Initializer(): [
+export const useIfThenV2Initializer = (): [
   (currStep: IStep) => Promise<IStep>,
   boolean,
-] {
+] => {
   const [isInitializing, setIsInitializing] = useState(false)
 
   const [updateStep] = useMutation(UPDATE_STEP, { fetchPolicy: 'no-cache' })
@@ -201,6 +196,5 @@ export function useIfThenV2Initializer(): [
 //
 // Helpers for For-each
 //
-export function isForEachStep(step: IStep): boolean {
-  return step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.ForEach
-}
+export const isForEachStep = (step: IStep): boolean =>
+  step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.ForEach

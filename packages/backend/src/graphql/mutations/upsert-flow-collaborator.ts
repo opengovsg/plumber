@@ -1,4 +1,4 @@
-import { IFlowCollabRole } from '@plumber/types'
+import type { IFlowCollabRole } from '@plumber/types'
 
 import { BadUserInputError } from '@/errors/graphql-errors'
 import { addFlowTableConnection } from '@/helpers/add-flow-connection'
@@ -25,6 +25,7 @@ const upsertFlowCollaborator: NonNullable<
   }
 
   const validatedEmail = await validateAndParseEmail(email)
+
   if (!validatedEmail) {
     throw new BadUserInputError('Invalid collaborator email')
   }
@@ -70,6 +71,7 @@ const upsertFlowCollaborator: NonNullable<
         .withGraphFetched('steps')
         .findById(flowId)
         .throwIfNotFound()
+
       const connectionDetails = await getConnectionDetails(flow.steps)
 
       if (!hasCollaborators) {
@@ -96,6 +98,7 @@ const upsertFlowCollaborator: NonNullable<
       }
 
       const collaboratorUser = await getOrCreateUser(validatedEmail)
+
       if (!collaboratorUser) {
         throw new BadUserInputError('Error creating user')
       }
@@ -110,6 +113,7 @@ const upsertFlowCollaborator: NonNullable<
         .forNoKeyUpdate()
 
       const change = classifyCollaboratorUpsert(existingCollaborator, role)
+
       if (change) {
         captureCollaboratorChange({
           actorUserId: context.currentUser.id,
@@ -173,6 +177,7 @@ const upsertFlowCollaborator: NonNullable<
       error instanceof Error
         ? error.message
         : 'Error upserting flow collaborator',
+      { cause: error },
     )
   }
 

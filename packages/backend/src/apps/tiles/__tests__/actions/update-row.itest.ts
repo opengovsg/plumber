@@ -1,4 +1,4 @@
-import { IGlobalVariable } from '@plumber/types'
+import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError from '@/errors/retriable-error'
@@ -14,9 +14,9 @@ import TableMetadata from '@/models/table-metadata'
 import * as ddbTableRowFunctions from '@/models/tiles/dynamodb/table-row/functions'
 import { getTableOperations } from '@/models/tiles/factory'
 import * as pgTableRowFunctions from '@/models/tiles/pg/table-row-functions'
-import { DatabaseType } from '@/models/tiles/types'
-import User from '@/models/user'
-import Context from '@/types/express/context'
+import type { DatabaseType } from '@/models/tiles/types'
+import type User from '@/models/user'
+import type Context from '@/types/express/context'
 
 import tiles from '../..'
 import updateRowAction from '../../actions/update-row'
@@ -38,6 +38,7 @@ describe.each([['ddb'], ['pg']] as const)(
         userId: context.currentUser.id,
         databaseType,
       })
+
       dummyTable = mockTable.table
       editor = mockTable.editor
       viewer = mockTable.viewer
@@ -53,12 +54,14 @@ describe.each([['ddb'], ['pg']] as const)(
       })
 
       const tableOperations = getTableOperations(databaseType)
+
       const rowToUpdate = await tableOperations.createTableRow({
         tableId: dummyTable.id,
         data: originalData,
       })
 
       const validData = generateMockTableRowData({ columnIds: dummyColumnIds })
+
       const rowData = Object.keys(validData).map((columnId) => ({
         columnId,
         cellValue: validData[columnId],
@@ -84,7 +87,7 @@ describe.each([['ddb'], ['pg']] as const)(
         app: {
           name: tiles.name,
         },
-        setActionItem: vi.fn(),
+        setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       } as unknown as IGlobalVariable
     })
 
@@ -154,6 +157,7 @@ describe.each([['ddb'], ['pg']] as const)(
         delayType: 'step',
         kind: 'internal',
       })
+
       vi.spyOn(
         databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
         'patchTableRow',
@@ -183,10 +187,12 @@ describe.each([['ddb'], ['pg']] as const)(
       })
 
       const tableOperations = getTableOperations(databaseType)
+
       const row = await tableOperations.createTableRow({
         tableId: dummyTable.id,
         data,
       })
+
       $.step.parameters.rowId = row.rowId
       $.step.parameters.rowData = [
         { columnId: 'invalid_column', cellValue: '123' },

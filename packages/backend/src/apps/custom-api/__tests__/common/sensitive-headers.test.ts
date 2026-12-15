@@ -42,7 +42,7 @@ describe('sensitive custom API headers', () => {
         { key: 'Authorization', value: 'Bearer secret' },
         { key: 'X-API-Key', value: 'abc' },
       ]),
-    ).toEqual(['Authorization', 'X-API-Key'])
+    ).toStrictEqual(['Authorization', 'X-API-Key'])
   })
 
   it('allows sensitive keys when the value contains a step variable', () => {
@@ -50,12 +50,12 @@ describe('sensitive custom API headers', () => {
       getStaticSensitiveHeaderKeys([
         { key: 'Authorization', value: STEP_TOKEN },
       ]),
-    ).toEqual([])
+    ).toStrictEqual([])
   })
 
   it('returns nothing when there are no headers', () => {
-    expect(getStaticSensitiveHeaderKeys(undefined)).toEqual([])
-    expect(getStaticSensitiveHeaderKeys(null)).toEqual([])
-    expect(getStaticSensitiveHeaderKeys([])).toEqual([])
+    expect(getStaticSensitiveHeaderKeys(undefined)).toStrictEqual([])
+    expect(getStaticSensitiveHeaderKeys(null)).toStrictEqual([])
+    expect(getStaticSensitiveHeaderKeys([])).toStrictEqual([])
   })
 })

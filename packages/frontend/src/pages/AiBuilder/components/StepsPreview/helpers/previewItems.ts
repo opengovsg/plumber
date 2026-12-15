@@ -17,9 +17,8 @@ export interface PreviewStep extends IStep {
 }
 
 /** Whether the step is an MRF approval stage, in a pipe or in a proposal. */
-export function isApprovalPreviewStep(step: PreviewStep): boolean {
-  return step.isApproval === true || isMrfApprovalStep(step)
-}
+export const isApprovalPreviewStep = (step: PreviewStep): boolean =>
+  step.isApproval === true || isMrfApprovalStep(step)
 
 export type PreviewItem =
   | { type: 'step'; step: PreviewStep }
@@ -31,12 +30,14 @@ export type PreviewItem =
  * legacy derived extent (up to the next if-then or the end) for a step that
  * carries neither a marker nor a metadata count.
  */
-function getIfThenChildCount(steps: PreviewStep[], index: number): number {
+const getIfThenChildCount = (steps: PreviewStep[], index: number): number => {
   const ifThenStep = steps[index]
 
   const endStepId = ifThenStep.endStepId ?? ifThenStep.config?.endStepId
+
   if (endStepId != null) {
     const endIndex = steps.findIndex((step) => step.id === endStepId)
+
     if (endIndex >= index) {
       return endIndex - index
     }
@@ -47,12 +48,15 @@ function getIfThenChildCount(steps: PreviewStep[], index: number): number {
   }
 
   let count = 0
+
   for (let i = index + 1; i < steps.length; i++) {
     if (isIfThenStep(steps[i])) {
       break
     }
+
     count++
   }
+
   return count
 }
 
@@ -61,7 +65,9 @@ function getIfThenChildCount(steps: PreviewStep[], index: number): number {
  * the editor renders: If blocks with a bounded extent, and a for-each whose
  * body is every later step.
  */
-export function buildPreviewItems(actionSteps: PreviewStep[]): PreviewItem[] {
+export const buildPreviewItems = (
+  actionSteps: PreviewStep[],
+): PreviewItem[] => {
   const items: PreviewItem[] = []
   let index = 0
 
@@ -101,33 +107,43 @@ export function buildPreviewItems(actionSteps: PreviewStep[]): PreviewItem[] {
  * The editor withholds the check on an empty block. A lone blank
  * placeholder counts as empty.
  */
-export function isTestedPreviewBlock(
+export const isTestedPreviewBlock = (
   item: Extract<PreviewItem, { type: 'ifThenBlock' | 'forEachBlock' }>,
   completedStepIds: ReadonlySet<string>,
-): boolean {
+): boolean => {
   const blockStep =
     item.type === 'ifThenBlock' ? item.ifThenStep : item.forEachStep
+
   if (blockStep.id == null || !completedStepIds.has(blockStep.id)) {
     return false
   }
+
   if (item.type === 'forEachBlock') {
     return item.children.length > 0
   }
+
   if (item.children.length !== 1) {
     return item.children.length > 0
   }
+
   const onlyChild = item.children[0]
+
   return Boolean(onlyChild.appKey || onlyChild.key)
 }
 
 /** Every step inside `item`, at any depth, in position order. */
-export function flattenPreviewItem(item: PreviewItem): PreviewStep[] {
+export const flattenPreviewItem = (item: PreviewItem): PreviewStep[] => {
   switch (item.type) {
-    case 'step':
+    case 'step': {
       return [item.step]
-    case 'ifThenBlock':
+    }
+
+    case 'ifThenBlock': {
       return [item.ifThenStep, ...item.children]
-    case 'forEachBlock':
+    }
+
+    case 'forEachBlock': {
       return [item.forEachStep, ...item.children.flatMap(flattenPreviewItem)]
+    }
   }
 }

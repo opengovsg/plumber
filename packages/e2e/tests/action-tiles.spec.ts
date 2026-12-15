@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
 import test, { expect } from '@playwright/test'
 
@@ -17,6 +17,7 @@ test.describe.serial('Tiles', () => {
         new_uuid: newUuid,
       },
     })
+
     expect(res.status()).toBe(200)
     // wait for 10 seconds to ensure all actions complete as this pipe is quite long
     await page.waitForTimeout(2000)

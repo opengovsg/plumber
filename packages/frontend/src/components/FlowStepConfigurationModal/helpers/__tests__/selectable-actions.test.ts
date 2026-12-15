@@ -11,13 +11,14 @@ const slack = {
   ],
 } as IApp
 
-describe('getSelectableActions', () => {
+describe(getSelectableActions, () => {
   it('drops an action when its flag is false', () => {
-    const actions = getSelectableActions(slack, (flag) => {
-      return flag !== 'app_slack_action_findMessage'
-    })
+    const actions = getSelectableActions(
+      slack,
+      (flag) => flag !== 'app_slack_action_findMessage',
+    )
 
-    expect(actions.map((action) => action.key)).toEqual([
+    expect(actions.map((action) => action.key)).toStrictEqual([
       'sendMessageToChannel',
     ])
   })
@@ -25,7 +26,7 @@ describe('getSelectableActions', () => {
   it('keeps an action when its flag is missing', () => {
     const actions = getSelectableActions(slack, (_flag, fallback) => fallback)
 
-    expect(actions.map((action) => action.key)).toEqual([
+    expect(actions.map((action) => action.key)).toStrictEqual([
       'findMessage',
       'sendMessageToChannel',
     ])
@@ -42,6 +43,6 @@ describe('getSelectableActions', () => {
 
     const actions = getSelectableActions(app, () => true)
 
-    expect(actions.map((action) => action.key)).toEqual(['other'])
+    expect(actions.map((action) => action.key)).toStrictEqual(['other'])
   })
 })

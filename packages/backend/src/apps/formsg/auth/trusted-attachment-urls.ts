@@ -4,13 +4,12 @@ const TRUSTED_ORIGIN = 'https://s3.ap-southeast-1.amazonaws.com'
 
 // Prod attachments sit directly under attachments.form.gov.sg, without a
 // `prod.` env segment, since that env predates the other form.gov.sg envs.
-function getTrustedPathPrefix(formEnv: FormEnv): string {
-  return formEnv === 'prod'
+const getTrustedPathPrefix = (formEnv: FormEnv): string =>
+  formEnv === 'prod'
     ? '/attachments.form.gov.sg/'
     : `/attachments.${formEnv}.form.gov.sg/`
-}
 
-function isTrusted(url: string, formEnv: FormEnv): boolean {
+const isTrusted = (url: string, formEnv: FormEnv): boolean => {
   try {
     const { origin, pathname } = new URL(url)
 
@@ -31,11 +30,8 @@ function isTrusted(url: string, formEnv: FormEnv): boolean {
  * Comparing origin covers scheme, host and port at once. Parsing also
  * normalises `..`, so traversal cannot climb out of the bucket prefix.
  */
-export function areAttachmentUrlsTrusted(
+export const areAttachmentUrlsTrusted = (
   attachmentDownloadUrls: Record<string, string>,
   formEnv: FormEnv,
-): boolean {
-  return Object.values(attachmentDownloadUrls).every((url) =>
-    isTrusted(url, formEnv),
-  )
-}
+): boolean =>
+  Object.values(attachmentDownloadUrls).every((url) => isTrusted(url, formEnv))

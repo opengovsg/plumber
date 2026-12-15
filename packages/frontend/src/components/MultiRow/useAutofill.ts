@@ -1,17 +1,18 @@
 import { useDisclosure } from '@chakra-ui/react'
 import type { IField } from '@plumber/types'
-import { RefObject, useCallback, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useRef } from 'react'
 
 import useDynamicData from '@/hooks/useDynamicData.js'
 
-export type AutofillConfirmState = {
+export interface AutofillConfirmState {
   isOpen: boolean
   cancelRef: RefObject<HTMLButtonElement>
   onClose: () => void
   onConfirm: () => void
 }
 
-export type UseAutofillResult = {
+export interface UseAutofillResult {
   // Whether the "Autofill" button should render at all for this field.
   canAutofill: boolean
   isLoading: boolean
@@ -24,7 +25,7 @@ export type UseAutofillResult = {
   confirm: AutofillConfirmState
 }
 
-type UseAutofillArgs = {
+interface UseAutofillArgs {
   // Whether the field schema opted into Autofill (see IFieldMultiRowMultiCol.autofillable).
   autofillable: boolean | undefined
   // See IFieldMultiRowMultiCol.maxAutofillOptions.
@@ -117,17 +118,22 @@ export default function useAutofill({
     onOpen: onConfirmOpen,
     onClose: onConfirmClose,
   } = useDisclosure()
+
   const confirmCancelRef = useRef<HTMLButtonElement>(null)
 
   const onAutofillClick = useCallback(() => {
     if (isLoading) {
       return
     }
+
     const currentRows = (getValues(name) as Record<string, unknown>[]) ?? []
+
     if (currentRows.some(rowHasValue)) {
       onConfirmOpen()
+
       return
     }
+
     applyAutofill()
   }, [isLoading, getValues, name, onConfirmOpen, applyAutofill])
 

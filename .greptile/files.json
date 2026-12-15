@@ -1,0 +1,26 @@
+{
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "description": "Repo-wide coding conventions, test file naming and code comment rules"
+    },
+    {
+      "path": ".claude/rules/backend.md",
+      "description": "Backend architecture, error families, StepError kind selection and backend conventions",
+      "scope": ["packages/backend/**"]
+    },
+    {
+      "path": ".claude/rules/apps.md",
+      "description": "Rules for adding or changing an app, trigger or action",
+      "scope": [
+        "packages/backend/src/apps/**",
+        "packages/backend-analytics/data/action-catalog.csv"
+      ]
+    },
+    {
+      "path": ".claude/rules/frontend.md",
+      "description": "Frontend architecture, GraphQL codegen and provider stack",
+      "scope": ["packages/frontend/**"]
+    }
+  ]
+}

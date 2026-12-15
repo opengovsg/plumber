@@ -1,5 +1,6 @@
 import type { IStepConfig } from '@plumber/types'
-import { raw, Transaction } from 'objection'
+import type { Transaction } from 'objection'
+import { raw } from 'objection'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fixupEndStepOnCreateStep } from '@/apps/toolbox/actions/if-then/infra/handle-create-step'
@@ -18,10 +19,12 @@ vi.mock('@/models/step', () => ({
       findById: (id: string) => ({
         patch: (patch: unknown) => {
           stepPatchMocks.patchCalls.push({ id, patch })
+
           return Promise.resolve()
         },
         delete: () => {
           stepPatchMocks.deleteCalls.push(id)
+
           return Promise.resolve()
         },
       }),
@@ -29,7 +32,7 @@ vi.mock('@/models/step', () => ({
   },
 }))
 
-type Fixture = {
+interface Fixture {
   id: string
   appKey?: string
   key?: string
@@ -71,7 +74,7 @@ const ifThen = (
 
 const FLOW_ID = 'flow1'
 
-describe('fixupEndStepOnCreateStep', () => {
+describe(fixupEndStepOnCreateStep, () => {
   const trx = {} as Transaction
 
   const flowPositionPatchMocks = {
@@ -82,17 +85,18 @@ describe('fixupEndStepOnCreateStep', () => {
   // return after the blank-cleanup deletes and compacts positions.
   // The mock returns `initialSteps` for the first fetch, then this for every
   // fetch after.
-  function fakeFlow(
+  const fakeFlow = (
     initialSteps: Fixture[],
     stepsAfterBlankRemoval: Fixture[] = initialSteps,
-  ): Flow {
+  ): Flow => {
     const orderByMock = vi
       .fn()
       .mockResolvedValueOnce(initialSteps)
       .mockResolvedValue(stepsAfterBlankRemoval)
+
     return {
       id: FLOW_ID,
-      $relatedQuery: vi.fn(() => ({
+      $relatedQuery: vi.fn<Flow['$relatedQuery']>(() => ({
         orderBy: orderByMock,
         where: vi.fn((_column: string, _operator: string, value: number) => ({
           patch: vi.fn((patch: unknown) => {
@@ -100,6 +104,7 @@ describe('fixupEndStepOnCreateStep', () => {
               threshold: value,
               patch,
             })
+
             return Promise.resolve()
           }),
         })),
@@ -132,6 +137,7 @@ describe('fixupEndStepOnCreateStep', () => {
     const block = ifThen('block', 2)
     const blankChild = blank('blankChild', 3)
     const newStep = plain('newStep', 4)
+
     const flow = fakeFlow(
       [trigger(1), block, blankChild, newStep],
       [trigger(1), block, { ...newStep, position: 3 }],
@@ -149,11 +155,11 @@ describe('fixupEndStepOnCreateStep', () => {
     // The placeholder is deleted, so the block (with no other member left)
     // self-references instead of adopting the deleted placeholder as its
     // endStep.
-    expect(stepPatchMocks.deleteCalls).toEqual(['blankChild'])
-    expect(flowPositionPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.deleteCalls).toStrictEqual(['blankChild'])
+    expect(flowPositionPatchMocks.patchCalls).toStrictEqual([
       { threshold: 3, patch: shiftPatch() },
     ])
-    expect(stepPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.patchCalls).toStrictEqual([
       { id: 'block', patch: pinPatch('block') },
     ])
   })
@@ -173,8 +179,8 @@ describe('fixupEndStepOnCreateStep', () => {
       wantsSelfEndStep: false,
     })
 
-    expect(stepPatchMocks.deleteCalls).toEqual([])
-    expect(stepPatchMocks.patchCalls).toEqual([
+    expect(stepPatchMocks.deleteCalls).toStrictEqual([])
+    expect(stepPatchMocks.patchCalls).toStrictEqual([
       { id: 'block', patch: pinPatch('real') },
     ])
   })

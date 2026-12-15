@@ -1,5 +1,5 @@
 import type { IActionJobData } from '@plumber/types'
-import { type JobPro } from '@taskforcesh/bullmq-pro'
+import type { JobPro } from '@taskforcesh/bullmq-pro'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import RetriableError, { DEFAULT_DELAY_MS } from '@/errors/retriable-error'
@@ -7,13 +7,13 @@ import RetriableError, { DEFAULT_DELAY_MS } from '@/errors/retriable-error'
 import { exponentialBackoffWithJitter } from '../backoff'
 
 const mocks = vi.hoisted(() => ({
-  logError: vi.fn(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
   default: {
     error: mocks.logError,
-    info: vi.fn(),
+    info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   },
 }))
 
@@ -39,14 +39,17 @@ describe('Backoff', () => {
         delayType: 'step',
         kind: 'internal',
       })
+
       vi.spyOn(Math, 'random').mockReturnValue(0.5)
 
       await expect(
         exponentialBackoffWithJitter(1, undefined, err),
-      ).resolves.toEqual(Math.round(expectedBaseDelay + expectedBaseDelay / 2))
+      ).resolves.toStrictEqual(
+        Math.round(expectedBaseDelay + expectedBaseDelay / 2),
+      )
       await expect(
         exponentialBackoffWithJitter(2, undefined, err),
-      ).resolves.toEqual(
+      ).resolves.toStrictEqual(
         Math.round(
           expectedBaseDelay * 2 /* Full delay for 1st retry */ +
             expectedBaseDelay /* 50% of full delay*/,
@@ -54,7 +57,7 @@ describe('Backoff', () => {
       )
       await expect(
         exponentialBackoffWithJitter(3, undefined, err),
-      ).resolves.toEqual(
+      ).resolves.toStrictEqual(
         Math.round(
           expectedBaseDelay * 4 /* Full delay for 2nd retry */ +
             expectedBaseDelay * 2 /* 50% of full delay*/,
@@ -79,20 +82,21 @@ describe('Backoff', () => {
         delayType: 'step',
         kind: 'internal',
       })
+
       vi.spyOn(Math, 'random').mockReturnValue(0)
 
       await expect(
         exponentialBackoffWithJitter(1, undefined, err),
-      ).resolves.toEqual(expectedBaseDelay)
+      ).resolves.toStrictEqual(expectedBaseDelay)
       await expect(
         exponentialBackoffWithJitter(2, undefined, err),
-      ).resolves.toEqual(expectedBaseDelay * 2)
+      ).resolves.toStrictEqual(expectedBaseDelay * 2)
       await expect(
         exponentialBackoffWithJitter(3, undefined, err),
-      ).resolves.toEqual(expectedBaseDelay * 4)
+      ).resolves.toStrictEqual(expectedBaseDelay * 4)
       await expect(
         exponentialBackoffWithJitter(4, undefined, err),
-      ).resolves.toEqual(expectedBaseDelay * 8)
+      ).resolves.toStrictEqual(expectedBaseDelay * 8)
     },
   )
 
@@ -102,7 +106,7 @@ describe('Backoff', () => {
 
     await expect(
       exponentialBackoffWithJitter(1, undefined, err),
-    ).resolves.toEqual(DEFAULT_DELAY_MS)
+    ).resolves.toStrictEqual(DEFAULT_DELAY_MS)
     expect(mocks.logError).toHaveBeenCalledWith(
       'Triggered BullMQ retry without RetriableError',
       { event: 'bullmq-retry-without-retriable-error' },
@@ -116,11 +120,12 @@ describe('Backoff', () => {
       delayType: 'queue',
       kind: 'internal',
     })
+
     vi.spyOn(Math, 'random').mockReturnValue(0)
 
     await expect(
       exponentialBackoffWithJitter(1, undefined, err),
-    ).resolves.toEqual(10)
+    ).resolves.toStrictEqual(10)
     expect(mocks.logError).toHaveBeenCalledWith(
       'Triggered BullMQ retry with RetriableError of the wrong delay type',
       {
@@ -138,9 +143,11 @@ describe('Backoff', () => {
         delayType: 'step',
         kind: 'internal',
       })
+
       vi.spyOn(Math, 'random').mockReturnValue(0)
-      vi.spyOn(Date, 'now').mockReturnValue(123456789)
+      vi.spyOn(Date, 'now').mockReturnValue(123_456_789)
       const updateData = vi.fn().mockResolvedValue(undefined)
+
       const job = {
         data: { flowId: 'flow-id', executionId: 'exec-id', stepId: 'step-id' },
         updateData,
@@ -148,13 +155,13 @@ describe('Backoff', () => {
 
       await expect(
         exponentialBackoffWithJitter(1, undefined, err, job),
-      ).resolves.toEqual(1000)
+      ).resolves.toStrictEqual(1000)
 
       expect(updateData).toHaveBeenCalledWith({
         flowId: 'flow-id',
         executionId: 'exec-id',
         stepId: 'step-id',
-        retryTimestamp: 123456789 + 1000,
+        retryTimestamp: 123_456_789 + 1000,
       })
     })
 
@@ -165,11 +172,12 @@ describe('Backoff', () => {
         delayType: 'step',
         kind: 'internal',
       })
+
       vi.spyOn(Math, 'random').mockReturnValue(0)
 
       await expect(
         exponentialBackoffWithJitter(1, undefined, err),
-      ).resolves.toEqual(1000)
+      ).resolves.toStrictEqual(1000)
     })
 
     it('logs and still returns the delay if stamping retryTimestamp fails', async () => {
@@ -179,9 +187,11 @@ describe('Backoff', () => {
         delayType: 'step',
         kind: 'internal',
       })
+
       vi.spyOn(Math, 'random').mockReturnValue(0)
       const updateErr = new Error('redis down')
       const updateData = vi.fn().mockRejectedValue(updateErr)
+
       const job = {
         data: { flowId: 'flow-id', executionId: 'exec-id', stepId: 'step-id' },
         updateData,
@@ -189,7 +199,7 @@ describe('Backoff', () => {
 
       await expect(
         exponentialBackoffWithJitter(1, undefined, err, job),
-      ).resolves.toEqual(1000)
+      ).resolves.toStrictEqual(1000)
 
       expect(mocks.logError).toHaveBeenCalledWith(
         'Failed to stamp retryTimestamp for automatic retry',

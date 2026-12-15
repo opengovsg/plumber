@@ -1,7 +1,7 @@
 import { useTheme } from '@chakra-ui/react'
 import { css, Global } from '@emotion/react'
 
-export function JSONViewerStyles() {
+export const JSONViewerStyles = () => {
   const theme = useTheme()
 
   return (

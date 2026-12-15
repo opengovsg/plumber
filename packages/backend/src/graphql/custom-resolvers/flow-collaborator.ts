@@ -18,6 +18,7 @@ const email: FlowCollaboratorResolver['email'] = async (parent) => {
     .$relatedQuery('user')
     .select('email')
     .throwIfNotFound()
+
   return user.email
 }
 

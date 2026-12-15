@@ -38,7 +38,8 @@ export default function TemplateTile({
       display="flex"
       onClick={onSelect}
     >
-      <Flex flexDir="column" gap={2} mt={2}>
+      {/* Tile aligns children to flex-start, so without w="full" a long unbroken string widens this Flex past the card. */}
+      <Flex flexDir="column" gap={2} mt={2} w="full" overflowWrap="anywhere">
         <Text textStyle="subhead-1">{name}</Text>
         <Text textStyle="body-2" color="base.content.medium">
           {description}

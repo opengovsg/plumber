@@ -66,19 +66,22 @@ const utf8 = new TextEncoder()
  * newline into <br> (3 more bytes) and fills each empty paragraph with &nbsp;
  * (5 more bytes). Whitespace-only cells are over-counted, never under-counted.
  */
-function sentByteLength(html: string): number {
+const sentByteLength = (html: string): number => {
   const newlines = html.split('\n').length - 1
   const emptyParagraphs = html.match(EMPTY_PARAGRAPH)?.length ?? 0
+
   return utf8.encode(html).length + 3 * newlines + 5 * emptyParagraphs
 }
 
-function cellToString(value: unknown): string {
+const cellToString = (value: unknown): string => {
   if (value === null || value === undefined) {
     return ''
   }
+
   if (typeof value === 'object') {
     return JSON.stringify(value)
   }
+
   return String(value)
 }
 
@@ -86,11 +89,11 @@ function cellToString(value: unknown): string {
  * Formats table data as an HTML table with inline CSS for email compatibility.
  * Both the sent email and the editor preview use this markup.
  */
-function formatAsHtml(
+const formatAsHtml = (
   rows: TableRow[],
   columns: TableColumn[],
   maxBytes: number,
-): RenderedTable | null {
+): RenderedTable | null => {
   const headerBg = '#F3F4F6' // gray.100
   const rowOddBg = '#FFFFFF' // white
   const rowEvenBg = '#F9FAFB' // gray.50
@@ -100,15 +103,18 @@ function formatAsHtml(
   // table costs at most one cell past the limit.
   const parts: string[] = []
   let bytes = 0
+
   const append = (html: string): boolean => {
     bytes += sentByteLength(html)
     parts.push(html)
+
     return bytes <= maxBytes
   }
 
   if (!append('<table style="border-collapse: collapse;"><tbody><tr>')) {
     return null
   }
+
   for (const col of columns) {
     if (
       !append(
@@ -118,15 +124,18 @@ function formatAsHtml(
       return null
     }
   }
+
   if (!append('</tr>')) {
     return null
   }
 
   for (const [i, row] of rows.entries()) {
     const bg = i % 2 === 0 ? rowOddBg : rowEvenBg
+
     if (!append('<tr>')) {
       return null
     }
+
     for (const col of columns) {
       if (
         !append(
@@ -136,6 +145,7 @@ function formatAsHtml(
         return null
       }
     }
+
     if (!append('</tr>')) {
       return null
     }
@@ -144,19 +154,23 @@ function formatAsHtml(
   if (!append('</tbody></table>')) {
     return null
   }
+
   return { html: parts.join(''), bytes }
 }
 
-function isTableData(
+const isTableData = (
   tableData: unknown,
-): tableData is { rows: TableRow[]; columns: TableColumn[] } {
+): tableData is { rows: TableRow[]; columns: TableColumn[] } => {
   if (!tableData || typeof tableData !== 'object') {
     return false
   }
+
   const { rows, columns } = tableData as Record<string, unknown>
+
   if (!Array.isArray(rows) || !Array.isArray(columns)) {
     return false
   }
+
   // IMPORTANT: for...of visits holes in sparse arrays, which every() skips.
   for (const col of columns) {
     if (
@@ -168,6 +182,7 @@ function isTableData(
       return false
     }
   }
+
   for (const row of rows) {
     if (
       typeof row !== 'object' ||
@@ -178,12 +193,13 @@ function isTableData(
       return false
     }
   }
+
   return true
 }
 
-export function createTableRenderer(
+export const createTableRenderer = (
   options: TableRendererOptions = {},
-): TableRenderer {
+): TableRenderer => {
   const maxBytes = options.maxBytes ?? MAX_TABLE_VARIABLE_BYTES_PER_STEP
   let remainingBytes = maxBytes
   let isLimitExceeded = false
@@ -196,6 +212,7 @@ export function createTableRenderer(
   const limitExceeded = (message: string): TableRenderResult => {
     isLimitExceeded = true
     remainingBytes = 0
+
     return { success: false, error: 'limit_exceeded', message }
   }
 
@@ -203,6 +220,7 @@ export function createTableRenderer(
     if (typeof tableData !== 'object' || tableData === null) {
       return null
     }
+
     if (!preparedTables.has(tableData)) {
       preparedTables.set(
         tableData,
@@ -215,6 +233,7 @@ export function createTableRenderer(
           : null,
       )
     }
+
     return preparedTables.get(tableData) ?? null
   }
 
@@ -230,7 +249,9 @@ export function createTableRenderer(
         `Selected ${selectedColumnIds.length} columns, the limit is ${MAX_TABLE_VARIABLE_COLUMNS}`,
       )
     }
+
     const sourceRows = (tableData as { rows?: unknown } | null)?.rows
+
     if (
       Array.isArray(sourceRows) &&
       sourceRows.length > MAX_TABLE_VARIABLE_ROWS
@@ -239,11 +260,13 @@ export function createTableRenderer(
         `Table has ${sourceRows.length} rows, the limit is ${MAX_TABLE_VARIABLE_ROWS}`,
       )
     }
+
     if (remainingBytes <= 0) {
       return limitExceeded(`Tables in this step exceed ${maxBytes} bytes`)
     }
 
     const prepared = prepare(tableData)
+
     if (!prepared) {
       return {
         success: false,
@@ -256,14 +279,17 @@ export function createTableRenderer(
     const { rows, columnMap, outputs } = prepared
     const columnsToUse: TableColumn[] = []
     const invalidColumns: string[] = []
+
     for (const colId of selectedColumnIds) {
       const col = columnMap.get(colId)
+
       if (col) {
         columnsToUse.push(col)
       } else {
         invalidColumns.push(colId)
       }
     }
+
     if (invalidColumns.length > 0) {
       return {
         success: false,
@@ -272,6 +298,7 @@ export function createTableRenderer(
         invalidColumns,
       }
     }
+
     if (columnsToUse.length === 0) {
       return {
         success: false,
@@ -283,12 +310,15 @@ export function createTableRenderer(
     // Repeats reuse one string, so large cell values are not copied per reference.
     const outputKey = JSON.stringify(selectedColumnIds)
     let output = outputs.get(outputKey)
+
     if (output === undefined) {
       output = formatAsHtml(rows, columnsToUse, remainingBytes) ?? undefined
+
       if (output) {
         outputs.set(outputKey, output)
       }
     }
+
     if (!output || output.bytes > remainingBytes) {
       return limitExceeded(`Tables in this step exceed ${maxBytes} bytes`)
     }
@@ -296,6 +326,7 @@ export function createTableRenderer(
     remainingBytes -= output.bytes
     const usedBytes = maxBytes - remainingBytes
     const { onLargeOutput, largeOutputBytes } = options
+
     if (
       onLargeOutput &&
       largeOutputBytes !== undefined &&
@@ -305,6 +336,7 @@ export function createTableRenderer(
       hasLoggedLargeOutput = true
       onLargeOutput(usedBytes)
     }
+
     return { success: true, html: output.html }
   }
 

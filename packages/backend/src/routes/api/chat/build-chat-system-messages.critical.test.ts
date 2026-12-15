@@ -15,7 +15,10 @@ vi.mock('@/apps', () => ({
 }))
 
 vi.mock('@/services/mcp/list-connections', () => ({
-  listConnectionsService: vi.fn(),
+  listConnectionsService:
+    vi.fn<
+      (typeof import('@/services/mcp/list-connections'))['listConnectionsService']
+    >(),
 }))
 
 const BASE_PROMPT = [
@@ -28,18 +31,17 @@ const BASE_PROMPT = [
   '- Slack: use sendMessage',
 ].join('\n')
 
-function build(
+const build = (
   restrictedApps: string[],
   establishedFormConnection: Parameters<
     typeof buildChatSystemMessages
   >[0]['establishedFormConnection'] = null,
-) {
-  return buildChatSystemMessages({
+) =>
+  buildChatSystemMessages({
     basePrompt: BASE_PROMPT,
     restrictedApps,
     establishedFormConnection,
   })
-}
 
 describe('buildChatSystemMessages permissions', () => {
   it('removes restricted apps from the cached instructions', () => {

@@ -11,6 +11,7 @@ const action: IRawAction = {
   key: 'sendEmail',
   description:
     'Send email to payee for a payment that has previously been created',
+  sendsToRecipientsOnTest: true,
   arguments: [
     {
       label: 'Payment ID',
@@ -25,6 +26,7 @@ const action: IRawAction = {
     const paymentServiceId = $.auth.data.paymentServiceId as string
 
     const request = requestSchema.safeParse($.step.parameters)
+
     if (!request.success) {
       const firstError = fromZodError(request.error).details[0]
       throw new StepError({

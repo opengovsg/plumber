@@ -53,6 +53,7 @@ const testConnection: NonNullable<QueryResolvers['testConnection']> = async (
   }
 
   const app = apps[connection.key]
+
   let $ = await globalVariable({
     connection,
     app,
@@ -76,19 +77,21 @@ const testConnection: NonNullable<QueryResolvers['testConnection']> = async (
   // Verify connection
   let isStillVerified
   let errorMessage
+
   try {
     if (!app.auth?.isStillVerified) {
       throw new Error('App does not support connection verification')
     }
+
     isStillVerified = !!(await app.auth.isStillVerified($))
-  } catch (err) {
+  } catch (error) {
     isStillVerified = false
-    errorMessage = err instanceof Error ? err.message : String(err)
+    errorMessage = error instanceof Error ? error.message : String(error)
     logger.error(`Error verifying CONNECTION ID: ${connectionId}`, {
       event: 'test-connection',
-      flowId: flowId,
+      flowId,
       errMessage: errorMessage,
-      errStack: err instanceof Error ? err.stack : undefined,
+      errStack: error instanceof Error ? error.stack : undefined,
     })
   }
 
@@ -111,6 +114,7 @@ const testConnection: NonNullable<QueryResolvers['testConnection']> = async (
   if (!app.auth?.verifyConnectionRegistration) {
     throw new Error('Connection registration verification not implemented')
   }
+
   const { registrationVerified, message } =
     await app.auth.verifyConnectionRegistration($)
 

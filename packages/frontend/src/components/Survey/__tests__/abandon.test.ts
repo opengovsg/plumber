@@ -4,7 +4,7 @@ import { isStillOnPipe } from '../abandon'
 
 const FLOW_ID = '8fed2151-8753-458f-82a5-76ba8db08725'
 
-describe('isStillOnPipe', () => {
+describe(isStillOnPipe, () => {
   it.each([
     ['the editor', `/editor/${FLOW_ID}`],
     ['the share settings', `/editor/${FLOW_ID}/share`],

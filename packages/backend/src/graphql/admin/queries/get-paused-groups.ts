@@ -16,6 +16,7 @@ const getPausedGroups: NonNullable<
   }
 
   const pausedGroups = await queue.getGroupsByStatus(GroupStatus.Paused)
+
   return pausedGroups.map((group) => group.id)
 }
 

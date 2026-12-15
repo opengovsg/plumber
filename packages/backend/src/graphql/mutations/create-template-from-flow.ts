@@ -28,10 +28,10 @@ const metadataSchema = z.object({
  * IMPORTANT: scoped to the user's tiles. A step can still hold a tile the user
  * lost access to, or one saved through createStep without an access check.
  */
-async function fetchSourceTiles(
+const fetchSourceTiles = async (
   user: User,
   steps: { appKey?: string | null; parameters: IJSONObject }[],
-): Promise<SourceTile[]> {
+): Promise<SourceTile[]> => {
   const tileIds = new Set(
     steps
       .filter((step) => step.appKey === 'tiles')
@@ -39,9 +39,11 @@ async function fetchSourceTiles(
       // Postgres rejects non-uuid values for uuid columns.
       .filter((id): id is string => z.string().uuid().safeParse(id).success),
   )
+
   if (tileIds.size === 0) {
     return []
   }
+
   return user
     .$relatedQuery('tables')
     .findByIds([...tileIds])
@@ -58,7 +60,9 @@ const createTemplateFromFlow: NonNullable<
   if (!isUserPlumPro) {
     throw new ForbiddenError('Only PlumPros can convert pipes to templates')
   }
+
   const metadata = metadataSchema.parse(params.input)
+
   const flow = await context.currentUser
     .withAccessibleFlows({ requiredRole: 'viewer' })
     .withGraphFetched({ steps: true })
@@ -73,6 +77,7 @@ const createTemplateFromFlow: NonNullable<
   // Every user can see a community template, so it keeps no files, tables,
   // secrets or step variables.
   const sourceTiles = await fetchSourceTiles(context.currentUser, flow.steps)
+
   const sourceSteps = templatizeTilesSteps(flow.steps, sourceTiles).map(
     (step) => ({
       ...step,
@@ -104,6 +109,7 @@ const createTemplateFromFlow: NonNullable<
         description: template.description,
       },
     )
+
     // Reject here so the user never saves a template that fails on every use.
     try {
       templateSchema.parse({

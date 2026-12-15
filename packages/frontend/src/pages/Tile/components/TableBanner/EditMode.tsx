@@ -5,7 +5,7 @@ import { BiChevronDown } from 'react-icons/bi'
 import { MdOutlineModeEdit, MdOutlineRemoveRedEye } from 'react-icons/md'
 
 import { useTableContext } from '../../contexts/TableContext'
-import { type EditMode } from '../../types'
+import type { EditMode } from '../../types'
 
 interface ModeOption {
   label: string

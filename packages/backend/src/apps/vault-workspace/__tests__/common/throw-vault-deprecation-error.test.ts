@@ -4,9 +4,10 @@ import StepError from '@/errors/step'
 
 import { throwVaultDeprecationError } from '../../common/throw-vault-deprecation-error'
 
-describe('throwVaultDeprecationError', () => {
+describe(throwVaultDeprecationError, () => {
   it('throws a config StepError', () => {
     let thrown: unknown
+
     try {
       throwVaultDeprecationError()
     } catch (error) {

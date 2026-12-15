@@ -9,9 +9,9 @@ import {
 } from '../parse-mutation-line'
 
 // morgan logs the query and variables with every `"` turned into `'`.
-const logged = (value: unknown) => JSON.stringify(value).replace(/"/g, "'")
+const logged = (value: unknown) => JSON.stringify(value).replaceAll('"', "'")
 
-describe('parseRootField', () => {
+describe(parseRootField, () => {
   it.each([
     [
       'mutation UpdateFlow($input: UpdateFlowInput!) { updateFlow(input: $input) { id } }',
@@ -36,23 +36,24 @@ describe('parseRootField', () => {
   )
 })
 
-describe('parseVariables', () => {
+describe(parseVariables, () => {
   it('reads ids from logged variables', () => {
-    expect(parseVariables(logged({ input: { id: 'flow-1' } }))).toEqual({
+    expect(parseVariables(logged({ input: { id: 'flow-1' } }))).toStrictEqual({
       input: { id: 'flow-1' },
     })
   })
 
   it('keeps apostrophes inside values', () => {
     const variables = { input: { id: 'flow-1', name: "Kevin's pipe" } }
-    expect(parseVariables(logged(variables))).toEqual(variables)
+    expect(parseVariables(logged(variables))).toStrictEqual(variables)
   })
 
   it('keeps escaped double quotes and backslashes inside values', () => {
     const variables = {
       input: { id: 'flow-1', name: 'say "hi"', path: 'C:\\' },
     }
-    expect(parseVariables(logged(variables))).toEqual(variables)
+
+    expect(parseVariables(logged(variables))).toStrictEqual(variables)
   })
 
   it.each([null, '', '-', '[redacted]', "{'input':"])(
@@ -63,7 +64,7 @@ describe('parseVariables', () => {
   )
 })
 
-describe('extractIds', () => {
+describe(extractIds, () => {
   it.each([
     ['updateFlow', { input: { id: 'f1' } }, { flow_id: 'f1' }],
     ['deleteFlow', { input: { id: 'f1' } }, { flow_id: 'f1' }],
@@ -108,7 +109,7 @@ describe('extractIds', () => {
     ['createShareableTableLink', { tableId: 't1' }, { table_id: 't1' }],
     ['updateFlowTransferStatus', { input: { id: 'transfer-1' } }, {}],
   ])('reads the ids of %s', (rootField, variables, expected) => {
-    expect(extractIds(rootField, variables)).toEqual({
+    expect(extractIds(rootField, variables)).toStrictEqual({
       flow_id: null,
       step_id: null,
       table_id: null,
@@ -127,7 +128,7 @@ describe('extractIds', () => {
 
 const PARAMETERS = { 'tiles.createTileRow': 'tableId' }
 
-describe('toMutationLogRow', () => {
+describe(toMutationLogRow, () => {
   const line = {
     timestamp: '2026-11-05 03:12:45.123',
     query:
@@ -140,7 +141,7 @@ describe('toMutationLogRow', () => {
   }
 
   it('keeps the operation and the ids, and no other variable', () => {
-    expect(toMutationLogRow(line, PARAMETERS)).toEqual({
+    expect(toMutationLogRow(line, PARAMETERS)).toStrictEqual({
       ts: new Date('2026-11-05T03:12:45.123Z'),
       user_id: 'user-1',
       operation: 'updateFlowStatus',
@@ -215,6 +216,7 @@ describe('toMutationLogRow', () => {
       { ...line, variables: '[redacted]' },
       PARAMETERS,
     )
+
     expect(row?.operation).toBe('updateFlowStatus')
     expect(row?.flow_id).toBeNull()
   })
@@ -226,7 +228,7 @@ describe('toMutationLogRow', () => {
   })
 })
 
-describe('recoverVariables', () => {
+describe(recoverVariables, () => {
   const STEP = '11111111-1111-4111-8111-111111111111'
   const FLOW = '22222222-2222-4222-8222-222222222222'
   const CONNECTION = '33333333-3333-4333-8333-333333333333'
@@ -255,7 +257,7 @@ describe('recoverVariables', () => {
   })
 
   it('recovers only the fields at their input position', () => {
-    expect(recoverVariables(variables)).toEqual({
+    expect(recoverVariables(variables)).toStrictEqual({
       input: {
         id: STEP,
         key: 'createTileRow',
@@ -302,7 +304,7 @@ describe('recoverVariables', () => {
       },
     })
 
-    expect(recoverVariables(noAppKey)).toEqual({
+    expect(recoverVariables(noAppKey)).toStrictEqual({
       input: { id: STEP, key: 'createTileRow', flow: { id: FLOW } },
     })
   })

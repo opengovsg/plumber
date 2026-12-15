@@ -31,7 +31,7 @@ describe('action_catalog', () => {
       `${HEADER}\ntiles,createTileRow,Create row,false,true,tableId,\nslack,findMessage,Find,false,true,none,\n`,
     )
 
-    expect(resourceParameters(rows)).toEqual({
+    expect(resourceParameters(rows)).toStrictEqual({
       'tiles.createTileRow': 'tableId',
     })
   })

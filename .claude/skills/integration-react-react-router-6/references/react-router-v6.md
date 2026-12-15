@@ -84,11 +84,11 @@ This guide walks you through setting up PostHog for React Router V6. If you're u
     PostHog AI
 
     ```jsx
+    import { PostHogErrorBoundary, PostHogProvider } from '@posthog/react'
+    import posthog from 'posthog-js'
     import { StrictMode } from 'react'
     import ReactDOM from 'react-dom/client'
     import { BrowserRouter, Routes, Route } from 'react-router'
-    import posthog from 'posthog-js'
-    import { PostHogErrorBoundary, PostHogProvider } from '@posthog/react'
     // Initialize PostHog
     posthog.init(import.meta.env.VITE_POSTHOG_PROJECT_TOKEN, {
       api_host: import.meta.env.VITE_POSTHOG_HOST,

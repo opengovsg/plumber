@@ -9,7 +9,7 @@ import { sanitizeCollaboratorDuplicatedParameters } from '@/helpers/sanitize-col
 import { updateStepVariables } from '@/helpers/update-duplicated-steps'
 import Flow from '@/models/flow'
 
-import { MutationResolvers } from '../__generated__/types.generated'
+import type { MutationResolvers } from '../__generated__/types.generated'
 
 // transaction does 2 things: update duplicate count for flow + duplicate flow + steps
 const duplicateFlow: NonNullable<MutationResolvers['duplicateFlow']> = async (
@@ -18,11 +18,13 @@ const duplicateFlow: NonNullable<MutationResolvers['duplicateFlow']> = async (
   context,
 ) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
 
   const oldFlowId = input.id
+
   const flow = await context.currentUser
     .withAccessibleFlows({ requiredRole: 'viewer' })
     .withGraphJoined('[steps.[connection]]')
@@ -62,6 +64,7 @@ const duplicateFlow: NonNullable<MutationResolvers['duplicateFlow']> = async (
 
     // duplicate the steps and the variables
     const oldToNewStepIdsMap: Record<string, string> = {}
+
     for (const oldStep of flow.steps) {
       // NOTE: should not duplicate connections that are shared
       // userId is null in connections if the connection was shared in a Pipe
@@ -96,10 +99,11 @@ const duplicateFlow: NonNullable<MutationResolvers['duplicateFlow']> = async (
                 ),
             oldToNewStepIdsMap,
           ),
-          config: !isEmpty(prevStepConfig) ? prevStepConfig : undefined,
+          config: isEmpty(prevStepConfig) ? undefined : prevStepConfig,
           version: getStepVersion(oldStep.appKey, oldStep.key),
           updatedBy: context.currentUser.id,
         })
+
       oldToNewStepIdsMap[oldStep.id] = duplicatedStep.id // update map after duplicating step
     }
 

@@ -5,7 +5,7 @@ import {
   truncateConditionLabel,
 } from '../truncateConditionLabel'
 
-describe('truncateConditionLabel', () => {
+describe(truncateConditionLabel, () => {
   it('leaves a label that already fits untouched', () => {
     expect(truncateConditionLabel('Application status')).toBe(
       'Application status',

@@ -12,14 +12,15 @@ export interface ScheduleEntry {
 /**
  * Maps each flow ID to its schedule entry, from a `ZRANGE ... WITHSCORES` reply.
  */
-export function parseScheduleEntries(
+export const parseScheduleEntries = (
   zrangeWithScores: string[],
-): Map<string, ScheduleEntry> {
+): Map<string, ScheduleEntry> => {
   const scheduleEntryByFlowId = new Map<string, ScheduleEntry>()
 
   for (let i = 0; i + 1 < zrangeWithScores.length; i += 2) {
     const member = zrangeWithScores[i]
     const match = SCHEDULE_ENTRY_MEMBER_REGEX.exec(member)
+
     if (!match) {
       continue
     }
@@ -50,19 +51,21 @@ export interface ScheduleClassification {
   overduePipes: OverduePipe[]
 }
 
-export function classifySchedules({
+export const classifySchedules = ({
   publishedPipes,
   scheduleEntryByFlowId,
   nowMillis,
   graceSeconds,
-}: ClassifySchedulesInput): ScheduleClassification {
+}: ClassifySchedulesInput): ScheduleClassification => {
   const overdueBeforeMillis = nowMillis - graceSeconds * 1000
 
   const missingPipes = publishedPipes.filter(
     (pipe) => !scheduleEntryByFlowId.has(pipe.flowId),
   )
+
   const overduePipes = publishedPipes.flatMap((pipe) => {
     const scheduleEntry = scheduleEntryByFlowId.get(pipe.flowId)
+
     return scheduleEntry && scheduleEntry.runTimeMillis < overdueBeforeMillis
       ? [{ pipe, scheduleEntry }]
       : []

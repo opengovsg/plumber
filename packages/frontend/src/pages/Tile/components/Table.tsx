@@ -1,23 +1,15 @@
 import { Box, Flex, useOutsideClick } from '@chakra-ui/react'
+import type { ColumnOrderState, Row, TableMeta } from '@tanstack/react-table'
 import {
-  ColumnOrderState,
   createRow as createEmptyRow,
   getCoreRowModel,
   getFilteredRowModel,
   getSortedRowModel,
-  Row,
-  TableMeta,
   useReactTable,
 } from '@tanstack/react-table'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import {
-  MouseEvent,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import type { MouseEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   BORDER_COLOR,
@@ -34,7 +26,7 @@ import { scrollToBottom } from '../helpers/scroll-helper'
 import { shallowCompare } from '../helpers/shallow-compare'
 import { useCreateRow } from '../hooks/useCreateRow'
 import { useUpdateRow } from '../hooks/useUpdateRow'
-import { CellType, GenericRowData } from '../types'
+import type { CellType, GenericRowData } from '../types'
 import TableFooter from './TableFooter'
 import TableHeader from './TableHeader'
 import SearchBar from './TableHeader/SearchBar'
@@ -45,20 +37,25 @@ import styles from './Table.module.css'
 export default function Table(): JSX.Element {
   const { tableColumns, flattenedData, allDataRef, filteredDataRef, mode } =
     useTableContext()
+
   const isViewOnly = mode === 'view'
   const [data, setData] = useState<GenericRowData[]>(flattenedData)
   const parentRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const childRef = useRef<HTMLDivElement>(null)
+
   const columns = useMemo(
     () => generateColumns(tableColumns, isViewOnly),
     [isViewOnly, tableColumns],
   )
+
   const [rowSelection, setRowSelection] = useState({})
   const [searchString, setSearchString] = useState('')
+
   const [columnOrder, setColumnOrder] = useState<ColumnOrderState>(
     columns.map((c) => c.id as string),
   )
+
   useEffect(() => {
     setColumnOrder(columns.map((c) => c.id as string))
   }, [columns])
@@ -83,26 +80,30 @@ export default function Table(): JSX.Element {
         if (currentCell?.row.id === newCell?.row.id) {
           return newCell
         }
+
         const rowDataToSave = tempRowData.current
+
         // If new cell is selected, store original row data in cache
         if (newCell) {
           tempRowData.current = { ...newCell?.row.original }
         }
+
         // if cache data has changed, save new data
         if (
           currentCell &&
           rowDataToSave &&
           !shallowCompare(currentCell.row.original, rowDataToSave)
         ) {
-          if (rowDataToSave.rowId !== NEW_ROW_ID) {
-            // update row
-            updateRow(rowDataToSave)
-          } else {
+          if (rowDataToSave.rowId === NEW_ROW_ID) {
             // add new row
             createRow(rowDataToSave)
             scrollToBottom(parentRef)
+          } else {
+            // update row
+            updateRow(rowDataToSave)
           }
         }
+
         return newCell
       })
     },
@@ -203,6 +204,7 @@ export default function Table(): JSX.Element {
     paddingEnd: ROW_HEIGHT.EXPANDED - ROW_HEIGHT.DEFAULT + 1,
     overscan: 20,
   })
+
   const virtualRows = rowVirtualizer.getVirtualItems()
 
   return (
@@ -220,8 +222,8 @@ export default function Table(): JSX.Element {
           flexDir="column"
           position="relative"
           // so that search bar results dont get blocked by header or footer
-          scrollPaddingTop={ROW_HEIGHT.HEADER + 'px'}
-          scrollPaddingBottom={ROW_HEIGHT.FOOTER + ROW_HEIGHT.DEFAULT + 'px'}
+          scrollPaddingTop={`${ROW_HEIGHT.HEADER}px`}
+          scrollPaddingBottom={`${ROW_HEIGHT.FOOTER + ROW_HEIGHT.DEFAULT}px`}
           // so highlighted element doesnt get blocked by checkbox column
           scrollPaddingLeft={60}
           onClick={onBlurClick}
@@ -258,6 +260,7 @@ export default function Table(): JSX.Element {
             <Box h={rowVirtualizer.getTotalSize()} ref={childRef}>
               {virtualRows.map((virtualRow) => {
                 const row = rows[virtualRow.index] as Row<GenericRowData>
+
                 if (row) {
                   return (
                     <TableRow

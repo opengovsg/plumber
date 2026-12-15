@@ -12,7 +12,7 @@ import {
 } from '../actions/compare-calculate/logic'
 
 const mocks = vi.hoisted(() => ({
-  logError: vi.fn(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/helpers/logger', () => ({
@@ -24,9 +24,12 @@ vi.mock('@/helpers/logger', () => ({
 vi.mock('../actions/compare-calculate/logic', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('../actions/compare-calculate/logic')>()
+
   return {
     ...actual,
-    computeDifference: vi.fn(actual.computeDifference),
+    computeDifference: vi.fn<
+      (typeof import('../actions/compare-calculate/logic'))['computeDifference']
+    >(actual.computeDifference),
   }
 })
 
@@ -34,7 +37,7 @@ const SG = 'Asia/Singapore'
 const sg = (iso: string): DateTime => DateTime.fromISO(iso, { zone: SG })
 
 describe('compare-calculate prototype', () => {
-  describe('parseOperand', () => {
+  describe(parseOperand, () => {
     it('converts an Excel serial number to a SG date', () => {
       // 45292 is 1 Jan 2024 in Excel's 1900 date system.
       const result = parseOperand('excelFormattedDate', '45292')
@@ -73,7 +76,7 @@ describe('compare-calculate prototype', () => {
     })
   })
 
-  describe('computeComparison', () => {
+  describe(computeComparison, () => {
     const a = sg('2024-03-25T09:00')
     const b = sg('2024-04-01T09:00')
 
@@ -89,7 +92,7 @@ describe('compare-calculate prototype', () => {
     })
   })
 
-  describe('computeGap', () => {
+  describe(computeGap, () => {
     it('"within 2 weeks" is true when the dates are 7 days apart', () => {
       const submission = sg('2024-03-25')
       const event = sg('2024-04-01')
@@ -112,7 +115,7 @@ describe('compare-calculate prototype', () => {
     })
   })
 
-  describe('computeDifference', () => {
+  describe(computeDifference, () => {
     it('returns a signed whole number from the first date to the second', () => {
       const submission = sg('2024-03-25')
       const today = sg('2024-04-04')
@@ -144,6 +147,7 @@ describe('compare-calculate prototype', () => {
       const meta = await getDataOutMetadata(
         fakeStep({ result: 10, absolute: 10, unit: 'days' }),
       )
+
       expect(meta?.absolute).toMatchObject({
         label: 'Time difference (always positive)',
       })
@@ -155,7 +159,7 @@ describe('compare-calculate prototype', () => {
     const makeGlobal = (parameters: Record<string, unknown>) =>
       ({
         step: { parameters },
-        setActionItem: vi.fn(),
+        setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       }) as unknown as IGlobalVariable
 
     const validDates = {
@@ -223,6 +227,7 @@ describe('compare-calculate prototype', () => {
       vi.mocked(computeDifference).mockImplementationOnce(() => {
         throw new Error('boom')
       })
+
       const result = action.run!(
         makeGlobal({
           ...validDates,
@@ -230,6 +235,7 @@ describe('compare-calculate prototype', () => {
           diffUnit: 'days',
         }),
       )
+
       await expect(result).rejects.toMatchObject({ kind: 'internal' })
       await expect(result).rejects.toThrow(
         'There was an unexpected problem. Please contact [Plumber support](https://go.gov.sg/plumber-support) for assistance.',

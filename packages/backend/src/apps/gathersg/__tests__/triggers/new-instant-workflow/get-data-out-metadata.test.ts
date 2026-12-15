@@ -6,7 +6,7 @@ import getDataOutMetadata from '../../../triggers/new-instant-workflow/get-data-
 const DEFAULT_CASE_DATA = {
   app: 'plumber-test',
   signature: 'sig123',
-  timestamp: new Date().getTime(),
+  timestamp: Date.now(),
 }
 
 const createMockExecutionStep = (dataOut: any) => ({
@@ -28,7 +28,7 @@ const createMockExecutionStep = (dataOut: any) => ({
   metadata: {},
 })
 
-describe('getDataOutMetadata', () => {
+describe(getDataOutMetadata, () => {
   it('should return null if dataOut is missing', async () => {
     const result = await getDataOutMetadata({} as any)
     expect(result).toBeNull()
@@ -56,11 +56,11 @@ describe('getDataOutMetadata', () => {
     const result = await getDataOutMetadata(executionStep)
 
     expect(result).toBeDefined()
-    expect(result?.app).toEqual({ label: 'App' })
-    expect(result?.signature).toEqual({ isHidden: true })
-    expect(result?.timestamp).toEqual({ label: 'Timestamp' })
-    expect(result?.data.caseRef).toEqual({ label: 'Case ref' })
-    expect(result?.data.status).toEqual({ label: 'Status' })
+    expect(result?.app).toStrictEqual({ label: 'App' })
+    expect(result?.signature).toStrictEqual({ isHidden: true })
+    expect(result?.timestamp).toStrictEqual({ label: 'Timestamp' })
+    expect(result?.data.caseRef).toStrictEqual({ label: 'Case ref' })
+    expect(result?.data.status).toStrictEqual({ label: 'Status' })
   })
 
   describe('Optional nested objects', () => {
@@ -68,8 +68,9 @@ describe('getDataOutMetadata', () => {
       const executionStep = createMockExecutionStep({
         data: { caseRef: 'CASE-001' },
       })
+
       const result = await getDataOutMetadata(executionStep)
-      expect(result?.data.formsg).toEqual({ isHidden: true })
+      expect(result?.data.formsg).toStrictEqual({ isHidden: true })
     })
 
     it('should show formsg metadata when formsg is present', async () => {
@@ -84,7 +85,7 @@ describe('getDataOutMetadata', () => {
       })
 
       const result = await getDataOutMetadata(executionStep)
-      expect(result?.data.formsg).toEqual({
+      expect(result?.data.formsg).toStrictEqual({
         formId: { label: 'FormSG (form ID)' },
         submissionId: { label: 'FormSG (submission ID)' },
       })
@@ -96,7 +97,7 @@ describe('getDataOutMetadata', () => {
       })
 
       const result = await getDataOutMetadata(executionStep)
-      expect(result?.data.createdBy).toEqual({ isHidden: true })
+      expect(result?.data.createdBy).toStrictEqual({ isHidden: true })
     })
 
     it('should show createdBy metadata when createdBy is present', async () => {
@@ -111,7 +112,7 @@ describe('getDataOutMetadata', () => {
       })
 
       const result = await getDataOutMetadata(executionStep)
-      expect(result?.data.createdBy).toEqual({
+      expect(result?.data.createdBy).toStrictEqual({
         email: { label: 'Created by (email)' },
         name: { label: 'Created by (name)' },
         role: { isHidden: true },
@@ -132,7 +133,7 @@ describe('getDataOutMetadata', () => {
       })
 
       const result = await getDataOutMetadata(executionStep)
-      expect(result?.data.createdBy).toEqual({
+      expect(result?.data.createdBy).toStrictEqual({
         email: { label: 'Created by (email)' },
         name: { label: 'Created by (name)' },
         role: { isHidden: true },
@@ -144,8 +145,9 @@ describe('getDataOutMetadata', () => {
       const executionStep = createMockExecutionStep({
         data: { caseRef: 'CASE-001' },
       })
+
       const result = await getDataOutMetadata(executionStep)
-      expect(result?.data.updatedBy).toEqual({ isHidden: true })
+      expect(result?.data.updatedBy).toStrictEqual({ isHidden: true })
     })
 
     it('should show updatedBy metadata when updatedBy is present', async () => {
@@ -158,8 +160,9 @@ describe('getDataOutMetadata', () => {
           },
         },
       })
+
       const result = await getDataOutMetadata(executionStep)
-      expect(result?.data.updatedBy).toEqual({
+      expect(result?.data.updatedBy).toStrictEqual({
         email: { label: 'Updated by (email)' },
         name: { label: 'Updated by (name)' },
       })
@@ -169,8 +172,9 @@ describe('getDataOutMetadata', () => {
       const executionStep = createMockExecutionStep({
         data: { caseRef: 'CASE-001' },
       })
+
       const result = await getDataOutMetadata(executionStep)
-      expect(result?.data.finalisedBy).toEqual({ isHidden: true })
+      expect(result?.data.finalisedBy).toStrictEqual({ isHidden: true })
     })
 
     it('should show finalisedBy metadata when finalisedBy is present', async () => {
@@ -185,7 +189,7 @@ describe('getDataOutMetadata', () => {
       })
 
       const result = await getDataOutMetadata(executionStep)
-      expect(result?.data.finalisedBy).toEqual({
+      expect(result?.data.finalisedBy).toStrictEqual({
         email: { label: 'Finalised by (email)' },
         name: { label: 'Finalised by (name)' },
       })
@@ -214,7 +218,7 @@ describe('getDataOutMetadata', () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result?.data.attachments).toEqual({
+      expect(result?.data.attachments).toStrictEqual({
         attach1: {
           name: { isHidden: true },
           mimeType: { isHidden: true },
@@ -232,6 +236,7 @@ describe('getDataOutMetadata', () => {
   describe('Fields - Hex encoding', () => {
     it('should decode hex-encoded field names', async () => {
       const fieldName = 'field.with/special@chars'
+
       const hexEncodedKey = `${HEX_ENCODED_FIELD_PREFIX}${Buffer.from(
         fieldName,
       ).toString('hex')}`
@@ -247,7 +252,7 @@ describe('getDataOutMetadata', () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result?.data.fields[hexEncodedKey]).toEqual({
+      expect(result?.data.fields[hexEncodedKey]).toStrictEqual({
         label: fieldName,
       })
     })
@@ -264,7 +269,7 @@ describe('getDataOutMetadata', () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result?.data.fields.normalField).toEqual({
+      expect(result?.data.fields.normalField).toStrictEqual({
         label: 'normalField',
       })
     })
@@ -284,7 +289,7 @@ describe('getDataOutMetadata', () => {
       const result = await getDataOutMetadata(executionStep)
 
       // Should fall back to using the key as label
-      expect(result?.data.fields[invalidHexKey]).toEqual({
+      expect(result?.data.fields[invalidHexKey]).toStrictEqual({
         label: invalidHexKey,
       })
     })
@@ -304,8 +309,8 @@ describe('getDataOutMetadata', () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result?.data.fields.name).toEqual({ label: 'name' })
-      expect(result?.data.fields.email).toEqual({ label: 'email' })
+      expect(result?.data.fields.name).toStrictEqual({ label: 'name' })
+      expect(result?.data.fields.email).toStrictEqual({ label: 'email' })
     })
   })
 
@@ -327,7 +332,7 @@ describe('getDataOutMetadata', () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result?.data.fields.colors).toEqual({
+      expect(result?.data.fields.colors).toStrictEqual({
         0: { type: 'text', label: 'colors', isHidden: true },
         1: { type: 'text', label: 'colors', isHidden: true },
         2: { type: 'text', label: 'colors', isHidden: true },
@@ -367,7 +372,7 @@ describe('getDataOutMetadata', () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result?.data.fields.documents).toEqual({
+      expect(result?.data.fields.documents).toStrictEqual({
         label: 'documents',
         isHidden: true,
       })
@@ -387,7 +392,7 @@ describe('getDataOutMetadata', () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result?.data.fields.tags).toEqual([
+      expect(result?.data.fields.tags).toStrictEqual([
         { type: 'text', label: 'tags 1' },
         { type: 'text', label: 'tags 2' },
         { type: 'text', label: 'tags 3' },
@@ -418,7 +423,7 @@ describe('getDataOutMetadata', () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result?.data.fields.files).toEqual({
+      expect(result?.data.fields.files).toStrictEqual({
         label: 'files',
         isHidden: true,
       })
@@ -439,7 +444,7 @@ describe('getDataOutMetadata', () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result?.data.fields.items).toEqual({
+      expect(result?.data.fields.items).toStrictEqual({
         0: {
           name: { type: 'text', label: 'items Row 1 name' },
           quantity: { type: 'text', label: 'items Row 1 quantity' },
@@ -463,7 +468,7 @@ describe('getDataOutMetadata', () => {
 
       const result = await getDataOutMetadata(executionStep)
 
-      expect(result?.data.fields.items).toEqual([])
+      expect(result?.data.fields.items).toStrictEqual([])
     })
   })
 
@@ -515,21 +520,21 @@ describe('getDataOutMetadata', () => {
       const result = await getDataOutMetadata(executionStep)
 
       expect(result).toBeDefined()
-      expect(result?.data.formsg).toEqual({
+      expect(result?.data.formsg).toStrictEqual({
         formId: { label: 'FormSG (form ID)' },
         submissionId: { label: 'FormSG (submission ID)' },
       })
-      expect(result?.data.createdBy).toEqual({
+      expect(result?.data.createdBy).toStrictEqual({
         email: { label: 'Created by (email)' },
         name: { label: 'Created by (name)' },
         role: { isHidden: true },
         uuid: { isHidden: true },
       })
-      expect(result?.data.fields.name).toEqual({ label: 'name' })
-      expect(result?.data.fields[hexEncodedField]).toEqual({
+      expect(result?.data.fields.name).toStrictEqual({ label: 'name' })
+      expect(result?.data.fields[hexEncodedField]).toStrictEqual({
         label: 'field.special',
       })
-      expect(result?.data.fields.attachmentRefs).toEqual({
+      expect(result?.data.fields.attachmentRefs).toStrictEqual({
         label: 'attachmentRefs',
         isHidden: true,
       })

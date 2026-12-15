@@ -6,10 +6,10 @@ import {
   ModalHeader,
   Text,
 } from '@chakra-ui/react'
-import { AnimationConfigWithData } from 'lottie-web'
-import { type ReactNode } from 'react'
-import { Components } from 'react-markdown'
-import { RequireExactlyOne } from 'type-fest'
+import type { AnimationConfigWithData } from 'lottie-web'
+import type { ReactNode } from 'react'
+import type { Components } from 'react-markdown'
+import type { RequireExactlyOne } from 'type-fest'
 
 import MarkdownRenderer from '@/components/MarkdownRenderer'
 import LottieWebAnimation from '@/components/NewsDrawer/LottieWebAnimation'
@@ -55,6 +55,7 @@ export default function AnnouncementItem(props: AnnouncementItemProps) {
   const { title, details, multimedia } = props
 
   let displayedMultimedia: ReactNode
+
   if (multimedia?.videoSrc) {
     displayedMultimedia = (
       <Video

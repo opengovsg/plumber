@@ -67,17 +67,17 @@ const JOB = {
   attemptsStarted: 1,
 } as unknown as JobPro<IActionJobData>
 
-function makeFinalError(cause?: unknown): UnrecoverableError {
+const makeFinalError = (cause?: unknown): UnrecoverableError => {
   const err = new UnrecoverableError('step failed')
   keepErrorKindViaCause(err, cause)
+
   return err
 }
 
-function getCountedOutcomes(): string[] {
-  return mocks.incrementMetric.mock.calls
+const getCountedOutcomes = (): string[] =>
+  mocks.incrementMetric.mock.calls
     .filter(([name]) => name === 'plumber.executions.ended')
     .map(([, tags]) => tags.outcome)
-}
 
 describe('execution end count on a failed action job', () => {
   beforeEach(() => {
@@ -99,11 +99,12 @@ describe('execution end count on a failed action job', () => {
 
     await handleFailedJob(JOB, makeFinalError(stepError), 'queue')
 
-    expect(getCountedOutcomes()).toEqual([outcome])
+    expect(getCountedOutcomes()).toStrictEqual([outcome])
   })
 
   it('counts a third-party RetriableError that ran out of attempts as failure-third-party', async () => {
     const lastAttemptJob = { ...JOB, attemptsMade: MAXIMUM_JOB_ATTEMPTS }
+
     const retriableError = new RetriableError({
       error: 'e',
       delayInMs: 'default',
@@ -117,13 +118,13 @@ describe('execution end count on a failed action job', () => {
       'queue',
     )
 
-    expect(getCountedOutcomes()).toEqual(['failure-third-party'])
+    expect(getCountedOutcomes()).toStrictEqual(['failure-third-party'])
   })
 
   it('counts a setup failure as failure-internal', async () => {
     await handleFailedJob(JOB, makeFinalError(), 'queue')
 
-    expect(getCountedOutcomes()).toEqual(['failure-internal'])
+    expect(getCountedOutcomes()).toStrictEqual(['failure-internal'])
   })
 
   it('does not count a job that will retry', async () => {
@@ -136,7 +137,7 @@ describe('execution end count on a failed action job', () => {
     )
 
     expect(mocks.setStatus).not.toHaveBeenCalled()
-    expect(getCountedOutcomes()).toEqual([])
+    expect(getCountedOutcomes()).toStrictEqual([])
   })
 
   it('does not count an execution that had already ended', async () => {
@@ -144,7 +145,7 @@ describe('execution end count on a failed action job', () => {
 
     await handleFailedJob(JOB, makeFinalError(), 'queue')
 
-    expect(getCountedOutcomes()).toEqual([])
+    expect(getCountedOutcomes()).toStrictEqual([])
   })
 
   it('does not count a test run', async () => {
@@ -152,7 +153,7 @@ describe('execution end count on a failed action job', () => {
 
     await handleFailedJob(JOB, makeFinalError(), 'queue')
 
-    expect(getCountedOutcomes()).toEqual([])
+    expect(getCountedOutcomes()).toStrictEqual([])
   })
 
   it('does not count a step deleted at execution time', async () => {
@@ -164,7 +165,7 @@ describe('execution end count on a failed action job', () => {
     await handleFailedJob(JOB, makeFinalError(), 'queue')
 
     expect(mocks.setStatus).toHaveBeenCalledWith('execution-1', 'failure')
-    expect(getCountedOutcomes()).toEqual([])
+    expect(getCountedOutcomes()).toStrictEqual([])
   })
 
   it.each([
@@ -185,6 +186,6 @@ describe('execution end count on a failed action job', () => {
 
     await handleFailedJob(JOB, makeFinalError(), 'queue')
 
-    expect(getCountedOutcomes()).toEqual(['failure-internal'])
+    expect(getCountedOutcomes()).toStrictEqual(['failure-internal'])
   })
 })

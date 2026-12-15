@@ -7,15 +7,15 @@ import {
   Tooltip,
   VStack,
 } from '@chakra-ui/react'
+import type { ButtonProps } from '@opengovsg/design-system-react'
 import {
   Button,
-  ButtonProps,
   BxsCheckCircle,
   BxsErrorCircle,
   BxsInfoCircle,
   Infobox,
 } from '@opengovsg/design-system-react'
-import { IBaseTrigger, IStep, ITriggerInstructions } from '@plumber/types'
+import type { IBaseTrigger, IStep, ITriggerInstructions } from '@plumber/types'
 import {
   forwardRef,
   useContext,
@@ -27,7 +27,8 @@ import {
 import { useFormContext } from 'react-hook-form'
 import { BiChevronDown, BiChevronUp } from 'react-icons/bi'
 
-import { CheckStepButtonExtensionProps, getExtension } from '@/app-extensions'
+import type { CheckStepButtonExtensionProps } from '@/app-extensions'
+import { getExtension } from '@/app-extensions'
 import { TOP_NAV_HEIGHT_NUM } from '@/config/layout'
 import { EditorContext } from '@/contexts/Editor'
 import { validateStepParams } from '@/helpers/validateStepParams'
@@ -62,7 +63,7 @@ interface FlowStepTestControllerProps {
   onTestResultClose: () => void
 }
 
-type CheckStepTooltipProps = {
+interface CheckStepTooltipProps {
   isDisabled: boolean
   isReadOnly: boolean
   hasDeletedVars?: boolean
@@ -72,6 +73,7 @@ type CheckStepTooltipProps = {
 const CheckStepTooltip = forwardRef<HTMLDivElement, CheckStepTooltipProps>(
   (props, ref) => {
     const { children, hasDeletedVars, isDisabled, isReadOnly } = props
+
     return (
       <Tooltip
         ref={ref}
@@ -112,6 +114,7 @@ export default function FlowStepTestController(
     onTestResultOpen,
     onTestResultClose,
   } = props
+
   const {
     allApps,
     currentTestExecutionStep,
@@ -120,6 +123,7 @@ export default function FlowStepTestController(
     testExecutionSteps,
     varInfoMap,
   } = useContext(EditorContext)
+
   const formContext = useFormContext()
 
   const {
@@ -138,8 +142,10 @@ export default function FlowStepTestController(
     isWebhookSubstep,
     testVariables,
   } = useTestDetails(step, currentTestExecutionStep, allApps)
+
   const containerRef = useRef<HTMLDivElement>(null)
   const webhookUrlInfoRef = useRef<HTMLDivElement>(null)
+
   const [collapseDirection, setCollapseDirection] = useState<'up' | 'down'>(
     'down',
   )
@@ -149,6 +155,7 @@ export default function FlowStepTestController(
   // isLastTestExecutionCurrent is false if the form values are saved but not tested
   const isLastTestExecutionCurrent = useMemo(() => {
     const formValues = formContext.getValues()
+
     return matchParamsToDataIn(
       currentTestExecutionStep?.dataIn,
       formValues.parameters,
@@ -174,6 +181,7 @@ export default function FlowStepTestController(
       marginRight: 1,
       display: 'flex',
     }
+
     if (infoBoxVariant === 'unstyled') {
       return <></>
     }
@@ -187,17 +195,20 @@ export default function FlowStepTestController(
     if (infoBoxVariant === 'error') {
       return <Icon as={BxsErrorCircle} color="red.500" {...props} />
     }
+
     if (infoBoxVariant === 'success') {
       return <Icon as={BxsCheckCircle} color="green.500" {...props} />
     }
+
     return <Icon as={BxsInfoCircle} color="blue.500" {...props} />
   }, [infoBoxVariant, isAiStep])
 
   const isStepUnchecked = infoBoxVariant === 'unstyled'
 
-  const { shouldTestStepAgain } = useMemo(() => {
-    return validateStepParams(step, testExecutionSteps, substeps)
-  }, [testExecutionSteps, step, substeps])
+  const { shouldTestStepAgain } = useMemo(
+    () => validateStepParams(step, testExecutionSteps, substeps),
+    [testExecutionSteps, step, substeps],
+  )
 
   const shouldAllowCheckStep = isValid && !readOnly && !isSaving
 
@@ -230,6 +241,7 @@ export default function FlowStepTestController(
       //   screen.
       (isLastTestExecutionSuccessful &&
         (isDirty || step.status !== 'completed')))
+
   const shouldShowTestResults =
     isSameAppAndAppKey(step, currentTestExecutionStep) &&
     !lastErrorDetails &&
@@ -242,6 +254,7 @@ export default function FlowStepTestController(
 
     const updateCollapseDirection = () => {
       const rect = containerRef.current?.getBoundingClientRect()
+
       if (!rect) {
         return
       }
@@ -249,6 +262,7 @@ export default function FlowStepTestController(
       const contentHeight = testVariables?.length
         ? testVariables.length * 40
         : 0
+
       const minContentHeight = 108
 
       const spaceBelow = window.innerHeight - TOP_NAV_HEIGHT_NUM - rect.bottom
@@ -257,16 +271,19 @@ export default function FlowStepTestController(
       // NOTE: all current triggers have a small number of fields
       if (isTrigger) {
         setCollapseDirection('down')
+
         return
       }
 
       if (contentHeight < minContentHeight) {
         setCollapseDirection('down')
+
         return
       }
 
       if (spaceBelow < 0) {
         setCollapseDirection('up')
+
         return
       }
 
@@ -287,10 +304,12 @@ export default function FlowStepTestController(
     if (isTestResultOpen) {
       return collapseDirection === 'up' ? <BiChevronDown /> : <BiChevronUp />
     }
+
     return collapseDirection === 'up' ? <BiChevronUp /> : <BiChevronDown />
   }
 
   const appExtension = getExtension(step.appKey, step.key)
+
   const CheckStepButtonExtension =
     appExtension?.CheckStepButton ?? NoOpCheckStepButtonExtension
 
@@ -393,7 +412,7 @@ export default function FlowStepTestController(
                       w="auto"
                       data-test="flow-substep-save-without-checking-button"
                     >
-                      {!isDirty ? 'Saved' : 'Save without checking'}
+                      {isDirty ? 'Save without checking' : 'Saved'}
                     </Button>
                   )}
                   <CheckStepButtonExtension

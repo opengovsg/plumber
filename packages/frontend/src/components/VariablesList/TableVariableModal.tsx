@@ -15,11 +15,12 @@ import {
   Thead,
   Tr,
 } from '@chakra-ui/react'
-import { IExecutionStep } from '@plumber/types'
+import type { IExecutionStep } from '@plumber/types'
 
 import { BORDER_COLOR, FONT_SIZE, ROW_COLOR } from '@/pages/Tile/constants'
 
-import { processData, ProcessedColumn, ProcessedRow } from './utils'
+import type { ProcessedColumn, ProcessedRow } from './utils'
+import { processData } from './utils'
 
 const INDEX_COLUMN_WIDTH = '70px'
 
@@ -113,6 +114,7 @@ export default function TableVariableModal(props: TableVariableModalProps) {
   if (!currentExecutionStep) {
     return null
   }
+
   const { rowsFound, dataRows, columns } = processData(
     currentExecutionStep,
     variableId,

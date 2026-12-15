@@ -37,56 +37,52 @@ const PAIR_PROMPT = [
 ].join('')
 
 // If-then branch that fires when Pair classifies the enquiry as `division`.
-function createDivisionBranch(
+const createDivisionBranch = (
   division: string,
   position: number,
-): ITemplateStep {
-  return {
-    position,
-    appKey: 'toolbox',
-    eventKey: 'ifThen',
-    parameters: {
-      depth: 0,
-      branchName: division,
-      conditions: [
-        {
-          rows: [
-            {
-              is: 'is',
-              text: division,
-              field: CREATE_TEMPLATE_STEP_VARIABLE(
-                'Replace with department from step 2',
-              ),
-              condition: 'equals',
-            },
-          ],
-        },
-      ],
-    },
-  }
-}
+): ITemplateStep => ({
+  position,
+  appKey: 'toolbox',
+  eventKey: 'ifThen',
+  parameters: {
+    depth: 0,
+    branchName: division,
+    conditions: [
+      {
+        rows: [
+          {
+            is: 'is',
+            text: division,
+            field: CREATE_TEMPLATE_STEP_VARIABLE(
+              'Replace with department from step 2',
+            ),
+            condition: 'equals',
+          },
+        ],
+      },
+    ],
+  },
+})
 
 // Routing email sent to a division when its branch is taken.
-function createDivisionEmail(
+const createDivisionEmail = (
   division: string,
   position: number,
-): ITemplateStep {
-  return {
-    position,
-    appKey: 'postman',
-    eventKey: 'sendTransactionalEmail',
-    parameters: {
-      body: `<p style="margin: 0">A new enquiry has been routed to the ${division} division.</p><p style="margin: 0"></p><p style="margin: 0">From: ${CREATE_TEMPLATE_STEP_VARIABLE(
-        'Replace with the enquirer from step 1',
-      )}</p><p style="margin: 0"></p><p style="margin: 0">What they need: ${CREATE_TEMPLATE_STEP_VARIABLE(
-        'Replace with the summary from step 2',
-      )}</p><p style="margin: 0"></p><p style="margin: 0">Please follow up within 3 working days. Thank you!</p>`,
-      subject: `New ${division} enquiry received`,
-      senderName: 'Enquiry routing',
-      destinationEmail: USER_EMAIL_PLACEHOLDER,
-    },
-  }
-}
+): ITemplateStep => ({
+  position,
+  appKey: 'postman',
+  eventKey: 'sendTransactionalEmail',
+  parameters: {
+    body: `<p style="margin: 0">A new enquiry has been routed to the ${division} division.</p><p style="margin: 0"></p><p style="margin: 0">From: ${CREATE_TEMPLATE_STEP_VARIABLE(
+      'Replace with the enquirer from step 1',
+    )}</p><p style="margin: 0"></p><p style="margin: 0">What they need: ${CREATE_TEMPLATE_STEP_VARIABLE(
+      'Replace with the summary from step 2',
+    )}</p><p style="margin: 0"></p><p style="margin: 0">Please follow up within 3 working days. Thank you!</p>`,
+    subject: `New ${division} enquiry received`,
+    senderName: 'Enquiry routing',
+    destinationEmail: USER_EMAIL_PLACEHOLDER,
+  },
+})
 
 export const ROUTE_SUPPORT_ENQUIRIES_WITH_PAIR_TEMPLATE: ITemplate = {
   id: ROUTE_SUPPORT_ENQUIRIES_WITH_PAIR_ID,
@@ -125,6 +121,7 @@ export const ROUTE_SUPPORT_ENQUIRIES_WITH_PAIR_TEMPLATE: ITemplate = {
     },
     ...DIVISIONS.flatMap((division, index): ITemplateStep[] => {
       const branchPosition = 3 + index * 2
+
       return [
         createDivisionBranch(division, branchPosition),
         createDivisionEmail(division, branchPosition + 1),

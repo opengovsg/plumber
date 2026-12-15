@@ -1,9 +1,9 @@
-import { IDynamicData } from '@plumber/types'
-
 import apps from '@/apps'
 import { BadUserInputError } from '@/errors/graphql-errors'
+import { findDynamicDataQuery } from '@/helpers/find-dynamic-data-query'
 import { APP_CONNECTION_FIELDS } from '@/helpers/get-shared-connection-details'
 import globalVariable from '@/helpers/global-variable'
+import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
 
 import type { QueryResolvers } from '../__generated__/types.generated'
 
@@ -27,10 +27,11 @@ const getDynamicData: NonNullable<QueryResolvers['getDynamicData']> = async (
   if (!step || !step.appKey) {
     return null
   }
+
   const { appKey } = step
 
   const app = apps[appKey]
-  const connection = step.connection
+  const { connection } = step
 
   // if app requires connection, only proceed if connection has been set up
   if (app.auth && !connection) {
@@ -50,6 +51,12 @@ const getDynamicData: NonNullable<QueryResolvers['getDynamicData']> = async (
     step.flow.role === 'viewer' ||
     APP_CONNECTION_FIELDS[step.appKey]?.editorReadOnly
 
+  const command = findDynamicDataQuery(app, dynamicDataKey)
+
+  if (!command) {
+    throw new BadUserInputError(`Dynamic data ${dynamicDataKey} not found`)
+  }
+
   const $ = await globalVariable({
     connection,
     app,
@@ -58,17 +65,23 @@ const getDynamicData: NonNullable<QueryResolvers['getDynamicData']> = async (
     user: shouldUseOwnerUser ? step.flow.user : context.currentUser,
   })
 
-  const command = app.dynamicData?.find(
-    (data) => data.key === dynamicDataKey,
-  ) as IDynamicData | undefined
-
-  if (!command) {
-    throw new BadUserInputError(`Dynamic data ${dynamicDataKey} not found`)
-  }
-
   for (const parameterKey in parameters) {
     const parameterValue = parameters[parameterKey]
     $.step.parameters[parameterKey] = parameterValue
+  }
+
+  // The listing key is exempt because its results are filtered below.
+  if (
+    step.flow.role !== 'owner' &&
+    APP_CONNECTION_FIELDS[appKey]?.dynamicDataKey !== dynamicDataKey &&
+    !(await isConnectionFieldSharedWithFlow({
+      flowId: step.flowId,
+      appKey,
+      connectionId: step.connectionId,
+      parameters: $.step.parameters,
+    }))
+  ) {
+    throw new BadUserInputError('Selected file is not shared with this pipe')
   }
 
   const fetchedData = await command.run($)
@@ -125,18 +138,17 @@ const getDynamicData: NonNullable<QueryResolvers['getDynamicData']> = async (
           })
 
         const { parameterKey } = APP_CONNECTION_FIELDS[appKey]
-        const allowedValues = flowConnections
-          .map((flowConnection) => {
-            return parameterKey
-              ? flowConnection.metadata[parameterKey]
-              : undefined
-          })
-          .filter((value) => value !== undefined)
-          .flat()
 
-        return fetchedData.data.filter((data) =>
-          allowedValues.includes(data.value),
+        const allowedValues = new Set(
+          flowConnections
+            .map((flowConnection) =>
+              parameterKey ? flowConnection.metadata[parameterKey] : undefined,
+            )
+            .filter((value) => value !== undefined)
+            .flat(),
         )
+
+        return fetchedData.data.filter((data) => allowedValues.has(data.value))
       }
     }
   }

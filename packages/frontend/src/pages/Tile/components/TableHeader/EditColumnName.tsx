@@ -20,9 +20,11 @@ export default function EditColumnName({
 
   const onSave = useCallback(async () => {
     const trimmedNewColumnName = newColumnName.trim()
+
     if (!trimmedNewColumnName.length) {
       return
     }
+
     await updateColumns([{ id, name: trimmedNewColumnName }])
     setIsEditingColumnName(false)
   }, [newColumnName, updateColumns, id])

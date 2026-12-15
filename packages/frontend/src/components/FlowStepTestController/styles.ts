@@ -1,4 +1,4 @@
-import { PositionProps, StackProps } from '@chakra-ui/react'
+import type { PositionProps, StackProps } from '@chakra-ui/react'
 
 export const flowStepTestControllerStyles = {
   container: {

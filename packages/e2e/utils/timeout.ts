@@ -1,3 +1,3 @@
-export async function wait(milliseconds: number) {
+export const wait = async (milliseconds: number) => {
   await new Promise((resolve) => setTimeout(resolve, milliseconds))
 }

@@ -1,4 +1,5 @@
-import { Avatar, AvatarProps, Icon } from '@chakra-ui/react'
+import type { AvatarProps } from '@chakra-ui/react'
+import { Avatar, Icon } from '@chakra-ui/react'
 import { useState } from 'react'
 import { BiPlus, BiSolidBolt } from 'react-icons/bi'
 
@@ -7,7 +8,7 @@ export interface IAppIconProps extends Omit<AvatarProps, 'src'> {
   isTrigger?: boolean
 }
 
-function AppIcon(props: IAppIconProps): React.ReactElement {
+const AppIcon = (props: IAppIconProps): React.ReactElement => {
   const { name, url, isTrigger, ...avatarProps } = props
   const [isLoaded, setIsLoaded] = useState(url ? false : true)
 

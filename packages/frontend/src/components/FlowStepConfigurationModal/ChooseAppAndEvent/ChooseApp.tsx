@@ -2,10 +2,10 @@ import {
   Box,
   Flex,
   Icon,
-  Image,
   InputGroup,
   InputLeftElement,
   InputRightElement,
+  Link,
   ModalBody,
   ModalHeader,
   Text,
@@ -13,38 +13,58 @@ import {
 import { Input, ModalCloseButton } from '@opengovsg/design-system-react'
 import type { IAction, IApp, ITrigger } from '@plumber/types'
 import fuzzysort from 'fuzzysort'
-import { groupBy } from 'lodash'
-import { useCallback, useContext, useMemo, useState } from 'react'
+import { usePostHog } from 'posthog-js/react'
 import {
-  BiArrowFromRight,
-  BiChevronRight,
-  BiSearch,
-  BiSolidXCircle,
-} from 'react-icons/bi'
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { BiSearch, BiSolidXCircle } from 'react-icons/bi'
 
-import { getAppActionFlag, getAppFlag } from '@/config/flags'
+import SearchEmptyState from '@/components/SearchEmptyState'
+import { getAppFlag } from '@/config/flags'
+import * as URLS from '@/config/urls'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import { TOOLBOX_APP_KEY } from '@/helpers/toolbox'
+import { useIsTriggerFirstPipe } from '@/hooks/useIsTriggerFirstPipe'
 
-import { FlowStepConfigurationContext } from '../FlowStepConfigurationContext'
+import {
+  FlowStepConfigurationContext,
+  type PickSource,
+} from '../FlowStepConfigurationContext'
+import { searchApps } from '../helpers/search-apps'
+import { getReportableSearchQuery } from '../helpers/search-query'
 import { getSelectableActions } from '../helpers/selectable-actions'
+import { groupAppsByIntent } from '../helpers/step-intents'
 import { useIsAppSelectable } from '../hooks/useIsAppSelectable'
+import AppRow from './AppRow'
 import FeedbackFooter from './FeedbackFooter'
-import { HighlightedText } from './HighlightedText'
-import NewBadge from './NewBadge'
-import ToolboxEvent from './ToolboxEvent'
+import IntentCard from './IntentCard'
+import ToolboxEvent, { TOOLBOX_ACTION_TO_ICON_MAP } from './ToolboxEvent'
 
-const OTHERS_CATEGORY = 'Other'
+const BODY_PADDING_BOTTOM_PX = 16
+const SEARCH_EVENT_DEBOUNCE_MS = 1000
 
 interface ChooseAppProps {
   apps: IApp[]
-  onSelectAppEvent: (app: IApp, triggerOrAction: ITrigger | IAction) => void
+  onSelectAppEvent: (
+    app: IApp,
+    triggerOrAction: ITrigger | IAction,
+    pickSource: PickSource,
+  ) => void
 }
 
 export default function ChooseApp(props: ChooseAppProps) {
   const { apps, onSelectAppEvent } = props
+  const posthog = usePostHog()
   const { getFlagValue } = useContext(LaunchDarklyContext)
+  const isTriggerFirstPipe = useIsTriggerFirstPipe()
   const {
+    modalState,
     patchModalState,
     isTrigger,
     isLastStep,
@@ -62,40 +82,48 @@ export default function ChooseApp(props: ChooseAppProps) {
 
   const [searchQuery, setSearchQuery] = useState('')
 
+  const showIntents = !isTrigger && !searchQuery
+  const pickSource: PickSource = searchQuery
+    ? 'search'
+    : showIntents
+      ? 'card'
+      : 'list'
+
   const onSelectApp = useCallback(
     (app: IApp) => {
       patchModalState({
         selectedApp: app,
         currentScreen: 'choose-event',
+        pickSource,
       })
     },
-    [patchModalState],
+    [patchModalState, pickSource],
   )
 
   const handleSelectOption = useCallback(
     (app: IApp, singleTriggerOrAction: ITrigger | IAction | null) => {
       if (singleTriggerOrAction) {
-        onSelectAppEvent(app, singleTriggerOrAction)
+        patchModalState({ pickSource })
+        onSelectAppEvent(app, singleTriggerOrAction, pickSource)
       } else {
         onSelectApp(app)
       }
     },
-    [onSelectApp, onSelectAppEvent],
+    [onSelectApp, onSelectAppEvent, patchModalState, pickSource],
   )
 
   const toolboxActionsToDisplay = useMemo(() => {
     const ldToolboxAppFlag = getAppFlag(TOOLBOX_APP_KEY)
+
     if (!getFlagValue(ldToolboxAppFlag, false)) {
       return []
     }
 
-    const toolboxActions =
-      apps?.find((app) => app.key === TOOLBOX_APP_KEY)?.actions ?? []
-    const filteredToolboxActions = toolboxActions.filter((action) => {
-      // Filter away actions hidden behind feature flags
-      const ldToolboxActionFlag = getAppActionFlag(TOOLBOX_APP_KEY, action.key)
-      return getFlagValue(ldToolboxActionFlag, true)
-    })
+    const toolboxApp = apps?.find((app) => app.key === TOOLBOX_APP_KEY)
+
+    const filteredToolboxActions = toolboxApp
+      ? getSelectableActions(toolboxApp, getFlagValue)
+      : []
 
     const fuzzySearchToolboxActions = fuzzysort
       .go(searchQuery, filteredToolboxActions, {
@@ -108,80 +136,157 @@ export default function ChooseApp(props: ChooseAppProps) {
     return fuzzySearchToolboxActions
   }, [apps, getFlagValue, searchQuery])
 
-  // Combine filtering and grouping logic into a single operation
-  const groupedApps: [string, IApp[]][] = useMemo(() => {
+  const visibleApps: IApp[] = useMemo(() => {
     const filteredApps = apps?.filter((app) => {
       // Filter away apps hidden behind feature flags
       if (!app?.key) {
         return true
       }
+
       const ldAppFlag = getAppFlag(app.key)
+
       return getFlagValue(ldAppFlag, true)
     })
 
     // Note: Separate toolbox app from other apps because we filter toolbox actions separately
     const toolboxApp = filteredApps.find((app) => app.key === TOOLBOX_APP_KEY)
+
     const nonToolboxApps = filteredApps.filter(
       (app) => app.key !== TOOLBOX_APP_KEY,
     )
 
-    const fuzzySearchApps = fuzzysort
-      .go(searchQuery, nonToolboxApps, {
-        all: true,
-        keys: ['name', 'description'],
-        threshold: -1000,
-      })
-      .map((result) => result.obj)
-
-    // Add toolbox app back if there are toolbox actions after search and filter
-    const remainingApps =
-      toolboxApp && toolboxActionsToDisplay.length > 0
-        ? [...fuzzySearchApps, toolboxApp]
-        : fuzzySearchApps
-
-    // group all triggers under the 'Other' category
-    // return early as some triggers may have categories
-    if (isTrigger) {
-      return [[OTHERS_CATEGORY, remainingApps]]
-    }
-
-    // Group the filtered apps
-    const grouped = groupBy(
-      remainingApps,
-      (app) => app.category || OTHERS_CATEGORY,
+    const fuzzySearchApps = searchApps(searchQuery, nonToolboxApps, (app) =>
+      getSelectableActions(app, getFlagValue),
+    ).filter(
+      (app) =>
+        (isTrigger ? app.triggers : getSelectableActions(app, getFlagValue))
+          ?.length,
     )
 
-    // Sort categories alphabetically, with 'Other' at the end for trigger apps specifically
-    return Object.entries(grouped).sort((a, b) => {
-      if (a[0] === OTHERS_CATEGORY) {
-        return 1
-      }
-      if (b[0] === OTHERS_CATEGORY) {
-        return -1
-      }
-      return a[0].localeCompare(b[0])
-    })
+    // Add toolbox app back if there are toolbox actions after search and filter
+    return toolboxApp && toolboxActionsToDisplay.length > 0
+      ? [...fuzzySearchApps, toolboxApp]
+      : fuzzySearchApps
   }, [apps, getFlagValue, isTrigger, searchQuery, toolboxActionsToDisplay])
+
+  // The toolbox shows one row per matching action, not one row for the app.
+  const resultCount =
+    visibleApps.filter((app) => app.key !== TOOLBOX_APP_KEY).length +
+    toolboxActionsToDisplay.length
+  // Flag or app list changes alter the result count without a new search.
+  const lastReportedQueryRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!searchQuery || searchQuery === lastReportedQueryRef.current) {
+      return
+    }
+    const timeoutId = setTimeout(() => {
+      lastReportedQueryRef.current = searchQuery
+      const reportableQuery =
+        resultCount === 0 ? getReportableSearchQuery(searchQuery) : undefined
+      posthog.capture('flow_editor:add_step_searched', {
+        query_length: searchQuery.length,
+        result_count: resultCount,
+        ...(reportableQuery && { query: reportableQuery }),
+      })
+    }, SEARCH_EVENT_DEBOUNCE_MS)
+    return () => clearTimeout(timeoutId)
+  }, [searchQuery, resultCount, posthog])
+
+  const toolboxIcon =
+    TOOLBOX_ACTION_TO_ICON_MAP[
+      toolboxActionsToDisplay[0]?.key as keyof typeof TOOLBOX_ACTION_TO_ICON_MAP
+    ]
+
+  const returningAppKey = modalState.returnFocusAppKey
+  // autoFocus runs on every mount, so a row remounted by search or a card
+  // toggle would steal focus. Clear the key once the first mount used it.
+  useEffect(() => {
+    if (returningAppKey) {
+      patchModalState({ returnFocusAppKey: null })
+    }
+  }, [returningAppKey, patchModalState])
+
+  const intentGroups = useMemo(
+    () => (showIntents ? groupAppsByIntent(visibleApps) : []),
+    [showIntents, visibleApps],
+  )
+
+  // Search results and expanded cards change the content height. Fixing the
+  // first measured height keeps the modal from resizing as the user types.
+  const contentRef = useRef<HTMLDivElement>(null)
+  const minBodyHeight = modalState.appListBodyHeight
+  const hasExpandedIntent = modalState.expandedIntentKey !== null
+  useLayoutEffect(() => {
+    if (
+      showIntents &&
+      minBodyHeight === null &&
+      !hasExpandedIntent &&
+      contentRef.current
+    ) {
+      patchModalState({
+        appListBodyHeight:
+          contentRef.current.offsetHeight + BODY_PADDING_BOTTOM_PX,
+      })
+    }
+  }, [showIntents, minBodyHeight, hasExpandedIntent, patchModalState])
+
+  const renderApp = (app: IApp, variant: 'card' | 'list' = 'card') => {
+    // For toolbox app specifically, show all the toolbox actions
+    if (app.key === TOOLBOX_APP_KEY) {
+      return toolboxActionsToDisplay.map((action) => (
+        <ToolboxEvent
+          key={action.key}
+          action={action}
+          onSelectAppEvent={() => {
+            patchModalState({ pickSource })
+            onSelectAppEvent(app, action, pickSource)
+          }}
+          isDisabled={appSelectableMap?.[action.key]?.isSelectable === false}
+          disabledReason={appSelectableMap?.[action.key]?.disabledReason}
+          searchQuery={searchQuery}
+          variant={variant}
+        />
+      ))
+    }
+
+    const triggersOrActions = isTrigger
+      ? app.triggers
+      : getSelectableActions(app, getFlagValue)
+
+    if (!triggersOrActions?.length) {
+      return null
+    }
+
+    return (
+      <AppRow
+        key={app.key}
+        app={app}
+        triggersOrActions={triggersOrActions}
+        isDisabled={appSelectableMap?.[app.key]?.isSelectable === false}
+        searchQuery={searchQuery}
+        autoFocus={app.key === returningAppKey}
+        variant={variant}
+        onSelect={handleSelectOption}
+      />
+    )
+  }
 
   return (
     <>
-      <ModalHeader pt={0}>
+      <ModalHeader pt={0} pb={4}>
         <Flex
-          gap={2}
+          gap={4}
           flexDir="column"
           alignItems="flex-start"
           w={isTrigger ? '90%' : '100%'}
         >
-          <Text textStyle="h3-semibold">
+          <Text textStyle="h3-semibold" fontWeight="bold">
             {isTrigger
-              ? 'Choose how you want your workflow to start'
-              : 'Add a step'}
+              ? isTriggerFirstPipe
+                ? 'Choose how your workflow starts'
+                : 'Choose how you want your workflow to start'
+              : 'What happens next?'}
           </Text>
-          {!isTrigger && (
-            <Text textStyle="body-1">
-              These are actions that you can add to your workflow.
-            </Text>
-          )}
 
           {/* Search bar only appears for actions until we have many more triggers */}
           {!isTrigger && (
@@ -190,14 +295,14 @@ export default function ChooseApp(props: ChooseAppProps) {
                 <Icon as={BiSearch} color="base.content.medium" />
               </InputLeftElement>
               <Input
-                placeholder="Search for apps..."
+                placeholder='Search actions or apps, e.g. "send email"'
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 _focus={{
                   borderColor: 'primary.500',
                   boxShadow: '0 0 0 1px var(--chakra-colors-primary-500)',
                 }}
-                autoFocus
+                autoFocus={!returningAppKey}
               />
               <InputRightElement>
                 {searchQuery && (
@@ -220,169 +325,87 @@ export default function ChooseApp(props: ChooseAppProps) {
        * it will be shown as a single item. Else, it will be shown as an expandable item
        * to the next page */}
       <ModalBody
-        // Reference: https://css-tricks.com/books/greatest-css-tricks/scroll-shadows/
+        pt={0}
+        pb={4}
+        // Capped so a short window scrolls instead of clipping the modal.
+        h={
+          minBodyHeight
+            ? `min(${minBodyHeight}px, calc(92vh - 176px))`
+            : undefined
+        }
+        flex={minBodyHeight ? 'none' : undefined}
+        // Fades rows out at the bottom edge instead of cutting them off.
         sx={{
-          background: `
-            /* Shadow Cover TOP */
-            linear-gradient(white 30%, rgba(255, 255, 255, 0)) center top,
-
-            /* Shadow Cover BOTTOM */
-            linear-gradient(rgba(255, 255, 255, 0), white 70%) center bottom,
-
-            /* Shadow TOP */
-            radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0)) center top,
-
-            /* Shadow BOTTOM */
-            radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0)) center bottom
-          `,
-          backgroundRepeat: 'no-repeat',
-          backgroundSize: '100% 40px, 100% 40px, 100% 14px, 100% 14px',
-          backgroundAttachment: 'local, local, scroll, scroll',
+          maskImage:
+            'linear-gradient(to bottom, black calc(100% - 16px), transparent)',
         }}
       >
-        <Flex flexDir="column" gap={6}>
-          {groupedApps && groupedApps.length === 0 ? (
-            <Flex
-              justifyContent="center"
-              alignItems="center"
-              py={8}
-              color="base.content.medium"
-            >
-              No apps found
-            </Flex>
-          ) : (
-            groupedApps.map(([category, apps]) => (
-              <Box key={category}>
-                {category !== OTHERS_CATEGORY && (
-                  <Text textStyle="caption-3" mb={3}>
-                    {category}
-                  </Text>
-                )}
-
-                <Flex flexDir="column" gap={3}>
-                  {apps.map((app) => {
-                    // For toolbox app specifically, show all the toolbox actions
-                    if (app.key === TOOLBOX_APP_KEY) {
-                      return toolboxActionsToDisplay.map((action) => (
-                        <ToolboxEvent
-                          key={action.key}
-                          action={action}
-                          onSelectAppEvent={() => onSelectAppEvent(app, action)}
-                          isDisabled={
-                            appSelectableMap?.[action.key]?.isSelectable ===
-                            false
-                          }
-                          disabledReason={
-                            appSelectableMap?.[action.key]?.disabledReason
-                          }
-                          searchQuery={searchQuery}
-                        />
-                      ))
-                    }
-
-                    const triggersOrActions = isTrigger
-                      ? app.triggers
-                      : getSelectableActions(app, getFlagValue)
-                    const singleTriggerOrAction =
-                      triggersOrActions?.length === 1
-                        ? triggersOrActions[0]
-                        : null
-
-                    const isAppDisabled =
-                      appSelectableMap?.[app.key]?.isSelectable === false
-
-                    if (!triggersOrActions?.length) {
-                      return null
-                    }
-
-                    return (
-                      <Flex
-                        key={app.key}
-                        p={4}
-                        borderWidth="1px"
-                        borderColor="base.divider.medium"
-                        borderRadius="lg"
-                        opacity={isAppDisabled ? 0.5 : 1}
-                        onClick={() =>
-                          !isAppDisabled &&
-                          handleSelectOption(app, singleTriggerOrAction)
-                        }
-                        justifyContent="space-between"
-                        alignItems="center"
-                        _hover={{
-                          bg: 'interaction.muted.neutral.hover',
-                          cursor: isAppDisabled ? 'not-allowed' : 'pointer',
-                        }}
-                        _active={{
-                          bg: 'interaction.muted.neutral.active',
-                        }}
-                        _focus={{
-                          outline: 'none',
-                          boxShadow: isAppDisabled
-                            ? 'none'
-                            : '0 0 0 2px var(--chakra-colors-primary-500)',
-                        }}
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            handleSelectOption(app, singleTriggerOrAction)
-                          }
-                        }}
-                      >
-                        <Flex alignItems="center" gap={4}>
-                          <Image
-                            src={app?.iconUrl}
-                            boxSize={8}
-                            borderStyle="solid"
-                            fit="contain"
-                            style={{
-                              filter: isAppDisabled
-                                ? 'grayscale(100%)'
-                                : 'none',
-                            }}
-                            fallback={
-                              <Icon
-                                boxSize={8}
-                                as={BiArrowFromRight}
-                                color={
-                                  isAppDisabled
-                                    ? 'base.content.default'
-                                    : 'primary.500'
-                                }
-                              />
-                            }
-                          />
-
-                          <Flex flexDir="column" gap={1}>
-                            <Flex gap={2}>
-                              <HighlightedText
-                                searchQuery={searchQuery}
-                                textToHighlight={app.name}
-                              />
-                              {app.isNewApp && <NewBadge />}
-                            </Flex>
-                            <Text textStyle="body-2">
-                              <HighlightedText
-                                searchQuery={searchQuery}
-                                textToHighlight={app.description ?? ''}
-                              />
-                            </Text>
-                          </Flex>
-                        </Flex>
-
-                        {triggersOrActions && triggersOrActions?.length > 1 && (
-                          <Icon as={BiChevronRight} boxSize={5} />
-                        )}
-                      </Flex>
-                    )
-                  })}
-                </Flex>
-              </Box>
-            ))
-          )}
-        </Flex>
+        <Box ref={contentRef}>
+          <Flex flexDir="column" gap={3}>
+            {visibleApps.length === 0 ? (
+              <SearchEmptyState
+                title="No steps found"
+                subtitle={
+                  <>
+                    {searchQuery ? 'Try another keyword, or ' : 'You can '}
+                    <Link
+                      href={URLS.FEEDBACK_FORM_LINK}
+                      isExternal
+                      onClick={() =>
+                        posthog.capture(
+                          'flow_editor:add_step_request_clicked',
+                          {
+                            from: 'empty_state',
+                          },
+                        )
+                      }
+                      color="base.content.medium"
+                      // Doubled `&` outranks the global Text theme's pink `a` color.
+                      sx={{
+                        '&&, &&:visited, &&:focus': {
+                          color: 'base.content.medium',
+                        },
+                        '&&:hover': { color: 'base.content.default' },
+                      }}
+                      textDecoration="underline"
+                      textDecorationColor="base.divider.strong"
+                      textUnderlineOffset="3px"
+                    >
+                      request a new step
+                    </Link>
+                    .
+                  </>
+                }
+              />
+            ) : showIntents ? (
+              intentGroups.map(({ intent, apps: intentApps }) => (
+                <IntentCard
+                  key={intent.key}
+                  intent={intent}
+                  apps={intentApps}
+                  isOpen={modalState.expandedIntentKey === intent.key}
+                  onToggle={() => {
+                    const expanded = modalState.expandedIntentKey !== intent.key
+                    patchModalState({
+                      expandedIntentKey: expanded ? intent.key : null,
+                    })
+                    posthog.capture('flow_editor:add_step_card_toggled', {
+                      category: intent.key,
+                      expanded,
+                    })
+                  }}
+                  toolboxIcon={toolboxIcon}
+                >
+                  {intentApps.map((app) => renderApp(app, 'list'))}
+                </IntentCard>
+              ))
+            ) : (
+              visibleApps.map((app) => renderApp(app))
+            )}
+          </Flex>
+          {visibleApps.length > 0 && <FeedbackFooter inline />}
+        </Box>
       </ModalBody>
-      <FeedbackFooter />
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { IJSONObject } from '@plumber/types'
+import type { IJSONObject } from '@plumber/types'
 import get from 'lodash/get'
 import { z } from 'zod'
 
@@ -39,6 +39,7 @@ const createFormSgFieldsSchema = (variableId: string) => {
   const regex = new RegExp(
     /step\.[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\.fields\.([^.]+)\.answer/,
   )
+
   const match = variableId.match(regex)
   const tableFieldId = match?.[1]
 
@@ -54,6 +55,7 @@ const createFormSgFieldsSchema = (variableId: string) => {
     }
 
     const tableField = get(fields, tableFieldId)
+
     return FormSgTableFieldSchema.parse(tableField)
   })
 }
@@ -72,6 +74,7 @@ export const createFormSgTableDataOutSchema = (variableName: string) =>
     })
     .transform((dataOut) => {
       const parsedData = dataOut.fields.answer as z.infer<typeof RowDataSchema>
+
       return {
         rowsFound:
           (parsedData.rows as z.infer<typeof RowDataSchema>['rows'])?.length ??

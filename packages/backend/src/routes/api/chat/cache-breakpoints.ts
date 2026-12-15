@@ -4,48 +4,46 @@ export const CACHE_CONTROL_PROVIDER_OPTIONS = {
   anthropic: { cacheControl: { type: 'ephemeral' as const } },
 }
 
-function withCacheBreakpoint<T extends ModelMessage>(message: T): T {
-  return {
-    ...message,
-    providerOptions: {
-      ...message.providerOptions,
-      anthropic: {
-        ...message.providerOptions?.anthropic,
-        ...CACHE_CONTROL_PROVIDER_OPTIONS.anthropic,
-      },
+const withCacheBreakpoint = <T extends ModelMessage>(message: T): T => ({
+  ...message,
+  providerOptions: {
+    ...message.providerOptions,
+    anthropic: {
+      ...message.providerOptions?.anthropic,
+      ...CACHE_CONTROL_PROVIDER_OPTIONS.anthropic,
     },
-  }
-}
+  },
+})
 
 /**
  * Orders tools by name.
  *
  * Tools sit at the start of the cached prefix, so a reordered GitBook tool list would miss the cache.
  */
-export function sortToolsByName<T extends Record<string, unknown>>(
+export const sortToolsByName = <T extends Record<string, unknown>>(
   tools: T,
-): T {
-  return Object.fromEntries(
+): T =>
+  Object.fromEntries(
     Object.entries(tools).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
   ) as T
-}
 
 // The SDK's usage totals omit cache writes. Only provider metadata reports them.
-export function sumCacheWriteInputTokens(
+export const sumCacheWriteInputTokens = (
   steps: { providerMetadata?: { anthropic?: Record<string, unknown> } }[],
-): number {
-  return steps.reduce((total, step) => {
+): number =>
+  steps.reduce((total, step) => {
     const tokens = step.providerMetadata?.anthropic?.cacheCreationInputTokens
+
     return total + (typeof tokens === 'number' ? tokens : 0)
   }, 0)
-}
 
-function findPreviousUserMessageIndex(messages: ModelMessage[]): number {
+const findPreviousUserMessageIndex = (messages: ModelMessage[]): number => {
   for (let index = messages.length - 2; index >= 0; index--) {
     if (messages[index].role === 'user') {
       return index
     }
   }
+
   return -1
 }
 
@@ -58,19 +56,22 @@ function findPreviousUserMessageIndex(messages: ModelMessage[]): number {
  * IMPORTANT: a turn's first step also marks the previous user message. Reasoning parts are stripped between turns,
  * so that message is the last point matching what the previous turn cached.
  */
-export function createCacheBreakpointPreparer() {
+export const createCacheBreakpointPreparer = () => {
   let previousStepLength = 0
 
   return ({ messages }: { messages: ModelMessage[] }) => {
     const breakpointIndexes = new Set([messages.length - 1])
+
     if (previousStepLength > 0) {
       breakpointIndexes.add(previousStepLength - 1)
     } else {
       const previousUserIndex = findPreviousUserMessageIndex(messages)
+
       if (previousUserIndex >= 0) {
         breakpointIndexes.add(previousUserIndex)
       }
     }
+
     previousStepLength = messages.length
 
     return {

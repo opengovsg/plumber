@@ -1,9 +1,10 @@
 {
   "compilerOptions": {
     // CommonJS because the backend loads this with `require` at runtime.
-    "module": "commonjs",
-    "moduleResolution": "node",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "target": "es2021",
+    "useDefineForClassFields": false,
     "lib": ["es2021"],
     "declaration": true,
     "strict": true,

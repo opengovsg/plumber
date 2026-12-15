@@ -26,7 +26,7 @@ const ifThenV1NoConfig = (id: string): IStep =>
 const ifThenV2 = (id: string): IStep =>
   ({ id, appKey: 'toolbox', key: 'ifThen', config: { endStepId: id } }) as IStep
 
-describe('shouldCreateEmptyStep', () => {
+describe(shouldCreateEmptyStep, () => {
   it('is true when deleting the last step of an if-then V1 branch abutting the next branch', () => {
     expect(shouldCreateEmptyStep(ifThenV1('a'), ifThenV1('b'))).toBe(true)
   })

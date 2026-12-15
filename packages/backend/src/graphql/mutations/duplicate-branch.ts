@@ -1,4 +1,4 @@
-import { IStepConfig } from '@plumber/types'
+import type { IStepConfig } from '@plumber/types'
 import { raw } from 'objection'
 
 import {
@@ -6,8 +6,10 @@ import {
   sanitizeServerSideConfig,
 } from '@/apps/toolbox/common/validate-end-step'
 import { BadUserInputError } from '@/errors/graphql-errors'
+import { addFlowConnection } from '@/helpers/add-flow-connection'
 import { assertStepTileAccess } from '@/helpers/assert-step-tile-access'
 import { getStepVersion } from '@/helpers/get-step-version'
+import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
 import Step from '@/models/step'
 import { getConnection } from '@/services/connection'
 
@@ -17,21 +19,27 @@ const duplicateBranch: NonNullable<
   MutationResolvers['duplicateBranch']
 > = async (_parent, params, context) => {
   const { input } = params
+
   if (!input) {
     throw new BadUserInputError('Missing input')
   }
+
   const flowId = input.flow?.id
   const flowUpdatedAt = input.flow?.updatedAt
   const firstPreviousStepId = input.previousStep?.id
+
   if (!flowId || !flowUpdatedAt) {
     throw new BadUserInputError('Missing flow')
   }
+
   if (!firstPreviousStepId) {
     throw new BadUserInputError('Missing previousStep')
   }
+
   if (!input.steps) {
     throw new BadUserInputError('Missing steps')
   }
+
   const inputSteps = input.steps
 
   return await Step.transaction(async (trx) => {
@@ -52,10 +60,12 @@ const duplicateBranch: NonNullable<
     // this entire query fails
     const newSteps: Step[] = []
     let previousStepId = firstPreviousStepId
+
     for (const branchStep of inputSteps) {
       if (!branchStep) {
         throw new BadUserInputError('Missing step')
       }
+
       const { connection, key, appKey, parameters, config } = branchStep
 
       // if connectionId is specified, verify that the connection exists
@@ -79,6 +89,21 @@ const duplicateBranch: NonNullable<
         if (!verifiedConnection) {
           throw new BadUserInputError('Connection not found')
         }
+      }
+
+      if (
+        flow.role !== 'owner' &&
+        !(await isConnectionFieldSharedWithFlow({
+          flowId: flow.id,
+          appKey,
+          connectionId: connection?.id,
+          parameters,
+          trx,
+        }))
+      ) {
+        throw new BadUserInputError(
+          'Selected file is not shared with this pipe',
+        )
       }
 
       const previousStep = await flow
@@ -122,10 +147,14 @@ const duplicateBranch: NonNullable<
       newSteps.push(step)
       previousStepId = step.id
 
-      // NOTE: slight difference from createStep where createStep
-      // may need to add to flow_connections, but duplicateBranch does not
-      // as the connection would have already been added when the step
-      // was created in the original branch
+      // The owner may paste parameters that no existing step uses.
+      if (flow.role === 'owner' && step.connectionId) {
+        await addFlowConnection({
+          step,
+          addedBy: context.currentUser.id,
+          trx,
+        })
+      }
     }
 
     // Remaps intra-selection endStepId markers onto the copies (DB-derived).

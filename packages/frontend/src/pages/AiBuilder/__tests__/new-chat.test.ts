@@ -13,7 +13,7 @@ beforeAll(() => {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-describe('extractContinuationPrompt', () => {
+describe(extractContinuationPrompt, () => {
   it('extracts and trims the text inside a <code> block', () => {
     expect(
       extractContinuationPrompt(
@@ -31,7 +31,7 @@ describe('extractContinuationPrompt', () => {
   })
 })
 
-describe('createNewChatDraft', () => {
+describe(createNewChatDraft, () => {
   it('mints a valid UUID chatId', () => {
     expect(createNewChatDraft().chatId).toMatch(UUID_REGEX)
   })
@@ -40,18 +40,19 @@ describe('createNewChatDraft', () => {
     const ids = new Set(
       Array.from({ length: 5 }, () => createNewChatDraft().chatId),
     )
+
     expect(ids.size).toBe(5)
   })
 
   it('seeds chatInput with the continuation prompt and starts with no messages', () => {
     const draft = createNewChatDraft('<code>Send a Slack message</code>')
     expect(draft.chatInput).toBe('Send a Slack message')
-    expect(draft.chatMessages).toEqual([])
+    expect(draft.chatMessages).toStrictEqual([])
   })
 
   it('called with no argument, produces the default empty draft (used for a fresh mount with nothing persisted)', () => {
     const draft = createNewChatDraft()
     expect(draft.chatInput).toBe('')
-    expect(draft.chatMessages).toEqual([])
+    expect(draft.chatMessages).toStrictEqual([])
   })
 })

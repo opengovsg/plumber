@@ -1,5 +1,5 @@
-import { IStep } from '@plumber/types'
-import { Transaction } from 'objection'
+import type { IStep } from '@plumber/types'
+import type { Transaction } from 'objection'
 
 import FlowCollaborator from '@/models/flow-collaborators'
 import FlowConnections from '@/models/flow-connections'
@@ -21,11 +21,11 @@ interface AddTableFlowConnectionParams {
   trx?: Transaction
 }
 
-async function addFlowConnection({
+const addFlowConnection = async ({
   step,
   addedBy,
   trx,
-}: AddFlowConnectionParams): Promise<void> {
+}: AddFlowConnectionParams): Promise<void> => {
   const { appKey, flowId, connectionId } = step
 
   if (!connectionId) {
@@ -35,6 +35,7 @@ async function addFlowConnection({
   const parameterKey = appKey
     ? APP_CONNECTION_FIELDS[appKey]?.parameterKey
     : undefined
+
   const parameterValue = parameterKey
     ? step.parameters?.[parameterKey]
     : undefined
@@ -66,13 +67,13 @@ async function addFlowConnection({
  * this ensures that the Tile appears in the dropdown when they are working
  * on the flow
  */
-async function addFlowTableConnection({
+const addFlowTableConnection = async ({
   flowId,
   tableId,
   addedBy,
   flowOwnerId,
   trx,
-}: AddTableFlowConnectionParams): Promise<void> {
+}: AddTableFlowConnectionParams): Promise<void> => {
   // COLLABORATORS:
   // check that the user is already an Owner / Editor of the Tile first
   // otherwise they should not be allowed to add a new collaborator

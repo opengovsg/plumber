@@ -1,14 +1,12 @@
 import type { IHttpClient } from '@plumber/types'
 import z from 'zod'
 
-import {
-  getM365TenantInfo,
-  type M365TenantInfo,
-} from '@/config/app-env-vars/m365'
+import { getM365TenantInfo } from '@/config/app-env-vars/m365'
+import type { M365TenantInfo } from '@/config/app-env-vars/m365'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
 
-import { AuthData } from './auth-data'
+import type { AuthData } from './auth-data'
 import { rethrowHttpErrorAsStepError } from './graph-api-http-error'
 
 // https://learn.microsoft.com/en-us/graph/api/resources/permission?view=graph-rest-1.0#roles-property-values
@@ -28,6 +26,7 @@ const SWDA_LEGACY_DOMAINS = new Set([
   'ssg.gov.sg',
   'ssg-wsg.gov.sg',
 ])
+
 const SWDA_DOMAIN = 'swda.gov.sg'
 
 /**
@@ -35,14 +34,15 @@ const SWDA_DOMAIN = 'swda.gov.sg'
  * access. For users on a legacy SWDA domain, this additionally returns the
  * equivalent @swda.gov.sg email. All other users get back just their own email.
  */
-export function getWriteAccessEmailCandidates(
+export const getWriteAccessEmailCandidates = (
   emailLowerCase: string,
-): string[] {
+): string[] => {
   const [localPart, domain] = emailLowerCase.split('@')
 
   if (localPart && SWDA_LEGACY_DOMAINS.has(domain)) {
     return [emailLowerCase, `${localPart}@${SWDA_DOMAIN}`]
   }
+
   // TODO (ogp-weeloong): artisanal late night code cleanup later thx claude.
   if (localPart && domain === 'mti.gov.sg') {
     return [emailLowerCase, `${localPart}@meti.gov.sg`]
@@ -86,65 +86,69 @@ const sharepointFilePermissionsSchema = z
  * choice - submit a PR to use this function to check permissions without
  * alerting.
  */
-async function userHasWriteAccessAccordingToSharePointFilePermissionsFORBACKUPONLY(
-  tenant: M365TenantInfo,
-  fileId: string,
-  emailCandidatesLowerCase: string[],
-  http: IHttpClient,
-): Promise<boolean> {
-  logger.error(
-    'Queried SharePoint file permissions; check source code for next steps',
-    {
-      event: 'm365-queried-sharepoint-file-permissions',
-    },
-  )
-
-  // https://learn.microsoft.com/en-us/graph/api/driveitem-list-permissions?view=graph-rest-1.0&tabs=http
-  // We query the above /permissions endpoint, which supports the
-  // grantedToV2.siteUser.loginName field. This contains the SharePoint identity
-  // claim: a `|`-separated field whose last segment contains the user's UPN /
-  // email (for M365, at least according to MS' docs).
-  //
-  // More info on siteUser.loginName:
-  // - https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/get-user-identity-and-properties-in-sharepoint#retrieve-current-website-user-identity-by-using-the-web-object
-  // - https://learn.microsoft.com/en-us/answers/questions/349797/understanding-login-name-format-of-sharepoint
-  const sharePointFilePermissionsResponse = await http
-    .get(
-      `/v1.0/sites/:sharePointSiteId/drive/items/:fileId/permissions?$filter=grantedToV2/siteUser/loginName+ne+null&$select=grantedToV2,roles`,
+const userHasWriteAccessAccordingToSharePointFilePermissionsFORBACKUPONLY =
+  async (
+    tenant: M365TenantInfo,
+    fileId: string,
+    emailCandidatesLowerCase: string[],
+    http: IHttpClient,
+  ): Promise<boolean> => {
+    logger.error(
+      'Queried SharePoint file permissions; check source code for next steps',
       {
-        urlPathParams: {
-          fileId,
-          sharePointSiteId: tenant.sharePointSiteId,
-        },
+        event: 'm365-queried-sharepoint-file-permissions',
       },
     )
-    .catch(rethrowHttpErrorAsStepError)
-  const permissions = sharepointFilePermissionsSchema.parse(
-    sharePointFilePermissionsResponse.data,
-  )
 
-  return permissions.some((permission) => {
-    // Ignore permissions that are not targeted at the pipe owner (or their
-    // SWDA-migration alias). We prefix `|` to ensure we don't match the wrong
-    // email suffix.
+    // https://learn.microsoft.com/en-us/graph/api/driveitem-list-permissions?view=graph-rest-1.0&tabs=http
+    // We query the above /permissions endpoint, which supports the
+    // grantedToV2.siteUser.loginName field. This contains the SharePoint identity
+    // claim: a `|`-separated field whose last segment contains the user's UPN /
+    // email (for M365, at least according to MS' docs).
     //
-    // NOTE: Although | is allowed in emails in general, it's not allowed in
-    // M365. Thus we should not need to worry about false positives like:
-    //   User's email: |b@domain.com
-    //   Owner's email: a|b@domain.com
-    const loginName = permission.grantedToV2.siteUser.loginName
-    const isRelevantPermission = emailCandidatesLowerCase.some((candidate) =>
-      loginName.endsWith(`|${candidate}`),
-    )
-    if (!isRelevantPermission) {
-      return false
-    }
+    // More info on siteUser.loginName:
+    // - https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/get-user-identity-and-properties-in-sharepoint#retrieve-current-website-user-identity-by-using-the-web-object
+    // - https://learn.microsoft.com/en-us/answers/questions/349797/understanding-login-name-format-of-sharepoint
+    const sharePointFilePermissionsResponse = await http
+      .get(
+        `/v1.0/sites/:sharePointSiteId/drive/items/:fileId/permissions?$filter=grantedToV2/siteUser/loginName+ne+null&$select=grantedToV2,roles`,
+        {
+          urlPathParams: {
+            fileId,
+            sharePointSiteId: tenant.sharePointSiteId,
+          },
+        },
+      )
+      .catch(rethrowHttpErrorAsStepError)
 
-    return (
-      permission.roles.includes('write') || permission.roles.includes('owner')
+    const permissions = sharepointFilePermissionsSchema.parse(
+      sharePointFilePermissionsResponse.data,
     )
-  })
-}
+
+    return permissions.some((permission) => {
+      // Ignore permissions that are not targeted at the pipe owner (or their
+      // SWDA-migration alias). We prefix `|` to ensure we don't match the wrong
+      // email suffix.
+      //
+      // NOTE: Although | is allowed in emails in general, it's not allowed in
+      // M365. Thus we should not need to worry about false positives like:
+      //   User's email: |b@domain.com
+      //   Owner's email: a|b@domain.com
+      const { loginName } = permission.grantedToV2.siteUser
+
+      const isRelevantPermission = emailCandidatesLowerCase.some((candidate) =>
+        loginName.endsWith(`|${candidate}`),
+      )
+
+      if (!isRelevantPermission) {
+        return false
+      }
+
+      return (
+        permission.roles.includes('write') || permission.roles.includes('owner')
+      )
+    })
+  }
 
 // https://learn.microsoft.com/en-us/graph/api/resources/permission?view=graph-rest-1.0
 //
@@ -157,6 +161,7 @@ const permissionUserSchema = z.object({
     })
     .optional(),
 })
+
 const permissionSchema = z
   .object({
     roles: sharePointRolesSchema,
@@ -205,6 +210,7 @@ const fileInfoResponseSchema = z
     const canUseEmailField = response.permissions.some((p) => !!p.email)
 
     let usersWithWriteAccess: Set<string> | null = null
+
     if (canUseEmailField) {
       usersWithWriteAccess = new Set<string>()
 
@@ -221,18 +227,18 @@ const fileInfoResponseSchema = z
 
     return {
       sensitivityLabelGuid: response.sensitivityLabel.id ?? null,
-      usersWithWriteAccess: usersWithWriteAccess,
+      usersWithWriteAccess,
       parentDriveType: response.parentReference.driveType,
       parentDirectoryId: response.parentReference.id,
       siteId: response.parentReference.siteId ?? null,
     }
   })
 
-async function queryFilePrivacyInfo(
+const queryFilePrivacyInfo = async (
   tenant: M365TenantInfo,
   fileId: string,
   http: IHttpClient,
-): Promise<z.infer<typeof fileInfoResponseSchema>> {
+): Promise<z.infer<typeof fileInfoResponseSchema>> => {
   const response = await http
     .get(
       `/v1.0/sites/:sharePointSiteId/drive/items/:fileId/?$select=sensitivityLabel,parentReference&$expand=permissions`,
@@ -244,15 +250,16 @@ async function queryFilePrivacyInfo(
       },
     )
     .catch(rethrowHttpErrorAsStepError)
+
   return fileInfoResponseSchema.parse(response.data)
 }
 
-export async function validateCanAccessFile(
+export const validateCanAccessFile = async (
   userEmail: string,
   authData: AuthData,
   fileId: string,
   http: IHttpClient,
-): Promise<void> {
+): Promise<void> => {
   const tenant = getM365TenantInfo(authData.tenantKey)
   const plumberFolderId = authData.folderId
 
@@ -287,6 +294,7 @@ export async function validateCanAccessFile(
   }
 
   const emailCandidates = getWriteAccessEmailCandidates(userEmail.toLowerCase())
+
   const userCanWriteToFile = usersWithWriteAccess
     ? emailCandidates.some((candidate) => usersWithWriteAccess.has(candidate))
     : await userHasWriteAccessAccordingToSharePointFilePermissionsFORBACKUPONLY(
@@ -295,6 +303,7 @@ export async function validateCanAccessFile(
         emailCandidates,
         http,
       )
+
   if (!userCanWriteToFile) {
     throw new StepError({
       name: 'You need write access to use this file in your pipe.',
@@ -314,6 +323,7 @@ export async function validateCanAccessFile(
 
   const isAllowedSensitivity =
     tenant.allowedSensitivityLabelGuids.has(sensitivityLabelGuid)
+
   if (!isAllowedSensitivity) {
     throw new StepError({
       name: 'File sensitivity should be up to Restricted and Sensitive-Normal.',

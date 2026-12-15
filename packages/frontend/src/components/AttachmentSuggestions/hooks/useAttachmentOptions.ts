@@ -1,31 +1,28 @@
-import { IExecutionStep, TDataOutMetadatumType } from '@plumber/types'
+import type { IExecutionStep, TDataOutMetadatumType } from '@plumber/types'
 import { useContext, useMemo, useState } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
-import { Flow } from '@/graphql/__generated__/graphql'
-import {
-  extractVariables,
-  filterVariables,
-  StepWithVariables,
-  Variable,
-} from '@/helpers/variables'
+import type { Flow } from '@/graphql/__generated__/graphql'
+import type { StepWithVariables, Variable } from '@/helpers/variables'
+import { extractVariables, filterVariables } from '@/helpers/variables'
 
-import { CheckboxVariable } from '../components/Checkbox'
+import type { CheckboxVariable } from '../components/Checkbox'
 import { reformatToCheckboxVariables } from '../utils'
 
-export function useAttachmentOptions(
+export const useAttachmentOptions = (
   flowConfig: Flow['config'],
   priorExecutionSteps: IExecutionStep[],
   variableTypes: TDataOutMetadatumType[] | null,
   disableUpload?: boolean,
-) {
+) => {
   const { allApps } = useContext(EditorContext)
   const { stepIdToOrder } = useContext(StepsToDisplayContext)
   const [options, setOptions] = useState<CheckboxVariable[]>([])
 
   const uploadedItems = useMemo(() => {
     const attachmentsConfig = flowConfig?.attachments?.filter(Boolean) ?? []
+
     return reformatToCheckboxVariables(attachmentsConfig as CheckboxVariable[])
   }, [flowConfig])
 
@@ -34,6 +31,7 @@ export function useAttachmentOptions(
       extractVariables(priorExecutionSteps, stepIdToOrder, allApps),
       (v: Variable) => {
         const variableType = v.type ?? 'text'
+
         return variableTypes?.includes(variableType) ?? false
       },
     ).map((v) => ({
@@ -46,6 +44,7 @@ export function useAttachmentOptions(
       ...filteredVars.reduce((acc: CheckboxVariable[], v) => {
         const { output } = v
         acc.push(...output)
+
         return acc
       }, []),
       ...uploadedItems,

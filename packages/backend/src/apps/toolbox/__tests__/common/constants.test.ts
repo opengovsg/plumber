@@ -20,7 +20,7 @@ describe('toolbox constants', () => {
     expect(BLOCK_END_STEP_ID).toBe('endStepId')
   })
 
-  describe('isIfThenStep', () => {
+  describe(isIfThenStep, () => {
     it('is true for a toolbox if-then step', () => {
       expect(isIfThenStep({ appKey: 'toolbox', key: 'ifThen' })).toBe(true)
     })
@@ -39,7 +39,7 @@ describe('toolbox constants', () => {
     })
   })
 
-  describe('isOnlyContinueIfStep', () => {
+  describe(isOnlyContinueIfStep, () => {
     it('is true for a toolbox only-continue-if step', () => {
       expect(
         isOnlyContinueIfStep({ appKey: 'toolbox', key: 'onlyContinueIf' }),
@@ -60,7 +60,7 @@ describe('toolbox constants', () => {
     })
   })
 
-  describe('isForEachStep', () => {
+  describe(isForEachStep, () => {
     it('is true for a toolbox for-each step', () => {
       expect(isForEachStep({ appKey: 'toolbox', key: 'forEach' })).toBe(true)
     })
@@ -74,7 +74,7 @@ describe('toolbox constants', () => {
     })
   })
 
-  describe('isBlockStep', () => {
+  describe(isBlockStep, () => {
     it.each([
       { label: 'if-then', step: { appKey: 'toolbox', key: 'ifThen' } },
       { label: 'for-each', step: { appKey: 'toolbox', key: 'forEach' } },
@@ -94,7 +94,7 @@ describe('toolbox constants', () => {
     })
   })
 
-  describe('isBlankPlaceholderStep', () => {
+  describe(isBlankPlaceholderStep, () => {
     it('is true when both appKey and key are missing', () => {
       expect(isBlankPlaceholderStep({})).toBe(true)
     })
@@ -122,7 +122,7 @@ describe('toolbox constants', () => {
     })
   })
 
-  describe('isIfThenV2', () => {
+  describe(isIfThenV2, () => {
     it('is true when an if-then carries the endStepId config key', () => {
       expect(
         isIfThenV2({

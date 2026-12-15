@@ -14,6 +14,7 @@ const successIcon = (
     color="interaction.success.default"
   />
 )
+
 const failureIcon = (
   <Icon
     boxSize={6}

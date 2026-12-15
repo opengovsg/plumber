@@ -1,6 +1,6 @@
-import { randomUUID } from 'crypto'
+import { randomUUID } from 'node:crypto'
 
-import { ITableCollabRole } from '@plumber/types'
+import type { ITableCollabRole } from '@plumber/types'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ForbiddenError } from '@/errors/graphql-errors'
@@ -33,6 +33,7 @@ describe('table collaborators model', () => {
       name: 'Test Table',
       db: 'pg',
     })
+
     tableId = table.id
 
     await TableCollaborator.query().insert([
@@ -124,6 +125,7 @@ describe('table collaborators model', () => {
         user_id: newUser.id,
         table_id: tableId,
       })
+
       expect(collaborator).toBeDefined()
       expect(collaborator?.role).toBe('editor')
     })
@@ -139,6 +141,7 @@ describe('table collaborators model', () => {
         user_id: viewer.id,
         table_id: tableId,
       })
+
       expect(collaborator?.role).toBe('editor')
     })
 
@@ -173,6 +176,7 @@ describe('table collaborators model', () => {
           user_id: testUser.id,
           table_id: tableId,
         })
+
         expect(collaborator?.role).toBe(currentRole)
       },
     )
@@ -189,6 +193,7 @@ describe('table collaborators model', () => {
           user_id: editor.id,
           table_id: tableId,
         })
+
         expect(beforeRestore).toBeUndefined()
 
         // Try to add back as viewer (less permissive than original editor role)
@@ -203,6 +208,7 @@ describe('table collaborators model', () => {
           user_id: editor.id,
           table_id: tableId,
         })
+
         expect(afterRestore).toBeDefined()
         expect(afterRestore?.role).toBe('viewer')
         expect(afterRestore?.deletedAt).toBeNull()
@@ -226,6 +232,7 @@ describe('table collaborators model', () => {
           user_id: viewer.id,
           table_id: tableId,
         })
+
         expect(afterRestore).toBeDefined()
         expect(afterRestore?.role).toBe('viewer')
         expect(afterRestore?.deletedAt).toBeNull()
@@ -242,6 +249,7 @@ describe('table collaborators model', () => {
           user_id: viewer.id,
           table_id: tableId,
         })
+
         expect(beforeRestore).toBeUndefined()
 
         // Try to add back as editor (more permissive)
@@ -256,6 +264,7 @@ describe('table collaborators model', () => {
           user_id: viewer.id,
           table_id: tableId,
         })
+
         expect(afterRestore).toBeDefined()
         expect(afterRestore?.role).toBe('editor')
         expect(afterRestore?.deletedAt).toBeNull()

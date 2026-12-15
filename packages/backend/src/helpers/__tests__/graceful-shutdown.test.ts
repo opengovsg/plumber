@@ -1,19 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  shutdownTelemetry: vi.fn(),
-  flushServerEvents: vi.fn(),
-  info: vi.fn(),
-  warn: vi.fn(),
-  error: vi.fn(),
+  shutdownTelemetry: vi.fn<() => Promise<void>>(),
+  flushServerEvents: vi.fn<() => Promise<void>>(),
+  info: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
+  warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
+  error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/instrumentation', () => ({
   shutdownTelemetry: mocks.shutdownTelemetry,
 }))
+
 vi.mock('@/helpers/server-events', () => ({
   flushServerEvents: mocks.flushServerEvents,
 }))
+
 vi.mock('@/helpers/logger', () => ({
   default: { info: mocks.info, warn: mocks.warn, error: mocks.error },
 }))
@@ -23,9 +25,7 @@ import { registerGracefulShutdown } from '../graceful-shutdown'
 // Avoids SIGTERM and SIGINT, which the test runner may handle itself.
 const SIGNALS: NodeJS.Signals[] = ['SIGUSR2', 'SIGHUP']
 
-function flushPromises() {
-  return new Promise((resolve) => setImmediate(resolve))
-}
+const flushPromises = () => new Promise((resolve) => setImmediate(resolve))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -39,15 +39,17 @@ afterEach(() => {
   }
 })
 
-describe('registerGracefulShutdown', () => {
+describe(registerGracefulShutdown, () => {
   it('flushes telemetry only after every drain settles', async () => {
     let finishSlowDrain = () => {}
+
     const slowDrain = vi.fn(
       () =>
         new Promise<void>((resolve) => {
           finishSlowDrain = resolve
         }),
     )
+
     const fastDrain = vi.fn().mockResolvedValue(undefined)
     registerGracefulShutdown(SIGNALS, [slowDrain, fastDrain])
 
@@ -101,15 +103,17 @@ describe('registerGracefulShutdown', () => {
     mocks.shutdownTelemetry.mockImplementation(async () => {
       order.push('telemetry')
     })
+
     const drain = vi.fn(async () => {
       order.push('drain')
     })
+
     registerGracefulShutdown(SIGNALS, [drain])
 
     process.emit('SIGUSR2')
     await flushPromises()
 
-    expect(order).toEqual(['drain', 'events', 'telemetry'])
+    expect(order).toStrictEqual(['drain', 'events', 'telemetry'])
   })
 
   it('still flushes telemetry when the event flush fails', async () => {
