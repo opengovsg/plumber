@@ -1462,6 +1462,7 @@ describe('send transactional email', () => {
     })
 
     it('sends one email per recipient when the combined kill switch is off', async () => {
+      const warnSpy = vi.spyOn(logger, 'warn')
       mocks.getLdFlagValue.mockImplementation(
         async (flag: string) => flag !== 'ses_combined_send_enabled',
       )
@@ -1479,6 +1480,10 @@ describe('send transactional email', () => {
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: expect.objectContaining({ sendMode: 'individual' }),
       })
+      expect(warnSpy).toHaveBeenCalledWith(
+        'Combined send disabled, sending individually',
+        expect.objectContaining({ event: 'postman-combined-send-mismatch' }),
+      )
     })
 
     it('logs the send mode and chunk size when a chunk fails', async () => {
@@ -1616,6 +1621,7 @@ describe('send transactional email', () => {
     })
 
     it('falls back to individual Postman sends when LD routes away from SES', async () => {
+      const warnSpy = vi.spyOn(logger, 'warn')
       // Only the SES routing flags are off. Combined mode itself is not paused.
       mocks.getLdFlagValue.mockImplementation(
         async (flag: string) => flag === 'ses_combined_send_enabled',
@@ -1629,6 +1635,10 @@ describe('send transactional email', () => {
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: expect.objectContaining({ sendMode: 'individual' }),
       })
+      expect(warnSpy).not.toHaveBeenCalledWith(
+        'Combined send disabled, sending individually',
+        expect.anything(),
+      )
     })
 
     it('sends to the test runner only on a test run', async () => {

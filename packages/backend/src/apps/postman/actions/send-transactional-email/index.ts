@@ -300,6 +300,14 @@ const sendEmail = async (
     result.data[SEND_MODE_KEY] === 'combined' && !combinedEnabled
       ? 'individual'
       : result.data[SEND_MODE_KEY]
+  if (effectiveSendMode !== result.data[SEND_MODE_KEY]) {
+    logger.warn('Combined send disabled, sending individually', {
+      event: 'postman-combined-send-mismatch',
+      flowId: $.flow.id,
+      stepId: $.step.id,
+      executionId: $.execution.id,
+    })
+  }
 
   let recipientsToSend = result.data.destinationEmail
 
