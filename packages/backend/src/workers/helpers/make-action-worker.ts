@@ -75,6 +75,7 @@ const convertParamsToBullMqOptions = (
     queueName,
     workerOptions,
     isQueueDelayable,
+    delayGroupOnRateLimit: queueConfig.delayGroupOnRateLimit === true,
   }
 }
 
@@ -94,7 +95,7 @@ interface MakeActionWorkerParams {
 export const makeActionWorker = (
   params: MakeActionWorkerParams,
 ): WorkerPro<IActionJobData> => {
-  const { queueName, workerOptions, isQueueDelayable } =
+  const { queueName, workerOptions, isQueueDelayable, delayGroupOnRateLimit } =
     convertParamsToBullMqOptions(params)
 
   const worker: WorkerPro<IActionJobData> = new WorkerPro<IActionJobData>(
@@ -202,6 +203,7 @@ export const makeActionWorker = (
           currStep,
           context: {
             isQueueDelayable,
+            delayGroupOnRateLimit,
             span,
             worker,
             job,
