@@ -448,10 +448,6 @@ const sendEmail = async (
   // Postman takes one recipient per call, so combined mode needs SES.
   dataOut.sendMode =
     useSes && effectiveSendMode === 'combined' ? 'combined' : 'individual'
-  if (effectiveSendMode !== result.data[SEND_MODE_KEY]) {
-    dataOut.sendModeNote =
-      'One email to all is paused, so this email was sent individually.'
-  }
 
   /**
    * If at least one succeeds, we will allow the execution step to succeed and execution to continue.

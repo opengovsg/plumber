@@ -1434,9 +1434,6 @@ describe('send transactional email', () => {
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: expect.objectContaining({ sendMode: 'combined' }),
       })
-      expect($.setActionItem).not.toHaveBeenCalledWith({
-        raw: expect.objectContaining({ sendModeNote: expect.anything() }),
-      })
     })
 
     it('defaults to combined mode when the step has no sendMode', async () => {
@@ -1480,11 +1477,7 @@ describe('send transactional email', () => {
         { ToAddresses: ['c@open.gov.sg'], CcAddresses: ['cc@open.gov.sg'] },
       ])
       expect($.setActionItem).toHaveBeenCalledWith({
-        raw: expect.objectContaining({
-          sendMode: 'individual',
-          sendModeNote:
-            'One email to all is paused, so this email was sent individually.',
-        }),
+        raw: expect.objectContaining({ sendMode: 'individual' }),
       })
     })
 
@@ -1633,12 +1626,8 @@ describe('send transactional email', () => {
 
       expect(mocks.sesSend).not.toHaveBeenCalled()
       expect($.http.post).toHaveBeenCalledTimes(2)
-      // Not paused, so no note. The output still shows the individual sends.
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: expect.objectContaining({ sendMode: 'individual' }),
-      })
-      expect($.setActionItem).not.toHaveBeenCalledWith({
-        raw: expect.objectContaining({ sendModeNote: expect.anything() }),
       })
     })
 

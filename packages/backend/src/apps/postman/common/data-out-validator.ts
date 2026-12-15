@@ -27,7 +27,6 @@ export const dataOutSchema = z
     reply_to: z.string().email({ pattern: MAILBOX_PATTERN }).optional(),
     // How the email actually went out, which can differ from the configured mode.
     sendMode: sendModeSchema.optional(),
-    sendModeNote: z.string().optional(),
   })
   .describe('Data out object for send transactional email')
 

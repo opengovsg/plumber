@@ -51,10 +51,6 @@ const getDataOutMetadata = async (
           ? 'One email to all'
           : 'Individual email to each recipient',
     },
-    sendModeNote: {
-      label: 'Send mode note',
-      order: 9,
-    },
   }
 
   return metadata
