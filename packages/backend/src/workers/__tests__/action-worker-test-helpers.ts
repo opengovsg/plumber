@@ -144,10 +144,7 @@ const waitOrThrow = async (promise: Promise<unknown>, message: string) => {
   }
 }
 
-/**
- * Holds one pipe's requests open until another pipe's job starts. Returns how
- * many of the first pipe's jobs BullMQ has active at that moment.
- */
+// Requests stay open because completed jobs would hide whether the worker exceeded the cap.
 export const measurePerPipeConcurrency = async ({
   worker,
   flowConcurrency,
