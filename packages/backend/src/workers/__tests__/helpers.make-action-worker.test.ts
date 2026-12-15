@@ -246,7 +246,6 @@ describe(makeActionWorker, () => {
     it.each<{
       name: string
       queueConfig: IAppQueue
-      groupLimitsCountAsRateLimit?: boolean
       group: { id: string } | undefined
       rateLimited: boolean
     }>([
@@ -264,8 +263,10 @@ describe(makeActionWorker, () => {
       },
       {
         name: 'a grouped job whose group limits do not count as a rate limit',
-        queueConfig: groupLimitedQueueConfig,
-        groupLimitsCountAsRateLimit: false,
+        queueConfig: {
+          ...groupLimitedQueueConfig,
+          groupLimitsCountAsRateLimit: false,
+        },
         group: { id: 'flow-1' },
         rateLimited: false,
       },
@@ -287,12 +288,7 @@ describe(makeActionWorker, () => {
       },
     ])(
       'records late scheduled starts before running the step for $name (rateLimited: $rateLimited)',
-      async ({
-        queueConfig,
-        groupLimitsCountAsRateLimit,
-        group,
-        rateLimited,
-      }) => {
+      async ({ queueConfig, group, rateLimited }) => {
         mocks.processAction.mockResolvedValueOnce({
           ...jobData,
           executionStep: ExecutionStep.fromJson(
@@ -314,7 +310,6 @@ describe(makeActionWorker, () => {
           appKey: 'test-app',
           queueName: '{test-app-queue}',
           queueConfig,
-          groupLimitsCountAsRateLimit,
         })
 
         const job = new JobPro<IActionJobData>(

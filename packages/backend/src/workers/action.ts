@@ -30,8 +30,8 @@ export const mainActionWorker = makeActionWorker({
       type: 'concurrency',
       concurrency: MAIN_ACTION_FLOW_CONCURRENCY,
     },
+    groupLimitsCountAsRateLimit: false,
   },
-  groupLimitsCountAsRateLimit: false,
 })
 
 // Workers for app-specific action queues

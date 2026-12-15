@@ -16,9 +16,9 @@ import {
 } from '@/workers/action'
 
 // MSW intercepts the request before the socket connects, so this host never resolves.
-export const CUSTOM_API_ORIGIN = 'https://custom-api-itest.example.com'
+const CUSTOM_API_ORIGIN = 'https://custom-api-itest.example.com'
 
-export interface CustomApiRun {
+interface CustomApiRun {
   flowId: string
   executionId: string
   stepId: string
@@ -28,7 +28,7 @@ export interface CustomApiRun {
  * Builds a webhook -> custom-api pipe whose action calls
  * `${CUSTOM_API_ORIGIN}${path}`, with one execution per run.
  */
-export const createCustomApiRuns = async (
+const createCustomApiRuns = async (
   path: string,
   runCount = 1,
 ): Promise<CustomApiRun[]> => {
@@ -82,29 +82,18 @@ export const createCustomApiRuns = async (
   )
 }
 
-/** `appKey: null` routes the step like any app without its own queue. */
-export const enqueueCustomApiRun = async (
-  run: CustomApiRun,
-  appKey: 'custom-api' | null = 'custom-api',
-) =>
+// `appKey: null` routes the step like any app without its own queue.
+const enqueueOnMainQueue = async (run: CustomApiRun) =>
   await enqueueActionJob({
-    appKey,
+    appKey: null,
     actionKey: 'httpRequest',
     jobName: `${run.executionId}-${run.stepId}`,
     jobData: run,
     jobOptions: DEFAULT_JOB_OPTIONS,
   })
 
-export const getActionStatuses = async (run: CustomApiRun) => {
-  const steps = await ExecutionStep.query()
-    .where({ execution_id: run.executionId, step_id: run.stepId })
-    .orderBy('created_at', 'asc')
-
-  return steps.map((step) => step.status)
-}
-
 // The backend's TypeScript lib predates Promise.withResolvers.
-export const makeSignal = <T = undefined>() => {
+const makeSignal = <T = undefined>() => {
   let resolve: (value: T) => void = () => undefined
   const promise = new Promise<T>((onResolve) => {
     resolve = onResolve
@@ -140,11 +129,9 @@ export const resumeActionWorkers = (): void => {
  */
 export const measurePerPipeConcurrency = async ({
   worker,
-  appKey,
   flowConcurrency,
 }: {
   worker: WorkerPro<IActionJobData>
-  appKey: 'custom-api' | null
   flowConcurrency: number
 }): Promise<number> => {
   const limitReached = makeSignal()
@@ -181,10 +168,8 @@ export const measurePerPipeConcurrency = async ({
     }
   })
 
-  await Promise.all(
-    slowRuns.map(async (run) => await enqueueCustomApiRun(run, appKey)),
-  )
-  await enqueueCustomApiRun(otherRun, appKey)
+  await Promise.all(slowRuns.map(async (run) => await enqueueOnMainQueue(run)))
+  await enqueueOnMainQueue(otherRun)
   await Promise.all([limitReached.promise, otherPipeStarted.promise])
   release.resolve(undefined)
   await allCompleted.promise

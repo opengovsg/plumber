@@ -83,11 +83,6 @@ interface MakeActionWorkerParams {
   queueName: string
   redisConnectionPrefix?: string
   queueConfig: IAppQueue
-  /**
-   * Defaults to true. Set false when a group only holds a pipe behind its own
-   * jobs, so its wait is queue congestion, not a rate limit.
-   */
-  groupLimitsCountAsRateLimit?: boolean
 }
 
 /**
@@ -105,7 +100,7 @@ export const makeActionWorker = (
   const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
   const groupLimitsCountAsRateLimit =
     Boolean(params.queueConfig.groupLimits) &&
-    params.groupLimitsCountAsRateLimit !== false
+    params.queueConfig.groupLimitsCountAsRateLimit !== false
 
   const worker: WorkerPro<IActionJobData> = new WorkerPro<IActionJobData>(
     queueName,

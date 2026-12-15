@@ -8,7 +8,7 @@ import {
   measurePerPipeConcurrency,
   pauseActionWorkers,
   resumeActionWorkers,
-} from './custom-api-test-helpers'
+} from './action-worker-test-helpers'
 import { backupWorker, flushQueue, restoreWorker } from './test-helpers'
 import type { WorkerState } from './test-helpers'
 
@@ -34,7 +34,6 @@ describe('main action queue', () => {
     await expect(
       measurePerPipeConcurrency({
         worker: mainActionWorker,
-        appKey: null,
         flowConcurrency: MAIN_ACTION_FLOW_CONCURRENCY,
       }),
     ).resolves.toBe(MAIN_ACTION_FLOW_CONCURRENCY)
