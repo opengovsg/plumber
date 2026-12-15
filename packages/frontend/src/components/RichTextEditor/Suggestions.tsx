@@ -32,7 +32,7 @@ function Suggestions(props: SuggestionsProps) {
     return (
       <Text p={4} textStyle="body-1" color="base.content.medium">
         {noVariablesMessage ??
-          'No data available - complete earlier steps to use it here'}
+          'No information available - complete earlier steps to use it here'}
       </Text>
     )
   }
@@ -47,10 +47,7 @@ function Suggestions(props: SuggestionsProps) {
       borderColor="base.divider.medium"
     >
       <Text textStyle="subhead-1" color="base.content.strong">
-        Use data from earlier steps{' '}
-        <Text as="span" textStyle="body-2" color="base.content.medium">
-          (optional)
-        </Text>
+        Use information from earlier steps
       </Text>
       <VariablesExplainer />
     </Flex>

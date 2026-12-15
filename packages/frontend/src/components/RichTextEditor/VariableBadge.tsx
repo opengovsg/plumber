@@ -45,8 +45,10 @@ export const VariableBadge = ({ node }: { node: Node }) => {
           variant="solid"
           borderRadius="50px"
           mx={0.5}
-          px={3}
-          py={1}
+          px={2.5}
+          py={0}
+          h={6}
+          alignItems="center"
           cursor="default"
           bg={isEmpty ? 'transparent' : 'primary.100'}
           borderStyle={isEmpty ? 'dashed' : 'solid'}

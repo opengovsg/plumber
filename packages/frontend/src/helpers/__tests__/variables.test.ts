@@ -49,7 +49,6 @@ describe('variables', () => {
         {
           id: 'step1-id',
           name: '1. App1',
-          displayName: 'App1',
           iconUrl: undefined,
           output: [
             // Use objectContaining to avoid enumerating all metadata props
@@ -62,7 +61,6 @@ describe('variables', () => {
         {
           id: 'step2-id',
           name: '2. App2',
-          displayName: 'App2',
           iconUrl: undefined,
           output: [
             expect.objectContaining({

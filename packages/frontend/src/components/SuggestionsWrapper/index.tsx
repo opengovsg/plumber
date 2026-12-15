@@ -92,7 +92,7 @@ export default function SuggestionsWrapper(props: SuggestionsWrapperProps) {
                   whiteSpace="nowrap"
                   minW={0}
                 >
-                  {option.displayName ?? option.name}
+                  {option.name}
                 </Text>
               </Flex>
             ))}
