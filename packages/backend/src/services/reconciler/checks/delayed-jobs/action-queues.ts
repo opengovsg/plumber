@@ -18,6 +18,7 @@ export const ACTION_QUEUES: ActionQueue[] = [
   { prefix: '{actionQ}', name: 'action' },
   { prefix: 'bull', name: '{app-actions-formsg}' },
   { prefix: 'bull', name: '{app-actions-gathersg}' },
+  { prefix: 'bull', name: '{app-actions-lettersg}' },
   { prefix: 'bull', name: '{app-actions-m365-excel}' },
   { prefix: 'bull', name: '{app-actions-m365-excel-batch}' },
   { prefix: 'bull', name: '{app-actions-postman}' },
