@@ -124,6 +124,9 @@ export const resumeActionWorkers = (): void => {
 }
 
 const SIGNAL_TIMEOUT_MS = 10_000
+// Covers both signal waits plus fixture setup, so the helper's own error fires before Vitest's.
+export const PER_PIPE_CONCURRENCY_TEST_TIMEOUT_MS =
+  2 * SIGNAL_TIMEOUT_MS + 10_000
 
 // A bounded wait lets the caller release held requests, so cleanup never stalls on a failed test.
 const waitOrThrow = async (promise: Promise<unknown>, message: string) => {
