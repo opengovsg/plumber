@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { USE_LETTERSG_QUEUE_FLAG } from '@/config/flags'
 import { getLdFlagValue } from '@/helpers/launch-darkly'
 import logger from '@/helpers/logger'
@@ -32,16 +34,13 @@ export const shouldUseLettersgQueue = async (
     const flow = await Flow.query().findById(flowId).withGraphJoined('user')
 
     const useQueue = await withTimeout(
-      getLdFlagValue<boolean>(
-        USE_LETTERSG_QUEUE_FLAG,
-        flow?.user?.email ?? null,
-        false,
-      ),
+      getLdFlagValue(USE_LETTERSG_QUEUE_FLAG, flow?.user?.email ?? null, false),
       LD_FLAG_TIMEOUT_MS,
     )
 
     // A misconfigured non-boolean variation must not divert jobs.
-    return useQueue === true
+    const parsed = z.boolean().safeParse(useQueue)
+    return parsed.success && parsed.data === true
   } catch (error) {
     logger.warn('Failed to read the use-queue-lettersg flag', {
       event: 'use-queue-lettersg-flag-error',

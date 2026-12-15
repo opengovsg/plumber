@@ -74,7 +74,7 @@ const letterResponse = () =>
     createdAt: 'Tue Dec 15 2026',
   })
 
-/** Builds one webhook -> createLetter pipe with `runCount` executions. The API key identifies the pipe in MSW handlers. */
+// Each pipe gets its own API key so MSW handlers can tell pipes apart.
 const createLetterRuns = async (runCount = 1, apiKey = 'test_itest-key') => {
   const user = await User.query()
     .findOne({ email: 'tester@open.gov.sg' })
@@ -146,8 +146,10 @@ const enqueueLetterRun = async (
     jobOptions: DEFAULT_JOB_OPTIONS,
   })
 
-/** Resolves with the name of the queue whose worker completed the run. */
-const runLetterJob = async (): Promise<string> => {
+const runLetterJob = async (): Promise<{
+  queueName: string
+  stepStatuses: string[]
+}> => {
   const [run] = await createLetterRuns()
 
   let onMain: (job: { data: IActionJobData }) => void = () => undefined
@@ -180,9 +182,7 @@ const runLetterJob = async (): Promise<string> => {
     step_id: run.stepId,
   })
 
-  expect(steps.map((step) => step.status)).toStrictEqual(['success'])
-
-  return queueName
+  return { queueName, stepStatuses: steps.map((step) => step.status) }
 }
 
 // TODO: After rollout, remove the flag setup and the main-queue routing case.
@@ -227,7 +227,10 @@ describe('lettersg queue', () => {
       await setLdFlag(USE_LETTERSG_QUEUE_FLAG, flag)
       server.use(http.post(LETTERS_URL, letterResponse))
 
-      await expect(runLetterJob()).resolves.toBe(queueName)
+      await expect(runLetterJob()).resolves.toStrictEqual({
+        queueName,
+        stepStatuses: ['success'],
+      })
     },
   )
 
