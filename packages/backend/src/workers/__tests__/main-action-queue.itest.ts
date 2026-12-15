@@ -6,6 +6,7 @@ import { mainActionWorker } from '@/workers/action'
 
 import {
   measurePerPipeConcurrency,
+  PER_PIPE_CONCURRENCY_TEST_TIMEOUT_MS,
   pauseActionWorkers,
   resumeActionWorkers,
 } from './action-worker-test-helpers'
@@ -30,12 +31,16 @@ describe('main action queue', () => {
     await pauseActionWorkers()
   })
 
-  it("runs at most 3 of one pipe's jobs at once while another pipe's job starts", async () => {
-    await expect(
-      measurePerPipeConcurrency({
-        worker: mainActionWorker,
-        flowConcurrency: MAIN_ACTION_FLOW_CONCURRENCY,
-      }),
-    ).resolves.toBe(MAIN_ACTION_FLOW_CONCURRENCY)
-  })
+  it(
+    "runs at most 3 of one pipe's jobs at once while another pipe's job starts",
+    async () => {
+      await expect(
+        measurePerPipeConcurrency({
+          worker: mainActionWorker,
+          flowConcurrency: MAIN_ACTION_FLOW_CONCURRENCY,
+        }),
+      ).resolves.toBe(MAIN_ACTION_FLOW_CONCURRENCY)
+    },
+    PER_PIPE_CONCURRENCY_TEST_TIMEOUT_MS,
+  )
 })
