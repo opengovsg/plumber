@@ -7,7 +7,7 @@ import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
 import User from '@/models/user'
-import { enqueueActionJob } from '@/queues/action'
+import { actionQueuesByName, enqueueActionJob } from '@/queues/action'
 import { server } from '@/test/msw/server'
 import {
   appActionBatchWorkers,
@@ -123,9 +123,27 @@ export const resumeActionWorkers = (): void => {
   }
 }
 
+const SIGNAL_TIMEOUT_MS = 10_000
+
+// A bounded wait lets the caller release held requests, so cleanup never stalls on a failed test.
+const waitOrThrow = async (promise: Promise<unknown>, message: string) => {
+  let timer: NodeJS.Timeout | undefined
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(message))
+    }, SIGNAL_TIMEOUT_MS)
+  })
+
+  try {
+    await Promise.race([promise, timeout])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /**
- * Holds one pipe's requests open until another pipe's job starts. Returns the
- * most of the first pipe's jobs that ran at once.
+ * Holds one pipe's requests open until another pipe's job starts. Returns how
+ * many of the first pipe's jobs BullMQ has active at that moment.
  */
 export const measurePerPipeConcurrency = async ({
   worker,
@@ -138,17 +156,14 @@ export const measurePerPipeConcurrency = async ({
   const otherPipeStarted = makeSignal()
   const release = makeSignal()
   let inFlight = 0
-  let maxInFlight = 0
 
   server.use(
     http.get(`${CUSTOM_API_ORIGIN}/slow`, async () => {
       inFlight += 1
-      maxInFlight = Math.max(maxInFlight, inFlight)
       if (inFlight === flowConcurrency) {
         limitReached.resolve(undefined)
       }
       await release.promise
-      inFlight -= 1
       return HttpResponse.json({ ok: true })
     }),
     http.get(`${CUSTOM_API_ORIGIN}/other`, () => {
@@ -158,6 +173,7 @@ export const measurePerPipeConcurrency = async ({
   )
   const slowRuns = await createCustomApiRuns('/slow', flowConcurrency + 2)
   const [otherRun] = await createCustomApiRuns('/other')
+  const slowFlowId = slowRuns[0].flowId
 
   let completedCount = 0
   const allCompleted = makeSignal()
@@ -168,11 +184,27 @@ export const measurePerPipeConcurrency = async ({
     }
   })
 
-  await Promise.all(slowRuns.map(async (run) => await enqueueOnMainQueue(run)))
-  await enqueueOnMainQueue(otherRun)
-  await Promise.all([limitReached.promise, otherPipeStarted.promise])
-  release.resolve(undefined)
-  await allCompleted.promise
+  try {
+    await Promise.all(
+      slowRuns.map(async (run) => await enqueueOnMainQueue(run)),
+    )
+    await enqueueOnMainQueue(otherRun)
+    await waitOrThrow(
+      Promise.all([limitReached.promise, otherPipeStarted.promise]),
+      'The first pipe never filled its cap, or the other pipe never started',
+    )
 
-  return maxInFlight
+    // Requests are still held, so BullMQ's active list shows the cap and not MSW timing.
+    const activeJobs = await actionQueuesByName[worker.name].getActive()
+    const activeSlowJobCount = activeJobs.filter(
+      (job) => job.data.flowId === slowFlowId,
+    ).length
+
+    release.resolve(undefined)
+    await waitOrThrow(allCompleted.promise, 'Held jobs never completed')
+
+    return activeSlowJobCount
+  } finally {
+    release.resolve(undefined)
+  }
 }
