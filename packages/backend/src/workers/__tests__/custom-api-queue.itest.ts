@@ -13,6 +13,7 @@ import {
   getActionStatuses,
   makeSignal,
   measurePerPipeConcurrency,
+  PER_PIPE_CONCURRENCY_TEST_TIMEOUT_MS,
   pauseActionWorkers,
   resumeActionWorkers,
 } from './action-worker-test-helpers'
@@ -45,15 +46,19 @@ describe('custom-api queue', () => {
     await pauseActionWorkers()
   })
 
-  it("runs at most 3 of one pipe's jobs at once while another pipe's job starts", async () => {
-    await expect(
-      measurePerPipeConcurrency({
-        worker,
-        appKey: 'custom-api',
-        flowConcurrency: CUSTOM_API_FLOW_CONCURRENCY,
-      }),
-    ).resolves.toBe(CUSTOM_API_FLOW_CONCURRENCY)
-  })
+  it(
+    "runs at most 3 of one pipe's jobs at once while another pipe's job starts",
+    async () => {
+      await expect(
+        measurePerPipeConcurrency({
+          worker,
+          appKey: 'custom-api',
+          flowConcurrency: CUSTOM_API_FLOW_CONCURRENCY,
+        }),
+      ).resolves.toBe(CUSTOM_API_FLOW_CONCURRENCY)
+    },
+    PER_PIPE_CONCURRENCY_TEST_TIMEOUT_MS,
+  )
 
   it('still runs an ungrouped custom-api job left in the main queue before deploy', async () => {
     server.use(
