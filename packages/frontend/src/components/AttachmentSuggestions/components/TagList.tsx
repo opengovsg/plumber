@@ -37,11 +37,9 @@ const TagList = (props: TagsProps) => {
             size="md"
             colorScheme="primary"
             borderRadius="md"
-            ml="1"
             minW="40px"
             maxW="200px"
             flex="0 1 auto"
-            h="100%"
           >
             <Tooltip hasArrow label={getLabel(tag, true)}>
               <TagLabel isTruncated flex="1 1 auto" minW="0">
