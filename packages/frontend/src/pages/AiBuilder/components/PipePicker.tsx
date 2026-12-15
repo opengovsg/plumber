@@ -31,6 +31,7 @@ export default function PipePicker({
   return (
     <Popover
       isOpen={isOpen}
+      onOpen={() => setIsOpen(true)}
       onClose={close}
       initialFocusRef={searchRef}
       placement={placement}
@@ -38,10 +39,7 @@ export default function PipePicker({
       offset={offset}
       isLazy
     >
-      {renderAnchor({
-        isOpen,
-        toggle: () => setIsOpen((open) => !open),
-      })}
+      {renderAnchor({ isOpen })}
       <PickerPanel
         label="Your pipes"
         placeholder="Search pipes"
