@@ -38,6 +38,7 @@ const deleteStep: NonNullable<MutationResolvers['deleteStep']> = async (
       role: 'editor',
       trx,
     })
+
     if (steps.length === 0) {
       throw new NotFoundError({
         modelClass: Step,

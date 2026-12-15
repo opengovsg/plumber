@@ -37,9 +37,11 @@ function accessibleStepsQuery({
   trx,
 }: Pick<LoadAccessibleStepsInput, 'user' | 'role' | 'graph' | 'trx'>) {
   const query = user.withAccessibleSteps({ requiredRole: role, trx })
+
   if (graph) {
     query.withGraphFetched(graph)
   }
+
   return query
 }
 
@@ -51,6 +53,7 @@ export async function loadAccessibleFlow({
   trx,
 }: LoadAccessibleFlowInput): Promise<Flow | undefined> {
   const query = user.withAccessibleFlows({ requiredRole: role, trx })
+
   if (graph) {
     query.withGraphFetched(graph)
   }
@@ -80,6 +83,7 @@ export async function loadAccessibleSteps({
   trx,
 }: LoadAccessibleStepsInput): Promise<Step[]> {
   const uniqueStepIds = [...new Set(stepIds)]
+
   if (uniqueStepIds.length === 0) {
     return []
   }

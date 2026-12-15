@@ -229,10 +229,13 @@ describe('access loaders', () => {
   describe('loadAccessibleSteps', () => {
     function captureQueries() {
       const queries: { sql: string; bindings: unknown[] }[] = []
+
       const onQuery = (data: { sql: string; bindings: unknown[] }) => {
         queries.push(data)
       }
+
       Step.knex().on('query', onQuery)
+
       return {
         queries,
         stop: () => Step.knex().removeListener('query', onQuery),
@@ -253,6 +256,7 @@ describe('access loaders', () => {
             new Set([steps[0].id, steps[1].id]),
           )
           expect(result).toHaveLength(2)
+
           for (const step of result) {
             expect(step.flow.id).toBe(flow.id)
             expect(step.flow.role).toBe(member)
@@ -265,6 +269,7 @@ describe('access loaders', () => {
 
     it('returns an empty array without querying when no ids are given', async () => {
       const capture = captureQueries()
+
       const result = await loadAccessibleSteps({
         user: users.owner,
         stepIds: [],
@@ -287,6 +292,7 @@ describe('access loaders', () => {
 
     it('loads duplicated ids once in a single steps query', async () => {
       const capture = captureQueries()
+
       const result = await loadAccessibleSteps({
         user: users.owner,
         stepIds: [steps[0].id, steps[0].id, steps[1].id, steps[0].id],
@@ -297,9 +303,11 @@ describe('access loaders', () => {
       expect(new Set(result.map((step) => step.id))).toEqual(
         new Set([steps[0].id, steps[1].id]),
       )
+
       const stepQueries = capture.queries.filter(({ sql }) =>
         /from "steps"/.test(sql),
       )
+
       expect(stepQueries).toHaveLength(1)
       expect(stepQueries[0].sql).toMatch(/"steps"\."id" in \(\$\d+, \$\d+\)/)
       expect(
@@ -316,6 +324,7 @@ describe('access loaders', () => {
       })
 
       expect(result).toHaveLength(2)
+
       for (const step of result) {
         expect(step.flow.steps).toHaveLength(3)
       }

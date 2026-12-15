@@ -179,6 +179,7 @@ describe('deleteStep mutation', () => {
     const steps = await testFlow
       .$relatedQuery('steps')
       .orderBy('position', 'asc')
+
     expect(steps.map((step) => step.id)).toEqual([
       testSteps[0].id,
       testSteps[2].id,
