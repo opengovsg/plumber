@@ -23,10 +23,7 @@ export const VISIBLE_VARIABLE_TYPES: TDataOutMetadatumType[] = [
 
 export interface StepWithVariables {
   id: string
-  /** Includes the step number. Used as a key, so do not display it. */
   name: string
-  /** Step name without the number, for display. */
-  displayName?: string
   iconUrl?: string
   output: Variable[]
   addNew?: boolean
@@ -273,7 +270,6 @@ export const extractVariables = (
           id: executionStep.stepId,
 
           name: `${stepOrder}. ${stepName}`,
-          displayName: stepName,
           iconUrl: allApps?.find((app) => app.key === executionStep.step.appKey)
             ?.iconUrl,
           output: variables,
