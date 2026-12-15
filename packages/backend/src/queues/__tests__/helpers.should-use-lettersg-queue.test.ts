@@ -22,6 +22,7 @@ vi.mock('@/models/flow', () => ({
   },
 }))
 
+// TODO: Delete these tests when the LetterSG queue flag is removed.
 describe(shouldUseLettersgQueue, () => {
   beforeEach(() => {
     vi.clearAllMocks()

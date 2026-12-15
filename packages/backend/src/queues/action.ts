@@ -139,6 +139,7 @@ export const enqueueActionJob = async ({
     return await mainActionQueue.add(jobName, jobData, jobOptions)
   }
 
+  // TODO: Remove this fallback once all LetterSG jobs use the dedicated queue.
   if (
     appKey === 'lettersg' &&
     !(await shouldUseLettersgQueue(jobData.flowId))

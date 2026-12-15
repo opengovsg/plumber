@@ -185,6 +185,7 @@ const runLetterJob = async (): Promise<string> => {
   return queueName
 }
 
+// TODO: After rollout, remove the flag setup and the main-queue routing case.
 describe('lettersg queue', () => {
   let originalLettersgState: WorkerState
   let originalMainState: WorkerState

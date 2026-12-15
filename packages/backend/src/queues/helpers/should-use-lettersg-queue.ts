@@ -5,6 +5,7 @@ import Flow from '@/models/flow'
 
 /**
  * Falls back to the main queue, because the main worker always runs lettersg jobs.
+ * TODO: Delete this helper and its owner lookup after the LetterSG queue rollout.
  */
 export const shouldUseLettersgQueue = async (
   flowId: string,
