@@ -15,7 +15,8 @@ import { Controller, useFormContext } from 'react-hook-form'
 import { EditorContext } from '@/contexts/Editor'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import { captureFlowEvent } from '@/helpers/capture-flow-event'
-import { getDefaultTabValue, isTabOptionPaused } from '@/helpers/editor'
+import { getDefaultTabValue } from '@/helpers/editor'
+import { getPausedTabNotice } from '@/helpers/postman-send-mode'
 
 interface TabbedInputProps {
   // Full react-hook-form path of the tab parameter, not of the input itself.
@@ -95,9 +96,11 @@ export default function TabbedInput(props: TabbedInputProps) {
           valueIndex >= 0 ? valueIndex : Math.max(defaultIndex, 0)
         const selected = tabs.options[selectedIndex]
         // A step saved on a paused option keeps it, so it shows why it sends differently.
-        const pausedNotice = isTabOptionPaused(selected, getFlagValue)
-          ? selected.pausedBy?.notice
-          : undefined
+        const pausedNotice = getPausedTabNotice(
+          tabs.key,
+          selected.value,
+          getFlagValue,
+        )
 
         return (
           <FormControl>
@@ -138,13 +141,17 @@ export default function TabbedInput(props: TabbedInputProps) {
             >
               <TabList gap={1} overflowX="auto">
                 {tabs.options.map((option) => {
-                  const isPaused = isTabOptionPaused(option, getFlagValue)
+                  const optionPausedNotice = getPausedTabNotice(
+                    tabs.key,
+                    option.value,
+                    getFlagValue,
+                  )
 
                   return (
                     <Tooltip
                       key={option.value}
-                      label={option.pausedBy?.notice}
-                      isDisabled={!isPaused}
+                      label={optionPausedNotice}
+                      isDisabled={!optionPausedNotice}
                       hasArrow
                       // A disabled tab fires no mouse events, so the wrapper takes the hover.
                       shouldWrapChildren
@@ -152,7 +159,7 @@ export default function TabbedInput(props: TabbedInputProps) {
                       <Tab
                         // Lets PostHog heatmaps and rage-click filters target a pill.
                         data-attr={`tab-${tabs.key}-${option.value}`}
-                        isDisabled={isPaused}
+                        isDisabled={!!optionPausedNotice}
                         {...tabStyle}
                       >
                         {option.label}

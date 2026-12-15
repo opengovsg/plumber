@@ -1,7 +1,6 @@
 import { yupResolver } from '@hookform/resolvers/yup'
 import type {
   IField,
-  IFieldTabOption,
   IFieldTabs,
   IJSONObject,
   IJSONValue,
@@ -22,6 +21,7 @@ import {
   isGroupedMultiRowComplete,
 } from '@/helpers/grouped-multirow-validation'
 import { isFieldHidden } from '@/helpers/isFieldHidden'
+import { getPausedTabNotice } from '@/helpers/postman-send-mode'
 import { isIfThenStep } from '@/helpers/toolbox'
 
 export const getFlowStepHeaderWidth = (
@@ -67,6 +67,22 @@ export const isInputVisibleForStep = (
   return !flagValue || +step.createdAt <= flagValue
 }
 
+/** The tab a step without a stored selection starts on. */
+export const getDefaultTabValue = (
+  tabs: IFieldTabs,
+  getFlagValue: LaunchDarklyContextData['getFlagValue'],
+): string => {
+  const isAvailable = (value: string) =>
+    !getPausedTabNotice(tabs.key, value, getFlagValue)
+  if (isAvailable(tabs.value)) {
+    return tabs.value
+  }
+  return (
+    tabs.options.find((option) => isAvailable(option.value))?.value ??
+    tabs.value
+  )
+}
+
 // Field definitions can specify a static `value` to pre-select (e.g. a
 // boolean-radio defaulting to "No"). That default only reaches react-hook-form
 // via each input's own `defaultValue` prop, which registers asynchronously
@@ -74,30 +90,6 @@ export const isInputVisibleForStep = (
 // render (see FlowSubstep's initial `isValid` state). Backfilling here, into
 // the `defaultValues` passed to `useForm`, makes the default available
 // synchronously from the very first render.
-// Defaults to true, like the backend, so a LaunchDarkly outage pauses nothing.
-export const isTabOptionPaused = (
-  option: IFieldTabOption,
-  getFlagValue: LaunchDarklyContextData['getFlagValue'],
-): boolean =>
-  !!option.pausedBy && getFlagValue(option.pausedBy.flag, true) === false
-
-/** The tab a step without a stored selection starts on. */
-export const getDefaultTabValue = (
-  tabs: IFieldTabs,
-  getFlagValue: LaunchDarklyContextData['getFlagValue'],
-): string => {
-  const defaultOption = tabs.options.find(
-    (option) => option.value === tabs.value,
-  )
-  if (!defaultOption || !isTabOptionPaused(defaultOption, getFlagValue)) {
-    return tabs.value
-  }
-  return (
-    tabs.options.find((option) => !isTabOptionPaused(option, getFlagValue))
-      ?.value ?? tabs.value
-  )
-}
-
 export const withDefaultParameters = (
   step: IStep,
   substeps: ISubstep[],

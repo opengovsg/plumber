@@ -1,7 +1,32 @@
 import type { IStep } from '@plumber/types'
 
+import type { LaunchDarklyContextData } from '@/contexts/LaunchDarkly'
+
 // Mirrors DEFAULT_SEND_MODE in packages/backend/src/apps/postman/common/parameters.ts.
 const DEFAULT_SEND_MODE = 'combined'
+
+// Mirrors COMBINED_SEND_FLAG in packages/backend/src/apps/postman/common/parameters.ts.
+const COMBINED_SEND_FLAG = 'ses_combined_send_enabled'
+
+const COMBINED_SEND_PAUSED_NOTICE =
+  'One email to all is paused. Emails currently send individually.'
+
+/**
+ * Returns why a tab option is paused, or undefined when it is available.
+ *
+ * Defaults the flag to true, like the backend, so a LaunchDarkly outage pauses nothing.
+ */
+export function getPausedTabNotice(
+  tabsKey: string,
+  optionValue: string,
+  getFlagValue: LaunchDarklyContextData['getFlagValue'],
+): string | undefined {
+  const isCombinedSend = tabsKey === 'sendMode' && optionValue === 'combined'
+  if (!isCombinedSend || getFlagValue(COMBINED_SEND_FLAG, true) !== false) {
+    return undefined
+  }
+  return COMBINED_SEND_PAUSED_NOTICE
+}
 
 type StepLike = Pick<IStep, 'appKey' | 'key' | 'parameters'>
 
