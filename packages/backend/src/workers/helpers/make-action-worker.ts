@@ -83,6 +83,11 @@ interface MakeActionWorkerParams {
   queueName: string
   redisConnectionPrefix?: string
   queueConfig: IAppQueue
+  /**
+   * Defaults to true. Set false when a group only holds a pipe behind its own
+   * jobs, so its wait is queue congestion, not a rate limit.
+   */
+  groupLimitsCountAsRateLimit?: boolean
 }
 
 /**
@@ -98,7 +103,9 @@ export const makeActionWorker = (
     convertParamsToBullMqOptions(params)
 
   const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
-  const queueHasGroupLimits = Boolean(params.queueConfig.groupLimits)
+  const groupLimitsCountAsRateLimit =
+    Boolean(params.queueConfig.groupLimits) &&
+    params.groupLimitsCountAsRateLimit !== false
 
   const worker: WorkerPro<IActionJobData> = new WorkerPro<IActionJobData>(
     queueName,
@@ -142,7 +149,7 @@ export const makeActionWorker = (
           // An ungrouped job on a group-limited queue never waits on a group limit.
           rateLimited:
             queueHasRateLimit ||
-            (queueHasGroupLimits && job.opts.group !== undefined),
+            (groupLimitsCountAsRateLimit && job.opts.group !== undefined),
         })
 
         const processResult = await processAction({ ...jobData, jobId }).catch(

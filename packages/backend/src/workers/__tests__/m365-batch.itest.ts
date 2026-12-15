@@ -342,6 +342,11 @@ const createTableRowSteps = async (
   return query
 }
 
+// The main queue groups jobs by pipe, so queued next steps wait in their group, not the wait list.
+const countQueuedNextSteps = async (): Promise<number> =>
+  (await mainActionQueue.getWaiting()).length +
+  (await mainActionQueue.getGroupsJobsCount())
+
 const sleep = async (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -463,7 +468,7 @@ describe('m365-excel batch worker (integration)', () => {
       async () =>
         postConfigs().length === 1 &&
         (await createTableRowSteps('success')).length === rowValues.length &&
-        (await mainActionQueue.getWaiting()).length >= rowValues.length,
+        (await countQueuedNextSteps()) >= rowValues.length,
     )
 
     // One multi-row POST for the whole batch, header read once.
@@ -493,8 +498,7 @@ describe('m365-excel batch worker (integration)', () => {
     expect(sheetRowNumbers).toStrictEqual([11, 12, 13])
 
     // Each job enqueued its own next step onto the main queue.
-    const nextStepJobs = await mainActionQueue.getWaiting()
-    expect(nextStepJobs).toHaveLength(rowValues.length)
+    await expect(countQueuedNextSteps()).resolves.toBe(rowValues.length)
 
     // Phase 4 span measures on the processed batch.
     expect(addSpanTags).toHaveBeenCalledWith(
@@ -583,7 +587,7 @@ describe('m365-excel batch worker (integration)', () => {
     }
 
     // ...no next steps are enqueued...
-    await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
+    await expect(countQueuedNextSteps()).resolves.toBe(0)
 
     // ...and the single multi-row POST is not retried (non-retriable error).
     expect(postConfigs()).toHaveLength(1)
@@ -618,7 +622,7 @@ describe('m365-excel batch worker (integration)', () => {
     expect(postConfigs().length).toBeGreaterThanOrEqual(2)
     // Still all-or-none: no successes, no next steps.
     await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
-    await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
+    await expect(countQueuedNextSteps()).resolves.toBe(0)
   }, 30_000)
 
   it('retries the whole batch when the shared access check fails transiently', async () => {
@@ -648,7 +652,7 @@ describe('m365-excel batch worker (integration)', () => {
     expect(graphRequests.fileInfo).toBeGreaterThanOrEqual(2)
     expect(postConfigs()).toHaveLength(0)
     await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
-    await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
+    await expect(countQueuedNextSteps()).resolves.toBe(0)
   }, 30_000)
 
   describe('for-each of createTableRow as the last step', () => {
@@ -815,7 +819,7 @@ describe('m365-excel batch worker (integration)', () => {
         ITERATIONS,
       )
       await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
-      await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
+      await expect(countQueuedNextSteps()).resolves.toBe(0)
     }, 30_000)
 
     it('fails every iteration and writes nothing when the shared file-access check is denied', async () => {
@@ -868,7 +872,7 @@ describe('m365-excel batch worker (integration)', () => {
       expect(Object.values(iterationStatus)).toStrictEqual(
         Array(ITERATIONS).fill('failure'),
       )
-      await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
+      await expect(countQueuedNextSteps()).resolves.toBe(0)
 
       // Resolve-path isolation: each iteration is setAsFailed (UnrecoverableError
       // -> no retry), so all land on the batch queue's failed set.
@@ -967,7 +971,7 @@ describe('m365-excel batch worker (integration)', () => {
         await sleep(1000)
         expect(postConfigs()).toHaveLength(0)
         await expect(createTableRowSteps()).resolves.toHaveLength(0)
-        await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
+        await expect(countQueuedNextSteps()).resolves.toBe(0)
         await expect(batchQueue.getFailed()).resolves.toHaveLength(0)
         await expect(attemptsMadeFor(jobIds)).resolves.toStrictEqual([0, 0])
       } finally {
@@ -1054,7 +1058,7 @@ describe('m365-excel batch worker (integration)', () => {
         async () =>
           (await createTableRowSteps('success')).length === good.length &&
           (await createTableRowSteps('failure')).length === 1 &&
-          (await mainActionQueue.getWaiting()).length >= good.length,
+          (await countQueuedNextSteps()) >= good.length,
       )
       await sleep(200)
 
@@ -1071,9 +1075,7 @@ describe('m365-excel batch worker (integration)', () => {
         good.length,
       )
       await expect(createTableRowSteps('failure')).resolves.toHaveLength(1)
-      await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(
-        good.length,
-      )
+      await expect(countQueuedNextSteps()).resolves.toBe(good.length)
 
       expect(addSpanTags).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1124,7 +1126,7 @@ describe('m365-excel batch worker (integration)', () => {
       await expect(createTableRowSteps('failure')).resolves.toHaveLength(
         flows.length,
       )
-      await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
+      await expect(countQueuedNextSteps()).resolves.toBe(0)
       // Every job isolated-failed (no retry), so all show on the failed set.
       await expect(batchQueue.getFailed()).resolves.toHaveLength(flows.length)
       expect(addSpanTags).toHaveBeenCalledWith(
@@ -1160,7 +1162,7 @@ describe('m365-excel batch worker (integration)', () => {
       // No Graph POST at all (no healthy jobs to write).
       expect(postConfigs()).toHaveLength(0)
       await expect(createTableRowSteps('success')).resolves.toHaveLength(0)
-      await expect(mainActionQueue.getWaiting()).resolves.toHaveLength(0)
+      await expect(countQueuedNextSteps()).resolves.toBe(0)
       // Every job isolated-failed (no retry), so all show on the failed set.
       await expect(batchQueue.getFailed()).resolves.toHaveLength(flows.length)
       expect(addSpanTags).toHaveBeenCalledWith(

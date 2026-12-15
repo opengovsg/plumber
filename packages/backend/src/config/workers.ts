@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+// Caps one pipe's share of the main action worker's WORKER_ACTION_CONCURRENCY slots.
+export const MAIN_ACTION_FLOW_CONCURRENCY = 3
+
 export const LETTERSG_WORKER_CONCURRENCY = 5
 
 // Caps one pipe's share of the lettersg worker, so one large pipe cannot starve other pipes.
