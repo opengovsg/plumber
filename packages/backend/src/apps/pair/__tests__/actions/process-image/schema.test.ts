@@ -32,10 +32,7 @@ describe('process-image schema', () => {
       })
 
       assert(result.success === false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toBe('An image must be selected')
-      }
+      expect(result.error.issues[0].message).toBe('An image must be selected')
     })
 
     it('should reject a blank image value by default', () => {
@@ -50,10 +47,7 @@ describe('process-image schema', () => {
       })
 
       assert(result.success === false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toBe('An image must be selected')
-      }
+      expect(result.error.issues[0].message).toBe('An image must be selected')
     })
 
     it('should reject empty image array when continueIfNoFile is false', () => {
@@ -131,10 +125,7 @@ describe('process-image schema', () => {
       })
 
       assert(result.success === false)
-
-      if (!result.success) {
-        expect(result.error.issues[0].message).toBe('Only one image allowed')
-      }
+      expect(result.error.issues[0].message).toBe('Only one image allowed')
     })
 
     it('should require image field', () => {
@@ -277,12 +268,9 @@ describe('process-image schema', () => {
         })
 
         assert(result.success === false)
-
-        if (!result.success) {
-          expect(result.error.issues[0].message).toBe(
-            'Output names must be unique (case-insensitive)',
-          )
-        }
+        expect(result.error.issues[0].message).toBe(
+          'Output names must be unique (case-insensitive)',
+        )
       })
 
       it('should detect duplicates after space-to-underscore transformation', () => {
@@ -369,12 +357,9 @@ describe('process-image schema', () => {
         })
 
         assert(result.success === false)
-
-        if (!result.success) {
-          expect(result.error.issues[0].message).toBe(
-            'Total length of all descriptions cannot exceed 10000 characters',
-          )
-        }
+        expect(result.error.issues[0].message).toBe(
+          'Total length of all descriptions cannot exceed 10000 characters',
+        )
       })
 
       it('should accept when total description length across all fields is exactly 10,000 characters', () => {

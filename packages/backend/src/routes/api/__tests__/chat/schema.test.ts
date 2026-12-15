@@ -152,7 +152,7 @@ describe('chatRequestSchema', () => {
     })
 
     it('should accept a data-pipeState part with MRF stage fields', () => {
-      const result = chatRequestSchema.safeParse({
+      const data = chatRequestSchema.parse({
         messages: [
           {
             role: 'assistant',
@@ -185,18 +185,14 @@ describe('chatRequestSchema', () => {
         ],
       })
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        const part = result.data.messages[0].parts[0] as {
-          data: { steps: { approval?: unknown }[] }
-        }
-
-        expect(part.data.steps[0].approval).toStrictEqual({
-          branch: 'reject',
-          stepId: '550e8400-e29b-41d4-a716-446655440002',
-        })
+      const part = data.messages[0].parts[0] as {
+        data: { steps: { approval?: unknown }[] }
       }
+
+      expect(part.data.steps[0].approval).toStrictEqual({
+        branch: 'reject',
+        stepId: '550e8400-e29b-41d4-a716-446655440002',
+      })
     })
 
     it('should accept data-stepUpdate part', () => {
@@ -335,20 +331,16 @@ describe('chatRequestSchema', () => {
     })
 
     it('should trim text before validation', () => {
-      const result = chatRequestSchema.safeParse({
+      const data = chatRequestSchema.parse({
         messages: [
           { role: 'user', parts: [{ type: 'text', text: '  hello  ' }] },
         ],
       })
 
-      expect(result.success).toBe(true)
-
-      if (result.success) {
-        expect(result.data.messages[0].parts[0]).toStrictEqual({
-          type: 'text',
-          text: 'hello',
-        })
-      }
+      expect(data.messages[0].parts[0]).toStrictEqual({
+        type: 'text',
+        text: 'hello',
+      })
     })
   })
 

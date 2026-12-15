@@ -32,6 +32,11 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
     let editor: User
     let viewer: User
 
+    const createTableRowsSpy =
+      databaseType === 'pg' ? pgCreateTableRowsSpy : ddbCreateTableRowsSpy
+    const otherCreateTableRowsSpy =
+      databaseType === 'pg' ? ddbCreateTableRowsSpy : pgCreateTableRowsSpy
+
     // cant use before all here since the data is re-seeded each time
     beforeEach(async () => {
       context = await generateMockContext()
@@ -74,19 +79,11 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
         context,
       )
 
-      if (databaseType === 'pg') {
-        expect(pgCreateTableRowsSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          dataArray,
-        })
-        expect(ddbCreateTableRowsSpy).not.toHaveBeenCalled()
-      } else {
-        expect(ddbCreateTableRowsSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          dataArray,
-        })
-        expect(pgCreateTableRowsSpy).not.toHaveBeenCalled()
-      }
+      expect(createTableRowsSpy).toHaveBeenCalledWith({
+        tableId: dummyTable.id,
+        dataArray,
+      })
+      expect(otherCreateTableRowsSpy).not.toHaveBeenCalled()
     }, 30_000)
 
     it('should maintain order of rows', async () => {
@@ -108,37 +105,30 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
         context,
       )
 
-      if (databaseType === 'pg') {
-        expect(pgCreateTableRowsSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          dataArray,
-        })
-        expect(ddbCreateTableRowsSpy).not.toHaveBeenCalled()
+      expect(createTableRowsSpy).toHaveBeenCalledWith({
+        tableId: dummyTable.id,
+        dataArray,
+      })
+      expect(otherCreateTableRowsSpy).not.toHaveBeenCalled()
 
-        const result = await pgTableRowFunctions.getTableRows({
-          tableId: dummyTable.id,
-          columnIds: dummyColumnIds,
-        })
+      const firstColumnValues =
+        databaseType === 'pg'
+          ? (
+              await pgTableRowFunctions.getTableRows({
+                tableId: dummyTable.id,
+                columnIds: dummyColumnIds,
+              })
+            ).rows.map((row) => row.data[dummyColumnIds[0]])
+          : (
+              await ddbTableRowFunctions.getTableRows({
+                tableId: dummyTable.id,
+                columnIds: dummyColumnIds,
+              })
+            ).rows.map((row) => row.data[dummyColumnIds[0]])
 
-        expect(
-          result.rows.map((row) => row.data[dummyColumnIds[0]]),
-        ).toStrictEqual(dataArray.map((data) => data[dummyColumnIds[0]]))
-      } else {
-        expect(ddbCreateTableRowsSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          dataArray,
-        })
-        expect(pgCreateTableRowsSpy).not.toHaveBeenCalled()
-
-        const result = await ddbTableRowFunctions.getTableRows({
-          tableId: dummyTable.id,
-          columnIds: dummyColumnIds,
-        })
-
-        expect(
-          result.rows.map((row) => row.data[dummyColumnIds[0]]),
-        ).toStrictEqual(dataArray.map((data) => data[dummyColumnIds[0]]))
-      }
+      expect(firstColumnValues).toStrictEqual(
+        dataArray.map((data) => data[dummyColumnIds[0]]),
+      )
     })
 
     it('should allow collaborators with edit rights to call this function', async () => {
