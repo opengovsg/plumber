@@ -5,6 +5,7 @@ import {
   Image,
   keyframes,
   PopoverAnchor,
+  PopoverTrigger,
 } from '@chakra-ui/react'
 import { type ReactNode } from 'react'
 import { BiRightArrowAlt } from 'react-icons/bi'
@@ -72,7 +73,6 @@ interface VisualCardProps {
   actionLabel: string
   accent: string
   isOpen: boolean
-  toggle: () => void
   /** Fires when a press starts, so the page reacts before the click lands. */
   onPressStart: () => void
   /** Fires when a press ends without opening the card. */
@@ -95,7 +95,6 @@ function VisualCard({
   actionLabel,
   accent,
   isOpen,
-  toggle,
   onPressStart,
   onPressCancel,
   tilt,
@@ -118,103 +117,102 @@ function VisualCard({
         // The open card stays above the one that is fading out.
         zIndex={isOpen ? 3 : zIndex}
       >
-        <Flex
-          as="button"
-          type="button"
-          aria-label={label}
-          aria-haspopup="dialog"
-          aria-expanded={isOpen}
-          onClick={toggle}
-          onPointerDown={(event) => {
-            if (event.button === 0 && !isOpen) {
-              onPressStart()
-            }
-          }}
-          onPointerLeave={() => {
-            if (!isOpen) {
-              onPressCancel()
-            }
-          }}
-          onPointerCancel={() => {
-            if (!isOpen) {
-              onPressCancel()
-            }
-          }}
-          flexDir="column"
-          align="flex-start"
-          gap={5}
-          w="full"
-          h="full"
-          // 16px sides keep the logo, bars and pill on one edge, and give the pill room.
-          p={4}
-          bg={bg}
-          border="1px solid"
-          borderColor={borderColor}
-          borderRadius="28px"
-          textAlign="left"
-          layerStyle="focusRing.default"
-          transform={`rotate(${tilt}deg)`}
-          // The overshoot curve gives the lift a springy pop.
-          transition="transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s"
-          _hover={{
-            transform: `translateX(${fanShift}px) translateY(-8px) rotate(${hoverTilt}deg) scale(1.04)`,
-            boxShadow: '0 12px 28px rgba(31, 41, 55, 0.1)',
-          }}
-          _expanded={{
-            transform: `translateX(${openShift}px) translateY(-${OPEN_LIFT}px) rotate(0deg)`,
-            // A long move settles without the pop's overshoot.
-            transition:
-              'transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s',
-            boxShadow: 'none',
-          }}
-          sx={{
-            '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-          }}
-        >
-          {children}
-          {/* Inside the card, so it tilts with it. Bottom room clears the input. */}
+        <PopoverTrigger>
           <Flex
-            mt="auto"
-            mb="28px"
+            as="button"
+            type="button"
+            aria-label={label}
+            onPointerDown={(event) => {
+              if (event.button === 0 && !isOpen) {
+                onPressStart()
+              }
+            }}
+            onPointerLeave={() => {
+              if (!isOpen) {
+                onPressCancel()
+              }
+            }}
+            onPointerCancel={() => {
+              if (!isOpen) {
+                onPressCancel()
+              }
+            }}
+            flexDir="column"
+            align="flex-start"
+            gap={5}
             w="full"
-            h="36px"
-            align="center"
-            justify="center"
-            gap={1}
-            bg="white"
+            h="full"
+            // 16px sides keep the logo, bars and pill on one edge, and give the pill room.
+            p={4}
+            bg={bg}
             border="1px solid"
             borderColor={borderColor}
-            borderRadius="full"
-            color={accent}
-            fontSize="13px"
-            lineHeight="20px"
-            fontWeight={500}
+            borderRadius="28px"
+            textAlign="left"
+            layerStyle="focusRing.default"
+            transform={`rotate(${tilt}deg)`}
+            // The overshoot curve gives the lift a springy pop.
+            transition="transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s"
+            _hover={{
+              transform: `translateX(${fanShift}px) translateY(-8px) rotate(${hoverTilt}deg) scale(1.04)`,
+              boxShadow: '0 12px 28px rgba(31, 41, 55, 0.1)',
+            }}
+            _expanded={{
+              transform: `translateX(${openShift}px) translateY(-${OPEN_LIFT}px) rotate(0deg)`,
+              // A long move settles without the pop's overshoot.
+              transition:
+                'transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s',
+              boxShadow: 'none',
+            }}
             sx={{
-              transition: 'opacity 0.2s',
-              // The open panel replaces the pill.
-              'button[aria-expanded="true"] &': { opacity: 0 },
-              '& .card-arrow': { transition: 'transform 0.2s ease-out' },
-
-              'button[aria-expanded="true"] & .card-arrow': {
-                transform: 'translateX(3px)',
-              },
-              'button:hover & .card-arrow': {
-                animation: `${ARROW_NUDGE} 1s ease-in-out infinite`,
-              },
-              '@media (prefers-reduced-motion: reduce)': {
-                'button:hover & .card-arrow': { animation: 'none' },
-              },
+              '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
             }}
           >
-            {actionLabel}
-            <Icon
-              className="card-arrow"
-              as={BiRightArrowAlt}
-              boxSize={4}
-              aria-hidden
-            />
+            {children}
+            {/* Inside the card, so it tilts with it. Bottom room clears the input. */}
+            <Flex
+              mt="auto"
+              mb="28px"
+              w="full"
+              h="36px"
+              align="center"
+              justify="center"
+              gap={1}
+              bg="white"
+              border="1px solid"
+              borderColor={borderColor}
+              borderRadius="full"
+              color={accent}
+              fontSize="13px"
+              lineHeight="20px"
+              fontWeight={500}
+              sx={{
+                transition: 'opacity 0.2s',
+                // The open panel replaces the pill.
+                'button[aria-expanded="true"] &': { opacity: 0 },
+                '& .card-arrow': { transition: 'transform 0.2s ease-out' },
+
+                'button[aria-expanded="true"] & .card-arrow': {
+                  transform: 'translateX(3px)',
+                },
+                'button:hover & .card-arrow': {
+                  animation: `${ARROW_NUDGE} 1s ease-in-out infinite`,
+                },
+                '@media (prefers-reduced-motion: reduce)': {
+                  'button:hover & .card-arrow': { animation: 'none' },
+                },
+              }}
+            >
+              {actionLabel}
+              <Icon
+                className="card-arrow"
+                as={BiRightArrowAlt}
+                boxSize={4}
+                aria-hidden
+              />
+            </Flex>
           </Flex>
-        </Flex>
+        </PopoverTrigger>
       </Box>
     </PopoverAnchor>
   )
@@ -278,13 +276,12 @@ export default function VisualCards({
           onSelectForm={onSelectForm}
           onAddForm={onAddForm}
           isAddFormOpen={isAddFormOpen}
-          renderAnchor={({ isOpen, toggle }) => (
+          renderAnchor={({ isOpen }) => (
             <VisualCard
               label="Start from a form"
               actionLabel="Select form"
               accent={CARD_PALETTE.form.accent}
               isOpen={isOpen}
-              toggle={toggle}
               onPressStart={() => onPickerChange?.('form', true)}
               onPressCancel={() => onPickerChange?.('form', false)}
               // Alone, the card stands straight and shows less, so it does not look unbalanced.
@@ -323,13 +320,12 @@ export default function VisualCards({
             docked={{ height: `${CARD_HEIGHT}px`, from: 'right' }}
             onPickerChange={onPickerChange}
             onSelectPipe={onSelectPipe}
-            renderAnchor={({ isOpen, toggle }) => (
+            renderAnchor={({ isOpen }) => (
               <VisualCard
                 label="Continue a draft pipe"
                 actionLabel="Select pipe"
                 accent="primary.600"
                 isOpen={isOpen}
-                toggle={toggle}
                 onPressStart={() => onPickerChange?.('pipe', true)}
                 onPressCancel={() => onPickerChange?.('pipe', false)}
                 tilt={5}

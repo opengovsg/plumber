@@ -59,6 +59,33 @@ describe('VisualCards', () => {
     container.remove()
   })
 
+  it('closes the open picker when the user presses its card again', async () => {
+    await render(true)
+    const card = formCard()
+    await act(async () => {
+      card.click()
+    })
+    expect(card.getAttribute('aria-expanded')).toBe('true')
+    const search = document.body.querySelector(
+      'input[placeholder="Search forms"]',
+    ) as HTMLInputElement
+    await act(async () => {
+      search.focus()
+    })
+
+    // A browser moves focus on mousedown and fires click later, with a render in between.
+    await act(async () => {
+      card.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+      card.focus()
+    })
+    await act(async () => {
+      card.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+      card.click()
+    })
+
+    expect(card.getAttribute('aria-expanded')).toBe('false')
+  })
+
   it('keeps hidden cards out of the tab order', async () => {
     await render(false)
     expect(getComputedStyle(formCard()).visibility).toBe('hidden')

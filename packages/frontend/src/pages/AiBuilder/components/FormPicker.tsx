@@ -50,6 +50,7 @@ export default function FormPicker({
   return (
     <Popover
       isOpen={isOpen}
+      onOpen={() => setIsOpen(true)}
       onClose={holdOpen ? () => undefined : close}
       closeOnBlur={!holdOpen}
       initialFocusRef={searchRef}
@@ -58,10 +59,7 @@ export default function FormPicker({
       offset={offset}
       isLazy
     >
-      {renderAnchor({
-        isOpen,
-        toggle: () => setIsOpen((open) => !open),
-      })}
+      {renderAnchor({ isOpen })}
       <PickerPanel
         label="Your forms"
         placeholder="Search forms"

@@ -5,6 +5,7 @@ import {
   Image,
   Popover,
   PopoverAnchor,
+  PopoverTrigger,
   Tooltip,
   useDisclosure,
 } from '@chakra-ui/react'
@@ -65,6 +66,7 @@ export default function ComposerTools({
   return (
     <Popover
       isOpen={isOpen}
+      onOpen={onOpen}
       onClose={onClose}
       initialFocusRef={step === 'choose' ? undefined : searchRef}
       placement="top-start"
@@ -74,32 +76,31 @@ export default function ComposerTools({
       <PopoverAnchor>
         <Flex align="center" minW={0}>
           {/* A plain button. The theme's IconButton adds a minimum height and a pink border. */}
-          <Flex
-            as="button"
-            type="button"
-            aria-label="Add a form or pipe"
-            aria-haspopup="dialog"
-            aria-expanded={isOpen}
-            disabled={isDisabled}
-            align="center"
-            justify="center"
-            boxSize="36px"
-            flexShrink={0}
-            borderRadius="full"
-            color="base.content.medium"
-            _hover={{ bg: '#F2F2F3' }}
-            _active={{ bg: '#E8E8EA' }}
-            _expanded={{ bg: '#F2F2F3' }}
-            _disabled={{ opacity: 0.4, cursor: 'not-allowed' }}
-            _focus={{ boxShadow: 'none', outline: 'none' }}
-            _focusVisible={{
-              boxShadow: '0 0 0 2px var(--chakra-colors-base-divider-strong)',
-              outline: 'none',
-            }}
-            onClick={isOpen ? onClose : onOpen}
-          >
-            <Icon as={BiPlus} boxSize={5} />
-          </Flex>
+          <PopoverTrigger>
+            <Flex
+              as="button"
+              type="button"
+              aria-label="Add a form or pipe"
+              disabled={isDisabled}
+              align="center"
+              justify="center"
+              boxSize="36px"
+              flexShrink={0}
+              borderRadius="full"
+              color="base.content.medium"
+              _hover={{ bg: '#F2F2F3' }}
+              _active={{ bg: '#E8E8EA' }}
+              _expanded={{ bg: '#F2F2F3' }}
+              _disabled={{ opacity: 0.4, cursor: 'not-allowed' }}
+              _focus={{ boxShadow: 'none', outline: 'none' }}
+              _focusVisible={{
+                boxShadow: '0 0 0 2px var(--chakra-colors-base-divider-strong)',
+                outline: 'none',
+              }}
+            >
+              <Icon as={BiPlus} boxSize={5} />
+            </Flex>
+          </PopoverTrigger>
         </Flex>
       </PopoverAnchor>
       {step === 'choose' ? (
