@@ -57,9 +57,15 @@ describe('VisualCards', () => {
   afterEach(() => {
     act(() => root.unmount())
     container.remove()
+    vi.unstubAllGlobals()
   })
 
   it('closes the open picker when the user presses its card again', async () => {
+    // Opening the form picker loads the user's forms.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => ({ data: [] }) })),
+    )
     await render(true)
     const card = formCard()
     await act(async () => {
