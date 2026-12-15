@@ -8,7 +8,16 @@ export const parseTypeErrors = (output) =>
   output.split('\n').flatMap((line) => {
     const match = ERROR_LINE.exec(line.trim())
 
-    return match ? [{ file: match[1], line: Number(match[2]), code: match[3], message: match[4] }] : []
+    return match
+      ? [
+          {
+            file: match[1],
+            line: Number(match[2]),
+            code: match[3],
+            message: match[4],
+          },
+        ]
+      : []
   })
 
 /**
@@ -33,7 +42,8 @@ export const newTypeErrors = (before, after) => {
   })
 }
 
-const mentions = (text, name) => Boolean(name) && new RegExp(`\\b${name.replaceAll('$', '\\$')}\\b`).test(text)
+const mentions = (text, name) =>
+  Boolean(name) && new RegExp(`\\b${name.replaceAll('$', '\\$')}\\b`).test(text)
 
 /**
  * Maps new type errors to the typed mocks that caused them.
@@ -46,12 +56,16 @@ export const sitesToSkip = ({ repoRoot, packageDir, errors, applied }) => {
   for (const error of errors) {
     const file = `${packageDir}/${error.file}`
     const lines = readFileSync(join(repoRoot, file), 'utf8').split('\n')
-    const window = lines.slice(Math.max(0, error.line - 3), error.line + 2).join('\n')
+    const window = lines
+      .slice(Math.max(0, error.line - 3), error.line + 2)
+      .join('\n')
     const inFile = applied.filter((a) => a.file === file)
     let hits = inFile.filter((a) => mentions(lines[error.line - 1], a.name))
 
     if (hits.length === 0) {
-      hits = inFile.filter((a) => window.includes(a.type) || mentions(window, a.name))
+      hits = inFile.filter(
+        (a) => window.includes(a.type) || mentions(window, a.name),
+      )
     }
 
     for (const a of hits.length > 0 ? hits : inFile) {
