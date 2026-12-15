@@ -58,6 +58,11 @@ vi.mock('@/apps', () => ({
   },
 }))
 
+vi.mock('@/helpers/actions/extend-group-pause', () => ({
+  extendGroupPause: async ({ delayInMs }: { delayInMs: number }) =>
+    await Promise.resolve(delayInMs),
+}))
+
 vi.mock('@/models/execution', () => ({
   default: {
     setStatus: mocks.setExecutionStatus,
@@ -134,7 +139,7 @@ describe('action helper functions', () => {
         { retryAfter: '15', expectedResult: 15_000 },
       ])(
         'retries if valid Retry-After ($retryAfter) is in headers',
-        ({ retryAfter, expectedResult }) => {
+        async ({ retryAfter, expectedResult }) => {
           vi.setSystemTime(new Date('31 Oct 2023 00:00:00 GMT'))
 
           const error = makeHttpError({
@@ -146,7 +151,7 @@ describe('action helper functions', () => {
           let thrown: unknown
 
           try {
-            handleFailedStepAndThrow({
+            await handleFailedStepAndThrow({
               errorDetails: {},
               executionError: error,
               context: MOCK_CONTEXT,
@@ -167,7 +172,7 @@ describe('action helper functions', () => {
         { retryAfter: '2000000' },
       ])(
         'does not retry Retry-After ($retryAfter) if wait is too long',
-        ({ retryAfter }) => {
+        async ({ retryAfter }) => {
           vi.setSystemTime(new Date('31 Oct 2023 00:00:00 GMT'))
 
           const error = makeHttpError({
@@ -179,7 +184,7 @@ describe('action helper functions', () => {
           let thrown: unknown
 
           try {
-            handleFailedStepAndThrow({
+            await handleFailedStepAndThrow({
               errorDetails: {},
               executionError: error,
               context: MOCK_CONTEXT,
@@ -201,7 +206,7 @@ describe('action helper functions', () => {
         { retryAfter: '-200' },
       ])(
         'does not retry Retry-After if value ("$retryAfter") is invalid',
-        ({ retryAfter }) => {
+        async ({ retryAfter }) => {
           vi.setSystemTime(new Date('31 Oct 2023 00:00:00 GMT'))
 
           const error = makeHttpError({
@@ -210,51 +215,54 @@ describe('action helper functions', () => {
             },
           })
 
-          expect(() =>
+          await expect(
             handleFailedStepAndThrow({
               errorDetails: {},
               executionError: error,
               context: MOCK_CONTEXT,
             }),
-          ).toThrow(UnrecoverableError)
+          ).rejects.toThrow(UnrecoverableError)
         },
       )
 
-      it.each([504, 429])('retries some http status codes (%d)', (code) => {
-        const error = makeHttpError({
-          status: code,
-        })
+      it.each([504, 429])(
+        'retries some http status codes (%d)',
+        async (code) => {
+          const error = makeHttpError({
+            status: code,
+          })
 
-        expect(() =>
-          handleFailedStepAndThrow({
-            errorDetails: {},
-            executionError: error,
-            context: MOCK_CONTEXT,
-          }),
-        ).toThrow(RetriableError)
-      })
+          await expect(
+            handleFailedStepAndThrow({
+              errorDetails: {},
+              executionError: error,
+              context: MOCK_CONTEXT,
+            }),
+          ).rejects.toThrow(RetriableError)
+        },
+      )
 
       it.each(['read ECONNRESET', 'connect ETIMEDOUT 1.2.3.4:123'])(
         'retries errors with retriable messages (%s)',
-        (message) => {
+        async (message) => {
           const error = makeHttpError({ message })
-          expect(() =>
+          await expect(
             handleFailedStepAndThrow({
               errorDetails: { details: error.details },
               executionError: error,
               context: MOCK_CONTEXT,
             }),
-          ).toThrow(RetriableError)
+          ).rejects.toThrow(RetriableError)
         },
       )
     })
 
     describe('RetriableError handling', () => {
-      it('delays the queue if delayType is queue and the queue is delayable', () => {
+      it('delays the queue if delayType is queue and the queue is delayable', async () => {
         let thrown: unknown
 
         try {
-          handleFailedStepAndThrow({
+          await handleFailedStepAndThrow({
             errorDetails: {},
             executionError: new RetriableError({
               error: 'test error',
@@ -283,8 +291,8 @@ describe('action helper functions', () => {
         expect(mocks.workerRateLimitGroup).not.toHaveBeenCalled()
       })
 
-      it('does not delay the queue if delayType is queue but queue is not delayable', () => {
-        expect(() =>
+      it('does not delay the queue if delayType is queue but queue is not delayable', async () => {
+        await expect(
           handleFailedStepAndThrow({
             errorDetails: {},
             executionError: new RetriableError({
@@ -295,13 +303,13 @@ describe('action helper functions', () => {
             }),
             context: MOCK_CONTEXT,
           }),
-        ).toThrow(RetriableError)
+        ).rejects.toThrow(RetriableError)
 
         expect(mocks.workerRateLimit).not.toHaveBeenCalled()
         expect(mocks.workerRateLimitGroup).not.toHaveBeenCalled()
       })
 
-      it("delays the job's group if delayType is group", () => {
+      it("delays the job's group if delayType is group", async () => {
         const job = {
           opts: {
             group: {
@@ -313,7 +321,7 @@ describe('action helper functions', () => {
         let thrown: unknown
 
         try {
-          handleFailedStepAndThrow({
+          await handleFailedStepAndThrow({
             errorDetails: {},
             executionError: new RetriableError({
               error: 'test error',
@@ -342,8 +350,8 @@ describe('action helper functions', () => {
         expect(mocks.workerRateLimit).not.toHaveBeenCalled()
       })
 
-      it('does not delay the group if delayType is group but job does not have a group', () => {
-        expect(() =>
+      it('does not delay the group if delayType is group but job does not have a group', async () => {
+        await expect(
           handleFailedStepAndThrow({
             errorDetails: {},
             executionError: new RetriableError({
@@ -354,13 +362,13 @@ describe('action helper functions', () => {
             }),
             context: MOCK_CONTEXT,
           }),
-        ).toThrow(RetriableError)
+        ).rejects.toThrow(RetriableError)
 
         expect(mocks.workerRateLimit).not.toHaveBeenCalled()
         expect(mocks.workerRateLimitGroup).not.toHaveBeenCalled()
       })
 
-      it('throws the original RetriableError if delayType is step', () => {
+      it('throws the original RetriableError if delayType is step', async () => {
         const error = new RetriableError({
           error: 'test error',
           delayInMs: 100,
@@ -368,7 +376,7 @@ describe('action helper functions', () => {
           kind: 'internal',
         })
 
-        expect(() =>
+        await expect(
           handleFailedStepAndThrow({
             errorDetails: {},
             executionError: error,
@@ -376,12 +384,12 @@ describe('action helper functions', () => {
               ...MOCK_CONTEXT,
             },
           }),
-        ).toThrow(error)
+        ).rejects.toThrow(error)
       })
 
       it.each<StepErrorKind>(['config', 'third-party', 'internal'])(
         'retries a RetriableError with kind %s',
-        (kind) => {
+        async (kind) => {
           const error = new RetriableError({
             error: 'test error',
             delayInMs: 100,
@@ -389,20 +397,20 @@ describe('action helper functions', () => {
             kind,
           })
 
-          expect(() =>
+          await expect(
             handleFailedStepAndThrow({
               errorDetails: {},
               executionError: error,
               context: MOCK_CONTEXT,
             }),
-          ).toThrow(error)
+          ).rejects.toThrow(error)
           expect(mocks.addSpanTags).toHaveBeenCalledWith({ willRetry: 'true' })
         },
       )
 
       it.each<RetriableError['delayType']>(['step', 'group', 'queue'])(
         'hides the RetriableError as the cause once %s retries run out',
-        (delayType) => {
+        async (delayType) => {
           const error = new RetriableError({
             error: 'test error',
             delayInMs: 100,
@@ -413,7 +421,7 @@ describe('action helper functions', () => {
           let thrown: unknown
 
           try {
-            handleFailedStepAndThrow({
+            await handleFailedStepAndThrow({
               errorDetails: {},
               executionError: error,
               context: {
@@ -461,18 +469,18 @@ describe('action helper functions', () => {
         },
       ])(
         'unpacks the original error if it gets a StepError',
-        ({ stepError, isRetried }) => {
+        async ({ stepError, isRetried }) => {
           const expectedErrorType = isRetried
             ? RetriableError
             : UnrecoverableError
 
-          expect(() =>
+          await expect(
             handleFailedStepAndThrow({
               errorDetails: {},
               executionError: stepError,
               context: MOCK_CONTEXT,
             }),
-          ).toThrow(expectedErrorType)
+          ).rejects.toThrow(expectedErrorType)
         },
       )
 
@@ -487,11 +495,11 @@ describe('action helper functions', () => {
         }),
       ])(
         'attaches the StepError as a non-enumerable cause of the UnrecoverableError',
-        (stepError) => {
+        async (stepError) => {
           let thrown: unknown
 
           try {
-            handleFailedStepAndThrow({
+            await handleFailedStepAndThrow({
               errorDetails: {},
               executionError: stepError,
               context: MOCK_CONTEXT,
@@ -506,7 +514,7 @@ describe('action helper functions', () => {
         },
       )
 
-      it('attaches the StepError as a non-enumerable cause of a new RetriableError', () => {
+      it('attaches the StepError as a non-enumerable cause of a new RetriableError', async () => {
         const stepError = new StepError({
           name: 'n',
           solution: 's',
@@ -517,7 +525,7 @@ describe('action helper functions', () => {
         let thrown: unknown
 
         try {
-          handleFailedStepAndThrow({
+          await handleFailedStepAndThrow({
             errorDetails: {},
             executionError: stepError,
             context: MOCK_CONTEXT,
@@ -553,11 +561,11 @@ describe('action helper functions', () => {
         { executionError: makeHttpError({ status: 504 }), kind: 'internal' },
       ])(
         'gives the RetriableError for a retriable HTTP error the kind $kind',
-        ({ executionError, kind }) => {
+        async ({ executionError, kind }) => {
           let thrown: unknown
 
           try {
-            handleFailedStepAndThrow({
+            await handleFailedStepAndThrow({
               errorDetails: {},
               executionError,
               context: MOCK_CONTEXT,
@@ -608,14 +616,14 @@ describe('action helper functions', () => {
         },
       ])(
         'does not retry other types of errors',
-        ({ errorDetails, executionError }) => {
-          expect(() =>
+        async ({ errorDetails, executionError }) => {
+          await expect(
             handleFailedStepAndThrow({
               errorDetails,
               executionError,
               context: MOCK_CONTEXT,
             }),
-          ).toThrow(UnrecoverableError)
+          ).rejects.toThrow(UnrecoverableError)
         },
       )
     })
@@ -637,14 +645,14 @@ describe('action helper functions', () => {
         },
       ])(
         'adds the appropriate willRetry tag to the span',
-        ({ executionError, expectedTagValue }) => {
-          expect(() =>
+        async ({ executionError, expectedTagValue }) => {
+          await expect(
             handleFailedStepAndThrow({
               errorDetails: {},
               executionError,
               context: MOCK_CONTEXT,
             }),
-          ).toThrow()
+          ).rejects.toThrow()
           expect(mocks.addSpanTags).toHaveBeenCalledWith({
             willRetry: expectedTagValue,
           })
