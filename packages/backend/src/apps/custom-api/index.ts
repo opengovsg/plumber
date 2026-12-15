@@ -6,6 +6,7 @@ import addHeaders from './common/add-headers'
 import checkUrls from './common/check-urls'
 import disableKeepAlive from './common/disable-keep-alive'
 import stripFramingHeaders from './common/strip-framing-headers'
+import queue from './queue'
 
 const app: IApp = {
   name: 'Custom API',
@@ -21,6 +22,7 @@ const app: IApp = {
   primaryColor: '0059F7',
   actions,
   category: 'connect_services',
+  queue,
 }
 
 export default app
