@@ -12,7 +12,7 @@ import { StickToBottom } from 'use-stick-to-bottom'
 
 import * as URLS from '@/config/urls'
 import useAuthentication from '@/hooks/useAuthentication'
-import { Message } from '@/hooks/useChatStream'
+import type { Message } from '@/hooks/useChatStream'
 import { useAiBuilderContext } from '@/pages/AiBuilder/AiBuilderContext'
 import ChatMessages from '@/pages/AiBuilder/components/ChatMessages'
 import { CONTINUE_PROMPT } from '@/pages/AiBuilder/constants'
