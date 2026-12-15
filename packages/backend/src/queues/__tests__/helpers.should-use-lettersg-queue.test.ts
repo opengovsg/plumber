@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { shouldUseLettersgQueue } from '@/queues/helpers/should-use-lettersg-queue'
+import {
+  LD_FLAG_TIMEOUT_MS,
+  shouldUseLettersgQueue,
+} from '@/queues/helpers/should-use-lettersg-queue'
 
 const mocks = vi.hoisted(() => ({
   getLdFlagValue: vi.fn<() => Promise<boolean>>(),
@@ -52,5 +55,19 @@ describe(shouldUseLettersgQueue, () => {
 
     await expect(shouldUseLettersgQueue('flow-1')).resolves.toBe(false)
     expect(mocks.getLdFlagValue).not.toHaveBeenCalled()
+  })
+
+  it('uses the main queue when LaunchDarkly never initializes', async () => {
+    vi.useFakeTimers()
+    try {
+      mocks.getLdFlagValue.mockReturnValue(new Promise(() => undefined))
+
+      const result = shouldUseLettersgQueue('flow-1')
+      await vi.advanceTimersByTimeAsync(LD_FLAG_TIMEOUT_MS)
+
+      await expect(result).resolves.toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

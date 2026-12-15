@@ -3,6 +3,24 @@ import { getLdFlagValue } from '@/helpers/launch-darkly'
 import logger from '@/helpers/logger'
 import Flow from '@/models/flow'
 
+// IMPORTANT: the LaunchDarkly SDK waits for init with no deadline, so an outage at startup would stall the enqueue.
+export const LD_FLAG_TIMEOUT_MS = 1000
+
+const withTimeout = async <T>(promise: Promise<T>, ms: number): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`LaunchDarkly did not answer within ${ms}ms`)),
+      ms,
+    )
+  })
+  try {
+    return await Promise.race([promise, timeout])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /**
  * Falls back to the main queue, because the main worker always runs lettersg jobs.
  * TODO: Delete this helper and its owner lookup after the LetterSG queue rollout.
@@ -13,10 +31,13 @@ export const shouldUseLettersgQueue = async (
   try {
     const flow = await Flow.query().findById(flowId).withGraphJoined('user')
 
-    const useQueue = await getLdFlagValue<boolean>(
-      USE_LETTERSG_QUEUE_FLAG,
-      flow?.user?.email ?? null,
-      false,
+    const useQueue = await withTimeout(
+      getLdFlagValue<boolean>(
+        USE_LETTERSG_QUEUE_FLAG,
+        flow?.user?.email ?? null,
+        false,
+      ),
+      LD_FLAG_TIMEOUT_MS,
     )
 
     // A misconfigured non-boolean variation must not divert jobs.
