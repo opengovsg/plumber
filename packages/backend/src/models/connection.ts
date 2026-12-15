@@ -112,7 +112,7 @@ class Connection extends Base {
     this.encryptData()
   }
 
-  async $afterFind(): Promise<void> {
+  $afterFind(): void {
     this.decryptData()
   }
 

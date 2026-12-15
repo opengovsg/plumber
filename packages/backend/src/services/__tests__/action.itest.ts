@@ -93,20 +93,20 @@ describe('processAction - priorExecutionSteps filtering', () => {
       testRun: false,
     })
 
-    vi.spyOn(Step.prototype, 'getApp').mockResolvedValue({
+    vi.spyOn(Step.prototype, 'getApp').mockReturnValue({
       key: 'mock-app',
       apiBaseUrl: null,
       beforeRequest: [],
       requestErrorHandler: null,
     } as any)
 
-    vi.spyOn(Step.prototype, 'getActionCommand').mockResolvedValue({
+    vi.spyOn(Step.prototype, 'getActionCommand').mockReturnValue({
       run: vi.fn().mockResolvedValue({}),
       preprocessVariable: undefined,
     } as any)
 
     vi.spyOn(Step.prototype, 'getNextStep').mockResolvedValue(undefined)
-    vi.spyOn(Step.prototype, 'getTriggerCommand').mockResolvedValue({
+    vi.spyOn(Step.prototype, 'getTriggerCommand').mockReturnValue({
       type: 'polling',
     } as any)
   })

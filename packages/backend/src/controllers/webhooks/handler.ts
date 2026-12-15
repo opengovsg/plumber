@@ -36,7 +36,7 @@ const getRateLimiter = memoize(
     }),
 )
 
-const sendWebhookResponse = async (
+const sendWebhookResponse = (
   response: Response,
   customWebhookResponse?: CustomWebhookResponse,
 ) => {
@@ -126,7 +126,7 @@ export default async (request: IRequest, response: Response) => {
     { context: { flowId } },
   )
 
-  const triggerApp = await triggerStep?.getApp()
+  const triggerApp = triggerStep?.getApp()
 
   if (!triggerApp) {
     logger.info(`Trigger app not set up for flow ${flowId}`)
@@ -144,7 +144,7 @@ export default async (request: IRequest, response: Response) => {
     return response.sendStatus(404)
   }
 
-  const triggerCommand = await triggerStep?.getTriggerCommand()
+  const triggerCommand = triggerStep?.getTriggerCommand()
 
   // If trigger event is not selected, this should also return 404
   if (triggerCommand?.type !== 'webhook') {

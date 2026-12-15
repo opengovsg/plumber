@@ -42,7 +42,7 @@ const DragDropInput = (props: DragDropInputProps) => {
   const processFile = useCallback(
     (file: File) => {
       const reader = new FileReader()
-      reader.onload = async (e) => {
+      reader.onload = (e) => {
         if (!e.target) {
           return
         }

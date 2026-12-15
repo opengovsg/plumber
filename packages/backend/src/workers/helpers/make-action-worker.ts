@@ -142,7 +142,7 @@ export const makeActionWorker = (
         })
 
         const processResult = await processAction({ ...jobData, jobId }).catch(
-          async (error) => {
+          (error) => {
             // Lost the per-file lock race (see file-lock.ts). Re-queue onto the
             // group with a short delay WITHOUT consuming an attempt - no failed
             // step was recorded, so this contention stays invisible.
