@@ -53,11 +53,14 @@ describe('custom api requests on the wire', () => {
       req.on('data', (chunk) => (body += chunk))
       req.on('end', () => {
         received.push({ path: req.url ?? '', headers: req.headers, body })
+
         if (req.url === '/redirect') {
           res.writeHead(307, { location: `${origin}/echo` })
           res.end()
+
           return
         }
+
         res.writeHead(200, { 'content-type': 'application/json' })
         res.end('{"ok":true}')
       })
@@ -177,6 +180,7 @@ describe('custom api requests on the wire', () => {
 
   it('does not lend a Custom API socket to another app', async () => {
     await makeRequestAction.run!($)
+
     const otherAppClient = createHttpClient({
       $,
       baseURL: origin,

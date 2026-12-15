@@ -191,9 +191,11 @@ describe('webhook handler', () => {
 
   it('rejects a deeply nested body before storing it', async () => {
     let body: unknown = 'leaf'
+
     for (let i = 0; i < 5000; i++) {
       body = { child: body }
     }
+
     request.body = body
 
     await webhookHandler(request, mocks.response)

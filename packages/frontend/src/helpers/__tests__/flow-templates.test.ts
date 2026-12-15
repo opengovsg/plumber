@@ -9,6 +9,7 @@ describe('replacePlaceholdersForHelpMessage', () => {
       { templateId: 't', tileId: 'first-tile' },
       'second-tile',
     )
+
     expect(message).toContain('/tiles/second-tile')
     expect(message).not.toContain('first-tile')
   })

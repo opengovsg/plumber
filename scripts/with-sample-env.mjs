@@ -6,11 +6,13 @@
 import { fail, getWorktreePorts, readShellEnv, run } from './dev-env-utils.mjs'
 
 const command = process.argv.slice(2)
+
 if (command.length === 0) {
   fail('usage: node scripts/with-sample-env.mjs <command> [args...]')
 }
 
 const ports = await getWorktreePorts()
+
 run(command, {
   ...readShellEnv(),
   ...ports,

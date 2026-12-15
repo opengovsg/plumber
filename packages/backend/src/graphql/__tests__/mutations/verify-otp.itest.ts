@@ -204,6 +204,7 @@ describe(verifyOtp, () => {
     const refreshed = await User.query().findOne({
       email: context.currentUser.email,
     })
+
     expect(refreshed?.otpAttempts).toBe(0)
     await expect(
       verifyOtp(
@@ -230,6 +231,7 @@ describe(verifyOtp, () => {
             otpSentAt: new Date(),
           })
           .where({ email: context.currentUser.email })
+
         return hashWithScrypt(...args)
       },
     )
@@ -245,6 +247,7 @@ describe(verifyOtp, () => {
     const stored = await User.query().findOne({
       email: context.currentUser.email,
     })
+
     expect(stored?.otpHash).toBe(newerOtpHash)
     expect(stored?.otpAttempts).toBe(0)
     expect(setCookie).not.toHaveBeenCalled()
@@ -261,6 +264,7 @@ describe(verifyOtp, () => {
         await User.query()
           .patch({ otpAttempts: 0, otpSentAt: new Date() })
           .where({ email: context.currentUser.email })
+
         return hashWithScrypt(...args)
       },
     )
@@ -276,6 +280,7 @@ describe(verifyOtp, () => {
     const stored = await User.query().findOne({
       email: context.currentUser.email,
     })
+
     expect(stored?.otpHash).toBe(validOtpHash)
     expect(stored?.otpAttempts).toBe(0)
     expect(setCookie).not.toHaveBeenCalled()

@@ -28,7 +28,9 @@ export default function AppLogoTile(props: AppLogoTileProps): JSX.Element {
     isDisabled = false,
     hasBorder = false,
   } = props
+
   const { tile, logo } = SIZES[size]
+
   const fallbackIcon = (
     <Icon
       boxSize={logo}

@@ -67,12 +67,16 @@ const LOGO_BRAND_BY_APP_KEY: Record<string, string> = {
 /** One app per logo, so a card never shows the same logo twice. */
 export const getPreviewApps = (apps: IApp[]): IApp[] => {
   const seenBrands = new Set<string>()
+
   return apps.filter((app) => {
     const brand = LOGO_BRAND_BY_APP_KEY[app.key] ?? app.key
+
     if (seenBrands.has(brand)) {
       return false
     }
+
     seenBrands.add(brand)
+
     return true
   })
 }

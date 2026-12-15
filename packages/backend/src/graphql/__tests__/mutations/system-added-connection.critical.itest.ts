@@ -73,6 +73,7 @@ describe('system-added connections', () => {
       "rejects the owner's own %s connection and keeps its data",
       async (key) => {
         const originalData = { screenName: 'owner_schema', env: 'prod' }
+
         const connection = await Connection.query().insertAndFetch({
           userId: owner.id,
           key,
@@ -104,12 +105,14 @@ describe('system-added connections', () => {
     it('rejects an editor updating a shared databricks connection and keeps its data', async () => {
       // Pipe transfer duplicates the connection with a null userId.
       const originalData = { screenName: 'owner_schema' }
+
       const connection = await Connection.query().insertAndFetch({
         userId: null,
         key: 'databricks',
         formattedData: originalData,
         verified: true,
       })
+
       await FlowConnections.query().insert({
         flowId: testFlow.id,
         connectionId: connection.id,
@@ -144,6 +147,7 @@ describe('system-added connections', () => {
         generation: 'new',
         env: JSON.stringify({ hostname: 'new.example', catalog: 'new' }),
       }
+
       const connection = await Connection.query().insertAndFetch({
         userId: owner.id,
         key: 'databricks',

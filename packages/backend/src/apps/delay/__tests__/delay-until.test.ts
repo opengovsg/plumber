@@ -16,6 +16,7 @@ const VALID_DD_MMM_YYYY_US = '01 Sep 2099'
 const DEFAULT_TIME = '00:00'
 const INVALID_TIME = '25:00'
 const INVALID_DATE = '2025-12-32'
+
 // Pinned so the hardcoded future dates never expire.
 const NOW = new Date('2026-01-01T00:00:00+08:00')
 

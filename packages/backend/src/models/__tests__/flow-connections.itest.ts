@@ -104,6 +104,7 @@ describe('FlowConnections model', () => {
     it('appends distinct values to an existing connection', async () => {
       vi.spyOn(Flow, 'hasCollaborators').mockResolvedValue(true)
       const connectionId = randomUUID()
+
       for (const fileId of ['file-1', 'file-2', 'file-1']) {
         await FlowConnections.patchFlowConnectionMetadata({
           flowId: mockFlowId,
@@ -119,6 +120,7 @@ describe('FlowConnections model', () => {
         connectionId,
         parameterKey: 'fileId',
       })
+
       expect(sharedValues?.sort()).toStrictEqual(['file-1', 'file-2'])
     })
 

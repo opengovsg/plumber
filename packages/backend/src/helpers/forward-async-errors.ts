@@ -15,6 +15,7 @@ const toError = (reason: unknown): Error => {
   if (reason instanceof Error) {
     return reason
   }
+
   return new Error('Async request handler rejected with a non-Error value', {
     cause: reason,
   })

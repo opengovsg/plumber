@@ -79,6 +79,7 @@ const fillMissing = (
   if (!context) {
     return
   }
+
   for (const [key, value] of Object.entries(context)) {
     if (value !== undefined && properties[key] === undefined) {
       properties[key] = value
@@ -117,13 +118,17 @@ const readEditorPath = (
   if (typeof pathname !== 'string') {
     return null
   }
+
   const decoded = decodePath(pathname)
+
   for (const [index, page] of EDITOR_PAGES.entries()) {
     const flowId = matchPath(page, decoded)?.params.flowId
+
     if (flowId && UUID.test(flowId)) {
       return { flowId: flowId.toLowerCase(), isCanvas: index === 0 }
     }
   }
+
   return null
 }
 
@@ -134,16 +139,21 @@ export const addEditorEventContext: BeforeSendFn = (event) => {
     if (!event || event.event === '$snapshot') {
       return event
     }
+
     const properties: Record<string, unknown> = { ...event.properties }
+
     const path = readEditorPath(
       properties.$pathname ?? window.location.pathname,
     )
+
     if (!path) {
       return event
     }
+
     if (properties.flow_id === undefined) {
       properties.flow_id = path.flowId
     }
+
     // IMPORTANT: posthog captures a navigation's $pageview before React effects run, so context set for another page is stale.
     // An event that names another pipe, such as a delete that finished after the user moved on, keeps none of this pipe's context.
     if (
@@ -158,8 +168,10 @@ export const addEditorEventContext: BeforeSendFn = (event) => {
       ) {
         fillMissing(properties, stepContext)
       }
+
       fillMissing(properties, aiBuilderContext)
     }
+
     return { ...event, properties }
   } catch {
     return event

@@ -65,12 +65,14 @@ export default async (request: IRequest, response: Response) => {
 
   // Storing the body as dataOut clones and serialises it, which costs O(array length) and recurses per level.
   const bodyShape = checkWebhookBodyShape(request.body)
+
   if (bodyShape !== 'ok') {
     logger.warn('Rejected webhook body with an unsupported shape', {
       event: 'webhook-body-shape-rejected',
       flowId,
       bodyShape,
     })
+
     return response.sendStatus(400)
   }
 

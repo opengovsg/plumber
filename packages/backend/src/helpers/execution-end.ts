@@ -23,6 +23,7 @@ export const countExecutionEnd = (
   if (!ended || ended.testRun) {
     return
   }
+
   incrementMetric('plumber.executions.ended', {
     outcome: OUTCOME_TAGS[outcome],
   })

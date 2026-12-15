@@ -127,6 +127,7 @@ describe('attachment and email size limits', () => {
   // Guards that an email at the attachment limit never fails the email size limit.
   it('fits the maximum attachment total in an email under the SES size limit', async () => {
     const half = MAX_TOTAL_ATTACHMENT_SIZE_BYTES / 2
+
     const raw = await buildRawEmail({
       ...baseInput,
       to: undefined,

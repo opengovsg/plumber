@@ -44,9 +44,11 @@ const sendEmailViaPostman = async ({
     )
   } catch (error) {
     let errorMsg = 'Error sending email. Please try again later.'
+
     if (axios.isAxiosError(error)) {
       const postmanMessage = postmanErrorSchema.safeParse(error.response?.data)
         .data?.message
+
       // The request body holds the email content, e.g. a sign-in OTP.
       logger.error('Error sending email via Postman', {
         event: 'postman-email-failed',

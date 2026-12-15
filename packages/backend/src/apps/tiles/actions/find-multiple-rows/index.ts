@@ -142,6 +142,7 @@ const action: IRawAction = {
     const scanLimitRaw = +(
       step.config?.adminOverride?.tileScanLimit ?? Number.NaN
     )
+
     const scanLimit = isNaN(scanLimitRaw) ? undefined : scanLimitRaw
 
     const tableOperations = getTableOperations(table.db)

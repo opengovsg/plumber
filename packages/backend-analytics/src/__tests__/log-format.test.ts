@@ -14,6 +14,7 @@ const render = (entry: Record<string, unknown>): Record<string, unknown> => {
     string | symbol,
     unknown
   >
+
   return JSON.parse(info[MESSAGE] as string)
 }
 

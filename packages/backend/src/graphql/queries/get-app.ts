@@ -88,6 +88,7 @@ const getApp: NonNullable<QueryResolvers['getApp']> = async (
         context.currentUser,
         params.ensureDatabricksNew === true,
       )
+
       return {
         ...app,
         connections: await loadDatabricksConnections(context.currentUser),

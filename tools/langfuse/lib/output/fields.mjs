@@ -10,9 +10,11 @@ export const slimOutput = (output) => {
     output !== null &&
     typeof output === 'object' &&
     ('request' in output || 'steps' in output)
+
   if (!isAiSdkResult) {
     return output
   }
+
   return {
     text: output.text,
     object: output.object,
@@ -57,6 +59,7 @@ export const buildFields = (include) => {
         field[0] === 'output' ? ['output', (t) => t.output] : field,
       )
     : CORE_FIELDS
+
   return [
     ...coreFields,
     ...include.flatMap((field) => OPTIONAL_FIELDS[field] ?? []),

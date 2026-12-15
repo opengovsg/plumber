@@ -37,6 +37,7 @@ const createFlow = async (
   { active }: { active: boolean },
 ): Promise<{ flow: Flow; actionSteps: Step[] }> => {
   const user = await User.query().findOne({ email: 'tester@open.gov.sg' })
+
   const flow = await Flow.query().insertGraphAndFetch({
     userId: user!.id,
     name: 'for-each-guard-flow',
@@ -58,12 +59,15 @@ const createFlow = async (
       })),
     ],
   })
+
   if (active) {
     await flow.$query().patch({ active: true })
   }
+
   const actionSteps = [...flow.steps]
     .sort((a, b) => a.position - b.position)
     .slice(1)
+
   return { flow, actionSteps }
 }
 
@@ -82,6 +86,7 @@ const processStep = async ({
     flowId: flow.id,
     testRun,
   })
+
   return processAction({
     flowId: flow.id,
     executionId: execution.id,
@@ -106,6 +111,7 @@ describe('processAction run-time guards', () => {
     // Every step behaves like a for-each that fans out, so a missed guard enqueues jobs.
     run.mockImplementation(async ($: IGlobalVariable) => {
       $.setActionItem({ raw: { iterations: ITERATIONS } })
+
       return { nextStep: { command: 'start-for-each', stepId: $.step.id } }
     })
     vi.spyOn(Step.prototype, 'getActionCommand').mockResolvedValue({
