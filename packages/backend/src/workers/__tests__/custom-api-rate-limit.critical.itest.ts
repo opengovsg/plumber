@@ -31,7 +31,7 @@ import {
   makeSignal,
   pauseActionWorkers,
   resumeActionWorkers,
-} from './custom-api-test-helpers'
+} from './action-worker-test-helpers'
 import { backupWorker, flushQueue, restoreWorker } from './test-helpers'
 import type { WorkerState } from './test-helpers'
 
