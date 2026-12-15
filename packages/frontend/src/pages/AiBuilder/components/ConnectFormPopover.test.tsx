@@ -68,6 +68,7 @@ const openPopover = async (): Promise<void> => {
   const trigger = document.body.querySelector(
     'button',
   ) as HTMLButtonElement | null
+
   expect(trigger?.getAttribute('aria-label')).toBe('Connect your form')
   await act(async () => {
     trigger?.click()

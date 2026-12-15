@@ -158,6 +158,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
   const showSessionExpiredToast = useSessionExpiredToast()
   const navigate = useNavigate()
   const location = useLocation()
+
   const { ddSessionId, output, chatId, refetchTestExecutionSteps } =
     useAiBuilderContext()
 
@@ -240,14 +241,17 @@ export const useChatStream = (options: UseChatStreamOptions) => {
 
         if (!hasSentPipeContextRef.current) {
           hasSentPipeContextRef.current = true
+
           const currentSteps = outputRef.current?.pipeId
             ? outputRef.current?.steps
             : undefined
+
           const configuredSteps = Array.isArray(currentSteps)
             ? currentSteps.filter(
                 (s: { appKey?: string; key?: string }) => s.appKey && s.key,
               )
             : []
+
           if (configuredSteps.length > 0) {
             const stepIdMapping = configuredSteps
               .map(
@@ -257,6 +261,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
                 ) => `${i + 1}. ${s.appKey}/${s.key} (${s.type}) — id: ${s.id}`,
               )
               .join('\n')
+
             pipeContextMsgs.push({
               id: 'pipe-context-resync',
               role: 'assistant' as const,

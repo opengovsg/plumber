@@ -1,5 +1,5 @@
 import { Box, Divider, Flex, Icon, Text } from '@chakra-ui/react'
-import { IApp, IJSONObject, IStep } from '@plumber/types'
+import type { IApp, IJSONObject, IStep } from '@plumber/types'
 import { type KeyboardEvent, useMemo, useState } from 'react'
 import { BiInfoCircle } from 'react-icons/bi'
 import { RiArrowDownSLine, RiArrowUpSLine } from 'react-icons/ri'

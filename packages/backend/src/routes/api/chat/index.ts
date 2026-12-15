@@ -346,6 +346,7 @@ const handleChatStream = observe(
                     const hasWorkflowMetadata = WORKFLOW_METADATA_REGEX.test(
                       event.text,
                     )
+
                     if (hasWorkflowMetadata) {
                       try {
                         const parsedWorkflowMetadata = parseWorkflowMetadata(
