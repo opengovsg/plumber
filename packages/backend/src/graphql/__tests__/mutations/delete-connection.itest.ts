@@ -27,17 +27,19 @@ describe('deleteConnection', () => {
     name,
     active,
     owningContext = context,
+    stepAppKey = 'm365-excel',
   }: {
     name: string
     active: boolean
     owningContext?: Context
+    stepAppKey?: 'm365-excel' | 'tiles'
   }) => {
     const flow = await generateMockFlow(owningContext, randomUUID())
     await Flow.query().findById(flow.id).patch({ name })
     const step = await generateMockStep(
       owningContext,
       'createTableRow',
-      'm365-excel',
+      stepAppKey,
       'action',
       flow.id,
       2,
@@ -114,6 +116,22 @@ describe('deleteConnection', () => {
     ).rejects.toThrow('This connection is used by a published pipe.')
 
     expect(await Connection.query().findById(connection.id)).toBeDefined()
+  })
+
+  it('deletes a connection that a published pipe only keeps on a step of another app', async () => {
+    await createFlowUsingConnection({
+      name: 'Live pipe',
+      active: true,
+      stepAppKey: 'tiles',
+    })
+
+    const result = await deleteConnection(
+      {},
+      { input: { id: connection.id } },
+      context,
+    )
+
+    expect(result).toBe(true)
   })
 
   it('blocks deletion when any one of several pipes is published', async () => {

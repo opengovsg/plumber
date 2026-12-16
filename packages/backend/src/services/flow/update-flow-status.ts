@@ -63,7 +63,7 @@ const assertConnectionsAreLive = async (
   trx: Transaction,
 ): Promise<void> => {
   const steps = await Step.query(trx)
-    .select('connection_id')
+    .select('connection_id', 'app_key')
     .where('flow_id', flowId)
     .whereNotNull('connection_id')
   const connectionIds = [
@@ -77,15 +77,26 @@ const assertConnectionsAreLive = async (
 
   const connections = await Connection.query(trx)
     .withSoftDeleted()
-    .select('id', 'deleted_at')
+    .select('id', 'key', 'deleted_at')
     .whereIn('id', connectionIds)
     .orderBy('id')
     .forShare()
+  const connectionsById = new Map<string, Connection>(
+    connections.map((connection) => [connection.id, connection]),
+  )
 
-  if (
-    connections.length < connectionIds.length ||
-    connections.some((connection) => connection.deletedAt)
-  ) {
+  // A step can keep the connection of its previous app. It does not use that
+  // connection, so a deleted one must not block publishing.
+  const usesDeletedConnection = steps.some((step) => {
+    const connection = connectionsById.get(step.connectionId)
+    if (!connection) {
+      return true
+    }
+
+    return connection.key === step.appKey && Boolean(connection.deletedAt)
+  })
+
+  if (usesDeletedConnection) {
     throw new BadUserInputError(
       'This pipe uses a connection that has been deleted. Switch the step to another connection before publishing.',
     )

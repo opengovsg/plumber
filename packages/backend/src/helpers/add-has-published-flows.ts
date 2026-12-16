@@ -22,7 +22,7 @@ export default function addHasPublishedFlows<QB extends AnyQueryBuilder>(
       query
         .knex()
         .raw(
-          'coalesce(bool_or(flows.id is not null and steps.deleted_at is null), false) as "hasPublishedFlows"',
+          'coalesce(bool_or(flows.id is not null and steps.deleted_at is null and steps.app_key = connections.key), false) as "hasPublishedFlows"',
         ),
     ) as QB
 }

@@ -34,7 +34,9 @@ const deleteConnection: NonNullable<
         Step.query(trx)
           .select(1)
           .whereColumn('steps.flow_id', 'flows.id')
-          .where('steps.connection_id', connection.id),
+          .where('steps.connection_id', connection.id)
+          // A step can keep the connection of its previous app without using it.
+          .where('steps.app_key', connection.key),
       )
       // first() adds SQL LIMIT 1 only when the model sets useLimitInFirst.
       .limit(1)

@@ -19,12 +19,15 @@ describe('addHasPublishedFlows', () => {
   let context: Context
   let connection: Connection
 
-  const useConnectionInFlow = async (active: boolean) => {
+  const useConnectionInFlow = async (
+    active: boolean,
+    stepAppKey: 'm365-excel' | 'tiles' = 'm365-excel',
+  ) => {
     const flow = await generateMockFlow(context, randomUUID())
     const step = await generateMockStep(
       context,
       'createTableRow',
-      'm365-excel',
+      stepAppKey,
       'action',
       flow.id,
       2,
@@ -77,6 +80,12 @@ describe('addHasPublishedFlows', () => {
     const [result] = await fetchConnections()
     expect(result.hasPublishedFlows).toBe(true)
     expect(Number(result.flowCount)).toBe(2)
+  })
+
+  it('is false when the published pipe keeps the connection on a step of another app', async () => {
+    await useConnectionInFlow(true, 'tiles')
+    const [result] = await fetchConnections()
+    expect(result.hasPublishedFlows).toBe(false)
   })
 
   it('is false when the published pipe is deleted', async () => {

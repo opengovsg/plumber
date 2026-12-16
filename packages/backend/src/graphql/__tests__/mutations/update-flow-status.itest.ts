@@ -328,6 +328,19 @@ describe(updateFlowStatus, () => {
       expect(await flowRepeatableJob()).toBeUndefined()
     })
 
+    it('publishes when a deleted connection belongs to the previous app of a step', async () => {
+      const connection = await seedFlowWithConnection()
+      await Step.query()
+        .where({ flow_id: flowId, type: 'action' })
+        .patch({ appKey: 'tiles', key: 'createTileRow' })
+      await Connection.query().findById(connection.id).delete()
+
+      const result = await setStatus(true)
+
+      expect(result).toMatchObject({ id: flowId, active: true })
+      expect(await flowRepeatableJob()).toBeDefined()
+    })
+
     it('still unpublishes when a step connection is deleted', async () => {
       const connection = await seedFlowWithConnection()
       await setStatus(true)
