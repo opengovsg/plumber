@@ -1,4 +1,4 @@
--- One row per pipe with editor events. Editor events carry flow_id from v1.116.0, fully from 8 Dec 2026.
+-- Editor events carry flow_id from v1.116.0, and every one does from 8 Dec 2026.
 SELECT
     toString(properties.flow_id) AS flow_id,
     min(timestamp) AS first_event_at,

@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { z } from 'zod'
 
-// PostHog's own tables a join may start from, besides our views.
+// PostHog always has these tables, so a join from one never waits for a view.
 const POSTHOG_TABLES = ['events', 'persons']
 
 const catalogSchema = z.object({
@@ -35,7 +35,7 @@ const catalogSchema = z.object({
  *
  * Without the check, a renamed view would leave its joins and column notes pointing nowhere.
  */
-export function parseCatalog(json, viewNames) {
+export const parseCatalog = (json, viewNames) => {
   const catalog = catalogSchema.parse(json)
   const known = new Set(viewNames)
   const unknown = [
@@ -55,15 +55,15 @@ export function parseCatalog(json, viewNames) {
   return catalog
 }
 
-export async function loadCatalog(dir, viewNames) {
+export const loadCatalog = async (dir, viewNames) => {
   return parseCatalog(
     JSON.parse(await readFile(path.join(dir, 'catalog.json'), 'utf8')),
     viewNames,
   )
 }
 
-// --only <view> pushes that view's joins and column notes. Event descriptions belong to no view.
-export function selectCatalog(catalog, only) {
+// Event descriptions belong to no view, so --only leaves them out.
+export const selectCatalog = (catalog, only) => {
   if (only === undefined) {
     return catalog
   }
@@ -91,7 +91,7 @@ const JOIN_KEYS = [
  *
  * `remote.viewIds` maps a view name to its PostHog id. `remote.pendingViews` names the views this push creates, which have no id yet.
  */
-export function planCatalog(catalog, remote) {
+export const planCatalog = (catalog, remote) => {
   const steps = []
   const willExist = (name) =>
     POSTHOG_TABLES.includes(name) ||
