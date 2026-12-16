@@ -128,7 +128,6 @@ const updateStepPositions: NonNullable<
     // freshly-written marker.
     allSteps = await flow.$relatedQuery('steps', trx).orderBy('position', 'asc')
 
-    // Patch each step that moved with its new position
     for (const stepPosition of stepPositions) {
       const storedStep = allSteps.find((step) => step.id === stepPosition.id)
       const storedApproval = storedStep?.config?.approval
