@@ -668,11 +668,9 @@ describe(upgradeIfThenV1Blocks, () => {
         return { rows: stepsAfterBlankRemoval }
       }
 
-      // Step's update hook checks that the pipe is not published.
-      if (
-        statement.startsWith('select count(*) as count from (select steps.*')
-      ) {
-        return { rows: [{ count: 0 }] }
+      // Step's update hook locks the pipe and checks that it is not published.
+      if (statement.startsWith('select flows.active from flows')) {
+        return { rows: [{ active: false }] }
       }
 
       const isWrite =
