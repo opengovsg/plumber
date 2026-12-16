@@ -7,7 +7,7 @@ export interface PrepareStepParametersInput {
   key: string | null | undefined
   parameters: IJSONObject
   version: number
-  storedEvent?: { appKey: string; key: string | null | undefined }
+  storedEvent?: { appKey?: string | null; key?: string | null }
 }
 
 export interface PreparedStepParameters {
@@ -22,8 +22,9 @@ export function prepareStepParameters({
   version,
   storedEvent,
 }: PrepareStepParametersInput): PreparedStepParameters {
-  const transformer = key ? apps[appKey]?.stepTransformer : undefined
-  if (!transformer) {
+  const transformer = apps[appKey]?.stepTransformer
+
+  if (!key || !transformer) {
     return { parameters, version }
   }
 
