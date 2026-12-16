@@ -24,6 +24,7 @@ class Connection extends Base {
   draft!: boolean
   count?: number
   flowCount?: number
+  hasPublishedFlows?: boolean
   flow?: Flow
   user?: User
   description?: string
