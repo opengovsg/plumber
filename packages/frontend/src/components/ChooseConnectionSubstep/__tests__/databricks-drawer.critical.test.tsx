@@ -16,11 +16,14 @@ import ChooseConnectionSubstep from '../index'
 
 vi.mock('@/contexts/Editor', async () => {
   const { createContext } = await import('react')
+
   return { EditorContext: createContext({}) }
 })
+
 vi.mock('@/hooks/useAuthentication', () => ({
   default: () => ({ currentUser: { email: 'owner@example.com' } }),
 }))
+
 vi.mock('@apollo/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@apollo/client')>()),
   useQuery: () => ({
@@ -35,10 +38,12 @@ vi.mock('@apollo/client', async (importOriginal) => ({
 }))
 
 const SCHEMA = 'user_example_com'
+
 const ENV = JSON.stringify({
   hostname: 'example.cloud.databricks.com',
   catalog: 'main',
 })
+
 const EXPLORE_HREF =
   'https://example.cloud.databricks.com/explore/data/main/user_example_com'
 
@@ -132,11 +137,13 @@ describe('Databricks step drawer', () => {
     await renderDrawer(generation)
 
     expect(container.textContent).toContain(text)
+
     if (generation !== 'new') {
       expect(container.textContent).toContain(`[DEPRECATED] ${SCHEMA}`)
     } else {
       expect(container.textContent).not.toContain('[DEPRECATED]')
     }
+
     expect(container.querySelector('a')?.getAttribute('href')).toBe(
       EXPLORE_HREF,
     )

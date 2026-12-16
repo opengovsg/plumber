@@ -11,14 +11,14 @@ class App {
 
   static async findAll(name?: string, stripFuncs = true): Promise<IApp[]> {
     if (!name) {
-      return Promise.all(
+      return await Promise.all(
         this.list.map(
           async (name) => await this.findOneByName(name, stripFuncs),
         ),
       )
     }
 
-    return Promise.all(
+    return await Promise.all(
       this.list
         .filter((app) => app.includes(name.toLowerCase()))
         .map((name) => this.findOneByName(name, stripFuncs)),

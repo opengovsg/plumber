@@ -152,6 +152,7 @@ describe(throwPostmanStepError, () => {
 
     it('tags SES EmailSizeExceededError as a config email size error', () => {
       const error = makeNamedError('EmailSizeExceededError', 'too big')
+
       const thrown = catchThrown({
         status: 'ATTACHMENT-SIZE-EXCEEDED',
         error: error as HttpError,

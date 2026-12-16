@@ -8,6 +8,6 @@ export const up = async (knex: Knex): Promise<void> => {
 }
 
 export const down = async (knex: Knex): Promise<void> =>
-  knex.schema.table('table_column_metadata', (table) => {
+  await knex.schema.table('table_column_metadata', (table) => {
     table.dropUnique(['table_id', 'position'])
   })

@@ -14,7 +14,7 @@ export const runChecksOnce = async ({
 }: RunChecksOnceOptions): Promise<boolean> => {
   const results = await Promise.allSettled(
     // The async wrapper turns a synchronous throw into a rejection, so it cannot skip later checks.
-    checks.map(async (check) => check.run()),
+    checks.map(async (check) => await check.run()),
   )
 
   let allSucceeded = true

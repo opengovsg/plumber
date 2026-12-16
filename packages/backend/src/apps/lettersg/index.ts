@@ -5,6 +5,7 @@ import auth from './auth'
 import addAuthHeader from './common/add-auth-header'
 import requestErrorHandler from './common/request-error-handler'
 import dynamicData from './dynamic-data'
+import queue from './queue'
 
 const app: IApp = {
   name: 'LetterSG',
@@ -21,6 +22,7 @@ const app: IApp = {
   actions,
   dynamicData,
   category: 'send_message',
+  queue,
 }
 
 export default app

@@ -1043,6 +1043,7 @@ describe('send transactional email', () => {
       const error = await sendTransactionalEmail.run!($).catch(
         (error_) => error_,
       )
+
       expect(mocks.filterAttachments).toHaveBeenCalledWith(
         expect.objectContaining({ maxAttachmentCount: 10 }),
       )
@@ -1088,6 +1089,7 @@ describe('send transactional email', () => {
       const error = await sendTransactionalEmail.run!($).catch(
         (error_) => error_,
       )
+
       expect(error).toBeInstanceOf(StepError)
       expect(error.message).toContain('Email size exceeded')
       expect(error.message).not.toContain('Total attachment size exceeded')
@@ -1223,6 +1225,7 @@ describe('send transactional email', () => {
       const error = await sendTransactionalEmail.run!($).catch(
         (error_) => error_,
       )
+
       expect(error).toBeInstanceOf(StepError)
       expect(error.message).toContain('Total attachment size exceeded')
       expect(error.kind).toBe('config')

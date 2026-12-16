@@ -70,6 +70,7 @@ const JOB = {
 const makeFinalError = (cause?: unknown): UnrecoverableError => {
   const err = new UnrecoverableError('step failed')
   keepErrorKindViaCause(err, cause)
+
   return err
 }
 
@@ -103,6 +104,7 @@ describe('execution end count on a failed action job', () => {
 
   it('counts a third-party RetriableError that ran out of attempts as failure-third-party', async () => {
     const lastAttemptJob = { ...JOB, attemptsMade: MAXIMUM_JOB_ATTEMPTS }
+
     const retriableError = new RetriableError({
       error: 'e',
       delayInMs: 'default',

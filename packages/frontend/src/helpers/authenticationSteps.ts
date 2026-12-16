@@ -68,7 +68,7 @@ const processOpenWithPopup = (
       }
     }, 1000)
 
-    const messageHandler = async (event: MessageEvent) => {
+    const messageHandler = (event: MessageEvent) => {
       if (
         event.data.source !== 'plumber' ||
         // if message source is from a different origin, reject
@@ -97,8 +97,8 @@ export const processStep = async (
   variables: IJSONObject,
 ): Promise<any> => {
   if (step.type === AuthenticationSteps.Mutation) {
-    return processMutation(step, variables)
+    return await processMutation(step, variables)
   } else if (step.type === AuthenticationSteps.OpenWithPopup) {
-    return processOpenWithPopup(step, variables)
+    return await processOpenWithPopup(step, variables)
   }
 }

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => {
   const patch = vi.fn((_fields: Record<string, unknown>) =>
     Object.assign(Promise.resolve(1), { where: async () => 1 }),
   )
+
   return {
     patch,
     user: {
@@ -20,12 +21,15 @@ const mocks = vi.hoisted(() => {
 })
 
 vi.mock('@/config/app', () => ({ default: { isDev: false } }))
+
 vi.mock('@/helpers/email-validator', () => ({
   validateAndParseEmail: vi.fn(async (email: string) => email),
 }))
+
 vi.mock('@/helpers/auth', () => ({
   getOrCreateUser: vi.fn(async () => mocks.user),
 }))
+
 vi.mock('@/helpers/send-email', () => ({ sendEmail: mocks.sendEmail }))
 
 const callRequestOtp = () =>

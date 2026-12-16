@@ -70,7 +70,7 @@ export const updateFlowStatusService = async ({
   const previousPublishedAt = flow.publishedAt
 
   const triggerStep = await flow.getTriggerStep()
-  const trigger = await triggerStep.getTriggerCommand()
+  const trigger = triggerStep.getTriggerCommand()
 
   if (!trigger) {
     throw new Error(`Trigger command not found for step: ${triggerStep.id}`)

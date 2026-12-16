@@ -30,18 +30,21 @@ const excel = app(
     'Write cell values',
   ],
 )
+
 const formatter = app(
   'formatter',
   'Formatter',
   'Change date formats or calculate new dates, like 3 days later',
   ['Compare or calculate dates', 'Format date / time'],
 )
+
 const tiles = app(
   'tiles',
   'Tiles',
   "Create, find or update rows in Plumber's spreadsheet",
   ['Create row', 'Find single row', 'Find multiple rows', 'Update single row'],
 )
+
 const apps = [excel, formatter, tiles]
 
 const search = (query: string) =>

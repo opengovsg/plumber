@@ -181,6 +181,7 @@ const ChooseConnectionSubstep = (
         connectionLink,
       }
     }
+
     return {
       text: 'Connection not verified',
       color: 'yellow.200',

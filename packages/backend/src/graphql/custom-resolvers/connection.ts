@@ -53,10 +53,13 @@ const storedGeneration = (formattedData: unknown): string | null => {
     'generation' in formattedData
       ? formattedData.generation
       : undefined
+
   const parsed = readDatabricksGeneration(generation)
+
   if (generation != null && parsed == null) {
     logger.error('Databricks connection generation is invalid')
   }
+
   return parsed
 }
 
@@ -64,6 +67,7 @@ const generation: ConnectionResolver['generation'] = (parent) => {
   if (parent.key !== APP_KEY) {
     return null
   }
+
   return storedGeneration(parent.formattedData)
 }
 

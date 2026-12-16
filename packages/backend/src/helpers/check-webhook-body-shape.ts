@@ -1,5 +1,6 @@
 // Bounds the nulls JSON.stringify writes for holes, while still accepting forms that skip a few indices.
 export const MAX_ARRAY_HOLES = 1000
+
 // Objection deep-clones dataOut recursively, which overflows the stack a few thousand levels down.
 export const MAX_BODY_DEPTH = 100
 
@@ -19,21 +20,28 @@ export const checkWebhookBodyShape = (root: unknown): WebhookBodyShape => {
     if (frames.length >= MAX_BODY_DEPTH) {
       return 'too-deep'
     }
+
     const children = Object.values(value)
+
     if (Array.isArray(value)) {
       holes += value.length - children.length
+
       if (holes > MAX_ARRAY_HOLES) {
         return 'too-many-array-holes'
       }
     }
+
     frames.push({ children, next: 0 })
+
     return 'ok'
   }
 
   if (!isContainer(root)) {
     return 'ok'
   }
+
   const rootShape = enter(root)
+
   if (rootShape !== 'ok') {
     return rootShape
   }
@@ -43,15 +51,20 @@ export const checkWebhookBodyShape = (root: unknown): WebhookBodyShape => {
       frames.pop()
       continue
     }
+
     const child = frame.children[frame.next]
     frame.next++
+
     if (!isContainer(child)) {
       continue
     }
+
     const childShape = enter(child)
+
     if (childShape !== 'ok') {
       return childShape
     }
   }
+
   return 'ok'
 }

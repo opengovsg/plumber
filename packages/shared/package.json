@@ -9,15 +9,18 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "prebuild": "rimraf ./dist",
+    "build": "tsrs -p tsconfig.json && node ../../scripts/assert-no-dynamic-import.mjs dist",
     "prepare": "pnpm run build",
     "lint": "oxlint -c ../../oxlint.blocking.json .",
     "lint:fix": "oxlint -c ../../oxlint.blocking.json . --fix",
     "format": "oxfmt --check .",
     "format:fix": "oxfmt --write .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {
+    "rimraf": "4.4.1",
+    "tsrs": "catalog:",
     "typescript": "catalog:"
   }
 }

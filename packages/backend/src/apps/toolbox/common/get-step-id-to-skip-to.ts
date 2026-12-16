@@ -12,7 +12,7 @@ import {
 } from './constants'
 
 const loadFlowSteps = async ($: IGlobalVariable): Promise<Step[]> =>
-  Step.query()
+  await Step.query()
     .where('flow_id', $.flow.id)
     .orderBy('position', 'asc')
     .throwIfNotFound()
@@ -66,11 +66,11 @@ export const getStepIdToSkipTo = async (
   $: IGlobalVariable,
 ): Promise<string | null> => {
   if (isIfThenStep($.step)) {
-    return getIfThenStepIdToSkipTo($)
+    return await getIfThenStepIdToSkipTo($)
   }
 
   if (isOnlyContinueIfStep($.step)) {
-    return getOnlyContinueIfStepIdToSkipTo($)
+    return await getOnlyContinueIfStepIdToSkipTo($)
   }
 
   throw new Error(`Unexpected call to getStepIdToSkipTo from step ${$.step.id}`)

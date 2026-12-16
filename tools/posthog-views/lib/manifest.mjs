@@ -40,6 +40,7 @@ export const loadViews = async (dir) => {
   const manifest = parseManifest(
     JSON.parse(await readFile(path.join(dir, 'views.json'), 'utf8')),
   )
+
   return Promise.all(
     manifest.map(async (view) => ({
       ...view,
@@ -54,9 +55,12 @@ export const selectViews = (views, only) => {
   if (only === undefined) {
     return views
   }
+
   const selected = views.filter((view) => view.name === only)
+
   if (selected.length === 0) {
     throw new Error(`No view named ${only} in views.json`)
   }
+
   return selected
 }

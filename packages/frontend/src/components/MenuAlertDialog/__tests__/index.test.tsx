@@ -46,6 +46,7 @@ describe('MenuAlertDialog', () => {
     expect(buttons.map((button) => button.textContent)).toStrictEqual(
       expect.arrayContaining(['Cancel', 'Delete']),
     )
+
     for (const button of buttons) {
       expect(
         button

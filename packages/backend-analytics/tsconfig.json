@@ -11,6 +11,7 @@
     "sourceMap": true,
     "strict": true,
     "target": "es2021",
+    "useDefineForClassFields": false,
     "typeRoots": ["../../node_modules/@types", "node_modules/@types"]
   },
   "include": ["src/**/*", "test/**/*", "*.config.ts"]

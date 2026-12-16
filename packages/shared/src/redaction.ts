@@ -21,6 +21,7 @@ const NodeBuffer = (
 
 const isPlainObject = (value: object): boolean => {
   const prototype = Object.getPrototypeOf(value)
+
   return prototype === Object.prototype || prototype === null
 }
 
@@ -49,33 +50,40 @@ const sanitizeError = (
   seen: WeakSet<object>,
 ): Record<string, unknown> => {
   const fields = err as Error & Record<string, unknown>
+
   // A nested error keeps its prototype, so its message and stack stay non-enumerable.
   const sanitized: Record<string, unknown> = {
     name: err.name,
     message: err.message,
     stack: err.stack,
   }
+
   if (options.errorFields === 'all') {
     return {
       ...sanitized,
       ...redactEntries(Object.entries(err), options, depth, seen),
     }
   }
+
   if (typeof fields.code === 'string') {
     sanitized.code = fields.code
   }
+
   if (isRecord(fields.$metadata)) {
     sanitized.$metadata = {
       httpStatusCode: fields.$metadata.httpStatusCode,
       requestId: fields.$metadata.requestId,
     }
   }
+
   if (err instanceof AggregateError && Array.isArray(err.errors)) {
     sanitized.errors = sanitizeLogValue(err.errors, options, depth + 1, seen)
   }
+
   if (fields.cause !== undefined) {
     sanitized.cause = sanitizeLogValue(fields.cause, options, depth + 1, seen)
   }
+
   return sanitized
 }
 
@@ -94,44 +102,58 @@ export const sanitizeLogValue = (
   if (typeof value === 'function') {
     return undefined
   }
+
   if (value === null || typeof value !== 'object') {
     return value
   }
+
   if (depth > MAX_DEPTH) {
     return '[max depth]'
   }
+
   if (seen.has(value)) {
     return '[circular]'
   }
+
   if (value instanceof Date) {
     return value.toISOString()
   }
+
   if (NodeBuffer?.isBuffer(value)) {
     return `[Buffer ${(value as Uint8Array).length} bytes]`
   }
+
   const isArray = Array.isArray(value)
   const isError = value instanceof Error
+
   if (!isArray && !isError && !isPlainObject(value)) {
     return `[${value.constructor?.name ?? 'Object'}]`
   }
 
   seen.add(value)
+
   try {
     if (isError) {
       return sanitizeError(value, options, depth, seen)
     }
+
     if (isArray) {
       const { maxArrayLength } = options
+
       const kept =
         maxArrayLength === undefined ? value : value.slice(0, maxArrayLength)
+
       const items: unknown[] = kept.map((item) =>
         sanitizeLogValue(item, options, depth + 1, seen),
       )
+
       if (maxArrayLength !== undefined && value.length > maxArrayLength) {
         items.push(`[${value.length - maxArrayLength} more items]`)
       }
+
       return items
     }
+
     return redactEntries(Object.entries(value), options, depth, seen)
   } finally {
     // Tracks the current path, so a value referenced twice as a sibling is not called circular.
@@ -159,10 +181,12 @@ export const redactLogRecord = <Info extends Record<string, unknown>>(
 ): Info => {
   const seen = new WeakSet<object>()
   const record = info as Record<string, unknown>
+
   for (const key of Object.keys(record)) {
     if (PRESERVED_KEYS.has(key)) {
       continue
     }
+
     try {
       record[key] = SECRET_KEY_REGEXP.test(key)
         ? '[REDACTED]'
@@ -172,6 +196,7 @@ export const redactLogRecord = <Info extends Record<string, unknown>>(
       record[key] = '[redaction failed]'
     }
   }
+
   // Mutating in place preserves winston's level, message and splat symbols.
   return info
 }

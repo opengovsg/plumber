@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../auth', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../auth')>()
   mocks.getLoggedInUser.mockImplementation(actual.getLoggedInUser)
+
   return { ...actual, getLoggedInUser: mocks.getLoggedInUser }
 })
 
@@ -57,6 +58,7 @@ describe('auth middleware rejections', () => {
     )
     server = app.listen(0)
     const { port } = server.address() as AddressInfo
+
     return `http://localhost:${port}`
   }
 
@@ -102,6 +104,7 @@ describe('auth middleware rejections', () => {
       mocks.getLoggedInUser.mockRejectedValueOnce(new Error('db down'))
 
       const failed = await fetch(`${baseUrl}${path}`)
+
       const next = await fetch(`${baseUrl}${path}`, {
         headers: { cookie: NON_SESSION_COOKIE },
       })

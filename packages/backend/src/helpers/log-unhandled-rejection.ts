@@ -18,6 +18,7 @@ const describeReason = (reason: unknown): RejectionDetails => {
       stack: reason.stack,
     }
   }
+
   // String() cannot throw on a primitive, but can on an object.
   if (
     reason === null ||
@@ -25,6 +26,7 @@ const describeReason = (reason: unknown): RejectionDetails => {
   ) {
     return { errorMessage: String(reason) }
   }
+
   return { errorMessage: `Non-Error rejection of type ${typeof reason}` }
 }
 
@@ -36,12 +38,14 @@ const describeReason = (reason: unknown): RejectionDetails => {
  */
 export const logUnhandledRejection = (reason: unknown): void => {
   let details: RejectionDetails
+
   try {
     details = describeReason(reason)
   } catch {
     // An Error subclass can define throwing getters for name, message or stack.
     details = UNREADABLE_REASON
   }
+
   logger.error('Server unhandled rejection', {
     event: 'server-unhandled-rejection',
     ...details,

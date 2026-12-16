@@ -30,6 +30,7 @@ const adaptedTables = new WeakMap<
 
 const adaptTable = (tableData: TableVariablePreviewData) => {
   let adapted = adaptedTables.get(tableData)
+
   if (!adapted) {
     adapted = {
       columns: tableData.columns,
@@ -37,6 +38,7 @@ const adaptTable = (tableData: TableVariablePreviewData) => {
     }
     adaptedTables.set(tableData, adapted)
   }
+
   return adapted
 }
 
@@ -51,24 +53,30 @@ export const renderTableVariableHtml = (
   renderer: TableRenderer,
 ): string | null => {
   const modifierMatch = dataId.match(HEX_MODIFIER_SUFFIX_REGEX)
+
   if (!modifierMatch) {
     return null
   }
+
   const basePath = dataId.replace(HEX_MODIFIER_SUFFIX_REGEX, '')
   const tableData = varInfo.get(`{{${basePath}}}`)?.table
+
   if (!tableData) {
     return null
   }
 
   let decodedModifier: string
+
   try {
     decodedModifier = hexDecode(modifierMatch[1])
   } catch {
     return null
   }
+
   if (!decodedModifier.startsWith('table:')) {
     return null
   }
+
   const selectedColumnIds = decodedModifier
     .slice('table:'.length)
     .split(',')
@@ -81,12 +89,16 @@ export const renderTableVariableHtml = (
     !renderer.hasBudget
   ) {
     renderer.markLimitExceeded()
+
     return TABLE_OVER_LIMIT_NOTICE
   }
+
   const result = renderer.render(adaptTable(tableData), selectedColumnIds)
+
   if (result.success) {
     return result.html
   }
+
   // The backend sends nothing for any other rejected table.
   return result.error === 'limit_exceeded' ? TABLE_OVER_LIMIT_NOTICE : ''
 }

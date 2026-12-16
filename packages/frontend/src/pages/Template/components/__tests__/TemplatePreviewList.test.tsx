@@ -30,6 +30,7 @@ const render = (steps: ITemplateStep[]): HTMLElement => {
       </ThemeProvider>,
     )
   })
+
   return container
 }
 
@@ -49,6 +50,7 @@ describe('TemplatePreviewList', () => {
         config: { stepName: 'After' },
       },
     ])
+
     const block = container.querySelector('[aria-label="Continue if block 2"]')
     expect(block?.textContent).toContain('CONTINUE IF')
     expect(block?.children).toHaveLength(1)
@@ -66,6 +68,7 @@ describe('TemplatePreviewList', () => {
         config: { stepName: 'Collect form' },
       },
     ])
+
     const link = container.querySelector('a[href="https://form.gov.sg/abc"]')
     expect(link?.textContent).toBe('View sample form')
     expect(link?.previousElementSibling?.textContent).toContain(

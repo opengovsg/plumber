@@ -56,6 +56,7 @@ export const executeStepService = async (
         'You do not have permission to use this Tile in the step',
       )
     }
+
     throw error
   }
 
@@ -114,8 +115,8 @@ export const executeStepService = async (
   }
 
   const command = resultStep.isAction
-    ? await resultStep.getActionCommand()
-    : await resultStep.getTriggerCommand()
+    ? resultStep.getActionCommand()
+    : resultStep.getTriggerCommand()
 
   const dataOutMetadata: IDataOutMetadata | null = await (
     command?.getDataOutMetadata?.(executionStep) ?? Promise.resolve(null)

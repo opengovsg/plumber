@@ -92,10 +92,12 @@ describe(planChangeFiles, () => {
   it('plans a full copy when a missed day is older than the catch-up window', () => {
     // 11 Nov is missing. Through 20 Nov, catch-up reaches back only to 14 Nov.
     const days = ['2026-11-09', '2026-11-10', '2026-11-12', '2026-11-13']
+
     const completions = [
       baseline,
       ...days.map((day) => ({ day, version: 1, full: false })),
     ]
+
     expect(
       planChangeFiles(state(completions), '2026-11-20', false, 1),
     ).toStrictEqual([{ day: '2026-11-20', full: true }])
@@ -103,10 +105,12 @@ describe(planChangeFiles, () => {
 
   it('writes only the missed days that catch-up still reaches', () => {
     const days = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12']
+
     const completions = [
       baseline,
       ...days.map((day) => ({ day, version: 1, full: false })),
     ]
+
     expect(
       planChangeFiles(state(completions), '2026-11-15', false, 1),
     ).toStrictEqual([
@@ -262,6 +266,7 @@ describe(writeSilverChangeTables, () => {
   it('empties a part that a longer failed attempt left behind', async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'change-tables-'))
     let pages = [[{ id: 'step-1' }], [{ id: 'step-2' }]]
+
     const table: SilverChangeTable<{ id: string }> = {
       name: 'flow_step',
       version: 1,
@@ -270,8 +275,10 @@ describe(writeSilverChangeTables, () => {
         yield* pages
       },
     }
+
     const sink = localDirSink(dir)
     let failLastFile = true
+
     const write = () =>
       writeSilverChangeTables({
         db: {} as Knex,
@@ -282,6 +289,7 @@ describe(writeSilverChangeTables, () => {
           ) {
             throw new Error('upload failed')
           }
+
           return sink(key, body)
         },
         store: localDirCompletionStore(dir!),
@@ -296,6 +304,7 @@ describe(writeSilverChangeTables, () => {
 
     const rows = async (name: string) => {
       const file = await readFile(path.join(dir!, 'silver/flow_step', name))
+
       return parquetReadObjects({
         file: file.buffer.slice(
           file.byteOffset,
@@ -303,14 +312,17 @@ describe(writeSilverChangeTables, () => {
         ) as ArrayBuffer,
       })
     }
+
     expect(await rows('day=2026-11-08.part-1.parquet')).toStrictEqual([])
     expect(await rows('day=2026-11-08.parquet')).toHaveLength(2)
+
     const completion = await readFile(
       path.join(
         dir,
         'bronze/_completion/flow_step/day=2026-11-08.v1.full.json',
       ),
     )
+
     expect(JSON.parse(completion.toString()).outputs).toStrictEqual([
       'silver/flow_step/day=2026-11-08.parquet',
       'silver/flow_step/day=2026-11-08.part-1.parquet',

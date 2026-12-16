@@ -212,7 +212,7 @@ export default function IfThen({
     }))
 
     try {
-      handleReorderUpdate(stepPositions)
+      await handleReorderUpdate(stepPositions)
     } catch (error) {
       console.error(
         'Error updating step positions:',

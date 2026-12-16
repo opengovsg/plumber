@@ -44,6 +44,20 @@ const sensitivityLabelGuidsSchema = z
       .transform((guids) => new Set<string>(guids)),
   )
 
+// Blank or malformed values only fail folder checks closed, so a bad edit never stops the app from booting.
+export const trustedSiteOwnerEmailsSchema = z
+  .string()
+  .optional()
+  .transform(
+    (csv) =>
+      new Set<string>(
+        (csv ?? '')
+          .split(',')
+          .map((email) => email.trim().toLowerCase())
+          .filter((email) => email.length > 0),
+      ),
+  )
+
 export interface M365TenantInfo {
   // Internal descriptive label for easier referencing
   label: string
@@ -55,6 +69,9 @@ export interface M365TenantInfo {
   clientPrivateKey: string
 
   allowedSensitivityLabelGuids: ReadonlySet<string>
+
+  // Lowercased. SharePoint lists each site owner as an owner of every Plumber folder.
+  trustedSiteOwnerEmails: ReadonlySet<string>
 }
 
 const makeTenantInfo = (opts: Partial<M365TenantInfo>): M365TenantInfo => {
@@ -66,6 +83,7 @@ const makeTenantInfo = (opts: Partial<M365TenantInfo>): M365TenantInfo => {
     clientThumbprint,
     clientPrivateKey,
     allowedSensitivityLabelGuids,
+    trustedSiteOwnerEmails,
   } = opts
 
   if (
@@ -75,7 +93,8 @@ const makeTenantInfo = (opts: Partial<M365TenantInfo>): M365TenantInfo => {
     !clientId ||
     !clientThumbprint ||
     !clientPrivateKey ||
-    !allowedSensitivityLabelGuids
+    !allowedSensitivityLabelGuids ||
+    !trustedSiteOwnerEmails
   ) {
     throw new Error(
       `M365 tenant '${
@@ -92,6 +111,7 @@ const makeTenantInfo = (opts: Partial<M365TenantInfo>): M365TenantInfo => {
     clientThumbprint,
     clientPrivateKey,
     allowedSensitivityLabelGuids, // GUIDs; already upper-cased
+    trustedSiteOwnerEmails,
   }
 }
 
@@ -106,6 +126,9 @@ export const m365TenantInfo = Object.freeze({
     allowedSensitivityLabelGuids: sensitivityLabelGuidsSchema.parse(
       process.env.M365_SG_GOVT_ALLOWED_SENSITIVITY_LABEL_GUIDS_CSV,
     ),
+    trustedSiteOwnerEmails: trustedSiteOwnerEmailsSchema.parse(
+      process.env.M365_SG_GOVT_TRUSTED_SITE_OWNER_EMAILS_CSV,
+    ),
   }),
   'sg-moe': makeTenantInfo({
     label: 'SG MOE SharePoint',
@@ -116,6 +139,9 @@ export const m365TenantInfo = Object.freeze({
     clientPrivateKey: process.env.M365_SG_MOE_CLIENT_PRIVATE_KEY,
     allowedSensitivityLabelGuids: sensitivityLabelGuidsSchema.parse(
       process.env.M365_SG_MOE_ALLOWED_SENSITIVITY_LABEL_GUIDS_CSV,
+    ),
+    trustedSiteOwnerEmails: trustedSiteOwnerEmailsSchema.parse(
+      process.env.M365_SG_MOE_TRUSTED_SITE_OWNER_EMAILS_CSV,
     ),
   }),
   ...(appConfig.isProd
@@ -130,6 +156,9 @@ export const m365TenantInfo = Object.freeze({
           clientPrivateKey: process.env.M365_LOCAL_DEV_CLIENT_PRIVATE_KEY,
           allowedSensitivityLabelGuids: sensitivityLabelGuidsSchema.parse(
             process.env.M365_LOCAL_DEV_ALLOWED_SENSITIVITY_LABEL_GUIDS_CSV,
+          ),
+          trustedSiteOwnerEmails: trustedSiteOwnerEmailsSchema.parse(
+            process.env.M365_LOCAL_DEV_TRUSTED_SITE_OWNER_EMAILS_CSV,
           ),
         }),
       }),

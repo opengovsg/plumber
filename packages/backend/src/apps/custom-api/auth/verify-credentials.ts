@@ -41,6 +41,7 @@ const verifyCredentials = async ($: IGlobalVariable) => {
     const disallowedHeadersError = getDisallowedHeadersError(
       Object.keys(headers),
     )
+
     if (disallowedHeadersError) {
       throw new Error(
         `${disallowedHeadersError}. ${DISALLOWED_HEADERS_SOLUTION}`,

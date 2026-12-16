@@ -16,9 +16,11 @@ const buildRequestConfig = (
   headers: Record<string, string>,
 ): InternalAxiosRequestConfig => {
   const axiosHeaders = new AxiosHeaders()
+
   for (const [name, value] of Object.entries(headers)) {
     axiosHeaders.set(name, value)
   }
+
   return { headers: axiosHeaders } as InternalAxiosRequestConfig
 }
 
@@ -29,6 +31,7 @@ describe('stripFramingHeaders', () => {
 
   it('logs a warning naming the stripped headers', async () => {
     const warnSpy = vi.spyOn(logger, 'warn').mockImplementation(() => logger)
+
     const requestConfig = buildRequestConfig({
       Authorization: 'Bearer sk-live-secret',
       'Content-Length': '2',

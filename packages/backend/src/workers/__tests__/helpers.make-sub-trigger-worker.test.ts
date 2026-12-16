@@ -47,11 +47,11 @@ vi.mock('@/helpers/global-variable', () => ({
 vi.mock('@/models/step', () => {
   const step = {
     id: 'step-id',
-    getApp: vi.fn<() => Promise<{ key: string }>>(async () => ({
+    getApp: vi.fn<() => { key: string }>(() => ({
       key: 'formsg',
     })),
     $relatedQuery: vi.fn(),
-    getActionCommand: vi.fn(async () => ({ run: mocks.actionRun })),
+    getActionCommand: vi.fn(() => ({ run: mocks.actionRun })),
   }
 
   return {

@@ -41,6 +41,7 @@ describe('createTemplateFromFlow', () => {
       name: 'Source Flow',
       updatedBy: owner.id,
     })
+
     const trigger = await flow.$relatedQuery('steps').insertAndFetch({
       key: 'newSubmission',
       appKey: 'formsg',
@@ -48,6 +49,7 @@ describe('createTemplateFromFlow', () => {
       position: 1,
       parameters: {},
     })
+
     await flow.$relatedQuery('steps').insert({
       key: 'sendTransactionalEmail',
       appKey: 'postman',
@@ -136,6 +138,7 @@ describe('createTemplateFromFlow', () => {
       name: 'Source Flow',
       updatedBy: owner.id,
     })
+
     const trigger = await flow.$relatedQuery('steps').insertAndFetch({
       key: 'newSubmission',
       appKey: 'formsg',
@@ -143,6 +146,7 @@ describe('createTemplateFromFlow', () => {
       position: 1,
       parameters: {},
     })
+
     await flow.$relatedQuery('steps').insert({
       key: 'sendTransactionalEmail',
       appKey: 'postman',
@@ -151,11 +155,13 @@ describe('createTemplateFromFlow', () => {
       parameters: { body: `Hi {{step.${trigger.id}.fields.a.answer}}` },
       version: POSTMAN_STEP_VERSION,
     })
+
     const { id } = await createTemplateFromFlow(
       {},
       { input: { flowId: flow.id } },
       context,
     )
+
     return { templateId: id }
   }
 
@@ -163,6 +169,7 @@ describe('createTemplateFromFlow', () => {
     const flow = await owner
       .$relatedQuery('flows')
       .insert({ name: 'Source pipe' })
+
     const result = await createTemplateFromFlow(
       {},
       {
@@ -174,6 +181,7 @@ describe('createTemplateFromFlow', () => {
       },
       context,
     )
+
     expect(result).toMatchObject({
       name: 'Edited title',
       description: 'Edited description',
@@ -220,11 +228,13 @@ describe('createTemplateFromFlow', () => {
 
   it('injects template step config alongside generated template guidance', async () => {
     const { templateId } = await seedTemplate()
+
     const templateStep = await Template.relatedQuery('templateSteps')
       .for(templateId)
       .whereRaw("(data->>'position')::int = ?", [2])
       .first()
       .throwIfNotFound()
+
     await templateStep.$query().patch({
       data: {
         ...templateStep.data,
@@ -236,6 +246,7 @@ describe('createTemplateFromFlow', () => {
     })
 
     const flow = await createFlowFromTemplate(templateId, owner)
+
     const step = await flow
       .$relatedQuery('steps')
       .findOne({ position: 2 })
@@ -272,6 +283,7 @@ describe('createTemplateFromFlow', () => {
       .findById(result.id)
       .withGraphFetched({ templateSteps: true })
       .throwIfNotFound()
+
     expect(template.templateSteps).toStrictEqual([])
   })
 
@@ -280,6 +292,7 @@ describe('createTemplateFromFlow', () => {
       name: 'GatherSG Flow',
       updatedBy: owner.id,
     })
+
     await flow.$relatedQuery('steps').insert([
       {
         key: 'newInstantWorkflow',
@@ -296,6 +309,7 @@ describe('createTemplateFromFlow', () => {
         parameters: {},
       },
     ])
+
     const { id: templateId } = await createTemplateFromFlow(
       {},
       { input: { flowId: flow.id } },
@@ -325,6 +339,7 @@ describe('createTemplateFromFlow', () => {
       name: 'Bad Flow',
       updatedBy: owner.id,
     })
+
     await flow.$relatedQuery('steps').insert([
       {
         key: 'newSubmission',
@@ -341,6 +356,7 @@ describe('createTemplateFromFlow', () => {
         parameters: {},
       },
     ])
+
     const { id: templateId } = await createTemplateFromFlow(
       {},
       { input: { flowId: flow.id } },
@@ -372,6 +388,7 @@ describe('createTemplateFromFlow', () => {
       name: 'Bad Topology',
       updatedBy: owner.id,
     })
+
     const trigger = await flow.$relatedQuery('steps').insertAndFetch({
       key: 'newSubmission',
       appKey: 'formsg',
@@ -379,6 +396,7 @@ describe('createTemplateFromFlow', () => {
       position: 1,
       parameters: {},
     })
+
     await flow.$relatedQuery('steps').insert({
       key,
       appKey,
@@ -399,6 +417,7 @@ describe('createTemplateFromFlow', () => {
       name: 'Source Flow',
       updatedBy: owner.id,
     })
+
     await flow.$relatedQuery('steps').insert({
       key: 'newSubmission',
       appKey: 'formsg',
