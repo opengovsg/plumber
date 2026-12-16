@@ -1,10 +1,11 @@
+import type { DateFormat } from '@plumber/shared'
 import {
   COMMON_DATE_FORMATS,
-  type DateFormat,
   formatDate,
   isInputOnlyFormat,
   parseDate,
   toExcelSerial,
+  toPlumberFormat,
 } from '@plumber/shared'
 import { DateTime, Settings as LuxonSettings } from 'luxon'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -16,10 +17,12 @@ const SAMPLE = DateTime.fromISO('2024-03-25T13:04:05.250+08:00', {
 describe('shared date formats', () => {
   // A machine outside Singapore must still read dates in Singapore time.
   let defaultZone: typeof LuxonSettings.defaultZone
+
   beforeAll(() => {
-    defaultZone = LuxonSettings.defaultZone
+    ;({ defaultZone } = LuxonSettings)
     LuxonSettings.defaultZone = 'UTC'
   })
+
   afterAll(() => {
     LuxonSettings.defaultZone = defaultZone
   })
@@ -30,10 +33,11 @@ describe('shared date formats', () => {
     ['excelFormattedDate', '45376'],
     ...COMMON_DATE_FORMATS.map((format): [DateFormat, string] => [
       format,
-      SAMPLE.toFormat(format, { locale: 'en-SG' }),
+      toPlumberFormat(SAMPLE, format),
     ]),
   ])('parses %s in Singapore time', (format, input) => {
     const result = parseDate(format, input)
+
     expect(result.isValid).toBe(true)
     expect(result.zoneName).toBe('Asia/Singapore')
   })
@@ -69,7 +73,7 @@ describe('shared date formats', () => {
 
   it('round-trips an Excel serial number', () => {
     expect(toExcelSerial(parseDate('excelFormattedDate', '45376.5'))).toBe(
-      45376.5,
+      45_376.5,
     )
   })
 
