@@ -449,9 +449,20 @@ export interface IBaseField {
 
 export type DropdownAddNewType = 'modal' | 'inline'
 
+export interface IFieldDropdownDateFormatPreview {
+  /** The field holding the date to show. Variables use their test run value. */
+  valueFieldKey: string
+  /** The field holding that date's format. */
+  formatFieldKey: string
+}
+
 export interface IFieldDropdown extends IBaseField {
   type: 'dropdown'
   showOptionValue?: boolean
+  /** Shows each option's description as its title and its label below, e.g. a format's example date above its pattern. */
+  leadWithDescription?: boolean
+  /** Rewrites each option's example with the step's sample date. Option values must be date formats. */
+  dateFormatPreview?: IFieldDropdownDateFormatPreview
   allowArbitrary?: boolean
   isSearchable?: boolean
   addNewOption?: {
@@ -517,6 +528,9 @@ export interface IFieldDropdownOption {
   description?: string
 
   icon?: TFieldDropdownOptionIcon
+
+  /** Short tag beside the label that marks a likely choice, e.g. "FormSG date field". */
+  badge?: string
 }
 
 export interface IFieldText extends IBaseField {

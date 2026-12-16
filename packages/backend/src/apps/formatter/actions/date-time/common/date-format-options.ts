@@ -3,6 +3,8 @@ import { z } from 'zod'
 
 import { ensureZodEnumValue } from '@/helpers/zod-utils'
 
+// Each label is the format pattern and each description is an example, so users compare options by shape.
+// Patterns use DD/MM/YYYY for dates, hh for 12-hour and HH for 24-hour time.
 export const commonDateFormats = COMMON_DATE_FORMATS
 
 const formatStringsEnum = z.enum(commonDateFormats)
@@ -39,13 +41,13 @@ export const commonDateFormatOptions = [
     value: ensureZodEnumValue(formatStringsEnum, 'yyyy-LL-dd'),
   },
   {
-    label: 'HH:mm (am/pm)',
-    description: '12:04 PM',
+    label: 'hh:mm am/pm',
+    description: '01:04 pm',
     value: ensureZodEnumValue(formatStringsEnum, 'hh:mm a'),
   },
   {
-    label: 'HH:mm:ss (am/pm)',
-    description: '12:04:05 pm',
+    label: 'hh:mm:ss am/pm',
+    description: '01:04:05 pm',
     value: ensureZodEnumValue(formatStringsEnum, 'hh:mm:ss a'),
   },
   {
@@ -54,13 +56,13 @@ export const commonDateFormatOptions = [
     value: ensureZodEnumValue(formatStringsEnum, 'HH:mm'),
   },
   {
-    label: 'DD MMM YYYY HH:mm (am/pm)',
-    description: '25 Mar 2024 12:04 pm',
+    label: 'DD MMM YYYY hh:mm am/pm',
+    description: '25 Mar 2024 01:04 pm',
     value: ensureZodEnumValue(formatStringsEnum, 'dd LLL yyyy hh:mm a'),
   },
   {
-    label: 'DD MMM YYYY HH:mm:ss (am/pm)',
-    description: '25 Mar 2024 12:04:05 pm',
+    label: 'DD MMM YYYY hh:mm:ss am/pm',
+    description: '25 Mar 2024 01:04:05 pm',
     value: ensureZodEnumValue(formatStringsEnum, 'dd LLL yyyy hh:mm:ss a'),
   },
 ]
