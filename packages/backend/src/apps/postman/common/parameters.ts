@@ -41,6 +41,10 @@ export type SendMode = z.infer<typeof sendModeSchema>
 
 export const DEFAULT_SEND_MODE: SendMode = 'combined'
 
+// Kill switch for combined mode. Served false, combined steps send one email
+// per recipient. The frontend mirrors it in helpers/postman-send-mode.ts.
+export const COMBINED_SEND_FLAG = 'ses_combined_send_enabled'
+
 const recipientStringToArray = (value: string) => {
   const recipientArray = value
     .split(',')

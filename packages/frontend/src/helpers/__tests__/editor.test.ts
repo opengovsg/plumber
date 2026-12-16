@@ -33,8 +33,9 @@ function makeStep(parameters: IStep['parameters']): IStep {
   return { id: 'step-1', createdAt: '1700000000000', parameters } as IStep
 }
 
-// No input flag is configured for these fields, so visibility always passes.
-const getFlagValue = (() => false) as never
+// Serves every flag's default, so inputs stay visible and combined send stays on.
+const getFlagValue = ((_flag: string, defaultValue: unknown) =>
+  defaultValue) as never
 
 describe('withDefaultParameters', () => {
   it('seeds a tabbed field default under the tab key', () => {
@@ -105,5 +106,58 @@ describe('withDefaultParameters', () => {
     )
 
     expect(result).toBe(step)
+  })
+})
+
+describe('withDefaultParameters while combined send is paused', () => {
+  // Serves the kill switch, and false for the input-visibility flags.
+  const servingPauseFlag = (value: boolean | undefined) =>
+    ((flag: string, defaultValue: unknown) =>
+      flag === 'ses_combined_send_enabled'
+        ? (value ?? defaultValue)
+        : false) as never
+
+  it('starts a new step on the first option that is not paused', () => {
+    const result = withDefaultParameters(
+      makeStep({}),
+      makeSubsteps([RECIPIENT_FIELD]),
+      'sendTransactionalEmail',
+      servingPauseFlag(false),
+    )
+
+    expect(result.parameters.sendMode).toEqual('individual')
+  })
+
+  it('keeps a step already saved on the paused option', () => {
+    const result = withDefaultParameters(
+      makeStep({ sendMode: 'combined' }),
+      makeSubsteps([RECIPIENT_FIELD]),
+      'sendTransactionalEmail',
+      servingPauseFlag(false),
+    )
+
+    expect(result.parameters.sendMode).toEqual('combined')
+  })
+
+  it('starts a new step on the default while the flag is on', () => {
+    const result = withDefaultParameters(
+      makeStep({}),
+      makeSubsteps([RECIPIENT_FIELD]),
+      'sendTransactionalEmail',
+      servingPauseFlag(true),
+    )
+
+    expect(result.parameters.sendMode).toEqual('combined')
+  })
+
+  it('treats an unavailable flag as not paused, like the backend', () => {
+    const result = withDefaultParameters(
+      makeStep({}),
+      makeSubsteps([RECIPIENT_FIELD]),
+      'sendTransactionalEmail',
+      servingPauseFlag(undefined),
+    )
+
+    expect(result.parameters.sendMode).toEqual('combined')
   })
 })

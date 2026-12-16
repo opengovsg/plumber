@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { getSendModeChange, toIsoTimestamp } from '../postman-send-mode'
+import {
+  getPausedTabNotice,
+  getSendModeChange,
+  toIsoTimestamp,
+} from '../postman-send-mode'
 
 const postman = { appKey: 'postman', key: 'sendTransactionalEmail' }
 
@@ -60,5 +64,34 @@ describe('toIsoTimestamp', () => {
   it('returns undefined for a missing or invalid value', () => {
     expect(toIsoTimestamp(undefined)).toBeUndefined()
     expect(toIsoTimestamp('not-a-date')).toBeUndefined()
+  })
+})
+
+describe('getPausedTabNotice', () => {
+  const servingKillSwitch = (value: boolean | undefined) =>
+    ((_flag: string, defaultValue: unknown) => value ?? defaultValue) as never
+
+  it('pauses combined send while the kill switch is off', () => {
+    expect(
+      getPausedTabNotice('sendMode', 'combined', servingKillSwitch(false)),
+    ).toBe('One email to all is paused. Emails currently send individually.')
+  })
+
+  it('leaves combined send available while the kill switch is on', () => {
+    expect(
+      getPausedTabNotice('sendMode', 'combined', servingKillSwitch(true)),
+    ).toBeUndefined()
+  })
+
+  it('leaves combined send available when LaunchDarkly is unreachable', () => {
+    expect(
+      getPausedTabNotice('sendMode', 'combined', servingKillSwitch(undefined)),
+    ).toBeUndefined()
+  })
+
+  it('never pauses individual send', () => {
+    expect(
+      getPausedTabNotice('sendMode', 'individual', servingKillSwitch(false)),
+    ).toBeUndefined()
   })
 })
