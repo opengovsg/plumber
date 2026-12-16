@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/apps', async () => {
   const { createVersionedStepTransformer } =
-    await import('@/helpers/transform-step-parameters')
+    await import('@/helpers/transform-step-parameters.js')
+
   return {
     default: {
       appWithTransformer: {

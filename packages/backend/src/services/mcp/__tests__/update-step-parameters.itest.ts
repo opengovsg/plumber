@@ -868,6 +868,7 @@ describe(updateStepParametersService, () => {
         id: randomUUID(),
         email: `ownership-editor-${randomUUID()}@example.com`,
       })
+
       const flow = await createFlowWithStepsService({
         user: owner,
         name: 'Connection Ownership Pipe',
@@ -887,6 +888,7 @@ describe(updateStepParametersService, () => {
         ],
         traceId: 'trace-connection-ownership',
       })
+
       await FlowCollaborator.query().insert({
         flowId: flow.id,
         userId: editor.id,
@@ -894,7 +896,7 @@ describe(updateStepParametersService, () => {
         updatedBy: owner.id,
       })
       pipeId = flow.id
-      stepId = flow.steps.find((s) => s.type === 'action').id
+      stepId = flow.steps.find((s) => s.type === 'action')!.id
     })
 
     it("attaches the owner's own connection", async () => {
@@ -909,7 +911,7 @@ describe(updateStepParametersService, () => {
       })
 
       expect(result.step.connectionId).toBe(connection.id)
-      expect((await Step.query().findById(stepId)).connectionId).toBe(
+      expect((await Step.query().findById(stepId))!.connectionId).toBe(
         connection.id,
       )
     })
@@ -926,7 +928,7 @@ describe(updateStepParametersService, () => {
           connectionId: connection.id,
         }),
       ).rejects.toThrow('Connection not found')
-      expect((await Step.query().findById(stepId)).connectionId).toBeNull()
+      expect((await Step.query().findById(stepId))!.connectionId).toBeNull()
     })
 
     it('attaches a connection shared to the pipe', async () => {
@@ -954,6 +956,7 @@ describe(updateStepParametersService, () => {
         id: randomUUID(),
         email: `ownership-stranger-${randomUUID()}@example.com`,
       })
+
       const connection = await insertPostmanConnection(stranger.id)
 
       const error = await updateStepParametersService({
@@ -967,7 +970,7 @@ describe(updateStepParametersService, () => {
       expect(error).toBeInstanceOf(Error)
       expect(error).not.toBeInstanceOf(NotFoundError)
       expect((error as Error).message).toBe('Connection not found')
-      expect((await Step.query().findById(stepId)).connectionId).toBeNull()
+      expect((await Step.query().findById(stepId))!.connectionId).toBeNull()
     })
   })
 })

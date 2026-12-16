@@ -194,8 +194,13 @@ export const updateStepParametersService = async ({
         if (error instanceof NotFoundError) {
           throw new Error('Connection not found')
         }
+
         throw error
       })
+
+      if (!connection) {
+        throw new Error('Connection not found')
+      }
 
       if (connection.key !== step.appKey) {
         throw new Error(
