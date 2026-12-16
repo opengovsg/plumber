@@ -1,21 +1,9 @@
+import { COMMON_DATE_FORMATS } from '@plumber/shared'
 import { z } from 'zod'
 
 import { ensureZodEnumValue } from '@/helpers/zod-utils'
 
-// These are the list of common input and output date format options
-export const commonDateFormats = [
-  'dd/LL/yy',
-  'dd/LL/yyyy',
-  'dd LLL yyyy',
-  'dd LLLL yyyy',
-  'yyyy/LL/dd',
-  'yyyy-LL-dd',
-  'hh:mm a',
-  'hh:mm:ss a',
-  'HH:mm',
-  'dd LLL yyyy hh:mm a',
-  'dd LLL yyyy hh:mm:ss a',
-] as const
+export const commonDateFormats = COMMON_DATE_FORMATS
 
 const formatStringsEnum = z.enum(commonDateFormats)
 
