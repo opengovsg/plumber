@@ -18,5 +18,18 @@ FROM events
 WHERE timestamp >= toDateTime('2026-12-08 00:00:00', 'Asia/Singapore')
     AND properties.$host = 'plumber.gov.sg'
     AND properties.flow_id IS NOT NULL
-    AND (event LIKE 'flow%' OR event IN ('$rageclick', '$exception'))
+    -- flow_created fires on the pipe list before the editor opens, so it is not editor activity.
+    AND (
+        startsWith(event, 'flow_editor:')
+        OR event IN (
+            'flow_step_created',
+            'flow_step_deleted',
+            'flow_step_duplicated',
+            'flow_published',
+            'flow_unpublished',
+            'ai_builder:editing_flow',
+            '$rageclick',
+            '$exception'
+        )
+    )
 GROUP BY flow_id
