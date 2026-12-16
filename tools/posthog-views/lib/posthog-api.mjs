@@ -45,11 +45,11 @@ const eventDefinitionSchema = z.object({
 const listSchema = (item) =>
   z.object({ results: z.array(item), next: z.string().nullish() })
 
-export function buildApi({ host, projectId, apiKey, fetchImpl = fetch }) {
+export const buildApi = ({ host, projectId, apiKey, fetchImpl = fetch }) => {
   const base = `${host}/api/environments/${projectId}/warehouse_saved_queries/`
   const projectBase = `${host}/api/projects/${projectId}`
 
-  async function request(method, url, body) {
+  const request = async (method, url, body) => {
     const response = await fetchImpl(url, {
       method,
       headers: {
@@ -69,7 +69,7 @@ export function buildApi({ host, projectId, apiKey, fetchImpl = fetch }) {
     return json
   }
 
-  async function listViews(search) {
+  const listViews = async (search) => {
     const views = []
     let url = `${base}?${new URLSearchParams({ search })}`
     while (url) {
@@ -80,7 +80,7 @@ export function buildApi({ host, projectId, apiKey, fetchImpl = fetch }) {
     return views
   }
 
-  async function listAll(url, schema) {
+  const listAll = async (url, schema) => {
     const items = []
     let next = url
     while (next) {
@@ -106,7 +106,7 @@ export function buildApi({ host, projectId, apiKey, fetchImpl = fetch }) {
     async updateViewLink(id, join) {
       await request('PATCH', `${projectBase}/warehouse_view_link/${id}/`, join)
     },
-    // Returns a map of column name to description. The empty column name is the view's own description.
+    // IMPORTANT: the empty column name holds the view's own description.
     async readColumnNotes(viewId) {
       const notes = await listAll(
         `${projectBase}/saved_query_column_annotations/?${new URLSearchParams({ saved_query_id: viewId })}`,

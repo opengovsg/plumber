@@ -1,4 +1,3 @@
--- One row per pipe, deleted pipes included, with the days it first published and ran.
 WITH
     pipe_runs AS (
         SELECT

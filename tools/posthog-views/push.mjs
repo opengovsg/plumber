@@ -17,8 +17,8 @@ const print = (line) => process.stdout.write(`${line}\n`)
 const printStep = (kind, label, message) =>
   print(`${kind.padEnd(11)} ${label}${message ? `: ${message}` : ''}`)
 
-// Returns the ids of the views it created, for their column notes.
-async function applyViewSteps(api, steps) {
+// A new view's column notes need the id its creation returns.
+const applyViewSteps = async (api, steps) => {
   const createdIds = new Map()
   for (const step of steps) {
     const { view } = step
@@ -39,7 +39,7 @@ async function applyViewSteps(api, steps) {
   return createdIds
 }
 
-async function readCatalogState(api, catalog, pendingViews) {
+const readCatalogState = async (api, catalog, pendingViews) => {
   const viewIds = new Map(
     (await api.listViews('plumber_')).map((view) => [view.name, view.id]),
   )
@@ -59,7 +59,7 @@ async function readCatalogState(api, catalog, pendingViews) {
   }
 }
 
-async function applyCatalogSteps(api, steps, createdIds) {
+const applyCatalogSteps = async (api, steps, createdIds) => {
   for (const step of steps) {
     if (step.kind === 'join') {
       await api.createViewLink(step.join)
@@ -79,7 +79,7 @@ async function applyCatalogSteps(api, steps, createdIds) {
   }
 }
 
-async function main() {
+const main = async () => {
   const values = parsePushArgs(process.argv.slice(2))
   const apiKey = process.env.POSTHOG_PERSONAL_API_KEY
   if (!apiKey) {
