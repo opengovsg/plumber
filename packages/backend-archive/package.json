@@ -34,7 +34,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@total-typescript/shoehorn": "0.1.2",
+    "@total-typescript/shoehorn": "catalog:",
     "@types/luxon": "^2.4.0",
     "@types/node": "22.18.0",
     "@types/pg": "^8.6.1",
