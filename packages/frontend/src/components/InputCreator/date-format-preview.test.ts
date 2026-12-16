@@ -42,6 +42,26 @@ describe('formatExample', () => {
     expect(formatExample(september, 'dd LLL yyyy')).toBe('05 Sep 2024')
   })
 
+  it('keeps the Excel serial on the same day just before midnight', () => {
+    const lateNight = parseSample(
+      '2024-03-25T23:59:59.900+08:00',
+      'formsgSubmissionTime',
+    )!
+    expect(formatExample(lateNight, 'excelFormattedDate')).toBe(
+      '45376.99999 → 25 Mar 2024',
+    )
+  })
+
+  it('rounds an Excel serial to five decimals', () => {
+    const morning = parseSample(
+      '2024-03-25T07:12:00+08:00',
+      'formsgSubmissionTime',
+    )!
+    expect(formatExample(morning, 'excelFormattedDate')).toBe(
+      '45376.3 → 25 Mar 2024',
+    )
+  })
+
   it('returns null for an Excel serial the formatter rejects', () => {
     const epoch = parseSample('30 Dec 1899', 'formsgDateField')!
     expect(formatExample(epoch, 'excelFormattedDate')).toBeNull()

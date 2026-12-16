@@ -42,7 +42,12 @@ export function formatExample(
     case 'now':
       return null
     case 'excelFormattedDate': {
-      const serial = Math.round(toExcelSerial(dateTime) * 1e5) / 1e5
+      const exact = toExcelSerial(dateTime)
+      // Rounding up would carry a time just before midnight into the next day.
+      const serial = Math.min(
+        Math.round(exact * 1e5) / 1e5,
+        Math.floor(exact) + 0.99999,
+      )
       // The formatter rejects these serials, so the example would promise a date it cannot read.
       if (serial <= 0) {
         return null
