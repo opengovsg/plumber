@@ -46,3 +46,18 @@ export const planViews = (desired, remote) => {
 
   return steps
 }
+
+// A plan of only warnings has work left, such as joins waiting for a view, so it must not read as in sync.
+export const summarizePlan = (steps, apply) => {
+  const changes = steps.filter((step) => step.kind !== 'warn').length
+
+  if (changes === 0) {
+    return steps.length === 0
+      ? 'PostHog already matches the repo.'
+      : 'No changes to apply. See the warnings above.'
+  }
+
+  return apply
+    ? `Applied ${changes} changes.`
+    : 'Dry run. Re-run with --apply to write.'
+}

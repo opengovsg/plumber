@@ -1,7 +1,7 @@
 import { parsePushArgs } from './lib/args.mjs'
 import { loadCatalog, planCatalog, selectCatalog } from './lib/catalog.mjs'
 import { loadViews, selectViews } from './lib/manifest.mjs'
-import { planViews } from './lib/plan.mjs'
+import { planViews, summarizePlan } from './lib/plan.mjs'
 import { buildApi } from './lib/posthog-api.mjs'
 
 const USAGE = `Usage: pnpm run views:push [--apply] [--only <view>]
@@ -132,20 +132,13 @@ async function main() {
     )
   }
 
-  const changes = [...viewSteps, ...catalogSteps].filter(
-    (step) => step.kind !== 'warn',
-  )
-  if (changes.length === 0) {
-    print('PostHog already matches the repo.')
-    return
+  const steps = [...viewSteps, ...catalogSteps]
+  const writes = steps.some((step) => step.kind !== 'warn')
+  if (writes && values.apply) {
+    const createdIds = await applyViewSteps(api, viewSteps)
+    await applyCatalogSteps(api, catalogSteps, createdIds)
   }
-  if (!values.apply) {
-    print('Dry run. Re-run with --apply to write.')
-    return
-  }
-  const createdIds = await applyViewSteps(api, viewSteps)
-  await applyCatalogSteps(api, catalogSteps, createdIds)
-  print(`Applied ${changes.length} changes.`)
+  print(summarizePlan(steps, values.apply))
 }
 
 main().catch((error) => {

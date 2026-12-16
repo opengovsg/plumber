@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { planViews } from './plan.mjs'
+import { planViews, summarizePlan } from './plan.mjs'
 
 const desired = {
   name: 'plumber_dim_user',
@@ -75,6 +75,30 @@ describe('planViews', () => {
         [remote(), remote({ id: 'x', name: 'plumber_other' })],
       ),
       [],
+    )
+  })
+})
+
+describe('summarizePlan', () => {
+  const warn = { kind: 'warn' }
+  const join = { kind: 'join' }
+
+  it('says PostHog matches only when the plan is empty', () => {
+    assert.equal(summarizePlan([], true), 'PostHog already matches the repo.')
+  })
+
+  it('points at the warnings when they are the only steps', () => {
+    assert.equal(
+      summarizePlan([warn], true),
+      'No changes to apply. See the warnings above.',
+    )
+  })
+
+  it('counts writes without the warnings', () => {
+    assert.equal(summarizePlan([warn, join], true), 'Applied 1 changes.')
+    assert.equal(
+      summarizePlan([warn, join], false),
+      'Dry run. Re-run with --apply to write.',
     )
   })
 })
