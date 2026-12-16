@@ -1,8 +1,16 @@
+import {
+  DATE_FORMATS,
+  type DateFormat,
+  formatDate,
+  parseDate,
+  toExcelSerial,
+  toPlumberFormat,
+} from '@plumber/shared'
 import type {
   IFieldDropdownDateFormatPreview,
   IFieldDropdownOption,
 } from '@plumber/types'
-import { DateTime } from 'luxon'
+import type { DateTime } from 'luxon'
 import { useContext, useMemo } from 'react'
 import { useWatch } from 'react-hook-form'
 
@@ -10,88 +18,35 @@ import { EditorContext } from '@/contexts/Editor'
 
 import { hasUnresolvedVariable, resolveTestValue } from './test-value'
 
-const SG_TIMEZONE = 'Asia/Singapore'
-const EXCEL_EPOCH = { year: 1899, month: 12, day: 30 }
-
-// Mirrors the backend's lenient parse formats, which accept unpadded input.
-const LENIENT_FORMATS: Record<string, string> = {
-  'dd/LL/yy': 'd/L/yy',
-  'dd/LL/yyyy': 'd/L/yyyy',
-  'dd LLL yyyy': 'd LLL yyyy',
-  'dd LLLL yyyy': 'd LLLL yyyy',
-  'yyyy/LL/dd': 'yyyy/L/d',
-  'yyyy-LL-dd': 'yyyy-L-d',
-  'hh:mm a': 'h:mm a',
-  'hh:mm:ss a': 'h:mm:ss a',
-  'HH:mm': 'H:mm',
-  'dd LLL yyyy hh:mm a': 'd LLL yyyy h:mm a',
-  'dd LLL yyyy hh:mm:ss a': 'd LLL yyyy h:mm:ss a',
-}
-
-function fromFormat(input: string, format: string): DateTime {
-  const opts = { zone: SG_TIMEZONE }
-  const result = DateTime.fromFormat(input, format, {
-    ...opts,
-    locale: 'en-US',
-  })
-  return result.isValid
-    ? result
-    : DateTime.fromFormat(input, format, { ...opts, locale: 'en-SG' })
+function isDateFormat(format: string): format is DateFormat {
+  return (DATE_FORMATS as readonly string[]).includes(format)
 }
 
 export function parseSample(input: string, format: string): DateTime | null {
-  const trimmed = input.trim()
-  let result: DateTime
-  switch (format) {
-    case 'now':
-      return null
-    case 'formsgSubmissionTime':
-      result = DateTime.fromISO(trimmed, { zone: SG_TIMEZONE })
-      break
-    case 'formsgDateField':
-      result = fromFormat(trimmed, 'd MMM yyyy')
-      break
-    case 'excelFormattedDate': {
-      const serial = Number(trimmed)
-      if (!trimmed || !Number.isFinite(serial) || serial <= 0) {
-        return null
-      }
-      result = DateTime.fromObject(EXCEL_EPOCH, { zone: SG_TIMEZONE }).plus({
-        days: serial,
-      })
-      break
-    }
-    default:
-      result = fromFormat(trimmed, LENIENT_FORMATS[format] ?? format)
+  // "now" ignores the sample, so it says nothing about the user's date.
+  if (format === 'now' || !isDateFormat(format)) {
+    return null
   }
+  const result = parseDate(format, input)
   return result.isValid ? result : null
-}
-
-// Matches the backend's toPlumberFormat, which prints September as "Sep".
-function toPlumberFormat(dateTime: DateTime, format: string): string {
-  return dateTime
-    .toFormat(format, { locale: 'en-SG' })
-    .replace(/Sept(?!e)/, 'Sep')
 }
 
 export function formatExample(
   dateTime: DateTime,
   format: string,
 ): string | null {
+  if (!isDateFormat(format)) {
+    return null
+  }
   switch (format) {
     case 'now':
       return null
-    case 'formsgSubmissionTime':
-      return dateTime.toISO()
-    case 'formsgDateField':
-      return toPlumberFormat(dateTime, 'dd LLL yyyy')
     case 'excelFormattedDate': {
-      const epoch = DateTime.fromObject(EXCEL_EPOCH, { zone: SG_TIMEZONE })
-      const serial = Math.round(dateTime.diff(epoch, 'days').days * 1e5) / 1e5
+      const serial = Math.round(toExcelSerial(dateTime) * 1e5) / 1e5
       return `${serial} → ${toPlumberFormat(dateTime, 'dd LLL yyyy')}`
     }
     default:
-      return toPlumberFormat(dateTime, format)
+      return formatDate(format, dateTime)
   }
 }
 
