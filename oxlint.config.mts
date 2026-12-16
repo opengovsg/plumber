@@ -150,6 +150,8 @@ export default defineConfig({
       rules: {
         // toBeFalsy() also passes for undefined, null, 0 and '', so it loosens toBe(false).
         'vitest/prefer-to-be-falsy': 'off',
+        // toBeTruthy() also passes for 1, 'a' and {}, so it loosens toBe(true).
+        'vitest/prefer-to-be-truthy': 'off',
       },
     },
     {
