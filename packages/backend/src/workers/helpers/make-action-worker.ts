@@ -17,7 +17,7 @@ import { makeActionJobId } from '@/queues/action'
 import { processAction } from '@/services/action'
 
 import { advanceAfterStep } from './advance-after-step'
-import { isStepDeleted } from './handle-failed-job'
+import { isStepDeletedOrThrow } from './handle-failed-job'
 import { getJobQueueTimingTags } from './job-queue-timing'
 import { recordLateScheduledStart } from './record-late-scheduled-start'
 import { requeueOnFileLockContention } from './requeue-on-file-lock-contention'
@@ -146,24 +146,27 @@ export const makeActionWorker = (
         })
 
         const processResult = await processAction({ ...jobData, jobId }).catch(
-          (error) => {
+          async (error) => {
             // Lost the per-file lock race (see file-lock.ts). Re-queue onto the
             // group with a short delay WITHOUT consuming an attempt - no failed
             // step was recorded, so this contention stays invisible.
             if (error instanceof FileLockContentionError) {
               return requeueOnFileLockContention(worker, job)
             }
-            // IMPORTANT: a sibling can count the failure before
-            // handleFailedJob applies its deleted-step exclusion.
             const iteration = jobData.metadata?.iteration
-            if (iteration && !(await isStepDeleted(jobData.stepId))) {
-              await retryOnTransientDbError(() =>
-                ExecutionStep.patchIterationStatus(
+            if (iteration) {
+              await retryOnTransientDbError(async () => {
+                // IMPORTANT: a sibling can count the failure before
+                // handleFailedJob applies its deleted-step exclusion.
+                if (await isStepDeletedOrThrow(jobData.stepId)) {
+                  return
+                }
+                await ExecutionStep.patchIterationStatus(
                   jobData.executionId,
                   iteration,
                   'failure',
-                ),
-              ).catch((patchError) => {
+                )
+              }).catch((patchError) => {
                 logger.error('Failed to mark for-each iteration failed', {
                   err: patchError,
                   flowId: jobData.flowId,

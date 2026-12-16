@@ -326,7 +326,7 @@ describe('system-added connection use', () => {
         'slack',
       )
       const run = vi.fn(async () => ({}))
-      vi.spyOn(Step.prototype, 'getActionCommand').mockResolvedValue({
+      vi.spyOn(Step.prototype, 'getActionCommand').mockReturnValue({
         run,
       } as never)
 
