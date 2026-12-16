@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
+import type { IFlowConfig, IJSONObject, IStepConfig } from '@plumber/types'
+
 import Flow from '@/models/flow'
 import FlowCollaborator from '@/models/flow-collaborators'
 import Step from '@/models/step'
@@ -9,7 +11,7 @@ import type Context from '@/types/express/context'
 export const generateMockFlow = async (
   context: Context,
   id: string,
-  config?: Record<string, any>,
+  config?: IFlowConfig,
 ) =>
   await Flow.query().insertAndFetch({
     id,
@@ -61,8 +63,8 @@ export const generateMockStep = async (
   type: 'action' | 'trigger',
   flowId: string,
   position: number,
-  parameters?: Record<string, any>,
-  config?: Record<string, any>,
+  parameters?: IJSONObject,
+  config?: IStepConfig,
 ) =>
   await Step.query().insert({
     key,

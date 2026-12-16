@@ -12,7 +12,7 @@ interface FeatureSectionProps {
   title: string
   features: Feature[]
   imageSrc?: string
-  lottieData?: any
+  lottieData?: unknown
   imagePosition?: 'left' | 'right'
 }
 

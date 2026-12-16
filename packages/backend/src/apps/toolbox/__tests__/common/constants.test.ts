@@ -164,16 +164,16 @@ describe('toolbox constants', () => {
     })
 
     it('ignores endStepId in parameters (config-only marker)', () => {
-      // A real Step carries both parameters and config; the marker only counts
-      // when it lives in config (cast because StepLike omits parameters).
-      expect(
-        isIfThenV2({
-          appKey: 'toolbox',
-          key: 'ifThen',
-          parameters: { [BLOCK_END_STEP_ID]: 'step-abc' },
-          config: {},
-        } as any),
-      ).toBe(false)
+      // A real Step carries both parameters and config. The marker only counts
+      // when it lives in config. A variable skips the excess-property check, since StepLike omits parameters.
+      const step = {
+        appKey: 'toolbox',
+        key: 'ifThen',
+        parameters: { [BLOCK_END_STEP_ID]: 'step-abc' },
+        config: {},
+      }
+
+      expect(isIfThenV2(step)).toBe(false)
     })
 
     it('is false when config is missing', () => {

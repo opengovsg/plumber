@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
+import type { IApp } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Flow from '@/models/flow'
@@ -19,8 +21,8 @@ vi.mock('@/apps', async (importOriginal) => {
 
   return {
     default: {
-      ...(real as any).default,
-      'test-dynamic': {
+      ...real.default,
+      'test-dynamic': fromPartial<IApp>({
         key: 'test-dynamic',
         name: 'Test Dynamic App',
         auth: undefined,
@@ -33,7 +35,7 @@ vi.mock('@/apps', async (importOriginal) => {
             run: mocks.runDynamicData,
           },
         ],
-      },
+      }),
     },
   }
 })

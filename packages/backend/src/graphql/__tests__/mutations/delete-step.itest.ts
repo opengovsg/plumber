@@ -1,3 +1,4 @@
+import type { IStepConfig } from '@plumber/types'
 import { NotFoundError } from 'objection'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -302,7 +303,7 @@ describe('deleteStep mutation', () => {
     ) =>
       generateMockStep(context, key, appKey, 'trigger', blockFlow.id, 1, {}, {})
 
-    const addIfThen = (position: number, config: Record<string, any> = {}) =>
+    const addIfThen = (position: number, config: IStepConfig = {}) =>
       generateMockStep(
         context,
         'ifThen',
@@ -314,7 +315,7 @@ describe('deleteStep mutation', () => {
         config,
       )
 
-    const addPlain = (position: number, config: Record<string, any> = {}) =>
+    const addPlain = (position: number, config: IStepConfig = {}) =>
       generateMockStep(
         context,
         'sendTransactionalEmail',
@@ -493,7 +494,7 @@ describe('deleteStep mutation', () => {
     ) =>
       generateMockStep(context, key, appKey, 'trigger', blockFlow.id, 1, {}, {})
 
-    const addIfThen = (position: number, config: Record<string, any> = {}) =>
+    const addIfThen = (position: number, config: IStepConfig = {}) =>
       generateMockStep(
         context,
         'ifThen',
@@ -505,7 +506,7 @@ describe('deleteStep mutation', () => {
         config,
       )
 
-    const addPlain = (position: number, config: Record<string, any> = {}) =>
+    const addPlain = (position: number, config: IStepConfig = {}) =>
       generateMockStep(
         context,
         'sendTransactionalEmail',

@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -93,22 +94,28 @@ describe('processAction - priorExecutionSteps filtering', () => {
       testRun: false,
     })
 
-    vi.spyOn(Step.prototype, 'getApp').mockReturnValue({
-      key: 'mock-app',
-      apiBaseUrl: null,
-      beforeRequest: [],
-      requestErrorHandler: null,
-    } as any)
+    vi.spyOn(Step.prototype, 'getApp').mockReturnValue(
+      fromPartial({
+        key: 'mock-app',
+        apiBaseUrl: undefined,
+        beforeRequest: [],
+        requestErrorHandler: undefined,
+      }),
+    )
 
-    vi.spyOn(Step.prototype, 'getActionCommand').mockReturnValue({
-      run: vi.fn().mockResolvedValue({}),
-      preprocessVariable: undefined,
-    } as any)
+    vi.spyOn(Step.prototype, 'getActionCommand').mockReturnValue(
+      fromPartial({
+        run: vi.fn().mockResolvedValue({}),
+        preprocessVariable: undefined,
+      }),
+    )
 
     vi.spyOn(Step.prototype, 'getNextStep').mockResolvedValue(undefined)
-    vi.spyOn(Step.prototype, 'getTriggerCommand').mockReturnValue({
-      type: 'polling',
-    } as any)
+    vi.spyOn(Step.prototype, 'getTriggerCommand').mockReturnValue(
+      fromPartial({
+        type: 'polling',
+      }),
+    )
   })
 
   afterEach(() => {

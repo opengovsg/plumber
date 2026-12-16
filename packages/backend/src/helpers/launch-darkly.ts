@@ -46,7 +46,7 @@ export const getLdFlagValue = async <T extends IJSONValue>(
 
 export const getAllLdFlags = async (
   userEmail: string | null,
-): Promise<Record<string, any>> => {
+): Promise<Record<string, unknown>> => {
   const client = await getClient()
 
   const allFlags = await client.allFlagsState({

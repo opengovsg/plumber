@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { fromAny } from '@total-typescript/shoehorn'
 import { NotFoundError } from 'objection'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -174,7 +175,7 @@ describe('executeStep mutation - access control', () => {
       testRunMetadata: { testKey: 'testValue' },
     }
 
-    await expect(executeStep({}, { input } as any, context)).rejects.toThrow()
+    await expect(executeStep({}, fromAny({ input }), context)).rejects.toThrow()
   })
 
   it('should call testStep service with correct parameters', async () => {

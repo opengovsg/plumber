@@ -1,3 +1,5 @@
+import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -81,7 +83,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
       },
     }
 
-    const result = await getIfThenV1StepIdToSkipTo($ as any)
+    const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
     expect(result).toBe('step4')
     expect(consoleErrorSpy).not.toHaveBeenCalled()
   })
@@ -95,7 +97,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
       },
     }
 
-    const result = await getIfThenV1StepIdToSkipTo($ as any)
+    const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
     expect(result).toBeNull()
     expect(consoleErrorSpy).not.toHaveBeenCalled()
   })
@@ -146,7 +148,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
     }
 
     // currDepth defaults to 0; step4 has depth 2 which is > 0, so no next branch matches
-    const result = await getIfThenV1StepIdToSkipTo($ as any)
+    const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
     expect(result).toBeNull()
     expect(consoleErrorSpy).not.toHaveBeenCalled()
   })
@@ -196,7 +198,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
       },
     }
 
-    const result = await getIfThenV1StepIdToSkipTo($ as any)
+    const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
     expect(result).toBe('step4')
     expect(consoleErrorSpy).not.toHaveBeenCalled()
   })
@@ -259,7 +261,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
       },
     }
 
-    const result = await getIfThenV1StepIdToSkipTo($ as any)
+    const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
     expect(result).toBe('step6')
     expect(consoleErrorSpy).toHaveBeenCalled()
   })
@@ -309,7 +311,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
       },
     }
 
-    const result = await getIfThenV1StepIdToSkipTo($ as any)
+    const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
     expect(result).toBeNull()
     expect(consoleErrorSpy).not.toHaveBeenCalled()
   })
@@ -367,7 +369,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
         },
       }
 
-      const result = await getIfThenV1StepIdToSkipTo($ as any)
+      const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
       expect(result).toBe('step5')
       expect(consoleErrorSpy).not.toHaveBeenCalled()
     })
@@ -425,7 +427,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
         },
       }
 
-      const result = await getIfThenV1StepIdToSkipTo($ as any)
+      const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
       expect(result).toBe('step5')
     })
   })
@@ -476,7 +478,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
 
     it('approval-branch if-then skips to next approval-branch if-then', async () => {
       mocks.stepQueryResult.mockResolvedValueOnce(makeSteps({}, {}))
-      const result = await getIfThenV1StepIdToSkipTo($ as any)
+      const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
       expect(result).toBe('step4')
     })
 
@@ -484,7 +486,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
       mocks.stepQueryResult.mockResolvedValueOnce(
         makeSteps({}, { approval: { branch: 'reject', stepId: 'mrf1' } }),
       )
-      const result = await getIfThenV1StepIdToSkipTo($ as any)
+      const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
       expect(result).toBeNull()
     })
 
@@ -495,7 +497,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
           { approval: { branch: 'reject', stepId: 'mrf1' } },
         ),
       )
-      const result = await getIfThenV1StepIdToSkipTo($ as any)
+      const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
       expect(result).toBe('step4')
     })
 
@@ -506,7 +508,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
           { approval: { branch: 'reject', stepId: 'mrf2' } },
         ),
       )
-      const result = await getIfThenV1StepIdToSkipTo($ as any)
+      const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
       expect(result).toBeNull()
     })
 
@@ -514,7 +516,7 @@ describe(getIfThenV1StepIdToSkipTo, () => {
       mocks.stepQueryResult.mockResolvedValueOnce(
         makeSteps({ approval: { branch: 'reject', stepId: 'mrf1' } }, {}),
       )
-      const result = await getIfThenV1StepIdToSkipTo($ as any)
+      const result = await getIfThenV1StepIdToSkipTo(fromPartial($))
       expect(result).toBeNull()
     })
   })
@@ -526,9 +528,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
   beforeEach(() => {
     // The new dispatch fails loud via logger.error (not console.error); spy so
     // we can both silence and assert the structured events.
-    loggerErrorSpy = vi
-      .spyOn(logger, 'error')
-      .mockImplementation((() => logger) as any)
+    loggerErrorSpy = vi.spyOn(logger, 'error').mockReturnValue(logger)
   })
 
   afterEach(() => {
@@ -543,7 +543,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
   // $.step is the trimmed execution object — no config, no endStepId; the
   // dispatch reads the marker off the step's own flow-steps row.
   const ifThen$ = (id = 'blk', position = 2) =>
-    ({
+    fromPartial<IGlobalVariable>({
       flow: { id: FLOW_ID },
       step: {
         id,
@@ -552,11 +552,11 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         position,
         parameters: {},
       },
-    }) as any
+    })
 
   // $ for an only-continue-if step.
   const oci$ = (id: string, position: number) =>
-    ({
+    fromPartial<IGlobalVariable>({
       flow: { id: FLOW_ID },
       step: {
         id,
@@ -565,7 +565,7 @@ describe('getStepIdToSkipTo (new-style dispatch)', () => {
         position,
         parameters: {},
       },
-    }) as any
+    })
 
   describe('when an if-then condition is FALSE', () => {
     it('resumes after the block endStep via getNextStep', async () => {

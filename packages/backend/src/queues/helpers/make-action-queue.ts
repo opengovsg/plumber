@@ -28,7 +28,7 @@ export const makeActionQueue = (
   const queue = new QueuePro(queueName, queueOptions)
 
   queue.on('error', (err) => {
-    if ((err as any).code === CONNECTION_REFUSED) {
+    if ((err as NodeJS.ErrnoException).code === CONNECTION_REFUSED) {
       logger.error('Make sure you have installed Redis and it is running.', err)
       process.exit()
     }

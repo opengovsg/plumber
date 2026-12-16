@@ -166,8 +166,8 @@ describe(archiveExecution, () => {
     })
 
     expect(result).toBe('archived')
-    expect((knexClient as any)._deleteStepsFn).toHaveBeenCalledOnce()
-    expect((knexClient as any)._deleteExecFn).toHaveBeenCalledOnce()
+    expect(knexClient._deleteStepsFn).toHaveBeenCalledOnce()
+    expect(knexClient._deleteExecFn).toHaveBeenCalledOnce()
   })
 
   it('keeps a run whose writer has a step on or after the analytics floor', async () => {
@@ -184,7 +184,7 @@ describe(archiveExecution, () => {
     })
 
     expect(result).toBe('held')
-    expect((knexClient as any)._deleteStepsFn).not.toHaveBeenCalled()
+    expect(knexClient._deleteStepsFn).not.toHaveBeenCalled()
   })
 
   it('skips a run that gained a step after its steps were read', async () => {
@@ -200,7 +200,7 @@ describe(archiveExecution, () => {
     })
 
     expect(result).toBe('skipped')
-    expect((knexClient as any)._deleteStepsFn).not.toHaveBeenCalled()
+    expect(knexClient._deleteStepsFn).not.toHaveBeenCalled()
   })
 
   it('returns archived but skips DB delete when dryRun=true', async () => {
@@ -336,7 +336,7 @@ describe(archiveExecution, () => {
       knexClient,
     })
 
-    expect((knexClient as any)._incrementFlowsFn).toHaveBeenCalledOnce()
+    expect(knexClient._incrementFlowsFn).toHaveBeenCalledOnce()
   })
 
   it('does not increment archived_execution_count for test-run executions', async () => {
@@ -349,6 +349,6 @@ describe(archiveExecution, () => {
       knexClient,
     })
 
-    expect((knexClient as any)._incrementFlowsFn).not.toHaveBeenCalled()
+    expect(knexClient._incrementFlowsFn).not.toHaveBeenCalled()
   })
 })

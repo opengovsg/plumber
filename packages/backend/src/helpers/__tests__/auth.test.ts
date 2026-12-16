@@ -1,4 +1,6 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import axios from 'axios'
+import type { Request } from 'express'
 import jwt from 'jsonwebtoken'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -423,7 +425,7 @@ describe('Auth helpers', () => {
     })
 
     it('returns null when there is no auth cookie', async () => {
-      const req = { cookies: {} } as any
+      const req = fromPartial<Request>({ cookies: {} })
 
       const result = await getLoggedInUser(req)
 
@@ -433,7 +435,7 @@ describe('Auth helpers', () => {
 
     it('returns the user for a valid, non-revoked token', async () => {
       const token = signToken({ userId: USER_ID })
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = fromPartial<Request>({ cookies: { 'plumber.sid': token } })
       mocks.redisExists.mockResolvedValueOnce(0)
       mocks.findById.mockResolvedValueOnce({ id: USER_ID })
 
@@ -453,7 +455,9 @@ describe('Auth helpers', () => {
     ])(
       'returns null for %s signed with the session key',
       async (_name, payload) => {
-        const req = { cookies: { 'plumber.sid': signToken(payload) } } as any
+        const req = fromPartial<Request>({
+          cookies: { 'plumber.sid': signToken(payload) },
+        })
         mocks.redisExists.mockResolvedValueOnce(0)
 
         await expect(getLoggedInUser(req)).resolves.toBeNull()
@@ -463,7 +467,7 @@ describe('Auth helpers', () => {
 
     it('returns null when the user no longer exists', async () => {
       const token = signToken({ userId: USER_ID })
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = fromPartial<Request>({ cookies: { 'plumber.sid': token } })
       mocks.redisExists.mockResolvedValueOnce(0)
       mocks.findById.mockResolvedValueOnce(undefined)
 
@@ -472,7 +476,7 @@ describe('Auth helpers', () => {
 
     it('propagates a failed user lookup', async () => {
       const token = signToken({ userId: USER_ID })
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = fromPartial<Request>({ cookies: { 'plumber.sid': token } })
       const error = new Error('Database unavailable')
       mocks.redisExists.mockResolvedValueOnce(0)
       mocks.findById.mockRejectedValueOnce(error)
@@ -482,7 +486,7 @@ describe('Auth helpers', () => {
 
     it('returns null for a token revoked by a prior logout', async () => {
       const token = signToken({ userId: USER_ID })
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = fromPartial<Request>({ cookies: { 'plumber.sid': token } })
       mocks.redisExists.mockResolvedValueOnce(1)
 
       const result = await getLoggedInUser(req)
@@ -498,7 +502,7 @@ describe('Auth helpers', () => {
 
     it('fails open and logs when the denylist lookup errors', async () => {
       const token = signToken({ userId: USER_ID })
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = fromPartial<Request>({ cookies: { 'plumber.sid': token } })
       mocks.redisExists.mockRejectedValueOnce(new Error('redis down'))
       mocks.findById.mockResolvedValueOnce({ id: USER_ID })
 
@@ -519,7 +523,7 @@ describe('Auth helpers', () => {
       jwt.sign(payload, appConfig.sessionSecretKey, options)
 
     it('does nothing when there is no auth cookie', async () => {
-      const req = { cookies: {} } as any
+      const req = fromPartial<Request>({ cookies: {} })
 
       await invalidateAuthCookie(req)
 
@@ -528,7 +532,7 @@ describe('Auth helpers', () => {
 
     it('denylists a namespaced hash of the token, not the raw token, with a TTL matching its remaining lifetime', async () => {
       const token = signToken({ userId: 'user-1' }, { expiresIn: 120 })
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = fromPartial<Request>({ cookies: { 'plumber.sid': token } })
 
       await invalidateAuthCookie(req)
 
@@ -544,7 +548,7 @@ describe('Auth helpers', () => {
 
     it('does not attempt to denylist an already-expired token', async () => {
       const token = signToken({ userId: 'user-1' }, { expiresIn: -10 })
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = fromPartial<Request>({ cookies: { 'plumber.sid': token } })
 
       await invalidateAuthCookie(req)
 
@@ -556,7 +560,7 @@ describe('Auth helpers', () => {
         expiresIn: 120,
       })
 
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = fromPartial<Request>({ cookies: { 'plumber.sid': token } })
 
       await invalidateAuthCookie(req)
 
@@ -565,7 +569,7 @@ describe('Auth helpers', () => {
 
     it('propagates the error when the denylist write fails, so the caller does not report success', async () => {
       const token = signToken({ userId: 'user-1' }, { expiresIn: 120 })
-      const req = { cookies: { 'plumber.sid': token } } as any
+      const req = fromPartial<Request>({ cookies: { 'plumber.sid': token } })
       mocks.redisSet.mockRejectedValueOnce(new Error('redis down'))
 
       await expect(invalidateAuthCookie(req)).rejects.toThrow('redis down')

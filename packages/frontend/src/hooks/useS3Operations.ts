@@ -17,6 +17,7 @@ import { GENERATE_PRESIGNED_POST } from '@/graphql/mutations/generate-presigned-
 import { UPDATE_FLOW_CONFIG } from '@/graphql/mutations/update-flow-config'
 import { UPDATE_STEP } from '@/graphql/mutations/update-step'
 import { GET_FLOW } from '@/graphql/queries/get-flow'
+import type { Variable } from '@/helpers/variables'
 
 interface UseS3UploadOptions {
   /** Whether a new upload fits the current selection. Defaults to a count check. */
@@ -30,7 +31,7 @@ export const useS3Operations = (
   getValues: UseFormGetValues<FieldValues>,
   refetchFlow: (
     variables?: Partial<OperationVariables> | undefined,
-  ) => Promise<ApolloQueryResult<any>>,
+  ) => Promise<ApolloQueryResult<unknown>>,
   uploadedFiles: CheckboxVariable[],
   options: UseS3UploadOptions = {},
 ) => {
@@ -59,7 +60,7 @@ export const useS3Operations = (
     },
   })
 
-  const deleteUploadedFile = async (file: any) => {
+  const deleteUploadedFile = async (file: Variable) => {
     try {
       const { name: filename, value, displayedValue } = file
       const { id: flowId, updatedAt: flowUpdatedAt } = flow
@@ -80,7 +81,7 @@ export const useS3Operations = (
       await updateStep({ variables: { input: mutationInput } })
 
       await deleteFile({
-        variables: { id: value, flowUpdatedAt },
+        variables: { id: String(value), flowUpdatedAt },
       })
 
       await updateFlowConfig(
