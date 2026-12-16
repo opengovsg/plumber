@@ -16,7 +16,7 @@ export const renameStepSchema = z.object({
   flow: z.object({
     id: z.string().uuid(),
     // Epoch milliseconds, which assertNotUpdatedSince expects.
-    updatedAt: z.string().regex(/^\d+$/),
+    updatedAt: z.string().regex(/^\d+$/u),
   }),
   // An empty name falls back to the step's default name.
   stepName: z

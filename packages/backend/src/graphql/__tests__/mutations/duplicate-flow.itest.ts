@@ -118,7 +118,7 @@ describe('duplicateFlow endStepId remap', () => {
 
     await expect(
       duplicateFlow({}, { input: { id: flow.id } }, context),
-    ).rejects.toThrow(/dangling endStepId/)
+    ).rejects.toThrow(/dangling endStepId/u)
 
     const copy = await Flow.query().where('name', '[COPY] Source Flow').first()
     expect(copy).toBeUndefined()

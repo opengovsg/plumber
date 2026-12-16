@@ -179,7 +179,7 @@ describe('table-row-functions: query operations', () => {
             matchCount: 3,
           })
           expect(queries).toHaveLength(1)
-          expect(queries[0].sql).toMatch(/limit \$\d+\) as "matches"/i)
+          expect(queries[0].sql).toMatch(/limit \$\d+\) as "matches"/iu)
           expect(queries[0].bindings).toContain(3)
         } finally {
           tilesClient.off('query', recordQuery)

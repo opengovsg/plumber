@@ -896,7 +896,7 @@ describe(runArchivalLoop, () => {
         .mock.calls.find(([args]) => args.key.startsWith('_meta/runs/'))
 
       expect(metaCall).toBeDefined()
-      expect(metaCall![0].key).toMatch(/^_meta\/runs\/.+\.json$/)
+      expect(metaCall![0].key).toMatch(/^_meta\/runs\/.+\.json$/u)
       expect(metaCall![0].contentType).toBe('application/json')
 
       const payload = JSON.parse(metaCall![0].body as string)

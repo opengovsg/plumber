@@ -47,20 +47,20 @@ describe(getImageContent, () => {
 
     await expect(
       getImageContent(`s3:${COMMON_S3_BUCKET}:key`, 'flow-id'),
-    ).rejects.toThrow(/S3 metadata mismatch/)
+    ).rejects.toThrow(/S3 metadata mismatch/u)
   })
 
   it('rejects an S3 id pointing at a bucket other than the app bucket', async () => {
     await expect(
       getImageContent('s3:some-other-bucket:key', 'flow-id'),
-    ).rejects.toThrow(/Invalid S3 ID/)
+    ).rejects.toThrow(/Invalid S3 ID/u)
 
     expect(mocks.getObjectFromS3Id).not.toHaveBeenCalled()
   })
 
   it('rejects a malformed S3 id', async () => {
     await expect(getImageContent('not-an-s3-id', 'flow-id')).rejects.toThrow(
-      /Invalid S3 ID/,
+      /Invalid S3 ID/u,
     )
 
     expect(mocks.getObjectFromS3Id).not.toHaveBeenCalled()

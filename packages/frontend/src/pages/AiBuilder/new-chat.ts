@@ -2,7 +2,7 @@ import type { AIBuilderDraftState } from './AiBuilderContext'
 
 // The assistant wraps a suggested continuation prompt in a <code> block; "New Chat"
 // pre-fills the input with it so the user can carry the idea into the new conversation.
-const CONTINUATION_PROMPT_REGEX = /<code[^>]*>([\s\S]*?)<\/code>/
+const CONTINUATION_PROMPT_REGEX = /<code[^>]*>([\s\S]*?)<\/code>/u
 
 /**
  * Extract the continuation prompt from an assistant message's <code> block, if present.

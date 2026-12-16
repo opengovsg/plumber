@@ -38,9 +38,9 @@ export const NON_HEADER_SECRET_KEY_FRAGMENTS = [
 
 const toKeyFragment = (name: string): string =>
   name
-    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
     // Match `access-token`, `access_token` and `accessToken` alike.
-    .replace(/[-_]/g, '[-_]?')
+    .replace(/[-_]/gu, '[-_]?')
 
 /** Matches any object key whose name suggests it holds a secret. */
 export const SECRET_KEY_REGEXP = new RegExp(
@@ -48,5 +48,5 @@ export const SECRET_KEY_REGEXP = new RegExp(
     ...[...SENSITIVE_HEADER_NAMES].map(toKeyFragment),
     ...NON_HEADER_SECRET_KEY_FRAGMENTS,
   ].join('|'),
-  'i',
+  'iu',
 )

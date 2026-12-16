@@ -14,7 +14,7 @@ const DATA_EXFILTRATION_FORMULAS = ['HYPERLINK', 'WEBSERVICE', 'IMPORTDATA']
 // Define denylist that could be part of a malicious formula
 const BLACKLISTED_FORMULAS_REGEX = new RegExp(
   `${DATA_EXFILTRATION_FORMULAS.join('|')}\\(`,
-  'i',
+  'iu',
 )
 
 /**

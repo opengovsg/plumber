@@ -58,7 +58,7 @@ export const toResourceId = (
   // A templated path is common, so only a templated host makes the URL per-run data.
   try {
     const host = new URL(
-      value.replaceAll(/\{\{[^}]*\}\}/g, TEMPLATE_PLACEHOLDER),
+      value.replaceAll(/\{\{[^}]*\}\}/gu, TEMPLATE_PLACEHOLDER),
     ).hostname
 
     return host && !host.includes(TEMPLATE_PLACEHOLDER) ? host : null

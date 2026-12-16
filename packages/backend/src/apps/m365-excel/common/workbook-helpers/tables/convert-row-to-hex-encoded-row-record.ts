@@ -1,7 +1,7 @@
 import z from 'zod'
 
 export const hexEncodedRowRecordSchema = z.record(
-  z.string().regex(/[\da-f]/i),
+  z.string().regex(/[\da-f]/iu),
   z.object({
     value: z.string(),
     columnName: z.string(),
@@ -32,7 +32,7 @@ export const convertRowToHexEncodedRowRecord = (args: {
 }
 
 export const hexEncodedRowObjectSchema = z.record(
-  z.string().regex(/[\da-f]/i),
+  z.string().regex(/[\da-f]/iu),
   z.string(),
 )
 

@@ -12,7 +12,7 @@ const FRAMING_HEADER_NAMES = new Set([
 ])
 
 // axios parses any other name as raw header lines, which can hide a framing header.
-const HEADER_NAME_TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/
+const HEADER_NAME_TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u
 
 export const DISALLOWED_HEADERS_SOLUTION = 'Remove these headers.'
 

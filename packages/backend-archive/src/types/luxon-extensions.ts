@@ -19,5 +19,5 @@ DateTime.prototype.toPlumberFormat = function toPlumberFormat(
   return this.toFormat(fmt, {
     locale: 'en-SG',
     ...opts,
-  }).replace(/Sept(?!e)/, 'Sep')
+  }).replace(/Sept(?!e)/u, 'Sep')
 }

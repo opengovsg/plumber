@@ -361,7 +361,7 @@ describe('Create plumber folder', () => {
       })
 
     await expect(createPlumberFolder('local-dev', $)).rejects.toThrow(
-      /a problem creating your folder/,
+      /a problem creating your folder/u,
     )
   })
 
@@ -573,7 +573,7 @@ describe('Create plumber folder', () => {
     mocks.httpGet.mockResolvedValueOnce({ data: { id: 'existing-file-id' } })
 
     await expect(createPlumberFolder('local-dev', $)).rejects.toThrow(
-      /a problem creating your folder/,
+      /a problem creating your folder/u,
     )
     expect(mocks.httpPost).toHaveBeenCalledOnce()
   })

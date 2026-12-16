@@ -42,7 +42,7 @@ const toOrigin = (url: string): string | undefined => {
 
 // Absolute URLs come from users (e.g. custom API), so their paths can hold secrets.
 const sanitiseUrl = (url: string): string =>
-  toOrigin(url) ?? url.split(/[?#]/)[0]
+  toOrigin(url) ?? url.split(/[?#]/u)[0]
 
 /**
  * Logged errors must not leak request bodies or credentials (e.g. the Telegram

@@ -132,7 +132,7 @@ describe(archiveExecution, () => {
 
     expect(putCall?.[0].input.Bucket).toBe('plumber-archive-test')
     expect(putCall?.[0].input.Key).toMatch(
-      new RegExp(`^${S3_PREFIX_EXECUTIONS}/`),
+      new RegExp(`^${S3_PREFIX_EXECUTIONS}/`, 'u'),
     )
   })
 
@@ -151,7 +151,7 @@ describe(archiveExecution, () => {
     )
 
     expect(putCall?.[0].input.Key).toMatch(
-      new RegExp(`^${S3_PREFIX_TEST_EXECUTIONS}/`),
+      new RegExp(`^${S3_PREFIX_TEST_EXECUTIONS}/`, 'u'),
     )
   })
 

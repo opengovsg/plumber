@@ -18,8 +18,8 @@ import { isIpAllowed } from './ip-resolver'
  */
 export const normalizeHostname = (hostname: string): string =>
   hostname
-    .replace(/^\[(.*)\]$/, '$1')
-    .replace(/\.+$/, '')
+    .replace(/^\[(.*)\]$/u, '$1')
+    .replace(/\.+$/u, '')
     .toLowerCase()
 
 const checkUrls: TBeforeRequest = async ($, requestConfig) => {
