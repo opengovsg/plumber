@@ -27,7 +27,8 @@ const deleteConnection: NonNullable<
 
     // Deleting a connection that a published pipe uses leaves its executions
     // stuck in "waiting".
-    const hasPublishedFlows = await Flow.query(trx)
+    const publishedFlow = await Flow.query(trx)
+      .select(Flow.raw('1'))
       .where('flows.active', true)
       .whereExists(
         Step.query(trx)
@@ -35,10 +36,9 @@ const deleteConnection: NonNullable<
           .whereColumn('steps.flow_id', 'flows.id')
           .where('steps.connection_id', connection.id),
       )
-      .limit(1)
-      .resultSize()
+      .first()
 
-    if (hasPublishedFlows > 0) {
+    if (publishedFlow) {
       throw new BadUserInputError(
         'This connection is used by a published pipe. Unpublish the pipe or switch its connection before deleting.',
       )

@@ -1,4 +1,9 @@
-import { ServerError, useLazyQuery, useMutation } from '@apollo/client'
+import {
+  ServerError,
+  useApolloClient,
+  useLazyQuery,
+  useMutation,
+} from '@apollo/client'
 import {
   Box,
   Card,
@@ -23,6 +28,7 @@ import type { AlertDialogType } from '@/components/MenuAlertDialog'
 import MenuAlertDialog from '@/components/MenuAlertDialog'
 import * as URLS from '@/config/urls'
 import { DELETE_CONNECTION } from '@/graphql/mutations/delete-connection'
+import { GET_APP_CONNECTIONS } from '@/graphql/queries/get-app-connections'
 import { TEST_CONNECTION } from '@/graphql/queries/test-connection'
 import { parseGraphqlError } from '@/helpers/parseGraphqlError'
 import { useSessionExpiredToast } from '@/hooks/useSessionExpiredToast'
@@ -36,6 +42,7 @@ const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
   const toast = useToast()
   const showSessionExpiredToast = useSessionExpiredToast()
   const navigate = useNavigate()
+  const client = useApolloClient()
 
   const [verificationVisible, setVerificationVisible] = useState(false)
   const [isVerified, setIsVerified] = useState(false)
@@ -118,6 +125,14 @@ const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
       },
     })
   }, [deleteConnection, id, toast, showSessionExpiredToast, onDialogClose])
+
+  // The list has no polling, so published state can go stale while the page
+  // stays open. Refetch in the background so Delete recovers after an unpublish.
+  const onMenuOpen = useCallback(() => {
+    client.refetchQueries({ include: [GET_APP_CONNECTIONS] }).catch(() => {
+      // Keep the last known state. The next open retries.
+    })
+  }, [client])
 
   const onConfirmEdit = useCallback(() => {
     onDialogClose()
@@ -249,6 +264,7 @@ const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
               connectionId={id}
               supportsConnectionEdit={props.supportsConnectionEdit}
               hasPublishedFlows={hasPublishedFlows}
+              onMenuOpen={onMenuOpen}
               onMenuItemClick={onContextMenuAction}
             />
           </Box>

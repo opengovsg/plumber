@@ -25,6 +25,7 @@ interface ContextMenuProps {
   supportsConnectionEdit?: boolean
   // Deleting a connection used by a published pipe strands its executions.
   hasPublishedFlows?: boolean
+  onMenuOpen?: () => void
   onMenuItemClick: (event: React.MouseEvent, action: Action) => void
 }
 
@@ -36,6 +37,7 @@ export default function ContextMenu(
     connectionId,
     supportsConnectionEdit,
     hasPublishedFlows,
+    onMenuOpen,
     onMenuItemClick,
   } = props
 
@@ -48,7 +50,7 @@ export default function ContextMenu(
   )
 
   return (
-    <Menu>
+    <Menu onOpen={onMenuOpen}>
       <MenuButton
         as={IconButton}
         aria-label="More options"
