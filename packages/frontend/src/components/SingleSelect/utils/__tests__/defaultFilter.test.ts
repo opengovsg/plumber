@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { defaultFilter } from './defaultFilter'
+import { defaultFilter } from '../defaultFilter'
 
 describe('defaultFilter', () => {
   const items = [
