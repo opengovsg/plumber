@@ -22,7 +22,7 @@ describe('Add auth headers', async () => {
 
     const requestConfig = {
       headers: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
       },
     } as unknown as InternalAxiosRequestConfig<any> // cant be bothered casting
 
@@ -87,7 +87,7 @@ describe('Add auth headers', async () => {
 
     const requestConfig = {
       headers: {
-        set: vi.fn(),
+        set: vi.fn<IGlobalVariable['auth']['set']>(),
       },
     } as unknown as InternalAxiosRequestConfig<any> // cant be bothered casting
 

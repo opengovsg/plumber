@@ -48,7 +48,7 @@ describe('formsg webhook registration', () => {
 
   describe('verify webhook url', () => {
     it('should return success if webhook url is already set', async () => {
-      $.http.post = vi.fn().mockResolvedValueOnce({
+      $.http.post = vi.fn<IHttpClient['post']>().mockResolvedValueOnce({
         data: {
           webhook: {
             url: $.webhookUrl,
@@ -62,7 +62,7 @@ describe('formsg webhook registration', () => {
     })
 
     it('should return false if webhook url is not set', async () => {
-      $.http.post = vi.fn().mockResolvedValueOnce({
+      $.http.post = vi.fn<IHttpClient['post']>().mockResolvedValueOnce({
         data: {
           webhook: {
             url: '',
@@ -76,7 +76,7 @@ describe('formsg webhook registration', () => {
     })
 
     it('should return false if webhook url is set to another pipe', async () => {
-      $.http.post = vi.fn().mockResolvedValueOnce({
+      $.http.post = vi.fn<IHttpClient['post']>().mockResolvedValueOnce({
         data: {
           webhook: {
             url: 'https://plumber.gov.sg/webhooks/something-else',
@@ -90,7 +90,7 @@ describe('formsg webhook registration', () => {
     })
 
     it('should return false if webhook url is set to another non-pipe url', async () => {
-      $.http.post = vi.fn().mockResolvedValueOnce({
+      $.http.post = vi.fn<IHttpClient['post']>().mockResolvedValueOnce({
         data: {
           webhook: {
             url: 'https://webhook.site/123',
@@ -110,7 +110,9 @@ describe('formsg webhook registration', () => {
         },
       } as AxiosError
 
-      $.http.post = vi.fn().mockRejectedValueOnce(new HttpError(error))
+      $.http.post = vi
+        .fn<IHttpClient['post']>()
+        .mockRejectedValueOnce(new HttpError(error))
       await expect(verifyWebhookUrl($)).resolves.toStrictEqual({
         registrationVerified: false,
         message: FORMSG_WEBHOOK_VERIFICATION_MESSAGE.ERROR,
@@ -124,7 +126,9 @@ describe('formsg webhook registration', () => {
         },
       } as AxiosError
 
-      $.http.post = vi.fn().mockRejectedValueOnce(new HttpError(error403))
+      $.http.post = vi
+        .fn<IHttpClient['post']>()
+        .mockRejectedValueOnce(new HttpError(error403))
       await expect(verifyWebhookUrl($)).resolves.toStrictEqual({
         registrationVerified: false,
         message: FORMSG_WEBHOOK_VERIFICATION_MESSAGE.UNAUTHORIZED,
@@ -138,7 +142,9 @@ describe('formsg webhook registration', () => {
         },
       } as AxiosError
 
-      $.http.post = vi.fn().mockRejectedValueOnce(new HttpError(error422))
+      $.http.post = vi
+        .fn<IHttpClient['post']>()
+        .mockRejectedValueOnce(new HttpError(error422))
       await expect(verifyWebhookUrl($)).resolves.toStrictEqual({
         registrationVerified: false,
         message: FORMSG_WEBHOOK_VERIFICATION_MESSAGE.USER_NOT_FOUND,
@@ -148,7 +154,7 @@ describe('formsg webhook registration', () => {
 
   describe('register webhook url', () => {
     it('should resolve if webhook is set correctly', async () => {
-      $.http.patch = vi.fn().mockResolvedValueOnce({
+      $.http.patch = vi.fn<IHttpClient['patch']>().mockResolvedValueOnce({
         data: {
           webhook: {
             url: $.webhookUrl,
@@ -160,7 +166,7 @@ describe('formsg webhook registration', () => {
     })
 
     it('should resolve if patch endpoint fails', async () => {
-      $.http.patch = vi.fn().mockRejectedValueOnce({
+      $.http.patch = vi.fn<IHttpClient['patch']>().mockRejectedValueOnce({
         response: {
           status: 400,
         },
@@ -175,7 +181,9 @@ describe('formsg webhook registration', () => {
         },
       } as AxiosError
 
-      $.http.patch = vi.fn().mockRejectedValueOnce(new HttpError(error403))
+      $.http.patch = vi
+        .fn<IHttpClient['patch']>()
+        .mockRejectedValueOnce(new HttpError(error403))
       await expect(registerWebhookUrl($)).rejects.toThrow(
         FORMSG_WEBHOOK_REGISTRATION_MESSAGE.UNAUTHORIZED,
       )
@@ -188,7 +196,9 @@ describe('formsg webhook registration', () => {
         },
       } as AxiosError
 
-      $.http.patch = vi.fn().mockRejectedValueOnce(new HttpError(error422))
+      $.http.patch = vi
+        .fn<IHttpClient['patch']>()
+        .mockRejectedValueOnce(new HttpError(error422))
       await expect(registerWebhookUrl($)).rejects.toThrow(
         FORMSG_WEBHOOK_REGISTRATION_MESSAGE.USER_NOT_FOUND,
       )

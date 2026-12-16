@@ -1,6 +1,8 @@
-import type { S3Client } from '@aws-sdk/client-s3'
 import { ListObjectsV2Command } from '@aws-sdk/client-s3'
-import { describe, expect, it, vi } from 'vitest'
+import type { ListObjectsV2CommandInput } from '@aws-sdk/client-s3'
+import { describe, expect, it } from 'vitest'
+
+import { answeringS3Client } from '@/test/answering-s3-client'
 
 import { S3_PREFIX_EXECUTIONS } from '../build-s3-key'
 import { listArchivedExecutions } from '../list-archived-executions'
@@ -8,18 +10,26 @@ import { listArchivedExecutions } from '../list-archived-executions'
 const baseOpts = { bucket: 'plumber-archive-executions-test' }
 
 const makeMockS3 = (pages: { keys: string[]; hasMore: boolean }[]) => {
-  let pageIdx = 0
+  const lists: ListObjectsV2CommandInput[] = []
 
-  return {
-    send: vi.fn().mockImplementation(() => {
-      const page = pages[pageIdx++]
+  const client = answeringS3Client((command) => {
+    if (!(command instanceof ListObjectsV2Command)) {
+      throw new TypeError(
+        'listArchivedExecutions sent an unexpected S3 command',
+      )
+    }
 
-      return Promise.resolve({
-        Contents: page.keys.map((key) => ({ Key: key })),
-        NextContinuationToken: page.hasMore ? `token-${pageIdx}` : undefined,
-      })
-    }),
-  } as unknown as S3Client
+    lists.push(command.input)
+    const page = pages[lists.length - 1]
+
+    return {
+      Contents: page.keys.map((key) => ({ Key: key })),
+      NextContinuationToken: page.hasMore ? `token-${lists.length}` : undefined,
+      $metadata: {},
+    }
+  })
+
+  return { client, lists }
 }
 
 describe(listArchivedExecutions, () => {
@@ -36,7 +46,7 @@ describe(listArchivedExecutions, () => {
 
     const ids = await listArchivedExecutions('flow-1', {
       ...baseOpts,
-      s3Client: s3,
+      s3Client: s3.client,
     })
 
     expect(ids).toStrictEqual(['exec-a', 'exec-b'])
@@ -46,12 +56,11 @@ describe(listArchivedExecutions, () => {
     const s3 = makeMockS3([{ keys: [], hasMore: false }])
     await listArchivedExecutions('flow-1', {
       ...baseOpts,
-      s3Client: s3,
+      s3Client: s3.client,
     })
-    const cmd = (s3.send as ReturnType<typeof vi.fn>).mock.calls[0][0]
-    expect(cmd).toBeInstanceOf(ListObjectsV2Command)
-    expect(cmd.input.Prefix).toBe(`${S3_PREFIX_EXECUTIONS}/flow_id=flow-1/`)
-    expect(cmd.input.Bucket).toBe('plumber-archive-executions-test')
+    const [list] = s3.lists
+    expect(list.Prefix).toBe(`${S3_PREFIX_EXECUTIONS}/flow_id=flow-1/`)
+    expect(list.Bucket).toBe('plumber-archive-executions-test')
   })
 
   it('paginates until NextContinuationToken is absent', async () => {
@@ -72,11 +81,13 @@ describe(listArchivedExecutions, () => {
 
     const ids = await listArchivedExecutions('flow-1', {
       ...baseOpts,
-      s3Client: s3,
+      s3Client: s3.client,
     })
 
     expect(ids).toStrictEqual(['exec-a', 'exec-b'])
-    expect(s3.send as ReturnType<typeof vi.fn>).toHaveBeenCalledTimes(2)
+    expect(
+      s3.lists.map(({ ContinuationToken }) => ContinuationToken),
+    ).toStrictEqual([undefined, 'token-1'])
   })
 
   it('returns empty array when no objects exist', async () => {
@@ -84,7 +95,7 @@ describe(listArchivedExecutions, () => {
 
     const ids = await listArchivedExecutions('flow-1', {
       ...baseOpts,
-      s3Client: s3,
+      s3Client: s3.client,
     })
 
     expect(ids).toStrictEqual([])

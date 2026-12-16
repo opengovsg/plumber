@@ -8,6 +8,7 @@ import {
 } from '@/apps/toolbox/common/get-for-each-variables'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
+import ExecutionStep from '@/models/execution-step'
 
 import action from '../../../actions/for-each'
 import {
@@ -15,6 +16,12 @@ import {
   FOR_EACH_ITERATION_KEY,
   FOR_EACH_MAX_COLUMNS,
 } from '../../../common/constants'
+
+const lastExecutionStep = (fields: Pick<ExecutionStep, 'dataOut'>) =>
+  ExecutionStep.fromJson(
+    { stepId: 'for-each', status: 'success', ...fields },
+    { skipValidation: true },
+  )
 
 const mocks = vi.hoisted(() => ({
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
@@ -249,7 +256,9 @@ describe('For each action', () => {
 
     it('should handle valid table input (Tiles)', async () => {
       $.step.parameters.items = validTableData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: validTableData.rows,
@@ -286,7 +295,9 @@ describe('For each action', () => {
       }
 
       $.step.parameters.items = excelData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: excelData.rows,
@@ -319,7 +330,9 @@ describe('For each action', () => {
     it('should handle valid table input (FormSG Table field)', async () => {
       const mockTableFieldData = JSON.stringify(VALID_TABLE_DATA)
       $.step.parameters.items = mockTableFieldData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: VALID_TABLE_DATA.rows,
@@ -356,11 +369,13 @@ describe('For each action', () => {
       const stringifiedTableFieldData = JSON.stringify(mockTableFieldData)
 
       $.step.parameters.items = stringifiedTableFieldData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce({
-        dataOut: {
-          items: mockTableFieldData,
-        },
-      })
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep({
+          dataOut: {
+            items: mockTableFieldData,
+          },
+        }),
+      )
 
       const processedResult = {
         rows: [] as any[],
@@ -450,7 +465,9 @@ describe('For each action', () => {
 
     it('should handle valid table input (Tiles)', async () => {
       $.step.parameters.items = VALID_TABLE_DATA
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: VALID_TABLE_DATA.rows,
@@ -487,7 +504,9 @@ describe('For each action', () => {
       }
 
       $.step.parameters.items = excelData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: excelData.rows,
@@ -556,7 +575,9 @@ describe('For each action', () => {
     it('should handle valid table input (FormSG Table field)', async () => {
       const mockTableFieldData = JSON.stringify(VALID_TABLE_DATA)
       $.step.parameters.items = mockTableFieldData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: VALID_TABLE_DATA.rows,
@@ -593,7 +614,9 @@ describe('For each action', () => {
       const stringifiedTableFieldData = JSON.stringify(mockTableFieldData)
 
       $.step.parameters.items = stringifiedTableFieldData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: [] as any[],

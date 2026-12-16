@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import morganMiddleware, { setRequestLogUserId } from '../morgan'
 
-const mocks = vi.hoisted(() => ({ http: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  http: vi.fn<(typeof import('../logger'))['default']['http']>(),
+}))
 
 vi.mock('../logger', () => ({ default: { http: mocks.http } }))
 
@@ -67,15 +69,18 @@ describe('request log', () => {
   it('records the user id set during the request', async () => {
     const { line } = await sendGraphqlRequest('user-1')
 
-    expect(line['user-id']).toBe('user-1')
-    expect(line['graphql-query']).toContain('mutation UpdateFlow')
-    expect(line['graphql-variables']).toBe("{'id':'flow-1'}")
+    expect(line).toHaveProperty('user-id', 'user-1')
+    expect(line).toHaveProperty(
+      'graphql-query',
+      expect.stringContaining('mutation UpdateFlow'),
+    )
+    expect(line).toHaveProperty('graphql-variables', "{'id':'flow-1'}")
   })
 
   it('records a placeholder for an anonymous request', async () => {
     const { line } = await sendGraphqlRequest()
 
-    expect(line['user-id']).toBe('-')
+    expect(line).toHaveProperty('user-id', '-')
   })
 
   it('skips GraphQL fields for other routes', async () => {
@@ -84,8 +89,8 @@ describe('request log', () => {
       body: JSON.stringify({ query: 'q', variables: { a: 1 } }),
     })
 
-    expect(line['graphql-query']).toBe('-')
-    expect(line['graphql-variables']).toBe('-')
+    expect(line).toHaveProperty('graphql-query', '-')
+    expect(line).toHaveProperty('graphql-variables', '-')
   })
 
   it('logs deeply nested variables on other routes without crashing', async () => {
@@ -95,7 +100,7 @@ describe('request log', () => {
     })
 
     expect(status).toBe(200)
-    expect(line.url).toBe('/webhooks/flow-1')
+    expect(line).toHaveProperty('url', '/webhooks/flow-1')
   })
 
   it('logs a placeholder for GraphQL variables too deep to serialise', async () => {
@@ -104,6 +109,6 @@ describe('request log', () => {
       body: `{"query":"q","variables":${deeplyNested(100_000)}}`,
     })
 
-    expect(line['graphql-variables']).toBe('[unserializable]')
+    expect(line).toHaveProperty('graphql-variables', '[unserializable]')
   })
 })

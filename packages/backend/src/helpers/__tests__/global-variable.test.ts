@@ -1,15 +1,62 @@
 import type { IApp, IJSONObject } from '@plumber/types'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import globalVariable from '@/helpers/global-variable'
-import type Connection from '@/models/connection'
+import Connection from '@/models/connection'
 import type Execution from '@/models/execution'
+import { recordModelQueries } from '@/test/record-queries'
+import type { QueryRecording } from '@/test/record-queries'
+
+const CONNECTION_ID = 'connection-id'
+
+const UPDATE_CONNECTION =
+  'update connections set updated_at = $1, data = $2 where connections.deleted_at is null and connections.id = $3'
 
 describe('globalVariable auth persistence', () => {
   const app = {
     apiBaseUrl: '',
     beforeRequest: [],
   } as unknown as IApp
+
+  let modelQueries: QueryRecording | undefined
+
+  afterEach(() => {
+    modelQueries?.restore()
+    modelQueries = undefined
+  })
+
+  // A stored connection, answering its update and re-fetch so patchAndFetch runs for real.
+  const storedConnection = (formattedData: IJSONObject) => {
+    modelQueries = recordModelQueries(({ statement }) => {
+      if (statement.startsWith(UPDATE_CONNECTION)) {
+        return { rowCount: 1 }
+      }
+
+      if (statement.startsWith('select connections.* from connections')) {
+        return { rows: [{ id: CONNECTION_ID }] }
+      }
+    })
+
+    return Connection.fromJson(
+      { id: CONNECTION_ID, formattedData },
+      { skipValidation: true },
+    )
+  }
+
+  // The auth data each connection update stored, decrypted as the model reads it back.
+  const storedAuthUpdates = () =>
+    (modelQueries?.queries ?? [])
+      .filter(({ statement }) => statement.startsWith(UPDATE_CONNECTION))
+      .map(({ bindings }) => {
+        const stored = Connection.fromJson(
+          { data: bindings[1] },
+          { skipValidation: true },
+        )
+
+        stored.decryptData()
+
+        return { formattedData: stored.formattedData, bindings }
+      })
 
   it('does not persist auth updates when no connection is passed', async () => {
     const candidate: IJSONObject = { token: 'candidate-token' }
@@ -29,41 +76,32 @@ describe('globalVariable auth persistence', () => {
   })
 
   it('continues to persist auth updates by default', async () => {
-    const patchAndFetch = vi.fn()
-
-    const connection = {
-      id: 'connection-id',
-      formattedData: { token: 'stored-token' },
-      $query: () => ({ patchAndFetch }),
-    } as unknown as Connection
+    const connection = storedConnection({ token: 'stored-token' })
 
     const $ = await globalVariable({ app, connection })
     await $.auth.set({ screenName: 'Stored bot' })
 
-    expect(patchAndFetch).toHaveBeenCalledWith({
-      formattedData: {
-        token: 'stored-token',
-        screenName: 'Stored bot',
+    expect(storedAuthUpdates()).toStrictEqual([
+      {
+        formattedData: {
+          token: 'stored-token',
+          screenName: 'Stored bot',
+        },
+        bindings: [expect.any(String), expect.any(String), CONNECTION_ID],
       },
-    })
+    ])
   })
 
   it('does not persist auth updates when merged data is unchanged', async () => {
-    const patchAndFetch = vi.fn()
-
-    const connection = {
-      id: 'connection-id',
-      formattedData: {
-        token: 'stored-token',
-        screenName: 'Stored bot',
-      },
-      $query: () => ({ patchAndFetch }),
-    } as unknown as Connection
+    const connection = storedConnection({
+      token: 'stored-token',
+      screenName: 'Stored bot',
+    })
 
     const $ = await globalVariable({ app, connection })
     await $.auth.set({ screenName: 'Stored bot' })
 
-    expect(patchAndFetch).not.toHaveBeenCalled()
+    expect(storedAuthUpdates()).toStrictEqual([])
     expect($.auth.data).toStrictEqual({
       token: 'stored-token',
       screenName: 'Stored bot',

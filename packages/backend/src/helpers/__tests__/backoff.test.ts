@@ -146,7 +146,10 @@ describe('Backoff', () => {
 
       vi.spyOn(Math, 'random').mockReturnValue(0)
       vi.spyOn(Date, 'now').mockReturnValue(123_456_789)
-      const updateData = vi.fn().mockResolvedValue(undefined)
+
+      const updateData = vi
+        .fn<JobPro<IActionJobData>['updateData']>()
+        .mockResolvedValue(undefined)
 
       const job = {
         data: { flowId: 'flow-id', executionId: 'exec-id', stepId: 'step-id' },
@@ -190,7 +193,10 @@ describe('Backoff', () => {
 
       vi.spyOn(Math, 'random').mockReturnValue(0)
       const updateErr = new Error('redis down')
-      const updateData = vi.fn().mockRejectedValue(updateErr)
+
+      const updateData = vi
+        .fn<JobPro<IActionJobData>['updateData']>()
+        .mockRejectedValue(updateErr)
 
       const job = {
         data: { flowId: 'flow-id', executionId: 'exec-id', stepId: 'step-id' },

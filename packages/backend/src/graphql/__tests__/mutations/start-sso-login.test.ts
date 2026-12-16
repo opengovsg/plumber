@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import startSsoLogin from '@/graphql/mutations/start-sso-login'
+import User from '@/models/user'
+import { buildExpressResponse } from '@/test/express-response'
 import type Context from '@/types/express/context'
 
 const mocks = vi.hoisted(() => ({
@@ -14,9 +16,17 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('@/helpers/sso-login'))['setSsoLoginCookie']>(),
 }))
 
-vi.mock('@/config/app', () => ({
-  default: { sso: { issuer: 'https://one.gov.sg/api/auth' } },
-}))
+vi.mock('@/config/app', async (importOriginal) => {
+  const { default: appConfig } =
+    await importOriginal<typeof import('@/config/app')>()
+
+  return {
+    default: {
+      ...appConfig,
+      sso: { ...appConfig.sso, issuer: 'https://one.gov.sg/api/auth' },
+    },
+  }
+})
 
 vi.mock('@/helpers/launch-darkly', () => ({
   getLdFlagValue: mocks.getLdFlagValue,
@@ -32,14 +42,21 @@ vi.mock('@/helpers/sso-login', () => ({
   setSsoLoginCookie: mocks.setSsoLoginCookie,
 }))
 
-const STUB_CONTEXT = {
-  res: {
-    cookie: vi.fn(),
-  },
-  req: {},
-} as unknown as Context
-
 describe('Start SSO login', () => {
+  let context: Context
+
+  beforeEach(() => {
+    const res = buildExpressResponse()
+
+    context = {
+      req: res.req,
+      res,
+      // The generated resolver type requires a user. This resolver never reads it.
+      currentUser: User.fromJson({ id: 'no-user' }, { skipValidation: true }),
+      isAdminOperation: false,
+    }
+  })
+
   afterEach(() => {
     vi.clearAllMocks()
   })
@@ -55,10 +72,10 @@ describe('Start SSO login', () => {
       },
     })
 
-    const result = await startSsoLogin({}, {}, STUB_CONTEXT)
+    const result = await startSsoLogin({}, {}, context)
 
     expect(mocks.createAuthorizationRequest).toHaveBeenCalledWith()
-    expect(mocks.setSsoLoginCookie).toHaveBeenCalledWith(STUB_CONTEXT.res, {
+    expect(mocks.setSsoLoginCookie).toHaveBeenCalledWith(context.res, {
       state: 'state',
       nonce: 'nonce',
       codeVerifier: 'verifier',
@@ -73,7 +90,7 @@ describe('Start SSO login', () => {
     mocks.getLdFlagValue.mockResolvedValueOnce('all')
 
     await expect(
-      startSsoLogin({}, { input: { iss: 'https://one.gov.sg' } }, STUB_CONTEXT),
+      startSsoLogin({}, { input: { iss: 'https://one.gov.sg' } }, context),
     ).rejects.toThrow('SSO issuer mismatch')
     expect(mocks.createAuthorizationRequest).not.toHaveBeenCalled()
   })
@@ -92,7 +109,7 @@ describe('Start SSO login', () => {
     const result = await startSsoLogin(
       {},
       { input: { iss: 'https://one.gov.sg/api/auth' } },
-      STUB_CONTEXT,
+      context,
     )
 
     expect(result.authorizationUrl).toContain('oauth2/authorize')
@@ -102,7 +119,7 @@ describe('Start SSO login', () => {
   it('does not start SSO when the feature flag is off', async () => {
     mocks.getLdFlagValue.mockResolvedValueOnce('off')
 
-    await expect(startSsoLogin({}, {}, STUB_CONTEXT)).rejects.toThrow(
+    await expect(startSsoLogin({}, {}, context)).rejects.toThrow(
       'SSO is not enabled',
     )
     expect(mocks.createAuthorizationRequest).not.toHaveBeenCalled()
@@ -115,7 +132,7 @@ describe('Start SSO login', () => {
       transaction: { state: 'state', nonce: 'nonce', codeVerifier: 'verifier' },
     })
 
-    const result = await startSsoLogin({}, {}, STUB_CONTEXT)
+    const result = await startSsoLogin({}, {}, context)
 
     expect(result.authorizationUrl).toContain('oauth2/authorize')
   })
