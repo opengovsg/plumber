@@ -94,6 +94,7 @@ vi.mock('@/helpers/ai/get-ai-builder-flag', () => ({
 
 vi.mock('@/helpers/pair', () => ({
   model: { modelId: 'mock-model' },
+  haikuModel: undefined,
 }))
 
 vi.mock('@/helpers/stream', () => ({
