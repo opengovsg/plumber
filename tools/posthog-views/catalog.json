@@ -62,6 +62,41 @@
       "joining_table_name": "plumber_flow_step_current",
       "joining_table_key": "step_id",
       "field_name": "step"
+    },
+    {
+      "source_table_name": "plumber_pipe_lifecycle",
+      "source_table_key": "flow_id",
+      "joining_table_name": "plumber_flow_stage",
+      "joining_table_key": "flow_id",
+      "field_name": "pipe"
+    },
+    {
+      "source_table_name": "plumber_pipe_lifecycle",
+      "source_table_key": "owner_user_id",
+      "joining_table_name": "plumber_dim_user",
+      "joining_table_key": "user_id",
+      "field_name": "owner"
+    },
+    {
+      "source_table_name": "plumber_pipe_editor_events",
+      "source_table_key": "flow_id",
+      "joining_table_name": "plumber_flow_stage",
+      "joining_table_key": "flow_id",
+      "field_name": "pipe"
+    },
+    {
+      "source_table_name": "plumber_flow_edit_daily",
+      "source_table_key": "flow_id",
+      "joining_table_name": "plumber_flow_stage",
+      "joining_table_key": "flow_id",
+      "field_name": "pipe"
+    },
+    {
+      "source_table_name": "plumber_flow_edit_daily",
+      "source_table_key": "user_id",
+      "joining_table_name": "plumber_dim_user",
+      "joining_table_key": "user_id",
+      "field_name": "editor"
     }
   ],
   "columns": {
@@ -106,6 +141,24 @@
       "lifecycle_stage": "active, lapsed, published_never_ran, created_not_published or never_created. active means a real run in the current Singapore quarter.",
       "first_owned_real_day": "First day a pipe the user owned had a real run.",
       "last_real_day": "Latest day a pipe the user owned had a real run."
+    },
+    "plumber_pipe_lifecycle": {
+      "owner_user_id": "Current owner. Compare it with plumber_flow_access to tell an owner from a collaborator.",
+      "creator_is_internal": "True when OGP staff created the pipe. Filter it out of usage metrics.",
+      "first_publish_day": "Earliest of a publish event, a published spell or the first real run. Publish events start on 17 Nov 2026, so older pipes rely on the other two.",
+      "run_span_days": "Days from the first to the last real run, both counted. Null when the pipe never ran for real.",
+      "deleted_day": "Singapore day the pipe was deleted. Null while live."
+    },
+    "plumber_pipe_editor_events": {
+      "last_event": "Name of the latest editor event on the pipe.",
+      "last_step_app_key": "App of the step open in the latest event. Empty when no step was open.",
+      "publish_clicks": "Clicks on Publish. A click can still fail. Read plumber_pipe_lifecycle.first_publish_day for publishes."
+    },
+    "plumber_flow_edit_daily": {
+      "day": "Singapore day of the edit. Starts on 24 Nov 2026.",
+      "user_id": "User who made the edit. Log lines with no user are left out.",
+      "operation": "GraphQL or MCP operation. An mcp: prefix means the AI Builder made the edit.",
+      "edits": "Number of edit requests. Includes edits GraphQL rejected, since it reports them with HTTP 200. Sum it, never count rows."
     }
   },
   "events": {
