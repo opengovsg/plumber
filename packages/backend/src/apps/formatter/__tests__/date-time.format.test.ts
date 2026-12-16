@@ -302,6 +302,17 @@ describe('convert date time', () => {
     })
   })
 
+  it('reads a value with surrounding spaces', async () => {
+    $.step.parameters = {
+      dateTimeFormat: 'dd/LL/yyyy',
+      formatDateTimeToFormat: 'dd LLL yyyy',
+    }
+    await spec.transformData($, ' 25/03/2024 ')
+    expect(mocks.setActionItem).toHaveBeenCalledWith({
+      raw: { result: '25 Mar 2024' },
+    })
+  })
+
   describe('step error kind', () => {
     it('marks an unknown output format as config', async () => {
       $.step.parameters = {
@@ -320,7 +331,7 @@ describe('convert date time', () => {
       },
       {
         valueToTransform: '2024-04-01',
-        name: '2024-04-01 is not in the format you picked (FormSG Date Field - DD MMM YYYY)',
+        name: '2024-04-01 is not in the format you picked (DD MMM YYYY)',
       },
     ])(
       'marks a value that does not match the format ($valueToTransform) as config',

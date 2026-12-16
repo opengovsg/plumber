@@ -340,6 +340,19 @@ describe('add / subtract date time', () => {
     })
   })
 
+  it('reads a value with surrounding spaces', async () => {
+    $.step.parameters = {
+      dateTimeFormat: 'dd/LL/yyyy',
+      addSubtractDateTimeOps: [
+        { opType: 'add', timeUnit: 'days', timeAmount: '1' },
+      ],
+    }
+    await transformData($, ' 25/03/2024 ')
+    expect(mocks.setActionItem).toHaveBeenCalledWith({
+      raw: { result: '26/03/2024' },
+    })
+  })
+
   describe('step error kind', () => {
     const addOneDay = [{ opType: 'add', timeUnit: 'days', timeAmount: '1' }]
 
@@ -359,7 +372,7 @@ describe('add / subtract date time', () => {
       { valueToTransform: '', name: 'There is no date / time to change' },
       {
         valueToTransform: '27/07/2026',
-        name: '27/07/2026 is not in the format you picked (FormSG Date Field - DD MMM YYYY)',
+        name: '27/07/2026 is not in the format you picked (DD MMM YYYY)',
       },
     ])(
       'marks a value that does not match the format ($valueToTransform) as config',
@@ -392,7 +405,7 @@ describe('add / subtract date time', () => {
       },
     )
 
-    it('marks an Excel formatted date as config without logging it', async () => {
+    it('marks an Excel date number as config without logging it', async () => {
       $.step.parameters = {
         dateTimeFormat: 'excelFormattedDate',
         addSubtractDateTimeOps: addOneDay,
@@ -400,7 +413,7 @@ describe('add / subtract date time', () => {
       const result = transformData($, '45292')
       await expect(result).rejects.toMatchObject({ kind: 'config' })
       await expect(result).rejects.toThrow(
-        'Add/subtract time cannot write its result as Excel formatted date',
+        'Add/subtract time cannot write its result as Excel date number',
       )
       expect(mocks.setActionItem).not.toHaveBeenCalled()
       expect(mocks.logError).not.toHaveBeenCalled()
