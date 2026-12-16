@@ -306,11 +306,11 @@ describe('convert date time', () => {
     it.each([
       {
         valueToTransform: '',
-        name: "Error with the original value: '' is not a valid FormSG date field'",
+        name: 'There is no date / time to change',
       },
       {
         valueToTransform: '2024-04-01',
-        name: "Error with the original value: '2024-04-01' is not a valid FormSG date field'",
+        name: '2024-04-01 is not in the format you picked (FormSG Date Field - DD MMM YYYY)',
       },
     ])(
       'marks a value that does not match the format ($valueToTransform) as config',

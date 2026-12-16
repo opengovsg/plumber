@@ -356,10 +356,10 @@ describe('add / subtract date time', () => {
     })
 
     it.each([
-      { valueToTransform: '', name: "Error processing dates: '' is not" },
+      { valueToTransform: '', name: 'There is no date / time to change' },
       {
         valueToTransform: '27/07/2026',
-        name: "Error processing dates: '27/07/2026' is not",
+        name: '27/07/2026 is not in the format you picked (FormSG Date Field - DD MMM YYYY)',
       },
     ])(
       'marks a value that does not match the format ($valueToTransform) as config',
@@ -392,19 +392,17 @@ describe('add / subtract date time', () => {
       },
     )
 
-    it('marks an Excel formatted date output as internal without logging it', async () => {
+    it('marks an Excel formatted date as config without logging it', async () => {
       $.step.parameters = {
         dateTimeFormat: 'excelFormattedDate',
         addSubtractDateTimeOps: addOneDay,
       }
       const result = transformData($, '45292')
-      await expect(result).rejects.toMatchObject({ kind: 'internal' })
+      await expect(result).rejects.toMatchObject({ kind: 'config' })
       await expect(result).rejects.toThrow(
-        'Excel formatted date is an input-only format',
+        'Add/subtract time cannot write its result as Excel formatted date',
       )
-      await expect(result).rejects.toThrow(
-        'There was an unexpected problem. Please contact [Plumber support](https://go.gov.sg/plumber-support) for assistance.',
-      )
+      expect(mocks.setActionItem).not.toHaveBeenCalled()
       expect(mocks.logError).not.toHaveBeenCalled()
     })
   })
