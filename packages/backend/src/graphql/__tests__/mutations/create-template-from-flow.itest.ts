@@ -4,11 +4,15 @@ import { TEMPLATES } from '@/db/storage'
 import createTemplateFromFlow from '@/graphql/mutations/create-template-from-flow'
 import getTemplates from '@/graphql/queries/get-templates'
 import { createFlowFromTemplate } from '@/helpers/flow-templates'
+import { getStepVersion } from '@/helpers/get-step-version'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
 import Template from '@/models/template'
 import User from '@/models/user'
 import Context from '@/types/express/context'
+
+// Fixture Postman steps sit at the latest version, like newly created steps.
+const POSTMAN_STEP_VERSION = getStepVersion('postman', 'sendTransactionalEmail')
 
 vi.mock('@/helpers/plumpro', () => ({ isPlumPro: async () => true }))
 
@@ -52,6 +56,7 @@ describe('createTemplateFromFlow', () => {
       type: 'action',
       position: 2,
       parameters: { body: `Hi {{step.${trigger.id}.fields.a.answer}}` },
+      version: POSTMAN_STEP_VERSION,
     })
 
     const result = await createTemplateFromFlow(
@@ -88,6 +93,46 @@ describe('createTemplateFromFlow', () => {
     ])
   })
 
+  it('keeps a legacy Postman step on individual sends', async () => {
+    const flow = await owner.$relatedQuery('flows').insertAndFetch({
+      name: 'Legacy Flow',
+      updatedBy: owner.id,
+    })
+    await flow.$relatedQuery('steps').insert({
+      key: 'newSubmission',
+      appKey: 'formsg',
+      type: 'trigger',
+      position: 1,
+      parameters: {},
+    })
+    // Version 1 is a step saved before the send mode toggle existed.
+    await flow.$relatedQuery('steps').insert({
+      key: 'sendTransactionalEmail',
+      appKey: 'postman',
+      type: 'action',
+      position: 2,
+      parameters: {},
+      version: 1,
+    })
+
+    const result = await createTemplateFromFlow(
+      {},
+      { input: { flowId: flow.id } },
+      context,
+    )
+
+    const template = await Template.query()
+      .findById(result.id)
+      .withGraphFetched({ templateSteps: true })
+      .throwIfNotFound()
+    const postmanStep = template.templateSteps.find(
+      ({ data }) => data.appKey === 'postman',
+    )
+    expect(postmanStep?.data.parameters).toStrictEqual({
+      sendMode: 'individual',
+    })
+  })
+
   const seedTemplate = async (): Promise<{ templateId: string }> => {
     const flow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Source Flow',
@@ -108,6 +153,7 @@ describe('createTemplateFromFlow', () => {
       type: 'action',
       position: 2,
       parameters: { body: `Hi {{step.${trigger.id}.fields.a.answer}}` },
+      version: POSTMAN_STEP_VERSION,
     })
 
     const { id } = await createTemplateFromFlow(

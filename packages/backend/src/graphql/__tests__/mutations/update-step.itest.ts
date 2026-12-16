@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { transformLookupConditionsToFilters } from '@/apps/m365-excel/common/transform-step-parameters'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import updateStep from '@/graphql/mutations/update-step'
+import logger from '@/helpers/logger'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
@@ -285,9 +286,14 @@ describe('updateStep mutation', () => {
     }
 
     it('does not change version when app has no stepTransformer', async () => {
+      await step.$query().patch({ appKey: 'telegram-bot', key: 'sendMessage' })
       const { version } = await reloadStep()
 
-      await run()
+      await run({
+        appKey: 'telegram-bot',
+        key: 'sendMessage',
+        connection: { id: null },
+      })
 
       expect((await reloadStep()).version).toBe(version)
     })
@@ -310,6 +316,48 @@ describe('updateStep mutation', () => {
         parameters: legacyLookup,
         version: 2,
       })
+    })
+
+    it('does not run migrations when an empty step is given its app and event', async () => {
+      // Steps created without an app, such as if-then branch placeholders,
+      // sit at version 1 until the user picks an event for them.
+      await step.$query().patch({
+        appKey: null as unknown as string,
+        key: null as unknown as string,
+        version: 1,
+      })
+
+      await run({ parameters: {}, connection: { id: null } })
+
+      const updated = await reloadStep()
+      expect(updated.parameters).toStrictEqual({})
+      expect(updated.version).toBe(2)
+    })
+
+    it('logs a send mode saved from the editor', async () => {
+      await step.$query().patch({
+        appKey: null as unknown as string,
+        key: null as unknown as string,
+        version: 1,
+      })
+      const infoSpy = vi.spyOn(logger, 'info').mockImplementation(() => logger)
+
+      await run({
+        parameters: { sendMode: 'individual' },
+        connection: { id: null },
+      })
+
+      await vi.waitFor(() =>
+        expect(infoSpy).toHaveBeenCalledWith(
+          'Postman step send mode changed',
+          expect.objectContaining({
+            from: 'combined',
+            to: 'individual',
+            source: 'editor',
+            stepId: step.id,
+          }),
+        ),
+      )
     })
   })
 

@@ -1,3 +1,4 @@
+import { TooManyRequestsException } from '@aws-sdk/client-sesv2'
 import type { IGlobalVariable, IUser } from '@plumber/types'
 import type { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,6 +7,7 @@ import HttpError from '@/errors/http'
 import PartialStepError from '@/errors/partial-error'
 import RetriableError from '@/errors/retriable-error'
 import StepError from '@/errors/step'
+import logger from '@/helpers/logger'
 import { makeHttpError } from '@/test/make-http-error'
 
 import sendTransactionalEmail from '../../actions/send-transactional-email'
@@ -31,12 +33,22 @@ const mocks = vi.hoisted(() => ({
   getLdFlagValue: vi.fn(async (_flag: string, _email: string | null) => false),
   sesSend: vi.fn(async () => ({})),
   getSuppressedEmails: vi.fn(async () => [] as string[]),
+  recipientHeaderBytes: vi.fn<(to: string[], cc?: string[]) => number>(),
 }))
 
 // Encoding a 30MB HTML body is slow enough to time out on CI runners.
 const { TEST_SES_MAX_EMAIL_SIZE_BYTES } = vi.hoisted(() => ({
   TEST_SES_MAX_EMAIL_SIZE_BYTES: 256 * 1024,
 }))
+
+vi.mock('../../common/build-raw-mime', async () => {
+  const actual = await vi.importActual<
+    typeof import('../../common/build-raw-mime')
+  >('../../common/build-raw-mime')
+  mocks.recipientHeaderBytes.mockImplementation(actual.recipientHeaderBytes)
+
+  return { ...actual, recipientHeaderBytes: mocks.recipientHeaderBytes }
+})
 
 vi.mock('../../common/constants', async () => {
   const actual = await vi.importActual<typeof import('../../common/constants')>(
@@ -128,6 +140,9 @@ describe('send transactional email', () => {
             's3:my-bucket:abcd/file 1.txt',
             's3:my-bucket:wxyz/file-2.png',
           ],
+          // Mirrors what the v1 → v2 step transformer injects into steps that
+          // predate the send-mode toggle. Combined mode is tested separately.
+          sendMode: 'individual',
         },
         position: 2,
       },
@@ -169,6 +184,7 @@ describe('send transactional email', () => {
     await expect(sendTransactionalEmail.run!($)).to.resolves.not.toThrow()
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED'],
         recipient: ['test@ogp.gov.sg'],
         subject: 'test subject',
@@ -290,6 +306,7 @@ describe('send transactional email', () => {
     await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'ACCEPTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -308,6 +325,7 @@ describe('send transactional email', () => {
     await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'ACCEPTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -349,6 +367,7 @@ describe('send transactional email', () => {
     await expect(run).rejects.toMatchObject({ kind: 'config' })
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'BLACKLISTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -410,6 +429,7 @@ describe('send transactional email', () => {
     await expect(sendTransactionalEmail.run!($)).rejects.toThrow(RetriableError)
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'BLACKLISTED', 'RATE-LIMITED'],
         recipient: recipients,
         subject: 'test subject',
@@ -482,6 +502,7 @@ describe('send transactional email', () => {
     await expect(sendTransactionalEmail.run!($)).rejects.toThrow(RetriableError)
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: [
           'ACCEPTED',
           'INTERMITTENT-ERROR',
@@ -523,6 +544,7 @@ describe('send transactional email', () => {
     await expect(sendTransactionalEmail.run!($)).rejects.toThrow(RetriableError)
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'ERROR'],
         recipient: recipients,
         subject: 'test subject',
@@ -554,6 +576,7 @@ describe('send transactional email', () => {
     expect($.http.post).toHaveBeenCalledTimes(2)
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'ACCEPTED', 'ACCEPTED', 'ACCEPTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -594,6 +617,7 @@ describe('send transactional email', () => {
     expect($.http.post).toHaveBeenCalledTimes(4)
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'ACCEPTED', 'ACCEPTED', 'ACCEPTED', 'ACCEPTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -633,6 +657,7 @@ describe('send transactional email', () => {
     expect($.http.post).toHaveBeenCalledOnce()
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED'],
         recipient: [$.user!.email],
         subject: 'test subject',
@@ -678,6 +703,7 @@ describe('send transactional email', () => {
     })
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'ACCEPTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -699,6 +725,7 @@ describe('send transactional email', () => {
       expect($.http.post).toHaveBeenCalledOnce()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
+          sendMode: 'individual',
           status: ['ACCEPTED'],
           recipient: ['me@example.com'],
           subject: 'test subject',
@@ -720,6 +747,7 @@ describe('send transactional email', () => {
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
+          sendMode: 'individual',
           status: ['ACCEPTED', 'ACCEPTED'],
           recipient: recipients,
           subject: 'test subject',
@@ -741,6 +769,7 @@ describe('send transactional email', () => {
       expect($.http.post).toHaveBeenCalledOnce()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
+          sendMode: 'individual',
           status: ['ACCEPTED'],
           recipient: ['me@example.com'],
           subject: 'test subject',
@@ -764,6 +793,7 @@ describe('send transactional email', () => {
       ).resolves.not.toThrow()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
+          sendMode: 'individual',
           status: ['ACCEPTED', 'ACCEPTED'],
           recipient: recipients,
           subject: 'test subject',
@@ -796,6 +826,7 @@ describe('send transactional email', () => {
         expect($.http.post).toHaveBeenCalledOnce()
         expect($.setActionItem).toHaveBeenCalledWith({
           raw: {
+            sendMode: 'individual',
             status: ['ACCEPTED'],
             recipient: ['me@example.com'],
             subject: 'test subject',
@@ -820,6 +851,7 @@ describe('send transactional email', () => {
       expect($.http.post).toHaveBeenCalledOnce()
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: {
+          sendMode: 'individual',
           status: ['ACCEPTED'],
           recipient: ['collaborator@example.com'],
           subject: 'test subject',
@@ -874,6 +906,7 @@ describe('send transactional email', () => {
     expect($.http.post).toHaveBeenCalledTimes(2)
     expect($.setActionItem).toHaveBeenCalledWith({
       raw: {
+        sendMode: 'individual',
         status: ['ACCEPTED', 'BLACKLISTED'],
         recipient: recipients,
         subject: 'test subject',
@@ -1064,6 +1097,29 @@ describe('send transactional email', () => {
       expect(mocks.sesSend).not.toHaveBeenCalled()
     })
 
+    it('counts the To and Cc headers toward the SES email size limit', async () => {
+      mocks.getLdFlagValue.mockResolvedValue(true)
+      $.step.parameters.destinationEmail = 'a@open.gov.sg'
+      mocks.filterAttachments.mockReturnValueOnce({
+        attachmentFiles: [
+          { fileName: 'small.pdf', data: new Uint8Array(1024) },
+        ],
+        invalidAttachments: [],
+        submissionId: null,
+      })
+      // Stands in for a combined send's headers on an email near the limit.
+      mocks.recipientHeaderBytes.mockReturnValueOnce(
+        TEST_SES_MAX_EMAIL_SIZE_BYTES,
+      )
+
+      const error = await sendTransactionalEmail.run!($).catch(
+        (error_) => error_,
+      )
+      expect(error).toBeInstanceOf(StepError)
+      expect(error.message).toContain('Email size exceeded')
+      expect(mocks.sesSend).not.toHaveBeenCalled()
+    })
+
     it('sends at most 3 raw SES emails at a time', async () => {
       mocks.getLdFlagValue.mockResolvedValue(true)
       $.step.parameters.destinationEmail = Array.from(
@@ -1193,7 +1249,7 @@ describe('send transactional email', () => {
       expect($.http.post).toHaveBeenCalledOnce()
     })
 
-    it('drops a suppressed CC from the SES call but keeps it in dataOut', async () => {
+    it('drops a suppressed CC from the SES call and reports it as blacklisted', async () => {
       mocks.getLdFlagValue.mockResolvedValue(true)
       // Only the CC is suppressed — the To recipient still sends.
       mocks.getSuppressedEmails.mockResolvedValueOnce(['cc-bad@open.gov.sg'])
@@ -1203,7 +1259,9 @@ describe('send transactional email', () => {
         'cc-good@open.gov.sg,cc-bad@open.gov.sg'
       $.step.parameters.attachments = []
 
-      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+      await expect(sendTransactionalEmail.run!($)).rejects.toThrow(
+        PartialStepError,
+      )
 
       // Sent once for the single (non-suppressed) To recipient, and the
       // suppressed CC is dropped from the actual SES API call.
@@ -1217,8 +1275,7 @@ describe('send transactional email', () => {
         'cc-good@open.gov.sg',
       ])
 
-      // ...but the full CC list (including the suppressed address) is still
-      // reported in dataOut, since CC status is not tracked.
+      // The step still succeeds, and dataOut keeps the full CC list.
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: expect.objectContaining({
           status: ['ACCEPTED'],
@@ -1226,6 +1283,379 @@ describe('send transactional email', () => {
           cc: ['cc-good@open.gov.sg', 'cc-bad@open.gov.sg'],
         }),
       })
+      expect(mocks.sendBlacklistEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          blacklistedRecipients: ['cc-bad@open.gov.sg'],
+        }),
+      )
+    })
+  })
+
+  describe('CC blacklist surfacing', () => {
+    // StepError serialises its fields into `message`.
+    async function runAndParseError() {
+      const error = await sendTransactionalEmail.run!($).catch((e) => e)
+      return { error, details: JSON.parse(error.message) }
+    }
+
+    beforeEach(() => {
+      mocks.getLdFlagValue.mockResolvedValue(true)
+      $.step.parameters.attachments = []
+      $.step.parameters.destinationEmail = 'a@open.gov.sg,b@open.gov.sg'
+      $.step.parameters.destinationEmailCc = 'cc@open.gov.sg'
+    })
+
+    it('raises a partial error with no retry button when only a CC is blacklisted', async () => {
+      mocks.getSuppressedEmails.mockResolvedValueOnce(['cc@open.gov.sg'])
+
+      const { error, details } = await runAndParseError()
+
+      expect(error).toBeInstanceOf(PartialStepError)
+      expect(details.name).toEqual('Blacklisted CC email')
+      expect(details.solution).toContain('cc@open.gov.sg')
+      // Nothing to retry, so no removal-form prompt either.
+      expect(details.solution).not.toContain('use this form')
+      expect(details.partialRetry.buttonMessage).toEqual('')
+      expect(mocks.sendBlacklistEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ blacklistedRecipients: ['cc@open.gov.sg'] }),
+      )
+    })
+
+    it('keeps the retry button and lists both sections when a To recipient is also blacklisted', async () => {
+      mocks.getSuppressedEmails.mockResolvedValueOnce([
+        'b@open.gov.sg',
+        'cc@open.gov.sg',
+      ])
+
+      const { error, details } = await runAndParseError()
+
+      expect(error).toBeInstanceOf(PartialStepError)
+      expect(details.name).toEqual('Blacklisted recipient email')
+      expect(details.solution).toContain('b@open.gov.sg')
+      expect(details.solution).toContain('CC email addresses')
+      expect(details.solution).toContain('cc@open.gov.sg')
+      expect(details.solution).toContain('use this form')
+      expect(details.partialRetry.buttonMessage).toEqual(
+        'Resend to blacklisted recipients',
+      )
+      expect(mocks.sendBlacklistEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          blacklistedRecipients: ['b@open.gov.sg', 'cc@open.gov.sg'],
+        }),
+      )
+    })
+
+    it('does not mark a healthy CC as blacklisted when every To recipient is', async () => {
+      mocks.getSuppressedEmails.mockResolvedValueOnce([
+        'a@open.gov.sg',
+        'b@open.gov.sg',
+      ])
+
+      const { error } = await runAndParseError()
+
+      expect(error).not.toBeInstanceOf(PartialStepError)
+      expect(mocks.sendBlacklistEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          blacklistedRecipients: ['a@open.gov.sg', 'b@open.gov.sg'],
+        }),
+      )
+    })
+
+    it('stops reporting a CC as blacklisted once it is whitelisted', async () => {
+      ;($.getLastExecutionStep as ReturnType<typeof vi.fn>).mockResolvedValue({
+        dataOut: {
+          status: ['ACCEPTED', 'BLACKLISTED'],
+          recipient: ['a@open.gov.sg', 'b@open.gov.sg'],
+        },
+        errorDetails: { name: 'Blacklisted recipient email' },
+      })
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+
+      expect(mocks.sesSend).toHaveBeenCalledTimes(1)
+      expect(mocks.sendBlacklistEmail).not.toHaveBeenCalled()
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: expect.objectContaining({
+          status: ['ACCEPTED', 'ACCEPTED'],
+          cc: ['cc@open.gov.sg'],
+        }),
+      })
+    })
+  })
+
+  describe('combined send mode (one email to all)', () => {
+    type SentCommand = {
+      input: {
+        Destination: { ToAddresses: string[]; CcAddresses?: string[] }
+        Content: { Raw?: { Data: Uint8Array } }
+      }
+    }
+    const sentCommands = () =>
+      mocks.sesSend.mock.calls.map(
+        (call) => (call as unknown as [SentCommand])[0],
+      )
+
+    function emails(count: number, prefix = 'r') {
+      return Array.from(
+        { length: count },
+        (_, i) => `${prefix}${i}@open.gov.sg`,
+      )
+    }
+
+    beforeEach(() => {
+      mocks.getLdFlagValue.mockResolvedValue(true)
+      $.step.parameters.sendMode = 'combined'
+      $.step.parameters.attachments = []
+    })
+
+    it('puts every recipient and CC on a single SES call', async () => {
+      $.step.parameters.destinationEmail =
+        'a@open.gov.sg,b@open.gov.sg,c@open.gov.sg'
+      $.step.parameters.destinationEmailCc = 'cc1@open.gov.sg,cc2@open.gov.sg'
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+
+      expect(mocks.sesSend).toHaveBeenCalledTimes(1)
+      expect(sentCommands()[0].input.Destination).toEqual({
+        ToAddresses: ['a@open.gov.sg', 'b@open.gov.sg', 'c@open.gov.sg'],
+        CcAddresses: ['cc1@open.gov.sg', 'cc2@open.gov.sg'],
+      })
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: expect.objectContaining({
+          status: ['ACCEPTED', 'ACCEPTED', 'ACCEPTED'],
+          recipient: ['a@open.gov.sg', 'b@open.gov.sg', 'c@open.gov.sg'],
+          cc: ['cc1@open.gov.sg', 'cc2@open.gov.sg'],
+        }),
+      })
+    })
+
+    it('reports a combined send in the step output', async () => {
+      $.step.parameters.destinationEmail = 'a@open.gov.sg,b@open.gov.sg'
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: expect.objectContaining({ sendMode: 'combined' }),
+      })
+    })
+
+    it('defaults to combined mode when the step has no sendMode', async () => {
+      delete $.step.parameters.sendMode
+      $.step.parameters.destinationEmail = 'a@open.gov.sg,b@open.gov.sg'
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+
+      expect(mocks.sesSend).toHaveBeenCalledTimes(1)
+      expect(sentCommands()[0].input.Destination.ToAddresses).toHaveLength(2)
+    })
+
+    it('chunks 120 recipients with no CC into 50/50/20', async () => {
+      $.step.parameters.destinationEmail = emails(120).join(',')
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+
+      expect(
+        sentCommands().map((c) => c.input.Destination.ToAddresses.length),
+      ).toEqual([50, 50, 20])
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: expect.objectContaining({
+          status: Array(120).fill('ACCEPTED'),
+        }),
+      })
+    })
+
+    it('sends one email per recipient when the combined kill switch is off', async () => {
+      const warnSpy = vi.spyOn(logger, 'warn')
+      mocks.getLdFlagValue.mockImplementation(
+        async (flag: string) => flag !== 'ses_combined_send_enabled',
+      )
+      $.step.parameters.destinationEmail =
+        'a@open.gov.sg,b@open.gov.sg,c@open.gov.sg'
+      $.step.parameters.destinationEmailCc = 'cc@open.gov.sg'
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+
+      expect(sentCommands().map((c) => c.input.Destination)).toEqual([
+        { ToAddresses: ['a@open.gov.sg'], CcAddresses: ['cc@open.gov.sg'] },
+        { ToAddresses: ['b@open.gov.sg'], CcAddresses: ['cc@open.gov.sg'] },
+        { ToAddresses: ['c@open.gov.sg'], CcAddresses: ['cc@open.gov.sg'] },
+      ])
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: expect.objectContaining({ sendMode: 'individual' }),
+      })
+      expect(warnSpy).toHaveBeenCalledWith(
+        'Combined send disabled, sending individually',
+        expect.objectContaining({ event: 'postman-combined-send-mismatch' }),
+      )
+    })
+
+    it('logs the send mode and chunk size when a chunk fails', async () => {
+      const errorSpy = vi.spyOn(logger, 'error')
+      $.step.parameters.destinationEmail = emails(60).join(',')
+      const throttled = new TooManyRequestsException({
+        message: 'Rate exceeded',
+        $metadata: { httpStatusCode: 429 },
+      })
+      mocks.sesSend
+        .mockResolvedValueOnce({})
+        .mockRejectedValueOnce(throttled as never)
+
+      await expect(sendTransactionalEmail.run!($)).rejects.toThrow(
+        RetriableError,
+      )
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        'Email send failed via SES',
+        expect.objectContaining({
+          event: 'postman-step-ses-email-failed',
+          sendMode: 'combined',
+          recipientCount: 10,
+        }),
+      )
+    })
+
+    it('fails every recipient in a chunk together, leaving other chunks intact', async () => {
+      $.step.parameters.destinationEmail = emails(60).join(',')
+      const throttled = new TooManyRequestsException({
+        message: 'Rate exceeded',
+        $metadata: { httpStatusCode: 429 },
+      })
+      mocks.sesSend
+        .mockResolvedValueOnce({})
+        .mockRejectedValueOnce(throttled as never)
+
+      await expect(sendTransactionalEmail.run!($)).rejects.toThrow(
+        RetriableError,
+      )
+
+      const raw = ($.setActionItem as ReturnType<typeof vi.fn>).mock.calls[0][0]
+        .raw
+      expect(raw.status.slice(0, 50)).toEqual(Array(50).fill('ACCEPTED'))
+      expect(raw.status.slice(50)).toEqual(Array(10).fill('RATE-LIMITED'))
+    })
+
+    it('excludes suppressed recipients before the single send and keeps input order', async () => {
+      mocks.getSuppressedEmails.mockResolvedValueOnce([
+        'b@open.gov.sg',
+        'c@open.gov.sg',
+      ])
+      $.step.parameters.destinationEmail =
+        'a@open.gov.sg,b@open.gov.sg,c@open.gov.sg'
+
+      await expect(sendTransactionalEmail.run!($)).rejects.toThrow(
+        PartialStepError,
+      )
+
+      expect(mocks.sesSend).toHaveBeenCalledTimes(1)
+      expect(sentCommands()[0].input.Destination.ToAddresses).toEqual([
+        'a@open.gov.sg',
+      ])
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: expect.objectContaining({
+          status: ['ACCEPTED', 'BLACKLISTED', 'BLACKLISTED'],
+          recipient: ['a@open.gov.sg', 'b@open.gov.sg', 'c@open.gov.sg'],
+        }),
+      })
+    })
+
+    it('makes no SES call and fails the step when every recipient is suppressed', async () => {
+      mocks.getSuppressedEmails.mockResolvedValueOnce([
+        'a@open.gov.sg',
+        'b@open.gov.sg',
+      ])
+      $.step.parameters.destinationEmail = 'a@open.gov.sg,b@open.gov.sg'
+
+      const run = sendTransactionalEmail.run!($)
+      await expect(run).rejects.toThrow('Blacklisted recipient email')
+      await expect(run).rejects.not.toThrow(PartialStepError)
+
+      expect(mocks.sesSend).not.toHaveBeenCalled()
+      expect($.setActionItem).not.toHaveBeenCalled()
+    })
+
+    it('resends only the previously failed recipients as one combined email on retry', async () => {
+      $.step.parameters.destinationEmail =
+        'a@open.gov.sg,b@open.gov.sg,c@open.gov.sg'
+      ;($.getLastExecutionStep as ReturnType<typeof vi.fn>).mockResolvedValue({
+        dataOut: {
+          status: ['ACCEPTED', 'BLACKLISTED', 'BLACKLISTED'],
+          recipient: ['a@open.gov.sg', 'b@open.gov.sg', 'c@open.gov.sg'],
+        },
+        errorDetails: { name: 'Blacklisted recipient email' },
+      })
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+
+      expect(mocks.sesSend).toHaveBeenCalledTimes(1)
+      expect(sentCommands()[0].input.Destination.ToAddresses).toEqual([
+        'b@open.gov.sg',
+        'c@open.gov.sg',
+      ])
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: expect.objectContaining({
+          status: ['ACCEPTED', 'ACCEPTED', 'ACCEPTED'],
+          recipient: ['a@open.gov.sg', 'b@open.gov.sg', 'c@open.gov.sg'],
+        }),
+      })
+    })
+
+    it('lists every batch recipient in the raw MIME To header, with Cc on every batch', async () => {
+      $.step.parameters.destinationEmail = emails(51).join(',')
+      $.step.parameters.destinationEmailCc = 'cc@open.gov.sg'
+      mocks.filterAttachments.mockReturnValueOnce({
+        attachmentFiles: [
+          { fileName: 'report.pdf', data: new Uint8Array([1, 2, 3]) },
+        ],
+        invalidAttachments: [],
+        submissionId: null,
+      })
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+
+      const [first, second] = sentCommands().map((c) =>
+        Buffer.from(c.input.Content.Raw!.Data).toString('utf-8'),
+      )
+      // 49 To + 1 Cc fills each batch.
+      expect(first).toMatch(/^To: r0@open\.gov\.sg, r1@open\.gov\.sg/)
+      expect(first).toContain('r48@open.gov.sg')
+      expect(first).toContain('Cc: cc@open.gov.sg')
+      expect(second).toMatch(/^To: r49@open\.gov\.sg, r50@open\.gov\.sg\r\n/)
+      expect(second).toContain('Cc: cc@open.gov.sg')
+    })
+
+    it('falls back to individual Postman sends when LD routes away from SES', async () => {
+      const warnSpy = vi.spyOn(logger, 'warn')
+      // Only the SES routing flags are off. Combined mode itself is not paused.
+      mocks.getLdFlagValue.mockImplementation(
+        async (flag: string) => flag === 'ses_combined_send_enabled',
+      )
+      $.step.parameters.destinationEmail = 'a@open.gov.sg,b@open.gov.sg'
+
+      await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
+
+      expect(mocks.sesSend).not.toHaveBeenCalled()
+      expect($.http.post).toHaveBeenCalledTimes(2)
+      expect($.setActionItem).toHaveBeenCalledWith({
+        raw: expect.objectContaining({ sendMode: 'individual' }),
+      })
+      expect(warnSpy).not.toHaveBeenCalledWith(
+        'Combined send disabled, sending individually',
+        expect.anything(),
+      )
+    })
+
+    it('sends to the test runner only on a test run', async () => {
+      $.execution.testRun = true
+      $.step.parameters.destinationEmail = 'a@open.gov.sg,b@open.gov.sg'
+
+      await expect(
+        sendTransactionalEmail.testRun!($, {}),
+      ).resolves.not.toThrow()
+
+      expect(mocks.sesSend).toHaveBeenCalledTimes(1)
+      expect(sentCommands()[0].input.Destination.ToAddresses).toEqual([
+        'tester@open.gov.sg',
+      ])
     })
   })
 })
