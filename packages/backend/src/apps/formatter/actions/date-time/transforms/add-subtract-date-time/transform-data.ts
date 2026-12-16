@@ -9,7 +9,10 @@ import { firstZodParseError } from '@/helpers/zod-utils'
 import type { TransformSpec } from '../../../../common/transform-spec'
 import {
   dateTimeToString,
+  describeUnreadableValue,
   fieldSchema as dateTimeFormatSchema,
+  inputFormatOptions,
+  isInputOnlyFormat,
   parseDateTime,
 } from '../../common/date-time-format'
 import { fieldSchema } from './fields'
@@ -71,14 +74,23 @@ const parseValue = (
   dateTimeFormat: z.infer<typeof dateTimeFormatSchema>['dateTimeFormat'],
   valueToTransform: string,
 ): DateTime => {
+  if (isInputOnlyFormat(dateTimeFormat)) {
+    const option = inputFormatOptions.find((o) => o.value === dateTimeFormat)
+    throw new StepError({
+      name: `Add/subtract time cannot write its result as ${
+        option?.label ?? dateTimeFormat
+      }`,
+      solution:
+        'Add a Formatter step before this one that changes the value to another format.',
+      kind: 'config',
+    })
+  }
+
   try {
     return parseDateTime(dateTimeFormat, valueToTransform)
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error)
+  } catch {
     throw new StepError({
-      name: `Error processing dates: '${errorMessage}'`,
-      solution:
-        'Ensure that you have selected the correct date format, and that time periods to add / subtract are valid numbers.',
+      ...describeUnreadableValue(dateTimeFormat, valueToTransform),
       kind: 'config',
     })
   }
