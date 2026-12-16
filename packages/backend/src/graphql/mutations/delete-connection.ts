@@ -36,6 +36,8 @@ const deleteConnection: NonNullable<
           .whereColumn('steps.flow_id', 'flows.id')
           .where('steps.connection_id', connection.id),
       )
+      // first() adds SQL LIMIT 1 only when the model sets useLimitInFirst.
+      .limit(1)
       .first()
 
     if (publishedFlow) {
