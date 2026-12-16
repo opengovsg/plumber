@@ -8,6 +8,8 @@ import deleteUploadedFile from '@/graphql/mutations/delete-uploaded-file'
 import { COMMON_S3_BUCKET, getObjectFromS3Id, putObject } from '@/helpers/s3'
 import type Flow from '@/models/flow'
 import Step from '@/models/step'
+import { mockS3 } from '@/test/msw/s3'
+import { server } from '@/test/msw/server'
 import type Context from '@/types/express/context'
 
 import {
@@ -47,6 +49,7 @@ describe('deleteFromS3', () => {
   let context: Context
   let mockFlow: Flow
   beforeEach(async () => {
+    server.use(...mockS3().handlers)
     context = await generateMockContext()
     mockFlow = await generateMockFlow(context, mockFlowId)
   })
