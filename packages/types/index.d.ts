@@ -452,7 +452,6 @@ export type DropdownAddNewType = 'modal' | 'inline'
 export interface IFieldDropdownDateFormatPreview {
   /** The field holding the date to show. Variables use their test run value. */
   valueFieldKey: string
-  /** The field holding that date's format. */
   formatFieldKey: string
 }
 
