@@ -81,6 +81,7 @@ const formComboboxOptions = (
           {option.badge}
         </Badge>
       ) : undefined,
+      badgeText: option.badge,
     } satisfies ComboboxItem
 
     result.push(
