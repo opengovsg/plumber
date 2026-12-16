@@ -88,6 +88,10 @@ const assertConnectionsAreLive = async (
   // A step can keep the connection of its previous app. It does not use that
   // connection, so a deleted one must not block publishing.
   const usesDeletedConnection = steps.some((step) => {
+    if (!step.connectionId) {
+      return false
+    }
+
     const connection = connectionsById.get(step.connectionId)
     if (!connection) {
       return true
