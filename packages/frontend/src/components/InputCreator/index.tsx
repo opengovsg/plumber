@@ -22,6 +22,7 @@ import useDynamicData from '@/hooks/useDynamicData'
 
 import { COLLABORATOR_RESTRICTED_ADDNEW_IDS } from '../Editor/constants'
 import BooleanRadio from './BooleanRadio'
+import { useDateFormatPreview } from './date-format-preview'
 import TabbedInput from './TabbedInput'
 
 export interface InputCreatorProps {
@@ -36,6 +37,8 @@ interface RawOption {
   name: string
   value: string
 }
+
+const NO_OPTIONS: IFieldDropdownOption[] = []
 
 const optionGenerator = (options: RawOption[]): IFieldDropdownOption[] =>
   options?.map(({ name, value }) => ({ label: name as string, value }))
@@ -85,6 +88,12 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
   // because MultiRow recursively renders InputCreator.
   const isHidden = useIsFieldHidden(namePrefix, schema)
 
+  const previewedOptions = useDateFormatPreview(
+    schema.type === 'dropdown' ? (schema.options ?? NO_OPTIONS) : NO_OPTIONS,
+    schema.type === 'dropdown' ? schema.dateFormatPreview : undefined,
+    namePrefix,
+  )
+
   if (isHidden) {
     return <></>
   }
@@ -116,7 +125,9 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
   }
 
   if (type === 'dropdown') {
-    const preparedOptions = schema.options || optionGenerator(data)
+    const preparedOptions = schema.options
+      ? previewedOptions
+      : optionGenerator(data)
 
     if (
       shouldHideEmptySourceDropdown(schema, preparedOptions, loading, !!error)
@@ -145,6 +156,7 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
         // if schema source is defined, dynamic data is supported
         onRefresh={schema.source ? () => refetch() : undefined}
         showOptionValue={schema.showOptionValue ?? true}
+        leadWithDescription={schema.leadWithDescription}
         addNewOption={
           schema.addNewOption &&
           (flow.role === 'owner' || canCollaboratorAddNew)

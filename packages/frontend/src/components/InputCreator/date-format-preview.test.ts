@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+
+import { formatExample, parseSample } from './date-format-preview'
+
+describe('parseSample', () => {
+  it.each([
+    ['23 Feb 2024', 'formsgDateField'],
+    ['23/2/2024', 'dd/LL/yyyy'],
+    ['23 February 2024', 'dd LLLL yyyy'],
+    ['2024-02-23T00:00:00+08:00', 'formsgSubmissionTime'],
+    ['45345', 'excelFormattedDate'],
+  ])('parses %s as %s', (input, format) => {
+    expect(parseSample(input, format)?.toISODate()).toBe('2024-02-23')
+  })
+
+  it.each([
+    ['23 Feb 2024', 'dd/LL/yyyy'],
+    ['', 'formsgDateField'],
+    ['-1', 'excelFormattedDate'],
+    ['23 Feb 2024', 'now'],
+  ])('returns null for %s as %s', (input, format) => {
+    expect(parseSample(input, format)).toBeNull()
+  })
+})
+
+describe('formatExample', () => {
+  const sample = parseSample('23 Feb 2024 01:04 pm', 'dd LLL yyyy hh:mm a')!
+
+  it.each([
+    ['dd/LL/yyyy', '23/02/2024'],
+    ['dd LLLL yyyy', '23 February 2024'],
+    ['formsgDateField', '23 Feb 2024'],
+    ['hh:mm a', '01:04 pm'],
+    ['formsgSubmissionTime', '2024-02-23T13:04:00.000+08:00'],
+    ['excelFormattedDate', '45345.54444 → 23 Feb 2024'],
+  ])('formats %s as %s', (format, expected) => {
+    expect(formatExample(sample, format)).toBe(expected)
+  })
+
+  it('prints September as Sep', () => {
+    const september = parseSample('5 Sep 2024', 'formsgDateField')!
+    expect(formatExample(september, 'dd LLL yyyy')).toBe('05 Sep 2024')
+  })
+
+  it('returns null for now', () => {
+    expect(formatExample(sample, 'now')).toBeNull()
+  })
+})
