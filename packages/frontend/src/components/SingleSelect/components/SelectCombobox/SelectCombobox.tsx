@@ -12,7 +12,11 @@ import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { removeProblematicWhitespace } from '@/components/RichTextEditor/utils'
 
 import { useSelectContext } from '../../SelectContext'
-import { itemToIcon, itemToLabelString } from '../../utils/itemUtils'
+import {
+  itemToDescriptionString,
+  itemToIcon,
+  itemToLabelString,
+} from '../../utils/itemUtils'
 import { ComboboxClearButton } from './ComboboxClearButton'
 import { ToggleChevron } from './ToggleChevron'
 
@@ -38,6 +42,7 @@ export const SelectCombobox = forwardRef<HTMLInputElement>(
       isClearable,
       size,
       isBorderless,
+      showSelectedDescription,
     } = useSelectContext()
 
     const mergedInputRef = useMergeRefs(inputRef, ref)
@@ -55,8 +60,11 @@ export const SelectCombobox = forwardRef<HTMLInputElement>(
       () => ({
         icon: itemToIcon(selectedItem),
         label: itemToLabelString(selectedItem),
+        description: showSelectedDescription
+          ? itemToDescriptionString(selectedItem)
+          : undefined,
       }),
-      [selectedItem],
+      [selectedItem, showSelectedDescription],
     )
 
     const handleToggleMenu = useCallback(() => {
@@ -115,7 +123,15 @@ export const SelectCombobox = forwardRef<HTMLInputElement>(
                 aria-disabled={isDisabled}
               />
             ) : null}
-            <Text noOfLines={1}>{textToDisplay}</Text>
+            <Text noOfLines={1}>
+              {textToDisplay}
+              {selectedItem && selectedItemMeta.description && (
+                <Text as="span" color="base.content.medium">
+                  {' · '}
+                  {selectedItemMeta.description}
+                </Text>
+              )}
+            </Text>
           </Stack>
           <Input
             isInvalid={isInvalid}

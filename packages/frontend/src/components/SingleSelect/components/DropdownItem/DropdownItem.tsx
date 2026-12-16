@@ -69,10 +69,13 @@ export const DropdownItem = ({
     >
       <Flex justifyContent="space-between" alignItems="center">
         <Flex flexDir="column" w="100%">
-          <Flex gap={1.5} alignItems="center">
+          {/* The badge wraps below a long label instead of truncating it. */}
+          <Flex columnGap={1.5} rowGap={1} alignItems="center" flexWrap="wrap">
             {icon ? <Icon as={icon} sx={styles.icon} /> : null}
             <Text
               minWidth={0}
+              maxW="100%"
+              flexShrink={0}
               textOverflow="ellipsis"
               whiteSpace="nowrap"
               overflowX="hidden"
