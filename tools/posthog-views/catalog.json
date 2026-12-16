@@ -113,7 +113,7 @@
       "creator_user_id": "User who created the pipe, before any transfer.",
       "creation_path": "duplicate, template, ai or manual. Null before 3 Nov 2026.",
       "published_at": "Start of the current publish. Null while unpublished. Earlier publishes are in plumber_flow_published_spell.",
-      "is_active": "True while the pipe is published."
+      "is_active": "True while the pipe is published. Deleting a published pipe leaves it true. For pipes published now, filter is_active AND deleted_at IS NULL."
     },
     "plumber_execution_daily": {
       "day": "Singapore day of the event. For started, the day the run began. For succeeded and failed, the day of the run's last step. For retry_succeeded, the day the retry succeeded.",
@@ -150,7 +150,7 @@
       "deleted_day": "Singapore day the pipe was deleted. Null while live."
     },
     "plumber_pipe_editor_events": {
-      "last_event": "Name of the latest editor event on the pipe.",
+      "last_event": "Name of the latest editor event on the pipe. ai_builder:editing_flow means the user last opened an AI-built pipe in the editor.",
       "last_step_app_key": "App of the step open in the latest event. Empty when no step was open.",
       "publish_clicks": "Clicks on Publish. A click can still fail. Read plumber_pipe_lifecycle.first_publish_day for publishes."
     },
