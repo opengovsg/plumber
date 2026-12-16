@@ -170,6 +170,9 @@ catalogs:
     '@opentelemetry/api':
       specifier: 1.9.0
       version: 1.9.0
+    '@total-typescript/shoehorn':
+      specifier: 0.1.2
+      version: 0.1.2
     ai:
       specifier: 5.0.81
       version: 5.0.81
@@ -550,7 +553,7 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0(testcontainers@11.14.0(supports-color@5.5.0))(vitest@4.1.12)(zod@4.6.6)
       '@total-typescript/shoehorn':
-        specifier: 0.1.2
+        specifier: 'catalog:'
         version: 0.1.2
       '@types/big.js':
         specifier: 6.2.2
@@ -726,7 +729,7 @@ importers:
         version: 4.6.6
     devDependencies:
       '@total-typescript/shoehorn':
-        specifier: 0.1.2
+        specifier: 'catalog:'
         version: 0.1.2
       '@types/luxon':
         specifier: ^2.4.0
@@ -1055,7 +1058,7 @@ importers:
         specifier: 1.23.3
         version: 1.23.3
       '@total-typescript/shoehorn':
-        specifier: 0.1.2
+        specifier: 'catalog:'
         version: 0.1.2
       '@types/escape-html':
         specifier: ^1.0.4
