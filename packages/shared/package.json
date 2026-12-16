@@ -19,8 +19,12 @@
     "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {
+    "@types/luxon": "2.4.0",
     "rimraf": "4.4.1",
     "tsrs": "catalog:",
     "typescript": "catalog:"
+  },
+  "dependencies": {
+    "luxon": "catalog:"
   }
 }

@@ -1,0 +1,83 @@
+import {
+  COMMON_DATE_FORMATS,
+  type DateFormat,
+  formatDate,
+  isInputOnlyFormat,
+  parseDate,
+  toExcelSerial,
+} from '@plumber/shared'
+import { DateTime, Settings as LuxonSettings } from 'luxon'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+const SAMPLE = DateTime.fromISO('2024-03-25T13:04:05.250+08:00', {
+  zone: 'Asia/Singapore',
+})
+
+describe('shared date formats', () => {
+  // A machine outside Singapore must still read dates in Singapore time.
+  let defaultZone: typeof LuxonSettings.defaultZone
+  beforeAll(() => {
+    defaultZone = LuxonSettings.defaultZone
+    LuxonSettings.defaultZone = 'UTC'
+  })
+  afterAll(() => {
+    LuxonSettings.defaultZone = defaultZone
+  })
+
+  it.each<[DateFormat, string]>([
+    ['formsgSubmissionTime', '2024-03-25T13:04:05.250+08:00'],
+    ['formsgDateField', '25 Mar 2024'],
+    ['excelFormattedDate', '45376'],
+    ...COMMON_DATE_FORMATS.map((format): [DateFormat, string] => [
+      format,
+      SAMPLE.toFormat(format, { locale: 'en-SG' }),
+    ]),
+  ])('parses %s in Singapore time', (format, input) => {
+    const result = parseDate(format, input)
+    expect(result.isValid).toBe(true)
+    expect(result.zoneName).toBe('Asia/Singapore')
+  })
+
+  it('converts an ISO time with another offset to Singapore time', () => {
+    const result = parseDate('formsgSubmissionTime', '2024-03-24T17:00:00Z')
+    expect(formatDate('dd LLL yyyy', result)).toBe('25 Mar 2024')
+  })
+
+  it.each([
+    ['dd/LL/yyyy', '5/3/2024', '05/03/2024'],
+    ['hh:mm a', '1:04 pm', '01:04 pm'],
+  ] as const)('accepts unpadded %s input', (format, input, expected) => {
+    expect(formatDate(format, parseDate(format, input))).toBe(expected)
+  })
+
+  it('accepts both "Sep" and "Sept"', () => {
+    expect(parseDate('formsgDateField', '5 Sep 2024').isValid).toBe(true)
+    expect(parseDate('formsgDateField', '5 Sept 2024').isValid).toBe(true)
+  })
+
+  it('writes September as "Sep"', () => {
+    const september = SAMPLE.set({ month: 9 })
+    expect(formatDate('dd LLL yyyy', september)).toBe('25 Sep 2024')
+  })
+
+  it.each(['', '0', '-1', 'abc'])(
+    'rejects %j as an Excel date number',
+    (input) => {
+      expect(parseDate('excelFormattedDate', input).isValid).toBe(false)
+    },
+  )
+
+  it('round-trips an Excel serial number', () => {
+    expect(toExcelSerial(parseDate('excelFormattedDate', '45376.5'))).toBe(
+      45376.5,
+    )
+  })
+
+  it.each(['now', 'excelFormattedDate'] as const)(
+    'refuses to write %s',
+    (format) => {
+      expect(isInputOnlyFormat(format)).toBe(true)
+      expect(() => formatDate(format, SAMPLE)).toThrow('input-only')
+    },
+  )
+})

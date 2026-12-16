@@ -1,159 +1,19 @@
+import {
+  DATE_FORMATS,
+  formatDate,
+  isInputOnlyFormat,
+  parseDate,
+  SG_TIMEZONE,
+} from '@plumber/shared'
 import type { IField } from '@plumber/types'
 import { DateTime } from 'luxon'
 import z from 'zod'
 
-import {
-  commonDateFormatOptions,
-  commonDateFormats,
-} from './date-format-options'
+import { commonDateFormatOptions } from './date-format-options'
 
-/**
- * This file contains stuff to handle all the date formats we want to support:
- * - Field and schema definitions
- * - Parsing functions
- */
+export { SG_TIMEZONE }
 
-interface DateFormatConverter {
-  // Human-friendly description of what this is parsing
-  description: string
-
-  parse: (input: string) => DateTime
-  stringify: (dateTime: DateTime) => string
-}
-
-// All date parsing is pinned to Singapore time so that comparisons and
-// differences are not subject to off-by-one errors from a differing server
-// timezone.
-export const SG_TIMEZONE = 'Asia/Singapore'
-
-const supportedFormats = z.enum([
-  'formsgSubmissionTime',
-  'formsgDateField', // dd LLL yyyy; this is kept due to backwards compatibility
-  'now', // input-only: ignores the value field, uses current SG time
-  'excelFormattedDate', // input-only: e.g. 45292 -> 1 Jan 2024
-  ...commonDateFormats,
-])
-
-// Map strict formats to lenient equivalents for parsing
-// Single-letter tokens (d, L, h) accept both padded and non-padded input
-const toLenientFormatMap: Record<string, string> = {
-  'dd/LL/yy': 'd/L/yy',
-  'dd/LL/yyyy': 'd/L/yyyy',
-  'dd LLL yyyy': 'd LLL yyyy',
-  'dd LLLL yyyy': 'd LLLL yyyy',
-  'yyyy/LL/dd': 'yyyy/L/d',
-  'yyyy-LL-dd': 'yyyy-L-d',
-  'hh:mm a': 'h:mm a',
-  'hh:mm:ss a': 'h:mm:ss a',
-  'HH:mm': 'H:mm',
-  'dd LLL yyyy hh:mm a': 'd LLL yyyy h:mm a',
-  'dd LLL yyyy hh:mm:ss a': 'd LLL yyyy h:mm:ss a',
-}
-
-const formatConverters = {
-  formsgSubmissionTime: {
-    description: 'FormSG submission time',
-    parse: (input: string): DateTime => DateTime.fromISO(input),
-    stringify: (dateTime: DateTime): string => dateTime.toISO(),
-  },
-  now: {
-    description: 'current date / time',
-    // Input-only: the value field is ignored (hidden in the UI). We always
-    // use the current time in Singapore.
-    parse: (_input: string): DateTime => DateTime.now().setZone(SG_TIMEZONE),
-    stringify: (): string => {
-      throw new Error('"Now" is an input-only format and cannot be output to')
-    },
-  },
-  excelFormattedDate: {
-    description: 'Excel formatted date',
-    parse: (input: string): DateTime => {
-      const serial = Number(input?.toString().trim())
-
-      // Reject non-numbers and <= 0 (the 0 / negative serials are the
-      // "1900-01-00" oddity we don't want to support).
-      if (!Number.isFinite(serial) || serial <= 0) {
-        return DateTime.invalid('Invalid Excel formatted date')
-      }
-
-      // Excel's 1900 date system. Serial 1 = 1900-01-01, but Excel incorrectly
-      // treats 1900 as a leap year, so the corrected epoch is 1899-12-30.
-      // The fractional part of the serial is the time of day, so a plain
-      // `.plus({ days })` handles both date and time.
-      const excelEpoch = DateTime.fromObject(
-        { year: 1899, month: 12, day: 30 },
-        { zone: SG_TIMEZONE },
-      )
-
-      return excelEpoch.plus({ days: serial })
-    },
-    stringify: (): string => {
-      throw new Error(
-        'Excel formatted date is an input-only format and cannot be output to',
-      )
-    },
-  },
-  formsgDateField: {
-    description: 'FormSG date field',
-    parse: (input: string): DateTime => {
-      // NOTE:
-      // ---
-      // FormSG actually formats date fields in the en-US locale. But we will
-      // also allow parsing this input as en-SG, since it's possible end users
-      // may mis-use this option to parse their own dates.
-      //
-      // At time of this comment, the only effective difference between en-US
-      // and en-SG is September - the former only accepts "Sep", and the latter
-      // only accepts "Sept"
-      //
-      // We use 'd MMM yyyy' (single-letter d) for lenient parsing to accept
-      // both single and double-padded day input (e.g., '5 Apr 2024' or '05 Apr 2024')
-
-      const dateTime = DateTime.fromFormat(input, 'd MMM yyyy', {
-        locale: 'en-US',
-      })
-
-      if (dateTime.isValid) {
-        return dateTime
-      }
-
-      // en-US parsing failed, fall back to en-SG.
-      return DateTime.fromFormat(input, 'd MMM yyyy', { locale: 'en-SG' })
-    },
-    stringify: (dateTime: DateTime): string =>
-      dateTime.toPlumberFormat('dd MMM yyyy'),
-  },
-  ...(Object.fromEntries(
-    commonDateFormats
-      .filter((format) => format !== 'dd LLL yyyy') // Exclude repeated option due to formsgDateField
-      .map((format) => {
-        // Use lenient format for parsing (accepts both padded and non-padded)
-        const parseFormat = toLenientFormatMap[format] ?? format
-
-        return [
-          format,
-          {
-            description: format,
-            parse: (input: string): DateTime => {
-              const result = DateTime.fromFormat(input, parseFormat, {
-                locale: 'en-US',
-              })
-
-              if (result.isValid) {
-                return result
-              }
-
-              return DateTime.fromFormat(input, parseFormat, {
-                locale: 'en-SG',
-              })
-            },
-            stringify: (dateTime: DateTime): string =>
-              dateTime.toPlumberFormat(format),
-          },
-        ]
-      }),
-  ) as Record<(typeof commonDateFormats)[number], DateFormatConverter>),
-} satisfies Record<z.infer<typeof supportedFormats>, DateFormatConverter>
+const supportedFormats = z.enum(DATE_FORMATS)
 
 //
 // Field definitions and schema
@@ -246,20 +106,16 @@ export const parseDateTime = (
   dateTimeFormat: z.infer<typeof fieldSchema>['dateTimeFormat'],
   valueToTransform: string,
 ): DateTime => {
-  const result = formatConverters[dateTimeFormat].parse(valueToTransform)
+  const result = parseDate(dateTimeFormat, valueToTransform)
 
   if (!result.isValid) {
-    throw new Error(
-      `${valueToTransform}' is not a valid ${formatConverters[dateTimeFormat].description}`,
-    )
+    throw new Error(`'${valueToTransform}' is not a valid ${dateTimeFormat}`)
   }
 
   return result
 }
 
-export const isInputOnlyFormat = (format: SupportedFormat): boolean =>
-  format === supportedFormats.enum.now ||
-  format === supportedFormats.enum.excelFormattedDate
+export { isInputOnlyFormat }
 
 export const dateTimeToString = (
   dateTimeFormat: z.infer<typeof fieldSchema>['dateTimeFormat'],
@@ -270,5 +126,5 @@ export const dateTimeToString = (
     throw new Error('Stringifying invalid DateTime')
   }
 
-  return formatConverters[dateTimeFormat].stringify(dateTime)
+  return formatDate(dateTimeFormat, dateTime)
 }
