@@ -71,10 +71,22 @@ describe('shared date formats', () => {
     },
   )
 
-  it('round-trips an Excel serial number', () => {
-    expect(toExcelSerial(parseDate('excelFormattedDate', '45376.5'))).toBe(
-      45_376.5,
+  it.each([
+    ['45376.5', 45_376.5],
+    // Singapore moved from UTC+7:30 to UTC+8 at midnight, so this day had 23.5 hours.
+    ['29951.5', 29_951.5],
+    ['29952.25', 29_952.25],
+  ])('round-trips the Excel serial number %s', (input, expected) => {
+    expect(toExcelSerial(parseDate('excelFormattedDate', input))).toBe(expected)
+  })
+
+  it('writes noon on 31 Dec 1981 as a half day', () => {
+    const noon = DateTime.fromObject(
+      { year: 1981, month: 12, day: 31, hour: 12 },
+      { zone: 'Asia/Singapore' },
     )
+
+    expect(toExcelSerial(noon)).toBe(29_951.5)
   })
 
   it.each(['now', 'excelFormattedDate'] as const)(

@@ -90,8 +90,18 @@ const parseExcelSerial = (input: string): DateTime => {
   return excelEpoch().plus({ days: serial })
 }
 
-export const toExcelSerial = (dateTime: DateTime): number =>
-  dateTime.diff(excelEpoch(), 'days').days
+const MS_PER_DAY = 86_400_000
+
+// Excel days are always 24 hours, but Singapore had a 23.5-hour day on 31 Dec 1981.
+export const toExcelSerial = (dateTime: DateTime): number => {
+  const wallClock = dateTime
+    .setZone(SG_TIMEZONE)
+    .setZone('UTC', { keepLocalTime: true })
+
+  const epoch = DateTime.utc(1899, 12, 30)
+
+  return wallClock.diff(epoch).as('milliseconds') / MS_PER_DAY
+}
 
 // Returns an invalid DateTime instead of throwing, so each caller picks its own error.
 export const parseDate = (format: DateFormat, input: string): DateTime => {
