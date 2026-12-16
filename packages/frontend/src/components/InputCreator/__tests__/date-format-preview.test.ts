@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatExample, parseSample } from './date-format-preview'
+import { formatExample, parseSample } from '../date-format-preview'
 
 describe('parseSample', () => {
   it.each([

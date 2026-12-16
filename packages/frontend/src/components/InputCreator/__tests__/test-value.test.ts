@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { VariableInfoMap } from '@/components/RichTextEditor/utils'
 
-import { hasUnresolvedVariable, resolveTestValue } from './test-value'
+import { hasUnresolvedVariable, resolveTestValue } from '../test-value'
 
 describe('resolveTestValue', () => {
   const varInfoMap: VariableInfoMap = new Map([
