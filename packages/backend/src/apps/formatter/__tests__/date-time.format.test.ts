@@ -18,9 +18,11 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(typeof import('@plumber/shared'))['toPlumberFormat']>(),
 }))
 
-vi.mock('@plumber/shared', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@plumber/shared')>()
+vi.mock(import('@plumber/shared'), async (importOriginal) => {
+  const actual = await importOriginal()
+
   mocks.toPlumberFormat.mockImplementation(actual.toPlumberFormat)
+
   return { ...actual, toPlumberFormat: mocks.toPlumberFormat }
 })
 

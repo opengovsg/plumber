@@ -1,4 +1,5 @@
-import { DateTime, type LocaleOptions } from 'luxon'
+import type { LocaleOptions } from 'luxon'
+import { DateTime } from 'luxon'
 
 // Pinned so the editor preview and runs read a date the same way, whatever the machine's zone.
 export const SG_TIMEZONE = 'Asia/Singapore'
@@ -47,23 +48,23 @@ const LENIENT_PATTERNS: Record<CommonDateFormat, string> = {
   'dd LLL yyyy hh:mm:ss a': 'd LLL yyyy h:mm:ss a',
 }
 
-/** Like `toFormat`, but prints September as "Sep", which en-SG prints as "Sept". */
-export function toPlumberFormat(
+const SEPT = /Sept(?!e)/u
+
+// en-SG prints September as "Sept", but FormSG and Excel write "Sep".
+export const toPlumberFormat = (
   dateTime: DateTime,
   format: string,
   opts?: LocaleOptions,
-): string {
-  return dateTime
-    .toFormat(format, { locale: 'en-SG', ...opts })
-    .replace(/Sept(?!e)/, 'Sep')
-}
+): string =>
+  dateTime.toFormat(format, { locale: 'en-SG', ...opts }).replace(SEPT, 'Sep')
 
 // en-US accepts only "Sep" and en-SG accepts only "Sept", so users may type either.
-function fromFormat(input: string, pattern: string): DateTime {
+const fromFormat = (input: string, pattern: string): DateTime => {
   const result = DateTime.fromFormat(input, pattern, {
     zone: SG_TIMEZONE,
     locale: 'en-US',
   })
+
   return result.isValid
     ? result
     : DateTime.fromFormat(input, pattern, {
@@ -73,62 +74,72 @@ function fromFormat(input: string, pattern: string): DateTime {
 }
 
 // Excel treats 1900 as a leap year, so serial 1 (1 Jan 1900) counts from 30 Dec 1899.
-function excelEpoch(): DateTime {
-  return DateTime.fromObject(
-    { year: 1899, month: 12, day: 30 },
-    { zone: SG_TIMEZONE },
-  )
-}
+const excelEpoch = (): DateTime =>
+  DateTime.fromObject({ year: 1899, month: 12, day: 30 }, { zone: SG_TIMEZONE })
 
-function parseExcelSerial(input: string): DateTime {
+const parseExcelSerial = (input: string): DateTime => {
+  // IMPORTANT: a variable can hold a number at run time, whatever its type says.
   const serial = Number(String(input ?? '').trim())
+
   // Serial 0 is Excel's "1900-01-00", which is not a real date.
   if (!Number.isFinite(serial) || serial <= 0) {
     return DateTime.invalid('Invalid Excel formatted date')
   }
+
   // The fraction is the time of day, so adding days covers both.
   return excelEpoch().plus({ days: serial })
 }
 
-/** The Excel serial number for a date, with time as the fraction. */
-export function toExcelSerial(dateTime: DateTime): number {
-  return dateTime.diff(excelEpoch(), 'days').days
-}
+export const toExcelSerial = (dateTime: DateTime): number =>
+  dateTime.diff(excelEpoch(), 'days').days
 
-/** Reads `input` in `format`. Returns an invalid DateTime when it does not match. */
-export function parseDate(format: DateFormat, input: string): DateTime {
+// Returns an invalid DateTime instead of throwing, so each caller picks its own error.
+export const parseDate = (format: DateFormat, input: string): DateTime => {
   switch (format) {
-    case 'formsgSubmissionTime':
+    case 'formsgSubmissionTime': {
       return DateTime.fromISO(input, { zone: SG_TIMEZONE })
-    case 'formsgDateField':
+    }
+
+    case 'formsgDateField': {
       return fromFormat(input, 'd MMM yyyy')
-    case 'now':
+    }
+
+    case 'now': {
       return DateTime.now().setZone(SG_TIMEZONE)
-    case 'excelFormattedDate':
+    }
+
+    case 'excelFormattedDate': {
       return parseExcelSerial(input)
-    default:
+    }
+
+    default: {
       return fromFormat(input, LENIENT_PATTERNS[format])
+    }
   }
 }
 
-/** True for formats Plumber can read but never write. */
-export function isInputOnlyFormat(format: DateFormat): boolean {
-  return format === 'now' || format === 'excelFormattedDate'
-}
+export const isInputOnlyFormat = (format: DateFormat): boolean =>
+  format === 'now' || format === 'excelFormattedDate'
 
-/** Writes `dateTime` in `format`. Throws for an input-only format. */
-export function formatDate(format: DateFormat, dateTime: DateTime): string {
+export const formatDate = (format: DateFormat, dateTime: DateTime): string => {
   switch (format) {
-    case 'formsgSubmissionTime':
+    case 'formsgSubmissionTime': {
       return dateTime.toISO()
-    case 'formsgDateField':
+    }
+
+    case 'formsgDateField': {
       return toPlumberFormat(dateTime, 'dd LLL yyyy')
+    }
+
     case 'now':
-    case 'excelFormattedDate':
+    case 'excelFormattedDate': {
       throw new Error(
         `${format} is an input-only format and cannot be output to`,
       )
-    default:
+    }
+
+    default: {
       return toPlumberFormat(dateTime, format)
+    }
   }
 }
