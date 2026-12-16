@@ -1,13 +1,22 @@
-import type { IAction, IApp, IStep, ITrigger } from '@plumber/types'
+import type { IAction, IApp, IJSONObject, ITrigger } from '@plumber/types'
 
 import {
   isForEachStep as checkForEachStep,
   isIfThenStep as checkIfThenStep,
 } from '@/helpers/toolbox'
 
+// The fields getStepName reads, so editor, execution and AI Builder steps all fit.
+interface NamedStep {
+  appKey?: string | null
+  key?: string | null
+  type?: string
+  parameters?: IJSONObject
+  config?: { stepName?: string | null; endStepId?: string | null } | null
+}
+
 export default function getStepName(
   allApps: IApp[],
-  step: IStep | undefined,
+  step: NamedStep | undefined,
   // The editor hides an if-then V1 step's branchName input, so its title
   // carries the name instead.
   combineV1BranchName = false,
@@ -19,7 +28,8 @@ export default function getStepName(
     }
   }
 
-  const { appKey, key, config: { stepName: customStepName } = {}, type } = step
+  const { appKey, key, type } = step
+  const customStepName = step.config?.stepName
 
   // IfThen and ForEach are toolbox steps that don't need app lookup
   if (checkIfThenStep(step)) {

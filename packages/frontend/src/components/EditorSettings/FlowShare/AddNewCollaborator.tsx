@@ -8,7 +8,7 @@ import {
 } from '@chakra-ui/react'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { Button, Input } from '@opengovsg/design-system-react'
-import type { IFlow, IFlowCollabRole } from '@plumber/types'
+import type { IFlowCollabRole } from '@plumber/types'
 import type { BaseSyntheticEvent } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import type { FieldValues } from 'react-hook-form'
@@ -17,6 +17,7 @@ import * as yup from 'yup'
 
 import CollaboratorRoleSelect from '@/components/CollaboratorRoleSelect'
 import MenuAlertDialog from '@/components/MenuAlertDialog'
+import type { EditorFlow } from '@/graphql/editor-flow'
 
 const inputSchema = yup
   .object({
@@ -31,7 +32,7 @@ const AddNewCollaborator = ({
   flow,
   onAdd,
 }: {
-  flow: IFlow
+  flow: EditorFlow
   onAdd: (email: string, role: string) => Promise<void>
 }) => {
   const cancelRef = useRef<HTMLButtonElement>(null)

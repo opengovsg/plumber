@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto'
  * - Its updated_at stays the same.
  */
 import type { IFlowCollabRole } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import duplicateFlow from '@/graphql/mutations/duplicate-flow'
@@ -19,7 +20,7 @@ import Flow from '@/models/flow'
 import FlowCollaborator from '@/models/flow-collaborators'
 import Step from '@/models/step'
 import User from '@/models/user'
-import type Context from '@/types/express/context'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 
 describe.each<IFlowCollabRole>(['editor', 'viewer'])(
   'duplicateFlow by a %s',
@@ -29,13 +30,7 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
     let flow: Flow
     let steps: Step[]
 
-    const contextFor = (user: User) =>
-      ({
-        req: null,
-        res: null,
-        currentUser: user,
-        isAdminOperation: false,
-      }) as unknown as Context
+    const contextFor = (user: User) => makeGraphqlContext({ currentUser: user })
 
     beforeEach(async () => {
       await FlowCollaborator.query().delete()
@@ -88,60 +83,62 @@ describe.each<IFlowCollabRole>(['editor', 'viewer'])(
 
       const triggerVariable = `{{step.${trigger.id}.fields.abc.answer}}`
 
-      const actions = (await flow.$relatedQuery('steps').insertAndFetch([
-        {
-          key: 'sendMessageToChannel',
-          appKey: 'slack',
-          type: 'action',
-          position: 2,
-          connectionId: collaboratorConnection.id,
-          parameters: { channel: 'C123', message: `Hi ${triggerVariable}` },
-          config: { stepName: 'Notify team' },
-        },
-        {
-          key: 'createTileRow',
-          appKey: 'tiles',
-          type: 'action',
-          position: 3,
-          parameters: {
-            tableId: randomUUID(),
-            rowData: [{ columnId: 'col-1', cellValue: triggerVariable }],
+      const actions = fromPartial<Step[]>(
+        await flow.$relatedQuery('steps').insertAndFetch([
+          {
+            key: 'sendMessageToChannel',
+            appKey: 'slack',
+            type: 'action',
+            position: 2,
+            connectionId: collaboratorConnection.id,
+            parameters: { channel: 'C123', message: `Hi ${triggerVariable}` },
+            config: { stepName: 'Notify team' },
           },
-        },
-        {
-          key: 'createTableRow',
-          appKey: 'm365-excel',
-          type: 'action',
-          position: 4,
-          connectionId: ownerConnection.id,
-          parameters: {
-            fileId: 'file-1',
-            worksheetId: 'sheet-1',
-            tableId: 'table-1',
-            columnValues: [{ columnName: 'Name', value: triggerVariable }],
+          {
+            key: 'createTileRow',
+            appKey: 'tiles',
+            type: 'action',
+            position: 3,
+            parameters: {
+              tableId: randomUUID(),
+              rowData: [{ columnId: 'col-1', cellValue: triggerVariable }],
+            },
           },
-        },
-        {
-          key: 'newInstantWorkflow',
-          appKey: 'gathersg',
-          type: 'trigger',
-          position: 5,
-          parameters: { encryptionKey: 'gather-secret' },
-        },
-        {
-          key: 'httpRequest',
-          appKey: 'custom-api',
-          type: 'action',
-          position: 6,
-          parameters: {
-            url: 'https://example.com',
-            customHeaders: [
-              { key: 'Authorization', value: 'Bearer abc' },
-              { key: 'Content-Type', value: 'application/json' },
-            ],
+          {
+            key: 'createTableRow',
+            appKey: 'm365-excel',
+            type: 'action',
+            position: 4,
+            connectionId: ownerConnection.id,
+            parameters: {
+              fileId: 'file-1',
+              worksheetId: 'sheet-1',
+              tableId: 'table-1',
+              columnValues: [{ columnName: 'Name', value: triggerVariable }],
+            },
           },
-        },
-      ])) as unknown as Step[]
+          {
+            key: 'newInstantWorkflow',
+            appKey: 'gathersg',
+            type: 'trigger',
+            position: 5,
+            parameters: { encryptionKey: 'gather-secret' },
+          },
+          {
+            key: 'httpRequest',
+            appKey: 'custom-api',
+            type: 'action',
+            position: 6,
+            parameters: {
+              url: 'https://example.com',
+              customHeaders: [
+                { key: 'Authorization', value: 'Bearer abc' },
+                { key: 'Content-Type', value: 'application/json' },
+              ],
+            },
+          },
+        ]),
+      )
 
       steps = [trigger, ...actions]
     })

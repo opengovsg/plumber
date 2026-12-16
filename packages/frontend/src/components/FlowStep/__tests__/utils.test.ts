@@ -1,30 +1,30 @@
-import type { IStep } from '@plumber/types'
+import { fromAny } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
+
+import type { EditorStep } from '@/graphql/editor-flow'
+import { buildEditorStep } from '@/test/build-editor-step'
 
 import { shouldCreateEmptyStep } from '../utils'
 
-const plain = (id: string): IStep =>
-  ({ id, appKey: 'postman', key: 'sendTransactionalEmail' }) as IStep
+const plain = (id: string): EditorStep =>
+  buildEditorStep({ id, appKey: 'postman', key: 'sendTransactionalEmail' })
 
-// A marker-less if-then (if-then V1) as the editor actually receives one: a
-// GraphQL response carries every field the query selected, so the marker is
-// present and null rather than absent. IStepConfig describes the backend's own
-// DB shape, where the key really is missing, hence the cast.
-const ifThenV1 = (id: string): IStep =>
-  ({
+// A marker-less if-then (if-then V1) as the editor receives one: GraphQL sends
+// the marker as null rather than leaving it out.
+const ifThenV1 = (id: string): EditorStep =>
+  buildEditorStep({ id, appKey: 'toolbox', key: 'ifThen' })
+
+// GET_FLOW never omits the marker key, but the check also tolerates a config without it.
+const ifThenV1NoConfig = (id: string): EditorStep =>
+  fromAny({ id, appKey: 'toolbox', key: 'ifThen' })
+
+const ifThenV2 = (id: string): EditorStep =>
+  buildEditorStep({
     id,
     appKey: 'toolbox',
     key: 'ifThen',
-    config: { endStepId: null },
-  }) as unknown as IStep
-
-// The same step with the key genuinely absent — what a locally built step looks
-// like before any round trip.
-const ifThenV1NoConfig = (id: string): IStep =>
-  ({ id, appKey: 'toolbox', key: 'ifThen' }) as IStep
-
-const ifThenV2 = (id: string): IStep =>
-  ({ id, appKey: 'toolbox', key: 'ifThen', config: { endStepId: id } }) as IStep
+    config: { endStepId: id },
+  })
 
 describe(shouldCreateEmptyStep, () => {
   it('is true when deleting the last step of an if-then V1 branch abutting the next branch', () => {

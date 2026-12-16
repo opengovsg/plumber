@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromAny } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
@@ -9,8 +10,7 @@ import {
   parseAuthData,
 } from '../../common/auth-data'
 
-const makeGlobalVariable = (auth: unknown): IGlobalVariable =>
-  ({ auth }) as unknown as IGlobalVariable
+const makeGlobalVariable = (auth: unknown): IGlobalVariable => fromAny({ auth })
 
 describe('m365-excel parseAuthData', () => {
   it.each([

@@ -50,8 +50,9 @@ describe('ExecutionStep.getLatestFailedStep', () => {
       appKey: 'postman',
       errorDetails: kind ? { kind } : null,
     })
-    await ExecutionStep.query().findById(id).patch({ createdAt })
-
+    await ExecutionStep.query()
+      .findById(id)
+      .patch({ createdAt: new Date(createdAt) })
     return id
   }
 

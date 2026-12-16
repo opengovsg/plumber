@@ -1,4 +1,5 @@
 import type { IGlobalVariable, IJSONObject } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import toolboxApp from '../..'
@@ -225,7 +226,7 @@ describe('If-then', () => {
     beforeEach(() => {
       mocks.stepQueryResult.mockResolvedValue(FLAT_PIPE_STEPS)
 
-      $ = {
+      $ = fromPartial<IGlobalVariable>({
         flow: {
           id: 'fake-pipe',
         },
@@ -236,7 +237,7 @@ describe('If-then', () => {
           name: 'Toolbox',
         },
         setActionItem: mocks.setActionItem,
-      } as unknown as IGlobalVariable
+      })
     })
 
     it('runs the branch and returns void if branch condition passes', async () => {
@@ -378,7 +379,7 @@ describe('If-then', () => {
     beforeEach(() => {
       mocks.stepQueryResult.mockResolvedValue(NESTED_BRANCH_PIPE_STEPS)
 
-      $ = {
+      $ = fromPartial<IGlobalVariable>({
         flow: {
           id: 'fake-pipe',
         },
@@ -386,7 +387,7 @@ describe('If-then', () => {
           ...NESTED_BRANCH_PIPE_STEPS[1],
         },
         setActionItem: mocks.setActionItem,
-      } as unknown as IGlobalVariable
+      })
     })
 
     it.each([
@@ -420,9 +421,9 @@ describe('If-then', () => {
       'skips to the next branch of the same depth if branch condition fails and such a branch exists',
       async ({ stepId, expectedNextStepId }) => {
         // We use stepId instead of index because it's easier to read.
-        $.step = {
+        $.step = fromPartial<IGlobalVariable['step']>({
           ...NESTED_BRANCH_PIPE_STEPS.find((step) => step.id === stepId),
-        } as unknown as IGlobalVariable['step']
+        })
         $.step.parameters.conditions = singleGroup({
           field: 1,
           is: 'is',
@@ -448,9 +449,9 @@ describe('If-then', () => {
       'skips to a branch of a higher depth if branch condition fails and no branch with the same depth exists',
       async ({ stepId, expectedNextStepId }) => {
         // We use stepId instead of index because it's easier to read.
-        $.step = {
+        $.step = fromPartial<IGlobalVariable['step']>({
           ...NESTED_BRANCH_PIPE_STEPS.find((step) => step.id === stepId),
-        } as unknown as IGlobalVariable['step']
+        })
         $.step.parameters.conditions = singleGroup({
           field: 1,
           is: 'is',
@@ -477,9 +478,9 @@ describe('If-then', () => {
     ])(
       'ends the pipe if branch condition fails and there is no next branch',
       async ({ stepId }) => {
-        $.step = {
+        $.step = fromPartial<IGlobalVariable['step']>({
           ...NESTED_BRANCH_PIPE_STEPS.find((step) => step.id === stepId),
-        } as unknown as IGlobalVariable['step']
+        })
         $.step.parameters.conditions = singleGroup({
           field: 1,
           is: 'is',

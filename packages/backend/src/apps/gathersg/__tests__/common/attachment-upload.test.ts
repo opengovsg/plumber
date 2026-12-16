@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import axios from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -24,10 +25,10 @@ describe('gathersg attachment upload helpers', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       flow: { id: 'flow-id-123' },
-      http: { post: mocks.httpPost } as unknown as IGlobalVariable['http'],
-    } as unknown as IGlobalVariable
+      http: fromPartial<IGlobalVariable['http']>({ post: mocks.httpPost }),
+    })
     mocks.httpPost.mockResolvedValue({ data: { data: { token: 'tok-123' } } })
   })
 

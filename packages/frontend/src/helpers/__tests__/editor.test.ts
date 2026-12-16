@@ -1,5 +1,8 @@
-import type { IField, IStep, ISubstep } from '@plumber/types'
+import type { IField, IJSONObject, ISubstep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
+
+import type { EditorStep } from '@/graphql/editor-flow'
 
 // editor.ts transitively imports a React component that pulls in the
 // LaunchDarkly React SDK, which has no ESM build resolvable under vitest.
@@ -29,8 +32,12 @@ function makeSubsteps(args: IField[]): ISubstep[] {
   return [{ key: 'setUpAction', name: 'Set up action', arguments: args }]
 }
 
-function makeStep(parameters: IStep['parameters']): IStep {
-  return { id: 'step-1', createdAt: '1700000000000', parameters } as IStep
+function makeStep(parameters: IJSONObject): EditorStep {
+  return fromPartial<EditorStep>({
+    id: 'step-1',
+    createdAt: '1700000000000',
+    parameters,
+  })
 }
 
 // Serves every flag's default, so inputs stay visible and combined send stays on.

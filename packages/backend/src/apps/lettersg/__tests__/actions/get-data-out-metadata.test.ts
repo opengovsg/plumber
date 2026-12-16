@@ -1,4 +1,5 @@
 import type { IExecutionStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import getDataOutMetadata from '../../actions/create-letter/get-data-out-metadata'
@@ -24,18 +25,18 @@ const mockDataOut = {
 
 describe('Test getDataOutMetadata', () => {
   it('empty data test', async () => {
-    const testExecutionStep = {} as unknown as IExecutionStep
+    const testExecutionStep = fromPartial<IExecutionStep>({})
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata).toBeNull()
   })
 
   it('attachment key gets converted', async () => {
-    const testExecutionStep = {
+    const testExecutionStep = fromPartial<IExecutionStep>({
       dataOut: {
         ...mockDataOut,
         attachment: 's3:test:123/letter.pdf',
       },
-    } as unknown as IExecutionStep
+    })
 
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata!.attachment.label).toStrictEqual('Attachment')
@@ -46,11 +47,11 @@ describe('Test getDataOutMetadata', () => {
   })
 
   it('default keys remain untouched', async () => {
-    const testExecutionStep = {
+    const testExecutionStep = fromPartial<IExecutionStep>({
       dataOut: {
         ...mockDataOut,
       },
-    } as unknown as IExecutionStep
+    })
 
     const testMetadata = await getDataOutMetadata(testExecutionStep)
     expect(testMetadata!.publicId.label).toStrictEqual('publicId')

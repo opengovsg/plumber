@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import generateAuthUrl from './generate-auth-url'
@@ -7,7 +8,7 @@ describe(generateAuthUrl, () => {
   it('does not request search:read', async () => {
     const set = vi.fn<IGlobalVariable['auth']['set']>()
 
-    const $ = {
+    const $ = fromPartial<IGlobalVariable>({
       app: {
         baseUrl: 'https://slack.com',
         auth: {
@@ -23,7 +24,7 @@ describe(generateAuthUrl, () => {
         data: { consumerKey: 'client-id' },
         set,
       },
-    } as unknown as IGlobalVariable
+    })
 
     await generateAuthUrl($)
 

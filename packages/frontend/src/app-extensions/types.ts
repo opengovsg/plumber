@@ -1,9 +1,11 @@
 import type { ButtonProps } from '@opengovsg/design-system-react'
-import type { IExecutionStepMetadata, IStep } from '@plumber/types'
+import type { IExecutionStepMetadata } from '@plumber/types'
 import type { ComponentType, ReactNode } from 'react'
 
+import type { EditorStep } from '@/graphql/editor-flow'
+
 export interface CheckStepButtonExtensionProps {
-  step: IStep
+  step: EditorStep
   /**
    * The Button props the parent applied to the default button. Spread these
    * onto your own button (or ButtonGroup) when overriding so you inherit the

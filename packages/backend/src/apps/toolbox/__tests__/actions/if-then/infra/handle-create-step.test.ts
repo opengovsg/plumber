@@ -1,4 +1,5 @@
 import type { IStepConfig } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Transaction } from 'objection'
 import { raw } from 'objection'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -94,7 +95,7 @@ describe(fixupEndStepOnCreateStep, () => {
       .mockResolvedValueOnce(initialSteps)
       .mockResolvedValue(stepsAfterBlankRemoval)
 
-    return {
+    return fromPartial<Flow>({
       id: FLOW_ID,
       $relatedQuery: vi.fn<Flow['$relatedQuery']>(() => ({
         orderBy: orderByMock,
@@ -109,7 +110,7 @@ describe(fixupEndStepOnCreateStep, () => {
           }),
         })),
       })),
-    } as unknown as Flow
+    })
   }
 
   const pinPatch = (endStepId: string) => ({
@@ -147,8 +148,8 @@ describe(fixupEndStepOnCreateStep, () => {
       trx,
       flow,
       previousBlockId: 'block',
-      previousStep: { id: 'blankChild' } as unknown as Step,
-      newStep: { id: 'newStep' } as unknown as Step,
+      previousStep: fromPartial<Step>({ id: 'blankChild' }),
+      newStep: fromPartial<Step>({ id: 'newStep' }),
       wantsSelfEndStep: false,
     })
 
@@ -174,8 +175,8 @@ describe(fixupEndStepOnCreateStep, () => {
       trx,
       flow,
       previousBlockId: 'block',
-      previousStep: { id: 'real' } as unknown as Step,
-      newStep: { id: 'newStep' } as unknown as Step,
+      previousStep: fromPartial<Step>({ id: 'real' }),
+      newStep: fromPartial<Step>({ id: 'newStep' }),
       wantsSelfEndStep: false,
     })
 

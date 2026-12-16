@@ -194,7 +194,7 @@ describe('flow collaborator events', () => {
 
     const removal = await Flow.knex().transaction()
     await FlowCollaborator.query(removal)
-      .patch({ deletedAt: new Date().toISOString() })
+      .patch({ deletedAt: new Date() })
       .where({ flow_id: flow.id, user_id: collaborator.id })
     const save = upsert('viewer')
     await waitForLockWait()

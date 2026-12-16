@@ -1,4 +1,5 @@
 import type { IExecutionStep, IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { DateTime } from 'luxon'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -136,7 +137,7 @@ describe('compare-calculate prototype', () => {
 
   describe('getDataOutMetadata (variable picker labels)', () => {
     const fakeStep = (dataOut: Record<string, unknown>) =>
-      ({ dataOut }) as unknown as IExecutionStep
+      fromPartial<IExecutionStep>({ dataOut })
 
     it('labels the boolean output for compare / gap', async () => {
       const meta = await getDataOutMetadata(fakeStep({ result: 'true' }))
@@ -157,10 +158,10 @@ describe('compare-calculate prototype', () => {
 
   describe('run step error kind', () => {
     const makeGlobal = (parameters: Record<string, unknown>) =>
-      ({
+      fromPartial<IGlobalVariable>({
         step: { parameters },
         setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-      }) as unknown as IGlobalVariable
+      })
 
     const validDates = {
       firstDateFormat: 'formsgDateField',

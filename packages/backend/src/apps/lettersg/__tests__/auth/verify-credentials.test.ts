@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import verifyCredentials from '../../auth/verify-credentials'
@@ -16,7 +17,7 @@ describe('LetterSG verifyCredentials', () => {
     vi.clearAllMocks()
     mocks.httpGet.mockResolvedValue({ data: {} })
 
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       auth: {
         data: {
           screenName: 'My Letter',
@@ -27,7 +28,7 @@ describe('LetterSG verifyCredentials', () => {
       http: {
         get: mocks.httpGet,
       },
-    } as unknown as IGlobalVariable
+    })
   })
 
   it('appends a staging suffix for staging API keys', async () => {

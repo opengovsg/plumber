@@ -1,4 +1,5 @@
 import type { IGlobalVariable, IHttpClient } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import apps from '@/apps'
@@ -27,7 +28,7 @@ describe('verify credentials', () => {
 
   // Reset global variable
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       auth: {
         set: vi.fn<IGlobalVariable['auth']['set']>(),
         data: {
@@ -35,7 +36,7 @@ describe('verify credentials', () => {
           privateKey: '/vuJ3+VUF0WOmAAdtg6g0YLa0Eh9WkRsaJ2UWLs+waQ=',
         },
       },
-      http: {
+      http: fromPartial<IHttpClient>({
         get: vi.fn<IHttpClient['get']>().mockResolvedValue({
           data: {
             form: {
@@ -44,9 +45,9 @@ describe('verify credentials', () => {
             },
           },
         }),
-      } as unknown as IHttpClient, // deliberately cast
+      }), // deliberately cast
       app: apps.formsg,
-    } as unknown as IGlobalVariable
+    })
   })
 
   // Reset each mock after tests

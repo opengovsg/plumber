@@ -1,5 +1,6 @@
 import '@/types/luxon-extensions'
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -26,12 +27,12 @@ describe('add / subtract date time', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       step: {
         parameters: {},
       },
       setActionItem: mocks.setActionItem,
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {

@@ -1,17 +1,17 @@
 import { Flex } from '@chakra-ui/react'
 import { TouchableTooltip } from '@opengovsg/design-system-react'
-import type { IStep } from '@plumber/types'
 import { useContext } from 'react'
 
 import StepAppIcon from '@/components/FlowStep/components/StepAppIcon'
 import StepNameAndDemo from '@/components/FlowStep/components/StepNameAndDemo'
 import { flowStepStyles } from '@/components/FlowStep/styles'
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { getFlowStepHeaderWidth } from '@/helpers/editor'
 import { useStepMetadata } from '@/hooks/useStepMetadata'
 
 interface DisabledFlowStepProps {
-  step: IStep
+  step: EditorStep
   tooltipText: string
 }
 

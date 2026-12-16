@@ -1,6 +1,5 @@
 import { isSetupGuideAppEvent } from '@plumber/shared'
 import type { SetupGuideAppEvent } from '@plumber/shared'
-import type { IFlowTemplateConfig } from '@plumber/types'
 import type { ComponentType } from 'react'
 import * as Icons from 'react-icons/bi'
 
@@ -98,8 +97,8 @@ const UNFILLED_PLACEHOLDER_REGEX = /<<[a-z_]+>>/
  * Returns '' if a placeholder stays unfilled, to avoid showing a broken link.
  */
 export const replacePlaceholdersForHelpMessage = (
-  appEventKey?: string,
-  templateConfig?: IFlowTemplateConfig,
+  appEventKey?: string | null,
+  templateConfig?: { formId?: string | null; tileId?: string | null } | null,
   stepTableId?: string,
 ): string => {
   if (!appEventKey || !templateConfig) {

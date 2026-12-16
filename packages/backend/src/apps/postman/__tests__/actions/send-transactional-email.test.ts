@@ -1,5 +1,6 @@
 import { TooManyRequestsException } from '@aws-sdk/client-sesv2'
 import type { IGlobalVariable, IUser } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -116,7 +117,7 @@ describe('send transactional email', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       setActionItem: vi.fn(),
       http: {
         post: vi.fn().mockResolvedValue({
@@ -160,7 +161,7 @@ describe('send transactional email', () => {
         email: 'tester@open.gov.sg',
       },
       getLastExecutionStep: vi.fn(),
-    } as unknown as IGlobalVariable
+    })
 
     mocks.getObjectFromS3Id
       .mockResolvedValueOnce({
@@ -944,9 +945,9 @@ describe('send transactional email', () => {
       expect(mocks.sesSend).toHaveBeenCalledTimes(2)
 
       // Every SES-direct message carries the transport marker header.
-      const [sentCommand] = mocks.sesSend.mock.calls[0] as unknown as [
-        { input: { Content: { Simple: { Headers?: unknown[] } } } },
-      ]
+      const [sentCommand] = fromPartial<
+        [{ input: { Content: { Simple: { Headers?: unknown[] } } } }]
+      >(mocks.sesSend.mock.calls[0])
 
       expect(sentCommand.input.Content.Simple.Headers).toContainEqual({
         Name: 'X-Plumber-Transport',
@@ -963,9 +964,9 @@ describe('send transactional email', () => {
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
 
       // SES gets the RFC 5322-quoted display name...
-      const [sentCommand] = mocks.sesSend.mock.calls[0] as unknown as [
-        { input: { FromEmailAddress: string } },
-      ]
+      const [sentCommand] = fromPartial<
+        [{ input: { FromEmailAddress: string } }]
+      >(mocks.sesSend.mock.calls[0])
 
       expect(sentCommand.input.FromEmailAddress).toBe(
         '"Acme, Inc" <admin@example.gov.sg>',
@@ -1168,9 +1169,9 @@ describe('send transactional email', () => {
       expect(mocks.sesSend).toHaveBeenCalledOnce()
 
       // Attachments go out as a raw MIME message, not Content.Simple.
-      const [sentCommand] = mocks.sesSend.mock.calls[0] as unknown as [
-        { input: { Content: { Raw: { Data: Uint8Array } } } },
-      ]
+      const [sentCommand] = fromPartial<
+        [{ input: { Content: { Raw: { Data: Uint8Array } } } }]
+      >(mocks.sesSend.mock.calls[0])
 
       const mime = Buffer.from(sentCommand.input.Content.Raw.Data).toString(
         'utf-8',
@@ -1267,9 +1268,9 @@ describe('send transactional email', () => {
       // suppressed CC is dropped from the actual SES API call.
       expect(mocks.sesSend).toHaveBeenCalledOnce()
 
-      const [sentCommand] = mocks.sesSend.mock.calls[0] as unknown as [
-        { input: { Destination: { CcAddresses?: string[] } } },
-      ]
+      const [sentCommand] = fromPartial<
+        [{ input: { Destination: { CcAddresses?: string[] } } }]
+      >(mocks.sesSend.mock.calls[0])
 
       expect(sentCommand.input.Destination.CcAddresses).toStrictEqual([
         'cc-good@open.gov.sg',

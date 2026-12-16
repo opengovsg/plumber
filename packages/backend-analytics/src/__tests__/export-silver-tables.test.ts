@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { PutObjectCommand } from '@aws-sdk/client-s3'
 import type { S3Client } from '@aws-sdk/client-s3'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Knex } from 'knex'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -55,7 +56,7 @@ describe(exportSilverTables, () => {
 
       await exportSilverTables({
         db,
-        s3Client: s3 as unknown as S3Client,
+        s3Client: fromPartial<S3Client>(s3),
         appEnv,
         bucket: 'analytics-bucket',
         tables: [testTable],
@@ -76,7 +77,7 @@ describe(exportSilverTables, () => {
 
       await exportSilverTables({
         db,
-        s3Client: s3 as unknown as S3Client,
+        s3Client: fromPartial<S3Client>(s3),
         appEnv,
         bucket: 'analytics-bucket',
         tables: [testTable],
@@ -102,7 +103,7 @@ describe(exportSilverTables, () => {
     await expect(
       exportSilverTables({
         db,
-        s3Client: s3 as unknown as S3Client,
+        s3Client: fromPartial<S3Client>(s3),
         appEnv: 'prod',
         bucket: undefined,
         tables: [testTable],

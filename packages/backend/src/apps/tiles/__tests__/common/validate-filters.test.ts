@@ -1,3 +1,4 @@
+import { fromAny, fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import type TableColumnMetadata from '@/models/table-column-metadata'
@@ -34,7 +35,7 @@ describe(validateFilters, () => {
   it('ignores the operator', () => {
     expect(() =>
       validateFilters(
-        [{ columnId: 'col-1' } as unknown as TableRowFilter],
+        [fromPartial<TableRowFilter>({ columnId: 'col-1' })],
         columns,
       ),
     ).not.toThrow()
@@ -55,9 +56,7 @@ describe(validateFilterOperators, () => {
     'throws on an unsupported operator: %s',
     (operator) => {
       expect(() =>
-        validateFilterOperators([
-          { columnId: 'col-1', operator } as unknown as TableRowFilter,
-        ]),
+        validateFilterOperators([fromAny({ columnId: 'col-1', operator })]),
       ).toThrow(`Unsupported filter operator: ${operator}`)
     },
   )
@@ -65,7 +64,7 @@ describe(validateFilterOperators, () => {
 
 describe(validateDynamoDbFilterOperators, () => {
   const noOperator = (columnId: string) =>
-    ({ columnId, value: 'x' }) as unknown as TableRowFilter
+    fromPartial<TableRowFilter>({ columnId, value: 'x' })
 
   it('accepts supported operators', () => {
     expect(() =>

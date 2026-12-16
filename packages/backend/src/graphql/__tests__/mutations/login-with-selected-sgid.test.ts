@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import loginWithSelectedSgid from '@/graphql/mutations/login-with-selected-sgid'
@@ -35,14 +36,14 @@ describe('Login with selected SGID', () => {
   let context: Context
 
   beforeEach(() => {
-    context = {
+    context = fromPartial<Context>({
       res: {
         clearCookie: vi.fn(),
       },
       req: {
         cookies: {},
       },
-    } as unknown as Context
+    })
   })
 
   afterEach(() => {

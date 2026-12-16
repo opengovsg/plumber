@@ -1,11 +1,12 @@
 import type { IExecutionStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { describe, expect, it, vi } from 'vitest'
 
 import { FOR_EACH_INPUT_SOURCE } from '@/apps/toolbox/common/constants'
 
 import getDataOutMetadata from '../../actions/get-table-rows/get-data-out-metadata'
 
-const DEFAULT_SUCCESS_EXECUTION_STEP = {
+const DEFAULT_SUCCESS_EXECUTION_STEP = fromPartial<IExecutionStep>({
   dataOut: {
     rowsFound: 2,
     data: {
@@ -38,17 +39,17 @@ const DEFAULT_SUCCESS_EXECUTION_STEP = {
       inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
     },
   },
-} as unknown as IExecutionStep
+})
 
 describe('getTableRows getDataOutMetadata', () => {
   it('should return null if no dataOut is provided', async () => {
-    const executionStep = { dataOut: null } as unknown as IExecutionStep
+    const executionStep = fromPartial<IExecutionStep>({ dataOut: null })
     const result = await getDataOutMetadata(executionStep)
     expect(result).toBeNull()
   })
 
   it('should return metadata for 0 rows found', async () => {
-    const executionStep = {
+    const executionStep = fromPartial<IExecutionStep>({
       dataOut: {
         rowsFound: 0,
         data: {
@@ -63,7 +64,7 @@ describe('getTableRows getDataOutMetadata', () => {
           inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
         },
       },
-    } as unknown as IExecutionStep
+    })
 
     const result = await getDataOutMetadata(executionStep)
 
@@ -99,7 +100,7 @@ describe('getTableRows getDataOutMetadata', () => {
   })
 
   it('should handle missing columns in dataOut', async () => {
-    const executionStep = {
+    const executionStep = fromPartial<IExecutionStep>({
       dataOut: {
         rowsFound: 0,
         data: {
@@ -107,7 +108,7 @@ describe('getTableRows getDataOutMetadata', () => {
           // columns is missing
         },
       },
-    } as unknown as IExecutionStep
+    })
 
     await expect(getDataOutMetadata(executionStep)).rejects.toThrow()
   })
@@ -117,12 +118,12 @@ describe('getTableRows getDataOutMetadata', () => {
     // In a real scenario, the zod schema would throw, but we're testing the error handling
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(vi.fn())
 
-    const executionStep = {
+    const executionStep = fromPartial<IExecutionStep>({
       dataOut: {
         // Missing the required rowsFound field
         someOtherField: true,
       },
-    } as unknown as IExecutionStep
+    })
 
     // The function should throw when parsing invalid dataOut
     await expect(getDataOutMetadata(executionStep)).rejects.toThrow()

@@ -1,5 +1,8 @@
-import type { IStep } from '@plumber/types'
 import { describe, expect, it } from 'vitest'
+
+import type { EditorStep } from '@/graphql/editor-flow'
+import { buildEditorStep } from '@/test/build-editor-step'
+import type { EditorStepFields } from '@/test/build-editor-step'
 
 import {
   isAnchorInsideForEachBody,
@@ -12,25 +15,25 @@ import {
 // trigger.
 //
 
-const plain = (id: string): IStep =>
-  ({ id, appKey: 'postman', key: 'sendTransactionalEmail' }) as IStep
+const plain = (id: string): EditorStep =>
+  buildEditorStep({ id, appKey: 'postman', key: 'sendTransactionalEmail' })
 
-const ifThen = (id: string, extra: Partial<IStep> = {}): IStep =>
-  ({
+const ifThen = (id: string, extra: EditorStepFields = {}): EditorStep =>
+  buildEditorStep({
     id,
     appKey: 'toolbox',
     key: 'ifThen',
     parameters: { depth: '0' },
     ...extra,
-  }) as IStep
+  })
 
 // The endStepId marker is what makes an if-then V2, so tests that need one
 // use this instead of the plain `ifThen` fixture.
-const markedIfThen = (id: string, endStepId: string): IStep =>
+const markedIfThen = (id: string, endStepId: string): EditorStep =>
   ifThen(id, { config: { endStepId } })
 
-const forEach = (id: string): IStep =>
-  ({ id, appKey: 'toolbox', key: 'forEach' }) as IStep
+const forEach = (id: string): EditorStep =>
+  buildEditorStep({ id, appKey: 'toolbox', key: 'forEach' })
 
 // The set of grouping actions (`groupsLaterSteps`) is exactly if-then and
 // for-each today.

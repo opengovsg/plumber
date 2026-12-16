@@ -1,7 +1,6 @@
 import type {
   IAction,
   IApp,
-  IStep,
   IStepApprovalBranch,
   ISubstep,
   ITrigger,
@@ -11,6 +10,7 @@ import { useContext, useMemo } from 'react'
 import { EditorContext } from '@/contexts/Editor'
 import { MrfContext } from '@/contexts/MrfContext'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { shouldWarnMrfOnlyContinueIf } from '@/helpers/formsg'
 import getStepName from '@/helpers/getStepName'
 import {
@@ -44,11 +44,11 @@ interface UseStepMetadataResult {
   warnsMrfNoGate: boolean
 }
 
-const isAiStep = (step: IStep): boolean =>
+const isAiStep = (step: EditorStep): boolean =>
   Object.values(AI_ACTIONS).includes(step?.appKey as AI_ACTIONS)
 
 export const useStepMetadata = (
-  step: IStep | undefined,
+  step: EditorStep | undefined,
   allowReorder?: boolean,
 ): UseStepMetadataResult => {
   const { readOnly, isMobile, isDrawerOpen, allApps } =

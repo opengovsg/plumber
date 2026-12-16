@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromAny } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getLockKey } from '../../common/file-lock'
@@ -27,10 +28,10 @@ const makeGlobalVariable = (
   fileId?: string,
   authData: unknown = VALID_AUTH_DATA,
 ): IGlobalVariable =>
-  ({
+  fromAny({
     step: { parameters: fileId ? { fileId } : {} },
     auth: { data: authData },
-  }) as unknown as IGlobalVariable
+  })
 
 describe('m365-excel getLockKey', () => {
   beforeEach(() => {

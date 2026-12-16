@@ -1,9 +1,8 @@
-import type { IStep } from '@plumber/types'
-
 import {
   isStepInsideForEachBody,
   isStepInsideIfThenBlock,
 } from '@/components/Editor/helpers/steps-utils'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { isForEachStep } from '@/helpers/toolbox'
 
 /**
@@ -25,8 +24,8 @@ export const isAnchorInsideIfThenBlock = ({
   groupingActions,
 }: {
   anchorPlacement?: AnchorPlacement
-  anchorStep?: IStep
-  actionSteps: IStep[]
+  anchorStep?: EditorStep
+  actionSteps: EditorStep[]
   groupingActions: Set<string>
 }): boolean => {
   if (anchorPlacement) {
@@ -51,8 +50,8 @@ export const isAnchorInsideForEachBody = ({
   actionSteps,
   groupingActions,
 }: {
-  anchorStep?: IStep
-  actionSteps: IStep[]
+  anchorStep?: EditorStep
+  actionSteps: EditorStep[]
   groupingActions: Set<string>
 }): boolean => {
   if (!anchorStep) {

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { fromPartial } from '@total-typescript/shoehorn'
 import { NotFoundError } from 'objection'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +11,7 @@ import logger from '@/helpers/logger'
 import type Flow from '@/models/flow'
 import Step from '@/models/step'
 import User from '@/models/user'
+import { makeGraphqlContext } from '@/test/make-graphql-context'
 import type Context from '@/types/express/context'
 
 describe('updateStepPositions mutation', () => {
@@ -34,32 +36,29 @@ describe('updateStepPositions mutation', () => {
       .findOne({ email: 'tester@open.gov.sg' })
       .throwIfNotFound()
 
-    context = {
-      req: null,
-      currentUser: owner,
-      res: null,
-      isAdminOperation: false,
-    } as unknown as Context
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Reorder Flow',
       updatedBy: owner.id,
     })
 
-    steps = (await testFlow.$relatedQuery('steps').insertAndFetch(
-      [
-        { appKey: 'formsg', key: 'newSubmission', type: 'trigger' },
-        { appKey: 'postman', key: 'sendTransactionalEmail', type: 'action' },
-        { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
-        { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
-        { appKey: 'slack', key: 'findMessage', type: 'action' },
-      ].map((step, index) => ({
-        ...step,
-        type: step.type as 'trigger' | 'action',
-        position: index + 1,
-        parameters: {},
-      })),
-    )) as unknown as Step[]
+    steps = fromPartial<Step[]>(
+      await testFlow.$relatedQuery('steps').insertAndFetch(
+        [
+          { appKey: 'formsg', key: 'newSubmission', type: 'trigger' },
+          { appKey: 'postman', key: 'sendTransactionalEmail', type: 'action' },
+          { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
+          { appKey: 'tiles', key: 'findSingleRow', type: 'action' },
+          { appKey: 'slack', key: 'findMessage', type: 'action' },
+        ].map((step, index) => ({
+          ...step,
+          type: step.type as 'trigger' | 'action',
+          position: index + 1,
+          parameters: {},
+        })),
+      ),
+    )
   })
 
   it('should successfully update step positions', async () => {
@@ -82,7 +81,7 @@ describe('updateStepPositions mutation', () => {
       context,
     )
 
-    expect(await positionsById()).toStrictEqual({
+    await expect(positionsById()).resolves.toStrictEqual({
       [trigger.id]: 1,
       [s4.id]: 2,
       [s1.id]: 3,
@@ -234,16 +233,18 @@ describe('updateStepPositions endStepId repair', () => {
       parameters?: Record<string, any>
     }[],
   ): Promise<Step[]> =>
-    testFlow.$relatedQuery('steps').insertAndFetch(
-      specs.map((spec, index) => ({
-        key: spec.key ?? undefined,
-        appKey: spec.appKey ?? undefined,
-        type: spec.type,
-        position: index + 1,
-        parameters: spec.parameters ?? {},
-        config: spec.config ?? {},
-      })),
-    ) as unknown as Promise<Step[]>
+    fromPartial<Promise<Step[]>>(
+      testFlow.$relatedQuery('steps').insertAndFetch(
+        specs.map((spec, index) => ({
+          key: spec.key ?? undefined,
+          appKey: spec.appKey ?? undefined,
+          type: spec.type,
+          position: index + 1,
+          parameters: spec.parameters ?? {},
+          config: spec.config ?? {},
+        })),
+      ),
+    )
 
   const reload = async (id: string): Promise<Step> =>
     Step.query().findById(id).throwIfNotFound()
@@ -259,12 +260,7 @@ describe('updateStepPositions endStepId repair', () => {
     vi.restoreAllMocks()
 
     owner = (await User.query().findOne({ email: 'tester@open.gov.sg' }))!
-    context = {
-      req: null,
-      currentUser: owner,
-      res: null,
-      isAdminOperation: false,
-    } as unknown as Context
+    context = makeGraphqlContext({ currentUser: owner })
 
     testFlow = await owner.$relatedQuery('flows').insertAndFetch({
       name: 'Reorder Flow',

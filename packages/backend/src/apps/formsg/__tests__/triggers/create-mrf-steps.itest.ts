@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import get from 'lodash.get'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -7,7 +8,6 @@ import {
   generateMockStep,
 } from '@/graphql/__tests__/mutations/flow.mock'
 import { generateMockContext } from '@/graphql/__tests__/mutations/tiles/table.mock'
-import Flow from '@/models/flow'
 import Step from '@/models/step'
 import type Context from '@/types/express/context'
 
@@ -17,7 +17,6 @@ import { createMrfSteps } from '../../triggers/new-submission/create-mrf-steps'
 describe(createMrfSteps, () => {
   let context: Context
   let $: IGlobalVariable
-  let mockFlow: Flow
   let triggerStep: Step
   const mockFlowId = '00000000-0000-0000-0000-000000000001'
 
@@ -27,7 +26,6 @@ describe(createMrfSteps, () => {
 
     // Create a mock flow
     await generateMockFlow(context, mockFlowId)
-    mockFlow = (await Flow.query().findById(mockFlowId)) as Flow
 
     // Create a trigger step (position 1)
     triggerStep = await generateMockStep(
@@ -40,15 +38,15 @@ describe(createMrfSteps, () => {
       {},
     )
 
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       user: context.currentUser,
-      flow: mockFlow,
+      flow: { id: mockFlowId },
       step: triggerStep,
       app: {
         name: 'formsg',
       },
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-    } as unknown as IGlobalVariable
+    })
   })
 
   it('should create new action steps with correct positions, parameters, and stepName', async () => {

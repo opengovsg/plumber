@@ -1,4 +1,5 @@
 import type { IActionJobData, IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { AxiosAdapter, AxiosPromise, CreateAxiosDefaults } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -30,6 +31,9 @@ const mocks = vi.hoisted(() => ({
   authDataParseResult: vi.fn(() => ({
     apiKey: 'test-api-key',
   })),
+  findStepById: vi.fn<
+    (id: string) => { throwIfNotFound: () => typeof MOCK_STEP }
+  >(() => ({ throwIfNotFound: () => MOCK_STEP })),
 }))
 
 vi.mock('../auth/schema', () => ({
@@ -45,11 +49,7 @@ vi.mock('../common/get-postman-env', () => ({
 vi.mock('@/models/step', () => ({
   default: {
     query: vi.fn(() => ({
-      findById: vi.fn(() => ({
-        throwIfNotFound: vi.fn<() => { id: string; connectionId: string }>(
-          () => MOCK_STEP,
-        ),
-      })),
+      findById: mocks.findStepById,
     })),
   },
 }))
@@ -143,10 +143,11 @@ describe('Postman SMS app', () => {
   })
 
   it('sets the job group to the connection ID', async () => {
-    const { id: groupId } = (await postmanSmsApp.queue!.getGroupConfigForJob!({
-      stepID: MOCK_STEP.id,
-    } as unknown as IActionJobData))!
+    const { id: groupId } = (await postmanSmsApp.queue!.getGroupConfigForJob!(
+      fromPartial<IActionJobData>({ stepId: MOCK_STEP.id }),
+    ))!
 
+    expect(mocks.findStepById).toHaveBeenCalledWith(MOCK_STEP.id)
     expect(groupId).toStrictEqual(MOCK_STEP.connectionId)
   })
 

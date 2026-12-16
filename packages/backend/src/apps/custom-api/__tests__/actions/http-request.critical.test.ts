@@ -4,6 +4,7 @@
  */
 import type { IActionJobData, IGlobalVariable } from '@plumber/types'
 import type { JobPro } from '@taskforcesh/bullmq-pro'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Span } from 'dd-trace'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -96,7 +97,7 @@ describe('custom-api http request: user endpoint failures', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       step: {
         id: 'step-id',
         appKey: 'custom-api',
@@ -104,12 +105,12 @@ describe('custom-api http request: user endpoint failures', () => {
         position: 1,
         parameters: { method: 'GET', url: 'https://example.test' },
       },
-      http: {
+      http: fromPartial<IGlobalVariable['http']>({
         request: mocks.httpRequest,
-      } as unknown as IGlobalVariable['http'],
+      }),
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
       app,
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {
@@ -161,9 +162,9 @@ describe('custom-api http request: user endpoint failures', () => {
           executionError,
           context: {
             isQueueDelayable: false,
-            span: { addTags: vi.fn() } as unknown as Span,
+            span: fromPartial<Span>({ addTags: vi.fn() }),
             worker: {} as never,
-            job: { attemptsMade } as unknown as JobPro<IActionJobData>,
+            job: fromPartial<JobPro<IActionJobData>>({ attemptsMade }),
           },
         })
       } catch (error) {

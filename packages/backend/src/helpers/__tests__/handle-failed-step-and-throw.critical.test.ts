@@ -5,6 +5,7 @@
 import type { IActionJobData, StepErrorKind } from '@plumber/types'
 import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import type { JobPro } from '@taskforcesh/bullmq-pro'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Span } from 'dd-trace'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -30,9 +31,9 @@ const runWith = (executionError: unknown, attemptsMade = 0): unknown => {
       executionError,
       context: {
         isQueueDelayable: false,
-        span: { addTags: addSpanTags } as unknown as Span,
+        span: fromPartial<Span>({ addTags: addSpanTags }),
         worker: {} as never,
-        job: { attemptsMade } as unknown as JobPro<IActionJobData>,
+        job: fromPartial<JobPro<IActionJobData>>({ attemptsMade }),
       },
     })
   } catch (error) {

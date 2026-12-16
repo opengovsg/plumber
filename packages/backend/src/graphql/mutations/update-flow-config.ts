@@ -82,7 +82,7 @@ const updateFlowConfig: NonNullable<
 
   await flow.$query().patch({
     config: Flow.raw(`${current} || ?::jsonb`, [JSON.stringify(changes)]),
-    updatedAt: new Date().toISOString(),
+    updatedAt: new Date(),
     updatedBy: context.currentUser.id,
   })
 

@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { Redis } from 'ioredis'
 
 type Reply = [Error | null, unknown]
@@ -86,7 +87,7 @@ export const createFakeMarkerRedis = () => {
   }
 
   return {
-    client: { pipeline } as unknown as Pick<Redis, 'pipeline'>,
+    client: fromPartial<Pick<Redis, 'pipeline'>>({ pipeline }),
     sortedSets,
     commands,
     expirySecondsByKey,

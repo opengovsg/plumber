@@ -13,12 +13,12 @@ import {
   Tr,
 } from '@chakra-ui/react'
 import { Tag } from '@opengovsg/design-system-react'
-import type { IFlow } from '@plumber/types'
 import { useContext, useRef, useState } from 'react'
 
 import AppIcon from '@/components/AppIcon'
 import PrimarySpinner from '@/components/PrimarySpinner'
 import { EditorSettingsContext } from '@/contexts/EditorSettings'
+import type { EditorFlow } from '@/graphql/editor-flow'
 import { GET_FLOW_CONNECTIONS } from '@/graphql/queries/get-flow-connections'
 
 import DeleteFlowConnectionButton from './DeleteFlowConnectionButton'
@@ -36,7 +36,7 @@ export interface SharedConnection {
 
 interface TableRowProps {
   connection: SharedConnection
-  flow: IFlow
+  flow: EditorFlow
   hasEditPermission: boolean
 }
 

@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { APICallError } from 'ai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -49,7 +50,7 @@ describe('Process image action', () => {
   let $: IGlobalVariable
 
   beforeEach(() => {
-    $ = {
+    $ = fromPartial<IGlobalVariable>({
       user: { email: 'user@open.gov.sg' },
       flow: { id: 'flow-id' },
       step: {
@@ -60,7 +61,7 @@ describe('Process image action', () => {
       },
       execution: { id: 'execution-id', testRun: false },
       setActionItem: mocks.setActionItem,
-    } as unknown as IGlobalVariable
+    })
   })
 
   afterEach(() => {

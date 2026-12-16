@@ -1,7 +1,7 @@
 import { useMutation } from '@apollo/client'
-import type { IStep } from '@plumber/types'
 import { useCallback, useState } from 'react'
 
+import type { EditorStep } from '@/graphql/editor-flow'
 import { UPDATE_STEP } from '@/graphql/mutations/update-step'
 
 export const TOOLBOX_APP_KEY = 'toolbox'
@@ -17,7 +17,13 @@ export enum TOOLBOX_ACTIONS {
   OnlyContinueIf = 'onlyContinueIf',
 }
 
-export const isOnlyContinueIfStep = (step: IStep): boolean =>
+// Editor steps send null for a missing app or event. AI Builder steps leave them undefined.
+export interface StepAppEvent {
+  appKey?: string | null
+  key?: string | null
+}
+
+export const isOnlyContinueIfStep = (step: StepAppEvent): boolean =>
   step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.OnlyContinueIf
 
 //
@@ -26,7 +32,7 @@ export const isOnlyContinueIfStep = (step: IStep): boolean =>
 // TODO: Move into separate file if we get more toolbox stuff.
 //
 
-export const isIfThenStep = (step: IStep): boolean =>
+export const isIfThenStep = (step: StepAppEvent): boolean =>
   step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.IfThen
 
 /**
@@ -39,7 +45,7 @@ export const isIfThenStep = (step: IStep): boolean =>
  * 2. The remaining elements are steps belonging to that branch.
  */
 export const extractBranchesWithSteps = (
-  steps: IStep[],
+  steps: EditorStep[],
 
   // We can't extract current depth from steps[0].parameters.depth - it may be
   // undefined if the user has just chosen "If-then" via the
@@ -50,11 +56,11 @@ export const extractBranchesWithSteps = (
   // can have undefined depth. Other branches with the same depth have to be
   // created via our createBranch callback, which sets the depth explicitly.
   currDepth: number,
-): IStep[][] => {
+): EditorStep[][] => {
   const [firstStep, ...remainingSteps] = steps
 
-  const result: IStep[][] = []
-  let branchWithSteps: IStep[] = [firstStep]
+  const result: EditorStep[][] = []
+  let branchWithSteps: EditorStep[] = [firstStep]
 
   for (const step of remainingSteps) {
     if (!isIfThenStep(step)) {
@@ -113,7 +119,7 @@ export const extractBranchesWithSteps = (
   return result
 }
 
-export const isIfThenBranchCompleted = (branchSteps: IStep[]): boolean =>
+export const isIfThenBranchCompleted = (branchSteps: EditorStep[]): boolean =>
   // Branches without concrete actions are not considered complete.
   branchSteps.length > 1 &&
   branchSteps.every((step) => step.status === 'completed')
@@ -127,7 +133,7 @@ export const isIfThenBranchCompleted = (branchSteps: IStep[]): boolean =>
  * jank.
  */
 export const areAllIfThenBranchesCompleted = (
-  allBranches: IStep[],
+  allBranches: EditorStep[],
   depth: number,
 ): boolean => {
   const branches = extractBranchesWithSteps(allBranches, depth)
@@ -146,7 +152,7 @@ export const areAllIfThenBranchesCompleted = (
  * to it, per the backend's region rule.
  */
 export const useIfThenV2Initializer = (): [
-  (currStep: IStep) => Promise<IStep>,
+  (currStep: EditorStep, flowUpdatedAt: string) => Promise<EditorStep>,
   boolean,
 ] => {
   const [isInitializing, setIsInitializing] = useState(false)
@@ -154,7 +160,7 @@ export const useIfThenV2Initializer = (): [
   const [updateStep] = useMutation(UPDATE_STEP, { fetchPolicy: 'no-cache' })
 
   const initialize = useCallback(
-    async (currStep: IStep) => {
+    async (currStep: EditorStep, flowUpdatedAt: string) => {
       setIsInitializing(true)
 
       const approvalConfig = currStep.config?.approval
@@ -167,9 +173,10 @@ export const useIfThenV2Initializer = (): [
             id: currStep.id,
             appKey: TOOLBOX_APP_KEY,
             key: TOOLBOX_ACTIONS.IfThen,
+            // Steps from GET_FLOW carry no flow, so the edit-conflict check uses the editor's flow.
             flow: {
               id: currStep.flowId,
-              updatedAt: currStep.flow.updatedAt,
+              updatedAt: flowUpdatedAt,
             },
             parameters: {
               depth: 0,
@@ -196,5 +203,5 @@ export const useIfThenV2Initializer = (): [
 //
 // Helpers for For-each
 //
-export const isForEachStep = (step: IStep): boolean =>
+export const isForEachStep = (step: StepAppEvent): boolean =>
   step.appKey === TOOLBOX_APP_KEY && step.key === TOOLBOX_ACTIONS.ForEach

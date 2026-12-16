@@ -1,6 +1,5 @@
 import { Box, Flex, Text } from '@chakra-ui/react'
 import { Infobox } from '@opengovsg/design-system-react'
-import type { IStep } from '@plumber/types'
 import { useContext, useMemo } from 'react'
 import { BiSolidErrorCircle } from 'react-icons/bi'
 
@@ -12,6 +11,7 @@ import FlowStepWrapper from '@/components/FlowStep/FlowStepWrapper'
 import { DragHandle } from '@/components/SortableList/components'
 import { NESTED_DRAG_HANDLE_WIDTH } from '@/components/SortableList/components/SortableItem'
 import { EditorContext } from '@/contexts/Editor'
+import type { EditorStep } from '@/graphql/editor-flow'
 import { getFlowStepHeaderWidth } from '@/helpers/editor'
 import { useStepMetadata } from '@/hooks/useStepMetadata'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
@@ -21,7 +21,7 @@ import { getConditionBlockPreviewParts } from '../../helpers/getConditionBlockPr
 import { conditionBlockStyles } from '../IfThen/styles'
 
 interface OnlyContinueIfProps {
-  step: IStep
+  step: EditorStep
   isNested?: boolean
   allowReorder?: boolean
   /** When true, omit the caption, since nothing follows this step to gate. */

@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -51,7 +52,7 @@ describe.each([['ddb'], ['pg']] as const)(
         cellValue: validData[columnId],
       }))
 
-      $ = {
+      $ = fromPartial<IGlobalVariable>({
         user: context.currentUser,
         flow: {
           id: '123',
@@ -71,7 +72,7 @@ describe.each([['ddb'], ['pg']] as const)(
           name: tiles.name,
         },
         setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-      } as unknown as IGlobalVariable
+      })
     })
 
     it('should allow owners to create row', async () => {
@@ -94,7 +95,7 @@ describe.each([['ddb'], ['pg']] as const)(
       $.user = editor
       await TableMetadata.query()
         .patch({
-          deletedAt: new Date().toISOString(),
+          deletedAt: new Date(),
         })
         .where({ id: $.step.parameters.tableId })
       await expect(createRowAction.run!($)).rejects.toMatchObject({
