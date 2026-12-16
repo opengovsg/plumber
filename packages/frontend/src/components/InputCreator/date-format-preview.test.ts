@@ -42,6 +42,11 @@ describe('formatExample', () => {
     expect(formatExample(september, 'dd LLL yyyy')).toBe('05 Sep 2024')
   })
 
+  it('returns null for an Excel serial the formatter rejects', () => {
+    const epoch = parseSample('30 Dec 1899', 'formsgDateField')!
+    expect(formatExample(epoch, 'excelFormattedDate')).toBeNull()
+  })
+
   it('returns null for now', () => {
     expect(formatExample(sample, 'now')).toBeNull()
   })

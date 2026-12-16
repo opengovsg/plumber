@@ -43,6 +43,10 @@ export function formatExample(
       return null
     case 'excelFormattedDate': {
       const serial = Math.round(toExcelSerial(dateTime) * 1e5) / 1e5
+      // The formatter rejects these serials, so the example would promise a date it cannot read.
+      if (serial <= 0) {
+        return null
+      }
       return `${serial} → ${toPlumberFormat(dateTime, 'dd LLL yyyy')}`
     }
     default:
