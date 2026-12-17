@@ -6,12 +6,15 @@ The app runs on `.env-example` placeholders. Calls to FormSG, M365, Postman, Dat
 
 ## Before you start
 
-- Work in a linked worktree, never the main checkout. The main checkout's ports 3000 and 3001 belong to the user's `pnpm run dev`. The server script refuses to run there.
+- Work in a linked worktree, never the main checkout. The user runs `pnpm run dev` there on the default ports 3000 and 3001. The server script refuses to run there.
 - All worktrees share one Postgres and one Redis.
   - Other worktrees see the data you create.
   - Your worker may run another worktree's queued jobs.
   - If another branch added a migration your branch lacks, `start` fails on that migration. Ask the user before you go on.
-- Your shell must be able to write this worktree's git metadata, under the main checkout's `.git/worktrees/`. The first server start records this worktree's ports there.
+- Each linked worktree gets its own ports.
+  - The first server start picks two free ports and saves them in the main checkout's `.git/worktrees/<name>/plumber-port`. Your shell must be able to write there.
+  - Later starts reuse the saved ports, so the URLs stay the same.
+  - `git worktree remove` deletes that folder, which frees the ports for another worktree.
 - Run every command from the worktree root. Each one works from a fresh shell.
 - Do not run `pnpm run setup` or `pnpm run dev`. Both need 1Password.
 - Node comes from nvm. If `node -v` does not match `.nvmrc`, prefix each command with `. "${NVM_DIR:-$HOME/.nvm}/nvm.sh" && nvm use >/dev/null &&`.
