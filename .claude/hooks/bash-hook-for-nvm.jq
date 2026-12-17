@@ -1,7 +1,5 @@
-# Prepend nvm use when the command runs npm, npx, pnpm, or node.
 # A shell above the checkout has no .nvmrc, so fall back to CLAUDE_PROJECT_DIR.
-# nvm is sourced from ~/.nvm, then /opt/nvm (the cloud session location).
-# Requires jq and nvm. A missing nvm or an uninstalled pin aborts the command.
+# Cloud sessions install nvm in /opt/nvm.
 if (.tool_input.command | test("(?:^|[^\\w.])(?:[\\w.-]*/)*(?:npm|npx|pnpm|node)(?![\\w./-])"))
 then {
   hookSpecificOutput: {

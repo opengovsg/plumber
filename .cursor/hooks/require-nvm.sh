@@ -17,9 +17,10 @@ deny() {
   exit 0
 }
 
-# Single quotes are literal, so they cannot hide a tool or a directory change.
+# IMPORTANT: bash -c '...' runs a quoted tool, so the tool check reads the raw command.
+# Quotes are stripped only for the cd and nvm checks, where they are literal.
 shown=$(printf '%s' "$command" | sed "s/'[^']*'//g")
-if ! printf '%s' "$shown" | grep -Eq '(^|[^[:alnum:]_.])(npm|npx|pnpm|node)([^[:alnum:]_./-]|$)'; then
+if ! printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_.])(npm|npx|pnpm|node)([^[:alnum:]_./-]|$)'; then
   allow
 fi
 
