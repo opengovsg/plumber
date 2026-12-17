@@ -67,6 +67,14 @@ describe('formatExample', () => {
     expect(formatExample(epoch, 'excelFormattedDate')).toBeNull()
   })
 
+  it('returns null for an Excel serial the formatter would read as another time', () => {
+    const skippedMidnight = parseSample(
+      '1942-02-16T23:30:00+09:00',
+      'formsgSubmissionTime',
+    )!
+    expect(formatExample(skippedMidnight, 'excelFormattedDate')).toBeNull()
+  })
+
   it('returns null for now', () => {
     expect(formatExample(sample, 'now')).toBeNull()
   })

@@ -43,6 +43,9 @@ export function formatExample(
       return null
     case 'excelFormattedDate': {
       const exact = toExcelSerial(dateTime)
+      if (exact === null) {
+        return null
+      }
       // Rounding up would carry a time just before midnight into the next day.
       const serial = Math.min(
         Math.round(exact * 1e5) / 1e5,
