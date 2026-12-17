@@ -28,7 +28,8 @@ A pipe creates, reads, updates, and tags cases in Ownself Gather. The trigger st
 
 These are stored in saved pipes or referenced by later steps. Changing one breaks running pipes.
 
-- Parameter keys: `caseUuid`, `caseType`, `caseStatus`, `caseFields`, `attachmentFields`, `replaceExisting`, `tagValue`, `encryptionKey`.
+- Parameter keys: `caseUuid`, `caseType`, `caseStatus`, `caseFields`, `attachmentFields`, `tagOrUntag`, `tagValue`, `encryptionKey`.
+- Row keys: `caseFields[].field`, `fieldType`, and `value`. `attachmentFields[].field`, `replaceExisting`, and `attachments`.
 - The key `caseUuid` also holds a case ref. Its name stays.
 - Output paths: `data.fields.<name>`, `data.attachments[].s3Id`, `data.caseRef`, `data.uuid`, `traceId`.
 - Field names outside `[a-zA-Z0-9-_ ]` are hex-encoded with the prefix `__HEX_ENCODED__`. Variables point at the encoded names.
@@ -53,7 +54,8 @@ These are stored in saved pipes or referenced by later steps. Changing one break
 - createCase always makes two (case type read, create). updateCase and tagOrUntagCase make two with a case ref. Attachments add more.
 - A queued job waits. Gather is not called yet, and the step does not fail. `isQueueDelayable` is false.
 - A Gather HTTP 429 is a separate limit. It maps to `kind: internal` and the `HttpError` cause is retried.
-- A `Retry-After` up to 12 hours sets the wait. Otherwise the retry uses the default delay.
+- A `Retry-After` up to 12 hours sets the wait. A longer one fails the step at once with `UnrecoverableError` (`helpers/actions/handle-failed-step-and-throw.ts`).
+- With no usable `Retry-After`, the retry uses the default delay.
 - Each attempt logs `event: action-job-failed` with `willRetry: true` until attempts run out.
 - A 429 means Gather rejected that request. The retry is the first successful create, PATCH, or tag.
 - A timeout or 504 also retries. Plumber assumes the request did not land and retries. This is the team's practice, not a Gather guarantee.
@@ -124,7 +126,8 @@ Attachments (`actions/update-case/index.ts`):
 - Replace mode sends only the new uuids. Existing files on that field are removed.
 - A row whose variable resolved to no file is dropped.
 - A retry reruns the whole action. It resolves the case, uploads every file again with a new token, re-reads existing uuids, and PATCHes once.
-- Files uploaded by a failed attempt are never attached or referenced again. The case ends with one copy of each file.
+- If the failed attempt's PATCH never landed, its uploads are never attached. The case ends with one copy of each file.
+- If that PATCH landed but Plumber saw a timeout or 504, append mode re-reads those uuids. The case ends with two copies of each new file.
 
 ### createCase
 

@@ -4,12 +4,17 @@
  * 2. "an empty attachment list is never PATCHed"
  * 3. "append mode keeps existing files"
  */
+import crypto from 'node:crypto'
+
 import type { IGlobalVariable } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ZodSafeParseError } from 'zod'
 
+import appConfig from '@/config/app'
+
 import app from '../..'
 import updateCaseAction from '../actions/update-case'
+import { decryptResponse } from '../auth/decrypt-response'
 import schema from '../auth/schema'
 import * as attachment from '../common/attachment'
 
@@ -244,6 +249,66 @@ describe('rule 1: the loop guard rejects payloads with no user email', () => {
       })
 
       expect(result.success).toBe(false)
+    })
+  })
+  describe('the webhook verifier applies the guard', () => {
+    const WEBHOOK_URL = 'https://plumber.gov.sg/webhooks/flow-1'
+    const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+    })
+    let originalPublicKey: string
+
+    beforeEach(() => {
+      originalPublicKey = appConfig.gathersg.publicKey
+      appConfig.gathersg.publicKey = Buffer.from(
+        publicKey.export({ type: 'spki', format: 'pem' }),
+      ).toString('base64')
+    })
+
+    afterEach(() => {
+      appConfig.gathersg.publicKey = originalPublicKey
+    })
+
+    const signedRequest = (data: Record<string, unknown>) => {
+      const timestamp = 1_700_000_000
+      const signature = crypto
+        .sign(
+          'sha256',
+          Buffer.from(`${WEBHOOK_URL}.gathersg.${timestamp}`),
+          privateKey,
+        )
+        .toString('base64')
+      return {
+        request: { body: { app: 'gathersg', data, signature, timestamp } },
+        step: { parameters: {} },
+        flow: { id: 'flow-1', isActive: true },
+        webhookUrl: WEBHOOK_URL,
+      } as unknown as IGlobalVariable
+    }
+
+    const caseData = {
+      uuid: MOCK_CASE_UUID,
+      updatedAt: '2026-12-17T00:00:00Z',
+      fields: {},
+    }
+
+    it('verifies a signed payload with a user email', async () => {
+      const result = await decryptResponse(
+        signedRequest({
+          ...caseData,
+          updatedBy: { email: 'user@example.com', name: 'User' },
+        }),
+      )
+
+      expect(result.verified).toBe(true)
+    })
+
+    it('rejects a signed payload with no user email', async () => {
+      const result = await decryptResponse(
+        signedRequest({ ...caseData, updatedBy: { name: 'Plumber' } }),
+      )
+
+      expect(result).toStrictEqual({ verified: false, internalId: null })
     })
   })
 })

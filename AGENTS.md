@@ -8,7 +8,7 @@ This uses a pnpm workspaces monorepo:
 - [packages/frontend/](packages/frontend/) — React app. Scoped rules: [.claude/rules/frontend.md](.claude/rules/frontend.md).
 - [packages/types/](packages/types/) — shared `@plumber/types` (linked via `workspace:*` deps).
 
-Before changing `packages/backend/src/apps/<key>/`, read that directory's `AGENTS.md`.
+Before changing `packages/backend/src/apps/<key>/`, read that directory's `AGENTS.md` if it has one.
 
 ## Language and phrasing
 
