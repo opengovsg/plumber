@@ -5,6 +5,7 @@ import { memoize } from 'lodash'
 import apps from '@/apps'
 import appConfig from '@/config/app'
 import { APP_FLAG_REGEX } from '@/config/flags'
+import { getLdClientOptions } from '@/helpers/launch-darkly-options'
 
 import { launchDarklyTestData } from './launch-darkly-test-data'
 
@@ -12,7 +13,7 @@ const client = init(
   appConfig.launchDarklySdkKey,
   appConfig.launchDarklyUseTestData
     ? { updateProcessor: launchDarklyTestData.getFactory(), sendEvents: false }
-    : { offline: appConfig.launchDarklyOffline },
+    : getLdClientOptions(appConfig),
 )
 
 // No top level awaits means that the 1st call _might_ need to wait a bit longer
