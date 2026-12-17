@@ -7,6 +7,7 @@ import {
   AI_BUILDER_INLINE_CONNECT_APP_KEYS,
   COMPOSER_BORDER_RADIUS,
 } from '@/pages/AiBuilder/constants'
+import { findConnectionForFormUrl } from '@/pages/AiBuilder/helpers'
 
 import SendButton from './SendButton'
 
@@ -48,9 +49,9 @@ interface DynamicPickerProps {
   onCreateNew?: () => void
   /**
    * FormSG only: a form URL already shared in the conversation. When set,
-   * the picker skips the connections list entirely and shows a single
-   * "finish connecting" card — the user just adds their secret key for the
-   * form they already chose.
+   * the picker reuses the user's existing connection for that form, or else
+   * shows a single "finish connecting" card where the user adds their secret
+   * key for the form they already chose.
    */
   knownFormUrl?: string
   cancelStream: () => void
@@ -81,22 +82,18 @@ export default function DynamicPicker({
     useState<DynamicPickerOption | null>(null)
 
   const abortRef = useRef<AbortController | null>(null)
+  const hasReusedConnectionRef = useRef(false)
 
   const isAppKeyMode = Boolean(appKey)
 
   // Forced key-completion mode: the form is already known from the
-  // conversation, so listing other connections would only invite a mismatch.
+  // conversation, so other connections are never offered. The fetch below only
+  // looks for an existing connection to that same form.
   const isKnownFormMode = Boolean(
     isAppKeyMode && appKey === 'formsg' && knownFormUrl && onAddConnection,
   )
 
   useEffect(() => {
-    if (isKnownFormMode) {
-      setIsLoading(false)
-
-      return
-    }
-
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
@@ -133,6 +130,18 @@ export default function DynamicPicker({
       })
       .then((json) => {
         const data: DynamicPickerOption[] = json.data ?? []
+
+        if (isKnownFormMode && knownFormUrl) {
+          const existing = findConnectionForFormUrl(data, knownFormUrl)
+
+          if (existing && !hasReusedConnectionRef.current) {
+            hasReusedConnectionRef.current = true
+            onSelect(existing.name, existing.value)
+          }
+
+          return
+        }
+
         setOptions(data)
 
         // Auto-assign when exactly one connection is available (except FormSG,
@@ -153,6 +162,11 @@ export default function DynamicPicker({
 
         setOptions([])
 
+        // Without the connections list, the key card is still a valid way forward.
+        if (isKnownFormMode) {
+          return
+        }
+
         // Step isn't configured yet — forward the reason to the LLM.
         if (
           !isAppKeyMode &&
@@ -167,13 +181,15 @@ export default function DynamicPicker({
         setIsError(true)
       })
       .finally(() => {
-        if (!controller.signal.aborted) {
+        // After a reuse the picker stays on the spinner until the reply
+        // replaces it, so the key card never flashes.
+        if (!controller.signal.aborted && !hasReusedConnectionRef.current) {
           setIsLoading(false)
         }
       })
 
     return () => controller.abort()
-  }, [stepId, dynamicKey, appKey, retryCount, isKnownFormMode]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stepId, dynamicKey, appKey, retryCount, isKnownFormMode, knownFormUrl]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = query
     ? options.filter((o) => o.name.toLowerCase().includes(query.toLowerCase()))
@@ -269,7 +285,11 @@ export default function DynamicPicker({
         )}
 
         <Flex direction="column" gap={2} maxH="240px" overflowY="auto">
-          {isKnownFormMode ? (
+          {isLoading ? (
+            <Flex justify="center" py={4}>
+              <Spinner size="sm" color="primary.500" />
+            </Flex>
+          ) : isKnownFormMode ? (
             <Flex
               direction="column"
               align="flex-start"
@@ -291,10 +311,6 @@ export default function DynamicPicker({
               >
                 Connect your form
               </Button>
-            </Flex>
-          ) : isLoading ? (
-            <Flex justify="center" py={4}>
-              <Spinner size="sm" color="primary.500" />
             </Flex>
           ) : showEmptyState ? (
             isAppKeyMode ? (

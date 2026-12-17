@@ -104,6 +104,24 @@ export const formatFormUrlLabel = (formUrl: string): string =>
 export const extractFormIdFromLabel = (label: string): string | null =>
   label.match(/[a-f0-9]{24}/i)?.[0] ?? null
 
+// Finds the user's existing FormSG connection for the form behind a shared
+// URL, so the picker can reuse it instead of asking for the secret key again.
+export const findConnectionForFormUrl = <T extends { name: string }>(
+  connections: T[],
+  formUrl: string,
+): T | undefined => {
+  const formId = extractFormIdFromLabel(formUrl)?.toLowerCase()
+
+  if (!formId) {
+    return undefined
+  }
+
+  return connections.find(
+    (connection) =>
+      extractFormIdFromLabel(connection.name)?.toLowerCase() === formId,
+  )
+}
+
 // FormSG connection screenNames look like "[STAGING] [MRF] <24-hex-form-id> -
 // <form title>". Drop the form-id segment for display; keep any env/MRF
 // prefixes since they are informative.
