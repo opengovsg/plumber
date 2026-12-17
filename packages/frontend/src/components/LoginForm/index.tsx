@@ -16,6 +16,14 @@ import OtpInput from './OtpInput'
 import SgidLoginSection from './SgidLoginSection'
 import SsoLoginSection from './SsoLoginSection'
 
+export const isExpectedLoginError = (error: unknown): boolean =>
+  error instanceof ApolloError &&
+  error.graphQLErrors.length > 0 &&
+  !error.networkError &&
+  error.graphQLErrors.every(
+    ({ message }) => message !== 'Internal server error',
+  )
+
 export const LoginForm = (): JSX.Element => {
   const { getFlagValue } = useContext(LaunchDarklyContext)
 
@@ -58,7 +66,7 @@ export const LoginForm = (): JSX.Element => {
     } catch (error) {
       // The Apollo error link already shows a toast. React ignores this
       // handler's promise, so an uncaught rejection reaches error tracking.
-      if (!(error instanceof ApolloError)) {
+      if (!isExpectedLoginError(error)) {
         throw error
       }
     }

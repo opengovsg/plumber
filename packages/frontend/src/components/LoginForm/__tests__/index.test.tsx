@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { ApolloError } from '@apollo/client'
+import { GraphQLError } from 'graphql'
 import { createRoot, Root } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import LoginForm from '..'
+import LoginForm, { isExpectedLoginError } from '..'
 
 const mutations = vi.hoisted(() => ({
   REQUEST_OTP: vi.fn(),
@@ -34,7 +35,12 @@ vi.mock('@/hooks/useResponseHeaders', () => ({
 vi.mock('../EmailInput', () => ({ default: () => <div data-step="email" /> }))
 vi.mock('../OtpInput', () => ({ default: () => <div data-step="otp" /> }))
 
-const invalidOtpError = new ApolloError({ errorMessage: 'Invalid OTP' })
+const invalidEmailError = new ApolloError({
+  graphQLErrors: [new GraphQLError('Email is invalid or not whitelisted.')],
+})
+const invalidOtpError = new ApolloError({
+  graphQLErrors: [new GraphQLError('Invalid OTP')],
+})
 
 let container: HTMLDivElement
 let root: Root
@@ -76,7 +82,7 @@ afterEach(() => {
 
 describe('LoginForm', () => {
   it('stays on the email step when requesting an OTP fails', async () => {
-    mutations.REQUEST_OTP.mockRejectedValueOnce(invalidOtpError)
+    mutations.REQUEST_OTP.mockRejectedValueOnce(invalidEmailError)
 
     await submit()
 
@@ -96,5 +102,21 @@ describe('LoginForm', () => {
     expect(mutations.VERIFY_OTP).toHaveBeenCalledOnce()
     expect(unhandledRejections).toEqual([])
     expect(currentStep()).toBe('otp')
+  })
+
+  it('does not suppress unexpected ApolloErrors or non-Apollo errors', () => {
+    const gatewayError = new ApolloError({
+      networkError: Object.assign(new Error('502 Bad Gateway'), {
+        statusCode: 502,
+      }),
+    })
+    const serverError = new ApolloError({
+      graphQLErrors: [new GraphQLError('Internal server error')],
+    })
+    const unexpectedError = new Error('Unexpected failure')
+
+    expect(isExpectedLoginError(gatewayError)).toBe(false)
+    expect(isExpectedLoginError(serverError)).toBe(false)
+    expect(isExpectedLoginError(unexpectedError)).toBe(false)
   })
 })
