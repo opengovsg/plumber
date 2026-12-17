@@ -91,9 +91,10 @@ const parseExcelSerial = (input: string): DateTime => {
 }
 
 const MS_PER_DAY = 86_400_000
+const MS_PER_SECOND = 1000
 
 // Excel days are always 24 hours, but Singapore had a 23.5-hour day on 31 Dec 1981.
-export const toExcelSerial = (dateTime: DateTime): number => {
+const wallClockSerial = (dateTime: DateTime): number => {
   const wallClock = dateTime
     .setZone(SG_TIMEZONE)
     .setZone('UTC', { keepLocalTime: true })
@@ -101,6 +102,15 @@ export const toExcelSerial = (dateTime: DateTime): number => {
   const epoch = DateTime.utc(1899, 12, 30)
 
   return wallClock.diff(epoch).as('milliseconds') / MS_PER_DAY
+}
+
+// IMPORTANT: on a day whose midnight Singapore skipped (16 Feb 1942), the parser reads every serial later than written.
+export const toExcelSerial = (dateTime: DateTime): number | null => {
+  const serial = wallClockSerial(dateTime)
+  const readBack = parseExcelSerial(String(serial))
+  const driftMs = Math.abs(readBack.toMillis() - dateTime.toMillis())
+
+  return driftMs < MS_PER_SECOND ? serial : null
 }
 
 // Returns an invalid DateTime instead of throwing, so each caller picks its own error.
