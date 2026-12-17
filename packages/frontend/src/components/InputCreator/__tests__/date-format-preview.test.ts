@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatExample, parseSample } from '../date-format-preview'
+import {
+  formatExample,
+  parseSample,
+  suggestedOption,
+} from '../date-format-preview'
 
 describe('parseSample', () => {
   it.each([
@@ -77,5 +81,28 @@ describe('formatExample', () => {
 
   it('returns null for now', () => {
     expect(formatExample(sample, 'now')).toBeNull()
+  })
+})
+
+describe(suggestedOption, () => {
+  const options = [
+    { label: 'DD MMM YYYY', value: 'formsgDateField' },
+    { label: 'DD/MM/YYYY', value: 'dd/LL/yyyy' },
+  ]
+
+  it('suggests the option that matches the sample', () => {
+    expect(suggestedOption('25/03/2024', options)).toBe('dd/LL/yyyy')
+  })
+
+  it('suggests nothing when the matching format is not an option', () => {
+    expect(suggestedOption('13:04', options)).toBeUndefined()
+  })
+
+  it('suggests nothing when the day and month could swap', () => {
+    expect(suggestedOption('04/05/2026', options)).toBeUndefined()
+  })
+
+  it('suggests nothing without a sample', () => {
+    expect(suggestedOption(undefined, options)).toBeUndefined()
   })
 })
