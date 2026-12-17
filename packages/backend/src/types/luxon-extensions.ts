@@ -1,3 +1,4 @@
+import { toPlumberFormat as formatInPlumberStyle } from '@plumber/shared'
 import type { LocaleOptions } from 'luxon'
 import { DateTime } from 'luxon'
 
@@ -16,8 +17,5 @@ DateTime.prototype.toPlumberFormat = function toPlumberFormat(
   fmt: string,
   opts?: LocaleOptions,
 ): string {
-  return this.toFormat(fmt, {
-    locale: 'en-SG',
-    ...opts,
-  }).replace(/Sept(?!e)/, 'Sep')
+  return formatInPlumberStyle(this, fmt, opts)
 }
