@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import appConfig from '@/config/app'
+import { LoginRejectedError } from '@/errors/graphql-errors'
 import requestOtp from '@/graphql/mutations/request-otp'
 import * as sendEmailModule from '@/helpers/send-email'
 import User from '@/models/user'
@@ -38,6 +39,16 @@ describe('requestOtp', () => {
 
     const stored = await User.query().findById(user.id)
     expect(stored?.otpHash).toStrictEqual(expect.any(String))
+  })
+
+  it('does not report an email delivery failure as a login rejection', async () => {
+    vi.spyOn(sendEmailModule, 'sendEmail').mockRejectedValueOnce(
+      new Error('Error sending email. Please try again later.'),
+    )
+
+    const error = await callRequestOtp().catch((caught: unknown) => caught)
+
+    expect(error).not.toBeInstanceOf(LoginRejectedError)
   })
 
   it('sends only one OTP for concurrent requests', async () => {

@@ -1,8 +1,10 @@
 import { ApolloError, useMutation } from '@apollo/client'
 import { AbsoluteCenter, Box, Divider, Flex, Text } from '@chakra-ui/react'
+import type { CustomGraphQLFormattedError } from '@plumber/types'
 import { useContext, useState } from 'react'
 import type { FormEvent } from 'react'
 
+import { LOGIN_REJECTED } from '@/config/errors'
 import { ONEGOV_FEATURE_FLAG, SGID_FEATURE_FLAG } from '@/config/flags'
 import { RESPONSE_HEADERS } from '@/config/headers'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
@@ -21,7 +23,8 @@ export const isExpectedLoginError = (error: unknown): boolean =>
   error.graphQLErrors.length > 0 &&
   !error.networkError &&
   error.graphQLErrors.every(
-    ({ message }) => message !== 'Internal server error',
+    (graphQLError) =>
+      (graphQLError as CustomGraphQLFormattedError).code === LOGIN_REJECTED,
   )
 
 export const LoginForm = (): JSX.Element => {

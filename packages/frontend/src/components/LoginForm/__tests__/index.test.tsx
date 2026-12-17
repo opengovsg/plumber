@@ -5,6 +5,8 @@ import { createRoot, Root } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { LOGIN_REJECTED } from '@/config/errors'
+
 import LoginForm, { isExpectedLoginError } from '..'
 
 const mutations = vi.hoisted(() => ({
@@ -35,12 +37,13 @@ vi.mock('@/hooks/useResponseHeaders', () => ({
 vi.mock('../EmailInput', () => ({ default: () => <div data-step="email" /> }))
 vi.mock('../OtpInput', () => ({ default: () => <div data-step="otp" /> }))
 
-const invalidEmailError = new ApolloError({
-  graphQLErrors: [new GraphQLError('Email is invalid or not whitelisted.')],
-})
-const invalidOtpError = new ApolloError({
-  graphQLErrors: [new GraphQLError('Invalid OTP')],
-})
+// Mirrors the GraphQL error payload the backend sends for an expected login failure.
+const loginRejected = (message: string) =>
+  new ApolloError({
+    graphQLErrors: [
+      Object.assign(new GraphQLError(message), { code: LOGIN_REJECTED }),
+    ],
+  })
 
 let container: HTMLDivElement
 let root: Root
@@ -81,8 +84,10 @@ afterEach(() => {
 })
 
 describe('LoginForm', () => {
-  it('stays on the email step when requesting an OTP fails', async () => {
-    mutations.REQUEST_OTP.mockRejectedValueOnce(invalidEmailError)
+  it('stays on the email step when requesting an OTP is rejected', async () => {
+    mutations.REQUEST_OTP.mockRejectedValueOnce(
+      loginRejected('Email is invalid or not whitelisted.'),
+    )
 
     await submit()
 
@@ -91,9 +96,9 @@ describe('LoginForm', () => {
     expect(currentStep()).toBe('email')
   })
 
-  it('stays on the OTP step when verifying the OTP fails', async () => {
+  it('stays on the OTP step when verifying the OTP is rejected', async () => {
     mutations.REQUEST_OTP.mockResolvedValueOnce({})
-    mutations.VERIFY_OTP.mockRejectedValueOnce(invalidOtpError)
+    mutations.VERIFY_OTP.mockRejectedValueOnce(loginRejected('Invalid OTP'))
 
     await submit()
     expect(currentStep()).toBe('otp')
@@ -103,20 +108,30 @@ describe('LoginForm', () => {
     expect(unhandledRejections).toEqual([])
     expect(currentStep()).toBe('otp')
   })
+})
 
-  it('does not suppress unexpected ApolloErrors or non-Apollo errors', () => {
+describe('isExpectedLoginError', () => {
+  it('accepts login rejections', () => {
+    expect(isExpectedLoginError(loginRejected('Invalid OTP'))).toBeTruthy()
+  })
+
+  it('rejects gateway errors, email delivery failures and non-Apollo errors', () => {
     const gatewayError = new ApolloError({
       networkError: Object.assign(new Error('502 Bad Gateway'), {
         statusCode: 502,
       }),
     })
-    const serverError = new ApolloError({
-      graphQLErrors: [new GraphQLError('Internal server error')],
+    const emailDeliveryError = new ApolloError({
+      graphQLErrors: [
+        Object.assign(
+          new GraphQLError('An error has occurred: Error sending email.'),
+          { code: 'INTERNAL_SERVER_ERROR' },
+        ),
+      ],
     })
-    const unexpectedError = new Error('Unexpected failure')
 
     expect(isExpectedLoginError(gatewayError)).toBe(false)
-    expect(isExpectedLoginError(serverError)).toBe(false)
-    expect(isExpectedLoginError(unexpectedError)).toBe(false)
+    expect(isExpectedLoginError(emailDeliveryError)).toBe(false)
+    expect(isExpectedLoginError(new Error('Unexpected failure'))).toBe(false)
   })
 })
