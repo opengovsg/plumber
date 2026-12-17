@@ -55,11 +55,12 @@ These are stored in saved pipes or referenced by later steps. Changing one break
 - A queued job waits. Gather is not called yet, and the step does not fail. `isQueueDelayable` is false.
 - A Gather HTTP 429 is a separate limit. It maps to `kind: internal` and the `HttpError` cause is retried.
 - A `Retry-After` up to 12 hours sets the wait. A longer one fails the step at once with `UnrecoverableError` (`helpers/actions/handle-failed-step-and-throw.ts`).
-- With no usable `Retry-After`, the retry uses the default delay.
+- With no usable `Retry-After`, only 429 and 504 retry, after the default delay (`errors/http.ts`). Other 5xx responses fail the step at once.
 - Each attempt logs `event: action-job-failed` with `willRetry: true` until attempts run out.
 - A 429 means Gather rejected that request. The retry is the first successful create, PATCH, or tag.
-- A timeout or 504 also retries. Plumber assumes the request did not land and retries. This is the team's practice, not a Gather guarantee.
-- If a timed-out create did land, the retry creates a second case.
+- A network failure retries only when its message contains `ETIMEDOUT` or `ECONNRESET`. Other timeouts fail the step at once.
+- Plumber assumes a retried 504 or network failure did not land. This is the team's practice, not a Gather guarantee.
+- If a retried create did land, the retry creates a second case.
 - 20 MB per file is Plumber's shared limit (`packages/shared/src/attachments.ts`).
 - Plumber rejects more than 10 files per field before uploading, matching Gather's File API. A Gather field can set a lower maximum, which returns 422.
 
@@ -127,7 +128,7 @@ Attachments (`actions/update-case/index.ts`):
 - A row whose variable resolved to no file is dropped.
 - A retry reruns the whole action. It resolves the case, uploads every file again with a new token, re-reads existing uuids, and PATCHes once.
 - If the failed attempt's PATCH never landed, its uploads are never attached. The case ends with one copy of each file.
-- If that PATCH landed but Plumber saw a timeout or 504, append mode re-reads those uuids. The case ends with two copies of each new file.
+- If that PATCH landed but Plumber saw a retried 504 or network failure, append mode re-reads those uuids. The case ends with two copies of each new file.
 
 ### createCase
 
