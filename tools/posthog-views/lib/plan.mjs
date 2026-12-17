@@ -1,4 +1,4 @@
-import { normalizeSql } from './manifest.mjs'
+import { normalizeRemoteSql } from './manifest.mjs'
 
 /**
  * Lists the API calls that make PostHog match the repo, one entry per view that differs.
@@ -18,7 +18,7 @@ export const planViews = (desired, remote) => {
     }
 
     if (
-      normalizeSql(current.query?.query ?? '') !== view.sql ||
+      normalizeRemoteSql(current.query?.query ?? '') !== view.sql ||
       (current.description ?? '') !== view.description
     ) {
       steps.push({

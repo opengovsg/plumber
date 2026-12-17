@@ -34,6 +34,21 @@ describe('planViews', () => {
     assert.deepEqual(planViews([desired], [remote()]), [])
   })
 
+  it('changes nothing when PostHog renamed the views a query reads', () => {
+    const view = {
+      ...desired,
+      sql: 'SELECT s.flow_id, u.agency FROM plumber_flow_stage AS s JOIN plumber_dim_user AS u ON u.user_id = s.owner_user_id JOIN plumber_flow_access ON true',
+    }
+    const stored = remote({
+      query: {
+        query:
+          'SELECT s.flow_id, u.agency FROM models.plumber_flow_stage AS s JOIN models.plumber_dim_user AS u ON u.user_id = s.owner_user_id JOIN models.plumber_flow_access AS plumber_flow_access ON true',
+      },
+    })
+
+    assert.deepEqual(planViews([view], [stored]), [])
+  })
+
   it('updates a view whose query or description changed', () => {
     assert.deepEqual(
       kinds(planViews([desired], [remote({ query: { query: 'SELECT 1' } })])),
