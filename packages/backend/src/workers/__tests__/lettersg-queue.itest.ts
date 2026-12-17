@@ -2,7 +2,6 @@ import type { IActionJobData } from '@plumber/types'
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
-import { USE_LETTERSG_QUEUE_FLAG } from '@/config/flags'
 import {
   LETTERSG_FLOW_CONCURRENCY,
   LETTERSG_WORKER_CONCURRENCY,
@@ -18,7 +17,6 @@ import {
   enqueueActionJob,
   mainActionQueue,
 } from '@/queues/action'
-import { resetLdFlags, setLdFlag } from '@/test/launch-darkly-flags'
 import { server } from '@/test/msw/server'
 import {
   appActionBatchWorkers,
@@ -185,7 +183,6 @@ const runLetterJob = async (): Promise<{
   return { queueName, stepStatuses: steps.map((step) => step.status) }
 }
 
-// TODO: After rollout, remove the flag setup and the main-queue routing case.
 describe('lettersg queue', () => {
   let originalLettersgState: WorkerState
   let originalMainState: WorkerState
@@ -202,7 +199,6 @@ describe('lettersg queue', () => {
   })
 
   afterEach(async () => {
-    await resetLdFlags()
     await flushQueue(lettersgQueue, lettersgWorker)
     await flushQueue(mainActionQueue, mainActionWorker)
     await restoreWorker(lettersgWorker, originalLettersgState)
@@ -218,26 +214,18 @@ describe('lettersg queue', () => {
     )
   })
 
-  it.each([
-    { flag: true, queueName: lettersgQueue.name },
-    { flag: false, queueName: mainActionQueue.name },
-  ])(
-    'runs a letter on $queueName when the flag is $flag',
-    async ({ flag, queueName }) => {
-      await setLdFlag(USE_LETTERSG_QUEUE_FLAG, flag)
-      server.use(http.post(LETTERS_URL, letterResponse))
+  it('runs a letter on the lettersg queue, not the main queue', async () => {
+    server.use(http.post(LETTERS_URL, letterResponse))
 
-      await expect(runLetterJob()).resolves.toStrictEqual({
-        queueName,
-        stepStatuses: ['success'],
-      })
-    },
-  )
+    await expect(runLetterJob()).resolves.toStrictEqual({
+      queueName: lettersgQueue.name,
+      stepStatuses: ['success'],
+    })
+  })
 
   it(
     "runs at most LETTERSG_FLOW_CONCURRENCY of one pipe's letters while another pipe's letter starts",
     async () => {
-      await setLdFlag(USE_LETTERSG_QUEUE_FLAG, true)
       const slowRuns = await createLetterRuns(LETTERSG_WORKER_CONCURRENCY)
       const [otherRun] = await createLetterRuns(1, OTHER_PIPE_API_KEY)
       const slowFlowId = slowRuns[0].flowId
