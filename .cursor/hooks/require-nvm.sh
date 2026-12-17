@@ -3,12 +3,12 @@
 # Matching node -v is enough. Cloud shells prepend a cd.
 input=$(cat)
 command=$(printf '%s' "$input" | jq -r '.command // empty')
-repo=$(CDPATH= cd "$(dirname "$0")/../.." && pwd)
+repo=$(CDPATH= cd "$(dirname "$0")/../.." && pwd -P)
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty')
 start=$repo
-case $cwd in
-  "$repo"|"$repo"/*) start=$cwd ;;
-esac
+if [ -n "$cwd" ] && [ -d "$cwd" ]; then
+  start=$(CDPATH= cd "$cwd" && pwd -P)
+fi
 
 allow() { printf '%s\n' '{"permission":"allow"}'; exit 0; }
 deny() {
@@ -25,9 +25,15 @@ fi
 # Only the first command may change directory. The pin is read from its target.
 dest=
 rest=$shown
-if printf '%s' "$shown" | grep -Eq '^[[:space:]]*cd[[:space:]]+[^;&|]*&&'; then
-  dest=$(printf '%s' "$shown" | sed -E 's/^[[:space:]]*cd[[:space:]]+([^;&|]*)&&.*/\1/; s/[[:space:]]+$//')
-  rest=$(printf '%s' "$shown" | sed -E 's/^[[:space:]]*cd[[:space:]]+[^;&|]*&&[[:space:]]*//')
+cd_head='^[[:space:]]*cd[[:space:]]+[^;&|]*&&'
+if printf '%s' "$command" | grep -Eq "$cd_head"; then
+  dest=$(printf '%s' "$command" | sed -E 's/^[[:space:]]*cd[[:space:]]+([^;&|]*)&&.*/\1/; s/[[:space:]]+$//')
+  # A single-quoted target is a literal path, so unwrap it.
+  case $dest in
+    \'*\') dest=${dest#\'}; dest=${dest%\'} ;;
+  esac
+  [ -n "$dest" ] || deny
+  rest=$(printf '%s' "$command" | sed -E 's/^[[:space:]]*cd[[:space:]]+[^;&|]*&&[[:space:]]*//' | sed "s/'[^']*'//g")
 fi
 if printf '%s' "$rest" | grep -Eq '(^|[[:space:];&|(])(cd|pushd|popd)([[:space:]]|$)'; then
   deny
@@ -45,17 +51,18 @@ fi
 dir=$start
 if [ -n "$dest" ]; then
   case $dest in
-    *[\$\`\"~\(\)\ ]*|-*) deny ;;
+    *[\$\`\"\'~\(\)\ ]*|-*) deny ;;
     /*) dir=$dest ;;
     *) dir=${start%/}/$dest ;;
   esac
   [ -d "$dir" ] || deny
-  dir=$(CDPATH= cd "$dir" && pwd)
-  case $dir in
-    "$repo"|"$repo"/*) ;;
-    *) dir=$repo ;;
-  esac
+  dir=$(CDPATH= cd "$dir" && pwd -P)
 fi
+# A shell above the checkout has no pin of its own, so use the checkout's.
+case $dir in
+  "$repo"|"$repo"/*) ;;
+  *) dir=$repo ;;
+esac
 
 pin=$(tr -d '[:space:]v' < "$repo/.nvmrc")
 while [ "$dir" != "$repo" ] && [ "$dir" != / ] && [ ! -f "$dir/.nvmrc" ]; do
