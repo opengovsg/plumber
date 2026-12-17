@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// Caps one pipe's share of the main action worker's WORKER_ACTION_CONCURRENCY slots.
+// Below WORKER_ACTION_CONCURRENCY, so other pipes always keep free main queue slots.
 export const MAIN_ACTION_FLOW_CONCURRENCY = 3
 
 export const LETTERSG_WORKER_CONCURRENCY = 5

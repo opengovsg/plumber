@@ -24,10 +24,6 @@ interface CustomApiRun {
   stepId: string
 }
 
-/**
- * Builds a webhook -> custom-api pipe whose action calls
- * `${CUSTOM_API_ORIGIN}${path}`, with one execution per run.
- */
 const createCustomApiRuns = async (
   path: string,
   runCount = 1,
