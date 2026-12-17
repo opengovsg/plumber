@@ -3,6 +3,7 @@ import {
   type DateFormat,
   formatDate,
   parseDate,
+  suggestDateFormat,
   toExcelSerial,
   toPlumberFormat,
 } from '@plumber/shared'
@@ -67,32 +68,68 @@ export type DateSample =
   | { status: 'unreadable' }
   | { status: 'ready'; dateTime: DateTime }
 
+const prefixKey = (namePrefix: string | undefined, key: string): string =>
+  [namePrefix, key].filter(Boolean).join('.')
+
+const useTestValue = (
+  preview: IFieldDropdownDateFormatPreview | undefined,
+  namePrefix: string | undefined,
+): string | undefined => {
+  const { varInfoMap } = useContext(EditorContext)
+  const value: unknown = useWatch({
+    name: prefixKey(namePrefix, preview?.valueFieldKey ?? ''),
+    disabled: !preview,
+  })
+
+  return useMemo(() => {
+    if (!preview || typeof value !== 'string' || !value.trim()) {
+      return undefined
+    }
+    const sample = resolveTestValue(value, varInfoMap)
+    return hasUnresolvedVariable(sample) ? undefined : sample
+  }, [preview, value, varInfoMap])
+}
+
 export const useDateSample = (
   preview: IFieldDropdownDateFormatPreview | undefined,
   namePrefix: string | undefined,
 ): DateSample => {
-  const { varInfoMap } = useContext(EditorContext)
-  const prefixed = (key: string) => [namePrefix, key].filter(Boolean).join('.')
-  const [value, format] = useWatch({
-    name: [
-      prefixed(preview?.valueFieldKey ?? ''),
-      prefixed(preview?.formatFieldKey ?? ''),
-    ],
+  const sample = useTestValue(preview, namePrefix)
+  const format: unknown = useWatch({
+    name: prefixKey(namePrefix, preview?.formatFieldKey ?? ''),
     disabled: !preview,
-  }) as [unknown, unknown]
+  })
 
   return useMemo((): DateSample => {
-    if (!preview || typeof value !== 'string' || !value.trim()) {
-      return { status: 'empty' }
-    }
-    const sample = resolveTestValue(value, varInfoMap)
-    if (hasUnresolvedVariable(sample)) {
+    if (sample === undefined) {
       return { status: 'empty' }
     }
     const dateTime =
       typeof format === 'string' ? parseSample(sample, format) : null
     return dateTime ? { status: 'ready', dateTime } : { status: 'unreadable' }
-  }, [format, preview, value, varInfoMap])
+  }, [format, sample])
+}
+
+export const suggestedOption = (
+  sample: string | undefined,
+  options: readonly IFieldDropdownOption[],
+): string | undefined => {
+  if (sample === undefined) {
+    return undefined
+  }
+  const format = suggestDateFormat(sample)
+  return options.some((option) => option.value === format) ? format : undefined
+}
+
+export const useSuggestedDateFormat = (
+  options: readonly IFieldDropdownOption[],
+  preview: IFieldDropdownDateFormatPreview | undefined,
+  namePrefix: string | undefined,
+  fieldKey: string,
+): string | undefined => {
+  const isFormatField = preview?.formatFieldKey === fieldKey
+  const sample = useTestValue(isFormatField ? preview : undefined, namePrefix)
+  return useMemo(() => suggestedOption(sample, options), [options, sample])
 }
 
 const EXAMPLE_PREFIX = 'e.g. '
