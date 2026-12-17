@@ -8,6 +8,8 @@ This uses a pnpm workspaces monorepo:
 - [packages/frontend/](packages/frontend/) — React app. Scoped rules: [.claude/rules/frontend.md](.claude/rules/frontend.md).
 - [packages/types/](packages/types/) — shared `@plumber/types` (linked via `workspace:*` deps).
 
+Before changing `packages/backend/src/apps/<key>/`, read that directory's `AGENTS.md`.
+
 ## Language and phrasing
 
 These rules apply to all output, including code comments and commit messages. Follow them to maintain maximum clarity and eliminate filler:
@@ -108,7 +110,7 @@ There are two kinds of skills, distinguished by whether they are listed in the s
 - **Upstream skills** — listed in `skills-lock.json`, installed via `skills add <repo> --skill <name> --agent claude-code -y`. Do **not** edit their files (`SKILL.md`, etc.); upstream updates may be merged later and would clobber local changes. Per-repo overrides to their behavior go in the "Skill overrides" section below (or in the relevant `rules/*.md` for package-scoped ones).
 - **Plumber-specific skills** — anything in `.claude/skills/` that is **not** in `skills-lock.json`. These are authored in-repo and are freely editable. Create one with `skills init <name>` from the directory whose `.claude/skills/` should host it (repo root for cross-cutting skills, package root for package-scoped ones).
 
-In-repo skills: `setup-production-monitoring` — plan production monitoring for a feature (grills on failure modes, finds existing signals in the code, outputs a plan + Datadog monitor JSON in chat). `setup-feature-metrics`: set up a feature's rollout, success metrics, dashboard and alerts in PostHog after the author approves a plan. `write-dogfooding-doc`: write a Notion dogfooding doc from a set of changes, with personas and a scenario plan the developer approves. `share-pr-evidence`: post a PR's UI screenshots and videos on the PR, with a private page as the fallback.
+In-repo skills: `setup-production-monitoring` — plan production monitoring for a feature (grills on failure modes, finds existing signals in the code, outputs a plan + Datadog monitor JSON in chat). `setup-feature-metrics`: set up a feature's rollout, success metrics, dashboard and alerts in PostHog after the author approves a plan. `write-dogfooding-doc`: write a Notion dogfooding doc from a set of changes, with personas and a scenario plan the developer approves. `share-pr-evidence`: post a PR's UI screenshots and videos on the PR, with a private page as the fallback. `write-app-agents`: draft one app's `AGENTS.md` from the code, then correct it with the developer.
 
 In-repo skill `langfuse-prompts`: draft, test and push AI Builder prompt versions through the private `plumber-prompts` repo. See [tools/langfuse/PROMPTS.md](tools/langfuse/PROMPTS.md).
 
