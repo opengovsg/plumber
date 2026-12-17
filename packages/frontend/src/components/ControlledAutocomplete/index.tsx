@@ -26,6 +26,7 @@ import AddNewOptionModal, {
   INLINE_ADD_NEW_VALIDATE,
   useCreateNewOption,
 } from './AddNewOptionModal'
+import { putSuggestedFirst, SUGGESTED_BADGE_TEXT } from './suggested-option'
 
 export interface ControlledAutocompleteProps {
   options: IFieldDropdownOption[]
@@ -45,6 +46,7 @@ export interface ControlledAutocompleteProps {
   isSearchable?: boolean
   variableTypes?: TDataOutMetadatumType[]
   noOptionsMessage?: string
+  suggestedValue?: IFieldDropdownOption['value']
 }
 
 const OPTION_ICONS: Record<TFieldDropdownOptionIcon, As> = {
@@ -53,14 +55,35 @@ const OPTION_ICONS: Record<TFieldDropdownOptionIcon, As> = {
   'list-ol': BiListOl,
 }
 
+const OptionBadge = ({
+  colorScheme,
+  children,
+}: {
+  colorScheme: 'primary' | 'secondary'
+  children: string
+}): React.ReactElement => (
+  <Badge
+    colorScheme={colorScheme}
+    size="sm"
+    variant="subtle"
+    flexShrink={0}
+    textTransform="none"
+  >
+    {children}
+  </Badge>
+)
+
 const formComboboxOptions = (
   options: readonly IFieldDropdownOption[],
   showOptionValue?: boolean,
   leadWithDescription?: boolean,
+  suggestedValue?: IFieldDropdownOption['value'],
 ) => {
   const result: ComboboxItem[] = []
 
-  for (const option of options) {
+  for (const option of putSuggestedFirst(options, suggestedValue)) {
+    const isSuggested =
+      suggestedValue !== undefined && option.value === suggestedValue
     const item = {
       value: option['value']?.toString(),
       // Display value if label does not exist
@@ -70,18 +93,23 @@ const formComboboxOptions = (
         option['description'] ??
         (showOptionValue ? option['value'].toString() : ''),
       icon: option.icon ? OPTION_ICONS[option.icon] : undefined,
-      badge: option.badge ? (
-        <Badge
-          colorScheme="secondary"
-          size="sm"
-          variant="subtle"
-          flexShrink={0}
-          textTransform="none"
-        >
-          {option.badge}
-        </Badge>
-      ) : undefined,
-      badgeText: option.badge,
+      badge:
+        isSuggested || option.badge ? (
+          <>
+            {isSuggested ? (
+              <OptionBadge colorScheme="primary">
+                {SUGGESTED_BADGE_TEXT}
+              </OptionBadge>
+            ) : null}
+            {option.badge ? (
+              <OptionBadge colorScheme="secondary">{option.badge}</OptionBadge>
+            ) : null}
+          </>
+        ) : undefined,
+      badgeText:
+        [isSuggested ? SUGGESTED_BADGE_TEXT : undefined, option.badge]
+          .filter(Boolean)
+          .join(' ') || undefined,
     } satisfies ComboboxItem
 
     result.push(
@@ -117,6 +145,7 @@ const ControlledAutocomplete = (
     isSearchable,
     variableTypes = null,
     noOptionsMessage,
+    suggestedValue,
   } = props
 
   const { allApps, readOnly, flowId } = useContext(EditorContext)
@@ -134,12 +163,18 @@ const ControlledAutocomplete = (
       )
     }
 
-    return formComboboxOptions(options, showOptionValue, leadWithDescription)
+    return formComboboxOptions(
+      options,
+      showOptionValue,
+      leadWithDescription,
+      suggestedValue,
+    )
   }, [
     variableTypes,
     options,
     showOptionValue,
     leadWithDescription,
+    suggestedValue,
     priorExecutionSteps,
     allApps,
   ])
