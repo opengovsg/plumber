@@ -93,6 +93,7 @@ describe('appConfig.launchDarklyOffline', () => {
     vi.resetModules()
     const { default: appConfig } =
       (await import('@/config/app/index.js')) as unknown as typeof import('@/config/app/index.js')
+
     return appConfig.launchDarklyOffline
   }
 

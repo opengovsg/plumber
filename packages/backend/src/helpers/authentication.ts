@@ -56,7 +56,7 @@ export const setCurrentUserContext = async ({
   return context
 }
 
-const isAuthenticated = rule()(async (
+const isAuthenticated = rule()((
   _parent,
   _args,
   ctx: UnauthenticatedContext,
@@ -69,12 +69,11 @@ const isAuthenticated = rule()(async (
 })
 
 const isViewKey = rule()(
-  async (_parent, _args, ctx: UnauthenticatedContext) =>
-    ctx.tilesViewKey != null,
+  (_parent, _args, ctx: UnauthenticatedContext) => ctx.tilesViewKey != null,
 )
 
 const isAdminOperation = rule()(
-  async (_parent, _args, ctx: UnauthenticatedContext) => ctx.isAdminOperation,
+  (_parent, _args, ctx: UnauthenticatedContext) => ctx.isAdminOperation,
 )
 
 const rateLimitRule = createRateLimitRule({

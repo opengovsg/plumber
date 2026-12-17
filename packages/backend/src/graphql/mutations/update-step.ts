@@ -1,5 +1,6 @@
 import type { IAction } from '@/../../types'
 import apps from '@/apps'
+import { logSendModeChange } from '@/apps/postman/common/log-send-mode-change'
 import { getEndStepConfigForUpdateStep } from '@/apps/toolbox/actions/if-then/infra/handle-update-step'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import {
@@ -10,6 +11,7 @@ import logger from '@/helpers/logger'
 import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
 import App from '@/models/app'
 import Step from '@/models/step'
+import { loadAccessibleStep } from '@/services/access'
 import { getConnection } from '@/services/connection'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
@@ -68,17 +70,20 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     throw new BadUserInputError('No such trigger or action')
   }
 
+  let previousStep: Step | undefined
   const step = await Step.transaction(async (trx) => {
-    const step = await context.currentUser
-      .withAccessibleSteps({ requiredRole: 'editor', trx })
-      .findOne({
-        'steps.id': id,
-        'steps.flow_id': flowId,
-      })
+    const step = await loadAccessibleStep({
+      user: context.currentUser,
+      stepId: id,
+      flowId,
+      role: 'editor',
+      trx,
+    })
 
     if (!step) {
       throw new BadUserInputError('Step not found')
     }
+    previousStep = step
 
     step.flow.assertNotUpdatedSince(flowUpdatedAt, context.currentUser.id)
 
@@ -86,7 +91,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
       // if connectionId is specified, verify that the connection exists
       // this prevents editors from adding their own connections, only flow connections can be added
       const connection = await getConnection({
-        context,
+        user: context.currentUser,
         connectionId: inputConnection.id,
         flowId,
         includeOwnConnections: step.flow.role === 'owner',
@@ -135,11 +140,17 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     const transformer = apps[appKey]?.stepTransformer
 
     if (transformer) {
-      parameters = transformer.transformStepParameters(
-        key,
-        inputParameters,
-        version,
-      )
+      // A step that just changed app or event has no legacy parameters to
+      // migrate. Its stored version belongs to the previous event, so running
+      // the migrations from it would mislabel a new step as legacy.
+      const isSameEvent = step.appKey === appKey && step.key === key
+      if (isSameEvent) {
+        parameters = transformer.transformStepParameters(
+          key,
+          inputParameters,
+          version,
+        )
+      }
       version = transformer.getLatestStepVersion(key)
     }
 
@@ -217,6 +228,13 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     updatedStep.flow.updatedBy = context.currentUser.id
 
     return updatedStep
+  })
+
+  // Not awaited, so analytics never delays the save response.
+  void logSendModeChange({
+    previous: previousStep,
+    updated: step,
+    source: 'editor',
   })
 
   return step

@@ -200,8 +200,30 @@ export const inputFormatOptions = [
   ...commonDateFormatOptions.filter((option) => option.value !== 'dd LLL yyyy'),
 ]
 
+type SupportedFormat = z.infer<typeof supportedFormats>
+
+const FORMAT_FIELD_LABEL = 'What format is your date / time in?'
+
+export function describeUnreadableValue(
+  dateTimeFormat: SupportedFormat,
+  valueToTransform: string,
+): { name: string; solution: string } {
+  if (!valueToTransform?.trim()) {
+    return {
+      name: 'There is no date / time to change',
+      solution: 'Check that "Value to change" has a date / time in it.',
+    }
+  }
+  const option = inputFormatOptions.find((o) => o.value === dateTimeFormat)
+  const picked = option?.label ?? dateTimeFormat
+  return {
+    name: `${valueToTransform} is not in the format you picked (${picked})`,
+    solution: `Pick the format that matches in "${FORMAT_FIELD_LABEL}".`,
+  }
+}
+
 export const field = {
-  label: 'What format is your date / time in?',
+  label: FORMAT_FIELD_LABEL,
   key: fieldSchema.keyof().enum.dateTimeFormat,
   type: 'dropdown' as const,
   required: true,
@@ -234,6 +256,10 @@ export const parseDateTime = (
 
   return result
 }
+
+export const isInputOnlyFormat = (format: SupportedFormat): boolean =>
+  format === supportedFormats.enum.now ||
+  format === supportedFormats.enum.excelFormattedDate
 
 export const dateTimeToString = (
   dateTimeFormat: z.infer<typeof fieldSchema>['dateTimeFormat'],

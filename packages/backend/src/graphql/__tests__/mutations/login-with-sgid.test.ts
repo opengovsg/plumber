@@ -1,24 +1,32 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { SgidClient } from '@opengovsg/sgid-client'
+import type { Response } from 'express'
+import { verify as verifyJwt } from 'jsonwebtoken'
+import type { MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
+import appConfig from '@/config/app'
 import loginWithSgid from '@/graphql/mutations/login-with-sgid'
-import type User from '@/models/user'
+import { SGID_MULTI_HAT_COOKIE_NAME } from '@/helpers/sgid'
+import User from '@/models/user'
+import { buildExpressResponse } from '@/test/express-response'
 import type Context from '@/types/express/context'
 
 const mocks = vi.hoisted(() => ({
-  sgidCallback: vi.fn<() => { accessToken: string; sub: string }>(() => ({
-    accessToken: '123',
-    sub: 'abc',
-  })),
-  sgidUserInfo: vi.fn(),
+  sgidCallback: vi.fn<SgidClient['callback']>(),
+  sgidUserInfo: vi.fn<SgidClient['userinfo']>(),
   setAuthCookie: vi.fn<(typeof import('@/helpers/auth'))['setAuthCookie']>(),
-  getOrCreateUser: vi.fn<(email: string) => Promise<User>>(),
-  sendOnboardingEmail: vi.fn<(user: User) => Promise<void>>(),
-  updateLastLogin: vi.fn<(id: string) => Promise<void>>(),
-  isWhitelistedEmail: vi.fn<(email: string) => Promise<boolean>>(),
+  getOrCreateUser:
+    vi.fn<(typeof import('@/helpers/auth'))['getOrCreateUser']>(),
+  sendOnboardingEmail:
+    vi.fn<(typeof import('@/helpers/auth'))['sendOnboardingEmail']>(),
+  updateLastLogin:
+    vi.fn<(typeof import('@/helpers/auth'))['updateLastLogin']>(),
+  isWhitelistedEmail:
+    vi.fn<
+      (typeof import('@/models/login-whitelist-entry'))['default']['isWhitelisted']
+    >(),
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
-  setCookie: vi.fn(),
-  clearCookie: vi.fn(),
-  signJwt: vi.fn(() => 'stub'),
 }))
 
 const STUB_PARAMS = {
@@ -29,13 +37,7 @@ const STUB_PARAMS = {
   },
 }
 
-const STUB_CONTEXT = {
-  res: {
-    cookie: mocks.setCookie,
-    clearCookie: mocks.clearCookie,
-  },
-  req: {},
-} as unknown as Context
+const SGID_SUB = 'abc'
 
 vi.mock('@opengovsg/sgid-client', () => ({
   SgidClient: class {
@@ -63,11 +65,28 @@ vi.mock('@/helpers/logger', () => ({
   },
 }))
 
-vi.mock('jsonwebtoken', () => ({
-  sign: mocks.signJwt,
-}))
-
 describe('Login with SGID', () => {
+  let context: Context
+  let setCookie: MockInstance<Response['cookie']>
+
+  beforeEach(() => {
+    const res = buildExpressResponse()
+
+    setCookie = vi.spyOn(res, 'cookie')
+    context = {
+      req: res.req,
+      res,
+      // The generated resolver type requires a user. This resolver never reads it.
+      currentUser: User.fromJson({ id: 'no-user' }, { skipValidation: true }),
+      isAdminOperation: false,
+    }
+    mocks.sgidCallback.mockResolvedValue({
+      accessToken: '123',
+      sub: SGID_SUB,
+      idToken: 'id-token',
+    })
+  })
+
   afterEach(() => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
@@ -85,13 +104,16 @@ describe('Login with SGID', () => {
     ]
 
     mocks.sgidUserInfo.mockResolvedValueOnce({
+      sub: SGID_SUB,
       data: {
         'pocdex.public_officer_details': JSON.stringify(pocdexData),
       },
     })
-    mocks.getOrCreateUser.mockResolvedValueOnce({ id: 'abc-def' } as User)
+    mocks.getOrCreateUser.mockResolvedValueOnce(
+      User.fromJson({ id: 'abc-def' }, { skipValidation: true }),
+    )
 
-    const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
+    const result = await loginWithSgid({}, STUB_PARAMS, context)
 
     expect(mocks.getOrCreateUser).toHaveBeenCalledWith(
       'loong_loong@coffee.gov.sg',
@@ -112,7 +134,7 @@ describe('Login with SGID', () => {
     ])
   })
 
-  it.each([
+  it.each<Record<string, string>>([
     // No pocdex data at all
     {},
     // Empty array from pocdex
@@ -120,9 +142,9 @@ describe('Login with SGID', () => {
   ])(
     'should return an empty array if there is nothing from pocdex',
     async (data) => {
-      mocks.sgidUserInfo.mockResolvedValueOnce({ data })
+      mocks.sgidUserInfo.mockResolvedValueOnce({ sub: SGID_SUB, data })
 
-      const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
+      const result = await loginWithSgid({}, STUB_PARAMS, context)
 
       expect(mocks.getOrCreateUser).not.toHaveBeenCalled()
       expect(mocks.setAuthCookie).not.toHaveBeenCalled()
@@ -132,6 +154,7 @@ describe('Login with SGID', () => {
 
   it('should exclude pocdex entries with missing / NA work emails (failed due to no other emails scenario)', async () => {
     mocks.sgidUserInfo.mockResolvedValueOnce({
+      sub: SGID_SUB,
       data: {
         'pocdex.public_officer_details': JSON.stringify([
           {
@@ -145,7 +168,7 @@ describe('Login with SGID', () => {
       },
     })
 
-    const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
+    const result = await loginWithSgid({}, STUB_PARAMS, context)
 
     expect(mocks.getOrCreateUser).not.toHaveBeenCalled()
     expect(mocks.sendOnboardingEmail).not.toHaveBeenCalled()
@@ -156,6 +179,7 @@ describe('Login with SGID', () => {
 
   it('should exclude pocdex entries with missing / NA work emails (direct login due to one other email scenario)', async () => {
     mocks.sgidUserInfo.mockResolvedValueOnce({
+      sub: SGID_SUB,
       data: {
         'pocdex.public_officer_details': JSON.stringify([
           {
@@ -182,9 +206,11 @@ describe('Login with SGID', () => {
         ]),
       },
     })
-    mocks.getOrCreateUser.mockResolvedValueOnce({ id: 'abc-def' } as User)
+    mocks.getOrCreateUser.mockResolvedValueOnce(
+      User.fromJson({ id: 'abc-def' }, { skipValidation: true }),
+    )
 
-    const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
+    const result = await loginWithSgid({}, STUB_PARAMS, context)
 
     expect(mocks.getOrCreateUser).toHaveBeenCalledWith('loong@tea.gov.sg')
     expect(mocks.sendOnboardingEmail).toHaveBeenCalledWith({ id: 'abc-def' })
@@ -203,60 +229,73 @@ describe('Login with SGID', () => {
     ])
   })
 
-  it.each([{ isWhitelisted: true }, { isWhitelisted: false }])(
-    'should account for whitelisting of non-gov emails (isWhitelisted: $isWhitelisted)',
-    async ({ isWhitelisted }) => {
-      const pocdexData = [
-        {
-          work_email: 'loong_loong@gahmen-coffee.com.sg',
-          agency_name: 'Coffee Research Institute',
-          department_name: 'Beanology',
-          employment_type: 'Permanent',
-          employment_title: 'Bean Scientist',
-        },
-      ]
-
-      mocks.isWhitelistedEmail.mockResolvedValueOnce(isWhitelisted)
-      mocks.sgidUserInfo.mockResolvedValueOnce({
-        data: {
-          'pocdex.public_officer_details': JSON.stringify(pocdexData),
-        },
-      })
-      mocks.getOrCreateUser.mockResolvedValueOnce({ id: 'abc-def' } as User)
-      const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
-
-      if (isWhitelisted) {
-        expect(mocks.getOrCreateUser).toHaveBeenCalledWith(
-          'loong_loong@gahmen-coffee.com.sg',
-        )
-        expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
-          userId: 'abc-def',
-        })
-        expect(result.publicOfficerEmployments).toStrictEqual([
-          {
-            workEmail: 'loong_loong@gahmen-coffee.com.sg',
-            agencyName: 'Coffee Research Institute',
-            departmentName: 'Beanology',
-            employmentType: 'Permanent',
-            employmentTitle: 'Bean Scientist',
-          },
-        ])
-      } else {
-        expect(mocks.getOrCreateUser).not.toHaveBeenCalled()
-        expect(mocks.setAuthCookie).not.toHaveBeenCalled()
-        expect(result.publicOfficerEmployments).toStrictEqual([])
-      }
+  const NON_GOV_POCDEX_DATA = [
+    {
+      work_email: 'loong_loong@gahmen-coffee.com.sg',
+      agency_name: 'Coffee Research Institute',
+      department_name: 'Beanology',
+      employment_type: 'Permanent',
+      employment_title: 'Bean Scientist',
     },
-  )
+  ]
+
+  it('should account for whitelisting of non-gov emails (isWhitelisted: true)', async () => {
+    mocks.isWhitelistedEmail.mockResolvedValueOnce(true)
+    mocks.sgidUserInfo.mockResolvedValueOnce({
+      sub: SGID_SUB,
+      data: {
+        'pocdex.public_officer_details': JSON.stringify(NON_GOV_POCDEX_DATA),
+      },
+    })
+    mocks.getOrCreateUser.mockResolvedValueOnce(
+      User.fromJson({ id: 'abc-def' }, { skipValidation: true }),
+    )
+    const result = await loginWithSgid({}, STUB_PARAMS, context)
+
+    expect(mocks.getOrCreateUser).toHaveBeenCalledWith(
+      'loong_loong@gahmen-coffee.com.sg',
+    )
+    expect(mocks.setAuthCookie).toHaveBeenCalledWith(expect.anything(), {
+      userId: 'abc-def',
+    })
+    expect(result.publicOfficerEmployments).toStrictEqual([
+      {
+        workEmail: 'loong_loong@gahmen-coffee.com.sg',
+        agencyName: 'Coffee Research Institute',
+        departmentName: 'Beanology',
+        employmentType: 'Permanent',
+        employmentTitle: 'Bean Scientist',
+      },
+    ])
+  })
+
+  it('should account for whitelisting of non-gov emails (isWhitelisted: false)', async () => {
+    mocks.isWhitelistedEmail.mockResolvedValueOnce(false)
+    mocks.sgidUserInfo.mockResolvedValueOnce({
+      sub: SGID_SUB,
+      data: {
+        'pocdex.public_officer_details': JSON.stringify(NON_GOV_POCDEX_DATA),
+      },
+    })
+    mocks.getOrCreateUser.mockResolvedValueOnce(
+      User.fromJson({ id: 'abc-def' }, { skipValidation: true }),
+    )
+    const result = await loginWithSgid({}, STUB_PARAMS, context)
+
+    expect(mocks.getOrCreateUser).not.toHaveBeenCalled()
+    expect(mocks.setAuthCookie).not.toHaveBeenCalled()
+    expect(result.publicOfficerEmployments).toStrictEqual([])
+  })
 
   it('should log error when POCDEX parsing fails', async () => {
     mocks.sgidUserInfo.mockResolvedValueOnce({
+      sub: SGID_SUB,
       data: {
         'pocdex.public_officer_details': '[Invalid JSON string',
       },
     })
 
-    await expect(loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)).rejects.toThrow(
+    await expect(loginWithSgid({}, STUB_PARAMS, context)).rejects.toThrow(
       'Received malformed data from POCDEX',
     )
 
@@ -278,7 +317,7 @@ describe('Login with SGID', () => {
       throw new Error('derp')
     })
 
-    await expect(loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)).rejects.toThrow(
+    await expect(loginWithSgid({}, STUB_PARAMS, context)).rejects.toThrow(
       'derp',
     )
 
@@ -327,6 +366,7 @@ describe('Login with SGID', () => {
     ]
 
     mocks.sgidUserInfo.mockResolvedValueOnce({
+      sub: SGID_SUB,
       data: {
         'pocdex.public_officer_details': JSON.stringify(pocdexData),
       },
@@ -349,22 +389,24 @@ describe('Login with SGID', () => {
       },
     ]
 
-    const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
+    const result = await loginWithSgid({}, STUB_PARAMS, context)
 
     expect(result.publicOfficerEmployments).toStrictEqual(expectedEntries)
-    expect(mocks.signJwt).toHaveBeenCalledWith(
-      {
-        publicOfficerEmployments: expectedEntries,
-      },
-      expect.anything(),
-    )
-    expect(mocks.setCookie).toHaveBeenCalled()
+    expect(setCookie).toHaveBeenCalledOnce()
+    expect(setCookie.mock.calls[0][0]).toBe(SGID_MULTI_HAT_COOKIE_NAME)
+
+    const token = z.string().parse(setCookie.mock.calls[0][1])
+
+    expect(verifyJwt(token, appConfig.sessionSecretKey)).toMatchObject({
+      publicOfficerEmployments: expectedEntries,
+    })
 
     expect(mocks.setAuthCookie).not.toHaveBeenCalled()
   })
 
   it("should convert non-email 'NA' values to null before returning POCDEX entries", async () => {
     mocks.sgidUserInfo.mockResolvedValueOnce({
+      sub: SGID_SUB,
       data: {
         'pocdex.public_officer_details': JSON.stringify([
           {
@@ -385,7 +427,7 @@ describe('Login with SGID', () => {
       },
     })
 
-    const result = await loginWithSgid({}, STUB_PARAMS, STUB_CONTEXT)
+    const result = await loginWithSgid({}, STUB_PARAMS, context)
 
     expect(result.publicOfficerEmployments).toStrictEqual([
       {

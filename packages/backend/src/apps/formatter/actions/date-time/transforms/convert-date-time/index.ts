@@ -7,6 +7,7 @@ import { firstZodParseError } from '@/helpers/zod-utils'
 
 import type { TransformSpec } from '../../../../common/transform-spec'
 import {
+  describeUnreadableValue,
   fieldSchema as dateTimeFormatSchema,
   parseDateTime,
 } from '../../common/date-time-format'
@@ -41,12 +42,9 @@ const parseValue = (
 ): DateTime => {
   try {
     return parseDateTime(dateTimeFormat, valueToTransform)
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error)
+  } catch {
     throw new StepError({
-      name: `Error with the original value: '${errorMessage}'`,
-      solution:
-        'Ensure that you have selected the correct date format for your original value.',
+      ...describeUnreadableValue(dateTimeFormat, valueToTransform),
       kind: 'config',
     })
   }

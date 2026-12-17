@@ -295,6 +295,27 @@ describe('postman transactional email schema zod validation', () => {
     assert(result.success === true)
     expect(result.data.senderName).toStrictEqual('a'.repeat(validLength))
   })
+
+  describe('sendMode', () => {
+    it('defaults to combined when the key is absent', () => {
+      const result = transactionalEmailSchema.safeParse(validPayload)
+      assert(result.success === true)
+      expect(result.data.sendMode).toEqual('combined')
+    })
+
+    it.each(['combined', 'individual'])('accepts %s', (sendMode) => {
+      validPayload.sendMode = sendMode
+      const result = transactionalEmailSchema.safeParse(validPayload)
+      assert(result.success === true)
+      expect(result.data.sendMode).toEqual(sendMode)
+    })
+
+    it('rejects an unknown value', () => {
+      validPayload.sendMode = 'bcc'
+      const result = transactionalEmailSchema.safeParse(validPayload)
+      expect(result.success).toBe(false)
+    })
+  })
 })
 
 describe('postman transactional email attachments limit', () => {
@@ -304,6 +325,7 @@ describe('postman transactional email attachments limit', () => {
     const result = transactionalEmailSchema.shape.attachments.safeParse(
       Array(MAX_EMAIL_ATTACHMENT_COUNT).fill(s3Id),
     )
+
     expect(result.success).toBe(true)
   })
 
@@ -313,6 +335,7 @@ describe('postman transactional email attachments limit', () => {
       '',
       s3Id,
     ])
+
     assert(result.success === true)
     expect(result.data).toStrictEqual([s3Id])
   })
@@ -321,6 +344,7 @@ describe('postman transactional email attachments limit', () => {
     const result = transactionalEmailSchema.shape.attachments.safeParse(
       Array(MAX_EMAIL_ATTACHMENT_COUNT + 1).fill(s3Id),
     )
+
     assert(result.success === false)
     expect(result.error.issues[0].message).toStrictEqual(
       `You can attach at most ${MAX_EMAIL_ATTACHMENT_COUNT} files.`,

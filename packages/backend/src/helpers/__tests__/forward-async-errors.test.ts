@@ -35,6 +35,7 @@ describe('forwardAsyncErrors', () => {
         throw new Error('handler failed')
       }),
     )
+
     for (const [path, reason] of NON_ERROR_REJECTIONS) {
       app.get(
         `/rejects-with/${path}`,
@@ -48,6 +49,7 @@ describe('forwardAsyncErrors', () => {
         },
       )
     }
+
     app.get('/rejects-with/:path', (_req, res) => {
       res.status(200).send('fell through to next route')
     })
@@ -59,6 +61,7 @@ describe('forwardAsyncErrors', () => {
     )
     server = app.listen(0)
     const { port } = server.address() as AddressInfo
+
     return `http://localhost:${port}`
   }
 

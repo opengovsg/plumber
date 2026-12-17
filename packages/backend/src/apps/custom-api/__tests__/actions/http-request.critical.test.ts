@@ -18,11 +18,12 @@ import app from '../..'
 import makeRequestAction from '../../actions/http-request'
 
 const mocks = vi.hoisted(() => ({
-  httpRequest: vi.fn(),
+  httpRequest: vi.fn<IGlobalVariable['http']['request']>(),
 }))
 
 vi.mock('../../common/ip-resolver', () => ({
-  safeAxiosLookup: vi.fn(),
+  safeAxiosLookup:
+    vi.fn<(typeof import('../../common/ip-resolver'))['safeAxiosLookup']>(),
 }))
 
 vi.mock('../../common/add-interceptors', () => ({
@@ -161,7 +162,7 @@ describe('custom-api http request: user endpoint failures', () => {
           executionError,
           context: {
             isQueueDelayable: false,
-            span: { addTags: vi.fn() } as unknown as Span,
+            span: { addTags: vi.fn<Span['addTags']>() } as unknown as Span,
             worker: {} as never,
             job: { attemptsMade } as unknown as JobPro<IActionJobData>,
           },

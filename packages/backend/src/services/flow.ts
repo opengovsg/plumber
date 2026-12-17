@@ -21,13 +21,13 @@ export const processFlow = async (options: ProcessFlowOptions) => {
     .throwIfNotFound()
 
   const triggerStep = await flow.getTriggerStep()
-  const triggerCommand = await triggerStep.getTriggerCommand()
+  const triggerCommand = triggerStep.getTriggerCommand()
 
   if (!triggerCommand) {
     throw new Error(`Trigger command not found for step: ${triggerStep.id}`)
   }
 
-  const app = await triggerStep.getApp()
+  const app = triggerStep.getApp()
 
   if (!app) {
     throw new Error(`App not found for step: ${triggerStep.id}`)

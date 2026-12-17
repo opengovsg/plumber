@@ -9,6 +9,7 @@ export const assertTileAccess = async (
   if (!$.user) {
     throw new Error('Flow is missing an owner')
   }
+
   await TableCollaborator.hasAccess($.user.id, tableId, 'editor', $)
 
   // Test runs execute as the pipe owner, so the collaborator who started one

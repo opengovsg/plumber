@@ -9,14 +9,17 @@ import {
 const sparseArray = (length: number): unknown[] => {
   const array: unknown[] = []
   array[length - 1] = 'last'
+
   return array
 }
 
 const nested = (depth: number): unknown => {
   let value: unknown = 'leaf'
+
   for (let i = 0; i < depth; i++) {
     value = { child: value }
   }
+
   return value
 }
 
@@ -42,6 +45,7 @@ describe('checkWebhookBodyShape', () => {
 
   it('counts holes across every array in the body', () => {
     const halfLimit = MAX_ARRAY_HOLES / 2
+
     const body = {
       first: sparseArray(halfLimit + 1),
       second: [sparseArray(halfLimit + 2)],

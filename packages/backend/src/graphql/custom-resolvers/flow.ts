@@ -10,7 +10,7 @@ import type {
 
 type FlowResolver = NonNullable<Resolvers['Flow']>
 
-const template: FlowResolver['template'] = async (parent) => {
+const template: FlowResolver['template'] = (parent) => {
   const templateId = parent?.config?.templateConfig?.templateId
 
   if (!templateId) {
@@ -51,7 +51,7 @@ const collaborators: FlowResolver['collaborators'] = async (parent) => {
   )
 }
 
-const role: FlowResolver['role'] = async (parent) =>
+const role: FlowResolver['role'] = (parent) =>
   // Return the computed role from the query
   (parent as any)?.role || 'viewer'
 

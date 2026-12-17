@@ -68,7 +68,7 @@ test.describe.serial('Trigger FormSG', () => {
       .click()
     // Connect from connection modal and add step
     await portal.getByRole('button', { name: 'Connect' }).click()
-    await portal.getByRole('button', { name: 'Add step' }).click()
+    await portal.getByRole('button', { name: 'Add FormSG step' }).click()
 
     sideDrawer = page.locator('div[data-test="editor-right-drawer"]')
     await waitForAnimationEnd(sideDrawer)
@@ -236,12 +236,12 @@ test.describe.serial('Trigger FormSG', () => {
     await richTextType(
       sideDrawer
         .locator(
-          'div[data-test="text-input-group"]:has-text("Recipient Email(s)E")',
+          'div[role="group"]:has(> label:has-text("Recipient email(s)")) div[data-test="text-input-group"]',
         )
         .locator('div.editor__content div[contenteditable="true"]'),
       MAILBOX,
       sideDrawer.locator(
-        'div[data-test="text-input-group"]:has-text("Recipient Email(s)E")',
+        'div[role="group"]:has(div[data-test="text-input-group"]) > label:has-text("Recipient email(s)")',
       ),
     )
 

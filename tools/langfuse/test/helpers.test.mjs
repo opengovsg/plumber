@@ -98,6 +98,7 @@ describe('fields', () => {
     observations: ['o1', 'o2'],
     htmlPath: '/p/traces/t1',
   }
+
   const context = {
     session: { id: 's1', createdAt: '2026-11-01T00:00:00Z' },
     traceCount: 3,
@@ -130,6 +131,7 @@ describe('fields', () => {
       buildFields(['metrics', 'counts', 'fullOutput']),
       context,
     )
+
     assert.equal(record.latencySeconds, 2)
     assert.equal(record.observationCount, 2)
     assert.deepEqual(record.output, trace.output)
@@ -188,6 +190,7 @@ describe('fetchInOrder', () => {
       5,
       async (i) => {
         await delay(i % 3)
+
         return i
       },
       (i) => emitted.push(i),
@@ -204,10 +207,12 @@ describe('fetchInOrder', () => {
       5,
       async (i) => {
         started++
+
         if (i === 0) {
           await delay(50)
           startedBeforeFirstDone = started
         }
+
         return i
       },
       () => {},

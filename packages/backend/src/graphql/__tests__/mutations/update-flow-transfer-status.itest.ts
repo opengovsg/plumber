@@ -186,11 +186,11 @@ describe(updateFlowTransferStatus, () => {
         .map((s) => s.connectionId)
         .filter((id): id is string => Boolean(id))
 
-      if (remainingConnIds.length > 0) {
-        const dupConn = await Connection.query().findById(remainingConnIds[0])
-        expect(dupConn).toBeTruthy()
-        expect(dupConn?.userId).toBeNull()
-      }
+      expect(remainingConnIds.length).toBeGreaterThan(0)
+
+      const dupConn = await Connection.query().findById(remainingConnIds[0])
+      expect(dupConn).toBeTruthy()
+      expect(dupConn?.userId).toBeNull()
     })
 
     it('marks excel steps as incomplete, nullifies connections, and deletes execution steps', async () => {

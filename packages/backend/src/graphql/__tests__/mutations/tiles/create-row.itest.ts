@@ -70,19 +70,16 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
 
       expect(row).toBeDefined()
 
-      if (databaseType === 'pg') {
-        expect(pgCreateTableRowSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          data: {},
-        })
-        expect(ddbCreateTableRowSpy).not.toHaveBeenCalled()
-      } else {
-        expect(ddbCreateTableRowSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          data: {},
-        })
-        expect(pgCreateTableRowSpy).not.toHaveBeenCalled()
-      }
+      const [calledSpy, uncalledSpy] =
+        databaseType === 'pg'
+          ? [pgCreateTableRowSpy, ddbCreateTableRowSpy]
+          : [ddbCreateTableRowSpy, pgCreateTableRowSpy]
+
+      expect(calledSpy).toHaveBeenCalledWith({
+        tableId: dummyTable.id,
+        data: {},
+      })
+      expect(uncalledSpy).not.toHaveBeenCalled()
     })
 
     it('should create a row with valid keys in a given table', async () => {
@@ -103,19 +100,16 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
 
       expect(row).toBeDefined()
 
-      if (databaseType === 'pg') {
-        expect(pgCreateTableRowSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          data: validData,
-        })
-        expect(ddbCreateTableRowSpy).not.toHaveBeenCalled()
-      } else {
-        expect(ddbCreateTableRowSpy).toHaveBeenCalledWith({
-          tableId: dummyTable.id,
-          data: validData,
-        })
-        expect(pgCreateTableRowSpy).not.toHaveBeenCalled()
-      }
+      const [calledSpy, uncalledSpy] =
+        databaseType === 'pg'
+          ? [pgCreateTableRowSpy, ddbCreateTableRowSpy]
+          : [ddbCreateTableRowSpy, pgCreateTableRowSpy]
+
+      expect(calledSpy).toHaveBeenCalledWith({
+        tableId: dummyTable.id,
+        data: validData,
+      })
+      expect(uncalledSpy).not.toHaveBeenCalled()
     })
 
     it('should throw an error when creating a row with invalid keys', async () => {

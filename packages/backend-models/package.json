@@ -10,8 +10,8 @@
   ],
   "scripts": {
     "prebuild": "rimraf ./dist",
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.build.json --noEmit"
+    "build": "tsrs -p tsconfig.build.json",
+    "typecheck": "tsrs -p tsconfig.build.json --noEmit"
   },
   "dependencies": {
     "@plumber/types": "workspace:*",
@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "rimraf": "^4.4.1",
+    "tsrs": "catalog:",
     "typescript": "catalog:"
   }
 }

@@ -19,6 +19,7 @@ const CTRL_C_EXIT_CODE = 130
  */
 const ask = (question, options, defaultKey) => {
   const { stdin, stdout } = process
+
   let index = Math.max(
     0,
     options.findIndex((option) => option.key === defaultKey),
@@ -28,10 +29,12 @@ const ask = (question, options, defaultKey) => {
     for (const [i, option] of options.entries()) {
       const marker =
         option.key === defaultKey ? ` ${ANSI.dim}(default)${ANSI.reset}` : ''
+
       const line =
         i === index
           ? `${ANSI.cyan}❯ ${option.label}${ANSI.reset}${marker}`
           : `  ${option.label}${marker}`
+
       stdout.write(`${ANSI.clearLine}${line}\n`)
     }
   }
@@ -58,6 +61,7 @@ const ask = (question, options, defaultKey) => {
         cleanup()
         process.exit(CTRL_C_EXIT_CODE)
       }
+
       if (key.name === 'return' || key.name === 'enter') {
         cleanup()
         // Collapses the menu into one line that shows the answer.
@@ -65,8 +69,10 @@ const ask = (question, options, defaultKey) => {
           `${ANSI.cursorUp(options.length + 1)}${ANSI.clearToScreenEnd}${question} ${ANSI.cyan}${options[index].label}${ANSI.reset}\n`,
         )
         resolve(options[index].key)
+
         return
       }
+
       if (key.name === 'up' || key.name === 'k') {
         index = (index - 1 + options.length) % options.length
       } else if (key.name === 'down' || key.name === 'j') {
@@ -76,6 +82,7 @@ const ask = (question, options, defaultKey) => {
       } else {
         return
       }
+
       stdout.write(ANSI.cursorUp(options.length))
       render()
     }
@@ -86,14 +93,18 @@ const ask = (question, options, defaultKey) => {
 
 const askDate = async (label, defaultValue) => {
   const rl = createInterface({ input: process.stdin, output: process.stdout })
+
   try {
     for (;;) {
       const answer = (
         await rl.question(`${label} (YYYY-MM-DD, default ${defaultValue}): `)
       ).trim()
+
       const value = answer || defaultValue
+
       try {
         parseDate(label, value)
+
         return value
       } catch (error) {
         console.log(error.message)
@@ -126,6 +137,7 @@ export const promptForMissing = async (flags) => {
     [...RANGES, { key: 'custom', label: 'Custom date range' }],
     DEFAULTS.range,
   )
+
   if (rangeKey === 'custom') {
     answers.from = await askDate(
       'Start date',
@@ -138,5 +150,6 @@ export const promptForMissing = async (flags) => {
 
   answers.include ??= await ask('Fields:', DETAIL_LEVELS, DEFAULTS.include)
   answers.format ??= await ask('Format:', toOptions(FORMATS), DEFAULTS.format)
+
   return answers
 }

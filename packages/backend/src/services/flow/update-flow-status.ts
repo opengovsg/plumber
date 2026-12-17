@@ -1,16 +1,20 @@
+import type { Transaction } from 'objection'
+
 import {
   TOOLBOX_ACTIONS,
   TOOLBOX_APP_KEY,
 } from '@/apps/toolbox/common/constants'
 import { validateFlowBlocks } from '@/apps/toolbox/common/validate-end-step'
+import { BadUserInputError } from '@/errors/graphql-errors'
 import {
   REMOVE_AFTER_7_DAYS_OR_50_JOBS,
   REMOVE_AFTER_30_DAYS,
 } from '@/helpers/default-job-configuration'
 import logger from '@/helpers/logger'
 import { getRepeatDelayedJobIds } from '@/helpers/repeatable-jobs'
+import Connection from '@/models/connection'
 import Flow from '@/models/flow'
-import type Step from '@/models/step'
+import Step from '@/models/step'
 import flowQueue from '@/queues/flow'
 
 import { captureFlowStatusChange } from './flow-status-event'
@@ -47,6 +51,62 @@ const validateFlowSteps = (steps: Step[]) => {
   }
 }
 
+/**
+ * Locks the connections used by the flow's steps until the transaction ends.
+ * This stops deleteConnection from soft-deleting one between this check and
+ * the commit of the publish.
+ *
+ * IMPORTANT: Lock in id order to avoid deadlocks between concurrent publishes.
+ */
+const assertConnectionsAreLive = async (
+  flowId: string,
+  trx: Transaction,
+): Promise<void> => {
+  const steps = await Step.query(trx)
+    .select('connection_id', 'app_key')
+    .where('flow_id', flowId)
+    .whereNotNull('connection_id')
+  const connectionIds = [
+    ...new Set(
+      steps.flatMap((step) => (step.connectionId ? [step.connectionId] : [])),
+    ),
+  ]
+  if (connectionIds.length === 0) {
+    return
+  }
+
+  const connections = await Connection.query(trx)
+    .withSoftDeleted()
+    .select('id', 'key', 'deleted_at')
+    .whereIn('id', connectionIds)
+    .orderBy('id')
+    .forShare()
+  const connectionsById = new Map<string, Connection>(
+    connections.map((connection) => [connection.id, connection]),
+  )
+
+  // A step can keep the connection of its previous app. It does not use that
+  // connection, so a deleted one must not block publishing.
+  const usesDeletedConnection = steps.some((step) => {
+    if (!step.connectionId) {
+      return false
+    }
+
+    const connection = connectionsById.get(step.connectionId)
+    if (!connection) {
+      return true
+    }
+
+    return connection.key === step.appKey && Boolean(connection.deletedAt)
+  })
+
+  if (usesDeletedConnection) {
+    throw new BadUserInputError(
+      'This pipe uses a connection that has been deleted. Switch the step to another connection before publishing.',
+    )
+  }
+}
+
 export const updateFlowStatusService = async ({
   flow,
   active,
@@ -70,7 +130,7 @@ export const updateFlowStatusService = async ({
   const previousPublishedAt = flow.publishedAt
 
   const triggerStep = await flow.getTriggerStep()
-  const trigger = await triggerStep.getTriggerCommand()
+  const trigger = triggerStep.getTriggerCommand()
 
   if (!trigger) {
     throw new Error(`Trigger command not found for step: ${triggerStep.id}`)
@@ -99,6 +159,10 @@ export const updateFlowStatusService = async ({
    * the repeatable job exists.
    */
   await Flow.transaction(async (trx) => {
+    if (active) {
+      await assertConnectionsAreLive(flow.id, trx)
+    }
+
     await flow.$query(trx).patch({
       active,
       publishedAt: active ? new Date().toISOString() : null,

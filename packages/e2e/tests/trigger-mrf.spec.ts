@@ -116,7 +116,7 @@ test.describe.serial('MRF Pipe Setup', () => {
       .click()
     // Connect from connection modal and add step
     await portal.getByRole('button', { name: 'Connect' }).click()
-    await portal.getByRole('button', { name: 'Add step' }).click()
+    await portal.getByRole('button', { name: 'Add FormSG step' }).click()
 
     sideDrawer = page.locator('div[data-test="editor-right-drawer"]')
     await waitForAnimationEnd(sideDrawer)

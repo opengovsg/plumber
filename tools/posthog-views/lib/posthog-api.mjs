@@ -33,7 +33,9 @@ export const buildApi = ({ host, projectId, apiKey, fetchImpl = fetch }) => {
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
+
     const json = await response.json().catch(() => ({}))
+
     if (!response.ok) {
       // Only the status and PostHog's detail, so the request headers never reach a log.
       const { detail } = errorSchema.safeParse(json).data ?? {}
@@ -41,17 +43,20 @@ export const buildApi = ({ host, projectId, apiKey, fetchImpl = fetch }) => {
         `PostHog ${method} ${new URL(url).pathname} failed with ${response.status}${detail ? `: ${detail}` : ''}`,
       )
     }
+
     return json
   }
 
   const listViews = async (search) => {
     const views = []
     let url = `${base}?${new URLSearchParams({ search })}`
+
     while (url) {
       const page = pageSchema.parse(await request('GET', url))
       views.push(...page.results)
       url = page.next ?? null
     }
+
     return views
   }
 
@@ -60,9 +65,11 @@ export const buildApi = ({ host, projectId, apiKey, fetchImpl = fetch }) => {
     // The list response leaves out each view's SQL, so a plan needs the detail of every view it compares.
     async readViews(names) {
       const wanted = new Set(names)
+
       const listed = (await listViews('plumber_')).filter((view) =>
         wanted.has(view.name),
       )
+
       return Promise.all(
         listed.map(async (view) =>
           viewDetailSchema.parse(await request('GET', `${base}${view.id}/`)),

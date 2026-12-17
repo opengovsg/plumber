@@ -47,6 +47,7 @@ const main = async (): Promise<void> => {
         executionDayTables: EXECUTION_DAY_TABLES,
         executionSnapshotTables: [],
       }
+
   if (selected.executionSnapshotTables.length > 0) {
     throw new Error(USAGE)
   }

@@ -1,3 +1,4 @@
+import type { Redis } from 'ioredis'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createDelayedJobsCheck } from '..'
@@ -23,7 +24,7 @@ const QUEUES = [
 ]
 
 describe(createDelayedJobsCheck, () => {
-  const zcount = vi.fn()
+  const zcount = vi.fn<Redis['zcount']>()
 
   const createCheck = (graceSeconds = 300) =>
     createDelayedJobsCheck({

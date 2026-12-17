@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { PLUMPRO_FEATURE_FLAG } from '@/config/flags'
+import type { LaunchDarklyContextData } from '@/contexts/LaunchDarkly'
 
 import { resolveIsPlumPro } from '../useIsPlumPro'
 
 describe(resolveIsPlumPro, () => {
   it('reads the PlumPro flag, defaulting to off', () => {
-    const getFlagValue = vi.fn().mockReturnValue(false)
+    const getFlagValue = vi
+      .fn<LaunchDarklyContextData['getFlagValue']>()
+      .mockReturnValue(false)
 
     resolveIsPlumPro(getFlagValue)
 

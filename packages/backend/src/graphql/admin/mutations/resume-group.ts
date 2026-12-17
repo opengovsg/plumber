@@ -18,7 +18,7 @@ const resumeGroup: NonNullable<AdminMutationResolvers['resumeGroup']> = async (
     throw new Error(`Queue ${queueName} not found`)
   }
 
-  return queue.resumeGroup(groupId)
+  return await queue.resumeGroup(groupId)
 }
 
 export default resumeGroup

@@ -12,6 +12,7 @@ import { DATABRICKS_APP_KEY } from '../../FlowStepConfigurationModal/constants'
 import ChooseConnectionSubstep from '../index'
 
 const SCREEN_NAME = 'user_example_com'
+
 const CONNECTION_ENV = JSON.stringify({
   hostname: 'example.cloud.databricks.com',
   catalog: 'main',
@@ -19,11 +20,14 @@ const CONNECTION_ENV = JSON.stringify({
 
 vi.mock('@/contexts/Editor', async () => {
   const { createContext } = await import('react')
+
   return { EditorContext: createContext({}) }
 })
+
 vi.mock('@/hooks/useAuthentication', () => ({
   default: () => ({ currentUser: { email: 'owner@example.com' } }),
 }))
+
 vi.mock('@apollo/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@apollo/client')>()),
   useQuery: () => ({
@@ -60,13 +64,16 @@ afterEach(() => {
 
 const connectedSentence = (): string => {
   const paragraph = container.querySelector('p')
+
   if (!paragraph) {
     return ''
   }
+
   const copy = paragraph.cloneNode(true) as HTMLElement
   copy.querySelectorAll('a').forEach((anchor) => {
     anchor.remove()
   })
+
   return (copy.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 

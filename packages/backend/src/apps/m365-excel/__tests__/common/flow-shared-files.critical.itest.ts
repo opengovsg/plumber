@@ -105,11 +105,13 @@ describe('validateFileSharedWithFlow', () => {
 
   it('ignores files shared through another connection', async () => {
     await addEditor()
+
     const otherConnection = await Connection.query().insert({
       key: 'm365-excel',
       formattedData: { tenantKey: 'sg-govt', folderId: 'OTHER' },
       userId: owner.id,
     })
+
     await shareConnection([], connection.id)
     await shareConnection([UNSHARED_FILE_ID], otherConnection.id)
 
@@ -143,6 +145,7 @@ describe('validateFileSharedWithFlow', () => {
       priorDataOut = {},
     ) => {
       const triggerId = randomUUID()
+
       const [trigger, action] = await flow
         .$relatedQuery('steps')
         .insertAndFetch([
@@ -168,10 +171,12 @@ describe('validateFileSharedWithFlow', () => {
             },
           },
         ])
+
       const execution = await Execution.query().insertAndFetch({
         flowId: flow.id,
         testRun,
       })
+
       await ExecutionStep.query().insert({
         executionId: execution.id,
         stepId: trigger.id,

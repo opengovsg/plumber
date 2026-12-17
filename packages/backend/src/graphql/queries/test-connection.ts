@@ -33,7 +33,7 @@ const testConnection: NonNullable<QueryResolvers['testConnection']> = async (
     userRole = flow.role
 
     connection = await getConnection({
-      context,
+      user: context.currentUser,
       connectionId,
       flowId,
       includeOwnConnections: userRole === 'owner',

@@ -4,6 +4,7 @@ import apps from '@/apps'
 import { parseFormIdFormat } from '@/apps/formsg/auth/verify-credentials'
 import type { FormSchema } from '@/apps/formsg/common/types'
 import { fetchFormSchema } from '@/apps/formsg/triggers/new-submission/fetch-form-schema'
+import { logSendModeChange } from '@/apps/postman/common/log-send-mode-change'
 import { ForbiddenError } from '@/errors/graphql-errors'
 import { UserFacingError } from '@/errors/user-facing-error'
 import { addFlowConnection } from '@/helpers/add-flow-connection'
@@ -15,8 +16,10 @@ import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
 import Step from '@/models/step'
 import type User from '@/models/user'
+import { loadAccessibleStep } from '@/services/access'
 import { lookupStepDefinition } from '@/services/step-definition'
 
+import { filterStepParameters } from './filter-step-parameters'
 import { registerConnectionService } from './register-connection'
 import { appendStepAiBuilderEvent } from './step-ai-builder-config'
 import { verifyConnectionRegistrationService } from './verify-connection-registration'
@@ -92,21 +95,21 @@ export const updateStepParametersService = async ({
   connectionId,
   traceId,
 }: UpdateStepParametersInput): Promise<McpUpdateStepParametersResult> => {
-  const { step, rawApp, role } = await Step.transaction(async (trx) => {
-    const accessible = await user
-      .withAccessibleSteps({ requiredRole: 'editor', trx })
-      .findOne({
-        'steps.id': stepId,
-        'steps.flow_id': pipeId,
-      })
+  const saved = await Step.transaction(async (trx) => {
+    const accessible = await loadAccessibleStep({
+      user,
+      stepId,
+      flowId: pipeId,
+      role: 'editor',
+      trx,
+    })
 
     if (!accessible) {
       throw new Error('Step not found')
     }
 
     // Re-fetch with a row lock to serialise concurrent tool calls for the same
-    // step. forUpdate() cannot be used on the withAccessibleSteps query
-    // directly because it has a LEFT JOIN, which PostgreSQL prohibits locking.
+    // step. PostgreSQL rejects FOR UPDATE on loadAccessibleStep's LEFT JOIN.
     const step = await Step.query(trx).forUpdate().findById(stepId)
 
     if (!step) {
@@ -134,12 +137,10 @@ export const updateStepParametersService = async ({
     const { definition } = lookup
     const rawApp = apps[step.appKey]
 
-    // Silently drop any keys not in this action/trigger's declared argument schema
-    const allowedKeys = new Set((definition.arguments ?? []).map((f) => f.key))
-
-    const filteredParameters = Object.fromEntries(
-      Object.entries(parameters).filter(([k]) => allowedKeys.has(k)),
-    ) as IJSONObject
+    const filteredParameters = filterStepParameters(
+      definition.arguments,
+      parameters,
+    )
 
     let patchedParameters = filteredParameters
     let { version } = step
@@ -179,6 +180,7 @@ export const updateStepParametersService = async ({
           'You do not have permission to use this Tile in the step',
         )
       }
+
       throw error
     }
 
@@ -235,7 +237,20 @@ export const updateStepParametersService = async ({
       }),
     })
 
-    return { step: updatedStep, rawApp, role: accessible.flow.role }
+    return {
+      step: updatedStep,
+      previousStep: step,
+      rawApp,
+      role: accessible.flow.role,
+    }
+  })
+  const { step, previousStep, rawApp, role } = saved
+
+  // Not awaited, so analytics never delays the tool call.
+  void logSendModeChange({
+    previous: previousStep,
+    updated: step,
+    source: 'ai_builder',
   })
 
   const result: McpUpdateStepParametersResult = { step }

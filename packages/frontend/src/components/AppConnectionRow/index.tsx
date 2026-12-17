@@ -1,4 +1,9 @@
-import { useLazyQuery, useMutation } from '@apollo/client'
+import {
+  ServerError,
+  useApolloClient,
+  useLazyQuery,
+  useMutation,
+} from '@apollo/client'
 import {
   Box,
   Card,
@@ -23,7 +28,10 @@ import type { AlertDialogType } from '@/components/MenuAlertDialog'
 import MenuAlertDialog from '@/components/MenuAlertDialog'
 import * as URLS from '@/config/urls'
 import { DELETE_CONNECTION } from '@/graphql/mutations/delete-connection'
+import { GET_APP_CONNECTIONS } from '@/graphql/queries/get-app-connections'
 import { TEST_CONNECTION } from '@/graphql/queries/test-connection'
+import { parseGraphqlError } from '@/helpers/parseGraphqlError'
+import { useSessionExpiredToast } from '@/hooks/useSessionExpiredToast'
 
 interface AppConnectionRowProps {
   connection: IConnection
@@ -32,7 +40,9 @@ interface AppConnectionRowProps {
 
 const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
   const toast = useToast()
+  const showSessionExpiredToast = useSessionExpiredToast()
   const navigate = useNavigate()
+  const client = useApolloClient()
 
   const [verificationVisible, setVerificationVisible] = useState(false)
   const [isVerified, setIsVerified] = useState(false)
@@ -51,8 +61,15 @@ const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
   const [deleteConnection, { loading: isDeletingConnection }] =
     useMutation(DELETE_CONNECTION)
 
-  const { id, key, formattedData, createdAt, updatedAt, flowCount } =
-    props.connection
+  const {
+    id,
+    key,
+    formattedData,
+    createdAt,
+    updatedAt,
+    flowCount,
+    hasPublishedFlows,
+  } = props.connection
 
   const cancelRef = useRef<HTMLButtonElement>(null)
 
@@ -67,6 +84,8 @@ const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
   const onConnectionDelete = useCallback(async () => {
     await deleteConnection({
       variables: { input: { id } },
+      // onError owns the error toast, so skip the global one.
+      context: { autoSnackbar: false },
       update: (cache) => {
         const connectionCacheId = cache.identify({
           __typename: 'Connection',
@@ -87,8 +106,33 @@ const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
           position: 'bottom-right',
         })
       },
+      onError: (error) => {
+        onDialogClose()
+        // autoSnackbar: false also skips the shared 401 handler, so show the
+        // session-expired toast here to keep its sign-in action.
+        if ((error.networkError as ServerError | null)?.statusCode === 401) {
+          showSessionExpiredToast()
+          return
+        }
+        toast({
+          title: 'Unable to delete connection',
+          description: parseGraphqlError(error).message,
+          status: 'error',
+          duration: 8000,
+          isClosable: true,
+          position: 'bottom-right',
+        })
+      },
     })
-  }, [deleteConnection, id, toast, onDialogClose])
+  }, [deleteConnection, id, toast, showSessionExpiredToast, onDialogClose])
+
+  // The list has no polling, so published state can go stale while the page
+  // stays open. Refetch in the background so Delete recovers after an unpublish.
+  const onMenuOpen = useCallback(() => {
+    client.refetchQueries({ include: [GET_APP_CONNECTIONS] }).catch(() => {
+      // Keep the last known state. The next open retries.
+    })
+  }, [client])
 
   const onConfirmEdit = useCallback(() => {
     onDialogClose()
@@ -219,6 +263,8 @@ const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
               appKey={key}
               connectionId={id}
               supportsConnectionEdit={props.supportsConnectionEdit}
+              hasPublishedFlows={hasPublishedFlows}
+              onMenuOpen={onMenuOpen}
               onMenuItemClick={onContextMenuAction}
             />
           </Box>

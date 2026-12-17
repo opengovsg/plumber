@@ -8,12 +8,20 @@ import {
 } from '@/apps/toolbox/common/get-for-each-variables'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
+import ExecutionStep from '@/models/execution-step'
 
 import action from '../../../actions/for-each'
 import {
   FOR_EACH_INPUT_SOURCE,
   FOR_EACH_ITERATION_KEY,
+  FOR_EACH_MAX_COLUMNS,
 } from '../../../common/constants'
+
+const lastExecutionStep = (fields: Pick<ExecutionStep, 'dataOut'>) =>
+  ExecutionStep.fromJson(
+    { stepId: 'for-each', status: 'success', ...fields },
+    { skipValidation: true },
+  )
 
 const mocks = vi.hoisted(() => ({
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
@@ -248,7 +256,9 @@ describe('For each action', () => {
 
     it('should handle valid table input (Tiles)', async () => {
       $.step.parameters.items = validTableData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: validTableData.rows,
@@ -285,7 +295,9 @@ describe('For each action', () => {
       }
 
       $.step.parameters.items = excelData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: excelData.rows,
@@ -318,7 +330,9 @@ describe('For each action', () => {
     it('should handle valid table input (FormSG Table field)', async () => {
       const mockTableFieldData = JSON.stringify(VALID_TABLE_DATA)
       $.step.parameters.items = mockTableFieldData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: VALID_TABLE_DATA.rows,
@@ -355,11 +369,13 @@ describe('For each action', () => {
       const stringifiedTableFieldData = JSON.stringify(mockTableFieldData)
 
       $.step.parameters.items = stringifiedTableFieldData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce({
-        dataOut: {
-          items: mockTableFieldData,
-        },
-      })
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep({
+          dataOut: {
+            items: mockTableFieldData,
+          },
+        }),
+      )
 
       const processedResult = {
         rows: [] as any[],
@@ -370,7 +386,10 @@ describe('For each action', () => {
       mockedProcessItems.mockReturnValue(processedResult)
       const result = await action.run!($)
 
-      expect(mockedProcessItems).toHaveBeenCalledWith(mockTableFieldData)
+      expect(mockedProcessItems).toHaveBeenCalledWith({
+        ...mockTableFieldData,
+        inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
+      })
       expect(mocks.setActionItem).toHaveBeenCalledWith({
         raw: {
           iteration: FOR_EACH_ITERATION_KEY,
@@ -446,7 +465,9 @@ describe('For each action', () => {
 
     it('should handle valid table input (Tiles)', async () => {
       $.step.parameters.items = VALID_TABLE_DATA
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: VALID_TABLE_DATA.rows,
@@ -483,7 +504,9 @@ describe('For each action', () => {
       }
 
       $.step.parameters.items = excelData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: excelData.rows,
@@ -552,7 +575,9 @@ describe('For each action', () => {
     it('should handle valid table input (FormSG Table field)', async () => {
       const mockTableFieldData = JSON.stringify(VALID_TABLE_DATA)
       $.step.parameters.items = mockTableFieldData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: VALID_TABLE_DATA.rows,
@@ -589,7 +614,9 @@ describe('For each action', () => {
       const stringifiedTableFieldData = JSON.stringify(mockTableFieldData)
 
       $.step.parameters.items = stringifiedTableFieldData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: [] as any[],
@@ -600,7 +627,10 @@ describe('For each action', () => {
       mockedProcessItems.mockReturnValue(processedResult)
       const result = await action.run!($)
 
-      expect(mockedProcessItems).toHaveBeenCalledWith(mockTableFieldData)
+      expect(mockedProcessItems).toHaveBeenCalledWith({
+        ...mockTableFieldData,
+        inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
+      })
       expect(mocks.setActionItem).toHaveBeenCalledWith({
         raw: {
           iteration: FOR_EACH_ITERATION_KEY,
@@ -644,6 +674,49 @@ describe('For each action', () => {
         await expect(action.run!($)).rejects.toMatchObject({ kind: 'config' })
       },
     )
+
+    const tooManyColumns = Array.from(
+      { length: FOR_EACH_MAX_COLUMNS + 1 },
+      (_, i) => ({ id: `col${i}`, name: `Column ${i}`, value: `col${i}` }),
+    )
+
+    it.each([
+      {
+        description: 'table',
+        items: { ...VALID_TABLE_DATA, columns: tooManyColumns },
+      },
+      {
+        description: 'FormSG Table field',
+        items: JSON.stringify({ rows: [], columns: tooManyColumns }),
+      },
+    ])(
+      'should throw a config StepError without saving output for a $description with too many columns',
+      async ({ items }) => {
+        $.step.parameters.items = items
+
+        await expect(action.run!($)).rejects.toMatchObject({
+          message: expect.stringContaining(
+            `more than ${FOR_EACH_MAX_COLUMNS} columns`,
+          ),
+          kind: 'config',
+        })
+        expect(mockedProcessItems).not.toHaveBeenCalled()
+        expect(mocks.setActionItem).not.toHaveBeenCalled()
+      },
+    )
+
+    it('should throw a config StepError for a FormSG Table field failing the table schema', async () => {
+      $.step.parameters.items = JSON.stringify({
+        rows: [],
+        columns: [{ id: 'col1', name: 'Column 1' }],
+      })
+
+      await expect(action.run!($)).rejects.toMatchObject({
+        message: expect.stringContaining('Invalid input list'),
+        kind: 'config',
+      })
+      expect(mocks.setActionItem).not.toHaveBeenCalled()
+    })
 
     it('should throw a config StepError for an empty list in a test run', async () => {
       $.execution.testRun = true

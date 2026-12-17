@@ -25,6 +25,7 @@ export const pickDatabricksConnection = <T extends ListedConnection>(
   connections: readonly T[],
 ): StoredConnection<T> | undefined => {
   const stored = connections.filter(hasId)
+
   return (
     stored.find((connection) => databricksGeneration(connection) === 'new') ??
     stored.find((connection) => databricksGeneration(connection) === 'legacy')
@@ -39,6 +40,7 @@ export const databricksReconnectConnections = <T extends ListedConnection>(
   const stored =
     connections.find((connection) => connection.id === storedConnectionId) ??
     pickDatabricksConnection(connections)
+
   return stored ? [stored] : []
 }
 
@@ -60,8 +62,10 @@ export const databricksReconnectDropdownConnections = <
   const stored = connections.find(
     (connection) => connection.id === storedConnectionId,
   )
+
   if (stored?.generation === 'new') {
     return connections.filter((connection) => connection.generation === 'new')
   }
+
   return connections
 }

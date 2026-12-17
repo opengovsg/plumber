@@ -13,7 +13,7 @@ const searchUsersByEmail: NonNullable<
     throw new Error(`Query needs to be at least ${MIN_QUERY_CHARS} characters.`)
   }
 
-  return User.query().where('email', 'like', `%${query.toLowerCase()}%`)
+  return await User.query().where('email', 'like', `%${query.toLowerCase()}%`)
 }
 
 export default searchUsersByEmail

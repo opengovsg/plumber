@@ -7,7 +7,7 @@ import app from '../..'
 import sendEmailAction from '../../actions/send-email'
 
 const mocks = vi.hoisted(() => ({
-  httpPost: vi.fn(async () => ({})),
+  httpPost: vi.fn<IGlobalVariable['http']['post']>().mockResolvedValue({}),
 }))
 
 describe('send payment email', () => {
@@ -83,7 +83,7 @@ describe('send payment email', () => {
     'throws a $kind StepError with the HttpError as cause on a $status response',
     async ({ status, kind }) => {
       const httpError = makeHttpError({ status })
-      mocks.httpPost.mockRejectedValueOnce(httpError as never)
+      mocks.httpPost.mockRejectedValueOnce(httpError)
 
       await expect(sendEmailAction.run!($)).rejects.toMatchObject({
         kind,

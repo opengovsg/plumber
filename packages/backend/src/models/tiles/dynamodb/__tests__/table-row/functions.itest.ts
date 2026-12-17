@@ -174,10 +174,12 @@ describe('dynamodb table row functions', () => {
           { timeout: 60000 },
           async () => {
             const querySpy = vi.spyOn(TableRow.query, 'byCreatedAt')
+
             const { rows: allRows } = await getTableRows({
               tableId: dummyTable.id,
               filters: getFilters(),
             })
+
             const pagesForAllRows = querySpy.mock.calls.length
             querySpy.mockClear()
 
@@ -198,10 +200,12 @@ describe('dynamodb table row functions', () => {
           { timeout: 60000 },
           async () => {
             const querySpy = vi.spyOn(TableRow.query, 'byCreatedAt')
+
             const { rows: allRows } = await getTableRows({
               tableId: dummyTable.id,
               filters: getFilters(),
             })
+
             const pagesForAllRows = querySpy.mock.calls.length
             querySpy.mockClear()
 
@@ -227,6 +231,7 @@ describe('dynamodb table row functions', () => {
               filters: getFilters(),
               scanLimit: 5789,
             })
+
             expect(firstMatch?.matchCount).toBe(5789)
           },
         )
@@ -407,9 +412,11 @@ describe('dynamodb table row functions', () => {
 
       beforeEach(async () => {
         const dataArray = []
+
         for (let i = 0; i < 1000; i++) {
           dataArray.push({ a: `${i}` })
         }
+
         await createTableRows({ tableId: dummyTable.id, dataArray })
       })
 
@@ -442,6 +449,7 @@ describe('dynamodb table row functions', () => {
           order: 'asc',
           scanLimit: 100,
         })
+
         const descMatch = await findFirstMatchingRow({
           tableId: dummyTable.id,
           filters: lessThan('10'),
@@ -458,6 +466,7 @@ describe('dynamodb table row functions', () => {
           tableId: dummyTable.id,
           filters: lessThan('-1'),
         })
+
         expect(firstMatch).toBeNull()
       })
     })

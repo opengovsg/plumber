@@ -4,6 +4,7 @@ import { DateTime } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
+import ExecutionStep from '@/models/execution-step'
 
 import delayUntilAction from '../actions/delay-until'
 import delayApp from '../index'
@@ -16,13 +17,28 @@ const VALID_DD_MMM_YYYY_US = '01 Sep 2099'
 const DEFAULT_TIME = '00:00'
 const INVALID_TIME = '25:00'
 const INVALID_DATE = '2025-12-32'
+
 // Pinned so the hardcoded future dates never expire.
 const NOW = new Date('2026-01-01T00:00:00+08:00')
 
 const mocks = vi.hoisted(() => ({
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
-  getLastExecutionStep: vi.fn(),
+  getLastExecutionStep: vi.fn<IGlobalVariable['getLastExecutionStep']>(),
 }))
+
+const failedExecutionStep = (
+  errorDetails?: ExecutionStep['errorDetails'],
+): ExecutionStep =>
+  ExecutionStep.fromJson(
+    {
+      executionId: '789',
+      stepId: '456',
+      status: 'failure',
+      dataOut: null,
+      errorDetails,
+    },
+    { skipValidation: true },
+  )
 
 describe('Delay until action', () => {
   let $: IGlobalVariable
@@ -183,7 +199,7 @@ describe('Delay until action', () => {
       delayUntilTime: DEFAULT_TIME,
     }
 
-    mocks.getLastExecutionStep.mockResolvedValue(null)
+    mocks.getLastExecutionStep.mockResolvedValue(undefined)
 
     // throw step error
     await expect(delayUntilAction.run!($)).rejects.toThrow(StepError)
@@ -195,7 +211,7 @@ describe('Delay until action', () => {
       delayUntilTime: INVALID_TIME,
     }
 
-    mocks.getLastExecutionStep.mockResolvedValue(null)
+    mocks.getLastExecutionStep.mockResolvedValue(undefined)
 
     // throw step error
     await expect(delayUntilAction.run!($)).rejects.toThrow(StepError)
@@ -232,7 +248,7 @@ describe('Delay until action', () => {
         delayUntil: PAST_DATE,
         delayUntilTime: DEFAULT_TIME,
       }
-      mocks.getLastExecutionStep.mockResolvedValue(null)
+      mocks.getLastExecutionStep.mockResolvedValue(undefined)
 
       await expect(delayUntilAction.run!($)).rejects.toMatchObject({
         message: expect.stringContaining(
@@ -250,7 +266,7 @@ describe('Delay until action', () => {
         delayUntil: delayTimestamp.toPlumberFormat('dd MMM yyyy'),
         delayUntilTime: delayTimestamp.toPlumberFormat('HH:mm'),
       }
-      mocks.getLastExecutionStep.mockResolvedValue(null)
+      mocks.getLastExecutionStep.mockResolvedValue(undefined)
 
       await expect(delayUntilAction.run!($)).rejects.toMatchObject({
         message: expect.stringContaining(
@@ -265,7 +281,7 @@ describe('Delay until action', () => {
         delayUntil: PAST_DATE,
         delayUntilTime: DEFAULT_TIME,
       }
-      mocks.getLastExecutionStep.mockResolvedValue(null)
+      mocks.getLastExecutionStep.mockResolvedValue(undefined)
 
       await expect(delayUntilAction.run!($)).rejects.toMatchObject({
         message: expect.stringContaining(
@@ -284,11 +300,11 @@ describe('Delay until action', () => {
       }
 
       // Mock last execution step to indicate a retry for past timestamp
-      mocks.getLastExecutionStep.mockResolvedValue({
-        errorDetails: {
+      mocks.getLastExecutionStep.mockResolvedValue(
+        failedExecutionStep({
           name: 'Delay until timestamp entered is in the past',
-        },
-      })
+        }),
+      )
 
       const result = await delayUntilAction.run!($)
 
@@ -308,11 +324,11 @@ describe('Delay until action', () => {
       }
 
       // Mock last execution step with different error type
-      mocks.getLastExecutionStep.mockResolvedValue({
-        errorDetails: {
+      mocks.getLastExecutionStep.mockResolvedValue(
+        failedExecutionStep({
           name: 'Some other error',
-        },
-      })
+        }),
+      )
 
       await expect(delayUntilAction.run!($)).rejects.toThrow(StepError)
     })
@@ -324,7 +340,7 @@ describe('Delay until action', () => {
       }
 
       // Mock last execution step without error details
-      mocks.getLastExecutionStep.mockResolvedValue({})
+      mocks.getLastExecutionStep.mockResolvedValue(failedExecutionStep())
 
       await expect(delayUntilAction.run!($)).rejects.toThrow(StepError)
     })

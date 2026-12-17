@@ -3,6 +3,7 @@ import z from 'zod'
 
 import { createMrfSteps } from '@/apps/formsg/triggers/new-submission/create-mrf-steps'
 import { parseMrfWorkflow } from '@/apps/formsg/triggers/new-submission/get-workflow-data'
+import { logSendModeChange } from '@/apps/postman/common/log-send-mode-change'
 import {
   BLOCK_END_STEP_ID,
   TOOLBOX_ACTIONS,
@@ -228,10 +229,13 @@ export const createFlowWithStepsService = async ({
     if (!step.key) {
       continue
     }
+
     const lookup = lookupStepDefinition(step.appKey, step.key, step.type)
+
     if (lookup.kind === 'hidden') {
       throw new Error('Action can only be created by system')
     }
+
     // Same check as updateStep, so create_pipe cannot save parameters it rejects.
     if (lookup.kind === 'permitted' && lookup.type === 'action') {
       lookup.definition.validateStepParameters?.(
@@ -335,9 +339,11 @@ export const createFlowWithStepsService = async ({
   // An MRF pipe's actions wait until its stage steps exist, because the stage
   // steps are inserted straight after the trigger.
   const stepsToInsert = mrfWorkflow ? steps.slice(0, 1) : steps
+
   if (mrfWorkflow) {
     assertMrfActionsWithinLimits(steps.slice(1))
   }
+
   const suggested: IFlowAiBuilderSuggestion[] = steps.map((step) => ({
     position: step.position,
     appKey: step.appKey,
@@ -385,6 +391,7 @@ export const createFlowWithStepsService = async ({
     for (const [index, insertedStep] of insertedSteps.entries()) {
       suggested[index].stepId = insertedStep.id
     }
+
     await Flow.saveAiBuilderSuggestions(createdFlow.id, suggested, trx)
 
     // Markers point forward, so they need every step's id first.
@@ -433,6 +440,7 @@ export const createFlowWithStepsService = async ({
         if (error instanceof BadUserInputError) {
           throw error
         }
+
         logger.error('create_pipe: could not create the MRF stage steps', {
           error: error instanceof Error ? error.message : String(error),
         })
@@ -454,10 +462,28 @@ export const createFlowWithStepsService = async ({
     // Re-read, since createMrfSteps added steps and reordered positions.
     const withMrfSteps = await flow.$query().withGraphFetched('steps')
     withMrfSteps.steps.sort((a, b) => a.position - b.position)
+    logCreatedSendModes(withMrfSteps)
 
     return withMrfSteps
   }
 
   // Re-read, since the suggestions gained step ids after the insert.
-  return flow.$query().withGraphFetched('steps')
+  const created = await flow.$query().withGraphFetched('steps')
+  logCreatedSendModes(created)
+
+  return created
+}
+
+/**
+ * Steps created with a send mode never pass through update_step_parameters,
+ * which is where AI-builder send-mode changes are otherwise logged.
+ */
+function logCreatedSendModes(flow: Flow): void {
+  for (const step of flow.steps) {
+    void logSendModeChange({
+      previous: undefined,
+      updated: step,
+      source: 'ai_builder',
+    })
+  }
 }
