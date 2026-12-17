@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { planViews } from './plan.mjs'
+import { planViews, summarizePlan } from './plan.mjs'
 
 const desired = {
   name: 'plumber_dim_user',
@@ -32,6 +32,21 @@ describe('planViews', () => {
 
   it('changes nothing when only trailing whitespace differs', () => {
     assert.deepEqual(planViews([desired], [remote()]), [])
+  })
+
+  it('changes nothing when PostHog renamed the views a query reads', () => {
+    const view = {
+      ...desired,
+      sql: 'SELECT s.flow_id, u.agency FROM plumber_flow_stage AS s JOIN plumber_dim_user AS u ON u.user_id = s.owner_user_id JOIN plumber_flow_access ON true',
+    }
+    const stored = remote({
+      query: {
+        query:
+          'SELECT s.flow_id, u.agency FROM models.plumber_flow_stage AS s JOIN models.plumber_dim_user AS u ON u.user_id = s.owner_user_id JOIN models.plumber_flow_access AS plumber_flow_access ON true',
+      },
+    })
+
+    assert.deepEqual(planViews([view], [stored]), [])
   })
 
   it('updates a view whose query or description changed', () => {
@@ -75,6 +90,30 @@ describe('planViews', () => {
         [remote(), remote({ id: 'x', name: 'plumber_other' })],
       ),
       [],
+    )
+  })
+})
+
+describe('summarizePlan', () => {
+  const warn = { kind: 'warn' }
+  const join = { kind: 'join' }
+
+  it('says PostHog matches only when the plan is empty', () => {
+    assert.equal(summarizePlan([], true), 'PostHog already matches the repo.')
+  })
+
+  it('points at the warnings when they are the only steps', () => {
+    assert.equal(
+      summarizePlan([warn], true),
+      'No changes to apply. See the warnings above.',
+    )
+  })
+
+  it('counts writes without the warnings', () => {
+    assert.equal(summarizePlan([warn, join], true), 'Applied 1 changes.')
+    assert.equal(
+      summarizePlan([warn, join], false),
+      'Dry run. Re-run with --apply to write.',
     )
   })
 })
