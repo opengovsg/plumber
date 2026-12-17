@@ -71,12 +71,12 @@ Done when every `Unknown` is resolved or the developer accepts it by name, and t
 For each rule the developer named in question 10:
 
 1. Find the existing tests that already pin it.
-2. Move them verbatim into `packages/backend/src/apps/<key>/__tests__/business-rules.critical.test.ts`, so each test lives in one file.
+2. Move database-free tests verbatim into `packages/backend/src/apps/<key>/__tests__/business-rules.critical.test.ts`. Move database tests into `packages/backend/src/apps/<key>/__tests__/business-rules.critical.itest.ts`. Each test lives in one file.
 3. Add a test only for a case no existing test covers.
 4. State the rules verbatim in the file's header comment.
 5. Break the rule in the code, run the file, and restore the code.
 
-Done when the moved and new tests pass, each rule's tests go red when the rule breaks, and the app's other tests still pass. Name the file under "Flags, dependencies, and tests".
+Done when the moved and new tests pass, each rule's tests go red when the rule breaks, and the app's other tests still pass. Name each critical test file under "Flags, dependencies, and tests".
 
 ## 5. Write
 
