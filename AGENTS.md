@@ -40,9 +40,10 @@ These rules apply to all output, including code comments and commit messages. Fo
 Do **not** run these yourself unless the user asks — the human runs the dev server in their own terminal.
 
 **Node version:** `pnpm`, `npm`, `npx`, and `node` must run on the nearest `.nvmrc`
-version. The Cursor hook allows the command when `node -v` already matches.
-A leading `cd` is fine. Otherwise start with `nvm use &&`.
-Claude Code runs `nvm use`. `packages/e2e` has a separate `.nvmrc`.
+version. The Cursor hook allows the command when `node -v` already matches the
+`.nvmrc` of a leading `cd` target. Otherwise start with a bare `nvm use &&`.
+The hook denies a later `cd`, `pushd`, or `popd`, and any `nvm use` with a version or flag.
+Claude Code runs `nvm use` in the starting directory. `packages/e2e` has a separate `.nvmrc`.
 Run `nvm use` after `cd packages/e2e`.
 
 **Human dev loop** (for context, so you understand what state the human's environment is in):

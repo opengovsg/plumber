@@ -5,10 +5,58 @@ input=$(cat)
 command=$(printf '%s' "$input" | jq -r '.command // empty')
 repo=$(CDPATH= cd "$(dirname "$0")/../.." && pwd)
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty')
-dir=$repo
+start=$repo
 case $cwd in
-  "$repo"|"$repo"/*) dir=$cwd ;;
+  "$repo"|"$repo"/*) start=$cwd ;;
 esac
+
+allow() { printf '%s\n' '{"permission":"allow"}'; exit 0; }
+deny() {
+  printf '%s\n' '{"permission":"deny","agent_message":"Run nvm use && before npm, npx, pnpm, or node. A leading cd is fine. Do not change directory again after it."}'
+  exit 0
+}
+
+# Single quotes are literal, so they cannot hide a tool or a directory change.
+shown=$(printf '%s' "$command" | sed "s/'[^']*'//g")
+if ! printf '%s' "$shown" | grep -Eq '(^|[^[:alnum:]_.])(npm|npx|pnpm|node)([^[:alnum:]_./-]|$)'; then
+  allow
+fi
+
+# Only the first command may change directory. The pin is read from its target.
+dest=
+rest=$shown
+if printf '%s' "$shown" | grep -Eq '^[[:space:]]*cd[[:space:]]+[^;&|]*&&'; then
+  dest=$(printf '%s' "$shown" | sed -E 's/^[[:space:]]*cd[[:space:]]+([^;&|]*)&&.*/\1/; s/[[:space:]]+$//')
+  rest=$(printf '%s' "$shown" | sed -E 's/^[[:space:]]*cd[[:space:]]+[^;&|]*&&[[:space:]]*//')
+fi
+if printf '%s' "$rest" | grep -Eq '(^|[[:space:];&|(])(cd|pushd|popd)([[:space:]]|$)'; then
+  deny
+fi
+
+# Only a bare nvm use selects the pin. Other flags or versions pick another Node.
+if printf '%s' "$rest" | grep -Eq '^[[:space:]]*nvm use([[:space:]]+(--silent|--delete-prefix))*[[:space:]]*&&'; then
+  allow
+fi
+# Any other nvm call can switch away from the pin, even when node -v matches.
+if printf '%s' "$rest" | grep -Eq '(^|[[:space:];&|(])nvm([[:space:]]|$)'; then
+  deny
+fi
+
+dir=$start
+if [ -n "$dest" ]; then
+  case $dest in
+    *[\$\`\"~\(\)\ ]*|-*) deny ;;
+    /*) dir=$dest ;;
+    *) dir=${start%/}/$dest ;;
+  esac
+  [ -d "$dir" ] || deny
+  dir=$(CDPATH= cd "$dir" && pwd)
+  case $dir in
+    "$repo"|"$repo"/*) ;;
+    *) dir=$repo ;;
+  esac
+fi
+
 pin=$(tr -d '[:space:]v' < "$repo/.nvmrc")
 while [ "$dir" != "$repo" ] && [ "$dir" != / ] && [ ! -f "$dir/.nvmrc" ]; do
   dir=$(dirname "$dir")
@@ -17,18 +65,7 @@ if [ -f "$dir/.nvmrc" ]; then
   pin=$(tr -d '[:space:]v' < "$dir/.nvmrc")
 fi
 active=$(node -v 2>/dev/null | tr -d '[:space:]v')
-rest=$(printf '%s' "$command" | sed -E 's/^[[:space:]]*cd[[:space:]]+[^;&|]*&&[[:space:]]*//')
-if ! printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_.])(npm|npx|pnpm|node)([^[:alnum:]_./-]|$)'; then
-  ok=1
-elif printf '%s' "$rest" | grep -Eq '^[[:space:]]*nvm use[[:space:]]*[^&|;]*&&'; then
-  ok=1
-elif [ "$active" = "$pin" ]; then
-  ok=1
-else
-  ok=0
+if [ "$active" = "$pin" ]; then
+  allow
 fi
-if [ "$ok" = 1 ]; then
-  printf '%s\n' '{"permission":"allow"}'
-else
-  printf '%s\n' '{"permission":"deny","agent_message":"Run nvm use && before npm, npx, pnpm, or node. A leading cd is fine."}'
-fi
+deny
