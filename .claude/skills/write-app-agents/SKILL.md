@@ -86,7 +86,7 @@ Write `packages/backend/src/apps/<key>/CLAUDE.md` with the single line `@AGENTS.
 
 On the first app only, add this sentence to the root `AGENTS.md` and to `.claude/rules/apps.md`:
 
-`Before changing packages/backend/src/apps/<key>/, read that directory's AGENTS.md.`
+`Before changing packages/backend/src/apps/<key>/, read that directory's AGENTS.md if it has one.`
 
 Add this rule to `.claude/rules/apps.md` if it is missing:
 
