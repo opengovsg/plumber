@@ -28,7 +28,9 @@ vi.mock('@/contexts/LaunchDarkly', async () => ({
     getFlagValue: () => null,
   }),
 }))
-vi.mock('@/hooks/useResponseHeaders', () => ({ useResponseHeaders: () => ({}) }))
+vi.mock('@/hooks/useResponseHeaders', () => ({
+  useResponseHeaders: () => ({}),
+}))
 vi.mock('../EmailInput', () => ({ default: () => <div data-step="email" /> }))
 vi.mock('../OtpInput', () => ({ default: () => <div data-step="otp" /> }))
 
@@ -69,12 +71,12 @@ afterEach(() => {
   act(() => root.unmount())
   container.remove()
   process.off('unhandledRejection', onUnhandledRejection)
-  vi.clearAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('LoginForm', () => {
   it('stays on the email step when requesting an OTP fails', async () => {
-    mutations.REQUEST_OTP.mockRejectedValue(invalidOtpError)
+    mutations.REQUEST_OTP.mockRejectedValueOnce(invalidOtpError)
 
     await submit()
 
@@ -84,8 +86,8 @@ describe('LoginForm', () => {
   })
 
   it('stays on the OTP step when verifying the OTP fails', async () => {
-    mutations.REQUEST_OTP.mockResolvedValue({})
-    mutations.VERIFY_OTP.mockRejectedValue(invalidOtpError)
+    mutations.REQUEST_OTP.mockResolvedValueOnce({})
+    mutations.VERIFY_OTP.mockRejectedValueOnce(invalidOtpError)
 
     await submit()
     expect(currentStep()).toBe('otp')
