@@ -10,22 +10,37 @@ import {
   existsSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
+  watch,
   writeFileSync,
+  writeSync,
 } from 'node:fs'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { stripVTControlCharacters } from 'node:util'
 
-import { fail, getWorktreePorts, isPortInUse } from './dev-env-utils.mjs'
+import {
+  fail,
+  getWorktreePorts,
+  isPortInUse,
+  readWorktreeGitDir,
+} from './dev-env-utils.mjs'
 
 const repoRoot = path.join(import.meta.dirname, '..')
 const tmpDir = path.join(repoRoot, 'tmp')
 const logPath = path.join(tmpDir, 'plumber-dev.log')
+const previousLogPath = `${logPath}.1`
 const statePath = path.join(tmpDir, 'sample-dev-server.json')
+const readyPath = path.join(tmpDir, 'sample-dev-server.ready')
 const READY_TIMEOUT_MS = 180_000
 const STOP_TIMEOUT_MS = 20_000
+// Two files of this size are kept, so a forgotten server never holds more than 20MB of log.
+const LOG_MAX_BYTES = 10 * 1024 * 1024
+const CHECK_INTERVAL_MS = 15_000
+const DEFAULT_IDLE_MINUTES = 180
 const USAGE =
   'usage: node scripts/sample-dev-server.mjs start | status | stop | email | otp <email>'
 
@@ -36,9 +51,10 @@ function out(line) {
 }
 
 function readLog() {
-  return existsSync(logPath)
-    ? stripVTControlCharacters(readFileSync(logPath, 'utf8'))
-    : ''
+  return [previousLogPath, logPath]
+    .filter((file) => existsSync(file))
+    .map((file) => stripVTControlCharacters(readFileSync(file, 'utf8')))
+    .join('')
 }
 
 async function isPortTaken(port) {
@@ -84,13 +100,13 @@ function clearState(runId) {
   }
 }
 
-// The markers prove this run booted. The live ports catch a backend that crashed after a later edit.
-async function isReady({ backendPort, frontendPort }) {
-  // The log is truncated on start, so these lines can only come from this run.
-  const log = readLog()
+// The ready file proves this run booted. The live ports catch a backend that crashed after a later edit.
+async function isReady({ runId, backendPort, frontendPort }) {
+  const readyRunId = existsSync(readyPath)
+    ? readFileSync(readyPath, 'utf8').trim()
+    : undefined
   return (
-    log.includes(`Server is listening on ${backendPort}`) &&
-    log.includes(`Local:   http://localhost:${frontendPort}/`) &&
+    readyRunId === runId &&
     (await isPortTaken(backendPort)) &&
     (await isPortTaken(frontendPort))
   )
@@ -222,21 +238,12 @@ async function start() {
     )
   }
 
-  const logFd = openSync(logPath, 'w')
+  // The supervisor outlives this shell, so it owns the log and stops the server when nobody uses it.
   const child = spawn(
     process.execPath,
-    [
-      'scripts/with-sample-env.mjs',
-      process.execPath,
-      'node_modules/turbo/bin/turbo',
-      'watch',
-      'dev',
-      'worker',
-      '--continue',
-    ],
-    { cwd: repoRoot, detached: true, stdio: ['ignore', logFd, logFd] },
+    [import.meta.filename, 'supervise', runId],
+    { cwd: repoRoot, detached: true, stdio: 'ignore' },
   )
-  closeSync(logFd)
   child.unref()
 
   try {
@@ -277,6 +284,36 @@ async function status() {
   }
 }
 
+/**
+ * SIGKILLs a process and every descendant.
+ *
+ * IMPORTANT: turbo runs each task in its own process group, so a group kill misses them. The tree is read before any kill, while parents still link to their children.
+ */
+function killTree(rootPid) {
+  const result = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], {
+    encoding: 'utf8',
+  })
+  const childrenOf = new Map()
+  for (const line of result.stdout.trim().split('\n')) {
+    const [pid, ppid] = line.trim().split(/\s+/).map(Number)
+    if (!childrenOf.has(ppid)) {
+      childrenOf.set(ppid, [])
+    }
+    childrenOf.get(ppid).push(pid)
+  }
+  const tree = [rootPid]
+  for (const pid of tree) {
+    tree.push(...(childrenOf.get(pid) ?? []))
+  }
+  for (const pid of tree) {
+    try {
+      process.kill(pid, 'SIGKILL')
+    } catch {
+      // The process already exited.
+    }
+  }
+}
+
 // Stops one run, so a timed-out start never touches a newer server.
 async function stopRun(runId) {
   const { phase, state } = await classify()
@@ -288,15 +325,14 @@ async function stopRun(runId) {
   }
 
   if (phase === 'starting' || phase === 'running') {
-    // with-sample-env relays SIGTERM, so turbo shuts its tasks down cleanly.
     process.kill(state.pid, 'SIGTERM')
     const isGone = () => describeProcess(state.pid) !== state.process
-    if (!(await waitFor(isGone, STOP_TIMEOUT_MS))) {
-      process.kill(-state.pid, 'SIGKILL')
+    // The supervisor gives turbo STOP_TIMEOUT_MS before it kills the tree itself.
+    if (!(await waitFor(isGone, STOP_TIMEOUT_MS * 2))) {
+      killTree(state.pid)
     }
   }
 
-  // IMPORTANT: turbo runs each task in its own process group, so a SIGKILL above can miss them.
   if (
     !(await waitFor(async () => !(await arePortsBusy(state)), STOP_TIMEOUT_MS))
   ) {
@@ -341,8 +377,185 @@ async function otp(address) {
   fail(`no OTP for ${address} in ${logPath}. Request one first.`)
 }
 
+function createLogWriter() {
+  rmSync(previousLogPath, { force: true })
+  let fd = openSync(logPath, 'w')
+  let size = 0
+  return (chunk) => {
+    try {
+      if (size + chunk.length > LOG_MAX_BYTES) {
+        closeSync(fd)
+        renameSync(logPath, previousLogPath)
+        fd = openSync(logPath, 'w')
+        size = 0
+      }
+      writeSync(fd, chunk)
+      size += chunk.length
+    } catch {
+      // The worktree was removed. The next check stops the server.
+    }
+  }
+}
+
+// New connection pairs mean requests. A long-lived socket, such as Vite's HMR socket in a forgotten tab, does not count.
+function listConnections(ports) {
+  const result = spawnSync(
+    'lsof',
+    [
+      '-nP',
+      '-sTCP:ESTABLISHED',
+      '-Fn',
+      ...ports.map((port) => `-iTCP:${port}`),
+    ],
+    { encoding: 'utf8' },
+  )
+  if (result.error) {
+    return undefined
+  }
+  return new Set(
+    result.stdout.split('\n').filter((line) => line.startsWith('n')),
+  )
+}
+
+function watchSources(onChange) {
+  const packagesDir = path.join(repoRoot, 'packages')
+  return readdirSync(packagesDir)
+    .map((name) => path.join(packagesDir, name, 'src'))
+    .filter((dir) => existsSync(dir))
+    .map((dir) =>
+      watch(dir, { recursive: true }, onChange).on('error', () => {}),
+    )
+}
+
+/**
+ * Runs the server for one start and stops it when the worktree is removed or nobody uses it for a while.
+ *
+ * Handles servers that agents forget to stop, since nothing else outlives the agent's shell.
+ */
+async function supervise(runId) {
+  const state = readState()
+  if (state?.runId !== runId) {
+    return
+  }
+  const gitDir = readWorktreeGitDir()
+  const idleMinutes = Number(
+    process.env.SAMPLE_DEV_SERVER_IDLE_MINUTES ?? DEFAULT_IDLE_MINUTES,
+  )
+  const writeLog = createLogWriter()
+  const note = (message) =>
+    writeLog(Buffer.from(`[sample-dev-server] ${message}\n`))
+
+  const child = spawn(
+    process.execPath,
+    [
+      'scripts/with-sample-env.mjs',
+      process.execPath,
+      'node_modules/turbo/bin/turbo',
+      'watch',
+      'dev',
+      'worker',
+      '--continue',
+    ],
+    { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] },
+  )
+
+  const markers = new Set([
+    `Server is listening on ${state.backendPort}`,
+    `Local:   http://localhost:${state.frontendPort}/`,
+  ])
+  let tail = ''
+  const onOutput = (chunk) => {
+    writeLog(chunk)
+    if (markers.size === 0) {
+      return
+    }
+    // Keeps a tail, so a marker split across two chunks still matches.
+    const text = tail + chunk.toString('utf8')
+    tail = text.slice(-1000)
+    const plain = stripVTControlCharacters(text)
+    for (const marker of markers) {
+      if (plain.includes(marker)) {
+        markers.delete(marker)
+      }
+    }
+    if (markers.size === 0) {
+      writeFileSync(readyPath, `${runId}\n`)
+    }
+  }
+  child.stdout.on('data', onOutput)
+  child.stderr.on('data', onOutput)
+
+  let lastActivityAt = Date.now()
+  let seenConnections = new Set()
+  let checksIdle = idleMinutes > 0
+  const watchers = watchSources(() => {
+    lastActivityAt = Date.now()
+  })
+
+  let stopping = false
+  const shutdown = async (reason) => {
+    if (stopping) {
+      return
+    }
+    stopping = true
+    note(`stopping: ${reason}`)
+    // with-sample-env relays SIGTERM, so turbo shuts its tasks down cleanly.
+    child.kill('SIGTERM')
+    const hasExited = () => child.exitCode !== null || child.signalCode !== null
+    if (!(await waitFor(hasExited, STOP_TIMEOUT_MS))) {
+      killTree(child.pid)
+    }
+  }
+
+  const timer = setInterval(() => {
+    const worktreeExists =
+      existsSync(path.join(repoRoot, '.git')) && existsSync(gitDir)
+    if (!worktreeExists) {
+      shutdown('the worktree was removed')
+      return
+    }
+    if (!checksIdle) {
+      return
+    }
+    const connections = listConnections([state.backendPort, state.frontendPort])
+    if (!connections) {
+      checksIdle = false
+      note('lsof is missing, so the idle timeout is off')
+      return
+    }
+    if (
+      [...connections].some((connection) => !seenConnections.has(connection))
+    ) {
+      lastActivityAt = Date.now()
+    }
+    seenConnections = connections
+    if (Date.now() - lastActivityAt > idleMinutes * 60_000) {
+      shutdown(`no requests or file changes for ${idleMinutes} minutes`)
+    }
+  }, CHECK_INTERVAL_MS)
+
+  process.on('SIGTERM', () => shutdown('stop requested'))
+  process.on('SIGINT', () => shutdown('interrupted'))
+
+  child.on('exit', (code, signal) => {
+    clearInterval(timer)
+    for (const watcher of watchers) {
+      watcher.close()
+    }
+    note(`server exited with ${signal ?? `code ${code}`}`)
+    process.exit(0)
+  })
+}
+
 const [command, arg] = process.argv.slice(2)
-const commands = { start, status, stop, email, otp: () => otp(arg) }
+const commands = {
+  start,
+  status,
+  stop,
+  email,
+  otp: () => otp(arg),
+  supervise: () => supervise(arg),
+}
 if (!commands[command]) {
   fail(USAGE)
 }

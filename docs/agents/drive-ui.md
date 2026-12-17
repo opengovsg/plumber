@@ -28,7 +28,14 @@ It prints the backend and frontend URLs once both are ready. If this worktree's 
 
 It refuses to start when another process holds this worktree's ports. Ask the user before you stop that process.
 
-The log is in `tmp/plumber-dev.log`, which git ignores. The backend rebuilds on change, and the frontend hot-reloads. If the page goes blank after a rebuild, load the URL again.
+The log is in `tmp/plumber-dev.log`, which git ignores. Older lines move to `tmp/plumber-dev.log.1`, so the two files never hold more than 20MB. The backend rebuilds on change, and the frontend hot-reloads. If the page goes blank after a rebuild, load the URL again.
+
+The server stops itself in two cases:
+
+- The worktree is removed.
+- Nothing sends it a new request or changes a file under `packages/*/src` for 3 hours. Set `SAMPLE_DEV_SERVER_IDLE_MINUTES` before `start` to change this. `0` turns it off.
+
+The log's last `[sample-dev-server]` line says why it stopped.
 
 ## 2. Log in
 
@@ -66,7 +73,7 @@ Use your tool's browser, e.g. Orca's built-in browser, chrome-devtools MCP or Pl
 
 ## 5. Clean up
 
-Stop the server you started. Leave the Docker containers running.
+Stop the server you started, even though it stops itself when idle. Leave the Docker containers running.
 
 ```sh
 node scripts/sample-dev-server.mjs stop
