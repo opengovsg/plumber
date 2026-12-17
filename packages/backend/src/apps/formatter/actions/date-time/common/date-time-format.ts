@@ -1,5 +1,9 @@
 import { DATE_FORMATS, formatDate, parseDate } from '@plumber/shared'
-import type { IField } from '@plumber/types'
+import type {
+  IField,
+  IFieldDropdownDateFormatPreview,
+  IFieldDropdownOption,
+} from '@plumber/types'
 import type { DateTime } from 'luxon'
 import z from 'zod'
 
@@ -17,6 +21,11 @@ const supportedFormats = z.enum(DATE_FORMATS)
 // compare / calculate action's two date operands).
 export { supportedFormats }
 
+export const DATE_FORMAT_PREVIEW = {
+  valueFieldKey: 'valueToTransform',
+  formatFieldKey: 'dateTimeFormat',
+} satisfies IFieldDropdownDateFormatPreview
+
 export const fieldSchema = z.object({
   // NOTE: Likely we will support arbitrary input in the future and this can no
   // longer be an enum. If that happens we can use a type guard to simulate
@@ -28,31 +37,33 @@ export const fieldSchema = z.object({
 // user declare the format of an incoming date (e.g. each operand of the
 // compare / calculate action) can reuse the exact same list.
 export const inputFormatOptions = [
+  // FormSG formats come first because most pipes start from a form.
+  {
+    label: 'YYYY-MM-DDTHH:mm:ss (ISO 8601)',
+    description: '2024-03-25T13:04:05.250+08:00',
+    value: supportedFormats.enum.formsgSubmissionTime,
+    badge: 'FormSG submission time',
+  },
+  {
+    // FormSG shows dd/mm/yyyy in its UI but sends dd MMM yyyy over webhooks.
+    label: 'DD MMM YYYY',
+    description: '25 Mar 2024',
+    value: supportedFormats.enum.formsgDateField,
+    badge: 'FormSG date field',
+  },
+  // Exclude repeated option due to formsgDateField
+  ...commonDateFormatOptions.filter((option) => option.value !== 'dd LLL yyyy'),
+  {
+    label: 'Excel date number',
+    description: '45376 → 25 Mar 2024',
+    value: supportedFormats.enum.excelFormattedDate,
+  },
   {
     label: 'Now (current date / time)',
     description: 'Uses the current date and time in Singapore',
     value: supportedFormats.enum.now,
   },
-  {
-    label: 'FormSG Submission Time',
-    description: '2024-03-25T08:15:30.250+08:00',
-    value: supportedFormats.enum.formsgSubmissionTime,
-  },
-  {
-    // FormSG UI is a bit misleading; although the field shows dd/mm/yyyy,
-    // date fields are sent as dd MMM yyyy over webhooks.
-    label: 'FormSG Date Field - DD MMM YYYY',
-    description: '25 Mar 2024',
-    value: supportedFormats.enum.formsgDateField,
-  },
-  {
-    label: 'Excel formatted date',
-    description: 'e.g. 45292 → 1 Jan 2024',
-    value: supportedFormats.enum.excelFormattedDate,
-  },
-  // Exclude repeated option due to formsgDateField
-  ...commonDateFormatOptions.filter((option) => option.value !== 'dd LLL yyyy'),
-]
+] satisfies IFieldDropdownOption[]
 
 type SupportedFormat = z.infer<typeof supportedFormats>
 
@@ -83,6 +94,9 @@ export const field = {
   required: true,
   variables: false,
   showOptionValue: false,
+  leadWithDescription: true,
+  dateFormatPreview: DATE_FORMAT_PREVIEW,
+  placeholder: 'Select a format',
   // "Now" is excluded here: it's a date *source*, not a format, and in this
   // action the value field can't be hidden when it's picked (single-condition
   // `hiddenIf`), so it would read confusingly. It stays available in the

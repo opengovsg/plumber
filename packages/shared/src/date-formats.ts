@@ -78,8 +78,7 @@ const excelEpoch = (): DateTime =>
   DateTime.fromObject({ year: 1899, month: 12, day: 30 }, { zone: SG_TIMEZONE })
 
 const parseExcelSerial = (input: string): DateTime => {
-  // IMPORTANT: a variable can hold a number at run time, whatever its type says.
-  const serial = Number(String(input ?? '').trim())
+  const serial = Number(input)
 
   // Serial 0 is Excel's "1900-01-00", which is not a real date.
   if (!Number.isFinite(serial) || serial <= 0) {
@@ -114,7 +113,11 @@ export const toExcelSerial = (dateTime: DateTime): number | null => {
 }
 
 // Returns an invalid DateTime instead of throwing, so each caller picks its own error.
-export const parseDate = (format: DateFormat, input: string): DateTime => {
+export const parseDate = (format: DateFormat, rawInput: string): DateTime => {
+  // IMPORTANT: a variable can hold a number at run time, whatever its type says.
+  // Users also cannot see stray spaces in the editor.
+  const input = String(rawInput ?? '').trim()
+
   switch (format) {
     case 'formsgSubmissionTime': {
       return DateTime.fromISO(input, { zone: SG_TIMEZONE })

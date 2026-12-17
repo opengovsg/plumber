@@ -40,6 +40,8 @@ export interface SharedSelectContextReturnProps<
   freeSolo?: boolean
   /** Set to true to remove the border of the Input. defaults to `false` */
   isBorderless?: boolean
+  /** Shows the selected item's description beside its label. Defaults to `false`. */
+  showSelectedDescription?: boolean
 }
 
 interface SelectContextReturn<Item extends ComboboxItem = ComboboxItem>
