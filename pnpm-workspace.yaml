@@ -112,7 +112,7 @@ overrides:
   # breaks type identity for Express Request/Router across the two copies.
   '@types/express-serve-static-core': '^4.17.33'
   # Security fixes outside the parents' declared range. The parents never call the affected code.
-  'undici@5': '6.29.1'
+  'undici@5': '6.29.2'
   'get-uri>basic-ftp': '6.2.6'
   # clear-any-console lists langbase but never imports it. Removing it drops zod 3.
   'clear-any-console>langbase': '-'
