@@ -7,7 +7,8 @@ repo=$(CDPATH= cd "$(dirname "$0")/../.." && pwd -P)
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty')
 start=$repo
 if [ -n "$cwd" ] && [ -d "$cwd" ]; then
-  start=$(CDPATH= cd "$cwd" && pwd -P)
+  # Logical path, so a relative cd target with .. resolves the way Bash does.
+  start=$(CDPATH= cd "$cwd" && pwd)
 fi
 
 allow() { printf '%s\n' '{"permission":"allow"}'; exit 0; }
@@ -55,9 +56,10 @@ if [ -n "$dest" ]; then
     /*) dir=$dest ;;
     *) dir=${start%/}/$dest ;;
   esac
-  [ -d "$dir" ] || deny
-  dir=$(CDPATH= cd "$dir" && pwd -P)
+  # Try the cd itself, because -d resolves .. physically and Bash resolves it logically.
+  (CDPATH= cd "$dir") 2>/dev/null || deny
 fi
+dir=$(CDPATH= cd "$dir" && pwd -P)
 # A shell above the checkout has no pin of its own, so use the checkout's.
 case $dir in
   "$repo"|"$repo"/*) ;;
