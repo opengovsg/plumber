@@ -46,9 +46,9 @@ describe('requestOtp', () => {
       new Error('Error sending email. Please try again later.'),
     )
 
-    const error = await callRequestOtp().catch((caught: unknown) => caught)
-
-    expect(error).not.toBeInstanceOf(LoginRejectedError)
+    await expect(callRequestOtp()).rejects.not.toBeInstanceOf(
+      LoginRejectedError,
+    )
   })
 
   it('sends only one OTP for concurrent requests', async () => {
