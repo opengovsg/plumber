@@ -100,7 +100,7 @@ export const toPipelineStatusRow = (
   for (;;) {
     if (
       (lastFull && from <= lastFull.day) ||
-      (historyStart && from <= historyStart)
+      (historyStart && from === historyStart)
     ) {
       return { ...row, history_from: null, has_all_history: true }
     }

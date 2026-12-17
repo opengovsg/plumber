@@ -101,6 +101,17 @@ describe('toPipelineStatusRow', () => {
     })
   })
 
+  it('keeps execution history partial when its only day is before the first day', () => {
+    const state = stateOf('execution_daily', [day('2023-03-31')])
+
+    expect(
+      toPipelineStatusRow('execution_daily', state, CHECKED_AT),
+    ).toMatchObject({
+      history_from: '2023-03-31',
+      has_all_history: false,
+    })
+  })
+
   it('leaves a table without a known first day partial at its first day', () => {
     const state = stateOf('mutation_log', [
       day(EXECUTION_HISTORY_START),
