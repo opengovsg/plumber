@@ -89,6 +89,24 @@ describe('shared date formats', () => {
     expect(toExcelSerial(noon)).toBe(29_951.5)
   })
 
+  it.each(['1942-02-16T00:00', '1942-02-16T12:00', '1942-02-16T23:30'])(
+    'writes no Excel serial for %s, which the parser reads 1.5 hours later',
+    (iso) => {
+      // Singapore skipped from UTC+7:30 to UTC+9 at midnight on this day.
+      const dateTime = DateTime.fromISO(iso, { zone: 'Asia/Singapore' })
+
+      expect(toExcelSerial(dateTime)).toBeNull()
+    },
+  )
+
+  it('writes an Excel serial on the day after the 1942 jump', () => {
+    const dateTime = DateTime.fromISO('1942-02-17T12:00', {
+      zone: 'Asia/Singapore',
+    })
+
+    expect(toExcelSerial(dateTime)).toBe(15_389.5)
+  })
+
   it.each(['now', 'excelFormattedDate'] as const)(
     'refuses to write %s',
     (format) => {
