@@ -4,7 +4,7 @@ This workspace imports `opengovsg/plumber-e2e` at `8b3332201a53406f2aa6375f55927
 
 ## Commands
 
-Install workspace dependencies from the repository root using its Node version and `pnpm install --frozen-lockfile`. For E2E execution, use Node 26.12.1 from this directory's `.nvmrc`. This matches the original suite's Gmail OAuth compatibility pin.
+Install workspace dependencies from the repository root using its Node version and `pnpm install --frozen-lockfile`. For E2E execution, use Node 26.15.1 from this directory's `.nvmrc`. This matches the original suite's Gmail OAuth compatibility pin.
 
 Run these commands from the repository root:
 
