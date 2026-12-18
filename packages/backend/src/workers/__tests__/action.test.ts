@@ -1,6 +1,7 @@
 import '@/workers/action'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
+import { MAIN_ACTION_FLOW_CONCURRENCY } from '@/config/workers'
 import {
   MAIN_ACTION_QUEUE_NAME,
   MAIN_ACTION_QUEUE_REDIS_CONNECTION_PREFIX,
@@ -46,7 +47,7 @@ describe('action workers', () => {
     vi.restoreAllMocks()
   })
 
-  it('creates the worker for the main action queue and makes it undelayable', () => {
+  it('creates the main action worker undelayable, with per-pipe group limits that do not count as rate limits', () => {
     expect(mocks.makeActionWorker).toHaveBeenCalledWith({
       appKey: MAIN_ACTION_QUEUE_NAME,
       queueName: MAIN_ACTION_QUEUE_NAME,
@@ -54,6 +55,11 @@ describe('action workers', () => {
       queueConfig: {
         isQueueDelayable: false,
         workerType: 'action',
+        groupLimits: {
+          type: 'concurrency',
+          concurrency: MAIN_ACTION_FLOW_CONCURRENCY,
+        },
+        groupLimitsCountAsRateLimit: false,
       },
     })
   })
