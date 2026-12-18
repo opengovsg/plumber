@@ -65,10 +65,15 @@ const renameStep: NonNullable<MutationResolvers['renameStep']> = async (
       throw new BadUserInputError(STEP_UNAVAILABLE_MESSAGE)
     }
 
-    // IMPORTANT: lock the step, then the pipe, in updateStep's order so the two
-    // cannot deadlock. NO KEY UPDATE lets inserts that reference these rows
-    // (e.g. executions on a live pipe) proceed. The pipe lock stops two
-    // concurrent renames from both passing the version check.
+    // IMPORTANT: lock the pipe, then the step, in the Step hooks' order so
+    // rename cannot deadlock with other step writes. NO KEY UPDATE lets inserts
+    // that reference these rows (e.g. executions on a live pipe) proceed. The
+    // pipe lock stops two concurrent renames from both passing the version check.
+    const flow = await Flow.query(trx)
+      .forNoKeyUpdate()
+      .findById(flowId)
+      .throwIfNotFound()
+
     const step = await Step.query(trx)
       .forNoKeyUpdate()
       .findOne({ id, flow_id: flowId })
@@ -76,11 +81,6 @@ const renameStep: NonNullable<MutationResolvers['renameStep']> = async (
     if (!step) {
       throw new BadUserInputError(STEP_UNAVAILABLE_MESSAGE)
     }
-
-    const flow = await Flow.query(trx)
-      .forNoKeyUpdate()
-      .findById(flowId)
-      .throwIfNotFound()
 
     flow.assertNotUpdatedSince(flowUpdatedAt, context.currentUser.id)
 

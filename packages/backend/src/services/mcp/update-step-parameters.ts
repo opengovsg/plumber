@@ -108,6 +108,10 @@ export const updateStepParametersService = async ({
       throw new Error('Step not found')
     }
 
+    // IMPORTANT: Lock the flow before the step row. The Step hooks lock the
+    // flow on every step write, so the reverse order can deadlock.
+    await Step.lockFlow(pipeId, trx)
+
     // Re-fetch with a row lock to serialise concurrent tool calls for the same
     // step. PostgreSQL rejects FOR UPDATE on loadAccessibleStep's LEFT JOIN.
     const step = await Step.query(trx).forUpdate().findById(stepId)
