@@ -20,6 +20,7 @@ import Flow from '@/models/flow'
 import Step from '@/models/step'
 import type User from '@/models/user'
 import flowQueue from '@/queues/flow'
+import { updateFlowStatusService } from '@/services/flow/update-flow-status'
 import type Context from '@/types/express/context'
 
 import { generateMockCollaborator, generateMockUser } from './flow.mock'
@@ -157,6 +158,27 @@ describe(updateFlowStatus, () => {
     expect(result).toMatchObject({ active: true })
     expect((await loadFlow()).updatedAt).toStrictEqual(before.updatedAt)
     expect(await flowRepeatableJob()).toBeUndefined()
+  })
+
+  it('returns the steps of a concurrent publish that won the flow lock', async () => {
+    const [trigger] = await seedFlow()
+    const staleFlow = await Flow.query()
+      .findById(flowId)
+      .withGraphJoined('steps')
+      .orderBy('steps.position', 'asc')
+      .throwIfNotFound()
+    await trigger.$query().patch({ key: 'everyDay' })
+    await markActive()
+
+    const result = await updateFlowStatusService({
+      flow: staleFlow,
+      active: true,
+      userId: owner.id,
+      updatedAt: String(new Date(staleFlow.updatedAt).getTime()),
+    })
+
+    expect(result.active).toBe(true)
+    expect(result.steps[0]).toMatchObject({ id: trigger.id, key: 'everyDay' })
   })
 
   it('throws an error when activating a flow with non-contiguous step positions', async () => {
