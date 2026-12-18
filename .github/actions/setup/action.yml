@@ -1,5 +1,5 @@
 name: 'Setup'
-description: 'Install dependencies and restore Turbo cache for a CI job'
+description: 'Install dependencies and restore pnpm and Turbo caches for a CI job'
 
 inputs:
   job-index:
@@ -18,7 +18,24 @@ runs:
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with:
         node-version-file: '.nvmrc'
-        cache: 'pnpm'
+
+    # setup-node's pnpm cache restores the content store only.
+    # minimumReleaseAge and trustPolicy memo their verdict in
+    # lockfile-verified.jsonl. Both invalidate with the lockfile.
+    - name: Get pnpm cache paths
+      id: pnpm-cache
+      shell: bash
+      run: |
+        echo "store=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+        echo "verified=$(pnpm cache path)/lockfile-verified.jsonl" >> "$GITHUB_OUTPUT"
+
+    - name: Cache pnpm store and lockfile verification
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          ${{ steps.pnpm-cache.outputs.store }}
+          ${{ steps.pnpm-cache.outputs.verified }}
+        key: ${{ runner.os }}-${{ runner.arch }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
 
     - name: Install dependencies
       shell: bash
