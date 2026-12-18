@@ -1,8 +1,10 @@
-import { useMutation } from '@apollo/client'
+import { ApolloError, useMutation } from '@apollo/client'
 import { AbsoluteCenter, Box, Divider, Flex, Text } from '@chakra-ui/react'
+import type { CustomGraphQLFormattedError } from '@plumber/types'
 import { useContext, useState } from 'react'
 import type { FormEvent } from 'react'
 
+import { LOGIN_REJECTED } from '@/config/errors'
 import { ONEGOV_FEATURE_FLAG, SGID_FEATURE_FLAG } from '@/config/flags'
 import { RESPONSE_HEADERS } from '@/config/headers'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
@@ -15,6 +17,15 @@ import EmailInput from './EmailInput'
 import OtpInput from './OtpInput'
 import SgidLoginSection from './SgidLoginSection'
 import SsoLoginSection from './SsoLoginSection'
+
+export const isExpectedLoginError = (error: unknown): boolean =>
+  error instanceof ApolloError &&
+  error.graphQLErrors.length > 0 &&
+  !error.networkError &&
+  error.graphQLErrors.every(
+    (graphQLError) =>
+      (graphQLError as CustomGraphQLFormattedError).code === LOGIN_REJECTED,
+  )
 
 export const LoginForm = (): JSX.Element => {
   const { getFlagValue } = useContext(LaunchDarklyContext)
@@ -35,24 +46,32 @@ export const LoginForm = (): JSX.Element => {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
-    if (isOtpSent) {
-      await verifyOtp({
-        variables: {
-          input: {
-            email,
-            otp,
+    try {
+      if (isOtpSent) {
+        await verifyOtp({
+          variables: {
+            input: {
+              email,
+              otp,
+            },
           },
-        },
-      })
-    } else {
-      await requestOtp({
-        variables: {
-          input: {
-            email,
+        })
+      } else {
+        await requestOtp({
+          variables: {
+            input: {
+              email,
+            },
           },
-        },
-      })
-      setIsOtpSent(true)
+        })
+        setIsOtpSent(true)
+      }
+    } catch (error) {
+      // The Apollo error link already shows a toast. React ignores this
+      // handler's promise, so an uncaught rejection reaches error tracking.
+      if (!isExpectedLoginError(error)) {
+        throw error
+      }
     }
   }
 
