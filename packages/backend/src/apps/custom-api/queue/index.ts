@@ -15,6 +15,7 @@ const queueSettings = {
   },
   // IMPORTANT: one user's API must never pause the whole queue.
   isQueueDelayable: false,
+  delayGroupOnRateLimit: true,
   workerType: 'action',
 } satisfies IAppQueue
 

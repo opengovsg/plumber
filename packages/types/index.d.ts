@@ -875,6 +875,21 @@ export interface IAppQueue {
   isQueueDelayable: boolean
 
   /**
+   * If true, an HTTP 429 from a step pauses only that job's group, instead of
+   * delaying only the job. The pause lasts for Retry-After, or 3s doubled on
+   * each attempt without it.
+   *
+   * Use this when one group's upstream API limits it, so other groups keep
+   * running. Jobs without a group keep the per-step delay.
+   *
+   * Only applies to queues with `workerType: 'action'`.
+   *
+   * IMPORTANT: an idle worker re-checks a paused group only every
+   * `drainDelay` (BullMQ default 5s). A shorter pause can last up to 5s.
+   */
+  delayGroupOnRateLimit?: boolean
+
+  /**
    * The type of worker to use for this queue.
    */
   workerType: 'action' | 'sub-trigger'

@@ -56,6 +56,7 @@ export const advanceAfterStep = async ({
   currStep: Step | undefined
   context: {
     isQueueDelayable: boolean
+    delayGroupOnRateLimit?: boolean
     span: Span | null
     worker: WorkerPro<IActionJobData>
     job: JobPro<IActionJobData>
@@ -70,7 +71,7 @@ export const advanceAfterStep = async ({
     executionError,
   } = processResult
 
-  const { isQueueDelayable, span, worker, job } = context
+  const { isQueueDelayable, delayGroupOnRateLimit, span, worker, job } = context
 
   if (executionStep.isFailed) {
     if (nextStepMetadata?.iteration) {
@@ -81,11 +82,12 @@ export const advanceAfterStep = async ({
       )
     }
 
-    return handleFailedStepAndThrow({
+    return await handleFailedStepAndThrow({
       errorDetails: executionStep.errorDetails,
       executionError,
       context: {
         isQueueDelayable,
+        delayGroupOnRateLimit,
         worker,
         span,
         job,

@@ -88,6 +88,9 @@ const enqueueRun = async (run: CustomApiRun, appKey: 'custom-api' | null) =>
     jobOptions: DEFAULT_JOB_OPTIONS,
   })
 
+export const enqueueCustomApiRun = async (run: CustomApiRun) =>
+  await enqueueRun(run, 'custom-api')
+
 export const getActionStatuses = async (run: CustomApiRun) => {
   const steps = await ExecutionStep.query()
     .where({ execution_id: run.executionId, step_id: run.stepId })
