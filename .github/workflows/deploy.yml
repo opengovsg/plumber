@@ -176,11 +176,18 @@ jobs:
 
       # IMPORTANT: Logs and artifacts of a public repo are public. Code scanning alerts are visible only to write collaborators.
       - name: Upload Inspector findings to code scanning
+        id: upload-sarif
         if: ${{ !cancelled() && steps.inspector.outputs.inspector_scan_results_sarif != '' }}
+        # The Inspector scan decides whether the deploy proceeds. A code scanning outage must not block it.
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: ${{ steps.inspector.outputs.inspector_scan_results_sarif }}
           category: inspector-${{ inputs.environment }}
+
+      - name: Warn if code scanning upload failed
+        if: ${{ !cancelled() && steps.upload-sarif.outcome == 'failure' }}
+        run: echo "::warning::Could not publish Inspector findings to code scanning. Re-run this job to publish them."
 
       - name: Notify Slack if vulnerability threshold is exceeded or malware is detected
         if: ${{ !cancelled() && (steps.inspector.outputs.vulnerability_threshold_exceeded == '1' || steps.malware.outputs.detected == '1') }}
@@ -191,7 +198,7 @@ jobs:
           payload: |
             channel: "${{ secrets.SLACK_CHANNEL_ID }}"
             username: "Plumber Deployment Scanner"
-            text: ":warning: *Inspector security alert* in `${{ inputs.environment }}` deploy (version `${{ inputs.release-version }}`). CVE threshold exceeded: ${{ steps.inspector.outputs.vulnerability_threshold_exceeded }}. ${{ steps.malware.outputs.summary }} Review findings (write access required): ${{ github.server_url }}/${{ github.repository }}/security/code-scanning?query=is%3Aopen+tool%3A%22Amazon+Inspector%22+branch%3A${{ github.ref_name }}"
+            text: ":warning: *Inspector security alert* in `${{ inputs.environment }}` deploy (version `${{ inputs.release-version }}`). CVE threshold exceeded: ${{ steps.inspector.outputs.vulnerability_threshold_exceeded }}. ${{ steps.malware.outputs.summary }} Review findings (write access required): ${{ github.server_url }}/${{ github.repository }}/security/code-scanning?query=is%3Aopen+tool%3A%22Amazon+Inspector%22+ref%3A${{ github.ref }}"
 
       - name: Push image to ECR after scan passes
         env:
