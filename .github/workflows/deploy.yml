@@ -187,7 +187,7 @@ jobs:
 
       - name: Warn if code scanning upload failed
         if: ${{ !cancelled() && steps.upload-sarif.outcome == 'failure' }}
-        run: echo "::warning::Could not publish Inspector findings to code scanning. Re-run this job to publish them."
+        run: echo "::warning::Could not publish Inspector findings to code scanning. The next deploy publishes fresh findings. Do not re-run this job, because that redeploys this release."
 
       - name: Notify Slack if vulnerability threshold is exceeded or malware is detected
         if: ${{ !cancelled() && (steps.inspector.outputs.vulnerability_threshold_exceeded == '1' || steps.malware.outputs.detected == '1') }}
