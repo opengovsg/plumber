@@ -51,8 +51,6 @@ jobs:
       - run: pnpm run lint
       - run: echo "✅ Lint check passed."
 
-  # Lint workflows with arbitre (https://github.com/jdx/arbitre)
-  # and audit them for security issues with zizmor (https://docs.zizmor.sh)
   workflow-lint:
     name: Workflow lint
     runs-on: ubuntu-latest
