@@ -12,13 +12,14 @@ on:
   # event above, so that workflow dispatches this one instead.
   workflow_dispatch:
 
-permissions:
-  id-token: write
-  contents: read
+permissions: {}
 
 jobs:
   deploy:
     name: Deploy
+    permissions:
+      contents: read
+      id-token: write
     # workflow_dispatch ignores the push.branches filter above.
     if: github.ref == 'refs/heads/staging-v2'
     uses: ./.github/workflows/deploy.yml
