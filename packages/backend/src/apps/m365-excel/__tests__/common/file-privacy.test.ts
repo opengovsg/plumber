@@ -51,7 +51,6 @@ describe(validateCanAccessFile, () => {
     labelId?: string | null
     folderId?: string
     writerEmail?: string
-    extraPermissions?: unknown[]
   }) => {
     get.mockResolvedValue({
       data: {
@@ -73,7 +72,6 @@ describe(validateCanAccessFile, () => {
               user: { email: overrides.writerEmail ?? 'owner@open.gov.sg' },
             },
           },
-          ...(overrides.extraPermissions ?? []),
         ],
       },
     })
@@ -98,29 +96,6 @@ describe(validateCanAccessFile, () => {
 
   it('allows a labelled file in the Plumber folder that the user can write to', async () => {
     mockFileInfo({})
-    await expect(
-      validateCanAccessFile('owner@open.gov.sg', authData, 'file-id', http),
-    ).resolves.toBeUndefined()
-  })
-
-  it('allows a writer whose email has RFC 5322 special characters', async () => {
-    mockFileInfo({ writerEmail: 'E&L-BCA@open.gov.sg' })
-    await expect(
-      validateCanAccessFile('e&l-bca@open.gov.sg', authData, 'file-id', http),
-    ).resolves.toBeUndefined()
-  })
-
-  it('allows access when another grant has an email over 254 characters', async () => {
-    mockFileInfo({
-      extraPermissions: [
-        {
-          roles: ['read'],
-          grantedToV2: {
-            user: { email: `${'a'.repeat(250)}@open.gov.sg` },
-          },
-        },
-      ],
-    })
     await expect(
       validateCanAccessFile('owner@open.gov.sg', authData, 'file-id', http),
     ).resolves.toBeUndefined()

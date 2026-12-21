@@ -4,7 +4,6 @@ import z from 'zod'
 import { getM365TenantInfo } from '@/config/app-env-vars/m365'
 import type { M365TenantInfo } from '@/config/app-env-vars/m365'
 import StepError from '@/errors/step'
-import { MAILBOX_PATTERN } from '@/helpers/email-schema'
 import logger from '@/helpers/logger'
 
 import type { AuthData } from './auth-data'
@@ -158,8 +157,7 @@ const userHasWriteAccessAccordingToSharePointFilePermissionsFORBACKUPONLY =
 const permissionUserSchema = z.object({
   user: z
     .object({
-      // No length cap: one oversized grant must not fail the whole file check.
-      email: z.email({ pattern: MAILBOX_PATTERN }).toLowerCase().optional(),
+      email: z.string().email().toLowerCase().optional(),
     })
     .optional(),
 })
