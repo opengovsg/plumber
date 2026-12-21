@@ -184,6 +184,9 @@ jobs:
         with:
           sarif_file: ${{ steps.inspector.outputs.inspector_scan_results_sarif }}
           category: inspector-${{ inputs.environment }}
+          # Releases are tags cut from develop-v2. A fixed ref lets each scan close alerts the previous release fixed.
+          ref: ${{ inputs.environment == 'prod' && 'refs/heads/develop-v2' || github.ref }}
+          sha: ${{ github.sha }}
 
       - name: Warn if code scanning upload failed
         if: ${{ !cancelled() && steps.upload-sarif.outcome == 'failure' }}
@@ -198,7 +201,7 @@ jobs:
           payload: |
             channel: "${{ secrets.SLACK_CHANNEL_ID }}"
             username: "Plumber Deployment Scanner"
-            text: ":warning: *Inspector security alert* in `${{ inputs.environment }}` deploy (version `${{ inputs.release-version }}`). CVE threshold exceeded: ${{ steps.inspector.outputs.vulnerability_threshold_exceeded }}. ${{ steps.malware.outputs.summary }} Review findings (write access required): ${{ github.server_url }}/${{ github.repository }}/security/code-scanning?query=is%3Aopen+tool%3A%22Amazon+Inspector%22+ref%3A${{ github.ref }}"
+            text: ":warning: *Inspector security alert* in `${{ inputs.environment }}` deploy (version `${{ inputs.release-version }}`). CVE threshold exceeded: ${{ steps.inspector.outputs.vulnerability_threshold_exceeded }}. ${{ steps.malware.outputs.summary }} Review findings (write access required): ${{ github.server_url }}/${{ github.repository }}/security/code-scanning?query=is%3Aopen+tool%3A%22Amazon+Inspector%22+branch%3A${{ inputs.environment == 'prod' && 'develop-v2' || github.ref_name }}"
 
       - name: Push image to ECR after scan passes
         env:
