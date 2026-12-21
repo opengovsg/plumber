@@ -73,7 +73,7 @@
     "big.js": "6.2.1",
     "cookie-parser": "1.4.7",
     "cors": "^2.8.5",
-    "cron-parser": "4.9.0",
+    "cron-parser": "5.10.1",
     "crypto-js": "^4.2.0",
     "dd-trace": "6.20.1",
     "dotenv": "catalog:",
