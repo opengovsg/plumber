@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
-import { MAILBOX_PATTERN, sendModeSchema } from './parameters'
+import { MAILBOX_PATTERN } from '@/helpers/email-schema'
+
+import { sendModeSchema } from './parameters'
 
 export const dataOutSchema = z
   .object({

@@ -101,6 +101,13 @@ describe(validateCanAccessFile, () => {
     ).resolves.toBeUndefined()
   })
 
+  it('allows a writer whose email has RFC 5322 special characters', async () => {
+    mockFileInfo({ writerEmail: 'E&L-BCA@open.gov.sg' })
+    await expect(
+      validateCanAccessFile('e&l-bca@open.gov.sg', authData, 'file-id', http),
+    ).resolves.toBeUndefined()
+  })
+
   it.each([
     [
       'the file is outside the Plumber folder',
