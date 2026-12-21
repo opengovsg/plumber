@@ -58,6 +58,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      security-events: write
     steps:
       - name: Checkout source code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -142,6 +143,7 @@ jobs:
           critical_threshold: 5
           high_threshold: 10
           fail_on_malicious_packages: true
+          output_sarif_path: inspector_scan.sarif
 
       - name: Check Inspector malware findings
         id: malware
@@ -172,26 +174,23 @@ jobs:
           echo "detected=$detected" >> "$GITHUB_OUTPUT"
           echo "summary=Inspector reported $count malicious packages." >> "$GITHUB_OUTPUT"
 
-      - name: Display CycloneDX SBOM (JSON)
-        env:
-          SBOM_PATH: ${{ steps.inspector.outputs.artifact_sbom }}
-        run: cat "${SBOM_PATH}"
-
-      - name: Display Inspector vulnerability scan results (JSON)
-        env:
-          SCAN_RESULTS_PATH: ${{ steps.inspector.outputs.inspector_scan_results }}
-        run: cat "${SCAN_RESULTS_PATH}"
-
-      - name: Upload Scan Results
-        id: upload-scan-results
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      # IMPORTANT: Logs and artifacts of a public repo are public. Code scanning alerts are visible only to write collaborators.
+      - name: Upload Inspector findings to code scanning
+        id: upload-sarif
+        if: ${{ !cancelled() && steps.inspector.outputs.inspector_scan_results_sarif != '' }}
+        # The Inspector scan decides whether the deploy proceeds. A code scanning outage must not block it.
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          path: |
-            ${{ steps.inspector.outputs.inspector_scan_results }}
-            ${{ steps.inspector.outputs.inspector_scan_results_csv }}
-            ${{ steps.inspector.outputs.inspector_scan_results_markdown }}
-            ${{ steps.inspector.outputs.artifact_sbom }}
-          retention-days: 7
+          sarif_file: ${{ steps.inspector.outputs.inspector_scan_results_sarif }}
+          category: inspector-${{ inputs.environment }}
+          # Releases are tags cut from develop-v2. A fixed ref lets each scan close alerts the previous release fixed.
+          ref: ${{ inputs.environment == 'prod' && 'refs/heads/develop-v2' || github.ref }}
+          sha: ${{ github.sha }}
+
+      - name: Warn if code scanning upload failed
+        if: ${{ !cancelled() && steps.upload-sarif.outcome == 'failure' }}
+        run: echo "::warning::Could not publish Inspector findings to code scanning. The next deploy publishes fresh findings. Do not re-run this job, because that redeploys this release."
 
       - name: Notify Slack if vulnerability threshold is exceeded or malware is detected
         if: ${{ !cancelled() && (steps.inspector.outputs.vulnerability_threshold_exceeded == '1' || steps.malware.outputs.detected == '1') }}
@@ -202,7 +201,7 @@ jobs:
           payload: |
             channel: "${{ secrets.SLACK_CHANNEL_ID }}"
             username: "Plumber Deployment Scanner"
-            text: ":warning: *Inspector security alert* in `${{ inputs.environment }}` deploy (version `${{ inputs.release-version }}`). CVE threshold exceeded: ${{ steps.inspector.outputs.vulnerability_threshold_exceeded }}. ${{ steps.malware.outputs.summary }} Review scan results: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            text: ":warning: *Inspector security alert* in `${{ inputs.environment }}` deploy (version `${{ inputs.release-version }}`). CVE threshold exceeded: ${{ steps.inspector.outputs.vulnerability_threshold_exceeded }}. ${{ steps.malware.outputs.summary }} Review findings (write access required): ${{ github.server_url }}/${{ github.repository }}/security/code-scanning?query=is%3Aopen+tool%3A%22Amazon+Inspector%22+branch%3A${{ inputs.environment == 'prod' && 'develop-v2' || github.ref_name }}"
 
       - name: Push image to ECR after scan passes
         env:
