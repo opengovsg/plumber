@@ -131,12 +131,13 @@ async function copyRows(
   let cursor: string | null = null
   do {
     await assertMayContinue(claimedAtMono, isFlagOn)
-    const page = await TableRow.query.byCreatedAt({ tableId }).go({
-      order: 'asc',
-      cursor,
-      limit: DDB_PAGE_SIZE,
-      ignoreOwnership: true,
-    })
+    const page: { data: unknown[]; cursor: string | null } =
+      await TableRow.query.byCreatedAt({ tableId }).go({
+        order: 'asc',
+        cursor,
+        limit: DDB_PAGE_SIZE,
+        ignoreOwnership: true,
+      })
     const pgRows = page.data.map((raw) => {
       const item = ddbRowSchema.parse(raw)
       tieIndex = item.createdAt === prevCreatedAt ? tieIndex + 1 : 0
@@ -162,7 +163,10 @@ async function verifyRows(
   let seen = 0
   let cursor: string | null = null
   do {
-    const page = await TableRow.query.byRowId({ tableId }).go({
+    const page: {
+      data: { rowId: string; updatedAt: number }[]
+      cursor: string | null
+    } = await TableRow.query.byRowId({ tableId }).go({
       cursor,
       limit: DDB_PAGE_SIZE,
       attributes: ['rowId', 'updatedAt'],
