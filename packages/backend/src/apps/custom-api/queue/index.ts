@@ -10,7 +10,8 @@ const getGroupConfigForJob: IAppQueue['getGroupConfigForJob'] = async ({
 const queueSettings = {
   getGroupConfigForJob,
   groupLimits: {
-    purpose: 'api-limit',
+    // A late start behind the pipe's own backlog is congestion, so it stays in the delay SLO.
+    purpose: 'fairness',
     type: 'concurrency',
     concurrency: CUSTOM_API_FLOW_CONCURRENCY,
   },
