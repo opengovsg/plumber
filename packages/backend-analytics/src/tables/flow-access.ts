@@ -21,7 +21,7 @@ const flowAccessRowSchema = z.object({
 export type FlowAccessRow = z.infer<typeof flowAccessRowSchema>
 
 type CollaboratorOnFlow = BaseFlowCollaborator & {
-  flowDeletedAt: string | null
+  flowDeletedAt: Date | null
 }
 
 // IMPORTANT: keyed by pipe, not user, so a transfer's new owner row replaces the old owner's.
@@ -41,16 +41,15 @@ export const toOwnerAccessRow = (flow: BaseFlow): unknown => ({
   deleted_at: flow.deletedAt,
 })
 
-const earlierOf = (a: string | null, b: string | null): string | null => {
+const earlierOf = (a: Date | null, b: Date | null): Date | null => {
   if (a === null || b === null) {
     return a ?? b
   }
 
-  return new Date(a).getTime() <= new Date(b).getTime() ? a : b
+  return a.getTime() <= b.getTime() ? a : b
 }
 
-const laterOf = (a: string, b: string): string =>
-  new Date(a).getTime() >= new Date(b).getTime() ? a : b
+const laterOf = (a: Date, b: Date): Date => (a.getTime() >= b.getTime() ? a : b)
 
 // Removing a collaborator sets deleted_at and keeps the row, so past access stays countable.
 // Deleting a pipe leaves its collaborator rows untouched, so their access ends with the pipe.
