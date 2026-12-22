@@ -18,11 +18,11 @@ import { EditorContext } from '@/contexts/Editor'
 
 import { hasUnresolvedVariable, resolveTestValue } from './test-value'
 
-function isDateFormat(format: string): format is DateFormat {
+const isDateFormat = (format: string): format is DateFormat => {
   return (DATE_FORMATS as readonly string[]).includes(format)
 }
 
-export function parseSample(input: string, format: string): DateTime | null {
+export const parseSample = (input: string, format: string): DateTime | null => {
   // "now" ignores the sample, so it says nothing about the user's date.
   if (format === 'now' || !isDateFormat(format)) {
     return null
@@ -31,10 +31,10 @@ export function parseSample(input: string, format: string): DateTime | null {
   return result.isValid ? result : null
 }
 
-export function formatExample(
+export const formatExample = (
   dateTime: DateTime,
   format: string,
-): string | null {
+): string | null => {
   if (!isDateFormat(format)) {
     return null
   }
@@ -67,11 +67,10 @@ export type DateSample =
   | { status: 'unreadable' }
   | { status: 'ready'; dateTime: DateTime }
 
-/** Reads the step's sample date using the format the step says it is in. */
-export function useDateSample(
+export const useDateSample = (
   preview: IFieldDropdownDateFormatPreview | undefined,
   namePrefix: string | undefined,
-): DateSample {
+): DateSample => {
   const { varInfoMap } = useContext(EditorContext)
   const prefixed = (key: string) => [namePrefix, key].filter(Boolean).join('.')
   const [value, format] = useWatch({
@@ -96,12 +95,11 @@ export function useDateSample(
   }, [format, preview, value, varInfoMap])
 }
 
-/** Rewrites each option's example with the step's own sample date. */
-export function useDateFormatPreview(
+export const useDateFormatPreview = (
   options: IFieldDropdownOption[],
   preview: IFieldDropdownDateFormatPreview | undefined,
   namePrefix: string | undefined,
-): IFieldDropdownOption[] {
+): IFieldDropdownOption[] => {
   const sample = useDateSample(preview, namePrefix)
   return useMemo(() => {
     if (sample.status !== 'ready') {
