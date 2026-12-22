@@ -1,3 +1,4 @@
+import { toPlumberFormat } from '@plumber/shared'
 import type { IGlobalVariable } from '@plumber/types'
 import type { DateTime } from 'luxon'
 import { ZodError } from 'zod'
@@ -67,7 +68,7 @@ export const spec = {
 
       $.setActionItem({
         raw: {
-          result: dateTime.toPlumberFormat(formatString),
+          result: toPlumberFormat(dateTime, formatString),
         },
       })
     } catch (error) {

@@ -56,6 +56,15 @@ describe('compare-calculate prototype', () => {
       expect(() => parseOperand('excelFormattedDate', 'abc')).toThrow()
     })
 
+    it('names the picked format by its label when a value cannot be read', () => {
+      expect(() => parseOperand('excelFormattedDate', 'abc')).toThrow(
+        "'abc' is not a valid Excel formatted date",
+      )
+      expect(() => parseOperand('formsgDateField', 'abc')).toThrow(
+        "'abc' is not a valid FormSG Date Field - DD MMM YYYY",
+      )
+    })
+
     it('parses zoneless formats as SG wall-clock time', () => {
       const result = parseOperand('dd/LL/yyyy', '25/03/2024')
       expect(result.zoneName).toBe(SG)

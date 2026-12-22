@@ -1,6 +1,6 @@
 import '@/types/luxon-extensions'
 import type { IGlobalVariable } from '@plumber/types'
-import { DateTime, Settings as LuxonSettings } from 'luxon'
+import { Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { spec } from '../actions/date-time/transforms/convert-date-time'
@@ -14,7 +14,17 @@ LuxonSettings.defaultLocale = 'en-SG'
 const mocks = vi.hoisted(() => ({
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  toPlumberFormat:
+    vi.fn<(typeof import('@plumber/shared'))['toPlumberFormat']>(),
 }))
+
+vi.mock(import('@plumber/shared'), async (importOriginal) => {
+  const actual = await importOriginal()
+
+  mocks.toPlumberFormat.mockImplementation(actual.toPlumberFormat)
+
+  return { ...actual, toPlumberFormat: mocks.toPlumberFormat }
+})
 
 vi.mock('@/helpers/logger', () => ({
   default: {
@@ -326,7 +336,7 @@ describe('convert date time', () => {
     )
 
     it('marks a formatting failure after parsing as internal without logging it', async () => {
-      vi.spyOn(DateTime.prototype, 'toPlumberFormat').mockImplementation(() => {
+      mocks.toPlumberFormat.mockImplementationOnce(() => {
         throw new Error('boom')
       })
       $.step.parameters = {
