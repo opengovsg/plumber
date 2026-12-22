@@ -9,11 +9,7 @@ on:
     types:
       - released
 
-permissions:
-  id-token: write
-  contents: read
-  # deploy.yml uploads Inspector findings to code scanning.
-  security-events: write
+permissions: {}
 
 jobs:
   verify-release:
@@ -58,6 +54,11 @@ jobs:
   deploy:
     name: Deploy
     needs: verify-release
+    permissions:
+      id-token: write
+      contents: read
+      # deploy.yml uploads Inspector findings to code scanning.
+      security-events: write
     uses: ./.github/workflows/deploy.yml
     with:
       environment: 'prod'
