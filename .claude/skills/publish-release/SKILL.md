@@ -195,7 +195,7 @@ The workflow stops with "does not apply cleanly" when a fix conflicts with produ
 Find production and the hotfix version:
 
 ```bash
-gh api "repos/{owner}/{repo}/actions/workflows/deploy-production.yml/runs?event=release&status=success&per_page=1" --jq '.workflow_runs[0] | "\(.head_sha) \(.head_branch)"'
+GH_REPO=opengovsg/plumber bash .github/scripts/production-release.sh
 ```
 
 The hotfix tag is that tag plus a patch bump. Cherry-pick each fix's squash commit in merge order. Keep `-x`: the release guard and the rerun match picks by its trailer.

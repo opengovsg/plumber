@@ -16,7 +16,8 @@ The `publish-release` skill dispatches the workflow. It builds the branch by han
 ## Why
 
 - Fixing on `develop-v2` first keeps it a superset of production. Nothing merges back.
-- "Production" is the last successful `deploy-production.yml` run, not the latest published release. A published release can fail verification and never deploy.
+- "Production" is the last release whose ECS deploy step succeeded, not the latest published release. A published release can fail verification and never deploy. A run can also fail after its ECS deploy step submitted the rollout.
+- Production deploys share one concurrency group. Two releases deploying at once could each pass the guard and then overwrite each other.
 - A pending normal draft predates the fix. Publishing it would undo the hotfix. The workflow deletes it, so nobody handles drafts mid-incident. The next scheduled run drafts again from `develop-v2`.
 - The workflow runs from the Actions tab with no local setup, and logs every run. A workflow cannot resolve a conflict, so the skill covers that case.
 - The hotfix and scheduled release workflows share one concurrency group. Both create drafts and move `staging-v2`.
