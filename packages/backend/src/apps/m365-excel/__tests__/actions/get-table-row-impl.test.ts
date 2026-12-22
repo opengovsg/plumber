@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
@@ -9,9 +10,11 @@ import getTopNTableRows from '../../common/get-top-n-table-rows'
 // Mock the getTopNTableRows function
 vi.mock('../../common/get-top-n-table-rows')
 
+type ImplementationArgs = Parameters<typeof getTableRowImpl>[0]
+
 describe(getTableRowImpl, () => {
-  const mockSession = {} as any
-  const mockGlobalVariable = {} as any
+  const mockSession = fromPartial<ImplementationArgs['session']>({})
+  const mockGlobalVariable = fromPartial<ImplementationArgs['$']>({})
   const tableId = '{test-table-id}'
 
   beforeEach(() => {
@@ -190,7 +193,7 @@ describe(getTableRowImpl, () => {
       })
 
       const error = await getTableRowImpl({
-        $: { execution: { testRun: true } } as any,
+        $: fromPartial({ execution: { testRun: true } }),
         session: mockSession,
         tableId,
         filters: [{ lookupColumn: 'Column 0', lookupValue: 'value' }],

@@ -1,4 +1,5 @@
 import type { IExecutionStepMetadata } from '@plumber/types'
+import { fromAny } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -151,7 +152,7 @@ describe(processForEachStatus, () => {
       const result = await processForEachStatus({
         executionId: mockExecutionId,
         currStep: mockForEachStep,
-        nextStepMetadata: null as any,
+        nextStepMetadata: fromAny(null),
       })
 
       expect(result).toBe(false)
@@ -164,7 +165,7 @@ describe(processForEachStatus, () => {
       const result = await processForEachStatus({
         executionId: mockExecutionId,
         currStep: mockForEachStep,
-        nextStepMetadata: undefined as any,
+        nextStepMetadata: fromAny(undefined),
       })
 
       expect(result).toBe(false)
@@ -484,7 +485,7 @@ describe(processForEachStatus, () => {
 
       const result = await processForEachStatus({
         executionId: mockExecutionId,
-        currStep: null as any,
+        currStep: fromAny(null),
         nextStepMetadata: metadata,
       })
 

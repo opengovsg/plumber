@@ -147,7 +147,7 @@ class User extends BaseUser {
 
     return query
       .withGraphFetched('flow')
-      .modifyGraph('flow', (flowQuery: any) => {
+      .modifyGraph('flow', (flowQuery: AnyQueryBuilder) => {
         // this.applyFlowRoleSelection(flowQuery, userId)
         flowQuery
           .leftJoin(

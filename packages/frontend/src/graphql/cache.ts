@@ -13,12 +13,12 @@ export const cacheConfig = {
     Flow: {
       fields: {
         config: {
-          merge(_existing = [], incoming: any[]) {
+          merge(_existing = [], incoming: unknown[]) {
             return incoming // Replace existing with incoming
           },
         },
         steps: {
-          merge(_existing = [], incoming: any[]) {
+          merge(_existing = [], incoming: unknown[]) {
             return incoming // Replace existing with incoming
           },
         },
@@ -29,7 +29,7 @@ export const cacheConfig = {
     TableMetadata: {
       fields: {
         columns: {
-          merge(_existing = [], incoming: any[]) {
+          merge(_existing = [], incoming: unknown[]) {
             return incoming // Replace existing with incoming
           },
         },
@@ -76,7 +76,7 @@ export const cacheConfig = {
     Step: {
       fields: {
         config: {
-          merge(_existing = [], incoming: any[]) {
+          merge(_existing = [], incoming: unknown[]) {
             return incoming // Replace existing with incoming
           },
         },

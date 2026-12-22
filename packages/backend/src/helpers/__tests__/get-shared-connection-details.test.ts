@@ -1,4 +1,5 @@
 import type { IStep } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -51,18 +52,20 @@ describe(getConnectionDetails, () => {
     })
 
     // Default mock: all apps have connections (matches pre-existing behavior)
-    vi.mocked(App.getAllAppsWithConnections).mockResolvedValue([
-      { key: 'aisay', auth: {} },
-      { key: 'custom-api', auth: {} },
-      { key: 'formsg', auth: {} },
-      { key: 'slack', auth: {} },
-      { key: 'lettersg', auth: {} },
-      { key: 'm365-excel', auth: {} },
-      { key: 'paysg', auth: {} },
-      { key: 'postman-sms', auth: {} },
-      { key: 'slack', auth: {} },
-      { key: 'telegram-bot', auth: {} },
-    ] as any)
+    vi.mocked(App.getAllAppsWithConnections).mockResolvedValue(
+      fromPartial([
+        { key: 'aisay', auth: {} },
+        { key: 'custom-api', auth: {} },
+        { key: 'formsg', auth: {} },
+        { key: 'slack', auth: {} },
+        { key: 'lettersg', auth: {} },
+        { key: 'm365-excel', auth: {} },
+        { key: 'paysg', auth: {} },
+        { key: 'postman-sms', auth: {} },
+        { key: 'slack', auth: {} },
+        { key: 'telegram-bot', auth: {} },
+      ]),
+    )
   })
 
   afterEach(() => {
@@ -79,7 +82,7 @@ describe(getConnectionDetails, () => {
     position: 1,
     parameters: {},
     connection: undefined,
-    flow: {} as any,
+    flow: fromPartial({}),
     executionSteps: [],
     config: {},
     iconUrl: 'https://example.com/icon.svg',
@@ -545,7 +548,7 @@ describe(getConnectionDetails, () => {
     it('should handle steps with unknown appKey', async () => {
       const steps: IStep[] = [
         createMockStep({
-          appKey: 'unknown-app' as any,
+          appKey: 'unknown-app',
           connectionId: 'unknown-app-connection-id',
           parameters: { someParam: 'value' },
         }),

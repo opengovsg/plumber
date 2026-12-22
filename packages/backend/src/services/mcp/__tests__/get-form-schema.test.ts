@@ -168,7 +168,12 @@ describe(getFormSchemaService, () => {
 
       const result = await getFormSchemaService(FORM_ID)
 
-      const field = (result as { fields: any[] }).fields[0]
+      const field = (
+        result as {
+          fields: { options?: unknown; optionsTruncated?: unknown }[]
+        }
+      ).fields[0]
+
       expect(field.options).toHaveLength(10)
       expect(field.optionsTruncated).toBe(15)
     })

@@ -398,7 +398,7 @@ export const singleLineEditorScroll = (editor: Editor) => {
 }
 
 export const findClosestVariableNode = (
-  editor: any,
+  editor: Editor,
   pos: number,
   container: HTMLElement,
 ): HTMLElement | null => {

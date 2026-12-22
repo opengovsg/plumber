@@ -1,4 +1,5 @@
 import type { IGlobalVariable } from '@plumber/types'
+import { fromPartial } from '@total-typescript/shoehorn'
 import type { AxiosAdapter, CreateAxiosDefaults } from 'axios'
 import { Settings as LuxonSettings } from 'luxon'
 import {
@@ -244,7 +245,7 @@ describe('Send SMS Action', () => {
       status: 200,
       statusText: 'OK',
       headers: {},
-      config: {} as any,
+      config: fromPartial({}),
     })
     await sendSmsAction.run($)
 

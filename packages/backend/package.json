@@ -119,6 +119,7 @@
   "devDependencies": {
     "@ai-sdk/provider": "2.0.0",
     "@opengovsg/testcontainers": "^0.2.0",
+    "@total-typescript/shoehorn": "catalog:",
     "@types/big.js": "6.2.2",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.12",

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import type { IJSONObject } from '@plumber/types'
 import type { Request, Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -65,8 +66,8 @@ const createExecutionSteps = async (
   steps: {
     stepId: string
     attempts: {
-      dataIn: any
-      dataOut: any
+      dataIn: IJSONObject
+      dataOut: IJSONObject
       status: 'success' | 'failure'
       createdAt?: string
     }[]

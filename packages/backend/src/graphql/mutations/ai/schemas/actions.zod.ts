@@ -103,7 +103,11 @@ export const getActionsSchema = (
  * - If-then actions must have parameters with depth: 0 and branchName
  * - Other actions should not have parameters field (removes it if present)
  */
-export const validateActionParameters = (data: any): boolean => {
+export const validateActionParameters = (data: {
+  appKey?: string
+  key?: string
+  parameters?: unknown
+}): boolean => {
   // IF-THEN special case: parameters are required to specify depth: 0 and branchName
   if (data.appKey === TOOLBOX_APP_KEY && data.key === TOOLBOX_ACTIONS.IF_THEN) {
     const result = ifThenParametersSchema.safeParse(data.parameters)

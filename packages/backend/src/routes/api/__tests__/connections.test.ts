@@ -1,9 +1,11 @@
-import type { Request, Response } from 'express'
+import type { NextFunction, Request, Response } from 'express'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import User from '@/models/user'
 import { buildExpressResponse } from '@/test/express-response'
+
+import router from '../connections'
 
 const mocks = vi.hoisted(() => ({
   listConnectionsService:
@@ -34,19 +36,21 @@ vi.mock('@/apps/databricks/auth/list-for-new-step', () => ({
     mocks.listDatabricksConnectionsForNewStep,
 }))
 
-const executeGetHandler = async (req: Request, res: Response) => {
-  const mod = await import('../connections.js')
-  const router = mod.default
+// The handlers under test never call next.
+const noopNext: NextFunction = () => {
+  throw new Error('next should not be called')
+}
 
-  const getHandler = (router as any).stack.find(
-    (layer: any) => layer.route?.methods?.get,
+const executeGetHandler = (req: Request, res: Response) => {
+  const getHandler = router.stack.find((layer) =>
+    layer.route?.stack.some((routeLayer) => routeLayer.method === 'get'),
   )?.route?.stack[0]?.handle
 
   if (!getHandler) {
     throw new Error('GET handler not found in connections router')
   }
 
-  return getHandler(req, res)
+  return getHandler(req, res, noopNext)
 }
 
 describe('GET /api/connections', () => {

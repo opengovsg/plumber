@@ -1,5 +1,9 @@
-import type { FormField } from '@opengovsg/formsg-sdk/dist/types'
+import type {
+  DecryptedContent,
+  FormField,
+} from '@opengovsg/formsg-sdk/dist/types'
 import type { IGlobalVariable, IRequest } from '@plumber/types'
+import { fromAny } from '@total-typescript/shoehorn'
 import { Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -161,11 +165,12 @@ describe('decrypt form response', () => {
       ? mocks.cryptoDecryptWithAttachments
       : mocks.cryptoDecrypt
 
-    const mockDecryptedSubmission = (submission: any) =>
+    const mockDecryptedSubmission = (submission: DecryptedContent | null) =>
       hasFileProcessingActions
         ? mocks.cryptoDecryptWithAttachments.mockResolvedValueOnce({
             attachments: {},
-            content: submission,
+            // The SDK never returns null content with attachments; the null case checks the guard.
+            content: fromAny(submission),
           })
         : mocks.cryptoDecrypt.mockReturnValueOnce(submission)
 

@@ -1,3 +1,4 @@
+import { fromPartial } from '@total-typescript/shoehorn'
 import { ValidationError } from 'objection'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { z } from 'zod/v4'
@@ -5,6 +6,7 @@ import type { z } from 'zod/v4'
 import { UserFacingError } from '@/errors/user-facing-error'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
+import type User from '@/models/user'
 import { MrfPipeStepsError } from '@/services/mcp/add-mrf-actions'
 import { addTileColumnsService } from '@/services/mcp/add-tile-columns'
 import { listAppsService } from '@/services/mcp/apps'
@@ -145,7 +147,7 @@ vi.mock('@/helpers/logger', () => ({
   },
 }))
 
-const mockUser = { id: 'u1' } as any
+const mockUser = fromPartial<User>({ id: 'u1' })
 const mockTraceId = 'trace-123'
 
 type OnStepUpdate = NonNullable<Parameters<typeof createMcpBridgeTools>[3]>
