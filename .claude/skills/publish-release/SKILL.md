@@ -1,7 +1,7 @@
 ---
 name: publish-release
 description: >
-  Publish a Plumber production release. Prompts the user to choose the version bump (patch / minor / major) from the latest published release on origin, tags the `develop-v2` tip `vX.Y.Z`, pushes the tag to origin, then opens a draft GitHub release whose notes summarise the changes since the previous release. Use when the user asks to cut or publish a release, bump the version and release, tag a release, or ship develop-v2 to production.
+  Publish a Plumber production release. Prompts the user to choose the version bump (patch / minor / major) from the latest published release on origin, tags the `develop-v2` tip `vX.Y.Z`, pushes the tag to origin, then opens a draft GitHub release whose notes summarise the changes since the previous release. Use when the user asks to cut or publish a release, bump the version and release, tag a release, or ship develop-v2 to production. Also use it to hotfix production: ship only specific merged fixes without the rest of develop-v2.
 ---
 
 # Publish a release
@@ -20,7 +20,7 @@ Ship Plumber to production by publishing a GitHub release from a version tag.
 ## Hard rules (non-negotiable)
 
 1. **Never publish the release.** You create the draft. The human clicks Publish, because that deploys to production. Never run `gh release create` without `--draft`. Never run `gh release edit --draft=false`.
-2. **Push only the `vX.Y.Z` tag.** Never push a branch. Never force-push.
+2. **Push only the `vX.Y.Z` tag.** Never push a branch, except a `hotfix/vX.Y.Z` branch in hotfix mode. Never force-push.
 3. **Never edit `package.json` for a release.** Never create a release commit. The tag alone sets the version.
 4. **Never tag before step 1 passes.** A release must be cut from a clean, fully-synced `develop-v2`.
 
@@ -139,6 +139,67 @@ gh release create "vX.Y.Z" --draft --title "vX.Y.Z" --notes-file <path-to-notes>
 ### 8. Hand the publish to the user
 
 Report the draft release URL. State plainly that clicking Publish deploys `vX.Y.Z` to production, and that no deploy runs until they do.
+
+## Hotfix mode
+
+Use this when the user wants to ship one or more fixes to production without the rest of `develop-v2`. Never cut a hotfix from the `develop-v2` tip. That ships every change merged since the last release.
+
+[.github/workflows/hotfix-release.yml](../../../.github/workflows/hotfix-release.yml) does the work. It cuts `hotfix/vX.Y.Z` from the release production runs, cherry-picks the fixes, deletes pending normal drafts, drafts `vX.Y.Z (hotfix)` and deploys staging. Rationale: [docs/adr/0002-separate-hotfix-path.md](../../../docs/adr/0002-separate-hotfix-path.md).
+
+### H1. Check the fixes are merged
+
+Each fix must already be squash-merged into `develop-v2`. That keeps `develop-v2` a superset of production. If a fix is still an open PR, stop and ask the user to merge it first.
+
+### H2. Run the workflow
+
+Set `skip-staging=true` only when the user says the incident cannot wait for staging:
+
+```bash
+gh workflow run hotfix-release.yml --ref develop-v2 -f prs="<PR numbers, separated by spaces>" -f skip-staging=false
+```
+
+Then follow the run:
+
+```bash
+sleep 5 && gh run list --workflow hotfix-release.yml --limit 1 --json databaseId,status,conclusion,url
+gh run watch <databaseId> --exit-status
+```
+
+On success, report the draft URL from the run summary. State plainly that publishing it deploys to production. Remind the user to check CI on the hotfix branch first.
+
+### H3. When a fix does not apply cleanly
+
+The workflow stops with "does not apply cleanly" when a fix conflicts with production. Build the branch by hand, then run the workflow again. A rerun reuses a branch that holds exactly the same fixes.
+
+Find production and the hotfix version:
+
+```bash
+gh api "repos/{owner}/{repo}/actions/workflows/deploy-production.yml/runs?event=release&status=success&per_page=1" --jq '.workflow_runs[0] | "\(.head_sha) \(.head_branch)"'
+```
+
+The hotfix tag is that tag plus a patch bump. Cherry-pick each fix's squash commit in merge order. Keep `-x`: the release guard and the rerun match picks by its trailer.
+
+```bash
+git fetch origin develop-v2 --tags --quiet
+git switch -c hotfix/vX.Y.Z <production-sha>
+git cherry-pick -x <squash-commit-sha>
+```
+
+Resolve each conflict with the user. Change only what the conflict needs. `git cherry-pick --continue` keeps the trailer. Then check the branch against production and against `develop-v2`:
+
+```bash
+bash .github/scripts/verify-release.sh <production-sha> HEAD
+bash .github/scripts/verify-release.sh HEAD origin/develop-v2
+git diff --stat <production-sha>..HEAD
+```
+
+Both checks must pass. Show the user the diff summary and get their go-ahead. Then push the branch and rerun H2 with the same PR numbers:
+
+```bash
+git push origin hotfix/vX.Y.Z
+```
+
+If the workflow says a PR was not squash-merged, stop and tell the user. `develop-v2` only allows squash merges, so a non-squash fix means its ruleset changed.
 
 ## Escape hatch: releasing without deploying
 
