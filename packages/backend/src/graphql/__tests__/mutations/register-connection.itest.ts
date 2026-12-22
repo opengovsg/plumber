@@ -54,7 +54,7 @@ describe('registerConnection', () => {
 
     await expect(
       registerConnection(
-        null,
+        {},
         {
           input: {
             connectionId: ownerConnection.id,

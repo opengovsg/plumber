@@ -167,6 +167,7 @@ describe(registerConnectionService, () => {
     const auth = apps.formsg.auth as {
       connectionRegistrationType?: 'per-step' | 'global'
     }
+
     const originalType = auth.connectionRegistrationType
     auth.connectionRegistrationType = undefined
     const isStillVerified = vi.spyOn(apps.formsg.auth!, 'isStillVerified')

@@ -22,6 +22,7 @@ export async function registerConnectionForFlow({
   flow: Flow
 }): Promise<ConnectionRegistrationResult> {
   const auth = app.auth
+
   if (!auth || !auth.connectionRegistrationType) {
     return 'unsupported'
   }
@@ -33,10 +34,12 @@ export async function registerConnectionForFlow({
       : await globalVariable({ connection, app, flow, user })
 
   const isStillVerified = auth.isStillVerified
+
   if (!isStillVerified || !(await isStillVerified($))) {
     return 'unverified'
   }
 
   await auth.registerConnection?.($)
+
   return 'registered'
 }

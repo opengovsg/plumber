@@ -16,6 +16,7 @@ function registrationApp(connectionRegistrationType?: 'global' | 'per-step'): {
 } {
   const isStillVerified = vi.fn().mockResolvedValue(true)
   const registerConnection = vi.fn().mockResolvedValue(undefined)
+
   const app = {
     auth: {
       connectionType: 'user-added',
@@ -108,6 +109,7 @@ describe('registerConnectionForFlow', () => {
   it('returns unverified and does not register when the connection is not verified', async () => {
     const { app, isStillVerified, registerConnection } =
       registrationApp('global')
+
     isStillVerified.mockResolvedValue(false)
 
     const result = await registerConnectionForFlow({

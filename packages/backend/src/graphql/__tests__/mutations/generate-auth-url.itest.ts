@@ -54,7 +54,7 @@ describe('generateAuthUrl', () => {
 
     await expect(
       generateAuthUrl(
-        null,
+        {},
         {
           input: {
             id: ownerConnection.id,
