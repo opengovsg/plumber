@@ -182,7 +182,7 @@ describe('access loaders', () => {
           flowId: '',
           role: 'editor',
         }),
-      ).rejects.toThrow(/invalid input syntax for type uuid/)
+      ).rejects.toThrow(/invalid input syntax for type uuid/u)
     })
 
     it('returns the step when flowId matches', async () => {
@@ -305,11 +305,11 @@ describe('access loaders', () => {
       )
 
       const stepQueries = capture.queries.filter(({ sql }) =>
-        /from "steps"/.test(sql),
+        /from "steps"/u.test(sql),
       )
 
       expect(stepQueries).toHaveLength(1)
-      expect(stepQueries[0].sql).toMatch(/"steps"\."id" in \(\$\d+, \$\d+\)/)
+      expect(stepQueries[0].sql).toMatch(/"steps"\."id" in \(\$\d+, \$\d+\)/u)
       expect(
         stepQueries[0].bindings.filter((binding) => binding === steps[0].id),
       ).toHaveLength(1)

@@ -192,8 +192,9 @@ export const isNoOptionsSignalMessage = (text: string): boolean =>
 
 // Matches FormSG share links across environments (form.gov.sg,
 // stg.form.gov.sg, …) ending in a 24-hex-char form ID.
+// IMPORTANT: spell out ASCII cases instead of the `i` flag. With `u`, case folding lets `httpſ://` match.
 const FORM_URL_REGEX =
-  /https:\/\/(?:[a-z0-9-]+\.)?form\.gov\.sg\/(?:[a-zA-Z0-9/]*\/)?[a-f0-9]{24}/giu
+  /[hH][tT]{2}[pP][sS]:\/\/(?:[a-zA-Z0-9-]+\.)?[fF][oO][rR][mM]\.[gG][oO][vV]\.[sS][gG]\/(?:[a-zA-Z0-9/]*\/)?[a-fA-F0-9]{24}/gu
 
 // Most recent FormSG URL mentioned anywhere in the conversation — used to
 // prefill the "Add new form" modal's Form URL field.

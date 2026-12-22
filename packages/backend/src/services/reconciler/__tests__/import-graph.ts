@@ -17,7 +17,7 @@ const resolveImport = (fromFile: string, specifier: string): string | null => {
   }
 
   // NodeNext specifiers name the emitted `.js` file; the source is `.ts`.
-  basePath = basePath.replace(/\.js$/, '')
+  basePath = basePath.replace(/\.js$/u, '')
   const candidates = [
     basePath,
     `${basePath}.ts`,
@@ -54,7 +54,7 @@ export const collectReachableFiles = (entryFile: string): Set<string> => {
       // Only string-literal dynamic imports name a file statically.
       ...module.dynamicImports.flatMap(({ moduleRequest }) => {
         const literal = source.slice(moduleRequest.start, moduleRequest.end)
-        return /^(['"]).*\1$/.test(literal) ? [literal.slice(1, -1)] : []
+        return /^(['"]).*\1$/u.test(literal) ? [literal.slice(1, -1)] : []
       }),
     ]
 

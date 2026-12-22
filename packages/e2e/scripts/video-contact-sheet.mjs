@@ -77,7 +77,7 @@ try {
       },
       { src, frameCount },
     )
-    const out = videoPath.replace(/\.webm$/, '') + '.contact.png'
+    const out = videoPath.replace(/\.webm$/u, '') + '.contact.png'
     writeFileSync(out, Buffer.from(png, 'base64'))
     // oxlint-disable-next-line no-console
     console.log(out)

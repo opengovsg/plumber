@@ -146,7 +146,7 @@ describe('withRecipients', () => {
       'bob@open.gov.sg',
     ]).toString('utf-8')
 
-    expect(withTo).toMatch(/^To: alice@open\.gov\.sg, bob@open\.gov\.sg\r\n/)
+    expect(withTo).toMatch(/^To: alice@open\.gov\.sg, bob@open\.gov\.sg\r\n/u)
   })
 
   it('adds a Cc header after To when CCs are given', async () => {
@@ -158,7 +158,7 @@ describe('withRecipients', () => {
     ).toString('utf-8')
 
     expect(withHeaders).toMatch(
-      /^To: alice@open\.gov\.sg\r\nCc: bob@open\.gov\.sg, carol@open\.gov\.sg\r\n/,
+      /^To: alice@open\.gov\.sg\r\nCc: bob@open\.gov\.sg, carol@open\.gov\.sg\r\n/u,
     )
   })
 
@@ -183,13 +183,13 @@ describe('withRecipients', () => {
       ['Cc', cc],
     ] as const) {
       const header = withHeaders.match(
-        new RegExp(`^${name}:.*?\\r\\n(?! )`, 'ms'),
+        new RegExp(`^${name}:.*?\\r\\n(?! )`, 'msu'),
       )![0]
       for (const line of header.split('\r\n').slice(0, -1)) {
         expect(line.length).toBeLessThanOrEqual(78)
       }
       // Unfolding (dropping each CRLF before a space) must restore every address.
-      expect(header.replace(/\r\n(?= )/g, '')).toEqual(
+      expect(header.replace(/\r\n(?= )/gu, '')).toEqual(
         `${name}: ${addresses.join(', ')}\r\n`,
       )
     }

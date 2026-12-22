@@ -61,6 +61,27 @@ describe(extractLastFormUrl, () => {
     )
   })
 
+  it('matches URLs regardless of ASCII letter case', () => {
+    const messages = [
+      makeMessage('HTTPS://STG.FORM.GOV.SG/654AB1234ABC1A012345F1E0'),
+    ]
+
+    expect(extractLastFormUrl(messages)).toBe(
+      'HTTPS://STG.FORM.GOV.SG/654AB1234ABC1A012345F1E0',
+    )
+  })
+
+  it('ignores a later URL that only matches through Unicode case folding', () => {
+    const messages = [
+      makeMessage('use https://form.gov.sg/aaaab1234abc1a012345f1e0'),
+      makeMessage('or http\u017f://form.gov.sg/bbbbb1234abc1a012345f1e0'),
+    ]
+
+    expect(extractLastFormUrl(messages)).toBe(
+      'https://form.gov.sg/aaaab1234abc1a012345f1e0',
+    )
+  })
+
   it('ignores non-FormSG URLs', () => {
     const messages = [
       makeMessage('https://example.com/654ab1234abc1a012345f1e0'),

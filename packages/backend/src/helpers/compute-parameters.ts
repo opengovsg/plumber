@@ -8,21 +8,13 @@ import { computeForEachParameters } from '@/helpers/compute-for-each-parameters'
 import { createTableRenderer } from '@/helpers/format-table-variable'
 import { hexDecode, hexEncode } from '@/helpers/hex-encoding'
 import logger from '@/helpers/logger'
+import { STEP_VARIABLE_REGEXP } from '@/helpers/step-variable-regexp'
 import type ExecutionStep from '@/models/execution-step'
 
 import type Step from '../models/step'
 
-/**
- * Regex to match step variables with optional hex-encoded modifier
- *
- * Format: {{step.<uuid>.<path>}} or {{step.<uuid>.<path>|<hexModifier>}}
- *
- * Examples:
- * - {{step.abc-123-def.data}}
- * - {{step.abc-123-def.data|7461626c653a636f6c31}} (with hex-encoded "table:col1")
- */
-const variableRegExp =
-  /(\{\{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z-_ ]+)+(?:\|[a-fA-F0-9]+)?\}\})/gu
+// The capture group keeps each variable in the output of split.
+const variableRegExp = new RegExp(`(${STEP_VARIABLE_REGEXP.source})`, 'gu')
 
 const TABLE_MODIFIER_HEX_PREFIX = hexEncode('table:')
 
