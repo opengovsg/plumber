@@ -81,6 +81,14 @@ describe('Common utility functions', () => {
       })
     })
 
+    it('defaults the "select transform" dropdown to the first transform', () => {
+      const dropdown = createSelectTransformDropdown([
+        SAMPLE_TRANSFORM_ONE,
+        SAMPLE_TRANSFORM_TWO,
+      ])
+      expect(dropdown.value).toEqual(SAMPLE_TRANSFORM_ONE.id)
+    })
+
     it('fixed fields use the correct keys', () => {
       expect(VALUE_TO_TRANSFORM_FIELD.key).toStrictEqual(
         VALUE_TO_TRANSFORM_FIELD_KEY,

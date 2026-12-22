@@ -58,10 +58,10 @@ describe('compare-calculate prototype', () => {
 
     it('names the picked format by its label when a value cannot be read', () => {
       expect(() => parseOperand('excelFormattedDate', 'abc')).toThrow(
-        "'abc' is not a valid Excel formatted date",
+        "'abc' is not a valid Excel date number",
       )
       expect(() => parseOperand('formsgDateField', 'abc')).toThrow(
-        "'abc' is not a valid FormSG Date Field - DD MMM YYYY",
+        "'abc' is not a valid DD MMM YYYY",
       )
     })
 

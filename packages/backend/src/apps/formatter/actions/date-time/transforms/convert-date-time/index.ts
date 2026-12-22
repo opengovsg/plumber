@@ -56,7 +56,7 @@ export const spec = {
 
   dropdownConfig: {
     label: 'Change the format',
-    description: 'Change a date or time to a new format style',
+    description: 'Show a date or time in a different style',
   },
 
   fields: [field],

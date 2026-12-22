@@ -1,5 +1,5 @@
 import type { As } from '@chakra-ui/react'
-import { Box, Flex, FormControl, useDisclosure } from '@chakra-ui/react'
+import { Badge, Box, Flex, FormControl, useDisclosure } from '@chakra-ui/react'
 import {
   FormErrorMessage,
   FormLabel,
@@ -35,6 +35,8 @@ export interface ControlledAutocompleteProps {
   name: string
   label?: string
   showOptionValue?: boolean
+  leadWithDescription?: boolean
+  selectedLabelPrefix?: string
   description?: string
   onRefresh?: () => void
   required?: boolean
@@ -55,6 +57,7 @@ const OPTION_ICONS: Record<TFieldDropdownOptionIcon, As> = {
 const formComboboxOptions = (
   options: readonly IFieldDropdownOption[],
   showOptionValue?: boolean,
+  leadWithDescription?: boolean,
 ) => {
   const result: ComboboxItem[] = []
 
@@ -68,9 +71,25 @@ const formComboboxOptions = (
         option['description'] ??
         (showOptionValue ? option['value'].toString() : ''),
       icon: option.icon ? OPTION_ICONS[option.icon] : undefined,
+      badge: option.badge ? (
+        <Badge
+          colorScheme="secondary"
+          size="sm"
+          variant="subtle"
+          flexShrink={0}
+          textTransform="none"
+        >
+          {option.badge}
+        </Badge>
+      ) : undefined,
+      badgeText: option.badge,
     } satisfies ComboboxItem
 
-    result.push(item)
+    result.push(
+      leadWithDescription && item.description
+        ? { ...item, label: item.description, description: item.label }
+        : item,
+    )
   }
 
   return result
@@ -88,6 +107,8 @@ const ControlledAutocomplete = (
     description,
     options = [],
     showOptionValue,
+    leadWithDescription,
+    selectedLabelPrefix,
     freeSolo: rawFreeSolo,
     onRefresh,
     loading,
@@ -115,8 +136,15 @@ const ControlledAutocomplete = (
       )
     }
 
-    return formComboboxOptions(options, showOptionValue)
-  }, [variableTypes, options, showOptionValue, priorExecutionSteps, allApps])
+    return formComboboxOptions(options, showOptionValue, leadWithDescription)
+  }, [
+    variableTypes,
+    options,
+    showOptionValue,
+    leadWithDescription,
+    priorExecutionSteps,
+    allApps,
+  ])
 
   // Do not support freeSolo if there are numerical options. Since no use case
   // for it yet and it makes things more complex.
@@ -246,6 +274,8 @@ const ControlledAutocomplete = (
             isRefreshLoading={loading}
             freeSolo={freeSolo}
             isSearchable={isSearchable}
+            showSelectedDescription={leadWithDescription}
+            selectedLabelPrefix={selectedLabelPrefix}
             addNew={
               addNewOption && !readOnly
                 ? {
