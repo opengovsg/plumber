@@ -5,6 +5,7 @@ import {
   exampleLabelPrefix,
   formatExample,
   parseSample,
+  suggestedOption,
 } from '../date-format-preview'
 
 describe('parseSample', () => {
@@ -82,6 +83,39 @@ describe('formatExample', () => {
 
   it('returns null for now', () => {
     expect(formatExample(sample, 'now')).toBeNull()
+  })
+})
+
+describe(suggestedOption, () => {
+  const options = [
+    { label: 'DD MMM YYYY', value: 'formsgDateField' },
+    { label: 'DD/MM/YYYY', value: 'dd/LL/yyyy' },
+  ]
+
+  it('suggests the option that matches the sample', () => {
+    expect(suggestedOption('25/03/2024', options)).toBe('dd/LL/yyyy')
+  })
+
+  it('suggests nothing when the matching format is not an option', () => {
+    expect(suggestedOption('13:04', options)).toBeUndefined()
+  })
+
+  it('suggests nothing when the day and month could swap', () => {
+    expect(suggestedOption('04/05/2026', options)).toBeUndefined()
+  })
+
+  it('suggests nothing without a sample', () => {
+    expect(suggestedOption(undefined, options)).toBeUndefined()
+  })
+
+  it('suggests an Excel date number only when the step can write one', () => {
+    const withExcel = [
+      ...options,
+      { label: 'Excel date number', value: 'excelFormattedDate' },
+    ]
+    expect(suggestedOption('45376', withExcel)).toBe('excelFormattedDate')
+    expect(suggestedOption('45376', withExcel, true)).toBeUndefined()
+    expect(suggestedOption('25/03/2024', withExcel, true)).toBe('dd/LL/yyyy')
   })
 })
 

@@ -22,7 +22,10 @@ import useDynamicData from '@/hooks/useDynamicData'
 
 import { COLLABORATOR_RESTRICTED_ADDNEW_IDS } from '../Editor/constants'
 import BooleanRadio from './BooleanRadio'
-import { useDateFormatPreview } from './date-format-preview'
+import {
+  useDateFormatPreview,
+  useSuggestedDateFormat,
+} from './date-format-preview'
 import TabbedInput from './TabbedInput'
 
 export interface InputCreatorProps {
@@ -95,6 +98,12 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
       namePrefix,
       name,
     )
+  const suggestedDateFormat = useSuggestedDateFormat(
+    schema.type === 'dropdown' ? (schema.options ?? NO_OPTIONS) : NO_OPTIONS,
+    schema.type === 'dropdown' ? schema.dateFormatPreview : undefined,
+    namePrefix,
+    name,
+  )
 
   if (isHidden) {
     return <></>
@@ -171,6 +180,7 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
         placeholder={placeholder}
         variableTypes={schema.variableTypes}
         noOptionsMessage={noOptionsMessage}
+        suggestedValue={suggestedDateFormat}
       />
     )
   }

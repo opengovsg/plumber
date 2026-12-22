@@ -453,6 +453,8 @@ export interface IFieldDropdownDateFormatPreview {
   /** The field holding the date to show. Variables use their test run value. */
   valueFieldKey: string
   formatFieldKey: string
+  /** While this field holds this value, the step writes its result in the picked format, so input-only formats are not suggested. */
+  writesInPickedFormatIf?: { fieldKey: string; value: string }
 }
 
 export interface IFieldDropdown extends IBaseField {
