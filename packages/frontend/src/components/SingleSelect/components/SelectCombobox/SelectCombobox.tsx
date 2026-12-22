@@ -86,7 +86,15 @@ export const SelectCombobox = forwardRef<HTMLInputElement>(
       }
 
       if (selectedItem) {
-        return `${selectedLabelPrefix}${selectedItemMeta.label}`
+        // A template string would turn a JSX label into "[object Object]".
+        return selectedLabelPrefix ? (
+          <>
+            {selectedLabelPrefix}
+            {selectedItemMeta.label}
+          </>
+        ) : (
+          selectedItemMeta.label
+        )
       }
 
       return ''
