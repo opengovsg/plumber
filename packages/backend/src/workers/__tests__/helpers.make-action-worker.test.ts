@@ -4,6 +4,7 @@ import type { WorkerPro } from '@taskforcesh/bullmq-pro'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import StepError from '@/errors/step'
+import { redisAppDataClient } from '@/helpers/redis-app-data'
 import ExecutionStep from '@/models/execution-step'
 import {
   buildIdleWorkerPro,
@@ -319,6 +320,81 @@ describe(makeActionWorker, () => {
         expect(mocks.recordLateScheduledStart).toHaveBeenCalledBefore(
           mocks.processAction,
         )
+      },
+    )
+
+    it.each([
+      {
+        name: 'a 429 paused its group after it was due',
+        dueFromPauseEndMs: -60_000,
+        rateLimited: true,
+      },
+      {
+        name: 'its group was paused only before it was due',
+        dueFromPauseEndMs: 60_000,
+        rateLimited: false,
+      },
+      {
+        name: 'its group was never paused',
+        dueFromPauseEndMs: null,
+        rateLimited: false,
+      },
+    ])(
+      'tags a late custom-api start as rate-limited only when $name',
+      async ({ dueFromPauseEndMs, rateLimited }) => {
+        const groupId = `flow-pause-${String(dueFromPauseEndMs)}`
+        const pauseKey = `group-pause:{test-app-queue}:${groupId}`
+        mocks.processAction.mockResolvedValueOnce({
+          ...jobData,
+          executionStep: ExecutionStep.fromJson(
+            {
+              id: 'execution-step-1',
+              executionId: jobData.executionId,
+              stepId: jobData.stepId,
+              status: 'success',
+            },
+            { skipValidation: true },
+          ),
+          computedParameters: {},
+          nextStep: null,
+          nextStepMetadata: {},
+          executionError: null,
+        })
+
+        const pauseEndedAt = Date.now()
+        if (dueFromPauseEndMs !== null) {
+          await redisAppDataClient.set(pauseKey, String(pauseEndedAt))
+        }
+        const scheduledAt = pauseEndedAt + (dueFromPauseEndMs ?? 0)
+
+        const worker = startWorker({
+          appKey: 'test-app',
+          queueName: '{test-app-queue}',
+          queueConfig: {
+            ...groupLimitedQueueConfig,
+            groupLimitsCountAsRateLimit: false,
+            delayGroupOnRateLimit: true,
+          },
+        })
+        const job = new JobPro<IActionJobData>(
+          worker,
+          'action',
+          { ...jobData, scheduledAt },
+          { group: { id: groupId } },
+          '1',
+        )
+
+        try {
+          await lastWorkerProcessor(mocks.workerConstructor)(job)
+
+          expect(mocks.recordLateScheduledStart).toHaveBeenCalledWith({
+            job,
+            queueName: '{test-app-queue}',
+            rateLimited,
+          })
+        } finally {
+          await redisAppDataClient.del(pauseKey)
+        }
       },
     )
 
