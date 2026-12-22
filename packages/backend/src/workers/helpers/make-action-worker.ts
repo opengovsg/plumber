@@ -1,12 +1,13 @@
 import type { IActionJobData, IAppQueue } from '@plumber/types'
 import { UnrecoverableError, WorkerPro } from '@taskforcesh/bullmq-pro'
-import type { WorkerProOptions } from '@taskforcesh/bullmq-pro'
+import type { JobPro, WorkerProOptions } from '@taskforcesh/bullmq-pro'
 
 import appConfig from '@/config/app'
 import { createRedisClient } from '@/config/redis'
 import { WORKER_CONCURRENCY } from '@/config/workers'
 import FileLockContentionError from '@/errors/file-lock-contention'
 import { keepErrorKindViaCause } from '@/errors/step'
+import { wasGroupPausedAfter } from '@/helpers/actions/extend-group-pause'
 import { exponentialBackoffWithJitter } from '@/helpers/backoff'
 import logger from '@/helpers/logger'
 import { retryOnTransientDbError } from '@/helpers/retry-on-transient-db-error'
@@ -98,6 +99,49 @@ export const makeActionWorker = (
   const { queueName, workerOptions, isQueueDelayable, delayGroupOnRateLimit } =
     convertParamsToBullMqOptions(params)
 
+  const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
+
+  const groupLimitsCountAsRateLimit =
+    params.queueConfig.groupLimits?.purpose === 'api-limit'
+
+  const isLateStartRateLimited = async (
+    job: JobPro<IActionJobData>,
+  ): Promise<boolean> => {
+    const groupId = job.opts.group?.id
+    // An ungrouped job on a group-limited queue never waits on a group limit.
+    if (queueHasRateLimit || groupId === undefined) {
+      return queueHasRateLimit
+    }
+
+    if (groupLimitsCountAsRateLimit) {
+      return true
+    }
+
+    const { scheduledAt } = job.data
+    if (
+      params.queueConfig.delayGroupOnRateLimit !== true ||
+      scheduledAt === undefined
+    ) {
+      return false
+    }
+
+    // Unlike the pipe's own backlog, a 429 pause comes from the user's API.
+    try {
+      return await wasGroupPausedAfter({
+        queueName,
+        groupId,
+        timestampMs: scheduledAt,
+      })
+    } catch (error) {
+      logger.warn('Failed to read the group pause for a late start', {
+        event: 'group-pause-read-failed',
+        queueName,
+        errorMessage: error instanceof Error ? error.message : String(error),
+      })
+      return false
+    }
+  }
+
   const worker: WorkerPro<IActionJobData> = new WorkerPro<IActionJobData>(
     queueName,
     tracer.wrap(
@@ -134,18 +178,10 @@ export const makeActionWorker = (
           workerVersion: appConfig.version,
         })
 
-        const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
-
-        const groupLimitsCountAsRateLimit =
-          params.queueConfig.groupLimits?.purpose === 'api-limit'
-
         await recordLateScheduledStart({
           job,
           queueName,
-          // An ungrouped job on a group-limited queue never waits on a group limit.
-          rateLimited:
-            queueHasRateLimit ||
-            (groupLimitsCountAsRateLimit && job.opts.group !== undefined),
+          rateLimited: await isLateStartRateLimited(job),
         })
 
         const processResult = await processAction({ ...jobData, jobId }).catch(
