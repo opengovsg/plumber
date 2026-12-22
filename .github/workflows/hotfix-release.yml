@@ -1,0 +1,246 @@
+name: Hotfix release
+
+# Ships only the given fixes. Cuts hotfix/vX.Y.Z from the release production
+# runs, so changes merged into develop-v2 since then stay out of the hotfix.
+# The fixes must already be merged into develop-v2, which keeps develop-v2 a
+# superset of production. A person still publishes the draft.
+
+on:
+  workflow_dispatch:
+    inputs:
+      prs:
+        description: 'PR numbers merged into develop-v2, separated by spaces (e.g. "2766 2767")'
+        required: true
+        type: string
+      skip-staging:
+        description: 'Skip staging. Only for an urgent incident.'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  hotfix:
+    name: Draft hotfix release
+    # Only the develop-v2 copy of this workflow may run.
+    if: github.ref == 'refs/heads/develop-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # push the hotfix branch, create the tag and draft, update staging-v2
+      actions: write # dispatch test-and-build.yml and deploy-staging.yml
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      STAGING_BRANCH: staging-v2
+      # #plumber
+      SLACK_CHANNEL_ID: C04HTHMP7N0
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          # Cherry-picks need the production release and the fix commits.
+          fetch-depth: 0
+
+      - name: Resolve production and the fixes
+        id: plan
+        shell: bash
+        env:
+          PRS: ${{ inputs.prs }}
+        run: |
+          set -euo pipefail
+
+          # A published release can fail verification and never deploy, so start from the last successful deploy.
+          last_deploy="$(gh api "repos/${GH_REPO}/actions/workflows/deploy-production.yml/runs?event=release&status=success&per_page=1" \
+            --jq '.workflow_runs[0] | select(.) | "\(.head_sha) \(.head_branch)"')"
+          if [ -z "${last_deploy}" ]; then
+            echo "::error::Found no successful production deploy to cut the hotfix from."
+            exit 1
+          fi
+          read -r production_sha production_tag <<< "${last_deploy}"
+
+          if ! [[ "${production_tag}" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Production release tag '${production_tag}' is not in vX.Y.Z format."
+            exit 1
+          fi
+          hotfix_tag="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))"
+          hotfix_branch="hotfix/${hotfix_tag}"
+
+          if gh api "repos/${GH_REPO}/git/ref/tags/${hotfix_tag}" > /dev/null 2>&1; then
+            echo "::error::Tag ${hotfix_tag} already exists. Publish or delete its release, then rerun."
+            exit 1
+          fi
+          if gh api "repos/${GH_REPO}/branches/${hotfix_branch}" > /dev/null 2>&1; then
+            echo "::error::Branch ${hotfix_branch} already exists. Delete it, then rerun."
+            exit 1
+          fi
+          # A new hotfix starts from production, so it would drop the fixes in a pending one.
+          pending_hotfix="$(gh release list --limit 100 --json tagName,name,isDraft \
+            --jq '[.[] | select(.isDraft and (.name | endswith("(hotfix)"))) | .tagName] | join(" ")')"
+          if [ -n "${pending_hotfix}" ]; then
+            echo "::error::Hotfix draft ${pending_hotfix} is pending. Publish it, or delete it and its tag and rerun with all the PRs."
+            exit 1
+          fi
+
+          : > fixes.tsv
+          for pr in ${PRS//,/ }; do
+            if ! [[ "${pr}" =~ ^#?([0-9]+)$ ]]; then
+              echo "::error::'${pr}' is not a PR number."
+              exit 1
+            fi
+            pr="${BASH_REMATCH[1]}"
+            gh api "repos/${GH_REPO}/pulls/${pr}" \
+              --jq '[.number, .merged, .base.ref, .merged_at // "", .merge_commit_sha // "", .title] | @tsv' >> fixes.tsv
+          done
+          if [ ! -s fixes.tsv ]; then
+            echo "::error::Give at least one PR number."
+            exit 1
+          fi
+          while IFS=$'\t' read -r number merged base _ _ _; do
+            if [ "${merged}" != "true" ] || [ "${base}" != "develop-v2" ]; then
+              echo "::error::PR #${number} is not merged into develop-v2. Merge the fix into develop-v2 first."
+              exit 1
+            fi
+          done < fixes.tsv
+          # Cherry-pick in merge order, the order develop-v2 applied them.
+          sort -t $'\t' -k 4,4 -o fixes.tsv fixes.tsv
+
+          {
+            echo "production-sha=${production_sha}"
+            echo "production-tag=${production_tag}"
+            echo "tag=${hotfix_tag}"
+            echo "branch=${hotfix_branch}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Cherry-pick the fixes onto production
+        id: branch
+        shell: bash
+        env:
+          PRODUCTION_SHA: ${{ steps.plan.outputs.production-sha }}
+          PRODUCTION_TAG: ${{ steps.plan.outputs.production-tag }}
+          BRANCH: ${{ steps.plan.outputs.branch }}
+        run: |
+          set -euo pipefail
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "${BRANCH}" "${PRODUCTION_SHA}"
+
+          # -x records the source commit, which verify-release.sh uses to match a conflict-resolved pick.
+          while IFS=$'\t' read -r number _ _ _ sha _; do
+            if ! git cherry-pick -x "${sha}"; then
+              git cherry-pick --abort || true
+              echo "::error::PR #${number} does not apply cleanly to ${PRODUCTION_TAG}, or is already in it. Ask Claude Code to run the publish-release skill in hotfix mode to resolve it."
+              exit 1
+            fi
+          done < fixes.tsv
+
+          # The checkout keeps no credentials, so pass the token for this push only.
+          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${auth}" push origin "HEAD:refs/heads/${BRANCH}"
+          echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+
+      # Pushes made with GITHUB_TOKEN do not trigger other workflows, so dispatch CI.
+      - name: Run CI on the hotfix branch
+        shell: bash
+        env:
+          BRANCH: ${{ steps.plan.outputs.branch }}
+        run: gh workflow run test-and-build.yml --ref "${BRANCH}"
+
+      # A normal draft predates the fix, so publishing it would undo the hotfix.
+      # The next scheduled run drafts again from develop-v2.
+      - name: Delete pending normal drafts
+        id: drafts
+        shell: bash
+        run: |
+          set -euo pipefail
+          deleted="$(gh release list --limit 100 --json tagName,isDraft --jq '[.[] | select(.isDraft) | .tagName] | join(" ")')"
+          for tag in ${deleted}; do
+            gh release delete "${tag}" --yes --cleanup-tag
+          done
+          echo "deleted=${deleted}" >> "${GITHUB_OUTPUT}"
+
+      - name: Draft the hotfix release
+        id: draft
+        shell: bash
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          SHA: ${{ steps.branch.outputs.sha }}
+          PRODUCTION_TAG: ${{ steps.plan.outputs.production-tag }}
+          SKIP_STAGING: ${{ inputs.skip-staging }}
+        run: |
+          set -euo pipefail
+
+          # GitHub ignores --target when the tag already exists, so reserve it at the hotfix commit.
+          gh api "repos/${GH_REPO}/git/refs" -f ref="refs/tags/${TAG}" -f sha="${SHA}" > /dev/null
+
+          {
+            echo "Hotfix on top of ${PRODUCTION_TAG}. It ships only these changes:"
+            echo
+            while IFS=$'\t' read -r number _ _ _ _ title; do
+              echo "- ${title} (#${number})"
+            done < fixes.tsv
+            if [ "${SKIP_STAGING}" = "true" ]; then
+              echo
+              echo "**Staging skipped.** This hotfix was not deployed to staging."
+            fi
+          } > notes.md
+
+          url="$(gh release create "${TAG}" --draft --target "${SHA}" --title "${TAG} (hotfix)" --notes-file notes.md)"
+          echo "url=${url}" >> "${GITHUB_OUTPUT}"
+
+      # Pushes made with GITHUB_TOKEN do not trigger other workflows, so dispatch the deploy.
+      - name: Push to staging
+        if: ${{ !inputs.skip-staging }}
+        shell: bash
+        env:
+          SHA: ${{ steps.branch.outputs.sha }}
+        run: |
+          set -euo pipefail
+          gh api --method PATCH "repos/${GH_REPO}/git/refs/heads/${STAGING_BRANCH}" -f sha="${SHA}" -F force=true
+          gh workflow run deploy-staging.yml --ref "${STAGING_BRANCH}"
+
+      - name: Summarize
+        id: summary
+        shell: bash
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          BRANCH: ${{ steps.plan.outputs.branch }}
+          PRODUCTION_TAG: ${{ steps.plan.outputs.production-tag }}
+          URL: ${{ steps.draft.outputs.url }}
+          DELETED: ${{ steps.drafts.outputs.deleted }}
+          SKIP_STAGING: ${{ inputs.skip-staging }}
+          CI_URL: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/test-and-build.yml?query=branch%3A${{ steps.plan.outputs.branch }}
+        run: |
+          set -euo pipefail
+          if [ "${SKIP_STAGING}" = "true" ]; then
+            staging="Staging skipped."
+          else
+            staging="Deploying to staging."
+          fi
+          deleted_note=""
+          if [ -n "${DELETED}" ]; then
+            deleted_note=" Deleted draft ${DELETED}, which predates the fix. The next scheduled run drafts again."
+          fi
+          message="Hotfix ${TAG} drafted from ${PRODUCTION_TAG} on \`${BRANCH}\`. ${staging} Publish it once CI (${CI_URL}) passes: ${URL}${deleted_note}"
+          echo "${message}" >> "${GITHUB_STEP_SUMMARY}"
+          {
+            echo "message<<EOF"
+            echo "${message}"
+            echo "EOF"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Notify Slack
+        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d # v4.0.0
+        with:
+          method: chat.postMessage
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
+          payload: |
+            channel: "${{ env.SLACK_CHANNEL_ID }}"
+            username: "Plumber Hotfix"
+            text: ${{ toJSON(format(':ambulance: {0}', steps.summary.outputs.message)) }}
