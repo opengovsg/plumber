@@ -10,6 +10,7 @@ import executeStep from '@/graphql/mutations/execute-step'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import Flow from '@/models/flow'
+import FlowCollaborator from '@/models/flow-collaborators'
 import type Step from '@/models/step'
 import User from '@/models/user'
 import * as testStepModule from '@/services/test-step.js'
@@ -277,5 +278,86 @@ describe('executeStep mutation - testRunMetadata propagation to actions', () => 
     const $ = testRunSpy.mock.calls[0][0]
     expect($.loggedInUser?.id).toBe(collaborator.id)
     expect($.user?.id).toBe(context.currentUser.id)
+  })
+})
+
+describe('executeStep mutation - editor testRunMetadata', () => {
+  let context: Context
+  let testStepSpy: MockInstance<typeof testStepModule.default>
+
+  beforeEach(async () => {
+    context = await generateMockContext()
+    testStepSpy = vi.spyOn(testStepModule, 'default')
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("passes the editor's testRunMetadata to testStep", async () => {
+    const editor = await generateMockUser('editor')
+
+    const flow = await Flow.query().insertGraphAndFetch({
+      userId: context.currentUser.id,
+      name: 'editor test run',
+      steps: [
+        {
+          key: 'mock-trigger',
+          appKey: 'mock-app',
+          type: 'trigger',
+          position: 1,
+          status: 'incomplete',
+          parameters: {},
+        },
+        {
+          key: 'mock-action',
+          appKey: 'mock-app',
+          type: 'action',
+          position: 2,
+          status: 'incomplete',
+          parameters: {},
+        },
+      ],
+    })
+
+    await FlowCollaborator.query().insert({
+      flowId: flow.id,
+      userId: editor.id,
+      role: 'editor',
+      updatedBy: context.currentUser.id,
+    })
+
+    const execution = await Execution.query().insertAndFetch({
+      flowId: flow.id,
+      testRun: true,
+    })
+
+    const executionStepId = randomUUID()
+    testStepSpy.mockResolvedValueOnce(
+      fromAny({
+        executionStep: {
+          id: executionStepId,
+          stepId: flow.steps[1].id,
+          isFailed: false,
+        },
+        executionId: execution.id,
+      }),
+    )
+
+    context.currentUser = editor
+    const testRunMetadata = { editorCase: 'metadata-reaches-test-step' }
+
+    const result = await executeStep(
+      {},
+      { input: { stepId: flow.steps[1].id, testRunMetadata } },
+      context,
+    )
+
+    expect(testStepSpy).toHaveBeenCalledWith({
+      stepId: flow.steps[1].id,
+      testRunMetadata,
+      loggedInUser: editor,
+    })
+    expect(result.id).toBe(executionStepId)
   })
 })
