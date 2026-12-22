@@ -13,6 +13,8 @@ const queueSettings = {
     type: 'concurrency',
     concurrency: CUSTOM_API_FLOW_CONCURRENCY,
   },
+  // A late start behind the pipe's own backlog is congestion, so it stays in the delay SLO.
+  groupLimitsCountAsRateLimit: false,
   // IMPORTANT: one user's API must never pause the whole queue.
   isQueueDelayable: false,
   workerType: 'action',
