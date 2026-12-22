@@ -32,6 +32,7 @@ describe('createTileInTransaction', () => {
     const stored = await TableMetadata.query()
       .findById(table.id)
       .withGraphFetched('columns')
+
     const owner = await TableCollaborator.query().findOne({
       user_id: context.currentUser.id,
       table_id: table.id,
@@ -49,6 +50,7 @@ describe('createTileInTransaction', () => {
   it('creates a tile with three columns and the given config', async () => {
     const context = await generateMockContext()
     const name = `three-${randomUUID()}`
+
     const columnConfig = {
       aiBuilderConfig: {
         traceId: 'trace-create',
@@ -72,6 +74,7 @@ describe('createTileInTransaction', () => {
     const stored = await TableMetadata.query()
       .findById(table.id)
       .withGraphFetched('columns')
+
     const columns = stored?.columns ?? []
 
     expect(stored?.config).toEqual({
@@ -99,10 +102,12 @@ describe('createTileInTransaction', () => {
     const context = await generateMockContext()
     const name = `rollback-${randomUUID()}`
     let tableId: string | undefined
+
     const spy = vi
       .spyOn(pgTableFunctions, 'createTable')
       .mockImplementation((id) => {
         tableId = id
+
         return tilesClient.raw('CREATE TABLE') as unknown as ReturnType<
           typeof pgTableFunctions.createTable
         >
@@ -123,21 +128,22 @@ describe('createTileInTransaction', () => {
     }
 
     expect(tableId).toBeDefined()
-    expect(await TableMetadata.query().findById(tableId)).toBeUndefined()
+    expect(await TableMetadata.query().findById(tableId!)).toBeUndefined()
     expect(await TableMetadata.query().where({ name })).toEqual([])
     expect(
-      await TableColumnMetadata.query().where('table_id', tableId),
+      await TableColumnMetadata.query().where('table_id', tableId!),
     ).toEqual([])
-    expect(await TableCollaborator.query().where('table_id', tableId)).toEqual(
+    expect(await TableCollaborator.query().where('table_id', tableId!)).toEqual(
       [],
     )
-    expect(await checkIfTableExists(tableId)).toBe(false)
+    expect(await checkIfTableExists(tableId!)).toBe(false)
   })
 })
 
 describe('appendTileColumns', () => {
   it('appends columns after the existing ones', async () => {
     const context = await generateMockContext()
+
     const columnConfig = {
       aiBuilderConfig: {
         traceId: 'trace-add',
@@ -166,6 +172,7 @@ describe('appendTileColumns', () => {
     const stored = await TableMetadata.query()
       .findById(table.id)
       .withGraphFetched('columns')
+
     const columns = stored?.columns ?? []
 
     expect(columns.map((column) => column.name)).toEqual([

@@ -19,7 +19,9 @@ export async function appendTileColumns({
     const results = await table
       .$relatedQuery('columns', trx)
       .max('position as position')
+
     const maxPosition = results[0].position || 0
+
     const inserted = await table
       .$relatedQuery('columns', trx)
       .insert(
