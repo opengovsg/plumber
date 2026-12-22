@@ -90,7 +90,9 @@ export const registerConnectionService = async (
 
   await app.auth.registerConnection?.($)
 
-  await Step.query().patchAndFetchById(stepId, { connectionId })
+  await Step.transaction(async (trx) =>
+    Step.query(trx).patchAndFetchById(stepId, { connectionId }),
+  )
 
   return { registered: true, message: 'Connection registered successfully' }
 }

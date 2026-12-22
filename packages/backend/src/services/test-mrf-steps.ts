@@ -63,12 +63,14 @@ export const testRemainingMrfSteps = async (
     if (executionStep.isFailed) {
       break
     } else {
-      await remainingStep.$query().patch({
-        // Update step status
-        status: 'completed',
-        // clear templateConfig in config when step is tested successfully
-        config: raw(`config - 'templateConfig'`),
-      })
+      await Step.transaction(async (trx) =>
+        remainingStep.$query(trx).patch({
+          // Update step status
+          status: 'completed',
+          // clear templateConfig in config when step is tested successfully
+          config: raw(`config - 'templateConfig'`),
+        }),
+      )
     }
   }
 

@@ -267,9 +267,11 @@ export const updateStepParametersService = async ({
         )
 
         if (verification.status === 'VERIFIED') {
-          await Step.query()
-            .patchAndFetchById(stepId, { connectionId })
-            .throwIfNotFound()
+          await Step.transaction(async (trx) =>
+            Step.query(trx)
+              .patchAndFetchById(stepId, { connectionId })
+              .throwIfNotFound(),
+          )
           result.step.connectionId = connectionId
           result.connectionRegistered = true
         } else if (verification.status === 'UNREGISTERED') {
@@ -325,9 +327,11 @@ export const updateStepParametersService = async ({
         )
 
         if (verification.status === 'VERIFIED') {
-          await Step.query()
-            .patchAndFetchById(stepId, { connectionId })
-            .throwIfNotFound()
+          await Step.transaction(async (trx) =>
+            Step.query(trx)
+              .patchAndFetchById(stepId, { connectionId })
+              .throwIfNotFound(),
+          )
         } else {
           await registerConnectionService(user, stepId, connectionId)
         }
@@ -339,9 +343,11 @@ export const updateStepParametersService = async ({
           error instanceof Error ? error.message : String(error)
       }
     } else {
-      await Step.query()
-        .patchAndFetchById(stepId, { connectionId })
-        .throwIfNotFound()
+      await Step.transaction(async (trx) =>
+        Step.query(trx)
+          .patchAndFetchById(stepId, { connectionId })
+          .throwIfNotFound(),
+      )
       result.step.connectionId = connectionId
     }
   }
