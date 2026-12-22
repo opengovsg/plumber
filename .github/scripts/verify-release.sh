@@ -14,6 +14,14 @@ fi
 previous_sha="$(git rev-parse --verify "$1^{commit}")"
 new_sha="$(git rev-parse --verify "$2^{commit}")"
 
+# git cherry skips merge commits, so it cannot see an edit made while resolving a merge.
+shipped_merges="$(git rev-list --merges "${new_sha}..${previous_sha}")"
+if [ -n "${shipped_merges}" ]; then
+  echo "$1 has merge commits that $2 lacks. Compare them by hand:"
+  git log --format='  %h %s' --merges "${new_sha}..${previous_sha}"
+  exit 1
+fi
+
 missing=()
 # "+" marks a commit in the previous release with no same-patch commit in the new one.
 while read -r mark sha; do

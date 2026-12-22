@@ -75,6 +75,21 @@ git tag v1.0.1
 expect pass "conflict-resolved cherry-pick" v1.0.1 develop-v2
 expect fail "conflict-resolved cherry-pick, fix not merged" v1.0.1 v1.0.0
 
+# An edit made while resolving a merge is invisible to git cherry.
+new_repo
+git checkout -q -b side
+commit side
+git checkout -q develop-v2
+commit main
+git merge -q --no-ff -m merge-shipped side
+echo resolved > merge-fix.txt
+git add merge-fix.txt
+git commit -q --amend --no-edit
+git tag v1.1.0
+git checkout -q -b candidate HEAD^1
+git merge -q --no-ff -m merge-candidate side
+expect fail "shipped merge commit with its own edit" v1.1.0 candidate
+
 if [ "${failures}" -ne 0 ]; then
   echo "${failures} test(s) failed"
   exit 1
