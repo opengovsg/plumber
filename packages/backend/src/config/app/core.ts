@@ -6,6 +6,7 @@ import { posthogHost, posthogProjectToken } from '@plumber/shared'
 
 import appEnvConfig from './load-app-env'
 import { requireEnv } from './require-env'
+import { parseSesFromAddress } from './ses-from-address'
 
 // Set from the latest release tag at image build. package.json versions are not bumped.
 const getVersion = (): string => process.env.APP_VERSION || 'dev'
@@ -89,7 +90,7 @@ export interface CoreConfig {
     }
   }
   ses: {
-    fromAddress?: string
+    fromAddress: string
     region?: string
     roleArn: string
     configurationSet?: string
@@ -247,7 +248,7 @@ const coreConfig: CoreConfig = {
   },
   // AWS postman SES
   ses: {
-    fromAddress: process.env.SES_FROM_ADDRESS,
+    fromAddress: parseSesFromAddress(process.env.SES_FROM_ADDRESS),
     region: process.env.SES_REGION,
     roleArn: requireEnv('SES_ROLE_ARN', process.env.SES_ROLE_ARN),
     ...(process.env.SES_CONFIGURATION_SET && {
