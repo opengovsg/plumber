@@ -44,6 +44,7 @@ function command(
         seen.userId = $.user?.id
         seen.parameters = $.step?.parameters
       }
+
       return output
     },
   }
@@ -65,12 +66,14 @@ describe('dynamic data', () => {
       editor: await insertUser('editor'),
       viewer: await insertUser('viewer'),
     }
+
     const flow = await Flow.query().insertAndFetch({
       id: randomUUID(),
       userId: users.owner.id,
       name: 'Dynamic data pipe',
       active: false,
     })
+
     flowId = flow.id
     await FlowCollaborator.query().insert([
       {
@@ -89,8 +92,6 @@ describe('dynamic data', () => {
     await Step.query().insert({
       id: randomUUID(),
       flowId: flow.id,
-      appKey: null,
-      key: null,
       type: 'trigger',
       position: 1,
       parameters: {},
@@ -99,6 +100,7 @@ describe('dynamic data', () => {
 
     sharedTileId = randomUUID()
     privateTileId = randomUUID()
+
     const tilesStep = await Step.query().insertAndFetch({
       id: randomUUID(),
       flowId: flow.id,
@@ -109,6 +111,7 @@ describe('dynamic data', () => {
       parameters: { existingParam: 'keep-me' },
       status: 'incomplete',
     })
+
     tilesStepId = tilesStep.id
     await FlowConnections.query().insert({
       flowId: flow.id,
@@ -124,6 +127,7 @@ describe('dynamic data', () => {
       verified: true,
       formattedData: { screenName: 'Excel' },
     })
+
     const filesStep = await Step.query().insertAndFetch({
       id: randomUUID(),
       flowId: flow.id,
@@ -135,6 +139,7 @@ describe('dynamic data', () => {
       parameters: {},
       status: 'incomplete',
     })
+
     filesStepId = filesStep.id
     await FlowConnections.query().insert({
       flowId: flow.id,
@@ -158,9 +163,11 @@ describe('dynamic data', () => {
         },
       },
     })
+
     if (!step) {
       throw new Error(`missing step for ${role}`)
     }
+
     return step
   }
 
@@ -199,6 +206,7 @@ describe('dynamic data', () => {
     ] as const)('%s runAsOwner=%s', async (role, runAsOwner) => {
       const step = await loadStep(role, tilesStepId)
       const seen: { userId?: string } = {}
+
       const result = await runStepDynamicData({
         user: users[role],
         step,
@@ -228,6 +236,7 @@ describe('dynamic data', () => {
     ] as const)('%s runAsOwner=%s', async (role, runAsOwner) => {
       const step = await loadStep(role, filesStepId)
       const seen: { userId?: string } = {}
+
       const result = await runStepDynamicData({
         user: users[role],
         step,
@@ -312,6 +321,7 @@ describe('dynamic data', () => {
 
   it('returns every tile for an editor when the command reports an error', async () => {
     const step = await loadStep('editor', tilesStepId)
+
     const rows = [
       { name: 'Shared tile', value: sharedTileId },
       { name: 'Private tile', value: privateTileId },

@@ -17,7 +17,7 @@ export type StepDynamicDataResult =
 export function shouldRunDynamicDataAsOwner(step: Step): boolean {
   return (
     step.flow.role === 'viewer' ||
-    APP_CONNECTION_FIELDS[step.appKey]?.editorReadOnly === true
+    APP_CONNECTION_FIELDS[step.appKey ?? '']?.editorReadOnly === true
   )
 }
 
@@ -35,6 +35,7 @@ export async function runStepDynamicData({
   runAsOwner: boolean
 }): Promise<StepDynamicDataResult> {
   const app = apps[step.appKey ?? '']
+
   const $ = await globalVariable({
     connection: step.connection ?? undefined,
     app,
@@ -50,6 +51,7 @@ export async function runStepDynamicData({
   }
 
   const fetchedData = await command.run($)
+
   const sharedOptions = await filterSharedOptions(
     user,
     step,
@@ -77,6 +79,7 @@ async function filterSharedOptions(
   data: DynamicDataOutput['data'],
 ): Promise<DynamicDataOutput['data'] | undefined> {
   const fields = step.appKey ? APP_CONNECTION_FIELDS[step.appKey] : undefined
+
   if (
     step.flow.role === 'owner' ||
     !fields ||
@@ -112,7 +115,7 @@ async function filterSharedOptions(
     })
 
   const allowedValues = flowConnections
-    .map((flowConnection) => flowConnection.metadata[fields.parameterKey])
+    .map((flowConnection) => flowConnection.metadata[fields.parameterKey ?? ''])
     .filter((value) => value !== undefined)
     .flat()
 
