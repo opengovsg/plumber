@@ -282,6 +282,7 @@ describe('createStep mutation integration tests', async () => {
       ['an unknown key', 'postman', 'noSuchKey'],
     ])('rejects %s and logs the lookup failure', async (_name, appKey, key) => {
       const loggerSpy = vi.spyOn(logger, 'error')
+
       const params = {
         input: { ...genericNewStepParams.input, appKey, key },
       }

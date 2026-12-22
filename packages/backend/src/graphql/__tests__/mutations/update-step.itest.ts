@@ -209,28 +209,26 @@ describe('updateStep mutation', () => {
     it.each([
       ['an unknown app', 'no-such-app', 'sendTransactionalEmail'],
       ['an unknown key', 'postman', 'noSuchKey'],
-    ])(
-      'rejects %s and logs the lookup failure',
-      async (_name, appKey, key) => {
-        const loggerSpy = vi.spyOn(logger, 'error')
-        const before = await reloadStep()
+    ])('rejects %s and logs the lookup failure', async (_name, appKey, key) => {
+      const loggerSpy = vi.spyOn(logger, 'error')
+      const before = await reloadStep()
 
-        const rejection = expect(
-          run({ appKey, key, connection: { id: null } }),
-        ).rejects
-        await rejection.toThrow(BadUserInputError)
-        await rejection.toThrow(/^No such trigger or action$/)
-        expect(loggerSpy).toHaveBeenCalledWith({
-          event: 'updateStep: no such trigger or action',
-          appKey,
-          key,
-        })
-        expect(await reloadStep()).toMatchObject({
-          key: before.key,
-          appKey: before.appKey,
-        })
-      },
-    )
+      const rejection = expect(
+        run({ appKey, key, connection: { id: null } }),
+      ).rejects
+
+      await rejection.toThrow(BadUserInputError)
+      await rejection.toThrow(/^No such trigger or action$/)
+      expect(loggerSpy).toHaveBeenCalledWith({
+        event: 'updateStep: no such trigger or action',
+        appKey,
+        key,
+      })
+      expect(await reloadStep()).toMatchObject({
+        key: before.key,
+        appKey: before.appKey,
+      })
+    })
 
     it('rejects a hidden action on an action step', async () => {
       const before = await reloadStep()
@@ -242,6 +240,7 @@ describe('updateStep mutation', () => {
           connection: { id: null },
         }),
       ).rejects
+
       await rejection.toThrow(BadUserInputError)
       await rejection.toThrow(/^Action can only be updated by system$/)
       expect(await reloadStep()).toMatchObject({

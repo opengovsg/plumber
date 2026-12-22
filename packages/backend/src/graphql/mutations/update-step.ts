@@ -77,6 +77,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     previousStep = step
 
     const lookup = lookupStepDefinition(appKey, key, step.type)
+
     if (lookup.kind === 'unknown') {
       logger.error({
         event: 'updateStep: no such trigger or action',
@@ -111,6 +112,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
       if (lookup.kind === 'hidden') {
         throw new BadUserInputError('Action can only be updated by system')
       }
+
       const action = lookup.definition as IRawAction
       action.validateStepParameters?.(inputParameters)
     }
