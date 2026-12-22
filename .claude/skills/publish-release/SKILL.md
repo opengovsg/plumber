@@ -158,14 +158,27 @@ Set `skip-staging=true` only when the user says the incident cannot wait for sta
 gh workflow run hotfix-release.yml --ref develop-v2 -f prs="<PR numbers, separated by spaces>" -f skip-staging=false
 ```
 
-Then follow the run:
+`gh` prints the URL of the run it created. Take the run ID from the end of that URL and follow that run only. If no URL is printed, list your own recent dispatches. Pick the run only if exactly one started after your dispatch. Otherwise stop and ask the user which run is theirs. Another run can belong to someone else's incident.
 
 ```bash
-sleep 5 && gh run list --workflow hotfix-release.yml --limit 1 --json databaseId,status,conclusion,url
-gh run watch <databaseId> --exit-status
+gh run list --workflow hotfix-release.yml --event workflow_dispatch --user "$(gh api user --jq .login)" --limit 5 --json databaseId,createdAt,status,url
+gh run watch <run-id> --exit-status
 ```
 
-On success, report the draft URL from the run summary. State plainly that publishing it deploys to production. Remind the user to check CI on the hotfix branch first.
+When the run succeeds, read the hotfix tag from its summary. Resolve the commit the tag points to:
+
+```bash
+git fetch origin --tags --quiet && git rev-parse "vX.Y.Z^{commit}"
+```
+
+Unless staging was skipped, wait for the staging deploy of that exact commit. Do not hand off while it is pending or failed:
+
+```bash
+gh run list --workflow deploy-staging.yml --branch staging-v2 --limit 5 --json databaseId,headSha,status,conclusion
+gh run watch <databaseId of the run whose headSha is the hotfix commit> --exit-status
+```
+
+Then report the draft URL. State plainly that publishing it deploys to production. Tell the user to check CI on the hotfix branch first. If staging was skipped, say so again.
 
 ### H3. When a fix does not apply cleanly
 
@@ -193,11 +206,13 @@ bash .github/scripts/verify-release.sh HEAD origin/develop-v2
 git diff --stat <production-sha>..HEAD
 ```
 
-Both checks must pass. Show the user the diff summary and get their go-ahead. Then push the branch and rerun H2 with the same PR numbers:
+Both checks must pass. Show the user the diff summary and get their go-ahead. Record the approved commit with `git rev-parse HEAD`. Then push the branch and rerun H2 with the same PR numbers:
 
 ```bash
 git push origin hotfix/vX.Y.Z
 ```
+
+In H2, the tag must resolve to the approved commit, under the same `vX.Y.Z`. If production moved during the rerun, the workflow cuts a different branch. Then stop, tell the user, and start H3 again from the new production release.
 
 If the workflow says a PR was not squash-merged, stop and tell the user. `develop-v2` only allows squash merges, so a non-squash fix means its ruleset changed.
 
