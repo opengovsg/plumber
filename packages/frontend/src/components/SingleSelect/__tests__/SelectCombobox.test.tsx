@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import ThemeProvider from '@/components/ThemeProvider'
 
 import { SelectCombobox } from '../components/SelectCombobox'
-import { SingleSelect } from '../SingleSelect'
+import { SelectPopoverProvider } from '../components/SelectPopover'
+import { SingleSelectProvider } from '../SingleSelectProvider'
 import type { ComboboxItem } from '../types'
 
 const ITEMS: ComboboxItem[] = [
@@ -35,13 +36,17 @@ describe(SelectCombobox, () => {
     flushSync(() =>
       root?.render(
         <ThemeProvider>
-          <SingleSelect
+          <SingleSelectProvider
             name="select"
             items={ITEMS}
             value={value}
             onChange={() => {}}
             selectedLabelPrefix={selectedLabelPrefix}
-          />
+          >
+            <SelectPopoverProvider>
+              <SelectCombobox />
+            </SelectPopoverProvider>
+          </SingleSelectProvider>
         </ThemeProvider>,
       ),
     )
