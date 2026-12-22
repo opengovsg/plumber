@@ -56,14 +56,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          # A published release can fail verification and never deploy, so start from the last successful deploy.
-          last_deploy="$(gh api "repos/${GH_REPO}/actions/workflows/deploy-production.yml/runs?event=release&status=success&per_page=1" \
-            --jq '.workflow_runs[0] | select(.) | "\(.head_sha) \(.head_branch)"')"
-          if [ -z "${last_deploy}" ]; then
-            echo "::error::Found no successful production deploy to cut the hotfix from."
+          production="$(bash .github/scripts/production-release.sh)"
+          if [ -z "${production}" ]; then
+            echo "::error::Found no production deploy to cut the hotfix from."
             exit 1
           fi
-          read -r production_sha production_tag <<< "${last_deploy}"
+          read -r production_sha production_tag <<< "${production}"
 
           if ! [[ "${production_tag}" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
             echo "::error::Production release tag '${production_tag}' is not in vX.Y.Z format."
