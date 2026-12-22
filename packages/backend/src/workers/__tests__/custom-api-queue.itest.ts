@@ -111,6 +111,7 @@ describe('custom-api queue', () => {
   )
 
   it('delays only the job, not its group, on a 504', async () => {
+    await setLdFlag(USE_CUSTOM_API_QUEUE_FLAG, true)
     server.use(
       http.get(
         `${CUSTOM_API_ORIGIN}/gateway-timeout`,

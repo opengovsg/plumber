@@ -17,9 +17,11 @@ import {
   vi,
 } from 'vitest'
 
+import { USE_CUSTOM_API_QUEUE_FLAG } from '@/config/flags'
 import { getStepErrorKind } from '@/errors/step'
 import { MAXIMUM_JOB_ATTEMPTS } from '@/helpers/default-job-configuration'
 import { appActionQueues } from '@/queues/action'
+import { resetLdFlags, setLdFlag } from '@/test/launch-darkly-flags'
 import { server } from '@/test/msw/server'
 import { appActionWorkers } from '@/workers/action'
 
@@ -84,7 +86,8 @@ describe('custom-api 429 group pause', () => {
     await worker.waitUntilReady()
   })
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await setLdFlag(USE_CUSTOM_API_QUEUE_FLAG, true)
     // The final failure sends the pipe owner an error email.
     server.use(
       http.post('https://api.postman.gov.sg/v1/transactional/email/send', () =>
@@ -94,6 +97,7 @@ describe('custom-api 429 group pause', () => {
   })
 
   afterEach(async () => {
+    await resetLdFlags()
     await flushQueue(queue, worker)
     await restoreWorker(worker, originalWorkerState)
   })
