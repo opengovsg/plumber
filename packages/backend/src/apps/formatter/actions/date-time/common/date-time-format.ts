@@ -68,8 +68,10 @@ export function describeUnreadableValue(
       solution: 'Check that "Value to change" has a date / time in it.',
     }
   }
+
   const option = inputFormatOptions.find((o) => o.value === dateTimeFormat)
   const picked = option?.label ?? dateTimeFormat
+
   return {
     name: `${valueToTransform} is not in the format you picked (${picked})`,
     solution: `Pick the format that matches in "${FORMAT_FIELD_LABEL}".`,
@@ -103,7 +105,12 @@ export const parseDateTime = (
   const result = parseDate(dateTimeFormat, valueToTransform)
 
   if (!result.isValid) {
-    throw new Error(`'${valueToTransform}' is not a valid ${dateTimeFormat}`)
+    // Compare dates shows this message to the user.
+    const label =
+      inputFormatOptions.find((option) => option.value === dateTimeFormat)
+        ?.label ?? dateTimeFormat
+
+    throw new Error(`'${valueToTransform}' is not a valid ${label}`)
   }
 
   return result
