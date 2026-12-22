@@ -178,6 +178,14 @@ gh run list --workflow deploy-staging.yml --branch staging-v2 --limit 5 --json d
 gh run watch <databaseId of the run whose headSha is the hotfix commit> --exit-status
 ```
 
+That run only submits the deployment, because `deploy.yml` does not wait for the service to stabilize. CodeDeploy rolls it out afterwards. Poll staging until it reports the hotfix version, `X.Y.Z` without the `v`. The tag exists before staging builds, so the version matches it exactly:
+
+```bash
+curl -s https://staging.plumber.gov.sg/graphql -H 'content-type: application/json' -d '{"query":"{ healthcheck { version } }"}'
+```
+
+Old tasks keep serving until the rollout finishes. Wait until three polls a minute apart return the hotfix version. If staging still reports the old version after 20 minutes, or the request fails, stop. Ask the user to check the CodeDeploy deployment in AWS. Hand off only once the user confirms it succeeded.
+
 Then report the draft URL. State plainly that publishing it deploys to production. Tell the user to check CI on the hotfix branch first. If staging was skipped, say so again.
 
 ### H3. When a fix does not apply cleanly
