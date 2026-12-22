@@ -82,7 +82,6 @@ const RULES: SharedRule[] = [
     use: 'runStepTest from services/run-step-test.ts',
     allowed: {
       'services/run-step-test.ts': 'owner',
-      'services/test-mrf-steps.ts': 'definition',
     },
   },
   {
@@ -91,7 +90,6 @@ const RULES: SharedRule[] = [
     use: 'runStepTest from services/run-step-test.ts',
     allowed: {
       'services/run-step-test.ts': 'owner',
-      'services/test-mrf-steps.ts': 'definition',
     },
   },
   {
@@ -100,6 +98,8 @@ const RULES: SharedRule[] = [
     use: 'runStepDynamicData or shouldRunDynamicDataAsOwner from services/dynamic-data.ts',
     allowed: {
       'services/dynamic-data.ts': 'owner',
+      'graphql/queries/get-dynamic-data.ts':
+        'skips the shared-file check for the listing key',
     },
   },
   {
