@@ -27,7 +27,7 @@ concurrency:
 jobs:
   hotfix:
     name: Draft hotfix release
-    # Only the develop-v2 copy of this workflow may run.
+    # A dispatch can run any branch's copy, and only the develop-v2 copy is reviewed.
     if: github.ref == 'refs/heads/develop-v2'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -223,12 +223,6 @@ jobs:
             gh api "repos/${GH_REPO}/git/refs" -f ref="refs/tags/${TAG}" -f sha="${SHA}" > /dev/null
           fi
 
-          url="$(jq -r --arg tag "${TAG}" '.[] | select(.draft and .tag_name == $tag) | .html_url' releases.json)"
-          if [ -n "${url}" ]; then
-            echo "url=${url}" >> "${GITHUB_OUTPUT}"
-            exit 0
-          fi
-
           {
             echo "Hotfix on top of ${PRODUCTION_TAG}. It ships only these changes:"
             echo
@@ -240,6 +234,15 @@ jobs:
               echo "**Staging skipped.** This hotfix was not deployed to staging."
             fi
           } > notes.md
+
+          # IMPORTANT: releases.json still lists the normal drafts deleted above, so match only hotfix drafts.
+          # A rerun can change skip-staging, so rewrite the notes of a reused draft.
+          draft_id="$(jq -r --arg tag "${TAG}" '.[] | select(.draft and .tag_name == $tag and (.name | endswith("(hotfix)"))) | .id' releases.json)"
+          if [ -n "${draft_id}" ]; then
+            url="$(gh api --method PATCH "repos/${GH_REPO}/releases/${draft_id}" -F body=@notes.md --jq .html_url)"
+            echo "url=${url}" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
 
           url="$(gh release create "${TAG}" --draft --target "${SHA}" --title "${TAG} (hotfix)" --notes-file notes.md)"
           echo "url=${url}" >> "${GITHUB_OUTPUT}"
