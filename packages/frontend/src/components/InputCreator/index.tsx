@@ -88,11 +88,13 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
   // because MultiRow recursively renders InputCreator.
   const isHidden = useIsFieldHidden(namePrefix, schema)
 
-  const previewedOptions = useDateFormatPreview(
-    schema.type === 'dropdown' ? (schema.options ?? NO_OPTIONS) : NO_OPTIONS,
-    schema.type === 'dropdown' ? schema.dateFormatPreview : undefined,
-    namePrefix,
-  )
+  const { options: previewedOptions, selectedLabelPrefix } =
+    useDateFormatPreview(
+      schema.type === 'dropdown' ? (schema.options ?? NO_OPTIONS) : NO_OPTIONS,
+      schema.type === 'dropdown' ? schema.dateFormatPreview : undefined,
+      namePrefix,
+      name,
+    )
 
   if (isHidden) {
     return <></>
@@ -157,6 +159,7 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
         onRefresh={schema.source ? () => refetch() : undefined}
         showOptionValue={schema.showOptionValue ?? true}
         leadWithDescription={schema.leadWithDescription}
+        selectedLabelPrefix={selectedLabelPrefix}
         addNewOption={
           schema.addNewOption &&
           (flow.role === 'owner' || canCollaboratorAddNew)

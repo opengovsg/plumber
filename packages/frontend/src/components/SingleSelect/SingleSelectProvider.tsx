@@ -63,6 +63,7 @@ export interface SingleSelectProviderProps<
   isSearchable?: boolean
   isBorderless?: boolean
   showSelectedDescription?: boolean
+  selectedLabelPrefix?: string
 }
 
 const constructFreeSoloItem = (freeSoloValue: string) => ({
@@ -100,6 +101,7 @@ export const SingleSelectProvider = ({
   addNew,
   isBorderless = false,
   showSelectedDescription = false,
+  selectedLabelPrefix = '',
 }: SingleSelectProviderProps): JSX.Element => {
   const theme = useTheme()
 
@@ -461,6 +463,7 @@ export const SingleSelectProvider = ({
         isCreatingNewOption: addNew?.isCreating,
         isBorderless,
         showSelectedDescription,
+        selectedLabelPrefix,
       }}
     >
       {children}

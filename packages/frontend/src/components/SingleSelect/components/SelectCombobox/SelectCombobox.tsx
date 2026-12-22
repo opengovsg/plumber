@@ -43,6 +43,7 @@ export const SelectCombobox = forwardRef<HTMLInputElement>(
       size,
       isBorderless,
       showSelectedDescription,
+      selectedLabelPrefix,
     } = useSelectContext()
 
     const mergedInputRef = useMergeRefs(inputRef, ref)
@@ -85,7 +86,7 @@ export const SelectCombobox = forwardRef<HTMLInputElement>(
       }
 
       if (selectedItem) {
-        return selectedItemMeta.label
+        return `${selectedLabelPrefix}${selectedItemMeta.label}`
       }
 
       return ''
@@ -94,6 +95,7 @@ export const SelectCombobox = forwardRef<HTMLInputElement>(
       isInitialLoading,
       selectedItem,
       selectedItemMeta.label,
+      selectedLabelPrefix,
     ])
 
     return (

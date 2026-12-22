@@ -95,23 +95,59 @@ export const useDateSample = (
   }, [format, preview, value, varInfoMap])
 }
 
+const EXAMPLE_PREFIX = 'e.g. '
+
+const stepExample = (sample: DateSample, format: string): string | null =>
+  sample.status === 'ready' ? formatExample(sample.dateTime, format) : null
+
+// Without the step's date, the closed field would show a fixed example that reads like this step's result.
+export const exampleLabelPrefix = (
+  sample: DateSample,
+  selectedFormat: unknown,
+): string | undefined => {
+  if (
+    typeof selectedFormat !== 'string' ||
+    !isDateFormat(selectedFormat) ||
+    selectedFormat === 'now'
+  ) {
+    return undefined
+  }
+  return stepExample(sample, selectedFormat) === null
+    ? EXAMPLE_PREFIX
+    : undefined
+}
+
+export interface DateFormatPreview {
+  options: IFieldDropdownOption[]
+  selectedLabelPrefix: string | undefined
+}
+
 export const useDateFormatPreview = (
   options: IFieldDropdownOption[],
   preview: IFieldDropdownDateFormatPreview | undefined,
   namePrefix: string | undefined,
-): IFieldDropdownOption[] => {
+  fieldName: string,
+): DateFormatPreview => {
   const sample = useDateSample(preview, namePrefix)
+  const selectedFormat: unknown = useWatch({
+    name: [namePrefix, fieldName].filter(Boolean).join('.'),
+    disabled: !preview,
+  })
+
   return useMemo(() => {
-    if (sample.status !== 'ready') {
-      return options
+    const previewed =
+      sample.status === 'ready'
+        ? options.map((option) => ({
+            ...option,
+            description:
+              stepExample(sample, String(option.value)) ?? option.description,
+          }))
+        : options
+    return {
+      options: previewed,
+      selectedLabelPrefix: preview
+        ? exampleLabelPrefix(sample, selectedFormat)
+        : undefined,
     }
-    return options.map((option) => {
-      return {
-        ...option,
-        description:
-          formatExample(sample.dateTime, String(option.value)) ??
-          option.description,
-      }
-    })
-  }, [options, sample])
+  }, [options, preview, sample, selectedFormat])
 }

@@ -36,6 +36,7 @@ export interface ControlledAutocompleteProps {
   label?: string
   showOptionValue?: boolean
   leadWithDescription?: boolean
+  selectedLabelPrefix?: string
   description?: string
   onRefresh?: () => void
   required?: boolean
@@ -107,6 +108,7 @@ const ControlledAutocomplete = (
     options = [],
     showOptionValue,
     leadWithDescription,
+    selectedLabelPrefix,
     freeSolo: rawFreeSolo,
     onRefresh,
     loading,
@@ -273,6 +275,7 @@ const ControlledAutocomplete = (
             freeSolo={freeSolo}
             isSearchable={isSearchable}
             showSelectedDescription={leadWithDescription}
+            selectedLabelPrefix={selectedLabelPrefix}
             addNew={
               addNewOption && !readOnly
                 ? {

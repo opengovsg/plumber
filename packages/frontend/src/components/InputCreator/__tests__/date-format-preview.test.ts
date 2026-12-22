@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatExample, parseSample } from '../date-format-preview'
+import {
+  type DateSample,
+  exampleLabelPrefix,
+  formatExample,
+  parseSample,
+} from '../date-format-preview'
 
 describe('parseSample', () => {
   it.each([
@@ -78,4 +83,43 @@ describe('formatExample', () => {
   it('returns null for now', () => {
     expect(formatExample(sample, 'now')).toBeNull()
   })
+})
+
+describe(exampleLabelPrefix, () => {
+  const ready: DateSample = {
+    status: 'ready',
+    dateTime: parseSample('7 Nov 2025', 'formsgDateField')!,
+  }
+
+  // An unresolved variable gives an empty sample, so the field shows a fixed example.
+  it.each<[string, DateSample]>([
+    ['an unresolved variable', { status: 'empty' }],
+    ['a value the input format cannot read', { status: 'unreadable' }],
+  ])('marks a saved format as an example for %s', (_, sample) => {
+    expect(exampleLabelPrefix(sample, 'dd/LL/yyyy')).toBe('e.g. ')
+  })
+
+  it('shows the step date without a prefix once the sample is read', () => {
+    expect(exampleLabelPrefix(ready, 'dd/LL/yyyy')).toBeUndefined()
+  })
+
+  it('marks an Excel example the formatter cannot write for this date', () => {
+    const skippedMidnight: DateSample = {
+      status: 'ready',
+      dateTime: parseSample(
+        '1942-02-16T23:30:00+09:00',
+        'formsgSubmissionTime',
+      )!,
+    }
+    expect(exampleLabelPrefix(skippedMidnight, 'excelFormattedDate')).toBe(
+      'e.g. ',
+    )
+  })
+
+  it.each([undefined, '', 'now', 'notAFormat'])(
+    'adds no prefix for %j',
+    (format) => {
+      expect(exampleLabelPrefix({ status: 'empty' }, format)).toBeUndefined()
+    },
+  )
 })

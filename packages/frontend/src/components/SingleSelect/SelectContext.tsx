@@ -42,6 +42,8 @@ export interface SharedSelectContextReturnProps<
   isBorderless?: boolean
   /** Shows the selected item's description beside its label. Defaults to `false`. */
   showSelectedDescription?: boolean
+  /** Text shown before the selected item's label, e.g. to mark it as an example. */
+  selectedLabelPrefix?: string
 }
 
 interface SelectContextReturn<Item extends ComboboxItem = ComboboxItem>
