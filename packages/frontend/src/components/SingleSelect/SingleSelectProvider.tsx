@@ -190,10 +190,6 @@ export const SingleSelectProvider = ({
     return selectedItem
   }, [getItemByValue, value, freeSolo])
 
-  useEffect(() => {
-    setFilteredItems(allItemsWithAddNewOption)
-  }, [allItems, allItemsWithAddNewOption])
-
   const virtualListRef = useRef<VirtuosoHandle>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -387,6 +383,15 @@ export const SingleSelectProvider = ({
     stateReducer,
     ...comboboxProps,
   })
+
+  // Items can change while the user types, e.g. when a suggestion arrives late.
+  const inputValueRef = useRef(inputValue)
+  useEffect(() => {
+    inputValueRef.current = inputValue
+  }, [inputValue])
+  useEffect(() => {
+    handleInputChange(inputValueRef.current)
+  }, [handleInputChange])
 
   const isItemSelected = useCallback(
     (item: ComboboxItem) =>
