@@ -19,8 +19,9 @@ on:
 
 permissions: {}
 
+# Shared with scheduled-release.yml. Both create drafts and move staging-v2.
 concurrency:
-  group: ${{ github.workflow }}
+  group: release-drafts
   cancel-in-progress: false
 
 jobs:
@@ -44,7 +45,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-          # Cherry-picks need the production release and the fix commits.
+          # Cherry-picks need the production release, the fix commits and any earlier hotfix branch.
           fetch-depth: 0
 
       - name: Resolve production and the fixes
@@ -71,19 +72,16 @@ jobs:
           hotfix_tag="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))"
           hotfix_branch="hotfix/${hotfix_tag}"
 
-          if gh api "repos/${GH_REPO}/git/ref/tags/${hotfix_tag}" > /dev/null 2>&1; then
-            echo "::error::Tag ${hotfix_tag} already exists. Publish or delete its release, then rerun."
+          gh api "repos/${GH_REPO}/releases?per_page=100" > releases.json
+          # A new hotfix starts from production, so it would drop the fixes in another pending one.
+          other_hotfix="$(jq -r --arg tag "${hotfix_tag}" \
+            '[.[] | select(.draft and (.name | endswith("(hotfix)")) and .tag_name != $tag) | .tag_name] | join(" ")' releases.json)"
+          if [ -n "${other_hotfix}" ]; then
+            echo "::error::Hotfix draft ${other_hotfix} is pending. Publish it, or delete it and its tag and rerun with all the PRs."
             exit 1
           fi
-          if gh api "repos/${GH_REPO}/branches/${hotfix_branch}" > /dev/null 2>&1; then
-            echo "::error::Branch ${hotfix_branch} already exists. Delete it, then rerun."
-            exit 1
-          fi
-          # A new hotfix starts from production, so it would drop the fixes in a pending one.
-          pending_hotfix="$(gh release list --limit 100 --json tagName,name,isDraft \
-            --jq '[.[] | select(.isDraft and (.name | endswith("(hotfix)"))) | .tagName] | join(" ")')"
-          if [ -n "${pending_hotfix}" ]; then
-            echo "::error::Hotfix draft ${pending_hotfix} is pending. Publish it, or delete it and its tag and rerun with all the PRs."
+          if jq -e --arg tag "${hotfix_tag}" '.[] | select(.tag_name == $tag and (.draft | not))' releases.json > /dev/null; then
+            echo "::error::Release ${hotfix_tag} is already published."
             exit 1
           fi
 
@@ -93,17 +91,24 @@ jobs:
               echo "::error::'${pr}' is not a PR number."
               exit 1
             fi
-            pr="${BASH_REMATCH[1]}"
-            gh api "repos/${GH_REPO}/pulls/${pr}" \
-              --jq '[.number, .merged, .base.ref, .merged_at // "", .merge_commit_sha // "", .title] | @tsv' >> fixes.tsv
+            gh api "repos/${GH_REPO}/pulls/${BASH_REMATCH[1]}" \
+              --jq '[.number, .merged, .base.ref, .merged_at // "", .merge_commit_sha // "", .commits, .title] | @tsv' >> fixes.tsv
           done
           if [ ! -s fixes.tsv ]; then
             echo "::error::Give at least one PR number."
             exit 1
           fi
-          while IFS=$'\t' read -r number merged base _ _ _; do
-            if [ "${merged}" != "true" ] || [ "${base}" != "develop-v2" ]; then
+          while IFS=$'\t' read -r number merged base _ sha commits _; do
+            if [ "${merged}" != "true" ] || [ "${base}" != "develop-v2" ] ||
+              ! git merge-base --is-ancestor "${sha}" origin/develop-v2 2> /dev/null; then
               echo "::error::PR #${number} is not merged into develop-v2. Merge the fix into develop-v2 first."
+              exit 1
+            fi
+            # Only a squash merge lands the whole PR as one commit with one parent.
+            parents="$(git rev-list --parents -n 1 "${sha}" | wc -w)"
+            subject="$(git log -1 --format=%s "${sha}")"
+            if [ "${parents}" -ne 2 ] || { [ "${commits}" -ne 1 ] && [[ "${subject}" != *"(#${number})" ]]; }; then
+              echo "::error::PR #${number} was not squash-merged, so its change is not one commit. Ask Claude Code to run the publish-release skill in hotfix mode."
               exit 1
             fi
           done < fixes.tsv
@@ -127,15 +132,33 @@ jobs:
         run: |
           set -euo pipefail
 
+          # A rerun after a failed step finds the branch it pushed. Reuse it if it holds exactly these fixes.
+          if existing="$(git rev-parse -q --verify "refs/remotes/origin/${BRANCH}")"; then
+            expected="$(cut -f 5 fixes.tsv)"
+            actual=""
+            if git merge-base --is-ancestor "${PRODUCTION_SHA}" "${existing}"; then
+              actual="$(git rev-list --reverse "${PRODUCTION_SHA}..${existing}" | while read -r commit; do
+                git log -1 --format=%B "${commit}" | sed -nE 's/^\(cherry picked from commit ([0-9a-f]{40})\)$/\1/p' | tail -n 1
+              done)"
+            fi
+            if [ "${actual}" != "${expected}" ]; then
+              echo "::error::Branch ${BRANCH} already exists with other changes. Rerun with the PRs it holds, or delete it."
+              exit 1
+            fi
+            echo "Reusing ${BRANCH}, which already holds these fixes." >> "${GITHUB_STEP_SUMMARY}"
+            echo "sha=${existing}" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "${BRANCH}" "${PRODUCTION_SHA}"
 
-          # -x records the source commit, which verify-release.sh uses to match a conflict-resolved pick.
+          # -x records the source commit, which verify-release.sh and reruns use to match each pick.
           while IFS=$'\t' read -r number _ _ _ sha _; do
             if ! git cherry-pick -x "${sha}"; then
               git cherry-pick --abort || true
-              echo "::error::PR #${number} does not apply cleanly to ${PRODUCTION_TAG}, or is already in it. Ask Claude Code to run the publish-release skill in hotfix mode to resolve it."
+              echo "::error::PR #${number} does not apply cleanly to ${PRODUCTION_TAG}, or is already in it. Ask Claude Code to run the publish-release skill in hotfix mode."
               exit 1
             fi
           done < fixes.tsv
@@ -147,10 +170,18 @@ jobs:
 
       # Pushes made with GITHUB_TOKEN do not trigger other workflows, so dispatch CI.
       - name: Run CI on the hotfix branch
+        id: ci
         shell: bash
         env:
           BRANCH: ${{ steps.plan.outputs.branch }}
-        run: gh workflow run test-and-build.yml --ref "${BRANCH}"
+        run: |
+          # A missing CI run must not block the draft during an incident. The Slack message says so instead.
+          if gh workflow run test-and-build.yml --ref "${BRANCH}"; then
+            echo "started=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "::warning::Could not start CI on ${BRANCH}. Production may predate the workflow_dispatch trigger in test-and-build.yml."
+            echo "started=false" >> "${GITHUB_OUTPUT}"
+          fi
 
       # A normal draft predates the fix, so publishing it would undo the hotfix.
       # The next scheduled run drafts again from develop-v2.
@@ -159,10 +190,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deleted="$(gh release list --limit 100 --json tagName,isDraft --jq '[.[] | select(.isDraft) | .tagName] | join(" ")')"
-          for tag in ${deleted}; do
-            gh release delete "${tag}" --yes --cleanup-tag
-          done
+          deleted=""
+          while IFS=$'\t' read -r id tag; do
+            gh api --method DELETE "repos/${GH_REPO}/releases/${id}"
+            gh api --method DELETE "repos/${GH_REPO}/git/refs/tags/${tag}" 2> /dev/null || true
+            deleted="${deleted:+${deleted} }${tag}"
+          done < <(jq -r '.[] | select(.draft and (.name | endswith("(hotfix)") | not)) | [.id, .tag_name] | @tsv' releases.json)
           echo "deleted=${deleted}" >> "${GITHUB_OUTPUT}"
 
       - name: Draft the hotfix release
@@ -177,12 +210,29 @@ jobs:
           set -euo pipefail
 
           # GitHub ignores --target when the tag already exists, so reserve it at the hotfix commit.
-          gh api "repos/${GH_REPO}/git/refs" -f ref="refs/tags/${TAG}" -f sha="${SHA}" > /dev/null
+          if tag_ref="$(gh api "repos/${GH_REPO}/git/ref/tags/${TAG}" 2> /dev/null)"; then
+            tagged_sha="$(jq -r .object.sha <<< "${tag_ref}")"
+            if [ "$(jq -r .object.type <<< "${tag_ref}")" = "tag" ]; then
+              tagged_sha="$(gh api "repos/${GH_REPO}/git/tags/${tagged_sha}" --jq .object.sha)"
+            fi
+            if [ "${tagged_sha}" != "${SHA}" ]; then
+              echo "::error::Tag ${TAG} points to ${tagged_sha}, not the hotfix commit ${SHA}. Delete the tag, then rerun."
+              exit 1
+            fi
+          else
+            gh api "repos/${GH_REPO}/git/refs" -f ref="refs/tags/${TAG}" -f sha="${SHA}" > /dev/null
+          fi
+
+          url="$(jq -r --arg tag "${TAG}" '.[] | select(.draft and .tag_name == $tag) | .html_url' releases.json)"
+          if [ -n "${url}" ]; then
+            echo "url=${url}" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
 
           {
             echo "Hotfix on top of ${PRODUCTION_TAG}. It ships only these changes:"
             echo
-            while IFS=$'\t' read -r number _ _ _ _ title; do
+            while IFS=$'\t' read -r number _ _ _ _ _ title; do
               echo "- ${title} (#${number})"
             done < fixes.tsv
             if [ "${SKIP_STAGING}" = "true" ]; then
@@ -214,6 +264,7 @@ jobs:
           PRODUCTION_TAG: ${{ steps.plan.outputs.production-tag }}
           URL: ${{ steps.draft.outputs.url }}
           DELETED: ${{ steps.drafts.outputs.deleted }}
+          CI_STARTED: ${{ steps.ci.outputs.started }}
           SKIP_STAGING: ${{ inputs.skip-staging }}
           CI_URL: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/test-and-build.yml?query=branch%3A${{ steps.plan.outputs.branch }}
         run: |
@@ -223,11 +274,16 @@ jobs:
           else
             staging="Deploying to staging."
           fi
+          if [ "${CI_STARTED}" = "true" ]; then
+            ci="Publish it once CI passes (${CI_URL}):"
+          else
+            ci="CI did not start, so check the branch by hand before you publish:"
+          fi
           deleted_note=""
           if [ -n "${DELETED}" ]; then
             deleted_note=" Deleted draft ${DELETED}, which predates the fix. The next scheduled run drafts again."
           fi
-          message="Hotfix ${TAG} drafted from ${PRODUCTION_TAG} on \`${BRANCH}\`. ${staging} Publish it once CI (${CI_URL}) passes: ${URL}${deleted_note}"
+          message="Hotfix ${TAG} drafted from ${PRODUCTION_TAG} on \`${BRANCH}\`. ${staging} ${ci} ${URL}${deleted_note}"
           echo "${message}" >> "${GITHUB_STEP_SUMMARY}"
           {
             echo "message<<EOF"

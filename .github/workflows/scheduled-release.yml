@@ -22,8 +22,9 @@ on:
 
 permissions: {}
 
+# Shared with hotfix-release.yml. Both create drafts and move staging-v2.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: release-drafts
   cancel-in-progress: false
 
 jobs:
