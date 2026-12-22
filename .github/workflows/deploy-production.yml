@@ -16,8 +16,48 @@ permissions:
   security-events: write
 
 jobs:
+  verify-release:
+    name: Verify release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          # verify-release.sh compares the history of two release tags.
+          fetch-depth: 0
+
+      - name: Check the release keeps every change in production
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+
+          # The release being deployed is already published, so skip its own tag.
+          previous_tag="$(gh api "repos/${GH_REPO}/releases?per_page=100" |
+            jq -r --arg tag "${RELEASE_TAG}" '
+              [.[] | select((.draft | not) and (.prerelease | not) and .tag_name != $tag)]
+              | sort_by(.published_at) | last | .tag_name // empty')"
+          if [ -z "${previous_tag}" ]; then
+            echo "No previous release to compare against." >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+
+          if ! bash .github/scripts/verify-release.sh "${previous_tag}" "${RELEASE_TAG}" > result.txt; then
+            cat result.txt
+            echo "::error::${RELEASE_TAG} would undo changes that ${previous_tag} shipped. It was likely drafted before a hotfix merged into develop-v2. It did not deploy. Draft and publish a new release from develop-v2."
+            exit 1
+          fi
+          cat result.txt >> "${GITHUB_STEP_SUMMARY}"
+
   deploy:
     name: Deploy
+    needs: verify-release
     uses: ./.github/workflows/deploy.yml
     with:
       environment: 'prod'
