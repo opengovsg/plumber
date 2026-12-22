@@ -137,8 +137,10 @@ jobs:
             expected="$(cut -f 5 fixes.tsv)"
             actual=""
             if git merge-base --is-ancestor "${PRODUCTION_SHA}" "${existing}"; then
+              # Emit one line per commit, so a commit without a trailer cannot hide an extra change.
               actual="$(git rev-list --reverse "${PRODUCTION_SHA}..${existing}" | while read -r commit; do
-                git log -1 --format=%B "${commit}" | sed -nE 's/^\(cherry picked from commit ([0-9a-f]{40})\)$/\1/p' | tail -n 1
+                source_sha="$(git log -1 --format=%B "${commit}" | sed -nE 's/^\(cherry picked from commit ([0-9a-f]{40})\)$/\1/p' | tail -n 1)"
+                echo "${source_sha:-no-trailer-${commit}}"
               done)"
             fi
             if [ "${actual}" != "${expected}" ]; then
