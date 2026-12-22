@@ -7,6 +7,7 @@ import type {
 import type { DateTime } from 'luxon'
 import z from 'zod'
 
+import { SELECT_TRANSFORM_DROPDOWN_FIELD_KEY } from '../../../common/fixed-fields'
 import { commonDateFormatOptions } from './date-format-options'
 
 export { isInputOnlyFormat, SG_TIMEZONE } from '@plumber/shared'
@@ -24,6 +25,11 @@ export { supportedFormats }
 export const DATE_FORMAT_PREVIEW = {
   valueFieldKey: 'valueToTransform',
   formatFieldKey: 'dateTimeFormat',
+  // A literal, because importing the add/subtract transform here would create an import cycle.
+  writesInPickedFormatIf: {
+    fieldKey: SELECT_TRANSFORM_DROPDOWN_FIELD_KEY,
+    value: 'addSubtractDateTime',
+  },
 } satisfies IFieldDropdownDateFormatPreview
 
 export const fieldSchema = z.object({

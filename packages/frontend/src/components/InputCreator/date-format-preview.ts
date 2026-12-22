@@ -2,6 +2,7 @@ import {
   DATE_FORMATS,
   type DateFormat,
   formatDate,
+  isInputOnlyFormat,
   parseDate,
   suggestDateFormat,
   toExcelSerial,
@@ -113,11 +114,19 @@ export const useDateSample = (
 export const suggestedOption = (
   sample: string | undefined,
   options: readonly IFieldDropdownOption[],
+  writesInPickedFormat = false,
 ): string | undefined => {
   if (sample === undefined) {
     return undefined
   }
   const format = suggestDateFormat(sample)
+  if (format === undefined) {
+    return undefined
+  }
+  // The step would fail, because it cannot write its result in an input-only format.
+  if (writesInPickedFormat && isInputOnlyFormat(format)) {
+    return undefined
+  }
   return options.some((option) => option.value === format) ? format : undefined
 }
 
@@ -129,7 +138,17 @@ export const useSuggestedDateFormat = (
 ): string | undefined => {
   const isFormatField = preview?.formatFieldKey === fieldKey
   const sample = useTestValue(isFormatField ? preview : undefined, namePrefix)
-  return useMemo(() => suggestedOption(sample, options), [options, sample])
+  const outputRule = isFormatField ? preview?.writesInPickedFormatIf : undefined
+  const ruleFieldValue: unknown = useWatch({
+    name: prefixKey(namePrefix, outputRule?.fieldKey ?? ''),
+    disabled: !outputRule,
+  })
+  const writesInPickedFormat =
+    outputRule !== undefined && ruleFieldValue === outputRule.value
+  return useMemo(
+    () => suggestedOption(sample, options, writesInPickedFormat),
+    [options, sample, writesInPickedFormat],
+  )
 }
 
 const EXAMPLE_PREFIX = 'e.g. '

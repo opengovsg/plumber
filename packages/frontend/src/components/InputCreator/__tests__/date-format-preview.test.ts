@@ -107,6 +107,16 @@ describe(suggestedOption, () => {
   it('suggests nothing without a sample', () => {
     expect(suggestedOption(undefined, options)).toBeUndefined()
   })
+
+  it('suggests an Excel date number only when the step can write one', () => {
+    const withExcel = [
+      ...options,
+      { label: 'Excel date number', value: 'excelFormattedDate' },
+    ]
+    expect(suggestedOption('45376', withExcel)).toBe('excelFormattedDate')
+    expect(suggestedOption('45376', withExcel, true)).toBeUndefined()
+    expect(suggestedOption('25/03/2024', withExcel, true)).toBe('dd/LL/yyyy')
+  })
 })
 
 describe(exampleLabelPrefix, () => {
