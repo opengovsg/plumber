@@ -1,9 +1,9 @@
 const MAX_REPORTED_QUERY_LENGTH = 50
 
-const EMAIL_PATTERN = /[^\s@]+@[^\s@]+/
-const NRIC_PATTERN = /[STFGM]\d{7}[A-Z]/i
+const EMAIL_PATTERN = /[^\s@]+@[^\s@]+/u
+const NRIC_PATTERN = /[STFGMstfgm]\d{7}[A-Za-z]/u
 // Phone numbers, account numbers and other ids, even when split by spaces or hyphens.
-const LONG_NUMBER_PATTERN = /(?:\d[\s-]?){6,}/
+const LONG_NUMBER_PATTERN = /(?:\d[\s-]?){6,}/u
 
 /**
  * Returns the search text to send to analytics, or undefined when it may hold

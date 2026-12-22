@@ -64,10 +64,11 @@ export const buildVariableInfoMapFromPaths = (
 // Matches step variables with optional hex-encoded modifier
 // Format: {{step.uuid.path}} or {{step.uuid.path|hexModifier}}
 const VARIABLE_REGEX = new RegExp(
-  `({{step\\.[\\da-f]{8}-(?:[\\da-f]{4}-){3}[\\da-f]{12}(?:\\.[\\da-zA-Z-_ ]+)+(?:\\|${HEX_MODIFIER_PATTERN})?}})`,
+  `(\\{\\{step\\.[\\da-f]{8}-(?:[\\da-f]{4}-){3}[\\da-f]{12}(?:\\.[\\da-zA-Z\\-_ ]+)+(?:\\|${HEX_MODIFIER_PATTERN})?\\}\\})`,
+  'u',
 )
 
-export const GLOBAL_VARIABLE_REGEX = new RegExp(VARIABLE_REGEX, 'g')
+export const GLOBAL_VARIABLE_REGEX = new RegExp(VARIABLE_REGEX, 'gu')
 
 /**
  * Used to generate substituted string for hyperlink checking
@@ -165,7 +166,9 @@ const constructVariableElement = (
   const value = varInfoForNode?.testRunValue || ''
   const label = varInfoForNode?.label || (idComponents.at(-1) ?? '')
   // Check if this is a table variable (has hex modifier)
-  const isTableVariable = new RegExp(`\\|${HEX_MODIFIER_PATTERN}$`).test(id)
+  const isTableVariable = new RegExp(`\\|${HEX_MODIFIER_PATTERN}$`, 'u').test(
+    id,
+  )
 
   const el = new NodeHTMLElement(isTableVariable ? 'div' : 'span', {})
   // oxlint-disable-next-line unicorn/prefer-dom-node-dataset -- node-html-parser elements have no dataset property
@@ -454,7 +457,7 @@ export const removeProblematicWhitespace = (text: string): string => {
   return (
     text
       // Remove zero-width spaces
-      .replaceAll(/(\u200B|\uFEFF|\u200C|\u200D|\u200E)/g, '')
+      .replaceAll(/(\u200B|\uFEFF|\u200C|\u200D|\u200E)/gu, '')
       // Replace non-breaking space with regular space
       .replaceAll('\u00A0', ' ')
       // Remove null character that breaks DB/JSON

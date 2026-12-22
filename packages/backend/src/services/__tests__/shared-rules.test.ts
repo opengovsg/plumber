@@ -24,7 +24,7 @@ const SKIPPED_DIRS = new Set(['__generated__', '__tests__'])
 const RULES: SharedRule[] = [
   {
     kind: 'only-in',
-    pattern: /hiddenFromUser/,
+    pattern: /hiddenFromUser/u,
     use: 'lookupStepDefinition or isUserVisible from services/step-definition.ts',
     allowed: {
       'services/step-definition.ts': 'owner',
@@ -45,7 +45,7 @@ const listSourceFiles = (dir: string): string[] =>
         return SKIPPED_DIRS.has(entry.name) ? [] : listSourceFiles(relative)
       }
 
-      return /(?<!\.d|\.test|\.itest)\.ts$/.test(entry.name) ? [relative] : []
+      return /(?<!\.d|\.test|\.itest)\.ts$/u.test(entry.name) ? [relative] : []
     },
   )
 

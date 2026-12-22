@@ -1,5 +1,5 @@
 export const escapeMarkdown = (text: string): string =>
-  text.replaceAll(/[_*`[]/g, (match) => `\\${match}`)
+  text.replaceAll(/[_*`[]/gu, (match) => `\\${match}`)
 
 interface MarkdownModifier {
   char: string

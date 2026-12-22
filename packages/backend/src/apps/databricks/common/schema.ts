@@ -9,7 +9,7 @@ export const columnNameSchema = z
   .string()
   .min(1, { message: 'Column name is required' })
   .max(255, { message: 'Column name must be less than 255 characters' })
-  .regex(/^[a-zA-Z0-9 _\-!@#$%^&*()+=[\]{};:'",.<>/?|~]+$/, {
+  .regex(/^[a-zA-Z0-9 _\-!@#$%^&*()+=[\]{};:'",.<>/?|~]+$/u, {
     message: 'Column name contains invalid characters',
   })
 
@@ -17,6 +17,6 @@ export const tableNameSchema = z
   .string()
   .min(1, { message: 'Table name is required' })
   .max(255, { message: 'Table name must be less than 255 characters' })
-  .regex(/^[a-zA-Z0-9_]+$/, {
+  .regex(/^[a-zA-Z0-9_]+$/u, {
     message: 'Table name contains invalid characters',
   })

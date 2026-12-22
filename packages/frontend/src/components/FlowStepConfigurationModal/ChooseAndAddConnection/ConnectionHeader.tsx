@@ -52,7 +52,7 @@ interface DotColumn {
 // The SVG files come from Paper. Parsing them keeps one source of truth.
 function parseDots(svg: string): Dot[] {
   const pattern =
-    /<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="([^"]+)" fill-opacity="([\d.]+)"\/>/g
+    /<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="([^"]+)" fill-opacity="([\d.]+)"\/>/gu
   return Array.from(svg.matchAll(pattern), (match) => ({
     cx: Number(match[1]),
     cy: Number(match[2]),

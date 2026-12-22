@@ -8,7 +8,7 @@ const MAX_MAILBOX_LENGTH = 254
 // `&`, which real addresses use. This widens the local part to the
 // email-validator character set and keeps the TLD requirement.
 export const MAILBOX_PATTERN =
-  /^(?!\.)(?!.*\.\.)([A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]*)[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/
+  /^(?!\.)(?!.*\.\.)([A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]*)[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/u
 
 export const emailSchema = z
   .email({ pattern: MAILBOX_PATTERN })

@@ -1,12 +1,6 @@
 import { SENSITIVE_HEADER_NAMES } from '@plumber/shared'
 
-/**
- * Same shape as the variable regex in compute-parameters.ts. Auth headers built
- * from a previous step's output are allowed: connections only hold static
- * KEY=VALUE pairs, so they cannot express a token fetched at runtime.
- */
-const STEP_VARIABLE_REGEXP =
-  /{{step\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.[\da-zA-Z-_ ]+)+(?:\|[a-fA-F0-9]+)?}}/i
+import { STEP_VARIABLE_REGEXP } from '@/helpers/step-variable-regexp'
 
 interface CustomHeaderRow {
   key?: string | null
@@ -21,6 +15,10 @@ export const SENSITIVE_HEADERS_SOLUTION =
 export const isSensitiveHeaderName = (key: string): boolean =>
   SENSITIVE_HEADER_NAMES.has(key.trim().toLowerCase())
 
+/**
+ * Auth headers built from a previous step's output are allowed. Connections only
+ * hold static KEY=VALUE pairs, so they cannot express a token fetched at runtime.
+ */
 export const hasStepVariable = (value: string | null | undefined): boolean => {
   if (!value) {
     return false

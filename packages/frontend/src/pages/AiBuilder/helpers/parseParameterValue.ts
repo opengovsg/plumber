@@ -2,8 +2,8 @@ export type Segment =
   | { type: 'text'; text: string }
   | { type: 'variable'; label: string; stepId: string; path: string }
 
-const VARIABLE_REGEX = /\{\{step\.([^.}]+)\.([^}]+)\}\}/g
-const HEX_MODIFIER_SUFFIX_REGEX = /\|[a-fA-F0-9]+$/
+const VARIABLE_REGEX = /\{\{step\.([^.}]+)\.([^}]+)\}\}/gu
+const HEX_MODIFIER_SUFFIX_REGEX = /\|[a-fA-F0-9]+$/u
 
 export const parseParameterValue = (value: string): Segment[] => {
   const segments: Segment[] = []

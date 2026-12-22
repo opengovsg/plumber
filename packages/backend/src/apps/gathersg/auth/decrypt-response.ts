@@ -54,7 +54,7 @@ export const validateData = (
 
 export const processFields = (fields: Record<string, unknown>) => {
   const processedFields: Record<string, unknown> = {}
-  const invalidCharRegex = /[^a-zA-Z0-9-_ ]/
+  const invalidCharRegex = /[^a-zA-Z0-9-_ ]/u
 
   for (const [key, value] of Object.entries(fields)) {
     const hexKey = invalidCharRegex.test(key)

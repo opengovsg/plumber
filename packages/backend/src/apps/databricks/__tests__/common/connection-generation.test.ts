@@ -15,7 +15,7 @@ describe('parseDatabricksGeneration', () => {
 
   it('throws on a bad string', () => {
     expect(() => parseDatabricksGeneration('other')).toThrow(
-      /Unknown Databricks generation/,
+      /Unknown Databricks generation/u,
     )
   })
 })

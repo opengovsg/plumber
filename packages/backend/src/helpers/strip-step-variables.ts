@@ -1,6 +1,6 @@
 import type { IJSONObject, IJSONValue } from '@plumber/types'
 
-const STEP_VARIABLE_REGEX = /{{step\.[^{}]*}}/g
+const STEP_VARIABLE_REGEX = /\{\{step\.[^{}]*\}\}/gu
 
 const stripValue = (value: IJSONValue): IJSONValue => {
   if (typeof value === 'string') {

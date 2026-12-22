@@ -69,7 +69,7 @@ export const autoMarshallNumberStrings = (value: string): string | number => {
   // only accepts string that contains only numbers and a single decimal point
   if (
     typeof value === 'string' &&
-    /^-{0,1}\d+(\.\d+)?$/.test(value) &&
+    /^-{0,1}\d+(\.\d+)?$/u.test(value) &&
     !isNaN(+value)
   ) {
     if (

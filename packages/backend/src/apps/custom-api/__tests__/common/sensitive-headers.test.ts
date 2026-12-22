@@ -35,6 +35,31 @@ describe('sensitive custom API headers', () => {
     expect(hasStepVariable('{{not-a-step-var}}')).toBe(false)
   })
 
+  // compute-parameters leaves these as literal text, so the header holds a static secret.
+  it.each([
+    [
+      'an uppercase step prefix',
+      'Bearer {{STEP.aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.data.token}}',
+    ],
+    [
+      'an uppercase step id',
+      'Bearer {{step.AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE.data.token}}',
+    ],
+    [
+      'a long s in the step prefix',
+      'Bearer {{ſtep.aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.data.token}}',
+    ],
+    [
+      'a Kelvin sign in the key path',
+      'Bearer {{step.aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.data.Key}}',
+    ],
+  ])('treats a value with %s as static', (_label, value) => {
+    expect(hasStepVariable(value)).toBe(false)
+    expect(
+      getStaticSensitiveHeaderKeys([{ key: 'Authorization', value }]),
+    ).toStrictEqual(['Authorization'])
+  })
+
   it('returns static sensitive keys from row arrays', () => {
     expect(
       getStaticSensitiveHeaderKeys([
