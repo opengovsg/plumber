@@ -70,12 +70,17 @@ export const DropdownItem = ({
       <Flex justifyContent="space-between" alignItems="center">
         <Flex flexDir="column" w="100%">
           {/* The badge wraps below a long label instead of truncating it. */}
-          <Flex columnGap={1.5} rowGap={1} alignItems="center" flexWrap="wrap">
+          <Flex
+            columnGap={1.5}
+            rowGap={1}
+            alignItems="center"
+            flexWrap={badge ? 'wrap' : 'nowrap'}
+          >
             {icon ? <Icon as={icon} sx={styles.icon} /> : null}
             <Text
               minWidth={0}
               maxW="100%"
-              flexShrink={0}
+              flexShrink={badge ? 0 : 1}
               textOverflow="ellipsis"
               whiteSpace="nowrap"
               overflowX="hidden"
