@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import ThemeProvider from '@/components/ThemeProvider'
 
@@ -11,11 +11,11 @@ import type { ComboboxItem } from '../types'
 import { itemToLabelString, itemToValue } from '../utils/itemUtils'
 
 const Probe = (): React.JSX.Element => {
-  const { getInputProps, items } = useSelectContext()
+  const { getInputProps, getMenuProps, items } = useSelectContext()
   return (
     <>
       <input {...getInputProps()} />
-      <ul>
+      <ul {...getMenuProps()}>
         {items.map((item) => (
           <li key={itemToValue(item)}>{itemToLabelString(item)}</li>
         ))}
@@ -32,14 +32,17 @@ const ITEMS: ComboboxItem[] = [
 describe(SingleSelectProvider, () => {
   let root: Root | undefined
 
-  const renderSelect = (items: ComboboxItem[]): void => {
+  const renderSelect = (
+    items: ComboboxItem[],
+    onChange: (value: string) => void = () => undefined,
+  ): void => {
     root?.render(
       <ThemeProvider>
         <SingleSelectProvider
           name="format"
           items={items}
           value=""
-          onChange={() => undefined}
+          onChange={onChange}
         >
           <Probe />
         </SingleSelectProvider>
@@ -87,5 +90,35 @@ describe(SingleSelectProvider, () => {
     await tick()
 
     expect(shownLabels()).toStrictEqual(['HH:mm'])
+  })
+
+  it('keeps the highlighted option when the items change', async () => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    const onChange = vi.fn<(value: string) => void>()
+    flushSync(() => renderSelect(ITEMS, onChange))
+    await tick()
+
+    const input = document.querySelector('input')
+    if (!input) {
+      throw new Error('The input did not render')
+    }
+    const press = (key: string): void => {
+      flushSync(() =>
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true }),
+        ),
+      )
+    }
+    press('ArrowDown')
+    press('ArrowDown')
+
+    // A late suggestion moves the highlighted option to the top.
+    flushSync(() => renderSelect(ITEMS.toReversed(), onChange))
+    await tick()
+    press('Enter')
+
+    expect(onChange).toHaveBeenLastCalledWith('HH:mm')
   })
 })

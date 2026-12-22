@@ -220,7 +220,7 @@ export const SingleSelectProvider = ({
     [addNew, getItemByValue],
   )
 
-  const handleInputChange = useCallback(
+  const buildFilteredItems = useCallback(
     (inputValue: string | undefined) => {
       const sanitisedInput = inputValue
         ? removeProblematicWhitespace(inputValue)
@@ -236,7 +236,7 @@ export const SingleSelectProvider = ({
         addInlineNewOption(filteredItems, sanitisedInput)
       }
 
-      setFilteredItems(filteredItems)
+      return filteredItems
     },
     [
       addFreeSoloItem,
@@ -245,6 +245,13 @@ export const SingleSelectProvider = ({
       freeSolo,
       getFilteredItems,
     ],
+  )
+
+  const handleInputChange = useCallback(
+    (inputValue: string | undefined) => {
+      setFilteredItems(buildFilteredItems(inputValue))
+    },
+    [buildFilteredItems],
   )
 
   const stateReducer = useCallback(
@@ -322,6 +329,7 @@ export const SingleSelectProvider = ({
     selectedItem,
     inputValue,
     setInputValue,
+    setHighlightedIndex,
   } = useCombobox({
     labelId: `${name}-label`,
     inputId: name,
@@ -385,13 +393,30 @@ export const SingleSelectProvider = ({
   })
 
   // Items can change while the user types, e.g. when a suggestion arrives late.
-  const inputValueRef = useRef(inputValue)
+  const latestRef = useRef({
+    inputValue,
+    filteredItems,
+    highlightedIndex,
+    isOpen,
+  })
   useEffect(() => {
-    inputValueRef.current = inputValue
-  }, [inputValue])
+    latestRef.current = { inputValue, filteredItems, highlightedIndex, isOpen }
+  }, [inputValue, filteredItems, highlightedIndex, isOpen])
   useEffect(() => {
-    handleInputChange(inputValueRef.current)
-  }, [handleInputChange])
+    const latest = latestRef.current
+    const nextItems = buildFilteredItems(latest.inputValue)
+    setFilteredItems(nextItems)
+
+    // IMPORTANT: Downshift keeps the highlighted index, so Enter would pick whichever item moved there.
+    const highlighted = latest.filteredItems[latest.highlightedIndex]
+    if (latest.isOpen && highlighted) {
+      setHighlightedIndex(
+        nextItems.findIndex(
+          (item) => itemToValue(item) === itemToValue(highlighted),
+        ),
+      )
+    }
+  }, [buildFilteredItems, setHighlightedIndex])
 
   const isItemSelected = useCallback(
     (item: ComboboxItem) =>
