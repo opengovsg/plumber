@@ -74,13 +74,16 @@ export const executeStepService = async (
 
   let resultStep = step
   let executionStep = startExecutionStep
+
   const stageFailure = stageResults.find(
     (result) => result.executionStep.isFailed,
   )
+
   // Each stage has its own submission. Downstream variables come from this output.
   const stageResult =
     stageResults.find((result) => result.step.id === requestedStep.id) ??
     stageFailure
+
   if (stageResult && requestedStep.id !== step.id) {
     resultStep = stageResult.step
     executionStep = stageResult.executionStep

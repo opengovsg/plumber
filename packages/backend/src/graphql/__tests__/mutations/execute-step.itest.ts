@@ -283,18 +283,20 @@ describe('executeStep mutation - testRunMetadata propagation to actions', () => 
 
 describe('executeStep mutation - editor testRunMetadata', () => {
   let context: Context
-  let testStepSpy: MockInstance<
-    (options: TestStepOptions) => Promise<TestStepResult>
-  >
+  let testStepSpy: MockInstance<typeof testStepModule.default>
 
   beforeEach(async () => {
-    vi.resetAllMocks()
     context = await generateMockContext()
-    testStepSpy = vi.spyOn(await import('@/services/test-step'), 'default')
+    testStepSpy = vi.spyOn(testStepModule, 'default')
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it("passes the editor's testRunMetadata to testStep", async () => {
     const editor = await generateMockUser('editor')
+
     const flow = await Flow.query().insertGraphAndFetch({
       userId: context.currentUser.id,
       name: 'editor test run',
@@ -317,30 +319,36 @@ describe('executeStep mutation - editor testRunMetadata', () => {
         },
       ],
     })
+
     await FlowCollaborator.query().insert({
       flowId: flow.id,
       userId: editor.id,
       role: 'editor',
       updatedBy: context.currentUser.id,
     })
+
     const execution = await Execution.query().insertAndFetch({
       flowId: flow.id,
       testRun: true,
     })
+
     const executionStepId = randomUUID()
-    testStepSpy.mockResolvedValueOnce({
-      executionStep: {
-        id: executionStepId,
-        stepId: flow.steps[1].id,
-        isFailed: false,
-      },
-      executionId: execution.id,
-    } as TestStepResult)
+    testStepSpy.mockResolvedValueOnce(
+      fromAny({
+        executionStep: {
+          id: executionStepId,
+          stepId: flow.steps[1].id,
+          isFailed: false,
+        },
+        executionId: execution.id,
+      }),
+    )
 
     context.currentUser = editor
     const testRunMetadata = { editorCase: 'metadata-reaches-test-step' }
+
     const result = await executeStep(
-      null,
+      {},
       { input: { stepId: flow.steps[1].id, testRunMetadata } },
       context,
     )

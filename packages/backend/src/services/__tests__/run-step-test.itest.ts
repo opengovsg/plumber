@@ -32,9 +32,10 @@ const makeExecutionStep = (
     errorDetails: null as Record<string, unknown> | null,
     ...overrides,
   }
+
   return {
     ...base,
-    get isFailed() {
+    get isFailed(): boolean {
       return this.status === 'failure'
     },
   }
@@ -78,8 +79,8 @@ describe('runStepTest', () => {
         },
       ],
     })
-    trigger = flow.steps.find((step) => step.type === 'trigger')
-    action = flow.steps.find((step) => step.type === 'action')
+    trigger = flow.steps.find((step) => step.type === 'trigger')!
+    action = flow.steps.find((step) => step.type === 'action')!
   })
 
   async function insertExecution(): Promise<Execution> {
@@ -113,21 +114,23 @@ describe('runStepTest', () => {
       loggedInUser: user,
     })
 
-    const updated = await Step.query().findById(action.id)
+    const updated = (await Step.query().findById(action.id))!
     expect(updated.status).toBe('completed')
     expect(updated.config).toEqual({ stepName: 'Keep me' })
 
-    const updatedFlow = await Flow.query().findById(flow.id)
+    const updatedFlow = (await Flow.query().findById(flow.id))!
     expect(updatedFlow.testExecutionId).toBe(execution.id)
   })
 
   it('leaves a failing step incomplete', async () => {
     const execution = await insertExecution()
+
     const executionStep = makeExecutionStep({
       status: 'failure',
       dataOut: null,
       errorDetails: { message: 'nope' },
     })
+
     mocks.testStep.mockResolvedValueOnce({
       executionStep,
       executionId: execution.id,
@@ -140,14 +143,14 @@ describe('runStepTest', () => {
     expect(result.stageResults).toEqual([])
     expect(mocks.testStep).toHaveBeenCalledTimes(1)
 
-    const unchanged = await Step.query().findById(action.id)
+    const unchanged = (await Step.query().findById(action.id))!
     expect(unchanged.status).toBe('incomplete')
     expect(unchanged.config).toEqual({
       templateConfig: { appEventKey: 'draft' },
       stepName: 'Keep me',
     })
 
-    const updatedFlow = await Flow.query().findById(flow.id)
+    const updatedFlow = (await Flow.query().findById(flow.id))!
     expect(updatedFlow.testExecutionId).toBe(execution.id)
   })
 
@@ -159,6 +162,7 @@ describe('runStepTest', () => {
         parameters: { mrf: { defaultStepName: 'Requestor' } },
       })
       stageIds = []
+
       for (const [index, name] of ['Approval', 'Final'].entries()) {
         const stage = await Step.query().insertAndFetch({
           flowId: flow.id,
@@ -170,6 +174,7 @@ describe('runStepTest', () => {
           parameters: { mrf: { defaultStepName: name } },
           config: { stepName: name },
         })
+
         stageIds.push(stage.id)
       }
     })
@@ -180,7 +185,7 @@ describe('runStepTest', () => {
         executionStep: makeExecutionStep(),
         executionId: execution.id,
       }))
-      const stage = await Step.query().findById(stageIds[1])
+      const stage = (await Step.query().findById(stageIds[1]))!
 
       const result = await runStepTest({
         step: stage,
@@ -203,8 +208,9 @@ describe('runStepTest', () => {
       expect(
         mocks.testStep.mock.calls.map(([arg]) => arg.loggedInUser),
       ).toEqual([user, user, user])
+
       for (const id of [trigger.id, ...stageIds]) {
-        expect((await Step.query().findById(id)).status).toBe('completed')
+        expect((await Step.query().findById(id))!.status).toBe('completed')
       }
     })
 
@@ -223,13 +229,13 @@ describe('runStepTest', () => {
       expect(result.step.id).toBe(trigger.id)
       expect(result.stageResults).toEqual([])
       expect(mocks.testStep).toHaveBeenCalledTimes(1)
-      expect((await Step.query().findById(trigger.id)).status).toBe(
+      expect((await Step.query().findById(trigger.id))!.status).toBe(
         'incomplete',
       )
-      expect((await Step.query().findById(stageIds[0])).status).toBe(
+      expect((await Step.query().findById(stageIds[0]))!.status).toBe(
         'incomplete',
       )
-      expect((await Step.query().findById(stageIds[1])).status).toBe(
+      expect((await Step.query().findById(stageIds[1]))!.status).toBe(
         'incomplete',
       )
     })
@@ -256,11 +262,13 @@ describe('runStepTest', () => {
       expect(result.stageResults[0].step.id).toBe(stageIds[0])
       expect(result.stageResults[0].executionStep.isFailed).toBe(true)
       expect(mocks.testStep).toHaveBeenCalledTimes(2)
-      expect((await Step.query().findById(trigger.id)).status).toBe('completed')
-      expect((await Step.query().findById(stageIds[0])).status).toBe(
+      expect((await Step.query().findById(trigger.id))!.status).toBe(
+        'completed',
+      )
+      expect((await Step.query().findById(stageIds[0]))!.status).toBe(
         'incomplete',
       )
-      expect((await Step.query().findById(stageIds[1])).status).toBe(
+      expect((await Step.query().findById(stageIds[1]))!.status).toBe(
         'incomplete',
       )
     })

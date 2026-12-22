@@ -389,11 +389,12 @@ describe(executeStepService, () => {
     })
 
     it('passes preferMock to the trigger and every stage', async () => {
-      mocks.testStep.mockImplementation(async () => succeeds())
+      mocks.testStep.mockImplementation(succeeds)
 
       await executeStepService(user, stageIds[1])
 
       expect(mocks.testStep.mock.calls.length).toBeGreaterThan(1)
+
       for (const [arg] of mocks.testStep.mock.calls) {
         expect(arg.testRunMetadata).toEqual({ preferMock: true })
       }
