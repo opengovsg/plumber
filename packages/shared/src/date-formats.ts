@@ -24,7 +24,7 @@ export const DATE_FORMATS = [
   'formsgSubmissionTime',
   // Same as dd LLL yyyy. Kept so saved steps still load.
   'formsgDateField',
-  // Ignores the value and uses the current Singapore time.
+  // Lets a step use the run's own time when no earlier step holds a date.
   'now',
   // e.g. 45292 → 1 Jan 2024
   'excelFormattedDate',
