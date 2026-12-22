@@ -1,8 +1,9 @@
 name: Deploy to prod
 
+# One group for every tag. Two releases deploying at once could each pass the guard and then overwrite each other.
 concurrency:
-  group: ${{ github.ref }}
-  cancel-in-progress: true
+  group: deploy-production
+  cancel-in-progress: false
 
 on:
   release:
@@ -36,14 +37,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          # A published release can fail verification and never deploy, so compare against the last successful deploy.
-          last_deploy="$(gh api "repos/${GH_REPO}/actions/workflows/deploy-production.yml/runs?event=release&status=success&per_page=1" \
-            --jq '.workflow_runs[0] | select(.) | "\(.head_sha) \(.head_branch)"')"
-          if [ -z "${last_deploy}" ]; then
-            echo "No successful production deploy to compare against." >> "${GITHUB_STEP_SUMMARY}"
+          production="$(bash .github/scripts/production-release.sh)"
+          if [ -z "${production}" ]; then
+            echo "No production deploy to compare against." >> "${GITHUB_STEP_SUMMARY}"
             exit 0
           fi
-          read -r production_sha production_tag <<< "${last_deploy}"
+          read -r production_sha production_tag <<< "${production}"
 
           if ! bash .github/scripts/verify-release.sh "${production_sha}" "${RELEASE_TAG}" > result.txt; then
             cat result.txt

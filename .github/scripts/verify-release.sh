@@ -23,7 +23,7 @@ if [ -n "${shipped_merges}" ]; then
 fi
 
 missing=()
-# "+" marks a commit in the previous release with no same-patch commit in the new one.
+# Matching by patch counts a cherry-picked fix as kept, although its commit differs.
 while read -r mark sha; do
   if [ "${mark}" != "+" ]; then
     continue
