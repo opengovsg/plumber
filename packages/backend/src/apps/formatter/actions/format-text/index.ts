@@ -6,6 +6,7 @@ import { firstZodParseError } from '@/helpers/zod-utils'
 
 import { fixedFieldsSchema } from '../../common/fixed-fields'
 import { setUpActionFields } from '../../common/set-up-action-fields'
+import getDataOutMetadata from './get-data-out-metadata'
 import { lowercase, uppercase } from './transforms/change-case'
 
 const transformsById = {
@@ -41,6 +42,8 @@ const action: IRawAction = {
     commonFields: [],
     transforms: [lowercase, uppercase],
   }),
+
+  getDataOutMetadata,
 
   async run($) {
     const { transformId, valueToTransform } = getParams($)

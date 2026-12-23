@@ -1,4 +1,4 @@
-import type { IGlobalVariable } from '@plumber/types'
+import type { IExecutionStep, IGlobalVariable } from '@plumber/types'
 import fc from 'fast-check'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -21,7 +21,6 @@ const LOWERCASE_LETTERS = [...'abcdefghijklmnopqrstuvwxyz']
 
 const UPPERCASE_LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 
-// Each character carries its expected lowercase and uppercase forms.
 const characterArbitrary = fc.oneof(
   fc.nat({ max: LOWERCASE_LETTERS.length - 1 }).chain((index) => {
     const lower = LOWERCASE_LETTERS[index]
@@ -73,6 +72,24 @@ describe('format text', () => {
       ).resolves.toBe('')
     },
   )
+
+  it('labels the result for the variable list', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.string(), async (result) => {
+        const metadata = await action.getDataOutMetadata?.({
+          dataOut: { result },
+        } as unknown as IExecutionStep)
+
+        expect(metadata).toStrictEqual({ result: { label: 'Formatted text' } })
+      }),
+    )
+  })
+
+  it('returns no labels before the step has run', async () => {
+    await expect(
+      action.getDataOutMetadata?.({} as unknown as IExecutionStep),
+    ).resolves.toBeNull()
+  })
 
   it('marks any unknown or missing option as config', async () => {
     await fc.assert(
