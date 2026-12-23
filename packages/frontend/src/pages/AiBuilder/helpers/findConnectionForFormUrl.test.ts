@@ -18,17 +18,12 @@ describe(findConnectionForFormUrl, () => {
     ]
 
     expect(
-      findConnectionForFormUrl(
-        connections,
-        `https://form.gov.sg/${FORM_ID}`,
-      ),
+      findConnectionForFormUrl(connections, `https://form.gov.sg/${FORM_ID}`),
     ).toBe(connections[1])
   })
 
   it('matches across environments and letter case', () => {
-    const connections = [
-      connection(FORM_ID.toUpperCase(), '[STAGING] My form'),
-    ]
+    const connections = [connection(FORM_ID.toUpperCase(), '[STAGING] My form')]
 
     expect(
       findConnectionForFormUrl(
