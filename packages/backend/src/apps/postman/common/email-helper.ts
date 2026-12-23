@@ -7,7 +7,6 @@ import pLimit from 'p-limit'
 
 import appConfig from '@/config/app'
 import type HttpError from '@/errors/http'
-import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
 import { incrementMetric } from '@/helpers/metrics'
 import { sanitizeEmailHtml } from '@/helpers/sanitize-email-html'
@@ -259,14 +258,6 @@ async function buildSharedRawMessage(
   if (totalAttachmentBytes > MAX_TOTAL_ATTACHMENT_SIZE_BYTES) {
     return { status: 'failed', error: new AttachmentSizeExceededError() }
   }
-  if (!appConfig.ses.fromAddress) {
-    return {
-      status: 'failed',
-      error: new Error(
-        'SES_FROM_ADDRESS environment variable needs to be set!',
-      ),
-    }
-  }
   try {
     const message = await buildRawEmail({
       from: formatFromAddress(content.senderName, appConfig.ses.fromAddress),
@@ -355,15 +346,6 @@ async function sendViaSes(
   sharedRawMessage: Buffer | undefined,
   sendMode: SendMode,
 ): Promise<SentParams> {
-  if (!appConfig.ses.fromAddress) {
-    throw new StepError({
-      name: 'SES_FROM_ADDRESS environment variable needs to be set!',
-      solution:
-        'This should not happen. Please contact [Plumber support](https://go.gov.sg/plumber-support) for assistance.',
-      kind: 'internal',
-    })
-  }
-
   const client = getSesClient()
   // Address sent to SES: display name is RFC 5322-quoted when it contains
   // specials (e.g. a comma) so the header isn't malformed.

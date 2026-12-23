@@ -1059,13 +1059,13 @@ describe('send transactional email', () => {
       const [sentEmail] = sesEmails
 
       expect(sentEmail.FromEmailAddress).toBe(
-        '"Acme, Inc" <admin@example.gov.sg>',
+        '"Acme, Inc" <admin@plumber.gov.sg>',
       )
 
       // ...but dataOut shows the clean, unquoted form.
       expect($.setActionItem).toHaveBeenCalledWith({
         raw: expect.objectContaining({
-          from: 'Acme, Inc <admin@example.gov.sg>',
+          from: 'Acme, Inc <admin@plumber.gov.sg>',
         }),
       })
     })
