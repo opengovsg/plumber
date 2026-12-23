@@ -26,5 +26,6 @@ export function captureFlowEvent(event: FlowEvent): void {
   if (!isPostHogConfigured) {
     return
   }
+
   posthog.capture(event.name, event.properties)
 }

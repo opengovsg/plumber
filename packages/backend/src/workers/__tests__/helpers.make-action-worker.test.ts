@@ -353,18 +353,22 @@ describe(makeActionWorker, () => {
         ...jobData,
         metadata: { iteration: 2 },
       }
+
       const prepareError = new StepError({
         name: 'n',
         solution: 's',
         kind: 'internal',
       })
+
       // Answers the deleted-step lookup, which reads soft-deleted steps too.
       let answerDeletedStepLookup: () => { deleted_at: Date | null } = () => ({
         deleted_at: null,
       })
+
       let patchIterationStatus: MockInstance<
         typeof ExecutionStep.patchIterationStatus
       >
+
       let logError: MockInstance<typeof logger.error>
 
       const isDeletedStepLookup = ({ statement, bindings }: RecordedQuery) =>
@@ -418,9 +422,11 @@ describe(makeActionWorker, () => {
         mocks.processAction.mockRejectedValueOnce(prepareError)
 
         let settled = false
+
         const result = runIterationJob().finally(() => {
           settled = true
         })
+
         await vi.waitFor(() =>
           expect(patchIterationStatus).toHaveBeenCalledWith(
             'execution-1',
@@ -438,6 +444,7 @@ describe(makeActionWorker, () => {
 
       it('retries a transient patch error', async () => {
         vi.useFakeTimers()
+
         try {
           patchIterationStatus.mockRejectedValueOnce(
             Object.assign(new Error('reset'), { code: 'ECONNRESET' }),
@@ -484,6 +491,7 @@ describe(makeActionWorker, () => {
         answerDeletedStepLookup = () => {
           throw new Error('boom')
         }
+
         mocks.processAction.mockRejectedValueOnce(prepareError)
 
         const thrown = await runIterationJob()
@@ -499,15 +507,19 @@ describe(makeActionWorker, () => {
 
       it('retries a transient deleted-step lookup error', async () => {
         vi.useFakeTimers()
+
         try {
           let lookups = 0
           answerDeletedStepLookup = () => {
             lookups += 1
+
             if (lookups === 1) {
               throw Object.assign(new Error('reset'), { code: 'ECONNRESET' })
             }
+
             return { deleted_at: null }
           }
+
           mocks.processAction.mockRejectedValueOnce(prepareError)
 
           const result = runIterationJob()

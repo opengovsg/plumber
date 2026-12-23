@@ -38,9 +38,11 @@ type Response = {
 
 export default function AddConnection(props: AddConnectionProps): JSX.Element {
   const { handleConnectionChange, onCreateOrUpdateStep } = props
+
   const { modalState, patchModalState } = useContext(
     FlowStepConfigurationContext,
   )
+
   const { flowId } = useContext(EditorContext)
   const { selectedApp, isAddingConnection } = modalState
   const { name, authDocUrl, key, auth } = selectedApp || {}
@@ -89,8 +91,10 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
 
       if (newConnectionId) {
         patchModalState({ isLoading: true })
+
         if (supportsConnectionRegistration) {
           const testResult = await testConnection(newConnectionId)
+
           // If connection is not verified and has an error message
           if (!testResult?.registrationVerified && !!testResult?.message) {
             await handleConnectionChange(newConnectionId, true)
@@ -99,11 +103,13 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
               currentScreen: 'choose-connection',
               isLoading: false,
             })
+
             return
           } else {
             await onRegisterConnection(newConnectionId)
           }
         }
+
         // Create or update step at the end
         await onCreateOrUpdateStep(newConnectionId)
       }
@@ -136,14 +142,17 @@ export default function AddConnection(props: AddConnectionProps): JSX.Element {
       try {
         for (const step of steps) {
           const variables = computeAuthStepVariables(step.arguments, response)
+
           try {
             response[step.name] = await processStep(step, variables)
           } catch (err) {
             const error = err as IJSONObject
             setError((error.graphQLErrors as IJSONObject[])?.[0])
+
             return
           }
         }
+
         try {
           await handleAddConnection(response)
         } catch (err) {

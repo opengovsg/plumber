@@ -31,11 +31,14 @@ const contextDataArbitrary = fc.record({
 
 function createRequest() {
   const req = { headers: {}, context: undefined } as Request
+
   const res = {
     status: vi.fn().mockReturnThis(),
     json: vi.fn(),
   } as unknown as Response
+
   const next = vi.fn()
+
   return { req, res, next }
 }
 
@@ -46,6 +49,7 @@ function attachContext(
 ): UnauthenticatedContext {
   const context = { req, res, ...data }
   req.context = context
+
   return context
 }
 
@@ -117,6 +121,7 @@ describe('API Authentication Middleware properties', () => {
           fc.boolean(),
           (hasContext, isAdminOperation) => {
             const { req, res, next } = createRequest()
+
             if (hasContext) {
               attachContext(req, res, { currentUser: null, isAdminOperation })
             }
@@ -143,6 +148,7 @@ describe('API Authentication Middleware properties', () => {
           (currentUser, isAdminOperation) => {
             const { req, res } = createRequest()
             const userId = currentUser.id
+
             const context = attachContext(req, res, {
               currentUser,
               isAdminOperation,
@@ -166,6 +172,7 @@ describe('API Authentication Middleware properties', () => {
           fc.boolean(),
           (hasContext, isAdminOperation) => {
             const { req, res } = createRequest()
+
             if (hasContext) {
               attachContext(req, res, { currentUser: null, isAdminOperation })
             }
@@ -204,6 +211,7 @@ describe('API Authentication Middleware properties', () => {
           fc.option(userArbitrary, { nil: null }),
           (hasContext, currentUser) => {
             const { req, res, next } = createRequest()
+
             if (hasContext) {
               attachContext(req, res, { currentUser, isAdminOperation: false })
             }

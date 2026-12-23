@@ -294,8 +294,10 @@ describe(updateFlowStatus, () => {
         formattedData: { screenName: 'Test connection' },
         verified: true,
       })
+
       const steps = await seedFlow()
       const actionStep = steps.find((step) => step.type === 'action')
+
       if (!actionStep) {
         throw new Error('Seeded flow has no action step')
       }

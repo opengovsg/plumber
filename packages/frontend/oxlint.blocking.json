@@ -1,7 +1,7 @@
 {
   "$schema": "../../node_modules/oxlint/configuration_schema.json",
   "extends": ["../../oxlint.blocking.json"],
-  "plugins": ["import", "typescript", "react"],
+  "plugins": ["import", "typescript", "react", "unicorn"],
   "settings": {
     "react": {
       "version": "18.2.0"
@@ -20,6 +20,8 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
 
+    "react/jsx-curly-brace-presence": "error",
+    "react/jsx-fragments": "error",
     "react/jsx-key": "error",
     "react/jsx-no-comment-textnodes": "error",
     "react/jsx-no-duplicate-props": "error",
@@ -34,6 +36,63 @@
     "react/no-string-refs": "error",
     "react/no-unescaped-entities": "error",
     "react/no-unknown-property": "error",
-    "react/require-render-return": "error"
-  }
+    "react/require-render-return": "error",
+    "react/self-closing-comp": "error"
+  },
+  "overrides": [
+    {
+      // Ratchet: the files below predate their rule. Remove a file once it passes so each list only shrinks.
+      "files": [
+        "src/components/FlowStepConfigurationModal/ChooseAndAddConnection/ConnectionHeader.tsx",
+        "src/components/FlowStepConfigurationModal/ChooseAndAddConnection/__tests__/ChooseConnection.test.tsx",
+        "src/components/FlowStepConfigurationModal/helpers/search-query.ts",
+        "src/components/FlowStepConfigurationModal/index.tsx",
+        "src/components/FlowStepGroup/Content/IfThen/AddAfterBlockButton.tsx",
+        "src/components/FlowStepGroup/Content/IfThen/HoverAddStepButton.tsx",
+        "src/helpers/__tests__/editor.test.ts",
+        "src/helpers/capture-flow-event.ts",
+        "src/helpers/duplicate-step-connection.ts",
+        "src/helpers/postman-send-mode.ts",
+        "src/hooks/useIsTriggerFirstPipe.ts",
+        "src/pages/AiBuilder/components/ChatInterface/ChoicePicker.tsx",
+        "src/pages/AiBuilder/components/ChatInterface/PromptInput.tsx",
+        "src/pages/AiBuilder/components/ChatMessages/Loader.tsx"
+      ],
+      "rules": { "func-style": "off" }
+    },
+    {
+      "files": ["src/pages/Template/helpers/template-topology.ts"],
+      "rules": { "typescript/no-non-null-assertion": "off" }
+    },
+    {
+      "files": [
+        "src/components/ChooseConnectionSubstep/__tests__/databricks-drawer.critical.test.tsx",
+        "src/components/ChooseConnectionSubstep/index.critical.test.tsx"
+      ],
+      "plugins": ["vitest"],
+      "rules": { "vitest/no-conditional-expect": "off" }
+    },
+    {
+      "files": [
+        "src/components/SingleSelect/utils/__tests__/defaultFilter.test.ts",
+        "src/helpers/__tests__/duplicate-step-connection.test.ts",
+        "src/helpers/__tests__/editor.test.ts",
+        "src/helpers/__tests__/postman-send-mode.test.ts"
+      ],
+      "plugins": ["vitest"],
+      "rules": { "vitest/prefer-strict-equal": "off" }
+    },
+    {
+      "files": [
+        "src/components/ChooseConnectionSubstep/__tests__/databricks-drawer.critical.test.tsx",
+        "src/components/ChooseConnectionSubstep/__tests__/index.databricks.test.tsx",
+        "src/components/FlowRow/__tests__/ConvertToTemplateModal.critical.test.tsx",
+        "src/components/FlowRow/__tests__/FlowContextMenu.critical.test.tsx",
+        "src/components/FlowStepConfigurationModal/ChooseAndAddConnection/__tests__/ChooseConnection.test.tsx",
+        "src/components/FlowStepConfigurationModal/ChooseAndAddConnection/__tests__/ConfigureDatabricksConnection.test.tsx"
+      ],
+      "plugins": ["vitest"],
+      "rules": { "vitest/require-mock-type-parameters": "off" }
+    }
+  ]
 }

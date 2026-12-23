@@ -59,7 +59,7 @@ for (const suffix of ['property.test.ts', 'property.itest.ts']) {
 
 for (const suffix of ['test.ts', 'itest.ts', 'ts']) {
   test(`${suffix} does not require property assertions`, () => {
-    const result = lint(`example.${suffix}`, 'export {}')
+    const result = lint(`example.${suffix}`, 'export const value = 1')
     assert.equal(result.status, 0, result.output)
   })
 }

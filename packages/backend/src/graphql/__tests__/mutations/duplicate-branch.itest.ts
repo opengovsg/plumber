@@ -191,6 +191,7 @@ describe('duplicateBranch endStepId remap', () => {
           verified: true,
           draft: false,
         })
+
       const [trigger] = await seedSteps([
         { key: 'newSubmission', appKey: 'formsg', type: 'trigger' },
       ])
@@ -223,6 +224,7 @@ describe('duplicateBranch endStepId remap', () => {
       const copiedSteps = await Promise.all(
         result!.steps!.map((step) => reload(step!.id!)),
       )
+
       expect(copiedSteps.map((step) => step.connectionId)).toEqual([
         slackConnection.id,
         slackConnection.id,

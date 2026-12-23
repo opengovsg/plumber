@@ -29,7 +29,9 @@ export const parseSample = (input: string, format: string): DateTime | null => {
   if (format === 'now' || !isDateFormat(format)) {
     return null
   }
+
   const result = parseDate(format, input)
+
   return result.isValid ? result : null
 }
 
@@ -40,25 +42,31 @@ export const formatExample = (
   if (!isDateFormat(format)) {
     return null
   }
+
   switch (format) {
     case 'now':
       return null
     case 'excelFormattedDate': {
       const exact = toExcelSerial(dateTime)
+
       if (exact === null) {
         return null
       }
+
       // Rounding up would carry a time just before midnight into the next day.
       const serial = Math.min(
         Math.round(exact * 1e5) / 1e5,
         Math.floor(exact) + 0.99999,
       )
+
       // The formatter rejects these serials, so the example would promise a date it cannot read.
       if (serial <= 0) {
         return null
       }
+
       return `${serial} → ${toPlumberFormat(dateTime, 'dd LLL yyyy')}`
     }
+
     default:
       return formatDate(format, dateTime)
   }
@@ -77,6 +85,7 @@ const useTestValue = (
   namePrefix: string | undefined,
 ): string | undefined => {
   const { varInfoMap } = useContext(EditorContext)
+
   const value: unknown = useWatch({
     name: prefixKey(namePrefix, preview?.valueFieldKey ?? ''),
     disabled: !preview,
@@ -86,7 +95,9 @@ const useTestValue = (
     if (!preview || typeof value !== 'string' || !value.trim()) {
       return undefined
     }
+
     const sample = resolveTestValue(value, varInfoMap)
+
     return hasUnresolvedVariable(sample) ? undefined : sample
   }, [preview, value, varInfoMap])
 }
@@ -96,6 +107,7 @@ export const useDateSample = (
   namePrefix: string | undefined,
 ): DateSample => {
   const sample = useTestValue(preview, namePrefix)
+
   const format: unknown = useWatch({
     name: prefixKey(namePrefix, preview?.formatFieldKey ?? ''),
     disabled: !preview,
@@ -105,8 +117,10 @@ export const useDateSample = (
     if (sample === undefined) {
       return { status: 'empty' }
     }
+
     const dateTime =
       typeof format === 'string' ? parseSample(sample, format) : null
+
     return dateTime ? { status: 'ready', dateTime } : { status: 'unreadable' }
   }, [format, sample])
 }
@@ -119,14 +133,18 @@ export const suggestedOption = (
   if (sample === undefined) {
     return undefined
   }
+
   const format = suggestDateFormat(sample)
+
   if (format === undefined) {
     return undefined
   }
+
   // The step would fail, because it cannot write its result in an input-only format.
   if (writesInPickedFormat && isInputOnlyFormat(format)) {
     return undefined
   }
+
   return options.some((option) => option.value === format) ? format : undefined
 }
 
@@ -139,12 +157,15 @@ export const useSuggestedDateFormat = (
   const isFormatField = preview?.formatFieldKey === fieldKey
   const sample = useTestValue(isFormatField ? preview : undefined, namePrefix)
   const outputRule = isFormatField ? preview?.writesInPickedFormatIf : undefined
+
   const ruleFieldValue: unknown = useWatch({
     name: prefixKey(namePrefix, outputRule?.fieldKey ?? ''),
     disabled: !outputRule,
   })
+
   const writesInPickedFormat =
     outputRule !== undefined && ruleFieldValue === outputRule.value
+
   return useMemo(
     () => suggestedOption(sample, options, writesInPickedFormat),
     [options, sample, writesInPickedFormat],
@@ -168,6 +189,7 @@ export const exampleLabelPrefix = (
   ) {
     return undefined
   }
+
   return stepExample(sample, selectedFormat) === null
     ? EXAMPLE_PREFIX
     : undefined
@@ -185,6 +207,7 @@ export const useDateFormatPreview = (
   fieldName: string,
 ): DateFormatPreview => {
   const sample = useDateSample(preview, namePrefix)
+
   const selectedFormat: unknown = useWatch({
     name: [namePrefix, fieldName].filter(Boolean).join('.'),
     disabled: !preview,
@@ -199,6 +222,7 @@ export const useDateFormatPreview = (
               stepExample(sample, String(option.value)) ?? option.description,
           }))
         : options
+
     return {
       options: previewed,
       selectedLabelPrefix: preview

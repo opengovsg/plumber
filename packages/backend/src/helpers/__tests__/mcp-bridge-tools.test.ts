@@ -123,10 +123,12 @@ vi.mock('@/services/mcp/register-connection', () => ({
       (typeof import('@/services/mcp/register-connection'))['registerConnectionService']
     >(),
 }))
+
 vi.mock('@/services/mcp/connection-conflict-reply', () => ({
   NO_CONNECTION_CONFLICT_MESSAGE: 'no conflict to override',
   findConnectionConflictReply: vi.fn().mockReturnValue({}),
 }))
+
 vi.mock('@/services/mcp/unpublish-pipe', () => ({
   unpublishPipeService: vi
     .fn<
@@ -448,6 +450,7 @@ describe(createMcpBridgeTools, () => {
     const callsBefore = vi.mocked(registerConnectionService).mock.calls.length
     const onPipeChange = vi.fn()
     const chatHistory = [{ role: 'user', parts: [] as unknown[] }]
+
     const tools = createMcpBridgeTools(
       mockUser,
       mockTraceId,

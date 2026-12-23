@@ -108,12 +108,15 @@ const AppConnectionRow = (props: AppConnectionRowProps): React.ReactElement => {
       },
       onError: (error) => {
         onDialogClose()
+
         // autoSnackbar: false also skips the shared 401 handler, so show the
         // session-expired toast here to keep its sign-in action.
         if ((error.networkError as ServerError | null)?.statusCode === 401) {
           showSessionExpiredToast()
+
           return
         }
+
         toast({
           title: 'Unable to delete connection',
           description: parseGraphqlError(error).message,

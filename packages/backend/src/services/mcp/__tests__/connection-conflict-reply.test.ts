@@ -92,6 +92,7 @@ describe('findConnectionConflictReply', () => {
         { role: 'assistant', parts: [{ type: 'text', text: 'Okay.' }] },
       ],
     )
+
     expect(findConnectionConflictReply(messages, 'step-1', 'conn-1')).toBeNull()
   })
 

@@ -153,7 +153,9 @@ export const makeActionWorker = (
             if (error instanceof FileLockContentionError) {
               return requeueOnFileLockContention(worker, job)
             }
+
             const iteration = jobData.metadata?.iteration
+
             if (iteration) {
               await retryOnTransientDbError(async () => {
                 // IMPORTANT: a sibling can count the failure before
@@ -161,6 +163,7 @@ export const makeActionWorker = (
                 if (await isStepDeletedOrThrow(jobData.stepId)) {
                   return
                 }
+
                 await ExecutionStep.patchIterationStatus(
                   jobData.executionId,
                   iteration,
@@ -176,6 +179,7 @@ export const makeActionWorker = (
                 })
               })
             }
+
             // This happens when the prerequisite steps for the action fails
             // (e.g. db error, missing execution, flow, step, etc...) in such
             // cases, we do not want to retry

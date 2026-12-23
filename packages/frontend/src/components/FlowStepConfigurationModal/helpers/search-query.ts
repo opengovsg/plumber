@@ -2,6 +2,7 @@ const MAX_REPORTED_QUERY_LENGTH = 50
 
 const EMAIL_PATTERN = /[^\s@]+@[^\s@]+/
 const NRIC_PATTERN = /[STFGM]\d{7}[A-Z]/i
+
 // Phone numbers, account numbers and other ids, even when split by spaces or hyphens.
 const LONG_NUMBER_PATTERN = /(?:\d[\s-]?){6,}/
 
@@ -11,6 +12,7 @@ const LONG_NUMBER_PATTERN = /(?:\d[\s-]?){6,}/
  */
 export function getReportableSearchQuery(query: string): string | undefined {
   const trimmed = query.trim()
+
   if (
     !trimmed ||
     EMAIL_PATTERN.test(trimmed) ||
@@ -19,5 +21,6 @@ export function getReportableSearchQuery(query: string): string | undefined {
   ) {
     return undefined
   }
+
   return trimmed.slice(0, MAX_REPORTED_QUERY_LENGTH)
 }

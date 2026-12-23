@@ -548,9 +548,11 @@ export const createMcpBridgeTools = (
           step_id,
           connection_id,
         )
+
         if (conflict === null) {
           return { error: NO_CONNECTION_CONFLICT_MESSAGE }
         }
+
         try {
           const result = await registerConnectionService(
             user,

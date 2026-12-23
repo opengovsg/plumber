@@ -74,6 +74,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     if (!step) {
       throw new BadUserInputError('Step not found')
     }
+
     previousStep = step
 
     const lookup = lookupStepDefinition(appKey, key, step.type)

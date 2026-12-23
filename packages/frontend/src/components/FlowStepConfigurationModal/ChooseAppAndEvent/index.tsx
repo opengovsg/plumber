@@ -61,6 +61,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
     step,
     previousBlockId,
   } = useContext(FlowStepConfigurationContext)
+
   const { approvalBranches } = useContext(MrfContext)
 
   const { currentScreen, selectedApp } = modalState
@@ -88,8 +89,10 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
     ) => {
       const configureScreen = SYSTEM_ADDED_CONFIGURE_SCREEN[app.key]
       let systemConnection: { id?: string; verified?: boolean } | null = null
+
       if (configureScreen) {
         patchModalState({ isLoading: true })
+
         const { data: appConnectionsData } = await fetchAppConnections({
           variables: {
             key: app.key,
@@ -97,6 +100,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
             ensureDatabricksNew: app.key === DATABRICKS_APP_KEY,
           },
         }).finally(() => patchModalState({ isLoading: false }))
+
         const connections = appConnectionsData?.getApp?.connections ?? []
         systemConnection =
           app.key === DATABRICKS_APP_KEY
@@ -120,6 +124,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
             selectedConnectionId: systemConnection?.id,
             currentScreen: configureScreen,
           })
+
           return
         }
       } else if (
@@ -132,6 +137,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
           selectedEvent: triggerOrAction,
           currentScreen: 'choose-connection',
         })
+
         return
       }
 
@@ -141,6 +147,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
         if (!pickSource) {
           return
         }
+
         posthog.capture('flow_step_created', {
           flow_id: flowId,
           step_id: stepId,
@@ -155,12 +162,14 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
 
       patchModalState({ isLoading: true })
       let newStepId = null
+
       try {
         if (prevStep) {
           const approvalConfig = getMrfApprovalConfig({
             previousStep: prevStep,
             approvalBranches: approvalBranches,
           })
+
           const createdStep = await onCreateStep(
             prevStep.id,
             app.key,
@@ -172,6 +181,7 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
               onSaved: (savedStep) => captureStepCreated(savedStep.id),
             },
           )
+
           newStepId = createdStep.id
         } else if (step) {
           // This part of the code happens when updating an empty step
@@ -192,14 +202,17 @@ export default function ChooseAppAndEvent(props: ChooseAppAndEventProps) {
                 id: systemConnection?.id || undefined,
               },
             })
+
             newStepId = updatedStep.id
             captureStepCreated(newStepId)
           }
         }
+
         if (!prevStep && step) {
           // we refetch GET_FLOW after everything is completed
           await client.refetchQueries({ include: [GET_FLOW] })
         }
+
         onClose()
         onDrawerOpen()
         setCurrentStepId(newStepId)

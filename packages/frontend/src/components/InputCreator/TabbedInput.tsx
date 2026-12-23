@@ -72,6 +72,7 @@ export default function TabbedInput(props: TabbedInputProps) {
     stepId,
     children,
   } = props
+
   const { control } = useFormContext()
   const { readOnly: editorReadOnly } = useContext(EditorContext)
   const { getFlagValue } = useContext(LaunchDarklyContext)
@@ -89,12 +90,16 @@ export default function TabbedInput(props: TabbedInputProps) {
         const valueIndex = tabs.options.findIndex(
           (option) => option.value === value,
         )
+
         const defaultIndex = tabs.options.findIndex(
           (option) => option.value === defaultValue,
         )
+
         const selectedIndex =
           valueIndex >= 0 ? valueIndex : Math.max(defaultIndex, 0)
+
         const selected = tabs.options[selectedIndex]
+
         // A step saved on a paused option keeps it, so it shows why it sends differently.
         const pausedNotice = getPausedTabNotice(
           tabs.key,
@@ -117,7 +122,9 @@ export default function TabbedInput(props: TabbedInputProps) {
                 if (readOnly) {
                   return
                 }
+
                 const next = tabs.options[index].value
+
                 // Unsaved pill changes, so flip-flopping before a save shows up.
                 if (next !== value) {
                   captureFlowEvent({
@@ -130,6 +137,7 @@ export default function TabbedInput(props: TabbedInputProps) {
                     },
                   })
                 }
+
                 onChange(next)
               }}
               bg="base.divider.medium"

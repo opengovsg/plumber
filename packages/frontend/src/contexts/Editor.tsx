@@ -330,12 +330,14 @@ export const EditorProvider = ({
       }
 
       const previous = flow.steps?.find((s) => s.id === step.id)
+
       const updatedStep = await updateStep({
         variables: { input: mutationInput },
         onCompleted: () => onCompleted?.(),
       })
 
       const sendModeChange = getSendModeChange(previous, step)
+
       if (sendModeChange) {
         captureFlowEvent({
           name: 'flow_editor:send_mode_saved',

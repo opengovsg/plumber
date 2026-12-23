@@ -37,6 +37,7 @@ export const verifyTilePassword = async (
     viewOnlyKey,
     SCRYPT_KEY_LENGTH,
   )
+
   const storedHashBuffer = Buffer.from(storedHash, 'base64')
 
   if (inputHashBuffer.length !== storedHashBuffer.length) {

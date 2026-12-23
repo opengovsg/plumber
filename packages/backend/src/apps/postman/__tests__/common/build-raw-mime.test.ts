@@ -102,10 +102,12 @@ describe(buildRawEmail, () => {
 describe('withRecipients', () => {
   it('adds exactly the header bytes recipientHeaderBytes reports', async () => {
     const raw = await buildRawEmail({ ...baseInput, to: undefined })
+
     const to = Array.from(
       { length: 49 },
       (_, i) => `${'x'.repeat(60)}${i}@open.gov.sg`,
     )
+
     const cc = ['cc@open.gov.sg']
 
     const sent = withRecipients(raw, to, cc)
@@ -141,6 +143,7 @@ describe('withRecipients', () => {
 
   it('joins several recipients into one To header', async () => {
     const raw = await buildRawEmail({ ...baseInput, to: undefined })
+
     const withTo = withRecipients(raw, [
       'alice@open.gov.sg',
       'bob@open.gov.sg',
@@ -151,6 +154,7 @@ describe('withRecipients', () => {
 
   it('adds a Cc header after To when CCs are given', async () => {
     const raw = await buildRawEmail({ ...baseInput, to: undefined })
+
     const withHeaders = withRecipients(
       raw,
       ['alice@open.gov.sg'],
@@ -167,10 +171,12 @@ describe('withRecipients', () => {
       { length: 50 },
       (_, i) => `recipient-number-${i}@some-agency.gov.sg`,
     )
+
     const cc = Array.from(
       { length: 49 },
       (_, i) => `cc-${i}@some-agency.gov.sg`,
     )
+
     const raw = await buildRawEmail({ ...baseInput, to: undefined })
     const withHeaders = withRecipients(raw, to, cc).toString('utf-8')
 
@@ -178,6 +184,7 @@ describe('withRecipients', () => {
     for (const line of withHeaders.split('\r\n')) {
       expect(line.length).toBeLessThanOrEqual(998)
     }
+
     for (const [name, addresses] of [
       ['To', to],
       ['Cc', cc],
@@ -185,9 +192,11 @@ describe('withRecipients', () => {
       const header = withHeaders.match(
         new RegExp(`^${name}:.*?\\r\\n(?! )`, 'ms'),
       )![0]
+
       for (const line of header.split('\r\n').slice(0, -1)) {
         expect(line.length).toBeLessThanOrEqual(78)
       }
+
       // Unfolding (dropping each CRLF before a space) must restore every address.
       expect(header.replace(/\r\n(?= )/g, '')).toEqual(
         `${name}: ${addresses.join(', ')}\r\n`,

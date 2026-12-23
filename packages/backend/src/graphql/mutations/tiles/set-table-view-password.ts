@@ -48,6 +48,7 @@ const setTableViewPassword: NonNullable<
   const { viewOnlyKey } = table
   const previousNonce = table.viewOnlyPassword?.tokenNonce
   const hash = await hashTilePassword(password, viewOnlyKey)
+
   // The link or its password can change while the hash waits. Saving anyway
   // would salt with a stale key or restore a password that was just removed.
   const updatedCount = await table
@@ -66,6 +67,7 @@ const setTableViewPassword: NonNullable<
           ])
         : builder.whereNull('view_only_password'),
     )
+
   if (updatedCount === 0) {
     throw new BadUserInputError(
       'The shareable link or its password changed. Please try again.',

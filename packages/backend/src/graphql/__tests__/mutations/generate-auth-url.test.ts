@@ -73,6 +73,7 @@ describe('generateAuthUrl', () => {
     const app = {
       auth: { generateAuthUrl: vi.fn().mockRejectedValue(new Error('boom')) },
     }
+
     mocks.getConnection.mockResolvedValueOnce({
       key: 'slack',
       userId: CURRENT_USER_ID,

@@ -74,9 +74,11 @@ export const getDefaultTabValue = (
 ): string => {
   const isAvailable = (value: string) =>
     !getPausedTabNotice(tabs.key, value, getFlagValue)
+
   if (isAvailable(tabs.value)) {
     return tabs.value
   }
+
   return (
     tabs.options.find((option) => isAvailable(option.value))?.value ??
     tabs.value
@@ -115,6 +117,7 @@ export const withDefaultParameters = (
       // options is replaced too, so the form never submits a value the pills
       // cannot show.
       const tabs = 'tabs' in arg ? arg.tabs : undefined
+
       if (
         tabs &&
         !tabs.options.some((o) => o.value === step.parameters[tabs.key])

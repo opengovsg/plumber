@@ -758,6 +758,7 @@ describe('createStep mutation integration tests', async () => {
         'slack',
         'sendMessageToChannel',
       )
+
       const stored = await Step.query().findById(newStep!.id!)
       expect(stored?.connectionId).toBe(slackConnection.id)
     })
@@ -767,6 +768,7 @@ describe('createStep mutation integration tests', async () => {
         'tiles',
         'findMultipleRows',
       )
+
       const stored = await Step.query().findById(newStep!.id!)
       expect(stored?.connectionId).toBe(slackConnection.id)
     })

@@ -7,8 +7,10 @@ export const putSuggestedFirst = (
   suggestedValue: IFieldDropdownOption['value'] | undefined,
 ): readonly IFieldDropdownOption[] => {
   const suggested = options.find((option) => option.value === suggestedValue)
+
   if (suggestedValue === undefined || suggested === undefined) {
     return options
   }
+
   return [suggested, ...options.filter((option) => option !== suggested)]
 }

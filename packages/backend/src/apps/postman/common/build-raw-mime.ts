@@ -93,6 +93,7 @@ export function recipientHeaderBytes(to: string[], cc: string[] = []): number {
 function recipientHeaders(to: string[], cc: string[]): string {
   const toHeader = foldAddressHeader('To', to)
   const ccHeader = cc.length ? foldAddressHeader('Cc', cc) : ''
+
   return `${toHeader}${ccHeader}`
 }
 
@@ -105,12 +106,15 @@ function foldAddressHeader(name: string, addresses: string[]): string {
   let line = `${name}:`
   addresses.forEach((address, i) => {
     const token = i < addresses.length - 1 ? `${address},` : address
+
     if (i > 0 && line.length + 1 + token.length > MAX_HEADER_LINE_LENGTH) {
       lines.push(line)
       line = ''
     }
+
     line += ` ${token}`
   })
   lines.push(line)
+
   return `${lines.join('\r\n')}\r\n`
 }

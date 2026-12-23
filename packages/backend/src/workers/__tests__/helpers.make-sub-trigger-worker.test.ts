@@ -203,6 +203,7 @@ describe(makeSubTriggerWorker, () => {
   it('runs the action and logs a warning when the pipe is unpublished', async () => {
     flowRow = { ...FLOW_ROW, active: false }
     const logger = spyOnLogger()
+
     const run = spyOnSubTriggerRun().mockRejectedValueOnce(
       new Error('stop here'),
     )

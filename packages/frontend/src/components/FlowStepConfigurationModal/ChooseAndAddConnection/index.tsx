@@ -30,6 +30,7 @@ export default function ChooseAndAddConnection(
 ) {
   const { onClose } = props
   const posthog = usePostHog()
+
   const {
     flow,
     flowId,
@@ -115,6 +116,7 @@ export default function ChooseAndAddConnection(
         if (!modalState.pickSource) {
           return
         }
+
         posthog.capture('flow_step_created', {
           flow_id: flowId,
           step_id: stepId,
@@ -164,6 +166,7 @@ export default function ChooseAndAddConnection(
 
           newStepId = updatedStep.id
           captureStepCreated(newStepId)
+
           // The table list is cached by step id. The connection id is not part of that query.
           if (connectionChanged) {
             await client.refetchQueries({ include: [GET_DYNAMIC_DATA] })

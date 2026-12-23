@@ -15,6 +15,7 @@ export function addLegacySendMode(parameters: IJSONObject): IJSONObject {
   if (parameters[SEND_MODE_KEY] !== undefined) {
     return parameters
   }
+
   return {
     ...parameters,
     [SEND_MODE_KEY]: 'individual' satisfies SendMode,

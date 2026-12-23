@@ -591,6 +591,7 @@ describe('execution owner across several pipe transfers', () => {
   const TIED = '00000000-0000-0000-0000-0000000000d3'
   const CURRENT = '00000000-0000-0000-0000-0000000000d4'
   const PIPE = '00000000-0000-0000-0000-0000000000fd'
+
   // Ties on updated_at go to the lower transfer id.
   const TRANSFERS: [string, string, string, string][] = [
     [
@@ -612,6 +613,7 @@ describe('execution owner across several pipe transfers', () => {
       '2026-11-20T14:00:00',
     ],
   ]
+
   const RUN_STARTS: [string, string][] = [
     ['2026-11-20T10:00:00', FIRST],
     ['2026-11-20T12:00:00', SECOND],
@@ -619,6 +621,7 @@ describe('execution owner across several pipe transfers', () => {
     ['2026-11-20T14:00:00', CURRENT],
     ['2026-11-20T15:00:00', CURRENT],
   ]
+
   let db: Knex
 
   beforeAll(async () => {
@@ -653,6 +656,7 @@ describe('execution owner across several pipe transfers', () => {
         updated_at: sgt(approvedAt),
       })),
     )
+
     const runs = RUN_STARTS.map(([startedAt]) => ({
       id: runId(),
       flow_id: PIPE,
@@ -660,6 +664,7 @@ describe('execution owner across several pipe transfers', () => {
       test_run: false,
       created_at: sgt(startedAt),
     }))
+
     await db('executions').insert(runs)
     await db('execution_steps').insert(
       runs.map((run) => ({
@@ -692,8 +697,10 @@ describe('execution owner across several pipe transfers', () => {
 
   it('names the owner of each span between approvals', async () => {
     const expected = RUN_STARTS.map(([, owner]) => owner).sort()
+
     const owners = (rows: { owner_user_id: string | null; count: number }[]) =>
       rows.flatMap((row) => Array(row.count).fill(row.owner_user_id)).sort()
+
     expect(owners(await fetchExecutionDaily(db, final('2026-11-20')))).toEqual(
       expected,
     )

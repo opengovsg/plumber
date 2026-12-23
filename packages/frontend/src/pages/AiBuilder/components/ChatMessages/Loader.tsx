@@ -30,9 +30,11 @@ function toKeyframes(property: string, points: Point[]) {
     .map(([time, value, easing]) => {
       const percent = ((time / CYCLE_MS) * 100).toFixed(2)
       const timing = easing ? ` animation-timing-function: ${easing};` : ''
+
       return `${percent}% { ${property}: ${value};${timing} }`
     })
     .join('\n')
+
   return keyframes`${frames}`
 }
 
@@ -49,6 +51,7 @@ function hopPoints(start: number): Point[] {
 
 function spinPoints(start: number, from: string, to: string): Point[] {
   const overshoot = to === '0deg' ? '-6deg' : `calc(${to} + 6deg)`
+
   return [
     [start, from, SPIN_EASE],
     [start + 600, overshoot, SETTLE_EASE],
@@ -69,6 +72,7 @@ function squashPoints(start: number): Point[] {
 function buildTracks(index: number) {
   const forward = index * STAGGER_MS
   const backward = CYCLE_MS / 2 + (SHAPES.length - 1 - index) * STAGGER_MS
+
   return [
     toKeyframes('translate', [
       [0, '0 0'],
@@ -98,6 +102,7 @@ const pulse = keyframes`
   0%, 100% { opacity: 0.45; }
   30% { opacity: 1; }
 `
+
 const PULSE_CYCLE = '1.5s'
 
 export default function Loader() {
@@ -113,6 +118,7 @@ export default function Loader() {
     >
       {SHAPES.map(({ d, roll: angle }, index) => {
         const fadeAnimation = `${pulse} ${PULSE_CYCLE} ease-in-out ${(index * STAGGER_MS) / 1000}s infinite`
+
         return (
           <Box
             key={d}

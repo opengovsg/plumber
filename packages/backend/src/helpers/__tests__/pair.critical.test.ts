@@ -38,6 +38,7 @@ const mocks = vi.hoisted(() => {
 vi.mock('@ai-sdk/amazon-bedrock/anthropic', async (importOriginal) => {
   const original =
     await importOriginal<typeof import('@ai-sdk/amazon-bedrock/anthropic')>()
+
   mocks.createBedrockAnthropic.mockImplementation(
     original.createBedrockAnthropic,
   )

@@ -63,6 +63,7 @@ export default function ChooseApp(props: ChooseAppProps) {
   const posthog = usePostHog()
   const { getFlagValue } = useContext(LaunchDarklyContext)
   const isTriggerFirstPipe = useIsTriggerFirstPipe()
+
   const {
     modalState,
     patchModalState,
@@ -83,6 +84,7 @@ export default function ChooseApp(props: ChooseAppProps) {
   const [searchQuery, setSearchQuery] = useState('')
 
   const showIntents = !isTrigger && !searchQuery
+
   const pickSource: PickSource = searchQuery
     ? 'search'
     : showIntents
@@ -173,22 +175,27 @@ export default function ChooseApp(props: ChooseAppProps) {
   const resultCount =
     visibleApps.filter((app) => app.key !== TOOLBOX_APP_KEY).length +
     toolboxActionsToDisplay.length
+
   // Flag or app list changes alter the result count without a new search.
   const lastReportedQueryRef = useRef<string | null>(null)
   useEffect(() => {
     if (!searchQuery || searchQuery === lastReportedQueryRef.current) {
       return
     }
+
     const timeoutId = setTimeout(() => {
       lastReportedQueryRef.current = searchQuery
+
       const reportableQuery =
         resultCount === 0 ? getReportableSearchQuery(searchQuery) : undefined
+
       posthog.capture('flow_editor:add_step_searched', {
         query_length: searchQuery.length,
         result_count: resultCount,
         ...(reportableQuery && { query: reportableQuery }),
       })
     }, SEARCH_EVENT_DEBOUNCE_MS)
+
     return () => clearTimeout(timeoutId)
   }, [searchQuery, resultCount, posthog])
 

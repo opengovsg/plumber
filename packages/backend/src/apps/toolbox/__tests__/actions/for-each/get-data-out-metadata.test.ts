@@ -879,6 +879,7 @@ describe(getDataOutMetadata, () => {
     it('should resolve metadata for tens of thousands of column keys in linear time', async () => {
       const numColumns = 50_000
       const columns: Record<string, unknown> = {}
+
       for (let i = 0; i < numColumns; i++) {
         columns[`col${i}`] = {
           id: `col${i}`,
@@ -887,6 +888,7 @@ describe(getDataOutMetadata, () => {
           order: i + 1,
         }
       }
+
       const executionStep = createMockExecutionStep({
         iterations: 0,
         inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,

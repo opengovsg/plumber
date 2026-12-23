@@ -35,6 +35,7 @@ const verifyTableViewPassword: NonNullable<
 
   const viewOnlyKeyBuffer = Buffer.from(table.viewOnlyKey)
   const tilesViewKeyBuffer = Buffer.from(context.tilesViewKey ?? '')
+
   // Hashed before the attempt is charged, so a full hash queue spends none.
   // An overlong password or a bad view key still counts as an attempt below.
   const isCorrect =
@@ -47,9 +48,11 @@ const verifyTableViewPassword: NonNullable<
       table.viewOnlyPassword.hash,
       table.viewOnlyKey,
     ))
+
   // Charged before the result is used, so concurrent guesses cannot skip it.
   // The first refusal past the allowance starts the block here.
   await consumeTilePasswordAttempt(table.id, clientIp)
+
   if (!isCorrect) {
     throw new ForbiddenError('Invalid password')
   }

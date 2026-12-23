@@ -24,6 +24,7 @@ import { retryOnTransientDbError } from './retry-on-transient-db-error'
 
 const FOREIGN_CONNECTION_NAME =
   "This step's connection belongs to a different app."
+
 const FOREIGN_CONNECTION_SOLUTION = 'Choose a connection for this app.'
 
 interface GlobalVariableOptions {
@@ -73,6 +74,7 @@ const globalVariable = async (
       executionId: execution?.id,
       userId: loggedInUser?.id ?? user?.id,
     })
+
     // Test runs surface this error in the editor or MCP, where a StepError's
     // JSON message is unreadable.
     if (execution && !testRun) {
@@ -82,6 +84,7 @@ const globalVariable = async (
         kind: 'internal',
       })
     }
+
     throw new UserFacingError(
       `${FOREIGN_CONNECTION_NAME} ${FOREIGN_CONNECTION_SOLUTION}`,
     )

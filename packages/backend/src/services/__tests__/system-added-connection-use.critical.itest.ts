@@ -62,11 +62,13 @@ vi.mock('@/helpers/tracer', () => ({
 // connecting a BullMQ worker to Redis.
 vi.mock('@taskforcesh/bullmq-pro', async (importActual) => {
   const actual = await importActual<typeof import('@taskforcesh/bullmq-pro')>()
+
   return {
     ...actual,
     WorkerPro: Object.assign(
       function (_queueName: string, processor: (job: unknown) => unknown) {
         mocks.workerProcessors.push(processor as never)
+
         return {
           on: (event: string, listener: (...args: unknown[]) => unknown) => {
             mocks.workerListeners[event] = listener
@@ -96,6 +98,7 @@ describe('system-added connection use', () => {
       rowData: [{ columnName: 'name', columnValue: 'alice' }],
     },
   }
+
   const EXCEL_ACTION = {
     appKey: 'm365-excel',
     key: 'createTableRow',
@@ -118,6 +121,7 @@ describe('system-added connection use', () => {
       verified: true,
       draft: false,
     })
+
     const steps: Array<Record<string, unknown>> = [
       {
         appKey: 'webhook',
@@ -126,6 +130,7 @@ describe('system-added connection use', () => {
         status: 'completed',
       },
     ]
+
     if (withForEach) {
       steps.push({
         appKey: 'toolbox',
@@ -134,6 +139,7 @@ describe('system-added connection use', () => {
         status: 'completed',
       })
     }
+
     steps.push({
       ...action,
       type: 'action',
@@ -145,6 +151,7 @@ describe('system-added connection use', () => {
       name: 'System-added flow',
       steps: steps.map((step, index) => ({ ...step, position: index + 1 })),
     })
+
     return flow.steps.find((step) => step.appKey === action.appKey)!
   }
 
@@ -165,6 +172,7 @@ describe('system-added connection use', () => {
       flowId: flow.id,
       testRun: false,
     })
+
     return processAction({
       flowId: flow.id,
       stepId: step.id,
@@ -241,11 +249,14 @@ describe('system-added connection use', () => {
       const step = await seedActionStep(DATABRICKS_ACTION, 'slack', {
         withForEach: true,
       })
+
       const forEachStep = flow.steps.find((s) => s.key === 'forEach')!
+
       const execution = await Execution.query().insertAndFetch({
         flowId: flow.id,
         testRun: false,
       })
+
       const forEachExecutionStep = await ExecutionStep.query().insertAndFetch({
         executionId: execution.id,
         stepId: forEachStep.id,
@@ -255,11 +266,13 @@ describe('system-added connection use', () => {
         dataOut: {},
         metadata: { iterationStatus: { iteration_1: null } },
       })
+
       makeActionWorker({
         appKey: 'databricks',
         queueName: '{databricks-itest}',
         queueConfig: { isQueueDelayable: false, workerType: 'action' },
       })
+
       const job = {
         id: 'job-1',
         data: {
@@ -276,14 +289,17 @@ describe('system-added connection use', () => {
       const error = await mocks.workerProcessors.at(-1)!(job).catch(
         (err: unknown) => err,
       )
+
       await mocks.workerListeners.failed(job, error)
 
       expect(error).toBeInstanceOf(UnrecoverableError)
       expectGuardStepError((error as Error).cause)
       expect(mocks.createSession).not.toHaveBeenCalled()
+
       const forEachRow = await ExecutionStep.query().findById(
         forEachExecutionStep.id,
       )
+
       expect(forEachRow?.metadata?.iterationStatus).toEqual({
         iteration_1: 'failure',
       })
@@ -325,6 +341,7 @@ describe('system-added connection use', () => {
         { appKey: 'telegram-bot', key: 'sendMessage', parameters: {} },
         'slack',
       )
+
       const run = vi.fn(async () => ({}))
       vi.spyOn(Step.prototype, 'getActionCommand').mockReturnValue({
         run,

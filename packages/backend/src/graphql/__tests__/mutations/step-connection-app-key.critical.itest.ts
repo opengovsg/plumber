@@ -174,6 +174,7 @@ describe('step connection app key', () => {
       })
       context.currentUser = editor
       const before = await stepSnapshot()
+
       const databricksStep = {
         appKey: 'databricks',
         key: 'createDatabricksTableRow',

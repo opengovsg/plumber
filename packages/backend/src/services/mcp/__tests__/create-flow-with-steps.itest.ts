@@ -780,6 +780,7 @@ describe(createFlowWithStepsService, () => {
         id: randomUUID(),
         email: `create-pipe-send-mode-${randomUUID()}@example.com`,
       })
+
       const flow = await createFlowWithStepsService({
         user,
         name: 'Send Mode Pipe',
@@ -800,10 +801,13 @@ describe(createFlowWithStepsService, () => {
           },
         ],
       })
+
       const step = flow.steps.find((s) => s.type === 'action')
+
       if (!step) {
         throw new Error('Expected the pipe to have an action step')
       }
+
       return step
     }
 

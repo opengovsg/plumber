@@ -42,9 +42,11 @@ const OTHER_PIPE_API_KEY = 'test_other-pipe-key'
 // A bounded wait lets the test release held requests, so cleanup never stalls on a failed test.
 const waitOrThrow = async (promise: Promise<unknown>, message: string) => {
   let timer: ReturnType<typeof setTimeout> | undefined
+
   const timeout = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => reject(new Error(message)), SIGNAL_TIMEOUT_MS)
   })
+
   try {
     await Promise.race([promise, timeout])
   } finally {
@@ -55,6 +57,7 @@ const waitOrThrow = async (promise: Promise<unknown>, message: string) => {
 // The backend's TypeScript lib predates Promise.withResolvers.
 const makeSignal = () => {
   let resolve: () => void = () => undefined
+
   const promise = new Promise<void>((onResolve) => {
     resolve = onResolve
   })
@@ -152,6 +155,7 @@ const runLetterJob = async (): Promise<{
 
   let onMain: (job: { data: IActionJobData }) => void = () => undefined
   let onLettersg: (job: { data: IActionJobData }) => void = () => undefined
+
   const completedOn = new Promise<string>((resolve) => {
     const listenerFor =
       (queueName: string) => (job: { data: IActionJobData }) => {
@@ -159,6 +163,7 @@ const runLetterJob = async (): Promise<{
           resolve(queueName)
         }
       }
+
     onMain = listenerFor(mainActionWorker.name)
     onLettersg = listenerFor(lettersgWorker.name)
     mainActionWorker.on('completed', onMain)
@@ -166,6 +171,7 @@ const runLetterJob = async (): Promise<{
   })
 
   let queueName: string
+
   try {
     await enqueueLetterRun(run)
     await waitOrThrow(completedOn, 'The letter job never completed')
@@ -244,22 +250,30 @@ describe('lettersg queue', () => {
             `Bearer ${OTHER_PIPE_API_KEY}`
           ) {
             otherPipeStarted.resolve()
+
             return letterResponse()
           }
+
           slowInFlight += 1
+
           if (slowInFlight === LETTERSG_FLOW_CONCURRENCY) {
             limitReached.resolve()
           }
+
           await release.promise
+
           return letterResponse()
         }),
       )
+
       const onCompleted = () => {
         completedCount += 1
+
         if (completedCount === slowRuns.length + 1) {
           allCompleted.resolve()
         }
       }
+
       lettersgWorker.on('completed', onCompleted)
 
       try {
@@ -274,6 +288,7 @@ describe('lettersg queue', () => {
 
         // Requests are still held, so BullMQ's active list shows the cap and not MSW timing.
         const activeJobs = await lettersgQueue.getActive()
+
         const activeSlowJobCount = activeJobs.filter(
           (job) => job.data.flowId === slowFlowId,
         ).length

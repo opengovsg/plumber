@@ -66,11 +66,13 @@ const assertConnectionsAreLive = async (
     .select('connection_id', 'app_key')
     .where('flow_id', flowId)
     .whereNotNull('connection_id')
+
   const connectionIds = [
     ...new Set(
       steps.flatMap((step) => (step.connectionId ? [step.connectionId] : [])),
     ),
   ]
+
   if (connectionIds.length === 0) {
     return
   }
@@ -81,6 +83,7 @@ const assertConnectionsAreLive = async (
     .whereIn('id', connectionIds)
     .orderBy('id')
     .forShare()
+
   const connectionsById = new Map<string, Connection>(
     connections.map((connection) => [connection.id, connection]),
   )
@@ -93,6 +96,7 @@ const assertConnectionsAreLive = async (
     }
 
     const connection = connectionsById.get(step.connectionId)
+
     if (!connection) {
       return true
     }

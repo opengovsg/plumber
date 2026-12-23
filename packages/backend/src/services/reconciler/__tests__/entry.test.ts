@@ -96,6 +96,7 @@ describe('reconciler entry', () => {
 
     const { default: logger } =
       (await import('@/helpers/logger.js')) as unknown as typeof import('@/helpers/logger.js')
+
     const { redisAppDataClient } =
       (await import('@/helpers/redis-app-data.js')) as unknown as typeof import('@/helpers/redis-app-data.js')
 

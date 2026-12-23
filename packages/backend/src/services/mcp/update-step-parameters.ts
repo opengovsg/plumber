@@ -244,6 +244,7 @@ export const updateStepParametersService = async ({
       role: accessible.flow.role,
     }
   })
+
   const { step, previousStep, rawApp, role } = saved
 
   // Not awaited, so analytics never delays the tool call.

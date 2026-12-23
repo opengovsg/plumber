@@ -58,9 +58,11 @@ export default function ChooseConnection(
   const isStepAbsent = !step?.key || !step?.appKey
 
   const [isRetrying, setIsRetrying] = useState(false)
+
   // Apollo does not set loading on refetch by default.
   const onRetry = async () => {
     setIsRetrying(true)
+
     try {
       await onRetryAppConnections()
     } catch {
@@ -79,6 +81,7 @@ export default function ChooseConnection(
     !selectedConnectionId &&
     !readOnly &&
     selectedApp?.auth?.connectionType === 'user-added'
+
   const onAddNewConnection = () =>
     patchModalState({ currentScreen: 'add-connection' })
 
