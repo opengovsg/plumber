@@ -224,6 +224,16 @@ In H2, the tag must resolve to the approved commit, under the same `vX.Y.Z`. If 
 
 If the workflow says a PR was not squash-merged, stop and tell the user. `develop-v2` only allows squash merges, so a non-squash fix means its ruleset changed.
 
+### H4. Remove a change production runs
+
+Revert the change. Never build a branch that leaves the change's commit out. The release guard blocks that, because it cannot tell a deliberate drop from a stale draft.
+
+1. Open a PR against `develop-v2` that reverts the change. Use GitHub's **Revert** button on the merged PR, or `git revert <squash-commit-sha>`.
+2. Squash-merge the revert PR.
+3. Run H2 with the revert PR's number.
+
+The revert lands in `develop-v2` too, so the next normal release does not bring the change back.
+
 ## Escape hatch: releasing without deploying
 
 `deploy-production.yml` listens for `released`, not `published`. A release marked pre-release (`--prerelease`) publishes without deploying. Un-checking "pre-release" later fires `released` and deploys then.
