@@ -35,6 +35,7 @@ interface ChatInterfaceProps {
   hasHitStepLimit: boolean
   onAddConnection?: (context: { question: string; appKey: string }) => void
   knownFormUrl?: string
+  onFormConnectionSelected?: (label: string) => void
   onConnectForm?: () => void
   /** Resets any form-connection state that lives outside useChatStream's own reset. */
   onNewChat?: () => void
@@ -57,6 +58,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     hasHitStepLimit,
     onAddConnection,
     knownFormUrl,
+    onFormConnectionSelected,
     onConnectForm,
     onNewChat,
     onSelectExistingForm,
@@ -258,6 +260,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
                   tileSetup={activeTileSetup}
                   onAddConnection={onAddConnection}
                   knownFormUrl={knownFormUrl}
+                  onFormConnectionSelected={onFormConnectionSelected}
                   onConnectForm={onConnectForm}
                   onSelectExistingForm={onSelectExistingForm}
                   attachedForm={attachedForm}

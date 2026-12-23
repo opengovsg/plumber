@@ -52,6 +52,8 @@ interface PromptInputProps {
   onAddConnection?: (context: { question: string; appKey: string }) => void
   /** Form URL already shared in the conversation (drives the picker's forced key-completion card). */
   knownFormUrl?: string
+  /** Called when a FormSG connection is chosen in the picker, by the user or by automatic reuse. */
+  onFormConnectionSelected?: (label: string) => void
   /** Opens the Add-new-form modal (empty-state "Connect your form" entry). */
   onConnectForm?: () => void
   /** Kicks off the chat with an existing connection. */
@@ -115,6 +117,7 @@ export default function PromptInput({
   tileSetup,
   onAddConnection,
   knownFormUrl,
+  onFormConnectionSelected,
   onConnectForm,
   onSelectExistingForm,
   attachedForm,
@@ -301,6 +304,10 @@ export default function PromptInput({
           : { stepId: dynamicPicker.stepId, dynamicKey: dynamicPicker.key })}
         isStreaming={isStreaming}
         onSelect={(name, value) => {
+          if (isAppKeyMode && dynamicPicker.appKey === 'formsg') {
+            onFormConnectionSelected?.(name)
+          }
+
           sendMessage(`Q: ${dynamicPicker.question}\nA: ${name} (id: ${value})`)
         }}
         onSkip={() => {

@@ -125,6 +125,59 @@ describe(extractCandidateFormConnection, () => {
     })
   })
 
+  it.each([
+    ['', 'Event Attendance'],
+    ['[STAGING] ', 'Event Attendance (2026)'],
+  ])(
+    'extracts the connection from a FormSG picker answer with prefix "%s"',
+    (prefix, title) => {
+      expect(
+        extractCandidateFormConnection([
+          userMessage(
+            `Q: Which form should start this pipe?\nA: ${prefix}654ab1234abc1a012345f1e0 - ${title} (id: conn-abc)`,
+          ),
+        ]),
+      ).toStrictEqual({
+        connectionId: 'conn-abc',
+        formId: '654ab1234abc1a012345f1e0',
+      })
+    },
+  )
+
+  it("ignores other pickers' answers", () => {
+    expect(
+      extractCandidateFormConnection([
+        userMessage('Q: Which tile?\nA: Attendance list (id: tile-1)'),
+      ]),
+    ).toBeNull()
+  })
+
+  it('keeps the connection when the same form is shared again', () => {
+    expect(
+      extractCandidateFormConnection([
+        userMessage(
+          'Q: Which form?\nA: 654ab1234abc1a012345f1e0 - First Form (id: conn-1)',
+        ),
+        userMessage(
+          "Here's my form: https://form.gov.sg/654ab1234abc1a012345f1e0.",
+        ),
+      ])?.connectionId,
+    ).toBe('conn-1')
+  })
+
+  it('drops the connection when a different form is shared later', () => {
+    expect(
+      extractCandidateFormConnection([
+        userMessage(
+          'Q: Which form?\nA: 654ab1234abc1a012345f1e0 - First Form (id: conn-1)',
+        ),
+        userMessage(
+          "Here's my form: https://form.gov.sg/111111111111111111111111.",
+        ),
+      ]),
+    ).toBeNull()
+  })
+
   it('ignores assistant messages even if they contain the pattern', () => {
     expect(
       extractCandidateFormConnection([

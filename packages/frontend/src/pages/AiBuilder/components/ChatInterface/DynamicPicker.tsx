@@ -93,6 +93,14 @@ export default function DynamicPicker({
     isAppKeyMode && appKey === 'formsg' && knownFormUrl && onAddConnection,
   )
 
+  const capture = (action: string, extra?: Record<string, unknown>) => {
+    posthog.capture(`ai_builder:dynamic_picker_${action}`, {
+      app_key: appKey,
+      dynamic_key: dynamicKey,
+      ...extra,
+    })
+  }
+
   useEffect(() => {
     abortRef.current?.abort()
     const controller = new AbortController()
@@ -136,6 +144,7 @@ export default function DynamicPicker({
 
           if (existing && !hasReusedConnectionRef.current) {
             hasReusedConnectionRef.current = true
+            capture('known_form_reused')
             onSelect(existing.name, existing.value)
           }
 
@@ -196,14 +205,6 @@ export default function DynamicPicker({
     : options
 
   const hasOptions = !isLoading && options.length > 0
-
-  const capture = (action: string, extra?: Record<string, unknown>) => {
-    posthog.capture(`ai_builder:dynamic_picker_${action}`, {
-      app_key: appKey,
-      dynamic_key: dynamicKey,
-      ...extra,
-    })
-  }
 
   const handleOptionClick = (opt: DynamicPickerOption) => {
     capture('option_clicked')
