@@ -7,6 +7,7 @@ export interface UnauthenticatedContext {
   res: Response
   currentUser: User | null
   isAdminOperation: boolean
+  adminEmail?: string | null
   tilesViewKey?: string
   tilesViewToken?: string
 }
