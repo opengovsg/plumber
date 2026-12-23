@@ -46,7 +46,7 @@ jobs:
 
           if ! bash .github/scripts/verify-release.sh "${production_sha}" "${RELEASE_TAG}" > result.txt; then
             cat result.txt
-            echo "::error::${RELEASE_TAG} would undo changes that production (${production_tag}) runs. It was likely drafted before a hotfix merged into develop-v2. It did not deploy. Draft and publish a new release from develop-v2."
+            echo "::error::${RELEASE_TAG} would undo changes that production (${production_tag}) runs. It was likely drafted before a hotfix merged into develop-v2. It did not deploy. Draft and publish a new release from develop-v2. To remove a shipped change on purpose, revert it in develop-v2 and hotfix the revert."
             exit 1
           fi
           echo "Production runs ${production_tag} (${production_sha})." >> "${GITHUB_STEP_SUMMARY}"
