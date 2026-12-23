@@ -72,8 +72,9 @@ jobs:
 
           gh api "repos/${GH_REPO}/releases?per_page=100" > releases.json
           # A new hotfix starts from production, so it would drop the fixes in another pending one.
+          # IMPORTANT: a patch version marks a hotfix, so normal releases only bump minor or major.
           other_hotfix="$(jq -r --arg tag "${hotfix_tag}" \
-            '[.[] | select(.draft and (.name | endswith("(hotfix)")) and .tag_name != $tag) | .tag_name] | join(" ")' releases.json)"
+            '[.[] | select(.draft and (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[1-9][0-9]*$")) and .tag_name != $tag) | .tag_name] | join(" ")' releases.json)"
           if [ -n "${other_hotfix}" ]; then
             echo "::error::Hotfix draft ${other_hotfix} is pending. Publish it, or delete it and its tag and rerun with all the PRs."
             exit 1
@@ -195,7 +196,7 @@ jobs:
             gh api --method DELETE "repos/${GH_REPO}/releases/${id}"
             gh api --method DELETE "repos/${GH_REPO}/git/refs/tags/${tag}" 2> /dev/null || true
             deleted="${deleted:+${deleted} }${tag}"
-          done < <(jq -r '.[] | select(.draft and (.name | endswith("(hotfix)") | not)) | [.id, .tag_name] | @tsv' releases.json)
+          done < <(jq -r '.[] | select(.draft and ((.tag_name | test("^v[0-9]+\\.[0-9]+\\.[1-9][0-9]*$")) | not)) | [.id, .tag_name] | @tsv' releases.json)
           echo "deleted=${deleted}" >> "${GITHUB_OUTPUT}"
 
       - name: Draft the hotfix release
@@ -235,9 +236,8 @@ jobs:
             fi
           } > notes.md
 
-          # IMPORTANT: releases.json still lists the normal drafts deleted above, so match only hotfix drafts.
           # A rerun can change skip-staging, so rewrite the notes of a reused draft.
-          draft_id="$(jq -r --arg tag "${TAG}" '.[] | select(.draft and .tag_name == $tag and (.name | endswith("(hotfix)"))) | .id' releases.json)"
+          draft_id="$(jq -r --arg tag "${TAG}" '.[] | select(.draft and .tag_name == $tag) | .id' releases.json)"
           if [ -n "${draft_id}" ]; then
             url="$(gh api --method PATCH "repos/${GH_REPO}/releases/${draft_id}" -F body=@notes.md --jq .html_url)"
             echo "url=${url}" >> "${GITHUB_OUTPUT}"

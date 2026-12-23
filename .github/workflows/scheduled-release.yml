@@ -14,9 +14,9 @@ on:
       bump:
         description: 'Version part to bump (scheduled runs always use minor)'
         type: choice
+        # A patch version marks a hotfix, so only hotfix-release.yml bumps patch.
         options:
           - minor
-          - patch
           - major
         default: minor
 
@@ -79,11 +79,9 @@ jobs:
           fi
           major="${BASH_REMATCH[1]}"
           minor="${BASH_REMATCH[2]}"
-          patch="${BASH_REMATCH[3]}"
           case "${BUMP}" in
             major) next_tag="v$((major + 1)).0.0" ;;
             minor) next_tag="v${major}.$((minor + 1)).0" ;;
-            patch) next_tag="v${major}.${minor}.$((patch + 1))" ;;
             *)
               echo "::error::Unknown bump '${BUMP}'"
               exit 1
