@@ -10,6 +10,16 @@
           "value": "--max-old-space-size=3072"
         }
       ],
+      "secrets": [
+        {
+          "name": "POSTGRES_USERNAME",
+          "valueFrom": "plumber-<ENVIRONMENT>-rds-webapp-username"
+        },
+        {
+          "name": "POSTGRES_PASSWORD",
+          "valueFrom": "plumber-<ENVIRONMENT>-rds-webapp-password"
+        }
+      ],
       "portMappings": [
         {
           "containerPort": 8080,
@@ -32,6 +42,16 @@
       "name": "worker",
       "cpu": 1024,
       "command": ["node", "packages/backend/dist/worker.js"],
+      "secrets": [
+        {
+          "name": "POSTGRES_USERNAME",
+          "valueFrom": "plumber-<ENVIRONMENT>-rds-worker-username"
+        },
+        {
+          "name": "POSTGRES_PASSWORD",
+          "valueFrom": "plumber-<ENVIRONMENT>-rds-worker-password"
+        }
+      ],
       "essential": true,
       "stopTimeout": 120,
       "logConfiguration": {
