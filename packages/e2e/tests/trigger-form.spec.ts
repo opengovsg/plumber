@@ -69,7 +69,8 @@ const selectComboboxOption = async (
   combobox: Locator,
   option: string,
 ) => {
-  await combobox.click()
+  // Clicking the combobox only focuses it. Typing opens the option list.
+  await combobox.fill(option)
   await formPage.getByRole('option', { name: option, exact: true }).click()
 }
 
@@ -108,9 +109,17 @@ const submitForm = async (
   await formPage
     .getByRole('textbox', { name: '3. Long answer' })
     .fill('Test long answer')
-  await formPage.getByRole('radio', { name: 'Radio 2' }).check()
-  await formPage.getByRole('checkbox', { name: 'Checkbox 1' }).check()
-  await formPage.getByRole('checkbox', { name: 'Others' }).check()
+  // FormSG hides choice inputs behind styled controls, and the "Others" text
+  // input overlaps its label. Only the option text takes a click reliably.
+  for (const [role, name] of [
+    ['radio', 'Radio 2'],
+    ['checkbox', 'Checkbox 1'],
+    ['checkbox', 'Others'],
+  ] as const) {
+    const choice = formPage.getByRole(role, { name })
+    await choice.locator('..').getByText(name, { exact: true }).click()
+    await expect(choice).toBeChecked()
+  }
   await formPage
     .getByRole('textbox', { name: '"Other" response' })
     .nth(1)
@@ -153,12 +162,11 @@ const submitForm = async (
   await formPage.locator('input[aria-label="15. Unit Number"]').fill('123')
   await formPage.locator('input[aria-label="16. NRIC/FIN"]').fill('s1234567d')
   await formPage.locator('input[aria-label="17. UEN"]').fill('53308249L')
-  const countryCombobox = formPage.getByRole('combobox', {
-    name: /^18\.\s*Country\/Region/,
-  })
-  await countryCombobox.click()
-  await countryCombobox.fill('Singapore')
-  await formPage.getByRole('option', { name: 'Singapore', exact: true }).click()
+  await selectComboboxOption(
+    formPage,
+    formPage.getByRole('combobox', { name: /^18\.\s*Country\/Region/ }),
+    'Singapore',
+  )
   await drawSignature(formPage)
   const tableTextFields = formPage.getByRole('textbox', {
     name: 'Table Text Field',
