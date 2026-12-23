@@ -69,7 +69,7 @@
     "ai": "catalog:",
     "ajv-formats": "2.1.1",
     "async-mutex": "0.4.0",
-    "axios": "1.21.0",
+    "axios": "1.22.0",
     "big.js": "6.2.1",
     "cookie-parser": "1.4.7",
     "cors": "^2.8.5",
