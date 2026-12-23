@@ -1,5 +1,26 @@
 import { z } from 'zod'
 
+import { isSafeInternalPath } from '@/helpers/post-login-redirect'
+
+const ABSOLUTE_HTTP_URL_REGEX = /^https?:\/\//i
+
+// IMPORTANT: browsers resolve an href without a scheme against the current page.
+const isAbsoluteHttpUrl = (href: string): boolean => {
+  if (!ABSOLUTE_HTTP_URL_REGEX.test(href)) {
+    return false
+  }
+
+  // URL.canParse is missing in older browsers, where calling it would throw.
+  try {
+    return Boolean(new URL(href))
+  } catch {
+    return false
+  }
+}
+
+const isValidHref = (href: string): boolean =>
+  isSafeInternalPath(href) || isAbsoluteHttpUrl(href)
+
 const siteBannerSchema = z.object({
   id: z.string().trim().min(1),
   state: z.enum(['scheduled', 'disruption', 'resolved']),
@@ -9,9 +30,11 @@ const siteBannerSchema = z.object({
   link: z
     .object({
       label: z.string().trim().min(1),
-      href: z.string().trim().min(1),
+      href: z.string().trim().refine(isValidHref),
     })
-    .optional(),
+    .optional()
+    // A bad link must not hide the notice itself.
+    .catch(undefined),
 })
 
 export type SiteBannerState = z.infer<typeof siteBannerSchema>['state']
@@ -26,11 +49,18 @@ export type Banner =
  */
 export const bannerFlagsSchema = z
   .object({
-    siteBanner: siteBannerSchema.nullable().catch(null),
+    // Kept apart from null, so a malformed notice never shows outdated legacy text.
+    siteBanner: siteBannerSchema
+      .nullish()
+      .or(z.unknown().transform(() => 'invalid' as const)),
     legacyText: z.string().trim().catch(''),
   })
   .transform(({ siteBanner, legacyText }): Banner | null => {
-    if (siteBanner !== null) {
+    if (siteBanner === 'invalid') {
+      return null
+    }
+
+    if (siteBanner) {
       return { kind: 'structured', ...siteBanner }
     }
 

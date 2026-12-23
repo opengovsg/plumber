@@ -92,6 +92,20 @@ describe(SiteWideBanner, () => {
     expect(link?.getAttribute('rel')).toContain('noopener')
   })
 
+  it('shows the notice without a link when the href is invalid', () => {
+    renderBanner({
+      [SITE_BANNER_FLAG]: {
+        id: 'disruption-1',
+        state: 'disruption',
+        impact: 'Pipes are not running.',
+        link: { label: 'Learn more', href: 'guide.plumber.gov.sg/help' },
+      },
+    })
+
+    expect(getNotice()?.textContent).toContain('Pipes are not running.')
+    expect(document.querySelector('a')).toBeNull()
+  })
+
   it('stays hidden after closing until the id changes', () => {
     const banner = {
       id: 'scheduled-1',

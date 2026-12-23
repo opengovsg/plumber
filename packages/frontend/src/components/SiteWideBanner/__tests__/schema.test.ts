@@ -34,8 +34,42 @@ describe('banner flag parsing', () => {
     ['a missing id', { ...SCHEDULED, id: undefined }],
     ['a blank impact', { ...SCHEDULED, impact: '  ' }],
     ['a string', 'Pipes are down'],
-  ])('shows nothing for %s', (_, siteBanner) => {
-    expect(bannerFlagsSchema.parse({ siteBanner, legacyText: '' })).toBeNull()
+  ])('shows nothing for %s, even with legacy text', (_, siteBanner) => {
+    expect(
+      bannerFlagsSchema.parse({ siteBanner, legacyText: 'Old notice' }),
+    ).toBeNull()
+  })
+
+  it.each([
+    '/executions',
+    '/executions?status=failure#top',
+    'https://guide.plumber.gov.sg/help',
+    'http://example.com',
+  ])('keeps the link %s', (href) => {
+    const siteBanner = { ...SCHEDULED, link: { label: 'Learn more', href } }
+
+    expect(
+      bannerFlagsSchema.parse({ siteBanner, legacyText: '' }),
+    ).toMatchObject({ link: { label: 'Learn more', href } })
+  })
+
+  it.each([
+    'guide.plumber.gov.sg/help',
+    '//guide.plumber.gov.sg/help',
+    'https:guide.plumber.gov.sg/help',
+    'https://',
+    'javascript:alert(1)',
+    '',
+  ])('drops the link "%s" but keeps the notice', (href) => {
+    const siteBanner = { ...SCHEDULED, link: { label: 'Learn more', href } }
+
+    expect(
+      bannerFlagsSchema.parse({ siteBanner, legacyText: '' }),
+    ).toMatchObject({
+      kind: 'structured',
+      impact: SCHEDULED.impact,
+      link: undefined,
+    })
   })
 
   it('shows nothing when both flags are empty', () => {
