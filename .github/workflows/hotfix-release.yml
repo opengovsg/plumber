@@ -111,7 +111,7 @@ jobs:
               exit 1
             fi
           done < fixes.tsv
-          # Cherry-pick in merge order, the order develop-v2 applied them.
+          # A fix can depend on an earlier one, so it only applies cleanly in merge order.
           sort -t $'\t' -k 4,4 -o fixes.tsv fixes.tsv
 
           {
@@ -193,6 +193,15 @@ jobs:
           set -euo pipefail
           deleted=""
           while IFS=$'\t' read -r id tag; do
+            # releases.json can be minutes old. Someone may have published the draft since.
+            state="$(gh api "repos/${GH_REPO}/releases/${id}" --jq 'if .draft then "draft" else "published" end' 2> /dev/null || echo gone)"
+            if [ "${state}" = "gone" ]; then
+              continue
+            fi
+            if [ "${state}" != "draft" ]; then
+              echo "::warning::${tag} was published during this run, so it was kept. The release guard blocks whichever of ${tag} and the hotfix would drop the other's changes."
+              continue
+            fi
             gh api --method DELETE "repos/${GH_REPO}/releases/${id}"
             gh api --method DELETE "repos/${GH_REPO}/git/refs/tags/${tag}" 2> /dev/null || true
             deleted="${deleted:+${deleted} }${tag}"
