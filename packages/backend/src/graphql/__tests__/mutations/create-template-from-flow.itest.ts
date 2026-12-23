@@ -98,6 +98,7 @@ describe('createTemplateFromFlow', () => {
       name: 'Legacy Flow',
       updatedBy: owner.id,
     })
+
     await flow.$relatedQuery('steps').insert({
       key: 'newSubmission',
       appKey: 'formsg',
@@ -125,9 +126,11 @@ describe('createTemplateFromFlow', () => {
       .findById(result.id)
       .withGraphFetched({ templateSteps: true })
       .throwIfNotFound()
+
     const postmanStep = template.templateSteps.find(
       ({ data }) => data.appKey === 'postman',
     )
+
     expect(postmanStep?.data.parameters).toStrictEqual({
       sendMode: 'individual',
     })

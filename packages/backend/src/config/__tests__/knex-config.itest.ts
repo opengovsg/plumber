@@ -33,9 +33,11 @@ describe('bigint parsing', () => {
   it('returns counts as numbers from the knexfile config', async () => {
     // knexfile.ts sits outside rootDir, so a literal import cannot be checked.
     const specifier = path.join(__dirname, '../../../knexfile.ts')
+
     const { default: config } = (await import(specifier)) as {
       default: Knex.Config
     }
+
     const client = knex(config)
 
     try {

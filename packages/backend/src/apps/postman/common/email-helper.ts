@@ -149,15 +149,19 @@ export async function resolveSesRouting(
   const sesEnabledPerRecipient = await Promise.all(
     recipients.map(isSesEnabledForRecipient),
   )
+
   if (!sesEnabledPerRecipient.every(Boolean)) {
     return false
   }
+
   if (!hasAttachments) {
     return true
   }
+
   const attachmentsEnabledPerRecipient = await Promise.all(
     recipients.map(isSesAttachmentsEnabledForRecipient),
   )
+
   return attachmentsEnabledPerRecipient.every(Boolean)
 }
 
@@ -172,6 +176,7 @@ async function resolveRecipients(
   useSes: boolean,
 ): Promise<ResolvedRecipients> {
   let suppressed = new Set<string>()
+
   if (useSes) {
     suppressed = new Set(
       await EmailSuppressionEntry.getSuppressedEmails([
@@ -207,6 +212,7 @@ function planSendGroups(
   useSes: boolean,
 ): SendGroup[] {
   const isCombined = sendMode === 'combined'
+
   if (isCombined && !useSes && resolved.to.length) {
     // Postman's API takes one recipient per call, so combined mode cannot be
     // honoured there. Deliver individually rather than fail the step.
@@ -221,6 +227,7 @@ function planSendGroups(
     isCombined && useSes
       ? SES_MAX_RECIPIENTS_PER_MESSAGE - resolved.cc.length
       : 1
+
   // The CC field's validation caps CCs at 49. Without this, chunk would
   // silently return no groups and every To recipient would go unsent.
   if (batchSize < 1) {
@@ -252,13 +259,16 @@ async function buildSharedRawMessage(
   if (!content.attachments?.length) {
     return { status: 'not-needed' }
   }
+
   const totalAttachmentBytes = content.attachments.reduce(
     (sum, attachment) => sum + attachment.data.byteLength,
     0,
   )
+
   if (totalAttachmentBytes > MAX_TOTAL_ATTACHMENT_SIZE_BYTES) {
     return { status: 'failed', error: new AttachmentSizeExceededError() }
   }
+
   if (!appConfig.ses.fromAddress) {
     return {
       status: 'failed',
@@ -267,6 +277,7 @@ async function buildSharedRawMessage(
       ),
     }
   }
+
   try {
     const message = await buildRawEmail({
       from: formatFromAddress(content.senderName, appConfig.ses.fromAddress),
@@ -277,14 +288,17 @@ async function buildSharedRawMessage(
       attachments: content.attachments,
       headers: { 'X-Plumber-Transport': 'ses' },
     })
+
     // The To and Cc headers are added per send, after this message is built.
     // A combined send's headers can hold 50 addresses, so they count too.
     const maxHeaderBytes = Math.max(
       ...groups.map((group) => recipientHeaderBytes(group.to, group.cc)),
     )
+
     if (message.byteLength + maxHeaderBytes > SES_MAX_EMAIL_SIZE_BYTES) {
       return { status: 'failed', error: new EmailSizeExceededError() }
     }
+
     return { status: 'built', message }
   } catch (e) {
     return { status: 'failed', error: e }
@@ -307,6 +321,7 @@ async function sendViaPostman(
     `${content.senderName} <${appConfig.postman.fromAddress}>`,
   )
   requestData.append('disable_tracking', 'true')
+
   if ((group.cc?.length ?? 0) > 0) {
     requestData.append('cc', JSON.stringify(group.cc))
   }
@@ -339,7 +354,9 @@ async function sendViaPostman(
       },
     },
   )
+
   const { body, subject, from, reply_to } = response.data.params
+
   return { body, subject, from, reply_to }
 }
 
@@ -365,17 +382,20 @@ async function sendViaSes(
   }
 
   const client = getSesClient()
+
   // Address sent to SES: display name is RFC 5322-quoted when it contains
   // specials (e.g. a comma) so the header isn't malformed.
   const fromAddress = formatFromAddress(
     content.senderName,
     appConfig.ses.fromAddress,
   )
+
   // Human-readable form for dataOut — no quoting artifacts shown to the user.
   const displayFrom = `${content.senderName} <${appConfig.ses.fromAddress}>`
 
   // Logged for rollout visibility — counts/sizes only, never filenames/content.
   const attachmentCount = content.attachments?.length ?? 0
+
   const totalAttachmentBytes =
     content.attachments?.reduce(
       (sum, attachment) => sum + attachment.data.byteLength,
@@ -427,6 +447,7 @@ async function sendViaSes(
       }),
     )
   }
+
   // Counted per recipient so the bounce/complaint rate denominator holds in
   // combined mode.
   incrementMetric('ses.email.sent', {}, group.to.length)
@@ -500,9 +521,11 @@ async function sendGroups(
           if (!useSes) {
             return await sendViaPostman(http, group, content)
           }
+
           if (rawMessage.status === 'failed') {
             throw rawMessage.error
           }
+
           return await sendViaSes(
             group,
             content,
@@ -512,6 +535,7 @@ async function sendGroups(
         } catch (e) {
           const isBuildError =
             rawMessage.status === 'failed' && e === rawMessage.error
+
           if (useSes && !isBuildError) {
             logger.error('Email send failed via SES', {
               event: 'postman-step-ses-email-failed',
@@ -527,6 +551,7 @@ async function sendGroups(
                 ?.$metadata?.httpStatusCode,
             })
           }
+
           throw {
             status: useSes ? getSesErrorStatus(e) : getPostmanErrorStatus(e),
             error: e,
@@ -589,10 +614,12 @@ function collectResults(
           message: 'Email address is in suppression list',
         } as HttpError,
       })
+
       return
     }
 
     const result = sendResults[resultIdx++]
+
     if (result.status === 'fulfilled') {
       status.push(result.value.status)
       recipient.push(result.value.recipient)
@@ -643,6 +670,7 @@ function collectResults(
     // dataOut reports the configured CCs, including any that were suppressed.
     ...(params && { ...params, ...(ccList?.length && { cc: ccList }) }),
   } satisfies PostmanEmailDataOut
+
   return {
     dataOut,
     blacklistedCcs: resolved.blacklistedCcs,
@@ -664,5 +692,6 @@ export async function sendTransactionalEmails(
   const resolved = await resolveRecipients(recipients, ccList, useSes)
   const groups = planSendGroups(resolved, sendMode, useSes)
   const groupResults = await sendGroups(http, groups, content, useSes, sendMode)
+
   return collectResults(recipients, ccList, resolved, groups, groupResults)
 }

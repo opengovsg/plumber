@@ -516,18 +516,19 @@ describe('inputSchema', () => {
         data: toData(makeColumns(FOR_EACH_MAX_COLUMNS)),
         testRun: false,
       })
+
       expect(atLimit.success).toBe(true)
 
       const overLimit = inputSchema.safeParse({
         data: toData(makeColumns(FOR_EACH_MAX_COLUMNS + 1)),
         testRun: false,
       })
-      expect(overLimit.success).toBe(false)
-      if (overLimit.success === false) {
-        expect(overLimit.error.issues[0].message).toBe(
-          `Table cannot have more than ${FOR_EACH_MAX_COLUMNS} columns`,
-        )
-      }
+
+      assert(overLimit.success === false)
+
+      expect(overLimit.error.issues[0].message).toBe(
+        `Table cannot have more than ${FOR_EACH_MAX_COLUMNS} columns`,
+      )
     })
 
     it('should reject a FormSG Table field with tens of thousands of columns', () => {
@@ -566,10 +567,9 @@ describe('inputSchema', () => {
         testRun: false,
       })
 
-      expect(result.success).toBe(false)
-      if (result.success === false) {
-        expect(result.error.issues[0].message).toBe('Invalid input')
-      }
+      assert(result.success === false)
+
+      expect(result.error.issues[0].message).toBe('Invalid input')
     })
 
     it('should default inputSource to formsg-table', () => {
@@ -581,13 +581,12 @@ describe('inputSchema', () => {
         testRun: false,
       })
 
-      expect(result.success).toBe(true)
-      if (result.success) {
-        expect(result.data.inputSource).toBe(FOR_EACH_INPUT_SOURCE.FORMSG_TABLE)
-        expect(result.data.items.inputSource).toBe(
-          FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
-        )
-      }
+      assert(result.success === true)
+
+      expect(result.data.inputSource).toBe(FOR_EACH_INPUT_SOURCE.FORMSG_TABLE)
+      expect(result.data.items.inputSource).toBe(
+        FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
+      )
     })
   })
 

@@ -85,6 +85,7 @@ const formComboboxOptions = (
   for (const option of putSuggestedFirst(options, suggestedValue)) {
     const isSuggested =
       suggestedValue !== undefined && option.value === suggestedValue
+
     const item = {
       value: option['value']?.toString(),
       // Display value if label does not exist

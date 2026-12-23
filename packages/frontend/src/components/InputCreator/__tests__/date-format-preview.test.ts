@@ -53,6 +53,7 @@ describe('formatExample', () => {
       '2024-03-25T23:59:59.900+08:00',
       'formsgSubmissionTime',
     )!
+
     expect(formatExample(lateNight, 'excelFormattedDate')).toBe(
       '45376.99999 → 25 Mar 2024',
     )
@@ -63,6 +64,7 @@ describe('formatExample', () => {
       '2024-03-25T07:12:00+08:00',
       'formsgSubmissionTime',
     )!
+
     expect(formatExample(morning, 'excelFormattedDate')).toBe(
       '45376.3 → 25 Mar 2024',
     )
@@ -78,6 +80,7 @@ describe('formatExample', () => {
       '1942-02-16T23:30:00+09:00',
       'formsgSubmissionTime',
     )!
+
     expect(formatExample(skippedMidnight, 'excelFormattedDate')).toBeNull()
   })
 
@@ -113,6 +116,7 @@ describe(suggestedOption, () => {
       ...options,
       { label: 'Excel date number', value: 'excelFormattedDate' },
     ]
+
     expect(suggestedOption('45376', withExcel)).toBe('excelFormattedDate')
     expect(suggestedOption('45376', withExcel, true)).toBeUndefined()
     expect(suggestedOption('25/03/2024', withExcel, true)).toBe('dd/LL/yyyy')
@@ -145,6 +149,7 @@ describe(exampleLabelPrefix, () => {
         'formsgSubmissionTime',
       )!,
     }
+
     expect(exampleLabelPrefix(skippedMidnight, 'excelFormattedDate')).toBe(
       'e.g. ',
     )

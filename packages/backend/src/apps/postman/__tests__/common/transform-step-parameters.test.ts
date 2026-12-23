@@ -39,6 +39,7 @@ describe('stepTransformer for sendTransactionalEmail', () => {
       legacyParameters,
       1,
     )
+
     expect(result.sendMode).toBe('individual')
   })
 
@@ -48,6 +49,7 @@ describe('stepTransformer for sendTransactionalEmail', () => {
       legacyParameters,
       2,
     )
+
     expect(result.sendMode).toBeUndefined()
   })
 })

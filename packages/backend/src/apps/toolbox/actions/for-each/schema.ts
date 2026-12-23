@@ -86,6 +86,7 @@ export const inputSchema = z
     }
 
     let table: z.infer<typeof tableSchema>
+
     try {
       table =
         typeof data === 'string'
@@ -111,6 +112,7 @@ export const inputSchema = z
     }
 
     const rows = table.rows.slice(0, FOR_EACH_MAX_ITERATIONS)
+
     // Callers narrow items by inputSource at runtime.
     const output: { inputSource: any; items: any; iterations: number } = {
       inputSource:

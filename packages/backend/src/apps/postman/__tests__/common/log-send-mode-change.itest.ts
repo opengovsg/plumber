@@ -54,6 +54,7 @@ describe('logSendModeChange', () => {
       internalId: `run-${randomUUID()}`,
       status: 'success',
     })
+
     return ExecutionStep.query().insert({
       id: randomUUID(),
       executionId: execution.id,
@@ -72,6 +73,7 @@ describe('logSendModeChange', () => {
       id: randomUUID(),
       email: `send-mode-log-${randomUUID()}@example.com`,
     })
+
     flow = await Flow.query().insertAndFetch({
       id: randomUUID(),
       name: 'Send mode pipe',
@@ -158,6 +160,7 @@ describe('logSendModeChange', () => {
       parameters: {},
       status: 'completed',
     })
+
     await addRun({ testRun: true })
     await addRun({ testRun: false, stepId: otherStep.id })
 

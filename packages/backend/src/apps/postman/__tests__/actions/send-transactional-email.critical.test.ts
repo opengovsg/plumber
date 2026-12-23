@@ -27,6 +27,7 @@ vi.mock('@/helpers/ses-email-helper', async () => {
   const actual = await vi.importActual<
     typeof import('@/helpers/ses-email-helper')
   >('@/helpers/ses-email-helper')
+
   return {
     ...actual,
     getSesClient: () => ({ send: mocks.sesSend }),
@@ -176,10 +177,12 @@ describe('combined send mode CC recipients', () => {
     await sendTransactionalEmail.run!($)
 
     expect($.http.post).toHaveBeenCalledTimes(1)
+
     // form-data keeps each appended part's header and value in `_streams`.
     const form = ($.http.post as ReturnType<typeof vi.fn>).mock.calls[0][1] as {
       _streams: unknown[]
     }
+
     const streams = JSON.stringify(form._streams)
     expect(streams).toContain('name=\\"cc\\"')
     expect(streams).toContain('cc@open.gov.sg')

@@ -153,6 +153,7 @@ describe('verify table view password lockout', () => {
       viewOnlyKey,
       clientIp: '10.1.0.4',
     })
+
     for (let i = 0; i < MAX_FAILED_ATTEMPTS - 1; i++) {
       await expect(
         verifyTableViewPassword(

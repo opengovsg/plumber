@@ -18,16 +18,21 @@ export function filterStepParameters(
     allowedKeys.add(field.key)
 
     const tabs = 'tabs' in field ? field.tabs : undefined
+
     if (!tabs) {
       continue
     }
+
     allowedKeys.add(tabs.key)
 
     const tabValue = parameters[tabs.key]
+
     if (tabValue === undefined) {
       continue
     }
+
     const allowedValues = tabs.options.map((o) => o.value)
+
     if (!allowedValues.includes(tabValue as string)) {
       throw new Error(
         `Invalid value for '${tabs.key}'. Expected one of: ${allowedValues.join(

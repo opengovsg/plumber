@@ -80,11 +80,13 @@ describe('verify table view password mutation', () => {
       viewOnlyKey,
       clientIp: '10.0.0.20',
     })
+
     for (let i = 0; i < MAX_FAILED_ATTEMPTS - 1; i++) {
       await expect(verify(table, context, `wrong-${i}`)).rejects.toThrow(
         ForbiddenError,
       )
     }
+
     vi.spyOn(scrypt, 'hashWithScrypt').mockRejectedValueOnce(
       new RateLimitedError('Too many requests. Please try again shortly.'),
     )
@@ -104,10 +106,12 @@ describe('verify table view password mutation', () => {
       viewOnlyKey,
       clientIp: '10.0.0.23',
     })
+
     const shortKeyContext = generateViewOnlyContext({
       viewOnlyKey: 'short',
       clientIp: '10.0.0.23',
     })
+
     for (let i = 0; i < MAX_FAILED_ATTEMPTS - 1; i++) {
       await expect(verify(table, context, `wrong-${i}`)).rejects.toThrow(
         ForbiddenError,
@@ -128,6 +132,7 @@ describe('verify table view password mutation', () => {
       viewOnlyKey,
       clientIp: '10.0.0.24',
     })
+
     await exhaustAttempts(table, context)
     // This refusal goes through consume and starts the block.
     await expect(verify(table, context, 'wrong-again')).rejects.toThrow(

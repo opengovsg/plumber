@@ -31,12 +31,15 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
     let viewer: User
 
     const isPg = databaseType === 'pg'
+
     const deleteTableRowsSpy = isPg
       ? pgDeleteTableRowsSpy
       : ddbDeleteTableRowsSpy
+
     const otherDeleteTableRowsSpy = isPg
       ? ddbDeleteTableRowsSpy
       : pgDeleteTableRowsSpy
+
     const getTableRowCount = isPg
       ? pgTableRowFunctions.getTableRowCount
       : ddbTableRowFunctions.getTableRowCount

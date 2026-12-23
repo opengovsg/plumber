@@ -165,6 +165,7 @@ describe(updateStepParametersService, () => {
         id: randomUUID(),
         email: `update-params-send-mode-${randomUUID()}@example.com`,
       })
+
       const flow = await createFlowWithStepsService({
         user,
         name: 'Send Mode Pipe',
@@ -184,10 +185,13 @@ describe(updateStepParametersService, () => {
           },
         ],
       })
+
       const actionStep = flow.steps.find((s) => s.type === 'action')
+
       if (!actionStep) {
         throw new Error('Expected the pipe to have an action step')
       }
+
       return { user, flowId: flow.id, stepId: actionStep.id }
     }
 

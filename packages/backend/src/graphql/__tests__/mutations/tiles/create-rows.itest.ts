@@ -34,6 +34,7 @@ describe.each<[DatabaseType]>([['pg'], ['ddb']])(
 
     const createTableRowsSpy =
       databaseType === 'pg' ? pgCreateTableRowsSpy : ddbCreateTableRowsSpy
+
     const otherCreateTableRowsSpy =
       databaseType === 'pg' ? ddbCreateTableRowsSpy : pgCreateTableRowsSpy
 

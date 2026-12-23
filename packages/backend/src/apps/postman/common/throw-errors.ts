@@ -234,6 +234,7 @@ export const throwPostmanStepError = ({
       let name = hasBlacklistedRecipients
         ? 'Blacklisted recipient email'
         : 'Blacklisted CC email'
+
       const formLink = createRequestBlacklistFormLink({
         userEmail: $.user.email,
         executionId: $.execution.id,
@@ -258,6 +259,7 @@ export const throwPostmanStepError = ({
       }
 
       const sections: string[] = []
+
       if (hasBlacklistedRecipients) {
         sections.push(
           `The following email addresses have been blacklisted by Postman:\n\n${formatAddressList(
@@ -265,6 +267,7 @@ export const throwPostmanStepError = ({
           )}`,
         )
       }
+
       if (hasBlacklistedCcs) {
         sections.push(
           `The following CC email addresses have been blacklisted by Postman and did not receive a copy:\n\n${formatAddressList(
@@ -272,6 +275,7 @@ export const throwPostmanStepError = ({
           )}`,
         )
       }
+
       // A CC-only blacklist has nothing to retry, so the removal-form prompt
       // is left out too.
       if (hasBlacklistedRecipients) {
@@ -279,6 +283,7 @@ export const throwPostmanStepError = ({
           `If you believe that they are valid and active, please [use this form](${formLink}) to request for removal from blacklist and try again.`,
         )
       }
+
       let solution = sections.join('\n\n')
 
       if (hasInvalidAttachments) {

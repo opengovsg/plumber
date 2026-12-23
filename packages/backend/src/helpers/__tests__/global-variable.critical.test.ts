@@ -30,6 +30,7 @@ function makeApp(key: string, connectionType?: string): IApp {
 function makeConnection(key: string) {
   const data: IJSONObject = { screenName: 'victim_schema' }
   const readFormattedData = vi.fn(() => data)
+
   const connection = {
     id: 'connection-id',
     key,
@@ -38,6 +39,7 @@ function makeConnection(key: string) {
       return readFormattedData()
     },
   } as unknown as Connection
+
   return { connection, readFormattedData, data }
 }
 

@@ -20,6 +20,7 @@ export type SendModeChangeSource = 'editor' | 'ai_builder'
 
 function toIsoString(value: Date | string | undefined): string | undefined {
   const date = value === undefined ? undefined : new Date(value)
+
   return date && !Number.isNaN(date.getTime()) ? date.toISOString() : undefined
 }
 
@@ -33,7 +34,9 @@ export function getSendMode(
   if (step?.appKey !== 'postman' || step.key !== 'sendTransactionalEmail') {
     return undefined
   }
+
   const parsed = sendModeSchema.safeParse(step.parameters?.[SEND_MODE_KEY])
+
   return parsed.success ? parsed.data : DEFAULT_SEND_MODE
 }
 
@@ -56,6 +59,7 @@ export async function logSendModeChange({
     // A step that just became a Postman step showed the default in the editor.
     const from = getSendMode(previous) ?? DEFAULT_SEND_MODE
     const to = getSendMode(updated)
+
     if (!to || from === to) {
       return
     }

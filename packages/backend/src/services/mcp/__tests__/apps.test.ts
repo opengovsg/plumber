@@ -484,9 +484,11 @@ describe(listAppsService, () => {
     it('omits tabs when the field does not declare them', async () => {
       const apps = await listAppsService(user)
       const tiles = apps.find((a) => a.key === 'tiles')
+
       const tableIdField = tiles?.actions[0].fields.find(
         (f) => f.key === 'tableId',
       )
+
       expect(tableIdField?.tabs).toBeUndefined()
     })
   })

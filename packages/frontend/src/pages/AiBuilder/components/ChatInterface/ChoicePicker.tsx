@@ -88,9 +88,11 @@ export default function ChoicePicker({
 
   const handleResize = (e?: FormEvent<HTMLTextAreaElement>) => {
     const target = e?.currentTarget || textareaRef.current
+
     if (!target) {
       return
     }
+
     const maxHeight = window.innerHeight * 0.4 - 100
     target.style.height = 'auto'
     target.style.height = Math.min(target.scrollHeight, maxHeight) + 'px'
@@ -102,6 +104,7 @@ export default function ChoicePicker({
   useEffect(() => {
     const isFreeTextAnswer =
       currentAnswer !== undefined && !currentQ.options.includes(currentAnswer)
+
     setInput(isFreeTextAnswer ? currentAnswer : '')
     requestAnimationFrame(() => handleResize())
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,8 +114,10 @@ export default function ChoicePicker({
     if (!input.trim() || isStreaming) {
       return
     }
+
     onFreeTextSubmit(input)
     setInput('')
+
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto'
     }
@@ -189,6 +194,7 @@ export default function ChoicePicker({
           <Flex direction="column" gap={2} maxH="360px" overflowY="auto">
             {currentQ.options.map((opt, optIdx) => {
               const isSelected = opt === currentAnswer
+
               return (
                 <Button
                   key={optIdx}

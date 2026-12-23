@@ -113,6 +113,7 @@ describe.each<[DatabaseType]>([['ddb'], ['pg']])(
       // check that createdAt does not change
       const updatedCreatedAt =
         'createdAt' in updatedRow! ? Number(updatedRow.createdAt) : undefined
+
       const originalCreatedAt =
         'createdAt' in originalRow! ? Number(originalRow.createdAt) : undefined
 

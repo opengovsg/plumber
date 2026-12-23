@@ -399,6 +399,7 @@ export const SingleSelectProvider = ({
     highlightedIndex,
     isOpen,
   })
+
   useEffect(() => {
     latestRef.current = { inputValue, filteredItems, highlightedIndex, isOpen }
   }, [inputValue, filteredItems, highlightedIndex, isOpen])
@@ -409,6 +410,7 @@ export const SingleSelectProvider = ({
 
     // IMPORTANT: Downshift keeps the highlighted index, so Enter would pick whichever item moved there.
     const highlighted = latest.filteredItems[latest.highlightedIndex]
+
     if (latest.isOpen && highlighted) {
       setHighlightedIndex(
         nextItems.findIndex(

@@ -86,6 +86,7 @@ describe('Common utility functions', () => {
         SAMPLE_TRANSFORM_ONE,
         SAMPLE_TRANSFORM_TWO,
       ])
+
       expect(dropdown.value).toEqual(SAMPLE_TRANSFORM_ONE.id)
     })
 

@@ -12,6 +12,7 @@ import { itemToLabelString, itemToValue } from '../utils/itemUtils'
 
 const Probe = (): React.JSX.Element => {
   const { getInputProps, getMenuProps, items } = useSelectContext()
+
   return (
     <>
       <input {...getInputProps()} />
@@ -55,6 +56,7 @@ describe(SingleSelectProvider, () => {
       HTMLInputElement.prototype,
       'value',
     )
+
     descriptor?.set?.call(input, text)
     input.dispatchEvent(new Event('input', { bubbles: true }))
   }
@@ -78,9 +80,11 @@ describe(SingleSelectProvider, () => {
     await tick()
 
     const input = document.querySelector('input')
+
     if (!input) {
       throw new Error('The input did not render')
     }
+
     typeInto(input, 'HH')
     await tick()
     expect(shownLabels()).toStrictEqual(['HH:mm'])
@@ -101,9 +105,11 @@ describe(SingleSelectProvider, () => {
     await tick()
 
     const input = document.querySelector('input')
+
     if (!input) {
       throw new Error('The input did not render')
     }
+
     const press = (key: string): void => {
       flushSync(() =>
         input.dispatchEvent(
@@ -111,6 +117,7 @@ describe(SingleSelectProvider, () => {
         ),
       )
     }
+
     press('ArrowDown')
     press('ArrowDown')
 

@@ -24,6 +24,7 @@ describe('addHasPublishedFlows', () => {
     stepAppKey: 'm365-excel' | 'tiles' = 'm365-excel',
   ) => {
     const flow = await generateMockFlow(context, randomUUID())
+
     const step = await generateMockStep(
       context,
       'createTableRow',
@@ -32,9 +33,11 @@ describe('addHasPublishedFlows', () => {
       flow.id,
       2,
     )
+
     await Step.query().findById(step.id).patch({ connectionId: connection.id })
     // IMPORTANT: Publish last. Step hooks reject edits to a published pipe.
     await Flow.knex().table('flows').where('id', flow.id).update({ active })
+
     return flow
   }
 

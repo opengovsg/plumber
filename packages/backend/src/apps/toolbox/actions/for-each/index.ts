@@ -68,6 +68,7 @@ const action: IRawAction = {
           issue.code === 'custom' &&
           issue.params?.reason === TOO_MANY_COLUMNS_ISSUE,
       )
+
       if (hasTooManyColumns) {
         throw new StepError({
           name: `Your table has more than ${FOR_EACH_MAX_COLUMNS} columns`,
@@ -75,6 +76,7 @@ const action: IRawAction = {
           kind: 'config',
         })
       }
+
       throw new StepError({
         name: 'Invalid input list',
         solution: 'Select a valid input list',

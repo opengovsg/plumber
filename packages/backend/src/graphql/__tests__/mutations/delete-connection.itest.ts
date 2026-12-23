@@ -36,6 +36,7 @@ describe('deleteConnection', () => {
   }) => {
     const flow = await generateMockFlow(owningContext, randomUUID())
     await Flow.query().findById(flow.id).patch({ name })
+
     const step = await generateMockStep(
       owningContext,
       'createTableRow',
@@ -44,10 +45,12 @@ describe('deleteConnection', () => {
       flow.id,
       2,
     )
+
     await Step.query().findById(step.id).patch({ connectionId: connection.id })
     // IMPORTANT: Publish last. Step hooks reject edits to a published pipe.
     // Knex skips Flow.$beforeUpdate, which rejects publishing incomplete steps.
     await Flow.knex().table('flows').where('id', flow.id).update({ active })
+
     return flow
   }
 
@@ -97,6 +100,7 @@ describe('deleteConnection', () => {
       name: 'Removed pipe',
       active: true,
     })
+
     await Flow.query().findById(flow.id).delete()
 
     const result = await deleteConnection(
@@ -148,6 +152,7 @@ describe('deleteConnection', () => {
       name: 'Live pipe',
       active: true,
     })
+
     await expect(
       deleteConnection({}, { input: { id: connection.id } }, context),
     ).rejects.toThrow()
@@ -159,17 +164,20 @@ describe('deleteConnection', () => {
       { input: { id: connection.id } },
       context,
     )
+
     expect(result).toBe(true)
   })
 
   it('blocks deletion when the published pipe is owned by a collaborator', async () => {
     const otherUser = await generateMockUser('nonCollaborator')
     const otherContext = { ...context, currentUser: otherUser } as Context
+
     const flow = await createFlowUsingConnection({
       name: 'Shared pipe',
       active: true,
       owningContext: otherContext,
     })
+
     await generateMockCollaborator(flow.id, owner.id, otherUser.id, 'editor')
 
     await expect(
@@ -179,6 +187,7 @@ describe('deleteConnection', () => {
 
   it('throws not found for a connection the user does not own', async () => {
     const otherUser = await generateMockUser('nonCollaborator')
+
     const otherConnection = await Connection.query().insertAndFetch({
       userId: otherUser.id,
       key: 'm365-excel',

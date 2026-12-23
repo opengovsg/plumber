@@ -98,6 +98,7 @@ describe('withDefaultParameters', () => {
 
   it('returns the same step when there is nothing to seed', () => {
     const step = makeStep({ subject: 'hello' })
+
     const result = withDefaultParameters(
       step,
       makeSubsteps([{ key: 'subject', type: 'string' } as IField]),

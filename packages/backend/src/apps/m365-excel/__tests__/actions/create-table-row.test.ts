@@ -452,6 +452,7 @@ describe('createTableRow runBatch', () => {
 
     it('fails every job and never touches Graph when the file is not shared with the pipe', async () => {
       vi.mocked(validateFileSharedWithFlow).mockRejectedValue(notShared)
+
       const jobs = [
         { $: makeGlobalVariable(rowParameters('Alice', '30')) },
         { $: makeGlobalVariable(rowParameters('Bob', '40')) },
@@ -792,6 +793,7 @@ describe('createTableRow run (single-row delegation)', () => {
         'Ask the pipe owner to select this file in this step, then try again.',
       kind: 'config',
     })
+
     vi.mocked(validateFileSharedWithFlow).mockRejectedValue(notShared)
     const $ = makeGlobalVariable(rowParameters('Solo', '99'))
 

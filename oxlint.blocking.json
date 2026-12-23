@@ -1,7 +1,17 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["import", "typescript"],
-  "jsPlugins": ["./scripts/oxlint-property-tests.mjs"],
+  "plugins": ["import", "typescript", "unicorn"],
+  "jsPlugins": [
+    "./scripts/oxlint-property-tests.mjs",
+    {
+      "name": "anti-slop",
+      "specifier": "./node_modules/ultracite/config/oxlint/anti-slop/plugin.mjs"
+    },
+    {
+      "name": "landmines-testing",
+      "specifier": "@interfere/landmines/testing"
+    }
+  ],
   "env": {
     "builtin": true,
     "es2020": true,
@@ -17,29 +27,37 @@
     "**/graphql/__generated__"
   ],
   "rules": {
+    "anti-slop/require-readable-spacing": "error",
     "curly": "error",
+    "func-style": ["error", "expression"],
     "no-console": ["warn", { "allow": ["warn", "error"] }],
     "no-unused-vars": [
       "warn",
       { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }
     ],
     "import/newline-after-import": "error",
+    "import/no-empty-named-blocks": "error",
     "import/no-duplicates": "error",
 
     "typescript/ban-ts-comment": "error",
     "no-array-constructor": "error",
     "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
     "typescript/no-namespace": "error",
+    "typescript/no-non-null-assertion": "error",
     "typescript/no-require-imports": "error",
     "typescript/no-unnecessary-type-constraint": "error",
     "typescript/no-unsafe-function-type": "error",
     "no-var": "error",
     "prefer-const": "error",
+    "prefer-exponentiation-operator": "error",
+    "prefer-object-has-own": "error",
     "prefer-rest-params": "error",
     "prefer-spread": "error",
     "no-case-declarations": "error",
     "no-empty": "error",
     "no-fallthrough": "error",
+    "no-implicit-globals": "error",
     "no-inner-declarations": "error",
     "no-prototype-builtins": "error",
     "no-regex-spaces": "error",
@@ -85,9 +103,59 @@
     "no-useless-escape": "error",
     "require-yield": "error",
     "use-isnan": "error",
-    "valid-typeof": "error"
+    "valid-typeof": "error",
+    "yoda": "error",
+
+    "unicorn/no-console-spaces": "error",
+    "unicorn/no-useless-fallback-in-spread": "error",
+    "unicorn/prefer-array-flat-map": "error",
+    "unicorn/prefer-date-now": "error",
+    "unicorn/prefer-dom-node-text-content": "error",
+    "unicorn/prefer-negative-index": "error",
+    "unicorn/prefer-single-call": "error",
+    "unicorn/require-module-specifiers": "error",
+    "unicorn/throw-new-error": "error",
+
+    // On by default with the unicorn plugin.
+    "unicorn/no-await-in-promise-methods": "off",
+    "unicorn/no-new-array": "off",
+    "unicorn/no-thenable": "off",
+    "unicorn/no-useless-spread": "off"
   },
   "overrides": [
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/*.itest.ts",
+        "**/__tests__/**"
+      ],
+      "plugins": ["vitest"],
+      "rules": {
+        // A missing value makes the test fail anyway, so `!` in tests only skips a redundant guard.
+        "typescript/no-non-null-assertion": "off",
+        "vitest/consistent-test-it": "error",
+        "vitest/no-alias-methods": "error",
+        "vitest/no-conditional-expect": "error",
+        "vitest/prefer-comparison-matcher": "error",
+        "vitest/prefer-expect-type-of": "error",
+        "vitest/prefer-mock-promise-shorthand": "error",
+        "vitest/prefer-strict-equal": "error",
+        "vitest/prefer-to-have-length": "error",
+        "vitest/require-mock-type-parameters": "error",
+        // On by default with the vitest plugin.
+        "vitest/expect-expect": "off",
+        "vitest/no-standalone-expect": "off",
+        "vitest/require-to-throw-message": "off",
+        "vitest/valid-expect": "off",
+        "vitest/valid-title": "off"
+      }
+    },
+    {
+      // Unit tests replace dependencies by design, so only integration tests have this rule.
+      "files": ["**/*.itest.ts"],
+      "rules": { "landmines-testing/no-test-doubles": "error" }
+    },
     {
       "files": ["**/*.property.test.ts", "**/*.property.itest.ts"],
       "rules": {
@@ -144,6 +212,174 @@
     {
       "files": ["packages/backend-analytics/src/sgt-day.ts"],
       "rules": { "no-restricted-imports": "off" }
+    },
+    {
+      // Ratchet: the files below predate their rule. Remove a file once it passes so each list only shrinks.
+      "files": [
+        "packages/backend/src/apps/formatter/actions/date-time/common/date-time-format.ts",
+        "packages/backend/src/apps/postman/__tests__/actions/send-transactional-email.critical.test.ts",
+        "packages/backend/src/apps/postman/__tests__/common/log-send-mode-change.itest.ts",
+        "packages/backend/src/apps/postman/common/build-raw-mime.ts",
+        "packages/backend/src/apps/postman/common/email-helper.ts",
+        "packages/backend/src/apps/postman/common/log-send-mode-change.ts",
+        "packages/backend/src/apps/postman/common/transform-step-parameters.ts",
+        "packages/backend/src/helpers/__tests__/global-variable.critical.test.ts",
+        "packages/backend/src/routes/api/__tests__/middleware/authentication.property.test.ts",
+        "packages/backend/src/routes/api/chat/helpers.ts",
+        "packages/backend/src/services/__tests__/access.itest.ts",
+        "packages/backend/src/services/__tests__/dynamic-data.itest.ts",
+        "packages/backend/src/services/__tests__/run-step-test.itest.ts",
+        "packages/backend/src/services/__tests__/system-added-connection-use.critical.itest.ts",
+        "packages/backend/src/services/access.ts",
+        "packages/backend/src/services/dynamic-data.ts",
+        "packages/backend/src/services/mcp/__tests__/create-flow-with-steps.itest.ts",
+        "packages/backend/src/services/mcp/__tests__/update-step-parameters.itest.ts",
+        "packages/backend/src/services/mcp/connection-conflict-reply.ts",
+        "packages/backend/src/services/mcp/create-flow-with-steps.ts",
+        "packages/backend/src/services/mcp/filter-step-parameters.ts",
+        "packages/backend/src/services/mcp/get-dynamic-data.ts",
+        "packages/backend/src/services/run-step-test.ts",
+        "packages/backend/src/services/step-parameters.ts",
+        "packages/backend/src/test/make-http-error.ts"
+      ],
+      "rules": { "func-style": "off" }
+    },
+    {
+      "files": [
+        "packages/backend/src/apps/databricks/__tests__/auth/ensure-new-connection.itest.ts",
+        "packages/backend/src/apps/databricks/__tests__/common/construct-schema-name.critical.itest.ts",
+        "packages/backend/src/apps/m365-excel/__tests__/actions/get-table-rows.itest.ts",
+        "packages/backend/src/apps/postman/__tests__/common/log-send-mode-change.itest.ts",
+        "packages/backend/src/apps/tiles/__tests__/actions/update-row.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/create-step.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/create-template-from-flow.critical.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/create-template-from-flow.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/duplicate-branch.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/duplicate-flow.critical.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/execute-step.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/flow-collaborator-events.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/m365-shared-file-write-paths.critical.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/request-otp.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/step-connection-app-key.critical.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/tiles/set-table-view-password.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/tiles/verify-table-view-password.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/update-flow-transfer-status.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/update-step.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/verify-connection.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/verify-otp.itest.ts",
+        "packages/backend/src/graphql/__tests__/queries/dynamic-data-actions.critical.itest.ts",
+        "packages/backend/src/helpers/__tests__/flow-templates-tile-leak.itest.ts",
+        "packages/backend/src/helpers/__tests__/generate-error-email.itest.ts",
+        "packages/backend/src/models/__tests__/execution.critical.itest.ts",
+        "packages/backend/src/models/__tests__/flow-connections.itest.ts",
+        "packages/backend/src/services/__tests__/action.critical.itest.ts",
+        "packages/backend/src/services/__tests__/db-retry.itest.ts",
+        "packages/backend/src/services/__tests__/run-step-test.itest.ts",
+        "packages/backend/src/services/__tests__/step-updated-by.critical.itest.ts",
+        "packages/backend/src/services/__tests__/system-added-connection-use.critical.itest.ts",
+        "packages/backend/src/services/__tests__/test-step.itest.ts",
+        "packages/backend/src/services/mcp/__tests__/create-flow-with-steps.itest.ts",
+        "packages/backend/src/services/mcp/__tests__/execute-step.itest.ts",
+        "packages/backend/src/services/mcp/__tests__/list-columns.itest.ts",
+        "packages/backend/src/services/mcp/__tests__/unpublish-pipe.itest.ts",
+        "packages/backend/src/services/mcp/__tests__/update-step-parameters.itest.ts",
+        "packages/backend/src/workers/__tests__/action.enqueue-jobs.itest.ts",
+        "packages/backend/src/workers/__tests__/action.itest.ts",
+        "packages/backend/src/workers/__tests__/m365-batch.itest.ts"
+      ],
+      "rules": { "landmines-testing/no-test-doubles": "off" }
+    },
+    {
+      "files": ["packages/backend/src/apps/toolbox/actions/for-each/schema.ts"],
+      "rules": { "typescript/no-explicit-any": "off" }
+    },
+    {
+      "files": ["packages/backend/src/services/__tests__/access.itest.ts"],
+      "plugins": ["vitest"],
+      "rules": { "vitest/no-conditional-expect": "off" }
+    },
+    {
+      "files": [
+        "packages/backend-analytics/src/__tests__/executions.itest.ts",
+        "packages/backend/src/apps/__tests__/index.test.ts",
+        "packages/backend/src/apps/formatter/__tests__/common.test.ts",
+        "packages/backend/src/apps/postman/__tests__/actions/send-transactional-email.critical.test.ts",
+        "packages/backend/src/apps/postman/__tests__/common/build-raw-mime.test.ts",
+        "packages/backend/src/apps/postman/__tests__/common/log-send-mode-change.itest.ts",
+        "packages/backend/src/apps/postman/__tests__/common/parameters.test.ts",
+        "packages/backend/src/apps/postman/__tests__/common/transform-step-parameters.test.ts",
+        "packages/backend/src/graphql/__tests__/mutations/delete-step.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/duplicate-branch.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/step-connection-app-key.critical.itest.ts",
+        "packages/backend/src/graphql/__tests__/mutations/tiles/verify-table-view-password.itest.ts",
+        "packages/backend/src/helpers/__tests__/global-variable.critical.test.ts",
+        "packages/backend/src/helpers/__tests__/mcp-bridge-tools.test.ts",
+        "packages/backend/src/routes/api/chat/helpers.test.ts",
+        "packages/backend/src/services/__tests__/access.itest.ts",
+        "packages/backend/src/services/__tests__/dynamic-data.itest.ts",
+        "packages/backend/src/services/__tests__/run-step-test.itest.ts",
+        "packages/backend/src/services/__tests__/step-parameters.test.ts",
+        "packages/backend/src/services/__tests__/system-added-connection-use.critical.itest.ts",
+        "packages/backend/src/services/mcp/__tests__/apps.test.ts",
+        "packages/backend/src/services/mcp/__tests__/execute-step.itest.ts",
+        "packages/backend/src/services/mcp/__tests__/filter-step-parameters.test.ts",
+        "packages/backend/src/services/mcp/__tests__/get-flow.itest.ts"
+      ],
+      "plugins": ["vitest"],
+      "rules": { "vitest/prefer-strict-equal": "off" }
+    },
+    {
+      "files": [
+        "packages/backend-analytics/src/__tests__/day-completion.test.ts",
+        "packages/backend-analytics/src/__tests__/execution-tables.test.ts",
+        "packages/backend-analytics/src/__tests__/export-silver-tables.test.ts",
+        "packages/backend-archive/src/helpers/archival/__tests__/run-bounded-export.test.ts",
+        "packages/backend/src/apps/custom-api/__tests__/actions/http-request-wire.critical.test.ts",
+        "packages/backend/src/apps/custom-api/__tests__/auth/verify-credentials.test.ts",
+        "packages/backend/src/apps/custom-api/__tests__/common/check-urls.test.ts",
+        "packages/backend/src/apps/databricks/__tests__/auth/create-client.test.ts",
+        "packages/backend/src/apps/databricks/__tests__/auth/ensure-new-connection.itest.ts",
+        "packages/backend/src/apps/databricks/__tests__/auth/ensure-new-connection.test.ts",
+        "packages/backend/src/apps/databricks/__tests__/auth/list-for-new-step.test.ts",
+        "packages/backend/src/apps/databricks/__tests__/auth/token-persistence.test.ts",
+        "packages/backend/src/apps/databricks/__tests__/common/construct-schema-name.critical.itest.ts",
+        "packages/backend/src/apps/postman/__tests__/actions/send-transactional-email-table-variables.critical.test.ts",
+        "packages/backend/src/apps/postman/__tests__/actions/send-transactional-email.critical.test.ts",
+        "packages/backend/src/apps/postman/__tests__/common/parameters-helper.test.ts",
+        "packages/backend/src/graphql/__tests__/mutations/create-template-from-flow-plumpro.critical.test.ts",
+        "packages/backend/src/graphql/__tests__/mutations/generate-auth-url.test.ts",
+        "packages/backend/src/graphql/__tests__/mutations/request-otp.test.ts",
+        "packages/backend/src/graphql/__tests__/queries/dynamic-data-actions.critical.itest.ts",
+        "packages/backend/src/graphql/__tests__/queries/get-templates.test.ts",
+        "packages/backend/src/helpers/__tests__/auth-middleware-rejection.test.ts",
+        "packages/backend/src/helpers/__tests__/check-step-block.test.ts",
+        "packages/backend/src/helpers/__tests__/compute-parameters.test.ts",
+        "packages/backend/src/helpers/__tests__/execution-end.test.ts",
+        "packages/backend/src/helpers/__tests__/format-table-variable.critical.test.ts",
+        "packages/backend/src/helpers/__tests__/forward-async-errors.test.ts",
+        "packages/backend/src/helpers/__tests__/generate-template-description.critical.test.ts",
+        "packages/backend/src/helpers/__tests__/global-variable.critical.test.ts",
+        "packages/backend/src/helpers/__tests__/graphql-instance.test.ts",
+        "packages/backend/src/helpers/__tests__/log-unhandled-rejection.test.ts",
+        "packages/backend/src/helpers/__tests__/mcp-bridge-tools.test.ts",
+        "packages/backend/src/helpers/__tests__/scrypt.test.ts",
+        "packages/backend/src/helpers/__tests__/send-email.test.ts",
+        "packages/backend/src/models/__tests__/execution.critical.itest.ts",
+        "packages/backend/src/routes/__tests__/webhooks.test.ts",
+        "packages/backend/src/routes/api/__tests__/middleware/authentication.property.test.ts",
+        "packages/backend/src/routes/api/__tests__/template-description.critical.test.ts",
+        "packages/backend/src/routes/api/__tests__/template-description.test.ts",
+        "packages/backend/src/routes/api/__tests__/templates.critical.test.ts",
+        "packages/backend/src/routes/api/__tests__/templates.test.ts",
+        "packages/backend/src/services/__tests__/action.critical.itest.ts",
+        "packages/backend/src/services/__tests__/run-step-test.itest.ts",
+        "packages/backend/src/services/__tests__/step-updated-by.critical.itest.ts",
+        "packages/backend/src/services/__tests__/system-added-connection-use.critical.itest.ts",
+        "packages/backend/src/workers/__tests__/execution-end.critical.test.ts",
+        "packages/backend/src/workers/__tests__/flow.test.ts"
+      ],
+      "plugins": ["vitest"],
+      "rules": { "vitest/require-mock-type-parameters": "off" }
     }
   ]
 }

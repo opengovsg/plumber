@@ -15,6 +15,7 @@ import { FlowStepConfigurationContext } from '../../FlowStepConfigurationContext
 
 vi.mock('@/contexts/Editor', async () => {
   const { createContext } = await import('react')
+
   return {
     EditorContext: createContext({
       flow: { id: 'flow-1' },
@@ -23,11 +24,15 @@ vi.mock('@/contexts/Editor', async () => {
     }),
   }
 })
+
 vi.mock('posthog-js/react', () => ({ usePostHog: () => ({}) }))
+
 vi.mock('../ConnectionHeader', () => ({ default: () => null }))
+
 vi.mock('../ChooseConnectionDropdown', () => ({
   default: () => <div data-test="connection-dropdown" />,
 }))
+
 vi.mock('@opengovsg/design-system-react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@opengovsg/design-system-react')>()),
   ModalCloseButton: () => null,
@@ -115,6 +120,7 @@ function render(mocks: MockedResponse[]) {
     },
     patchModalState: vi.fn(),
   } as unknown as ContextType<typeof FlowStepConfigurationContext>
+
   act(() => {
     root.render(
       <ThemeProvider>

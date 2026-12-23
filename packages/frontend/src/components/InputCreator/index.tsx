@@ -98,6 +98,7 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
       namePrefix,
       name,
     )
+
   const suggestedDateFormat = useSuggestedDateFormat(
     schema.type === 'dropdown' ? (schema.options ?? NO_OPTIONS) : NO_OPTIONS,
     schema.type === 'dropdown' ? schema.dateFormatPreview : undefined,

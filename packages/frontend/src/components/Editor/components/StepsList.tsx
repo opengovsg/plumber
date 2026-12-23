@@ -37,7 +37,9 @@ export const StepsList = ({ isNested }: StepsListProps) => {
 
   const { flow, isDrawerOpen, isMobile, readOnly, isEmptyPipe } =
     useContext(EditorContext)
+
   const hasNoActionSteps = actionStepsToDisplay.length === 0
+
   // Older drafts with a blank action look the same in both arms, so they are
   // not exposures.
   const isTriggerFirstPipe = useIsTriggerFirstPipe(

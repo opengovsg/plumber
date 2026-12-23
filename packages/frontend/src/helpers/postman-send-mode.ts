@@ -22,9 +22,11 @@ export function getPausedTabNotice(
   getFlagValue: LaunchDarklyContextData['getFlagValue'],
 ): string | undefined {
   const isCombinedSend = tabsKey === 'sendMode' && optionValue === 'combined'
+
   if (!isCombinedSend || getFlagValue(COMBINED_SEND_FLAG, true) !== false) {
     return undefined
   }
+
   return COMBINED_SEND_PAUSED_NOTICE
 }
 
@@ -34,7 +36,9 @@ function getSendMode(step: StepLike | undefined): string | undefined {
   if (step?.appKey !== 'postman' || step.key !== 'sendTransactionalEmail') {
     return undefined
   }
+
   const sendMode = step.parameters?.sendMode
+
   return typeof sendMode === 'string' ? sendMode : DEFAULT_SEND_MODE
 }
 
@@ -48,6 +52,7 @@ export function getSendModeChange(
 ): { from: string; to: string } | null {
   const from = getSendMode(previous) ?? DEFAULT_SEND_MODE
   const to = getSendMode(saved)
+
   return to && from !== to ? { from, to } : null
 }
 
@@ -56,5 +61,6 @@ export function toIsoTimestamp(
   epochMs: string | undefined,
 ): string | undefined {
   const millis = parseInt(epochMs ?? '', 10)
+
   return Number.isNaN(millis) ? undefined : new Date(millis).toISOString()
 }

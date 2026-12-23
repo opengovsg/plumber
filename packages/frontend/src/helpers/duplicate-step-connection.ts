@@ -9,11 +9,14 @@ export function getConnectionToCopy(
   step: Pick<IStep, 'appKey' | 'connection'>,
 ): { id: string } | undefined {
   const { connection } = step
+
   if (!connection?.id) {
     return undefined
   }
+
   if (connection.key && connection.key !== step.appKey) {
     return undefined
   }
+
   return { id: connection.id }
 }
