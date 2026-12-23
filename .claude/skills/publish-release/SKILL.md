@@ -1,7 +1,7 @@
 ---
 name: publish-release
 description: >
-  Publish a Plumber production release. Prompts the user to choose the version bump (patch / minor / major) from the latest published release on origin, tags the `develop-v2` tip `vX.Y.Z`, pushes the tag to origin, then opens a draft GitHub release whose notes summarise the changes since the previous release. Use when the user asks to cut or publish a release, bump the version and release, tag a release, or ship develop-v2 to production. Also use it to hotfix production: ship only specific merged fixes without the rest of develop-v2.
+  Publish a Plumber production release. Prompts the user to choose the version bump (minor / major) from the latest published release on origin, tags the `develop-v2` tip `vX.Y.Z`, pushes the tag to origin, then opens a draft GitHub release whose notes summarise the changes since the previous release. Use when the user asks to cut or publish a release, bump the version and release, tag a release, or ship develop-v2 to production. Also use it to hotfix production: ship only specific merged fixes without the rest of develop-v2.
 ---
 
 # Publish a release
@@ -59,17 +59,18 @@ If the list is empty or surprisingly small, surface that to the user before cont
 
 ### 3. Prompt for the bump type
 
-Take the step-2 tag `vX.Y.Z` and compute what each bump resolves to. Then use the **AskUserQuestion** tool to ask which bump to apply, with three options. Show the resulting version in each:
+Take the step-2 tag `vX.Y.Z` and compute what each bump resolves to. Then use the **AskUserQuestion** tool to ask which bump to apply, with two options. Show the resulting version in each:
 
-- **patch** (`X.Y.(Z+1)`) for bug fixes and chores only.
-- **minor** (`X.(Y+1).0`) for new features, backwards-compatible.
+- **minor** (`X.(Y+1).0`) for new features, fixes and chores, backwards-compatible.
 - **major** (`(X+1).0.0`) for breaking changes.
 
-Recommend a default by scanning the step-2 commits. Any breaking change recommends major. Any `feat` recommends minor. Otherwise patch. Put the recommended option first and append " (Recommended)" to its label.
+Never offer a patch bump. A patch version marks a hotfix, and only Hotfix mode creates one. If the user asks for a patch release, use Hotfix mode.
+
+Recommend a default by scanning the step-2 commits. Any breaking change recommends major. Otherwise minor. Put the recommended option first and append " (Recommended)" to its label.
 
 ### 4. Tag
 
-Replace `<bump>` with the chosen `patch`/`minor`/`major`. Replace `<prev>` and `<sha>` with the tag and SHA that step 2 printed:
+Replace `<bump>` with the chosen `minor` or `major`. Replace `<prev>` and `<sha>` with the tag and SHA that step 2 printed:
 
 ```bash
 git fetch origin develop-v2 --tags --quiet
@@ -80,11 +81,10 @@ if [ "$PREV" != "<prev>" ] || [ "$SHA" != "<sha>" ] || [ "$(git rev-parse HEAD)"
   exit 1
 fi
 [[ "$PREV" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "latest release tag '$PREV' is not vX.Y.Z"; exit 1; }
-MAJOR=${BASH_REMATCH[1]} MINOR=${BASH_REMATCH[2]} PATCH=${BASH_REMATCH[3]}
+MAJOR=${BASH_REMATCH[1]} MINOR=${BASH_REMATCH[2]}
 case <bump> in
   major) NEW="v$((MAJOR + 1)).0.0" ;;
   minor) NEW="v$MAJOR.$((MINOR + 1)).0" ;;
-  patch) NEW="v$MAJOR.$MINOR.$((PATCH + 1))" ;;
 esac
 git rev-parse -q --verify "refs/tags/$NEW" && { echo "$NEW already exists locally"; exit 1; }
 git ls-remote --exit-code --tags origin "refs/tags/$NEW" > /dev/null && { echo "$NEW already exists on origin"; exit 1; }
@@ -144,7 +144,7 @@ Report the draft release URL. State plainly that clicking Publish deploys `vX.Y.
 
 Use this when the user wants to ship one or more fixes to production without the rest of `develop-v2`. Never cut a hotfix from the `develop-v2` tip. That ships every change merged since the last release.
 
-[.github/workflows/hotfix-release.yml](../../../.github/workflows/hotfix-release.yml) does the work. It cuts `hotfix/vX.Y.Z` from the release production runs, cherry-picks the fixes, deletes pending normal drafts, drafts `vX.Y.Z (hotfix)` and deploys staging. Rationale: [docs/adr/0002-separate-hotfix-path.md](../../../docs/adr/0002-separate-hotfix-path.md).
+[.github/workflows/hotfix-release.yml](../../../.github/workflows/hotfix-release.yml) does the work. It cuts `hotfix/vX.Y.Z` from the release production runs, cherry-picks the fixes, deletes pending normal drafts, drafts `vX.Y.Z (hotfix)` and deploys staging. A patch version marks a hotfix: the workflow treats any draft with a patch number above 0 as one, whatever its title. Rationale: [docs/adr/0002-separate-hotfix-path.md](../../../docs/adr/0002-separate-hotfix-path.md).
 
 ### H1. Check the fixes are merged
 
