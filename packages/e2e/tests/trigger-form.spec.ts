@@ -21,6 +21,178 @@ import { waitForAnimationEnd } from '../utils/wait-for-animation-end'
 // import { closeAnnouncementModal } from '../utils/close-announcement-modal'
 
 const SUBJECT_PREFIX = 'End to End FormSG Trigger Submission '
+const CHECKBOX_OTHER_ANSWER = 'E2E other'
+const CHECKBOX_ANSWER = `Checkbox 1, Others: ${CHECKBOX_OTHER_ANSWER}`
+
+// Labels follow Plumber's numbering, which skips the header, paragraph and
+// image fields on the form.
+const EXPECTED_FIELD_VARIABLES: [label: string, value: string][] = [
+  ['3. Long answer', 'Test long answer'],
+  ['4. Radio', 'Radio 2'],
+  ['5. Checkbox', CHECKBOX_ANSWER],
+  ['6. Dropdown', 'Dropdown 2'],
+  ['7. Rating', '4'],
+  ['8. Yes/No', 'Yes'],
+  ['9. Number', '42'],
+  ['10. Decimal', '2.5'],
+  ['11. Date', '25 Dec 2026'],
+  ['12. Email', 'e2e@open.gov.sg'],
+  ['13. Mobile number', '+6598765432'],
+  ['14. Home number', '+6561234567'],
+  ['15.1. Block number - Local address', '51'],
+  ['15.2. Street name - Local address', 'BRAS BASAH ROAD'],
+  ['15.3. Building name - Local address', 'Plumber Tower'],
+  ['15.4. Unit number - Local address', '#08-123'],
+  ['15.5. Postal code - Local address', '189554'],
+  // Plumber uppercases NRICs when the pipe sets no NRIC filter.
+  ['16. NRIC/FIN', 'S1234567D'],
+  ['17. UEN', '53308249L'],
+  ['18. Country/Region', 'SINGAPORE'],
+  ['19. Signature', 'Signature captured'],
+  ['20. Row 1 Table Text Field - Table', 'Row one'],
+  ['20. Row 1 Table Dropdown - Table', 'Dropdown 1'],
+  ['20. Row 2 Table Text Field - Table', 'Row two'],
+  ['20. Row 2 Table Dropdown - Table', 'Dropdown 2'],
+]
+
+const escapeRegExp = (value: string) =>
+  value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
+
+const getVariableItem = (container: Locator, label: string, value: string) =>
+  container
+    .getByTestId('variable-suggestion-item')
+    .filter({ hasText: new RegExp(`^${escapeRegExp(label)}`) })
+    .filter({ has: container.page().getByText(value, { exact: true }) })
+
+const selectComboboxOption = async (
+  formPage: Page,
+  combobox: Locator,
+  option: string,
+) => {
+  await combobox.click()
+  await formPage.getByRole('option', { name: option, exact: true }).click()
+}
+
+const drawSignature = async (formPage: Page) => {
+  const canvas = formPage.locator('canvas')
+  await canvas.scrollIntoViewIfNeeded()
+  const box = await canvas.boundingBox()
+
+  if (!box) {
+    throw new Error('Cannot find the signature canvas')
+  }
+
+  await formPage.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5)
+  await formPage.mouse.down()
+  await formPage.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.3, {
+    steps: 5,
+  })
+  await formPage.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.6, {
+    steps: 5,
+  })
+  await formPage.mouse.up()
+}
+
+const submitForm = async (
+  formPage: Page,
+  shortAnswer: string,
+  attachmentFilename: string,
+): Promise<string> => {
+  await formPage.goto(`/${TRIGGER_FORM_ID}`)
+  await formPage
+    .locator('input[aria-label="1. Short answer"]')
+    .fill(shortAnswer)
+  await formPage
+    .locator('input[type="file"]')
+    .setInputFiles(path.join(__dirname, `../data/${attachmentFilename}`))
+  await formPage
+    .getByRole('textbox', { name: '3. Long answer' })
+    .fill('Test long answer')
+  await formPage.getByRole('radio', { name: 'Radio 2' }).check()
+  await formPage.getByRole('checkbox', { name: 'Checkbox 1' }).check()
+  await formPage.getByRole('checkbox', { name: 'Others' }).check()
+  await formPage
+    .getByRole('textbox', { name: '"Other" response' })
+    .nth(1)
+    .fill(CHECKBOX_OTHER_ANSWER)
+  await selectComboboxOption(
+    formPage,
+    formPage.getByRole('combobox', { name: /^6\.\s*Dropdown/ }),
+    'Dropdown 2',
+  )
+  // The star icon, not the visually hidden radio input, takes the click.
+  await formPage.getByRole('radio', { name: '4 stars' }).locator('..').click()
+  await expect(formPage.getByText('4 selected')).toBeVisible()
+  await formPage
+    .getByRole('button', { name: /^8\. Yes\/No Yes option/ })
+    .click()
+  await formPage.getByRole('spinbutton', { name: '9. Number' }).fill('42')
+  await formPage.getByRole('spinbutton', { name: '10. Decimal' }).fill('2.5')
+  const dateInput = formPage.getByRole('textbox', { name: /^11\.\s*Date/ })
+  await dateInput.pressSequentially('25/12/2026')
+  await expect(dateInput).toHaveValue('25/12/2026')
+  await formPage
+    .getByRole('textbox', { name: /^12\.\s*Email/ })
+    .fill('e2e@open.gov.sg')
+  await formPage
+    .getByRole('textbox', { name: /^13\.\s*Mobile number/ })
+    .fill('98765432')
+  await formPage
+    .getByRole('textbox', { name: /^14\.\s*Home number/ })
+    .fill('61234567')
+  // Fill the address by hand. "Find address" calls an external lookup API.
+  await formPage.locator('input[aria-label="15. Postal Code"]').fill('189554')
+  await formPage.locator('input[aria-label="15. Block Number"]').fill('51')
+  await formPage
+    .locator('input[aria-label="15. Street name"]')
+    .fill('BRAS BASAH ROAD')
+  await formPage
+    .locator('input[aria-label="15. Building name"]')
+    .fill('Plumber Tower')
+  await formPage.locator('input[aria-label="15. Level number"]').fill('08')
+  await formPage.locator('input[aria-label="15. Unit Number"]').fill('123')
+  await formPage.locator('input[aria-label="16. NRIC/FIN"]').fill('s1234567d')
+  await formPage.locator('input[aria-label="17. UEN"]').fill('53308249L')
+  const countryCombobox = formPage.getByRole('combobox', {
+    name: /^18\.\s*Country\/Region/,
+  })
+  await countryCombobox.click()
+  await countryCombobox.fill('Singapore')
+  await formPage.getByRole('option', { name: 'Singapore', exact: true }).click()
+  await drawSignature(formPage)
+  const tableTextFields = formPage.getByRole('textbox', {
+    name: 'Table Text Field',
+  })
+  const tableDropdowns = formPage.getByRole('combobox', {
+    name: /^Table Dropdown/,
+  })
+  await tableTextFields.nth(0).fill('Row one')
+  await selectComboboxOption(formPage, tableDropdowns.nth(0), 'Dropdown 1')
+  await tableTextFields.nth(1).fill('Row two')
+  await selectComboboxOption(formPage, tableDropdowns.nth(1), 'Dropdown 2')
+
+  await formPage.getByRole('button', { name: 'Submit now' }).click()
+  await expect(
+    formPage.locator('a:has-text("Submit another response")'),
+  ).toBeVisible({
+    timeout: 15_000,
+  })
+
+  const responseIdContainer = await formPage
+    .locator('p:has-text("Response ID")')
+    // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- Playwright innerText returns rendered text and never null
+    .innerText()
+
+  const responseIdMatches = responseIdContainer.match(
+    /Response ID: ([a-z0-9]+)/,
+  )
+
+  if (!responseIdMatches || !responseIdMatches[1]) {
+    throw new Error('Cannot find Response ID on FormSG post-submission page')
+  }
+
+  return responseIdMatches[1]
+}
 
 let page: Page
 let sideDrawer: Locator
@@ -97,35 +269,11 @@ test.describe.serial('Trigger FormSG', () => {
   test('Can receive FormSG webhooks correctly', async ({ browser }) => {
     // Real submission
     const formPage = await browser.newPage({ baseURL: 'https://form.gov.sg' })
-    await formPage.goto(`/${TRIGGER_FORM_ID}`)
-    await formPage.locator('input[aria-label="1. Short answer"]').click()
-    await formPage
-      .locator('input[aria-label="1. Short answer"]')
-      .fill('Test short answer')
-    await formPage
-      .locator('input[type="file"]')
-      .setInputFiles(path.join(__dirname, '../data/sample-attachment.png'))
-    await formPage.getByRole('button', { name: 'Submit now' }).click()
-    await expect(
-      formPage.locator('a:has-text("Submit another response")'),
-    ).toBeVisible({
-      timeout: 15_000,
-    })
-
-    const responseIdContainer = await formPage
-      .locator('p:has-text("Response ID")')
-      // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- Playwright innerText returns rendered text and never null
-      .innerText()
-
-    const responseIdMatches = responseIdContainer.match(
-      /Response ID: ([a-z0-9]+)/,
+    formResponseId = await submitForm(
+      formPage,
+      'Test short answer',
+      'sample-attachment.png',
     )
-
-    if (!responseIdMatches || !responseIdMatches[1]) {
-      throw new Error('Cannot find Response ID on FormSG post-submission page')
-    }
-
-    formResponseId = responseIdMatches[1]
     await formPage.close()
     let maxRetries = 2
 
@@ -153,6 +301,21 @@ test.describe.serial('Trigger FormSG', () => {
           await page.waitForTimeout(3000)
         }
       }
+    }
+  })
+
+  test('Shows every field answer from the real submission', async () => {
+    const expectedVariables: [label: string, value: string][] = [
+      ['1. Short answer', 'Test short answer'],
+      ['2. Attachment (Filename)', 'sample-attachment.png'],
+      ...EXPECTED_FIELD_VARIABLES,
+    ]
+
+    for (const [label, value] of expectedVariables) {
+      await expect(
+        getVariableItem(sideDrawer, label, value),
+        `${label} should show ${value}`,
+      ).toHaveCount(1)
     }
   })
 
@@ -222,16 +385,20 @@ test.describe.serial('Trigger FormSG', () => {
       'div[data-test="text-input-group"]:has-text("Body")',
     )
 
-    await richTextType(
-      bodyFormField.locator('div.editor__content div[contenteditable="true"]'),
-      'Short Answer: ',
+    const bodyEditor = bodyFormField.locator(
+      'div.editor__content div[contenteditable="true"]',
     )
+    await richTextType(bodyEditor, 'Short Answer: ')
     const bodyPopper = getPopperFor(bodyFormField, 1)
     await bodyPopper
       .locator(
         'div[data-test="variable-suggestion-item"]:has-text("1. Short answer")',
       )
       .click()
+    // Typing through the locator would `fill` over the inserted variable.
+    await expect(bodyEditor).toBeFocused()
+    await page.keyboard.type(' Checkbox: ')
+    await getVariableItem(bodyPopper, '5. Checkbox', CHECKBOX_ANSWER).click()
 
     await richTextType(
       sideDrawer
@@ -321,37 +488,11 @@ test.describe.serial('Trigger FormSG', () => {
 
   test('Can handle new submission', async ({ browser }) => {
     const formPage = await browser.newPage({ baseURL: 'https://form.gov.sg' })
-    await formPage.goto(`/${TRIGGER_FORM_ID}`)
-    await formPage.locator('input[aria-label="1. Short answer"]').click()
-    await formPage
-      .locator('input[aria-label="1. Short answer"]')
-      .fill('Actual short answer')
-    await formPage
-      .locator('input[type="file"]')
-      .setInputFiles(
-        path.join(__dirname, '../data/sample-attachment-alternative.png'),
-      )
-    await formPage.getByRole('button', { name: 'Submit now' }).click()
-    await expect(
-      formPage.locator('a:has-text("Submit another response")'),
-    ).toBeVisible({
-      timeout: 15_000,
-    })
-
-    const responseIdContainer = await formPage
-      .locator('p:has-text("Response ID")')
-      // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- Playwright innerText returns rendered text and never null
-      .innerText()
-
-    const responseIdMatches = responseIdContainer.match(
-      /Response ID: ([a-z0-9]+)/,
+    formResponseId = await submitForm(
+      formPage,
+      'Actual short answer',
+      'sample-attachment-alternative.png',
     )
-
-    if (!responseIdMatches || !responseIdMatches[1]) {
-      throw new Error('Cannot find Response ID on FormSG post-submission page')
-    }
-
-    formResponseId = responseIdMatches[1]
     await formPage.close()
 
     const emails = await checkGmail({
@@ -381,8 +522,9 @@ test.describe.serial('Trigger FormSG', () => {
     const emailAttachmentName = firstEmail.attachments[0].filename
     expect(emailFrom).toBe(`End to End Test <${MAILSENDER}>`)
     expect(emailSubject).toBe(`${SUBJECT_PREFIX}${formResponseId}`)
+    // Postman joins the checkbox answer array into one string.
     expect(emailContent).toBe(
-      '<p style="margin:0px;">Short Answer: <span>Actual short answer</span></p>',
+      `<p style="margin:0px;">Short Answer: <span>Actual short answer</span> Checkbox: <span>${CHECKBOX_ANSWER}</span></p>`,
     )
     expect(emailAttachmentName).toBe('sample-attachment-alternative.png')
   })
