@@ -436,6 +436,54 @@ describe('action helper functions', () => {
       )
     })
 
+    describe('attempt accounting with re-queues', () => {
+      const stepError = () =>
+        new RetriableError({
+          error: 'test error',
+          delayInMs: 100,
+          delayType: 'step',
+          kind: 'internal',
+        })
+
+      // One real attempt left under the cap, plus 10 no-attempt re-queues.
+      const attemptsStarted = MAXIMUM_JOB_ATTEMPTS - 1 + 10
+
+      it('ignores re-queues that used no attempt', () => {
+        const error = stepError()
+        expect(() =>
+          handleFailedStepAndThrow({
+            errorDetails: {},
+            executionError: error,
+            context: {
+              ...MOCK_CONTEXT,
+              job: {
+                attemptsMade: 1,
+                attemptsStarted,
+                data: { requeuesWithoutAttempt: 10 },
+              } as unknown as JobPro<IActionJobData>,
+            },
+          }),
+        ).toThrow(error)
+      })
+
+      it('fails permanently when started attempts reach the cap', () => {
+        expect(() =>
+          handleFailedStepAndThrow({
+            errorDetails: {},
+            executionError: stepError(),
+            context: {
+              ...MOCK_CONTEXT,
+              job: {
+                attemptsMade: 1,
+                attemptsStarted,
+                data: {},
+              } as unknown as JobPro<IActionJobData>,
+            },
+          }),
+        ).toThrow(UnrecoverableError)
+      })
+    })
+
     describe('other error type handling', () => {
       it.each([
         {
