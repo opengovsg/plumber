@@ -1,23 +1,65 @@
 name: Deploy to prod
 
+# One group for every tag. Two releases deploying at once could each pass the guard and then overwrite each other.
 concurrency:
-  group: ${{ github.ref }}
-  cancel-in-progress: true
+  group: deploy-production
+  cancel-in-progress: false
 
 on:
   release:
     types:
       - released
 
-permissions:
-  id-token: write
-  contents: read
-  # deploy.yml uploads Inspector findings to code scanning.
-  security-events: write
+permissions: {}
 
 jobs:
+  verify-release:
+    name: Verify release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # Reads past deploy runs to find what production runs.
+      actions: read
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          # verify-release.sh compares the history of two release tags.
+          fetch-depth: 0
+
+      - name: Check the release keeps every change in production
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+
+          production="$(bash .github/scripts/production-release.sh)"
+          if [ -z "${production}" ]; then
+            echo "No production deploy to compare against." >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+          read -r production_sha production_tag <<< "${production}"
+
+          if ! bash .github/scripts/verify-release.sh "${production_sha}" "${RELEASE_TAG}" > result.txt; then
+            cat result.txt
+            echo "::error::${RELEASE_TAG} would undo changes that production (${production_tag}) runs. It was likely drafted before a hotfix merged into develop-v2. It did not deploy. Draft and publish a new release from develop-v2. To remove a shipped change on purpose, revert it in develop-v2 and hotfix the revert."
+            exit 1
+          fi
+          echo "Production runs ${production_tag} (${production_sha})." >> "${GITHUB_STEP_SUMMARY}"
+          cat result.txt >> "${GITHUB_STEP_SUMMARY}"
+
   deploy:
     name: Deploy
+    needs: verify-release
+    permissions:
+      id-token: write
+      contents: read
+      # deploy.yml uploads Inspector findings to code scanning.
+      security-events: write
     uses: ./.github/workflows/deploy.yml
     with:
       environment: 'prod'

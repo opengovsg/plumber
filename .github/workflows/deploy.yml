@@ -303,6 +303,7 @@ jobs:
           container-name: worker
           image: ${{ steps.ecr-image-uri.outputs.image }}
 
+      # IMPORTANT: .github/scripts/production-release.sh finds what production runs by this step name.
       - name: Deploy Amazon ECS task definition to server
         uses: aws-actions/amazon-ecs-deploy-task-definition@a00d4d57ac0de1a99b39fe469f3d898d38717c2b # v2.6.4
         with:
