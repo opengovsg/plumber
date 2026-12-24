@@ -13,6 +13,7 @@ import {
   readJobState,
   startKey,
 } from '../day-completion'
+import { EXECUTION_HISTORY_START } from '../execution-tables'
 import { localDirSink } from '../export-silver-tables'
 import {
   readPipelineStatus,
@@ -68,6 +69,60 @@ describe('toPipelineStatusRow', () => {
       data_through: '2026-11-26',
       history_from: null,
       has_all_history: true,
+    })
+  })
+
+  it('covers all history once the run reaches the first execution day', () => {
+    const state = stateOf(
+      'execution_step_daily',
+      [EXECUTION_HISTORY_START, '2023-04-02', '2023-04-03'].map((d) => day(d)),
+    )
+
+    expect(
+      toPipelineStatusRow('execution_step_daily', state, CHECKED_AT),
+    ).toMatchObject({
+      data_through: '2023-04-03',
+      history_from: null,
+      has_all_history: true,
+    })
+  })
+
+  it('keeps execution history partial when it stops after the first day', () => {
+    const state = stateOf('execution_daily', [
+      day('2023-04-02'),
+      day('2023-04-03'),
+    ])
+
+    expect(
+      toPipelineStatusRow('execution_daily', state, CHECKED_AT),
+    ).toMatchObject({
+      history_from: '2023-04-02',
+      has_all_history: false,
+    })
+  })
+
+  it('keeps execution history partial when its only day is before the first day', () => {
+    const state = stateOf('execution_daily', [day('2023-03-31')])
+
+    expect(
+      toPipelineStatusRow('execution_daily', state, CHECKED_AT),
+    ).toMatchObject({
+      history_from: '2023-03-31',
+      has_all_history: false,
+    })
+  })
+
+  it('leaves a table without a known first day partial at its first day', () => {
+    const state = stateOf('mutation_log', [
+      day(EXECUTION_HISTORY_START),
+      day('2023-04-02'),
+    ])
+
+    expect(
+      toPipelineStatusRow('mutation_log', state, CHECKED_AT),
+    ).toMatchObject({
+      history_from: EXECUTION_HISTORY_START,
+      has_all_history: false,
     })
   })
 
