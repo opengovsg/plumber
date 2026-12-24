@@ -97,6 +97,45 @@ interface CandidateFormConnectionRef {
 const CONNECTED_FORM_MESSAGE_REGEX =
   /I've connected my FormSG form "[^"]+" \(id: ([^\s,)]+)(?:, form id: ([0-9a-f]{24}))?\)/i
 
+// Matches a FormSG connection picker answer, sent when the user adds a secret
+// key or picks a connection. The form ID in the label tells it apart from
+// other pickers' answers, which also end in "(id: …)".
+const FORM_PICKER_ANSWER_REGEX =
+  /^A: (?:\[[^\]]+\] )*([0-9a-f]{24}) - .*\(id: ([^\s,)]+)\)$/im
+
+const FORM_URL_REGEX =
+  /https:\/\/(?:[a-z0-9-]+\.)?form\.gov\.sg\/(?:[a-z0-9/]*\/)?([a-f0-9]{24})/gi
+
+const matchFormConnection = (
+  text: string,
+): CandidateFormConnectionRef | null => {
+  const connectedMatch = text.match(CONNECTED_FORM_MESSAGE_REGEX)
+
+  if (connectedMatch) {
+    return { connectionId: connectedMatch[1], formId: connectedMatch[2] }
+  }
+
+  const answerMatch = text.match(FORM_PICKER_ANSWER_REGEX)
+
+  return answerMatch
+    ? { connectionId: answerMatch[2], formId: answerMatch[1] }
+    : null
+}
+
+/**
+ * Checks whether the user moved on to another form after connecting one. The
+ * reminder would otherwise stop the LLM from asking to connect the new form.
+ */
+const sharesDifferentForm = (text: string, formId?: string): boolean => {
+  const sharedFormId = [...text.matchAll(FORM_URL_REGEX)].at(-1)?.[1]
+
+  return Boolean(
+    formId &&
+    sharedFormId &&
+    sharedFormId.toLowerCase() !== formId.toLowerCase(),
+  )
+}
+
 /**
  * Finds the most recently referenced FormSG connection id in the
  * conversation, by scanning for the `(id: …)` convention rather than relying
@@ -122,10 +161,12 @@ export const extractCandidateFormConnection = (
         continue
       }
 
-      const match = part.text.match(CONNECTED_FORM_MESSAGE_REGEX)
+      const match = matchFormConnection(part.text)
 
       if (match) {
-        latest = { connectionId: match[1], formId: match[2] }
+        latest = match
+      } else if (sharesDifferentForm(part.text, latest?.formId)) {
+        latest = null
       }
     }
   }
