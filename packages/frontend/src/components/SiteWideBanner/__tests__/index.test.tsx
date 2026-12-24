@@ -1,0 +1,148 @@
+// @vitest-environment jsdom
+import { flushSync } from 'react-dom'
+import { createRoot } from 'react-dom/client'
+import type { Root } from 'react-dom/client'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import ThemeProvider from '@/components/ThemeProvider'
+import { BANNER_TEXT_FLAG, SITE_BANNER_FLAG } from '@/config/flags'
+import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
+import type { LaunchDarklyContextData } from '@/contexts/LaunchDarkly'
+
+import SiteWideBanner from '..'
+
+let root: Root | undefined
+
+interface FlagValues {
+  [SITE_BANNER_FLAG]?: object
+  [BANNER_TEXT_FLAG]?: string
+}
+
+const renderBanner = (flags: FlagValues) => {
+  const container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+
+  const flagValues = new Map<string, object | string>(Object.entries(flags))
+
+  const contextValue: LaunchDarklyContextData = {
+    error: null,
+    getFlagValue: (key, defaultValue) => flagValues.get(key) ?? defaultValue,
+  }
+
+  flushSync(() =>
+    root?.render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <LaunchDarklyContext.Provider value={contextValue}>
+            <SiteWideBanner />
+          </LaunchDarklyContext.Provider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    ),
+  )
+}
+
+const getNotice = () =>
+  document.querySelector('aside[aria-label="Site notice"]')
+
+const getCloseButton = () =>
+  document.querySelector<HTMLButtonElement>('button[aria-label="Close notice"]')
+
+describe(SiteWideBanner, () => {
+  afterEach(() => {
+    root?.unmount()
+    root = undefined
+    document.body.replaceChildren()
+    sessionStorage.clear()
+  })
+
+  it('shows the state label and the written copy', () => {
+    renderBanner({
+      [SITE_BANNER_FLAG]: {
+        id: 'resolved-1',
+        state: 'resolved',
+        when: '2:10 PM to 3:05 PM (SGT).',
+        impact: 'Some pipes may have failed in this time.',
+        link: { label: 'Retry failed executions', href: '/executions' },
+      },
+    })
+
+    expect(getNotice()?.textContent).toBe(
+      'Fixed 2:10 PM to 3:05 PM (SGT). Some pipes may have failed in this time. Retry failed executions',
+    )
+    expect(document.querySelector('a')?.getAttribute('href')).toBe(
+      '/executions',
+    )
+  })
+
+  it('opens external links in a new tab', () => {
+    renderBanner({
+      [SITE_BANNER_FLAG]: {
+        id: 'scheduled-1',
+        state: 'scheduled',
+        impact: 'Pipes pause during this time.',
+        link: { label: 'Learn more', href: 'https://example.com' },
+      },
+    })
+
+    const link = document.querySelector('a')
+    expect(link?.getAttribute('target')).toBe('_blank')
+    expect(link?.getAttribute('rel')).toContain('noopener')
+  })
+
+  it('shows the notice without a link when the href is invalid', () => {
+    renderBanner({
+      [SITE_BANNER_FLAG]: {
+        id: 'disruption-1',
+        state: 'disruption',
+        impact: 'Pipes are not running.',
+        link: { label: 'Learn more', href: 'guide.plumber.gov.sg/help' },
+      },
+    })
+
+    expect(getNotice()?.textContent).toContain('Pipes are not running.')
+    expect(document.querySelector('a')).toBeNull()
+  })
+
+  it('stays hidden after closing until the id changes', () => {
+    const banner = {
+      id: 'scheduled-1',
+      state: 'scheduled',
+      impact: 'Pipes pause during this time.',
+    }
+
+    renderBanner({ [SITE_BANNER_FLAG]: banner })
+
+    flushSync(() => getCloseButton()?.click())
+    expect(getNotice()).toBeNull()
+
+    root?.unmount()
+    renderBanner({ [SITE_BANNER_FLAG]: banner })
+    expect(getNotice()).toBeNull()
+
+    root?.unmount()
+    renderBanner({ [SITE_BANNER_FLAG]: { ...banner, id: 'scheduled-2' } })
+    expect(getNotice()).not.toBeNull()
+  })
+
+  it('cannot close a disruption', () => {
+    renderBanner({
+      [SITE_BANNER_FLAG]: {
+        id: 'disruption-1',
+        state: 'disruption',
+        impact: 'Pipes are not running.',
+      },
+    })
+
+    expect(getNotice()).not.toBeNull()
+    expect(getCloseButton()).toBeNull()
+  })
+
+  it('still shows the legacy text banner', () => {
+    renderBanner({ [BANNER_TEXT_FLAG]: 'Old notice' })
+
+    expect(getNotice()?.textContent).toBe('Old notice')
+  })
+})
