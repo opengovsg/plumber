@@ -11,7 +11,7 @@ import {
   parseAdminToken,
 } from '@/helpers/auth'
 import { getClientIp } from '@/helpers/get-client-ip'
-import { setRequestLogUserId } from '@/helpers/morgan'
+import { setRequestLogAdminEmail, setRequestLogUserId } from '@/helpers/morgan'
 import type { UnauthenticatedContext } from '@/types/express/context'
 
 export const setCurrentUserContext = async ({
@@ -41,6 +41,13 @@ export const setCurrentUserContext = async ({
       // If admin token is specified but it's invalid, something's really wrong
       // so we abort immediately instead of falling back to getLoggedInUser.
       return context
+    }
+
+    context.adminEmail = adminToken.adminEmail
+
+    // IMPORTANT: Set before the target user lookup, which throws for an unknown email.
+    if (res) {
+      setRequestLogAdminEmail(res, adminToken.adminEmail)
     }
 
     context.currentUser = await getAdminTokenUser(adminToken)

@@ -32,6 +32,21 @@ morgan.token(
   (_req: Request, res: Response) => res.locals?.[REQUEST_LOG_USER_ID],
 )
 
+const REQUEST_LOG_ADMIN_EMAIL = 'requestLogAdminEmail'
+
+// For admin operations, user-id is the target user, not the admin.
+export const setRequestLogAdminEmail = (
+  res: Response,
+  adminEmail: string | null,
+): void => {
+  res.locals[REQUEST_LOG_ADMIN_EMAIL] = adminEmail ?? 'unknown'
+}
+
+morgan.token(
+  'admin-email',
+  (_req: Request, res: Response) => res.locals?.[REQUEST_LOG_ADMIN_EMAIL],
+)
+
 morgan.token('cf-connecting-ip', (req: Request) => {
   if (req.headers['cf-connecting-ip']) {
     return req.headers['cf-connecting-ip'] as string
@@ -98,6 +113,7 @@ const morganJsonFormat = JSON.stringify({
   'ip-address': ':remote-addr',
   'cf-connecting-ip': ':cf-connecting-ip',
   'user-id': ':user-id',
+  'admin-email': ':admin-email',
   'graphql-query': ':graphql-query',
   'graphql-variables': ':graphql-variables',
 })
