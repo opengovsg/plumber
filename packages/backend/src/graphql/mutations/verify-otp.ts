@@ -1,7 +1,6 @@
 import crypto from 'node:crypto'
 
-import BaseError from '@/errors/base'
-import { BadUserInputError } from '@/errors/graphql-errors'
+import { BadUserInputError, LoginRejectedError } from '@/errors/graphql-errors'
 import { sendOnboardingEmail, setAuthCookie } from '@/helpers/auth'
 import { validateAndParseEmail } from '@/helpers/email-validator'
 import User from '@/models/user'
@@ -30,36 +29,36 @@ const verifyOtp: NonNullable<MutationResolvers['verifyOtp']> = async (
   const email = await validateAndParseEmail(emailRaw)
 
   if (!email) {
-    throw new BaseError('Only .gov.sg emails are allowed.')
+    throw new LoginRejectedError('Only .gov.sg emails are allowed.')
   }
 
   if (!otp) {
-    throw new BaseError('No OTP provided')
+    throw new LoginRejectedError('No OTP provided')
   }
 
   if (otp.length > MAX_OTP_INPUT_LENGTH) {
-    throw new BaseError('Invalid OTP')
+    throw new LoginRejectedError('Invalid OTP')
   }
 
   const user = await User.query().findOne({ email: email.trim().toLowerCase() })
 
   if (!user) {
-    throw new BaseError('No such user')
+    throw new LoginRejectedError('No such user')
   }
 
   const { otpHash, otpSentAt } = user
 
   if (!otpHash || !otpSentAt) {
-    throw new BaseError('No OTP sent')
+    throw new LoginRejectedError('No OTP sent')
   }
 
   if (otpSentAt && Date.now() - otpSentAt.getTime() > OTP_VALIDITY_IN_MS) {
-    throw new BaseError('OTP expired')
+    throw new LoginRejectedError('OTP expired')
   }
 
   // check for overflow before incrementing
   if (user.otpAttempts >= MAX_OTP_ATTEMPTS) {
-    throw new BaseError('OTP attempts exceeded')
+    throw new LoginRejectedError('OTP attempts exceeded')
   }
 
   // Hashed before the increment, so a full hash queue spends no attempt
@@ -75,17 +74,17 @@ const verifyOtp: NonNullable<MutationResolvers['verifyOtp']> = async (
     .returning('otp_attempts')
 
   if (!charged) {
-    throw new BaseError('OTP expired')
+    throw new LoginRejectedError('OTP expired')
   }
 
   if (charged.otpAttempts > MAX_OTP_ATTEMPTS) {
-    throw new BaseError('OTP attempts exceeded')
+    throw new LoginRejectedError('OTP attempts exceeded')
   }
 
   if (
     !crypto.timingSafeEqual(Buffer.from(otpHash), Buffer.from(inputOtpHash))
   ) {
-    throw new BaseError('Invalid OTP')
+    throw new LoginRejectedError('Invalid OTP')
   }
 
   // reset otp columns
@@ -99,7 +98,7 @@ const verifyOtp: NonNullable<MutationResolvers['verifyOtp']> = async (
     })
 
   if (resetRows === 0) {
-    throw new BaseError('OTP expired')
+    throw new LoginRejectedError('OTP expired')
   }
 
   await sendOnboardingEmail(user)
