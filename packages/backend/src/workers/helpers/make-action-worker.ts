@@ -98,7 +98,9 @@ export const makeActionWorker = (
     convertParamsToBullMqOptions(params)
 
   const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
-  const queueHasGroupLimits = Boolean(params.queueConfig.groupLimits)
+  const groupLimitsCountAsRateLimit =
+    Boolean(params.queueConfig.groupLimits) &&
+    params.queueConfig.groupLimitsCountAsRateLimit !== false
 
   const worker: WorkerPro<IActionJobData> = new WorkerPro<IActionJobData>(
     queueName,
@@ -142,7 +144,7 @@ export const makeActionWorker = (
           // An ungrouped job on a group-limited queue never waits on a group limit.
           rateLimited:
             queueHasRateLimit ||
-            (queueHasGroupLimits && job.opts.group !== undefined),
+            (groupLimitsCountAsRateLimit && job.opts.group !== undefined),
         })
 
         const processResult = await processAction({ ...jobData, jobId }).catch(

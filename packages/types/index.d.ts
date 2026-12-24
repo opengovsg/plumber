@@ -862,6 +862,12 @@ export interface IAppQueue {
       }
 
   /**
+   * Defaults to true. Set false when a group only holds a pipe behind its own
+   * jobs, so a late start after a delay step is congestion, not a rate limit.
+   */
+  groupLimitsCountAsRateLimit?: boolean
+
+  /**
    * Set rate limit for the entire queue (applied before groups' limits)
    */
   queueRateLimit?: WorkerProOptions['limiter']

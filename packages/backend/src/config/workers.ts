@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+// Below WORKER_ACTION_CONCURRENCY, so other pipes always keep free main queue slots.
+export const MAIN_ACTION_FLOW_CONCURRENCY = 3
+
 export const LETTERSG_WORKER_CONCURRENCY = 5
 
 // Caps one pipe's share of the lettersg worker, so one large pipe cannot starve other pipes.
