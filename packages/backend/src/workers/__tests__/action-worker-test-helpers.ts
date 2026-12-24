@@ -16,15 +16,15 @@ import {
 } from '@/workers/action'
 
 // MSW intercepts the request before the socket connects, so this host never resolves.
-const CUSTOM_API_ORIGIN = 'https://custom-api-itest.example.com'
+export const CUSTOM_API_ORIGIN = 'https://custom-api-itest.example.com'
 
-interface CustomApiRun {
+export interface CustomApiRun {
   flowId: string
   executionId: string
   stepId: string
 }
 
-const createCustomApiRuns = async (
+export const createCustomApiRuns = async (
   path: string,
   runCount = 1,
 ): Promise<CustomApiRun[]> => {
@@ -78,18 +78,26 @@ const createCustomApiRuns = async (
   )
 }
 
-// `appKey: null` routes the step like any app without its own queue.
-const enqueueOnMainQueue = async (run: CustomApiRun) =>
+/** `appKey: null` routes the step like any app without its own queue. */
+const enqueueRun = async (run: CustomApiRun, appKey: 'custom-api' | null) =>
   await enqueueActionJob({
-    appKey: null,
+    appKey,
     actionKey: 'httpRequest',
     jobName: `${run.executionId}-${run.stepId}`,
     jobData: run,
     jobOptions: DEFAULT_JOB_OPTIONS,
   })
 
+export const getActionStatuses = async (run: CustomApiRun) => {
+  const steps = await ExecutionStep.query()
+    .where({ execution_id: run.executionId, step_id: run.stepId })
+    .orderBy('created_at', 'asc')
+
+  return steps.map((step) => step.status)
+}
+
 // The backend's TypeScript lib predates Promise.withResolvers.
-const makeSignal = <T = undefined>() => {
+export const makeSignal = <T = undefined>() => {
   let resolve: (value: T) => void = () => undefined
   const promise = new Promise<T>((onResolve) => {
     resolve = onResolve
@@ -144,9 +152,11 @@ const waitOrThrow = async (promise: Promise<unknown>, message: string) => {
 export const measurePerPipeConcurrency = async ({
   worker,
   flowConcurrency,
+  appKey = null,
 }: {
   worker: WorkerPro<IActionJobData>
   flowConcurrency: number
+  appKey?: 'custom-api' | null
 }): Promise<number> => {
   const limitReached = makeSignal()
   const otherPipeStarted = makeSignal()
@@ -182,9 +192,9 @@ export const measurePerPipeConcurrency = async ({
 
   try {
     await Promise.all(
-      slowRuns.map(async (run) => await enqueueOnMainQueue(run)),
+      slowRuns.map(async (run) => await enqueueRun(run, appKey)),
     )
-    await enqueueOnMainQueue(otherRun)
+    await enqueueRun(otherRun, appKey)
     await waitOrThrow(
       Promise.all([limitReached.promise, otherPipeStarted.promise]),
       'The first pipe never filled its cap, or the other pipe never started',
