@@ -87,7 +87,8 @@ const saveIterationStatus = async (
     )
   } catch (error) {
     logger.error('Failed to patch iteration status', {
-      err: error,
+      errorName: error instanceof Error ? error.name : undefined,
+      errorMessage: error instanceof Error ? error.message : String(error),
       executionId,
       iteration,
     })
