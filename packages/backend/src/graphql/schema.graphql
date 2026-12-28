@@ -60,10 +60,7 @@ type AdminQuery {
   getExecutionOwner(executionId: String!): User
   getTableOwner(tableId: String!): User
   searchUsersByEmail(query: String!): [User!]!
-  getPausedGroups(
-    "Pass `main` for the main action queue."
-    appKey: String!
-  ): [String!]!
+  getPausedGroups(queue: AdminQueueInput!): [String!]!
 }
 
 type Mutation {
@@ -1271,22 +1268,32 @@ enum TemplateTagType {
 
 # Start of admin types
 
+"A core queue whose jobs are grouped, so group operations can target it."
+enum CoreQueueWithGroups {
+  "Runs the actions of every app that has no queue of its own."
+  MAIN_ACTION
+}
+
+"Choose exactly one."
+input AdminQueueInput @oneOf {
+  core: CoreQueueWithGroups
+  "The key of an app with its own queue, e.g. `tiles`."
+  appKey: String
+}
+
 input PauseGroupInput {
   groupId: String!
-  "Pass `main` for the main action queue."
-  appKey: String!
+  queue: AdminQueueInput!
 }
 
 input ResumeGroupInput {
   groupId: String!
-  "Pass `main` for the main action queue."
-  appKey: String!
+  queue: AdminQueueInput!
 }
 
 input SetGroupConcurrencyInput {
   groupId: String!
-  "Pass `main` for the main action queue."
-  appKey: String!
+  queue: AdminQueueInput!
   concurrency: Int
 }
 

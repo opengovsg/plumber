@@ -7,10 +7,10 @@ const pauseGroup: NonNullable<AdminMutationResolvers['pauseGroup']> = async (
   _context,
 ) => {
   const {
-    input: { groupId, appKey },
+    input: { groupId, queue: queueInput },
   } = params
 
-  const queue = getAdminActionQueue(appKey)
+  const queue = getAdminActionQueue(queueInput)
 
   return await queue.pauseGroup(groupId)
 }

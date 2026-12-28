@@ -5,7 +5,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { MAIN_ACTION_FLOW_CONCURRENCY } from '@/config/workers'
 import type { AdminMutation } from '@/graphql/__generated__/types.generated'
-import { MAIN_QUEUE_ADMIN_APP_KEY } from '@/graphql/admin/helpers/get-admin-action-queue'
 import pauseGroup from '@/graphql/admin/mutations/pause-group'
 import resumeGroup from '@/graphql/admin/mutations/resume-group'
 import setGroupConcurrency from '@/graphql/admin/mutations/set-group-concurrency'
@@ -68,7 +67,7 @@ describe('main action queue', () => {
           {
             input: {
               groupId: flowId,
-              appKey: MAIN_QUEUE_ADMIN_APP_KEY,
+              queue: { core: 'MAIN_ACTION' },
               concurrency,
             },
           },
@@ -101,14 +100,14 @@ describe('main action queue', () => {
 
   it('pauses, lists and resumes one pipe through the admin API', async () => {
     const flowId = randomUUID()
-    const input = { groupId: flowId, appKey: MAIN_QUEUE_ADMIN_APP_KEY }
+    const input = { groupId: flowId, queue: { core: 'MAIN_ACTION' as const } }
     const context = {} as Context
     const info = {} as GraphQLResolveInfo
 
     const listPausedPipes = async () =>
       await getPausedGroups(
         {},
-        { appKey: MAIN_QUEUE_ADMIN_APP_KEY },
+        { queue: { core: 'MAIN_ACTION' } },
         context,
         info,
       )

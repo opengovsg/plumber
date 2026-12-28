@@ -7,10 +7,10 @@ const resumeGroup: NonNullable<AdminMutationResolvers['resumeGroup']> = async (
   _context,
 ) => {
   const {
-    input: { groupId, appKey },
+    input: { groupId, queue: queueInput },
   } = params
 
-  const queue = getAdminActionQueue(appKey)
+  const queue = getAdminActionQueue(queueInput)
 
   return await queue.resumeGroup(groupId)
 }

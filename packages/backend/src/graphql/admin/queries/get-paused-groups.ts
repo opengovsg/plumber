@@ -6,8 +6,8 @@ import { getAdminActionQueue } from '../helpers/get-admin-action-queue'
 const getPausedGroups: NonNullable<
   AdminQueryResolvers['getPausedGroups']
 > = async (_parent, params, _context) => {
-  const { appKey } = params
-  const queue = getAdminActionQueue(appKey)
+  const { queue: queueInput } = params
+  const queue = getAdminActionQueue(queueInput)
 
   const pausedGroups = await queue.getGroupsByStatus(GroupStatus.Paused)
 

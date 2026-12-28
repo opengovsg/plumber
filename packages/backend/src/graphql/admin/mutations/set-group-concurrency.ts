@@ -5,10 +5,10 @@ const setGroupConcurrency: NonNullable<
   AdminMutationResolvers['setGroupConcurrency']
 > = async (_parent, params, _context) => {
   const {
-    input: { groupId, appKey, concurrency },
+    input: { groupId, queue: queueInput, concurrency },
   } = params
 
-  const queue = getAdminActionQueue(appKey)
+  const queue = getAdminActionQueue(queueInput)
 
   if (concurrency == undefined) {
     // unsets group concurrency
