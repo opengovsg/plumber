@@ -71,11 +71,24 @@ describe(SiteWideBanner, () => {
     })
 
     expect(getNotice()?.textContent).toBe(
-      'Fixed 2:10 PM to 3:05 PM (SGT). Some pipes may have failed in this time. Retry failed executions',
+      'Fixed. 2:10 PM to 3:05 PM (SGT). Some pipes may have failed in this time. Retry failed executions',
     )
     expect(document.querySelector('a')?.getAttribute('href')).toBe(
       '/executions',
     )
+  })
+
+  it.each([
+    { state: 'scheduled', label: 'Scheduled maintenance.' },
+    { state: 'disruption', label: 'Service disruption.' },
+    { state: 'resolved', label: 'Fixed.' },
+    { state: 'test', label: 'You are currently in test mode.' },
+  ])('ends the $state label with a full stop', ({ state, label }) => {
+    renderBanner({
+      [SITE_BANNER_FLAG]: { id: 'notice-1', state, impact: 'Pipes pause.' },
+    })
+
+    expect(getNotice()?.textContent?.trim()).toBe(`${label} Pipes pause.`)
   })
 
   it('opens external links in a new tab', () => {
