@@ -7,6 +7,7 @@ import {
 import { getErrorDetailsKind } from '@/errors/step'
 import { countExecutionEnd } from '@/helpers/execution-end'
 import logger from '@/helpers/logger'
+import { retryOnTransientDbError } from '@/helpers/retry-on-transient-db-error'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import type Step from '@/models/step'
@@ -32,6 +33,49 @@ const failExecution = async (executionId: string): Promise<void> => {
   }
 
   countExecutionEnd(ended, getErrorDetailsKind(failedStep?.errorDetails))
+}
+
+/**
+ * Returns false when the status is lost, so the caller can end the execution.
+ */
+const saveIterationStatus = async (
+  executionId: string,
+  iteration: number,
+): Promise<boolean> => {
+  try {
+    await retryOnTransientDbError(
+      async () => {
+        const iterationSteps = await ExecutionStep.getIterationSteps(
+          executionId,
+          iteration,
+        )
+
+        /**
+         * check for partial success as failures would have been caught earlier
+         * most partial success will be due to email by postman where there
+         * are blacklisted recipients.
+         * partial success is indicated by status = 'success' and errorDetails !== null
+         */
+        const isIterationSuccessful = iterationSteps.every(
+          (step) => step.status === 'success' && step.errorDetails === null,
+        )
+
+        const status = isIterationSuccessful ? 'success' : 'partial-success'
+        await ExecutionStep.patchIterationStatus(executionId, iteration, status)
+      },
+      { context: { executionId, iteration } },
+    )
+
+    return true
+  } catch (error) {
+    logger.error('Failed to patch iteration status', {
+      err: error,
+      executionId,
+      iteration,
+    })
+
+    return false
+  }
 }
 
 /**
@@ -74,31 +118,7 @@ export default async function processForEachStatus({
      */
     // only need to check at the last step to set the execution status
     if (isLastStep) {
-      try {
-        const iterationSteps = await ExecutionStep.getIterationSteps(
-          executionId,
-          iteration,
-        )
-
-        /**
-         * check for partial success as failures would have been caught earlier
-         * most partial success will be due to email by postman where there
-         * are blacklisted recipients.
-         * partial success is indicated by status = 'success' and errorDetails !== null
-         */
-        const isIterationSuccessful = iterationSteps.every(
-          (step) => step.status === 'success' && step.errorDetails === null,
-        )
-
-        const status = isIterationSuccessful ? 'success' : 'partial-success'
-        await ExecutionStep.patchIterationStatus(executionId, iteration, status)
-      } catch (error) {
-        logger.error('Failed to patch iteration status', {
-          err: error,
-          executionId,
-          iteration,
-        })
-      }
+      const isStatusSaved = await saveIterationStatus(executionId, iteration)
 
       const { hasLastIterationRun, areAllStepsSuccessful } =
         await ExecutionStep.getForEachExecutionState(executionId)
@@ -106,6 +126,11 @@ export default async function processForEachStatus({
       // Iterations run in parallel, so the last one can finish while others still run.
       // IMPORTANT: ending before every iteration has a status counts a false failure in the SLA.
       if (!hasLastIterationRun) {
+        // No later job saves a lost status, so the execution would wait forever.
+        if (!isStatusSaved) {
+          await failExecution(executionId)
+        }
+
         return false // No status was set, still waiting
       }
 

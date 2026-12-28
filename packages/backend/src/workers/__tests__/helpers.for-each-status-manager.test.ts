@@ -86,6 +86,8 @@ describe(processForEachStatus, () => {
 
   beforeEach(() => {
     mocks.getIterationSteps.mockResolvedValue([iterationStep(null)])
+    // IMPORTANT: clearAllMocks keeps implementations, so a rejection from one test would fail later tests.
+    mocks.patchIterationStatus.mockResolvedValue(1)
   })
 
   afterEach(() => {

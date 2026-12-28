@@ -1,6 +1,6 @@
 import { fromPartial } from '@total-typescript/shoehorn'
 import * as fc from 'fast-check'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import ExecutionStep from '@/models/execution-step'
 import type Step from '@/models/step'
@@ -12,6 +12,8 @@ type IterationStatus = 'success' | 'partial-success' | 'failure' | null
 interface Scenario {
   statuses: IterationStatus[]
   finishingIteration: number
+  // Each error fails one attempt to save the finishing iteration's status.
+  saveErrors?: Error[]
 }
 
 const mocks = vi.hoisted(() => ({
@@ -65,6 +67,7 @@ vi.mock('@/models/execution', () => ({
 vi.mock('@/helpers/logger', () => ({
   default: {
     error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+    warn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
   },
 }))
 
@@ -110,13 +113,21 @@ const otherStatuses = ({
 const finishIteration = async ({
   statuses,
   finishingIteration,
+  saveErrors = [],
 }: Scenario): Promise<boolean> => {
   vi.clearAllMocks()
 
   const slots = [...statuses]
+  const pendingSaveErrors = [...saveErrors]
 
   mocks.patchIterationStatus.mockImplementation(
     async (_, iteration, status) => {
+      const saveError = pendingSaveErrors.shift()
+
+      if (saveError) {
+        throw saveError
+      }
+
       slots[iteration - 1] = status
 
       return 1
@@ -146,7 +157,22 @@ const finishIteration = async ({
   })
 }
 
+const TRANSIENT_DB_ERROR = Object.assign(new Error('socket hang up'), {
+  code: 'ECONNRESET',
+})
+
+const withNoStatusYet = (scenario: Scenario): Scenario => ({
+  ...scenario,
+  statuses: scenario.statuses.map((status, index) =>
+    index === scenario.finishingIteration - 1 ? null : status,
+  ),
+})
+
 describe('processForEachStatus properties', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('never ends the execution while another iteration has no status', async () => {
     await fc.assert(
       fc.asyncProperty(
@@ -195,6 +221,51 @@ describe('processForEachStatus properties', () => {
           const shouldSetSuccess = await finishIteration(scenario)
 
           expect(shouldSetSuccess).toBe(true)
+          expect(mocks.setStatus).not.toHaveBeenCalled()
+        },
+      ),
+    )
+  })
+
+  it('fails the execution when the finishing iteration loses its status', async () => {
+    await fc.assert(
+      fc.asyncProperty(scenarioArbitrary, async (scenario) => {
+        const shouldSetSuccess = await finishIteration({
+          ...withNoStatusYet(scenario),
+          saveErrors: [new Error('Database error')],
+        })
+
+        expect(shouldSetSuccess).toBe(false)
+        expect(mocks.setStatus).toHaveBeenCalledExactlyOnceWith(
+          EXECUTION_ID,
+          'failure',
+        )
+        expect(mocks.countExecutionEnd).toHaveBeenCalledExactlyOnceWith(
+          ENDED,
+          'internal',
+        )
+      }),
+    )
+  })
+
+  it('saves the status again after a transient database error', async () => {
+    vi.useFakeTimers()
+
+    await fc.assert(
+      fc.asyncProperty(
+        scenarioArbitrary.filter((scenario) =>
+          otherStatuses(scenario).every(isSuccessful),
+        ),
+        async (scenario) => {
+          const finishing = finishIteration({
+            ...withNoStatusYet(scenario),
+            saveErrors: [TRANSIENT_DB_ERROR],
+          })
+
+          await vi.runAllTimersAsync()
+
+          await expect(finishing).resolves.toBe(true)
+          expect(mocks.patchIterationStatus).toHaveBeenCalledTimes(2)
           expect(mocks.setStatus).not.toHaveBeenCalled()
         },
       ),

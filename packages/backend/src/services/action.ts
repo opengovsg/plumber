@@ -93,6 +93,11 @@ const enqueueFirstForEachStep = async ({
     logger.error(`Failed to enqueue ${failures.length} for-each jobs`, {
       failures,
     })
+
+    // An iteration without a job never gets a status, so the execution would wait forever.
+    throw new UnrecoverableError(
+      `Failed to enqueue ${failures.length} of ${iterations} for-each iterations`,
+    )
   }
 }
 
