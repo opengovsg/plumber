@@ -56,6 +56,7 @@ describe(SiteWideBanner, () => {
     root = undefined
     document.body.replaceChildren()
     sessionStorage.clear()
+    localStorage.clear()
   })
 
   it('shows the state label and the written copy', () => {
@@ -118,7 +119,9 @@ describe(SiteWideBanner, () => {
     flushSync(() => getCloseButton()?.click())
     expect(getNotice()).toBeNull()
 
+    // A new tab starts with an empty sessionStorage.
     root?.unmount()
+    sessionStorage.clear()
     renderBanner({ [SITE_BANNER_FLAG]: banner })
     expect(getNotice()).toBeNull()
 
@@ -127,17 +130,73 @@ describe(SiteWideBanner, () => {
     expect(getNotice()).not.toBeNull()
   })
 
-  it('cannot close a disruption', () => {
+  it.each([
+    { state: 'scheduled', dismissible: undefined, canClose: true },
+    { state: 'resolved', dismissible: undefined, canClose: true },
+    { state: 'disruption', dismissible: undefined, canClose: false },
+    { state: 'test', dismissible: undefined, canClose: false },
+    { state: 'scheduled', dismissible: false, canClose: false },
+    { state: 'disruption', dismissible: true, canClose: true },
+  ])(
+    'sets whether $state can close when dismissible is $dismissible',
+    ({ state, dismissible, canClose }) => {
+      renderBanner({
+        [SITE_BANNER_FLAG]: {
+          id: 'notice-1',
+          state,
+          dismissible,
+          impact: 'Pipes are not running.',
+        },
+      })
+
+      expect(getNotice()).not.toBeNull()
+      expect(getCloseButton() !== null).toBe(canClose)
+    },
+  )
+
+  it('shows a closed notice again once it can no longer be closed', () => {
+    const banner = {
+      id: 'scheduled-1',
+      state: 'scheduled',
+      impact: 'Pipes pause during this time.',
+    }
+
+    renderBanner({ [SITE_BANNER_FLAG]: banner })
+    flushSync(() => getCloseButton()?.click())
+    expect(getNotice()).toBeNull()
+
+    root?.unmount()
+    renderBanner({ [SITE_BANNER_FLAG]: { ...banner, dismissible: false } })
+    expect(getNotice()).not.toBeNull()
+  })
+
+  it('shows the test mode notice', () => {
     renderBanner({
       [SITE_BANNER_FLAG]: {
-        id: 'disruption-1',
-        state: 'disruption',
-        impact: 'Pipes are not running.',
+        id: 'test-mode',
+        state: 'test',
+        impact: 'Do not run real use cases here.',
       },
     })
 
+    expect(getNotice()?.textContent?.trim()).toBe(
+      'You are currently in test mode. Do not run real use cases here.',
+    )
+  })
+
+  it('shows a closed legacy banner again in a new session', () => {
+    renderBanner({ [BANNER_TEXT_FLAG]: 'Old notice' })
+    flushSync(() => getCloseButton()?.click())
+    expect(getNotice()).toBeNull()
+
+    root?.unmount()
+    renderBanner({ [BANNER_TEXT_FLAG]: 'Old notice' })
+    expect(getNotice()).toBeNull()
+
+    root?.unmount()
+    sessionStorage.clear()
+    renderBanner({ [BANNER_TEXT_FLAG]: 'Old notice' })
     expect(getNotice()).not.toBeNull()
-    expect(getCloseButton()).toBeNull()
   })
 
   it('still shows the legacy text banner', () => {

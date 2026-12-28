@@ -4,13 +4,25 @@ import { Link as RouterLink } from 'react-router-dom'
 
 import { BANNER_TEXT_FLAG, SITE_BANNER_FLAG } from '@/config/flags'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
-import { getItemForSession, setItemForSession } from '@/helpers/storage'
+import {
+  getItem,
+  getItemForSession,
+  setItem,
+  setItemForSession,
+} from '@/helpers/storage'
 
 import type { Banner } from './schema'
 import { bannerFlagsSchema } from './schema'
 import { BANNER_STATE_STYLES } from './states'
 
-const SESSION_STORAGE_HIDE_BANNER_KEY = 'hide-banner'
+const HIDE_BANNER_KEY = 'hide-banner'
+
+// The legacy id is its text, which staff reuse. Remembering it across sessions
+// would hide a reused notice for good.
+const DISMISSAL_STORAGE = {
+  structured: { get: getItem, set: setItem },
+  legacy: { get: getItemForSession, set: setItemForSession },
+}
 
 const BannerLink = ({ label, href }: { label: string; href: string }) => {
   const linkProps = href.startsWith('/')
@@ -64,17 +76,19 @@ const getBannerAppearance = (banner: Banner) => {
     return { bg: 'primary.700', color: 'white', isDismissible: true }
   }
 
-  const { bg, isDismissible } = BANNER_STATE_STYLES[banner.state]
+  const { bg, isDismissibleByDefault } = BANNER_STATE_STYLES[banner.state]
 
-  return { bg, color: 'base.content.strong', isDismissible }
+  return {
+    bg,
+    color: 'base.content.strong',
+    isDismissible: banner.dismissible ?? isDismissibleByDefault,
+  }
 }
 
 const SiteWideBanner = () => {
   const { getFlagValue } = useContext(LaunchDarklyContext)
 
-  const [dismissedId, setDismissedId] = useState(() =>
-    getItemForSession(SESSION_STORAGE_HIDE_BANNER_KEY),
-  )
+  const [dismissedId, setDismissedId] = useState<string | null>(null)
 
   const banner = useMemo(() => {
     const siteBanner: unknown = getFlagValue(SITE_BANNER_FLAG, null)
@@ -88,7 +102,7 @@ const SiteWideBanner = () => {
       return
     }
 
-    setItemForSession(SESSION_STORAGE_HIDE_BANNER_KEY, banner.id)
+    DISMISSAL_STORAGE[banner.kind].set(HIDE_BANNER_KEY, banner.id)
     setDismissedId(banner.id)
   }, [banner])
 
@@ -98,7 +112,11 @@ const SiteWideBanner = () => {
 
   const { bg, color, isDismissible } = getBannerAppearance(banner)
 
-  if (isDismissible && dismissedId === banner.id) {
+  const isDismissed =
+    dismissedId === banner.id ||
+    DISMISSAL_STORAGE[banner.kind].get(HIDE_BANNER_KEY) === banner.id
+
+  if (isDismissible && isDismissed) {
     return null
   }
 

@@ -40,6 +40,14 @@ describe('banner flag parsing', () => {
     ).toBeNull()
   })
 
+  it('ignores a dismissible value that is not a boolean', () => {
+    const siteBanner = { ...SCHEDULED, dismissible: 'no' }
+
+    expect(
+      bannerFlagsSchema.parse({ siteBanner, legacyText: '' }),
+    ).toMatchObject({ kind: 'structured', dismissible: undefined })
+  })
+
   it.each([
     '/executions',
     '/executions?status=failure#top',

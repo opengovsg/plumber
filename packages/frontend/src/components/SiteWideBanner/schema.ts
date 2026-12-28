@@ -23,7 +23,7 @@ const isValidHref = (href: string): boolean =>
 
 const siteBannerSchema = z.object({
   id: z.string().trim().min(1),
-  state: z.enum(['scheduled', 'disruption', 'resolved']),
+  state: z.enum(['scheduled', 'disruption', 'resolved', 'test']),
   when: z.string().trim().optional(),
   impact: z.string().trim().min(1),
   next: z.string().trim().optional(),
@@ -35,6 +35,8 @@ const siteBannerSchema = z.object({
     .optional()
     // A bad link must not hide the notice itself.
     .catch(undefined),
+  // Overrides the default of the state. A bad value must not hide the notice.
+  dismissible: z.boolean().optional().catch(undefined),
 })
 
 export type SiteBannerState = z.infer<typeof siteBannerSchema>['state']
