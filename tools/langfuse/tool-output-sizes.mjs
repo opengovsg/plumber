@@ -376,6 +376,12 @@ const reportModelCalls = ({ rows, missing }) => {
 const main = async () => {
   const { environment, days, tokenDays } = parseFlags(process.argv.slice(2))
   const to = new Date()
+  const toolFrom = new Date(to.getTime() - days * DAY_MS)
+  const modelFrom = new Date(to.getTime() - tokenDays * DAY_MS)
+
+  if (![toolFrom, modelFrom].every((date) => Number.isFinite(date.getTime()))) {
+    fail('--days and --token-days reach past the earliest valid date.')
+  }
 
   const client = buildLangfuseClient('aiBuilder', process.env, {
     timeout: CLIENT_TIMEOUT_MS,
@@ -388,7 +394,7 @@ const main = async () => {
     await collectRows(
       client,
       { ...TOOL_CALL_QUERY, environment },
-      new Date(to.getTime() - days * DAY_MS),
+      toolFrom,
       to,
       PAGE_SIZE,
       toToolCall,
@@ -399,7 +405,7 @@ const main = async () => {
     await collectRows(
       client,
       { ...MODEL_CALL_QUERY, environment },
-      new Date(to.getTime() - tokenDays * DAY_MS),
+      modelFrom,
       to,
       MODEL_CALL_PAGE_SIZE,
       toModelCall,
