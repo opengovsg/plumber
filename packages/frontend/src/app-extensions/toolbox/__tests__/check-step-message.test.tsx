@@ -105,13 +105,16 @@ const renderMessage = (
     </ThemeProvider>,
   )
 
-  const container = markup.replaceAll(/<style[^>]*>.*?<\/style>/gs, '')
+  const container = document.createElement('div')
+  container.innerHTML = markup
 
-  return container
-    .replaceAll('</p><p', '</p> <p')
-    .replaceAll(/<[^>]+>/g, '')
-    .replaceAll('&#x27;', "'")
-    .trim()
+  for (const style of container.querySelectorAll('style')) {
+    style.remove()
+  }
+
+  return [...container.querySelectorAll('p')]
+    .map((paragraph) => paragraph.textContent)
+    .join(' ')
 }
 
 const row = (field: string, condition = 'equals', text = 'Confirmed') => ({
