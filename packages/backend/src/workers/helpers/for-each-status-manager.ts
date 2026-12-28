@@ -12,8 +12,19 @@ import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import type Step from '@/models/step'
 
+/**
+ * Retries transient errors, because a throw here re-runs an action that already succeeded.
+ */
+const markExecutionFailed = async (
+  executionId: string,
+): ReturnType<typeof Execution.setStatus> =>
+  await retryOnTransientDbError(
+    () => Execution.setStatus(executionId, 'failure'),
+    { context: { executionId } },
+  )
+
 const failExecution = async (executionId: string): Promise<void> => {
-  const ended = await Execution.setStatus(executionId, 'failure')
+  const ended = await markExecutionFailed(executionId)
 
   if (!ended) {
     return
@@ -35,13 +46,10 @@ const failExecution = async (executionId: string): Promise<void> => {
   countExecutionEnd(ended, getErrorDetailsKind(failedStep?.errorDetails))
 }
 
-/**
- * Returns false when the status is lost, so the caller can end the execution.
- */
 const saveIterationStatus = async (
   executionId: string,
   iteration: number,
-): Promise<boolean> => {
+): Promise<void> => {
   try {
     await retryOnTransientDbError(
       async () => {
@@ -65,16 +73,12 @@ const saveIterationStatus = async (
       },
       { context: { executionId, iteration } },
     )
-
-    return true
   } catch (error) {
     logger.error('Failed to patch iteration status', {
       err: error,
       executionId,
       iteration,
     })
-
-    return false
   }
 }
 
@@ -118,19 +122,25 @@ export default async function processForEachStatus({
      */
     // only need to check at the last step to set the execution status
     if (isLastStep) {
-      const isStatusSaved = await saveIterationStatus(executionId, iteration)
+      await saveIterationStatus(executionId, iteration)
 
-      const { hasLastIterationRun, areAllStepsSuccessful } =
-        await ExecutionStep.getForEachExecutionState(executionId)
+      const {
+        isIterationStatusSaved,
+        hasLastIterationRun,
+        areAllStepsSuccessful,
+      } = await ExecutionStep.getForEachExecutionState(executionId, iteration)
+
+      // No later job saves this iteration's status, so the execution would wait forever.
+      // IMPORTANT: an earlier failed attempt of another iteration must not set the kind.
+      if (!isIterationStatusSaved) {
+        countExecutionEnd(await markExecutionFailed(executionId), 'internal')
+
+        return false
+      }
 
       // Iterations run in parallel, so the last one can finish while others still run.
       // IMPORTANT: ending before every iteration has a status counts a false failure in the SLA.
       if (!hasLastIterationRun) {
-        // No later job saves a lost status, so the execution would wait forever.
-        if (!isStatusSaved) {
-          await failExecution(executionId)
-        }
-
         return false // No status was set, still waiting
       }
 

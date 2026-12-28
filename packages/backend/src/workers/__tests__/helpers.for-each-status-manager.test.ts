@@ -219,6 +219,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -270,6 +271,7 @@ describe(processForEachStatus, () => {
       const error = new Error('Database error')
       mocks.patchIterationStatus.mockRejectedValue(error)
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -299,6 +301,7 @@ describe(processForEachStatus, () => {
 
       mocks.patchIterationStatus.mockRejectedValue(new Error('Database error'))
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -312,6 +315,7 @@ describe(processForEachStatus, () => {
       expect(result).toBe(true)
       expect(mocks.getForEachExecutionState).toHaveBeenCalledWith(
         mockExecutionId,
+        1,
       )
     })
   })
@@ -325,6 +329,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: false,
       })
@@ -352,6 +357,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -377,6 +383,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: false,
         areAllStepsSuccessful: true,
       })
@@ -404,6 +411,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: false,
       })
@@ -426,6 +434,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -453,6 +462,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: false,
       })
@@ -481,6 +491,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -505,6 +516,7 @@ describe(processForEachStatus, () => {
 
     beforeEach(() => {
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: false,
       })

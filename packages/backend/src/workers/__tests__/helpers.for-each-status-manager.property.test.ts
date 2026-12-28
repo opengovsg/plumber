@@ -14,6 +14,12 @@ interface Scenario {
   finishingIteration: number
   // Each error fails one attempt to save the finishing iteration's status.
   saveErrors?: Error[]
+  // The database saves the status, then the connection drops before it answers.
+  savesBeforeError?: boolean
+  // Each error fails one attempt to mark the execution failed.
+  failExecutionErrors?: Error[]
+  // A failed attempt of another iteration, whose retry then succeeded.
+  earlierFailedStep?: ExecutionStep
 }
 
 const mocks = vi.hoisted(() => ({
@@ -114,37 +120,56 @@ const finishIteration = async ({
   statuses,
   finishingIteration,
   saveErrors = [],
+  savesBeforeError = false,
+  failExecutionErrors = [],
+  earlierFailedStep,
 }: Scenario): Promise<boolean> => {
   vi.clearAllMocks()
 
   const slots = [...statuses]
   const pendingSaveErrors = [...saveErrors]
+  const pendingFailExecutionErrors = [...failExecutionErrors]
 
   mocks.patchIterationStatus.mockImplementation(
     async (_, iteration, status) => {
       const saveError = pendingSaveErrors.shift()
 
+      if (!saveError || savesBeforeError) {
+        slots[iteration - 1] = status
+      }
+
       if (saveError) {
         throw saveError
       }
-
-      slots[iteration - 1] = status
 
       return 1
     },
   )
   // IMPORTANT: reads the statuses when called, after the finishing iteration's own status is saved.
-  mocks.getForEachExecutionState.mockImplementation(async () => {
+  mocks.getForEachExecutionState.mockImplementation(async (_, iteration) => {
+    const isIterationStatusSaved = slots[iteration - 1] !== null
     const hasLastIterationRun = slots.every((status) => status !== null)
     const areAllStepsSuccessful = slots.every(isSuccessful)
 
-    return { hasLastIterationRun, areAllStepsSuccessful }
+    return {
+      isIterationStatusSaved,
+      hasLastIterationRun,
+      areAllStepsSuccessful,
+    }
   })
   mocks.getIterationSteps.mockResolvedValue([
     ExecutionStep.fromJson({ status: 'success', errorDetails: null }),
   ])
-  mocks.getLatestFailedStep.mockResolvedValue(undefined)
-  mocks.setStatus.mockResolvedValue(ENDED)
+  mocks.getLatestFailedStep.mockResolvedValue(earlierFailedStep)
+  mocks.setStatus.mockImplementation(async () => {
+    const failExecutionError = pendingFailExecutionErrors.shift()
+
+    if (failExecutionError) {
+      throw failExecutionError
+    }
+
+    return ENDED
+  })
 
   return await processForEachStatus({
     executionId: EXECUTION_ID,
@@ -159,6 +184,11 @@ const finishIteration = async ({
 
 const TRANSIENT_DB_ERROR = Object.assign(new Error('socket hang up'), {
   code: 'ECONNRESET',
+})
+
+const RECOVERED_CONFIG_FAILURE = ExecutionStep.fromJson({
+  status: 'failure',
+  errorDetails: { name: 'n', solution: 's', kind: 'config' },
 })
 
 const withNoStatusYet = (scenario: Scenario): Scenario => ({
@@ -233,6 +263,7 @@ describe('processForEachStatus properties', () => {
         const shouldSetSuccess = await finishIteration({
           ...withNoStatusYet(scenario),
           saveErrors: [new Error('Database error')],
+          earlierFailedStep: RECOVERED_CONFIG_FAILURE,
         })
 
         expect(shouldSetSuccess).toBe(false)
@@ -269,6 +300,50 @@ describe('processForEachStatus properties', () => {
           expect(mocks.setStatus).not.toHaveBeenCalled()
         },
       ),
+    )
+  })
+
+  it('keeps waiting when the status is saved but the save reports an error', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        scenarioArbitrary.filter((scenario) =>
+          otherStatuses(scenario).includes(null),
+        ),
+        async (scenario) => {
+          const shouldSetSuccess = await finishIteration({
+            ...withNoStatusYet(scenario),
+            saveErrors: [new Error('Connection lost')],
+            savesBeforeError: true,
+          })
+
+          expect(shouldSetSuccess).toBe(false)
+          expect(mocks.setStatus).not.toHaveBeenCalled()
+          expect(mocks.countExecutionEnd).not.toHaveBeenCalled()
+        },
+      ),
+    )
+  })
+
+  it('marks the execution failed again after a transient database error', async () => {
+    vi.useFakeTimers()
+
+    await fc.assert(
+      fc.asyncProperty(scenarioArbitrary, async (scenario) => {
+        const finishing = finishIteration({
+          ...withNoStatusYet(scenario),
+          saveErrors: [new Error('Database error')],
+          failExecutionErrors: [TRANSIENT_DB_ERROR],
+        })
+
+        await vi.runAllTimersAsync()
+
+        await expect(finishing).resolves.toBe(false)
+        expect(mocks.setStatus).toHaveBeenCalledTimes(2)
+        expect(mocks.countExecutionEnd).toHaveBeenCalledExactlyOnceWith(
+          ENDED,
+          'internal',
+        )
+      }),
     )
   })
 })

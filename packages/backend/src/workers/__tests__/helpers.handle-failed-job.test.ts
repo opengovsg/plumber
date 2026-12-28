@@ -16,6 +16,7 @@ import { handleFailedJob } from '../helpers/handle-failed-job'
 const mocks = vi.hoisted(() => ({
   loggerInfo: vi.fn<(typeof import('@/helpers/logger'))['default']['info']>(),
   loggerError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  loggerWarn: vi.fn<(typeof import('@/helpers/logger'))['default']['warn']>(),
   setStatus:
     vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
 }))
@@ -24,6 +25,7 @@ vi.mock('@/helpers/logger', () => ({
   default: {
     info: mocks.loggerInfo,
     error: mocks.loggerError,
+    warn: mocks.loggerWarn,
   },
 }))
 
@@ -91,6 +93,23 @@ describe('handleFailedJob failure log', () => {
 
   afterEach(() => {
     modelQueries.restore()
+    vi.useRealTimers()
+  })
+
+  it('marks the execution failed again after a transient database error', async () => {
+    vi.useFakeTimers()
+    mocks.setStatus
+      .mockRejectedValueOnce(
+        Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }),
+      )
+      .mockResolvedValueOnce(undefined)
+
+    const handling = handleFailedJob(JOB, makeFailedJobError(), 'queue')
+    await vi.runAllTimersAsync()
+    await handling
+
+    expect(mocks.setStatus).toHaveBeenCalledTimes(2)
+    expect(mocks.setStatus).toHaveBeenLastCalledWith('execution-1', 'failure')
   })
 
   it.each<StepErrorKind>(['config', 'third-party', 'internal'])(
