@@ -60,7 +60,10 @@ type AdminQuery {
   getExecutionOwner(executionId: String!): User
   getTableOwner(tableId: String!): User
   searchUsersByEmail(query: String!): [User!]!
-  getPausedGroups(appKey: String!): [String!]!
+  getPausedGroups(
+    "Pass `main` for the main action queue."
+    appKey: String!
+  ): [String!]!
 }
 
 type Mutation {
