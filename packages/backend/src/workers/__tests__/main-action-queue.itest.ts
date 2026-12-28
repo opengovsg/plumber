@@ -1,7 +1,12 @@
+import type { GraphQLResolveInfo } from 'graphql'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { MAIN_ACTION_FLOW_CONCURRENCY } from '@/config/workers'
+import type { AdminMutation } from '@/graphql/__generated__/types.generated'
+import { MAIN_QUEUE_ADMIN_APP_KEY } from '@/graphql/admin/helpers/get-admin-action-queue'
+import setGroupConcurrency from '@/graphql/admin/mutations/set-group-concurrency'
 import { mainActionQueue } from '@/queues/action'
+import type Context from '@/types/express/context'
 import { mainActionWorker } from '@/workers/action'
 
 import {
@@ -40,6 +45,51 @@ describe('main action queue', () => {
           flowConcurrency: MAIN_ACTION_FLOW_CONCURRENCY,
         }),
       ).resolves.toBe(MAIN_ACTION_FLOW_CONCURRENCY)
+    },
+    PER_PIPE_CONCURRENCY_TEST_TIMEOUT_MS,
+  )
+
+  it(
+    "lifts one pipe's cap through the admin setGroupConcurrency mutation",
+    async () => {
+      const liftedConcurrency = MAIN_ACTION_FLOW_CONCURRENCY + 2
+
+      const setPipeConcurrency = async (
+        flowId: string,
+        concurrency?: number,
+      ) => {
+        await setGroupConcurrency(
+          {} as AdminMutation,
+          {
+            input: {
+              groupId: flowId,
+              appKey: MAIN_QUEUE_ADMIN_APP_KEY,
+              concurrency,
+            },
+          },
+          {} as Context,
+          {} as GraphQLResolveInfo,
+        )
+      }
+
+      let liftedFlowId: string | undefined
+
+      try {
+        await expect(
+          measurePerPipeConcurrency({
+            worker: mainActionWorker,
+            flowConcurrency: liftedConcurrency,
+            beforeEnqueue: async (flowId) => {
+              liftedFlowId = flowId
+              await setPipeConcurrency(flowId, liftedConcurrency)
+            },
+          }),
+        ).resolves.toBe(liftedConcurrency)
+      } finally {
+        if (liftedFlowId) {
+          await setPipeConcurrency(liftedFlowId)
+        }
+      }
     },
     PER_PIPE_CONCURRENCY_TEST_TIMEOUT_MS,
   )

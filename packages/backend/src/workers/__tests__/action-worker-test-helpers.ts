@@ -149,9 +149,11 @@ const waitOrThrow = async (promise: Promise<unknown>, message: string) => {
 export const measurePerPipeConcurrency = async ({
   worker,
   flowConcurrency,
+  beforeEnqueue,
 }: {
   worker: WorkerPro<IActionJobData>
   flowConcurrency: number
+  beforeEnqueue?: (slowFlowId: string) => Promise<void>
 }): Promise<number> => {
   const limitReached = makeSignal()
   const otherPipeStarted = makeSignal()
@@ -179,6 +181,7 @@ export const measurePerPipeConcurrency = async ({
   const slowRuns = await createCustomApiRuns('/slow', flowConcurrency + 2)
   const [otherRun] = await createCustomApiRuns('/other')
   const slowFlowId = slowRuns[0].flowId
+  await beforeEnqueue?.(slowFlowId)
 
   let completedCount = 0
   const allCompleted = makeSignal()

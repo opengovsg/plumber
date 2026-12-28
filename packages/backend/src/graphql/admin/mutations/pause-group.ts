@@ -1,6 +1,5 @@
-import { actionQueuesByName } from '@/queues/action'
-
 import type { AdminMutationResolvers } from '../../__generated__/types.generated'
+import { getAdminActionQueue } from '../helpers/get-admin-action-queue'
 
 const pauseGroup: NonNullable<AdminMutationResolvers['pauseGroup']> = async (
   _parent,
@@ -11,12 +10,7 @@ const pauseGroup: NonNullable<AdminMutationResolvers['pauseGroup']> = async (
     input: { groupId, appKey },
   } = params
 
-  const queueName = `{app-actions-${appKey}}`
-  const queue = actionQueuesByName[queueName]
-
-  if (!queue) {
-    throw new Error(`Queue ${queueName} not found`)
-  }
+  const queue = getAdminActionQueue(appKey)
 
   return await queue.pauseGroup(groupId)
 }

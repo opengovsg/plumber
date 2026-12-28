@@ -1270,16 +1270,19 @@ enum TemplateTagType {
 
 input PauseGroupInput {
   groupId: String!
+  "Pass `main` for the main action queue."
   appKey: String!
 }
 
 input ResumeGroupInput {
   groupId: String!
+  "Pass `main` for the main action queue."
   appKey: String!
 }
 
 input SetGroupConcurrencyInput {
   groupId: String!
+  "Pass `main` for the main action queue."
   appKey: String!
   concurrency: Int
 }
