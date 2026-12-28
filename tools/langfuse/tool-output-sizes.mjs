@@ -7,6 +7,8 @@
  * Credentials come from the dev 1Password environment, so run it through pnpm:
  *   pnpm run tool-output-sizes [--environment=prod] [--days=30] [--token-days=1]
  */
+import { z } from 'zod'
+
 import { buildLangfuseClient } from './lib/client.mjs'
 import {
   CLIENT_TIMEOUT_MS,
@@ -84,6 +86,57 @@ const parseJson = (value) => {
   }
 }
 
+// Langfuse stores attribute values as strings or numbers, and a bad value must not drop a whole row.
+const tokenCount = z.coerce
+  .number()
+  .pipe(z.number().finite())
+  .optional()
+  .catch(undefined)
+
+const toolAttributesSchema = z
+  .object({ 'ai.operationId': z.string().optional() })
+  .catch({})
+
+const executeStepOutputSchema = z.preprocess(
+  parseJson,
+  z.object({
+    success: z.literal(true),
+    dataOut: z.unknown().refine((value) => value != null),
+  }),
+)
+
+const anthropicMetadataSchema = z.object({
+  cacheCreationInputTokens: tokenCount,
+  usage: z
+    .object({
+      input_tokens: tokenCount,
+      cache_read_input_tokens: tokenCount,
+      cache_creation_input_tokens: tokenCount,
+    })
+    .optional()
+    .catch(undefined),
+})
+
+const modelCallAttributesSchema = z
+  .object({
+    'ai.usage.inputTokens': tokenCount,
+    'ai.usage.cachedInputTokens': tokenCount,
+    'ai.response.providerMetadata': z
+      .preprocess(
+        parseJson,
+        z.object({ anthropic: anthropicMetadataSchema.optional() }),
+      )
+      .optional()
+      .catch(undefined),
+  })
+  .catch({})
+
+const usageDetailsSchema = z
+  .object(
+    Object.fromEntries(NORMALIZED_INPUT_KEYS.map((key) => [key, tokenCount])),
+  )
+  .catch({})
+
 const attributesOf = (observation) => {
   return observation.metadata?.attributes ?? observation.metadata ?? {}
 }
@@ -99,13 +152,18 @@ const byteSize = (value) => {
 }
 
 const toToolCall = (observation) => {
-  const operationId = attributesOf(observation)['ai.operationId']
+  const { 'ai.operationId': operationId } = toolAttributesSchema.parse(
+    attributesOf(observation),
+  )
 
   if (operationId !== undefined && operationId !== 'ai.toolCall') {
     return { id: observation.id, unclassified: true }
   }
 
-  const output = parseJson(observation.output)
+  const executeStep =
+    observation.name === 'execute_step'
+      ? executeStepOutputSchema.safeParse(observation.output)
+      : null
 
   return {
     id: observation.id,
@@ -114,49 +172,38 @@ const toToolCall = (observation) => {
     bytes: observation.output == null ? null : byteSize(observation.output),
     // The planned cap applies to dataOut, not the whole result.
     dataOutBytes:
-      observation.name === 'execute_step' &&
-      output?.success === true &&
-      output.dataOut != null
-        ? byteSize(output.dataOut)
-        : null,
+      executeStep?.success === true ? byteSize(executeStep.data.dataOut) : null,
   }
 }
 
 /**
- * Returns the prompt size of one model call.
- *
  * IMPORTANT: Langfuse subtracts cache tokens from the AI SDK's already-uncached input and clamps at 0, so usageDetails
  * undercounts. The provider's own counts are exact. Without them, the normalized buckets give a lower bound.
  */
 const toModelCall = (observation) => {
   const attributes = attributesOf(observation)
+  const parsed = modelCallAttributesSchema.parse(attributes)
+  const anthropic = parsed['ai.response.providerMetadata']?.anthropic
 
-  const anthropic = parseJson(
-    attributes['ai.response.providerMetadata'],
-  )?.anthropic
+  const uncached =
+    parsed['ai.usage.inputTokens'] ?? anthropic?.usage?.input_tokens
 
-  const uncached = Number(
-    attributes['ai.usage.inputTokens'] ?? anthropic?.usage?.input_tokens,
-  )
+  const reads =
+    parsed['ai.usage.cachedInputTokens'] ??
+    anthropic?.usage?.cache_read_input_tokens
 
-  const reads = Number(
-    attributes['ai.usage.cachedInputTokens'] ??
-      anthropic?.usage?.cache_read_input_tokens,
-  )
-
-  const writes = Number(
+  const writes =
     anthropic?.cacheCreationInputTokens ??
-      anthropic?.usage?.cache_creation_input_tokens,
-  )
+    anthropic?.usage?.cache_creation_input_tokens
 
   if ([uncached, reads, writes].every(Number.isFinite)) {
     return { id: observation.id, exact: uncached + reads + writes }
   }
 
-  const usage = observation.usageDetails ?? {}
+  const usage = usageDetailsSchema.parse(observation.usageDetails ?? {})
 
   const lowerBound = NORMALIZED_INPUT_KEYS.reduce(
-    (sum, key) => sum + (Number(usage[key]) || 0),
+    (sum, key) => sum + (usage[key] ?? 0),
     0,
   )
 
@@ -263,7 +310,6 @@ const collectRows = async (client, query, from, to, pageSize, toRow, label) => {
   return { rows, missing }
 }
 
-// Nearest-rank percentile.
 const percentile = (sorted, p) => {
   return sorted[Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)] ?? null
 }
