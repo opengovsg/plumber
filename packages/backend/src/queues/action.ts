@@ -4,7 +4,6 @@ import type { JobPro, JobsProOptions, QueuePro } from '@taskforcesh/bullmq-pro'
 import apps from '@/apps'
 import logger from '@/helpers/logger'
 import { makeActionQueue } from '@/queues/helpers/make-action-queue'
-import { shouldUseCustomApiQueue } from '@/queues/helpers/should-use-custom-api-queue'
 
 //
 // Queue storage
@@ -135,12 +134,7 @@ export const enqueueActionJob = async ({
     })
   }
 
-  if (
-    !appKey ||
-    !(appKey in appActionQueues) ||
-    (appKey === 'custom-api' &&
-      !(await shouldUseCustomApiQueue(jobData.flowId)))
-  ) {
+  if (!appKey || !(appKey in appActionQueues)) {
     // Grouping by pipe stops one busy pipe from taking every main queue slot.
     return await mainActionQueue.add(jobName, jobData, {
       ...jobOptions,
