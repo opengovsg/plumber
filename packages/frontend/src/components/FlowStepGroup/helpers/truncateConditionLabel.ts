@@ -14,14 +14,15 @@ export const MAX_CONDITION_LABEL_LENGTH = 24
 const TRAILING_SEPARATORS = /[\s\-–—,.:;/(&]+$/
 
 /** Shortens one part of the sentence to the shared budget. */
-export const truncateConditionLabel = (label: string): string => {
-  if (label.length <= MAX_CONDITION_LABEL_LENGTH) {
+export const truncateConditionLabel = (
+  label: string,
+  maxLength = MAX_CONDITION_LABEL_LENGTH,
+): string => {
+  if (label.length <= maxLength) {
     return label
   }
 
-  const cut = label
-    .slice(0, MAX_CONDITION_LABEL_LENGTH - 1)
-    .replace(TRAILING_SEPARATORS, '')
+  const cut = label.slice(0, maxLength - 1).replace(TRAILING_SEPARATORS, '')
 
   return `${cut}…`
 }

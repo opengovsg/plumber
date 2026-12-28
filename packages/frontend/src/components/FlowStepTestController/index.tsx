@@ -41,6 +41,7 @@ import TestResult from './TestResult'
 import { useTestDetails } from './useTestDetails'
 import {
   getInfoBoxDetails,
+  hasForEachListChanged,
   isSameAppAndAppKey,
   matchParamsToDataIn,
 } from './utils'
@@ -165,13 +166,11 @@ export default function FlowStepTestController(
 
   const [infoBoxVariant, infoBoxText] = getInfoBoxDetails({
     isDirty,
-    isIfThenStep,
     isLastTestExecutionCurrent,
     isLastTestExecutionSuccessful,
     isTestSuccessful,
     isTestExecuting,
     stepId: step.id,
-    testVariables,
     isAiStep,
   })
 
@@ -313,6 +312,18 @@ export default function FlowStepTestController(
   const CheckStepButtonExtension =
     appExtension?.CheckStepButton ?? NoOpCheckStepButtonExtension
 
+  const CheckStepMessage = appExtension?.CheckStepMessage
+
+  // Any other variant means the result may no longer match the step, so the
+  // message could describe a configuration that was never checked.
+  const guidingMessage =
+    CheckStepMessage &&
+    currentTestExecutionStep &&
+    infoBoxVariant === 'success' &&
+    !hasForEachListChanged(step, currentTestExecutionStep, varInfoMap) ? (
+      <CheckStepMessage step={step} executionStep={currentTestExecutionStep} />
+    ) : null
+
   const checkAgainButtonProps: Omit<ButtonProps, 'onClick'> = {
     variant: isStepUnchecked ? 'solid' : 'outline',
     colorScheme: isStepUnchecked ? 'primary' : 'black',
@@ -364,9 +375,11 @@ export default function FlowStepTestController(
               >
                 <Flex alignItems="center" flex={1}>
                   {infoBoxIcon}
-                  {isIfThenStep && isLastTestExecutionCurrent ? (
+                  {isIfThenStep &&
+                  isLastTestExecutionCurrent &&
+                  !guidingMessage ? (
                     // NOTE: special handling for If-then
-                    // do not need button as there are no variables to display
+                    // do not need button as there is nothing to expand
                     <Text>{infoBoxText}</Text>
                   ) : (
                     <Button
@@ -439,6 +452,7 @@ export default function FlowStepTestController(
               isMock={currentTestExecutionStep?.metadata?.isMock}
               isOpen={isTestResultOpen}
               isIfThenStep={isIfThenStep}
+              guidingMessage={guidingMessage}
             />
           </VStack>
         ) : (

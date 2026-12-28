@@ -2,8 +2,6 @@ import { Text } from '@chakra-ui/react'
 import type { InfoboxProps } from '@opengovsg/design-system-react'
 import type { IExecutionStep, IJSONObject, IStep } from '@plumber/types'
 
-import type { Variable } from '@/helpers/variables'
-
 import type { VariableInfoMap } from '../RichTextEditor/utils'
 import { simpleSubstitute } from '../RichTextEditor/utils'
 
@@ -333,17 +331,14 @@ export const matchParamsToDataIn = (
 
 export const getInfoBoxDetails = ({
   isDirty,
-  isIfThenStep,
   isLastTestExecutionCurrent,
   isLastTestExecutionSuccessful,
   isTestSuccessful,
   isTestExecuting,
   stepId,
-  testVariables,
   isAiStep,
 }: {
   isDirty: boolean
-  isIfThenStep: boolean
   isLastTestExecutionCurrent: boolean
   // Whether the last execution step itself succeeded, independent of the
   // persisted step.status (which only `executeStep` promotes to 'completed').
@@ -351,7 +346,6 @@ export const getInfoBoxDetails = ({
   isTestSuccessful: boolean
   isTestExecuting: boolean
   stepId: string
-  testVariables: Variable[] | null
   isAiStep: boolean
 }): [InfoboxProps['variant'], React.ReactNode] => {
   if (isTestExecuting) {
@@ -387,13 +381,6 @@ export const getInfoBoxDetails = ({
   }
 
   if (isTestSuccessful) {
-    // Edge case for If-then
-    if (isIfThenStep) {
-      const isConditionMet = testVariables?.[0]?.value as boolean
-
-      return getIfThenOutput(isConditionMet, stepId)
-    }
-
     return ['success', 'Step was set up successfully!']
   }
 
@@ -403,27 +390,33 @@ export const getInfoBoxDetails = ({
   return ['error', 'Failed to set up step']
 }
 
-export const getIfThenOutput = (
-  isConditionMet: boolean,
-  stepId: string,
-): [InfoboxProps['variant'], React.ReactNode] => {
-  if (isConditionMet) {
-    return [
-      'success',
-      <Text key={`${stepId}-if-then-success-text`}>
-        Based on your sample data, it meets the conditions that you have set up
-        and your pipe <Text as="b">would have</Text> continued.
-      </Text>,
-    ]
+/**
+ * Whether the list a for-each step repeats over has changed size since its
+ * check. `matchParamsToDataIn` misses this for FormSG tables, because it
+ * compares only their columns.
+ */
+export const hasForEachListChanged = (
+  step: IStep,
+  executionStep: IExecutionStep,
+  varInfoMap: VariableInfoMap,
+): boolean => {
+  const items = step.parameters?.items
+
+  const currentRows =
+    typeof items === 'string' ? varInfoMap.get(items)?.table?.rows : undefined
+
+  const checkedItems = executionStep.dataIn?.items
+
+  const checkedRows = getTableData(
+    checkedItems,
+    getInputSource(checkedItems),
+  )?.rows
+
+  if (!currentRows || !checkedRows) {
+    return false
   }
 
-  return [
-    'warning',
-    <Text key={`${stepId}-if-then-warning-text`}>
-      Based on your sample data, it does not meet the conditions you have set up
-      and your pipe <Text as="b">would not have</Text> continued.
-    </Text>,
-  ]
+  return currentRows.length !== checkedRows.length
 }
 
 const getForEachIterationCount = (

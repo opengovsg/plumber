@@ -1,5 +1,9 @@
 import type { ButtonProps } from '@opengovsg/design-system-react'
-import type { IExecutionStepMetadata, IStep } from '@plumber/types'
+import type {
+  IExecutionStep,
+  IExecutionStepMetadata,
+  IStep,
+} from '@plumber/types'
 import type { ComponentType, ReactNode } from 'react'
 
 export interface CheckStepButtonExtensionProps {
@@ -28,12 +32,23 @@ export interface CheckStepButtonExtensionProps {
   children: ReactNode
 }
 
+export interface CheckStepMessageExtensionProps {
+  step: IStep
+  executionStep: IExecutionStep
+}
+
 export interface FrontEndAppExtension {
   /**
    * Customises the Check Step / Check Step Again button. Always mounted —
    * extensions must handle `buttonProps.isDisabled` themselves.
    */
   CheckStepButton?: ComponentType<CheckStepButtonExtensionProps>
+
+  /**
+   * Says what a successful check did, above the output values. Mounted only
+   * while the result still describes the step as configured.
+   */
+  CheckStepMessage?: ComponentType<CheckStepMessageExtensionProps>
 
   // Room to grow: ResultPanelWrapper, SubstepWrapper, etc.
 }
