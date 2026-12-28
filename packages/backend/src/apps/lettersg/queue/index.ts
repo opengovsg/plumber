@@ -13,6 +13,7 @@ const queueSettings = {
     type: 'concurrency',
     concurrency: LETTERSG_FLOW_CONCURRENCY,
   },
+  groupLimitPurpose: 'fairness',
   // IMPORTANT: one pipe's LetterSG errors must never pause the whole queue.
   isQueueDelayable: false,
   workerType: 'action',
