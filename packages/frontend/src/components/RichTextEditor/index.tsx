@@ -59,6 +59,7 @@ import {
   removeProblematicWhitespace,
   singleLineEditorScroll,
   substituteOldTemplates,
+  transformPastedHtml,
 } from './utils'
 
 const RICH_TEXT_EXTENSIONS = [
@@ -253,7 +254,7 @@ const Editor = ({
       editorElement.style.maxHeight = isSingleLine ? '2.625rem' : ''
     },
     editorProps: {
-      transformPastedHTML: (html) => substituteOldTemplates(html, varInfo),
+      transformPastedHTML: (html) => transformPastedHtml(html, varInfo),
       // Variable nodes are selectable atoms for editing; suppress that
       // click-to-select in display-only mode so chips aren't "clickable".
       handleClickOn: (_view, _pos, node) =>
