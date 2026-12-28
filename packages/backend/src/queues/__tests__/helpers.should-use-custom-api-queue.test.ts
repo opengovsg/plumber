@@ -25,7 +25,6 @@ vi.mock('@/models/flow', () => ({
   },
 }))
 
-// TODO: Delete these tests when the custom-api queue flag is removed.
 describe(shouldUseCustomApiQueue, () => {
   beforeEach(() => {
     vi.clearAllMocks()

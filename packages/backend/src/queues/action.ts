@@ -138,7 +138,6 @@ export const enqueueActionJob = async ({
   if (
     !appKey ||
     !(appKey in appActionQueues) ||
-    // TODO: Remove this fallback once all custom-api jobs use the dedicated queue.
     (appKey === 'custom-api' &&
       !(await shouldUseCustomApiQueue(jobData.flowId)))
   ) {

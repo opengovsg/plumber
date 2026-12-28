@@ -21,10 +21,7 @@ export const BLOCK_CHECK_STEP_FLAG = 'block-check-step'
  */
 export const PLUMPRO_FEATURE_FLAG = 'plumpro'
 
-/**
- * Routes custom-api jobs to their own queue. Turning it off rolls back to the main queue without a deploy.
- * TODO: Retire this flag in LaunchDarkly after the custom-api queue rollout.
- */
+// Routes custom-api jobs to their own queue. Turning it off rolls back to the main queue without a deploy.
 export const USE_CUSTOM_API_QUEUE_FLAG = 'use-queue-custom-api'
 
 /**

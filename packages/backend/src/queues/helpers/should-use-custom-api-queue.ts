@@ -54,7 +54,6 @@ const readFlagForFlow = async (flowId: string): Promise<boolean> => {
 // A for-each fan-out enqueues up to 500 jobs of one pipe at once. One shared lookup keeps them from filling the Postgres pool.
 const pendingLookups = new Map<string, Promise<boolean>>()
 
-/** TODO: Delete this helper and its owner lookup after the custom-api queue rollout. */
 export const shouldUseCustomApiQueue = async (
   flowId: string,
 ): Promise<boolean> => {
