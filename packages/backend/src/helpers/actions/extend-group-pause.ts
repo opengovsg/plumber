@@ -1,6 +1,6 @@
 import { redisAppDataClient } from '@/helpers/redis-app-data'
 
-// Keeps a pause's deadline after it ends, so a late job can still tell a 429 held it back.
+// Keeps a pause's start and deadline after it ends, so a late job can still tell a 429 held it back.
 const GROUP_PAUSE_HISTORY_MS = 24 * 60 * 60 * 1000
 
 const makeGroupPauseKey = (queueName: string, groupId: string): string =>
@@ -13,19 +13,18 @@ const makeGroupPauseKey = (queueName: string, groupId: string): string =>
 const EXTEND_DEADLINE_SCRIPT = `
 local time = redis.call('TIME')
 local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
-local deadline = math.max(now + tonumber(ARGV[1]), tonumber(redis.call('GET', KEYS[1]) or 0))
+local deadline = tonumber(redis.call('HGET', KEYS[1], 'deadline') or 0)
+if deadline < now then
+  redis.call('HSET', KEYS[1], 'start', now)
+end
+deadline = math.max(now + tonumber(ARGV[1]), deadline)
 local remaining = deadline - now
-redis.call('SET', KEYS[1], deadline, 'PX', remaining + tonumber(ARGV[2]))
+redis.call('HSET', KEYS[1], 'deadline', deadline)
+redis.call('PEXPIRE', KEYS[1], remaining + tonumber(ARGV[2]))
 return remaining
 `
 
-/**
- * Returns how long the group should stay paused, never less than `delayInMs`.
- *
- * IMPORTANT: BullMQ Pro replaces a group's pause, so concurrent jobs of one
- * group must all pass it the same longest duration.
- */
-export const extendGroupPause = async ({
+const extendGroupPause = async ({
   queueName,
   groupId,
   delayInMs,
@@ -48,19 +47,89 @@ export const extendGroupPause = async ({
   return Number(remainingMs)
 }
 
-/** Whether a 429 kept the group paused at or after `timestampMs`. */
-export const wasGroupPausedAfter = async ({
+const REMAINING_PAUSE_SCRIPT = `
+local time = redis.call('TIME')
+local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
+return tonumber(redis.call('HGET', KEYS[1], 'deadline') or 0) - now
+`
+
+// Each re-apply means another job extended the pause meanwhile, so a few rounds always settle.
+const MAX_PAUSE_APPLY_ROUNDS = 5
+
+const applyLatestPause = async ({
+  pauseKey,
+  pauseMs,
+  applyPause,
+  round,
+}: {
+  pauseKey: string
+  pauseMs: number
+  applyPause: (pauseMs: number) => Promise<void>
+  round: number
+}): Promise<void> => {
+  await applyPause(pauseMs)
+
+  const remainingMs = Number(
+    await redisAppDataClient.eval(REMAINING_PAUSE_SCRIPT, 1, pauseKey),
+  )
+
+  if (remainingMs > pauseMs && round < MAX_PAUSE_APPLY_ROUNDS) {
+    await applyLatestPause({
+      pauseKey,
+      pauseMs: remainingMs,
+      applyPause,
+      round: round + 1,
+    })
+  }
+}
+
+/**
+ * Pauses the group for at least `delayInMs`, keeping any longer pause in force.
+ *
+ * IMPORTANT: BullMQ Pro's `rateLimitGroup` replaces a group's pause. A job can
+ * apply a shorter pause after another job applied a longer one, so each job
+ * re-reads the deadline after applying and applies it again if it grew.
+ */
+export const pauseGroup = async ({
   queueName,
   groupId,
-  timestampMs,
+  delayInMs,
+  applyPause,
 }: {
   queueName: string
   groupId: string
-  timestampMs: number
+  delayInMs: number
+  applyPause: (pauseMs: number) => Promise<void>
+}): Promise<void> => {
+  await applyLatestPause({
+    pauseKey: makeGroupPauseKey(queueName, groupId),
+    pauseMs: await extendGroupPause({ queueName, groupId, delayInMs }),
+    applyPause,
+    round: 1,
+  })
+}
+
+/** Whether a 429 pause overlapped a job's wait between `dueAt` and `startedAt`. */
+export const wasGroupPausedWhileWaiting = async ({
+  queueName,
+  groupId,
+  dueAt,
+  startedAt,
+}: {
+  queueName: string
+  groupId: string
+  dueAt: number
+  startedAt: number
 }): Promise<boolean> => {
-  const deadline = await redisAppDataClient.get(
+  const [start, deadline] = await redisAppDataClient.hmget(
     makeGroupPauseKey(queueName, groupId),
+    'start',
+    'deadline',
   )
 
-  return deadline !== null && Number(deadline) >= timestampMs
+  if (start === null || deadline === null) {
+    return false
+  }
+
+  return Number(start) <= startedAt && Number(deadline) >= dueAt
 }

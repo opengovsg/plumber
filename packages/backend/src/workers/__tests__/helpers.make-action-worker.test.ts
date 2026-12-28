@@ -345,26 +345,36 @@ describe(makeActionWorker, () => {
       },
     )
 
+    // Each pause runs from 0 to 1000 ms. Times are offsets from the pause start.
     it.each([
       {
-        name: 'a 429 paused its group after it was due',
-        dueFromPauseEndMs: -60_000,
+        name: 'a 429 paused its group while it waited',
+        dueAt: -60_000,
+        startedAt: 2000,
         rateLimited: true,
       },
       {
         name: 'its group was paused only before it was due',
-        dueFromPauseEndMs: 60_000,
+        dueAt: 60_000,
+        startedAt: 61_000,
+        rateLimited: false,
+      },
+      {
+        name: 'its group was paused only after it started',
+        dueAt: -60_000,
+        startedAt: -1000,
         rateLimited: false,
       },
       {
         name: 'its group was never paused',
-        dueFromPauseEndMs: null,
+        dueAt: null,
+        startedAt: null,
         rateLimited: false,
       },
     ])(
       'tags a late custom-api start as rate-limited only when $name',
-      async ({ dueFromPauseEndMs, rateLimited }) => {
-        const groupId = `flow-pause-${String(dueFromPauseEndMs)}`
+      async ({ name, dueAt, startedAt, rateLimited }) => {
+        const groupId = `flow-pause-${name}`
         const pauseKey = `group-pause:{test-app-queue}:${groupId}`
         mocks.processAction.mockResolvedValueOnce({
           ...jobData,
@@ -383,11 +393,14 @@ describe(makeActionWorker, () => {
           executionError: null,
         })
 
-        const pauseEndedAt = Date.now()
-        if (dueFromPauseEndMs !== null) {
-          await redisAppDataClient.set(pauseKey, String(pauseEndedAt))
+        const pausedAt = Date.now() - 10 * 60 * 1000
+
+        if (dueAt !== null) {
+          await redisAppDataClient.hset(pauseKey, {
+            start: pausedAt,
+            deadline: pausedAt + 1000,
+          })
         }
-        const scheduledAt = pauseEndedAt + (dueFromPauseEndMs ?? 0)
 
         const worker = startWorker({
           appKey: 'test-app',
@@ -402,13 +415,16 @@ describe(makeActionWorker, () => {
             delayGroupOnRateLimit: true,
           },
         })
+
         const job = new JobPro<IActionJobData>(
           worker,
           'action',
-          { ...jobData, scheduledAt },
+          { ...jobData, scheduledAt: pausedAt + (dueAt ?? 0) },
           { group: { id: groupId } },
           '1',
         )
+
+        job.processedOn = pausedAt + (startedAt ?? 0)
 
         try {
           await lastWorkerProcessor(mocks.workerConstructor)(job)

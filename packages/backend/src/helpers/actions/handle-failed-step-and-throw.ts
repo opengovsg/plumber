@@ -12,7 +12,7 @@ import StepError, {
 import type ExecutionStep from '@/models/execution-step'
 
 import { MAXIMUM_JOB_ATTEMPTS } from '../default-job-configuration'
-import { extendGroupPause } from './extend-group-pause'
+import { pauseGroup } from './extend-group-pause'
 
 /**
  * For queue and group delays, we need to manually check for max attempts ourselves
@@ -70,13 +70,14 @@ const handleRetriableError = async (
       if (groupId) {
         // Pause before the exhaustion check, so the group's next job also waits after a final 429.
         // A failed pause propagates as a retriable internal failure.
-        const pauseMs = await extendGroupPause({
+        await pauseGroup({
           queueName: worker.name,
           groupId,
           delayInMs,
+          applyPause: async (pauseMs) => {
+            await worker.rateLimitGroup(job, pauseMs)
+          },
         })
-
-        await worker.rateLimitGroup(job, pauseMs)
         checkIfAttemptsExhausted(
           job.attemptsStarted,
           maxAttempts,

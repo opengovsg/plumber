@@ -59,8 +59,15 @@ vi.mock('@/apps', () => ({
 }))
 
 vi.mock('@/helpers/actions/extend-group-pause', () => ({
-  extendGroupPause: async ({ delayInMs }: { delayInMs: number }) =>
-    await Promise.resolve(delayInMs),
+  pauseGroup: async ({
+    delayInMs,
+    applyPause,
+  }: {
+    delayInMs: number
+    applyPause: (pauseMs: number) => Promise<void>
+  }) => {
+    await applyPause(delayInMs)
+  },
 }))
 
 vi.mock('@/models/execution', () => ({

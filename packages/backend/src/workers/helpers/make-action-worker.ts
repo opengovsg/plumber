@@ -7,9 +7,9 @@ import { createRedisClient } from '@/config/redis'
 import { WORKER_CONCURRENCY } from '@/config/workers'
 import FileLockContentionError from '@/errors/file-lock-contention'
 import { keepErrorKindViaCause } from '@/errors/step'
-import { wasGroupPausedAfter } from '@/helpers/actions/extend-group-pause'
+import { wasGroupPausedWhileWaiting } from '@/helpers/actions/extend-group-pause'
 import { exponentialBackoffWithJitter } from '@/helpers/backoff'
-import logger from '@/helpers/logger'
+import { logger } from '@/helpers/logger'
 import { retryOnTransientDbError } from '@/helpers/retry-on-transient-db-error'
 import tracer from '@/helpers/tracer'
 import ExecutionStep from '@/models/execution-step'
@@ -127,10 +127,11 @@ export const makeActionWorker = (
 
     // Unlike the pipe's own backlog, a 429 pause comes from the user's API.
     try {
-      return await wasGroupPausedAfter({
+      return await wasGroupPausedWhileWaiting({
         queueName,
         groupId,
-        timestampMs: scheduledAt,
+        dueAt: scheduledAt,
+        startedAt: job.processedOn ?? Date.now(),
       })
     } catch (error) {
       logger.warn('Failed to read the group pause for a late start', {
