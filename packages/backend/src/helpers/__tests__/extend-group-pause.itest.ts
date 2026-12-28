@@ -60,6 +60,25 @@ describe('group pause', () => {
     )
   })
 
+  it('still reports an earlier pause after a new 429 starts another', async () => {
+    const now = Date.now()
+    await redisAppDataClient.hset(PAUSE_KEY, {
+      start: now - 60_000,
+      deadline: now - 59_000,
+    })
+
+    await pauseFor(1000)
+
+    await expect(
+      wasGroupPausedWhileWaiting({
+        queueName: QUEUE_NAME,
+        groupId: GROUP_ID,
+        dueAt: now - 61_000,
+        startedAt: now - 58_000,
+      }),
+    ).resolves.toBe(true)
+  })
+
   it.each([
     {
       name: 'overlapped the wait',

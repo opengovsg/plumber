@@ -1,6 +1,6 @@
 import { redisAppDataClient } from '@/helpers/redis-app-data'
 
-// Keeps a pause's start and deadline after it ends, so a late job can still tell a 429 held it back.
+// Keeps pauses after they end, so a late job can still tell a 429 held it back.
 const GROUP_PAUSE_HISTORY_MS = 24 * 60 * 60 * 1000
 
 const makeGroupPauseKey = (queueName: string, groupId: string): string =>
@@ -15,6 +15,9 @@ local time = redis.call('TIME')
 local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
 local deadline = tonumber(redis.call('HGET', KEYS[1], 'deadline') or 0)
 if deadline < now then
+  if deadline > 0 then
+    redis.call('HSET', KEYS[1], 'previousStart', redis.call('HGET', KEYS[1], 'start'), 'previousDeadline', deadline)
+  end
   redis.call('HSET', KEYS[1], 'start', now)
 end
 deadline = math.max(now + tonumber(ARGV[1]), deadline)
@@ -84,8 +87,6 @@ const applyLatestPause = async ({
 }
 
 /**
- * Pauses the group for at least `delayInMs`, keeping any longer pause in force.
- *
  * IMPORTANT: BullMQ Pro's `rateLimitGroup` replaces a group's pause. A job can
  * apply a shorter pause after another job applied a longer one, so each job
  * re-reads the deadline after applying and applies it again if it grew.
@@ -109,7 +110,7 @@ export const pauseGroup = async ({
   })
 }
 
-/** Whether a 429 pause overlapped a job's wait between `dueAt` and `startedAt`. */
+// Another job's 429 can start a new pause between this job's start and this read, so the previous pause is checked too.
 export const wasGroupPausedWhileWaiting = async ({
   queueName,
   groupId,
@@ -121,15 +122,26 @@ export const wasGroupPausedWhileWaiting = async ({
   dueAt: number
   startedAt: number
 }): Promise<boolean> => {
-  const [start, deadline] = await redisAppDataClient.hmget(
-    makeGroupPauseKey(queueName, groupId),
-    'start',
-    'deadline',
+  const [start, deadline, previousStart, previousDeadline] =
+    await redisAppDataClient.hmget(
+      makeGroupPauseKey(queueName, groupId),
+      'start',
+      'deadline',
+      'previousStart',
+      'previousDeadline',
+    )
+
+  const overlapsWait = (
+    pauseStart: string | null,
+    pauseDeadline: string | null,
+  ): boolean =>
+    pauseStart !== null &&
+    pauseDeadline !== null &&
+    Number(pauseStart) <= startedAt &&
+    Number(pauseDeadline) >= dueAt
+
+  return (
+    overlapsWait(start, deadline) ||
+    overlapsWait(previousStart, previousDeadline)
   )
-
-  if (start === null || deadline === null) {
-    return false
-  }
-
-  return Number(start) <= startedAt && Number(deadline) >= dueAt
 }

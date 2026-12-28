@@ -40,7 +40,6 @@ import type { WorkerState } from './test-helpers'
 const queue = appActionQueues['custom-api']
 const worker = appActionWorkers['custom-api']
 
-/** Records each request time and resolves `hits[n]` when request n arrives. */
 const mockApi = (
   path: string,
   response: (requestIndex: number) => Response | Promise<Response>,

@@ -176,7 +176,6 @@ interface HandleFailedStepAndThrowParams {
 
   context: {
     isQueueDelayable: boolean
-    // Set from IAppQueue.delayGroupOnRateLimit.
     delayGroupOnRateLimit?: boolean
     // dd-trace returns null when no span is active.
     span: Span | null
