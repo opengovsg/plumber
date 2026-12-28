@@ -21,6 +21,9 @@ const DAY_MS = 24 * 3_600_000
 const WINDOW_MS = 6 * 3_600_000
 const TOP_N = 10
 
+// Offset pages can skip a row when timestamps tie, and a refetch can return it.
+const WINDOW_ATTEMPTS = 3
+
 // Each model call observation carries the whole prompt, so pages stay small.
 const MODEL_CALL_PAGE_SIZE = 20
 const FLAGS = { environment: 'prod', days: '30', 'token-days': '1' }
@@ -47,7 +50,7 @@ const parseFlags = (argv) => {
   for (const arg of argv) {
     const match = /^--([a-z-]+)=(.+)$/.exec(arg)
 
-    if (!match || !(match[1] in FLAGS)) {
+    if (!match || !Object.hasOwn(FLAGS, match[1])) {
       fail(
         `Unknown argument "${arg}". Flags: ${Object.keys(FLAGS).join(', ')}.`,
       )
@@ -59,7 +62,10 @@ const parseFlags = (argv) => {
   const days = Number(values.days)
   const tokenDays = Number(values['token-days'])
 
-  if (!(days > 0) || !(tokenDays > 0)) {
+  if (
+    !(Number.isFinite(days) && days > 0) ||
+    !(Number.isFinite(tokenDays) && tokenDays > 0)
+  ) {
     fail('--days and --token-days must be positive numbers.')
   }
 
@@ -105,8 +111,7 @@ const toToolCall = (observation) => {
     id: observation.id,
     tool: observation.name,
     traceId: observation.traceId,
-    bytes:
-      observation.output === undefined ? null : byteSize(observation.output),
+    bytes: observation.output == null ? null : byteSize(observation.output),
     // The planned cap applies to dataOut, not the whole result.
     dataOutBytes:
       observation.name === 'execute_step' &&
@@ -190,7 +195,7 @@ const fetchWindow = async (client, query, start, end, pageSize, toRow) => {
         rows.push(...response.data.map(toRow))
 
         if (page >= response.meta.totalPages) {
-          return rows
+          return { rows, totalItems: response.meta.totalItems }
         }
       }
     } catch (error) {
@@ -210,22 +215,40 @@ const collectRows = async (client, query, from, to, pageSize, toRow, label) => {
   const progress = createProgress(label)
   const seen = new Set()
   const rows = []
+  let missing = 0
   progress.update(0, windows)
 
   // IMPORTANT: Rome times out on large queries, so walk the range in small windows.
   for (let i = 0; i < windows; i++) {
     const start = from.getTime() + i * WINDOW_MS
     const end = Math.min(start + WINDOW_MS, to.getTime())
+    const windowRows = new Map()
+    let expected = 0
 
-    for (const row of await fetchWindow(
-      client,
-      query,
-      start,
-      end,
-      pageSize,
-      toRow,
-    )) {
-      // Offset pages can repeat a row when timestamps tie.
+    for (let attempt = 0; attempt < WINDOW_ATTEMPTS; attempt++) {
+      const result = await fetchWindow(
+        client,
+        query,
+        start,
+        end,
+        pageSize,
+        toRow,
+      )
+
+      expected = result.totalItems
+
+      for (const row of result.rows) {
+        windowRows.set(row.id, row)
+      }
+
+      if (windowRows.size >= expected) {
+        break
+      }
+    }
+
+    missing += Math.max(0, expected - windowRows.size)
+
+    for (const row of windowRows.values()) {
       if (!seen.has(row.id)) {
         seen.add(row.id)
         rows.push(row)
@@ -237,7 +260,7 @@ const collectRows = async (client, query, from, to, pageSize, toRow, label) => {
 
   progress.finish()
 
-  return rows
+  return { rows, missing }
 }
 
 // Nearest-rank percentile.
@@ -265,7 +288,15 @@ const sizeRow = (sizes) => {
   }
 }
 
-const reportToolCalls = (rows) => {
+const warnIfIncomplete = (missing) => {
+  if (missing > 0) {
+    console.warn(
+      `INCOMPLETE: Langfuse counted ${missing} observation(s) that paging never returned. The figures above omit them.`,
+    )
+  }
+}
+
+const reportToolCalls = ({ rows, missing }) => {
   const sizesByTool = new Map()
   const dataOutSizes = []
   let unclassified = 0
@@ -303,6 +334,7 @@ const reportToolCalls = (rows) => {
   console.log(
     `Skipped: ${unclassified} non-tool TOOL observations, ${missingOutput} with no output.`,
   )
+  warnIfIncomplete(missing)
 
   const largest = rows
     .filter((row) => !row.unclassified && row.bytes !== null)
@@ -314,10 +346,10 @@ const reportToolCalls = (rows) => {
   console.table(largest)
 }
 
-const reportModelCalls = (rows) => {
+const reportModelCalls = ({ rows, missing }) => {
   const exact = rows.filter((row) => row.exact !== undefined)
   const lowerBound = rows.filter((row) => row.lowerBound !== undefined)
-  const missing = rows.filter((row) => row.missing).length
+  const noUsage = rows.filter((row) => row.missing).length
 
   console.log(
     '\nInput tokens per model call (uncached + cache read + cache write)',
@@ -329,8 +361,9 @@ const reportModelCalls = (rows) => {
     ),
   })
   console.log(
-    `Skipped: ${missing} model calls with no usage (aborted or failed).`,
+    `Skipped: ${noUsage} model calls with no usage (aborted or failed).`,
   )
+  warnIfIncomplete(missing)
 
   if (lowerBound.length > 0) {
     console.log(
