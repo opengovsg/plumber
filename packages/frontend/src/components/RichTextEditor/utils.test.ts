@@ -224,12 +224,38 @@ describe(transformPastedHtml, () => {
     expect(transformPastedHtml(input, new Map())).toBe(expected)
   })
 
+  it.each(['pre', 'noscript'])('removes a stylesheet inside <%s>', (tag) => {
+    expect(
+      transformPastedHtml(
+        `<${tag}><style>.x { font-weight: bold; }</style>Code</${tag}><p class="x" style="font-weight:normal">Normal</p>`,
+        new Map(),
+      ),
+    ).toBe(
+      `<${tag}>Code</${tag}><p class="x" style="font-weight:normal">Normal</p>`,
+    )
+  })
+
+  it.each(['', '<style>p { color: red; }</style>'])(
+    'keeps preformatted text after "%s"',
+    (styleSheet) => {
+      const body =
+        '<pre><code>  if (a &lt; b) {\n\n\treturn &amp;c\n  }</code></pre>'
+
+      expect(transformPastedHtml(`${styleSheet}${body}`, new Map())).toBe(body)
+    },
+  )
+
   it('substitutes variables next to a removed stylesheet', () => {
-    const body = '<p>{{step.abc.def}}</p>'
+    const id = 'step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello'
 
     expect(
-      transformPastedHtml(`<style>p { color: red; }</style>${body}`, new Map()),
-    ).toBe(substituteOldTemplates(body, new Map()))
+      transformPastedHtml(
+        `<style>p { color: red; }</style><p>{{${id}}}</p>`,
+        new Map([[`{{${id}}}`, { label: 'hello', testRunValue: 'world' }]]),
+      ),
+    ).toBe(
+      `<p><span data-type="variable" data-id="${id}" data-label="hello" data-value="world">{{${id}}}</span></p>`,
+    )
   })
 })
 

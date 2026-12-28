@@ -257,9 +257,20 @@ export const substituteOldTemplates = (
  * reverses CSS precedence, and throws on selectors it cannot query.
  */
 const removeStyleSheets = (html: string): string => {
-  const root = parse(html)
+  const root = parse(html, {
+    // The default also treats <pre> and <noscript> as text, which hides
+    // stylesheets that the browser still applies.
+    blockTextElements: { script: true, style: true },
+  })
 
-  for (const styleSheet of root.querySelectorAll('style')) {
+  const styleSheets = root.querySelectorAll('style')
+
+  // Serializing repairs malformed HTML, so skip it when nothing changes.
+  if (styleSheets.length === 0) {
+    return html
+  }
+
+  for (const styleSheet of styleSheets) {
     styleSheet.remove()
   }
 
