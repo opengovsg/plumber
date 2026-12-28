@@ -88,7 +88,7 @@ catalog:
 overrides:
   'axios': '1.22.0'
   'graphql': '16.11.0'
-  'qs': '6.15.0'
+  'qs': '6.17.2'
   'glob': '13.0.6'
   'minimatch': '10.2.3'
   'rollup': '4.59.0'
@@ -99,7 +99,7 @@ overrides:
   'immutable': '4.3.9'
   'picomatch': '4.0.4'
   'tinypool': '2.1.2'
-  'form-data': '4.0.6'
+  'form-data': '4.0.7'
   # Express 4 and 5 need different majors, so pin each line separately.
   'body-parser@1': '1.20.9'
   'body-parser@2': '2.4.0'
