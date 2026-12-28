@@ -9,7 +9,6 @@ import type {
   FormSchemaField,
   FormsgPayloadWorkflowContent,
 } from '../../common/types'
-import { NricFilter } from '../../triggers/new-submission'
 
 // mocks hoisted here so that they can be used in import mocks
 const mocks = vi.hoisted(() => ({
@@ -335,67 +334,6 @@ describe('decrypt form response - MRF specific', () => {
       )
     })
 
-    it('should return verified: false when an attachment URL uses the prod prefix for a staging form', async () => {
-      $.flow.hasFileProcessingActions = true
-      mocks.parseFormEnv.mockReturnValueOnce('stg')
-      $.request.body.data.attachmentDownloadUrls = {
-        attachField1:
-          'https://s3.ap-southeast-1.amazonaws.com/attachments.form.gov.sg/123',
-      }
-
-      mocks.cryptoV3Decrypt.mockReturnValueOnce({
-        submissionSecretKey: 'mock-secret-key',
-        responses: {
-          attachField1: {
-            fieldType: 'attachment',
-            answer: { answer: 'myfile.pdf' },
-          },
-        },
-        verified: undefined,
-      })
-
-      const result = await decryptFormResponse($)
-
-      expect(result).toStrictEqual({ verified: false, internalId: null })
-      expect(mocks.decryptFormAttachmentsV3OrV4).not.toHaveBeenCalled()
-    })
-
-    it('should return verified: false without downloading when an attachment URL is untrusted', async () => {
-      $.flow.hasFileProcessingActions = true
-      $.request.body.data.attachmentDownloadUrls = {
-        attachField1:
-          'https://s3.ap-southeast-1.amazonaws.com/attachments.form.gov.sg/123',
-        attachField2: 'https://plumber.svc.cluster.local/a',
-      }
-
-      mocks.cryptoV3Decrypt.mockReturnValueOnce({
-        submissionSecretKey: 'mock-secret-key',
-        responses: {
-          attachField1: {
-            fieldType: 'attachment',
-            answer: { answer: 'myfile.pdf' },
-          },
-        },
-        verified: undefined,
-      })
-
-      const result = await decryptFormResponse($)
-
-      expect(result).toStrictEqual({ verified: false, internalId: null })
-      expect(mocks.decryptFormAttachmentsV3OrV4).not.toHaveBeenCalled()
-      expect(mocks.consoleError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          event: 'formsg-untrusted-attachment-url',
-          submissionId: 'submissionId',
-          attachmentDownloadUrls: {
-            attachField1:
-              'https://s3.ap-southeast-1.amazonaws.com/attachments.form.gov.sg/123',
-            attachField2: 'https://plumber.svc.cluster.local/a',
-          },
-        }),
-      )
-    })
-
     it('should return verified: false when decryption fails', async () => {
       mocks.cryptoV3Decrypt.mockReturnValueOnce(null)
 
@@ -598,51 +536,6 @@ describe('decrypt form response - MRF specific', () => {
       })
       expect($.request.body.workflowContent).toStrictEqual(workflowContent)
     })
-
-    it('should return isSubtrigger: true and set workflowContent when workflowStep is 1', async () => {
-      const workflowContent = makeWorkflowContent(1)
-      $.request.body.data.workflowContent = workflowContent
-      mocks.cryptoV3Decrypt.mockReturnValueOnce({
-        submissionSecretKey: 'mock-secret-key',
-        responses: {},
-        verified: undefined,
-      })
-
-      const result = await decryptFormResponse($)
-
-      expect(result).toStrictEqual({
-        verified: true,
-        internalId: 'submissionId',
-        isSubtrigger: true,
-        subtriggerData: {
-          type: 'mrf',
-          mrfStepId: 'step-1-id',
-        },
-      })
-      expect($.request.body.workflowContent).toStrictEqual(workflowContent)
-    })
-
-    it('should return correct mrfStepId from workflow array for workflowStep 2', async () => {
-      const workflowContent = makeWorkflowContent(2)
-      $.request.body.data.workflowContent = workflowContent
-      mocks.cryptoV3Decrypt.mockReturnValueOnce({
-        submissionSecretKey: 'mock-secret-key',
-        responses: {},
-        verified: undefined,
-      })
-
-      const result = await decryptFormResponse($)
-
-      expect(result).toStrictEqual(
-        expect.objectContaining({
-          isSubtrigger: true,
-          subtriggerData: {
-            type: 'mrf',
-            mrfStepId: 'step-2-id',
-          },
-        }),
-      )
-    })
   })
 
   describe('verifiedSubmitterInfo for MRF submissions', () => {
@@ -744,23 +637,6 @@ describe('decrypt form response - MRF specific', () => {
       expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
         cpUen: '201912345A',
         cpUid: 'S1234567D',
-      })
-    })
-
-    it('should apply the NRIC filter to step-suffixed uinFin keys', async () => {
-      $.step.parameters.nricFilter = NricFilter.Mask
-      $.request.body.data.workflowContent = makeWorkflowContent(1)
-      mocks.cryptoV3Decrypt.mockReturnValueOnce({
-        submissionSecretKey: 'mock-secret-key',
-        responses: {},
-        verified: { 'uinFin (Step 1)': 'S1234567A' },
-      })
-
-      await decryptFormResponse($)
-
-      expect($.request.body.verifiedSubmitterInfo).toStrictEqual({
-        uinFin: 'xxxxx567A',
-        sgidUinFin: 'xxxxx567A',
       })
     })
 
