@@ -39,6 +39,12 @@ const siteBannerSchema = z.object({
   dismissible: z.boolean().optional().catch(undefined),
 })
 
+// LaunchDarkly rejects null as a JSON variation, so staff turn the banner off with {}.
+const noBannerSchema = z
+  .object({})
+  .strict()
+  .transform(() => null)
+
 export type SiteBannerState = z.infer<typeof siteBannerSchema>['state']
 
 export type Banner =
@@ -52,8 +58,8 @@ export type Banner =
 export const bannerFlagsSchema = z
   .object({
     // Kept apart from null, so a malformed notice never shows outdated legacy text.
-    siteBanner: siteBannerSchema
-      .nullish()
+    siteBanner: noBannerSchema
+      .or(siteBannerSchema.nullish())
       .or(z.unknown().transform(() => 'invalid' as const)),
     legacyText: z.string().trim().catch(''),
   })

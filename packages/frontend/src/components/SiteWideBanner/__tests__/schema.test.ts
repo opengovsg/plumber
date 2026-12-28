@@ -23,10 +23,23 @@ describe('banner flag parsing', () => {
     ).toMatchObject({ kind: 'structured' })
   })
 
-  it('falls back to the legacy text when the site banner is off', () => {
+  it.each([[{}], [null], [undefined]])(
+    'falls back to the legacy text when the site banner is %j',
+    (siteBanner) => {
+      expect(
+        bannerFlagsSchema.parse({ siteBanner, legacyText: 'Old notice' }),
+      ).toStrictEqual({
+        kind: 'legacy',
+        id: 'Old notice',
+        message: 'Old notice',
+      })
+    },
+  )
+
+  it('shows nothing for {} without legacy text', () => {
     expect(
-      bannerFlagsSchema.parse({ siteBanner: null, legacyText: 'Old notice' }),
-    ).toStrictEqual({ kind: 'legacy', id: 'Old notice', message: 'Old notice' })
+      bannerFlagsSchema.parse({ siteBanner: {}, legacyText: '' }),
+    ).toBeNull()
   })
 
   it.each([
