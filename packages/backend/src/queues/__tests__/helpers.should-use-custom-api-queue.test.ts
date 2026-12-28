@@ -75,6 +75,7 @@ describe(shouldUseCustomApiQueue, () => {
 
   it('uses the main queue when LaunchDarkly never initializes', async () => {
     vi.useFakeTimers()
+
     try {
       mocks.getLdFlagValue.mockReturnValue(new Promise(() => undefined))
 

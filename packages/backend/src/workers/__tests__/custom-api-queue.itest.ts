@@ -67,11 +67,13 @@ describe('custom-api queue', () => {
       )
       const [run] = await createCustomApiRuns('/ok')
       const jobCompleted = makeSignal<string>()
+
       const onCompleted = (job: { queueName: string; data: typeof run }) => {
         if (job.data.executionId === run.executionId) {
           jobCompleted.resolve(job.queueName)
         }
       }
+
       worker.on('completed', onCompleted)
       mainActionWorker.on('completed', onCompleted)
 

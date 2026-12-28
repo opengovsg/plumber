@@ -10,12 +10,14 @@ export const LD_FLAG_TIMEOUT_MS = 1000
 
 const withTimeout = async <T>(promise: Promise<T>, ms: number): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined
+
   const timeout = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(
       () => reject(new Error(`LaunchDarkly did not answer within ${ms}ms`)),
       ms,
     )
   })
+
   try {
     return await Promise.race([promise, timeout])
   } finally {
@@ -39,6 +41,7 @@ const readFlagForFlow = async (flowId: string): Promise<boolean> => {
 
     // A misconfigured non-boolean variation must not divert jobs.
     const parsed = z.boolean().safeParse(useQueue)
+
     return parsed.success && parsed.data === true
   } catch (error) {
     logger.warn('Failed to read the use-queue-custom-api flag', {
