@@ -108,6 +108,7 @@ export const makeActionWorker = (
     job: JobPro<IActionJobData>,
   ): Promise<boolean> => {
     const groupId = job.opts.group?.id
+
     // An ungrouped job on a group-limited queue never waits on a group limit.
     if (queueHasRateLimit || groupId === undefined) {
       return queueHasRateLimit
@@ -118,6 +119,7 @@ export const makeActionWorker = (
     }
 
     const { scheduledAt } = job.data
+
     if (
       params.queueConfig.delayGroupOnRateLimit !== true ||
       scheduledAt === undefined
@@ -139,6 +141,7 @@ export const makeActionWorker = (
         queueName,
         errorMessage: error instanceof Error ? error.message : String(error),
       })
+
       return false
     }
   }

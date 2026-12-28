@@ -140,6 +140,7 @@ describe('custom-api 429 group pause', () => {
 
   it('keeps the longest pause when a later 429 in the pipe has a shorter Retry-After', async () => {
     const longPauseSet = makeSignal()
+
     const limitedApi = mockApi('/limited', async (requestIndex) => {
       if (requestIndex === 0) {
         await limitedApi.hits[1]
@@ -151,6 +152,7 @@ describe('custom-api 429 group pause', () => {
 
       return tooManyRequests({ 'retry-after': '1' })
     })
+
     const runs = await createCustomApiRuns('/limited', 2)
 
     await Promise.all(runs.map(async (run) => await enqueueCustomApiRun(run)))
