@@ -11,6 +11,7 @@ import type { PreparedActionExecution } from '../action'
 const mocks = vi.hoisted(() => ({
   enqueueActionJob:
     vi.fn<(typeof import('@/queues/action'))['enqueueActionJob']>(),
+  logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
 }))
 
 vi.mock('@/queues/action', async (importOriginal) => ({
@@ -19,9 +20,7 @@ vi.mock('@/queues/action', async (importOriginal) => ({
 }))
 
 vi.mock('@/helpers/logger', () => ({
-  default: {
-    error: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
-  },
+  default: { error: mocks.logError },
 }))
 
 const FIRST_STEP_IN_LOOP = fromPartial<Step>({
@@ -81,6 +80,32 @@ describe('for-each fan-out properties', () => {
           )
           expect(mocks.enqueueActionJob).toHaveBeenCalledTimes(
             enqueueFailures.length,
+          )
+        },
+      ),
+    )
+  })
+
+  it('logs a failed enqueue with the execution and no raw error', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        enqueueFailuresArbitrary.filter((failures) => failures.includes(true)),
+        async (enqueueFailures) => {
+          await expect(startForEach(enqueueFailures)).rejects.toThrow()
+
+          const failedCount = enqueueFailures.filter(Boolean).length
+
+          expect(mocks.logError).toHaveBeenCalledTimes(1)
+          expect(mocks.logError).toHaveBeenCalledWith(
+            `Failed to enqueue ${failedCount} for-each jobs`,
+            {
+              event: 'for-each-enqueue-failed',
+              executionId: 'execution-1',
+              flowId: 'flow-1',
+              iterations: enqueueFailures.length,
+              failedCount,
+              errorMessages: ['Redis is unreachable'],
+            },
           )
         },
       ),

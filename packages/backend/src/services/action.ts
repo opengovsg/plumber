@@ -87,11 +87,27 @@ const enqueueFirstForEachStep = async ({
     ),
   )
 
-  const failures = results.filter((r) => r.status === 'rejected')
+  const failures = results.filter(
+    (r): r is PromiseRejectedResult => r.status === 'rejected',
+  )
 
   if (failures.length > 0) {
+    // One outage fails many iterations with the same message.
+    const errorMessages = [
+      ...new Set(
+        failures.map(({ reason }: { reason: unknown }) =>
+          reason instanceof Error ? reason.message : String(reason),
+        ),
+      ),
+    ]
+
     logger.error(`Failed to enqueue ${failures.length} for-each jobs`, {
-      failures,
+      event: 'for-each-enqueue-failed',
+      executionId,
+      flowId,
+      iterations,
+      failedCount: failures.length,
+      errorMessages,
     })
 
     // An iteration without a job never gets a status, so the execution would wait forever.
