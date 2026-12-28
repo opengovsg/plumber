@@ -1,4 +1,5 @@
 import type { IExecutionStepMetadata } from '@plumber/types'
+import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 
 import {
   TOOLBOX_ACTIONS,
@@ -13,15 +14,26 @@ import ExecutionStep from '@/models/execution-step'
 import type Step from '@/models/step'
 
 /**
- * Retries transient errors, because a throw here re-runs an action that already succeeded.
+ * IMPORTANT: a retriable throw here re-runs an action that already succeeded.
  */
 const markExecutionFailed = async (
   executionId: string,
-): ReturnType<typeof Execution.setStatus> =>
-  await retryOnTransientDbError(
-    () => Execution.setStatus(executionId, 'failure'),
-    { context: { executionId } },
-  )
+): ReturnType<typeof Execution.setStatus> => {
+  try {
+    return await retryOnTransientDbError(
+      () => Execution.setStatus(executionId, 'failure'),
+      { context: { executionId } },
+    )
+  } catch (error) {
+    logger.error('Failed to mark a for-each execution failed', {
+      errorName: error instanceof Error ? error.name : undefined,
+      errorMessage: error instanceof Error ? error.message : String(error),
+      executionId,
+    })
+
+    throw new UnrecoverableError('Failed to mark a for-each execution failed')
+  }
+}
 
 const failExecution = async (executionId: string): Promise<void> => {
   const ended = await markExecutionFailed(executionId)

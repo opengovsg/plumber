@@ -1,3 +1,4 @@
+import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import { fromPartial } from '@total-typescript/shoehorn'
 import * as fc from 'fast-check'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -343,6 +344,21 @@ describe('processForEachStatus properties', () => {
           ENDED,
           'internal',
         )
+      }),
+    )
+  })
+
+  it('stops the job from running again when the execution cannot be marked failed', async () => {
+    await fc.assert(
+      fc.asyncProperty(scenarioArbitrary, async (scenario) => {
+        const finishing = finishIteration({
+          ...withNoStatusYet(scenario),
+          saveErrors: [new Error('Database error')],
+          failExecutionErrors: [new Error('Database error')],
+        })
+
+        await expect(finishing).rejects.toBeInstanceOf(UnrecoverableError)
+        expect(mocks.countExecutionEnd).not.toHaveBeenCalled()
       }),
     )
   })
