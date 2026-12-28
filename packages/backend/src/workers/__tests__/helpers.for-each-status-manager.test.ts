@@ -286,6 +286,7 @@ describe(processForEachStatus, () => {
       expect(logger.error).toHaveBeenCalledWith(
         'Failed to patch iteration status',
         {
+          event: 'for-each-iteration-status-write-failed',
           errorName: 'Error',
           errorMessage: 'Database error',
           executionId: mockExecutionId,
@@ -575,6 +576,10 @@ describe(processForEachStatus, () => {
 
       expect(result).toBe(false)
       expect(mocks.countExecutionEnd).toHaveBeenCalledWith(ended, 'internal')
+      expect(logger.error).toHaveBeenCalledWith(
+        'Failed to read the failed step of a for-each execution',
+        expect.objectContaining({ event: 'for-each-failed-step-read-failed' }),
+      )
     })
 
     it('does not count an execution that had already ended', async () => {

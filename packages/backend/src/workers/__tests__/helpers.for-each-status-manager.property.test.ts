@@ -3,6 +3,7 @@ import { fromPartial } from '@total-typescript/shoehorn'
 import * as fc from 'fast-check'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import logger from '@/helpers/logger'
 import ExecutionStep from '@/models/execution-step'
 import type Step from '@/models/step'
 
@@ -359,6 +360,12 @@ describe('processForEachStatus properties', () => {
 
         await expect(finishing).rejects.toBeInstanceOf(UnrecoverableError)
         expect(mocks.countExecutionEnd).not.toHaveBeenCalled()
+        expect(logger.error).toHaveBeenCalledWith(
+          'Failed to mark a for-each execution failed',
+          expect.objectContaining({
+            event: 'for-each-execution-status-write-failed',
+          }),
+        )
       }),
     )
   })

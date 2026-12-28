@@ -26,6 +26,7 @@ const markExecutionFailed = async (
     )
   } catch (error) {
     logger.error('Failed to mark a for-each execution failed', {
+      event: 'for-each-execution-status-write-failed',
       errorName: error instanceof Error ? error.name : undefined,
       errorMessage: error instanceof Error ? error.message : String(error),
       executionId,
@@ -49,6 +50,7 @@ const failExecution = async (executionId: string): Promise<void> => {
   } catch (error) {
     // A lost kind must not fail the job that ended the execution.
     logger.error('Failed to read the failed step of a for-each execution', {
+      event: 'for-each-failed-step-read-failed',
       errorName: error instanceof Error ? error.name : undefined,
       errorMessage: error instanceof Error ? error.message : String(error),
       executionId,
@@ -87,6 +89,7 @@ const saveIterationStatus = async (
     )
   } catch (error) {
     logger.error('Failed to patch iteration status', {
+      event: 'for-each-iteration-status-write-failed',
       errorName: error instanceof Error ? error.name : undefined,
       errorMessage: error instanceof Error ? error.message : String(error),
       executionId,
