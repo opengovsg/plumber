@@ -121,6 +121,19 @@ overrides:
   'get-uri>basic-ftp': '6.2.6'
   # clear-any-console lists langbase but never imports it. Removing it drops zod 3.
   'clear-any-console>langbase': '-'
+  # Security fixes within the same major. Each parent pins or locks an older version.
+  '@ai-sdk/provider-utils@<3.0.28': '3.0.28'
+  '@aws-sdk/xml-builder>fast-xml-parser': '5.12.1'
+  '@graphql-tools/utils@12': '12.1.0'
+  '@opentelemetry/sdk-node>@opentelemetry/propagator-jaeger': '2.9.0'
+  'es-toolkit': '1.53.1'
+  'fast-uri': '3.1.9'
+  'ip-address': '10.7.4'
+  # prosemirror-view 1.42.3 needs model ^1.25.8. Two copies of the model break the editor.
+  'prosemirror-model': '1.25.8'
+  'prosemirror-view': '1.42.3'
+  'protobufjs@7': '7.6.6'
+  'semver@7': '7.8.6'
 allowBuilds:
   '@apollo/protobufjs': true
   '@datadog/native-appsec': true
