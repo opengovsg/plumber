@@ -1,5 +1,6 @@
 import formsgExtensions from './formsg'
 import postmanExtensions from './postman'
+import schedulerExtensions from './scheduler'
 import toolboxExtensions from './toolbox'
 import type { FrontEndAppExtension } from './types'
 
@@ -9,6 +10,7 @@ import type { FrontEndAppExtension } from './types'
 const APP_EXTENSIONS: Record<string, FrontEndAppExtension> = {
   ...postmanExtensions,
   ...formsgExtensions,
+  ...schedulerExtensions,
   ...toolboxExtensions,
 }
 

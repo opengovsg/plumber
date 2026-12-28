@@ -1,6 +1,9 @@
 import { Box, Text } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
 
+/** Keeps a long name from hiding the rest of the message. */
+export const MAX_VALUE_LENGTH = 60
+
 interface GuidingMessageProps {
   /** For steps that decide what runs next. */
   outcome?: { label: string; isPositive: boolean }

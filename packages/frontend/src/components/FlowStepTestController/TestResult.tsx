@@ -88,6 +88,8 @@ export default function TestResult(props: TestResultsProps): JSX.Element {
             py={4}
             borderBottom="1px solid"
             borderColor="base.divider.medium"
+            // A message renders nothing when it cannot read the result.
+            _empty={{ display: 'none' }}
           >
             {guidingMessage}
           </Box>

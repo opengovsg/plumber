@@ -127,7 +127,9 @@ test.describe.serial('MRF Pipe Setup', () => {
   test('Should auto check step when after setting conenction', async () => {
     const mockDataHeader = sideDrawer.getByText('Step was set up successfully!')
     await expect(mockDataHeader).toBeVisible()
-    await expect(sideDrawer.getByText('mock responses')).toBeVisible()
+    await expect(
+      sideDrawer.getByText('mock data made from your form fields'),
+    ).toBeVisible()
     // test results should expand
     await expect(
       sideDrawer.locator('div[data-test="variable-suggestion-group"]'),
@@ -162,7 +164,9 @@ test.describe.serial('MRF Pipe Setup', () => {
     )
 
     await expect(mockDataList).toBeVisible()
-    await expect(sideDrawer.getByText('mock responses')).toBeVisible()
+    await expect(
+      sideDrawer.getByText('mock data made from your form fields'),
+    ).toBeVisible()
 
     for (const field of FIELDS_TO_CHECK.slice(0, 19)) {
       await expect(fieldText(mockDataList, field)).toBeVisible()
@@ -184,7 +188,9 @@ test.describe.serial('MRF Pipe Setup', () => {
     )
 
     await expect(mockDataList).toBeVisible()
-    await expect(sideDrawer.getByText('mock responses')).toBeVisible()
+    await expect(
+      sideDrawer.getByText('mock data made from your form fields'),
+    ).toBeVisible()
 
     for (const field of FIELDS_TO_CHECK) {
       await expect(fieldText(mockDataList, field)).toBeVisible()
