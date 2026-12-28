@@ -97,12 +97,6 @@ export const makeActionWorker = (
   const { queueName, workerOptions, isQueueDelayable } =
     convertParamsToBullMqOptions(params)
 
-  const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
-
-  const groupLimitsCountAsRateLimit =
-    Boolean(params.queueConfig.groupLimits) &&
-    params.queueConfig.groupLimitPurpose !== 'fairness'
-
   const worker: WorkerPro<IActionJobData> = new WorkerPro<IActionJobData>(
     queueName,
     tracer.wrap(
@@ -138,6 +132,12 @@ export const makeActionWorker = (
           ...getJobQueueTimingTags(job),
           workerVersion: appConfig.version,
         })
+
+        const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
+
+        const groupLimitsCountAsRateLimit =
+          Boolean(params.queueConfig.groupLimits) &&
+          params.queueConfig.groupLimitPurpose !== 'fairness'
 
         await recordLateScheduledStart({
           job,
