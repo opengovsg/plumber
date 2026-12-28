@@ -132,6 +132,7 @@ describe(makeActionWorker, () => {
         getGroupConfigForJob: vi.fn<GetGroupConfigForJob>(),
         isQueueDelayable: false,
         groupLimits: {
+          purpose: 'api-limit',
           type: 'concurrency',
           concurrency: 2,
         },
@@ -148,6 +149,7 @@ describe(makeActionWorker, () => {
         getGroupConfigForJob: vi.fn<GetGroupConfigForJob>(),
         isQueueDelayable: true,
         groupLimits: {
+          purpose: 'api-limit',
           type: 'rate-limit',
           limit: {
             max: 2,
@@ -170,6 +172,7 @@ describe(makeActionWorker, () => {
         getGroupConfigForJob: vi.fn<GetGroupConfigForJob>(),
         isQueueDelayable: true,
         groupLimits: {
+          purpose: 'api-limit',
           type: 'concurrency',
           concurrency: 2,
         },
@@ -240,7 +243,11 @@ describe(makeActionWorker, () => {
       isQueueDelayable: false,
       workerType: 'action',
       getGroupConfigForJob: vi.fn<GetGroupConfigForJob>(),
-      groupLimits: { type: 'concurrency', concurrency: 1 },
+      groupLimits: {
+        purpose: 'api-limit',
+        type: 'concurrency',
+        concurrency: 1,
+      },
     }
 
     it.each<{
@@ -265,7 +272,11 @@ describe(makeActionWorker, () => {
         name: 'a grouped job whose group limits do not count as a rate limit',
         queueConfig: {
           ...groupLimitedQueueConfig,
-          groupLimitPurpose: 'fairness',
+          groupLimits: {
+            purpose: 'fairness',
+            type: 'concurrency',
+            concurrency: 1,
+          },
         },
         group: { id: 'flow-1' },
         rateLimited: false,

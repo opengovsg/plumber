@@ -136,8 +136,7 @@ export const makeActionWorker = (
         const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
 
         const groupLimitsCountAsRateLimit =
-          Boolean(params.queueConfig.groupLimits) &&
-          params.queueConfig.groupLimitPurpose !== 'fairness'
+          params.queueConfig.groupLimits?.purpose === 'api-limit'
 
         await recordLateScheduledStart({
           job,

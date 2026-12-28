@@ -27,10 +27,10 @@ export const mainActionWorker = makeActionWorker({
     isQueueDelayable: false,
     workerType: 'action',
     groupLimits: {
+      purpose: 'fairness',
       type: 'concurrency',
       concurrency: MAIN_ACTION_FLOW_CONCURRENCY,
     },
-    groupLimitPurpose: 'fairness',
   },
 })
 
