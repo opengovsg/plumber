@@ -43,6 +43,23 @@ describe(shouldUseCustomApiQueue, () => {
     )
   })
 
+  it('shares one lookup between concurrent calls for a pipe, then looks up again', async () => {
+    mocks.getLdFlagValue.mockResolvedValue(true)
+
+    await expect(
+      Promise.all([
+        shouldUseCustomApiQueue('flow-1'),
+        shouldUseCustomApiQueue('flow-1'),
+        shouldUseCustomApiQueue('flow-1'),
+      ]),
+    ).resolves.toStrictEqual([true, true, true])
+    expect(mocks.findFlow).toHaveBeenCalledOnce()
+
+    await shouldUseCustomApiQueue('flow-1')
+
+    expect(mocks.findFlow).toHaveBeenCalledTimes(2)
+  })
+
   it('uses the main queue when LaunchDarkly fails', async () => {
     mocks.getLdFlagValue.mockRejectedValue(new Error('LaunchDarkly is down'))
 

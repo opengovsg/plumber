@@ -23,13 +23,8 @@ const withTimeout = async <T>(promise: Promise<T>, ms: number): Promise<T> => {
   }
 }
 
-/**
- * Falls back to the main queue, because the main worker always runs custom-api jobs.
- * TODO: Delete this helper and its owner lookup after the custom-api queue rollout.
- */
-export const shouldUseCustomApiQueue = async (
-  flowId: string,
-): Promise<boolean> => {
+// Falls back to the main queue, because the main worker always runs custom-api jobs.
+const readFlagForFlow = async (flowId: string): Promise<boolean> => {
   try {
     const flow = await Flow.query().findById(flowId).withGraphJoined('user')
 
@@ -54,4 +49,26 @@ export const shouldUseCustomApiQueue = async (
 
     return false
   }
+}
+
+// A for-each fan-out enqueues up to 500 jobs of one pipe at once. One shared lookup keeps them from filling the Postgres pool.
+const pendingLookups = new Map<string, Promise<boolean>>()
+
+/** TODO: Delete this helper and its owner lookup after the custom-api queue rollout. */
+export const shouldUseCustomApiQueue = async (
+  flowId: string,
+): Promise<boolean> => {
+  const pendingLookup = pendingLookups.get(flowId)
+
+  if (pendingLookup) {
+    return await pendingLookup
+  }
+
+  const lookup = readFlagForFlow(flowId).finally(() => {
+    pendingLookups.delete(flowId)
+  })
+
+  pendingLookups.set(flowId, lookup)
+
+  return await lookup
 }
