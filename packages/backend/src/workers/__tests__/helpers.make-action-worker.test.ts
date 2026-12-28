@@ -265,7 +265,7 @@ describe(makeActionWorker, () => {
         name: 'a grouped job whose group limits do not count as a rate limit',
         queueConfig: {
           ...groupLimitedQueueConfig,
-          groupLimitsCountAsRateLimit: false,
+          groupLimitPurpose: 'fairness',
         },
         group: { id: 'flow-1' },
         rateLimited: false,

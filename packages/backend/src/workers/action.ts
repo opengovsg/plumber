@@ -30,7 +30,7 @@ export const mainActionWorker = makeActionWorker({
       type: 'concurrency',
       concurrency: MAIN_ACTION_FLOW_CONCURRENCY,
     },
-    groupLimitsCountAsRateLimit: false,
+    groupLimitPurpose: 'fairness',
   },
 })
 

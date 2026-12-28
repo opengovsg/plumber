@@ -101,7 +101,7 @@ export const makeActionWorker = (
 
   const groupLimitsCountAsRateLimit =
     Boolean(params.queueConfig.groupLimits) &&
-    params.queueConfig.groupLimitsCountAsRateLimit !== false
+    params.queueConfig.groupLimitPurpose !== 'fairness'
 
   const worker: WorkerPro<IActionJobData> = new WorkerPro<IActionJobData>(
     queueName,

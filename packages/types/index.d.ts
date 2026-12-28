@@ -862,10 +862,13 @@ export interface IAppQueue {
       }
 
   /**
-   * Defaults to true. Set false when a group only holds a pipe behind its own
-   * jobs, so a late start after a delay step is congestion, not a rate limit.
+   * Why the group limit exists. Defaults to 'api-limit'.
+   *
+   * A downstream API sets an 'api-limit' cap, so a late start behind it counts
+   * as rate-limited. A 'fairness' cap is ours, so a late start behind it is
+   * congestion.
    */
-  groupLimitsCountAsRateLimit?: boolean
+  groupLimitPurpose?: 'api-limit' | 'fairness'
 
   /**
    * Set rate limit for the entire queue (applied before groups' limits)

@@ -59,7 +59,7 @@ describe('action workers', () => {
           type: 'concurrency',
           concurrency: MAIN_ACTION_FLOW_CONCURRENCY,
         },
-        groupLimitsCountAsRateLimit: false,
+        groupLimitPurpose: 'fairness',
       },
     })
   })
