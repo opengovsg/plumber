@@ -98,6 +98,7 @@ export const makeActionWorker = (
     convertParamsToBullMqOptions(params)
 
   const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
+
   const groupLimitsCountAsRateLimit =
     Boolean(params.queueConfig.groupLimits) &&
     params.queueConfig.groupLimitsCountAsRateLimit !== false

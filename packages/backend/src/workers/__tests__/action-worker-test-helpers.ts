@@ -58,6 +58,7 @@ const createCustomApiRuns = async (
       },
     ],
   })
+
   const [trigger, action] = flow.steps
 
   return Promise.all(
@@ -66,6 +67,7 @@ const createCustomApiRuns = async (
         flowId: flow.id,
         testRun: false,
       })
+
       await ExecutionStep.query().insert({
         executionId: execution.id,
         stepId: trigger.id,
@@ -91,6 +93,7 @@ const enqueueOnMainQueue = async (run: CustomApiRun) =>
 // The backend's TypeScript lib predates Promise.withResolvers.
 const makeSignal = <T = undefined>() => {
   let resolve: (value: T) => void = () => undefined
+
   const promise = new Promise<T>((onResolve) => {
     resolve = onResolve
   })
@@ -120,6 +123,7 @@ export const resumeActionWorkers = (): void => {
 }
 
 const SIGNAL_TIMEOUT_MS = 10_000
+
 // Covers both signal waits plus fixture setup, so the helper's own error fires before Vitest's.
 export const PER_PIPE_CONCURRENCY_TEST_TIMEOUT_MS =
   2 * SIGNAL_TIMEOUT_MS + 10_000
@@ -127,6 +131,7 @@ export const PER_PIPE_CONCURRENCY_TEST_TIMEOUT_MS =
 // A bounded wait lets the caller release held requests, so cleanup never stalls on a failed test.
 const waitOrThrow = async (promise: Promise<unknown>, message: string) => {
   let timer: NodeJS.Timeout | undefined
+
   const timeout = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
       reject(new Error(message))
@@ -156,14 +161,18 @@ export const measurePerPipeConcurrency = async ({
   server.use(
     http.get(`${CUSTOM_API_ORIGIN}/slow`, async () => {
       inFlight += 1
+
       if (inFlight === flowConcurrency) {
         limitReached.resolve(undefined)
       }
+
       await release.promise
+
       return HttpResponse.json({ ok: true })
     }),
     http.get(`${CUSTOM_API_ORIGIN}/other`, () => {
       otherPipeStarted.resolve(undefined)
+
       return HttpResponse.json({ ok: true })
     }),
   )
@@ -175,6 +184,7 @@ export const measurePerPipeConcurrency = async ({
   const allCompleted = makeSignal()
   worker.on('completed', () => {
     completedCount += 1
+
     if (completedCount === slowRuns.length + 1) {
       allCompleted.resolve(undefined)
     }
@@ -192,6 +202,7 @@ export const measurePerPipeConcurrency = async ({
 
     // Requests are still held, so BullMQ's active list shows the cap and not MSW timing.
     const activeJobs = await actionQueuesByName[worker.name].getActive()
+
     const activeSlowJobCount = activeJobs.filter(
       (job) => job.data.flowId === slowFlowId,
     ).length
