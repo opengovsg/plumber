@@ -99,14 +99,14 @@ export const makeActionWorker = (
   const { queueName, workerOptions, isQueueDelayable, delayGroupOnRateLimit } =
     convertParamsToBullMqOptions(params)
 
-  const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
-
-  const groupLimitsCountAsRateLimit =
-    params.queueConfig.groupLimits?.purpose === 'api-limit'
-
   const isLateStartRateLimited = async (
     job: JobPro<IActionJobData>,
   ): Promise<boolean> => {
+    const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
+
+    const groupLimitsCountAsRateLimit =
+      params.queueConfig.groupLimits?.purpose === 'api-limit'
+
     const groupId = job.opts.group?.id
 
     // An ungrouped job on a group-limited queue never waits on a group limit.
