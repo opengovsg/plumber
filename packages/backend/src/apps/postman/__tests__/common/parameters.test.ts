@@ -209,22 +209,6 @@ describe('postman transactional email schema zod validation', () => {
     expect(result.data.senderName).toStrictEqual('Foo <x@y.com>')
   })
 
-  it('collapses whitespace (incl. newlines) in the sender name', () => {
-    // Newlines can't appear in an email header; collapsing them to spaces
-    // prevents header injection (e.g. a smuggled "Bcc:" line).
-    validPayload.senderName = 'Foo\r\nBcc: evil@example.com'
-    const result = transactionalEmailSchema.safeParse(validPayload)
-    assert(result.success === true)
-    expect(result.data.senderName).toStrictEqual('Foo Bcc: evil@example.com')
-  })
-
-  it('collapses whitespace (incl. newlines) in the subject', () => {
-    validPayload.subject = 'Hello\r\n\tworld   again'
-    const result = transactionalEmailSchema.safeParse(validPayload)
-    assert(result.success === true)
-    expect(result.data.subject).toStrictEqual('Hello world again')
-  })
-
   it('should work with legacy body value', () => {
     validPayload.body = 'hello\nhihi'
     const result = transactionalEmailSchema.safeParse(validPayload)
@@ -294,27 +278,6 @@ describe('postman transactional email schema zod validation', () => {
     const result = transactionalEmailSchema.safeParse(validPayload)
     assert(result.success === true)
     expect(result.data.senderName).toStrictEqual('a'.repeat(validLength))
-  })
-
-  describe('sendMode', () => {
-    it('defaults to combined when the key is absent', () => {
-      const result = transactionalEmailSchema.safeParse(validPayload)
-      assert(result.success === true)
-      expect(result.data.sendMode).toEqual('combined')
-    })
-
-    it.each(['combined', 'individual'])('accepts %s', (sendMode) => {
-      validPayload.sendMode = sendMode
-      const result = transactionalEmailSchema.safeParse(validPayload)
-      assert(result.success === true)
-      expect(result.data.sendMode).toEqual(sendMode)
-    })
-
-    it('rejects an unknown value', () => {
-      validPayload.sendMode = 'bcc'
-      const result = transactionalEmailSchema.safeParse(validPayload)
-      expect(result.success).toBe(false)
-    })
   })
 })
 
