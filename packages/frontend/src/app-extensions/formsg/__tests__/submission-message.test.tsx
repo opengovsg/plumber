@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { IExecutionStep, IStep } from '@plumber/types'
 import { fromPartial } from '@total-typescript/shoehorn'
 import { Settings } from 'luxon'
@@ -42,7 +43,8 @@ const renderMessage = ({
     throw new Error(`No message for ${step.key}`)
   }
 
-  return renderToStaticMarkup(
+  const container = document.createElement('div')
+  container.innerHTML = renderToStaticMarkup(
     <MrfContext.Provider
       value={fromPartial({
         mrfSteps: [fromPartial<IStep>({ id: 'earlier-mrf-step' }), step],
@@ -53,7 +55,13 @@ const renderMessage = ({
         executionStep={fromPartial<IExecutionStep>({ metadata, dataOut })}
       />
     </MrfContext.Provider>,
-  ).replaceAll(/<style[^>]*>.*?<\/style>|<[^>]+>/gs, '')
+  )
+
+  for (const style of container.querySelectorAll('style')) {
+    style.remove()
+  }
+
+  return container.textContent ?? ''
 }
 
 const message = (event: string, source: string): string =>

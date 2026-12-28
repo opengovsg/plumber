@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { IExecutionStep, IJSONObject, IStep } from '@plumber/types'
 import { fromPartial } from '@total-typescript/shoehorn'
 import { Settings } from 'luxon'
@@ -23,12 +24,19 @@ const renderMessage = (
     throw new Error(`No message for ${key}`)
   }
 
-  return renderToStaticMarkup(
+  const container = document.createElement('div')
+  container.innerHTML = renderToStaticMarkup(
     <Message
       step={fromPartial<IStep>({ appKey: 'scheduler', key })}
       executionStep={fromPartial<IExecutionStep>({ dataIn, dataOut })}
     />,
-  ).replaceAll(/<style[^>]*>.*?<\/style>|<[^>]+>/gs, '')
+  )
+
+  for (const style of container.querySelectorAll('style')) {
+    style.remove()
+  }
+
+  return container.textContent ?? ''
 }
 
 describe('Scheduler message', () => {
