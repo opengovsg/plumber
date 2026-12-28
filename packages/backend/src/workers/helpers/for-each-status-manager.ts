@@ -52,7 +52,7 @@ export default async function processForEachStatus({
     currStep?.appKey === TOOLBOX_APP_KEY &&
     currStep?.key === TOOLBOX_ACTIONS.FOR_EACH
 
-  const { isLastIteration, isLastStep, iteration } = nextStepMetadata ?? {}
+  const { isLastStep, iteration } = nextStepMetadata ?? {}
 
   /**
    * nextStep is always null for the for-each execution step,
@@ -103,17 +103,8 @@ export default async function processForEachStatus({
       const { hasLastIterationRun, areAllStepsSuccessful } =
         await ExecutionStep.getForEachExecutionState(executionId)
 
-      // signals end of the execution: all iterations ran successfully up to the last iteration and last step
-      if (isLastIteration) {
-        if (!areAllStepsSuccessful) {
-          await failExecution(executionId)
-
-          return false // Status was set to failure
-        }
-      }
-
-      // if the last iteration has not run, it means this flow is still executing
-      // we return early to preserve the waiting state of the execution
+      // Iterations run in parallel, so the last one can finish while others still run.
+      // IMPORTANT: ending before every iteration has a status counts a false failure in the SLA.
       if (!hasLastIterationRun) {
         return false // No status was set, still waiting
       }
