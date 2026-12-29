@@ -37,7 +37,11 @@ import type {
 import { toPreviewStep } from './components/StepsPreview/helpers/toPreviewStep'
 import { toProposalSteps } from './components/StepsPreview/helpers/toProposalSteps'
 import type { PipeNames } from './helpers'
-import { getWorkflowKey, type WorkflowOutput } from './workflows'
+import {
+  getWorkflowKey,
+  withWorkflowPipeNames,
+  type WorkflowOutput,
+} from './workflows'
 
 export interface AIBuilderDraftState {
   flowName: string
@@ -272,6 +276,11 @@ export const AiBuilderContextProvider = ({
     return { variableLabelsByPath: labels, variableValuesByPath: values }
   }, [testExecutionStepsData, allApps])
 
+  const allPipeNames = useMemo(
+    () => withWorkflowPipeNames(pipeNames, workflows),
+    [pipeNames, workflows],
+  )
+
   if (isLoadingAllApps) {
     return (
       <Center h="100vh">
@@ -306,7 +315,7 @@ export const AiBuilderContextProvider = ({
         chatId: chatId ?? '',
         clearPersistedState,
         setChatState,
-        pipeNames,
+        pipeNames: allPipeNames,
         rememberPipeName,
         isDrawerOpen,
         setIsDrawerOpen,

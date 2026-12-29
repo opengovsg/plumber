@@ -1,3 +1,5 @@
+import type { PipeNames } from './helpers'
+
 // One entry per workflow the AI recommended or built. A proposal has no pipeId.
 // A built pipe carries its pipeId and steps.
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -158,4 +160,20 @@ export const describeViewedWorkflow = (
       )
       .filter((position): position is number => position !== null),
   }
+}
+
+/** Adds the names of built pipes to the names the user selected. */
+export const withWorkflowPipeNames = (
+  pipeNames: PipeNames | undefined,
+  workflows: WorkflowOutput[],
+): PipeNames => {
+  const names: PipeNames = { ...pipeNames }
+
+  for (const { pipeId, name } of workflows) {
+    if (pipeId && name) {
+      names[pipeId.toLowerCase()] = name
+    }
+  }
+
+  return names
 }

@@ -6,6 +6,7 @@ import {
   getWorkflowKey,
   mergeWorkflows,
   toProposals,
+  withWorkflowPipeNames,
 } from '../workflows'
 
 const proposal = (name: string) => ({ name, trigger: {}, actions: [] })
@@ -120,5 +121,16 @@ describe('toProposals', () => {
     )
 
     expect(getWorkflowKey(first)).not.toBe(getWorkflowKey(second))
+  })
+})
+
+describe(withWorkflowPipeNames, () => {
+  it('adds built pipe names over the selected names', () => {
+    expect(
+      withWorkflowPipeNames({ aaa: 'Old name', bbb: 'Selected' }, [
+        { pipeId: 'AAA', name: 'Renamed pipe' },
+        { name: 'Proposal only' },
+      ]),
+    ).toStrictEqual({ aaa: 'Renamed pipe', bbb: 'Selected' })
   })
 })
