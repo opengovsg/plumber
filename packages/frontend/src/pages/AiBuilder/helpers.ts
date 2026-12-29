@@ -324,13 +324,17 @@ export const buildPipeContext = (
   output: { pipeId?: string; steps?: unknown } | undefined,
 ): { key: string; message: CustomUIMessage | null } => {
   const pipeId = output?.pipeId
+
   if (!pipeId) {
     return { key: '', message: null }
   }
+
   const steps = Array.isArray(output.steps)
     ? (output.steps as PipeContextStep[])
     : []
+
   const configuredSteps = steps.filter((s) => s.appKey && s.key)
+
   // A pipe can have no configured steps, e.g. after its only trigger is deleted. The model still needs its id.
   const stepList = configuredSteps.length
     ? `\nCurrent pipe steps and their real IDs, for use as step_id in tool calls:\n${configuredSteps
@@ -339,6 +343,7 @@ export const buildPipeContext = (
         )
         .join('\n')}`
     : ''
+
   return {
     key: `${pipeId}:${configuredSteps
       .map((s) => s.id)
@@ -413,6 +418,7 @@ export const findLivePipeState = (
   messages: CustomUIMessage[],
 ): PipeStatePart['data'] | null => {
   let pipeState: PipeStatePart['data'] | null = null
+
   for (const msg of messages) {
     for (const part of msg.parts ?? []) {
       if (part.type === 'data-pipeState') {
@@ -422,6 +428,7 @@ export const findLivePipeState = (
         part.state === 'output-available'
       ) {
         const parsed = createdFlowSchema.safeParse(part.output)
+
         if (parsed.success) {
           pipeState = toPipeState(parsed.data)
         }
@@ -438,6 +445,7 @@ export const findLivePipeState = (
       }
     }
   }
+
   return pipeState
 }
 
@@ -449,15 +457,19 @@ export const mergeParameterLabels = (
   parts: CustomUIMessage['parts'],
 ): Record<string, Record<string, string>> => {
   const merged = { ...previous }
+
   for (const part of parts) {
     if (part.type !== 'data-stepUpdate') {
       continue
     }
+
     const { stepId, parameterLabels } = (part as StepUpdatePart).data
+
     if (parameterLabels) {
       merged[stepId] = { ...merged[stepId], ...parameterLabels }
     }
   }
+
   return merged
 }
 
@@ -497,6 +509,7 @@ export const buildRequestMessages = ({
   const pipeContextRole: CustomUIMessage['role'] = initialMsgs.length
     ? 'assistant'
     : 'user'
+
   const pipeContextMsgs = pipeContextMessages.map((msg) => ({
     ...msg,
     role: pipeContextRole,

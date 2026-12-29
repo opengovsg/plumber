@@ -50,6 +50,7 @@ export const createNewChatDraftKeepingPipe = (
   if (!previous.output?.pipeId) {
     return { ...createNewChatDraft(), chatInput: rejectedPrompt ?? '' }
   }
+
   return {
     ...createNewChatDraft(),
     flowName: previous.flowName,

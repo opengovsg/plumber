@@ -165,6 +165,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
   const showSessionExpiredToast = useSessionExpiredToast()
   const navigate = useNavigate()
   const location = useLocation()
+
   const {
     ddSessionId,
     output,
@@ -180,6 +181,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
     output,
     parameterLabelsByStepId: savedParameterLabels,
   })
+
   draftRef.current = {
     flowName,
     output,
@@ -274,8 +276,10 @@ export const useChatStream = (options: UseChatStreamOptions) => {
           // A chat whose history carries the pipe's tool results needs no resync.
           needsPipeContextRef.current = Boolean(draftRef.current.output?.pipeId)
         }
+
         if (needsPipeContextRef.current) {
           const { key, message } = buildPipeContext(draftRef.current.output)
+
           if (key !== pipeContextKeyRef.current) {
             pipeContextKeyRef.current = key
             pipeContextMessageRef.current = message
@@ -397,7 +401,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
       navigate(`${URLS.EDITOR}/ai`, {
         state: {
           ...savedState,
-          chatInput: allMessages[allMessages.length - 1].text,
+          chatInput: allMessages.at(-1)?.text,
           chatMessages: allMessages,
           parameterLabelsByStepId,
           exceededSizeLimit: exceededSizeLimitRef.current,

@@ -209,7 +209,7 @@ describe(buildRequestMessages, () => {
 
     const [sent] = buildRequestMessages({ messages: [turn] })
 
-    expect(sent.parts.map((part) => part.type)).toEqual([
+    expect(sent.parts.map((part) => part.type)).toStrictEqual([
       'text',
       'tool-get_flow',
       'data-clarification',
@@ -258,6 +258,7 @@ describe(buildRequestMessages, () => {
       pipeContextMessages: [pipeContext],
       messages: [userMessage('u1')],
     })
+
     expect(deduped[0]).toMatchObject({
       id: 'pipe-context-resync',
       role: 'user',
@@ -315,7 +316,7 @@ describe('findLivePipeState', () => {
       type: 'data-stepUpdate',
       data: { stepId: 'step-1', parameters: { formId: 'form-1' } },
     } as unknown as CustomUIMessage['parts'][number])
-    expect(findLivePipeState([message])?.steps[0].parameters).toEqual({
+    expect(findLivePipeState([message])?.steps[0].parameters).toStrictEqual({
       formId: 'form-1',
     })
   })

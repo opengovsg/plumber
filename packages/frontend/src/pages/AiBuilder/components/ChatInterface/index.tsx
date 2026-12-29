@@ -124,7 +124,8 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     // Build the new draft from the last assistant message's continuation prompt.
     // createNewChatDraft() always mints its own fresh chatId, so the new chat starts
     // its own Langfuse session and never carries the old id forward.
-    const lastMessage = messages[messages.length - 1]
+    const lastMessage = messages.at(-1)
+
     const newState = hasExceededSizeLimit
       ? createNewChatDraftKeepingPipe(
           { flowName, output: keptOutput, parameterLabelsByStepId },
@@ -232,6 +233,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
         </Flex>
       </Flex>
     )
+
     // A pipe kept from a too-large chat stays previewable in the new chat.
     return output?.pipeId ? withPreviewDrawer(landingView) : landingView
   }

@@ -21,10 +21,12 @@ const optionalTracingId = z
 // Limits to protect API and LLM costs.
 // Keep in sync with index.ts and frontend/src/pages/AiBuilder/constants.ts.
 const MAX_MESSAGES = 150
+
 // Hard reject ceiling. The headroom fits the pipe-context-resync message and the
 // partial reply a Retry resends after the user stops the final summary turn.
 const MAX_RAW_MESSAGES = MAX_MESSAGES + 2
-const MAX_TEXT_LENGTH = 10000 // characters per message part (~2,500 tokens)
+const MAX_TEXT_LENGTH = 10_000 // characters per message part (~2,500 tokens)
+
 // A 20-step turn can exceed 50 parts before its tool results return on Continue.
 const MAX_PARTS_PER_MESSAGE = 100
 

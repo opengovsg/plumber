@@ -42,11 +42,13 @@ vi.mock('@/hooks/useSessionExpiredToast', () => ({
       >
     >(),
 }))
+
 const context = vi.hoisted(() => ({
   output: {} as Record<string, unknown>,
   flowName: 'Build with AI',
   parameterLabelsByStepId: {} as Record<string, Record<string, string>>,
 }))
+
 vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
   useAiBuilderContext: () => ({
     output: context.output,
@@ -54,7 +56,13 @@ vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
     parameterLabelsByStepId: context.parameterLabelsByStepId,
     chatId: 'chat-1',
     ddSessionId: '',
-    refetchTestExecutionSteps: vi.fn().mockResolvedValue(undefined),
+    refetchTestExecutionSteps: vi
+      .fn<
+        ReturnType<
+          (typeof import('@/pages/AiBuilder/AiBuilderContext'))['useAiBuilderContext']
+        >['refetchTestExecutionSteps']
+      >()
+      .mockResolvedValue(undefined),
   }),
 }))
 
@@ -223,14 +231,19 @@ describe('useChatStream', () => {
       pipeId: 'pipe-1',
       steps: [{ id: 'step-1', appKey: 'formsg', key: 'new', type: 'trigger' }],
     }
-    function Probe() {
+
+    const Probe = () => {
       hook = useChatStream({})
+
       return null
     }
+
     act(() => root.render(<Probe />))
     fetchMock.mockResolvedValue(new Response('Too large', { status: 413 }))
+
     const firstMessage = (call: number) =>
-      JSON.parse(fetchMock.mock.calls[call][1].body).messages[0]
+      JSON.parse(z.string().parse(fetchMock.mock.calls[call]?.[1]?.body))
+        .messages[0]
 
     act(() => hook.sendMessage('Add a step'))
     await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(1))
@@ -251,6 +264,7 @@ describe('useChatStream', () => {
         ],
       })
     }
+
     context.output = {}
   })
 
@@ -259,6 +273,7 @@ describe('useChatStream', () => {
       pipeId: 'pipe-1',
       steps: [{ id: 'step-1', appKey: 'formsg', key: 'new', type: 'trigger' }],
     }
+
     const initialMessages: Message[] = Array.from(
       { length: MAX_MESSAGES - 3 },
       (_, index) => ({
@@ -268,16 +283,21 @@ describe('useChatStream', () => {
         isChatReady: false,
       }),
     )
-    function Probe() {
+
+    const Probe = () => {
       hook = useChatStream({ initialMessages })
+
       return null
     }
+
     act(() => root.render(<Probe />))
     fetchMock.mockResolvedValue(new Response('Too large', { status: 413 }))
+
     const resyncText = (call: number) =>
-      JSON.parse(fetchMock.mock.calls[call][1].body).messages.find(
-        (m: { id: string }) => m.id === 'pipe-context-resync',
-      ).parts[0].text
+      JSON.parse(
+        z.string().parse(fetchMock.mock.calls[call]?.[1]?.body),
+      ).messages.find((m: { id: string }) => m.id === 'pipe-context-resync')
+        .parts[0].text
 
     act(() => hook.sendMessage('Add a step'))
     await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(1))
@@ -305,17 +325,23 @@ describe('useChatStream', () => {
       pipeId: 'pipe-1',
       steps: [{ id: 'step-1', type: 'trigger' }],
     }
-    function Probe() {
+
+    const Probe = () => {
       hook = useChatStream({})
+
       return null
     }
+
     act(() => root.render(<Probe />))
     fetchMock.mockResolvedValue(new Response('Too large', { status: 413 }))
 
     act(() => hook.sendMessage('Set up a trigger'))
     await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(1))
 
-    const [first] = JSON.parse(fetchMock.mock.calls[0][1].body).messages
+    const [first] = JSON.parse(
+      z.string().parse(fetchMock.mock.calls[0]?.[1]?.body),
+    ).messages
+
     expect(first.id).toBe('pipe-context-resync')
     expect(first.parts[0].text).toContain('Pipe id: pipe-1')
     expect(first.parts[0].text).not.toContain('step-1')
@@ -326,10 +352,13 @@ describe('useChatStream', () => {
     context.output = { pipeId: 'pipe-1', steps: [] }
     context.flowName = 'My pipe'
     context.parameterLabelsByStepId = { 'step-1': { channel: '#ops' } }
-    function Probe() {
+
+    const Probe = () => {
       hook = useChatStream({})
+
       return null
     }
+
     act(() => root.render(<Probe />))
     fetchMock.mockImplementation(() => {
       const stream = new ReadableStream<UIMessageChunk>({
@@ -346,13 +375,14 @@ describe('useChatStream', () => {
           controller.close()
         },
       })
+
       return Promise.resolve(createUIMessageStreamResponse({ stream }))
     })
 
     act(() => hook.sendMessage('Add a step'))
     await waitForState(() => expect(navigate).toHaveBeenCalled())
 
-    expect(navigate.mock.lastCall?.[1].state).toMatchObject({
+    expect(navigate.mock.lastCall?.[1]?.state).toMatchObject({
       output: { pipeId: 'pipe-1' },
       flowName: 'My pipe',
       parameterLabelsByStepId: { 'step-1': { channel: '#ops' } },
