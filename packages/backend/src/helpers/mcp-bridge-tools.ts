@@ -28,7 +28,7 @@ import type { CreateTileResult } from '@/services/mcp/create-tile'
 import { deleteStepService } from '@/services/mcp/delete-step'
 import { executeStepService } from '@/services/mcp/execute-step'
 import type { McpExecuteStepResult } from '@/services/mcp/execute-step'
-import { getFlowService } from '@/services/mcp/get-flow'
+import { getFlowService, redactStepForModel } from '@/services/mcp/get-flow'
 import type { McpFlow } from '@/services/mcp/get-flow'
 import { getFormSchemaService } from '@/services/mcp/get-form-schema'
 import type { McpFormSchemaResult } from '@/services/mcp/get-form-schema'
@@ -381,7 +381,7 @@ export const createMcpBridgeTools = (
           onPipeChange?.(pipe_id)
           onStepUpdate?.(step_id, result.step.parameters, parameter_labels)
 
-          return result
+          return { ...result, step: redactStepForModel(result.step) }
         } catch (error) {
           return publishedPipeOrThrow(error)
         }
