@@ -4,6 +4,7 @@ import { NotFoundError } from 'objection'
 
 import { hasStepVariable } from '@/apps/custom-api/common/sensitive-headers'
 import Flow from '@/models/flow'
+import type Step from '@/models/step'
 import type User from '@/models/user'
 import { loadAccessibleFlow } from '@/services/access'
 
@@ -73,6 +74,14 @@ const redactCredentials = (value: IJSONValue): IJSONValue => {
  * so the AI Builder can read a pipe's steps, including the hidden FormSG MRF
  * stage steps that Plumber creates.
  */
+/** Copies a step for a tool result, so the model never sees its stored credentials. */
+export const redactStepForModel = (step: Step): Step => {
+  const copy = step.$clone()
+  copy.parameters = redactCredentials(step.parameters ?? {}) as IJSONObject
+
+  return copy
+}
+
 export const getFlowService = async ({
   user,
   pipeId,

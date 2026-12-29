@@ -253,7 +253,7 @@ export const chatRequestSchema = z.object({
    * The pipe the client's preview shows. A selected pipe stays the chat subject
    * only while this still matches it. Lenient so a bad value never fails the request.
    */
-  previewPipeId: z.string().max(64).optional(),
+  previewPipeId: z.string().max(64).optional().catch(undefined),
 })
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>
