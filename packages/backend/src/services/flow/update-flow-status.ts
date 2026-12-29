@@ -140,7 +140,10 @@ export const updateFlowStatusService = async ({
     throw new Error(`Trigger command not found for step: ${triggerStep.id}`)
   }
 
-  const interval = trigger.getInterval?.(triggerStep.parameters)
+  // Unpublishing must still work when the saved parameters are invalid.
+  const interval = active
+    ? trigger.getInterval?.(triggerStep.parameters)
+    : undefined
 
   const repeatOptions = {
     pattern: interval || EVERY_15_MINUTES_CRON,

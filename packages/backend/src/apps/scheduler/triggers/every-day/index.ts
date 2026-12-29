@@ -10,6 +10,10 @@ import {
 import cronTimes from '../../common/cron-times'
 import getDateTimeObjectRepresentation from '../../common/get-date-time-object'
 import getNextCronDateTime from '../../common/get-next-cron-date-time'
+import {
+  dailyScheduleSchema,
+  parseScheduleParameters,
+} from '../../common/parse-schedule-parameters'
 import getDataOutMetadata from '../get-data-out-metadata'
 
 const trigger: IRawTrigger = {
@@ -50,11 +54,13 @@ const trigger: IRawTrigger = {
   getDataOutMetadata,
 
   getInterval(parameters: IGlobalVariable['step']['parameters']) {
+    const { hour } = parseScheduleParameters(dailyScheduleSchema, parameters)
+
     if (parameters.triggersOnWeekend as boolean) {
-      return cronTimes.everyDayAt(parameters.hour as number)
+      return cronTimes.everyDayAt(hour)
     }
 
-    return cronTimes.everyDayExcludingWeekendsAt(parameters.hour as number)
+    return cronTimes.everyDayExcludingWeekendsAt(hour)
   },
 
   async run($) {
