@@ -5,6 +5,7 @@ import type { Message } from '@/hooks/useChatStream'
 import {
   formatUserMessageForDisplay,
   isNoOptionsSignalMessage,
+  type PipeNames,
   prepareAiText,
 } from '@/pages/AiBuilder/helpers'
 import { ChakraStreamdown } from '@/theme/components/Streamdown'
@@ -15,14 +16,20 @@ interface ChatMessageProps {
   message: Message
   shouldShowPreview?: boolean
   shouldShowToolbar?: boolean
+  pipeNames?: PipeNames
 }
 
 const AiMessage = memo(
-  ({ message, shouldShowPreview, shouldShowToolbar }: ChatMessageProps) => (
+  ({
+    message,
+    shouldShowPreview,
+    shouldShowToolbar,
+    pipeNames,
+  }: ChatMessageProps) => (
     <Flex gap={3} w="full" align="start">
       <Box flex={1} px={2} pt={5} pb={2} color="gray.900">
         <ChakraStreamdown isAnimating={false}>
-          {prepareAiText(message.text || '')}
+          {prepareAiText(message.text || '', pipeNames)}
         </ChakraStreamdown>
         {shouldShowToolbar && (
           <ChatMessageToolbar
@@ -37,8 +44,9 @@ const AiMessage = memo(
 
 AiMessage.displayName = 'AiMessage'
 
-const UserMessage = memo(({ message }: ChatMessageProps) => {
-  const displayText = formatUserMessageForDisplay(message.text)
+const UserMessage = memo(({ message, pipeNames }: ChatMessageProps) => {
+  // A plain Text node, so a pipe name cannot add markup.
+  const displayText = formatUserMessageForDisplay(message.text, pipeNames)
 
   return (
     <Flex justify="flex-end">
@@ -63,17 +71,19 @@ const ChatMessage = memo(
     message,
     shouldShowPreview,
     shouldShowToolbar,
+    pipeNames,
   }: {
     message: Message
     shouldShowPreview: boolean
     shouldShowToolbar: boolean
+    pipeNames?: PipeNames
   }) => {
     if (message.isUser) {
       if (isNoOptionsSignalMessage(message.text)) {
         return null
       }
 
-      return <UserMessage message={message} />
+      return <UserMessage message={message} pipeNames={pipeNames} />
     }
 
     return (
@@ -81,6 +91,7 @@ const ChatMessage = memo(
         message={message}
         shouldShowPreview={shouldShowPreview}
         shouldShowToolbar={shouldShowToolbar}
+        pipeNames={pipeNames}
       />
     )
   },

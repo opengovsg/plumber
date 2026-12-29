@@ -34,6 +34,7 @@ import type {
 } from './components/StepsPreview/helpers/previewItems'
 import { toPreviewStep } from './components/StepsPreview/helpers/toPreviewStep'
 import { toProposalSteps } from './components/StepsPreview/helpers/toProposalSteps'
+import type { PipeNames } from './helpers'
 
 export interface AIBuilderDraftState {
   flowName: string
@@ -54,11 +55,14 @@ export interface AIBuilderDraftState {
   // never persisted server-side, so it's carried in the same draft blob as
   // the rest of the session to survive a refresh.
   parameterLabelsByStepId?: Record<string, Record<string, string>>
+  // Names of pipes the user selected. Kept on the client so the name never reaches the model.
+  pipeNames?: PipeNames
 }
 
 interface AIBuilderSharedProps extends AIBuilderDraftState {
   clearPersistedState: () => void
   setChatState: (state: AIBuilderDraftState) => void
+  rememberPipeName: (pipeId: string, name: string) => void
 }
 
 type AiBuilderStep = PreviewStep
@@ -122,6 +126,8 @@ export const AiBuilderContextProvider = ({
   parameterLabelsByStepId = {},
   clearPersistedState,
   setChatState,
+  pipeNames,
+  rememberPipeName,
 }: AiBuilderContextProviderProps) => {
   const isMobile = useIsMobile()
   const ddSessionId = datadogRum.getInternalContext()?.session_id ?? ''
@@ -269,6 +275,8 @@ export const AiBuilderContextProvider = ({
         chatId: chatId ?? '',
         clearPersistedState,
         setChatState,
+        pipeNames,
+        rememberPipeName,
         isDrawerOpen,
         setIsDrawerOpen,
         variableLabelsByPath,

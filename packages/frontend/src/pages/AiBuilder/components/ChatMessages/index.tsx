@@ -22,7 +22,7 @@ export default function ChatMessages({
   isStreaming,
 }: ChatMessagesProps) {
   const isMobile = useIsMobile()
-  const { output } = useAiBuilderContext()
+  const { output, pipeNames } = useAiBuilderContext()
   // A pipe preview arrives without isChatReady, for example after selecting a pipe.
   const hasPipePreview = Boolean(output?.pipeId)
 
@@ -48,6 +48,7 @@ export default function ChatMessages({
                 message={message}
                 shouldShowPreview={shouldShowPreview}
                 shouldShowToolbar={isLast}
+                pipeNames={pipeNames}
               />
             )
           })}
@@ -57,6 +58,7 @@ export default function ChatMessages({
             <StreamingMessage
               currentResponse={currentResponse}
               showWorkingIndicator={isWorking}
+              pipeNames={pipeNames}
             />
           )}
         </VStack>

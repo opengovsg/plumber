@@ -52,6 +52,7 @@ const AiBuilderContent = () => {
     steps,
     output,
     allApps,
+    rememberPipeName,
   } = useAiBuilderContext()
 
   const {
@@ -245,15 +246,15 @@ const AiBuilderContent = () => {
         return
       }
 
+      rememberPipeName(parsedPipeId, name)
       sendMessage(
         buildPipeSubjectSentence({
-          displayName: name,
           pipeId: parsedPipeId,
           place: messages.length === 0 ? 'opening' : 'later',
         }),
       )
     },
-    [sendMessage, messages.length],
+    [sendMessage, messages.length, rememberPipeName],
   )
 
   // Reusing an existing connection kicks off the chat exactly like a freshly
@@ -533,14 +534,20 @@ const AiBuilderDraftProvider = () => {
   // Sync location state updates (from useChatStream navigate calls) to persisted state
   useEffect(() => {
     if (locationState) {
-      setPersistedState((prev: typeof persistedState) => ({
-        ...locationState,
+      setPersistedState((prev: typeof persistedState) => {
         // Preserve the existing chatId when the navigation state doesn't carry one.
         // onFinish navigates after every message; without this the minted chatId would
         // be wiped and regenerated each message. "New Chat" sets a fresh chatId in
         // locationState, so it still correctly starts a new session.
-        chatId: locationState.chatId ?? prev.chatId,
-      }))
+        const chatId = locationState.chatId ?? prev.chatId
+
+        return {
+          ...locationState,
+          chatId,
+          // Navigation state never carries pipe names, so keep this chat's own.
+          pipeNames: chatId === prev.chatId ? prev.pipeNames : undefined,
+        }
+      })
     }
   }, [locationState, setPersistedState])
 
@@ -551,7 +558,18 @@ const AiBuilderDraftProvider = () => {
     chatMessages,
     chatId,
     parameterLabelsByStepId,
+    pipeNames,
   } = persistedState
+
+  const rememberPipeName = useCallback(
+    (pipeId: string, name: string) => {
+      setPersistedState((prev: typeof persistedState) => ({
+        ...prev,
+        pipeNames: { ...prev.pipeNames, [pipeId.toLowerCase()]: name },
+      }))
+    },
+    [setPersistedState],
+  )
 
   return (
     <AiBuilderContextProvider
@@ -563,6 +581,8 @@ const AiBuilderDraftProvider = () => {
       parameterLabelsByStepId={parameterLabelsByStepId}
       clearPersistedState={clearPersistedState}
       setChatState={setPersistedState}
+      pipeNames={pipeNames}
+      rememberPipeName={rememberPipeName}
     >
       <AiBuilderContent />
     </AiBuilderContextProvider>
