@@ -1,6 +1,9 @@
 name: Test and build
 
-on: [push]
+on:
+  push:
+  # hotfix-release.yml pushes with GITHUB_TOKEN, which does not trigger push, so it dispatches this.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
