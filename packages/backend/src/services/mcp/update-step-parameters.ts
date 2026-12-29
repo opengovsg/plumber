@@ -18,6 +18,7 @@ import Step from '@/models/step'
 import type User from '@/models/user'
 import { loadAccessibleStep } from '@/services/access'
 import { getConnection } from '@/services/connection'
+import { lockStepAndPipe } from '@/services/pipe-lock'
 import { lookupStepDefinition } from '@/services/step-definition'
 import { prepareStepParameters } from '@/services/step-parameters'
 
@@ -111,13 +112,19 @@ export const updateStepParametersService = async ({
       throw new Error('Step not found')
     }
 
-    // Re-fetch with a row lock to serialise concurrent tool calls for the same
-    // step. PostgreSQL rejects FOR UPDATE on loadAccessibleStep's LEFT JOIN.
-    const step = await Step.query(trx).forUpdate().findById(stepId)
+    // Re-fetch with row locks to serialise concurrent tool calls and editor
+    // saves. PostgreSQL rejects FOR UPDATE on loadAccessibleStep's LEFT JOIN.
+    const { step } = await lockStepAndPipe({
+      stepId,
+      pipeId: accessible.flowId,
+      trx,
+    }).catch((error: unknown) => {
+      if (error instanceof NotFoundError) {
+        throw new Error('Step cannot be updated')
+      }
 
-    if (!step) {
-      throw new Error('Step cannot be updated')
-    }
+      throw error
+    })
 
     if (!step.appKey || !step.key) {
       throw new Error('No such trigger or action')
