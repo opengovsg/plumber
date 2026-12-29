@@ -1,6 +1,8 @@
 import formsgExtensions from './formsg'
+import m365ExcelExtensions from './m365-excel'
 import postmanExtensions from './postman'
 import schedulerExtensions from './scheduler'
+import tilesExtensions from './tiles'
 import toolboxExtensions from './toolbox'
 import type { FrontEndAppExtension } from './types'
 
@@ -12,6 +14,8 @@ const APP_EXTENSIONS: Record<string, FrontEndAppExtension> = {
   ...formsgExtensions,
   ...schedulerExtensions,
   ...toolboxExtensions,
+  ...tilesExtensions,
+  ...m365ExcelExtensions,
 }
 
 export const getExtension = (

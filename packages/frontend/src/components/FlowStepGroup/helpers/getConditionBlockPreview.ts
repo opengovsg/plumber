@@ -75,7 +75,7 @@ type ConditionRowPreview = z.infer<typeof conditionRowSchema>
  * IMPORTANT: both polarities are spelled out, since "contains" negates to
  * "does not contain", not "is not contains".
  */
-const OPERATOR_PHRASES: Record<
+export const OPERATOR_PHRASES: Record<
   string,
   { affirmative: string; negative: string }
 > = {
