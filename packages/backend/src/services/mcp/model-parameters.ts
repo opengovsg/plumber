@@ -4,8 +4,6 @@ import type { IJSONObject, IJSONValue } from '@plumber/types'
 export const MAX_MODEL_STRING_LENGTH = 4000
 export const MAX_MODEL_PARAMETER_BYTES = 64 * 1024
 
-const TRUNCATED_VALUE_REGEXP = /\[TRUNCATED: \d+ characters\]$/u
-
 const cutLongStrings = (value: IJSONValue): IJSONValue => {
   if (typeof value === 'string') {
     return value.length > MAX_MODEL_STRING_LENGTH
@@ -48,25 +46,37 @@ export const createModelParameterBudget = () => {
   }
 }
 
-export const isTruncatedValue = (value: string): boolean =>
-  TRUNCATED_VALUE_REGEXP.test(value)
+export const cutLongParameterText = (parameters: IJSONObject): IJSONObject =>
+  cutLongStrings(parameters) as IJSONObject
 
-/** Checks every string in a value, including those nested in arrays and objects. */
-export const someString = (
-  value: unknown,
-  predicate: (text: string) => boolean,
+const childAt = (value: unknown, key: string | number): unknown =>
+  value !== null && typeof value === 'object'
+    ? (value as Record<string | number, unknown>)[key]
+    : undefined
+
+/**
+ * Finds a value the model copied from a tool result where the result had replaced the stored text.
+ *
+ * Compares by field path, so a user's own literal text, such as "[REDACTED]", still saves.
+ */
+export const sendsBackProjectedValue = (
+  incoming: unknown,
+  projected: unknown,
+  stored: unknown,
 ): boolean => {
-  if (typeof value === 'string') {
-    return predicate(value)
+  if (typeof incoming === 'string') {
+    return incoming === projected && projected !== stored
   }
 
-  if (Array.isArray(value)) {
-    return value.some((item) => someString(item, predicate))
+  if (incoming === null || typeof incoming !== 'object') {
+    return false
   }
 
-  if (value !== null && typeof value === 'object') {
-    return Object.values(value).some((item) => someString(item, predicate))
-  }
-
-  return false
+  return Object.entries(incoming).some(([key, value]) =>
+    sendsBackProjectedValue(
+      value,
+      childAt(projected, key),
+      childAt(stored, key),
+    ),
+  )
 }

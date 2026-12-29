@@ -2,12 +2,13 @@ import type { IJSONObject } from '@plumber/types'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { REDACTED_VALUE } from '../get-flow'
 import {
   createModelParameterBudget,
-  isTruncatedValue,
+  cutLongParameterText,
   MAX_MODEL_PARAMETER_BYTES,
   MAX_MODEL_STRING_LENGTH,
-  someString,
+  sendsBackProjectedValue,
 } from '../model-parameters'
 
 const TRUNCATION_SUFFIX_MAX_LENGTH = '[TRUNCATED: 9999999 characters]'.length
@@ -28,15 +29,18 @@ const stepParameters: fc.Arbitrary<IJSONObject> = fc.dictionary(
   { maxKeys: 8 },
 )
 
+const TRUNCATED_SUFFIX = /\[TRUNCATED: \d+ characters\]$/u
+
 const allStrings = (value: unknown): string[] => {
-  const found: string[] = []
-  someString(value, (text) => {
-    found.push(text)
+  if (typeof value === 'string') {
+    return [value]
+  }
 
-    return false
-  })
+  if (value === null || typeof value !== 'object') {
+    return []
+  }
 
-  return found
+  return Object.values(value).flatMap(allStrings)
 }
 
 describe('model parameter budget', () => {
@@ -80,7 +84,8 @@ describe('model parameter budget', () => {
             (text) =>
               text.length <=
                 MAX_MODEL_STRING_LENGTH + TRUNCATION_SUFFIX_MAX_LENGTH &&
-              isTruncatedValue(text) === text.length > MAX_MODEL_STRING_LENGTH,
+              TRUNCATED_SUFFIX.test(text) ===
+                text.length > MAX_MODEL_STRING_LENGTH,
           ),
         ).toBe(true)
         expect(
@@ -88,6 +93,45 @@ describe('model parameter budget', () => {
             shortOriginals.every((text) => keptStrings.includes(text)),
         ).toBe(true)
       }),
+    )
+  })
+})
+
+describe(sendsBackProjectedValue, () => {
+  it('flags cut text sent back only where get_flow cut it', () => {
+    fc.assert(
+      fc.property(stepParameters, (stored) => {
+        const projected = cutLongParameterText(stored)
+
+        const wasCut = allStrings(stored).some(
+          (text) => text.length > MAX_MODEL_STRING_LENGTH,
+        )
+
+        expect(sendsBackProjectedValue(projected, projected, stored)).toBe(
+          wasCut,
+        )
+        expect(sendsBackProjectedValue(stored, projected, stored)).toBe(false)
+      }),
+    )
+  })
+
+  it('saves literal placeholder text the user asked for', () => {
+    fc.assert(
+      fc.property(
+        stepParameters,
+        fc.string({ minLength: 1 }),
+        (stored, key) => {
+          const incoming = { [key]: REDACTED_VALUE }
+
+          expect(
+            sendsBackProjectedValue(
+              incoming,
+              cutLongParameterText(stored),
+              stored,
+            ),
+          ).toBe(false)
+        },
+      ),
     )
   })
 })
