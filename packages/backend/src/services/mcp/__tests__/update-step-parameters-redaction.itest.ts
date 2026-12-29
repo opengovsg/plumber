@@ -142,6 +142,39 @@ describe('update_step_parameters on a step with stored credentials', () => {
       { key: 'Authorization', value: STORED_SECRET },
     ])
   })
+
+  it('saves literal [REDACTED] text the user asked for in an unredacted field', async () => {
+    const user = await User.query().insertAndFetch({
+      id: randomUUID(),
+      email: `update-step-redact-${randomUUID()}@example.com`,
+    })
+
+    const flow = await createCustomApiPipe(user)
+
+    const actionStep = await Step.query()
+      .findOne({ flow_id: flow.id, position: 2 })
+      .throwIfNotFound()
+
+    await actionStep.$query().patch({
+      parameters: { url: 'https://example.com/api', data: 'Hello' },
+    })
+    const tools = createMcpBridgeTools(user, 'trace-update-step-redact')
+
+    await tools.update_step_parameters.execute!(
+      {
+        pipe_id: flow.id,
+        step_id: actionStep.id,
+        parameters: { data: REDACTED_VALUE },
+      },
+      { toolCallId: 'update_step_parameters', messages: [] },
+    )
+
+    const storedStep = await Step.query()
+      .findById(actionStep.id)
+      .throwIfNotFound()
+
+    expect(storedStep.parameters.data).toBe(REDACTED_VALUE)
+  })
 })
 
 describe('get_flow on a pipe with large parameters', () => {
