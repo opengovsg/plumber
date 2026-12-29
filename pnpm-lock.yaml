@@ -239,7 +239,7 @@ overrides:
   undici@5: 6.29.2
   get-uri>basic-ftp: 6.2.6
   clear-any-console>langbase: '-'
-  '@ai-sdk/provider-utils@>=3.0.0 <3.0.28': 3.0.28
+  '@ai-sdk/provider-utils@>=3.0.0 <3.0.36': 3.0.36
   '@aws-sdk/xml-builder>fast-xml-parser': 5.12.1
   '@graphql-tools/utils@12': 12.1.0
   '@opentelemetry/sdk-node>@opentelemetry/propagator-jaeger': 2.9.0
@@ -1225,12 +1225,6 @@ packages:
 
   '@ai-sdk/mcp@0.0.21':
     resolution: {integrity: sha512-DnS7JcHn9M1K9UEbmWF5UhGkZikgl5J3iHXKTyaA04ir9j2IWHfiapZDtFTk9taODNMH9fUQgmWXVFMrXXyhDA==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      zod: ^3.25.76 || ^4.1.8
-
-  '@ai-sdk/provider-utils@3.0.28':
-    resolution: {integrity: sha512-bXlX1WX7E50a2N+AJW+1a/x63m52aPhm+6xYe5THxWrx9vW9NR7E2Ay+1G1ndlCdMdYKo2Fnsd7kBhuyQPaphw==}
     engines: {node: '>=18'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -12341,29 +12335,22 @@ snapshots:
   '@ai-sdk/gateway@2.0.2(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 2.0.0
-      '@ai-sdk/provider-utils': 3.0.28(zod@4.6.6)
+      '@ai-sdk/provider-utils': 3.0.36(zod@4.6.6)
       '@vercel/oidc': 3.0.3
       zod: 4.6.6
 
   '@ai-sdk/gateway@2.0.5(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 2.0.0
-      '@ai-sdk/provider-utils': 3.0.28(zod@4.6.6)
+      '@ai-sdk/provider-utils': 3.0.36(zod@4.6.6)
       '@vercel/oidc': 3.0.3
       zod: 4.6.6
 
   '@ai-sdk/mcp@0.0.21(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 2.0.3
-      '@ai-sdk/provider-utils': 3.0.28(zod@4.6.6)
+      '@ai-sdk/provider-utils': 3.0.36(zod@4.6.6)
       pkce-challenge: 5.0.1
-      zod: 4.6.6
-
-  '@ai-sdk/provider-utils@3.0.28(zod@4.6.6)':
-    dependencies:
-      '@ai-sdk/provider': 2.0.3
-      '@standard-schema/spec': 1.1.0
-      eventsource-parser: 3.0.6
       zod: 4.6.6
 
   '@ai-sdk/provider-utils@3.0.36(zod@4.6.6)':
@@ -12384,7 +12371,7 @@ snapshots:
 
   '@ai-sdk/react@2.0.86(react@18.2.0)(zod@4.6.6)':
     dependencies:
-      '@ai-sdk/provider-utils': 3.0.28(zod@4.6.6)
+      '@ai-sdk/provider-utils': 3.0.36(zod@4.6.6)
       ai: 5.0.86(zod@4.6.6)
       react: 18.2.0
       swr: 2.3.6(react@18.2.0)
@@ -17993,7 +17980,7 @@ snapshots:
     dependencies:
       '@ai-sdk/gateway': 2.0.2(zod@4.6.6)
       '@ai-sdk/provider': 2.0.0
-      '@ai-sdk/provider-utils': 3.0.28(zod@4.6.6)
+      '@ai-sdk/provider-utils': 3.0.36(zod@4.6.6)
       '@opentelemetry/api': 1.9.0
       zod: 4.6.6
 
@@ -18001,7 +17988,7 @@ snapshots:
     dependencies:
       '@ai-sdk/gateway': 2.0.5(zod@4.6.6)
       '@ai-sdk/provider': 2.0.0
-      '@ai-sdk/provider-utils': 3.0.28(zod@4.6.6)
+      '@ai-sdk/provider-utils': 3.0.36(zod@4.6.6)
       '@opentelemetry/api': 1.9.0
       zod: 4.6.6
 
