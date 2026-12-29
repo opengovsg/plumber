@@ -14,12 +14,8 @@ const getScrollParent = (element: HTMLElement): HTMLElement | null => {
   return null
 }
 
-/**
- * Scrolls the field up just enough to bring the whole suggestions panel into
- * view. Never pushes the field itself out of view.
- *
- * Returns a function that removes any scroll space this added.
- */
+// The panel never flips above its field, so fields near the end of the form
+// need extra scroll space to show all of it.
 export const scrollPanelIntoView = (
   field: HTMLElement,
   panel: HTMLElement,
