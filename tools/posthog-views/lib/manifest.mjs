@@ -37,10 +37,16 @@ export const parseManifest = (json) => manifestSchema.parse(json).views
 export const normalizeSql = (sql) => sql.trim()
 
 // PostHog saves an edited query with each view it reads renamed to models.<view>, aliased to its old name when unaliased.
-export const normalizeRemoteSql = (sql) =>
-  normalizeSql(sql)
-    .replaceAll(/\bmodels\.(\w+) AS \1\b/g, '$1')
-    .replaceAll(/\bmodels\.(\w+)/g, '$1')
+const unqualifyViews = (sql) =>
+  sql
+    .replaceAll(/\b(FROM|JOIN)(\s+)(?:models\.)?(\w+)\s+AS\s+\3\b/gi, '$1$2$3')
+    .replaceAll(/\b(FROM|JOIN)(\s+)models\.(\w+)/gi, '$1$2$3')
+
+export const sqlMatches = (remoteSql, sql) => {
+  const remote = normalizeSql(remoteSql)
+
+  return remote === sql || unqualifyViews(remote) === unqualifyViews(sql)
+}
 
 export const loadViews = async (dir) => {
   const manifest = parseManifest(

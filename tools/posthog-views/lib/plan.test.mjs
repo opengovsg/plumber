@@ -49,6 +49,31 @@ describe('planViews', () => {
     assert.deepEqual(planViews([view], [stored]), [])
   })
 
+  it('changes nothing when the repo already reads a view through models.', () => {
+    const sql = 'SELECT user_id FROM models.plumber_dim_user'
+
+    assert.deepEqual(
+      planViews([{ ...desired, sql }], [remote({ query: { query: sql } })]),
+      [],
+    )
+  })
+
+  it('updates a view whose string literal names models.<view>', () => {
+    const stored = remote({
+      query: { query: "SELECT 'models.plumber_dim_user' AS source" },
+    })
+
+    assert.deepEqual(
+      kinds(
+        planViews(
+          [{ ...desired, sql: "SELECT 'plumber_dim_user' AS source" }],
+          [stored],
+        ),
+      ),
+      ['update'],
+    )
+  })
+
   it('updates a view whose query or description changed', () => {
     assert.deepEqual(
       kinds(planViews([desired], [remote({ query: { query: 'SELECT 1' } })])),
