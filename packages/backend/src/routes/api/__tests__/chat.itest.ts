@@ -17,16 +17,12 @@ import {
 } from 'vitest'
 
 import { GITBOOK_MCP_SERVER } from '@/config/flags'
+import errorHandler from '@/helpers/error-handler'
 import * as launchDarkly from '@/helpers/launch-darkly'
 import { setLdFlags } from '@/test/launch-darkly-flags'
 import { mockBedrockStream } from '@/test/msw/bedrock'
 import { mockLangfusePrompt } from '@/test/msw/langfuse'
 import { server } from '@/test/msw/server'
-
-// The handlers under test never call next.
-const noopNext: NextFunction = () => {
-  throw new Error('next should not be called')
-}
 
 const bedrock = mockBedrockStream('Hello there')
 
@@ -35,39 +31,25 @@ const sentMessages = () => bedrock.requests[0]?.messages ?? []
 const systemPrompt = () =>
   (bedrock.requests[0]?.system ?? []).map((block) => block.text).join('')
 
-vi.mock('jsonwebtoken', () => ({
-  default: { sign: vi.fn().mockReturnValue('mock-internal-token') },
-}))
-
-vi.mock('@/helpers/stream', () => ({
-  pipeWebResponseToExpress: mocks.pipeWebResponseToExpress,
-}))
-
-vi.mock('@/helpers/logger', () => ({
-  default: {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: mocks.loggerError,
-  },
-}))
-
-vi.mock('@/helpers/pair', () => ({
-  model: { modelId: 'test-model' },
-}))
-
-vi.mock('@/helpers/mcp-bridge-tools', () => ({
-  createMcpBridgeTools: mocks.createMcpBridgeTools,
-}))
+// GitBook is a remote MCP server, so the tests turn it off instead of connecting.
+const enableAiBuilder = (otherFlags: Record<string, IJSONValue> = {}) =>
+  setLdFlags({
+    'ai-builder': {
+      enabled: true,
+      config: {
+        chatPromptName: 'chat-v0',
+        version: 'production',
+        disabledMcpServers: [GITBOOK_MCP_SERVER],
+      },
+    },
+    ...otherFlags,
+  })
 
 describe('Chat Route Handler', () => {
   let mockReq: Partial<Request>
-  let mockRes: Partial<Response>
-  let postHandler: (
-    req: Partial<Request>,
-    res: Partial<Response>,
-    next: (err?: unknown) => void,
-  ) => Promise<unknown>
-  let errorHandler: (typeof import('@/helpers/error-handler'))['default']
+  let res: Response
+
+  let postHandler: (req: Request, res: Response, next: NextFunction) => unknown
 
   // Load the router outside the 5s test timeout. Parallel workers make the
   // first import of this graph slow enough to flake in CI.
@@ -84,26 +66,28 @@ describe('Chat Route Handler', () => {
     }
 
     postHandler = handler
-    errorHandler = (await import('@/helpers/error-handler')).default
   }, 30_000)
 
   // Stands in for Express: the route passes errors to next, and the global handler answers them.
-  async function executeChatPostHandler(
-    req: Partial<Request>,
-    res: Partial<Response>,
-  ) {
-    return postHandler(req, res, (err) => {
-      if (err) {
-        errorHandler(
-          err as Error,
-          req as Request,
-          res as Response,
-          (unhandled) => {
-            throw unhandled
-          },
-        )
+  const executeChatPostHandler = (req: Partial<Request>) => {
+    const request = fromPartial<Request>(req)
+
+    return postHandler(request, res, (err?: unknown) => {
+      if (err instanceof Error) {
+        errorHandler(err, request, res, (unhandled) => {
+          throw unhandled
+        })
       }
     })
+  }
+
+  const app = express()
+
+  // Express gives each request a Node response with its own prototype. Doing the same here runs the real res.status and res.json.
+  const buildResponse = (): Response => {
+    const nodeResponse = new ServerResponse(new IncomingMessage(new Socket()))
+
+    return Object.setPrototypeOf(nodeResponse, app.response)
   }
 
   const streamedBody = () =>

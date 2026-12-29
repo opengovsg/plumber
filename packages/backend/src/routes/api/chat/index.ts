@@ -496,8 +496,10 @@ const handleChatStream = observe(
       // Once streaming started, only ending the stream keeps the client's partial reply.
       if (res.headersSent) {
         res.end()
+
         return
       }
+
       throw new UserFacingError(errorMessage || AI_CHAT_GENERIC_ERROR_MESSAGE, {
         status: 500,
       })

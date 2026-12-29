@@ -59,7 +59,7 @@ describe('errorHandler', () => {
     const res = await post('/user-facing', '{}')
 
     expect(res.status).toBe(404)
-    expect(JSON.parse(res.text)).toEqual({ error: 'Pipe not found' })
+    expect(JSON.parse(res.text)).toStrictEqual({ error: 'Pipe not found' })
   })
 
   it('keeps the 400 status for malformed JSON', async () => {

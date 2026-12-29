@@ -12,21 +12,24 @@ type BodyParserError = Error & {
   limit?: number
 }
 
-function toUserFacingError(
+const toUserFacingError = (
   err: BodyParserError,
   req: Request,
-): UserFacingError | null {
+): UserFacingError | null => {
   if (err instanceof UserFacingError) {
     return err
   }
+
   if (err.type !== 'entity.too.large') {
     return null
   }
+
   logger.warn('Request body too large', {
     path: req.path,
     length: err.length,
     limit: err.limit,
   })
+
   // The AI Builder resends its whole chat history, so this is how a long chat fails.
   return new UserFacingError(
     req.path.startsWith('/api/chat')
@@ -48,12 +51,15 @@ const errorHandler = (
   next: NextFunction,
 ): void => {
   const userFacingError = toUserFacingError(err, req)
+
   // Express's default handler clears stale headers, such as a failed static file's Content-Length.
   // A route can also fail after its response started, which only Express can end.
   if (!userFacingError || res.headersSent) {
     next(err)
+
     return
   }
+
   res.status(userFacingError.status).json({ error: userFacingError.message })
 }
 
