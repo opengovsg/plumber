@@ -252,6 +252,7 @@ const transactionalEmailStepParametersSchema = z
 
 const isBlankReplyTo = (parameters: unknown): boolean => {
   const replyTo = (parameters as { replyTo?: unknown } | undefined)?.replyTo
+
   return typeof replyTo === 'string' && replyTo.trim() === ''
 }
 
@@ -264,6 +265,7 @@ export const validateTransactionalEmailStepParameters = (
   if (!result.success) {
     throw new BadUserInputError(result.error.issues[0].message)
   }
+
   // Older steps saved a blank Reply-To. They still save unchanged, and send
   // to the pipe owner.
   if (isBlankReplyTo(parameters) && !isBlankReplyTo(previousParameters)) {

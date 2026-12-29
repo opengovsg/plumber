@@ -5,7 +5,7 @@
 //    properly"
 import { randomUUID } from 'crypto'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { BadUserInputError } from '@/errors/graphql-errors'
 import User from '@/models/user'
@@ -14,16 +14,6 @@ import { createFlowWithStepsService } from '../create-flow-with-steps'
 import { createStepService } from '../create-step'
 import { updateStepParametersService } from '../update-step-parameters'
 
-const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
-}))
-
-vi.mock('@/helpers/launch-darkly', () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
-}))
-
 const trigger = {
   appKey: 'formsg',
   key: 'newSubmission',
@@ -31,31 +21,24 @@ const trigger = {
   position: 1,
 }
 
-function emailStep(parameters?: Record<string, unknown>) {
-  return {
-    appKey: 'postman',
-    key: 'sendTransactionalEmail',
-    type: 'action' as const,
-    position: 2,
-    ...(parameters && { parameters }),
-  }
-}
+const emailStep = (parameters?: Record<string, unknown>) => ({
+  appKey: 'postman',
+  key: 'sendTransactionalEmail',
+  type: 'action' as const,
+  position: 2,
+  ...(parameters && { parameters }),
+})
 
-async function createOwner(): Promise<User> {
-  return User.query().insertAndFetch({
+const createOwner = async (): Promise<User> =>
+  User.query().insertAndFetch({
     id: randomUUID(),
     email: `reply-to-owner-${randomUUID()}@example.com`,
   })
-}
 
 describe('AI Builder Reply-To default', () => {
-  beforeEach(() => {
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
-  })
-
   it("create_pipe fills the pipe owner's email", async () => {
     const owner = await createOwner()
+
     const flow = await createFlowWithStepsService({
       user: owner,
       name: 'Reply-To pipe',
@@ -69,6 +52,7 @@ describe('AI Builder Reply-To default', () => {
 
   it('create_pipe keeps a specified Reply-To', async () => {
     const owner = await createOwner()
+
     const flow = await createFlowWithStepsService({
       user: owner,
       name: 'Reply-To pipe',
@@ -82,6 +66,7 @@ describe('AI Builder Reply-To default', () => {
 
   it("create_step fills the pipe owner's email", async () => {
     const owner = await createOwner()
+
     const flow = await createFlowWithStepsService({
       user: owner,
       name: 'Reply-To pipe',
@@ -102,12 +87,14 @@ describe('AI Builder Reply-To default', () => {
 
   it('update_step_parameters keeps the Reply-To when other fields change', async () => {
     const owner = await createOwner()
+
     const flow = await createFlowWithStepsService({
       user: owner,
       name: 'Reply-To pipe',
       steps: [trigger, emailStep()],
       traceId: 'trace-reply-to-4',
     })
+
     const step = flow.steps.find((s) => s.type === 'action')
 
     const result = await updateStepParametersService({
@@ -122,12 +109,14 @@ describe('AI Builder Reply-To default', () => {
 
   it('update_step_parameters rejects clearing the Reply-To', async () => {
     const owner = await createOwner()
+
     const flow = await createFlowWithStepsService({
       user: owner,
       name: 'Reply-To pipe',
       steps: [trigger, emailStep()],
       traceId: 'trace-reply-to-5',
     })
+
     const step = flow.steps.find((s) => s.type === 'action')
 
     await expect(

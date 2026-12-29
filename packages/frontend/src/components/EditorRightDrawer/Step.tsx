@@ -32,6 +32,7 @@ export default function Step(props: StepProps): React.ReactElement | null {
 
   const { flow, onUpdateStep, resetTimestamp } = useContext(EditorContext)
   const { getFlagValue } = useContext(LaunchDarklyContext)
+
   const flowOwnerEmail = flow?.collaborators?.find(
     (collaborator) => collaborator.role === 'owner',
   )?.email

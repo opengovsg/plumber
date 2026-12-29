@@ -20,8 +20,9 @@ const substeps = [
   },
 ] as unknown as ISubstep[]
 
-function prefill(replyTo: unknown): unknown {
+const prefill = (replyTo: unknown): unknown => {
   const step = { id: 'step-1', parameters: { replyTo } } as unknown as IStep
+
   return withDefaultParameters(
     step,
     substeps,
