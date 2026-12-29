@@ -197,6 +197,7 @@ export async function loadPipeForChatPreview(
   pipeId: string,
 ): Promise<Flow | null> {
   const parsed = parsePipeId(pipeId)
+
   if (!parsed) {
     return null
   }
@@ -241,9 +242,11 @@ function isSelectionTurn(
   const latestUserMessage = [...messages]
     .reverse()
     .find((message) => message.role === 'user')
+
   if (!latestUserMessage) {
     return false
   }
+
   return (
     readLastPipeSubject(toSubjectEntries([latestUserMessage]))?.pipeId ===
     pipeId
@@ -268,17 +271,20 @@ export async function establishPipeSubject(
   previewPipeId?: string,
 ): Promise<PipeSubject> {
   const subject = readLastPipeSubject(toSubjectEntries(messages))
+
   if (!subject) {
     return NO_PIPE_SUBJECT
   }
 
   // History alone cannot show a newer pipe, because tool results are dropped on refresh.
   const selectionTurn = isSelectionTurn(messages, subject.pipeId)
+
   if (!selectionTurn && parsePipeId(previewPipeId ?? '') !== subject.pipeId) {
     return NO_PIPE_SUBJECT
   }
 
   const row = await loadPipeForChatPreview(user, subject.pipeId)
+
   if (!row) {
     return { ...NO_PIPE_SUBJECT, reminder: refusalReminder(subject.pipeId) }
   }
