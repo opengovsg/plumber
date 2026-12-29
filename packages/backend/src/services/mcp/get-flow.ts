@@ -74,10 +74,15 @@ const redactCredentials = (value: IJSONValue): IJSONValue => {
  * so the AI Builder can read a pipe's steps, including the hidden FormSG MRF
  * stage steps that Plumber creates.
  */
+// The AI builder preview is read-only, so it gets the same redacted parameters as the model.
+export const redactStepParameters = (
+  parameters: IJSONObject | null | undefined,
+): IJSONObject => redactCredentials(parameters ?? {}) as IJSONObject
+
 /** Copies a step for a tool result, so the model never sees its stored credentials. */
 export const redactStepForModel = (step: Step): Step => {
   const copy = step.$clone()
-  copy.parameters = redactCredentials(step.parameters ?? {}) as IJSONObject
+  copy.parameters = redactStepParameters(step.parameters)
 
   return copy
 }
@@ -107,7 +112,7 @@ export const getFlowService = async ({
       key: step.key ?? null,
       appKey: step.appKey ?? null,
       type: step.type,
-      parameters: redactCredentials(step.parameters ?? {}) as IJSONObject,
+      parameters: redactStepParameters(step.parameters),
       position: step.position,
       status: step.status,
       config: step.config

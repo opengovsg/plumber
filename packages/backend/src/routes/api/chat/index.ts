@@ -51,6 +51,7 @@ import { wrapMcpToolsWithUsageLogs } from '@/helpers/mcp-tool-usage-log'
 import { model } from '@/helpers/pair'
 import { pipeWebResponseToExpress } from '@/helpers/stream'
 import Connection from '@/models/connection'
+import { redactStepParameters } from '@/services/mcp/get-flow'
 import { connectionLabel } from '@/services/mcp/list-connections'
 
 import { getAuthenticatedContext } from '../middleware/authentication'
@@ -277,7 +278,11 @@ const handleChatStream = observe(
             (stepId, parameters, parameterLabels) => {
               writer.write({
                 type: 'data-stepUpdate',
-                data: { stepId, parameters, parameterLabels },
+                data: {
+                  stepId,
+                  parameters: redactStepParameters(parameters),
+                  parameterLabels,
+                },
               })
             },
             rawMessages,
@@ -431,7 +436,9 @@ const handleChatStream = observe(
                                 type: step.type,
                                 position: step.position,
                                 status: step.status,
-                                parameters: step.parameters,
+                                parameters: redactStepParameters(
+                                  step.parameters,
+                                ),
                                 connectionId: step.connectionId ?? null,
                                 connectionLabel: connection
                                   ? connectionLabel(connection)
