@@ -115,6 +115,36 @@ describe(sendsBackProjectedValue, () => {
     )
   })
 
+  it('flags cut text that moved to another list position', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.string({ maxLength: 20 }), { maxLength: 5 }),
+        fc.nat(),
+        (shortTexts, seed) => {
+          const longText = 'y'.repeat(MAX_MODEL_STRING_LENGTH + 1)
+
+          const stored = {
+            items: [...shortTexts, longText].map((text) => ({ text })),
+          }
+
+          const projected = cutLongParameterText(stored)
+          const cutItem = projected.items.at(-1)
+
+          const incoming = {
+            items: [
+              cutItem,
+              ...shortTexts.slice(seed % (shortTexts.length + 1)),
+            ],
+          }
+
+          expect(sendsBackProjectedValue(incoming, projected, stored)).toBe(
+            true,
+          )
+        },
+      ),
+    )
+  })
+
   it('saves literal placeholder text the user asked for', () => {
     fc.assert(
       fc.property(

@@ -54,29 +54,57 @@ const childAt = (value: unknown, key: string | number): unknown =>
     ? (value as Record<string | number, unknown>)[key]
     : undefined
 
+const collectPlaceholders = (
+  projected: unknown,
+  stored: unknown,
+  found: Set<string>,
+): Set<string> => {
+  if (typeof projected === 'string') {
+    if (projected !== stored) {
+      found.add(projected)
+    }
+
+    return found
+  }
+
+  if (projected !== null && typeof projected === 'object') {
+    for (const [key, value] of Object.entries(projected)) {
+      collectPlaceholders(value, childAt(stored, key), found)
+    }
+  }
+
+  return found
+}
+
+const someString = (
+  value: unknown,
+  predicate: (text: string) => boolean,
+): boolean => {
+  if (typeof value === 'string') {
+    return predicate(value)
+  }
+
+  if (value !== null && typeof value === 'object') {
+    return Object.values(value).some((item) => someString(item, predicate))
+  }
+
+  return false
+}
+
 /**
- * Finds a value the model copied from a tool result where the result had replaced the stored text.
+ * Finds a placeholder the model copied from a tool result, at any position.
  *
- * Compares by field path, so a user's own literal text, such as "[REDACTED]", still saves.
+ * Positions shift when an edit removes a list entry, so matching by path would miss a moved placeholder.
  */
 export const sendsBackProjectedValue = (
   incoming: unknown,
   projected: unknown,
   stored: unknown,
 ): boolean => {
-  if (typeof incoming === 'string') {
-    return incoming === projected && projected !== stored
-  }
+  const placeholders = collectPlaceholders(projected, stored, new Set())
 
-  if (incoming === null || typeof incoming !== 'object') {
-    return false
-  }
-
-  return Object.entries(incoming).some(([key, value]) =>
-    sendsBackProjectedValue(
-      value,
-      childAt(projected, key),
-      childAt(stored, key),
-    ),
+  return (
+    placeholders.size > 0 &&
+    someString(incoming, (text) => placeholders.has(text))
   )
 }
