@@ -14,7 +14,7 @@ const pipe = (pipeId: string, name: string) => ({ pipeId, name, steps: [] })
 describe('mergeWorkflows', () => {
   it('keeps both proposals from one turn in order', () => {
     const merged = mergeWorkflows(undefined, [proposal('A'), proposal('B')])
-    expect(merged.map((w) => w.name)).toEqual(['A', 'B'])
+    expect(merged.map((w) => w.name)).toStrictEqual(['A', 'B'])
   })
 
   it('replaces the proposal with the pipe of the same name', () => {
@@ -22,7 +22,8 @@ describe('mergeWorkflows', () => {
       [proposal('A'), proposal('B')],
       [pipe('p1', 'A')],
     )
-    expect(merged.map(getWorkflowKey)).toEqual(['p1', 'proposal:B'])
+
+    expect(merged.map(getWorkflowKey)).toStrictEqual(['p1', 'proposal:B'])
   })
 
   it('replaces unbuilt proposals when new proposals arrive', () => {
@@ -30,7 +31,8 @@ describe('mergeWorkflows', () => {
       [proposal('A'), proposal('B')],
       [proposal('A2'), proposal('B2')],
     )
-    expect(merged.map((w) => w.name)).toEqual(['A2', 'B2'])
+
+    expect(merged.map((w) => w.name)).toStrictEqual(['A2', 'B2'])
   })
 
   it('updates a known pipe in place', () => {
@@ -38,7 +40,8 @@ describe('mergeWorkflows', () => {
       [pipe('p1', 'A'), pipe('p2', 'B')],
       [pipe('p1', 'A renamed')],
     )
-    expect(merged.map((w) => w.name)).toEqual(['A renamed', 'B'])
+
+    expect(merged.map((w) => w.name)).toStrictEqual(['A renamed', 'B'])
   })
 
   it('never keeps more than five workflows', () => {
@@ -46,6 +49,7 @@ describe('mergeWorkflows', () => {
       ['A', 'B', 'C', 'D', 'E'].map((name) => pipe(`p-${name}`, name)),
       [pipe('p-F', 'F')],
     )
+
     expect(merged).toHaveLength(5)
   })
 
@@ -54,7 +58,8 @@ describe('mergeWorkflows', () => {
       ['A', 'B', 'C', 'D', 'E'].map((name) => pipe(`p-${name}`, name)),
       [pipe('p-F', 'F')],
     )
-    expect(merged.map((w) => w.pipeId)).toEqual([
+
+    expect(merged.map((w) => w.pipeId)).toStrictEqual([
       'p-B',
       'p-C',
       'p-D',
@@ -98,7 +103,7 @@ describe('describeViewedWorkflow', () => {
   it('reports the viewed position and the unfinished workflows', () => {
     const a = { pipeId: 'p-1', name: 'A', steps: [step('s-1', 'incomplete')] }
     const b = { pipeId: 'p-2', name: 'B', steps: [step('s-2')] }
-    expect(describeViewedWorkflow(b, [a, b])).toEqual({
+    expect(describeViewedWorkflow(b, [a, b])).toStrictEqual({
       position: 2,
       total: 2,
       pipeId: 'p-2',
@@ -113,6 +118,7 @@ describe('toProposals', () => {
       [proposal('Same'), proposal('Same')],
       'msg-1',
     )
+
     expect(getWorkflowKey(first)).not.toBe(getWorkflowKey(second))
   })
 })

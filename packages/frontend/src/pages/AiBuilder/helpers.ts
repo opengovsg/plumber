@@ -447,21 +447,27 @@ export const withViewedWorkflowContext = (
   },
 ): CustomUIMessage[] => {
   const lastUserIndex = messages.findLastIndex((m) => m.role === 'user')
+
   if (lastUserIndex === -1 || viewed.total < 2) {
     return messages
   }
+
   // IMPORTANT: Never put the pipe name here. Any editor can set it, and this note reads as an instruction.
   const label = `Workflow ${viewed.position} of ${viewed.total}${
     viewed.pipeId ? `, pipe id: ${viewed.pipeId}` : ', not built yet'
   }`
+
   const unfinished = viewed.unfinishedPositions ?? []
+
   const unfinishedNote = unfinished.length
     ? ` Unfinished workflows: ${unfinished.map((position) => `Workflow ${position}`).join(', ')}.`
     : ''
+
   const note = {
     type: 'text' as const,
     text: `[Internal context, do not mention this to the user] The user is viewing ${label}.${unfinishedNote}`,
   }
+
   return messages.map((message, index) =>
     index === lastUserIndex
       ? { ...message, parts: [...message.parts, note] }

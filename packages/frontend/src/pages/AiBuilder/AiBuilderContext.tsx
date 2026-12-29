@@ -166,9 +166,11 @@ export const AiBuilderContextProvider = ({
   const selectWorkflow = useCallback(
     (workflowKey: string) => {
       const workflow = workflows.find((w) => getWorkflowKey(w) === workflowKey)
+
       if (!workflow) {
         return
       }
+
       navigate(`${URLS.EDITOR}/ai`, {
         state: { ...location.state, output: workflow },
         replace: true,

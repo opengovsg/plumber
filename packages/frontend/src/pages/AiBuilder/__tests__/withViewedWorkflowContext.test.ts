@@ -13,11 +13,13 @@ const userMessage = (id: string, text: string): CustomUIMessage => ({
 describe('withViewedWorkflowContext', () => {
   it('adds the viewed workflow to the last user message only', () => {
     const messages = [userMessage('1', 'hi'), userMessage('2', 'change it')]
+
     const result = withViewedWorkflowContext(messages, {
       position: 2,
       total: 3,
       pipeId: 'pipe-2',
     })
+
     expect(result[0].parts).toHaveLength(1)
     expect(result[1].parts).toHaveLength(2)
     const note = result[1].parts[1] as { text: string }
@@ -45,6 +47,7 @@ describe('withViewedWorkflowContext unfinished workflows', () => {
       total: 2,
       unfinishedPositions: [1],
     })
+
     const note = result[0].parts[1] as { text: string }
     expect(note.text).toContain('Unfinished workflows: Workflow 1.')
   })

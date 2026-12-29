@@ -80,6 +80,7 @@ export default function SideDrawer({ isOpen, onClose }: SideDrawerProps) {
                 const key = getWorkflowKey(workflow)
                 const isSelected = key === activeKey
                 const status = getWorkflowStatus(workflow)
+
                 return (
                   <Flex
                     key={key}

@@ -81,6 +81,7 @@ export default function StepsPreview() {
   // With several workflows the label names the one this button opens.
   const openLabel = useMemo(() => {
     const currentIndex = workflows.findIndex((w) => w.pipeId === output?.pipeId)
+
     return workflows.length > 1 && currentIndex !== -1
       ? `Open Workflow ${currentIndex + 1}`
       : 'Open in editor'

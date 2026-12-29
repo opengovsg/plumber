@@ -31,46 +31,58 @@ const isProposal = (workflow: WorkflowOutput) => !workflow.pipeId
  * A pipe replaces the proposal with the same name. A new batch of proposals
  * replaces the old unbuilt ones, since the AI re-shows them wholesale.
  */
-export function mergeWorkflows(
+export const mergeWorkflows = (
   existing: WorkflowOutput[] | undefined,
   incoming: WorkflowOutput[],
-): WorkflowOutput[] {
+): WorkflowOutput[] => {
   const hasNewProposals = incoming.some(isProposal)
+
   const merged = (existing ?? []).filter(
     (workflow) => !(hasNewProposals && isProposal(workflow)),
   )
+
   for (const workflow of incoming) {
     if (isProposal(workflow)) {
       const alreadyBuilt = merged.some(
         (w) => !isProposal(w) && w.name === workflow.name,
       )
+
       if (!alreadyBuilt) {
         merged.push(workflow)
       }
+
       continue
     }
+
     const pipeIndex = merged.findIndex((w) => w.pipeId === workflow.pipeId)
+
     if (pipeIndex !== -1) {
       merged[pipeIndex] = workflow
       continue
     }
+
     const proposalIndex = merged.findIndex(
       (w) => isProposal(w) && w.name === workflow.name,
     )
+
     if (proposalIndex !== -1) {
       merged[proposalIndex] = workflow
     } else {
       merged.push(workflow)
     }
   }
+
   // Drops the oldest earlier workflows first, so this turn's pipes keep their tabs.
   const incomingKeys = new Set(incoming.map(getWorkflowKey))
+
   while (merged.length > MAX_WORKFLOWS) {
     const oldestEarlier = merged.findIndex(
       (w) => !incomingKeys.has(getWorkflowKey(w)),
     )
+
     merged.splice(oldestEarlier === -1 ? 0 : oldestEarlier, 1)
   }
+
   return merged
 }
 
@@ -81,7 +93,9 @@ export const getWorkflowStatus = (
   if (!workflow.pipeId) {
     return 'proposal'
   }
+
   const steps: Array<{ status?: string }> = workflow.steps ?? []
+
   return steps.length > 0 && steps.every((step) => step.status === 'completed')
     ? 'complete'
     : 'in-progress'
@@ -95,10 +109,10 @@ interface ResyncStep {
 }
 
 /** Lists every pipe's real step IDs, so the model can call step tools after a refresh. */
-export function buildStepIdMapping(
+export const buildStepIdMapping = (
   output: WorkflowOutput | undefined,
   workflows: WorkflowOutput[] | undefined,
-): string | null {
+): string | null => {
   const pipes = mergeWorkflows(
     workflows,
     output?.pipeId && Array.isArray(output?.steps) ? [output] : [],
@@ -109,9 +123,11 @@ export function buildStepIdMapping(
       steps: (pipe.steps as ResyncStep[]).filter((s) => s.appKey && s.key),
     }))
     .filter((pipe) => pipe.steps.length > 0)
+
   if (pipes.length === 0) {
     return null
   }
+
   return pipes
     .map((pipe) => {
       const lines = pipe.steps
@@ -119,17 +135,19 @@ export function buildStepIdMapping(
           (s, i) => `${i + 1}. ${s.appKey}/${s.key} (${s.type}) — id: ${s.id}`,
         )
         .join('\n')
+
       return pipes.length === 1 ? lines : `Pipe ${pipe.pipeId}:\n${lines}`
     })
     .join('\n\n')
 }
 
 /** Where the viewed workflow sits in the list, for the model's hidden context note. */
-export function describeViewedWorkflow(
+export const describeViewedWorkflow = (
   output: WorkflowOutput | undefined,
   workflows: WorkflowOutput[],
-) {
+) => {
   const viewedKey = output ? getWorkflowKey(output) : null
+
   return {
     position: workflows.findIndex((w) => getWorkflowKey(w) === viewedKey) + 1,
     total: workflows.length,

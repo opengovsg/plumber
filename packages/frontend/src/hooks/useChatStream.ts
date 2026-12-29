@@ -256,6 +256,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
             outputRef.current,
             workflowsRef.current,
           )
+
           if (stepIdMapping) {
             pipeContextMsgs.push({
               id: 'pipe-context-resync',
@@ -344,16 +345,20 @@ export const useChatStream = (options: UseChatStreamOptions) => {
       const pipeStateParts = lastMessage.parts.filter(
         (part): part is PipeStatePart => part.type === 'data-pipeState',
       )
+
       const pipeStatePart = pipeStateParts[pipeStateParts.length - 1]
+
       const proposalParts = lastMessage.parts.filter(
         (part): part is IsChatReadyPart =>
           part.type === 'data-isChatReady' &&
           Boolean((part as IsChatReadyPart).data.flowSteps),
       )
+
       const proposals = toProposals(
         proposalParts.map((part) => part.data.flowSteps ?? {}),
         lastMessage.id,
       )
+
       const workflows = mergeWorkflows(locationRef.current.state?.workflows, [
         ...proposals,
         ...pipeStateParts.map((part) => part.data),

@@ -264,6 +264,7 @@ const handleChatStream = observe(
       const touchedPipeIds: string[] = pipeSubject.seedPipeId
         ? [pipeSubject.seedPipeId]
         : []
+
       let pipeToolRan = false
 
       // AI SDK 5 defaults onError to getErrorMessage, which forwards raw
@@ -277,9 +278,11 @@ const handleChatStream = observe(
             traceId,
             (pipeId) => {
               const existingIndex = touchedPipeIds.indexOf(pipeId)
+
               if (existingIndex !== -1) {
                 touchedPipeIds.splice(existingIndex, 1)
               }
+
               touchedPipeIds.push(pipeId)
               pipeToolRan = true
             },
@@ -361,6 +364,7 @@ const handleChatStream = observe(
                     ]
                       .map((match) => match[0])
                       .slice(0, MAX_PROPOSED_WORKFLOWS)
+
                     for (const metadataBlock of metadataBlocks) {
                       try {
                         const parsedWorkflowMetadata = parseWorkflowMetadata(
@@ -392,6 +396,7 @@ const handleChatStream = observe(
 
                     // The client drops a proposal when pipe state rides in the same message.
                     const seedOnly = !pipeToolRan
+
                     const pipeIdsToEmit =
                       seedOnly && metadataBlocks.length > 0
                         ? []
