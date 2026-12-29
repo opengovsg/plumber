@@ -307,7 +307,6 @@ const selectionMessage = (): ChatRequest['messages'][number] => {
       {
         type: 'text',
         text: buildPipeSubjectSentence({
-          displayName: 'Leave form',
           pipeId,
           place: 'opening',
         }),

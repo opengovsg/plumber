@@ -13,17 +13,15 @@ export const parsePipeId = (value: string): PipeId | null => {
 
 export type PipeSubjectPlace = 'opening' | 'later'
 
+// IMPORTANT: Never put the pipe name here. Any editor can set it, and user-role text is what the model trusts most.
 export const buildPipeSubjectSentence = ({
-  displayName,
   pipeId,
   place,
 }: {
-  displayName: string
   pipeId: PipeId
   place: PipeSubjectPlace
 }): string => {
-  const safeName = displayName.replaceAll('"', "'")
-  const sentence = `I've selected my pipe "${safeName}" (id: ${pipeId}).`
+  const sentence = `I've selected my pipe (id: ${pipeId}).`
 
   if (place === 'opening') {
     return `${sentence} Read this pipe and help me change it.`
@@ -37,30 +35,26 @@ export const readLastPipeSubject = (
     author: 'user' | 'assistant' | 'system'
     text: string
   }[],
-): { pipeId: PipeId; displayName: string } | null => {
+): { pipeId: PipeId } | null => {
   // A shared /g regex would keep lastIndex across requests.
   const pattern = new RegExp(
-    'I\'ve selected my pipe "([^"]*)" \\(id: ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\)\\.',
+    "I've selected my pipe \\(id: ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\)\\.",
     'gi',
   )
 
-  let latest: { pipeId: PipeId; displayName: string } | null = null
+  let latest: { pipeId: PipeId } | null = null
 
   for (const entry of entries) {
     if (entry.author !== 'user') {
       continue
     }
 
-    pattern.lastIndex = 0
-
     for (const match of entry.text.matchAll(pattern)) {
-      const pipeId = parsePipeId(match[2] ?? '')
+      const pipeId = parsePipeId(match[1] ?? '')
 
-      if (!pipeId) {
-        continue
+      if (pipeId) {
+        latest = { pipeId }
       }
-
-      latest = { pipeId, displayName: match[1] ?? '' }
     }
   }
 

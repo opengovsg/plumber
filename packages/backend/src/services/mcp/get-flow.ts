@@ -21,9 +21,9 @@ export interface McpStep {
   connectionId: string | null
 }
 
+// IMPORTANT: No pipe name. Any editor can set it, so it is a channel for instructions to the model.
 export interface McpFlow {
   id: string
-  name: string
   active: boolean
   steps: McpStep[]
 }
@@ -92,7 +92,6 @@ export const getFlowService = async ({
 
   return {
     id: flow.id,
-    name: flow.name,
     active: flow.active,
     steps: steps.map((step) => ({
       id: step.id,
