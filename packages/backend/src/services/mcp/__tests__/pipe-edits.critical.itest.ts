@@ -6,7 +6,7 @@
  */
 import { randomUUID } from 'crypto'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import Flow from '@/models/flow'
 import FlowCollaborator from '@/models/flow-collaborators'
@@ -14,16 +14,6 @@ import User from '@/models/user'
 
 import { createFlowWithStepsService } from '../create-flow-with-steps'
 import { updateStepParametersService } from '../update-step-parameters'
-
-const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
-}))
-
-vi.mock('@/helpers/launch-darkly', () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
-}))
 
 const STALE_UPDATED_AT = '2020-01-01T00:00:00.000Z'
 
@@ -34,9 +24,6 @@ describe('AI builder edits and collaborator conflict detection', () => {
   let actionStepId: string
 
   beforeEach(async () => {
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
-
     owner = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `pipe-edits-owner-${randomUUID()}@example.com`,
@@ -65,6 +52,7 @@ describe('AI builder edits and collaborator conflict detection', () => {
       ],
       traceId: 'trace-pipe-edits',
     })
+
     flowId = flow.id
     actionStepId = flow.steps.find((step) => step.type === 'action')!.id
 
@@ -81,7 +69,7 @@ describe('AI builder edits and collaborator conflict detection', () => {
       .update({ updated_at: STALE_UPDATED_AT, updated_by: collaborator.id })
   })
 
-  async function expectCollaboratorSaveRejected(): Promise<void> {
+  const expectCollaboratorSaveRejected = async (): Promise<void> => {
     const flow = await Flow.query().findById(flowId).throwIfNotFound()
     expect(flow.updatedBy).toBe(owner.id)
     expect(() =>

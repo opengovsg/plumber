@@ -202,6 +202,7 @@ const handleChatStream = observe(
         rawMessages,
         previewPipeId,
       )
+
       // Re-derived fresh every turn from the raw message text and verified
       // against this user's own connections — never trust the connectionId a
       // user references in their own chat text without checking ownership
@@ -378,11 +379,13 @@ const handleChatStream = observe(
 
                     // The client drops a proposal when pipe state rides in the same message.
                     const seedOnly = !pipeToolRan
+
                     if (activePipeId && !(seedOnly && hasWorkflowMetadata)) {
                       const flow = await loadPipeForChatPreview(
                         context.currentUser,
                         activePipeId,
                       )
+
                       // A viewer, a stranger, or a bad id gets no preview payload.
                       if (flow) {
                         const steps = await flow
@@ -398,6 +401,7 @@ const handleChatStream = observe(
                               .filter((id): id is string => !!id),
                           ),
                         ]
+
                         const connectionsById = connectionIds.length
                           ? new Map(
                               (
@@ -419,6 +423,7 @@ const handleChatStream = observe(
                               const connection = step.connectionId
                                 ? connectionsById.get(step.connectionId)
                                 : undefined
+
                               return {
                                 id: step.id,
                                 appKey: step.appKey,

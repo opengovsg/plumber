@@ -246,15 +246,17 @@ const OTHER_PIPE_ID = '223e4567-e89b-12d3-a456-426614174000'
 const SENTENCE_NAME = 'User typed name'
 const ROW_NAME = 'PIPE_NAME_MUST_NOT_LEAK'
 
-function mustPipeId(value: string) {
+const mustPipeId = (value: string) => {
   const pipeId = parsePipeId(value)
+
   if (!pipeId) {
     throw new Error(`fixture is not a pipe id: ${value}`)
   }
+
   return pipeId
 }
 
-function selectedPipeText(id: string) {
+const selectedPipeText = (id: string) => {
   return buildPipeSubjectSentence({
     displayName: SENTENCE_NAME,
     pipeId: mustPipeId(id),
@@ -262,18 +264,22 @@ function selectedPipeText(id: string) {
   })
 }
 
-function selectedPipeMessage(id: string) {
+const selectedPipeMessage = (id: string) => {
   return userMessage(selectedPipeText(id))
 }
 
-function expectReminderOmitsNames(reminder: string) {
+const expectReminderOmitsNames = (reminder: string) => {
   expect(reminder).not.toContain(SENTENCE_NAME)
   expect(reminder).not.toContain(ROW_NAME)
 }
 
-function userForPipe(row: { active: boolean; name: string } | null) {
-  const findOne = vi.fn().mockResolvedValue(row)
-  const withAccessibleFlows = vi.fn().mockReturnValue({ findOne })
+const userForPipe = (row: { active: boolean; name: string } | null) => {
+  const findOne = vi.fn<() => Promise<typeof row>>().mockResolvedValue(row)
+
+  const withAccessibleFlows = vi
+    .fn<() => { findOne: typeof findOne }>()
+    .mockReturnValue({ findOne })
+
   return {
     user: { withAccessibleFlows } as unknown as User,
     withAccessibleFlows,
@@ -320,9 +326,11 @@ describe('establishPipeSubject', () => {
 
   it('seeds an unpublished pipe the user can edit', async () => {
     const access = userForPipe({ active: false, name: ROW_NAME })
+
     const result = await establishPipeSubject(access.user, [
       selectedPipeMessage(PIPE_ID),
     ])
+
     expect(result.seedPipeId).toBe(PIPE_ID)
     expect(result.reminder).toContain(PIPE_ID)
     expect(result.reminder).toContain('they can edit it')
@@ -332,10 +340,12 @@ describe('establishPipeSubject', () => {
 
   it('refuses a published pipe and uses the last selection', async () => {
     const access = userForPipe({ active: true, name: ROW_NAME })
+
     const result = await establishPipeSubject(access.user, [
       selectedPipeMessage(OTHER_PIPE_ID),
       selectedPipeMessage(PIPE_ID),
     ])
+
     expect(result.seedPipeId).toBeNull()
     expect(result.reminder).toContain(PIPE_ID)
     expect(result.reminder).toContain('it is published')
@@ -346,9 +356,11 @@ describe('establishPipeSubject', () => {
 
   it('refuses a pipe id the user cannot edit', async () => {
     const access = userForPipe(null)
+
     const result = await establishPipeSubject(access.user, [
       selectedPipeMessage(PIPE_ID),
     ])
+
     expect(result.seedPipeId).toBeNull()
     expect(result.reminder).toContain(PIPE_ID)
     expect(result.reminder).toContain('not a pipe they can edit')

@@ -9,7 +9,7 @@ import type User from '@/models/user'
  *
  * IMPORTANT: Without this, assertNotUpdatedSince lets a collaborator's stale editor save overwrite AI builder edits.
  */
-export async function markPipeEdited({
+export const markPipeEdited = async ({
   user,
   pipeId,
   trx,
@@ -17,12 +17,12 @@ export async function markPipeEdited({
   user: User
   pipeId: string
   trx?: Transaction
-}): Promise<void> {
+}): Promise<void> => {
   const flow = await Flow.query(trx).findById(pipeId).throwIfNotFound()
   await flow.patchLastUpdated({ flowId: flow.id, updatedBy: user.id, trx })
 }
 
-export async function assignStepConnection({
+export const assignStepConnection = async ({
   user,
   pipeId,
   stepId,
@@ -32,7 +32,7 @@ export async function assignStepConnection({
   pipeId: string
   stepId: string
   connectionId: string
-}): Promise<void> {
+}): Promise<void> => {
   await Step.transaction(async (trx) => {
     await Step.query(trx)
       .patchAndFetchById(stepId, { connectionId })
