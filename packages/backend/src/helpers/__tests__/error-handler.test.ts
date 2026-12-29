@@ -6,9 +6,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { AI_CHAT_TOO_LONG_MESSAGE } from '../ai/get-ai-chat-error-message'
 import errorHandler from '../error-handler'
 
-vi.mock('../logger', () => ({ default: { warn: vi.fn(), error: vi.fn() } }))
+vi.mock('../logger', () => ({
+  default: {
+    warn: vi.fn<(...args: unknown[]) => void>(),
+    error: vi.fn<(...args: unknown[]) => void>(),
+  },
+}))
 
-async function post(path: string, body: string) {
+const post = async (path: string, body: string) => {
   const app = express()
   app.use(express.json({ limit: '20b' }))
   app.post('/api/chat', (_req, res) => res.json({ ok: true }))
@@ -19,13 +24,16 @@ async function post(path: string, body: string) {
   })
   app.use(errorHandler)
   const server = app.listen(0)
+
   try {
     const { port } = server.address() as AddressInfo
+
     const res = await fetch(`http://127.0.0.1:${port}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
     })
+
     return { status: res.status, text: await res.text() }
   } finally {
     server.close()
@@ -37,7 +45,9 @@ describe('errorHandler', () => {
     const res = await post('/api/chat', JSON.stringify({ a: 'x'.repeat(50) }))
 
     expect(res.status).toBe(413)
-    expect(JSON.parse(res.text)).toEqual({ error: AI_CHAT_TOO_LONG_MESSAGE })
+    expect(JSON.parse(res.text)).toStrictEqual({
+      error: AI_CHAT_TOO_LONG_MESSAGE,
+    })
   })
 
   it('keeps the 400 status for malformed JSON', async () => {
