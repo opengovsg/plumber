@@ -31,7 +31,7 @@ interface StepSpec {
   key: string
   type?: 'trigger' | 'action'
   position?: number
-  parameters?: Record<string, unknown>
+  parameters?: Step['parameters']
   config?: Record<string, unknown>
 }
 
