@@ -302,7 +302,8 @@ const isolateFailedJob = async (
   try {
     // Records the ORIGINAL error; only handleFailedJob below gets the
     // UnrecoverableError wrapper.
-    await recordFailure(failed)
+    // IMPORTANT: a failed record must not skip handleFailedJob, or the execution waits forever.
+    await recordFailureSafely(failed)
 
     // setStatus('failure') + de-duped error email. Passing the UnrecoverableError
     // makes handleFailedJob skip its retry guard so the side-effects always run

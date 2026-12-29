@@ -1,10 +1,11 @@
 import type { IActionBatchQueue, IActionJobData } from '@plumber/types'
-import { JobPro } from '@taskforcesh/bullmq-pro'
+import { JobPro, UnrecoverableError } from '@taskforcesh/bullmq-pro'
 import type { WorkerPro } from '@taskforcesh/bullmq-pro'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { M365_BATCH_SIZE } from '@/config/workers'
 import StepError from '@/errors/step'
+import ExecutionStep from '@/models/execution-step'
 import { buildIdleWorkerPro, lastWorkerProcessor } from '@/test/idle-worker-pro'
 
 import { makeActionBatchWorker } from '../helpers/make-action-batch-worker'
@@ -199,6 +200,39 @@ describe(makeActionBatchWorker, () => {
     expect(failedJob).toBe(batchJob)
     expect(failedJobError.cause).toBe(stepError)
     expect(Object.keys(failedJobError)).not.toContain('cause')
+  })
+
+  it('ends the execution of an isolated job when recording its failure fails', async () => {
+    mocks.handleFailedJob.mockClear()
+    mocks.prepareActionExecution.mockRejectedValue(new Error('no step'))
+    vi.spyOn(ExecutionStep, 'patchIterationStatus').mockRejectedValue(
+      new Error('Database error'),
+    )
+
+    const worker = startWorker()
+
+    const batchJob = new JobPro<IActionJobData>(
+      worker,
+      'action',
+      {
+        flowId: 'flow-1',
+        executionId: 'execution-1',
+        stepId: 'step-1',
+        metadata: { iteration: 1 },
+      },
+      {},
+      'job-1',
+    )
+
+    await lastWorkerProcessor(mocks.workerConstructor)(
+      buildBatchJob(worker, [batchJob]),
+    )
+
+    expect(mocks.handleFailedJob).toHaveBeenCalledExactlyOnceWith(
+      batchJob,
+      expect.any(UnrecoverableError),
+      workerParams.queueName,
+    )
   })
 
   describe('processor', () => {

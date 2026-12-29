@@ -12,6 +12,7 @@ import {
   sendErrorEmail,
 } from '@/helpers/generate-error-email'
 import logger from '@/helpers/logger'
+import { retryOnTransientDbError } from '@/helpers/retry-on-transient-db-error'
 import Execution from '@/models/execution'
 import Flow from '@/models/flow'
 import Step from '@/models/step'
@@ -105,7 +106,11 @@ export const handleFailedJob = async (
   }
 
   try {
-    const ended = await Execution.setStatus(executionId, 'failure')
+    // No later job sets this status, so a transient error would leave the execution waiting forever.
+    const ended = await retryOnTransientDbError(
+      () => Execution.setStatus(executionId, 'failure'),
+      { context: { executionId } },
+    )
 
     if (ended && !(await isStepDeleted(stepId))) {
       countExecutionEnd(ended, kind)

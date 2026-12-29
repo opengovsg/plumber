@@ -1,4 +1,5 @@
 import type { IExecutionStepMetadata } from '@plumber/types'
+import { UnrecoverableError } from '@taskforcesh/bullmq-pro'
 
 import {
   TOOLBOX_ACTIONS,
@@ -7,12 +8,36 @@ import {
 import { getErrorDetailsKind } from '@/errors/step'
 import { countExecutionEnd } from '@/helpers/execution-end'
 import logger from '@/helpers/logger'
+import { retryOnTransientDbError } from '@/helpers/retry-on-transient-db-error'
 import Execution from '@/models/execution'
 import ExecutionStep from '@/models/execution-step'
 import type Step from '@/models/step'
 
+/**
+ * IMPORTANT: a retriable throw here re-runs an action that already succeeded.
+ */
+const markExecutionFailed = async (
+  executionId: string,
+): ReturnType<typeof Execution.setStatus> => {
+  try {
+    return await retryOnTransientDbError(
+      () => Execution.setStatus(executionId, 'failure'),
+      { context: { executionId } },
+    )
+  } catch (error) {
+    logger.error('Failed to mark a for-each execution failed', {
+      event: 'for-each-execution-status-write-failed',
+      errorName: error instanceof Error ? error.name : undefined,
+      errorMessage: error instanceof Error ? error.message : String(error),
+      executionId,
+    })
+
+    throw new UnrecoverableError('Failed to mark a for-each execution failed')
+  }
+}
+
 const failExecution = async (executionId: string): Promise<void> => {
-  const ended = await Execution.setStatus(executionId, 'failure')
+  const ended = await markExecutionFailed(executionId)
 
   if (!ended) {
     return
@@ -25,6 +50,7 @@ const failExecution = async (executionId: string): Promise<void> => {
   } catch (error) {
     // A lost kind must not fail the job that ended the execution.
     logger.error('Failed to read the failed step of a for-each execution', {
+      event: 'for-each-failed-step-read-failed',
       errorName: error instanceof Error ? error.name : undefined,
       errorMessage: error instanceof Error ? error.message : String(error),
       executionId,
@@ -32,6 +58,44 @@ const failExecution = async (executionId: string): Promise<void> => {
   }
 
   countExecutionEnd(ended, getErrorDetailsKind(failedStep?.errorDetails))
+}
+
+const saveIterationStatus = async (
+  executionId: string,
+  iteration: number,
+): Promise<void> => {
+  try {
+    await retryOnTransientDbError(
+      async () => {
+        const iterationSteps = await ExecutionStep.getIterationSteps(
+          executionId,
+          iteration,
+        )
+
+        /**
+         * check for partial success as failures would have been caught earlier
+         * most partial success will be due to email by postman where there
+         * are blacklisted recipients.
+         * partial success is indicated by status = 'success' and errorDetails !== null
+         */
+        const isIterationSuccessful = iterationSteps.every(
+          (step) => step.status === 'success' && step.errorDetails === null,
+        )
+
+        const status = isIterationSuccessful ? 'success' : 'partial-success'
+        await ExecutionStep.patchIterationStatus(executionId, iteration, status)
+      },
+      { context: { executionId, iteration } },
+    )
+  } catch (error) {
+    logger.error('Failed to patch iteration status', {
+      event: 'for-each-iteration-status-write-failed',
+      errorName: error instanceof Error ? error.name : undefined,
+      errorMessage: error instanceof Error ? error.message : String(error),
+      executionId,
+      iteration,
+    })
+  }
 }
 
 /**
@@ -52,7 +116,7 @@ export default async function processForEachStatus({
     currStep?.appKey === TOOLBOX_APP_KEY &&
     currStep?.key === TOOLBOX_ACTIONS.FOR_EACH
 
-  const { isLastIteration, isLastStep, iteration } = nextStepMetadata ?? {}
+  const { isLastStep, iteration } = nextStepMetadata ?? {}
 
   /**
    * nextStep is always null for the for-each execution step,
@@ -74,46 +138,24 @@ export default async function processForEachStatus({
      */
     // only need to check at the last step to set the execution status
     if (isLastStep) {
-      try {
-        const iterationSteps = await ExecutionStep.getIterationSteps(
-          executionId,
-          iteration,
-        )
+      await saveIterationStatus(executionId, iteration)
 
-        /**
-         * check for partial success as failures would have been caught earlier
-         * most partial success will be due to email by postman where there
-         * are blacklisted recipients.
-         * partial success is indicated by status = 'success' and errorDetails !== null
-         */
-        const isIterationSuccessful = iterationSteps.every(
-          (step) => step.status === 'success' && step.errorDetails === null,
-        )
+      const {
+        isIterationStatusSaved,
+        hasLastIterationRun,
+        areAllStepsSuccessful,
+      } = await ExecutionStep.getForEachExecutionState(executionId, iteration)
 
-        const status = isIterationSuccessful ? 'success' : 'partial-success'
-        await ExecutionStep.patchIterationStatus(executionId, iteration, status)
-      } catch (error) {
-        logger.error('Failed to patch iteration status', {
-          err: error,
-          executionId,
-          iteration,
-        })
+      // No later job saves this iteration's status, so the execution would wait forever.
+      // IMPORTANT: an earlier failed attempt of another iteration must not set the kind.
+      if (!isIterationStatusSaved) {
+        countExecutionEnd(await markExecutionFailed(executionId), 'internal')
+
+        return false
       }
 
-      const { hasLastIterationRun, areAllStepsSuccessful } =
-        await ExecutionStep.getForEachExecutionState(executionId)
-
-      // signals end of the execution: all iterations ran successfully up to the last iteration and last step
-      if (isLastIteration) {
-        if (!areAllStepsSuccessful) {
-          await failExecution(executionId)
-
-          return false // Status was set to failure
-        }
-      }
-
-      // if the last iteration has not run, it means this flow is still executing
-      // we return early to preserve the waiting state of the execution
+      // Iterations run in parallel, so the last one can finish while others still run.
+      // IMPORTANT: ending before every iteration has a status counts a false failure in the SLA.
       if (!hasLastIterationRun) {
         return false // No status was set, still waiting
       }
