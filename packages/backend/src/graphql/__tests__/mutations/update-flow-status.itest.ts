@@ -9,6 +9,7 @@ import {
   TOOLBOX_APP_KEY,
 } from '@/apps/toolbox/common/constants'
 import { BadUserInputError } from '@/errors/graphql-errors'
+import { UserFacingError } from '@/errors/user-facing-error'
 import updateFlowStatus from '@/graphql/mutations/update-flow-status'
 import {
   REMOVE_AFTER_7_DAYS_OR_50_JOBS,
@@ -273,7 +274,7 @@ describe(updateFlowStatus, () => {
       HTTP_ACTION,
     ])
 
-    await expect(setStatus(true)).rejects.toThrow(BadUserInputError)
+    await expect(setStatus(true)).rejects.toThrow(UserFacingError)
 
     const flow = await loadFlow()
     expect(flow.active).toBe(false)

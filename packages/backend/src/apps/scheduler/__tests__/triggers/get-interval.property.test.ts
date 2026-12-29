@@ -2,7 +2,7 @@ import type { IJSONObject, IRawTrigger } from '@plumber/types'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { BadUserInputError } from '@/errors/graphql-errors'
+import { UserFacingError } from '@/errors/user-facing-error'
 
 import everyDay from '../../triggers/every-day'
 import everyHour from '../../triggers/every-hour'
@@ -55,7 +55,7 @@ const expectRejected = (
   trigger: IRawTrigger,
   parameters: Record<string, unknown>,
 ) => {
-  expect(() => getInterval(trigger, parameters)).toThrow(BadUserInputError)
+  expect(() => getInterval(trigger, parameters)).toThrow(UserFacingError)
 }
 
 describe('scheduler getInterval', () => {

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { BadUserInputError } from '@/errors/graphql-errors'
+import { UserFacingError } from '@/errors/user-facing-error'
 
 const wholeNumberBetween = (min: number, max: number) =>
   z
@@ -36,7 +36,7 @@ export const parseScheduleParameters = <Schema extends z.ZodType>(
   const result = schema.safeParse(parameters)
 
   if (result.success === false) {
-    throw new BadUserInputError('Choose a valid time for this schedule.')
+    throw new UserFacingError('Choose a valid time for this schedule.')
   }
 
   return result.data
