@@ -45,6 +45,7 @@ const AiBuilderContent = () => {
     flowName,
     chatMessages,
     parameterLabelsByStepId: persistedParameterLabelsByStepId,
+    exceededSizeLimit,
     clearPersistedState,
     isMobile,
     isDrawerOpen,
@@ -63,6 +64,7 @@ const AiBuilderContent = () => {
     cancelStream,
     resetChat,
     hasReachedLimit,
+    hasExceededSizeLimit,
     canRetryLastTurn,
     retryLastTurn,
     hasHitStepLimit,
@@ -72,7 +74,10 @@ const AiBuilderContent = () => {
     activeStepId,
     hasPipe,
     knownFormSchema,
-  } = useChatStream({ initialMessages: chatMessages })
+  } = useChatStream({
+    initialMessages: chatMessages,
+    initialExceededSizeLimit: exceededSizeLimit,
+  })
 
   // Merge labels persisted in the draft (survive refresh, committed once a
   // turn finishes) with labels from the current streaming turn (live wins —
@@ -410,6 +415,7 @@ const AiBuilderContent = () => {
               cancelStream={cancelStream}
               resetChat={resetChat}
               hasReachedLimit={hasReachedLimit}
+              hasExceededSizeLimit={hasExceededSizeLimit}
               onRetryLastTurn={canRetryLastTurn ? retryLastTurn : undefined}
               hasHitStepLimit={hasHitStepLimit}
               onAddConnection={flowId ? handleAddConnection : undefined}
@@ -505,6 +511,7 @@ const AiBuilderDraftProvider = () => {
     chatMessages,
     chatId,
     parameterLabelsByStepId,
+    exceededSizeLimit,
   } = persistedState
 
   return (
@@ -515,6 +522,7 @@ const AiBuilderDraftProvider = () => {
       output={output}
       chatId={chatId}
       parameterLabelsByStepId={parameterLabelsByStepId}
+      exceededSizeLimit={exceededSizeLimit}
       clearPersistedState={clearPersistedState}
       setChatState={setPersistedState}
     >

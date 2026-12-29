@@ -149,8 +149,12 @@ export interface StepUpdatePart {
   }
 }
 
+// Thrown for a 413 so onError can tell it apart and skip the toast.
+const CHAT_TOO_LONG = 'Chat too long'
+
 export interface UseChatStreamOptions {
   initialMessages?: Message[]
+  initialExceededSizeLimit?: boolean
 }
 
 export const useChatStream = (options: UseChatStreamOptions) => {
@@ -207,6 +211,15 @@ export const useChatStream = (options: UseChatStreamOptions) => {
 
   const [isLastTurnAborted, setIsLastTurnAborted] = useState(false)
 
+  // The server caps the request body size, and every turn resends the whole history.
+  // Once a request is too large, every later one is too.
+  const [hasExceededSizeLimit, setHasExceededSizeLimit] = useState(
+    () => options.initialExceededSizeLimit === true,
+  )
+
+  // onFinish is captured on mount, so it reads the flag through a ref.
+  const exceededSizeLimitRef = useRef(hasExceededSizeLimit)
+
   const {
     messages: aiMessages,
     sendMessage,
@@ -226,6 +239,12 @@ export const useChatStream = (options: UseChatStreamOptions) => {
         if (response.status === 401) {
           showSessionExpiredToast()
           throw new Error(NOT_AUTHORISED)
+        }
+
+        if (response.status === 413) {
+          exceededSizeLimitRef.current = true
+          setHasExceededSizeLimit(true)
+          throw new Error(CHAT_TOO_LONG)
         }
 
         return response
@@ -293,8 +312,8 @@ export const useChatStream = (options: UseChatStreamOptions) => {
       },
     }),
     onError: (error: Error) => {
-      // The fetch wrapper above already showed the session-expired toast.
-      if (error.message === NOT_AUTHORISED) {
+      // The fetch wrapper already showed the session-expired toast or set the size-limit banner.
+      if (error.message === NOT_AUTHORISED || error.message === CHAT_TOO_LONG) {
         return
       }
 
@@ -406,6 +425,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
           chatInput: allMessages.at(-1)?.text,
           chatMessages: allMessages,
           parameterLabelsByStepId,
+          exceededSizeLimit: exceededSizeLimitRef.current,
           // pipeStatePart: replace output with DB pipe state (Phase 2b+)
           // isChatReady: populate output from stream (steps or error), drawer opens
           // neither: preserve current output
@@ -639,6 +659,8 @@ export const useChatStream = (options: UseChatStreamOptions) => {
     setMessages([])
     setIsReady(false)
     setIsLastTurnAborted(false)
+    exceededSizeLimitRef.current = false
+    setHasExceededSizeLimit(false)
   }, [setMessages])
 
   // Wrapper for sendMessage that matches the expected signature
@@ -666,6 +688,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
     cancelStream: stop,
     resetChat,
     hasReachedLimit,
+    hasExceededSizeLimit,
     canRetryLastTurn,
     retryLastTurn,
     hasHitStepLimit,

@@ -12,18 +12,27 @@ import { MAX_MESSAGES } from '@/pages/AiBuilder/constants'
 import { useChatStream } from '../useChatStream'
 import type { Message } from '../useChatStream'
 
+const navigate = vi.hoisted(() =>
+  vi.fn<
+    (
+      to: import('react-router-dom').To,
+      options?: import('react-router-dom').NavigateOptions,
+    ) => void
+  >(),
+)
+
 vi.mock('react-router-dom', () => ({
-  useNavigate: () =>
-    vi.fn<ReturnType<(typeof import('react-router-dom'))['useNavigate']>>(),
+  useNavigate: () => navigate,
   useLocation: () => ({ pathname: '/ai-builder', state: {} }),
 }))
 
-vi.mock('@opengovsg/design-system-react', () => ({
-  useToast: () =>
-    vi.fn<
-      ReturnType<(typeof import('@opengovsg/design-system-react'))['useToast']>
-    >(),
-}))
+const toast = vi.hoisted(() =>
+  vi.fn<
+    ReturnType<(typeof import('@opengovsg/design-system-react'))['useToast']>
+  >(),
+)
+
+vi.mock('@opengovsg/design-system-react', () => ({ useToast: () => toast }))
 
 vi.mock('@/hooks/useSessionExpiredToast', () => ({
   useSessionExpiredToast: () =>
@@ -48,7 +57,7 @@ vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
   }),
 }))
 
-describe('useChatStream Retry', () => {
+describe('useChatStream', () => {
   let root: ReturnType<typeof createRoot>
   let container: HTMLDivElement
   let hook: ReturnType<typeof useChatStream>
@@ -175,5 +184,36 @@ describe('useChatStream Retry', () => {
 
     await act(async () => hook.cancelStream())
     await waitForState(() => expect(hook.isStreaming).toBe(false))
+  })
+
+  it('shows the size-limit banner instead of a toast when the request is too large', async () => {
+    const Probe = () => {
+      hook = useChatStream({})
+
+      return null
+    }
+
+    act(() => root.render(<Probe />))
+    fetchMock.mockResolvedValue(new Response('Too large', { status: 413 }))
+
+    act(() => hook.sendMessage('Add a step'))
+    await waitForState(() => expect(hook.hasExceededSizeLimit).toBe(true))
+    expect(toast).not.toHaveBeenCalled()
+    // The draft keeps the flag, so a refresh restores the banner.
+    await waitForState(() =>
+      expect(navigate.mock.lastCall?.[1]?.state.exceededSizeLimit).toBe(true),
+    )
+
+    act(() => hook.resetChat())
+    await waitForState(() => expect(hook.hasExceededSizeLimit).toBe(false))
+
+    const RestoredProbe = () => {
+      hook = useChatStream({ initialExceededSizeLimit: true })
+
+      return null
+    }
+
+    act(() => root.render(<RestoredProbe />))
+    expect(hook.hasExceededSizeLimit).toBe(true)
   })
 })
