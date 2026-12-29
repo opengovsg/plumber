@@ -31,15 +31,7 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import clsx from 'clsx'
 import escapeHtml from 'escape-html'
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef } from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 
 import HelpTooltip from '@/components/HelpTooltip'
@@ -60,12 +52,12 @@ import { RichTextEditorContext } from './RichTextEditorContext'
 import { StepVariable } from './StepVariablePlugin'
 import Suggestions from './Suggestions'
 import { TableVariable } from './TableVariablePlugin'
+import { useSuggestionsPanel } from './useSuggestionsPanel'
 import {
   checkAutoFocus,
   genVariableInfoMap,
   GLOBAL_VARIABLE_REGEX,
   removeProblematicWhitespace,
-  scrollPanelIntoView,
   singleLineEditorScroll,
   substituteOldTemplates,
 } from './utils'
@@ -305,6 +297,7 @@ const Editor = ({
     onOpen: openSuggestions,
     onClose: closeSuggestions,
   } = useDisclosure()
+
   const handleVariableClick = useCallback(
     (variable: Variable) => {
       // if the selection is a node, means the user clicked on a variable
@@ -344,36 +337,12 @@ const Editor = ({
     [editor, isMulticol, singleVariableSelection, closeSuggestions],
   )
 
-  const fieldRef = useRef<HTMLDivElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
   const isPanelVisible = isSuggestionsOpen && variablesEnabled
 
-  // In two-column rows the field is narrow and sits mid-row. The panel spans
-  // the whole form so its edges line up with the inputs above and below.
-  const [formBox, setFormBox] = useState<{ skid: number; width: number }>()
-  useLayoutEffect(() => {
-    const field = fieldRef.current
-    const form = field?.closest('form')
-    if (!isPanelVisible || !isMulticol || !field || !form) {
-      return
-    }
-    const fieldRect = field.getBoundingClientRect()
-    const formRect = form.getBoundingClientRect()
-    setFormBox({ skid: formRect.left - fieldRect.left, width: formRect.width })
-  }, [isPanelVisible, isMulticol])
-
-  useEffect(() => {
-    if (!isPanelVisible) {
-      return
-    }
-    // Waits for the lazy-mounted panel to mount and get positioned.
-    const timeout = setTimeout(() => {
-      if (fieldRef.current && panelRef.current) {
-        scrollPanelIntoView(fieldRef.current, panelRef.current)
-      }
-    }, 150)
-    return () => clearTimeout(timeout)
-  }, [isPanelVisible])
+  const { fieldRef, panelRef, formBox } = useSuggestionsPanel({
+    isOpen: Boolean(isPanelVisible),
+    spanForm: isMulticol,
+  })
 
   const suggestionsContextValue = useMemo(
     () => ({
@@ -399,7 +368,7 @@ const Editor = ({
         isLazy
         lazyBehavior="unmount"
         onClose={closeSuggestions}
-        isOpen={isSuggestionsOpen && variablesEnabled}
+        isOpen={isPanelVisible}
         placement="bottom-start"
         offset={isMulticol && formBox ? [formBox.skid, 6] : undefined}
         // Stays below the field even when there is little room.
@@ -476,6 +445,9 @@ const Editor = ({
                         : '100%'
                   }
                   motionProps={POPOVER_MOTION_PROPS}
+                  // Portal clicks bubble to the field, which would reopen the
+                  // panel right after a pick closes it.
+                  onClick={(e) => e.stopPropagation()}
                   onFocus={(e) => {
                     // Go back to previous focus when clicking on suggestions to resume typing
                     if (e.relatedTarget instanceof HTMLElement) {

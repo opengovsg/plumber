@@ -1,4 +1,4 @@
-import { Icon, Tooltip } from '@chakra-ui/react'
+import { chakra, Icon, Tooltip } from '@chakra-ui/react'
 import { BiSolidHelpCircle } from 'react-icons/bi'
 
 import { POPOVER_MOTION_PROPS } from '@/theme/constants'
@@ -24,22 +24,24 @@ export default function HelpTooltip(props: HelpTooltipProps): JSX.Element {
       hasArrow
       motionProps={POPOVER_MOTION_PROPS}
     >
-      <span
-        // Keeps focus in the field so any open panel stays open.
+      <chakra.button
+        type="button"
+        aria-label={ariaLabel}
+        display="inline-flex"
+        verticalAlign="middle"
+        borderRadius="full"
+        ml={ml}
+        // Keeps focus in the field on click, so any open panel stays open.
         onMouseDown={(e) => e.preventDefault()}
-        style={{
-          display: 'inline-flex',
-          verticalAlign: 'middle',
-          marginLeft: ml === undefined ? undefined : `${ml * 0.25}rem`,
-        }}
+        _focusVisible={{ boxShadow: 'outline' }}
       >
         <Icon
           as={BiSolidHelpCircle}
           boxSize={4}
           color="base.content.medium"
-          aria-label={ariaLabel}
+          aria-hidden
         />
-      </span>
+      </chakra.button>
     </Tooltip>
   )
 }

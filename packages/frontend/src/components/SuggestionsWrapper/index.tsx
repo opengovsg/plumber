@@ -1,8 +1,8 @@
 import { Box, Divider, Flex, Text } from '@chakra-ui/react'
 
-import type { StepWithVariables } from '@/helpers/variables'
 import AppLogoTile from '@/components/FlowStepConfigurationModal/ChooseAppAndEvent/AppLogoTile'
 import { SUGGESTION_VARIABLE_ITEM_HEIGHT } from '@/components/VariablesList'
+import type { StepWithVariables } from '@/helpers/variables'
 
 interface SuggestionsWrapperProps {
   suggestionType: 'attachments' | 'variables'
