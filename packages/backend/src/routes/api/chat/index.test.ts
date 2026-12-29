@@ -47,6 +47,7 @@ import { createMcpBridgeTools } from '@/helpers/mcp-bridge-tools'
 import { model } from '@/helpers/pair'
 import Connection from '@/models/connection'
 import User from '@/models/user'
+import { REDACTED_VALUE } from '@/services/mcp/get-flow'
 import { buildExpressResponse } from '@/test/express-response'
 import { recordModelQueries } from '@/test/record-queries'
 import type { QueryRecording } from '@/test/record-queries'
@@ -998,6 +999,39 @@ describe('chat route', () => {
 
       await expect(streamedData('data-pipeState')).resolves.toStrictEqual([
         { pipeId: PIPE_ID, steps: [] },
+      ])
+    })
+
+    it('redacts stored credentials from the selected pipe preview', async () => {
+      stepRows = [
+        stepRow({
+          id: 'step-1',
+          app_key: 'custom-api',
+          key: 'httpRequest',
+          position: 1,
+          parameters: {
+            url: 'https://example.com/api',
+            customHeaders: [{ key: 'Authorization', value: 'Bearer sk-live' }],
+          },
+        }),
+      ]
+
+      await postChat({ messages: [selectionMessage()] })
+
+      await expect(streamedData('data-pipeState')).resolves.toStrictEqual([
+        {
+          pipeId: PIPE_ID,
+          steps: [
+            expect.objectContaining({
+              parameters: {
+                url: 'https://example.com/api',
+                customHeaders: [
+                  { key: 'Authorization', value: REDACTED_VALUE },
+                ],
+              },
+            }),
+          ],
+        },
       ])
     })
 
