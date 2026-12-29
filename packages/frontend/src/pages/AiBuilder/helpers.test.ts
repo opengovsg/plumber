@@ -182,6 +182,41 @@ describe(buildRequestMessages, () => {
     expect(result.map((m) => m.id)).toStrictEqual([first.id, second.id])
   })
 
+  it('leaves pipe previews out of the request', () => {
+    const turn = {
+      id: 'a1',
+      role: 'assistant',
+      parts: [
+        { type: 'text', text: 'Updated your pipe.' },
+        {
+          type: 'tool-get_flow',
+          toolCallId: 'call-1',
+          state: 'output-available',
+          input: {},
+          output: {},
+        },
+        {
+          type: 'data-pipeState',
+          data: {
+            pipeId: 'p1',
+            steps: [{ parameters: { body: 'x'.repeat(1000) } }],
+          },
+        },
+        { type: 'data-stepUpdate', data: { stepId: 's1', parameters: {} } },
+        { type: 'data-clarification', data: { questions: [] } },
+      ],
+    } as unknown as CustomUIMessage
+
+    const [sent] = buildRequestMessages({ messages: [turn] })
+
+    expect(sent.parts.map((part) => part.type)).toEqual([
+      'text',
+      'tool-get_flow',
+      'data-clarification',
+    ])
+    expect(turn.parts).toHaveLength(5)
+  })
+
   it('drops empty assistant turns but keeps tool-only turns', () => {
     const result = buildRequestMessages({
       messages: [

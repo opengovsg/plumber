@@ -461,6 +461,17 @@ export const mergeParameterLabels = (
   return merged
 }
 
+// The model never reads these, and a large pipe's snapshot pushes the next request past the body limit.
+const PREVIEW_PART_TYPES = new Set(['data-pipeState', 'data-stepUpdate'])
+
+const withoutPreviewParts = (msg: CustomUIMessage): CustomUIMessage =>
+  msg.parts?.some((part) => PREVIEW_PART_TYPES.has(part.type))
+    ? {
+        ...msg,
+        parts: msg.parts.filter((part) => !PREVIEW_PART_TYPES.has(part.type)),
+      }
+    : msg
+
 export const buildRequestMessages = ({
   initialMessages = [],
   pipeContextMessages = [],
@@ -491,7 +502,11 @@ export const buildRequestMessages = ({
     role: pipeContextRole,
   }))
 
-  return [...initialMsgs, ...pipeContextMsgs, ...messages].filter((msg) => {
+  return [
+    ...initialMsgs,
+    ...pipeContextMsgs,
+    ...messages.map(withoutPreviewParts),
+  ].filter((msg) => {
     if (msg.role !== 'assistant') {
       return true
     }
