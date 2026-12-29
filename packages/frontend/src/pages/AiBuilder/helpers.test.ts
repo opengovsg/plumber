@@ -6,6 +6,7 @@ import { MAX_MESSAGES } from './constants'
 import {
   buildRequestMessages,
   extractTextContent,
+  findLivePipeState,
   isSilentStreamPhase,
   normalizeMarkdownHeadings,
 } from './helpers'
@@ -181,6 +182,41 @@ describe(buildRequestMessages, () => {
     expect(result.map((m) => m.id)).toStrictEqual([first.id, second.id])
   })
 
+  it('leaves pipe previews out of the request', () => {
+    const turn = {
+      id: 'a1',
+      role: 'assistant',
+      parts: [
+        { type: 'text', text: 'Updated your pipe.' },
+        {
+          type: 'tool-get_flow',
+          toolCallId: 'call-1',
+          state: 'output-available',
+          input: {},
+          output: {},
+        },
+        {
+          type: 'data-pipeState',
+          data: {
+            pipeId: 'p1',
+            steps: [{ parameters: { body: 'x'.repeat(1000) } }],
+          },
+        },
+        { type: 'data-stepUpdate', data: { stepId: 's1', parameters: {} } },
+        { type: 'data-clarification', data: { questions: [] } },
+      ],
+    } as unknown as CustomUIMessage
+
+    const [sent] = buildRequestMessages({ messages: [turn] })
+
+    expect(sent.parts.map((part) => part.type)).toStrictEqual([
+      'text',
+      'tool-get_flow',
+      'data-clarification',
+    ])
+    expect(turn.parts).toHaveLength(5)
+  })
+
   it('drops empty assistant turns but keeps tool-only turns', () => {
     const result = buildRequestMessages({
       messages: [
@@ -214,6 +250,19 @@ describe(buildRequestMessages, () => {
       'pipe-context-resync',
       'u1',
     ])
+    expect(result[1].role).toBe('assistant')
+
+    // After a turn, the saved history duplicates the live messages, so the pipe context comes first.
+    const deduped = buildRequestMessages({
+      initialMessages: [{ ...initial, id: 'u1' }],
+      pipeContextMessages: [pipeContext],
+      messages: [userMessage('u1')],
+    })
+
+    expect(deduped[0]).toMatchObject({
+      id: 'pipe-context-resync',
+      role: 'user',
+    })
   })
 
   it('counts stopped tool-only turns towards the message limit', () => {
@@ -225,6 +274,51 @@ describe(buildRequestMessages, () => {
 
     expect(result).toHaveLength(MAX_MESSAGES)
     expect(result.at(-1)?.id).toBe('a-stopped')
+  })
+})
+
+describe('findLivePipeState', () => {
+  it('rebuilds the pipe from a create_pipe result in a turn stopped before its data-pipeState', () => {
+    // The shape the create_pipe bridge tool returns: the created Flow row.
+    const message = buildMessage([
+      {
+        type: 'tool-create_pipe',
+        toolCallId: 'call-1',
+        state: 'output-available',
+        input: {},
+        output: {
+          id: 'new-pipe',
+          name: 'My pipe',
+          steps: [
+            {
+              id: 'step-1',
+              appKey: 'formsg',
+              key: 'newSubmission',
+              type: 'trigger',
+              position: 1,
+              status: 'incomplete',
+              parameters: {},
+              connectionId: null,
+              config: { stepName: 'Form' },
+            },
+          ],
+        },
+      },
+    ] as unknown as CustomUIMessage['parts'])
+
+    expect(findLivePipeState([message])).toMatchObject({
+      pipeId: 'new-pipe',
+      steps: [{ id: 'step-1', appKey: 'formsg', stepName: 'Form' }],
+    })
+
+    // A later step update in the same stopped turn reaches the snapshot.
+    message.parts.push({
+      type: 'data-stepUpdate',
+      data: { stepId: 'step-1', parameters: { formId: 'form-1' } },
+    } as unknown as CustomUIMessage['parts'][number])
+    expect(findLivePipeState([message])?.steps[0].parameters).toStrictEqual({
+      formId: 'form-1',
+    })
   })
 })
 

@@ -39,3 +39,17 @@ describe('chat request parts limit', () => {
     ).toBe(false)
   })
 })
+
+describe('chat request message limit', () => {
+  const request = (count: number) => ({
+    messages: Array.from({ length: count }, (_, index) => ({
+      role: index % 2 === 0 ? 'user' : 'assistant',
+      parts: [{ type: 'text', text: 'hi' }],
+    })),
+  })
+
+  it('accepts a retried final turn with the resync and its partial reply', () => {
+    // 149 saved + resync + user message + partial reply.
+    expect(chatRequestSchema.safeParse(request(152)).success).toBe(true)
+  })
+})
