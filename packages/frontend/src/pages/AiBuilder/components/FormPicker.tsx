@@ -42,7 +42,9 @@ export default function FormPicker({
     setIsOpen(false)
     setQuery('')
   }
+
   const normalisedQuery = query.trim().toLowerCase()
+
   const matches = forms.filter((form) =>
     stripFormIdPrefix(form.name).toLowerCase().includes(normalisedQuery),
   )
@@ -83,6 +85,7 @@ export default function FormPicker({
                 } else {
                   setIsAdding(true)
                 }
+
                 onAddForm()
               }}
             />

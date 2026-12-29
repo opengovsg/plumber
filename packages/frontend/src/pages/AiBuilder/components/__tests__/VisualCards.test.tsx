@@ -11,7 +11,7 @@ import VisualCards from '../VisualCards'
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 
-function stubMatchMedia(): void {
+const stubMatchMedia = (): void => {
   window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,
@@ -24,15 +24,17 @@ function stubMatchMedia(): void {
   })) as unknown as typeof window.matchMedia
 }
 
-async function render(isReady: boolean): Promise<void> {
+const render = async (isReady: boolean): Promise<void> => {
   await act(async () => {
     root.render(
       <MockedProvider mocks={[]} addTypename={false}>
         <ThemeProvider>
           <VisualCards
             isReady={isReady}
-            onSelectForm={vi.fn()}
-            onSelectPipe={vi.fn()}
+            onSelectForm={vi.fn<
+              (label: string, connectionId: string) => void
+            >()}
+            onSelectPipe={vi.fn<(name: string, pipeId: string) => void>()}
           />
         </ThemeProvider>
       </MockedProvider>,
@@ -40,7 +42,7 @@ async function render(isReady: boolean): Promise<void> {
   })
 }
 
-function formCard(): HTMLElement {
+const formCard = (): HTMLElement => {
   return document.body.querySelector(
     'button[aria-label="Start from a form"]',
   ) as HTMLElement
@@ -72,9 +74,11 @@ describe('VisualCards', () => {
       card.click()
     })
     expect(card.getAttribute('aria-expanded')).toBe('true')
+
     const search = document.body.querySelector(
       'input[placeholder="Search forms"]',
     ) as HTMLInputElement
+
     await act(async () => {
       search.focus()
     })

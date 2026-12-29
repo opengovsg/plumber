@@ -58,7 +58,9 @@ export default function ComposerTools({
     setQuery('')
     setStep(next)
   }
+
   const normalisedQuery = query.trim().toLowerCase()
+
   const matchingForms = forms.filter((form) =>
     stripFormIdPrefix(form.name).toLowerCase().includes(normalisedQuery),
   )

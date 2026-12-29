@@ -23,6 +23,7 @@ export default function PipePicker({
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const { pipes, loading } = usePipeSearch(isOpen, query)
+
   const close = () => {
     setIsOpen(false)
     setQuery('')

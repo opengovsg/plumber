@@ -6,7 +6,7 @@ describe('buildStartCopy', () => {
   it('greets a new user and offers a form or the input', () => {
     expect(
       buildStartCopy({ firstName: 'Jerol', pipeCount: 0, draftCount: 0 }),
-    ).toEqual({
+    ).toStrictEqual({
       greeting: 'Hey Jerol,',
       subtitle: 'Link a form to start, or describe what you need.',
     })

@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from 'vitest'
 
 import { useFormOptions } from '../pickerData'
 
@@ -9,12 +17,13 @@ let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 let latest: ReturnType<typeof useFormOptions>
 
-function Probe({ isActive }: { isActive: boolean }) {
+const Probe = ({ isActive }: { isActive: boolean }) => {
   latest = useFormOptions(isActive)
+
   return null
 }
 
-async function render(isActive: boolean): Promise<void> {
+const render = async (isActive: boolean): Promise<void> => {
   await act(async () => {
     root.render(<Probe isActive={isActive} />)
   })
@@ -32,7 +41,9 @@ describe('useFormOptions', () => {
   })
 
   it('loads again when the picker reopens after closing mid-request', async () => {
-    const fetchMock = vi.fn((_url: string, init: RequestInit) => {
+    const fetchMock = vi.fn<
+      (url: string, init: RequestInit) => Promise<unknown>
+    >((_url: string, init: RequestInit) => {
       if (fetchMock.mock.calls.length === 1) {
         return new Promise((_resolve, reject) => {
           init.signal?.addEventListener('abort', () =>
@@ -40,11 +51,13 @@ describe('useFormOptions', () => {
           )
         })
       }
+
       return Promise.resolve({
         ok: true,
         json: async () => ({ data: [{ name: 'Leave form', value: 'c-1' }] }),
       })
     })
+
     vi.stubGlobal('fetch', fetchMock)
 
     await render(true)
@@ -54,7 +67,7 @@ describe('useFormOptions', () => {
     await render(true)
 
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(latest).toEqual({
+    expect(latest).toStrictEqual({
       forms: [{ name: 'Leave form', value: 'c-1' }],
       isLoaded: true,
       isError: false,
@@ -62,7 +75,9 @@ describe('useFormOptions', () => {
   })
 
   it('shows an error after a failed load and retries when the picker reopens', async () => {
-    const fetchMock = vi.fn(async () =>
+    const fetchMock: Mock<() => Promise<unknown>> = vi.fn<
+      () => Promise<unknown>
+    >(async () =>
       fetchMock.mock.calls.length === 1
         ? { ok: false, status: 502, json: async () => ({}) }
         : {
@@ -72,27 +87,31 @@ describe('useFormOptions', () => {
             }),
           },
     )
+
     vi.stubGlobal('fetch', fetchMock)
 
     await render(true)
-    expect(latest).toEqual({ forms: [], isLoaded: false, isError: true })
+    expect(latest).toStrictEqual({ forms: [], isLoaded: false, isError: true })
 
     await render(false)
     await render(true)
 
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(latest.isLoaded).toBe(true)
-    expect(latest.forms).toEqual([{ name: 'Leave form', value: 'c-1' }])
+    expect(latest.forms).toStrictEqual([{ name: 'Leave form', value: 'c-1' }])
   })
 
   it('treats a response with the wrong shape as a failed load', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({ ok: true, json: async () => ({ data: 'oops' }) })),
+      vi.fn<() => Promise<unknown>>(async () => ({
+        ok: true,
+        json: async () => ({ data: 'oops' }),
+      })),
     )
 
     await render(true)
 
-    expect(latest).toEqual({ forms: [], isLoaded: false, isError: true })
+    expect(latest).toStrictEqual({ forms: [], isLoaded: false, isError: true })
   })
 })
