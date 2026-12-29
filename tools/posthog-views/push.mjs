@@ -20,11 +20,14 @@ const printStep = (kind, label, message) =>
 // A new view's column notes need the id its creation returns.
 const applyViewSteps = async (api, steps) => {
   const createdIds = new Map()
+
   for (const step of steps) {
     const { view } = step
+
     if (step.kind === 'create') {
       const created = await api.createView(view)
       createdIds.set(view.name, created.id)
+
       if (view.syncFrequency) {
         await api.materializeView(created.id, view.syncFrequency)
       }
@@ -36,6 +39,7 @@ const applyViewSteps = async (api, steps) => {
       await api.rescheduleView(step.id, view.syncFrequency)
     }
   }
+
   return createdIds
 }
 
@@ -43,13 +47,17 @@ const readCatalogState = async (api, catalog, pendingViews) => {
   const viewIds = new Map(
     (await api.listViews('plumber_')).map((view) => [view.name, view.id]),
   )
+
   const columnNotes = new Map()
+
   for (const viewName of Object.keys(catalog.columns)) {
     const viewId = viewIds.get(viewName)
+
     if (viewId) {
       columnNotes.set(viewName, await api.readColumnNotes(viewId))
     }
   }
+
   return {
     viewIds,
     pendingViews,
@@ -67,11 +75,13 @@ const applyCatalogSteps = async (api, steps, createdIds) => {
       await api.updateViewLink(step.id, step.join)
     } else if (step.kind === 'annotate') {
       const viewId = step.viewId ?? createdIds.get(step.viewName)
+
       if (!viewId) {
         throw new Error(
           `${step.viewName} is not in PostHog, so ${step.label} has nowhere to go`,
         )
       }
+
       await api.writeColumnNote(viewId, step.column, step.description)
     } else if (step.kind === 'describe') {
       await api.describeEvent(step.id, step.description)
@@ -82,12 +92,14 @@ const applyCatalogSteps = async (api, steps, createdIds) => {
 const main = async () => {
   const values = parsePushArgs(process.argv.slice(2))
   const apiKey = process.env.POSTHOG_PERSONAL_API_KEY
+
   if (!apiKey) {
     throw new Error(USAGE)
   }
 
   const allViews = await loadViews(import.meta.dirname)
   const desired = selectViews(allViews, values.only)
+
   const catalog = selectCatalog(
     await loadCatalog(
       import.meta.dirname,
@@ -106,6 +118,7 @@ const main = async () => {
     desired,
     await api.readViews(desired.map((view) => view.name)),
   )
+
   // Read every catalog table before any write, so a key without the catalog scopes fails before views change.
   const catalogSteps = planCatalog(
     catalog,
@@ -119,9 +132,11 @@ const main = async () => {
       ),
     ),
   )
+
   for (const step of viewSteps) {
     printStep(step.kind, step.view.name, step.message)
   }
+
   for (const step of catalogSteps) {
     printStep(
       step.kind,
@@ -134,10 +149,12 @@ const main = async () => {
 
   const steps = [...viewSteps, ...catalogSteps]
   const writes = steps.some((step) => step.kind !== 'warn')
+
   if (writes && values.apply) {
     const createdIds = await applyViewSteps(api, viewSteps)
     await applyCatalogSteps(api, catalogSteps, createdIds)
   }
+
   print(summarizePlan(steps, values.apply))
 }
 

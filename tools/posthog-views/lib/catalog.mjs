@@ -38,6 +38,7 @@ const catalogSchema = z.object({
 export const parseCatalog = (json, viewNames) => {
   const catalog = catalogSchema.parse(json)
   const known = new Set(viewNames)
+
   const unknown = [
     ...catalog.joins.flatMap((join) => [
       ...(POSTHOG_TABLES.includes(join.source_table_name)
@@ -47,11 +48,13 @@ export const parseCatalog = (json, viewNames) => {
     ]),
     ...Object.keys(catalog.columns),
   ].filter((name) => !known.has(name))
+
   if (unknown.length > 0) {
     throw new Error(
       `catalog.json names views missing from views.json: ${[...new Set(unknown)].join(', ')}`,
     )
   }
+
   return catalog
 }
 
@@ -67,6 +70,7 @@ export const selectCatalog = (catalog, only) => {
   if (only === undefined) {
     return catalog
   }
+
   return {
     joins: catalog.joins.filter(
       (join) =>
@@ -93,6 +97,7 @@ const JOIN_KEYS = [
  */
 export const planCatalog = (catalog, remote) => {
   const steps = []
+
   const willExist = (name) =>
     POSTHOG_TABLES.includes(name) ||
     remote.viewIds.has(name) ||
@@ -104,13 +109,16 @@ export const planCatalog = (catalog, remote) => {
       join,
     ]),
   )
+
   for (const join of catalog.joins) {
     const label = `${join.source_table_name}.${join.field_name}`
     const current = linkByField.get(label)
+
     // PostHog rejects a join to a missing table, which would stop the push part way through.
     const missing = [join.source_table_name, join.joining_table_name].filter(
       (name) => !willExist(name),
     )
+
     if (missing.length > 0) {
       steps.push({
         kind: 'warn',
@@ -127,6 +135,7 @@ export const planCatalog = (catalog, remote) => {
   for (const [viewName, columns] of Object.entries(catalog.columns)) {
     const viewId = remote.viewIds.get(viewName)
     const notes = remote.columnNotes.get(viewName) ?? new Map()
+
     for (const [column, description] of Object.entries(columns)) {
       if (notes.get(column) !== description) {
         steps.push({
@@ -143,6 +152,7 @@ export const planCatalog = (catalog, remote) => {
 
   for (const [event, description] of Object.entries(catalog.events)) {
     const current = remote.events.get(event)
+
     if (!current) {
       steps.push({
         kind: 'warn',

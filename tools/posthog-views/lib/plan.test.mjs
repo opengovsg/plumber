@@ -39,6 +39,7 @@ describe('planViews', () => {
       ...desired,
       sql: 'SELECT s.flow_id, u.agency FROM plumber_flow_stage AS s JOIN plumber_dim_user AS u ON u.user_id = s.owner_user_id JOIN plumber_flow_access ON true',
     }
+
     const stored = remote({
       query: {
         query:

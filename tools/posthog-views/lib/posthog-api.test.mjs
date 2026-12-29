@@ -114,6 +114,7 @@ describe('buildApi', () => {
       field_name: `f_${id}`,
       deleted,
     })
+
     const { api } = fakePostHog({
       [`GET ${PROJECT}/warehouse_view_link/`]: {
         json: { results: [link('a', false), link('b', true)], next: null },
@@ -172,6 +173,7 @@ describe('buildApi', () => {
       'flow_created',
       'flow_published',
     ])
+
     assert.deepEqual([...events.keys()], ['flow_created'])
 
     await api.readEventDefinitions([])

@@ -99,12 +99,14 @@ describe('planCatalog', () => {
     assert.deepEqual(kinds(planCatalog(catalog(), remote({ joins: [] }))), [
       'join',
     ])
+
     const [step] = planCatalog(
       catalog(),
       remote({
         joins: [{ id: 'join-1', ...join({ source_table_key: 'person_id' }) }],
       }),
     )
+
     assert.equal(step.kind, 'rejoin')
     assert.equal(step.id, 'join-1')
   })
@@ -114,6 +116,7 @@ describe('planCatalog', () => {
       joining_table_name: 'plumber_flow_stage',
       field_name: 'plumber_pipe',
     })
+
     const [step] = planCatalog(catalog({ joins: [toPipe] }), remote())
     assert.equal(step.kind, 'warn')
     assert.match(step.message, /waits for plumber_flow_stage/)
@@ -134,6 +137,7 @@ describe('planCatalog', () => {
       kinds(planCatalog(catalog(), remote({ columnNotes: new Map() }))),
       ['annotate'],
     )
+
     const [step] = planCatalog(
       catalog(),
       remote({
@@ -142,6 +146,7 @@ describe('planCatalog', () => {
         ]),
       }),
     )
+
     assert.equal(step.viewId, 'view-1')
     assert.equal(step.column, 'agency')
   })
@@ -155,6 +160,7 @@ describe('planCatalog', () => {
         columnNotes: new Map(),
       }),
     )
+
     assert.equal(step.kind, 'annotate')
     assert.equal(step.viewId, undefined)
   })
@@ -168,6 +174,7 @@ describe('planCatalog', () => {
         ]),
       }),
     )
+
     assert.equal(step.kind, 'describe')
     assert.equal(step.id, 'event-1')
 
@@ -193,6 +200,7 @@ describe('the committed catalog', () => {
     const views = await loadViews(TOOL_DIR)
     const sqlByName = new Map(views.map((view) => [view.name, view.sql]))
     const { columns } = await loadCatalog(TOOL_DIR, [...sqlByName.keys()])
+
     for (const [viewName, notes] of Object.entries(columns)) {
       for (const column of Object.keys(notes)) {
         assert.match(

@@ -58,7 +58,9 @@ export const buildApi = ({ host, projectId, apiKey, fetchImpl = fetch }) => {
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
+
     const json = await response.json().catch(() => ({}))
+
     if (!response.ok) {
       // Only the status and PostHog's detail, so the request headers never reach a log.
       const { detail } = errorSchema.safeParse(json).data ?? {}
@@ -66,28 +68,33 @@ export const buildApi = ({ host, projectId, apiKey, fetchImpl = fetch }) => {
         `PostHog ${method} ${new URL(url).pathname} failed with ${response.status}${detail ? `: ${detail}` : ''}`,
       )
     }
+
     return json
   }
 
   const listViews = async (search) => {
     const views = []
     let url = `${base}?${new URLSearchParams({ search })}`
+
     while (url) {
       const page = pageSchema.parse(await request('GET', url))
       views.push(...page.results)
       url = page.next ?? null
     }
+
     return views
   }
 
   const listAll = async (url, schema) => {
     const items = []
     let next = url
+
     while (next) {
       const page = listSchema(schema).parse(await request('GET', next))
       items.push(...page.results)
       next = page.next ?? null
     }
+
     return items
   }
 
@@ -98,6 +105,7 @@ export const buildApi = ({ host, projectId, apiKey, fetchImpl = fetch }) => {
         `${projectBase}/warehouse_view_link/`,
         viewLinkSchema,
       )
+
       return links.filter((link) => link.deleted !== true)
     },
     async createViewLink(join) {
@@ -112,6 +120,7 @@ export const buildApi = ({ host, projectId, apiKey, fetchImpl = fetch }) => {
         `${projectBase}/saved_query_column_annotations/?${new URLSearchParams({ saved_query_id: viewId })}`,
         columnNoteSchema,
       )
+
       return new Map(notes.map((note) => [note.column_name, note.description]))
     },
     // PostHog upserts on the view and column, so one call both creates and edits.
@@ -126,10 +135,12 @@ export const buildApi = ({ host, projectId, apiKey, fetchImpl = fetch }) => {
       if (names.length === 0) {
         return new Map()
       }
+
       const definitions = await listAll(
         `${projectBase}/event_definitions/?${new URLSearchParams({ names: names.join(',') })}`,
         eventDefinitionSchema,
       )
+
       return new Map(
         definitions.map((definition) => [definition.name, definition]),
       )
@@ -142,9 +153,11 @@ export const buildApi = ({ host, projectId, apiKey, fetchImpl = fetch }) => {
     // The list response leaves out each view's SQL, so a plan needs the detail of every view it compares.
     async readViews(names) {
       const wanted = new Set(names)
+
       const listed = (await listViews('plumber_')).filter((view) =>
         wanted.has(view.name),
       )
+
       return Promise.all(
         listed.map(async (view) =>
           viewDetailSchema.parse(await request('GET', `${base}${view.id}/`)),
