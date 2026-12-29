@@ -251,6 +251,13 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     }
   }, [isStreaming, hasMessages, isReadyForPreview, handleOpenPreview])
 
+  // Unmounting the focused start-page input fires no blur, so a new chat would open looking focused.
+  useEffect(() => {
+    if (hasMessages) {
+      setIsComposerFocused(false)
+    }
+  }, [hasMessages])
+
   if (!hasMessages) {
     return (
       <Flex h="100%" w="full" justify="center" align="flex-start" px={4}>
