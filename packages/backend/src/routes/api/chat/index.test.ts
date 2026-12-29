@@ -17,6 +17,7 @@ import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace-base'
+import { buildPipeSubjectSentence, parsePipeId } from '@plumber/shared'
 import {
   parseJsonEventStream,
   simulateReadableStream,
@@ -90,6 +91,7 @@ const USER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
 const PIPE_ID = '0b5f4c1e-2f1a-4c55-9a3e-6d1f0e8b7a21'
 const CONNECTION_ID = '5a8d9c7e-1b2f-4e3a-8c6d-9f0e1a2b3c4d'
 const DELETED_CONNECTION_ID = 'e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b'
+const FORM_CONNECTION_ID = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a'
 const CHAT_ID = '123e4567-e89b-12d3-a456-426614174000'
 
 const CACHE_CONTROL = { anthropic: { cacheControl: { type: 'ephemeral' } } }
@@ -275,6 +277,55 @@ const connectionRow = (id: string, screenName: string): QueryResultRow => {
   return { id, key: 'slack', data: connection.data }
 }
 
+const formConnectionRow = (): QueryResultRow => {
+  const connection = Connection.fromJson({
+    id: FORM_CONNECTION_ID,
+    key: 'formsg',
+    formattedData: { screenName: 'Leave form' },
+  })
+
+  connection.encryptData()
+
+  return {
+    id: FORM_CONNECTION_ID,
+    key: 'formsg',
+    verified: true,
+    data: connection.data,
+  }
+}
+
+const selectionMessage = (): ChatRequest['messages'][number] => {
+  const pipeId = parsePipeId(PIPE_ID)
+
+  if (!pipeId) {
+    throw new Error('fixture is not a pipe id')
+  }
+
+  return {
+    role: 'user',
+    parts: [
+      {
+        type: 'text',
+        text: buildPipeSubjectSentence({
+          displayName: 'Leave form',
+          pipeId,
+          place: 'opening',
+        }),
+      },
+    ],
+  }
+}
+
+const formConnectedMessage: ChatRequest['messages'][number] = {
+  role: 'user',
+  parts: [
+    {
+      type: 'text',
+      text: `I've connected my FormSG form "Leave form" (id: ${FORM_CONNECTION_ID}).`,
+    },
+  ],
+}
+
 const spanExporter = new InMemorySpanExporter()
 
 const tracerProvider = new node.NodeTracerProvider({
@@ -302,8 +353,10 @@ describe('chat route', () => {
   >
 
   let modelQueries: QueryRecording
+  let pipeRow: QueryResultRow
   let stepRows: QueryResultRow[]
   let connectionRows: QueryResultRow[]
+  let formConnectionRows: QueryResultRow[]
   let chatSpansAtPipeLookup: number[]
   let createRealBridgeTools: typeof createMcpBridgeTools
   let bridgeToolNames: string[]
@@ -413,24 +466,33 @@ describe('chat route', () => {
     end = vi.spyOn(res, 'end')
     status = vi.spyOn(res, 'status')
 
+    pipeRow = { name: 'Leave form', active: false }
     stepRows = []
     connectionRows = []
+    formConnectionRows = []
     chatSpansAtPipeLookup = []
 
     modelQueries = recordModelQueries(({ statement, bindings }) => {
-      if (statement.startsWith('select flows.* from flows')) {
+      if (statement.startsWith('select flows.*')) {
         chatSpansAtPipeLookup.push(finishedSpans('ai-chat-stream').length)
 
         return {
           rows:
             bindings.includes(PIPE_ID) && bindings.includes(USER_ID)
-              ? [{ id: PIPE_ID, user_id: USER_ID }]
+              ? [{ ...pipeRow, id: PIPE_ID, user_id: USER_ID, role: 'owner' }]
               : [],
         }
       }
 
       if (statement.startsWith('select steps.* from steps')) {
         return { rows: bindings.includes(PIPE_ID) ? stepRows : [] }
+      }
+
+      if (
+        statement.startsWith('select connections.* from connections') &&
+        bindings.includes('formsg')
+      ) {
+        return { rows: formConnectionRows }
       }
 
       if (statement.startsWith('select connections.* from connections')) {
@@ -921,6 +983,52 @@ describe('chat route', () => {
           ],
         },
       ])
+    })
+  })
+
+  describe('selected pipe', () => {
+    const systemPrompt = () =>
+      sentPrompt()
+        .flatMap((message) =>
+          message.role === 'system' ? [message.content] : [],
+        )
+        .join('\n\n')
+
+    it('opens the selected pipe on the selection turn', async () => {
+      await postChat({ messages: [selectionMessage()] })
+
+      await expect(streamedData('data-pipeState')).resolves.toStrictEqual([
+        { pipeId: PIPE_ID, steps: [] },
+      ])
+    })
+
+    it('keeps a workflow proposal when no pipe tool ran', async () => {
+      replyWith(textReply('<!-- WORKFLOW_METADATA {} -->'))
+
+      await postChat({ messages: [selectionMessage()] })
+
+      await expect(streamedData('data-isChatReady')).resolves.not.toHaveLength(
+        0,
+      )
+      await expect(streamedData('data-pipeState')).resolves.toStrictEqual([])
+    })
+
+    it('keeps the connected-form reminder without a selected pipe', async () => {
+      formConnectionRows = [formConnectionRow()]
+
+      await postChat({ messages: [formConnectedMessage] })
+
+      expect(systemPrompt()).toContain(`connection_id "${FORM_CONNECTION_ID}"`)
+    })
+
+    it('drops the connected-form reminder while a selected pipe is editable', async () => {
+      formConnectionRows = [formConnectionRow()]
+
+      await postChat({
+        messages: [formConnectedMessage, selectionMessage()],
+      })
+
+      expect(systemPrompt()).not.toContain(FORM_CONNECTION_ID)
     })
   })
 
