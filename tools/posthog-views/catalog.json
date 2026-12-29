@@ -129,7 +129,7 @@
       "owner_user_id": "Pipe owner when the run began.",
       "status": "success or failure of the attempt.",
       "error_kind": "config, third-party or internal for a classified failure. Null otherwise.",
-      "retried": "True when a later attempt retried this one.",
+      "retried": "True when a later attempt of the same step and for-each iteration ran before the day's file was written. A final day is never rewritten, so a retry days later leaves it false.",
       "count": "Number of attempts. Sum it, never count rows."
     },
     "plumber_pipeline_status": {
@@ -167,7 +167,7 @@
     "flow_collaborator_added": "Server event: a pipe gained a collaborator. properties.source is app or transfer. Filter properties.environment = 'prod'.",
     "flow_collaborator_role_changed": "Server event: a collaborator's role on a pipe changed. Filter properties.environment = 'prod'.",
     "flow_collaborator_removed": "Server event: a collaborator left a pipe. properties.source left means they removed themself. Filter properties.environment = 'prod'.",
-    "flow_created": "Browser event: the user named and created a pipe. properties.flow_id is the new pipe.",
+    "flow_created": "Browser event: the user named and created a blank pipe from the pipe list. Template and AI Builder pipes skip it. Count plumber_flow_stage rows for all new pipes. properties.flow_id is the new pipe.",
     "flow_published": "Browser event: the user clicked Publish. The publish can still fail. Count flow_publish_succeeded for publishes.",
     "flow_unpublished": "Browser event: the user clicked Unpublish. Count flow_unpublish_succeeded for unpublishes.",
     "flow_step_created": "Browser event: the user chose an app and event for a step in the editor. properties.flow_id and properties.step_id are set from v1.119.0 (7 Dec 2026).",
