@@ -8,6 +8,8 @@ import type Step from '@/models/step'
 import type User from '@/models/user'
 import { loadAccessibleFlow } from '@/services/access'
 
+import { createModelParameterBudget } from './model-parameters'
+
 export const REDACTED_VALUE = '[REDACTED]'
 
 export interface McpStep {
@@ -16,6 +18,8 @@ export interface McpStep {
   appKey: string | null
   type: 'trigger' | 'action'
   parameters: IJSONObject
+  // Set once the result's size budget is spent. The step still has its stored parameters.
+  parametersOmitted?: true
   position: number
   status: string
   config: Pick<IStepConfig, 'stepName' | 'approval' | 'endStepId'> | null
@@ -79,12 +83,19 @@ export const redactStepParameters = (
   parameters: IJSONObject | null | undefined,
 ): IJSONObject => redactCredentials(parameters ?? {}) as IJSONObject
 
-/** Copies a step for a tool result, so the model never sees its stored credentials. */
-export const redactStepForModel = (step: Step): Step => {
+/** Copies a step for a tool result, without stored credentials and within the size budget. */
+export const toModelStep = (
+  step: Step,
+): { step: Step; parametersOmitted?: true } => {
   const copy = step.$clone()
-  copy.parameters = redactStepParameters(step.parameters)
 
-  return copy
+  const { parameters, parametersOmitted } = createModelParameterBudget()(
+    redactStepParameters(step.parameters),
+  )
+
+  copy.parameters = parameters
+
+  return parametersOmitted ? { step: copy, parametersOmitted } : { step: copy }
 }
 
 export const getFlowService = async ({
@@ -103,6 +114,7 @@ export const getFlowService = async ({
   }
 
   const steps = [...flow.steps].sort((a, b) => a.position - b.position)
+  const fitParameters = createModelParameterBudget()
 
   return {
     id: flow.id,
@@ -112,7 +124,7 @@ export const getFlowService = async ({
       key: step.key ?? null,
       appKey: step.appKey ?? null,
       type: step.type,
-      parameters: redactStepParameters(step.parameters),
+      ...fitParameters(redactStepParameters(step.parameters)),
       position: step.position,
       status: step.status,
       config: step.config
