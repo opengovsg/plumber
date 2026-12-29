@@ -23,6 +23,8 @@ import { lookupStepDefinition } from '@/services/step-definition'
 import { prepareStepParameters } from '@/services/step-parameters'
 
 import { filterStepParameters } from './filter-step-parameters'
+import { REDACTED_VALUE } from './get-flow'
+import { isTruncatedValue, someString } from './model-parameters'
 import { assignStepConnection, markPipeEdited } from './pipe-edits'
 import { registerConnectionService } from './register-connection'
 import { appendStepAiBuilderEvent } from './step-ai-builder-config'
@@ -99,6 +101,18 @@ export const updateStepParametersService = async ({
   connectionId,
   traceId,
 }: UpdateStepParametersInput): Promise<McpUpdateStepParametersResult> => {
+  // get_flow shows these placeholders, and saving one would overwrite the stored value.
+  if (
+    someString(
+      parameters,
+      (text) => text === REDACTED_VALUE || isTruncatedValue(text),
+    )
+  ) {
+    throw new UserFacingError(
+      'A parameter still holds a [REDACTED] or cut value from get_flow. Send the full value, or leave that parameter out.',
+    )
+  }
+
   const saved = await Step.transaction(async (trx) => {
     const accessible = await loadAccessibleStep({
       user,

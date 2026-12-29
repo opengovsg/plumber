@@ -84,9 +84,9 @@ vi.mock('@/services/mcp/create-step', () => ({
 }))
 
 vi.mock('@/services/mcp/get-flow', async (importOriginal) => ({
-  redactStepForModel: (
+  toModelStep: (
     await importOriginal<typeof import('@/services/mcp/get-flow')>()
-  ).redactStepForModel,
+  ).toModelStep,
   getFlowService: vi
     .fn<(typeof import('@/services/mcp/get-flow'))['getFlowService']>()
     .mockResolvedValue({ id: 'f1', active: false, steps: [] }),
