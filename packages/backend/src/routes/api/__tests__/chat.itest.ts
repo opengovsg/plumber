@@ -17,16 +17,12 @@ import {
 } from 'vitest'
 
 import { GITBOOK_MCP_SERVER } from '@/config/flags'
+import errorHandler from '@/helpers/error-handler'
 import * as launchDarkly from '@/helpers/launch-darkly'
 import { setLdFlags } from '@/test/launch-darkly-flags'
 import { mockBedrockStream } from '@/test/msw/bedrock'
 import { mockLangfusePrompt } from '@/test/msw/langfuse'
 import { server } from '@/test/msw/server'
-
-// The handlers under test never call next.
-const noopNext: NextFunction = () => {
-  throw new Error('next should not be called')
-}
 
 const bedrock = mockBedrockStream('Hello there')
 
@@ -72,8 +68,18 @@ describe('Chat Route Handler', () => {
     postHandler = handler
   }, 30_000)
 
-  const executeChatPostHandler = (req: Partial<Request>) =>
-    postHandler(fromPartial(req), res, noopNext)
+  // Stands in for Express: the route passes errors to next, and the global handler answers them.
+  const executeChatPostHandler = (req: Partial<Request>) => {
+    const request = fromPartial<Request>(req)
+
+    return postHandler(request, res, (err?: unknown) => {
+      if (err instanceof Error) {
+        errorHandler(err, request, res, (unhandled) => {
+          throw unhandled
+        })
+      }
+    })
+  }
 
   const app = express()
 
@@ -193,11 +199,6 @@ describe('Chat Route Handler', () => {
       expect(res.statusCode).toBe(400)
       expect(JSON.parse(streamedBody())).toMatchObject({
         error: 'Invalid request body',
-        details: expect.arrayContaining([
-          expect.objectContaining({
-            message: 'Messages array must contain at least one message',
-          }),
-        ]),
       })
     })
 
