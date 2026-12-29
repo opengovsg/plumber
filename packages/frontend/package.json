@@ -84,7 +84,7 @@
     "yup": "^0.32.11"
   },
   "devDependencies": {
-    "@chakra-ui/cli": "^2.5.8",
+    "@opengovsg/chakra-cli": "2.5.8",
     "@plumber/shared": "workspace:*",
     "@plumber/types": "workspace:*",
     "@posthog/rollup-plugin": "^1.6.2",
