@@ -42,8 +42,51 @@ export const stripHtmlComments = (text: string): string => {
 export const normalizeMarkdownHeadings = (text: string): string =>
   text.replace(/([^\n#])(#{1,6} )/g, '$1\n$2')
 
-export const prepareAiText = (text: string): string =>
-  normalizeMarkdownHeadings(stripHtmlComments(text))
+/** Pipe names keyed by pipe id. The model never sees them, so the app fills them in. */
+export type PipeNames = Record<string, string>
+
+const PIPE_NAME_PLACEHOLDER = /\[\[pipe-name:([0-9a-f-]{36})\]\]/gi
+const PIPE_NAME_PLACEHOLDER_START = '[[pipe-name:'
+const PARTIAL_PIPE_NAME_PLACEHOLDER = /^\[\[pipe-name:[0-9a-f-]*\]?$/i
+const MARKDOWN_CHARACTERS = /[\\`*_{}[\]()#+\-.!|<>~]/g
+const WHITESPACE_RUN = /\s+/g
+const FALLBACK_PIPE_NAME = 'your pipe'
+
+// A streaming reply can end partway through a placeholder.
+const stripPartialPipeName = (text: string): string => {
+  const start = text.lastIndexOf('[[')
+
+  if (start === -1) {
+    return text
+  }
+
+  const tail = text.slice(start)
+
+  const isPartial =
+    PIPE_NAME_PLACEHOLDER_START.startsWith(tail) ||
+    PARTIAL_PIPE_NAME_PLACEHOLDER.test(tail)
+
+  return isPartial ? text.slice(0, start) : text
+}
+
+// IMPORTANT: Escape the name, since assistant text renders as markdown and any editor can set a pipe name.
+export const fillPipeNames = (
+  text: string,
+  pipeNames: PipeNames = {},
+): string =>
+  stripPartialPipeName(text).replace(
+    PIPE_NAME_PLACEHOLDER,
+    (_placeholder, pipeId: string) => {
+      const name = pipeNames[pipeId.toLowerCase()]
+
+      return name
+        ? name.replace(WHITESPACE_RUN, ' ').replace(MARKDOWN_CHARACTERS, '\\$&')
+        : FALLBACK_PIPE_NAME
+    },
+  )
+
+export const prepareAiText = (text: string, pipeNames?: PipeNames): string =>
+  normalizeMarkdownHeadings(fillPipeNames(stripHtmlComments(text), pipeNames))
 
 // Support form URL with the chat ID pre-filled, so a submitted request can be
 // traced back to its Langfuse session.
@@ -153,8 +196,23 @@ export const stripFormIdPrefix = (label: string): string =>
 // terminator (followed by "." / whitespace / ":" / end-of-string — ":"
 // covers the column-table reply format, which has "(id: …): <value>"
 // immediately after the id, with multiple occurrences per message).
-export const formatUserMessageForDisplay = (text: string): string =>
-  text.replace(/ \(id: [\s\S]+?\)(?=[.\s:]|$)/g, '').trim()
+const PIPE_SELECTION_SENTENCE =
+  /I've selected my pipe \(id: ([0-9a-f-]{36})\)\./gi
+
+export const formatUserMessageForDisplay = (
+  text: string,
+  pipeNames: PipeNames = {},
+): string =>
+  text
+    .replace(PIPE_SELECTION_SENTENCE, (_sentence, pipeId: string) => {
+      const name = pipeNames[pipeId.toLowerCase()]
+
+      return name
+        ? `I've selected my pipe "${name}".`
+        : "I've selected my pipe."
+    })
+    .replace(/ \(id: [\s\S]+?\)(?=[.\s:]|$)/g, '')
+    .trim()
 
 // System signal for the LLM when a picker fetch has zero options — see
 // DynamicPicker's onNoOptionsFound. Never shown to the user (isNoOptionsSignalMessage).
