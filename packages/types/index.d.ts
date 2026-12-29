@@ -851,7 +851,17 @@ export interface IAppQueue {
    *
    * @see {@link WorkerProOptions.group}
    */
-  groupLimits?:
+  groupLimits?: {
+    /**
+     * Why the group limit exists.
+     *
+     * Currently, only the late start SLI for steps after a delay step uses this.
+     * It excludes grouped jobs on an 'api-limit' queue, because the API sets how
+     * fast those jobs can start. It counts grouped jobs on a 'fairness' queue,
+     * because that cap is ours.
+     */
+    purpose: 'api-limit' | 'fairness'
+  } & (
     | {
         type: 'concurrency'
         concurrency: WorkerProOptions['group']['concurrency']
@@ -860,6 +870,7 @@ export interface IAppQueue {
         type: 'rate-limit'
         limit: WorkerProOptions['group']['limit']
       }
+  )
 
   /**
    * Set rate limit for the entire queue (applied before groups' limits)

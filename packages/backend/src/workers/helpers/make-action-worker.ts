@@ -97,9 +97,6 @@ export const makeActionWorker = (
   const { queueName, workerOptions, isQueueDelayable } =
     convertParamsToBullMqOptions(params)
 
-  const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
-  const queueHasGroupLimits = Boolean(params.queueConfig.groupLimits)
-
   const worker: WorkerPro<IActionJobData> = new WorkerPro<IActionJobData>(
     queueName,
     tracer.wrap(
@@ -136,13 +133,18 @@ export const makeActionWorker = (
           workerVersion: appConfig.version,
         })
 
+        const queueHasRateLimit = Boolean(params.queueConfig.queueRateLimit)
+
+        const groupLimitsCountAsRateLimit =
+          params.queueConfig.groupLimits?.purpose === 'api-limit'
+
         await recordLateScheduledStart({
           job,
           queueName,
           // An ungrouped job on a group-limited queue never waits on a group limit.
           rateLimited:
             queueHasRateLimit ||
-            (queueHasGroupLimits && job.opts.group !== undefined),
+            (groupLimitsCountAsRateLimit && job.opts.group !== undefined),
         })
 
         const processResult = await processAction({ ...jobData, jobId }).catch(

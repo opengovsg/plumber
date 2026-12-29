@@ -1,20 +1,14 @@
-import { actionQueuesByName } from '@/queues/action'
-
 import type { AdminMutationResolvers } from '../../__generated__/types.generated'
+import { getAdminActionQueue } from '../helpers/get-admin-action-queue'
 
 const setGroupConcurrency: NonNullable<
   AdminMutationResolvers['setGroupConcurrency']
 > = async (_parent, params, _context) => {
   const {
-    input: { groupId, appKey, concurrency },
+    input: { groupId, queue: queueInput, concurrency },
   } = params
 
-  const queueName = `{app-actions-${appKey}}`
-  const queue = actionQueuesByName[queueName]
-
-  if (!queue) {
-    throw new Error(`Queue ${queueName} not found`)
-  }
+  const queue = getAdminActionQueue(queueInput)
 
   if (concurrency == undefined) {
     // unsets group concurrency

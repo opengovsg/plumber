@@ -18,6 +18,7 @@ export const getGenericAppQueue = (app: keyof typeof QUEUE_CONCURRENCY) => {
   return {
     getGroupConfigForJob,
     groupLimits: {
+      purpose: 'api-limit',
       type: 'concurrency',
       concurrency,
     },

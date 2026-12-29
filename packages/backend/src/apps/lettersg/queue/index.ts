@@ -10,6 +10,7 @@ const getGroupConfigForJob: IAppQueue['getGroupConfigForJob'] = async ({
 const queueSettings = {
   getGroupConfigForJob,
   groupLimits: {
+    purpose: 'fairness',
     type: 'concurrency',
     concurrency: LETTERSG_FLOW_CONCURRENCY,
   },

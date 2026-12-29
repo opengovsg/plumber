@@ -57,6 +57,7 @@ describe('Queue config', () => {
 
   it('sets group concurrency to 1', () => {
     expect(m365ExcelApp.queue!.groupLimits).toStrictEqual({
+      purpose: 'api-limit',
       type: 'concurrency',
       concurrency: 1,
     })
