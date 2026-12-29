@@ -18,18 +18,22 @@ const NO_PIPES_TIP = 'You have no draft pipes to continue. Create a pipe first.'
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 
-function flushMacrotask(): Promise<void> {
+const flushMacrotask = (): Promise<void> => {
   return new Promise((resolve) => setTimeout(resolve, 2))
 }
 
-async function waitFor(predicate: () => boolean, attempts = 80): Promise<void> {
+const waitFor = async (
+  predicate: () => boolean,
+  attempts = 80,
+): Promise<void> => {
   for (let i = 0; i < attempts && !predicate(); i++) {
     await flushMacrotask()
   }
+
   expect(predicate()).toBe(true)
 }
 
-function stubMatchMedia(): void {
+const stubMatchMedia = (): void => {
   window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,
@@ -43,21 +47,22 @@ function stubMatchMedia(): void {
 }
 
 // Wires the composer to the real draft check, as the start page does.
-function StartPageComposer() {
+const StartPageComposer = () => {
   const { hasPipes } = useStartPipes(true)
+
   return (
     <ComposerTools
-      onSelectForm={vi.fn()}
-      onSelectPipe={vi.fn()}
+      onSelectForm={vi.fn<(label: string, connectionId: string) => void>()}
+      onSelectPipe={vi.fn<(name: string, pipeId: string) => void>()}
       hasPipes={hasPipes}
     />
   )
 }
 
-async function renderAndOpen(
+const renderAndOpen = async (
   hasPipes: boolean | 'from-check',
   mocks: MockedResponse[] = [],
-): Promise<void> {
+): Promise<void> => {
   await act(async () => {
     root.render(
       <MockedProvider mocks={mocks} addTypename={false}>
@@ -66,8 +71,10 @@ async function renderAndOpen(
             <StartPageComposer />
           ) : (
             <ComposerTools
-              onSelectForm={vi.fn()}
-              onSelectPipe={vi.fn()}
+              onSelectForm={vi.fn<
+                (label: string, connectionId: string) => void
+              >()}
+              onSelectPipe={vi.fn<(name: string, pipeId: string) => void>()}
               hasPipes={hasPipes}
             />
           )}
@@ -75,9 +82,11 @@ async function renderAndOpen(
       </MockedProvider>,
     )
   })
+
   const plus = document.body.querySelector(
     'button[aria-label="Add a form or pipe"]',
   ) as HTMLButtonElement
+
   await act(async () => {
     plus.click()
   })
@@ -85,7 +94,7 @@ async function renderAndOpen(
 }
 
 // A browser moves focus on mousedown and fires click later, with a render in between.
-async function pressLikeAUser(button: HTMLElement): Promise<void> {
+const pressLikeAUser = async (button: HTMLElement): Promise<void> => {
   await act(async () => {
     button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
     button.focus()
@@ -96,7 +105,7 @@ async function pressLikeAUser(button: HTMLElement): Promise<void> {
   })
 }
 
-function pipeRow(): HTMLButtonElement | undefined {
+const pipeRow = (): HTMLButtonElement | undefined => {
   return [...document.body.querySelectorAll('button')].find(
     (el) => el.textContent?.trim() === 'Continue a pipe',
   )
@@ -118,9 +127,11 @@ describe('ComposerTools pipe option', () => {
 
   it('closes the panel when the user presses the plus again', async () => {
     await renderAndOpen(true)
+
     const plus = document.body.querySelector(
       'button[aria-label="Add a form or pipe"]',
     ) as HTMLButtonElement
+
     await waitFor(() => plus.getAttribute('aria-expanded') === 'true')
     // The panel takes focus when it opens.
     await act(async () => {

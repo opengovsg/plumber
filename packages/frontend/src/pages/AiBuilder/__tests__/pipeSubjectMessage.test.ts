@@ -12,6 +12,7 @@ describe('pipe selection message', () => {
       pipeId: PIPE_ID,
       place: 'opening',
     })
+
     expect(formatUserMessageForDisplay(message)).toBe(
       `I've selected my pipe "Claim receipt". Read this pipe and help me change it.`,
     )

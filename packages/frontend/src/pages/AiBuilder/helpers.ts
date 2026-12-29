@@ -93,13 +93,17 @@ export const getFirstNameFromEmail = (
   email: string | null | undefined,
 ): string | null => {
   const localPart = email?.split('@')[0]?.toLowerCase() ?? ''
+
   if (NON_NAME_LOCAL_PARTS.has(localPart)) {
     return null
   }
+
   const firstWord = localPart.split(/[._+-]/)[0].replace(/[0-9]/g, '')
+
   if (firstWord.length < 2) {
     return null
   }
+
   return firstWord.charAt(0).toUpperCase() + firstWord.slice(1)
 }
 
@@ -464,19 +468,23 @@ export const buildStartCopy = ({
   draftCount: number
 }): { greeting: string; subtitle: string } => {
   const greeting = `Hey ${firstName ?? 'there'},`
+
   if (pipeCount === 0) {
     return {
       greeting,
       subtitle: 'Link a form to start, or describe what you need.',
     }
   }
+
   const isListComplete = pipeCount < START_PIPES_LIMIT
   let continuePhrase = 'Continue a pipe'
+
   if (draftCount === 1 && isListComplete) {
     continuePhrase = 'Continue your draft pipe'
   } else if (draftCount > 1 && isListComplete) {
     continuePhrase = `Continue one of your ${draftCount} draft pipes`
   }
+
   return {
     greeting,
     subtitle: `${continuePhrase}, link a new form, or describe something new.`,

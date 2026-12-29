@@ -40,10 +40,12 @@ const CARD_PALETTE = {
 
 const CARD_WIDTH = 192
 const CARD_HEIGHT = 252
+
 // The pink card tucks behind the blue one.
 const OVERLAP = 12
 const PANEL_WIDTH = 280
 const PANEL_GAP = 24
+
 // The open card rises a little, and the input steps down to make room.
 const OPEN_LIFT = 20
 
@@ -52,16 +54,21 @@ const OPEN_LIFT = 20
 // neither card crosses the other.
 const CARD_CENTRE = (CARD_WIDTH - OVERLAP) / 2
 const PAIR_LEFT = -(CARD_WIDTH + PANEL_GAP + PANEL_WIDTH) / 2
+
 // Blue: card on the left, panel on its right.
 const BLUE_SHIFT = PAIR_LEFT + CARD_WIDTH / 2 + CARD_CENTRE
+
 const BLUE_PANEL_DISTANCE =
   PAIR_LEFT + CARD_WIDTH + PANEL_GAP - (-CARD_CENTRE + CARD_WIDTH / 2)
+
 // A lone blue card sits at the row centre, with its panel on the right.
 const SOLO_SHIFT = PAIR_LEFT + CARD_WIDTH / 2
 const SOLO_PANEL_DISTANCE = PAIR_LEFT + CARD_WIDTH + PANEL_GAP - CARD_WIDTH / 2
+
 // Pink: card on the right, panel on its left.
 const PINK_SHIFT =
   PAIR_LEFT + PANEL_WIDTH + PANEL_GAP + CARD_WIDTH / 2 - CARD_CENTRE
+
 const PINK_PANEL_DISTANCE =
   CARD_CENTRE - CARD_WIDTH / 2 - (PAIR_LEFT + PANEL_WIDTH)
 
@@ -90,7 +97,7 @@ interface VisualCardProps {
   children: ReactNode
 }
 
-function VisualCard({
+const VisualCard = ({
   label,
   actionLabel,
   accent,
@@ -105,7 +112,7 @@ function VisualCard({
   borderColor,
   zIndex,
   children,
-}: VisualCardProps) {
+}: VisualCardProps) => {
   return (
     <PopoverAnchor>
       {/* The panel anchors to this still box, not the card that tilts and lifts. */}
@@ -247,6 +254,7 @@ export default function VisualCards({
   onSelectPipe,
 }: VisualCardsProps) {
   const isSolo = !(showPipeCard && onSelectPipe)
+
   return (
     <Flex
       justify="center"

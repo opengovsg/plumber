@@ -145,6 +145,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
   const [openPicker, setOpenPicker] = useState<PickerKind | null>(null)
   const [isComposerFocused, setIsComposerFocused] = useState(false)
   const prefersReducedMotion = usePrefersReducedMotion()
+
   // A closing picker only clears itself, so it cannot wipe one that just opened.
   const handlePickerChange = useCallback(
     (kind: PickerKind, isOpen: boolean) =>
@@ -153,17 +154,21 @@ export default function ChatInterface(props: ChatInterfaceProps) {
       ),
     [],
   )
+
   const { currentUser } = useAuthentication()
   const firstName = getFirstNameFromEmail(currentUser?.email)
+
   // The heading depends on whether the user has pipes, so it waits for the check.
   const { pipes, hasPipes, isPipeCheckDone } = useStartPipes(
     Boolean(onSelectPipe),
   )
+
   const startCopy = buildStartCopy({
     firstName,
     pipeCount: pipes.length,
     draftCount: pipes.filter((pipe) => !pipe.active).length,
   })
+
   // The heading coaches while the input is active, with or without text.
   const isCoaching = !openPicker && isComposerFocused
   const isGreeting = !openPicker && !isCoaching

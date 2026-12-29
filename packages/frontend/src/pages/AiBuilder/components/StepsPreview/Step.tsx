@@ -61,6 +61,7 @@ export default function Step(props: StepProps) {
   const showParams = parameters && (isActive || (isConfigured && isExpanded))
   // A proposal step has no parameters yet, so its description opens as a dropdown.
   const hasDescriptionDropdown = Boolean(step?.description) && !isConfigured
+
   const isToggleable =
     (isConfigured && !isActive) || (hasDescriptionDropdown && !isActive)
 

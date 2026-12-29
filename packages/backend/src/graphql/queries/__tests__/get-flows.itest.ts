@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import FlowCollaborator from '@/models/flow-collaborators'
 import User from '@/models/user'
@@ -8,22 +8,12 @@ import { createFlowWithStepsService } from '@/services/mcp/create-flow-with-step
 
 import getFlows from '../get-flows'
 
-const mocks = vi.hoisted(() => ({
-  getAllLdFlags: vi.fn(),
-  getRestrictedAppKeys: vi.fn(),
-}))
-
-vi.mock('@/helpers/launch-darkly', () => ({
-  getAllLdFlags: mocks.getAllLdFlags,
-  getRestrictedAppKeys: mocks.getRestrictedAppKeys,
-}))
-
-async function createSharedPipe(
+const createSharedPipe = async (
   owner: User,
   collaborator: User,
   name: string,
   role: 'viewer' | 'editor',
-) {
+) => {
   const flow = await createFlowWithStepsService({
     user: owner,
     name,
@@ -32,22 +22,25 @@ async function createSharedPipe(
     ],
     traceId: 'trace-get-flows',
   })
+
   await FlowCollaborator.query().insert({
     flowId: flow.id,
     userId: collaborator.id,
     role,
     updatedBy: owner.id,
   })
+
   return flow
 }
 
-async function listPipeNames(user: User, editableOnly?: boolean) {
+const listPipeNames = async (user: User, editableOnly?: boolean) => {
   // oxlint-disable-next-line typescript/no-explicit-any
   const result = await (getFlows as any)(
     null,
     { limit: 10, offset: 0, editableOnly },
     { currentUser: user },
   )
+
   return result.edges.map((edge: { node: { name: string } }) => edge.node.name)
 }
 
@@ -55,13 +48,11 @@ describe('getFlows editableOnly', () => {
   let collaborator: User
 
   beforeEach(async () => {
-    mocks.getAllLdFlags.mockResolvedValue({})
-    mocks.getRestrictedAppKeys.mockReturnValue([])
-
     const owner = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `get-flows-owner-${randomUUID()}@example.com`,
     })
+
     collaborator = await User.query().insertAndFetch({
       id: randomUUID(),
       email: `get-flows-collab-${randomUUID()}@example.com`,
@@ -71,13 +62,15 @@ describe('getFlows editableOnly', () => {
   })
 
   it('lists pipes the user can only view by default', async () => {
-    expect((await listPipeNames(collaborator)).sort()).toEqual([
+    expect((await listPipeNames(collaborator)).sort()).toStrictEqual([
       'Edited pipe',
       'Viewed pipe',
     ])
   })
 
   it('leaves out pipes the user can only view', async () => {
-    expect(await listPipeNames(collaborator, true)).toEqual(['Edited pipe'])
+    expect(await listPipeNames(collaborator, true)).toStrictEqual([
+      'Edited pipe',
+    ])
   })
 })

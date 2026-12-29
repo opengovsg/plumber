@@ -45,6 +45,7 @@ const PANEL_MOTION = {
     },
   },
 }
+
 // A docked panel slides out from the card it sits beside.
 const PANEL_MOTION_DOCKED = {
   variants: {
@@ -60,12 +61,14 @@ const PANEL_MOTION_DOCKED = {
     },
   },
 }
+
 const PANEL_MOTION_DOCKED_FROM_RIGHT = {
   variants: {
     ...PANEL_MOTION_DOCKED.variants,
     exit: { ...PANEL_MOTION_DOCKED.variants.exit, x: 12 },
   },
 }
+
 const PANEL_MOTION_REDUCED = {
   variants: {
     exit: { opacity: 0, transition: { duration: 0.1 } },
@@ -94,7 +97,7 @@ export interface PickerProps {
   onPickerChange?: OnPickerChange
 }
 
-export function Row({
+export const Row = ({
   icon,
   label,
   isDisabled = false,
@@ -104,7 +107,7 @@ export function Row({
   label: string
   isDisabled?: boolean
   onClick: () => void
-}) {
+}) => {
   return (
     <Flex
       as="button"
@@ -145,7 +148,7 @@ export function Row({
 }
 
 /** Searchable list panel. Pipes and forms both open this. */
-export function PickerPanel({
+export const PickerPanel = ({
   label,
   placeholder,
   inputRef,
@@ -184,8 +187,9 @@ export function PickerPanel({
   /** Adds a back button before the search box. */
   onBack?: () => void
   children: React.ReactNode
-}) {
+}) => {
   const prefersReducedMotion = usePrefersReducedMotion()
+
   return (
     <PopoverContent
       aria-label={label}

@@ -240,9 +240,11 @@ const AiBuilderContent = () => {
   const handleSelectPipe = useCallback(
     (name: string, pipeId: string) => {
       const parsedPipeId = parsePipeId(pipeId)
+
       if (!parsedPipeId) {
         return
       }
+
       sendMessage(
         buildPipeSubjectSentence({
           displayName: name,
