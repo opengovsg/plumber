@@ -37,7 +37,11 @@ export const fillFlowOwnerEmailDefaults = async ({
   getFlowOwnerEmail: () => Promise<string>
 }): Promise<IJSONObject> => {
   const emptyKeys = getFlowOwnerEmailFieldKeys(appKey, key).filter(
-    (fieldKey) => !parameters[fieldKey],
+    (fieldKey) => {
+      const value = parameters[fieldKey]
+
+      return typeof value !== 'string' || value.trim() === ''
+    },
   )
 
   if (emptyKeys.length === 0) {

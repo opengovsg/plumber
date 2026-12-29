@@ -107,14 +107,17 @@ describe('AI Builder Reply-To default', () => {
     expect(result.step.parameters.replyTo).toBe(owner.email)
   })
 
-  it('update_step_parameters rejects clearing the Reply-To', async () => {
+  it.each([
+    ['empty', ''],
+    ['null', null],
+  ])('update_step_parameters rejects a %s Reply-To', async (_, replyTo) => {
     const owner = await createOwner()
 
     const flow = await createFlowWithStepsService({
       user: owner,
       name: 'Reply-To pipe',
       steps: [trigger, emailStep()],
-      traceId: 'trace-reply-to-5',
+      traceId: `trace-reply-to-5-${String(replyTo)}`,
     })
 
     const step = flow.steps.find((s) => s.type === 'action')
@@ -124,7 +127,7 @@ describe('AI Builder Reply-To default', () => {
         user: owner,
         pipeId: flow.id,
         stepId: step!.id,
-        parameters: { replyTo: '' },
+        parameters: { replyTo },
       }),
     ).rejects.toThrow(BadUserInputError)
   })

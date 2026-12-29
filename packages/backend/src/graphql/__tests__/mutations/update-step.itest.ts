@@ -33,8 +33,8 @@ describe('updateStep mutation', () => {
   const createConnection = (key: string, userId = owner.id) =>
     Connection.query().insertAndFetch({ key, userId, formattedData: {} })
 
-  const shareWithFlow = (connectionId: string) =>
-    FlowConnections.addFlowConnection({
+  const shareWithFlow = async (connectionId: string) =>
+    await FlowConnections.addFlowConnection({
       flowId: testFlow.id,
       connectionId,
       addedBy: owner.id,
@@ -56,7 +56,7 @@ describe('updateStep mutation', () => {
     overrides: Record<string, unknown> = {},
     as: User = owner,
   ) =>
-    updateStep(
+    await updateStep(
       {},
       {
         input: {
@@ -89,7 +89,7 @@ describe('updateStep mutation', () => {
 
     connection = await createConnection('postman')
 
-    const [, action] = (await testFlow.$relatedQuery('steps').insertAndFetch([
+    const [, action] = await testFlow.$relatedQuery('steps').insertAndFetch([
       {
         appKey: 'formsg',
         key: 'newSubmission',
@@ -105,7 +105,7 @@ describe('updateStep mutation', () => {
         status: 'completed',
         parameters: { testParam: 'value' },
       },
-    ])) as unknown as Step[]
+    ])
 
     step = action
   })
@@ -175,7 +175,7 @@ describe('updateStep mutation', () => {
         ),
       ).rejects.toThrow(new BadUserInputError('Missing flow'))
 
-      expect(await reloadStep()).toMatchObject({
+      await expect(reloadStep()).resolves.toMatchObject({
         key: before.key,
         parameters: before.parameters,
         connectionId: before.connectionId,
@@ -190,7 +190,7 @@ describe('updateStep mutation', () => {
       connection: { id: null },
     })
 
-    expect(await reloadStep()).toMatchObject({
+    await expect(reloadStep()).resolves.toMatchObject({
       key: 'sendMessage',
       appKey: 'telegram-bot',
       connectionId: null,
@@ -224,7 +224,7 @@ describe('updateStep mutation', () => {
         appKey,
         key,
       })
-      expect(await reloadStep()).toMatchObject({
+      await expect(reloadStep()).resolves.toMatchObject({
         key: before.key,
         appKey: before.appKey,
       })
@@ -243,7 +243,7 @@ describe('updateStep mutation', () => {
 
       await rejection.toThrow(BadUserInputError)
       await rejection.toThrow(/^Action can only be updated by system$/)
-      expect(await reloadStep()).toMatchObject({
+      await expect(reloadStep()).resolves.toMatchObject({
         key: before.key,
         appKey: before.appKey,
       })
@@ -312,6 +312,18 @@ describe('updateStep mutation', () => {
     expect((await reloadStep()).appKey).toBe('postman')
   })
 
+  it('rejects a save that omits a saved Reply-To', async () => {
+    await step
+      .$query()
+      .patch({ parameters: { replyTo: 'team@example.gov.sg' } })
+
+    await expect(run({ parameters: { subject: 'Changed' } })).rejects.toThrow(
+      'Reply-To email cannot be empty.',
+    )
+    const saved = await reloadStep()
+    expect(saved.parameters.replyTo).toBe('team@example.gov.sg')
+  })
+
   describe('access control', () => {
     it.each(['nonCollaborator', 'viewer'] as const)(
       'should throw error if user does not have necessary permissions: %s',
@@ -334,7 +346,7 @@ describe('updateStep mutation', () => {
 
         await run({ parameters: { updatedParam: 'newValue' } }, user)
 
-        expect(await reloadStep()).toMatchObject({
+        await expect(reloadStep()).resolves.toMatchObject({
           connectionId: connection.id,
           parameters: { updatedParam: 'newValue' },
           status: 'completed',
@@ -380,7 +392,7 @@ describe('updateStep mutation', () => {
     it('transforms parameters and sets latest version when app has a stepTransformer', async () => {
       await runLegacyLookup(1)
 
-      expect(await reloadStep()).toMatchObject({
+      await expect(reloadStep()).resolves.toMatchObject({
         parameters: transformLookupConditionsToFilters(legacyLookup),
         version: 2,
       })
@@ -391,7 +403,7 @@ describe('updateStep mutation', () => {
       // re-transformed even though it uses the legacy shape.
       await runLegacyLookup(2)
 
-      expect(await reloadStep()).toMatchObject({
+      await expect(reloadStep()).resolves.toMatchObject({
         parameters: legacyLookup,
         version: 2,
       })
@@ -419,14 +431,14 @@ describe('updateStep mutation', () => {
         key: null as unknown as string,
         version: 1,
       })
-      const infoSpy = vi.spyOn(logger, 'info').mockImplementation(() => logger)
+      const infoSpy = vi.spyOn(logger, 'info').mockReturnValue(logger)
 
       await run({
         parameters: { sendMode: 'individual' },
         connection: { id: null },
       })
 
-      await vi.waitFor(() =>
+      await vi.waitFor(() => {
         expect(infoSpy).toHaveBeenCalledWith(
           'Postman step send mode changed',
           expect.objectContaining({
@@ -435,8 +447,8 @@ describe('updateStep mutation', () => {
             source: 'editor',
             stepId: step.id,
           }),
-        ),
-      )
+        )
+      })
     })
   })
 
@@ -594,7 +606,7 @@ describe('updateStep endStepId config merge', () => {
       parameters?: IJSONObject
     }[],
   ): Promise<Step[]> =>
-    testFlow.$relatedQuery('steps').insertAndFetch(
+    await testFlow.$relatedQuery('steps').insertAndFetch(
       specs.map((spec, index) => ({
         key: spec.key ?? undefined,
         appKey: spec.appKey ?? undefined,
@@ -603,10 +615,10 @@ describe('updateStep endStepId config merge', () => {
         parameters: spec.parameters ?? {},
         config: spec.config ?? {},
       })),
-    ) as unknown as Promise<Step[]>
+    )
 
   const reload = async (id: string): Promise<Step> =>
-    Step.query().findById(id).throwIfNotFound()
+    await Step.query().findById(id).throwIfNotFound()
 
   beforeEach(async () => {
     vi.restoreAllMocks()

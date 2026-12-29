@@ -250,10 +250,16 @@ const transactionalEmailStepParametersSchema = z
   })
   .passthrough()
 
-const isBlankReplyTo = (parameters: unknown): boolean => {
+type ReplyToState = 'set' | 'blank' | 'absent'
+
+const getReplyToState = (parameters: unknown): ReplyToState => {
   const replyTo = (parameters as { replyTo?: unknown } | undefined)?.replyTo
 
-  return typeof replyTo === 'string' && replyTo.trim() === ''
+  if (typeof replyTo !== 'string') {
+    return 'absent'
+  }
+
+  return replyTo.trim() === '' ? 'blank' : 'set'
 }
 
 export const validateTransactionalEmailStepParameters = (
@@ -266,9 +272,17 @@ export const validateTransactionalEmailStepParameters = (
     throw new BadUserInputError(result.error.issues[0].message)
   }
 
+  const replyTo = getReplyToState(parameters)
+  const previousReplyTo = getReplyToState(previousParameters)
+
   // Older steps saved a blank Reply-To. They still save unchanged, and send
   // to the pipe owner.
-  if (isBlankReplyTo(parameters) && !isBlankReplyTo(previousParameters)) {
+  const clearsReplyTo =
+    replyTo !== 'set' &&
+    (previousReplyTo === 'set' ||
+      (replyTo === 'blank' && previousReplyTo !== 'blank'))
+
+  if (clearsReplyTo) {
     throw new BadUserInputError('Reply-To email cannot be empty.')
   }
 }

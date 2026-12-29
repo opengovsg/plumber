@@ -33,6 +33,17 @@ describe('Reply-To on save', () => {
     ).toThrow('Reply-To email cannot be empty.')
   })
 
+  it.each([
+    ['omitted', {}],
+    ['null', { replyTo: null }],
+  ])('rejects removing a saved Reply-To when it is %s', (_, parameters) => {
+    expect(() =>
+      validateTransactionalEmailStepParameters(parameters, {
+        replyTo: 'team@example.gov.sg',
+      }),
+    ).toThrow('Reply-To email cannot be empty.')
+  })
+
   it('accepts an older step that still has its saved empty Reply-To', () => {
     expect(() =>
       validateTransactionalEmailStepParameters(

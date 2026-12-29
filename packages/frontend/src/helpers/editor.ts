@@ -106,7 +106,12 @@ export const withDefaultParameters = (
     for (const arg of substep.arguments ?? []) {
       // Saved steps store an empty string, so this also fills blanks.
       if (arg.defaultsToFlowOwnerEmail) {
-        if (flowOwnerEmail && !step.parameters[arg.key]) {
+        const savedValue = step.parameters[arg.key]
+
+        if (
+          flowOwnerEmail &&
+          (typeof savedValue !== 'string' || savedValue.trim() === '')
+        ) {
           overrideParameters[arg.key] = flowOwnerEmail
         }
 

@@ -40,5 +40,6 @@ describe('Reply-To default', () => {
   it("prefills the pipe owner's email when the field is empty", () => {
     expect(prefill(undefined)).toBe('owner@example.gov.sg')
     expect(prefill('')).toBe('owner@example.gov.sg')
+    expect(prefill('   ')).toBe('owner@example.gov.sg')
   })
 })
