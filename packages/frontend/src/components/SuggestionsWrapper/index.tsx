@@ -10,7 +10,6 @@ interface SuggestionsWrapperProps {
   rightPanel: React.ReactNode
   currentTab: number
   onTabChange: (index: number) => void
-  // Rendered above both panels. Replaces the column headers.
   topBar?: React.ReactNode
 }
 

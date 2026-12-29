@@ -52,7 +52,7 @@ import { RichTextEditorContext } from './RichTextEditorContext'
 import { StepVariable } from './StepVariablePlugin'
 import Suggestions from './Suggestions'
 import { TableVariable } from './TableVariablePlugin'
-import { useSuggestionsPanel } from './useSuggestionsPanel'
+import { getPanelWidth, useSuggestionsPanel } from './useSuggestionsPanel'
 import {
   checkAutoFocus,
   genVariableInfoMap,
@@ -344,6 +344,8 @@ const Editor = ({
     spanForm: isMulticol,
   })
 
+  const panelWidth = getPanelWidth(isMulticol && !isMobile, formBox?.width)
+
   const suggestionsContextValue = useMemo(
     () => ({
       closeSuggestions,
@@ -371,7 +373,7 @@ const Editor = ({
         isOpen={isPanelVisible}
         placement="bottom-start"
         offset={isMulticol && formBox ? [formBox.skid, 6] : undefined}
-        // Stays below the field even when there is little room.
+        // Above the field, the panel would hide the field's label and help text.
         flip={false}
       >
         <div
@@ -435,15 +437,7 @@ const Editor = ({
               <Portal>
                 <PopoverContent
                   ref={panelRef}
-                  w={
-                    isMobile
-                      ? '100%'
-                      : isMulticol
-                        ? formBox
-                          ? `${formBox.width}px`
-                          : '55vw'
-                        : '100%'
-                  }
+                  w={panelWidth}
                   motionProps={POPOVER_MOTION_PROPS}
                   // Portal clicks bubble to the field, which would reopen the
                   // panel right after a pick closes it.

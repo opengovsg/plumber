@@ -6,7 +6,6 @@ import { POPOVER_MOTION_PROPS } from '@/theme/constants'
 interface HelpTooltipProps {
   label: string
   ariaLabel: string
-  // Spacing before the icon, in Chakra spacing units.
   ml?: number
 }
 

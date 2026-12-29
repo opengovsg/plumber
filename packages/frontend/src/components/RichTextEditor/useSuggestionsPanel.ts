@@ -2,6 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { scrollPanelIntoView } from './suggestionsPanelScroll'
 
+export const getPanelWidth = (spanForm: boolean, formWidth?: number) => {
+  if (!spanForm) {
+    return '100%'
+  }
+
+  return formWidth === undefined ? '55vw' : `${formWidth}px`
+}
+
 interface UseSuggestionsPanelOptions {
   isOpen: boolean
   // Two-column rows are narrow and sit mid-row, so their panel spans the form
