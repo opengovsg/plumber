@@ -210,11 +210,13 @@ export const useChatStream = (options: UseChatStreamOptions) => {
   chatIdRef.current = chatId
 
   const [isLastTurnAborted, setIsLastTurnAborted] = useState(false)
+
   // The server caps the request body size, and every turn resends the whole history.
   // Once a request is too large, every later one is too.
   const [hasExceededSizeLimit, setHasExceededSizeLimit] = useState(
     () => options.initialExceededSizeLimit === true,
   )
+
   // onFinish is captured on mount, so it reads the flag through a ref.
   const exceededSizeLimitRef = useRef(hasExceededSizeLimit)
 

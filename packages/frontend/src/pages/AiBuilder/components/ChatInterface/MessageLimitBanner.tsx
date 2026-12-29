@@ -13,6 +13,7 @@ export default function MessageLimitBanner({
   onRetry: onRetryProp,
 }: MessageLimitBannerProps) {
   const onRetry = reason === 'size' ? undefined : onRetryProp
+
   return (
     <Box
       bg="utility.feedback.warning-subtle"
