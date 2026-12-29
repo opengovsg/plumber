@@ -57,7 +57,7 @@ export default function SpecificErrorResult(props: SpecificErrorResultProps) {
 
           {details && <ErrorDetailsCollapse details={details} />}
 
-          {!isTestRun && partialRetry && executionStepId && (
+          {!isTestRun && partialRetry?.buttonMessage && executionStepId && (
             <Button
               variant="link"
               textDecoration="underline"

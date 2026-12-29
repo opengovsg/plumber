@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import type { IJSONObject, IStepConfig } from '@plumber/types'
 import { NotFoundError } from 'objection'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { transformLookupConditionsToFilters } from '@/apps/m365-excel/common/transform-step-parameters'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import updateStep from '@/graphql/mutations/update-step'
+import logger from '@/helpers/logger'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
@@ -148,6 +150,39 @@ describe('updateStep mutation', () => {
     )
   })
 
+  it.each([null, undefined, ''])(
+    'should throw when flow id is %j',
+    async (flowId) => {
+      const before = await reloadStep()
+
+      await expect(
+        updateStep(
+          {},
+          {
+            input: {
+              id: step.id,
+              flow: {
+                id: flowId as string,
+                updatedAt: (await flowInput()).updatedAt,
+              },
+              key: 'sendTransactionalEmail',
+              appKey: 'postman',
+              parameters: { testParam: 'value' },
+              connection: { id: connection.id },
+            },
+          },
+          context,
+        ),
+      ).rejects.toThrow(new BadUserInputError('Missing flow'))
+
+      expect(await reloadStep()).toMatchObject({
+        key: before.key,
+        parameters: before.parameters,
+        connectionId: before.connectionId,
+      })
+    },
+  )
+
   it('should set status to incomplete when key or appKey changes', async () => {
     await run({
       key: 'sendMessage',
@@ -168,6 +203,51 @@ describe('updateStep mutation', () => {
     await expect(run({ appKey: 'invalidAppKey' })).rejects.toThrow(
       BadUserInputError,
     )
+  })
+
+  describe('step definition checks', () => {
+    it.each([
+      ['an unknown app', 'no-such-app', 'sendTransactionalEmail'],
+      ['an unknown key', 'postman', 'noSuchKey'],
+    ])('rejects %s and logs the lookup failure', async (_name, appKey, key) => {
+      const loggerSpy = vi.spyOn(logger, 'error')
+      const before = await reloadStep()
+
+      const rejection = expect(
+        run({ appKey, key, connection: { id: null } }),
+      ).rejects
+
+      await rejection.toThrow(BadUserInputError)
+      await rejection.toThrow(/^No such trigger or action$/)
+      expect(loggerSpy).toHaveBeenCalledWith({
+        event: 'updateStep: no such trigger or action',
+        appKey,
+        key,
+      })
+      expect(await reloadStep()).toMatchObject({
+        key: before.key,
+        appKey: before.appKey,
+      })
+    })
+
+    it('rejects a hidden action on an action step', async () => {
+      const before = await reloadStep()
+
+      const rejection = expect(
+        run({
+          appKey: 'formsg',
+          key: 'mrfSubmission',
+          connection: { id: null },
+        }),
+      ).rejects
+
+      await rejection.toThrow(BadUserInputError)
+      await rejection.toThrow(/^Action can only be updated by system$/)
+      expect(await reloadStep()).toMatchObject({
+        key: before.key,
+        appKey: before.appKey,
+      })
+    })
   })
 
   it('should set status to incomplete when explicitly requested', async () => {
@@ -285,9 +365,14 @@ describe('updateStep mutation', () => {
     }
 
     it('does not change version when app has no stepTransformer', async () => {
+      await step.$query().patch({ appKey: 'telegram-bot', key: 'sendMessage' })
       const { version } = await reloadStep()
 
-      await run()
+      await run({
+        appKey: 'telegram-bot',
+        key: 'sendMessage',
+        connection: { id: null },
+      })
 
       expect((await reloadStep()).version).toBe(version)
     })
@@ -310,6 +395,48 @@ describe('updateStep mutation', () => {
         parameters: legacyLookup,
         version: 2,
       })
+    })
+
+    it('does not run migrations when an empty step is given its app and event', async () => {
+      // Steps created without an app, such as if-then branch placeholders,
+      // sit at version 1 until the user picks an event for them.
+      await step.$query().patch({
+        appKey: null as unknown as string,
+        key: null as unknown as string,
+        version: 1,
+      })
+
+      await run({ parameters: {}, connection: { id: null } })
+
+      const updated = await reloadStep()
+      expect(updated.parameters).toStrictEqual({})
+      expect(updated.version).toBe(2)
+    })
+
+    it('logs a send mode saved from the editor', async () => {
+      await step.$query().patch({
+        appKey: null as unknown as string,
+        key: null as unknown as string,
+        version: 1,
+      })
+      const infoSpy = vi.spyOn(logger, 'info').mockImplementation(() => logger)
+
+      await run({
+        parameters: { sendMode: 'individual' },
+        connection: { id: null },
+      })
+
+      await vi.waitFor(() =>
+        expect(infoSpy).toHaveBeenCalledWith(
+          'Postman step send mode changed',
+          expect.objectContaining({
+            from: 'combined',
+            to: 'individual',
+            source: 'editor',
+            stepId: step.id,
+          }),
+        ),
+      )
     })
   })
 
@@ -463,8 +590,8 @@ describe('updateStep endStepId config merge', () => {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
-      config?: Record<string, any>
-      parameters?: Record<string, any>
+      config?: IStepConfig
+      parameters?: IJSONObject
     }[],
   ): Promise<Step[]> =>
     testFlow.$relatedQuery('steps').insertAndFetch(

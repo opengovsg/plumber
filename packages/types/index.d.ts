@@ -43,6 +43,7 @@ export interface IConnection {
   verified: boolean
   count?: number
   flowCount?: number
+  hasPublishedFlows?: boolean
   appData?: IApp
   createdAt: string
   updatedAt: string
@@ -448,9 +449,21 @@ export interface IBaseField {
 
 export type DropdownAddNewType = 'modal' | 'inline'
 
+export interface IFieldDropdownDateFormatPreview {
+  /** The field holding the date to show. Variables use their test run value. */
+  valueFieldKey: string
+  formatFieldKey: string
+  /** While this field holds this value, the step writes its result in the picked format, so input-only formats are not suggested. */
+  writesInPickedFormatIf?: { fieldKey: string; value: string }
+}
+
 export interface IFieldDropdown extends IBaseField {
   type: 'dropdown'
   showOptionValue?: boolean
+  /** Shows each option's description as its title and its label below, e.g. a format's example date above its pattern. */
+  leadWithDescription?: boolean
+  /** Rewrites each option's example with the step's sample date. Option values must be date formats. */
+  dateFormatPreview?: IFieldDropdownDateFormatPreview
   allowArbitrary?: boolean
   isSearchable?: boolean
   addNewOption?: {
@@ -516,6 +529,9 @@ export interface IFieldDropdownOption {
   description?: string
 
   icon?: TFieldDropdownOptionIcon
+
+  /** Short tag beside the label that marks a likely choice, e.g. "FormSG date field". */
+  badge?: string
 }
 
 export interface IFieldText extends IBaseField {
@@ -528,6 +544,32 @@ export interface IFieldText extends IBaseField {
 
   // To only allow selection of one variable
   singleVariableSelection?: boolean
+
+  /**
+   * Renders a pill toggle above the input, where each pill describes a
+   * different way the same input will be used.
+   *
+   * The selection is stored under `tabs.key`, a sibling parameter with no field
+   * of its own, so the input keeps its own key, type and stored value.
+   */
+  tabs?: IFieldTabs
+}
+
+export interface IFieldTabs {
+  // Sibling parameter key holding the selected tab's value.
+  key: string
+  // Seeded into newly created steps. See withDefaultParameters.
+  value: string
+  // Non-empty so the editor can always render a selected pill.
+  options: [IFieldTabOption, ...IFieldTabOption[]]
+}
+
+export interface IFieldTabOption {
+  label: string
+  value: string
+  // Shown below the pills while this tab is selected, in place of the field's
+  // own description.
+  description?: string
 }
 
 export interface IFieldAttachment extends IBaseField {
@@ -809,7 +851,17 @@ export interface IAppQueue {
    *
    * @see {@link WorkerProOptions.group}
    */
-  groupLimits?:
+  groupLimits?: {
+    /**
+     * Why the group limit exists.
+     *
+     * Currently, only the late start SLI for steps after a delay step uses this.
+     * It excludes grouped jobs on an 'api-limit' queue, because the API sets how
+     * fast those jobs can start. It counts grouped jobs on a 'fairness' queue,
+     * because that cap is ours.
+     */
+    purpose: 'api-limit' | 'fairness'
+  } & (
     | {
         type: 'concurrency'
         concurrency: WorkerProOptions['group']['concurrency']
@@ -818,6 +870,7 @@ export interface IAppQueue {
         type: 'rate-limit'
         limit: WorkerProOptions['group']['limit']
       }
+  )
 
   /**
    * Set rate limit for the entire queue (applied before groups' limits)
@@ -1650,6 +1703,19 @@ export interface IMcpAppField {
    * surfaced per-step via `execute_step`'s `dataOutMetadata`).
    */
   variableTypes?: TDataOutMetadatumType[]
+  /**
+   * Present when this field's behaviour is switched by a separate parameter.
+   * The AI must set `tabs.key` to one of `tabs.options` alongside this field.
+   * Each option's description explains the behaviour it selects.
+   */
+  tabs?: IMcpFieldTabs
+}
+
+export interface IMcpFieldTabs {
+  key: string
+  // Value a new step gets when the AI does not set `key`.
+  defaultValue: string
+  options: IMcpFieldOption[]
 }
 
 export interface IMcpAppAction {
@@ -1714,6 +1780,7 @@ export interface IMcpConnection {
 export interface IMcpFieldOption {
   label: string
   value: string
+  description?: string
 }
 
 export interface IMcpIncompleteStep {

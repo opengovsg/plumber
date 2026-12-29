@@ -23,12 +23,14 @@ import {
 export const stripHtmlComments = (text: string): string => {
   let result = text
   let previous: string
+
   do {
     previous = result
     result = previous
       .replace(/<!--[\s\S]*?-->/g, '')
       .replace(/<!--[\s\S]*$/, '')
   } while (result !== previous)
+
   return result
 }
 
@@ -51,6 +53,7 @@ export const buildSupportFormUrl = (chatId: string | undefined): string => {
   }
 
   const params = new URLSearchParams({ [SUPPORT_FORM_CHAT_ID_FIELD]: chatId })
+
   return `${SUPPORT_FORM_BASE_URL}?${params.toString()}`
 }
 
@@ -69,6 +72,7 @@ export const buildFormConnectedMessage = (
   const technicalRef = formId
     ? `(id: ${connectionId}, form id: ${formId})`
     : `(id: ${connectionId})`
+
   return `I've connected my FormSG form "${formTitle}" ${technicalRef}.`
 }
 
@@ -168,7 +172,9 @@ export const extractConnectionResult = (
   const createConnectionResult = response.createConnection as
     | ConnectionMutationResult
     | undefined
+
   const connectionId = createConnectionResult?.id
+
   if (!connectionId) {
     return null
   }
@@ -176,6 +182,7 @@ export const extractConnectionResult = (
   const verifyConnectionResult = response.verifyConnection as
     | ConnectionMutationResult
     | undefined
+
   const fields = response.fields as Record<string, unknown> | undefined
 
   const label =
@@ -200,10 +207,12 @@ const FORM_URL_REGEX =
 export const extractLastFormUrl = (messages: Message[]): string | undefined => {
   for (let i = messages.length - 1; i >= 0; i--) {
     const matches = messages[i].text?.match(FORM_URL_REGEX)
+
     if (matches?.length) {
       return matches[matches.length - 1]
     }
   }
+
   return undefined
 }
 
@@ -220,6 +229,7 @@ const isFormsgSecretKey = (token: string): boolean => {
   if (!FORMSG_SECRET_KEY_CHARSET_REGEX.test(token)) {
     return false
   }
+
   try {
     return atob(token).length === 32
   } catch {
@@ -278,11 +288,14 @@ export const containsSecretKey = (text: string): boolean =>
 // there may be duplicates when the messages are combined
 export const deduplicateMessages = (messages: Message[]) => {
   const seen = new Set()
+
   return messages.filter((msg) => {
     if (!msg.id || seen.has(msg.id)) {
       return false
     }
+
     seen.add(msg.id)
+
     return true
   })
 }
@@ -303,6 +316,7 @@ export const buildRequestMessages = ({
 }): CustomUIMessage[] => {
   // The AI SDK accumulates messages across exchanges, so some initial messages may already be tracked.
   const aiMessageIds = new Set(messages.map((m) => m.id))
+
   const initialMsgs: CustomUIMessage[] = initialMessages
     .filter((msg) => !aiMessageIds.has(msg.id))
     .map((msg) => ({
@@ -316,6 +330,7 @@ export const buildRequestMessages = ({
     if (msg.role !== 'assistant') {
       return true
     }
+
     // A stream stopped before any output leaves an empty assistant message that fails backend validation.
     // Tool-only turns stay so the model keeps its own tool-call history after a step-limit stop.
     return (msg.parts ?? []).some(
@@ -349,10 +364,13 @@ export const extractTextContent = (msg: CustomUIMessage): string => {
 // tool runs server-side.
 export const isSilentStreamPhase = (msg: CustomUIMessage | undefined) => {
   const parts = msg?.parts
+
   if (!parts?.length) {
     return true
   }
+
   const lastPart = parts[parts.length - 1]
+
   return lastPart.type !== 'text' || lastPart.text.trim().length === 0
 }
 

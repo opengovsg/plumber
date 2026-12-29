@@ -75,8 +75,10 @@ const CodeBlock = (props: React.ComponentProps<'pre'>) => {
 // client-side only, so Emotion's SSR warning about :first-child does not apply.
 const SSR_SAFE =
   '/* emotion-disable-server-rendering-unsafe-selector-warning-please-do-not-use-this-the-warning-exists-for-a-reason */'
+
 const HEADING = ':is(h1, h2, h3, h4, h5, h6)'
 const TITLE = `:is(h1, h2, h3, h4):not(${HEADING} ~ *)`
+
 const REPLY_STYLES = {
   [`& > div > :first-child${SSR_SAFE}`]: { mt: 0 },
   [`& > div > :last-child${SSR_SAFE}`]: { mb: 0 },

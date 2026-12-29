@@ -68,6 +68,7 @@ publicHoistPattern:
 catalog:
   '@aws-sdk/client-s3': '3.1027.0'
   '@opentelemetry/api': '1.9.0'
+  '@total-typescript/shoehorn': '0.1.2'
   'ai': '5.0.81'
   'dotenv': '16.6.1'
   'graphql': '16.11.0'
@@ -85,7 +86,7 @@ catalog:
   'zod': '4.6.6'
 
 overrides:
-  'axios': '1.20.0'
+  'axios': '1.22.0'
   'graphql': '16.11.0'
   'qs': '6.15.0'
   'glob': '13.0.6'
@@ -94,11 +95,15 @@ overrides:
   '@opentelemetry/core>@opentelemetry/semantic-conventions': '1.37.0'
   'lodash': '4.18.1'
   'lodash-es': '4.18.1'
-  'vite': '8.2.2'
+  'vite': '8.2.6'
   'immutable': '4.3.9'
   'picomatch': '4.0.4'
   'tinypool': '2.1.2'
   'form-data': '4.0.6'
+  # 11.1.1 has the v3, v5 and v6 buffer bounds check, and uuid 12 removed the CommonJS build both parents load.
+  # Revisit when upgrading bullmq or dockerode.
+  'bullmq>uuid': '11.1.1'
+  'dockerode>uuid': '11.1.1'
   # Express 4 and 5 need different majors, so pin each line separately.
   'body-parser@1': '1.20.9'
   'body-parser@2': '2.4.0'
@@ -111,6 +116,11 @@ overrides:
   # @types/express-serve-static-core@5 alongside our pinned @types/express@4 line and
   # breaks type identity for Express Request/Router across the two copies.
   '@types/express-serve-static-core': '^4.17.33'
+  # Security fixes outside the parents' declared range. The parents never call the affected code.
+  'undici@5': '6.29.2'
+  'get-uri>basic-ftp': '6.2.6'
+  # clear-any-console lists langbase but never imports it. Removing it drops zod 3.
+  'clear-any-console>langbase': '-'
 allowBuilds:
   '@apollo/protobufjs': true
   '@datadog/native-appsec': true

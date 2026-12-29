@@ -40,6 +40,7 @@ describe('auth-tiles', () => {
       // scryptSync('password123', 'view-only-key', 64) in base64.
       const legacyHash =
         'G40r4sQft66eesPFqQq9Dj8/8lANMZa1737QYouwNfk4Gd5+lGntsnEbRq85zpYPL/tnC3LDRYwiXZ6La1MLsA=='
+
       expect(
         await verifyTilePassword('password123', legacyHash, 'view-only-key'),
       ).toBe(true)

@@ -26,6 +26,7 @@ import TableHeader from '@tiptap/extension-table-header'
 import TableRow from '@tiptap/extension-table-row'
 import Text from '@tiptap/extension-text'
 import Underline from '@tiptap/extension-underline'
+import type { AnyExtension } from '@tiptap/react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import clsx from 'clsx'
@@ -92,7 +93,7 @@ const RICH_TEXT_EXTENSIONS = [
 ]
 
 interface EditorProps {
-  onChange: (...event: any[]) => void
+  onChange: (value: string) => void
   initialValue: string
   defaultValue?: string | IJSONValue
   editable: boolean
@@ -170,7 +171,7 @@ const Editor = ({
     return [stepsWithVars, info]
   }, [allApps, priorExecutionSteps, stepIdToOrder, variableTypes])
 
-  const extensions: any[] = [
+  const extensions: AnyExtension[] = [
     Placeholder.configure({
       placeholder,
     }),

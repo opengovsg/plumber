@@ -11,6 +11,7 @@ const TRIGGER_FIRST_PIPE_FLAG = 'trigger-first-pipe'
  */
 export function useIsTriggerFirstPipe(recordExposure = false): boolean {
   const posthog = usePostHog()
+
   const [variant, setVariant] = useState(() =>
     posthog.getFeatureFlag(TRIGGER_FIRST_PIPE_FLAG, { send_event: false }),
   )

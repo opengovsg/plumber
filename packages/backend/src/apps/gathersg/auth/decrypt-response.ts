@@ -8,7 +8,15 @@ import logger from '@/helpers/logger'
 import { HEX_ENCODED_FIELD_PREFIX } from '../common/constants'
 import schema from './schema'
 
-const getInternalId = (data: any) => {
+interface CaseIdentifiers {
+  type?: string
+  uuid?: string
+  createdAt?: string
+  updatedAt?: string
+  [field: string]: unknown
+}
+
+const getInternalId = (data: CaseIdentifiers | undefined) => {
   if (data?.updatedAt) {
     // try to find the updatedAt first
     return `${data?.uuid}-${data.updatedAt}`
@@ -21,7 +29,7 @@ const getInternalId = (data: any) => {
 }
 
 export const validateData = (
-  data: any,
+  data: CaseIdentifiers | undefined,
   flow: NonNullable<IGlobalVariable['flow']>,
   app: string,
 ) => {
@@ -44,8 +52,8 @@ export const validateData = (
   return validationResult.data
 }
 
-export const processFields = (fields: Record<string, any>) => {
-  const processedFields: Record<string, any> = {}
+export const processFields = (fields: Record<string, unknown>) => {
+  const processedFields: Record<string, unknown> = {}
   const invalidCharRegex = /[^a-zA-Z0-9-_ ]/
 
   for (const [key, value] of Object.entries(fields)) {
@@ -58,7 +66,7 @@ export const processFields = (fields: Record<string, any>) => {
       // Check if it's an array of primitives
       if (typeof value[0] !== 'object' || value[0] === null) {
         // Create an object with both individual elements and the full array
-        const arrayObject: Record<string | number, any> = {}
+        const arrayObject: Record<string | number, unknown> = {}
 
         // Add individual array elements
         for (let i = 0; i < value.length; i++) {

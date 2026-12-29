@@ -14,7 +14,8 @@ const host = appConfig.posthogHost
 
 export const isPostHogConfigured = projectToken && host
 
-if (projectToken && host) {
+// Node test runs import this through Editor.tsx and have no window.
+if (projectToken && host && typeof window !== 'undefined') {
   posthog.init(projectToken, {
     api_host: host,
     defaults: '2026-01-30',

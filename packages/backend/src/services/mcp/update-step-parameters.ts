@@ -1,9 +1,11 @@
 import type { IJSONObject, IRawAction } from '@plumber/types'
+import { NotFoundError } from 'objection'
 
 import apps from '@/apps'
 import { parseFormIdFormat } from '@/apps/formsg/auth/verify-credentials'
 import type { FormSchema } from '@/apps/formsg/common/types'
 import { fetchFormSchema } from '@/apps/formsg/triggers/new-submission/fetch-form-schema'
+import { logSendModeChange } from '@/apps/postman/common/log-send-mode-change'
 import { ForbiddenError } from '@/errors/graphql-errors'
 import { UserFacingError } from '@/errors/user-facing-error'
 import { addFlowConnection } from '@/helpers/add-flow-connection'
@@ -12,12 +14,14 @@ import globalVariable from '@/helpers/global-variable'
 import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
-import FlowConnections from '@/models/flow-connections'
 import Step from '@/models/step'
 import type User from '@/models/user'
 import { loadAccessibleStep } from '@/services/access'
+import { getConnection } from '@/services/connection'
 import { lookupStepDefinition } from '@/services/step-definition'
+import { prepareStepParameters } from '@/services/step-parameters'
 
+import { filterStepParameters } from './filter-step-parameters'
 import { registerConnectionService } from './register-connection'
 import { appendStepAiBuilderEvent } from './step-ai-builder-config'
 import { verifyConnectionRegistrationService } from './verify-connection-registration'
@@ -93,7 +97,7 @@ export const updateStepParametersService = async ({
   connectionId,
   traceId,
 }: UpdateStepParametersInput): Promise<McpUpdateStepParametersResult> => {
-  const { step, rawApp, role } = await Step.transaction(async (trx) => {
+  const saved = await Step.transaction(async (trx) => {
     const accessible = await loadAccessibleStep({
       user,
       stepId,
@@ -135,26 +139,17 @@ export const updateStepParametersService = async ({
     const { definition } = lookup
     const rawApp = apps[step.appKey]
 
-    // Silently drop any keys not in this action/trigger's declared argument schema
-    const allowedKeys = new Set((definition.arguments ?? []).map((f) => f.key))
+    const filteredParameters = filterStepParameters(
+      definition.arguments,
+      parameters,
+    )
 
-    const filteredParameters = Object.fromEntries(
-      Object.entries(parameters).filter(([k]) => allowedKeys.has(k)),
-    ) as IJSONObject
-
-    let patchedParameters = filteredParameters
-    let { version } = step
-
-    const transformer = rawApp?.stepTransformer
-
-    if (transformer) {
-      patchedParameters = transformer.transformStepParameters(
-        step.key,
-        filteredParameters,
-        version,
-      ) as IJSONObject
-      version = transformer.getLatestStepVersion(step.key)
-    }
+    const { parameters: patchedParameters, version } = prepareStepParameters({
+      appKey: step.appKey,
+      key: step.key,
+      parameters: filteredParameters,
+      version: step.version,
+    })
 
     // Merge so repeated tool calls (one param at a time) accumulate rather than overwrite.
     const mergedParameters = {
@@ -188,15 +183,20 @@ export const updateStepParametersService = async ({
       // Scoped to this pipe, not "any connection the user can see": a
       // collaborator's broader accessible-connections set spans every flow
       // they touch, which would let them attach another flow's connection here.
-      const connection = await Connection.query(trx)
-        .findById(connectionId)
-        .where(function connection() {
-          this.where('connections.user_id', user.id).orWhereExists(
-            FlowConnections.query(trx)
-              .whereColumn('flow_connections.connection_id', 'connections.id')
-              .where('flow_connections.flow_id', pipeId),
-          )
-        })
+      // Matches GraphQL updateStep: only owners may attach their own connections.
+      const connection = await getConnection({
+        user,
+        connectionId,
+        flowId: pipeId,
+        includeOwnConnections: accessible.flow.role === 'owner',
+        trx,
+      }).catch((error) => {
+        if (error instanceof NotFoundError) {
+          throw new Error('Connection not found')
+        }
+
+        throw error
+      })
 
       if (!connection) {
         throw new Error('Connection not found')
@@ -237,7 +237,21 @@ export const updateStepParametersService = async ({
       }),
     })
 
-    return { step: updatedStep, rawApp, role: accessible.flow.role }
+    return {
+      step: updatedStep,
+      previousStep: step,
+      rawApp,
+      role: accessible.flow.role,
+    }
+  })
+
+  const { step, previousStep, rawApp, role } = saved
+
+  // Not awaited, so analytics never delays the tool call.
+  void logSendModeChange({
+    previous: previousStep,
+    updated: step,
+    source: 'ai_builder',
   })
 
   const result: McpUpdateStepParametersResult = { step }

@@ -3,9 +3,11 @@ import { DateTime, Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  DATE_FORMAT_PREVIEW,
   dateTimeToString,
   parseDateTime,
 } from '../actions/date-time/common/date-time-format'
+import { id as addSubtractDateTimeId } from '../actions/date-time/transforms/add-subtract-date-time'
 
 // TZ formatting replicated here (see appConfig) as tests don't load the app
 // config module.
@@ -129,5 +131,13 @@ describe('common date-time formatter functions', () => {
     it('stringify throws (input-only format)', () => {
       expect(() => dateTimeToString('now', DateTime.now())).toThrow()
     })
+  })
+})
+
+describe('DATE_FORMAT_PREVIEW', () => {
+  it('names the transform that writes its result in the picked format', () => {
+    expect(DATE_FORMAT_PREVIEW.writesInPickedFormatIf.value).toBe(
+      addSubtractDateTimeId,
+    )
   })
 })

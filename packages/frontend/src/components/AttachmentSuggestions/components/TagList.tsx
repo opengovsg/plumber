@@ -3,16 +3,25 @@ import { useContext } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
 
+export interface TagOption {
+  name: string
+  value: unknown
+  displayedValue?: string
+  label?: string
+  source?: string
+  uploaded?: boolean
+}
+
 interface TagsProps {
-  tags: any[]
-  onClick: (option: any) => void
+  tags: TagOption[]
+  onClick: (option: TagOption) => void
 }
 
 const TagList = (props: TagsProps) => {
   const { onClick, tags } = props
   const { readOnly } = useContext(EditorContext)
 
-  const getLabel = (option: any, tooltip?: boolean) => {
+  const getLabel = (option: TagOption, tooltip?: boolean) => {
     const { displayedValue, label, source, uploaded } = option
 
     if (tooltip) {
@@ -37,11 +46,9 @@ const TagList = (props: TagsProps) => {
             size="md"
             colorScheme="primary"
             borderRadius="md"
-            ml="1"
             minW="40px"
             maxW="200px"
             flex="0 1 auto"
-            h="100%"
           >
             <Tooltip hasArrow label={getLabel(tag, true)}>
               <TagLabel isTruncated flex="1 1 auto" minW="0">

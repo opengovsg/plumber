@@ -1,7 +1,7 @@
 import { HEX_ENCODED_FIELD_PREFIX, INVALID_CHAR_REGEX } from './constants'
 
-export const processFields = (fields: Record<string, any>) => {
-  const processedFields: Record<string, any> = {}
+export const processFields = (fields: Record<string, unknown>) => {
+  const processedFields: Record<string, unknown> = {}
 
   for (const [key, value] of Object.entries(fields)) {
     if (INVALID_CHAR_REGEX.test(key)) {

@@ -6,12 +6,14 @@ const mocks = vi.hoisted(() => ({
     model: { modelId: 'sonnet' },
     haikuModel: { modelId: 'haiku' } as { modelId: string } | undefined,
   },
-  getFeatureFlag: vi.fn(),
-  capture: vi.fn(),
+  getFeatureFlag: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  capture: vi.fn<(message: unknown) => void>(),
 }))
 
 vi.mock('@/config/app', () => ({ default: mocks.appConfig }))
+
 vi.mock('@/helpers/pair', () => mocks.pair)
+
 vi.mock('../posthog-client', () => ({
   posthogClient: {
     getFeatureFlag: mocks.getFeatureFlag,
@@ -24,7 +26,7 @@ import {
   getAiBuilderModel,
 } from '../get-ai-builder-model'
 
-function expectExposure(variant: string) {
+const expectExposure = (variant: string): void => {
   expect(mocks.capture).toHaveBeenCalledExactlyOnceWith({
     distinctId: 'user-1',
     event: '$feature_flag_called',
@@ -60,7 +62,7 @@ describe('getAiBuilderModel', () => {
         'user-1',
         { sendFeatureFlagEvents: false },
       )
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         enrolled: true,
         variant,
         model: expectedModel(),
@@ -78,7 +80,7 @@ describe('getAiBuilderModel', () => {
 
     const result = await getAiBuilderModel('user-1')
 
-    expect(result).toEqual({ enrolled: false, model: mocks.pair.model })
+    expect(result).toStrictEqual({ enrolled: false, model: mocks.pair.model })
     expect(mocks.capture).not.toHaveBeenCalled()
   })
 
@@ -93,6 +95,7 @@ describe('getAiBuilderModel', () => {
 
   it('records no exposure when a late flag result arrives after the timeout', async () => {
     vi.useFakeTimers()
+
     try {
       mocks.getFeatureFlag.mockReturnValue(
         new Promise((resolve) => setTimeout(() => resolve('haiku'), 1100)),
@@ -103,7 +106,7 @@ describe('getAiBuilderModel', () => {
       const result = await pending
       await vi.advanceTimersByTimeAsync(200)
 
-      expect(result).toEqual({ enrolled: false, model: mocks.pair.model })
+      expect(result).toStrictEqual({ enrolled: false, model: mocks.pair.model })
       expect(mocks.capture).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()

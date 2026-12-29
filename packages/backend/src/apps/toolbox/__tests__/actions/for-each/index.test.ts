@@ -8,6 +8,7 @@ import {
 } from '@/apps/toolbox/common/get-for-each-variables'
 import StepError from '@/errors/step'
 import logger from '@/helpers/logger'
+import ExecutionStep from '@/models/execution-step'
 
 import action from '../../../actions/for-each'
 import {
@@ -15,6 +16,12 @@ import {
   FOR_EACH_ITERATION_KEY,
   FOR_EACH_MAX_COLUMNS,
 } from '../../../common/constants'
+
+const lastExecutionStep = (fields: Pick<ExecutionStep, 'dataOut'>) =>
+  ExecutionStep.fromJson(
+    { stepId: 'for-each', status: 'success', ...fields },
+    { skipValidation: true },
+  )
 
 const mocks = vi.hoisted(() => ({
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
@@ -92,6 +99,13 @@ const VALID_TABLE_DATA = {
   ],
   inputSource: FOR_EACH_INPUT_SOURCE.TILES,
 }
+
+const PROCESSED_COLUMNS: Record<string, ProcessedColumn> = Object.fromEntries(
+  VALID_TABLE_DATA.columns.map((column, index) => [
+    column.id,
+    { ...column, order: index + 1 },
+  ]),
+)
 
 describe('For each action', () => {
   let $: IGlobalVariable
@@ -249,11 +263,13 @@ describe('For each action', () => {
 
     it('should handle valid table input (Tiles)', async () => {
       $.step.parameters.items = validTableData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: validTableData.rows,
-        columns: validTableData.columns,
+        columns: PROCESSED_COLUMNS,
         inputSource: FOR_EACH_INPUT_SOURCE.TILES,
       }
 
@@ -286,11 +302,13 @@ describe('For each action', () => {
       }
 
       $.step.parameters.items = excelData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: excelData.rows,
-        columns: validTableData.columns,
+        columns: PROCESSED_COLUMNS,
         inputSource: FOR_EACH_INPUT_SOURCE.M365_EXCEL,
       }
 
@@ -319,11 +337,13 @@ describe('For each action', () => {
     it('should handle valid table input (FormSG Table field)', async () => {
       const mockTableFieldData = JSON.stringify(VALID_TABLE_DATA)
       $.step.parameters.items = mockTableFieldData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: VALID_TABLE_DATA.rows,
-        columns: VALID_TABLE_DATA.columns,
+        columns: PROCESSED_COLUMNS,
         inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
       }
 
@@ -349,22 +369,24 @@ describe('For each action', () => {
 
     it('should handle FormSG Table field with no row data', async () => {
       const mockTableFieldData = {
-        rows: [] as any[],
+        rows: [],
         columns: VALID_TABLE_DATA.columns,
       }
 
       const stringifiedTableFieldData = JSON.stringify(mockTableFieldData)
 
       $.step.parameters.items = stringifiedTableFieldData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce({
-        dataOut: {
-          items: mockTableFieldData,
-        },
-      })
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep({
+          dataOut: {
+            items: mockTableFieldData,
+          },
+        }),
+      )
 
       const processedResult = {
-        rows: [] as any[],
-        columns: VALID_TABLE_DATA.columns,
+        rows: [],
+        columns: PROCESSED_COLUMNS,
         inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
       }
 
@@ -394,7 +416,7 @@ describe('For each action', () => {
 
     it('should handle table input with empty rows', async () => {
       const emptyTableData = {
-        rows: [] as any[],
+        rows: [],
         columns: validTableData.columns,
         inputSource: FOR_EACH_INPUT_SOURCE.TILES,
       }
@@ -402,8 +424,8 @@ describe('For each action', () => {
       $.step.parameters.items = emptyTableData
 
       const processedResult = {
-        rows: [] as any[],
-        columns: validTableData.columns,
+        rows: [],
+        columns: PROCESSED_COLUMNS,
         inputSource: FOR_EACH_INPUT_SOURCE.TILES,
       }
 
@@ -450,7 +472,9 @@ describe('For each action', () => {
 
     it('should handle valid table input (Tiles)', async () => {
       $.step.parameters.items = VALID_TABLE_DATA
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: VALID_TABLE_DATA.rows,
@@ -487,7 +511,9 @@ describe('For each action', () => {
       }
 
       $.step.parameters.items = excelData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: excelData.rows,
@@ -519,7 +545,7 @@ describe('For each action', () => {
 
     it('should handle table input with empty rows', async () => {
       const emptyTableData = {
-        rows: [] as any[],
+        rows: [],
         columns: VALID_TABLE_DATA.columns,
         inputSource: FOR_EACH_INPUT_SOURCE.TILES,
       }
@@ -527,7 +553,7 @@ describe('For each action', () => {
       $.step.parameters.items = emptyTableData
 
       const processedResult = {
-        rows: [] as any[],
+        rows: [],
         columns: newColumns,
         inputSource: FOR_EACH_INPUT_SOURCE.TILES,
       }
@@ -556,7 +582,9 @@ describe('For each action', () => {
     it('should handle valid table input (FormSG Table field)', async () => {
       const mockTableFieldData = JSON.stringify(VALID_TABLE_DATA)
       $.step.parameters.items = mockTableFieldData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
         rows: VALID_TABLE_DATA.rows,
@@ -586,17 +614,19 @@ describe('For each action', () => {
 
     it('should handle FormSG Table field with no row data', async () => {
       const mockTableFieldData = {
-        rows: [] as any[],
+        rows: [],
         columns: VALID_TABLE_DATA.columns,
       }
 
       const stringifiedTableFieldData = JSON.stringify(mockTableFieldData)
 
       $.step.parameters.items = stringifiedTableFieldData
-      $.getLastExecutionStep = vi.fn().mockResolvedValueOnce(DATA_OUT)
+      vi.mocked($.getLastExecutionStep).mockResolvedValueOnce(
+        lastExecutionStep(DATA_OUT),
+      )
 
       const processedResult = {
-        rows: [] as any[],
+        rows: [],
         columns: newColumns,
         inputSource: FOR_EACH_INPUT_SOURCE.FORMSG_TABLE,
       }

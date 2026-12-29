@@ -19,6 +19,7 @@ import mainLogo from '@/assets/logo.svg'
 const BLOCK_WIDTH = 72
 const BLOCK_HEIGHT = 88
 const DEFAULT_APP_ICON_SIZE_PX = 34
+
 // Some icons have built-in padding or fill their whole canvas.
 // These sizes make their visible mark match the Plumber logo's height.
 const APP_ICON_SIZE_PX: Record<string, number> = {
@@ -27,6 +28,7 @@ const APP_ICON_SIZE_PX: Record<string, number> = {
 }
 
 const REST_OPACITY = 0.3
+
 // One loop = a pulse moving away from the logos, then back toward them.
 // Both blocks mirror each other.
 const LOOP_DURATION_S = 3.4
@@ -53,6 +55,7 @@ interface DotColumn {
 function parseDots(svg: string): Dot[] {
   const pattern =
     /<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="([^"]+)" fill-opacity="([\d.]+)"\/>/g
+
   return Array.from(svg.matchAll(pattern), (match) => ({
     cx: Number(match[1]),
     cy: Number(match[2]),
@@ -68,20 +71,26 @@ const percent = (seconds: number) =>
 // Dots in one column pulse together, so one animated group per column is enough.
 function buildColumns(svg: string, side: 'left' | 'right'): DotColumn[] {
   const columns = new Map<number, Dot[]>()
+
   for (const dot of parseDots(svg)) {
     columns.set(dot.cx, [...(columns.get(dot.cx) ?? []), dot])
   }
+
   return Array.from(columns, ([cx, dots]) => {
     const distance =
       side === 'left' ? (BLOCK_WIDTH - cx) / BLOCK_WIDTH : cx / BLOCK_WIDTH
+
     // The 0.25s offset keeps the first pulse's rise inside the loop.
     const forwardPeak = PULSE_HALF_WIDTH_S + distance * SWEEP_DURATION_S
+
     const backwardPeak =
       PULSE_HALF_WIDTH_S +
       BACKWARD_SWEEP_START_S +
       (1 - distance) * SWEEP_DURATION_S
+
     const rest = `opacity: ${REST_OPACITY};`
     const peak = 'opacity: 1;'
+
     const animation = keyframes`
       0%, 100% { ${rest} }
       ${percent(forwardPeak - PULSE_HALF_WIDTH_S)} { ${rest} }
@@ -91,6 +100,7 @@ function buildColumns(svg: string, side: 'left' | 'right'): DotColumn[] {
       ${percent(backwardPeak)} { ${peak} }
       ${percent(backwardPeak + PULSE_HALF_WIDTH_S)} { ${rest} }
     `
+
     return { cx, fill: dots[0].fill, dots, animationName: animation }
   })
 }
@@ -100,6 +110,7 @@ const RIGHT_COLUMNS = buildColumns(dotsRight, 'right')
 
 function DotBlock({ columns }: { columns: DotColumn[] }) {
   const prefersReducedMotion = usePrefersReducedMotion()
+
   return (
     <Box
       as="svg"
@@ -151,6 +162,7 @@ function LogoTile(props: LogoTileProps) {
   const { imageUrl, imageWidth, imageHeight, hasOverlap } = props
   // boxShadow strings do not resolve theme tokens.
   const ringColor = useToken('colors', 'connection-header.tile-ring')
+
   return (
     <Flex
       boxSize="72px"
@@ -218,8 +230,10 @@ interface ConnectionHeaderProps {
 
 export default function ConnectionHeader(props: ConnectionHeaderProps) {
   const { selectedApp, headerText, subtitle } = props
+
   const appIconSize =
     APP_ICON_SIZE_PX[selectedApp?.key] ?? DEFAULT_APP_ICON_SIZE_PX
+
   return (
     <Flex flexDir="column" alignItems="center" gap={2}>
       <Flex

@@ -49,6 +49,7 @@ const queueSettings = {
   // what restores cross-queue serialization. See common/file-lock.ts.
   getLockKey,
   groupLimits: {
+    purpose: 'api-limit',
     type: 'concurrency',
     concurrency: 1,
   },

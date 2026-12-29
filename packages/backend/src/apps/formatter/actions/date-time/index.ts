@@ -12,7 +12,7 @@ const action: IRawAction = {
   description: 'Format date and time values',
   arguments: setUpActionFields({
     commonFields: [dateFormatField],
-    transforms: [addSubtractDateTime, convertDateTime],
+    transforms: [convertDateTime, addSubtractDateTime],
   }),
 
   async run($) {

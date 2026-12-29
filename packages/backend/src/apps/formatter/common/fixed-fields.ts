@@ -41,6 +41,8 @@ export const createSelectTransformDropdown = (
   required: true,
   variables: false,
   showOptionValue: false,
+  // The first transform is the most common, so a new step starts on it.
+  value: transforms[0]?.id,
   options: transforms.map((t) => ({
     ...t.dropdownConfig,
     value: t.id,

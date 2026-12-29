@@ -23,7 +23,7 @@ export interface MultipleRowObject {
   inputSource: FOR_EACH_INPUT_SOURCE
 }
 
-export const isCheckboxItems = (items: any[]): boolean =>
+export const isCheckboxItems = (items: unknown): boolean =>
   Array.isArray(items) && items.every((item) => typeof item === 'string')
 
 const processColumns = (
@@ -36,7 +36,7 @@ const processColumns = (
   }
 
   const processedColumns: Record<string, ProcessedColumn> = {}
-  columns.forEach((column: any, index: number) => {
+  columns.forEach((column, index) => {
     processedColumns[column.id] = {
       id: column.id,
       name: column.name,
@@ -77,10 +77,16 @@ const processColumns = (
   return processedColumns
 }
 
-export const processItems = (items: MultipleRowObject): any => {
+export interface ProcessedItems {
+  rows: MultipleRowObject['rows']
+  columns: Record<string, ProcessedColumn>
+  inputSource: FOR_EACH_INPUT_SOURCE
+}
+
+export const processItems = (items: MultipleRowObject): ProcessedItems => {
   const processedColumns = processColumns(items)
 
-  const processedItems = {
+  const processedItems: ProcessedItems = {
     rows: items.rows,
     columns: processedColumns,
     inputSource: items.inputSource,

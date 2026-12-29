@@ -49,7 +49,7 @@ Do **not** run these yourself unless the user asks — the human runs the dev se
 
 **Secrets:** there is no `packages/backend/.env`. Never create or read one. Never run `pnpm run dev` or `pnpm run setup` either. Both fetch secrets from 1Password behind a biometric prompt that an agent cannot answer.
 
-- `pnpm run dev:sample-env` — run this instead. It boots backend, worker and frontend on `.env-example` placeholders. Each linked worktree gets its own ports. The backend's LaunchDarkly client runs offline.
+- `pnpm run dev:sample-env` — run this instead. It boots backend, worker and frontend on `.env-example` placeholders. Each linked worktree gets its own ports. The backend's LaunchDarkly client runs offline. To log in and use the UI, follow [docs/agents/drive-ui.md](docs/agents/drive-ui.md).
 - **`dev:sample-env` cannot reach real FormSG, M365, Postman, Databricks, sgID or SSO.** Those calls fail with third-party authentication errors. That is expected, not a bug to fix.
 - `lint`, `typecheck` and `migrate` need nothing. They already read `.env-example`.
 - **`test:unit` needs Docker running** (`pnpm run setup`), even though it reads `.env-example` and touches no schema. Backend unit tests create real Redis clients at import time. Without Redis reachable, they retry the connection forever instead of failing fast, and the run hangs with no test output.
@@ -64,6 +64,7 @@ Do **not** run these yourself unless the user asks — the human runs the dev se
 ## Conventions
 
 - **Backend test file naming**: `*.test.ts` = unit (no DB), `*.itest.ts` = integration (real Postgres/Redis/DynamoDB via testcontainers, parallel with per-worker isolation). Don't mix.
+- **New backend tests**: use property-based testing with `fast-check`. Generate inputs that exercise the behaviour and assert meaningful invariants with `fc.assert`. Name unit tests `*.property.test.ts` and integration tests `*.property.itest.ts`. Create fresh mutable fixtures and reset shared mocks for each generated case. Keep fixed examples for specific regressions or integration scenarios when they communicate the requirement better. Preserve the separate naming and assertions required for business-critical tests.
 - **Business-critical tests**: tests pinning down an explicit, user-specified business rule live in their own `*.critical.test.ts` / `*.critical.itest.ts` file, separate from general coverage. Give the file a header comment stating the rule(s) verbatim. A failing test there means the implementation regressed. Confirm with the user before loosening or deleting the assertion.
 - **Package manager**: only use `pnpm`. Never use `npm`, `yarn`, or other package managers.
 - **Installing packages**: always pass the `-E` (exact version) flag, e.g. `pnpm --filter backend add -E <package>`.
@@ -76,6 +77,7 @@ Do **not** run these yourself unless the user asks — the human runs the dev se
 - **Formatting and linting**: before committing, run `pnpm run format:fix` and `pnpm run lint:fix` (auto-fixes), then `pnpm run format`, `pnpm run lint` and `pnpm run typecheck`, fixing remaining errors. Scope to the workspace you touched: backend-only changes → `pnpm --filter backend run lint:fix`; frontend-only → `pnpm --filter frontend run lint:fix`; otherwise run the root commands.
 - **Production monitoring**: after completing a backend/frontend feature, offer to run the `setup-production-monitoring` skill to plan Datadog monitoring for it. For user-facing features, also offer `setup-feature-metrics` to set up PostHog success metrics.
 - **Commit messages**: keep the full message under 300 characters.
+- **PR evidence**: when opening or updating a PR that changes the UI, record screenshots and videos and post them on the PR. Follow [docs/agents/pr-evidence.md](docs/agents/pr-evidence.md). Never commit the media.
 - **Branches & PRs**: managed via Graphite (`gt`); use the `graphite` skill.
   - **Branch name prefixes**: `feat/<…>` for features, `fix/<…>` for bugfixes, `chore/<…>` for everything else.
   - **Before `gt submit`** (do both, in this order):
@@ -107,7 +109,7 @@ There are two kinds of skills, distinguished by whether they are listed in the s
 - **Upstream skills** — listed in `skills-lock.json`, installed via `skills add <repo> --skill <name> --agent claude-code -y`. Do **not** edit their files (`SKILL.md`, etc.); upstream updates may be merged later and would clobber local changes. Per-repo overrides to their behavior go in the "Skill overrides" section below (or in the relevant `rules/*.md` for package-scoped ones).
 - **Plumber-specific skills** — anything in `.claude/skills/` that is **not** in `skills-lock.json`. These are authored in-repo and are freely editable. Create one with `skills init <name>` from the directory whose `.claude/skills/` should host it (repo root for cross-cutting skills, package root for package-scoped ones).
 
-In-repo skills: `setup-production-monitoring` — plan production monitoring for a feature (grills on failure modes, finds existing signals in the code, outputs a plan + Datadog monitor JSON in chat). `setup-feature-metrics`: set up a feature's rollout, success metrics, dashboard and alerts in PostHog after the author approves a plan. `write-dogfooding-doc`: write a Notion dogfooding doc from a set of changes, with personas and a scenario plan the developer approves.
+In-repo skills: `setup-production-monitoring` — plan production monitoring for a feature (grills on failure modes, finds existing signals in the code, outputs a plan + Datadog monitor JSON in chat). `setup-feature-metrics`: set up a feature's rollout, success metrics, dashboard and alerts in PostHog after the author approves a plan. `write-dogfooding-doc`: write a Notion dogfooding doc from a set of changes, with personas and a scenario plan the developer approves. `share-pr-evidence`: post a PR's UI screenshots and videos on the PR, with a private page as the fallback.
 
 In-repo skill `langfuse-prompts`: draft, test and push AI Builder prompt versions through the private `plumber-prompts` repo. See [tools/langfuse/PROMPTS.md](tools/langfuse/PROMPTS.md).
 

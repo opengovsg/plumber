@@ -64,7 +64,7 @@ const runTwoSteps = async ({
   withConnection: boolean
 }): Promise<AnthropicRequestBody[]> => {
   const fetchMock = vi
-    .fn()
+    .fn<typeof fetch>()
     .mockResolvedValueOnce(
       anthropicResponse(
         [
@@ -118,7 +118,7 @@ const runTwoSteps = async ({
   })
 
   return fetchMock.mock.calls.map(([, init]) =>
-    JSON.parse((init as RequestInit).body as string),
+    JSON.parse(z.string().parse(init?.body)),
   )
 }
 

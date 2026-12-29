@@ -16,11 +16,19 @@ const getActiveApps = (restrictedAppKeys: string[] = []) =>
     ),
   ) as typeof apps
 
+type GeneratedStep<TBaseSchema extends z.ZodType> = z.output<TBaseSchema> & {
+  appKey: string
+  key: string
+  parameters?: z.output<typeof ifThenParametersSchema>
+  ifThenChildCount?: z.output<typeof ifThenChildCountSchema>
+  isApproval?: boolean
+}
+
 /**
  * Generic schema generator for actions or triggers
  */
-export const generateSchema = (
-  baseSchema: z.ZodObject<any>,
+export const generateSchema = <TBaseSchema extends z.ZodObject>(
+  baseSchema: TBaseSchema,
   schemaType: 'action' | 'trigger',
   restrictedAppKeys: string[] = [],
   { includeHidden = false }: { includeHidden?: boolean } = {},
@@ -46,7 +54,7 @@ export const generateSchema = (
         const isIfThenAction =
           appKey === TOOLBOX_APP_KEY && key === TOOLBOX_ACTIONS.IF_THEN
 
-        const extendedFields: any = {
+        const extendedFields: Record<string, z.ZodType> = {
           appKey: z.literal(appKey),
           key: z.literal(key),
         }
@@ -64,10 +72,13 @@ export const generateSchema = (
           extendedFields.isApproval = z.boolean().optional()
         }
 
-        return baseSchema.extend(extendedFields)
+        const stepSchema: z.ZodType = baseSchema.extend(extendedFields)
+
+        // extend() cannot type a shape built at runtime, so state its output here.
+        return stepSchema as z.ZodType<GeneratedStep<TBaseSchema>>
       })
     })
     .filter(Boolean)
 
-  return z.union(schemas as any)
+  return z.union(schemas)
 }

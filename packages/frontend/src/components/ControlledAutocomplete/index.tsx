@@ -1,5 +1,5 @@
 import type { As } from '@chakra-ui/react'
-import { Box, Flex, FormControl, useDisclosure } from '@chakra-ui/react'
+import { Badge, Box, Flex, FormControl, useDisclosure } from '@chakra-ui/react'
 import {
   FormErrorMessage,
   FormLabel,
@@ -26,6 +26,7 @@ import AddNewOptionModal, {
   INLINE_ADD_NEW_VALIDATE,
   useCreateNewOption,
 } from './AddNewOptionModal'
+import { putSuggestedFirst, SUGGESTED_BADGE_TEXT } from './suggested-option'
 
 export interface ControlledAutocompleteProps {
   options: IFieldDropdownOption[]
@@ -35,6 +36,8 @@ export interface ControlledAutocompleteProps {
   name: string
   label?: string
   showOptionValue?: boolean
+  leadWithDescription?: boolean
+  selectedLabelPrefix?: string
   description?: string
   onRefresh?: () => void
   required?: boolean
@@ -44,6 +47,7 @@ export interface ControlledAutocompleteProps {
   isSearchable?: boolean
   variableTypes?: TDataOutMetadatumType[]
   noOptionsMessage?: string
+  suggestedValue?: IFieldDropdownOption['value']
 }
 
 const OPTION_ICONS: Record<TFieldDropdownOptionIcon, As> = {
@@ -52,13 +56,36 @@ const OPTION_ICONS: Record<TFieldDropdownOptionIcon, As> = {
   'list-ol': BiListOl,
 }
 
+const OptionBadge = ({
+  colorScheme,
+  children,
+}: {
+  colorScheme: 'primary' | 'secondary'
+  children: string
+}): React.ReactElement => (
+  <Badge
+    colorScheme={colorScheme}
+    size="sm"
+    variant="subtle"
+    flexShrink={0}
+    textTransform="none"
+  >
+    {children}
+  </Badge>
+)
+
 const formComboboxOptions = (
   options: readonly IFieldDropdownOption[],
   showOptionValue?: boolean,
+  leadWithDescription?: boolean,
+  suggestedValue?: IFieldDropdownOption['value'],
 ) => {
   const result: ComboboxItem[] = []
 
-  for (const option of options) {
+  for (const option of putSuggestedFirst(options, suggestedValue)) {
+    const isSuggested =
+      suggestedValue !== undefined && option.value === suggestedValue
+
     const item = {
       value: option['value']?.toString(),
       // Display value if label does not exist
@@ -68,9 +95,30 @@ const formComboboxOptions = (
         option['description'] ??
         (showOptionValue ? option['value'].toString() : ''),
       icon: option.icon ? OPTION_ICONS[option.icon] : undefined,
+      badge:
+        isSuggested || option.badge ? (
+          <>
+            {isSuggested ? (
+              <OptionBadge colorScheme="primary">
+                {SUGGESTED_BADGE_TEXT}
+              </OptionBadge>
+            ) : null}
+            {option.badge ? (
+              <OptionBadge colorScheme="secondary">{option.badge}</OptionBadge>
+            ) : null}
+          </>
+        ) : undefined,
+      badgeText:
+        [isSuggested ? SUGGESTED_BADGE_TEXT : undefined, option.badge]
+          .filter(Boolean)
+          .join(' ') || undefined,
     } satisfies ComboboxItem
 
-    result.push(item)
+    result.push(
+      leadWithDescription && item.description
+        ? { ...item, label: item.description, description: item.label }
+        : item,
+    )
   }
 
   return result
@@ -88,6 +136,8 @@ const ControlledAutocomplete = (
     description,
     options = [],
     showOptionValue,
+    leadWithDescription,
+    selectedLabelPrefix,
     freeSolo: rawFreeSolo,
     onRefresh,
     loading,
@@ -98,6 +148,7 @@ const ControlledAutocomplete = (
     isSearchable,
     variableTypes = null,
     noOptionsMessage,
+    suggestedValue,
   } = props
 
   const { allApps, readOnly, flowId } = useContext(EditorContext)
@@ -115,8 +166,21 @@ const ControlledAutocomplete = (
       )
     }
 
-    return formComboboxOptions(options, showOptionValue)
-  }, [variableTypes, options, showOptionValue, priorExecutionSteps, allApps])
+    return formComboboxOptions(
+      options,
+      showOptionValue,
+      leadWithDescription,
+      suggestedValue,
+    )
+  }, [
+    variableTypes,
+    options,
+    showOptionValue,
+    leadWithDescription,
+    suggestedValue,
+    priorExecutionSteps,
+    allApps,
+  ])
 
   // Do not support freeSolo if there are numerical options. Since no use case
   // for it yet and it makes things more complex.
@@ -246,6 +310,8 @@ const ControlledAutocomplete = (
             isRefreshLoading={loading}
             freeSolo={freeSolo}
             isSearchable={isSearchable}
+            showSelectedDescription={leadWithDescription}
+            selectedLabelPrefix={selectedLabelPrefix}
             addNew={
               addNewOption && !readOnly
                 ? {

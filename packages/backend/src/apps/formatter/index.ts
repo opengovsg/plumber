@@ -5,7 +5,7 @@ import actions from './actions'
 const app: IApp = {
   name: 'Formatter',
   key: 'formatter',
-  description: 'Change date formats or calculate new dates, like 3 days later',
+  description: 'Format dates and text, like 3 days later or all uppercase',
   iconUrl: '{BASE_URL}/apps/formatter/assets/favicon.svg',
   authDocUrl: 'https://guide.plumber.gov.sg/user-guides/actions/formatter',
   baseUrl: '',

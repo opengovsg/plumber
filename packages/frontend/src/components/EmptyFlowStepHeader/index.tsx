@@ -22,6 +22,7 @@ export default function EmptyFlowStepHeader(
 
   const { isDrawerOpen, isMobile, isEmptyPipe, readOnly } =
     useContext(EditorContext)
+
   const isTriggerFirstPipe = useIsTriggerFirstPipe()
 
   return (

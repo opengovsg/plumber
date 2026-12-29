@@ -17,6 +17,15 @@ const ERROR_RESPONSE = {
   data: { error: 'Response body too large' },
 }
 
+// Mimics an AxiosError so callers handle it like any other HTTP failure.
+const createPayloadTooLargeError = (message: string): Error =>
+  Object.assign(new Error(message), {
+    response: ERROR_RESPONSE,
+    isAxiosError: true,
+    toJSON: () => ({}),
+    name: 'AxiosError',
+  })
+
 // Create a streaming size monitor that throws if response is too large
 export const createSizeMonitor = (compressedSize?: number) => {
   let totalSize = 0
@@ -35,14 +44,9 @@ export const createSizeMonitor = (compressedSize?: number) => {
         if (totalSize > MAX_CONTENT_LENGTH) {
           hasThrown = true
 
-          const error = new Error(
+          const error = createPayloadTooLargeError(
             `Response body size exceeds maximum allowed size (${MAX_SIZE_IN_MB}MB)`,
-          ) as any
-
-          error.response = ERROR_RESPONSE
-          error.isAxiosError = true
-          error.toJSON = () => ({})
-          error.name = 'AxiosError'
+          )
 
           return callback(error)
         }
@@ -59,16 +63,11 @@ export const createSizeMonitor = (compressedSize?: number) => {
               )}:1) exceeds maximum allowed ratio (${MAX_COMPRESSION_RATIO}:1). Possible gzip bomb detected.`,
             )
 
-            const error = new Error(
+            const error = createPayloadTooLargeError(
               `Response compression ratio (${compressionRatio.toFixed(
                 1,
               )}:1) exceeds maximum allowed ratio (${MAX_COMPRESSION_RATIO}:1). Possible gzip bomb detected.`,
-            ) as any
-
-            error.response = ERROR_RESPONSE
-            error.isAxiosError = true
-            error.toJSON = () => ({})
-            error.name = 'AxiosError'
+            )
 
             return callback(error)
           }

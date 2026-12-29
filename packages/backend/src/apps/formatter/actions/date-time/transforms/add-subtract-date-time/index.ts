@@ -6,8 +6,7 @@ export const id: TransformSpec['id'] = 'addSubtractDateTime'
 
 export const dropdownConfig: TransformSpec['dropdownConfig'] = {
   label: 'Add/subtract time',
-  description:
-    'Manipulate a date and/or time by adding/subtracting days, months, years, hours or minutes',
+  description: 'Add or take away days, months, years, hours or minutes',
 }
 
 export const spec: TransformSpec = {

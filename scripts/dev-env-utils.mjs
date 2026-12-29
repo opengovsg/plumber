@@ -88,7 +88,7 @@ const isPortPairFree = async (base) => {
  *
  * IMPORTANT: `git worktree remove` deletes that folder, which frees the worktree's ports.
  */
-const readWorktreeGitDir = () => {
+export const readWorktreeGitDir = () => {
   const dotGit = path.join(repoRoot, '.git')
 
   // A linked worktree's .git is a file. The main checkout's is a folder.

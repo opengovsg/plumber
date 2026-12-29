@@ -208,13 +208,7 @@ describe('compute parameters', () => {
     },
   ])(
     'performs for-each variable substitution on $testDescription ',
-    ({
-      params,
-      expected,
-    }: {
-      params: Record<string, any>
-      expected: Record<string, any>
-    }) => {
+    ({ params, expected }: { params: IJSONObject; expected: IJSONObject }) => {
       const result = computeParameters(params, executionSteps, undefined, {
         executionStepMetadata: { iteration: 1 },
         forEachStepPosition: 0,

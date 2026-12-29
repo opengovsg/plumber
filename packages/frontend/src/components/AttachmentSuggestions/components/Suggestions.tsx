@@ -15,7 +15,12 @@ import { EditorContext } from '@/contexts/Editor'
 import type { StepWithVariables, Variable } from '@/helpers/variables'
 import { POPOVER_MOTION_PROPS } from '@/theme/constants'
 
-import { boxStyles, divWrapperStyles, noVariablesTextStyles } from '../style'
+import {
+  boxStyles,
+  divWrapperStyles,
+  noVariablesTextStyles,
+  tagListStyles,
+} from '../style'
 import type { AttachmentConfigInput } from '../utils'
 import Checkbox from './Checkbox'
 import type { CheckboxVariable } from './Checkbox'
@@ -28,7 +33,7 @@ interface SuggestionsProps {
   isUploading: boolean
   loading: boolean
   suggestions: StepWithVariables[]
-  values: any
+  values: string[]
   closeSuggestions: () => void
   onDelete: (e: React.MouseEvent, file: Variable) => void
   onSuggestionClick: (variable: Variable, checked: boolean) => void
@@ -71,7 +76,7 @@ export default function Suggestions(props: SuggestionsProps) {
     scrollPositionRef.current = e.currentTarget.scrollTop
   }
 
-  const SuggestionsRightPanel = ({ values }: { values: any }) => {
+  const SuggestionsRightPanel = ({ values }: { values: string[] }) => {
     if (suggestions.length === 0) {
       return <Text {...noVariablesTextStyles}>No attachments available</Text>
     }
@@ -159,14 +164,16 @@ export default function Suggestions(props: SuggestionsProps) {
       <div style={divWrapperStyles} onClick={openSuggestions}>
         <PopoverTrigger>
           <Box sx={boxStyles} onClick={openSuggestions}>
-            <TagList
-              onClick={(option) => {
-                if (!readOnly) {
-                  onSuggestionClick(option, false)
-                }
-              }}
-              tags={tags}
-            />
+            <Box {...tagListStyles}>
+              <TagList
+                onClick={(option) => {
+                  if (!readOnly) {
+                    onSuggestionClick(option, false)
+                  }
+                }}
+                tags={tags}
+              />
+            </Box>
             <PopoverContent
               w="100%"
               cursor="default"

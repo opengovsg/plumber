@@ -21,6 +21,7 @@ export const GET_APP_CONNECTIONS = gql`
         verified
         generation
         flowCount
+        hasPublishedFlows
         editableLabel
         environment {
           id

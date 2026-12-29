@@ -22,13 +22,15 @@ export type AiBuilderModel =
 
 const UNENROLLED: AiBuilderModel = { enrolled: false, model }
 
-async function evaluateVariant(
+const evaluateVariant = async (
   distinctId: string,
-): Promise<AiBuilderModelVariant | undefined> {
+): Promise<AiBuilderModelVariant | undefined> => {
   if (!posthogClient) {
     return undefined
   }
+
   let timeout: NodeJS.Timeout | undefined
+
   try {
     const value = await Promise.race([
       // IMPORTANT: a lookup that resolves after the timeout must not record an exposure for a model the turn did not use.
@@ -43,19 +45,25 @@ async function evaluateVariant(
         timeout = setTimeout(() => resolve(undefined), FLAG_TIMEOUT_MS)
       }),
     ])
+
     const parsed = variantSchema.safeParse(value)
+
     return parsed.success ? parsed.data : undefined
   } catch (error) {
     logger.warn('Failed to evaluate AI Builder model experiment flag', {
       error: error instanceof Error ? error.message : String(error),
     })
+
     return undefined
   } finally {
     clearTimeout(timeout)
   }
 }
 
-function recordExposure(distinctId: string, variant: AiBuilderModelVariant) {
+const recordExposure = (
+  distinctId: string,
+  variant: AiBuilderModelVariant,
+): void => {
   captureServerEvent({
     distinctId,
     event: '$feature_flag_called',
@@ -72,18 +80,22 @@ function recordExposure(distinctId: string, variant: AiBuilderModelVariant) {
  *
  * IMPORTANT: this records the user's experiment exposure, so call it only when serving a chat turn.
  */
-export async function getAiBuilderModel(
+export const getAiBuilderModel = async (
   distinctId: string,
-): Promise<AiBuilderModel> {
+): Promise<AiBuilderModel> => {
   // All envs share one PostHog project, so local dev must not record exposures.
   if (!haikuModel || appConfig.isDev) {
     return UNENROLLED
   }
+
   const variant = await evaluateVariant(distinctId)
+
   if (variant === undefined) {
     return UNENROLLED
   }
+
   recordExposure(distinctId, variant)
+
   return {
     enrolled: true,
     variant,

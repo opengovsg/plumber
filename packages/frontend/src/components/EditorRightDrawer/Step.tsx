@@ -37,7 +37,7 @@ export default function Step(props: StepProps): React.ReactElement | null {
     useStepMetadata(step)
 
   const handleSubmit = useCallback(
-    (val: any) => {
+    (val: unknown) => {
       onUpdateStep(val as IStep)
     },
     [onUpdateStep],

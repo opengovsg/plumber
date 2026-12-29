@@ -310,6 +310,7 @@ export const useChatStream = (options: UseChatStreamOptions) => {
       if (!title) {
         return
       }
+
       posthog?.capture('ai_builder:error_shown', { error_message: title })
 
       toast({

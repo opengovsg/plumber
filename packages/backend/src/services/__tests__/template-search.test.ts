@@ -2,6 +2,7 @@ import type { ITemplate } from '@plumber/types'
 import { describe, expect, it, vi } from 'vitest'
 
 import { searchTemplates } from '../template-search'
+import type { EvaluateTemplates } from '../template-search'
 
 const templates: ITemplate[] = [
   { id: 'slack', name: 'Slack', description: 'Post to Slack', steps: [] },
@@ -11,7 +12,7 @@ const templates: ITemplate[] = [
 
 describe(searchTemplates, () => {
   it('orders matches by probability and drops those below the floor', async () => {
-    const evaluateTemplates = vi.fn().mockResolvedValue({
+    const evaluateTemplates = vi.fn<EvaluateTemplates>().mockResolvedValue({
       slack: 0.4,
       email: 0.9,
       tiles: 0.29,
@@ -31,7 +32,9 @@ describe(searchTemplates, () => {
   })
 
   it('drops IDs that are not in the template list', async () => {
-    const evaluateTemplates = vi.fn().mockResolvedValue({ unknown: 0.99 })
+    const evaluateTemplates = vi
+      .fn<EvaluateTemplates>()
+      .mockResolvedValue({ unknown: 0.99 })
 
     const ids = await searchTemplates({
       query: 'anything',
@@ -43,7 +46,7 @@ describe(searchTemplates, () => {
   })
 
   it('skips the model call for a blank query', async () => {
-    const evaluateTemplates = vi.fn()
+    const evaluateTemplates = vi.fn<EvaluateTemplates>()
 
     const ids = await searchTemplates({
       query: '   ',

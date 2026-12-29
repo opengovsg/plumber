@@ -22,6 +22,11 @@ import useDynamicData from '@/hooks/useDynamicData'
 
 import { COLLABORATOR_RESTRICTED_ADDNEW_IDS } from '../Editor/constants'
 import BooleanRadio from './BooleanRadio'
+import {
+  useDateFormatPreview,
+  useSuggestedDateFormat,
+} from './date-format-preview'
+import TabbedInput from './TabbedInput'
 
 export interface InputCreatorProps {
   schema: IField
@@ -35,6 +40,8 @@ interface RawOption {
   name: string
   value: string
 }
+
+const NO_OPTIONS: IFieldDropdownOption[] = []
 
 const optionGenerator = (options: RawOption[]): IFieldDropdownOption[] =>
   options?.map(({ name, value }) => ({ label: name as string, value }))
@@ -84,6 +91,21 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
   // because MultiRow recursively renders InputCreator.
   const isHidden = useIsFieldHidden(namePrefix, schema)
 
+  const { options: previewedOptions, selectedLabelPrefix } =
+    useDateFormatPreview(
+      schema.type === 'dropdown' ? (schema.options ?? NO_OPTIONS) : NO_OPTIONS,
+      schema.type === 'dropdown' ? schema.dateFormatPreview : undefined,
+      namePrefix,
+      name,
+    )
+
+  const suggestedDateFormat = useSuggestedDateFormat(
+    schema.type === 'dropdown' ? (schema.options ?? NO_OPTIONS) : NO_OPTIONS,
+    schema.type === 'dropdown' ? schema.dateFormatPreview : undefined,
+    namePrefix,
+    name,
+  )
+
   if (isHidden) {
     return <></>
   }
@@ -115,7 +137,9 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
   }
 
   if (type === 'dropdown') {
-    const preparedOptions = schema.options || optionGenerator(data)
+    const preparedOptions = schema.options
+      ? previewedOptions
+      : optionGenerator(data)
 
     if (
       shouldHideEmptySourceDropdown(schema, preparedOptions, loading, !!error)
@@ -144,6 +168,8 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
         // if schema source is defined, dynamic data is supported
         onRefresh={schema.source ? () => refetch() : undefined}
         showOptionValue={schema.showOptionValue ?? true}
+        leadWithDescription={schema.leadWithDescription}
+        selectedLabelPrefix={selectedLabelPrefix}
         addNewOption={
           schema.addNewOption &&
           (flow.role === 'owner' || canCollaboratorAddNew)
@@ -155,6 +181,7 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
         placeholder={placeholder}
         variableTypes={schema.variableTypes}
         noOptionsMessage={noOptionsMessage}
+        suggestedValue={suggestedDateFormat}
       />
     )
   }
@@ -198,38 +225,56 @@ export default function InputCreator(props: InputCreatorProps): JSX.Element {
   }
 
   if (type === 'string' || type === 'multiline') {
-    if (variables) {
-      return (
-        <RichTextEditor
-          name={computedName}
-          required={required}
-          label={label}
-          description={description}
-          placeholder={placeholder}
-          isSingleLine={parentType === 'multicol'}
-          variablesEnabled
-          tooltipText={tooltipText}
-          variableTypes={schema.variableTypes}
-          parentType={parentType}
-          autoFocus={autoFocus}
-          singleVariableSelection={schema.singleVariableSelection}
-          noVariablesMessage={noVariablesMessage}
-        />
-      )
-    }
+    // A tabbed field's label and description belong to the wrapper, so the
+    // input itself renders neither.
+    const tabs = schema.type === 'string' ? schema.tabs : undefined
 
-    return (
+    const input = variables ? (
+      <RichTextEditor
+        name={computedName}
+        required={required}
+        label={tabs ? undefined : label}
+        description={tabs ? undefined : description}
+        placeholder={placeholder}
+        isSingleLine={parentType === 'multicol'}
+        variablesEnabled
+        tooltipText={tabs ? undefined : tooltipText}
+        variableTypes={schema.variableTypes}
+        parentType={parentType}
+        autoFocus={autoFocus}
+        singleVariableSelection={schema.singleVariableSelection}
+        noVariablesMessage={noVariablesMessage}
+      />
+    ) : (
       <TextField
         defaultValue={value}
         required={required}
         placeholder={placeholder}
         readOnly={isReadOnly}
         name={computedName}
-        label={label}
+        label={tabs ? undefined : label}
         multiline={type === 'multiline'}
-        description={description}
+        description={tabs ? undefined : description}
         clickToCopy={clickToCopy}
       />
+    )
+
+    if (!tabs) {
+      return input
+    }
+
+    return (
+      <TabbedInput
+        name={namePrefix ? `${namePrefix}.${tabs.key}` : tabs.key}
+        label={label}
+        required={required}
+        tooltipText={tooltipText}
+        tabs={tabs}
+        readOnly={isReadOnly}
+        stepId={stepId}
+      >
+        {input}
+      </TabbedInput>
     )
   }
 

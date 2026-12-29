@@ -50,6 +50,7 @@ export function HoverAddStepButton(
     anchorPlacement,
     entryPoint = 'if_then_hover',
   } = props
+
   const posthog = usePostHog()
   const { isOpen, onOpen, onClose } = useDisclosure()
   const [isHovered, setIsHovered] = useState(false)

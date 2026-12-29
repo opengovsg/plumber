@@ -366,7 +366,7 @@ describe(runWithCoverage, () => {
 
     // Older than the coverage window, so its outputs are not checked.
     const list = vi
-      .fn()
+      .fn<CompletionStore['list']>()
       .mockResolvedValueOnce([
         {
           key: 'bronze/_completion/mutation_log/day=2026-10-01.v1.json',
@@ -451,7 +451,10 @@ describe(runWithCoverage, () => {
 
   it('reports unavailable coverage and keeps the error when listing fails', async () => {
     vi.mocked(logger.error).mockClear()
-    const list = vi.fn().mockRejectedValue(new Error('listing failed'))
+
+    const list = vi
+      .fn<CompletionStore['list']>()
+      .mockRejectedValue(new Error('listing failed'))
 
     await expect(
       runWithCoverage(options(list), async () => {}),

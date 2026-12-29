@@ -34,8 +34,8 @@ const excel = app(
 const formatter = app(
   'formatter',
   'Formatter',
-  'Change date formats or calculate new dates, like 3 days later',
-  ['Compare or calculate dates', 'Format date / time'],
+  'Format dates and text, like 3 days later or all uppercase',
+  ['Compare or calculate dates', 'Format date / time', 'Format text'],
 )
 
 const tiles = app(
@@ -57,6 +57,7 @@ describe('searchApps', () => {
 
   it.each([
     ['compare dates', 'formatter'],
+    ['format text', 'formatter'],
     ['get values', 'm365-excel'],
     ['write val', 'm365-excel'],
   ])('finds an app by one of its action names: %s', (query, appKey) => {

@@ -36,9 +36,15 @@ const captureLog = async (
   return chunks.join('')
 }
 
+interface LogRecord {
+  error: Record<string, unknown>
+  req: Record<string, unknown>
+  [field: string]: unknown
+}
+
 const captureRecord = async (
   emit: (logger: winston.Logger) => void,
-): Promise<Record<string, any>> => JSON.parse(await captureLog(emit))
+): Promise<LogRecord> => JSON.parse(await captureLog(emit))
 
 const sanitize = (value: unknown): unknown =>
   sanitizeLogValue(value, 0, new WeakSet())

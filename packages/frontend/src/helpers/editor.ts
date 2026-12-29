@@ -1,6 +1,7 @@
 import { yupResolver } from '@hookform/resolvers/yup'
 import type {
   IField,
+  IFieldTabs,
   IJSONObject,
   IJSONValue,
   IStep,
@@ -20,6 +21,7 @@ import {
   isGroupedMultiRowComplete,
 } from '@/helpers/grouped-multirow-validation'
 import { isFieldHidden } from '@/helpers/isFieldHidden'
+import { getPausedTabNotice } from '@/helpers/postman-send-mode'
 import { isIfThenStep } from '@/helpers/toolbox'
 
 export const getFlowStepHeaderWidth = (
@@ -65,6 +67,24 @@ export const isInputVisibleForStep = (
   return !flagValue || +step.createdAt <= flagValue
 }
 
+/** The tab a step without a stored selection starts on. */
+export const getDefaultTabValue = (
+  tabs: IFieldTabs,
+  getFlagValue: LaunchDarklyContextData['getFlagValue'],
+): string => {
+  const isAvailable = (value: string) =>
+    !getPausedTabNotice(tabs.key, value, getFlagValue)
+
+  if (isAvailable(tabs.value)) {
+    return tabs.value
+  }
+
+  return (
+    tabs.options.find((option) => isAvailable(option.value))?.value ??
+    tabs.value
+  )
+}
+
 // Field definitions can specify a static `value` to pre-select (e.g. a
 // boolean-radio defaulting to "No"). That default only reaches react-hook-form
 // via each input's own `defaultValue` prop, which registers asynchronously
@@ -79,13 +99,10 @@ export const withDefaultParameters = (
   getFlagValue: LaunchDarklyContextData['getFlagValue'],
 ): IStep => {
   const defaultParameters: IJSONObject = {}
+  const overrideParameters: IJSONObject = {}
 
   for (const substep of substeps ?? []) {
     for (const arg of substep.arguments ?? []) {
-      if (arg.value === undefined || step.parameters[arg.key] !== undefined) {
-        continue
-      }
-
       // Skip fields hidden behind a not-yet-active input flag: seeding their
       // default here would make the form report a value the user never saw
       // and the backend never received, desyncing it from `dataIn`.
@@ -95,11 +112,31 @@ export const withDefaultParameters = (
         continue
       }
 
+      // A tabbed field's selection lives under its own key, so it needs seeding
+      // separately from the field's `value`. A stored value outside the current
+      // options is replaced too, so the form never submits a value the pills
+      // cannot show.
+      const tabs = 'tabs' in arg ? arg.tabs : undefined
+
+      if (
+        tabs &&
+        !tabs.options.some((o) => o.value === step.parameters[tabs.key])
+      ) {
+        overrideParameters[tabs.key] = getDefaultTabValue(tabs, getFlagValue)
+      }
+
+      if (arg.value === undefined || step.parameters[arg.key] !== undefined) {
+        continue
+      }
+
       defaultParameters[arg.key] = arg.value satisfies IJSONValue
     }
   }
 
-  if (Object.keys(defaultParameters).length === 0) {
+  if (
+    Object.keys(defaultParameters).length === 0 &&
+    Object.keys(overrideParameters).length === 0
+  ) {
     return step
   }
 
@@ -108,6 +145,7 @@ export const withDefaultParameters = (
     parameters: {
       ...defaultParameters,
       ...step.parameters,
+      ...overrideParameters,
     },
   }
 }
@@ -209,7 +247,7 @@ export const getToolboxIcon = (key?: string | null) => {
 // NOTE: check if any fields are dirty recursively
 // there may be arrays added for multirow inputs that have been deleted
 // and still reside as empty objects in dirtyFields
-export const hasDirtyFields = (fields: Record<string, any>): boolean =>
+export const hasDirtyFields = (fields: object): boolean =>
   Object.entries(fields).some(([_, value]) => {
     // If value is true, the field is dirty
     if (value === true) {
@@ -225,7 +263,7 @@ export const hasDirtyFields = (fields: Record<string, any>): boolean =>
   })
 
 export const getDefaultValue = (
-  formContext: UseFormReturn<FieldValues, any, FieldValues>,
+  formContext: UseFormReturn<FieldValues, unknown, FieldValues>,
   defaultValue?:
     | string
     | { fieldKey: string; options: Record<string, string | IJSONValue> }

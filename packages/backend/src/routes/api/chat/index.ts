@@ -127,13 +127,17 @@ const handleChatStream = observe(
   ) => {
     const abortController = new AbortController()
     const context = getAuthenticatedContext(req)
+
     const [allLdFlags, aiBuilderModel] = await Promise.all([
       getAllLdFlags(context.currentUser.email),
       getAiBuilderModel(context.currentUser.id),
     ])
+
     const { model } = aiBuilderModel
+
     const modelVariant =
       aiBuilderModel.enrolled === true ? aiBuilderModel.variant : undefined
+
     const aiBuilderFlag = getAiBuilderFlag(allLdFlags)
 
     // NOTE: we pass restricted apps into the system prompt so the assistant knows which apps the user cannot use

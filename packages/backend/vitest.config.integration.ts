@@ -20,6 +20,9 @@ config({
   path: getPath('./.env-example'),
 })
 
+// IMPORTANT: Tests stub S3 with MSW, which cannot intercept the SDK's plain-HTTP requests when dd-trace's ESM loader is active, as in CI. An https endpoint goes through the intercepted node:https.
+const S3_ENDPOINT = 'https://s3.plumber.test'
+
 const ITEST_INCLUDE = 'src/**/*.itest.{js,ts}'
 const TEST_HELPERS = 'src/**/__tests__/**/*.ts'
 
@@ -97,6 +100,7 @@ export const integrationProjects = [
       isolate: false,
       env: {
         PLUMBER_ITEST_PROJECT: 'shared',
+        S3_ENDPOINT,
         LAUNCH_DARKLY_USE_TEST_DATA: 'true',
       },
     },
@@ -110,6 +114,7 @@ export const integrationProjects = [
       isolate: true,
       env: {
         PLUMBER_ITEST_PROJECT: 'isolated',
+        S3_ENDPOINT,
         LAUNCH_DARKLY_USE_TEST_DATA: 'true',
       },
     },

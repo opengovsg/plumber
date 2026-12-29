@@ -3,26 +3,41 @@ import type { UIMessageChunk } from 'ai'
 // @vitest-environment jsdom
 import { createRoot } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
+import type { Mock } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { MAX_MESSAGES } from '@/pages/AiBuilder/constants'
 
 import { useChatStream } from '../useChatStream'
 import type { Message } from '../useChatStream'
 
-const capture = vi.hoisted(() => vi.fn())
+const capture = vi.hoisted(() =>
+  vi.fn<(event: string, properties?: Record<string, unknown>) => void>(),
+)
+
 vi.mock('posthog-js/react', () => ({ usePostHog: () => ({ capture }) }))
+
 vi.mock('react-router-dom', () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () =>
+    vi.fn<ReturnType<(typeof import('react-router-dom'))['useNavigate']>>(),
   useLocation: () => ({ pathname: '/ai-builder', state: {} }),
 }))
 
 vi.mock('@opengovsg/design-system-react', () => ({
-  useToast: () => vi.fn(),
+  useToast: () =>
+    vi.fn<
+      ReturnType<(typeof import('@opengovsg/design-system-react'))['useToast']>
+    >(),
 }))
 
 vi.mock('@/hooks/useSessionExpiredToast', () => ({
-  useSessionExpiredToast: () => vi.fn(),
+  useSessionExpiredToast: () =>
+    vi.fn<
+      ReturnType<
+        (typeof import('@/hooks/useSessionExpiredToast'))['useSessionExpiredToast']
+      >
+    >(),
 }))
 
 vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
@@ -30,7 +45,12 @@ vi.mock('@/pages/AiBuilder/AiBuilderContext', () => ({
     output: {},
     chatId: 'chat-1',
     ddSessionId: '',
-    refetchTestExecutionSteps: vi.fn(),
+    refetchTestExecutionSteps:
+      vi.fn<
+        ReturnType<
+          (typeof import('@/pages/AiBuilder/AiBuilderContext'))['useAiBuilderContext']
+        >['refetchTestExecutionSteps']
+      >(),
   }),
 }))
 
@@ -38,7 +58,7 @@ describe('useChatStream Retry', () => {
   let root: ReturnType<typeof createRoot>
   let container: HTMLDivElement
   let hook: ReturnType<typeof useChatStream>
-  let fetchMock: ReturnType<typeof vi.fn>
+  let fetchMock: Mock<typeof fetch>
 
   beforeEach(() => {
     ;(
@@ -47,7 +67,7 @@ describe('useChatStream Retry', () => {
     container = document.createElement('div')
     document.body.append(container)
     root = createRoot(container)
-    fetchMock = vi.fn()
+    fetchMock = vi.fn<typeof fetch>()
     vi.stubGlobal('fetch', fetchMock)
     capture.mockReset()
   })
@@ -86,10 +106,10 @@ describe('useChatStream Retry', () => {
 
     act(() => root.render(<Probe />))
 
-    fetchMock.mockImplementation((_input, init: RequestInit) => {
+    fetchMock.mockImplementation((_input, init) => {
       const stream = new ReadableStream<UIMessageChunk>({
         start(controller) {
-          init.signal?.addEventListener('abort', () => {
+          init?.signal?.addEventListener('abort', () => {
             controller.error(new DOMException('Stopped', 'AbortError'))
           })
           controller.enqueue({ type: 'start', messageId: 'stopped-turn' })
@@ -128,7 +148,11 @@ describe('useChatStream Retry', () => {
       trace_id: undefined,
     })
     await waitForState(() => expect(fetchMock).toHaveBeenCalledTimes(2))
-    const retryBody = JSON.parse(fetchMock.mock.calls[1][1].body)
+
+    const retryBody = JSON.parse(
+      z.string().parse(fetchMock.mock.calls[1][1]?.body),
+    )
+
     expect(retryBody.messages).toHaveLength(MAX_MESSAGES)
     expect(retryBody.messages.at(-1)).toMatchObject({
       id: 'stopped-turn',
@@ -165,10 +189,12 @@ describe('useChatStream Retry', () => {
   })
 
   it('reports a step-limit pause once per turn', async () => {
-    function Probe() {
+    const Probe = () => {
       hook = useChatStream({})
+
       return null
     }
+
     act(() => root.render(<Probe />))
 
     fetchMock.mockImplementation(() => {
@@ -193,6 +219,7 @@ describe('useChatStream Retry', () => {
           controller.close()
         },
       })
+
       return Promise.resolve(createUIMessageStreamResponse({ stream }))
     })
 
@@ -203,17 +230,20 @@ describe('useChatStream Retry', () => {
     const stepLimitCalls = capture.mock.calls.filter(
       ([event]) => event === 'ai_builder:step_limit_reached',
     )
-    expect(stepLimitCalls).toEqual([
+
+    expect(stepLimitCalls).toStrictEqual([
       ['ai_builder:step_limit_reached', { trace_id: 'trace-1' }],
     ])
     expect(capture).not.toHaveBeenCalledWith('ai_builder:stream_stopped')
   })
 
   it('leaves the retry trace empty when the stopped turn sent no metadata', async () => {
-    function Probe() {
+    const Probe = () => {
       hook = useChatStream({})
+
       return null
     }
+
     act(() => root.render(<Probe />))
 
     fetchMock
@@ -229,16 +259,18 @@ describe('useChatStream Retry', () => {
             controller.close()
           },
         })
+
         return Promise.resolve(createUIMessageStreamResponse({ stream }))
       })
-      .mockImplementationOnce((_input, init: RequestInit) => {
+      .mockImplementationOnce((_input, init) => {
         const stream = new ReadableStream<UIMessageChunk>({
           start(controller) {
-            init.signal?.addEventListener('abort', () => {
+            init?.signal?.addEventListener('abort', () => {
               controller.error(new DOMException('Stopped', 'AbortError'))
             })
           },
         })
+
         return Promise.resolve(createUIMessageStreamResponse({ stream }))
       })
 
@@ -259,18 +291,21 @@ describe('useChatStream Retry', () => {
   })
 
   it('reports each retry with the trace of the attempt it retries', async () => {
-    function Probe() {
+    const Probe = () => {
       hook = useChatStream({})
+
       return null
     }
+
     act(() => root.render(<Probe />))
 
-    const stoppableStream = (init: RequestInit, traceId?: string) => {
+    const stoppableStream = (init?: RequestInit, traceId?: string) => {
       const stream = new ReadableStream<UIMessageChunk>({
         start(controller) {
-          init.signal?.addEventListener('abort', () => {
+          init?.signal?.addEventListener('abort', () => {
             controller.error(new DOMException('Stopped', 'AbortError'))
           })
+
           if (traceId) {
             controller.enqueue({
               type: 'start',
@@ -280,13 +315,15 @@ describe('useChatStream Retry', () => {
           }
         },
       })
+
       return Promise.resolve(createUIMessageStreamResponse({ stream }))
     }
+
     fetchMock
-      .mockImplementationOnce((_input, init: RequestInit) =>
+      .mockImplementationOnce((_input, init) =>
         stoppableStream(init, 'trace-first-attempt'),
       )
-      .mockImplementation((_input, init: RequestInit) => stoppableStream(init))
+      .mockImplementation((_input, init) => stoppableStream(init))
 
     act(() => hook.sendMessage('Build a pipe'))
     await waitForState(() => expect(hook.isStreaming).toBe(true))
@@ -305,8 +342,9 @@ describe('useChatStream Retry', () => {
 
     const retryTraces = capture.mock.calls
       .filter(([event]) => event === 'ai_builder:retry_clicked')
-      .map(([, properties]) => properties.trace_id)
-    expect(retryTraces).toEqual(['trace-first-attempt', undefined])
+      .map(([, properties]) => properties?.trace_id)
+
+    expect(retryTraces).toStrictEqual(['trace-first-attempt', undefined])
 
     await act(async () => hook.cancelStream())
   })

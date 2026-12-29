@@ -1,3 +1,4 @@
+import type { IStepConfig } from '@plumber/types'
 import { NotFoundError } from 'objection'
 import type { MockInstance } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -164,6 +165,30 @@ describe('deleteStep mutation', () => {
     expect(steps[0].position).toBe(1)
   })
 
+  it('should delete a step once when its id is submitted more than once', async () => {
+    await deleteStep(
+      {},
+      {
+        input: {
+          ids: [testSteps[1].id, testSteps[1].id, testSteps[1].id],
+          ...defaultFlowInput,
+        },
+      },
+      context,
+    )
+
+    const steps = await testFlow
+      .$relatedQuery('steps')
+      .orderBy('position', 'asc')
+
+    expect(steps.map((step) => step.id)).toEqual([
+      testSteps[0].id,
+      testSteps[2].id,
+    ])
+    expect(steps.map((step) => step.position)).toEqual([1, 2])
+    expect(patchLastUpdatedSpy).toHaveBeenCalledTimes(1)
+  })
+
   it('should throw error when trying to delete non-contiguous action steps', async () => {
     // Create another step after the third step
     const fourthStep = await generateMockStep(
@@ -302,7 +327,7 @@ describe('deleteStep mutation', () => {
     ) =>
       generateMockStep(context, key, appKey, 'trigger', blockFlow.id, 1, {}, {})
 
-    const addIfThen = (position: number, config: Record<string, any> = {}) =>
+    const addIfThen = (position: number, config: IStepConfig = {}) =>
       generateMockStep(
         context,
         'ifThen',
@@ -314,7 +339,7 @@ describe('deleteStep mutation', () => {
         config,
       )
 
-    const addPlain = (position: number, config: Record<string, any> = {}) =>
+    const addPlain = (position: number, config: IStepConfig = {}) =>
       generateMockStep(
         context,
         'sendTransactionalEmail',
@@ -493,7 +518,7 @@ describe('deleteStep mutation', () => {
     ) =>
       generateMockStep(context, key, appKey, 'trigger', blockFlow.id, 1, {}, {})
 
-    const addIfThen = (position: number, config: Record<string, any> = {}) =>
+    const addIfThen = (position: number, config: IStepConfig = {}) =>
       generateMockStep(
         context,
         'ifThen',
@@ -505,7 +530,7 @@ describe('deleteStep mutation', () => {
         config,
       )
 
-    const addPlain = (position: number, config: Record<string, any> = {}) =>
+    const addPlain = (position: number, config: IStepConfig = {}) =>
       generateMockStep(
         context,
         'sendTransactionalEmail',

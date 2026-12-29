@@ -4,7 +4,7 @@ This workspace imports `opengovsg/plumber-e2e` at `8b3332201a53406f2aa6375f55927
 
 ## Commands
 
-Install workspace dependencies from the repository root using its Node version and `pnpm install --frozen-lockfile`. For E2E execution, use Node 26.12.1 from this directory's `.nvmrc`. This matches the original suite's Gmail OAuth compatibility pin.
+Install workspace dependencies from the repository root using its Node version and `pnpm install --frozen-lockfile`. For E2E execution, use Node 26.15.1 from this directory's `.nvmrc`. The original suite's [`.nvmrc`](https://github.com/opengovsg/plumber-e2e/blob/8b3332201a53406f2aa6375f5592754f12fd1779/.nvmrc) pins 26.12.1. Node 26.15.1 is the security update to that pin. It fixes CVE-2026-143945. A staging `workflow_dispatch` run on Node 26.15.1 passed all 53 tests ([run 50187996573](https://github.com/opengovsg/plumber/actions/runs/50187996573)). The E2E workflow runs only on dispatch triggers. These are manual `workflow_dispatch` against staging, uat or production, and `repository_dispatch` of type `plumber-staging-deployed`. PR checks do not cover that path.
 
 Run these commands from the repository root:
 

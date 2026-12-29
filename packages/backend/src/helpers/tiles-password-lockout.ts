@@ -83,6 +83,7 @@ export const assertTilePasswordNotBlocked = async (
   clientIp: string,
 ): Promise<void> => {
   let consumedPoints: number
+
   try {
     const res = await tilePasswordLimiter.get(makeLockoutKey(tableId, clientIp))
     consumedPoints = res?.consumedPoints ?? 0
@@ -95,6 +96,7 @@ export const assertTilePasswordNotBlocked = async (
       'Unable to verify the password right now. Please try again.',
     )
   }
+
   if (consumedPoints > MAX_FAILED_ATTEMPTS) {
     throw new RateLimitedError(
       'Too many failed password attempts. Please try again later.',

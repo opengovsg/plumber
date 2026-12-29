@@ -17,7 +17,7 @@ const MOCK_CASE_UUID = '1234567890abcdefghijkl'
 const MOCK_S3_ID = 's3:plumber-bucket:flow-id-123/abc/photo.png'
 
 const mocks = vi.hoisted(() => ({
-  httpPost: vi.fn(),
+  httpPost: vi.fn<IGlobalVariable['http']['post']>(),
 }))
 
 describe('gathersg attachment upload helpers', () => {

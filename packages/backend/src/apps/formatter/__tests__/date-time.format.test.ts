@@ -1,6 +1,6 @@
 import '@/types/luxon-extensions'
 import type { IGlobalVariable } from '@plumber/types'
-import { DateTime, Settings as LuxonSettings } from 'luxon'
+import { Settings as LuxonSettings } from 'luxon'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { spec } from '../actions/date-time/transforms/convert-date-time'
@@ -14,7 +14,17 @@ LuxonSettings.defaultLocale = 'en-SG'
 const mocks = vi.hoisted(() => ({
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
   logError: vi.fn<(typeof import('@/helpers/logger'))['default']['error']>(),
+  toPlumberFormat:
+    vi.fn<(typeof import('@plumber/shared'))['toPlumberFormat']>(),
 }))
+
+vi.mock(import('@plumber/shared'), async (importOriginal) => {
+  const actual = await importOriginal()
+
+  mocks.toPlumberFormat.mockImplementation(actual.toPlumberFormat)
+
+  return { ...actual, toPlumberFormat: mocks.toPlumberFormat }
+})
 
 vi.mock('@/helpers/logger', () => ({
   default: {
@@ -292,6 +302,17 @@ describe('convert date time', () => {
     })
   })
 
+  it('reads a value with surrounding spaces', async () => {
+    $.step.parameters = {
+      dateTimeFormat: 'dd/LL/yyyy',
+      formatDateTimeToFormat: 'dd LLL yyyy',
+    }
+    await spec.transformData($, ' 25/03/2024 ')
+    expect(mocks.setActionItem).toHaveBeenCalledWith({
+      raw: { result: '25 Mar 2024' },
+    })
+  })
+
   describe('step error kind', () => {
     it('marks an unknown output format as config', async () => {
       $.step.parameters = {
@@ -306,11 +327,11 @@ describe('convert date time', () => {
     it.each([
       {
         valueToTransform: '',
-        name: "Error with the original value: '' is not a valid FormSG date field'",
+        name: 'There is no date / time to change',
       },
       {
         valueToTransform: '2024-04-01',
-        name: "Error with the original value: '2024-04-01' is not a valid FormSG date field'",
+        name: '2024-04-01 is not in the format you picked (DD MMM YYYY)',
       },
     ])(
       'marks a value that does not match the format ($valueToTransform) as config',
@@ -326,7 +347,7 @@ describe('convert date time', () => {
     )
 
     it('marks a formatting failure after parsing as internal without logging it', async () => {
-      vi.spyOn(DateTime.prototype, 'toPlumberFormat').mockImplementation(() => {
+      mocks.toPlumberFormat.mockImplementationOnce(() => {
         throw new Error('boom')
       })
       $.step.parameters = {

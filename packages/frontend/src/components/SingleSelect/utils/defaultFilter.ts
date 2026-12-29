@@ -25,7 +25,7 @@ export const defaultFilter = <Item extends ComboboxItem>(
       sortKeys.push('value')
     }
 
-    sortKeys.push('description')
+    sortKeys.push('description', 'badgeText')
 
     return fuzzysort
       .go(value, items, {
@@ -33,7 +33,11 @@ export const defaultFilter = <Item extends ComboboxItem>(
         keys: sortKeys,
         // Create a custom combined score to sort by. -500 to the desc score makes it a worse match
         scoreFn: (a) =>
-          Math.max(a[0] ? a[0].score : -1000, a[1] ? a[1].score - 500 : -1000),
+          Math.max(
+            a[0] ? a[0].score : -1000,
+            a[1] ? a[1].score - 500 : -1000,
+            a[2] ? a[2].score - 500 : -1000,
+          ),
         threshold: -999,
       })
       .map((result) => result.obj)

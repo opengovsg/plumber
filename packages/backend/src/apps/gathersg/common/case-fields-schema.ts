@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { emailSchema } from '@/helpers/email-schema'
+
 import { fieldTypeEnum, LIST_LIKE_FIELD_TYPES } from './constants'
 
 const caseFieldSchema = z.object({
@@ -99,7 +101,7 @@ const transformCaseFields = (params: CaseField[], context: z.RefinementCtx) => {
 
       result[field] = parsedValue
     } else if (fieldType === 'email') {
-      const emailResult = z.string().trim().email().safeParse(value)
+      const emailResult = z.string().trim().pipe(emailSchema).safeParse(value)
 
       if (!emailResult.success) {
         context.addIssue({

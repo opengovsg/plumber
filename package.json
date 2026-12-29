@@ -19,6 +19,7 @@
     "start:reconciler": "pnpm --filter backend run start:reconciler",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
+    "test:scripts": "node --test 'scripts/*.test.mjs'",
     "format": "turbo run format",
     "format:fix": "turbo run format:fix",
     "typecheck": "turbo run typecheck",

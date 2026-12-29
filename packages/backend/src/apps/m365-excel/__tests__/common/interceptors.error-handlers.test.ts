@@ -181,9 +181,11 @@ describe('M365 request error handlers', () => {
     'logs a warning and throws a RetriableError with default step delay on %s',
     async (status) => {
       mockAxiosAdapterToThrowOnce(status)
+
       const error = await captureRejection<RetriableError>(
         http.get('/test-url'),
       )
+
       expect(error).toBeInstanceOf(RetriableError)
       expect(error.delayType).toStrictEqual('step')
       expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
@@ -236,9 +238,11 @@ describe('M365 request error handlers', () => {
 
   it('throws a RetriableError with group delay set to Retry-After, on 429 from Excel endpoint', async () => {
     mockAxiosAdapterToThrowOnce(429, { 'retry-after': 123 })
+
     const error = await captureRejection<RetriableError>(
       http.get("/test-url/workbook/cell(address='A1')"),
     )
+
     expect(error).toBeInstanceOf(RetriableError)
     expect(error.delayInMs).toStrictEqual(123_000)
     expect(error.delayType).toStrictEqual('group')
@@ -277,9 +281,11 @@ describe('M365 request error handlers', () => {
     async (method, url, kind) => {
       // Default $ doesn't have execution.testRun, so this is the live run path
       mockAxiosAdapterToThrowOnce(504)
+
       const error = await captureRejection<RetriableError>(
         http.request({ method, url }),
       )
+
       expect(error).toBeInstanceOf(RetriableError)
       expect(error.delayType).toStrictEqual('step')
       expect(error.delayInMs).toStrictEqual(DEFAULT_DELAY_MS)
@@ -332,9 +338,11 @@ describe('M365 request error handlers', () => {
       })
 
       mockAxiosAdapterToThrowOnce(504)
+
       const error = await captureRejection<StepError>(
         httpTestRun.request({ method, url }),
       )
+
       expect(error).toBeInstanceOf(StepError)
       expect(error.kind).toBe(kind)
       expect(error.message).toContain('Excel request timed out')

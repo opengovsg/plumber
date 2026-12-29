@@ -19,6 +19,8 @@ export type ComboboxItem<T = string> =
       icon?: As
       /** Badge to display on the right of the label, if available */
       badge?: JSX.Element
+      /** Text of `badge`, so search can match it */
+      badgeText?: string
       /** Whether this is an option to add new */
       isAddNew?: boolean
       /** Read-only hint row (e.g. "Type to create a new column.") */

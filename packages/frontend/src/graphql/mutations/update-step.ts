@@ -15,6 +15,7 @@ export const UPDATE_STEP = graphql(`
       createdAt
       connection {
         id
+        key
       }
       config {
         stepName

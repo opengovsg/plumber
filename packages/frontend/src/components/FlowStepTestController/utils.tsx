@@ -132,7 +132,14 @@ const compareAttachmentsArray = (
   })
 }
 
-const deepCompare = (a: any, b: any, varInfoMap: VariableInfoMap): boolean => {
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
+
+const deepCompare = (
+  a: unknown,
+  b: unknown,
+  varInfoMap: VariableInfoMap,
+): boolean => {
   if (a === b) {
     return true
   }
@@ -159,7 +166,7 @@ const deepCompare = (a: any, b: any, varInfoMap: VariableInfoMap): boolean => {
     return a.every((item, index) => deepCompare(item, b[index], varInfoMap))
   }
 
-  if (typeof a === 'object' && a !== null && b !== null) {
+  if (isRecord(a) && isRecord(b)) {
     const aKeys = Object.keys(a)
     const bKeys = Object.keys(b)
 

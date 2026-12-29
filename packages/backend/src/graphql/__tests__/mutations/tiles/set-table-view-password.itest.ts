@@ -19,10 +19,12 @@ describe('set table view password mutation', () => {
 
   beforeEach(async () => {
     context = await generateMockContext()
+
     const mockTable = await generateMockTable({
       userId: context.currentUser.id,
       databaseType: 'pg',
     })
+
     table = await mockTable.table
       .$query()
       .patchAndFetch({ viewOnlyKey: randomUUID() })
@@ -63,6 +65,7 @@ describe('set table view password mutation', () => {
         await TableMetadata.query()
           .findById(table.id)
           .patch({ viewOnlyPassword: null })
+
         return hashWithScrypt(...args)
       },
     )
@@ -86,6 +89,7 @@ describe('set table view password mutation', () => {
         await TableMetadata.query()
           .findById(table.id)
           .patch({ viewOnlyKey: randomUUID() })
+
         return hashWithScrypt(...args)
       },
     )

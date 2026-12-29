@@ -1,7 +1,10 @@
 import type { IRawAction } from '@plumber/types'
 import type { ZodError } from 'zod'
 
-import type { MultipleRowObject } from '@/apps/toolbox/common/get-for-each-variables'
+import type {
+  MultipleRowObject,
+  ProcessedItems,
+} from '@/apps/toolbox/common/get-for-each-variables'
 import {
   isCheckboxItems,
   processItems,
@@ -65,6 +68,7 @@ const action: IRawAction = {
           issue.code === 'custom' &&
           issue.params?.reason === TOO_MANY_COLUMNS_ISSUE,
       )
+
       if (hasTooManyColumns) {
         throw new StepError({
           name: `Your table has more than ${FOR_EACH_MAX_COLUMNS} columns`,
@@ -72,6 +76,7 @@ const action: IRawAction = {
           kind: 'config',
         })
       }
+
       throw new StepError({
         name: 'Invalid input list',
         solution: 'Select a valid input list',
@@ -85,7 +90,7 @@ const action: IRawAction = {
       const output: {
         iteration: string
         iterations: number
-        items: any[]
+        items: string[] | ProcessedItems
         inputSource: string
         item?: string
       } = {

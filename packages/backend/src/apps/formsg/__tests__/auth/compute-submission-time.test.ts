@@ -34,7 +34,7 @@ describe(computeSubmissionTime, () => {
       const result = computeSubmissionTime({
         created: '2024-01-15T08:30:00.000Z',
         workflowContent: {
-          workflow: [] as any,
+          workflow: [],
           workflowStep: 0,
           submittedSteps: [],
         },
@@ -49,7 +49,7 @@ describe(computeSubmissionTime, () => {
       const result = computeSubmissionTime({
         created: '2024-01-15T08:30:00.000Z',
         workflowContent: {
-          workflow: [] as any,
+          workflow: [],
           workflowStep: 1,
           submittedSteps: [
             {
@@ -68,7 +68,7 @@ describe(computeSubmissionTime, () => {
       const result = computeSubmissionTime({
         created: '2024-01-15T08:30:00.000Z',
         workflowContent: {
-          workflow: [] as any,
+          workflow: [],
           workflowStep: 2,
           submittedSteps: [
             {
@@ -92,7 +92,7 @@ describe(computeSubmissionTime, () => {
       const result = computeSubmissionTime({
         created: '2024-01-15T08:30:00.000Z',
         workflowContent: {
-          workflow: [] as any,
+          workflow: [],
           workflowStep: 1,
           submittedSteps: [
             {

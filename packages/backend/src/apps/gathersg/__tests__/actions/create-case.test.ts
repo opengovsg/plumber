@@ -75,6 +75,21 @@ describe('create case', () => {
     })
   })
 
+  it('accepts an email with RFC 5322 special characters', async () => {
+    $.step.parameters.caseFields = [
+      { field: 'Email', fieldType: 'email', value: ' e&l-bca@smrt.com.sg ' },
+    ]
+
+    await createCaseAction.run!($)
+
+    expect(httpPost).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        fields: { Email: 'e&l-bca@smrt.com.sg' },
+      }),
+    )
+  })
+
   it('tags an invalid field value as config', async () => {
     $.step.parameters.caseFields = [
       { field: 'Email', fieldType: 'email', value: 'not-an-email' },

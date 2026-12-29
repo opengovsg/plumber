@@ -6,7 +6,7 @@ import StepError from '@/errors/step'
 import findMessageAction from '../../actions/find-message'
 
 const mocks = vi.hoisted(() => ({
-  httpGet: vi.fn(),
+  httpGet: vi.fn<IGlobalVariable['http']['get']>(),
   setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
 }))
 

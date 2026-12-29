@@ -1,3 +1,5 @@
+import type IDBSQLSession from '@databricks/sql/dist/contracts/IDBSQLSession'
+import type IOperation from '@databricks/sql/dist/contracts/IOperation'
 import type { IGlobalVariable } from '@plumber/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,15 +8,58 @@ import StepError from '@/errors/step'
 import createRowAction from '../../actions/create-row'
 
 const mocks = vi.hoisted(() => ({
-  createSession: vi.fn(),
-  executeStatement: vi.fn(),
-  fetchAll: vi.fn(),
-  endSession: vi.fn(),
+  createSession:
+    vi.fn<(typeof import('../../auth/create-client'))['createSession']>(),
+  executeStatement: vi.fn<IDBSQLSession['executeStatement']>(),
+  fetchAll: vi.fn<IOperation['fetchAll']>(),
+  endSession:
+    vi.fn<
+      Awaited<
+        ReturnType<(typeof import('../../auth/create-client'))['createSession']>
+      >['endSession']
+    >(),
 }))
 
 vi.mock('../../auth/create-client', () => ({
   createSession: mocks.createSession,
 }))
+
+// create-row only calls executeStatement and fetchAll, so any other SDK call fails the test.
+const unusedSdkCall = (): never => {
+  throw new Error('create-row made an unexpected Databricks SDK call')
+}
+
+const operation: IOperation = {
+  id: 'operation-id',
+  fetchChunk: unusedSdkCall,
+  fetchAll: mocks.fetchAll,
+  status: unusedSdkCall,
+  cancel: unusedSdkCall,
+  close: unusedSdkCall,
+  finished: unusedSdkCall,
+  hasMoreRows: unusedSdkCall,
+  getSchema: unusedSdkCall,
+  getResultMetadata: unusedSdkCall,
+  iterateChunks: unusedSdkCall,
+  iterateRows: unusedSdkCall,
+  toNodeStream: unusedSdkCall,
+}
+
+const session: IDBSQLSession = {
+  id: 'session-id',
+  getInfo: unusedSdkCall,
+  executeStatement: mocks.executeStatement,
+  getTypeInfo: unusedSdkCall,
+  getCatalogs: unusedSdkCall,
+  getSchemas: unusedSdkCall,
+  getTables: unusedSdkCall,
+  getTableTypes: unusedSdkCall,
+  getColumns: unusedSdkCall,
+  getFunctions: unusedSdkCall,
+  getPrimaryKeys: unusedSdkCall,
+  getCrossReference: unusedSdkCall,
+  close: unusedSdkCall,
+}
 
 describe('create row', () => {
   let $: IGlobalVariable
@@ -22,11 +67,19 @@ describe('create row', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.fetchAll.mockResolvedValue([])
-    mocks.executeStatement.mockResolvedValue({ fetchAll: mocks.fetchAll })
+    mocks.executeStatement.mockResolvedValue(operation)
     mocks.endSession.mockResolvedValue(undefined)
     mocks.createSession.mockResolvedValue({
-      session: { executeStatement: mocks.executeStatement },
+      session,
       endSession: mocks.endSession,
+      credentials: {
+        serverHostname: 'dbc-test.cloud.databricks.com',
+        httpPath: '/sql/1.0/warehouses/test',
+        catalog: 'test_catalog',
+        clientId: 'test-client-id',
+        clientSecret: 'test-client-secret',
+      },
+      schemaName: 'test_schema',
     })
     $ = {
       step: {

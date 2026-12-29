@@ -1,5 +1,5 @@
 import { useMutation } from '@apollo/client'
-import type { IStep, IStepApprovalBranch } from '@plumber/types'
+import type { IFlow, IStep, IStepApprovalBranch } from '@plumber/types'
 import { useCallback, useContext } from 'react'
 
 import { EditorContext } from '@/contexts/Editor'
@@ -153,12 +153,13 @@ const useReorderSteps = (flowId: string) => {
             })),
           },
         },
-        update: (cache: any) => {
+        update: (cache) => {
           // Update the cache with the new step positions optimistically
-          const { getFlow: flow } = cache.readQuery({
+          // The editor treats the cached GET_FLOW entry as an IFlow.
+          const flow = cache.readQuery<{ getFlow: IFlow | null }>({
             query: GET_FLOW,
             variables: { id: flowId },
-          })
+          })?.getFlow
 
           if (flow) {
             // Create a map of step positions for quick lookup
@@ -185,16 +186,13 @@ const useReorderSteps = (flowId: string) => {
             // Sort steps by position to maintain proper order
             updatedSteps.sort((a: IStep, b: IStep) => a.position - b.position)
 
+            const updatedFlow = { ...flow, steps: updatedSteps }
+
             // Write the updated data back to the cache
-            cache.writeQuery({
+            cache.writeQuery<{ getFlow: typeof updatedFlow }>({
               query: GET_FLOW,
               variables: { id: flowId },
-              data: {
-                getFlow: {
-                  ...flow,
-                  steps: updatedSteps,
-                },
-              },
+              data: { getFlow: updatedFlow },
             })
           }
         },

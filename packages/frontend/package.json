@@ -88,7 +88,8 @@
     "@plumber/shared": "workspace:*",
     "@plumber/types": "workspace:*",
     "@posthog/rollup-plugin": "^1.6.2",
-    "@remix-run/router": "1.23.2",
+    "@remix-run/router": "1.23.3",
+    "@total-typescript/shoehorn": "catalog:",
     "@types/escape-html": "^1.0.4",
     "@types/file-saver": "^2.0.7",
     "@types/lodash": "^4.14.182",
@@ -102,7 +103,7 @@
     "tsrs": "catalog:",
     "type-fest": "4.10.3",
     "typescript": "catalog:",
-    "vite": "^8.2.2",
+    "vite": "^8.2.6",
     "vite-tsconfig-paths": "^5.1.4"
   },
   "peerDependencies": {
@@ -114,7 +115,7 @@
     "launchdarkly-react-client-sdk": "3.0.8",
     "react": "18.2.0",
     "react-dom": "18.2.0",
-    "react-router-dom": "6.30.3",
+    "react-router-dom": "6.30.4",
     "zod": "catalog:"
   },
   "browserslist": {

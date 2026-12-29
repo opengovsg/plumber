@@ -1,5 +1,6 @@
-import type { IAction } from '@/../../types'
-import apps from '@/apps'
+import type { IRawAction } from '@plumber/types'
+
+import { logSendModeChange } from '@/apps/postman/common/log-send-mode-change'
 import { getEndStepConfigForUpdateStep } from '@/apps/toolbox/actions/if-then/infra/handle-update-step'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import {
@@ -8,9 +9,11 @@ import {
 } from '@/helpers/add-flow-connection'
 import logger from '@/helpers/logger'
 import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-field'
-import App from '@/models/app'
 import Step from '@/models/step'
+import { loadAccessibleStep } from '@/services/access'
 import { getConnection } from '@/services/connection'
+import { lookupStepDefinition } from '@/services/step-definition'
+import { prepareStepParameters } from '@/services/step-parameters'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
@@ -57,27 +60,32 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
   const flowId = inputFlow.id
   const flowUpdatedAt = inputFlow.updatedAt
 
-  const triggerOrAction = await App.findTriggerOrActionByKey(appKey, key)
-
-  if (!triggerOrAction) {
-    logger.error({
-      event: 'updateStep: no such trigger or action',
-      appKey,
-      key,
-    })
-    throw new BadUserInputError('No such trigger or action')
-  }
+  let previousStep: Step | undefined
 
   const step = await Step.transaction(async (trx) => {
-    const step = await context.currentUser
-      .withAccessibleSteps({ requiredRole: 'editor', trx })
-      .findOne({
-        'steps.id': id,
-        'steps.flow_id': flowId,
-      })
+    const step = await loadAccessibleStep({
+      user: context.currentUser,
+      stepId: id,
+      flowId,
+      role: 'editor',
+      trx,
+    })
 
     if (!step) {
       throw new BadUserInputError('Step not found')
+    }
+
+    previousStep = step
+
+    const lookup = lookupStepDefinition(appKey, key, step.type)
+
+    if (lookup.kind === 'unknown') {
+      logger.error({
+        event: 'updateStep: no such trigger or action',
+        appKey,
+        key,
+      })
+      throw new BadUserInputError('No such trigger or action')
     }
 
     step.flow.assertNotUpdatedSince(flowUpdatedAt, context.currentUser.id)
@@ -86,7 +94,7 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
       // if connectionId is specified, verify that the connection exists
       // this prevents editors from adding their own connections, only flow connections can be added
       const connection = await getConnection({
-        context,
+        user: context.currentUser,
         connectionId: inputConnection.id,
         flowId,
         includeOwnConnections: step.flow.role === 'owner',
@@ -102,13 +110,12 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     // NOTE: we use this function to first validate the step parameters
     // to avoid misuse and saving invalid step parameters
     if (step.type === 'action') {
-      const action = triggerOrAction as IAction
-
-      if (action?.hiddenFromUser) {
+      if (lookup.kind === 'hidden') {
         throw new BadUserInputError('Action can only be updated by system')
       }
 
-      action?.validateStepParameters?.(inputParameters)
+      const action = lookup.definition as IRawAction
+      action.validateStepParameters?.(inputParameters)
     }
 
     const shouldInvalidate =
@@ -128,20 +135,13 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
       flowId,
     })
 
-    let parameters = inputParameters
-    let { version } = step
-
-    // transform the parameters if the step has a stepTransformer
-    const transformer = apps[appKey]?.stepTransformer
-
-    if (transformer) {
-      parameters = transformer.transformStepParameters(
-        key,
-        inputParameters,
-        version,
-      )
-      version = transformer.getLatestStepVersion(key)
-    }
+    const { parameters, version } = prepareStepParameters({
+      appKey,
+      key,
+      parameters: inputParameters,
+      version: step.version,
+      storedEvent: { appKey: step.appKey, key: step.key },
+    })
 
     if (
       step.flow.role !== 'owner' &&
@@ -217,6 +217,13 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
     updatedStep.flow.updatedBy = context.currentUser.id
 
     return updatedStep
+  })
+
+  // Not awaited, so analytics never delays the save response.
+  void logSendModeChange({
+    previous: previousStep,
+    updated: step,
+    source: 'editor',
   })
 
   return step

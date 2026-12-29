@@ -17,7 +17,7 @@ export const hasStepReference = (
 ) => {
   const missing = new Set()
 
-  const traverse = (obj: any) => {
+  const traverse = (obj: unknown) => {
     if (!obj) {
       return
     }

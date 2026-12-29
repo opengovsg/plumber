@@ -3,6 +3,7 @@ import type {
   IJSONObject,
   NextStepMetadata,
 } from '@plumber/types'
+import { fromAny } from '@total-typescript/shoehorn'
 import { describe, expect, it } from 'vitest'
 
 import type { ForEachContext } from '@/helpers/compute-for-each-parameters'
@@ -270,7 +271,7 @@ describe(getForEachMetadata, () => {
       getForEachMetadata({
         forEachContext: { ...mockForEachContext, isForEachStep: true },
         metadata,
-        dataOut: null as any,
+        dataOut: fromAny(null),
         runResult: mockRunResult,
       })
 
@@ -284,7 +285,7 @@ describe(getForEachMetadata, () => {
       getForEachMetadata({
         forEachContext: { ...mockForEachContext, isForEachStep: true },
         metadata,
-        dataOut: undefined as any,
+        dataOut: fromAny(undefined),
         runResult: mockRunResult,
       })
 

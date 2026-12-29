@@ -1,5 +1,9 @@
-import type { IGlobalVariable, IHttpClient } from '@plumber/types'
-import type { CreateAxiosDefaults, InternalAxiosRequestConfig } from 'axios'
+import type {
+  IGlobalVariable,
+  IHttpClient,
+  TBeforeRequest,
+} from '@plumber/types'
+import type { AxiosAdapter, CreateAxiosDefaults } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HttpError from '@/errors/http'
@@ -7,7 +11,7 @@ import HttpError from '@/errors/http'
 import createHttpClient from '../http-client'
 
 const mocks = vi.hoisted(() => ({
-  axiosRequestUrlSpy: vi.fn(),
+  axiosAdapter: vi.fn<AxiosAdapter>(),
 }))
 
 vi.mock('axios', async (importOriginal) => {
@@ -18,9 +22,7 @@ vi.mock('axios', async (importOriginal) => {
   ) =>
     actualAxios.create({
       ...createConfig,
-      adapter: async (requestConfig: InternalAxiosRequestConfig) => {
-        mocks.axiosRequestUrlSpy(requestConfig.url)
-
+      adapter: mocks.axiosAdapter.mockImplementation(async (requestConfig) => {
         const response = {
           data: '',
           status: 200,
@@ -40,7 +42,7 @@ vi.mock('axios', async (importOriginal) => {
         }
 
         return response
-      },
+      }),
     })
 
   return {
@@ -122,16 +124,16 @@ describe('Http client', () => {
         },
       })
 
-      expect(mocks.axiosRequestUrlSpy).toHaveBeenCalledWith(
-        '/drive/1234/test%20folder%20name',
+      expect(mocks.axiosAdapter).toHaveBeenCalledWith(
+        expect.objectContaining({ url: '/drive/1234/test%20folder%20name' }),
       )
     })
 
     it('is no-op if urlPathParams is not in request config', async () => {
       await http.get('/drive/:userId/:folderName')
 
-      expect(mocks.axiosRequestUrlSpy).toHaveBeenCalledWith(
-        '/drive/:userId/:folderName',
+      expect(mocks.axiosAdapter).toHaveBeenCalledWith(
+        expect.objectContaining({ url: '/drive/:userId/:folderName' }),
       )
     })
 
@@ -144,8 +146,8 @@ describe('Http client', () => {
         },
       })
 
-      expect(mocks.axiosRequestUrlSpy).toHaveBeenCalledWith(
-        '/drive/1234-test%20folder%20name/',
+      expect(mocks.axiosAdapter).toHaveBeenCalledWith(
+        expect.objectContaining({ url: '/drive/1234-test%20folder%20name/' }),
       )
     })
 
@@ -156,7 +158,9 @@ describe('Http client', () => {
     })
 
     it('replaces URL path params before the "beforeRequest" callbacks are invoked', async () => {
-      const beforeRequestCallback = vi.fn((_, requestConfig) => requestConfig)
+      const beforeRequestCallback = vi.fn<TBeforeRequest>((_, requestConfig) =>
+        Promise.resolve(requestConfig),
+      )
 
       http = createHttpClient({
         $,

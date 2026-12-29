@@ -92,8 +92,8 @@ export const createFilterTestData = (columnIds: string[]) => {
 }
 
 // Helper to clean row data for comparison
-export const cleanRowForComparison = (row: any) => {
-  const cleaned = { ...row }
+export const cleanRowForComparison = (row: object) => {
+  const cleaned: Record<string, unknown> = { ...row }
   delete cleaned.rowId
   delete cleaned.createdAt
   delete cleaned.updatedAt

@@ -78,7 +78,7 @@ export const hasMissingStepReference = (
 ) => {
   let hasMissing = false
 
-  const traverse = (value: any) => {
+  const traverse = (value: unknown) => {
     if (!value || hasMissing) {
       return
     }

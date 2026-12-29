@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
-import { MAILBOX_PATTERN } from './parameters'
+import { MAILBOX_PATTERN } from '@/helpers/email-schema'
+
+import { sendModeSchema } from './parameters'
 
 export const dataOutSchema = z
   .object({
@@ -25,6 +27,8 @@ export const dataOutSchema = z
     subject: z.string().optional(),
     from: z.string().optional(),
     reply_to: z.string().email({ pattern: MAILBOX_PATTERN }).optional(),
+    // How the email actually went out, which can differ from the configured mode.
+    sendMode: sendModeSchema.optional(),
   })
   .describe('Data out object for send transactional email')
 

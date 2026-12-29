@@ -1,4 +1,5 @@
 import '@/config/orm'
+import type { IApp } from '@plumber/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import BaseFlow from '@/models/flow/base'
@@ -68,7 +69,9 @@ describe(toPublishedScheduledPipe, () => {
   })
 
   it('applies the scheduler step transformer like Step does on read', () => {
-    const transformStepParameters = vi.fn().mockReturnValue({ hour: 10 })
+    const transformStepParameters = vi
+      .fn<NonNullable<IApp['stepTransformer']>['transformStepParameters']>()
+      .mockReturnValue({ hour: 10 })
 
     const pipe = toPublishedScheduledPipe(step, {
       transformStepParameters,

@@ -39,11 +39,11 @@
         },
         {
           "name": "POSTGRES_USERNAME",
-          "valueFrom": "plumber-<ENVIRONMENT>-rds-username"
+          "valueFrom": "plumber-<ENVIRONMENT>-rds-archival-username"
         },
         {
           "name": "POSTGRES_PASSWORD",
-          "valueFrom": "plumber-<ENVIRONMENT>-rds-password"
+          "valueFrom": "plumber-<ENVIRONMENT>-rds-archival-password"
         },
         {
           "name": "ARCHIVE_ENABLED",

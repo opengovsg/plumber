@@ -72,7 +72,7 @@ const sortVariables = (variables: Variable[]): void => {
   })
 }
 
-const joinBy = (delimiter = '.', ...args: string[]) =>
+const joinBy = (delimiter = '.', ...args: (string | undefined)[]) =>
   args.filter(Boolean).join(delimiter)
 
 /**
@@ -81,9 +81,9 @@ const joinBy = (delimiter = '.', ...args: string[]) =>
  */
 const process = (
   stepId: string,
-  data: any,
+  data: unknown,
   metadata: IDataOutMetadata,
-  parentKey?: any,
+  parentKey?: string,
 ): Variable[] => {
   const {
     label = null,
@@ -162,7 +162,7 @@ const process = (
   // special handling for multiple row objects from Tiles and M365 Excel
   // we do not do not join like strings as it contains objects and do not flatmap the data as we want to use it as a whole
   if (type === 'table') {
-    const { columns, rows } = data
+    const { columns, rows } = data as { columns: RawColumn[]; rows: RawRow[] }
 
     // Extract sample rows for preview in TableVariablePill (3 rows to allow 2.5 visible)
     const sampleRows = (rows || []).slice(0, 3).map((row: RawRow) => row.data)
@@ -210,7 +210,7 @@ const process = (
         label: column.name,
         displayedValue: rowValues.join(', '),
         value: rowValues.join(', '),
-        type: 'text',
+        type: 'text' as const,
         isHidden: true,
       }
     })

@@ -2,6 +2,7 @@ import axios from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { UserFacingError } from '@/errors/user-facing-error'
+import { buildExpressResponse } from '@/test/express-response'
 
 const mocks = vi.hoisted(() => ({
   getDynamicDataService:
@@ -38,10 +39,14 @@ const makeReq = (body: Record<string, unknown>) => ({
   },
 })
 
-const makeRes = () => ({
-  status: vi.fn().mockReturnThis(),
-  json: vi.fn(),
-})
+// A real response whose status and json are observe-only spies.
+const makeRes = () => {
+  const res = buildExpressResponse()
+  vi.spyOn(res, 'status')
+  vi.spyOn(res, 'json')
+
+  return res
+}
 
 const getHandler = () => router.stack[0].route!.stack[0].handle
 
@@ -56,7 +61,7 @@ describe('POST /api/dynamic-data', () => {
 
     await handler(
       makeReq({}) as unknown as Parameters<typeof handler>[0],
-      res as unknown as Parameters<typeof handler>[1],
+      res,
       vi.fn(),
     )
 
@@ -77,7 +82,7 @@ describe('POST /api/dynamic-data', () => {
         stepId: '(step ID for Step 3)',
         key: 'table',
       }) as unknown as Parameters<typeof handler>[0],
-      res as unknown as Parameters<typeof handler>[1],
+      res,
       vi.fn(),
     )
 
@@ -99,7 +104,7 @@ describe('POST /api/dynamic-data', () => {
       makeReq({ stepId: STEP_ID, key: 'table' }) as unknown as Parameters<
         typeof handler
       >[0],
-      res as unknown as Parameters<typeof handler>[1],
+      res,
       vi.fn(),
     )
 
@@ -130,7 +135,7 @@ describe('POST /api/dynamic-data', () => {
       makeReq({ stepId: STEP_ID, key: 'table' }) as unknown as Parameters<
         typeof handler
       >[0],
-      res as unknown as Parameters<typeof handler>[1],
+      res,
       vi.fn(),
     )
 
@@ -161,7 +166,7 @@ describe('POST /api/dynamic-data', () => {
       makeReq({ stepId: STEP_ID, key: 'table' }) as unknown as Parameters<
         typeof handler
       >[0],
-      res as unknown as Parameters<typeof handler>[1],
+      res,
       vi.fn(),
     )
 
@@ -205,7 +210,7 @@ describe('POST /api/dynamic-data', () => {
       makeReq({ stepId: STEP_ID, key: 'table' }) as unknown as Parameters<
         typeof handler
       >[0],
-      res as unknown as Parameters<typeof handler>[1],
+      res,
       vi.fn(),
     )
 
@@ -235,7 +240,7 @@ describe('POST /api/dynamic-data', () => {
         key: 'table',
         parameters: { spreadsheetId: 'abc' },
       }) as unknown as Parameters<typeof handler>[0],
-      res as unknown as Parameters<typeof handler>[1],
+      res,
       vi.fn(),
     )
 

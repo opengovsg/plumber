@@ -41,6 +41,7 @@ export default defineConfig({
     ...jsPlugins.jsPlugins,
     ...shadcn.jsPlugins,
     ...landmines.jsPlugins,
+    './scripts/oxlint-property-tests.mjs',
   ],
   options: { typeAware: true },
   settings: jsPluginSettings,
@@ -144,12 +145,20 @@ export default defineConfig({
   },
   overrides: [
     {
+      files: ['**/*.property.test.ts', '**/*.property.itest.ts'],
+      rules: {
+        'plumber/require-property-assert': 'error',
+      },
+    },
+    {
       // The vitest preset sets its rules in a test-file override. Turning one off needs a matching override that lists the plugin.
       files: vitest.overrides[0].files,
       plugins: ['vitest'],
       rules: {
         // toBeFalsy() also passes for undefined, null, 0 and '', so it loosens toBe(false).
         'vitest/prefer-to-be-falsy': 'off',
+        // toBeTruthy() also passes for 1, 'a' and {}, so it loosens toBe(true).
+        'vitest/prefer-to-be-truthy': 'off',
       },
     },
     {
@@ -175,38 +184,30 @@ export default defineConfig({
       // Ratchet: these files predate the rule. Remove a file once it passes so the list only shrinks.
       files: [
         'packages/backend/src/apps/m365-excel/__tests__/actions/get-table-rows.itest.ts',
-        'packages/backend/src/apps/tiles/__tests__/actions/find-multiple-row.itest.ts',
-        'packages/backend/src/apps/tiles/__tests__/actions/find-single-row.itest.ts',
         'packages/backend/src/apps/tiles/__tests__/actions/update-row.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/create-step.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/delete-step.itest.ts',
-        'packages/backend/src/graphql/__tests__/mutations/delete-uploaded-file.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/duplicate-branch.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/duplicate-flow.critical.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/execute-step.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/flow-collaborator-events.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/generate-presigned-post.itest.ts',
-        'packages/backend/src/graphql/__tests__/mutations/replace-connection-credentials.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/retry-execution-step.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/update-flow-transfer-status.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/verify-connection.itest.ts',
         'packages/backend/src/graphql/__tests__/mutations/verify-otp.itest.ts',
         'packages/backend/src/helpers/__tests__/generate-error-email.itest.ts',
         'packages/backend/src/models/__tests__/flow-connections.itest.ts',
-        'packages/backend/src/services/__tests__/action.itest.ts',
         'packages/backend/src/services/__tests__/db-retry.itest.ts',
         'packages/backend/src/services/__tests__/test-step.itest.ts',
         'packages/backend/src/services/mcp/__tests__/create-flow-with-steps.itest.ts',
         'packages/backend/src/services/mcp/__tests__/execute-step.itest.ts',
-        'packages/backend/src/services/mcp/__tests__/get-dynamic-data.itest.ts',
         'packages/backend/src/services/mcp/__tests__/list-columns.itest.ts',
         'packages/backend/src/services/mcp/__tests__/list-connections.itest.ts',
-        'packages/backend/src/services/mcp/__tests__/register-connection.itest.ts',
         'packages/backend/src/services/mcp/__tests__/unpublish-pipe.itest.ts',
         'packages/backend/src/services/mcp/__tests__/update-step-parameters.itest.ts',
         'packages/backend/src/workers/__tests__/action.enqueue-jobs.itest.ts',
         'packages/backend/src/workers/__tests__/action.itest.ts',
-        'packages/backend/src/workers/__tests__/flow.itest.ts',
         'packages/backend/src/workers/__tests__/m365-batch.itest.ts',
       ],
       rules: {

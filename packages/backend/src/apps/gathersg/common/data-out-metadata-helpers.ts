@@ -1,4 +1,8 @@
-import type { IJSONArray } from '@plumber/types'
+import type {
+  IDataOutMetadata,
+  IDataOutMetadatum,
+  IJSONArray,
+} from '@plumber/types'
 
 import { parseS3Id } from '@/helpers/s3'
 
@@ -58,7 +62,7 @@ export const decodeFieldKey = (key: string): string => {
 
 // Helper function to check if an array contains only attachment keys
 export const isAttachmentKeyArray = (
-  array: any[],
+  array: unknown[],
   attachmentKeys: string[],
 ): boolean => {
   // Empty arrays should not be treated as attachment arrays
@@ -74,9 +78,9 @@ export const isAttachmentKeyArray = (
 // Helper function to create metadata for direct arrays
 export const createArrayMetadata = (
   decodedLabel: string,
-  fieldValue: any[],
+  fieldValue: unknown[],
   attachmentKeys: string[],
-): Record<string, any> | any[] => {
+): IDataOutMetadata | IDataOutMetadatum[] => {
   // Handle empty arrays first
   if (fieldValue.length === 0) {
     return []
@@ -102,9 +106,9 @@ export const createArrayMetadata = (
 // Helper function to create metadata for a single field
 export const createFieldMetadata = (
   key: string,
-  fieldValue: any,
+  fieldValue: unknown,
   attachmentKeys: string[],
-): Record<string, any> | any[] => {
+): IDataOutMetadata | IDataOutMetadatum[] => {
   const decodedLabel = decodeFieldKey(key)
 
   // Handle converted primitive array (has _array property)
@@ -113,11 +117,12 @@ export const createFieldMetadata = (
     typeof fieldValue === 'object' &&
     fieldValue !== null &&
     !Array.isArray(fieldValue) &&
-    '_array' in fieldValue
+    '_array' in fieldValue &&
+    Array.isArray(fieldValue._array)
   ) {
     return createPrimitiveArrayMetadata(
       decodedLabel,
-      fieldValue._array as any[],
+      fieldValue._array,
       attachmentKeys,
     )
   }
@@ -137,12 +142,12 @@ export const createFieldMetadata = (
 export const createObjectArrayMetadata = (
   decodedLabel: string,
   array: IJSONArray,
-): Record<string, any> => {
-  const rowsMetadata: Record<string, any> = {}
+): IDataOutMetadata => {
+  const rowsMetadata: IDataOutMetadata = {}
 
   for (let i = 0; i < array.length; i++) {
     const rowObject = array[i]
-    const rowMetadata: Record<string, any> = {}
+    const rowMetadata: IDataOutMetadata = {}
 
     if (typeof rowObject === 'object' && rowObject !== null) {
       for (const nestedKey of Object.keys(rowObject)) {
@@ -160,7 +165,7 @@ export const createObjectArrayMetadata = (
 }
 
 // Helper function to create metadata for optional nested objects
-export const createOptionalNestedMetadata = <T extends Record<string, any>>(
+export const createOptionalNestedMetadata = <T extends Record<string, unknown>>(
   data: T | null | undefined,
   fieldLabels: Record<keyof T, string>,
 ): Record<string, { label: string }> | { isHidden: true } => {
@@ -181,7 +186,7 @@ export const createOptionalNestedMetadata = <T extends Record<string, any>>(
 // when a case is auto-created from an inbound email.
 export const createEmailMetadata = (
   email: unknown,
-): Record<string, any> | { isHidden: true } => {
+): IDataOutMetadata | { isHidden: true } => {
   if (!email) {
     return { isHidden: true }
   }
@@ -198,9 +203,9 @@ export const createEmailMetadata = (
 // Helper function to create metadata for primitive arrays (with _array property)
 export const createPrimitiveArrayMetadata = (
   decodedLabel: string,
-  array: any[],
+  array: unknown[],
   attachmentKeys: string[],
-): Record<string, any> => {
+): IDataOutMetadata => {
   // Handle attachment key arrays
   if (isAttachmentKeyArray(array, attachmentKeys)) {
     return { label: decodedLabel, isHidden: true }
@@ -210,7 +215,7 @@ export const createPrimitiveArrayMetadata = (
   // - Hide the array elements from the variable list, this does not break
   //   existing Pipes (although the variable will appear as missing in subsequent steps)
   // - Show the array elements in the variable list, this is the intended behaviour
-  const arrayElements: Record<string, any> = {}
+  const arrayElements: IDataOutMetadata = {}
 
   for (let i = 0; i < array.length; i++) {
     arrayElements[i] = {

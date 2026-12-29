@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
+import type { IJSONObject, IStepConfig } from '@plumber/types'
+import { fromAny, fromPartial } from '@total-typescript/shoehorn'
 import type { Request, Response } from 'express'
 import { NotFoundError } from 'objection'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import apps from '@/apps'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import createStep from '@/graphql/mutations/create-step'
+import logger from '@/helpers/logger'
+import type Connection from '@/models/connection'
 import Flow from '@/models/flow'
 import FlowConnections from '@/models/flow-connections'
 import Step from '@/models/step'
@@ -17,6 +21,9 @@ import { generateMockCollaborator, generateMockUser } from './flow.mock'
 
 const REFRESH_PIPE_MESSAGE =
   'This Pipe has been edited by another user. Please refresh the page to see the latest changes and try again.'
+
+// The resolver returns the Step model, but its GraphQL type omits model-only fields.
+const asStepModel = (step: unknown): Step => fromAny(step)
 
 describe('createStep mutation integration tests', async () => {
   afterEach(() => {
@@ -30,7 +37,7 @@ describe('createStep mutation integration tests', async () => {
   let editor: User
   let viewer: User
   let nonCollaborator: User
-  let testConnection: any
+  let testConnection: Connection
   let testFlowTimestampString: string
 
   let genericNewStepParams: {
@@ -39,7 +46,7 @@ describe('createStep mutation integration tests', async () => {
       previousStep: { id: string }
       key: string
       appKey: string
-      parameters: Record<string, any>
+      parameters: IJSONObject
     }
   }
 
@@ -80,10 +87,12 @@ describe('createStep mutation integration tests', async () => {
     testFlowTimestampString = String(new Date(testFlow.updatedAt).getTime())
 
     // Mock the patchLastUpdated method to return proper flow data
-    vi.spyOn(Flow.prototype, 'patchLastUpdated').mockResolvedValue({
-      ...testFlow,
-      updatedAt: testFlow.updatedAt,
-    } as any)
+    vi.spyOn(Flow.prototype, 'patchLastUpdated').mockResolvedValue(
+      fromPartial({
+        ...testFlow,
+        updatedAt: testFlow.updatedAt,
+      }),
+    )
 
     editor = await generateMockUser('editor')
     viewer = await generateMockUser('viewer')
@@ -267,6 +276,44 @@ describe('createStep mutation integration tests', async () => {
     await expect(createStep({}, params, context)).rejects.toThrow()
   })
 
+  describe('step definition checks', () => {
+    it.each([
+      ['an unknown app', 'no-such-app', 'sendTransactionalEmail'],
+      ['an unknown key', 'postman', 'noSuchKey'],
+    ])('rejects %s and logs the lookup failure', async (_name, appKey, key) => {
+      const loggerSpy = vi.spyOn(logger, 'error')
+
+      const params = {
+        input: { ...genericNewStepParams.input, appKey, key },
+      }
+
+      const rejection = expect(createStep({}, params, context)).rejects
+      await rejection.toThrow(BadUserInputError)
+      await rejection.toThrow(/^No such trigger or action$/)
+      expect(loggerSpy).toHaveBeenCalledWith({
+        event: 'createStep: no such trigger or action',
+        appKey,
+        key,
+      })
+      expect(await testFlow.$relatedQuery('steps')).toHaveLength(3)
+    })
+
+    it('rejects a hidden action', async () => {
+      const params = {
+        input: {
+          ...genericNewStepParams.input,
+          appKey: 'formsg',
+          key: 'mrfSubmission',
+        },
+      }
+
+      const rejection = expect(createStep({}, params, context)).rejects
+      await rejection.toThrow(BadUserInputError)
+      await rejection.toThrow(/^Action can only be created by system$/)
+      expect(await testFlow.$relatedQuery('steps')).toHaveLength(3)
+    })
+  })
+
   it('owner can create a new step', async () => {
     const newStep = await createStep({}, genericNewStepParams, context)
 
@@ -347,7 +394,7 @@ describe('createStep mutation integration tests', async () => {
     const newStep = await createStep({}, params, context)
 
     expect(newStep).toBeDefined()
-    expect((newStep as any).connectionId).toBe(testConnection.id)
+    expect(asStepModel(newStep).connectionId).toBe(testConnection.id)
 
     // Verify flow connection was added
     const flowConnection = await FlowConnections.query().findOne({
@@ -455,12 +502,31 @@ describe('createStep mutation integration tests', async () => {
     const newStep = await createStep({}, params, context)
 
     expect(newStep).toBeDefined()
-    expect((newStep as any).connectionId).toBeNull()
+    expect(asStepModel(newStep).connectionId).toBeNull()
   })
 
   describe('version assignment', () => {
     it('defaults to version 1 when app has no stepTransformer', async () => {
-      // postman has no stepTransformer - version should default to 1
+      // lettersg has no stepTransformer - version should default to 1
+      const newStep = await createStep(
+        {},
+        {
+          input: {
+            flow: { id: testFlow.id, updatedAt: testFlowTimestampString },
+            previousStep: { id: existingSteps[0].id },
+            key: 'createLetter',
+            appKey: 'lettersg',
+            parameters: {},
+          },
+        },
+        context,
+      )
+
+      expect(asStepModel(newStep).version).toBe(1)
+    })
+
+    it('uses the latest version for an app with a real stepTransformer', async () => {
+      // postman pins legacy steps to individual send mode via a v1 → v2 transformer
       const newStep = await createStep(
         {},
         {
@@ -475,7 +541,7 @@ describe('createStep mutation integration tests', async () => {
         context,
       )
 
-      expect((newStep as any).version).toBe(1)
+      expect(asStepModel(newStep).version).toBe(2)
     })
 
     it('defaults to version 1 when no appKey is provided', async () => {
@@ -490,7 +556,7 @@ describe('createStep mutation integration tests', async () => {
         context,
       )
 
-      expect((newStep as any).version).toBe(1)
+      expect(asStepModel(newStep).version).toBe(1)
     })
 
     it('uses the version from stepTransformer.getLatestStepVersion when app has a stepTransformer', async () => {
@@ -515,7 +581,7 @@ describe('createStep mutation integration tests', async () => {
       )
 
       expect(getLatestStepVersion).toHaveBeenCalledWith('getTableRow')
-      expect((newStep as any).version).toBe(2)
+      expect(asStepModel(newStep).version).toBe(2)
     })
   })
 
@@ -656,6 +722,57 @@ describe('createStep mutation integration tests', async () => {
     )
     expect(await testFlow.$relatedQuery('steps').resultSize()).toBe(3)
   })
+
+  describe('connection app key', () => {
+    let slackConnection: Connection
+
+    beforeEach(async () => {
+      slackConnection = await owner
+        .$relatedQuery('connections')
+        .insertAndFetch({
+          key: 'slack',
+          formattedData: { screenName: 'Test Slack' },
+          verified: true,
+          draft: false,
+        })
+    })
+
+    const createWithSlackConnection = (appKey: string, key: string) =>
+      createStep(
+        {},
+        {
+          input: {
+            flow: { id: testFlow.id, updatedAt: testFlowTimestampString },
+            previousStep: { id: existingSteps[0].id },
+            appKey,
+            key,
+            connection: { id: slackConnection.id },
+            parameters: {},
+          },
+        },
+        context,
+      )
+
+    it('accepts a connection of the same app', async () => {
+      const newStep = await createWithSlackConnection(
+        'slack',
+        'sendMessageToChannel',
+      )
+
+      const stored = await Step.query().findById(newStep!.id!)
+      expect(stored?.connectionId).toBe(slackConnection.id)
+    })
+
+    it('keeps accepting a legacy connection on an app without auth', async () => {
+      const newStep = await createWithSlackConnection(
+        'tiles',
+        'findMultipleRows',
+      )
+
+      const stored = await Step.query().findById(newStep!.id!)
+      expect(stored?.connectionId).toBe(slackConnection.id)
+    })
+  })
 })
 
 describe('createStep endStepId write rules', () => {
@@ -675,8 +792,8 @@ describe('createStep endStepId write rules', () => {
       key: string | null
       appKey: string | null
       type: 'trigger' | 'action'
-      config?: Record<string, any>
-      parameters?: Record<string, any>
+      config?: IStepConfig
+      parameters?: IJSONObject
     }[],
   ): Promise<Step[]> =>
     testFlow.$relatedQuery('steps').insertAndFetch(
@@ -713,10 +830,12 @@ describe('createStep endStepId write rules', () => {
     })
     flowTimestamp = String(new Date(testFlow.updatedAt).getTime())
 
-    vi.spyOn(Flow.prototype, 'patchLastUpdated').mockResolvedValue({
-      ...testFlow,
-      updatedAt: testFlow.updatedAt,
-    } as any)
+    vi.spyOn(Flow.prototype, 'patchLastUpdated').mockResolvedValue(
+      fromPartial({
+        ...testFlow,
+        updatedAt: testFlow.updatedAt,
+      }),
+    )
   })
 
   it('rule 1: pins a legacy block when adding after it, and pins unrelated legacy blocks too', async () => {
@@ -746,7 +865,7 @@ describe('createStep endStepId write rules', () => {
     expect((await reload(ifThenA.id)).config.endStepId).toBe(stepA.id)
     expect((await reload(ifThenB.id)).config.endStepId).toBe(stepB.id)
     expect(newStep!.position).toBe(stepA.position + 1)
-    expect((newStep as any).config.endStepId).toBeUndefined()
+    expect(asStepModel(newStep).config.endStepId).toBeUndefined()
   })
 
   it('rule 1: deletes a leftover V1 blank placeholder before pinning a block reached via add-after-block', async () => {
@@ -926,7 +1045,7 @@ describe('createStep endStepId write rules', () => {
 
     expect((await reload(ifThenA.id)).config.endStepId).toBe(stepA.id)
     expect(newStep!.position).toBe(stepA.position + 1)
-    expect((newStep as any).config.endStepId).toBeUndefined()
+    expect(asStepModel(newStep).config.endStepId).toBeUndefined()
   })
 
   it('rule 2: extends an explicit block on a plain tail-add', async () => {
@@ -1055,7 +1174,7 @@ describe('createStep endStepId write rules', () => {
     )
 
     expect((await reload(ifThenA.id)).config.endStepId).toBe(stepA.id)
-    expect((newIfThen as any).config.endStepId).toBeUndefined()
+    expect(asStepModel(newIfThen).config.endStepId).toBeUndefined()
   })
 
   it('rule 2: no-op for a mid-range insert (endStep stays last by id)', async () => {
@@ -1295,7 +1414,7 @@ describe('createStep endStepId write rules', () => {
       // ifThenA extends to include the new step rather than staying pinned
       // to its pre-insert extent (stepA).
       expect((await reload(ifThenA.id)).config.endStepId).toBe(
-        (newStep as any).id,
+        asStepModel(newStep).id,
       )
       // The unrelated block still gets pinned by the same opportunistic pass.
       expect((await reload(ifThenB.id)).config.endStepId).toBe(stepB.id)
@@ -1329,7 +1448,7 @@ describe('createStep endStepId write rules', () => {
       // step instead of surviving as a second (phantom) member.
       await expect(reload(blankChild.id)).rejects.toThrow()
       expect((await reload(ifThenStep.id)).config.endStepId).toBe(
-        (newStep as any).id,
+        asStepModel(newStep).id,
       )
 
       const steps = await testFlow

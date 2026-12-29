@@ -39,6 +39,7 @@ function FlowStepConfigurationModalContent({
   if (currentScreen === 'choose-app' || currentScreen === 'choose-event') {
     return <ChooseAppAndEvent onClose={onClose} />
   }
+
   if (
     currentScreen === 'choose-connection' ||
     currentScreen === 'add-connection' ||
@@ -47,6 +48,7 @@ function FlowStepConfigurationModalContent({
   ) {
     return <ChooseAndAddConnection onClose={onClose} />
   }
+
   return <InvalidModalScreen />
 }
 
@@ -88,9 +90,11 @@ function FlowStepConfigurationModalFrame({
   onClose: () => void
 }): JSX.Element {
   const { modalState } = useContext(FlowStepConfigurationContext)
+
   const isConnectionScreen =
     modalState.currentScreen === 'choose-connection' ||
     modalState.currentScreen === 'add-connection'
+
   const isBusy = modalState.isLoading || modalState.isAddingConnection
 
   return (

@@ -236,12 +236,12 @@ test.describe.serial('Trigger FormSG', () => {
     await richTextType(
       sideDrawer
         .locator(
-          'div[data-test="text-input-group"]:has-text("Recipient Email(s)E")',
+          'div[role="group"]:has(> label:has-text("Recipient email(s)")) div[data-test="text-input-group"]',
         )
         .locator('div.editor__content div[contenteditable="true"]'),
       MAILBOX,
       sideDrawer.locator(
-        'div[data-test="text-input-group"]:has-text("Recipient Email(s)E")',
+        'div[role="group"]:has(div[data-test="text-input-group"]) > label:has-text("Recipient email(s)")',
       ),
     )
 

@@ -1,10 +1,11 @@
 # PostHog views
 
-The SQL of every PostHog view that Plumber analytics reads lives here. `pnpm run views:push` makes PostHog match it. Nobody edits these views in PostHog by hand.
+The SQL of every PostHog view that Plumber analytics reads lives here, with what PostHog knows about it. `pnpm run views:push` makes PostHog match it. Nobody edits these views, joins or descriptions in PostHog by hand.
 
 ```
 views.json              # name, description and refresh cadence of each view
 views/<name>.sql        # the view's HogQL
+catalog.json            # joins, column notes and event descriptions
 ```
 
 ## How PostHog reads the export
@@ -39,14 +40,14 @@ A new source syncs free for its first 7 days. Delete each folder's old `current.
 
 ## Push the views
 
-1. Create a PostHog personal API key with the data warehouse view read and write scopes.
+1. Create a PostHog personal API key with the `warehouse_view` and `event_definition` read and write scopes.
 2. Add it to your 1Password dev environment as `POSTHOG_PERSONAL_API_KEY`.
 3. Run `pnpm run views:push`. It lists what would change and writes nothing.
 4. Run `pnpm run views:push --apply` to write. Add `--only <view>` to push one view.
 
-The script creates missing views, updates changed SQL or descriptions, and materializes or reschedules views to match `views.json`.
+The script creates missing views, updates changed SQL or descriptions, and materializes or reschedules views to match `views.json`. It then applies `catalog.json`.
 
-- IMPORTANT: it never unmaterializes or deletes a view. Either drops a table that dashboards may read, so do it in the UI.
+- IMPORTANT: it never unmaterializes or deletes a view, and never deletes a join. Either breaks insights that read it, so do it in the UI.
 - PostHog anchors a daily refresh to when the view was first materialized. Materialize a view after its tables' syncs finish, so its refresh reads fresh data.
 
 ## Add a view
@@ -55,6 +56,18 @@ The script creates missing views, updates changed SQL or descriptions, and mater
 2. Write a `description` that says what one row is, what the view leaves out, and when to use it. PostHog shows it to people and agents.
 3. Views read the imported tables or other views. List a view after every view it reads, since the script creates them in order.
 4. Run `pnpm --filter @plumber/posthog-views run test`, then push.
+
+## Teach PostHog the data
+
+`catalog.json` holds what PostHog's AI and people need to read the views correctly.
+
+- **joins**: each adds a field to a table, so a query can write `events.plumber_user.agency` instead of a join. `distinct_id` is the Plumber user id once a user logs in. Editor events carry `flow_id` and `step_id` from v1.119.0.
+- **columns**: a note per view column, for meanings the name does not give. The view's own description stays in `views.json`.
+- **events**: the description of each event PostHog shows in its data management page. The script warns about an event PostHog has not seen yet, and describes it on a later push.
+
+`--only <view>` pushes that view's joins and column notes, and no event descriptions.
+
+PostHog accepts certifications, table relationships and metrics only as proposals. A person with the `data_catalog_approval` scope approves them in PostHog, so they are not in `catalog.json`.
 
 ## Check a view before its tables exist
 

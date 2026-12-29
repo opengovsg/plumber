@@ -27,8 +27,9 @@ const VERSION_FILE = /^v(\d+)\.md$/
 const getLocalPromptDir = (
   promptName: string,
   project: LangfuseProject,
+  promptsRepoDir: string,
 ): string | null => {
-  const projectDir = path.join(PROMPTS_REPO_DIR, project)
+  const projectDir = path.join(promptsRepoDir, project)
   const promptDir = path.resolve(projectDir, promptName)
   // path.resolve follows "..", so a crafted name can still leave the folder.
   const fromProject = path.relative(projectDir, promptDir)
@@ -76,8 +77,9 @@ const warnedMissingPrompts = new Set<string>()
 const getLocalPrompt = async (
   promptName: string,
   project: LangfuseProject,
+  promptsRepoDir: string,
 ): Promise<TextPromptClient | null> => {
-  const promptDir = getLocalPromptDir(promptName, project)
+  const promptDir = getLocalPromptDir(promptName, project, promptsRepoDir)
 
   if (!promptDir) {
     return null
@@ -125,9 +127,14 @@ export const getPrompt = async (
   promptName: string,
   project: LangfuseProject,
   version?: string,
+  promptsRepoDir = PROMPTS_REPO_DIR,
 ) => {
   if (shouldUseLocalPrompt()) {
-    const localPrompt = await getLocalPrompt(promptName, project)
+    const localPrompt = await getLocalPrompt(
+      promptName,
+      project,
+      promptsRepoDir,
+    )
 
     if (localPrompt) {
       return localPrompt

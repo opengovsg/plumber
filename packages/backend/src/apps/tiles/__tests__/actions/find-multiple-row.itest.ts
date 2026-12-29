@@ -9,6 +9,8 @@ import {
   generateMockTableColumns,
   generateMockTableRowData,
 } from '@/graphql/__tests__/mutations/tiles/table.mock'
+import Flow from '@/models/flow'
+import Step from '@/models/step'
 import TableColumnMetadata from '@/models/table-column-metadata'
 import TableMetadata from '@/models/table-metadata'
 import * as ddbTableRowFunctions from '@/models/tiles/dynamodb/table-row/functions'
@@ -17,7 +19,6 @@ import * as pgTableRowFunctions from '@/models/tiles/pg/table-row-functions'
 import type { DatabaseType, TableRowFilter } from '@/models/tiles/types'
 import { TableRowFilterOperator } from '@/models/tiles/types'
 import type User from '@/models/user'
-import { createStepQueryChain, spyOnStepQuery } from '@/test/spy-on-step-query'
 import type Context from '@/types/express/context'
 
 import tiles from '../..'
@@ -25,14 +26,6 @@ import findMultipleRowsAction from '../../actions/find-multiple-rows'
 import { FIND_MULTIPLE_ROWS_LIMIT } from '../../common/constants'
 
 const TILE_SCAN_LIMIT = 3
-
-const stepQueryResult = vi.fn().mockResolvedValue({
-  config: {
-    adminOverride: {
-      tileScanLimit: TILE_SCAN_LIMIT,
-    },
-  },
-})
 
 describe.each([['ddb'], ['pg']] as const)(
   'findMultipleRowsAction: %s',
@@ -45,14 +38,6 @@ describe.each([['ddb'], ['pg']] as const)(
     let $: IGlobalVariable
 
     beforeEach(async () => {
-      spyOnStepQuery(
-        createStepQueryChain({
-          findById: vi.fn(() => ({
-            throwIfNotFound: stepQueryResult,
-          })),
-        }),
-      )
-
       context = await generateMockContext()
 
       const mockTable = await generateMockTable({
@@ -83,17 +68,39 @@ describe.each([['ddb'], ['pg']] as const)(
         })
       }
 
+      const flow = await Flow.query().insertGraphAndFetch({
+        userId: context.currentUser.id,
+        name: 'find multiple rows flow',
+        steps: [
+          {
+            appKey: 'webhook',
+            key: 'catchRawWebhook',
+            type: 'trigger',
+            position: 1,
+          },
+          {
+            appKey: 'tiles',
+            key: findMultipleRowsAction.key,
+            type: 'action',
+            position: 2,
+            config: { adminOverride: { tileScanLimit: TILE_SCAN_LIMIT } },
+          },
+        ],
+      })
+
+      const [, actionStep] = flow.steps
+
       $ = {
         user: context.currentUser,
         flow: {
-          id: '123',
+          id: flow.id,
           userId: context.currentUser.id,
         },
         execution: {
           id: '789',
         },
         step: {
-          id: '456',
+          id: actionStep.id,
           appKey: tiles.name,
           key: findMultipleRowsAction.key,
           position: 2,
@@ -191,15 +198,10 @@ describe.each([['ddb'], ['pg']] as const)(
     )
 
     it('should call getTableRows with scan limit if exists in step config', async () => {
-      const getTableRowsSpy = vi
-        .spyOn(
-          databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
-          'getTableRows',
-        )
-        .mockResolvedValueOnce({
-          rows: [],
-          stringifiedCursor: undefined,
-        })
+      const getTableRowsSpy = vi.spyOn(
+        databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
+        'getTableRows',
+      )
 
       await findMultipleRowsAction.run!($)
       expect(getTableRowsSpy).toHaveBeenCalledWith({
@@ -218,8 +220,10 @@ describe.each([['ddb'], ['pg']] as const)(
     ])(
       'should fetch at most 500 rows from a larger Tile with %s',
       async (_, withFilter) => {
-        stepQueryResult.mockResolvedValueOnce({ config: {} })
-        await getTableOperations(databaseType).createTableRows({
+        // The scan limit in the step config would stop the scan before 500 rows.
+        await Step.query().findById($.step.id).patch({ config: {} })
+        const tableOperations = getTableOperations(databaseType)
+        await tableOperations.createTableRows({
           tableId: dummyTable.id,
           dataArray: Array.from({ length: 520 }, () =>
             generateMockTableRowData({ columnIds: dummyColumnIds }),
@@ -235,6 +239,15 @@ describe.each([['ddb'], ['pg']] as const)(
             ]
           : []
 
+        const { rows: matchingRows } = await tableOperations.getTableRows({
+          tableId: dummyTable.id,
+          columnIds: dummyColumnIds,
+          filters: $.step.parameters.filters as TableRowFilter[],
+          order: 'asc',
+        })
+
+        expect(matchingRows).toHaveLength(525)
+
         const getTableRowsSpy = vi.spyOn(
           databaseType === 'ddb' ? ddbTableRowFunctions : pgTableRowFunctions,
           'getTableRows',
@@ -246,6 +259,10 @@ describe.each([['ddb'], ['pg']] as const)(
           await getTableRowsSpy.mock.results[0].value
 
         expect(fetchedRows).toHaveLength(FIND_MULTIPLE_ROWS_LIMIT)
+        expect(fetchedRows[0].rowId).toBe(matchingRows[0].rowId)
+        expect(fetchedRows[FIND_MULTIPLE_ROWS_LIMIT - 1].rowId).toBe(
+          matchingRows[FIND_MULTIPLE_ROWS_LIMIT - 1].rowId,
+        )
         expect($.setActionItem).toHaveBeenCalledWith({
           raw: expect.objectContaining({
             rowsFound: FIND_MULTIPLE_ROWS_LIMIT,

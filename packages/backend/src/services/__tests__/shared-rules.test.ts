@@ -28,11 +28,27 @@ const RULES: SharedRule[] = [
     use: 'lookupStepDefinition or isUserVisible from services/step-definition.ts',
     allowed: {
       'services/step-definition.ts': 'owner',
-      'graphql/mutations/create-step.ts':
-        'GraphQL createStep moves to lookupStepDefinition in PLU-1098 PR-C',
-      'graphql/mutations/update-step.ts':
-        'GraphQL updateStep moves to lookupStepDefinition in PLU-1098 PR-C',
     },
+  },
+  {
+    kind: 'only-in',
+    pattern: /transformStepParameters\(/,
+    use: 'prepareStepParameters from services/step-parameters.ts',
+    allowed: {
+      'services/step-parameters.ts': 'owner',
+      'services/reconciler/checks/scheduler-pipes/fetch-published-scheduled-pipes.ts':
+        'BaseStep read path with injectable transformer; no version bump',
+    },
+  },
+  {
+    kind: 'never-in',
+    pattern: /connections\.user_id/,
+    use: 'getConnection from services/connection.ts',
+    files: [
+      'graphql/mutations/create-step.ts',
+      'graphql/mutations/update-step.ts',
+      'services/mcp/update-step-parameters.ts',
+    ],
   },
 ]
 

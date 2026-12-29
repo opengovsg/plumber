@@ -34,11 +34,14 @@ export function findConnectionConflictReply(
 ): ConnectionConflictReply | null {
   const current = messages.at(-1)
   const previous = messages.at(-2)
+
   if (current?.role !== 'user' || previous?.role !== 'assistant') {
     return null
   }
+
   for (const part of previous.parts) {
     const parsed = conflictResultPartSchema.safeParse(part)
+
     if (
       parsed.success &&
       parsed.data.input.step_id === stepId &&
@@ -47,5 +50,6 @@ export function findConnectionConflictReply(
       return parsed.data
     }
   }
+
   return null
 }

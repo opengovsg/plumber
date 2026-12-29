@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import appConfig from '@/config/app'
 import { BadUserInputError } from '@/errors/graphql-errors'
+import { emailSchema } from '@/helpers/email-schema'
 import { parseS3Id } from '@/helpers/s3'
 
 import {
@@ -12,26 +13,24 @@ import {
   POSTMAN_SUPPORTED_ATTACHMENTS_GUIDE_URL,
 } from './constants'
 
-// Keep the RFC 5321 mailbox length cap. Skip the 64-char local-part cap so
-// plus-tagged routing addresses still parse.
-const MAX_MAILBOX_LENGTH = 254
-
 // A variable placeholder or S3 ID. S3 caps object keys at 1024 bytes.
 const MAX_ATTACHMENT_VALUE_LENGTH = 2048
 const ATTACHMENTS_LIMIT_MESSAGE = `You can attach at most ${MAX_EMAIL_ATTACHMENT_COUNT} files.`
 
-// zod's default email pattern, with the local part widened to the character
-// set email-validator (our previous library) allowed. The other built-in
-// zod email patterns allow that same set, but drop the TLD requirement.
-export const MAILBOX_PATTERN =
-  /^(?!\.)(?!.*\.\.)([A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]*)[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/
-
-const mailboxSchema = z
-  .email({ pattern: MAILBOX_PATTERN })
-  .max(MAX_MAILBOX_LENGTH)
-
 const isValidMailbox = (email: string): boolean =>
-  mailboxSchema.safeParse(email).success
+  emailSchema.safeParse(email).success
+
+export const SEND_MODE_KEY = 'sendMode'
+
+export const sendModeSchema = z.enum(['combined', 'individual'])
+
+export type SendMode = z.infer<typeof sendModeSchema>
+
+export const DEFAULT_SEND_MODE: SendMode = 'combined'
+
+// Kill switch for combined mode. Served false, combined steps send one email
+// per recipient. The frontend mirrors it in helpers/postman-send-mode.ts.
+export const COMBINED_SEND_FLAG = 'ses_combined_send_enabled'
 
 const recipientStringToArray = (value: string) => {
   const recipientArray = value
@@ -86,19 +85,34 @@ export const transactionalEmailFields: IField[] = [
     key: 'destinationEmail',
     type: 'string' as const,
     required: true,
-    description:
-      'Enter the email addresses of the main recipients, separated by commas.\nEach recipient will receive an individual email.',
     variables: true,
+    tabs: {
+      key: SEND_MODE_KEY,
+      value: DEFAULT_SEND_MODE,
+      options: [
+        {
+          label: 'One email to all',
+          value: 'combined' satisfies SendMode,
+          description:
+            'Sent as one email with everyone in To/CC. Large lists are split into emails of up to 50 addresses. CC recipients receive every email.',
+        },
+        {
+          label: 'Individual email to each recipient',
+          value: 'individual' satisfies SendMode,
+          description:
+            'Sent as separate emails, one per recipient. No one sees who else received it.\nCC recipients will receive a copy of the email for each main recipient.',
+        },
+      ],
+    },
   },
   {
     label: 'CC recipient email(s)',
     key: 'destinationEmailCc',
     type: 'string' as const,
     required: false,
-    description:
-      'Enter the email addresses to CC, separated by commas.\nCC recipients will receive a copy of the email for each main recipient.',
+    description: 'Enter the email addresses to CC, separated by commas.',
     tooltipText:
-      'CC recipient status is not tracked. Blacklisted CC recipients will be ignored, but the email will still be sent to other recipients.',
+      'Blacklisted CC recipients are skipped and listed in the step result. The email is still sent to everyone else.',
     variables: true,
   },
   {
@@ -131,6 +145,10 @@ export const transactionalEmailFields: IField[] = [
 ]
 
 export const transactionalEmailSchema = z.object({
+  // Steps created before this field existed carry `individual`, injected by the
+  // step transformer. Only steps saved without the key fall through to the
+  // default, which is the behaviour new steps get.
+  [SEND_MODE_KEY]: sendModeSchema.default(DEFAULT_SEND_MODE),
   subject: z
     .string()
     .min(1, { message: 'Empty subject' })

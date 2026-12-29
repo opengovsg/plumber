@@ -10,15 +10,16 @@ interface UseChatStreamAnalyticsOptions {
   hasHitStepLimit: boolean
 }
 
-export function useChatStreamAnalytics({
+export const useChatStreamAnalytics = ({
   messages,
   status,
   hasHitStepLimit,
-}: UseChatStreamAnalyticsOptions) {
+}: UseChatStreamAnalyticsOptions) => {
   const posthog = usePostHog()
 
   const lastAssistantTraceId = useMemo(() => {
     const lastMessage = messages.at(-1)
+
     return lastMessage?.role === 'assistant'
       ? lastMessage.metadata?.traceId
       : undefined
@@ -31,8 +32,10 @@ export function useChatStreamAnalytics({
     if (status === 'submitted' && previousStatusRef.current !== 'submitted') {
       setStaleTraceId(lastAssistantTraceId)
     }
+
     previousStatusRef.current = status
   }, [lastAssistantTraceId, status])
+
   const attemptTraceId =
     lastAssistantTraceId === staleTraceId ? undefined : lastAssistantTraceId
 
@@ -40,6 +43,7 @@ export function useChatStreamAnalytics({
   const stepLimitTraceIdRef = useRef(
     hasHitStepLimit ? lastAssistantTraceId : undefined,
   )
+
   useEffect(() => {
     if (
       hasHitStepLimit &&

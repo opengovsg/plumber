@@ -32,6 +32,7 @@ const withFallback = (modelId: string): LanguageModelV2 =>
 
 const model = withFallback(appConfig.bedrock.model)
 const imageModel = withFallback(appConfig.bedrock.imageModel)
+
 const haikuModel = appConfig.bedrock.haikuModel
   ? withFallback(appConfig.bedrock.haikuModel)
   : undefined

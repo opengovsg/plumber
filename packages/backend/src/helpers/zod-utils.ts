@@ -6,7 +6,7 @@ import { fromZodError } from 'zod-validation-error'
  * Helper to ensure that `key` is an string object key in `schema`.
  */
 export const ensureZodObjectKey = <
-  TZodObject extends z.ZodObject<any>,
+  TZodObject extends z.ZodObject,
   TKey extends string & keyof z.infer<TZodObject>,
 >(
   _schema: TZodObject,
@@ -17,7 +17,7 @@ export const ensureZodObjectKey = <
  * Helper to ensure that `value` one of the values the `enum` Zod enum.
  */
 export const ensureZodEnumValue = <
-  TZodEnum extends z.ZodEnum<any>,
+  TZodEnum extends z.ZodEnum,
   TValue extends z.infer<TZodEnum>,
 >(
   _enum: TZodEnum,

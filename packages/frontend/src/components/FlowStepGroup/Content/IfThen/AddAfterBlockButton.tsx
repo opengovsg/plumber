@@ -50,6 +50,7 @@ export function AddAfterBlockButton({
   })
 
   const { ifThenStep, endStep } = block
+
   const previousBlockId = isIfThenBlockRegionConfined(flow.steps, ifThenStep)
     ? ifThenStep.id
     : undefined

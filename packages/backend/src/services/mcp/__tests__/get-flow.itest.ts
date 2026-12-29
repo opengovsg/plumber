@@ -59,6 +59,7 @@ describe(getFlowService, () => {
       id: randomUUID(),
       email: `get-flow-order-${randomUUID()}@example.com`,
     })
+
     const flow = await createFlowWithStepsService({
       user,
       name: 'Out Of Order Pipe',
@@ -72,6 +73,7 @@ describe(getFlowService, () => {
       ],
       traceId: 'trace-get-flow-order',
     })
+
     for (const position of [3, 2]) {
       await Step.query().insert({
         key: 'sendTransactionalEmail',

@@ -4,7 +4,6 @@ import type { JobPro, JobsProOptions, QueuePro } from '@taskforcesh/bullmq-pro'
 import apps from '@/apps'
 import logger from '@/helpers/logger'
 import { makeActionQueue } from '@/queues/helpers/make-action-queue'
-import { shouldUseLettersgQueue } from '@/queues/helpers/should-use-lettersg-queue'
 
 //
 // Queue storage
@@ -136,15 +135,11 @@ export const enqueueActionJob = async ({
   }
 
   if (!appKey || !(appKey in appActionQueues)) {
-    return await mainActionQueue.add(jobName, jobData, jobOptions)
-  }
-
-  // TODO: Remove this fallback once all LetterSG jobs use the dedicated queue.
-  if (
-    appKey === 'lettersg' &&
-    !(await shouldUseLettersgQueue(jobData.flowId))
-  ) {
-    return await mainActionQueue.add(jobName, jobData, jobOptions)
+    // Grouping by pipe stops one busy pipe from taking every main queue slot.
+    return await mainActionQueue.add(jobName, jobData, {
+      ...jobOptions,
+      group: { id: jobData.flowId },
+    })
   }
 
   const appQueue = appActionQueues[appKey]

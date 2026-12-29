@@ -16,10 +16,33 @@ interface LoadAccessibleFlowInput {
 interface LoadAccessibleStepInput {
   user: User
   stepId: string
-  flowId?: string
+  flowId: string
   role: IFlowCollabRole
   graph?: RelationExpression<Step>
   trx?: Transaction
+}
+
+interface LoadAccessibleStepsInput {
+  user: User
+  stepIds: string[]
+  role: IFlowCollabRole
+  graph?: RelationExpression<Step>
+  trx?: Transaction
+}
+
+function accessibleStepsQuery({
+  user,
+  role,
+  graph,
+  trx,
+}: Pick<LoadAccessibleStepsInput, 'user' | 'role' | 'graph' | 'trx'>) {
+  const query = user.withAccessibleSteps({ requiredRole: role, trx })
+
+  if (graph) {
+    query.withGraphFetched(graph)
+  }
+
+  return query
 }
 
 export async function loadAccessibleFlow({
@@ -30,6 +53,7 @@ export async function loadAccessibleFlow({
   trx,
 }: LoadAccessibleFlowInput): Promise<Flow | undefined> {
   const query = user.withAccessibleFlows({ requiredRole: role, trx })
+
   if (graph) {
     query.withGraphFetched(graph)
   }
@@ -45,13 +69,27 @@ export async function loadAccessibleStep({
   graph,
   trx,
 }: LoadAccessibleStepInput): Promise<Step | undefined> {
-  const query = user.withAccessibleSteps({ requiredRole: role, trx })
-  if (graph) {
-    query.withGraphFetched(graph)
+  return accessibleStepsQuery({ user, role, graph, trx }).findOne({
+    'steps.id': stepId,
+    'steps.flow_id': flowId,
+  })
+}
+
+export async function loadAccessibleSteps({
+  user,
+  stepIds,
+  role,
+  graph,
+  trx,
+}: LoadAccessibleStepsInput): Promise<Step[]> {
+  const uniqueStepIds = [...new Set(stepIds)]
+
+  if (uniqueStepIds.length === 0) {
+    return []
   }
 
-  return query.findOne({
-    'steps.id': stepId,
-    ...(flowId ? { 'steps.flow_id': flowId } : {}),
-  })
+  return accessibleStepsQuery({ user, role, graph, trx }).whereIn(
+    'steps.id',
+    uniqueStepIds,
+  )
 }

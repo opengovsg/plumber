@@ -1,6 +1,7 @@
 import type { IStepConfig } from '@plumber/types'
 import { raw } from 'objection'
 
+import apps from '@/apps'
 import {
   remapEndStepIdsOnDuplicateBranch,
   sanitizeServerSideConfig,
@@ -79,14 +80,19 @@ const duplicateBranch: NonNullable<
          * (TODO: phase 2) Editor will be able to add their own connections
          */
         const verifiedConnection = await getConnection({
-          context,
+          user: context.currentUser,
           connectionId: connection?.id,
           flowId: flow.id,
           includeOwnConnections: flow.role === 'owner',
           trx,
         })
 
-        if (!verifiedConnection) {
+        // Legacy steps can retain a connection after switching to an app without
+        // auth.
+        if (
+          !verifiedConnection ||
+          (appKey && apps[appKey]?.auth && verifiedConnection.key !== appKey)
+        ) {
           throw new BadUserInputError('Connection not found')
         }
       }

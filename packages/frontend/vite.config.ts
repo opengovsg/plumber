@@ -1,9 +1,18 @@
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+
 import posthog from '@posthog/rollup-plugin'
 import react from '@vitejs/plugin-react-swc'
 import { defineConfig, loadEnv } from 'vite'
 import viteTsconfigPaths from 'vite-tsconfig-paths'
 
 import { failOnLeakedNodeBuiltins } from './vite-config-utils.ts'
+
+// @plumber/shared is CommonJS, so its `require('luxon')` would otherwise bundle a second luxon.
+const luxonEsm = join(
+  dirname(createRequire(import.meta.url).resolve('luxon')),
+  '../../src/luxon.js',
+)
 
 // https://vitejs.dev/config/
 export default ({ mode }: { mode: string }) => {
@@ -36,6 +45,9 @@ export default ({ mode }: { mode: string }) => {
         },
       }),
     ],
+    resolve: {
+      alias: [{ find: /^luxon$/, replacement: luxonEsm }],
+    },
     define: {
       // Docker turns an unset APP_VERSION build arg into an empty string.
       'import.meta.env.APP_VERSION': JSON.stringify(

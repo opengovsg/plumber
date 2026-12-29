@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type User from '@/models/user'
+import User from '@/models/user'
 
 import {
   buildEstablishedConnectionReminder,
@@ -12,7 +12,10 @@ import {
 import type { ChatRequest } from './schema'
 
 const mocks = vi.hoisted(() => ({
-  listConnectionsService: vi.fn(),
+  listConnectionsService:
+    vi.fn<
+      (typeof import('@/services/mcp/list-connections'))['listConnectionsService']
+    >(),
 }))
 
 vi.mock('@/services/mcp/list-connections', () => ({
@@ -140,7 +143,7 @@ describe(extractCandidateFormConnection, () => {
 })
 
 describe(resolveEstablishedFormConnection, () => {
-  const user = { id: 'user-1' } as unknown as User
+  const user = User.fromDatabaseJson({ id: 'user-1' })
 
   beforeEach(() => {
     mocks.listConnectionsService.mockReset()
@@ -157,7 +160,12 @@ describe(resolveEstablishedFormConnection, () => {
 
   it('returns null when the candidate connectionId does not belong to this user', async () => {
     mocks.listConnectionsService.mockResolvedValue([
-      { id: 'someone-elses-conn', verified: true, label: 'Other Form' },
+      {
+        id: 'someone-elses-conn',
+        appKey: 'formsg',
+        verified: true,
+        label: 'Other Form',
+      },
     ])
 
     const result = await resolveEstablishedFormConnection(user, [
@@ -171,7 +179,12 @@ describe(resolveEstablishedFormConnection, () => {
 
   it('returns null when the connection exists but is not verified', async () => {
     mocks.listConnectionsService.mockResolvedValue([
-      { id: 'conn-1', verified: false, label: 'Workshop Registration' },
+      {
+        id: 'conn-1',
+        appKey: 'formsg',
+        verified: false,
+        label: 'Workshop Registration',
+      },
     ])
 
     const result = await resolveEstablishedFormConnection(user, [
@@ -183,7 +196,12 @@ describe(resolveEstablishedFormConnection, () => {
 
   it('returns the DB-sourced label, not the user-supplied title, when the connection is owned and verified', async () => {
     mocks.listConnectionsService.mockResolvedValue([
-      { id: 'conn-1', verified: true, label: 'Workshop Registration' },
+      {
+        id: 'conn-1',
+        appKey: 'formsg',
+        verified: true,
+        label: 'Workshop Registration',
+      },
     ])
 
     const result = await resolveEstablishedFormConnection(user, [

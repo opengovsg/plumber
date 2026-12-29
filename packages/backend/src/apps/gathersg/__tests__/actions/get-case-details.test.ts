@@ -110,9 +110,11 @@ describe('get case details', () => {
       },
       http: {
         get: httpGet,
-        post: vi.fn(async () => {
-          throw new Error('search should not run for a case uuid')
-        }),
+        post: vi
+          .fn<IGlobalVariable['http']['post']>()
+          .mockRejectedValue(
+            new Error('search should not run for a case uuid'),
+          ),
       } as unknown as IGlobalVariable['http'],
       setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
     } as unknown as IGlobalVariable
@@ -248,38 +250,43 @@ describe('get case details', () => {
     const MOCK_ATTACHMENT_UUID_2 = 'attach-uuid-2'
     const MOCK_ATTACHMENT_NAME_2 = 'receipt.png'
 
-    httpGet.mockImplementation(async (path: string, options?: any) => {
-      if (path === '/cases/:caseUuid') {
-        return {
-          data: {
-            traceId: 'trace-1',
+    httpGet.mockImplementation(
+      async (
+        path: string,
+        options?: { urlPathParams?: { attachmentUuid?: string } },
+      ) => {
+        if (path === '/cases/:caseUuid') {
+          return {
             data: {
-              fields: {},
-              attachments: {
-                [MOCK_ATTACHMENT_UUID]: {
-                  name: MOCK_ATTACHMENT_NAME,
-                  mimeType: 'application/pdf',
-                  size: 10,
-                },
-                [MOCK_ATTACHMENT_UUID_2]: {
-                  name: MOCK_ATTACHMENT_NAME_2,
-                  mimeType: 'image/png',
-                  size: 20,
+              traceId: 'trace-1',
+              data: {
+                fields: {},
+                attachments: {
+                  [MOCK_ATTACHMENT_UUID]: {
+                    name: MOCK_ATTACHMENT_NAME,
+                    mimeType: 'application/pdf',
+                    size: 10,
+                  },
+                  [MOCK_ATTACHMENT_UUID_2]: {
+                    name: MOCK_ATTACHMENT_NAME_2,
+                    mimeType: 'image/png',
+                    size: 20,
+                  },
                 },
               },
             },
-          },
+          }
         }
-      }
 
-      if (path === '/cases/:caseUuid/attachments/:attachmentUuid') {
-        const uuid = options?.urlPathParams?.attachmentUuid
+        if (path === '/cases/:caseUuid/attachments/:attachmentUuid') {
+          const uuid = options?.urlPathParams?.attachmentUuid
 
-        return { data: Buffer.from(`content-${uuid}`) }
-      }
+          return { data: Buffer.from(`content-${uuid}`) }
+        }
 
-      throw new Error(`Unexpected path: ${path}`)
-    })
+        throw new Error(`Unexpected path: ${path}`)
+      },
+    )
 
     mocks.putObject
       .mockResolvedValueOnce(
@@ -312,14 +319,20 @@ describe('get case details', () => {
     const { attachments } = call.raw.data
     expect(attachments).toHaveLength(2)
     expect(
-      attachments.find((a: any) => a.attachmentUuid === MOCK_ATTACHMENT_UUID),
+      attachments.find(
+        (a: { attachmentUuid: string }) =>
+          a.attachmentUuid === MOCK_ATTACHMENT_UUID,
+      ),
     ).toMatchObject({
       attachmentUuid: MOCK_ATTACHMENT_UUID,
       name: MOCK_ATTACHMENT_NAME,
       mimeType: 'application/pdf',
     })
     expect(
-      attachments.find((a: any) => a.attachmentUuid === MOCK_ATTACHMENT_UUID_2),
+      attachments.find(
+        (a: { attachmentUuid: string }) =>
+          a.attachmentUuid === MOCK_ATTACHMENT_UUID_2,
+      ),
     ).toMatchObject({
       attachmentUuid: MOCK_ATTACHMENT_UUID_2,
       name: MOCK_ATTACHMENT_NAME_2,
@@ -362,11 +375,11 @@ describe('get case details', () => {
   })
 
   it('throws when a case ref matches more than one case', async () => {
-    $.http.post = vi.fn(async () => ({
+    vi.spyOn($.http, 'post').mockResolvedValue({
       data: {
         data: [{ uuid: MOCK_CASE_UUID }, { uuid: 'abcdefghijklmnopqrstuv' }],
       },
-    })) as unknown as typeof $.http.post
+    })
     $.step.parameters.caseUuid = MOCK_CASE_REF
 
     await expect(getCaseDetailsAction.run!($)).rejects.toThrow(
@@ -376,9 +389,9 @@ describe('get case details', () => {
   })
 
   it('throws when a case ref matches no case', async () => {
-    $.http.post = vi.fn(async () => ({
+    vi.spyOn($.http, 'post').mockResolvedValue({
       data: { data: [], total: 0 },
-    })) as unknown as typeof $.http.post
+    })
     $.step.parameters.caseUuid = MOCK_CASE_REF
 
     await expect(getCaseDetailsAction.run!($)).rejects.toThrow(

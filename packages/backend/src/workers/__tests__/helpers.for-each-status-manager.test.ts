@@ -1,4 +1,5 @@
 import type { IExecutionStepMetadata } from '@plumber/types'
+import { fromAny } from '@total-typescript/shoehorn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -6,7 +7,7 @@ import {
   TOOLBOX_APP_KEY,
 } from '@/apps/toolbox/common/constants'
 import logger from '@/helpers/logger'
-import type ExecutionStep from '@/models/execution-step'
+import ExecutionStep from '@/models/execution-step'
 import type Step from '@/models/step'
 
 import processForEachStatus from '../helpers/for-each-status-manager'
@@ -20,29 +21,37 @@ const mocks = vi.hoisted(() => ({
     vi.fn<
       (typeof import('@/models/execution-step'))['default']['getForEachExecutionState']
     >(),
-  getIterationSteps: vi.fn(
-    (): Pick<ExecutionStep, 'status' | 'errorDetails'>[] => [
-      {
-        status: 'success',
-        errorDetails: null,
-      },
-    ],
-  ),
+  getIterationSteps:
+    vi.fn<
+      (typeof import('@/models/execution-step'))['default']['getIterationSteps']
+    >(),
   setStatus:
     vi.fn<(typeof import('@/models/execution'))['default']['setStatus']>(),
-  getLatestFailedStep: vi.fn(),
+  getLatestFailedStep:
+    vi.fn<
+      (typeof import('@/models/execution-step'))['default']['getLatestFailedStep']
+    >(),
   countExecutionEnd:
     vi.fn<(typeof import('@/helpers/execution-end'))['countExecutionEnd']>(),
 }))
 
-vi.mock('@/models/execution-step', () => ({
-  default: {
-    patchIterationStatus: mocks.patchIterationStatus,
-    getForEachExecutionState: mocks.getForEachExecutionState,
-    getIterationSteps: mocks.getIterationSteps,
-    getLatestFailedStep: mocks.getLatestFailedStep,
-  },
-}))
+// Keeps the real model, so tests build real execution steps, and replaces only its database helpers.
+vi.mock('@/models/execution-step', async (importOriginal) => {
+  const { default: ActualExecutionStep } =
+    await importOriginal<typeof import('@/models/execution-step')>()
+
+  return {
+    default: class extends ActualExecutionStep {
+      static patchIterationStatus = mocks.patchIterationStatus
+      static getForEachExecutionState = mocks.getForEachExecutionState
+      static getIterationSteps = mocks.getIterationSteps
+      static getLatestFailedStep = mocks.getLatestFailedStep
+    },
+  }
+})
+
+const iterationStep = (errorDetails: ExecutionStep['errorDetails']) =>
+  ExecutionStep.fromJson({ status: 'success', errorDetails })
 
 vi.mock('@/helpers/execution-end', () => ({
   countExecutionEnd: mocks.countExecutionEnd,
@@ -74,6 +83,12 @@ describe(processForEachStatus, () => {
     appKey: 'postman',
     key: 'sendEmail',
   } as Step
+
+  beforeEach(() => {
+    mocks.getIterationSteps.mockResolvedValue([iterationStep(null)])
+    // IMPORTANT: clearAllMocks keeps implementations, so a rejection from one test would fail later tests.
+    mocks.patchIterationStatus.mockResolvedValue(1)
+  })
 
   afterEach(() => {
     vi.clearAllMocks()
@@ -139,7 +154,7 @@ describe(processForEachStatus, () => {
       const result = await processForEachStatus({
         executionId: mockExecutionId,
         currStep: mockForEachStep,
-        nextStepMetadata: null as any,
+        nextStepMetadata: fromAny(null),
       })
 
       expect(result).toBe(false)
@@ -152,7 +167,7 @@ describe(processForEachStatus, () => {
       const result = await processForEachStatus({
         executionId: mockExecutionId,
         currStep: mockForEachStep,
-        nextStepMetadata: undefined as any,
+        nextStepMetadata: fromAny(undefined),
       })
 
       expect(result).toBe(false)
@@ -204,6 +219,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -229,12 +245,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getIterationSteps.mockResolvedValueOnce([
-        {
-          status: 'success',
-          errorDetails: {
-            message: 'Error',
-          },
-        },
+        iterationStep({ message: 'Error' }),
       ])
 
       const result = await processForEachStatus({
@@ -260,6 +271,7 @@ describe(processForEachStatus, () => {
       const error = new Error('Database error')
       mocks.patchIterationStatus.mockRejectedValue(error)
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -274,7 +286,9 @@ describe(processForEachStatus, () => {
       expect(logger.error).toHaveBeenCalledWith(
         'Failed to patch iteration status',
         {
-          err: error,
+          event: 'for-each-iteration-status-write-failed',
+          errorName: 'Error',
+          errorMessage: 'Database error',
           executionId: mockExecutionId,
           iteration: 1,
         },
@@ -289,6 +303,7 @@ describe(processForEachStatus, () => {
 
       mocks.patchIterationStatus.mockRejectedValue(new Error('Database error'))
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -302,6 +317,7 @@ describe(processForEachStatus, () => {
       expect(result).toBe(true)
       expect(mocks.getForEachExecutionState).toHaveBeenCalledWith(
         mockExecutionId,
+        1,
       )
     })
   })
@@ -315,6 +331,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: false,
       })
@@ -342,6 +359,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -367,6 +385,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: false,
         areAllStepsSuccessful: true,
       })
@@ -394,6 +413,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: false,
       })
@@ -416,6 +436,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -443,6 +464,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: false,
       })
@@ -471,13 +493,14 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
 
       const result = await processForEachStatus({
         executionId: mockExecutionId,
-        currStep: null as any,
+        currStep: fromAny(null),
         nextStepMetadata: metadata,
       })
 
@@ -495,6 +518,7 @@ describe(processForEachStatus, () => {
 
     beforeEach(() => {
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: false,
       })
@@ -507,9 +531,12 @@ describe(processForEachStatus, () => {
       'counts the kind of the latest failed step $label',
       async ({ isLastIteration }) => {
         mocks.setStatus.mockResolvedValue(ended)
-        mocks.getLatestFailedStep.mockResolvedValue({
-          errorDetails: { kind: 'third-party' },
-        })
+        mocks.getLatestFailedStep.mockResolvedValue(
+          ExecutionStep.fromJson({
+            status: 'failure',
+            errorDetails: { kind: 'third-party' },
+          }),
+        )
 
         await processForEachStatus({
           executionId: mockExecutionId,
@@ -549,6 +576,10 @@ describe(processForEachStatus, () => {
 
       expect(result).toBe(false)
       expect(mocks.countExecutionEnd).toHaveBeenCalledWith(ended, 'internal')
+      expect(logger.error).toHaveBeenCalledWith(
+        'Failed to read the failed step of a for-each execution',
+        expect.objectContaining({ event: 'for-each-failed-step-read-failed' }),
+      )
     })
 
     it('does not count an execution that had already ended', async () => {

@@ -41,10 +41,13 @@ export function measurePartBytes(
   body: unknown,
 ): Record<string, number> | undefined {
   const parsed = rawChatBodySchema.safeParse(body)
+
   if (!parsed.success) {
     return undefined
   }
+
   const bytes: Record<string, number> = {}
+
   for (const message of parsed.data.messages) {
     for (const part of message.parts) {
       const kind = part.type.startsWith('tool-')
@@ -52,9 +55,11 @@ export function measurePartBytes(
         : part.type.startsWith('data-')
           ? 'data'
           : part.type
+
       bytes[kind] = (bytes[kind] ?? 0) + Buffer.byteLength(JSON.stringify(part))
     }
   }
+
   return bytes
 }
 

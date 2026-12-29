@@ -34,11 +34,11 @@
         },
         {
           "name": "POSTGRES_USERNAME",
-          "valueFrom": "plumber-<ENVIRONMENT>-rds-username"
+          "valueFrom": "plumber-<ENVIRONMENT>-rds-worker-username"
         },
         {
           "name": "POSTGRES_PASSWORD",
-          "valueFrom": "plumber-<ENVIRONMENT>-rds-password"
+          "valueFrom": "plumber-<ENVIRONMENT>-rds-worker-password"
         },
         {
           "name": "REDIS_HOST",

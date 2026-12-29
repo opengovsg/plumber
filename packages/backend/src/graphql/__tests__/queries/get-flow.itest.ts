@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { fromAny } from '@total-typescript/shoehorn'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { NotFoundError } from '@/errors/graphql-errors/not-found'
@@ -239,7 +240,7 @@ describe(getFlow, () => {
     })
 
     it('should throw error for non-string ID', async () => {
-      await expect(getFlow({}, { id: 123 as any }, context)).rejects.toThrow(
+      await expect(getFlow({}, { id: fromAny(123) }, context)).rejects.toThrow(
         'Please provide a valid pipe ID in your URL.',
       )
     })

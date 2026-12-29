@@ -19,6 +19,7 @@ export const FLOW_FIELDS = gql`
       flowId
       connection {
         id
+        key
         verified
         generation
         createdAt
