@@ -252,15 +252,17 @@ const transactionalEmailStepParametersSchema = z
 
 type ReplyToState = 'set' | 'blank' | 'absent'
 
-const getReplyToState = (parameters: unknown): ReplyToState => {
-  const replyTo = (parameters as { replyTo?: unknown } | undefined)?.replyTo
+// IMPORTANT: never throws, because stored parameters can have any shape.
+const replyToStateSchema = z
+  .object({ replyTo: z.string().optional().catch(undefined) })
+  .catch({})
+  .transform(({ replyTo }): ReplyToState => {
+    if (replyTo === undefined) {
+      return 'absent'
+    }
 
-  if (typeof replyTo !== 'string') {
-    return 'absent'
-  }
-
-  return replyTo.trim() === '' ? 'blank' : 'set'
-}
+    return replyTo.trim() === '' ? 'blank' : 'set'
+  })
 
 export const validateTransactionalEmailStepParameters = (
   parameters: unknown,
@@ -272,8 +274,8 @@ export const validateTransactionalEmailStepParameters = (
     throw new BadUserInputError(result.error.issues[0].message)
   }
 
-  const replyTo = getReplyToState(parameters)
-  const previousReplyTo = getReplyToState(previousParameters)
+  const replyTo = replyToStateSchema.parse(parameters)
+  const previousReplyTo = replyToStateSchema.parse(previousParameters)
 
   // Older steps saved a blank Reply-To. They still save unchanged, and send
   // to the pipe owner.

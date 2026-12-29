@@ -392,7 +392,7 @@ export interface IBaseField {
   variables?: boolean
   tooltipText?: string
 
-  /** Fills the field with the pipe owner's email when it is empty. */
+  /** IMPORTANT: unlike `value`, this also replaces a saved blank value. */
   defaultsToFlowOwnerEmail?: boolean
 
   /**
