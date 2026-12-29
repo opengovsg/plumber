@@ -1,5 +1,5 @@
 import type { IJSONObject } from '@plumber/types'
-import cronParser from 'cron-parser'
+import { CronExpressionParser } from 'cron-parser'
 
 import schedulerApp from '@/apps/scheduler'
 
@@ -76,7 +76,7 @@ const listDueRunTimesAfter = (
   }
 
   // cron-parser works in whole seconds, so start a second early to keep an exact match.
-  const interval = cronParser.parseExpression(pattern, {
+  const interval = CronExpressionParser.parse(pattern, {
     currentDate: new Date(Math.max(afterMillis, earliestMillis - 1000)),
     tz: SCHEDULE_TIME_ZONE,
   })
