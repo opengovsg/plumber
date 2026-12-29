@@ -172,8 +172,9 @@ const messagePartSchema = z.discriminatedUnion('type', [
       steps: z.array(
         z.object({
           id: z.uuid(),
-          appKey: z.string(),
-          key: z.string(),
+          // A new pipe's trigger has no app yet.
+          appKey: z.string().nullable().optional(),
+          key: z.string().nullable().optional(),
           type: z.string(),
           position: z.number(),
           status: z.string(),
