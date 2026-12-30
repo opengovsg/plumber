@@ -1,28 +1,16 @@
-import { Box, CloseButton, Flex, Icon, Link, Text } from '@chakra-ui/react'
+import { CloseButton, Flex, Icon, Link, Text } from '@chakra-ui/react'
 import { useCallback, useContext, useMemo, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 
-import { BANNER_TEXT_FLAG, SITE_BANNER_FLAG } from '@/config/flags'
+import { SITE_BANNER_FLAG } from '@/config/flags'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
-import {
-  getItem,
-  getItemForSession,
-  setItem,
-  setItemForSession,
-} from '@/helpers/storage'
+import { getItem, setItem } from '@/helpers/storage'
 
 import type { Banner } from './schema'
-import { bannerFlagsSchema } from './schema'
+import { siteBannerFlagSchema } from './schema'
 import { BANNER_STATE_STYLES } from './states'
 
 const HIDE_BANNER_KEY = 'hide-banner'
-
-// The legacy id is its text, which staff reuse. Remembering it across sessions
-// would hide a reused notice for good.
-const DISMISSAL_STORAGE = {
-  structured: { get: getItem, set: setItem },
-  legacy: { get: getItemForSession, set: setItemForSession },
-}
 
 const BannerLink = ({ label, href }: { label: string; href: string }) => {
   const linkProps = href.startsWith('/')
@@ -42,11 +30,7 @@ const BannerLink = ({ label, href }: { label: string; href: string }) => {
   )
 }
 
-const StructuredBannerContent = ({
-  banner,
-}: {
-  banner: Extract<Banner, { kind: 'structured' }>
-}) => {
+const BannerContent = ({ banner }: { banner: Banner }) => {
   const style = BANNER_STATE_STYLES[banner.state]
   const sentences = [banner.when, banner.impact, banner.next].filter(Boolean)
 
@@ -71,20 +55,6 @@ const StructuredBannerContent = ({
   )
 }
 
-const getBannerAppearance = (banner: Banner) => {
-  if (banner.kind === 'legacy') {
-    return { bg: 'primary.700', color: 'white', isDismissible: true }
-  }
-
-  const { bg, isDismissibleByDefault } = BANNER_STATE_STYLES[banner.state]
-
-  return {
-    bg,
-    color: 'base.content.strong',
-    isDismissible: banner.dismissible ?? isDismissibleByDefault,
-  }
-}
-
 const SiteWideBanner = () => {
   const { getFlagValue } = useContext(LaunchDarklyContext)
 
@@ -92,9 +62,8 @@ const SiteWideBanner = () => {
 
   const banner = useMemo(() => {
     const siteBanner: unknown = getFlagValue(SITE_BANNER_FLAG, null)
-    const legacyText: unknown = getFlagValue(BANNER_TEXT_FLAG, '')
 
-    return bannerFlagsSchema.parse({ siteBanner, legacyText })
+    return siteBannerFlagSchema.parse(siteBanner)
   }, [getFlagValue])
 
   const closeBanner = useCallback(() => {
@@ -102,7 +71,7 @@ const SiteWideBanner = () => {
       return
     }
 
-    DISMISSAL_STORAGE[banner.kind].set(HIDE_BANNER_KEY, banner.id)
+    setItem(HIDE_BANNER_KEY, banner.id)
     setDismissedId(banner.id)
   }, [banner])
 
@@ -110,11 +79,11 @@ const SiteWideBanner = () => {
     return null
   }
 
-  const { bg, color, isDismissible } = getBannerAppearance(banner)
+  const { bg, isDismissibleByDefault } = BANNER_STATE_STYLES[banner.state]
+  const isDismissible = banner.dismissible ?? isDismissibleByDefault
 
   const isDismissed =
-    dismissedId === banner.id ||
-    DISMISSAL_STORAGE[banner.kind].get(HIDE_BANNER_KEY) === banner.id
+    dismissedId === banner.id || getItem(HIDE_BANNER_KEY) === banner.id
 
   if (isDismissible && isDismissed) {
     return null
@@ -129,20 +98,14 @@ const SiteWideBanner = () => {
       px="3.5rem"
       gap="0.625rem"
       bg={bg}
-      color={color}
+      color="base.content.strong"
       justifyContent="center"
       alignItems="center"
       textAlign="center"
       position="relative"
       sx={{ a: { marginX: '4px' } }}
     >
-      {banner.kind === 'legacy' ? (
-        <Box sx={{ a: { color: 'white', textDecoration: 'underline' } }}>
-          {banner.message}
-        </Box>
-      ) : (
-        <StructuredBannerContent banner={banner} />
-      )}
+      <BannerContent banner={banner} />
       {isDismissible && (
         <CloseButton
           aria-label="Close notice"

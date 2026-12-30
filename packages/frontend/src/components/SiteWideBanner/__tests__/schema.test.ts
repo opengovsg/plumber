@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { bannerFlagsSchema } from '../schema'
+import { siteBannerFlagSchema } from '../schema'
 
 const SCHEDULED = {
   id: 'maintenance-2026-12-20',
@@ -12,34 +12,11 @@ const SCHEDULED = {
 
 describe('banner flag parsing', () => {
   it('parses a valid site banner', () => {
-    expect(
-      bannerFlagsSchema.parse({ siteBanner: SCHEDULED, legacyText: '' }),
-    ).toStrictEqual({ kind: 'structured', ...SCHEDULED })
+    expect(siteBannerFlagSchema.parse(SCHEDULED)).toStrictEqual(SCHEDULED)
   })
 
-  it('prefers the site banner over the legacy text', () => {
-    expect(
-      bannerFlagsSchema.parse({ siteBanner: SCHEDULED, legacyText: 'Old' }),
-    ).toMatchObject({ kind: 'structured' })
-  })
-
-  it.each([[{}], [null], [undefined]])(
-    'falls back to the legacy text when the site banner is %j',
-    (siteBanner) => {
-      expect(
-        bannerFlagsSchema.parse({ siteBanner, legacyText: 'Old notice' }),
-      ).toStrictEqual({
-        kind: 'legacy',
-        id: 'Old notice',
-        message: 'Old notice',
-      })
-    },
-  )
-
-  it('shows nothing for {} without legacy text', () => {
-    expect(
-      bannerFlagsSchema.parse({ siteBanner: {}, legacyText: '' }),
-    ).toBeNull()
+  it.each([[{}], [null], [undefined]])('shows nothing for %j', (siteBanner) => {
+    expect(siteBannerFlagSchema.parse(siteBanner)).toBeNull()
   })
 
   it.each([
@@ -47,18 +24,16 @@ describe('banner flag parsing', () => {
     ['a missing id', { ...SCHEDULED, id: undefined }],
     ['a blank impact', { ...SCHEDULED, impact: '  ' }],
     ['a string', 'Pipes are down'],
-  ])('shows nothing for %s, even with legacy text', (_, siteBanner) => {
-    expect(
-      bannerFlagsSchema.parse({ siteBanner, legacyText: 'Old notice' }),
-    ).toBeNull()
+  ])('shows nothing for %s', (_, siteBanner) => {
+    expect(siteBannerFlagSchema.parse(siteBanner)).toBeNull()
   })
 
   it('ignores a dismissible value that is not a boolean', () => {
     const siteBanner = { ...SCHEDULED, dismissible: 'no' }
 
-    expect(
-      bannerFlagsSchema.parse({ siteBanner, legacyText: '' }),
-    ).toMatchObject({ kind: 'structured', dismissible: undefined })
+    expect(siteBannerFlagSchema.parse(siteBanner)).toMatchObject({
+      dismissible: undefined,
+    })
   })
 
   it.each([
@@ -69,9 +44,9 @@ describe('banner flag parsing', () => {
   ])('keeps the link %s', (href) => {
     const siteBanner = { ...SCHEDULED, link: { label: 'Learn more', href } }
 
-    expect(
-      bannerFlagsSchema.parse({ siteBanner, legacyText: '' }),
-    ).toMatchObject({ link: { label: 'Learn more', href } })
+    expect(siteBannerFlagSchema.parse(siteBanner)).toMatchObject({
+      link: { label: 'Learn more', href },
+    })
   })
 
   it.each([
@@ -84,18 +59,9 @@ describe('banner flag parsing', () => {
   ])('drops the link "%s" but keeps the notice', (href) => {
     const siteBanner = { ...SCHEDULED, link: { label: 'Learn more', href } }
 
-    expect(
-      bannerFlagsSchema.parse({ siteBanner, legacyText: '' }),
-    ).toMatchObject({
-      kind: 'structured',
+    expect(siteBannerFlagSchema.parse(siteBanner)).toMatchObject({
       impact: SCHEDULED.impact,
       link: undefined,
     })
-  })
-
-  it('shows nothing when both flags are empty', () => {
-    expect(
-      bannerFlagsSchema.parse({ siteBanner: null, legacyText: undefined }),
-    ).toBeNull()
   })
 })
