@@ -17,7 +17,7 @@ export const NEWS_ITEM_LIST: NewsItemProps[] = [
     tag: NEW_ENHANCEMENT_TAG,
     title: 'AI Builder can now edit your draft pipes',
     details: dedent`
-      Open AI Builder and pick a pipe under **Continue a draft pipe**. Ask it to change step settings, or add and remove steps. Your changes save to the pipe.
+      Open AI Builder, choose **Select pipe**, and pick a draft pipe. Ask it to change step settings, or add and remove steps. Your changes save to the pipe.
 
       Only draft pipes show up. To change a published pipe, unpublish it first.
     `,
