@@ -738,6 +738,7 @@ describe('send transactional email', () => {
     beforeEach(async () => {
       const actual =
         await vi.importActual<typeof import('@/helpers/s3')>('@/helpers/s3')
+
       mocks.headObjectFromS3Id.mockImplementation(actual.headObjectFromS3Id)
       $.step.parameters.attachments = [attachmentId]
     })
@@ -843,7 +844,7 @@ const legacyParameters = {
 
 describe('addLegacySendMode', () => {
   it('pins steps without a send mode to individual', () => {
-    expect(addLegacySendMode(legacyParameters)).toEqual({
+    expect(addLegacySendMode(legacyParameters)).toStrictEqual({
       ...legacyParameters,
       sendMode: 'individual',
     })
@@ -866,6 +867,7 @@ describe('stepTransformer for sendTransactionalEmail', () => {
       legacyParameters,
       1,
     )
+
     expect(result.sendMode).toBe('individual')
   })
 
@@ -875,6 +877,7 @@ describe('stepTransformer for sendTransactionalEmail', () => {
       legacyParameters,
       2,
     )
+
     expect(result.sendMode).toBeUndefined()
   })
 })
@@ -898,14 +901,14 @@ describe('postman transactional email schema', () => {
     it('defaults to combined when the key is absent', () => {
       const result = transactionalEmailSchema.safeParse(validPayload)
       assert(result.success === true)
-      expect(result.data.sendMode).toEqual('combined')
+      expect(result.data.sendMode).toBe('combined')
     })
 
     it.each(['combined', 'individual'])('accepts %s', (sendMode) => {
       validPayload.sendMode = sendMode
       const result = transactionalEmailSchema.safeParse(validPayload)
       assert(result.success === true)
-      expect(result.data.sendMode).toEqual(sendMode)
+      expect(result.data.sendMode).toBe(sendMode)
     })
 
     it('rejects an unknown value', () => {
