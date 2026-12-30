@@ -17,12 +17,16 @@ import { chooseActionApp } from '../utils/choose-action-app'
 import { getPopperFor } from '../utils/get-popper'
 import { checkGmail } from '../utils/gmail-check'
 import { richTextType } from '../utils/richtext-type'
+import dayjs from '../utils/timezone'
 import { waitForAnimationEnd } from '../utils/wait-for-animation-end'
 // import { closeAnnouncementModal } from '../utils/close-announcement-modal'
 
 const SUBJECT_PREFIX = 'End to End FormSG Trigger Submission '
 const CHECKBOX_OTHER_ANSWER = 'E2E other'
 const CHECKBOX_ANSWER = `Checkbox 1, Others: ${CHECKBOX_OTHER_ANSWER}`
+
+// A fixed date fails once it passes, because a form can reject past dates.
+const DATE_ANSWER = dayjs().add(1, 'day')
 
 // Labels follow Plumber's numbering, which skips the header, paragraph and
 // image fields on the form.
@@ -35,7 +39,7 @@ const EXPECTED_FIELD_VARIABLES: [label: string, value: string][] = [
   ['8. Yes/No', 'Yes'],
   ['9. Number', '42'],
   ['10. Decimal', '2.5'],
-  ['11. Date', '25 Dec 2026'],
+  ['11. Date', DATE_ANSWER.format('DD MMM YYYY')],
   ['12. Email', 'e2e@open.gov.sg'],
   ['13. Mobile number', '+6598765432'],
   ['14. Home number', '+6561234567'],
@@ -109,6 +113,7 @@ const submitForm = async (
   await formPage
     .getByRole('textbox', { name: '3. Long answer' })
     .fill('Test long answer')
+
   // FormSG hides choice inputs behind styled controls, and the "Others" text
   // input overlaps its label. Only the option text takes a click reliably.
   for (const [role, name] of [
@@ -120,6 +125,7 @@ const submitForm = async (
     await choice.locator('..').getByText(name, { exact: true }).click()
     await expect(choice).toBeChecked()
   }
+
   await formPage
     .getByRole('textbox', { name: '"Other" response' })
     .nth(1)
@@ -138,8 +144,9 @@ const submitForm = async (
   await formPage.getByRole('spinbutton', { name: '9. Number' }).fill('42')
   await formPage.getByRole('spinbutton', { name: '10. Decimal' }).fill('2.5')
   const dateInput = formPage.getByRole('textbox', { name: /^11\.\s*Date/ })
-  await dateInput.pressSequentially('25/12/2026')
-  await expect(dateInput).toHaveValue('25/12/2026')
+  const dateInputValue = DATE_ANSWER.format('DD/MM/YYYY')
+  await dateInput.pressSequentially(dateInputValue)
+  await expect(dateInput).toHaveValue(dateInputValue)
   await formPage
     .getByRole('textbox', { name: /^12\.\s*Email/ })
     .fill('e2e@open.gov.sg')
@@ -168,12 +175,15 @@ const submitForm = async (
     'Singapore',
   )
   await drawSignature(formPage)
+
   const tableTextFields = formPage.getByRole('textbox', {
     name: 'Table Text Field',
   })
+
   const tableDropdowns = formPage.getByRole('combobox', {
     name: /^Table Dropdown/,
   })
+
   await tableTextFields.nth(0).fill('Row one')
   await selectComboboxOption(formPage, tableDropdowns.nth(0), 'Dropdown 1')
   await tableTextFields.nth(1).fill('Row two')
@@ -396,6 +406,7 @@ test.describe.serial('Trigger FormSG', () => {
     const bodyEditor = bodyFormField.locator(
       'div.editor__content div[contenteditable="true"]',
     )
+
     await richTextType(bodyEditor, 'Short Answer: ')
     const bodyPopper = getPopperFor(bodyFormField, 1)
     await bodyPopper
