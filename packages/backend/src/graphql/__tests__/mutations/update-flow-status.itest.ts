@@ -9,6 +9,7 @@ import {
   TOOLBOX_APP_KEY,
 } from '@/apps/toolbox/common/constants'
 import { BadUserInputError } from '@/errors/graphql-errors'
+import { UserFacingError } from '@/errors/user-facing-error'
 import updateFlowStatus from '@/graphql/mutations/update-flow-status'
 import {
   REMOVE_AFTER_7_DAYS_OR_50_JOBS,
@@ -30,6 +31,7 @@ interface StepSpec {
   key: string
   type?: 'trigger' | 'action'
   position?: number
+  parameters?: Step['parameters']
   config?: Record<string, unknown>
 }
 
@@ -79,7 +81,7 @@ describe(updateFlowStatus, () => {
         type: spec.type ?? 'action',
         position: spec.position ?? index + 1,
         status: 'completed' as const,
-        parameters: {},
+        parameters: spec.parameters ?? {},
         config: spec.config ?? {},
       })),
     )
@@ -256,6 +258,41 @@ describe(updateFlowStatus, () => {
   it('deactivates the flow and removes the repeatable job for non-webhook triggers', async () => {
     await seedFlow()
     await setStatus(true)
+    expect(await flowRepeatableJob()).toBeDefined()
+
+    await setStatus(false)
+
+    const flow = await loadFlow()
+    expect(flow.active).toBe(false)
+    expect(flow.publishedAt).toBeNull()
+    expect(await flowRepeatableJob()).toBeUndefined()
+  })
+
+  it('rejects publishing when the scheduler hour is invalid', async () => {
+    await seedFlow([
+      { ...SCHEDULER_TRIGGER, key: 'everyDay', parameters: { hour: 24 } },
+      HTTP_ACTION,
+    ])
+
+    await expect(setStatus(true)).rejects.toThrow(UserFacingError)
+
+    const flow = await loadFlow()
+    expect(flow.active).toBe(false)
+    expect(flow.publishedAt).toBeNull()
+    expect(await flowRepeatableJob()).toBeUndefined()
+  })
+
+  it('still unpublishes when the scheduler hour is invalid', async () => {
+    await seedFlow([
+      { ...SCHEDULER_TRIGGER, key: 'everyDay', parameters: { hour: 24 } },
+      HTTP_ACTION,
+    ])
+    await markActive()
+    await flowQueue.add(
+      `flow-${flowId}`,
+      { flowId },
+      { repeat: { pattern: cronTimes.everyHour, key: `flow-${flowId}` } },
+    )
     expect(await flowRepeatableJob()).toBeDefined()
 
     await setStatus(false)

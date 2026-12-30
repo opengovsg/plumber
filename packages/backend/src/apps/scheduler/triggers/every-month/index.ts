@@ -10,6 +10,10 @@ import {
 import cronTimes from '../../common/cron-times'
 import getDateTimeObjectRepresentation from '../../common/get-date-time-object'
 import getNextCronDateTime from '../../common/get-next-cron-date-time'
+import {
+  monthlyScheduleSchema,
+  parseScheduleParameters,
+} from '../../common/parse-schedule-parameters'
 import getDataOutMetadata from '../get-data-out-metadata'
 
 const trigger: IRawTrigger = {
@@ -166,12 +170,12 @@ const trigger: IRawTrigger = {
   getDataOutMetadata,
 
   getInterval(parameters: IGlobalVariable['step']['parameters']) {
-    const interval = cronTimes.everyMonthOnAndAt(
-      parameters.day as number,
-      parameters.hour as number,
+    const { day, hour } = parseScheduleParameters(
+      monthlyScheduleSchema,
+      parameters,
     )
 
-    return interval
+    return cronTimes.everyMonthOnAndAt(day, hour)
   },
 
   async run($) {
