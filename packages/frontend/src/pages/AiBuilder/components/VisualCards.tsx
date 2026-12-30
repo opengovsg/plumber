@@ -6,8 +6,10 @@ import {
   keyframes,
   PopoverAnchor,
   PopoverTrigger,
+  useBreakpointValue,
 } from '@chakra-ui/react'
-import { type ReactNode } from 'react'
+import { usePostHog } from 'posthog-js/react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { BiRightArrowAlt } from 'react-icons/bi'
 
 import { PipeIcon } from '@/components/Icons'
@@ -253,7 +255,34 @@ export default function VisualCards({
   isAddFormOpen,
   onSelectPipe,
 }: VisualCardsProps) {
+  const posthog = usePostHog()
   const isSolo = !(showPipeCard && onSelectPipe)
+  // IMPORTANT: ChatInterface hides the cards below md. Keep this breakpoint in step with it.
+  const isWideScreen = useBreakpointValue({ base: false, md: true }) === true
+  const hasCapturedShown = useRef(false)
+
+  const isVisible = isReady && !isFaded && isWideScreen
+
+  useEffect(() => {
+    if (!isVisible || hasCapturedShown.current) {
+      return
+    }
+
+    hasCapturedShown.current = true
+    // The pipe card is hidden from users without draft pipes, so card usage must be compared per group.
+    posthog.capture('ai_builder:start_cards_shown', { has_pipe_card: !isSolo })
+  }, [isVisible, isSolo, posthog])
+
+  // A cached pipe check can add the pipe card after start_cards_shown, so each event records it too.
+  const captureCard = (
+    action: 'opened' | 'selected',
+    card: PickerKind,
+  ): void => {
+    posthog.capture(`ai_builder:start_card_${action}`, {
+      card,
+      has_pipe_card: !isSolo,
+    })
+  }
 
   return (
     <Flex
@@ -281,7 +310,11 @@ export default function VisualCards({
           panelWidth={`${PANEL_WIDTH}px`}
           docked={{ height: `${CARD_HEIGHT}px` }}
           onPickerChange={onPickerChange}
-          onSelectForm={onSelectForm}
+          onOpen={() => captureCard('opened', 'form')}
+          onSelectForm={(label, connectionId) => {
+            captureCard('selected', 'form')
+            onSelectForm(label, connectionId)
+          }}
           onAddForm={onAddForm}
           isAddFormOpen={isAddFormOpen}
           renderAnchor={({ isOpen }) => (
@@ -327,7 +360,11 @@ export default function VisualCards({
             panelWidth={`${PANEL_WIDTH}px`}
             docked={{ height: `${CARD_HEIGHT}px`, from: 'right' }}
             onPickerChange={onPickerChange}
-            onSelectPipe={onSelectPipe}
+            onOpen={() => captureCard('opened', 'pipe')}
+            onSelectPipe={(name, pipeId) => {
+              captureCard('selected', 'pipe')
+              onSelectPipe(name, pipeId)
+            }}
             renderAnchor={({ isOpen }) => (
               <VisualCard
                 label="Continue a draft pipe"

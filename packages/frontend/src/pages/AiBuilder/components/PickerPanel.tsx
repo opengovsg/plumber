@@ -95,6 +95,8 @@ export interface PickerProps {
    */
   renderAnchor: (state: { isOpen: boolean }) => ReactNode
   onPickerChange?: OnPickerChange
+  /** `onPickerChange` also fires on mount and on press start, so it cannot count opens. */
+  onOpen?: () => void
 }
 
 export const Row = ({

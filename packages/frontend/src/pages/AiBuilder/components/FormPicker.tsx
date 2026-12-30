@@ -13,6 +13,7 @@ export default function FormPicker({
   docked,
   renderAnchor,
   onPickerChange,
+  onOpen,
   onSelectForm,
   onAddForm,
   isAddFormOpen,
@@ -52,7 +53,10 @@ export default function FormPicker({
   return (
     <Popover
       isOpen={isOpen}
-      onOpen={() => setIsOpen(true)}
+      onOpen={() => {
+        setIsOpen(true)
+        onOpen?.()
+      }}
       onClose={holdOpen ? () => undefined : close}
       closeOnBlur={!holdOpen}
       initialFocusRef={searchRef}
