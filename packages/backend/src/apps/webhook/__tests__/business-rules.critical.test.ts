@@ -329,6 +329,14 @@ describe('webhook handler', () => {
       },
     )
 
+    // A shared key or a longer window would still pass a points-only check.
+    const readLimits = () =>
+      (consume.mock.contexts as RateLimiterRedis[]).map((limiter, index) => ({
+        points: limiter.points,
+        duration: limiter.duration,
+        key: consume.mock.calls[index][0],
+      }))
+
     it('limits a pipe to its own maxQps per second', async () => {
       await fc.assert(
         fc.asyncProperty(
@@ -342,11 +350,9 @@ describe('webhook handler', () => {
 
             await webhookHandler(buildRequest(), buildExpressResponse())
 
-            expect(
-              (consume.mock.contexts as RateLimiterRedis[]).map(
-                (limiter) => limiter.points,
-              ),
-            ).toStrictEqual([maxQps])
+            expect(readLimits()).toStrictEqual([
+              { points: maxQps, duration: 1, key: FLOW_ID },
+            ])
           },
         ),
       )
@@ -355,11 +361,9 @@ describe('webhook handler', () => {
     it('limits a pipe without maxQps to the default per second', async () => {
       await webhookHandler(request, response)
 
-      expect(
-        (consume.mock.contexts as RateLimiterRedis[]).map(
-          (limiter) => limiter.points,
-        ),
-      ).toStrictEqual([DEFAULT_MAX_QPS])
+      expect(readLimits()).toStrictEqual([
+        { points: DEFAULT_MAX_QPS, duration: 1, key: FLOW_ID },
+      ])
     })
   })
 

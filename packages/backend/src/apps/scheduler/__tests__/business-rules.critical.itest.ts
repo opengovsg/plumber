@@ -103,6 +103,7 @@ describe('scheduler publish and unpublish', () => {
       scheduleEntry: await client.zscore(flowQueue.keys.repeat, member),
       repeatHash: await client.exists(flowQueue.toKey(`repeat:${member}`)),
       delayedJob: (await flowQueue.getJob(delayedJobId)) ?? null,
+      delayedEntry: await client.zscore(flowQueue.keys.delayed, delayedJobId),
     }
   }
 
@@ -184,12 +185,20 @@ describe('scheduler publish and unpublish', () => {
       pattern: cronTimes.everyHourExcludingWeekends,
     })
 
+    expect(await readScheduleKeys(member, delayedJobId)).toStrictEqual({
+      scheduleEntry: String(repeatable.next),
+      repeatHash: 1,
+      delayedJob: expect.anything(),
+      delayedEntry: expect.any(String),
+    })
+
     await setStatus(false)
 
     expect(await readScheduleKeys(member, delayedJobId)).toStrictEqual({
       scheduleEntry: null,
       repeatHash: 0,
       delayedJob: null,
+      delayedEntry: null,
     })
   })
 
@@ -230,6 +239,7 @@ describe('scheduler publish and unpublish', () => {
         scheduleEntry: String(next),
         repeatHash: 1,
         delayedJob: expect.anything(),
+        delayedEntry: expect.any(String),
       })
 
       await setStatus(false)
@@ -238,6 +248,7 @@ describe('scheduler publish and unpublish', () => {
         scheduleEntry: null,
         repeatHash: 0,
         delayedJob: null,
+        delayedEntry: null,
       })
     },
   )
