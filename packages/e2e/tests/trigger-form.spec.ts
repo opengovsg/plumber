@@ -245,11 +245,17 @@ test.describe.serial('Trigger FormSG', () => {
       ),
     )
 
+    const senderNameFormField = sideDrawer.locator(
+      'div[data-test="text-input-group"]:has-text("Sender Name")',
+    )
+
+    // The variable panel opens below its field, so it would cover Attachments.
     await richTextType(
-      sideDrawer
-        .locator('div[data-test="text-input-group"]:has-text("Sender Name")')
-        .locator('div.editor__content div[contenteditable="true"]'),
+      senderNameFormField.locator(
+        'div.editor__content div[contenteditable="true"]',
+      ),
       'End to End Test',
+      senderNameFormField.locator('label'),
     )
     await sideDrawer
       .locator('div[role="group"]:has-text("Attachments")')
