@@ -222,6 +222,86 @@ describe('update_step_parameters on a step with stored credentials', () => {
   })
 })
 
+describe('update_step_parameters on a parameter that get_flow cut', () => {
+  const LONG_BODY = `<p>Hello there.</p>${'<p>Answer row</p>'.repeat(1200)}<p>Sign-off</p>`
+
+  const createLongBodyStep = async () => {
+    const user = await User.query().insertAndFetch({
+      id: randomUUID(),
+      email: `update-step-cut-${randomUUID()}@example.com`,
+    })
+
+    const flow = await createCustomApiPipe(user)
+
+    const actionStep = await Step.query()
+      .findOne({ flow_id: flow.id, position: 2 })
+      .throwIfNotFound()
+
+    await actionStep.$query().patch({
+      parameters: { url: 'https://example.com/api', data: LONG_BODY },
+    })
+
+    return {
+      user,
+      flow,
+      actionStep,
+      tools: createMcpBridgeTools(user, 'trace-update-step-cut'),
+    }
+  }
+
+  it('rejects an edit of the cut text and keeps the full stored value', async () => {
+    const { user, flow, actionStep, tools } = await createLongBodyStep()
+
+    const read = await getFlowService({ user, pipeId: flow.id })
+
+    const seenBody = read.steps.find((step) => step.id === actionStep.id)
+      ?.parameters.data as string
+
+    const editedBody = seenBody
+      .replace(/\[TRUNCATED: \d+ characters\]$/u, '')
+      .replace('Hello there.', 'Hi friend.')
+
+    await expect(
+      tools.update_step_parameters.execute!(
+        {
+          pipe_id: flow.id,
+          step_id: actionStep.id,
+          parameters: { data: editedBody },
+        },
+        { toolCallId: 'update_step_parameters', messages: [] },
+      ),
+    ).rejects.toThrow('too long to edit here')
+
+    const storedStep = await Step.query()
+      .findById(actionStep.id)
+      .throwIfNotFound()
+
+    expect(storedStep.parameters.data).toBe(LONG_BODY)
+  })
+
+  it('still saves other parameters on the same step', async () => {
+    const { flow, actionStep, tools } = await createLongBodyStep()
+
+    await tools.update_step_parameters.execute!(
+      {
+        pipe_id: flow.id,
+        step_id: actionStep.id,
+        parameters: { url: 'https://example.com/v2' },
+      },
+      { toolCallId: 'update_step_parameters', messages: [] },
+    )
+
+    const storedStep = await Step.query()
+      .findById(actionStep.id)
+      .throwIfNotFound()
+
+    expect(storedStep.parameters).toMatchObject({
+      url: 'https://example.com/v2',
+      data: LONG_BODY,
+    })
+  })
+})
+
 describe('get_flow on a pipe with large parameters', () => {
   it('keeps the result within the budget when two steps hold 600 KiB each', async () => {
     const user = await User.query().insertAndFetch({

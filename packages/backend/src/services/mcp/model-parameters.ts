@@ -1,7 +1,7 @@
 import type { IJSONObject, IJSONValue } from '@plumber/types'
 
 // Chat history resends every tool result, so these keep it under the request body limit.
-export const MAX_MODEL_STRING_LENGTH = 4000
+export const MAX_MODEL_STRING_LENGTH = 16_000
 export const MAX_MODEL_PARAMETER_BYTES = 64 * 1024
 
 const cutLongStrings = (value: IJSONValue): IJSONValue => {
@@ -108,3 +108,16 @@ export const sendsBackProjectedValue = (
     someString(incoming, (text) => placeholders.has(text))
   )
 }
+
+/**
+ * Lists the parameters the model cannot overwrite safely.
+ *
+ * Saving replaces a whole top-level parameter, so writing one that holds cut text drops what the model never saw.
+ */
+export const parametersHoldingCutText = (
+  incoming: IJSONObject,
+  stored: IJSONObject,
+): string[] =>
+  Object.keys(incoming).filter((key) =>
+    someString(stored[key], (text) => text.length > MAX_MODEL_STRING_LENGTH),
+  )
