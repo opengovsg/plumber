@@ -388,7 +388,6 @@ describe.each([
         : mocks.cryptoDecrypt.mockReturnValueOnce(submission)
 
     beforeEach(() => {
-      // A payload without a version takes the v1 path.
       delete $.request.body.data.version
       $.flow.hasFileProcessingActions = hasFileProcessingActions
     })
