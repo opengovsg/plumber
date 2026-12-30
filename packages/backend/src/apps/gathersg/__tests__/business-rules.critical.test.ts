@@ -20,6 +20,7 @@ import * as attachment from '../common/attachment'
 
 const MOCK_CASE_UUID = '1234567890abcdefghijkl' // have to be 22 characters long
 const MOCK_CASE_STATUS = 'PENDING'
+
 const MOCK_CASE_FIELDS = [
   { field: 'name', fieldType: 'string', value: 'Peter Parker' },
   { field: 'age', fieldType: 'number', value: '30' },
@@ -253,9 +254,11 @@ describe('rule 1: the loop guard rejects payloads with no user email', () => {
   })
   describe('the webhook verifier applies the guard', () => {
     const WEBHOOK_URL = 'https://plumber.gov.sg/webhooks/flow-1'
+
     const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
       modulusLength: 2048,
     })
+
     let originalPublicKey: string
 
     beforeEach(() => {
@@ -271,6 +274,7 @@ describe('rule 1: the loop guard rejects payloads with no user email', () => {
 
     const signedRequest = (data: Record<string, unknown>) => {
       const timestamp = 1_700_000_000
+
       const signature = crypto
         .sign(
           'sha256',
@@ -278,6 +282,7 @@ describe('rule 1: the loop guard rejects payloads with no user email', () => {
           privateKey,
         )
         .toString('base64')
+
       return {
         request: { body: { app: 'gathersg', data, signature, timestamp } },
         step: { parameters: {} },
