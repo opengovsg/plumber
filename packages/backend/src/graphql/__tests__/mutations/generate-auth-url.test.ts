@@ -11,7 +11,8 @@ const mocks = vi.hoisted(() => ({
   axiosGet: vi.fn(),
 }))
 
-vi.mock('@/services/connection', () => ({
+vi.mock('@/services/connection', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/connection')>()),
   getConnection: mocks.getConnection,
 }))
 

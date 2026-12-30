@@ -1,6 +1,9 @@
 import { BadUserInputError, ForbiddenError } from '@/errors/graphql-errors'
 import { throwIfSystemAddedApp } from '@/helpers/system-added-connection'
-import { getConnection } from '@/services/connection'
+import {
+  getConnection,
+  isForeignPersonalConnection,
+} from '@/services/connection'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
 
@@ -32,11 +35,7 @@ const updateConnection: NonNullable<
     throw new BadUserInputError('Connection not found')
   }
 
-  // GUARD: Prevent updating personal connections owned by others
-  if (
-    connection.userId !== null &&
-    connection.userId !== context.currentUser.id
-  ) {
+  if (isForeignPersonalConnection(connection, context.currentUser.id)) {
     throw new ForbiddenError(
       'You cannot update a personal connection that you do not own',
     )

@@ -1,45 +1,16 @@
-import type { IApp, IGlobalVariable } from '@plumber/types'
+import { NotFoundError } from 'objection'
 
 import apps from '@/apps'
 import { BadUserInputError, ForbiddenError } from '@/errors/graphql-errors'
-import globalVariable from '@/helpers/global-variable'
-import type Connection from '@/models/connection'
-import type User from '@/models/user'
-import { getConnection } from '@/services/connection'
+import Flow from '@/models/flow'
+import { loadAccessibleFlow } from '@/services/access'
+import {
+  getConnection,
+  isForeignPersonalConnection,
+} from '@/services/connection'
+import { registerConnectionForFlow } from '@/services/connection-registration'
 
 import type { MutationResolvers } from '../__generated__/types.generated'
-
-const makeGlobalVariableForGlobalRegistration = async (
-  currentUser: User,
-  app: IApp,
-  connection: Connection,
-): Promise<IGlobalVariable> =>
-  await globalVariable({
-    connection,
-    app,
-    user: currentUser,
-  })
-
-const makeGlobalVariableForPerFlowRegistration = async (
-  currentUser: User,
-  app: IApp,
-  connection: Connection,
-  flowId: string,
-): Promise<IGlobalVariable> => {
-  const flow = await currentUser
-    .withAccessibleFlows({ requiredRole: 'editor' })
-    .findOne({
-      id: flowId,
-    })
-    .throwIfNotFound()
-
-  return await globalVariable({
-    connection,
-    app,
-    flow,
-    user: currentUser,
-  })
-}
 
 const registerConnection: NonNullable<
   MutationResolvers['registerConnection']
@@ -56,12 +27,15 @@ const registerConnection: NonNullable<
     throw new BadUserInputError('Missing flowId')
   }
 
-  const flow = await context.currentUser
-    .withAccessibleFlows({ requiredRole: 'editor' })
-    .findOne({
-      id: flowId,
-    })
-    .throwIfNotFound()
+  const flow = await loadAccessibleFlow({
+    user: context.currentUser,
+    flowId,
+    role: 'editor',
+  })
+
+  if (!flow) {
+    throw new NotFoundError({ modelClass: Flow })
+  }
 
   const connection = await getConnection({
     user: context.currentUser,
@@ -74,11 +48,7 @@ const registerConnection: NonNullable<
     throw new BadUserInputError('Connection not found')
   }
 
-  // GUARD: Prevent updating personal connections owned by others
-  if (
-    connection.userId !== null &&
-    connection.userId !== context.currentUser.id
-  ) {
+  if (isForeignPersonalConnection(connection, context.currentUser.id)) {
     throw new ForbiddenError(
       'You cannot register a personal connection that you do not own',
     )
@@ -90,38 +60,20 @@ const registerConnection: NonNullable<
     throw new Error('Invalid app')
   }
 
-  const { auth } = app
-  const connectionRegistrationType = auth?.connectionRegistrationType
+  const result = await registerConnectionForFlow({
+    user: context.currentUser,
+    app,
+    connection,
+    flow,
+  })
 
-  if (!auth || !connectionRegistrationType) {
+  if (result === 'unsupported') {
     throw new Error('App does not support connection registration.')
   }
 
-  const $ =
-    connectionRegistrationType === 'global'
-      ? await makeGlobalVariableForGlobalRegistration(
-          context.currentUser,
-          app,
-          connection,
-        )
-      : await makeGlobalVariableForPerFlowRegistration(
-          context.currentUser,
-          app,
-          connection,
-          flowId,
-        )
-
-  if (!auth.isStillVerified) {
-    throw new Error('App does not support connection verification')
-  }
-
-  const connectionStillVerified = await auth.isStillVerified($)
-
-  if (!connectionStillVerified) {
+  if (result === 'unverified') {
     throw new Error('Connection is not verified')
   }
-
-  await auth.registerConnection?.($)
 
   return true
 }

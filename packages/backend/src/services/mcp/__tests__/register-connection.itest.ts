@@ -163,6 +163,34 @@ describe(registerConnectionService, () => {
     expect(webhookSettingsRequests).toStrictEqual([])
   })
 
+  it('rejects an app without registration support before the published-pipe error', async () => {
+    const auth = apps.formsg.auth as {
+      connectionRegistrationType?: 'per-step' | 'global'
+    }
+
+    const originalType = auth.connectionRegistrationType
+    auth.connectionRegistrationType = undefined
+    const isStillVerified = vi.spyOn(apps.formsg.auth!, 'isStillVerified')
+
+    const step = await Step.query().findById(triggerStepId)
+    await Flow.knex().table('flows').where('id', step?.flowId).update({
+      active: true,
+    })
+
+    try {
+      await expect(
+        registerConnectionService(user, triggerStepId, connection.id),
+      ).rejects.toThrow('App does not support connection registration')
+    } finally {
+      auth.connectionRegistrationType = originalType
+    }
+
+    expect(isStillVerified).not.toHaveBeenCalled()
+    expect(webhookSettingsRequests).toStrictEqual([])
+    const updatedStep = await Step.query().findById(triggerStepId)
+    expect(updatedStep?.connectionId).toBeNull()
+  })
+
   it('throws when the pipe is published and does not register', async () => {
     const step = await Step.query().findById(triggerStepId)
     await Flow.knex().table('flows').where('id', step?.flowId).update({
