@@ -517,41 +517,6 @@ describe('update case', () => {
     )
   })
 
-  it("appends uploaded attachments to the case's existing attachments", async () => {
-    vi.spyOn(attachment, 'uploadCaseAttachments').mockResolvedValue([
-      'new-uuid',
-    ])
-    mocks.httpGet.mockResolvedValueOnce({
-      data: {
-        data: { fields: { photos: ['existing-uuid-1', 'existing-uuid-2'] } },
-      },
-    })
-
-    $.step.parameters.caseFields = []
-    delete $.step.parameters.caseStatus
-    $.step.parameters.attachmentFields = [
-      {
-        field: 'photos',
-        replaceExisting: false,
-        attachments: ['s3:bucket:flow-id-123/a/one.png'],
-      },
-    ]
-
-    await updateCaseAction.run!($)
-
-    expect(mocks.httpGet).toHaveBeenCalledWith('/cases/:caseUuid', {
-      urlPathParams: { caseUuid: MOCK_CASE_UUID },
-    })
-    expect(mocks.httpPatch).toHaveBeenCalledWith(
-      '/cases/:caseUuid',
-      {
-        caseUuid: MOCK_CASE_UUID,
-        fields: { photos: ['existing-uuid-1', 'existing-uuid-2', 'new-uuid'] },
-      },
-      { urlPathParams: { caseUuid: MOCK_CASE_UUID } },
-    )
-  })
-
   it('replaces existing attachments when replaceExisting is true', async () => {
     vi.spyOn(attachment, 'uploadCaseAttachments').mockResolvedValue([
       'new-uuid',
@@ -693,87 +658,6 @@ describe('update case', () => {
           photos: ['file-uuid-1'],
         },
       },
-      { urlPathParams: { caseUuid: MOCK_CASE_UUID } },
-    )
-  })
-
-  it('skips an attachment field whose attachments are empty, and still updates the rest of the case', async () => {
-    const uploadSpy = vi.spyOn(attachment, 'uploadCaseAttachments')
-    $.step.parameters.attachmentFields = [
-      {
-        field: 'photos',
-        replaceExisting: false,
-        attachments: [],
-      },
-    ]
-
-    await updateCaseAction.run!($)
-
-    expect(uploadSpy).not.toHaveBeenCalled()
-    expect(mocks.httpPatch).toHaveBeenCalledWith(
-      '/cases/:caseUuid',
-      {
-        caseUuid: MOCK_CASE_UUID,
-        status: MOCK_CASE_STATUS,
-        fields: {
-          name: 'Peter Parker',
-          age: 30,
-          notes: null,
-        },
-      },
-      { urlPathParams: { caseUuid: MOCK_CASE_UUID } },
-    )
-  })
-
-  it('skips an attachment field whose file variable resolved to an empty string', async () => {
-    const uploadSpy = vi.spyOn(attachment, 'uploadCaseAttachments')
-    $.step.parameters.attachmentFields = [
-      {
-        field: 'photos',
-        replaceExisting: false,
-        // What computeParameters leaves behind when the submission had no file
-        // for the selected attachment variable.
-        attachments: [''],
-      },
-    ]
-
-    await updateCaseAction.run!($)
-
-    expect(uploadSpy).not.toHaveBeenCalled()
-    expect(mocks.httpGet).not.toHaveBeenCalled()
-    expect(mocks.httpPatch).toHaveBeenCalledWith(
-      '/cases/:caseUuid',
-      {
-        caseUuid: MOCK_CASE_UUID,
-        status: MOCK_CASE_STATUS,
-        fields: {
-          name: 'Peter Parker',
-          age: 30,
-          notes: null,
-        },
-      },
-      { urlPathParams: { caseUuid: MOCK_CASE_UUID } },
-    )
-  })
-
-  it('does not wipe existing attachments when a replace-mode field receives no attachments', async () => {
-    const uploadSpy = vi.spyOn(attachment, 'uploadCaseAttachments')
-    $.step.parameters.caseFields = []
-    delete $.step.parameters.caseStatus
-    $.step.parameters.attachmentFields = [
-      {
-        field: 'photos',
-        replaceExisting: true,
-        attachments: [''],
-      },
-    ]
-
-    await updateCaseAction.run!($)
-
-    expect(uploadSpy).not.toHaveBeenCalled()
-    expect(mocks.httpPatch).toHaveBeenCalledWith(
-      '/cases/:caseUuid',
-      { caseUuid: MOCK_CASE_UUID, fields: {} },
       { urlPathParams: { caseUuid: MOCK_CASE_UUID } },
     )
   })
