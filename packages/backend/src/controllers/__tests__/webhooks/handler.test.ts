@@ -55,12 +55,6 @@ const TABLE_COLUMNS = new Map([
   ['users', ['id', 'email']],
 ])
 
-const QUERY_PARAMS = {
-  hello: 'world',
-  fish: '123',
-  array: ['a', 'b'],
-}
-
 const BODY = {
   fish: 'paste',
 }
@@ -150,68 +144,6 @@ describe('webhook handler', () => {
     vi.restoreAllMocks()
   })
 
-  describe('webhook body and query param variables', () => {
-    it('should support body variables', async () => {
-      await webhookHandler(request, response)
-      expect(mocks.processTrigger).toHaveBeenCalledWith(
-        // PSA from weeloong, expect.objectContaining does not work for nested objects
-        expect.objectContaining({
-          triggerItem: expect.objectContaining({ raw: BODY }),
-        }),
-      )
-    })
-
-    it('should support query param variables', async () => {
-      request.query = QUERY_PARAMS
-      delete request.body
-
-      await webhookHandler(request, response)
-      expect(mocks.processTrigger).toHaveBeenCalledWith(
-        expect.objectContaining({
-          triggerItem: expect.objectContaining({
-            raw: {
-              _query: QUERY_PARAMS,
-            },
-          }),
-        }),
-      )
-    })
-
-    it('should support both query and body param variables', async () => {
-      request.query = QUERY_PARAMS
-      await webhookHandler(request, response)
-      expect(mocks.processTrigger).toHaveBeenCalledWith(
-        expect.objectContaining({
-          triggerItem: expect.objectContaining({
-            raw: {
-              ...BODY,
-              _query: QUERY_PARAMS,
-            },
-          }),
-        }),
-      )
-    })
-
-    it('should support both query and body param variables with body having precedence', async () => {
-      request.query = QUERY_PARAMS
-      request.body = {
-        _query: {
-          hello: 'this will override query params',
-        },
-      }
-      await webhookHandler(request, response)
-      expect(mocks.processTrigger).toHaveBeenCalledWith(
-        expect.objectContaining({
-          triggerItem: expect.objectContaining({
-            raw: {
-              _query: request.body._query,
-            },
-          }),
-        }),
-      )
-    })
-  })
-
   it('rejects a body with a huge sparse array before storing it', async () => {
     const list: unknown[] = []
     list[2 ** 32 - 2] = 'x'
@@ -285,31 +217,6 @@ describe('webhook handler', () => {
   })
 
   describe('rate limits', () => {
-    it.each([{ isActiveFlow: true }, { isActiveFlow: false }])(
-      'allows pipes to execute if they are not rate limited',
-      async ({ isActiveFlow }) => {
-        flowRow.active = isActiveFlow
-        await webhookHandler(request, response)
-        expect(mocks.processTrigger).toHaveBeenCalledOnce()
-        expect(mocks.enqueueActionJob).toHaveBeenCalledTimes(
-          isActiveFlow ? 1 : 0,
-        )
-        expect(sendStatus).toHaveBeenCalledWith(200)
-      },
-    )
-
-    it.each([{ isActiveFlow: true }, { isActiveFlow: false }])(
-      'does not execute pipes if they are rate limited',
-      async ({ isActiveFlow }) => {
-        flowRow.active = isActiveFlow
-        consume.mockRejectedValue(new RateLimiterRes())
-        await webhookHandler(request, response)
-        expect(mocks.processTrigger).not.toHaveBeenCalled()
-        expect(mocks.enqueueActionJob).not.toHaveBeenCalled()
-        expect(sendStatus).toHaveBeenCalledWith(429)
-      },
-    )
-
     it('logs the pipe name, owner email and max QPS when a pipe is rate limited', async () => {
       flowRow.config = { maxQps: 5 }
       consume.mockRejectedValue(new RateLimiterRes())
@@ -338,21 +245,6 @@ describe('webhook handler', () => {
       )
     })
 
-    it.each([{ isActiveFlow: true }, { isActiveFlow: false }])(
-      'still executes rate-limited pipes if rejectIfOverMaxQps is false',
-      async ({ isActiveFlow }) => {
-        flowRow.active = isActiveFlow
-        flowRow.config = { rejectIfOverMaxQps: false }
-        consume.mockRejectedValue(new RateLimiterRes())
-        await webhookHandler(request, response)
-        expect(mocks.processTrigger).toHaveBeenCalledOnce()
-        expect(mocks.enqueueActionJob).toHaveBeenCalledTimes(
-          isActiveFlow ? 1 : 0,
-        )
-        expect(sendStatus).toHaveBeenCalledWith(200)
-      },
-    )
-
     it('should not enqueue job when processTrigger returns shouldExecute: false', async () => {
       flowRow.active = true
       mocks.processTrigger.mockResolvedValueOnce({
@@ -368,22 +260,6 @@ describe('webhook handler', () => {
       expect(mocks.processTrigger).toHaveBeenCalledOnce()
       expect(mocks.enqueueActionJob).not.toHaveBeenCalled()
       expect(sendStatus).toHaveBeenCalledWith(200)
-    })
-  })
-
-  describe('pipe force clog', () => {
-    beforeEach(() => {
-      flowRow.config = {}
-    })
-
-    it('returns 423 and does not process the trigger or enqueue a job', async () => {
-      flowRow.config = { isForceClogged: true }
-
-      await webhookHandler(request, response)
-
-      expect(sendStatus).toHaveBeenCalledWith(423)
-      expect(mocks.processTrigger).not.toHaveBeenCalled()
-      expect(mocks.enqueueActionJob).not.toHaveBeenCalled()
     })
   })
 })

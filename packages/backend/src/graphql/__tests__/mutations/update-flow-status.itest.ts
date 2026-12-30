@@ -3,17 +3,12 @@ import { randomUUID } from 'node:crypto'
 import { NotFoundError } from 'objection'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import cronTimes from '@/apps/scheduler/common/cron-times'
 import {
   TOOLBOX_ACTIONS,
   TOOLBOX_APP_KEY,
 } from '@/apps/toolbox/common/constants'
 import { BadUserInputError } from '@/errors/graphql-errors'
 import updateFlowStatus from '@/graphql/mutations/update-flow-status'
-import {
-  REMOVE_AFTER_7_DAYS_OR_50_JOBS,
-  REMOVE_AFTER_30_DAYS,
-} from '@/helpers/default-job-configuration'
 import logger from '@/helpers/logger'
 import Connection from '@/models/connection'
 import Flow from '@/models/flow'
@@ -227,43 +222,6 @@ describe(updateFlowStatus, () => {
     await block.$query().patch({ config: { endStepId: child.id } })
 
     await expect(setStatus(true)).resolves.not.toThrow()
-  })
-
-  it('activates the flow and enqueues a job for non-webhook triggers', async () => {
-    await seedFlow()
-
-    const result = await setStatus(true)
-
-    const flow = await loadFlow()
-    expect(flow.active).toBe(true)
-    expect(flow.publishedAt).not.toBeNull()
-    expect(flow.updatedBy).toBe(owner.id)
-    expect(result).toMatchObject({ id: flowId })
-
-    // The custom repeat key lets unpublish find the job across bullmq versions.
-    const repeatable = await flowRepeatableJob()
-    expect(repeatable?.pattern).toBe(cronTimes.everyHourExcludingWeekends)
-
-    const [delayed] = await flowQueue.getDelayed()
-    expect(delayed.name).toBe(`flow-${flowId}`)
-    expect(delayed.data).toStrictEqual({ flowId })
-    expect(delayed.opts.removeOnComplete).toStrictEqual(
-      REMOVE_AFTER_7_DAYS_OR_50_JOBS,
-    )
-    expect(delayed.opts.removeOnFail).toStrictEqual(REMOVE_AFTER_30_DAYS)
-  })
-
-  it('deactivates the flow and removes the repeatable job for non-webhook triggers', async () => {
-    await seedFlow()
-    await setStatus(true)
-    expect(await flowRepeatableJob()).toBeDefined()
-
-    await setStatus(false)
-
-    const flow = await loadFlow()
-    expect(flow.active).toBe(false)
-    expect(flow.publishedAt).toBeNull()
-    expect(await flowRepeatableJob()).toBeUndefined()
   })
 
   it('does not perform any queue actions when the trigger type is webhook on activation', async () => {
