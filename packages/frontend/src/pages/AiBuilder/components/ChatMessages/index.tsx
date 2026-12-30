@@ -3,6 +3,7 @@ import { useIsMobile } from '@opengovsg/design-system-react'
 import { StickToBottom } from 'use-stick-to-bottom'
 
 import type { Message } from '@/hooks/useChatStream'
+import { useAiBuilderContext } from '@/pages/AiBuilder/AiBuilderContext'
 
 import ChatMessage from './ChatMessage'
 import StreamingMessage from './StreamingMessage'
@@ -21,6 +22,9 @@ export default function ChatMessages({
   isStreaming,
 }: ChatMessagesProps) {
   const isMobile = useIsMobile()
+  const { output, pipeNames } = useAiBuilderContext()
+  // A pipe preview arrives without isChatReady, for example after selecting a pipe.
+  const hasPipePreview = Boolean(output?.pipeId)
 
   return (
     <StickToBottom.Content
@@ -33,7 +37,9 @@ export default function ChatMessages({
       <Box w="full" maxW="3xl" mx="auto" px={8} py={6}>
         <VStack align="stretch" spacing={4}>
           {messages.map((message, index) => {
-            const shouldShowPreview = isMobile && message.isChatReady
+            const shouldShowPreview =
+              isMobile && (message.isChatReady || hasPipePreview)
+
             const isLast = index === messages.length - 1
 
             return (
@@ -42,6 +48,7 @@ export default function ChatMessages({
                 message={message}
                 shouldShowPreview={shouldShowPreview}
                 shouldShowToolbar={isLast}
+                pipeNames={pipeNames}
               />
             )
           })}
@@ -51,6 +58,7 @@ export default function ChatMessages({
             <StreamingMessage
               currentResponse={currentResponse}
               showWorkingIndicator={isWorking}
+              pipeNames={pipeNames}
             />
           )}
         </VStack>

@@ -1,6 +1,6 @@
 import { Box, Flex, Text } from '@chakra-ui/react'
 
-import { prepareAiText } from '@/pages/AiBuilder/helpers'
+import { type PipeNames, prepareAiText } from '@/pages/AiBuilder/helpers'
 import { ChakraStreamdown } from '@/theme/components/Streamdown'
 
 import Loader from './Loader'
@@ -9,6 +9,7 @@ interface StreamingMessageProps {
   currentResponse: string
   /** Stream is open but no text is arriving, e.g. a tool is running server-side. */
   showWorkingIndicator: boolean
+  pipeNames?: PipeNames
 }
 
 export const WorkingIndicator = ({ label }: { label: string }) => (
@@ -23,13 +24,14 @@ export const WorkingIndicator = ({ label }: { label: string }) => (
 const StreamingMessage = ({
   currentResponse,
   showWorkingIndicator,
+  pipeNames,
 }: StreamingMessageProps) => {
   if (currentResponse) {
     return (
       <Flex gap={3} w="full" align="start">
         <Box flex={1} px={2} py={2} color="gray.900">
           <ChakraStreamdown isAnimating={true}>
-            {prepareAiText(currentResponse)}
+            {prepareAiText(currentResponse, pipeNames)}
           </ChakraStreamdown>
           {showWorkingIndicator && (
             <Box mt={2}>

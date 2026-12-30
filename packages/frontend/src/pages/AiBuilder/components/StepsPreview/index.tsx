@@ -215,7 +215,7 @@ export default function StepsPreview() {
             {isMcpPipeMode ? (
               <Button
                 variant="solid"
-                size="sm"
+                size="lg"
                 rightIcon={<MdOpenInNew />}
                 onClick={() => {
                   posthog.capture('ai_builder:open_editor', {
