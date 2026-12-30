@@ -115,9 +115,10 @@ describe('Postman SMS request error handler', () => {
 
 describe('Send SMS template values', () => {
   it('sends the message as the only template value, in English', async () => {
-    const post = vi.fn().mockResolvedValue({
+    const post = vi.fn<() => Promise<unknown>>().mockResolvedValue({
       data: { createdAt: '2024-01-29T17:39:35.574+08:00', id: 'message-id' },
     })
+
     const $ = {
       step: { parameters: { recipient: '6591234567', message: 'Hello' } },
       auth: {
@@ -128,7 +129,7 @@ describe('Send SMS template values', () => {
         },
       },
       http: { post },
-      setActionItem: vi.fn(),
+      setActionItem: vi.fn<IGlobalVariable['setActionItem']>(),
     } as unknown as IGlobalVariable
 
     await sendSmsAction.run($)
