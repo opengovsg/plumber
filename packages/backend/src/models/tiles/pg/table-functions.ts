@@ -8,3 +8,6 @@ export const createTable = (tableId: string, columnIds: string[]) =>
     })
     table.timestamps(true, true, true)
   })
+
+export const deleteTable = (tableId: string) =>
+  tilesClient.schema.dropTableIfExists(tableId)

@@ -1,7 +1,11 @@
 import { tileTemplateDataHandler } from './tiles'
 import type { TemplateDataHandler } from './types'
 
-export type { TemplateDataHandler, TemplateDataResult } from './types'
+export type {
+  TemplateDataCleanup,
+  TemplateDataHandler,
+  TemplateDataResult,
+} from './types'
 
 // Keyed by `${appKey}_${eventKey}`.
 const TEMPLATE_DATA_HANDLERS: Record<string, TemplateDataHandler> = {
