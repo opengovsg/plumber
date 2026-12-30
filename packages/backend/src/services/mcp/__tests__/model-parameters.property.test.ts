@@ -8,6 +8,7 @@ import {
   cutLongParameterText,
   MAX_MODEL_PARAMETER_BYTES,
   MAX_MODEL_STRING_LENGTH,
+  parametersHoldingCutText,
   sendsBackProjectedValue,
 } from '../model-parameters'
 
@@ -162,6 +163,24 @@ describe(sendsBackProjectedValue, () => {
           ).toBe(false)
         },
       ),
+    )
+  })
+})
+
+describe(parametersHoldingCutText, () => {
+  it('blocks exactly the sent parameters whose stored value holds cut text', () => {
+    fc.assert(
+      fc.property(stepParameters, stepParameters, (stored, incoming) => {
+        const blocked = parametersHoldingCutText(incoming, stored)
+
+        const expected = Object.keys(incoming).filter((key) =>
+          allStrings(stored[key]).some(
+            (text) => text.length > MAX_MODEL_STRING_LENGTH,
+          ),
+        )
+
+        expect(blocked).toStrictEqual(expected)
+      }),
     )
   })
 })

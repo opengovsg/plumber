@@ -26,6 +26,7 @@ import { filterStepParameters } from './filter-step-parameters'
 import { redactStepParameters } from './get-flow'
 import {
   cutLongParameterText,
+  parametersHoldingCutText,
   sendsBackProjectedValue,
 } from './model-parameters'
 import { assignStepConnection, markPipeEdited } from './pipe-edits'
@@ -156,6 +157,17 @@ export const updateStepParametersService = async ({
       definition.arguments,
       parameters,
     )
+
+    const cutParameters = parametersHoldingCutText(
+      filteredParameters as IJSONObject,
+      step.parameters,
+    )
+
+    if (cutParameters.length > 0) {
+      throw new UserFacingError(
+        `${cutParameters.join(', ')} is too long to edit here. Ask the user to change it in the pipe editor.`,
+      )
+    }
 
     // Saving a placeholder from get_flow would overwrite the stored value it stands for.
     if (
