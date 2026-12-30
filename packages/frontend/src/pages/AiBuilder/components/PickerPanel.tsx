@@ -95,6 +95,8 @@ export interface PickerProps {
    */
   renderAnchor: (state: { isOpen: boolean }) => ReactNode
   onPickerChange?: OnPickerChange
+  /** Fires when the user opens the panel, not when it closes. */
+  onOpen?: () => void
 }
 
 export const Row = ({

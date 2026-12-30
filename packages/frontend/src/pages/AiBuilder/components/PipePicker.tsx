@@ -11,6 +11,7 @@ export default function PipePicker({
   docked,
   renderAnchor,
   onPickerChange,
+  onOpen,
   onSelectPipe,
 }: PickerProps & {
   onSelectPipe: (name: string, pipeId: string) => void
@@ -32,7 +33,10 @@ export default function PipePicker({
   return (
     <Popover
       isOpen={isOpen}
-      onOpen={() => setIsOpen(true)}
+      onOpen={() => {
+        setIsOpen(true)
+        onOpen?.()
+      }}
       onClose={close}
       initialFocusRef={searchRef}
       placement={placement}
