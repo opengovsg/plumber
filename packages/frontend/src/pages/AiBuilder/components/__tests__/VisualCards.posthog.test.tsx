@@ -41,15 +41,15 @@ const flushMacrotask = (): Promise<void> => {
   return new Promise((resolve) => setTimeout(resolve, 2))
 }
 
-const waitFor = async (
+const waitUntil = async (
   predicate: () => boolean,
   attempts = 80,
-): Promise<void> => {
+): Promise<boolean> => {
   for (let i = 0; i < attempts && !predicate(); i++) {
     await flushMacrotask()
   }
 
-  expect(predicate()).toBe(true)
+  return predicate()
 }
 
 // Chakra reads breakpoints through matchMedia, which jsdom does not implement.
@@ -205,7 +205,9 @@ describe('VisualCards PostHog events', () => {
     await act(async () => {
       card('Continue a draft pipe').click()
     })
-    await waitFor(() => rowWithText('Leave approvals') !== undefined)
+    expect(
+      await waitUntil(() => rowWithText('Leave approvals') !== undefined),
+    ).toBe(true)
     await act(async () => {
       rowWithText('Leave approvals')?.click()
     })
@@ -235,7 +237,9 @@ describe('VisualCards PostHog events', () => {
       { card: 'form', has_pipe_card: true },
     ])
 
-    await waitFor(() => rowWithText('Leave form') !== undefined)
+    expect(await waitUntil(() => rowWithText('Leave form') !== undefined)).toBe(
+      true,
+    )
     await act(async () => {
       rowWithText('Leave form')?.click()
     })
@@ -256,7 +260,9 @@ describe('VisualCards PostHog events', () => {
       { card: 'pipe', has_pipe_card: true },
     ])
 
-    await waitFor(() => rowWithText('Leave approvals') !== undefined)
+    expect(
+      await waitUntil(() => rowWithText('Leave approvals') !== undefined),
+    ).toBe(true)
     await act(async () => {
       rowWithText('Leave approvals')?.click()
     })
