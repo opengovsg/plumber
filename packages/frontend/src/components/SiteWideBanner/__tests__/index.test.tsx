@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import ThemeProvider from '@/components/ThemeProvider'
-import { BANNER_TEXT_FLAG, SITE_BANNER_FLAG } from '@/config/flags'
+import { SITE_BANNER_FLAG } from '@/config/flags'
 import { LaunchDarklyContext } from '@/contexts/LaunchDarkly'
 import type { LaunchDarklyContextData } from '@/contexts/LaunchDarkly'
 
@@ -15,8 +15,7 @@ import SiteWideBanner from '..'
 let root: Root | undefined
 
 interface FlagValues {
-  [SITE_BANNER_FLAG]?: object
-  [BANNER_TEXT_FLAG]?: string
+  [SITE_BANNER_FLAG]?: unknown
 }
 
 const renderBanner = (flags: FlagValues) => {
@@ -24,7 +23,7 @@ const renderBanner = (flags: FlagValues) => {
   document.body.append(container)
   root = createRoot(container)
 
-  const flagValues = new Map<string, object | string>(Object.entries(flags))
+  const flagValues = new Map<string, unknown>(Object.entries(flags))
 
   const contextValue: LaunchDarklyContextData = {
     error: null,
@@ -37,6 +36,7 @@ const renderBanner = (flags: FlagValues) => {
         <MemoryRouter>
           <LaunchDarklyContext.Provider value={contextValue}>
             <SiteWideBanner />
+            <main data-testid="page" />
           </LaunchDarklyContext.Provider>
         </MemoryRouter>
       </ThemeProvider>,
@@ -197,24 +197,30 @@ describe(SiteWideBanner, () => {
     )
   })
 
-  it('shows a closed legacy banner again in a new session', () => {
-    renderBanner({ [BANNER_TEXT_FLAG]: 'Old notice' })
-    flushSync(() => getCloseButton()?.click())
-    expect(getNotice()).toBeNull()
+  it('keeps a notice hidden that was closed before', () => {
+    localStorage.setItem('plumber.hide-banner', 'scheduled-1')
 
-    root?.unmount()
-    renderBanner({ [BANNER_TEXT_FLAG]: 'Old notice' })
-    expect(getNotice()).toBeNull()
+    renderBanner({
+      [SITE_BANNER_FLAG]: {
+        id: 'scheduled-1',
+        state: 'scheduled',
+        impact: 'Pipes pause during this time.',
+      },
+    })
 
-    root?.unmount()
-    sessionStorage.clear()
-    renderBanner({ [BANNER_TEXT_FLAG]: 'Old notice' })
-    expect(getNotice()).not.toBeNull()
+    expect(getNotice()).toBeNull()
   })
 
-  it('still shows the legacy text banner', () => {
-    renderBanner({ [BANNER_TEXT_FLAG]: 'Old notice' })
+  it.each([
+    ['{}', {}],
+    ['null', null],
+    ['a missing flag', undefined],
+    ['an unknown state', { id: 'notice-1', state: 'new', impact: 'Pause.' }],
+    ['a string', 'Pipes are down'],
+  ])('shows no banner for %s', (_, siteBanner) => {
+    renderBanner({ [SITE_BANNER_FLAG]: siteBanner })
 
-    expect(getNotice()?.textContent).toBe('Old notice')
+    expect(document.querySelector('[data-testid="page"]')).not.toBeNull()
+    expect(getNotice()).toBeNull()
   })
 })

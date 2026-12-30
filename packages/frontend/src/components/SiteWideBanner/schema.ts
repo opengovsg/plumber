@@ -39,42 +39,13 @@ const siteBannerSchema = z.object({
   dismissible: z.boolean().optional().catch(undefined),
 })
 
-// LaunchDarkly rejects null as a JSON variation, so staff turn the banner off with {}.
-const noBannerSchema = z
-  .object({})
-  .strict()
-  .transform(() => null)
+export type Banner = z.infer<typeof siteBannerSchema>
 
-export type SiteBannerState = z.infer<typeof siteBannerSchema>['state']
-
-export type Banner =
-  | ({ kind: 'structured' } & z.infer<typeof siteBannerSchema>)
-  | { kind: 'legacy'; id: string; message: string }
+export type SiteBannerState = Banner['state']
 
 /**
  * LaunchDarkly does not check the shape of JSON flags. A malformed value
- * must hide the banner, not crash every page.
+ * must hide the banner, not crash every page. This includes {}, which staff use
+ * to turn the banner off because LaunchDarkly rejects null as a JSON variation.
  */
-export const bannerFlagsSchema = z
-  .object({
-    // Kept apart from null, so a malformed notice never shows outdated legacy text.
-    siteBanner: noBannerSchema
-      .or(siteBannerSchema.nullish())
-      .or(z.unknown().transform(() => 'invalid' as const)),
-    legacyText: z.string().trim().catch(''),
-  })
-  .transform(({ siteBanner, legacyText }): Banner | null => {
-    if (siteBanner === 'invalid') {
-      return null
-    }
-
-    if (siteBanner) {
-      return { kind: 'structured', ...siteBanner }
-    }
-
-    if (legacyText !== '') {
-      return { kind: 'legacy', id: legacyText, message: legacyText }
-    }
-
-    return null
-  })
+export const siteBannerFlagSchema = siteBannerSchema.nullable().catch(null)
