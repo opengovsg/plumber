@@ -36,6 +36,18 @@ export const parseManifest = (json) => manifestSchema.parse(json).views
 // Trailing whitespace would show every view as changed, since PostHog stores the query as sent.
 export const normalizeSql = (sql) => sql.trim()
 
+// PostHog saves an edited query with each view it reads renamed to models.<view>, aliased to its old name when unaliased.
+const unqualifyViews = (sql) =>
+  sql
+    .replaceAll(/\b(FROM|JOIN)(\s+)(?:models\.)?(\w+)\s+AS\s+\3\b/gi, '$1$2$3')
+    .replaceAll(/\b(FROM|JOIN)(\s+)models\.(\w+)/gi, '$1$2$3')
+
+export const sqlMatches = (remoteSql, sql) => {
+  const remote = normalizeSql(remoteSql)
+
+  return remote === sql || unqualifyViews(remote) === unqualifyViews(sql)
+}
+
 export const loadViews = async (dir) => {
   const manifest = parseManifest(
     JSON.parse(await readFile(path.join(dir, 'views.json'), 'utf8')),

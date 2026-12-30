@@ -34,6 +34,7 @@ const getGroupConfigForJob: IAppQueue['getGroupConfigForJob'] = async (
 const queueSettings = {
   getGroupConfigForJob,
   groupLimits: {
+    purpose: 'api-limit',
     type: 'concurrency',
     concurrency: 1,
   },

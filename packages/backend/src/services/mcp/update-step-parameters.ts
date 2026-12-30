@@ -18,10 +18,18 @@ import Step from '@/models/step'
 import type User from '@/models/user'
 import { loadAccessibleStep } from '@/services/access'
 import { getConnection } from '@/services/connection'
+import { lockStepAndPipe } from '@/services/pipe-lock'
 import { lookupStepDefinition } from '@/services/step-definition'
 import { prepareStepParameters } from '@/services/step-parameters'
 
 import { filterStepParameters } from './filter-step-parameters'
+import { redactStepParameters } from './get-flow'
+import {
+  cutLongParameterText,
+  parametersHoldingCutText,
+  sendsBackProjectedValue,
+} from './model-parameters'
+import { assignStepConnection, markPipeEdited } from './pipe-edits'
 import { registerConnectionService } from './register-connection'
 import { appendStepAiBuilderEvent } from './step-ai-builder-config'
 import { verifyConnectionRegistrationService } from './verify-connection-registration'
@@ -110,13 +118,19 @@ export const updateStepParametersService = async ({
       throw new Error('Step not found')
     }
 
-    // Re-fetch with a row lock to serialise concurrent tool calls for the same
-    // step. PostgreSQL rejects FOR UPDATE on loadAccessibleStep's LEFT JOIN.
-    const step = await Step.query(trx).forUpdate().findById(stepId)
+    // Re-fetch with row locks to serialise concurrent tool calls and editor
+    // saves. PostgreSQL rejects FOR UPDATE on loadAccessibleStep's LEFT JOIN.
+    const { step } = await lockStepAndPipe({
+      stepId,
+      pipeId: accessible.flowId,
+      trx,
+    }).catch((error: unknown) => {
+      if (error instanceof NotFoundError) {
+        throw new Error('Step cannot be updated')
+      }
 
-    if (!step) {
-      throw new Error('Step cannot be updated')
-    }
+      throw error
+    })
 
     if (!step.appKey || !step.key) {
       throw new Error('No such trigger or action')
@@ -143,6 +157,30 @@ export const updateStepParametersService = async ({
       definition.arguments,
       parameters,
     )
+
+    const cutParameters = parametersHoldingCutText(
+      filteredParameters as IJSONObject,
+      step.parameters,
+    )
+
+    if (cutParameters.length > 0) {
+      throw new UserFacingError(
+        `${cutParameters.join(', ')} is too long to edit here. Ask the user to change it in the pipe editor.`,
+      )
+    }
+
+    // Saving a placeholder from get_flow would overwrite the stored value it stands for.
+    if (
+      sendsBackProjectedValue(
+        filteredParameters,
+        cutLongParameterText(redactStepParameters(step.parameters)),
+        step.parameters,
+      )
+    ) {
+      throw new UserFacingError(
+        'A parameter still holds a [REDACTED] or cut value from get_flow. Send the full value, or leave that parameter out.',
+      )
+    }
 
     const { parameters: patchedParameters, version } = prepareStepParameters({
       appKey: step.appKey,
@@ -237,6 +275,8 @@ export const updateStepParametersService = async ({
       }),
     })
 
+    await markPipeEdited({ user, pipeId, trx })
+
     return {
       step: updatedStep,
       previousStep: step,
@@ -268,9 +308,7 @@ export const updateStepParametersService = async ({
         )
 
         if (verification.status === 'VERIFIED') {
-          await Step.query()
-            .patchAndFetchById(stepId, { connectionId })
-            .throwIfNotFound()
+          await assignStepConnection({ user, pipeId, stepId, connectionId })
           result.step.connectionId = connectionId
           result.connectionRegistered = true
         } else if (verification.status === 'UNREGISTERED') {
@@ -326,9 +364,7 @@ export const updateStepParametersService = async ({
         )
 
         if (verification.status === 'VERIFIED') {
-          await Step.query()
-            .patchAndFetchById(stepId, { connectionId })
-            .throwIfNotFound()
+          await assignStepConnection({ user, pipeId, stepId, connectionId })
         } else {
           await registerConnectionService(user, stepId, connectionId)
         }
@@ -340,9 +376,7 @@ export const updateStepParametersService = async ({
           error instanceof Error ? error.message : String(error)
       }
     } else {
-      await Step.query()
-        .patchAndFetchById(stepId, { connectionId })
-        .throwIfNotFound()
+      await assignStepConnection({ user, pipeId, stepId, connectionId })
       result.step.connectionId = connectionId
     }
   }

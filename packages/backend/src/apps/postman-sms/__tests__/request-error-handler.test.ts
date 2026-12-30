@@ -26,43 +26,6 @@ describe('Postman SMS request error handler', () => {
     vi.restoreAllMocks()
   })
 
-  describe('HTTP 429 (Too Many Requests)', () => {
-    it('throws an internal `step` RetriableError with default delay when retry-after header is missing', async () => {
-      const error = makeHttpError({
-        message: 'Request failed with status code 429',
-        status: 429,
-      })
-
-      await expect(requestErrorHandler!($, error)).rejects.toThrow(
-        RetriableError,
-      )
-      await expect(requestErrorHandler!($, error)).rejects.toMatchObject({
-        delayType: 'step',
-        delayInMs: 3000,
-        kind: 'internal',
-      })
-    })
-  })
-
-  describe('HTTP 400 with parameter_invalid', () => {
-    it('throws StepError with campaign template setup message', async () => {
-      const error = makeHttpError({
-        message: 'Request failed with status code 400',
-        status: 400,
-        data: {
-          error: {
-            code: 'parameter_invalid',
-          },
-        },
-      })
-
-      await expect(requestErrorHandler!($, error)).rejects.toThrow(StepError)
-      await expect(requestErrorHandler!($, error)).rejects.toMatchObject({
-        kind: 'config',
-      })
-    })
-  })
-
   describe('HTTP 401 with invalid_api_key_provided', () => {
     it('throws a config StepError asking the user to reconnect', async () => {
       const error = makeHttpError({

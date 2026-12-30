@@ -86,6 +86,8 @@ describe(processForEachStatus, () => {
 
   beforeEach(() => {
     mocks.getIterationSteps.mockResolvedValue([iterationStep(null)])
+    // IMPORTANT: clearAllMocks keeps implementations, so a rejection from one test would fail later tests.
+    mocks.patchIterationStatus.mockResolvedValue(1)
   })
 
   afterEach(() => {
@@ -217,6 +219,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -268,6 +271,7 @@ describe(processForEachStatus, () => {
       const error = new Error('Database error')
       mocks.patchIterationStatus.mockRejectedValue(error)
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -282,7 +286,9 @@ describe(processForEachStatus, () => {
       expect(logger.error).toHaveBeenCalledWith(
         'Failed to patch iteration status',
         {
-          err: error,
+          event: 'for-each-iteration-status-write-failed',
+          errorName: 'Error',
+          errorMessage: 'Database error',
           executionId: mockExecutionId,
           iteration: 1,
         },
@@ -297,6 +303,7 @@ describe(processForEachStatus, () => {
 
       mocks.patchIterationStatus.mockRejectedValue(new Error('Database error'))
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -310,6 +317,7 @@ describe(processForEachStatus, () => {
       expect(result).toBe(true)
       expect(mocks.getForEachExecutionState).toHaveBeenCalledWith(
         mockExecutionId,
+        1,
       )
     })
   })
@@ -323,6 +331,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: false,
       })
@@ -350,6 +359,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -375,6 +385,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: false,
         areAllStepsSuccessful: true,
       })
@@ -402,6 +413,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: false,
       })
@@ -424,6 +436,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -451,6 +464,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: false,
       })
@@ -479,6 +493,7 @@ describe(processForEachStatus, () => {
       }
 
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: true,
       })
@@ -503,6 +518,7 @@ describe(processForEachStatus, () => {
 
     beforeEach(() => {
       mocks.getForEachExecutionState.mockResolvedValue({
+        isIterationStatusSaved: true,
         hasLastIterationRun: true,
         areAllStepsSuccessful: false,
       })
@@ -560,6 +576,10 @@ describe(processForEachStatus, () => {
 
       expect(result).toBe(false)
       expect(mocks.countExecutionEnd).toHaveBeenCalledWith(ended, 'internal')
+      expect(logger.error).toHaveBeenCalledWith(
+        'Failed to read the failed step of a for-each execution',
+        expect.objectContaining({ event: 'for-each-failed-step-read-failed' }),
+      )
     })
 
     it('does not count an execution that had already ended', async () => {

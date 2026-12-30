@@ -4,7 +4,6 @@
 /**
  * Display flags
  */
-export const BANNER_TEXT_FLAG = 'banner_display'
 export const SITE_BANNER_FLAG = 'site-banner'
 
 /**

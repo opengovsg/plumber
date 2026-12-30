@@ -2,11 +2,13 @@
 
 ### To run
 
-`brew install grafana/k6` then `k6 run formsg.js`
+Run `brew install k6`, then `k6 run formsg.js`.
+
+The `tiles/` scripts and the dashboard need a k6 build with extensions. See below.
 
 ### Build k6 with extensions
 
-Since we are using k6 plugins, we need to use xk6 to build k6 with extensions.
+Git ignores the `k6` binary, so build it locally. Build it again when the versions below change.
 
 We are using the following extensions:
 
@@ -14,26 +16,21 @@ We are using the following extensions:
 - dotenv
 - dashboard
 
-Run the build from `tools/load-tests` using Docker. Go runs inside the container. The command targets macOS amd64, matching the committed binary.
+Run the build from `tools/load-tests` using Docker. Go runs inside the container. The command targets Apple silicon Macs. On an Intel Mac, set `GOARCH=amd64`.
 
 ```
-docker run --rm -it -e GOOS=darwin -e GOARCH=amd64 -e GOTOOLCHAIN=go1.26.10 \
+docker run --rm -it -e GOOS=darwin -e GOARCH=arm64 -e GOTOOLCHAIN=go1.26.10 \
   -u "$(id -u):$(id -g)" -v "${PWD}:/xk6" \
-  grafana/xk6:1.4.15 build v1.8.2 --output /xk6/k6.next \
+  grafana/xk6:1.4.15 build v1.8.3 --output /xk6/k6 \
   --with github.com/grafana/xk6-sql@v1.0.6 \
   --with github.com/grafana/xk6-sql-driver-postgres@v0.1.2 \
   --with github.com/grafana/xk6-dashboard@v0.8.1 \
   --with github.com/szkiba/xk6-dotenv@v0.3.0
 ```
 
-### Updating the committed binary
+Run `./k6 version` to check the build. It lists the extensions.
 
-1. Review security fixes and compatibility before changing the pinned versions above. SQL 1.1.0 and PostgreSQL driver 0.2.0 introduce k6 2 dependencies.
-2. Rebuild using the command above. It writes `tools/load-tests/k6.next` without replacing the committed binary.
-3. On a compatible Mac, check `./k6.next version` and smoke-test SQL, PostgreSQL, dotenv, and `--out dashboard=open`. Use a disposable database and local HTTP endpoint.
-4. Inspect the embedded dependency versions and scan the generated executable for vulnerabilities. Rebuilding does not guarantee that every finding is fixed.
-5. After validation, run `chmod +x k6.next && mv k6.next k6`.
-6. Commit the updated `k6` executable together with the pinned build command.
+SQL 1.1.0 and PostgreSQL driver 0.2.0 introduce k6 2 dependencies. Check compatibility before changing the pinned versions.
 
 ### To run with dashboard
 

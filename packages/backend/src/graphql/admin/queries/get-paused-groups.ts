@@ -1,19 +1,13 @@
 import { GroupStatus } from '@taskforcesh/bullmq-pro'
 
-import { actionQueuesByName } from '@/queues/action'
-
 import type { AdminQueryResolvers } from '../../__generated__/types.generated'
+import { getAdminActionQueue } from '../helpers/get-admin-action-queue'
 
 const getPausedGroups: NonNullable<
   AdminQueryResolvers['getPausedGroups']
 > = async (_parent, params, _context) => {
-  const { appKey } = params
-  const queueName = `{app-actions-${appKey}}`
-  const queue = actionQueuesByName[queueName]
-
-  if (!queue) {
-    throw new Error(`Queue ${queueName} not found`)
-  }
+  const { queue: queueInput } = params
+  const queue = getAdminActionQueue(queueInput)
 
   const pausedGroups = await queue.getGroupsByStatus(GroupStatus.Paused)
 

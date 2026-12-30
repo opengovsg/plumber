@@ -45,7 +45,7 @@ describe(getFlowService, () => {
     const result = await getFlowService({ user, pipeId: flow.id })
 
     expect(result.id).toBe(flow.id)
-    expect(result.name).toBe('My Pipe')
+    expect(result).not.toHaveProperty('name')
     expect(result.active).toBe(false)
     expect(result.steps.map((s) => s.appKey)).toStrictEqual([
       'formsg',

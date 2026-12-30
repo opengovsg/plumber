@@ -135,11 +135,16 @@ class ExecutionStep extends BaseExecutionStep {
    * metadata field
    *
    * returns:
+   * - isIterationStatusSaved: boolean
+   *   false when the given iteration has finished but its status is missing
    * - hasLastIterationRun: boolean
    *   mainly used during retry to determine whether to set the execution to status to success
    * - areAllStepsSuccessful: boolean
    */
-  static async getForEachExecutionState(executionId: string) {
+  static async getForEachExecutionState(
+    executionId: string,
+    iteration: number,
+  ) {
     const forEachStep = await ExecutionStep.query()
       .where('execution_id', executionId)
       .where('app_key', 'toolbox')
@@ -149,6 +154,8 @@ class ExecutionStep extends BaseExecutionStep {
     const iterationStatus = forEachStep?.metadata?.iterationStatus
 
     return {
+      isIterationStatusSaved:
+        iterationStatus?.[`iteration_${iteration}`] != null,
       hasLastIterationRun:
         iterationStatus &&
         Object.values(iterationStatus).every((value) => value !== null),

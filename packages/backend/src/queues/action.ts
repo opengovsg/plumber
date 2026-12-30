@@ -135,7 +135,11 @@ export const enqueueActionJob = async ({
   }
 
   if (!appKey || !(appKey in appActionQueues)) {
-    return await mainActionQueue.add(jobName, jobData, jobOptions)
+    // Grouping by pipe stops one busy pipe from taking every main queue slot.
+    return await mainActionQueue.add(jobName, jobData, {
+      ...jobOptions,
+      group: { id: jobData.flowId },
+    })
   }
 
   const appQueue = appActionQueues[appKey]

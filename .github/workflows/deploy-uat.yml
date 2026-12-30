@@ -9,15 +9,16 @@ on:
     branches:
       - uat
 
-permissions:
-  id-token: write
-  contents: read
-  # deploy.yml uploads Inspector findings to code scanning.
-  security-events: write
+permissions: {}
 
 jobs:
   deploy:
     name: Deploy
+    permissions:
+      contents: read
+      id-token: write
+      # deploy.yml uploads Inspector findings to code scanning.
+      security-events: write
     uses: ./.github/workflows/deploy.yml
     with:
       environment: 'uat'
