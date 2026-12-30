@@ -1,5 +1,6 @@
-import { Box, Container, Flex, HStack, Icon, Text } from '@chakra-ui/react'
-import { Tag, TagLabel, TagLeftIcon } from '@opengovsg/design-system-react'
+import { Container, Flex, HStack, Icon, Text, Tooltip } from '@chakra-ui/react'
+import { Badge, BadgeLeftIcon } from '@opengovsg/design-system-react'
+import { buildPipeSubjectSentence, parsePipeId } from '@plumber/shared'
 import type { IApp, IJSONObject } from '@plumber/types'
 import { usePostHog } from 'posthog-js/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -51,6 +52,7 @@ const AiBuilderContent = () => {
     steps,
     output,
     allApps,
+    rememberPipeName,
   } = useAiBuilderContext()
 
   const {
@@ -128,6 +130,9 @@ const AiBuilderContent = () => {
   // connection changes go through the LLM's picker flow. hasPipe covers the
   // live turn; output.pipeId covers persisted state after a refresh.
   const pipeCreated = hasPipe || Boolean(output?.pipeId)
+
+  const hasConversation = messages.length > 0 || isStreaming
+  const showHeaderDetails = hasConversation
 
   const cancelRef = useRef(null)
 
@@ -230,6 +235,26 @@ const AiBuilderContent = () => {
       )
     },
     [sendMessage, messages.length],
+  )
+
+  // IMPORTANT: The backend reads this sentence to verify the selected pipe and seed its preview.
+  const handleSelectPipe = useCallback(
+    (name: string, pipeId: string) => {
+      const parsedPipeId = parsePipeId(pipeId)
+
+      if (!parsedPipeId) {
+        return
+      }
+
+      rememberPipeName(parsedPipeId, name)
+      sendMessage(
+        buildPipeSubjectSentence({
+          pipeId: parsedPipeId,
+          place: messages.length === 0 ? 'opening' : 'later',
+        }),
+      )
+    },
+    [sendMessage, messages.length, rememberPipeName],
   )
 
   // Reusing an existing connection kicks off the chat exactly like a freshly
@@ -358,37 +383,57 @@ const AiBuilderContent = () => {
               alignItems="center"
               h={TOP_NAV_HEIGHT}
               px={{ base: 4, md: 8 }}
-              borderBottom="1px solid"
+              // The start page has no content to separate from, so no divider.
+              borderBottom={hasConversation ? '1px solid' : 'none'}
               borderColor="base.divider.medium"
             >
-              <Flex flex={1} alignItems="center" minWidth={0} gap="11px">
-                <Box
+              <Flex flex={1} alignItems="center" minWidth={0} gap={2}>
+                <Flex
                   as="button"
                   type="button"
                   aria-label="Close"
-                  display="flex"
+                  boxSize={8}
                   flexShrink={0}
-                  ml="-6px"
+                  ml={-1.5}
+                  alignItems="center"
+                  justifyContent="center"
+                  borderRadius="full"
                   layerStyle="focusRing.default"
+                  _hover={{ bg: 'interaction.muted.neutral.hover' }}
                   onClick={handleClose}
                 >
-                  <Icon boxSize={6} color="base.content.default" as={BiX} />
-                </Box>
+                  <Icon boxSize={5} color="base.content.default" as={BiX} />
+                </Flex>
 
-                <Text noOfLines={1} fontWeight={500}>
-                  {flowName}
-                </Text>
+                {/* The default start page already says what it is, so it shows no title. */}
+                {showHeaderDetails && flowName && (
+                  <Text textStyle="subhead-1" noOfLines={1}>
+                    {flowName}
+                  </Text>
+                )}
               </Flex>
-              <Tag
-                colorScheme="sub"
-                variant="subtle"
-                size="xs"
-                pointerEvents="none"
-                flexShrink={0}
+              <Tooltip
+                hasArrow
+                placement="bottom-end"
+                label="This chat is not saved to your account. Leaving the page or closing the tab clears it."
               >
-                <TagLeftIcon as={BiInfoCircle} />
-                <TagLabel>This conversation isn&apos;t saved</TagLabel>
-              </Tag>
+                <Badge
+                  display={{ base: 'none', md: 'inline-flex' }}
+                  flexShrink={0}
+                  tabIndex={0}
+                  style={{
+                    borderRadius: '0.25rem',
+                    background: '#E9EAEE',
+                    color: '#5D6785',
+                  }}
+                >
+                  <BadgeLeftIcon
+                    as={BiInfoCircle}
+                    style={{ marginRight: '0.25rem' }}
+                  />
+                  Conversation not saved
+                </Badge>
+              </Tooltip>
             </HStack>
           )}
           <Container
@@ -415,10 +460,12 @@ const AiBuilderContent = () => {
               onAddConnection={flowId ? handleAddConnection : undefined}
               knownFormUrl={prefillFormUrl}
               onConnectForm={pipeCreated ? undefined : handleConnectForm}
+              isAddFormOpen={addFormContext !== null}
               onNewChat={handleNewChat}
               onSelectExistingForm={
                 pipeCreated ? undefined : handleSelectExistingForm
               }
+              onSelectPipe={pipeCreated ? undefined : handleSelectPipe}
               attachedForm={displayedForm}
             />
           </Container>
@@ -487,14 +534,20 @@ const AiBuilderDraftProvider = () => {
   // Sync location state updates (from useChatStream navigate calls) to persisted state
   useEffect(() => {
     if (locationState) {
-      setPersistedState((prev: typeof persistedState) => ({
-        ...locationState,
+      setPersistedState((prev: typeof persistedState) => {
         // Preserve the existing chatId when the navigation state doesn't carry one.
         // onFinish navigates after every message; without this the minted chatId would
         // be wiped and regenerated each message. "New Chat" sets a fresh chatId in
         // locationState, so it still correctly starts a new session.
-        chatId: locationState.chatId ?? prev.chatId,
-      }))
+        const chatId = locationState.chatId ?? prev.chatId
+
+        return {
+          ...locationState,
+          chatId,
+          // Navigation state never carries pipe names, so keep this chat's own.
+          pipeNames: chatId === prev.chatId ? prev.pipeNames : undefined,
+        }
+      })
     }
   }, [locationState, setPersistedState])
 
@@ -505,7 +558,18 @@ const AiBuilderDraftProvider = () => {
     chatMessages,
     chatId,
     parameterLabelsByStepId,
+    pipeNames,
   } = persistedState
+
+  const rememberPipeName = useCallback(
+    (pipeId: string, name: string) => {
+      setPersistedState((prev: typeof persistedState) => ({
+        ...prev,
+        pipeNames: { ...prev.pipeNames, [pipeId.toLowerCase()]: name },
+      }))
+    },
+    [setPersistedState],
+  )
 
   return (
     <AiBuilderContextProvider
@@ -517,6 +581,8 @@ const AiBuilderDraftProvider = () => {
       parameterLabelsByStepId={parameterLabelsByStepId}
       clearPersistedState={clearPersistedState}
       setChatState={setPersistedState}
+      pipeNames={pipeNames}
+      rememberPipeName={rememberPipeName}
     >
       <AiBuilderContent />
     </AiBuilderContextProvider>

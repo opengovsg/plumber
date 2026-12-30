@@ -42,8 +42,51 @@ export const stripHtmlComments = (text: string): string => {
 export const normalizeMarkdownHeadings = (text: string): string =>
   text.replace(/([^\n#])(#{1,6} )/g, '$1\n$2')
 
-export const prepareAiText = (text: string): string =>
-  normalizeMarkdownHeadings(stripHtmlComments(text))
+/** Pipe names keyed by pipe id. The model never sees them, so the app fills them in. */
+export type PipeNames = Record<string, string>
+
+const PIPE_NAME_PLACEHOLDER = /\[\[pipe-name:([0-9a-f-]{36})\]\]/gi
+const PIPE_NAME_PLACEHOLDER_START = '[[pipe-name:'
+const PARTIAL_PIPE_NAME_PLACEHOLDER = /^\[\[pipe-name:[0-9a-f-]*\]?$/i
+const MARKDOWN_CHARACTERS = /[\\`*_{}[\]()#+\-.!|<>~]/g
+const WHITESPACE_RUN = /\s+/g
+const FALLBACK_PIPE_NAME = 'your pipe'
+
+// A streaming reply can end partway through a placeholder.
+const stripPartialPipeName = (text: string): string => {
+  const start = text.lastIndexOf('[[')
+
+  if (start === -1) {
+    return text
+  }
+
+  const tail = text.slice(start)
+
+  const isPartial =
+    PIPE_NAME_PLACEHOLDER_START.startsWith(tail) ||
+    PARTIAL_PIPE_NAME_PLACEHOLDER.test(tail)
+
+  return isPartial ? text.slice(0, start) : text
+}
+
+// IMPORTANT: Escape the name, since assistant text renders as markdown and any editor can set a pipe name.
+export const fillPipeNames = (
+  text: string,
+  pipeNames: PipeNames = {},
+): string =>
+  stripPartialPipeName(text).replace(
+    PIPE_NAME_PLACEHOLDER,
+    (_placeholder, pipeId: string) => {
+      const name = pipeNames[pipeId.toLowerCase()]
+
+      return name
+        ? name.replace(WHITESPACE_RUN, ' ').replace(MARKDOWN_CHARACTERS, '\\$&')
+        : FALLBACK_PIPE_NAME
+    },
+  )
+
+export const prepareAiText = (text: string, pipeNames?: PipeNames): string =>
+  normalizeMarkdownHeadings(fillPipeNames(stripHtmlComments(text), pipeNames))
 
 // Support form URL with the chat ID pre-filled, so a submitted request can be
 // traced back to its Langfuse session.
@@ -74,6 +117,37 @@ export const buildFormConnectedMessage = (
     : `(id: ${connectionId})`
 
   return `I've connected my FormSG form "${formTitle}" ${technicalRef}.`
+}
+
+// Plumber users have no name field, so the greeting uses the first word of
+// the email. A role or shared mailbox gets no name rather than a wrong one.
+const NON_NAME_LOCAL_PARTS = new Set([
+  'admin',
+  'info',
+  'support',
+  'team',
+  'noreply',
+  'no-reply',
+  'hello',
+  'contact',
+])
+
+export const getFirstNameFromEmail = (
+  email: string | null | undefined,
+): string | null => {
+  const localPart = email?.split('@')[0]?.toLowerCase() ?? ''
+
+  if (NON_NAME_LOCAL_PARTS.has(localPart)) {
+    return null
+  }
+
+  const firstWord = localPart.split(/[._+-]/)[0].replace(/[0-9]/g, '')
+
+  if (firstWord.length < 2) {
+    return null
+  }
+
+  return firstWord.charAt(0).toUpperCase() + firstWord.slice(1)
 }
 
 export const buildKickoffMessage = (
@@ -122,8 +196,23 @@ export const stripFormIdPrefix = (label: string): string =>
 // terminator (followed by "." / whitespace / ":" / end-of-string — ":"
 // covers the column-table reply format, which has "(id: …): <value>"
 // immediately after the id, with multiple occurrences per message).
-export const formatUserMessageForDisplay = (text: string): string =>
-  text.replace(/ \(id: [\s\S]+?\)(?=[.\s:]|$)/g, '').trim()
+const PIPE_SELECTION_SENTENCE =
+  /I've selected my pipe \(id: ([0-9a-f-]{36})\)\./gi
+
+export const formatUserMessageForDisplay = (
+  text: string,
+  pipeNames: PipeNames = {},
+): string =>
+  text
+    .replace(PIPE_SELECTION_SENTENCE, (_sentence, pipeId: string) => {
+      const name = pipeNames[pipeId.toLowerCase()]
+
+      return name
+        ? `I've selected my pipe "${name}".`
+        : "I've selected my pipe."
+    })
+    .replace(/ \(id: [\s\S]+?\)(?=[.\s:]|$)/g, '')
+    .trim()
 
 // System signal for the LLM when a picker fetch has zero options — see
 // DynamicPicker's onNoOptionsFound. Never shown to the user (isNoOptionsSignalMessage).
@@ -421,4 +510,41 @@ export const transformMessages = (messages: CustomUIMessage[]): Message[] => {
   }
 
   return transformed
+}
+
+/** Matches the `limit` of the start page's pipe query. A full page means more pipes may exist. */
+export const START_PIPES_LIMIT = 10
+
+/** Heading and subtitle for the start page. The greeting falls back to "there" without a name. */
+export const buildStartCopy = ({
+  firstName,
+  pipeCount,
+  draftCount,
+}: {
+  firstName: string | null
+  pipeCount: number
+  draftCount: number
+}): { greeting: string; subtitle: string } => {
+  const greeting = `Hey ${firstName ?? 'there'},`
+
+  if (pipeCount === 0) {
+    return {
+      greeting,
+      subtitle: 'Link a form to start, or describe what you need.',
+    }
+  }
+
+  const isListComplete = pipeCount < START_PIPES_LIMIT
+  let continuePhrase = 'Continue a pipe'
+
+  if (draftCount === 1 && isListComplete) {
+    continuePhrase = 'Continue your draft pipe'
+  } else if (draftCount > 1 && isListComplete) {
+    continuePhrase = `Continue one of your ${draftCount} draft pipes`
+  }
+
+  return {
+    greeting,
+    subtitle: `${continuePhrase}, link a new form, or describe something new.`,
+  }
 }
