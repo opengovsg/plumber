@@ -12,6 +12,7 @@ import { isConnectionFieldSharedWithFlow } from '@/helpers/shared-connection-fie
 import Step from '@/models/step'
 import { loadAccessibleStep } from '@/services/access'
 import { getConnection } from '@/services/connection'
+import { lockStepAndPipe } from '@/services/pipe-lock'
 import { lookupStepDefinition } from '@/services/step-definition'
 import { prepareStepParameters } from '@/services/step-parameters'
 
@@ -88,7 +89,9 @@ const updateStep: NonNullable<MutationResolvers['updateStep']> = async (
       throw new BadUserInputError('No such trigger or action')
     }
 
-    step.flow.assertNotUpdatedSince(flowUpdatedAt, context.currentUser.id)
+    // The read above can predate an AI builder edit that is still committing.
+    const { pipe } = await lockStepAndPipe({ stepId: id, pipeId: flowId, trx })
+    pipe.assertNotUpdatedSince(flowUpdatedAt, context.currentUser.id)
 
     if (inputConnection.id) {
       // if connectionId is specified, verify that the connection exists

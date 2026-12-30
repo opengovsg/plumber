@@ -17,3 +17,5 @@ export * from './table-variable'
 export * from './sensitive-keys'
 
 export * from './redaction'
+
+export * from './pipe-subject'
