@@ -85,14 +85,20 @@ const onSelectPipe = vi.fn<(name: string, pipeId: string) => void>()
 
 const render = async ({
   isReady = true,
+  isFaded = false,
   showPipeCard = true,
-}: { isReady?: boolean; showPipeCard?: boolean } = {}): Promise<void> => {
+}: {
+  isReady?: boolean
+  isFaded?: boolean
+  showPipeCard?: boolean
+} = {}): Promise<void> => {
   await act(async () => {
     root.render(
       <MockedProvider mocks={[PIPE_SEARCH_MOCK]} addTypename={false}>
         <ThemeProvider>
           <VisualCards
             isReady={isReady}
+            isFaded={isFaded}
             showPipeCard={showPipeCard}
             onSelectForm={onSelectForm}
             onSelectPipe={onSelectPipe}
@@ -176,6 +182,42 @@ describe('VisualCards PostHog events', () => {
     expect(capturesOf('ai_builder:start_cards_shown')).toStrictEqual([])
   })
 
+  it('waits for the composer to lose focus before capturing start_cards_shown', async () => {
+    await render({ isReady: true, isFaded: true })
+    expect(capturesOf('ai_builder:start_cards_shown')).toStrictEqual([])
+
+    await render({ isReady: true, isFaded: false })
+    await render({ isReady: true, isFaded: true })
+    await render({ isReady: true, isFaded: false })
+    expect(capturesOf('ai_builder:start_cards_shown')).toStrictEqual([
+      { has_pipe_card: true },
+    ])
+  })
+
+  it('records the pipe card on later events when a fresh check adds it', async () => {
+    await render({ showPipeCard: false })
+    await render({ showPipeCard: true })
+
+    expect(capturesOf('ai_builder:start_cards_shown')).toStrictEqual([
+      { has_pipe_card: false },
+    ])
+
+    await act(async () => {
+      card('Continue a draft pipe').click()
+    })
+    await waitFor(() => rowWithText('Leave approvals') !== undefined)
+    await act(async () => {
+      rowWithText('Leave approvals')?.click()
+    })
+
+    expect(capturesOf('ai_builder:start_card_opened')).toStrictEqual([
+      { card: 'pipe', has_pipe_card: true },
+    ])
+    expect(capturesOf('ai_builder:start_card_selected')).toStrictEqual([
+      { card: 'pipe', has_pipe_card: true },
+    ])
+  })
+
   it('captures the form card being opened and a form being selected', async () => {
     vi.stubGlobal(
       'fetch',
@@ -190,7 +232,7 @@ describe('VisualCards PostHog events', () => {
       card('Start from a form').click()
     })
     expect(capturesOf('ai_builder:start_card_opened')).toStrictEqual([
-      { card: 'form' },
+      { card: 'form', has_pipe_card: true },
     ])
 
     await waitFor(() => rowWithText('Leave form') !== undefined)
@@ -199,7 +241,7 @@ describe('VisualCards PostHog events', () => {
     })
 
     expect(capturesOf('ai_builder:start_card_selected')).toStrictEqual([
-      { card: 'form' },
+      { card: 'form', has_pipe_card: true },
     ])
     expect(onSelectForm).toHaveBeenCalledWith('Leave form', 'c-1')
   })
@@ -211,7 +253,7 @@ describe('VisualCards PostHog events', () => {
       card('Continue a draft pipe').click()
     })
     expect(capturesOf('ai_builder:start_card_opened')).toStrictEqual([
-      { card: 'pipe' },
+      { card: 'pipe', has_pipe_card: true },
     ])
 
     await waitFor(() => rowWithText('Leave approvals') !== undefined)
@@ -220,7 +262,7 @@ describe('VisualCards PostHog events', () => {
     })
 
     expect(capturesOf('ai_builder:start_card_selected')).toStrictEqual([
-      { card: 'pipe' },
+      { card: 'pipe', has_pipe_card: true },
     ])
     expect(onSelectPipe).toHaveBeenCalledWith('Leave approvals', 'pipe-1')
   })
@@ -242,7 +284,7 @@ describe('VisualCards PostHog events', () => {
 
     expect(formCard.getAttribute('aria-expanded')).toBe('false')
     expect(capturesOf('ai_builder:start_card_opened')).toStrictEqual([
-      { card: 'form' },
+      { card: 'form', has_pipe_card: true },
     ])
   })
 })
