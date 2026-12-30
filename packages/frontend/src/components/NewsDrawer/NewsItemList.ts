@@ -13,6 +13,16 @@ const IF_THEN_EXTERNAL_LINK =
 
 export const NEWS_ITEM_LIST: NewsItemProps[] = [
   {
+    date: '2026-12-30',
+    tag: NEW_ENHANCEMENT_TAG,
+    title: 'AI Builder can now edit your draft pipes',
+    details: dedent`
+      Open AI Builder, choose **Select pipe**, and pick a draft pipe. Ask it to change step settings, or add and remove steps. Your changes save to the pipe.
+
+      Only draft pipes show up. To change a published pipe, unpublish it first.
+    `,
+  },
+  {
     date: '2026-09-22',
     tag: NEW_FEATURE_TAG,
     title: 'If-Then & For-Each upgrades',
