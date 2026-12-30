@@ -16,8 +16,10 @@ import {
   useMemo,
   useState,
 } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import PrimarySpinner from '@/components/PrimarySpinner'
+import * as URLS from '@/config/urls'
 import { GET_TEST_EXECUTION_STEPS } from '@/graphql/queries/get-test-execution-steps'
 import { filterStepsByApprovalBranch } from '@/helpers/formsg'
 import { extractVariables } from '@/helpers/variables'
@@ -35,6 +37,11 @@ import type {
 import { toPreviewStep } from './components/StepsPreview/helpers/toPreviewStep'
 import { toProposalSteps } from './components/StepsPreview/helpers/toProposalSteps'
 import type { PipeNames } from './helpers'
+import {
+  getWorkflowKey,
+  withWorkflowPipeNames,
+  type WorkflowOutput,
+} from './workflows'
 
 export interface AIBuilderDraftState {
   flowName: string
@@ -43,6 +50,9 @@ export interface AIBuilderDraftState {
   // output can be populated (IStep values) or the initial empty state (empty strings)
   // oxlint-disable-next-line typescript/no-explicit-any
   output: Record<string, any>
+  // Every pipe the AI created this session, in tab order. `output` holds the
+  // one shown in the preview.
+  workflows?: WorkflowOutput[]
   /**
    * Unique id for this chat session, used as the Langfuse session id. Optional on the
    * type because a draft persisted before this field existed may not have one; that
@@ -77,6 +87,8 @@ interface AIBuilderContextValue extends AIBuilderSharedProps {
   approvalBranches: Record<string, IStepApprovalBranch>
   setApprovalBranch: (stepId: string, branch: IStepApprovalBranch) => void
   isMobile: boolean
+  workflows: WorkflowOutput[]
+  selectWorkflow: (workflowKey: string) => void
   actionSteps: IStep[]
   // The action steps grouped into If blocks and a for-each body, the way the
   // editor draws them.
@@ -122,6 +134,7 @@ export const AiBuilderContextProvider = ({
   chatInput,
   chatMessages,
   output,
+  workflows = [],
   chatId,
   parameterLabelsByStepId = {},
   clearPersistedState,
@@ -130,6 +143,8 @@ export const AiBuilderContextProvider = ({
   rememberPipeName,
 }: AiBuilderContextProviderProps) => {
   const isMobile = useIsMobile()
+  const navigate = useNavigate()
+  const location = useLocation()
   const ddSessionId = datadogRum.getInternalContext()?.session_id ?? ''
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
@@ -149,6 +164,24 @@ export const AiBuilderContextProvider = ({
     // NOTE: re-trigger based on changes to isMobile
     // oxlint-disable-next-line react/exhaustive-deps
   }, [isMobile])
+
+  // Same navigate-with-state pattern as useChatStream, so the choice also
+  // survives a refresh and the next onFinish does not overwrite it.
+  const selectWorkflow = useCallback(
+    (workflowKey: string) => {
+      const workflow = workflows.find((w) => getWorkflowKey(w) === workflowKey)
+
+      if (!workflow) {
+        return
+      }
+
+      navigate(`${URLS.EDITOR}/ai`, {
+        state: { ...location.state, output: workflow },
+        replace: true,
+      })
+    },
+    [workflows, navigate, location.state],
+  )
 
   const { data: allApps, loading: isLoadingAllApps } = useApps()
 
@@ -243,6 +276,11 @@ export const AiBuilderContextProvider = ({
     return { variableLabelsByPath: labels, variableValuesByPath: values }
   }, [testExecutionStepsData, allApps])
 
+  const allPipeNames = useMemo(
+    () => withWorkflowPipeNames(pipeNames, workflows),
+    [pipeNames, workflows],
+  )
+
   if (isLoadingAllApps) {
     return (
       <Center h="100vh">
@@ -261,6 +299,8 @@ export const AiBuilderContextProvider = ({
         output,
         parameterLabelsByStepId,
         isMobile,
+        workflows,
+        selectWorkflow,
         steps,
         approvalBranches,
         setApprovalBranch,
@@ -275,7 +315,7 @@ export const AiBuilderContextProvider = ({
         chatId: chatId ?? '',
         clearPersistedState,
         setChatState,
-        pipeNames,
+        pipeNames: allPipeNames,
         rememberPipeName,
         isDrawerOpen,
         setIsDrawerOpen,
