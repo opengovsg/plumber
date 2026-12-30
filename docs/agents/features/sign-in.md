@@ -31,5 +31,5 @@ Preconditions:
 - The backend prints the OTP about 100 ms after the request.
 - Choose `Get OTP` once. A second request within 30 seconds fails.
 - Five wrong attempts lock the current OTP. Requesting a new OTP resets the count.
-- sgID and one.gov.sg fail on placeholders. Do not choose them.
+- one.gov.sg fails on placeholders. Do not choose it.
 - Success means the URL left `/login`. Do not report success from the OTP form.

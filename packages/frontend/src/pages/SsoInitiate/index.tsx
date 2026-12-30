@@ -50,7 +50,7 @@ export default function SsoInitiate(): JSX.Element {
 
         location.assign(authorizationUrl)
       } catch {
-        // Otherwise a later OTP/SGID login inherits this abandoned target.
+        // Otherwise a later OTP login inherits this abandoned target.
         clearPostLoginRedirect()
         setFailed(true)
       }

@@ -96,8 +96,6 @@ describe('GraphQL Authentication', () => {
         updateFlowStatus: Boolean
         requestOtp: Boolean
         verifyOtp: Boolean
-        loginWithSgid: Boolean
-        loginWithSelectedSgid: Boolean
         startSsoLogin: Boolean
         loginWithSso: Boolean
         verifyTableViewPassword: Boolean

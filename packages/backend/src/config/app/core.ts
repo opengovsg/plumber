@@ -35,11 +35,6 @@ export interface CoreConfig {
   }
   isWorker: boolean
   workerActionConcurrency: number
-  sgid: {
-    clientId: string
-    clientSecret: string
-    privateKey: string
-  }
   launchDarklySdkKey: string
   launchDarklyOffline: boolean
   launchDarklyUseTestData: boolean
@@ -143,14 +138,6 @@ const coreConfig: CoreConfig = {
   workerActionConcurrency: Number.parseInt(
     process.env.WORKER_ACTION_CONCURRENCY || '10',
   ),
-  sgid: {
-    clientId: requireEnv('SGID_CLIENT_ID', process.env.SGID_CLIENT_ID),
-    clientSecret: requireEnv(
-      'SGID_CLIENT_SECRET',
-      process.env.SGID_CLIENT_SECRET,
-    ),
-    privateKey: requireEnv('SGID_PRIVATE_KEY', process.env.SGID_PRIVATE_KEY),
-  },
   postman: {
     apiKey: requireEnv('POSTMAN_API_KEY', process.env.POSTMAN_API_KEY),
     fromAddress: process.env.POSTMAN_FROM_ADDRESS || 'info@plumber.gov.sg',

@@ -17,7 +17,6 @@ import Executions from '@/pages/Executions'
 import ExecutionsForFlow from '@/pages/ExecutionsForFlow'
 import Flows from '@/pages/Flows'
 import Login from '@/pages/Login'
-import SgidCallback from '@/pages/SgidCallback'
 import SsoCallback from '@/pages/SsoCallback'
 import SsoInitiate from '@/pages/SsoInitiate'
 import Templates from '@/pages/Templates'
@@ -34,14 +33,6 @@ const Tile = lazy(() => import('@/pages/Tile'))
 
 export default createRoutesFromElements(
   <Route path="/" errorElement={<RouteErrorPage />}>
-    <Route
-      path={URLS.LOGIN_SGID_REDIRECT}
-      element={
-        <PublicLayout>
-          <SgidCallback />
-        </PublicLayout>
-      }
-    />
     <Route
       path={URLS.LOGIN_SSO_REDIRECT}
       element={

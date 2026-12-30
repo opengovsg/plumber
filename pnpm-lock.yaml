@@ -370,9 +370,6 @@ importers:
       '@opengovsg/formsg-sdk':
         specifier: 7.2.0
         version: 7.2.0(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0)
-      '@opengovsg/sgid-client':
-        specifier: 2.3.0
-        version: 2.3.0
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.9.0
@@ -3555,9 +3552,6 @@ packages:
 
   '@opengovsg/formsg-sdk@7.2.0':
     resolution: {integrity: sha512-+TulEjgPVEmqtb0r24UX2v7OUMYLo/6cHa76Yasf1dh3lrlh33b+nptFqm9EySe+YJ2/0+U+rWehaAa51HdAng==}
-
-  '@opengovsg/sgid-client@2.3.0':
-    resolution: {integrity: sha512-GD9HZggFb/fc7+GMhQmc/GJ5AE2VavL3kvkh1OTJYse50wxgQBTxOIa0gYq2fw6Nrv09a8BJcxHB5IwWRnEegA==}
 
   '@opengovsg/testcontainers@0.2.0':
     resolution: {integrity: sha512-FhX5CTZAACL8XDDJuvioPKBTgu/C+N7p9/a2wbztFT9QH9X05H6c82zi7NWoEibbVS0BD/lZMVRRCEZ1lzy5Pg==}
@@ -9798,9 +9792,6 @@ packages:
     resolution: {integrity: sha512-mIrE/Cw9y+9Au6dS5vDKDhQza9YvG6w+ZrS6X+ZzA7yFW/soAeaups4Qzn1bL6g5FVy8WtP79+0j82oPIbqRjQ==}
     engines: {node: '>=18'}
 
-  node-rsa@1.1.1:
-    resolution: {integrity: sha512-Jd4cvbJMryN21r5HgxQOpMEqv+ooke/korixNNK3mGqfGJmy0M77WDDzo/05969+OkMy3XW1UuZsSmW9KQm7Fw==}
-
   nodemailer@10.1.4:
     resolution: {integrity: sha512-EsMnOR2oRv4LGnWvHgcVYkkQ4O2j8KO4WTw6l+PHR4sOXo8SAgIraxtEnGDmotjbhv0hDsu3IuDIFZm8iXwO4A==}
     engines: {node: '>=20.0.0'}
@@ -15701,12 +15692,6 @@ snapshots:
     transitivePeerDependencies:
       - debug
       - supports-color
-
-  '@opengovsg/sgid-client@2.3.0':
-    dependencies:
-      jose: 5.10.0
-      node-rsa: 1.1.1
-      openid-client: 5.4.0
 
   '@opengovsg/testcontainers@0.2.0(testcontainers@11.14.0(supports-color@5.5.0))(vitest@4.1.12)(zod@4.6.6)':
     dependencies:
@@ -22555,10 +22540,6 @@ snapshots:
   node-int64@0.4.0: {}
 
   node-releases@2.0.55: {}
-
-  node-rsa@1.1.1:
-    dependencies:
-      asn1: 0.2.6
 
   nodemailer@10.1.4: {}
 
