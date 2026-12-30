@@ -164,3 +164,6 @@ analytics-out/
 output.txt
 output-by-directory.md
 lint-breakdown.md
+
+# Built locally, see tools/load-tests/README.md
+/tools/load-tests/k6
