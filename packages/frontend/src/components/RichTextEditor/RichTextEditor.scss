@@ -220,6 +220,17 @@
     outline: none;
   }
 
+  // The pill matches the 24px line height, so top alignment keeps the field from growing.
+  .node-variable {
+    vertical-align: top;
+
+    // Inline wrappers add a baseline gap below the pill.
+    [data-node-view-wrapper],
+    [data-node-view-wrapper] > span {
+      display: flex;
+    }
+  }
+
   .node-variable.ProseMirror-selectednode .chakra-badge[data-content='filled'] {
     box-shadow: 0 0 0 1px var(--chakra-colors-primary-600);
   }
@@ -392,5 +403,8 @@
   .ProseMirror {
     width: 100%;
     white-space: nowrap;
+    // 9px centres the 24px line in the 42px field.
+    padding-top: 9px;
+    padding-bottom: 9px;
   }
 }

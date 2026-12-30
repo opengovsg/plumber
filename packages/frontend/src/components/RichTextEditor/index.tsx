@@ -34,6 +34,7 @@ import escapeHtml from 'escape-html'
 import { useCallback, useContext, useEffect, useMemo, useRef } from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 
+import HelpTooltip from '@/components/HelpTooltip'
 import { EditorContext } from '@/contexts/Editor'
 import { StepExecutionsContext } from '@/contexts/StepExecutions'
 import { StepsToDisplayContext } from '@/contexts/StepsToDisplay'
@@ -51,10 +52,10 @@ import { RichTextEditorContext } from './RichTextEditorContext'
 import { StepVariable } from './StepVariablePlugin'
 import Suggestions from './Suggestions'
 import { TableVariable } from './TableVariablePlugin'
+import { getPanelWidth, useSuggestionsPanel } from './useSuggestionsPanel'
 import {
   checkAutoFocus,
   genVariableInfoMap,
-  getPopoverPlacement,
   GLOBAL_VARIABLE_REGEX,
   removeProblematicWhitespace,
   singleLineEditorScroll,
@@ -291,6 +292,12 @@ const Editor = ({
     }
   }, [defaultValue, editor, isRich, onChange])
 
+  const {
+    isOpen: isSuggestionsOpen,
+    onOpen: openSuggestions,
+    onClose: closeSuggestions,
+  } = useDisclosure()
+
   const handleVariableClick = useCallback(
     (variable: Variable) => {
       // if the selection is a node, means the user clicked on a variable
@@ -323,16 +330,21 @@ const Editor = ({
         requestAnimationFrame(() => {
           singleLineEditorScroll(editor)
         })
+        // Stacked rows sit close together, so the panel would cover the next row.
+        closeSuggestions()
       }
     },
-    [editor, isMulticol, singleVariableSelection],
+    [editor, isMulticol, singleVariableSelection, closeSuggestions],
   )
 
-  const {
-    isOpen: isSuggestionsOpen,
-    onOpen: openSuggestions,
-    onClose: closeSuggestions,
-  } = useDisclosure()
+  const isPanelVisible = isSuggestionsOpen && variablesEnabled
+
+  const { fieldRef, panelRef, formBox } = useSuggestionsPanel({
+    isOpen: Boolean(isPanelVisible),
+    spanForm: isMulticol,
+  })
+
+  const panelWidth = getPanelWidth(isMulticol && !isMobile, formBox?.width)
 
   const suggestionsContextValue = useMemo(
     () => ({
@@ -353,15 +365,19 @@ const Editor = ({
     <RichTextEditorContext.Provider value={suggestionsContextValue}>
       <Popover
         autoFocus={editable ? false : true}
-        gutter={2}
+        gutter={6}
         matchWidth={isMulticol ? false : true}
         isLazy
         lazyBehavior="unmount"
         onClose={closeSuggestions}
-        isOpen={isSuggestionsOpen && variablesEnabled}
-        placement={getPopoverPlacement(editor)}
+        isOpen={isPanelVisible}
+        placement="bottom-start"
+        offset={isMulticol && formBox ? [formBox.skid, 6] : undefined}
+        // Above the field, the panel would hide the field's label and help text.
+        flip={false}
       >
         <div
+          ref={fieldRef}
           className={clsx(
             'editor',
             isMulticol && 'editor--single-line',
@@ -420,8 +436,12 @@ const Editor = ({
               />
               <Portal>
                 <PopoverContent
-                  w={isMobile ? '100%' : isMulticol ? '55vw' : '100%'}
+                  ref={panelRef}
+                  w={panelWidth}
                   motionProps={POPOVER_MOTION_PROPS}
+                  // Portal clicks bubble to the field, which would reopen the
+                  // panel right after a pick closes it.
+                  onClick={(e) => e.stopPropagation()}
                   onFocus={(e) => {
                     // Go back to previous focus when clicking on suggestions to resume typing
                     if (e.relatedTarget instanceof HTMLElement) {
@@ -517,14 +537,27 @@ const RichTextEditor = ({
   return (
     <FormControl flex={1} data-test="text-input-group">
       {label && (
-        <FormLabel
-          isRequired={required}
-          description={description}
-          tooltipText={tooltipText}
+        <FormLabel.Label
+          requiredIndicator={<Box />}
+          display="flex"
+          flexDir="column"
           style={{ whiteSpace: 'pre-wrap' }}
         >
-          {label}
-        </FormLabel>
+          <Box>
+            {label}
+            <FormLabel.OptionalIndicator isRequired={required} />
+            {tooltipText && (
+              <HelpTooltip
+                label={tooltipText}
+                ariaLabel="More about this field"
+                ml={2}
+              />
+            )}
+          </Box>
+          {description && (
+            <FormLabel.Description>{description}</FormLabel.Description>
+          )}
+        </FormLabel.Label>
       )}
       <Controller
         rules={{ required }}

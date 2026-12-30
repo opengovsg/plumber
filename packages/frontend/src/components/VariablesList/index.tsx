@@ -23,7 +23,7 @@ import VariableItemWithModal from './VariableItemWithModal'
 
 const VARIABLES_WITH_MODALS = new Set(['table', 'html', 'email'])
 const VARIABLE_ITEM_HEIGHT = 77
-const SUGGESTION_VARIABLE_ITEM_HEIGHT = 61
+export const SUGGESTION_VARIABLE_ITEM_HEIGHT = 61
 
 const VariableTag = ({
   type,
@@ -90,7 +90,7 @@ const VariableTag = ({
       hasArrow
       motionProps={POPOVER_MOTION_PROPS}
     >
-      <Tag size="xs" variant="outline">
+      <Tag size="xs" variant="subtle" colorScheme="secondary">
         {label}
       </Tag>
     </Tooltip>
@@ -196,7 +196,7 @@ export const VariableItem = ({
               gap={2}
               isTruncated
             >
-              {variable.label ?? variable.name}{' '}
+              <span>{variable.label ?? variable.name}</span>{' '}
               <VariableTag type={variable.type} />
             </Text>
           </Flex>
@@ -351,7 +351,7 @@ export default function VariablesList(props: VariablesListProps) {
         })}
       </Box>
       {collapsedVariables.length > 0 && (
-        <Accordion allowMultiple border="transparent" py={2}>
+        <Accordion defaultIndex={[]} allowMultiple border="transparent" py={2}>
           <AccordionItem p={0}>
             {({ isExpanded }) => (
               <>
@@ -370,6 +370,10 @@ export default function VariablesList(props: VariablesListProps) {
                   flex={1}
                   justifyContent="center"
                   borderRadius="md"
+                  textStyle="subhead-2"
+                  color="base.content.medium"
+                  gap={1}
+                  py={2}
                 >
                   <Box as="span">{isExpanded ? 'Show less' : 'Show more'}</Box>
                   <AccordionIcon />
