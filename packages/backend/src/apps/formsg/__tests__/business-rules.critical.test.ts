@@ -379,7 +379,9 @@ describe.each([
 ])(
   'decrypt form response - v1 field parsing',
   ({ hasFileProcessingActions }) => {
-    const mockDecryptedSubmission = (submission: any) =>
+    const mockDecryptedSubmission = (
+      submission: NonNullable<ReturnType<FormSgSdk['crypto']['decrypt']>>,
+    ) =>
       hasFileProcessingActions
         ? mocks.cryptoDecryptWithAttachments.mockResolvedValueOnce({
             attachments: {},

@@ -190,7 +190,7 @@ describe('webhook handler - later MRF stage', () => {
   let context: Context
 
   const deliverLaterStage = async (submissionId: string) => {
-    // Signature checks and decryption are covered by the unit tests.
+    // oxlint-disable-next-line landmines-testing/no-test-doubles -- signature checks and decryption are covered by the unit tests
     vi.spyOn(
       apps.formsg.auth as Required<IAuth>,
       'verifyWebhook',
@@ -470,15 +470,18 @@ describe('mrf-submission action (integration)', () => {
       const mrfStepA = await createMrfActionStep(2, {
         approvalField: 'approval-field',
       })
+
       const mrfStepB = await createMrfActionStep(3, {
         approvalField: 'approval-field',
       })
+
       await createRejectBranchStep({
         context,
         flowId: FLOW_ID,
         position: 4,
         linkedStepId: mrfStepB.id,
       })
+
       const ownRejectStep = await createRejectBranchStep({
         context,
         flowId: FLOW_ID,
@@ -503,9 +506,11 @@ describe('mrf-submission action (integration)', () => {
       const mrfStepA = await createMrfActionStep(2, {
         approvalField: 'approval-field',
       })
+
       const mrfStepB = await createMrfActionStep(3, {
         approvalField: 'approval-field',
       })
+
       await createRejectBranchStep({
         context,
         flowId: FLOW_ID,
