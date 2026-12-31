@@ -57,6 +57,7 @@ import {
 } from '../common/transform-step-parameters'
 
 type S3Answer = (command: {
+  commandName: string | undefined
   input: ServiceInputTypes
 }) => Promise<ServiceOutputTypes>
 
@@ -95,10 +96,14 @@ vi.mock('@aws-sdk/client-s3', async (importOriginal) => {
       constructor(...config: ConstructorParameters<typeof original.S3Client>) {
         super(...config)
         this.middlewareStack.add(
-          () => async (command: { input: ServiceInputTypes }) => ({
-            output: await mocks.answerS3Command(command),
-            response: {},
-          }),
+          (_next, context) =>
+            async ({ input }: { input: ServiceInputTypes }) => ({
+              output: await mocks.answerS3Command({
+                commandName: context.commandName,
+                input,
+              }),
+              response: {},
+            }),
           {
             step: 'initialize',
             priority: 'high',
@@ -728,6 +733,9 @@ describe('send transactional email', () => {
   describe('attachments from another pipe', () => {
     const attachmentId = `s3:${COMMON_S3_BUCKET}:submission-id/file.pdf`
 
+    const s3CommandNames = () =>
+      mocks.answerS3Command.mock.calls.map(([{ commandName }]) => commandName)
+
     const headObjectAnswer = (flowId: string) => ({
       $metadata: {},
       ContentLength: 3,
@@ -753,7 +761,10 @@ describe('send transactional email', () => {
 
       await expect(sendTransactionalEmail.run!($)).resolves.not.toThrow()
 
-      expect(mocks.answerS3Command).toHaveBeenCalledTimes(2)
+      expect(s3CommandNames()).toStrictEqual([
+        'HeadObjectCommand',
+        'GetObjectCommand',
+      ])
       expect($.http.post).toHaveBeenCalledOnce()
     })
 
@@ -766,7 +777,7 @@ describe('send transactional email', () => {
         'S3 metadata mismatch',
       )
 
-      expect(mocks.answerS3Command).toHaveBeenCalledOnce()
+      expect(s3CommandNames()).toStrictEqual(['HeadObjectCommand'])
       expect($.http.post).not.toHaveBeenCalled()
       expect(sesEmails).toHaveLength(0)
     })

@@ -49,9 +49,10 @@ Each sendTransactionalEmail step sends one email to each recipient, or one email
 - `recipient` is lowercased and deduplicated. `cc` lists the configured CCs, suppressed ones included.
 - Output `sendMode` is how the email went out. It is `combined` only on the SES route with combined mode in effect.
 - The step writes output only when at least one recipient is `ACCEPTED`.
-- A failed partial retry still writes output when an earlier attempt was accepted. That output lacks `body`, `subject`, `from`, `reply_to` and `cc` (`actions/send-transactional-email/index.ts`).
+- A failed partial retry still writes output when an earlier attempt was accepted. If the retry itself accepted no one, that output lacks `body`, `subject`, `from`, `reply_to` and `cc` (`collectResults` in `common/email-helper.ts`).
 - On the SES route, output `body` is the body before sanitization (`sendViaSes`).
-- A retry strips every attachment when the previous error has the name `Password-protected attachment(s)` (`common/parameters-helper.ts`).
+- A retry strips every attachment when the previous error name is `Password-protected attachment(s)` or `Unsupported attachment file type` (`common/parameters-helper.ts`).
+- `Unsupported attachment file type` is a legacy name. Older executions used it for password-protected files too.
 - A partial retry also strips them when the previous button text is `Resend to blacklisted recipients without attachments`.
 - The frontend matches the error name to show "Retry without attachments" (`packages/frontend/src/components/ExecutionStep/hooks/useExecutionStepStatus.ts`).
 - Analytics `resource_parameter` is `none` (`packages/backend-analytics/data/action-catalog.csv`).
