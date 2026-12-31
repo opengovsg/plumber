@@ -18,7 +18,20 @@ const mrfParametersSchema = z.object({
   mrf: z.object({ defaultStepName: z.string() }),
 })
 
-const dataOutSchema = z.object({ submissionTime: z.string() })
+const formWorkflowStepSchema = z.object({
+  mrf: z.object({ formWorkflowStepId: z.string() }),
+})
+
+const dataOutSchema = z.object({
+  submissionTime: z.string(),
+  // Only multi-step forms have this.
+  workflowContent: z
+    .object({
+      workflow: z.array(z.object({ _id: z.string() })),
+      workflowStep: z.number(),
+    })
+    .optional(),
+})
 
 const getFormName = (step: IStep): string | null => {
   const screenName = step.connection?.formattedData?.screenName
@@ -37,11 +50,34 @@ const getFormName = (step: IStep): string | null => {
 // IMPORTANT: `metadata.lastTestSubmissionDate` falls back to the time of an
 // earlier check, so it cannot say when someone submitted the form.
 const getSubmissionDate = (
-  dataOut: CheckStepMessageExtensionProps['executionStep']['dataOut'],
+  step: IStep,
+  rawDataOut: CheckStepMessageExtensionProps['executionStep']['dataOut'],
 ): string | null => {
-  const date = DateTime.fromISO(
-    dataOutSchema.safeParse(dataOut).data?.submissionTime ?? '',
-  )
+  const dataOut = dataOutSchema.safeParse(rawDataOut)
+
+  if (!dataOut.success) {
+    return null
+  }
+
+  const { submissionTime, workflowContent } = dataOut.data
+
+  // `submissionTime` belongs to the latest submitted step of the form, so it is
+  // wrong for the steps before it.
+  if (workflowContent) {
+    const { workflow, workflowStep } = workflowContent
+
+    const formStepId =
+      step.key === MRF_ACTION_KEY
+        ? formWorkflowStepSchema.safeParse(step.parameters).data?.mrf
+            .formWorkflowStepId
+        : workflow[0]?._id
+
+    if (!formStepId || workflow[workflowStep]?._id !== formStepId) {
+      return null
+    }
+  }
+
+  const date = DateTime.fromISO(submissionTime)
 
   return date.isValid
     ? date.toFormat("dd MMM yyyy 'at' HH:mm", { locale: 'en-US' })
@@ -84,7 +120,7 @@ const SubmissionMessage = ({
   executionStep,
 }: CheckStepMessageExtensionProps): JSX.Element => {
   const formName = getFormName(step)
-  const submissionDate = getSubmissionDate(executionStep.dataOut)
+  const submissionDate = getSubmissionDate(step, executionStep.dataOut)
 
   const realDataSource = submissionDate
     ? `from the submission on ${submissionDate}`
