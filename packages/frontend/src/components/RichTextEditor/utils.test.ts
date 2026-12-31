@@ -15,6 +15,7 @@ import {
   simpleSubstitute,
   substituteForPreview,
   substituteOldTemplates,
+  transformPastedHtml,
 } from './utils'
 import type { VariableInfoMap } from './utils'
 
@@ -195,6 +196,66 @@ describe('replaceOldTemplates', () => {
       'Hello <span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello" data-label="hello" data-value="world">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello}}</span> world! <span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.papa" data-label="papa" data-value="mama">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.papa}}</span><br><span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello" data-label="hello" data-value="world">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello}}</span> <span data-type="variable" data-id="step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.papa" data-label="papa" data-value="mama">{{step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.papa}}</span>'
 
     expect(substituteOldTemplates(input, varInfo)).toStrictEqual(expected)
+  })
+})
+
+describe(transformPastedHtml, () => {
+  it.each([
+    {
+      name: 'a stylesheet whose selector cannot be queried',
+      input:
+        '<style>@namespace svg url(http://www.w3.org/2000/svg); svg|text { font-weight: bold; }</style><p>Text</p>',
+      expected: '<p>Text</p>',
+    },
+    {
+      name: 'a stylesheet that an inline style overrides',
+      input:
+        '<style>.MsoNormal { font-weight: bold; }</style><p class="MsoNormal" style="font-weight:normal">Normal</p>',
+      expected: '<p class="MsoNormal" style="font-weight:normal">Normal</p>',
+    },
+    {
+      name: 'a Word stylesheet wrapped in a comment',
+      input:
+        '<html><head><STYLE><!-- a:link { text-decoration: underline; } --></STYLE></head><body><a href="https://example.com">link</a></body></html>',
+      expected:
+        '<html><head></head><body><a href="https://example.com">link</a></body></html>',
+    },
+  ])('removes $name', ({ input, expected }) => {
+    expect(transformPastedHtml(input, new Map())).toBe(expected)
+  })
+
+  it.each(['pre', 'noscript'])('removes a stylesheet inside <%s>', (tag) => {
+    expect(
+      transformPastedHtml(
+        `<${tag}><style>.x { font-weight: bold; }</style>Code</${tag}><p class="x" style="font-weight:normal">Normal</p>`,
+        new Map(),
+      ),
+    ).toBe(
+      `<${tag}>Code</${tag}><p class="x" style="font-weight:normal">Normal</p>`,
+    )
+  })
+
+  it.each(['', '<style>p { color: red; }</style>'])(
+    'keeps preformatted text after "%s"',
+    (styleSheet) => {
+      const body =
+        '<pre><code>  if (a &lt; b) {\n\n\treturn &amp;c\n  }</code></pre>'
+
+      expect(transformPastedHtml(`${styleSheet}${body}`, new Map())).toBe(body)
+    },
+  )
+
+  it('substitutes variables next to a removed stylesheet', () => {
+    const id = 'step.ff5000f5-021c-4488-b6c2-c582c42ba3cf.hello'
+
+    expect(
+      transformPastedHtml(
+        `<style>p { color: red; }</style><p>{{${id}}}</p>`,
+        new Map([[`{{${id}}}`, { label: 'hello', testRunValue: 'world' }]]),
+      ),
+    ).toBe(
+      `<p><span data-type="variable" data-id="${id}" data-label="hello" data-value="world">{{${id}}}</span></p>`,
+    )
   })
 })
 

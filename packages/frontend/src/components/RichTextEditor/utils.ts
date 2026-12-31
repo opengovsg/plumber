@@ -252,6 +252,36 @@ export const substituteOldTemplates = (
 }
 
 /**
+ * prosemirror-view 1.42+ appends stylesheet rules after inline styles, which
+ * reverses CSS precedence, and throws on selectors it cannot query.
+ */
+const removeStyleSheets = (html: string): string => {
+  const root = parse(html, {
+    // The default also treats <pre> and <noscript> as text, which hides
+    // stylesheets that the browser still applies.
+    blockTextElements: { script: true, style: true },
+  })
+
+  const styleSheets = root.querySelectorAll('style')
+
+  // Serializing repairs malformed HTML, so skip it when nothing changes.
+  if (styleSheets.length === 0) {
+    return html
+  }
+
+  for (const styleSheet of styleSheets) {
+    styleSheet.remove()
+  }
+
+  return root.outerHTML
+}
+
+export const transformPastedHtml = (
+  html: string,
+  varInfo: VariableInfoMap,
+): string => substituteOldTemplates(removeStyleSheets(html), varInfo)
+
+/**
  * Renders RichTextEditor HTML to plain final-form HTML, suitable for feeding
  * into an email preview pipeline.
  *
