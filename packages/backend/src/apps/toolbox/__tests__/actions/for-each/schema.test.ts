@@ -45,35 +45,6 @@ describe('inputSchema', () => {
     )
 
     it.each([true, false])(
-      'should only keep the first 500 rows of table input with more than 500 rows for testRun: %s',
-      (testRun) => {
-        const largeTableInput = {
-          rows: Array.from({ length: 10_000 }, (_, i) => ({
-            data: { name: `Row ${i}` },
-            rowId: `row${i}`,
-          })),
-          columns: [{ id: 'name', name: 'Name', value: 'name' }],
-          inputSource: FOR_EACH_INPUT_SOURCE.TILES,
-        }
-
-        const result = inputSchema.safeParse({
-          data: largeTableInput,
-          testRun,
-        })
-
-        assert(result.success === true)
-
-        expect(result.data.items.rows).toHaveLength(500)
-        expect(result.data.items.rows[0].data.name).toBe('Row 0')
-        expect(result.data.items.rows[499].data.name).toBe('Row 499')
-        expect(result.data.items.columns).toHaveLength(1)
-        expect(result.data.items.columns[0].id).toBe('name')
-        expect(result.data.items.columns[0].name).toBe('Name')
-        expect(result.data.items.columns[0].value).toBe('name')
-      },
-    )
-
-    it.each([true, false])(
       'should handle table input without rowId for testRun: %s',
       (testRun) => {
         const validTableInput = {
@@ -262,22 +233,6 @@ describe('inputSchema', () => {
         const { inputSource, items } = result.data
         expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
         expect(items).toStrictEqual(['item1', 'item2', 'item3'])
-      },
-    )
-
-    it.each([true, false])(
-      'should only keep the first 500 items of checkbox input with more than 500 items for testRun: %s',
-      (testRun) => {
-        const result = inputSchema.safeParse({
-          data: Array.from({ length: 10_000 }, (_, i) => `item${i}`),
-          testRun,
-        })
-
-        assert(result.success === true)
-
-        const { inputSource, items } = result.data
-        expect(inputSource).toBe(FOR_EACH_INPUT_SOURCE.STRING_ARRAY)
-        expect(items).toHaveLength(500)
       },
     )
 

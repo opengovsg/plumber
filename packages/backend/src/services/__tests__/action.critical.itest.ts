@@ -1,9 +1,11 @@
 /**
  * Business rules:
  * - "The total number of jobs one execution can spawn through for-each is bounded by the single-loop limit at run time, whatever publish-time validation did."
- * - "A for-each step that runs while already inside an iteration, or in a flow or branch with more than one for-each, fails the step without enqueueing iteration jobs."
  * - "A non-test action job on an unpublished pipe still runs its step, and logs a warning for monitoring."
  * - "A blocked job records a failed execution step."
+ *
+ * The for-each guard rule and its tests, which also pin blocked jobs, live in
+ * `apps/toolbox/__tests__/business-rules.critical.itest.ts`.
  */
 import type { IGlobalVariable, IStepConfig } from '@plumber/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -25,7 +27,6 @@ const ITERATIONS = 3
 
 type StepSpec = { isForEach: boolean; config?: IStepConfig }
 
-const FOR_EACH: StepSpec = { isForEach: true }
 const ACTION: StepSpec = { isForEach: false }
 
 const run = vi.fn()
@@ -123,86 +124,6 @@ describe('processAction run-time guards', () => {
   afterEach(() => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
-  })
-
-  describe('for-each fan-out', () => {
-    it('fans out a single for-each in a published pipe', async () => {
-      const { flow, actionSteps } = await createFlow([FOR_EACH, ACTION], {
-        active: true,
-      })
-
-      const result = await processStep({ flow, step: actionSteps[0] })
-
-      expect(result.executionStep.status).toBe('success')
-      expect(enqueueActionJob).toHaveBeenCalledTimes(ITERATIONS)
-    })
-
-    it('fails a for-each step that runs inside an iteration without fanning out', async () => {
-      const { flow, actionSteps } = await createFlow([FOR_EACH, ACTION], {
-        active: true,
-      })
-
-      const result = await processStep({
-        flow,
-        step: actionSteps[0],
-        iteration: 1,
-      })
-
-      expect(run).not.toHaveBeenCalled()
-      expect(result.executionStep.status).toBe('failure')
-      expect(result.executionStep.errorDetails).toMatchObject({
-        kind: 'config',
-      })
-      expect(enqueueActionJob).not.toHaveBeenCalled()
-    })
-
-    it('fails a for-each step in a branch with two for-each steps without fanning out', async () => {
-      const { flow, actionSteps } = await createFlow(
-        [FOR_EACH, FOR_EACH, ACTION],
-        { active: true },
-      )
-
-      const result = await processStep({ flow, step: actionSteps[0] })
-
-      expect(run).not.toHaveBeenCalled()
-      expect(result.executionStep.status).toBe('failure')
-      expect(result.executionStep.errorDetails).toMatchObject({
-        kind: 'config',
-      })
-      expect(enqueueActionJob).not.toHaveBeenCalled()
-    })
-
-    it('fails a for-each step in an unpublished pipe with two for-each steps without fanning out', async () => {
-      const { flow, actionSteps } = await createFlow(
-        [FOR_EACH, FOR_EACH, ACTION],
-        { active: false },
-      )
-
-      const result = await processStep({ flow, step: actionSteps[0] })
-
-      expect(run).not.toHaveBeenCalled()
-      expect(result.executionStep.status).toBe('failure')
-      expect(enqueueActionJob).not.toHaveBeenCalled()
-    })
-
-    it('fans out a for-each when the other for-each sits in a different approval branch', async () => {
-      const { flow, actionSteps } = await createFlow(
-        [
-          FOR_EACH,
-          ACTION,
-          {
-            isForEach: true,
-            config: { approval: { branch: 'reject', stepId: 'mrf-step-id' } },
-          },
-        ],
-        { active: true },
-      )
-
-      const result = await processStep({ flow, step: actionSteps[0] })
-
-      expect(result.executionStep.status).toBe('success')
-      expect(enqueueActionJob).toHaveBeenCalledTimes(ITERATIONS)
-    })
   })
 
   describe('unpublished pipe', () => {
