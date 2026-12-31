@@ -32,15 +32,13 @@ export interface StepContext {
 }
 
 /**
- * Serializes step writes with publishing, which updates the same flow rows.
- * NO KEY UPDATE still lets execution inserts take their foreign key lock.
- *
- * IMPORTANT: Do not filter by `active` in the locking query. Postgres does not
- * lock rows that the filter excludes.
+ * Serializes step writes with publishing, without blocking execution inserts.
+ * IMPORTANT: Do not filter by `active`, because Postgres does not lock the
+ * rows a filter excludes.
  */
-async function lockFlowsAndAssertNotActive(
+const lockFlowsAndAssertNotActive = async (
   flowsQuery: QueryBuilder<Flow, Flow[]>,
-): Promise<void> {
+): Promise<void> => {
   const flows = await flowsQuery
     .select('flows.active')
     .orderBy('flows.id')
@@ -309,11 +307,8 @@ class Step extends BaseStep {
   }
 
   /**
-   * Takes the Step hooks' flow lock up front.
-   *
    * IMPORTANT: Call this before a conditional step write in a READ COMMITTED
-   * transaction. The hook locks only flows of rows it finds, but the write can
-   * then match rows committed in between.
+   * transaction. The write can match rows committed after the hook takes its locks.
    */
   static async lockFlow(flowId: string, trx: Transaction): Promise<void> {
     await Flow.query(trx).findById(flowId).forNoKeyUpdate()
