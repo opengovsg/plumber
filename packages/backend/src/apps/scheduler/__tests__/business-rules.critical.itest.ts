@@ -221,8 +221,11 @@ describe('scheduler publish and unpublish', () => {
 
       const name = `flow-${flowId}`
       const member = `${name}:${flowId}:::${cronTimes.everyHourExcludingWeekends}`
+
       // At least an hour ahead, so the job is still delayed when it is added.
-      const next = Math.ceil(Date.now() / HOUR_MILLIS) * HOUR_MILLIS + HOUR_MILLIS
+      const next =
+        Math.ceil(Date.now() / HOUR_MILLIS) * HOUR_MILLIS + HOUR_MILLIS
+
       const delayedJobId = `repeat:${checksum(name, member)}:${next}`
       const client = await flowQueue.client
       await client.zadd(flowQueue.keys.repeat, next, member)
