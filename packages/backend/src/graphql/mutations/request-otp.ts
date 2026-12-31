@@ -1,8 +1,7 @@
 import { customAlphabet } from 'nanoid/async'
 
 import appConfig from '@/config/app'
-import BaseError from '@/errors/base'
-import { BadUserInputError } from '@/errors/graphql-errors'
+import { BadUserInputError, LoginRejectedError } from '@/errors/graphql-errors'
 import { getOrCreateUser } from '@/helpers/auth'
 import { validateAndParseEmail } from '@/helpers/email-validator'
 import { OTP_EMAIL_SUBJECT, renderOtpEmailHtml } from '@/helpers/otp-email'
@@ -34,7 +33,7 @@ const requestOtp: NonNullable<MutationResolvers['requestOtp']> = async (
 
   // validate email
   if (!email) {
-    throw new BaseError('Email is invalid or not whitelisted.')
+    throw new LoginRejectedError('Email is invalid or not whitelisted.')
   }
 
   const user = await getOrCreateUser(email)
@@ -43,7 +42,7 @@ const requestOtp: NonNullable<MutationResolvers['requestOtp']> = async (
     user.otpSentAt &&
     Date.now() - user.otpSentAt.getTime() < OTP_RESEND_TIMEOUT_IN_MS
   ) {
-    throw new BaseError(
+    throw new LoginRejectedError(
       `Please wait ${Math.floor(
         (OTP_RESEND_TIMEOUT_IN_MS - Date.now() + user.otpSentAt.getTime()) /
           1000,
@@ -69,7 +68,7 @@ const requestOtp: NonNullable<MutationResolvers['requestOtp']> = async (
     )
 
   if (reservedRows === 0) {
-    throw new BaseError('Please wait before requesting a new OTP')
+    throw new LoginRejectedError('Please wait before requesting a new OTP')
   }
 
   if (appConfig.isDev) {

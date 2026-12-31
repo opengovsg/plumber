@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import appConfig from '@/config/app'
+import { LoginRejectedError } from '@/errors/graphql-errors'
 import { RateLimitedError } from '@/errors/graphql-errors/rate-limited'
 import verifyOtp from '@/graphql/mutations/verify-otp'
 import * as auth from '@/helpers/auth'
@@ -156,7 +157,7 @@ describe(verifyOtp, () => {
         { input: { otp: 'invalid-otp', email: context.currentUser.email } },
         context,
       ),
-    ).rejects.toThrow('Invalid OTP')
+    ).rejects.toBeInstanceOf(LoginRejectedError)
 
     const user = await User.query().findOne({
       email: context.currentUser.email,
