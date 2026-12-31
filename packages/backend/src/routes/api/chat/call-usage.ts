@@ -30,10 +30,7 @@ export const callInputUsage = (step: CallUsageStep): number | undefined => {
   )
 }
 
-/**
- * IMPORTANT: a failed final request records no call, and the turn then ends as 'unknown'.
- * An 'unknown' turn therefore never reports a last call, even when its last recorded call also ended as 'unknown'.
- */
+// IMPORTANT: a failed final request records no call, and the turn then ends as 'unknown'.
 export const createCallUsageTracker = () => {
   let lastCall: { usage?: number; finishReason?: string } | undefined
   let peakCallInputUsage: number | undefined
