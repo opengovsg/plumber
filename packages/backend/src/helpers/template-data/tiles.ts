@@ -7,9 +7,12 @@ import {
   TILE_ID_KEY,
 } from '@/db/storage/constants'
 import logger from '@/helpers/logger'
+import TableMetadata from '@/models/table-metadata'
 import { getTableOperations } from '@/models/tiles/factory'
 
-import type { TemplateDataHandler } from './types'
+import type { TemplateDataCleanup, TemplateDataHandler } from './types'
+
+const PG_DUPLICATE_TABLE = '42P07'
 
 const tileTemplateDataSchema = z.object({
   name: z.string(),
@@ -45,9 +48,25 @@ const replaceColumnNamesWithIds = (
   return replacedRowData
 }
 
+const isDuplicateTableError = (error: unknown): boolean =>
+  (error as { code?: unknown } | null)?.code === PG_DUPLICATE_TABLE
+
+const dropRolledBackTileTable = async (tableId: string): Promise<void> => {
+  // IMPORTANT: committed metadata means the tile exists for its owner.
+  const committedTable = await TableMetadata.query()
+    .findById(tableId)
+    .withSoftDeleted()
+
+  if (committedTable) {
+    throw new Error(`Kept tile table ${tableId} because its metadata exists`)
+  }
+
+  await getTableOperations('pg').deleteTable(tableId)
+}
+
 export const tileTemplateDataHandler: TemplateDataHandler<TileTemplateData> = {
   schema: tileTemplateDataSchema,
-  async create({ user, templateData, position, trx }) {
+  async create({ user, templateData, position, trx, addCleanup }) {
     const { name, columns, rowData } = templateData
 
     try {
@@ -76,7 +95,24 @@ export const tileTemplateDataHandler: TemplateDataHandler<TileTemplateData> = {
       const rows = replaceColumnNamesWithIds(rowData ?? [], columnNameToIdMap)
 
       const tableOperations = getTableOperations('pg')
-      await tableOperations.createTable(table.id, columnIds)
+      const cleanup: TemplateDataCleanup = {
+        resourceId: table.id,
+        run: () => dropRolledBackTileTable(table.id),
+      }
+
+      try {
+        await tableOperations.createTable(table.id, columnIds)
+      } catch (error) {
+        // A lost reply can hide a created table.
+        // A duplicate table predates this attempt.
+        if (!isDuplicateTableError(error)) {
+          addCleanup(cleanup)
+        }
+
+        throw error
+      }
+
+      addCleanup(cleanup)
 
       if (rows.length) {
         await tableOperations.createTableRows({

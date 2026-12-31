@@ -26,6 +26,7 @@ import Template from '@/models/template'
 import type User from '@/models/user'
 
 import logger from './logger'
+import type { TemplateDataCleanup } from './template-data'
 import { getTemplateDataHandler } from './template-data'
 import { remapTemplateStepConfig } from './template-step-config'
 
@@ -200,6 +201,60 @@ const replaceAllPlaceholdersInValue = (
     },
   )
 
+// Postgres answers COMMIT with ERROR only after rolling back. FATAL can follow
+// a local commit, and a lost connection leaves the outcome unknown.
+const isRolledBackCommitError = (error: unknown): boolean => {
+  const { severity, nativeError } = (error ?? {}) as {
+    severity?: unknown
+    nativeError?: { severity?: unknown }
+  }
+
+  return (severity ?? nativeError?.severity) === 'ERROR'
+}
+
+const cleanUpTemplateData = async ({
+  cleanups,
+  commitStarted,
+  error,
+  templateId,
+}: {
+  cleanups: TemplateDataCleanup[]
+  commitStarted: boolean
+  error: unknown
+  templateId: string
+}): Promise<void> => {
+  if (cleanups.length === 0) {
+    return
+  }
+
+  const resourceIds = cleanups.map((cleanup) => cleanup.resourceId)
+
+  if (commitStarted && !isRolledBackCommitError(error)) {
+    logger.error('Kept template data after a commit with an unknown outcome', {
+      event: 'templated-flow-cleanup-skipped',
+      templateId,
+      resourceIds,
+    })
+
+    return
+  }
+
+  const results = await Promise.allSettled(
+    cleanups.map(async (cleanup) => await cleanup.run()),
+  )
+
+  for (const [index, result] of results.entries()) {
+    if (result.status === 'rejected') {
+      logger.error('Unable to clean up template data', {
+        event: 'templated-flow-cleanup-failed',
+        templateId,
+        resourceId: resourceIds[index],
+        cleanupError: result.reason,
+      })
+    }
+  }
+}
+
 /**
  * IMPORTANT:
  * Right now, some parameters have to be replaced dynamically.
@@ -244,6 +299,13 @@ export const createFlowFromTemplate = async (
 
   validateTemplateTopology(steps, templateId)
 
+  const cleanups: TemplateDataCleanup[] = []
+  const addCleanup = (cleanup: TemplateDataCleanup): void => {
+    cleanups.push(cleanup)
+  }
+  // Set once the callback returns, so a later rejection came from COMMIT.
+  let commitStarted = false
+
   // transaction will insert flow and steps
   return await Flow.transaction(async (trx) => {
     const placeholderReplacementMap: IJSONObject = {
@@ -276,6 +338,7 @@ export const createFlowFromTemplate = async (
         templateData,
         position,
         trx,
+        addCleanup,
       })
 
       Object.assign(placeholderReplacementMap, placeholders)
@@ -354,6 +417,11 @@ export const createFlowFromTemplate = async (
       templateId,
     })
 
+    commitStarted = true
+
     return flow
+  }).catch(async (error: unknown) => {
+    await cleanUpTemplateData({ cleanups, commitStarted, error, templateId })
+    throw error
   })
 }
