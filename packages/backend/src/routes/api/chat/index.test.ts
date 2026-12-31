@@ -211,7 +211,6 @@ const toolCallReply = (toolName: string): LanguageModelV2StreamPart[] => [
   { type: 'finish', finishReason: 'tool-calls', usage: USAGE },
 ]
 
-// Replaces the reply's finish usage. cacheWrites goes where Bedrock Anthropic reports it.
 const withUsage = (
   parts: LanguageModelV2StreamPart[],
   usage: { inputTokens: number; cachedInputTokens: number },

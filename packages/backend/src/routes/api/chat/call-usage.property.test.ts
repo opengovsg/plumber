@@ -8,10 +8,10 @@ const countArbitrary = fc.option(fc.nat({ max: 1_000_000 }), {
 })
 
 const stepArbitrary = fc.record({
-  finishReason: fc.constantFrom('stop', 'tool-calls', 'length'),
+  finishReason: fc.constantFrom('stop', 'tool-calls', 'length', 'unknown'),
   inputTokens: countArbitrary,
   cachedInputTokens: countArbitrary,
-  cacheWrites: countArbitrary,
+  cacheWrites: fc.oneof(countArbitrary, fc.constant(null)),
 })
 
 type GeneratedStep =
@@ -37,7 +37,7 @@ const expectedSize = ({
 }: GeneratedStep) =>
   inputTokens === undefined &&
   cachedInputTokens === undefined &&
-  cacheWrites === undefined
+  typeof cacheWrites !== 'number'
     ? undefined
     : (inputTokens ?? 0) + (cachedInputTokens ?? 0) + (cacheWrites ?? 0)
 
@@ -49,6 +49,21 @@ describe(callInputUsage, () => {
       }),
     )
   })
+
+  it('treats a call that reports zero as known', () => {
+    expect(
+      callInputUsage({ usage: { inputTokens: 0, cachedInputTokens: 0 } }),
+    ).toBe(0)
+  })
+
+  it('treats empty usage and null cache writes as unknown', () => {
+    expect(
+      callInputUsage({
+        usage: {},
+        providerMetadata: { anthropic: { cacheCreationInputTokens: null } },
+      }),
+    ).toBeUndefined()
+  })
 })
 
 describe(summarizeCallUsage, () => {
@@ -57,19 +72,22 @@ describe(summarizeCallUsage, () => {
       fc.property(
         fc.array(stepArbitrary, { maxLength: 20 }),
         fc.boolean(),
-        (steps, turnEndedOnLastCall) => {
+        (steps, finalRequestFailed) => {
           const lastStep = steps.at(-1)
 
-          const turnFinishReason = turnEndedOnLastCall
-            ? lastStep?.finishReason
-            : 'unknown'
+          // A failed final request records no call and ends the turn as 'unknown'.
+          const turnFinishReason = finalRequestFailed
+            ? 'unknown'
+            : lastStep?.finishReason
 
           const knownSizes = steps
             .map(expectedSize)
             .filter((size) => size !== undefined)
 
           const lastSize =
-            lastStep && turnEndedOnLastCall ? expectedSize(lastStep) : undefined
+            lastStep !== undefined && turnFinishReason !== 'unknown'
+              ? expectedSize(lastStep)
+              : undefined
 
           expect(
             summarizeCallUsage(steps.map(toStep), turnFinishReason),
@@ -82,5 +100,14 @@ describe(summarizeCallUsage, () => {
         },
       ),
     )
+  })
+
+  it('omits the last call when an unknown tool call is followed by a failed request', () => {
+    expect(
+      summarizeCallUsage(
+        [{ finishReason: 'unknown', usage: { inputTokens: 123 } }],
+        'unknown',
+      ),
+    ).toStrictEqual({ peakCallInputUsage: 123 })
   })
 })

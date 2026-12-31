@@ -11,11 +11,7 @@ export interface CallUsage {
   peakCallInputUsage?: number
 }
 
-/**
- * Returns one model call's full prompt size, or undefined when the call reported no usage.
- *
- * On Bedrock Anthropic, inputTokens excludes cache reads and writes, and only provider metadata reports writes.
- */
+// On Bedrock Anthropic, inputTokens excludes cache reads and writes. Only provider metadata reports writes.
 export const callInputUsage = (step: CallUsageStep): number | undefined => {
   const writes = step.providerMetadata?.anthropic?.cacheCreationInputTokens
 
@@ -35,9 +31,8 @@ export const callInputUsage = (step: CallUsageStep): number | undefined => {
 }
 
 /**
- * Tracks the last and peak model call prompt size across one turn.
- *
- * IMPORTANT: a turn whose final request fails ends with a finish reason no recorded call returned. Its last call is then unknown.
+ * IMPORTANT: a failed final request records no call, and the turn then ends as 'unknown'.
+ * An 'unknown' turn therefore never reports a last call, even when its last recorded call also ended as 'unknown'.
  */
 export const createCallUsageTracker = () => {
   let lastCall: { usage?: number; finishReason?: string } | undefined
@@ -59,7 +54,9 @@ export const createCallUsageTracker = () => {
     },
     usage: (turnFinishReason: string | undefined): CallUsage => {
       const lastCallInputUsage =
-        lastCall !== undefined && lastCall.finishReason === turnFinishReason
+        lastCall !== undefined &&
+        turnFinishReason !== 'unknown' &&
+        lastCall.finishReason === turnFinishReason
           ? lastCall.usage
           : undefined
 
