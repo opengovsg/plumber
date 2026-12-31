@@ -48,6 +48,7 @@ interface ChatInterfaceProps {
   hasHitStepLimit: boolean
   onAddConnection?: (context: { question: string; appKey: string }) => void
   knownFormUrl?: string
+  onFormConnectionSelected?: (label: string) => void
   onConnectForm?: () => void
   /** True while the add-form modal is open, so the start page keeps its picker state. */
   isAddFormOpen?: boolean
@@ -121,6 +122,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     hasHitStepLimit,
     onAddConnection,
     knownFormUrl,
+    onFormConnectionSelected,
     onConnectForm,
     isAddFormOpen,
     onNewChat,
@@ -549,6 +551,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
                   tileSetup={activeTileSetup}
                   onAddConnection={onAddConnection}
                   knownFormUrl={knownFormUrl}
+                  onFormConnectionSelected={onFormConnectionSelected}
                   onConnectForm={onConnectForm}
                   onSelectExistingForm={onSelectExistingForm}
                   attachedForm={attachedForm}

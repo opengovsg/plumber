@@ -261,6 +261,12 @@ const AiBuilderContent = () => {
   // added one — no new connection row is created.
   const handleSelectExistingForm = kickoffWithForm
 
+  const handleFormConnectionSelected = useCallback(
+    (connectionLabel: string) =>
+      setAttachedForm({ label: stripFormIdPrefix(connectionLabel) }),
+    [],
+  )
+
   // Full-variant (URL + key) success — only reachable from the 'picker' kind.
   const handleAddFormSuccess = useCallback(
     (connectionLabel: string, connectionId: string) => {
@@ -459,6 +465,7 @@ const AiBuilderContent = () => {
               hasHitStepLimit={hasHitStepLimit}
               onAddConnection={flowId ? handleAddConnection : undefined}
               knownFormUrl={prefillFormUrl}
+              onFormConnectionSelected={handleFormConnectionSelected}
               onConnectForm={pipeCreated ? undefined : handleConnectForm}
               isAddFormOpen={addFormContext !== null}
               onNewChat={handleNewChat}
