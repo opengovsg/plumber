@@ -9,6 +9,7 @@ import logger from '@/helpers/logger'
 import { startSesConsumer, stopSesConsumer } from '@/helpers/ses-consumer'
 import { closeActionWorkers } from '@/workers/action'
 import { worker as flowWorker } from '@/workers/flow'
+import { worker as tilesMigrationWorker } from '@/workers/tiles-migration'
 import { worker as triggerWorker } from '@/workers/trigger'
 
 startSesConsumer()
@@ -18,6 +19,7 @@ registerGracefulShutdown(
   [
     () => flowWorker.close(),
     () => triggerWorker.close(),
+    () => tilesMigrationWorker.close(),
     closeActionWorkers,
     stopSesConsumer,
   ],
