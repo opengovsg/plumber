@@ -66,6 +66,7 @@ export interface CoreConfig {
     model: string
     imageModel: string
     fallbackModel: string
+    haikuModel?: string
     /**
      * Local dev only. Deployed environments authenticate with the ECS task role.
      */
@@ -208,6 +209,8 @@ const coreConfig: CoreConfig = {
       'BEDROCK_FALLBACK_MODEL',
       process.env.BEDROCK_FALLBACK_MODEL,
     ),
+    // Unset keeps every AI Builder user on the default model and out of the experiment.
+    haikuModel: process.env.BEDROCK_HAIKU_MODEL,
     devApiKey: process.env.BEDROCK_API_KEY,
   },
   pair: {

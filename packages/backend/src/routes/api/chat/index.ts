@@ -29,6 +29,10 @@ import {
 import type { GitbookMcpClient } from '@/helpers/ai/connect-gitbook-mcp'
 import { getAiBuilderFlag } from '@/helpers/ai/get-ai-builder-flag'
 import {
+  AI_BUILDER_MODEL_EXPERIMENT_FLAG,
+  getAiBuilderModel,
+} from '@/helpers/ai/get-ai-builder-model'
+import {
   AI_CHAT_GENERIC_ERROR_MESSAGE,
   getAiChatErrorMessage,
 } from '@/helpers/ai/get-ai-chat-error-message'
@@ -48,7 +52,6 @@ import { getAllLdFlags, getRestrictedAppKeys } from '@/helpers/launch-darkly'
 import logger from '@/helpers/logger'
 import { createMcpBridgeTools } from '@/helpers/mcp-bridge-tools'
 import { wrapMcpToolsWithUsageLogs } from '@/helpers/mcp-tool-usage-log'
-import { model } from '@/helpers/pair'
 import { pipeWebResponseToExpress } from '@/helpers/stream'
 import Connection from '@/models/connection'
 import { redactStepParameters } from '@/services/mcp/get-flow'
@@ -126,7 +129,17 @@ const handleChatStream = observe(
   ) => {
     const abortController = new AbortController()
     const context = getAuthenticatedContext(req)
-    const allLdFlags = await getAllLdFlags(context.currentUser.email)
+
+    const [allLdFlags, aiBuilderModel] = await Promise.all([
+      getAllLdFlags(context.currentUser.email),
+      getAiBuilderModel(context.currentUser.id),
+    ])
+
+    const { model } = aiBuilderModel
+
+    const modelVariant =
+      aiBuilderModel.enrolled === true ? aiBuilderModel.variant : undefined
+
     const aiBuilderFlag = getAiBuilderFlag(allLdFlags)
 
     // NOTE: we pass restricted apps into the system prompt so the assistant knows which apps the user cannot use
@@ -193,6 +206,7 @@ const handleChatStream = observe(
         ddRumSessionId: rumSessionId,
         userId: context.currentUser.email,
         model: model.modelId,
+        modelVariant,
         disabledMcpServers,
         requestBytes: (req as IRequest).rawBody?.length,
         partBytes: measurePartBytes(req.body),
@@ -292,6 +306,12 @@ const handleChatStream = observe(
             {
               distinctId: context.currentUser.id,
               aiSessionId: chatId || rumSessionId || 'unknown',
+              properties: modelVariant
+                ? {
+                    [`$feature/${AI_BUILDER_MODEL_EXPERIMENT_FLAG}`]:
+                      modelVariant,
+                  }
+                : undefined,
             },
             () =>
               streamText({
@@ -324,6 +344,7 @@ const handleChatStream = observe(
                     environment: appConfig.appEnv,
                     promptName: chatPromptName,
                     promptVersion: version,
+                    ...(modelVariant ? { modelVariant } : {}),
                     ...promptTelemetryMetadata(prompt),
                     tags: [
                       'ai-builder',
